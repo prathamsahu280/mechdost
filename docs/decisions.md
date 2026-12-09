@@ -6105,6 +6105,72 @@ response cache" has the endpoint, TTL and invalidation tables):
   writes no longer send a second website refresh (their routes already do), settings skip `site-layout`; TTL-only
   writers and "hits skip the per-route IP limit (the global one still counts)" documented in spec 16.
 
+## 2026-12-09 — Sell on order: priced packs with no shop are orderable (founder)
+
+- **Founder:** after the price sheet, 703 rows were refused as `NO_SHOP` (no Raipur shop has the pack in stock): "just
+  save them and start the selling". Asked, he chose: **"Yes, orderable now; admin finds a shop"**.
+- **Decided:** a pack with an admin city price (PIN override first) and **no buyable shop offer** is a "sell on order"
+  offer: shown in listings, on the product page and in the cart at the admin price, with "Ships after confirmation,
+  usually N–M days" (admin settings `catalogue.sell_on_order_days_min/max`, default 2–4; en + hi). **A real shop offer
+  always wins** (today's behaviour); `catalogue.sell_on_order_enabled` (default **on**, city value else global) switches
+  the whole thing off: packs go back to "price on request", the price import refuses `NO_SHOP` again.
+- **Price import / admin price screen:** one code path (`setAdminPrice`). `NO_SHOP` is no longer a refusal while the
+  switch is on; `MRP_MISSING`, `BAD_PRICE`, `MRP_EXCEEDED` and "never below a shop that exists" are unchanged. The result says
+  `sellOnOrder`; the CLI report marks such rows and counts them. Audited (`price.set`), idempotent (unchanged = no write).
+  Sell on order is **derived** (admin price and no buyable offer), not a stored flag, so the Admin → Catalogue → Sell on
+  order list (`GET /v1/admin/prices/sell-on-order`) never goes stale when a shop starts stocking the pack.
+- **Orders:** `quoteInternal` prices such a line live from the admin price; all of a checkout's sell-on-order lines form
+  **one** extra sub-order created unassigned (`suggested_shop_id` null) with `orders.sell_on_order` and
+  `order_items.sell_on_order` (migration 0153). **No stock is reserved or decremented**; delivery charge = the city's
+  `partners.default_shipping_paise`; free-delivery threshold as for any group; GST split as intra-state (the city's state)
+  until a shop is chosen. COD and online work as today; invoice numbers stay gapless at finalisation.
+- **Routing:** the order enters the normal admin queue (tagged "Sell on order", filter). Ranked shops are those covering
+  the PIN, approved, not busy (paused/suspended never offered), never one that already declined; **suggested** first =
+  the shop lists the item's brand or category; admin may still pick any other (admin pick). Reservation moving is skipped.
+  One active assignment, `version` CAS, timer, decline, give-up: unchanged.
+- **Shop price:** the accepting shop enters what it wants per unit (`POST /shop/offers/{id}/accept` body `prices`); only
+  people with `payouts:read` may; it must be above zero and **not above the customer's unit price**
+  (`SHOP_PRICE_REQUIRED`, `SHOP_PRICE_ABOVE_CUSTOMER`; nothing changes on refusal). It is stored in `order_items.shop_unit_paise`
+  (a give-up clears it). Nothing is committed to stock.
+- **No shop can supply it:** admin rejects with the existing reason codes + customer message; the existing automatic
+  full refund (online) applies; `sell_on_order_rejected_no_shop` records it.
+- **Analytics (spec 12):** `product_viewed` (slug, offerKind shop | on_order | none), `add_to_cart.offerKind`,
+  `sell_on_order_routed`, `sell_on_order_rejected_no_shop`.
+- **Defaults taken, queued as Q-SOO-1..7** (`docs/questions-for-user.md`): shop price above the customer price is
+  refused (admin reroutes); one sub-order for all such lines; city default delivery charge; intra-state GST; no mechanic
+  price on them; a real offer with too little stock stays "insufficient stock"; COD allowed.
+- Plan: `docs/superpowers/plans/2026-12-09-sell-on-order.md`. Tests: `packages/db/test/sell-on-order-*.test.ts`.
+
+### Amendments after the independent review (2026-12-09, same day)
+
+- **Shelf stock at accept:** if the accepting shop has an _active_ `shop_inventory` row for the SKU by then (it listed the
+  pack after the order was placed), accept takes the units off that shelf with the normal conditional hold and commit
+  (`reserveStock` then `commitReservation`, never below 0). Not enough free stock: the shelf is left alone, the accept
+  stands, and the SKU is written to the audit entry (`shelfNotDecremented`). A shop with no shelf row changes nothing.
+- **Payout cap = net collected:** the shop's price per unit may not exceed the line's _net_ collected: unit price times
+  qty, less the line's coupon share (`order_items.line_discount_paise`) and its share of the order's Coins discount
+  (spread over the lines by what each collected after its coupon, largest remainder), per unit rounded down. Error
+  `SHOP_PRICE_ABOVE_NET` (409; `SHOP_PRICE_ABOVE_CUSTOMER` stays for a price above the plain unit price). The shop's offer
+  shows that net cap as "at most {amount}" (`items[].unitPaise` of an unpriced sell-on-order offer). Rejecting a part
+  refunds that sub-order's own total, which is already net of its coupon and Coins share, so nothing is refunded twice.
+- **Cart:** `availability()` treats a sell-on-order pack (switch on for the city, city price at or below MRP, no shop
+  with free stock) as available up to `CART_MAX_QTY`, status `ok`; with the switch off it is `unavailable`.
+- **Priced first (founder, same day: "show all those products that have pricing listed from the sheet above, first the
+  existing scramble"):** on the default, category and segment listings a product with any buyable offer (a shop's or a
+  sell-on-order one) comes before every product without a price; inside each group the existing IST-day mixed order is
+  unchanged (the mix key already ranks "has a price" first and the on-order offer counts as a price, so this needed no
+  query change, only the tests). Explicit sorts (price, newest) keep their behaviour; search relevance keeps relevance and
+  ties prefer priced products (existing in-stock boost).
+- **Rules written down:** (a) a grouped sell-on-order sub-order has no `suggested_shop_id`; admin picks, and ranked
+  suggestions exist only when one shop carries the brand or category of every item, so a mixed basket often has none.
+  (b) No mechanic price, bulk quote or other negotiated price on these lines; the customer copy says so (cart note). (c)
+  GST assumes intra-state supply (CGST + SGST of the city's state) until a shop is chosen; a shop in another state would need
+  the split redone at invoice finalisation, which is not built (Q-SOO-4). (d) A shop user
+  without `payouts:read` sees "Only the shop owner can set the price on this order" instead of the price form.
+  (e) **Turning `catalogue.sell_on_order_enabled` off only affects new listings, carts and checkouts; orders already
+  placed (and offers already routed) keep flowing through route, accept, pack and deliver, because the flag lives on the
+  order, not on the setting.**
+
 ## 2026-12-09 - Mechanic self-serve application fixed: optional note, rate limit on accepted tries only (live bug)
 
 - **Bug:** no mechanic could apply. `partner_applications_details_for_others` (migration 0038/0105) required `details`
@@ -6237,3 +6303,14 @@ form never reaches the server. Decisions:
 - **New gates:** `apps/api/test/minimal-body-sweep.test.ts` (every mutating OpenAPI route, minimal body from the schema,
   anonymous + customer + super admin, never 500), `form-options-match-api.test.ts` (web option lists vs API enums),
   `version-cap.test.ts`, `reject-nul.test.ts`, `rate-limit-refund.test.ts`.
+
+## 2026-12-09 - Not tracking stock yet: bulk-listed offers carry 9999 on hand
+
+Founder: "we wont maintain stocks as of yet, we can just enable infinite selling"; shop price "same as the sheet's website
+price". New tool `pnpm db:shop:bulk-list` lists every priced SKU of the price sheet as an active offer of one shop
+(`saveShopOffer` as staff: MRP rule, audit, compare-and-set) with `on_hand = 9999` (practical infinity; the API ceiling
+is 100,000). Stock integrity rules are unchanged: reserve and decrement still run, `reserved` is never touched, the CHECKs
+hold; 9999 simply never runs out in practice. A shop that later tracks stock sets real counts in its portal. `saveShopOffer`
+gained `goLive?: boolean` (default true, as before) so the tool does not flip the shop's status by itself; `--go-live` asks
+for the normal one-time pending -> approved check. Cost if wrong: an item can be oversold beyond real stock; the shop
+declines or the order is rerouted by the normal flow. Runbook: `docs/runbooks/shop-bulk-list.md`.

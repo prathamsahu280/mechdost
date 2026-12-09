@@ -29,6 +29,11 @@ export interface CardView {
   pack: NetQuantity | null;
   availability: 'in_stock' | 'low_stock' | 'on_request';
   leadDays: number | null;
+  /**
+   * Sell on order (founder 2026-12-09): the price is the admin price with no shop yet; the order ships after MechDost
+   * confirms a shop, usually `minDays`-`maxDays` days. Null/absent for a normal shop offer.
+   */
+  onOrder?: { minDays: number; maxDays: number } | null;
   /** Several sizes: the card says "from ₹X · N sizes" (X = lowest offered price); null for a single size. */
   sizes: { count: number; fromPaise: number | null } | null;
   /** The sizes a search named (at most 3): the card says "Size … available" and opens on the first. Absent = none. */
@@ -52,6 +57,8 @@ export interface VariantView {
   priceOnRequest: boolean;
   inStock: boolean;
   leadDays: number | null;
+  /** Sell on order (see `CardView.onOrder`). */
+  onOrder?: { minDays: number; maxDays: number } | null;
   shippingPaise: number | null;
   pack: NetQuantity | null;
 }

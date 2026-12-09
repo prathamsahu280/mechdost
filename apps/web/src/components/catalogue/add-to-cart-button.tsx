@@ -65,6 +65,7 @@ export function AddToCartButton({
   className = '',
   source,
   notify = 'inline',
+  offerKind,
 }: {
   slug: string;
   /** The pack's SKU (products from the API): stored on the cart line for the checkout quote. */
@@ -76,6 +77,8 @@ export function AddToCartButton({
   className?: string;
   /** Where the press came from, for analytics (the comparison table). */
   source?: 'compare';
+  /** Where the price comes from (sell on order, 2026-12-09), for analytics. */
+  offerKind?: 'shop' | 'on_order';
   notify?: 'inline' | 'tray';
 }) {
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -150,7 +153,12 @@ export function AddToCartButton({
       setCappedAt(null);
       if (inCart === 0) focusNext.current = 'plus';
       signal({ say: labels.inCart.replace('#', String(Math.min(inCart + n, MAX_QTY))) });
-      track('add_to_cart', source ? { slug, qty: n, source } : { slug, qty: n });
+      track('add_to_cart', {
+        slug,
+        qty: n,
+        ...(source ? { source } : {}),
+        ...(offerKind ? { offerKind } : {}),
+      });
       return;
     }
     report(r, origin);

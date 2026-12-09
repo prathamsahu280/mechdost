@@ -262,7 +262,8 @@ describe('cached lookups', () => {
     await listCatalogue(rec.handle, { cityCode: 'RPR', locale: 'en' });
     await getCatalogueProduct(rec.handle, 'full-hindi', { cityCode: 'RPR', locale: 'en' });
     expect(rec.texts.some((x) => x.includes('from cities'))).toBe(false);
-    expect(rec.texts.filter((x) => x === 'select()')).toHaveLength(1); // the first lookup only
+    // The first lookups only: the city id and the sell-on-order settings (both cached per handle afterwards).
+    expect(rec.texts.filter((x) => x === 'select()')).toHaveLength(2);
   });
 
   it('segment names are read once and forgotten when staff edit a segment', async () => {

@@ -36,6 +36,10 @@ export interface ServerEventProps
   admin_order_routed: { orderCode: string; shopId: string; attempt: number };
   admin_order_rerouted: { orderCode: string; shopId: string; attempt: number };
   admin_order_rejected: { orderCode: string; reasonCode: string };
+  /** Sell on order (decision 2026-12-09): admin routed an order that no shop stocked; `carries` = the shop carries the brand or category. */
+  sell_on_order_routed: { orderCode: string; shopId: string; carries: boolean };
+  /** Admin rejected a sell-on-order order because no shop could supply it (the automatic refund follows). */
+  sell_on_order_rejected_no_shop: { orderCode: string; reasonCode: string; triedShops: number };
   seller_order_accepted: { orderCode: string; shopId: string; secondsToAccept: number };
   seller_order_declined: { orderCode: string; shopId: string; reasonCode: string };
   /** A shop gave up an order it had accepted (before packing); the order is back with admin (spec 04). */
@@ -1017,8 +1021,16 @@ export const CLIENT_EVENT_SCHEMAS = {
   list_position_restored: z.object({ pages: z.number().int().min(1).max(10) }).strict(),
   // `source` is optional so events from tabs opened before comparison existed still pass.
   add_to_cart: z
-    .object({ slug: id, qty: z.number().int().min(1).max(99), source: z.enum(['compare']).optional() })
+    .object({
+      slug: id,
+      qty: z.number().int().min(1).max(99),
+      source: z.enum(['compare']).optional(),
+      // Sell on order (decision 2026-12-09): where the price comes from; optional so older tabs still pass.
+      offerKind: z.enum(['shop', 'on_order']).optional(),
+    })
     .strict(),
+  // The product page was opened (once per page load) and where its price comes from (sell on order, decision 2026-12-09).
+  product_viewed: z.object({ slug: id, offerKind: z.enum(['shop', 'on_order', 'none']) }).strict(),
   // Product comparison (design 2026-11-13): slugs, category and counts only.
   // A size picked on a product sold in several sizes (user 2026-11-24): slug and SKU only; `source` = tapped, from a
   // ?size= link, or preselected because it fits the saved vehicle.

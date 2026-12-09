@@ -377,3 +377,26 @@ City and State from the PIN. `POST /v1/orders` gets house → `line1` (minimum 1
 landmark → `landmark` (both were already accepted and are part of the order's request hash and snapshot). A picked
 saved address fills every part; the PIN still re-quotes as it changes. The browser demo's order keeps one line
 `"house, street, landmark"`.
+
+## Sell on order (2026-12-09, founder)
+
+`quoteInternal` prices a line with no buyable shop offer from the admin price (PIN override, else city price, never above
+MRP) when `catalogue.sell_on_order_enabled` is on and no shop holds any free stock for it. `QuoteLine.sellOnOrder`,
+`QuoteGroup.sellOnOrder` (seller empty, `leadDays` = the promise's upper end). All such lines form one group keyed
+`SELL_ON_ORDER_GROUP`; its delivery charge is `partners.default_shipping_paise`; GST intra-state (city state). A real
+offer with too little stock for the quantity stays `insufficient_stock`. `placeOrder` inserts that group as an
+unassigned sub-order flagged `sell_on_order` and **reserves nothing**; idempotency, totals and coupon/Coins allocation are
+unchanged (the group's shop key is the constant). The cart/checkout shows "Some items are ordered for you… up to N days".
+Tests: `packages/db/test/sell-on-order-orders.test.ts`.
+
+### Sell on order: cart and rules (2026-12-09 review)
+
+- **Cart:** `availability()` treats a sell-on-order pack (switch on for the city, a city price at or below MRP, no shop
+  with free stock) as available up to `CART_MAX_QTY`, status `ok`; switch off = `unavailable`. Tests:
+  `packages/db/test/cart-stock-cap.test.ts`.
+- **No mechanic price** (and no bulk-quote or other negotiated price) on these lines; the cart note says "Mechanic prices
+  do not apply to these items" (`cart.sellOnOrderNote`, en + hi).
+- **GST** is split intra-state (CGST + SGST of the city's state) until a shop is chosen; a shop in another state would
+  need the split redone at invoice finalisation (not built, Q-SOO-4).
+- **Coupon and Coins** are shared out over the lines as for any order; a rejected part refunds that sub-order's own total
+  (already net of both), checked by the mixed-cart prepaid test.

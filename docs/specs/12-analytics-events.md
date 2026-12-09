@@ -644,3 +644,9 @@ and flags only, no role or city names). Clicks (`click {id}` via `data-track`): 
   `home_mx_join`, `home_mx_job`, `home_mx_jobs_all`, `home_mx_questions`, `home_mx_leaderboard`, `home_mx_shop`,
   `home_mx_orders`, `home_mx_bulk`, `footer_mx_network`, `footer_mx_jobs`, `footer_mx_learn`, `footer_mx_leaderboard`,
   `footer_mx_my_card`.
+
+## Sell on order events (2026-12-09)
+
+Client: `product_viewed {slug, offerKind: shop|on_order|none}` (once per product page load), `add_to_cart` gains optional
+`offerKind`. Server: `sell_on_order_routed {orderCode, shopId, carries}` (admin routed a sell-on-order order; `carries` = the
+shop lists the brand or category), `sell_on_order_rejected_no_shop {orderCode, reasonCode, triedShops}`.

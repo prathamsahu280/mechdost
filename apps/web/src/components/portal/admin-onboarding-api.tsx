@@ -32,6 +32,7 @@ import { commonErrorKey } from '@/lib/api-error-key';
 import { track } from '@/lib/analytics';
 import { formatDate, formatPrice } from '@/lib/format';
 import { parseCoverage } from '@/lib/partner-onboarding-view';
+import { AdminApplicationProducts } from './admin-application-products';
 import { GenuineClauseButton } from './genuine-clause';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { StatusBadge, adminCard } from './admin-ui';
@@ -477,6 +478,7 @@ function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind:
               </div>
             ) : null}
           </dl>
+          {kind === 'seller' ? <AdminApplicationProducts lines={a.productList} /> : null}
         </>
       )}
       {a.duplicateGstin ? (

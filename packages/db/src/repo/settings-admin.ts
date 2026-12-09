@@ -16,6 +16,7 @@ import { auditLog, cities, settings } from '../schema';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { cachedLookup } from './lookup-cache';
+import { forgetSellOnOrderSettings } from './sell-on-order';
 import type { Tx } from './orders';
 
 /**
@@ -113,7 +114,7 @@ const auditValue = (key: SettingKey, value: unknown): unknown =>
     : value;
 
 /** Create (`expectedVersion` null) or change the global value or one city's override. */
-export async function saveOperationalSetting(
+async function saveSetting(
   db: Tx,
   input: {
     key: SettingKey;
@@ -194,7 +195,7 @@ export async function saveOperationalSetting(
 }
 
 /** Remove one city's override (the global value applies again). */
-export async function clearCitySetting(
+async function clearSetting(
   db: Tx,
   input: { key: SettingKey; cityId: string; expectedVersion: number; staffUserId: string },
 ): Promise<void> {
@@ -243,6 +244,26 @@ export const CITY_ID_TTL_MS = 5 * 60_000;
  * 5,000 times a day by the catalogue and settings for a pair that never changes); an unknown code is never cached,
  * so a city added later is found at once.
  */
+const affectsSellOnOrder = (key: string) =>
+  key.startsWith('catalogue.sell_on_order_') || key === 'partners.default_shipping_paise';
+
+/** Save one setting value (global or one city's override); compare-and-set on `version`, audited. */
+export async function saveOperationalSetting(
+  db: Tx,
+  input: Parameters<typeof saveSetting>[1],
+): Promise<{ version: number }> {
+  const saved = await saveSetting(db, input);
+  // The catalogue reads the sell-on-order switch through a short process cache: this process sees the edit at once.
+  if (affectsSellOnOrder(input.key)) forgetSellOnOrderSettings();
+  return saved;
+}
+
+/** Remove one city's override (the global value applies again). */
+export async function clearCitySetting(db: Tx, input: Parameters<typeof clearSetting>[1]): Promise<void> {
+  await clearSetting(db, input);
+  if (affectsSellOnOrder(input.key)) forgetSellOnOrderSettings();
+}
+
 export async function cityIdByCode(db: Tx, code: string): Promise<string> {
   return cachedLookup(db, 'city_id_by_code', code, { ttlMs: CITY_ID_TTL_MS }, async () => {
     const [row] = await db.select({ id: cities.id }).from(cities).where(eq(cities.code, code)).limit(1);

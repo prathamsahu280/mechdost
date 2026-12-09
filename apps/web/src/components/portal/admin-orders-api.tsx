@@ -77,6 +77,8 @@ const QUEUE_TONE: Record<AdminGroup, BadgeTone> = {
 export function OrderRoutingApi() {
   const t = useTranslations('portal');
   const locale = useLocale();
+  // Sell on order (founder 2026-12-09): a filter over the loaded queues; the API filters too (`?sellOnOrder=true`).
+  const [onlyOnOrder, setOnlyOnOrder] = useState(false);
   const page = useCallback(
     (view: View) => async (cursor: string | null) => {
       const q = new URLSearchParams({ view, locale: locale === 'hi' ? 'hi' : 'en' });
@@ -103,7 +105,7 @@ export function OrderRoutingApi() {
     refresh,
   );
 
-  const groups: { key: AdminGroup; list: ApiList<RoutingQueueItemDto>; items: RoutingQueueItemDto[] }[] = [
+  const allGroups: { key: AdminGroup; list: ApiList<RoutingQueueItemDto>; items: RoutingQueueItemDto[] }[] = [
     { key: 'needs', list: needs, items: needs.items },
     { key: 'awaiting', list: awaiting, items: awaiting.items },
     { key: 'done', list: progress, items: progress.items },
@@ -113,9 +115,24 @@ export function OrderRoutingApi() {
       items: closed.items.filter((i) => closedGroup(i.status) === key),
     })),
   ];
+  const groups = onlyOnOrder
+    ? allGroups.map((g) => ({ ...g, items: g.items.filter((i) => i.sellOnOrder === true) }))
+    : allGroups;
 
   return (
     <div className="space-y-8">
+      <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-ink">
+        <input
+          type="checkbox"
+          checked={onlyOnOrder}
+          onChange={(e) => {
+            setOnlyOnOrder(e.target.checked);
+            track('click', { id: 'admin_orders_filter_sell_on_order', path: window.location.pathname });
+          }}
+          className="size-5 accent-[var(--color-accent)]"
+        />
+        {t('sellOnOrderFilter')}
+      </label>
       {groups.map(({ key, list, items }) => (
         <section key={key} aria-labelledby={`queue-${key}`}>
           <h3 id={`queue-${key}`} className="font-heading text-xl font-extrabold text-ink">
@@ -226,7 +243,15 @@ function RoutingCard({
       className={`${adminCard} ${can.route ? 'border-accent-button/60' : ''}`}
       aria-busy={busy || undefined}
     >
-      <p className="font-heading text-lg font-extrabold text-ink">{item.code}</p>
+      <p className="font-heading text-lg font-extrabold text-ink">
+        {item.code}
+        {item.sellOnOrder ? (
+          <StatusBadge tone="info" className="ml-2 align-middle">
+            {t('sellOnOrderTag')}
+          </StatusBadge>
+        ) : null}
+      </p>
+      {item.sellOnOrder && detailed ? <p className="text-xs text-muted">{t('sellOnOrderHint')}</p> : null}
       <p className="text-xs text-muted">
         {formatDate(item.placedAt, locale)} ·{' '}
         {t('orderMeta', {
@@ -337,7 +362,7 @@ function RoutingCard({
                       ? t('shops_api_openNow')
                       : t('shops_api_closedOpens', { time: istDayTime(s.opensAt, locale) })}
                   </StatusBadge>
-                  <ShopFacts shop={s} />
+                  <ShopFacts shop={s} sellOnOrder={detail.sellOnOrder === true} />
                 </span>
                 <button
                   type="button"
@@ -390,12 +415,17 @@ function RoutingCard({
   );
 }
 
-function ShopFacts({ shop }: { shop: RankedShopDto }) {
+function ShopFacts({ shop, sellOnOrder }: { shop: RankedShopDto; sellOnOrder: boolean }) {
   const t = useTranslations('portal');
   const g = useTranslations('shopGiveUp');
   const facts = [
     shop.distanceKm === null ? null : t('api_distanceKm', { km: shop.distanceKm.toFixed(1) }),
-    t('api_stockItems', { n: shop.stockedItems, total: shop.totalItems }),
+    // Sell on order: no stock to count; say whether the shop lists the brand or category (admin may pick any).
+    sellOnOrder
+      ? shop.suggested === false
+        ? t('sellOnOrderNotCarry')
+        : t('sellOnOrderCarries')
+      : t('api_stockItems', { n: shop.stockedItems, total: shop.totalItems }),
     shop.acceptanceRate === null
       ? t('api_acceptanceNew')
       : t('api_acceptanceRate', { rate: Math.round(shop.acceptanceRate * 100) }),

@@ -114,7 +114,7 @@ User 2026-11-02: "all these options need to be with the admin too".
 
 ### Seller onboarding queues (2026-11-13)
 
-- **`/admin/applications`:** seller cards show the GSTIN or enrolment number, address, location (map link), product count, an "Invited" badge, and a warning when another open application has the same GSTIN. Sellers at verification get **Approve with delivery area** (the city's PIN codes all ticked; charge and days pre-filled from `partners.default_shipping_paise` and `partners.default_lead_days`). Every application is rejected with a reason code (`APPLICATION_REJECT_REASONS`).
+- **`/admin/applications`:** seller cards show the GSTIN or enrolment number, address, location (map link), product count and the picked products (brand, name, pack, category, cheapest-pack MRP; grouped by category, first 10 then a "Show all N" toggle; productList in the detail DTO, 2026-12-09; the application stores no asked price), an "Invited" badge, and a warning when another open application has the same GSTIN. Sellers at verification get **Approve with delivery area** (the city's PIN codes all ticked; charge and days pre-filled from `partners.default_shipping_paise` and `partners.default_lead_days`). Every application is rejected with a reason code (`APPLICATION_REJECT_REASONS`).
 - **`/admin/partners`:** **Invite a seller** (name, email, mobile → link; open, copy, revoke; status waiting, application received, revoked or expired), **Price requests** (shop, asked price, MRP; approve, or reject with a reason code from `PRICE_REJECT_REASONS`; needs `prices:approve`) and **Seller agreement** (publish a new version in English and Hindi; every version is kept).
 - **API:** `GET /v1/admin/partner-applications`, `GET …/{code}`, `POST …/{code}/approve` (with the delivery area), `POST …/{code}/reject`; `GET|POST /v1/admin/partner-invites`, `POST …/{id}/revoke`; `GET /v1/admin/price-requests`, `POST …/{id}/decide`; `GET /v1/admin/agreements/current`, `POST /v1/admin/agreements`. All scoped to the staff member's cities; lists take `limit` and `cursor` and return `nextCursor` (invites and applications newest first, the price queue oldest first).
 
@@ -831,3 +831,12 @@ signed-in person only, nothing takes another person's id.
 Security review follow-ups (2026-12-08): on this page a password change always signs the other devices out (the box is
 hidden, a note says so); a staff sign-in that cannot write its device row is refused with 503 so every staff session is
 listed and can be ended; see decisions 2026-12-08 "security review follow-ups".
+
+## Sell on order (2026-12-09, founder)
+
+- Settings (Admin → Settings → Catalogue): `catalogue.sell_on_order_enabled` (default on), `…_days_min` (2), `…_days_max` (4).
+- Admin → Orders: "Sell on order" tag on each part and a "Show only sell-on-order parts" filter; the routing suggestions say
+  whether a shop lists the brand/category; `GET /v1/admin/orders?sellOnOrder=true|false`.
+- Admin → Catalogue → "Sell on order" tab (`GET /v1/admin/prices/sell-on-order?city=…`): the prices that are orderable only
+  because no shop can sell the pack now (derived on every read, keyset-paged). The price import (`pnpm db:prices:import`)
+  saves `NO_SHOP` rows into it.

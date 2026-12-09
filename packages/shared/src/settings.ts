@@ -217,6 +217,15 @@ export const OPERATIONAL_SETTINGS = {
   'motion.wrong_code_shake': { kind: 'boolean', default: true, globalOnly: true },
   'motion.account_menu_grow': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * Sell on order (founder 2026-12-09, decision "Sell on order"): a pack with an admin city price and no buyable shop
+   * offer is orderable; admin routes the order to a shop after it is placed. Switch off = such packs are "price on
+   * request" again and the price import refuses them (NO_SHOP). `days_min`/`days_max` is the promise shown on the
+   * product page ("Ships after confirmation, usually N-M days"). City value wins, else the global one.
+   */
+  'catalogue.sell_on_order_enabled': { kind: 'boolean', default: true },
+  'catalogue.sell_on_order_days_min': { kind: 'int', min: 1, max: 30, default: 2 },
+  'catalogue.sell_on_order_days_max': { kind: 'int', min: 1, max: 60, default: 4 },
+  /*
    * Add-to-cart flight (founder 2026-12-04, small touch 1B; a motion switch in `motion-switches.ts`, kept under
    * Catalogue by its prefix): on the first add from a product card or the product page, a small copy of the product
    * photo arcs into the header cart, which squashes as it lands. Off: the button turns into the stepper at once.

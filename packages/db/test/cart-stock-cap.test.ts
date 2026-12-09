@@ -7,8 +7,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
+import { CART_MAX_QTY } from '@mechdost/shared/cart-api';
 import { addCartLine, getCart, placeCodOrder, quoteCheckout, setCartLine, type Tx } from '../src/repo';
 import * as s from '../src/schema';
 import { rowsOf } from '../src/repo/sql-rows';
@@ -66,6 +67,70 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await client.close();
+});
+
+describe('a sell-on-order pack is available in the cart (founder 2026-12-09)', () => {
+  const SOO = 'CAP-SOO-1';
+  const setSwitch = async (on: boolean | null) => {
+    await db.delete(s.settings).where(eq(s.settings.key, 'catalogue.sell_on_order_enabled'));
+    if (on !== null)
+      await db.insert(s.settings).values({ key: 'catalogue.sell_on_order_enabled', value: on });
+  };
+  beforeAll(async () => {
+    const [src] = await db.select().from(s.products).limit(1);
+    const [p] = await db
+      .insert(s.products)
+      .values({
+        slug: 'cap-soo',
+        name: 'Cap sell on order',
+        brandId: src!.brandId,
+        categoryId: src!.categoryId,
+        hsn: src!.hsn,
+        gstRateBp: src!.gstRateBp,
+        status: 'live',
+      })
+      .returning();
+    const [v] = await db
+      .insert(s.productVariants)
+      .values({ productId: p!.id, sku: SOO, mrpPaise: 10_000 })
+      .returning();
+    const [staff] = await db.insert(s.users).values({ firebaseUid: 'fb-cap-soo-staff' }).returning();
+    const [city] = await db.select().from(s.cities).where(eq(s.cities.code, 'RPR'));
+    await db.insert(s.adminPrices).values({
+      variantId: v!.id,
+      cityId: city!.id,
+      sellingPaise: 9_000,
+      updatedBy: staff!.id,
+    });
+  });
+
+  it('with the switch on it is ok and may be added up to the cart maximum (no QTY_CAPPED)', async () => {
+    await setSwitch(true);
+    const u = await user();
+    const cart = await addCartLine(t(), u, SOO, 5);
+    expect(cart.lines[0]).toMatchObject({ sku: SOO, qty: 5, status: 'ok', available: CART_MAX_QTY });
+    expect(cart.capped).toEqual([]);
+  });
+
+  it('with the switch off it is unavailable again', async () => {
+    await setSwitch(false);
+    const u = await user();
+    const cart = await addCartLine(t(), u, SOO, 1);
+    expect(cart.lines[0]).toMatchObject({ sku: SOO, status: 'unavailable', available: 0 });
+    await setSwitch(null);
+  });
+
+  it('a price above the MRP does not make it sellable on order', async () => {
+    const setPrice = (paise: number) =>
+      db.execute(
+        sql`update admin_prices set selling_paise = ${paise} where variant_id = (select id from product_variants where sku = ${SOO})`,
+      );
+    await setPrice(10_001);
+    const u = await user();
+    const cart = await addCartLine(t(), u, SOO, 1);
+    expect(cart.lines[0]).toMatchObject({ status: 'unavailable', available: 0 });
+    await setPrice(9_000);
+  });
 });
 
 describe('cart quantity stops at stock', () => {

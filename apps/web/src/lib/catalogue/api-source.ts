@@ -126,6 +126,22 @@ export async function fetchCatalogueProduct(slug: string, locale: Locale): Promi
   return apiProduct(CatalogueProductSchema.parse(await res.json()), locale);
 }
 
+/** Sell on order: the days promise of an `on_order` offer (admin setting), else null. */
+function onOrderOf(
+  offer:
+    | {
+        kind?: 'shop' | 'on_order' | undefined;
+        leadDaysMin?: number | null | undefined;
+        leadDaysMax?: number | null | undefined;
+      }
+    | null
+    | undefined,
+): { minDays: number; maxDays: number } | null {
+  if (offer?.kind !== 'on_order') return null;
+  const minDays = offer.leadDaysMin ?? 2;
+  return { minDays, maxDays: Math.max(minDays, offer.leadDaysMax ?? 4) };
+}
+
 /** A card as the list API sends it; the product page's own payload has no `matchedSizes` (no search behind it). */
 type ApiCard = Omit<CatalogueCard, 'matchedSizes'> & Partial<Pick<CatalogueCard, 'matchedSizes'>>;
 
@@ -151,6 +167,7 @@ export function apiCard(c: ApiCard): CardView {
     matchedSizes: c.matchedSizes ?? [],
     mrpFrom: c.mrpFromPaise === null ? null : { paise: c.mrpFromPaise, varies: c.mrpVaries },
     leadDays: c.offer?.leadDays ?? null,
+    onOrder: onOrderOf(c.offer),
     highlights: c.highlights,
     rating: c.rating,
     popular: false,
@@ -169,6 +186,7 @@ function apiVariant(v: ApiVariant): VariantView {
     priceOnRequest: v.mrpPaise === null,
     inStock: v.offer !== null,
     leadDays: v.offer?.leadDays ?? null,
+    onOrder: onOrderOf(v.offer),
     shippingPaise: v.offer?.shippingPaise ?? null,
     pack: v.offer?.netQuantity ?? v.netQuantity,
   };
