@@ -61,7 +61,7 @@ describe('admin application: the products a seller picked', () => {
     const html = render('hi', [line(1)]);
     expect(html).toContain('तेल नंबर 1');
     expect(html).toContain('इंजन ऑयल');
-    expect(html).toContain('MRP ₹450');
+    expect(html).toContain('एमआरपी ₹450');
     expect(html).not.toContain('Engine oil');
   });
 
