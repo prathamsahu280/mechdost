@@ -24,6 +24,22 @@ form, analytics (`product_viewed`, `offerKind`, `sell_on_order_routed`, `sell_on
 queued with defaults. Next (lead): merge, deploy (migration 0153 first, then API + worker + web), re-run the founder's three
 CSVs (dry run first), check a real order through route → accept → deliver, and the shop accept form on a phone.
 
+## 2026-12-09 - admin application card lists the products a seller picked
+
+Founder: "wasnt really able to see the products they sell". `GET /v1/admin/partner-applications/{code}` (permission
+`applications:review`, city scoped) now returns `productList` (brand, name/name_hi, category/category_hi, cheapest active
+pack, its MRP, pack count). The application stores no asked price, so none is shown. Web: `admin-application-products.tsx`
+(grouped by category, first 10, "Show all N" toggle, `aria-expanded`). Tests: db, api (staff list, 403 marketing, 401
+anonymous), web render + Hindi. Spec 08 updated.
+
+## 2026-12-09 - fix: false "GSTIN already on another application or shop" after approval
+
+Root cause: `isDuplicateGstin` (packages/db/src/repo/partner-applications.ts) excluded the application itself but
+matched shops by GSTIN with no exclusion, so the shop that approving the application created (linked by
+`partner_applications.converted_shop_id`) flagged its own application. Fix: exclude that linked shop. Submit-time check
+(exceptId null, new application has no shop) unaffected; `gstinHeldElsewhere` already excluded the own shop. Tests in
+`packages/db/test/partner-applications.test.ts` (own shop not duplicate; twin application and a foreign shop still flag).
+
 ## 2026-12-09 01:00 IST - LIVE: egress pass 3 + WhatsApp search fix (269d8f88)
 
 Deployed 269d8f88 (CI + Deploy green, checked live): public API cache on (public_cache log: hits rising, 0 Redis
