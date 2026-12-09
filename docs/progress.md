@@ -17,6 +17,13 @@ Not merged, waiting for the founder on 2026-12-09 (reminders in memory):
 - Cut-out choice (tap-to-cut / overnight HD / both); `img.mechdost.com` on Cloudflare.
 - Agents use Sonnet from 2026-12-08 (founder); lead verifies their work.
 
+## 2026-12-09 - URGENT: mechanics could not apply (builder, branch `worktree-agent-a061090ac5e4fbdaf`; not pushed)
+
+Root cause and fix in decision 2026-12-09 "Mechanic self-serve application fixed". Migration `0151_mechanic_note_optional`
+(NOT VALID + VALIDATE), rate limit credited on failed submits, friendly en + hi errors, option-matrix + founder-payload
+tests, sibling-form minimal-input tests (seller, delivery agent, trade, fleet all passed; garage has no writer yet).
+Deploy: migration 0151 first (`pnpm db:migrate`), then API, then web. Nothing touched on the server or real database.
+
 ## 2026-12-08 - Egress pass 3: public API cache, website refresh on writes, bot report (builder, branch `worktree-agent-a1699b3e4a9575cf9`; not pushed)
 
 Founder items 1–3. Built (decision 2026-12-08 "Egress pass 3"; spec 16 "Public response cache"): shared Redis cache

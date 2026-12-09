@@ -601,3 +601,12 @@ application pre-filled from their Mechanic Network card (name, workshop name, PI
 account; owner or manager; consent). Admin → Onboarding shows "Fast track: Garage Malik". Staff review and approve it
 like any workshop application; this is the first API-created workshop application (the public workshop form is still
 the demo form, Q111), so the approval converts it with the existing workshop onboarding steps.
+
+### Mechanic application: optional fields and retries (2026-12-09)
+
+`POST /v1/me/mechanic-application`: the note is optional and may be null in `partner_applications.details` for kind
+`mechanic` (CHECK `partner_applications_details_for_others`, migration 0151). The one-a-day limit counts only accepted
+applications (a failed attempt is credited back). Errors the form shows in its own words (en + hi): `RATE_LIMITED`
+(wait time from `Retry-After`), `APPLICATION_OPEN`, `PINCODE_NOT_SERVED` (422, on the PIN field),
+`VERIFICATION_REQUIRED`, `VALIDATION` (400). Acceptance tests: `mechanic-application-submit.test.ts` (every speciality,
+radius, years 0 and 60, note empty or present), `mechanic-apply-retry.test.ts` (founder payload, retry after a failure).

@@ -756,7 +756,10 @@ export function shopOnboardingRoutes(deps: AppDeps, cache: SessionCache) {
   return app;
 }
 
-/** One mechanic application a day per account (a person applies once; a rejected applicant can try again tomorrow). */
+/**
+ * One accepted mechanic application a day per account (a person applies once; a rejected applicant can try again
+ * tomorrow). A failed attempt (server error, PIN not served, verification missing) is credited back.
+ */
 const MECHANIC_APPLY_PER_USER: RateRule = { name: 'mechanic_apply_user', limit: 1, windowSeconds: 86_400 };
 
 /**
@@ -807,8 +810,16 @@ export function partnerMechanicRoutes(deps: AppDeps, cache: SessionCache) {
       async (c) => {
         const userId = c.get('auth').user.id;
         await enforceRate(c, deps.rateLimiter, MECHANIC_APPLY_PER_USER, userId, 1);
-        const r = await submitMechanicApplication(deps.db, { userId, ...c.req.valid('json') });
-        return c.json(r, 201);
+        try {
+          const r = await submitMechanicApplication(deps.db, { userId, ...c.req.valid('json') });
+          return c.json(r, 201);
+        } catch (err) {
+          // Only an accepted application uses up the day's one try (live bug 2026-12-09: a failed insert locked the
+          // mechanic out with 429 on every retry). A repeat after an accepted one is refused by the open-application
+          // check itself, so crediting here loses no protection.
+          await deps.rateLimiter.credit?.(MECHANIC_APPLY_PER_USER, userId, 1);
+          throw err;
+        }
       },
     );
 }
