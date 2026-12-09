@@ -1,3 +1,14 @@
+## 2026-12-09 - Vehicle photos: 38 approved, 28 cut out and mapped, 10 held back (builder, branch `worktree-agent-ac648cd4766c931d2`; not pushed)
+
+Founder: "u can use them all and also get a proper cutout for them" (all 38 candidates approved). `promote` done, plate
+boxes set, `process --model birefnet-general-lite` run on the founder's PC (2 threads, one image at a time; model from
+Hugging Face because the GitHub asset ran at 10 kB/s; venv and model deleted). 28 ship (files in
+`apps/web/public/vehicles/`, credits regenerated, mapped in `content/vehicle-photos.ts` with light/check-point positions
+and `years` limits); 10 held back with `gaps` rows (see decisions 2026-12-09). Coverage: 58 of 997 models, 54 of 266
+popular. New: `PhotoSpec.years` + `photoFor(year)`. Open: Q-GAR-PHOTO-3 (Activa). Lead: real-browser check of the bay for
+the 28 new photos (the light and check-point positions are placed from grid sheets), decide on the held-back ones.
+Contact sheet (outside the repo): `vehicle-photo-review/processed.html`.
+
 ## 2026-12-08 - More free vehicle photos: 38 candidates for the founder's review (builder, branch `worktree-agent-a0c96d779419e99b0`; not pushed)
 
 Founder approved a second free-photo pass and reviews photos before they go live. Built: polite, resumable Commons

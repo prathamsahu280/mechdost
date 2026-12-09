@@ -6257,3 +6257,37 @@ form never reaches the server. Decisions:
 - **New gates:** `apps/api/test/minimal-body-sweep.test.ts` (every mutating OpenAPI route, minimal body from the schema,
   anonymous + customer + super admin, never 500), `form-options-match-api.test.ts` (web option lists vs API enums),
   `version-cap.test.ts`, `reject-nul.test.ts`, `rate-limit-refund.test.ts`.
+
+## 2026-12-09 — Vehicle photos: all 38 candidates approved, cut out on the founder's PC, 28 ship (builder, branch `worktree-agent-ac648cd4766c931d2`; not pushed)
+
+Founder, 2026-12-09, on the review sheet: "u can use them all and also get a proper cutout for them". Earlier (2026-12-08)
+he allowed the processing on his PC: "u can run it on my machine mate". Both recorded here; Q-GAR-PHOTO-2 is answered.
+
+- **Approved and promoted:** all 38 candidates (`approvedAt` 2026-12-09, `process.py promote`). Plate boxes were set after
+  looking at every original (RE Compact front and rear, Wagon R, Ertiga, Dzire, Eeco, Seltos, Scorpio, Altroz, Innova,
+  Ape Xtra, Super Splendor, and the web address placard on the Brezza bumper). The Punch driver is hidden with
+  `interiorFill`.
+- **Processing:** `process.py process --model birefnet-general-lite` on the founder's PC, 2 ONNX threads, one image at a
+  time, venv and model in the session scratchpad (both deleted afterwards). The full `birefnet-general` was not tried:
+  the GitHub release asset ran at 10-25 kB/s on this line (5 h for the lite file, 11 h for the full one). The same MIT
+  lite weights are on Hugging Face `onnx-community/BiRefNet_lite-ONNX` (`onnx/model.onnx`, 224,005,088 bytes) at about
+  1 MB/s; placed as `birefnet-general-lite.onnx` in `U2NET_HOME`, rembg uses it unchanged (runbook).
+- **QA by eye at 1280 px on dark and light, all 38 looked at: 28 ship, 10 do not.** Held back, each with a `gaps` row:
+  Pulsar 150 (helmet and tarp stay in the cut), RTR 180 (grass strands in both wheels), Ntorq 125 (neighbouring scooter
+  fused), Meteor 350, Dominar 400 and Super Splendor (vehicle cut by the photo's own edge), R15 V4 (show placard and
+  paddock stand stay in, rear missing), Ape City (front wheel hidden by a towel), Ertiga (neighbouring car fused to the
+  roof), Activa 6G (clean cut, but the body is the 3G-5G of 2015-2019 and no catalogue 6G year matches: not mapped).
+- **Model years.** `content/vehicle-photos.ts` gained `years: [from, to|null]` on a `PhotoSpec` and `photoFor` takes the
+  vehicle's `year`: an older or newer generation shows only for the model years its body matches; another year, or no
+  year saved, keeps the drawing (never a guess). 17 of the 28 are year-limited (Wagon R 2010-2019, Baleno 2015-2022,
+  Dzire 2020-2024, Celerio 2014-2021, i20 2014-2020, Seltos 2019-2023, Amaze 2018-2024, Altroz 2020-2024, Innova
+  2005-2016, Scorpio 2014-2022, RTR 160 2007-2011, S1 Pro 2021-2023, Alto K10 2022-, Bolero 2020-, Brezza 2022-, Sonet
+  2024-, Bullet 350 2023-). Test: `vehicle-photos.test.ts`.
+- **Light and check-point positions** for the 28 were placed on 10 % grid sheets and are approximations: the lead
+  checks them in the bay in a real browser (tyre, battery, oil, papers points; headlight beams).
+- **Licence rule kept:** Commons free licences only, author, licence and page from the API, edited CC BY-SA files
+  shared under the same licence (credits page), plates blurred. Ape Xtra carries a third party's logo on the door
+  (incidental); Eeco carries the owner's roof rack with planks.
+- **Coverage:** 58 of 997 catalogue models have a photo (was 30); 54 of the 266 popular models (was 26): 2W 18 of 89,
+  3W 3 of 10, 4W 33 of 167.
+- Open for the founder: Q-GAR-PHOTO-3 (Activa body-year choice).

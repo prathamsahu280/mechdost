@@ -16,7 +16,7 @@ credits), `apps/web/src/content/vehicle-photos.ts` (which model shows which phot
 - No person as the subject and no recognisable face; readable number plates are acceptable only if blurred
   (`plateBoxes`).
 - Author, licence, licence URL and page URL come from the Commons API, never typed by hand.
-- `process` (background removal) runs on a GitHub runner or a cloud box, **never the founder's PC**. Originals stay in
+- `process` (background removal) runs on a GitHub runner or a cloud box, **never the founder's PC** unless he says so (he did on 2026-12-08 and 2026-12-09: "u can run it on my machine mate"; lite model, 2 threads, one image at a time, venv and model deleted afterwards). Originals stay in
   a cache outside the repo. `check`, `promote`, `credits`, `commons_probe.py search/review` are light and may run
   locally.
 
@@ -92,6 +92,20 @@ bounding box moves more than about 0.5 % of the width needs its light positions 
 re-checked. On 2026-12-08 21 of the 30 shipped photos were re-cut with the lite model on the founder's PC (his
 one-time permission); the manifest's per-photo `cutout` field says which model made each file.
 
+**Model download fallback (2026-12-09).** The rembg GitHub release asset can crawl on a slow line (about 12 kB/s on the
+founder's PC: 5 hours for the lite file). The same MIT lite weights are on Hugging Face as
+`onnx-community/BiRefNet_lite-ONNX` (`onnx/model.onnx`, 224,005,088 bytes, about 1 MB/s there). Download that file with
+`curl -C -` into `<U2NET_HOME>/birefnet-general-lite.onnx` and run `process --model birefnet-general-lite`; rembg
+finds it by name and skips its own download. Delete the model and the venv afterwards.
+
+**Plates and people.** Before processing, look at every original (a contact sheet with a 10 % grid is enough) and set
+`plateBoxes` for every readable plate, dealer placard or web address on the vehicle, and `interiorFill` for a
+visible person in a window (the cut-out is filled dark there). Both are fractions of the original.
+
+**Model years.** `content/vehicle-photos.ts` `years: [from, to|null]` limits a photo to the model years its body
+matches (from the manifest `generation`). A vehicle with another year, or no year saved, keeps the drawing. A photo
+whose body matches no year of the catalogue model (Activa 6G shown with a 5G body) is not mapped.
+
 Check every output at 1280 px on dark and light backgrounds (fragments, cut-off parts, readable plates, people). Move
 rejects to `gaps` with a reason code. Then `process.py credits`, add the model to `content/vehicle-photos.ts` (ground
 line, lights, check points), run the db and web tests (`vehicle-photos-manifest.test.ts`, `vehicle-photos.test.ts`).
@@ -100,3 +114,10 @@ line, lights, check points), run the db and web tests (`vehicle-photos-manifest.
 
 Move its entry to `gaps` (reason code), delete its four files in `apps/web/public/vehicles/`, run `credits`, remove the
 mapping. Admin can switch all photos off at once (`garage.vehicle_photos_enabled`, spec 08).
+
+## Log
+
+- 2026-12-02: 30 photos shipped. 2026-12-08: 21 of them re-cut with BiRefNet lite; 38 candidates found.
+- 2026-12-09: all 38 approved by the founder; 28 processed, checked and mapped (coverage 58 of 997 models, 54 of 266
+  popular), 10 held back in `gaps` (helmet or tarp in the cut, grass in the wheels, neighbour vehicle fused, vehicle cut
+  by the photo edge, towel over a wheel, Activa body-year mismatch). 17 are year-limited through `years`.
