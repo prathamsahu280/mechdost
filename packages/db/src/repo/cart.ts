@@ -6,6 +6,7 @@ import {
   type CartLineInput,
   type ServerCart,
 } from '@mechdost/shared/cart-api';
+import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { auditLog, cartItems, carts, orderGroups, orderItems, orders, users } from '../schema';
 import { uuidv7 } from '../schema/_common';
 import { ConflictError, NotFoundError, pgCode, ValidationError } from './errors';
@@ -14,6 +15,8 @@ import { recordServerEvent } from './events';
 import { localized } from './localized';
 import type { Tx } from './orders';
 import { rowsOf } from './sql-rows';
+
+const SELL_ON_ORDER_DEFAULT = OPERATIONAL_SETTINGS['catalogue.sell_on_order_enabled'].default;
 
 /**
  * The signed-in customer's server cart (spec 03 "Server cart", design 2026-11-15 item 3). Every function takes the
@@ -91,6 +94,25 @@ async function availability(tx: Tx, variantIds: readonly string[]): Promise<Map<
       group by si.variant_id`),
   );
   for (const r of rows) out.set(r.variant_id, Math.max(0, Number(r.free)));
+  // Sell on order (founder 2026-12-09): a pack no shop can deliver now but with a city price at or below its MRP (switch
+  // on for that city) is orderable up to the cart maximum; admin finds the shop after checkout.
+  const none = variantIds.filter((id) => (out.get(id) ?? 0) <= 0);
+  if (none.length > 0) {
+    const onOrder = rowsOf<{ variant_id: string }>(
+      await tx.execute(sql`
+        select distinct v.id as variant_id
+        from product_variants v
+        join admin_prices ap on ap.variant_id = v.id and ap.pincode is null
+        where v.id in (select (jsonb_array_elements_text(${JSON.stringify(none)}::jsonb))::uuid)
+          and v.status = 'active' and v.mrp_paise is not null and ap.selling_paise <= v.mrp_paise
+          and coalesce(
+            (select st.value from settings st where st.key = 'catalogue.sell_on_order_enabled' and st.city_id = ap.city_id),
+            (select st.value from settings st where st.key = 'catalogue.sell_on_order_enabled' and st.city_id is null),
+            to_jsonb(${SELL_ON_ORDER_DEFAULT}::boolean)
+          ) = 'true'::jsonb`),
+    );
+    for (const r of onOrder) out.set(r.variant_id, CART_MAX_QTY);
+  }
   return out;
 }
 
