@@ -337,6 +337,67 @@ describe('routing a sell-on-order order', () => {
     expect(text.toLowerCase()).not.toContain('shopunit');
   });
 
+  it('accept decrements the accepting shop shelf when it has stock for the pack by then, never below zero', async () => {
+    await db.execute(sql`insert into products (slug, name, brand_id, category_id, hsn, gst_rate_bp, status)
+      select 'soo-shelf-pack', 'SOO shelf pack', brand_id, category_id, hsn, gst_rate_bp, 'live'
+      from products where slug = ${STOCKED_SLUG}`);
+    await db.execute(sql`insert into product_variants (product_id, sku, mrp_paise)
+      select id, 'SOO-SHELF-1', ${BARE_MRP} from products where slug = 'soo-shelf-pack'`);
+    await setAdminPrice(t(), {
+      sku: 'SOO-SHELF-1',
+      cityCode: 'RPR',
+      pincode: null,
+      pricePaise: BARE_PRICE,
+      expectedVersion: null,
+      staffUserId: staff,
+    });
+    const sharma = await shopByName('Sharma Auto Parts');
+    const shopUser = (await db.insert(s.users).values({ firebaseUid: 'fb-soo-shelf-shop' }).returning())[0]!
+      .id;
+    const acceptShelf = async (qty: number, onHand: number) => {
+      await db.execute(sql`update shop_inventory set active = false where shop_id = ${sharma}
+        and variant_id = (select id from product_variants where sku = 'SOO-SHELF-1')`);
+      const q = await quoteCheckout(t(), {
+        pincode: PIN,
+        lines: [{ sku: 'SOO-SHELF-1', qty }],
+        locale: 'en',
+      });
+      n += 1;
+      const placed = await placeCodOrder(t(), {
+        userId: customer,
+        idempotencyKey: `soo-shelf-${String(n).padStart(10, '0')}`,
+        address,
+        lines: [{ sku: 'SOO-SHELF-1', qty }],
+        expectedTotalPaise: q.totalPaise,
+        note: null,
+        locale: 'en',
+      });
+      const code = placed.orders[0]!.code;
+      const routed = await route(code, sharma);
+      // The shop lists the pack only after the order was placed (so it was sell-on-order at checkout).
+      await db.execute(sql`insert into shop_inventory (shop_id, variant_id, selling_paise, on_hand)
+        select ${sharma}, v.id, ${BARE_PRICE - 5_000}, ${onHand} from product_variants v where v.sku = 'SOO-SHELF-1'
+        on conflict (shop_id, variant_id) do update set on_hand = excluded.on_hand, reserved = 0, active = true`);
+      await acceptShopOffer(t(), {
+        shopIds: [sharma],
+        assignmentId: routed.assignmentId,
+        staffUserId: shopUser,
+        unitPricesPaise: { 'SOO-SHELF-1': 70_000 },
+      });
+      expect((await orderRow(code)).status).toBe('confirmed');
+    };
+    const shelf = async () =>
+      (
+        await db.execute(sql`select on_hand, reserved from shop_inventory si
+          join product_variants v on v.id = si.variant_id where v.sku = 'SOO-SHELF-1' and si.shop_id = ${sharma}`)
+      ).rows[0] as { on_hand: number; reserved: number };
+    await acceptShelf(2, 5);
+    expect(await shelf()).toMatchObject({ on_hand: 3, reserved: 0 });
+    // Not enough free stock: the shelf is left alone (the accept still stands).
+    await acceptShelf(4, 3);
+    expect(await shelf()).toMatchObject({ on_hand: 3, reserved: 0 });
+  });
+
   it('a decline sends it back to admin; another shop can take it', async () => {
     const code = await placeSoo();
     const first = await route(code, await shopByName('Sharma Auto Parts'));

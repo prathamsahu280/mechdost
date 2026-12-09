@@ -324,6 +324,34 @@ async function holdEveryItem(tx: Tx, orderId: string, shopId: string): Promise<s
   return ids;
 }
 
+/**
+ * Sell on order: the accepting shop may have listed the pack on its shelf after the order was placed. Then the normal
+ * conditional hold and commit take the units off that shelf (never below zero, `reserveStock` is a conditional
+ * UPDATE). A shop with too little free stock keeps its shelf as it is: the accept stands and the SKU is returned so it is
+ * written to the audit entry. Returns the SKUs whose shelf was not decremented.
+ */
+async function takeFromShelf(tx: Tx, orderId: string, shopId: string): Promise<string[]> {
+  const lines = await tx
+    .select({ sku: orderItems.sku, qty: orderItems.qty, inventoryId: shopInventory.id })
+    .from(orderItems)
+    .innerJoin(
+      shopInventory,
+      and(
+        eq(shopInventory.variantId, orderItems.variantId),
+        eq(shopInventory.shopId, shopId),
+        eq(shopInventory.active, true),
+      ),
+    )
+    .where(eq(orderItems.orderId, orderId));
+  const skipped: string[] = [];
+  for (const line of lines) {
+    const hold = await reserveStock(tx, { inventoryId: line.inventoryId, orderId, qty: line.qty });
+    if (hold) await commitReservation(tx, hold.id);
+    else skipped.push(line.sku);
+  }
+  return skipped;
+}
+
 /** Accept: compare-and-set on the offer (late accepts fail), order confirmed, every item's hold committed. */
 /**
  * Sell on order (founder 2026-12-09): no shelf backs the order, so the accepting shop names what it will be paid per
@@ -400,10 +428,12 @@ export async function acceptShopOffer(
       shopId: a.shopId,
       actor: { type: 'shop', userId: input.staffUserId },
     });
+    let shelfSkipped: string[] = [];
     if (sellPrices) {
       // No shelf: the shop's own price replaces the stock hold (the accept is already a compare-and-set above).
       for (const p of sellPrices)
         await tx.update(orderItems).set({ shopUnitPaise: p.pricePaise }).where(eq(orderItems.id, p.itemId));
+      shelfSkipped = await takeFromShelf(tx, a.orderId, a.shopId);
     } else {
       for (const id of await holdEveryItem(tx, a.orderId, a.shopId)) await commitReservation(tx, id);
     }
@@ -421,7 +451,7 @@ export async function acceptShopOffer(
       staffUserId: input.staffUserId,
       action: 'order.accepted_by_shop',
       orderId: a.orderId,
-      after: { shopId: a.shopId },
+      after: { shopId: a.shopId, ...(shelfSkipped.length > 0 ? { shelfNotDecremented: shelfSkipped } : {}) },
     });
     return { status: row.status, version: row.version };
   });
