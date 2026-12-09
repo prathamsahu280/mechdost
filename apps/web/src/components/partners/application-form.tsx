@@ -10,6 +10,7 @@ import { VEHICLE_LABEL_KEY } from '@mechdost/shared/vehicles';
 import { WORKSHOP_APPLICANT_ROLES, isWorkshopApplicantRole } from '@mechdost/shared/partner-codes';
 import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
+import { site } from '@/lib/site';
 import { workshopApplyViaSupport, workshopSupportLinks } from '@/lib/workshop-apply';
 
 type Field =
@@ -59,7 +60,7 @@ function WorkshopSupportHandoff() {
           {t('garageSupportWhatsapp')}
         </a>
         <a
-          href={links.tel}
+          href={`tel:${site.supportPhoneE164}`}
           onClick={() => {
             track('click', { id: 'partner_application_garage_call', path: path() });
           }}
