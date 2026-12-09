@@ -6085,3 +6085,10 @@ response cache" has the endpoint, TTL and invalidation tables):
   `Bearer <JWT>` bypasses the cache (a junk Authorization header gets the public answer); content, site and company
   writes no longer send a second website refresh (their routes already do), settings skip `site-layout`; TTL-only
   writers and "hits skip the per-route IP limit (the global one still counts)" documented in spec 16.
+
+## 2026-12-09 - Worker sweeps never pass an unchecked row field on, and each row is its own try
+
+Live 2026-12-08/09: `assignment_expiry_failed` and `pause_resume_failed` with postgres.js `UNDEFINED_VALUE`. The pause sweep had no per-row
+try, so one bad row stopped every shop behind it (a paused shop would not resume); the assignment sweep already isolated rows. Both now
+check the row field (id, version) before the next query, report the failing row id (or its column names when the id is missing; never
+personal data) and carry on; the next run reads the row again. `resumeEndedPauses(db, now, onError)` keeps returning the count.

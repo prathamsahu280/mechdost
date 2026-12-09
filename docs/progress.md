@@ -1,3 +1,13 @@
+## 2026-12-09 - Worker sweeps: UNDEFINED_VALUE failures (urgent builder; not pushed)
+
+Live logs (worker 269d8f88): `assignment_expiry_failed` and `pause_resume_failed` with `UNDEFINED_VALUE`. Root cause of the undefined
+not proven from code: both sweeps read rows (`select id ...`, `select id, version, ...`) and pass a field straight into the next
+query; a row that comes back without that field reaches postgres.js as `undefined`. These paths have not changed since 2026-11-15
+(partners, assignments) and 2026-11-03 (expiry loop), so 269d8f88 did not change them. Fix: `resumeEndedPauses` isolates each shop
+(try per shop, `onError` callback, row guard) as the assignment sweep already did; `expireDueAssignments` guards a row without an id
+and reports its column names; the worker logs shop id / column names. See decisions 2026-12-09. Lead: run the SQL in the report on
+live to see rows still due, deploy worker.
+
 ## 2026-12-08 - Egress pass 3: public API cache, website refresh on writes, bot report (builder, branch `worktree-agent-a1699b3e4a9575cf9`; not pushed)
 
 Founder items 1–3. Built (decision 2026-12-08 "Egress pass 3"; spec 16 "Public response cache"): shared Redis cache
