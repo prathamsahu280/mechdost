@@ -208,6 +208,28 @@ describe('leave and rejoin never clears a moderation standing (security review 2
     expect(open).toHaveLength(0);
   });
 
+  it('a member under a timed restriction can leave (no 500) and the end date comes back on rejoin (audit 2026-12-09, H4)', async () => {
+    const m = await ustaadMemberOfUser(t(), f.other);
+    if (!m) throw new Error('member');
+    const until = new Date(Date.now() + 3 * 86_400_000);
+    await db
+      .update(s.ustaadMembers)
+      .set({ status: 'restricted', restrictedUntil: until })
+      .where(eq(s.ustaadMembers.id, m.id));
+    await leaveUstaad(t(), { userId: f.other });
+    const [left] = await db.select().from(s.ustaadMembers).where(eq(s.ustaadMembers.id, m.id));
+    expect(left?.status).toBe('left');
+    expect(left?.restrictedUntil).toBeNull();
+    const again = await joinUstaad(t(), { userId: f.other }, join({ displayName: 'Chhotu Ram' }), {
+      via: 'ustaad',
+    });
+    expect(again.status).toBe('restricted');
+    const [back] = await db.select().from(s.ustaadMembers).where(eq(s.ustaadMembers.id, m.id));
+    expect(back?.restrictedUntil?.getTime()).toBe(until.getTime());
+    // Leave the row as the next test expects it (an open-ended restriction).
+    await db.update(s.ustaadMembers).set({ restrictedUntil: null }).where(eq(s.ustaadMembers.id, m.id));
+  });
+
   it('a banned member can neither leave nor rejoin', async () => {
     const m = await ustaadMemberOfUser(t(), f.other);
     if (!m) throw new Error('member');

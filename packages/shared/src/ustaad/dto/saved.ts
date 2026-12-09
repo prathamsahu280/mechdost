@@ -2,6 +2,7 @@
  * Saved items and collections (spec 23 § 5 Saved; design docs/superpowers/specs/2026-11-28-mechanic-network-saved-design.md).
  * Posts keep their own `…/posts/{id}/save` routes; these DTOs cover every kind, the collections and the Saved page.
  */
+import { VersionInt } from '../../version';
 import { z } from 'zod';
 import { USTAAD_SAVE_COLLECTION_NAME_MAX, USTAAD_SAVE_ITEM_KINDS, USTAAD_SAVE_KINDS } from '../saved';
 
@@ -71,6 +72,6 @@ export const SaveStateDto = z.object({ saved: z.boolean() });
 export const CreateCollectionDto = z.strictObject({ name: CollectionNameDto });
 export const RenameCollectionDto = z.strictObject({
   name: CollectionNameDto,
-  version: z.number().int().min(1),
+  version: VersionInt,
 });
 export const CollectionItemDto = SaveTargetDto;

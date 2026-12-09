@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useIsSeller } from '@/demo/session-state';
 import { track } from '@/lib/analytics';
 import { clearLanding, expectLanding } from '@/lib/cart-motion';
+import { CART_CAPPED_EVENT, type CartCappedDetail } from '@/lib/cart-capped-event';
 import { motionOn } from '@/lib/motion';
 import { signal } from '@/lib/compare/signal';
 import {
@@ -22,6 +23,8 @@ export interface AddToCartLabels {
   added: string;
   maxQty: string;
   maxLines: string;
+  /** "Only {n} available. We kept what is in stock." when the server capped the quantity at stock (2026-12-09). */
+  capped?: string;
   /** The browser refused to save the cart (private mode, storage full): nothing was added (review B11). */
   saveFailed: string;
   /** The quantity stepper (user 2026-11-14, "like swiggy or amazon"); names include the product. */
@@ -90,6 +93,22 @@ export function AddToCartButton({
   const plusButton = useRef<HTMLButtonElement>(null);
   const focusNext = useRef<'add' | 'plus' | null>(null);
 
+  // The server cut the quantity down to stock: say so under the button (the cart already shows the real quantity).
+  const [cappedAt, setCappedAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (!sku) return;
+    const onCapped = (e: Event) => {
+      const d = (e as CustomEvent<CartCappedDetail>).detail;
+      if (d.sku !== sku) return;
+      setCappedAt(d.available);
+      if (labels.capped) signal({ say: labels.capped.replace('{n}', String(d.available)) });
+    };
+    window.addEventListener(CART_CAPPED_EVENT, onCapped);
+    return () => {
+      window.removeEventListener(CART_CAPPED_EVENT, onCapped);
+    };
+  }, [sku, labels.capped]);
+
   // The control that replaced the pressed one takes focus (it would otherwise drop to the page's start).
   useEffect(() => {
     const target =
@@ -131,6 +150,7 @@ export function AddToCartButton({
         void import('@/lib/cart-fly').then((m) => m.flyToCart(scope, tappedAt)).catch(clearLanding);
       }
       setProblem(null);
+      setCappedAt(null);
       if (inCart === 0) focusNext.current = 'plus';
       signal({ say: labels.inCart.replace('#', String(Math.min(inCart + n, MAX_QTY))) });
       track('add_to_cart', {
@@ -224,6 +244,11 @@ export function AddToCartButton({
       )}
       {notify === 'inline' && problem ? (
         <p className="mt-2 text-xs font-bold text-error">{problemText(problem)}</p>
+      ) : null}
+      {notify === 'inline' && cappedAt !== null && labels.capped ? (
+        <p role="status" className="mt-2 text-xs font-bold text-error">
+          {labels.capped.replace('{n}', String(cappedAt))}
+        </p>
       ) : null}
     </>
   );

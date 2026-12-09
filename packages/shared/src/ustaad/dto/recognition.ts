@@ -3,6 +3,7 @@
  * assignment): the winner, month and city of an award come from the path or the shortlist, never a free field the
  * server trusts without checking. Member rows carry the member card only (no phone, garage or location).
  */
+import { VersionInt } from '../../version';
 import { z } from 'zod';
 import { USTAAD_LEVELS } from '../codes';
 import {
@@ -100,9 +101,7 @@ export const MyMonthAwardDto = z.object({
 });
 export type MyMonthAward = z.infer<typeof MyMonthAwardDto>;
 
-export const MonthConsentBodyDto = z
-  .object({ granted: z.boolean(), expectedVersion: z.number().int().min(1) })
-  .strict();
+export const MonthConsentBodyDto = z.object({ granted: z.boolean(), expectedVersion: VersionInt }).strict();
 export type MonthConsentBody = z.infer<typeof MonthConsentBodyDto>;
 
 /** The months a member won, for the badge on their card ("Ustaad of the Month · Nov 2026"). */

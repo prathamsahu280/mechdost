@@ -18,7 +18,7 @@ import {
   StandingDto,
 } from '@mechdost/shared/ustaad/dto/moderation';
 import { ApiError } from '../../errors';
-import { rateLimit } from '../../middleware/rate-limit';
+import { rateLimit, rateLimitRefunding } from '../../middleware/rate-limit';
 import { requireUstaadMember, requireUstaadMemberAnyStanding } from '../../middleware/ustaad-member';
 import { USTAAD_RATE_RULES } from '../../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../../types';
@@ -57,7 +57,7 @@ export function ustaadReportRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const userKey = (c: Context<AppEnv>) => c.get('auth').user.id;
   app.use('/ustaad/reports', requireUstaadMember(deps));
-  app.on('POST', '/ustaad/reports', rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.reports, userKey));
+  app.on('POST', '/ustaad/reports', rateLimitRefunding(deps.rateLimiter, USTAAD_RATE_RULES.reports, userKey));
   for (const p of ['/ustaad/me/standing', '/ustaad/me/appeals'])
     app.use(p, requireUstaadMemberAnyStanding(deps));
   app.on('GET', '/ustaad/me/standing', rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.memberReads, userKey));

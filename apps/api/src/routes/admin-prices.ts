@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { clearPinPrice, getPriceBoard, listSellOnOrderPrices, setAdminPrice } from '@mechdost/db/repo';
 import type { SessionCache } from '../auth/session-cache';
@@ -120,7 +121,7 @@ const setPrice = createRoute({
               city: CityCode,
               pincode: Pincode.nullable(),
               pricePaise: z.number().int().min(1).max(100_000_000),
-              version: z.number().int().min(1).nullable(),
+              version: VersionInt.nullable(),
             })
             .strict()
             .openapi('AdminPriceSet'),
@@ -143,7 +144,7 @@ const clearPin = createRoute({
   security: [{ bearerAuth: [] }],
   request: {
     params: z.object({ sku: Sku, pincode: Pincode.openapi({ param: { name: 'pincode', in: 'path' } }) }),
-    query: z.object({ city: CityCode, version: z.coerce.number().int().min(1) }),
+    query: z.object({ city: CityCode, version: z.coerce.number().int().min(1).max(2_147_483_647) }),
   },
   responses: { 204: { description: 'Removed' }, ...failures, ...errorResponses },
 });

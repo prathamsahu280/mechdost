@@ -30,7 +30,7 @@ import {
   requirePermission,
   requireVerified,
 } from '../middleware/auth';
-import { enforceRate, rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { enforceRateRefundable, rateLimit, rateLimitRefunding, RATE_RULES } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -94,7 +94,7 @@ export function businessAccountRoutes(deps: AppDeps, cache: SessionCache) {
     app.use(path, requireCustomerVerified(deps));
     app.use(
       path,
-      rateLimit(deps.rateLimiter, APPLY_PER_USER, (c) => c.get('auth').user.id),
+      rateLimitRefunding(deps.rateLimiter, APPLY_PER_USER, (c) => c.get('auth').user.id),
     );
   }
 
@@ -166,8 +166,13 @@ export function businessPublicRoutes(deps: AppDeps) {
       const b = c.req.valid('json');
       const application = parse(FleetApplicationSchema, b.application);
       await human(deps, c, b.turnstileToken);
-      await enforceRate(c, deps.rateLimiter, FLEET_PER_PHONE, phoneKey(application.phone), 1);
-      const r = await submitFleetApplication(deps.db, { userId: null, application });
+      const r = await enforceRateRefundable(
+        c,
+        deps.rateLimiter,
+        FLEET_PER_PHONE,
+        phoneKey(application.phone),
+        () => submitFleetApplication(deps.db, { userId: null, application }),
+      );
       return c.json(r, 201);
     },
   );

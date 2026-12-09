@@ -2,6 +2,7 @@
  * Membership DTOs (spec 23 § 8 "Membership"). Strict at the boundary (SR-5, no mass assignment): `official`, `level`,
  * `status`, phone numbers and anything else unknown are refused. No age field anywhere (ruling 2026-11-26).
  */
+import { VersionInt } from '../../version';
 import { z } from 'zod';
 import { PINCODE_RE } from '../../geo';
 import {
@@ -59,7 +60,7 @@ export const JoinDto = z
   .strict();
 export type Join = z.infer<typeof JoinDto>;
 
-const expectedVersion = z.number().int().min(1);
+const expectedVersion = VersionInt;
 
 /**
  * `PATCH /ustaad/me`: profile fields only, with the version last read (409 `STALE_MEMBER` otherwise). Names pass the

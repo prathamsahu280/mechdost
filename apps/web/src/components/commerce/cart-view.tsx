@@ -19,6 +19,7 @@ import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
 import { DEFAULT_PIN, useCartPricing } from '@/lib/use-cart-pricing';
 import { formatPrice } from '@/lib/format';
 import { track } from '@/lib/analytics';
+import { cartUnitCount } from '@/lib/cart-count';
 import { savingsBand } from '@mechdost/shared/savings-band';
 import { savingsSplitText } from '@/lib/savings-split';
 import { CartLinePhoto } from './cart-line-photo';
@@ -44,7 +45,7 @@ export function CartView({
   // Real data mode: the API prices the cart at the Raipur-centre PIN; checkout re-prices at the PIN typed there.
   // (Not the saved address: reading the session here would pull the demo account store into /cart, JS budget.)
   const pricing = useCartPricing(lines, DEFAULT_PIN, locale);
-  const { priced, subtotalPaise, deliveryPaise, totalPaise } = pricing;
+  const { priced, issues, subtotalPaise, deliveryPaise, totalPaise } = pricing;
   const checkoutT = useTranslations('checkout');
   const seller = useIsSeller();
   const base = prefix(locale);
@@ -78,7 +79,8 @@ export function CartView({
         {pricing.status === 'error' ? checkoutT('pricesError') : checkoutT('pricesLoading')}
       </p>
     );
-  if (priced.length === 0) {
+  // "Empty" only for a cart with no lines at all: a line the quote could not price is listed with what is wrong (bug 2026-12-09).
+  if (priced.length === 0 && issues.length === 0) {
     // Empty state: one primary action (shop) plus category shortcuts as quiet secondary links.
     return (
       <div className="rounded-card border border-line-card bg-surface p-6 text-center shadow-card tab:p-10">
@@ -112,8 +114,58 @@ export function CartView({
   }
 
   return (
-    <div className="grid gap-6 nav:grid-cols-[1fr_360px] nav:items-start">
+    <div
+      className="grid gap-6 nav:grid-cols-[1fr_360px] nav:items-start"
+      data-cart-units={cartUnitCount([...priced, ...issues])}
+    >
       <ul className="space-y-3">
+        {issues.map((line) => (
+          <li
+            key={line.sku}
+            data-cart-issue={line.issue}
+            className="grid grid-cols-[72px_1fr] gap-4 rounded-card border border-warning-line bg-warning-bg p-4 shadow-card min-[480px]:grid-cols-[96px_1fr]"
+          >
+            <CartLinePhoto photo={line.photo} kind="part" />
+            <div className="min-w-0">
+              <Link
+                href={`${base}/shop/${line.slug}`}
+                className="font-heading font-bold text-ink hover:underline"
+              >
+                {productNameFor(line.slug, line.name, locale)}
+              </Link>
+              <p role="status" className="mt-1 text-sm font-bold text-warning">
+                {line.issue === 'insufficient_stock'
+                  ? t('onlyAvailable', { n: line.available })
+                  : t('noLongerAvailable')}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                {line.issue === 'insufficient_stock' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuantity(line.sku, line.available);
+                      track('click', { id: 'cart_issue_reduce', path: window.location.pathname });
+                    }}
+                    className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-4 text-sm font-bold text-white hover:bg-accent-button-hover"
+                  >
+                    {t('reduceTo', { n: line.available })}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    removeFromCart(line.sku);
+                    track('remove_from_cart', { slug: line.slug });
+                  }}
+                  className="press inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-bold text-ink hover:text-error"
+                >
+                  <Trash2 aria-hidden="true" className="size-4 shrink-0" />
+                  {t('remove')}
+                </button>
+              </div>
+            </div>
+          </li>
+        ))}
         {priced.map(({ product, qty, linePaise, sizeLabel }) => (
           <li
             key={product.sku}
@@ -239,6 +291,21 @@ export function CartView({
           >
             {t('sellerCannotOrder')}
           </p>
+        ) : issues.length > 0 ? (
+          // Checkout waits until every line can be delivered (the order would be refused anyway).
+          <>
+            <button
+              type="button"
+              aria-disabled="true"
+              aria-describedby="cart-fix-note"
+              className="mt-5 inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white opacity-50"
+            >
+              {t('checkout')}
+            </button>
+            <p id="cart-fix-note" className="mt-2 text-xs font-bold text-warning">
+              {t('fixToCheckout')}
+            </p>
+          </>
         ) : (
           <Link
             href={`${base}/checkout`}

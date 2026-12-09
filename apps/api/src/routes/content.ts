@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   cityIdByCode,
@@ -123,7 +124,7 @@ const saveDraft = createRoute({
         .object({
           city: CityCode.nullable(),
           value: z.union([z.string().max(2000), Policy]),
-          version: z.number().int().min(1).nullable(),
+          version: VersionInt.nullable(),
         })
         .strict()
         .openapi('AdminContentDraft'),
@@ -138,7 +139,7 @@ const saveDraft = createRoute({
   },
 });
 
-const Versioned = z.object({ city: CityCode.nullable(), version: z.number().int().min(1) }).strict();
+const Versioned = z.object({ city: CityCode.nullable(), version: VersionInt }).strict();
 
 const publish = createRoute({
   method: 'post',
@@ -214,10 +215,7 @@ const restore = createRoute({
   request: {
     ...policyParams,
     ...body(
-      z
-        .object({ city: CityCode.nullable(), versionNo: z.number().int().min(1) })
-        .strict()
-        .openapi('AdminContentRestore'),
+      z.object({ city: CityCode.nullable(), versionNo: VersionInt }).strict().openapi('AdminContentRestore'),
     ),
   },
   responses: {

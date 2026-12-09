@@ -67,7 +67,7 @@ export function baselineMocks(c: AuditCase): Mock[] {
       reply: (ctx): Reply => ({
         body: ctx.query.has('since')
           ? ({ unchanged: true, version: 0 } satisfies Dto<typeof CartUnchangedDto>)
-          : ({ lines: [], dropped: [], version: 0 } satisfies Dto<typeof CartDto>),
+          : ({ lines: [], dropped: [], capped: [], version: 0 } satisfies Dto<typeof CartDto>),
       }),
     },
     {

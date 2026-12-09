@@ -74,8 +74,32 @@ async function resolve(tx: Tx, skus: readonly string[]): Promise<Map<string, Res
 
 const reasonOf = (r: Resolved): CartDropReason => (r.variantId === null ? 'unknown_sku' : 'not_for_sale');
 
+/**
+ * The most one shop can deliver of each pack now (any PIN): active, unblocked stock of an approved, GST-registered shop
+ * that is not paused as busy. A pack no shop offers is absent (0). The cart's cap; the checkout quote re-checks per PIN.
+ */
+async function availability(tx: Tx, variantIds: readonly string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (variantIds.length === 0) return out;
+  const rows = rowsOf<{ variant_id: string; free: unknown }>(
+    await tx.execute(sql`
+      select si.variant_id, max(si.on_hand - si.reserved) as free
+      from shop_inventory si join shops s on s.id = si.shop_id
+      where si.variant_id in (select (jsonb_array_elements_text(${JSON.stringify(variantIds)}::jsonb))::uuid)
+        and si.active and not si.admin_blocked and s.status = 'approved' and s.gst_status = 'registered'
+        and not (s.busy and (s.busy_until is null or s.busy_until > now()))
+      group by si.variant_id`),
+  );
+  for (const r of rows) out.set(r.variant_id, Math.max(0, Number(r.free)));
+  return out;
+}
+
+const statusOf = (qty: number, available: number): ServerCart['lines'][number]['status'] =>
+  available <= 0 ? 'unavailable' : qty > available ? 'qty_reduced' : 'ok';
+
 async function readLines(tx: Tx, cartId: string, locale: CartLocale): Promise<ServerCart['lines']> {
   const rows = rowsOf<{
+    variant_id: string;
     sku: string;
     slug: string;
     name: string;
@@ -84,7 +108,7 @@ async function readLines(tx: Tx, cartId: string, locale: CartLocale): Promise<Se
     qty: number;
   }>(
     await tx.execute(sql`
-      select v.sku, p.slug, p.name, p.name_hi, b.name as brand, ci.qty
+      select v.id as variant_id, v.sku, p.slug, p.name, p.name_hi, b.name as brand, ci.qty
       from cart_items ci
       join product_variants v on v.id = ci.variant_id
       join products p on p.id = v.product_id
@@ -92,13 +116,22 @@ async function readLines(tx: Tx, cartId: string, locale: CartLocale): Promise<Se
       where ci.cart_id = ${cartId}
       order by ci.created_at, v.sku`),
   );
-  return rows.map((r) => ({
-    sku: r.sku,
-    slug: r.slug,
-    name: localized(r.name, r.name_hi, locale),
-    brand: r.brand,
-    qty: r.qty,
-  }));
+  const free = await availability(
+    tx,
+    rows.map((r) => r.variant_id),
+  );
+  return rows.map((r) => {
+    const available = free.get(r.variant_id) ?? 0;
+    return {
+      sku: r.sku,
+      slug: r.slug,
+      name: localized(r.name, r.name_hi, locale),
+      brand: r.brand,
+      qty: r.qty,
+      status: statusOf(r.qty, available),
+      available,
+    };
+  });
 }
 
 /** Delete lines whose pack is no longer sold; returns what was removed. */
@@ -123,9 +156,10 @@ async function snapshot(
   cartId: string,
   locale: CartLocale,
   dropped: ServerCart['dropped'] = [],
+  capped: ServerCart['capped'] = [],
 ): Promise<ServerCart> {
   const [row] = await tx.select({ version: carts.version }).from(carts).where(eq(carts.id, cartId));
-  return { lines: await readLines(tx, cartId, locale), dropped, version: row?.version ?? 0 };
+  return { lines: await readLines(tx, cartId, locale), dropped, capped, version: row?.version ?? 0 };
 }
 
 /** The cart as it stands, with unsellable lines removed (and reported once). */
@@ -135,7 +169,7 @@ export async function getCart(db: Tx, userId: string, locale: CartLocale = 'en')
       .select({ id: carts.id })
       .from(carts)
       .where(and(eq(carts.userId, userId), eq(carts.status, 'active')));
-    if (!cart) return { lines: [], dropped: [], version: 0 };
+    if (!cart) return { lines: [], dropped: [], capped: [], version: 0 };
     const dropped = await pruneUnsellable(tx, cart.id);
     if (dropped.length > 0) await touch(tx, cart.id);
     return snapshot(tx, cart.id, locale, dropped);
@@ -213,6 +247,21 @@ async function lineChange(
   return db.transaction(async (tx) => {
     const cartId = await lockedCart(tx, userId);
     const variantId = await sellableVariant(tx, sku);
+    const available = (await availability(tx, [variantId])).get(variantId) ?? 0;
+    // Stock is the cap (live bug 2026-12-09: 13 in the cart, 2 on the shelf). A pack nobody offers is still kept, shown
+    // as unavailable, so a customer can see and remove it.
+    if (available > 0) {
+      const [have] = await tx
+        .select({ qty: cartItems.qty })
+        .from(cartItems)
+        .where(and(eq(cartItems.cartId, cartId), eq(cartItems.variantId, variantId)));
+      const wanted = mode === 'add' ? (have?.qty ?? 0) + qty : qty;
+      const final = Math.min(wanted, available, CART_MAX_QTY);
+      if (await upsertLine(tx, cartId, variantId, final, 'set')) await touch(tx, cartId);
+      const capped: ServerCart['capped'] =
+        wanted > final && final === available ? [{ sku, code: 'QTY_CAPPED', available }] : [];
+      return snapshot(tx, cartId, locale, [], capped);
+    }
     if (await upsertLine(tx, cartId, variantId, qty, mode)) await touch(tx, cartId);
     return snapshot(tx, cartId, locale);
   });
@@ -240,7 +289,7 @@ export async function removeCartLine(
       .select({ id: carts.id })
       .from(carts)
       .where(and(eq(carts.userId, userId), eq(carts.status, 'active')));
-    if (!cart) return { lines: [], dropped: [], version: 0 };
+    if (!cart) return { lines: [], dropped: [], capped: [], version: 0 };
     const gone = rowsOf<{ id: string }>(
       await tx.execute(sql`
         delete from cart_items ci using product_variants v

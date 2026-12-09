@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import {
@@ -116,7 +117,7 @@ const text = (max: number) => z.string().max(max).nullable().optional();
 const highlights = z.array(z.string().max(HIGHLIGHT_LEN)).max(HIGHLIGHT_MAX).optional();
 const Patch = z
   .object({
-    version: z.number().int().min(1),
+    version: VersionInt,
     name: z.string().min(3).max(160).optional(),
     nameHi: text(160),
     specSummary: text(200),
@@ -241,7 +242,7 @@ const status = createRoute({
           schema: z
             .object({
               to: z.enum(PRODUCT_STATES),
-              version: z.number().int().min(1),
+              version: VersionInt,
               rejectionReason: z.string().trim().min(5).max(300).optional(),
             })
             .strict()
@@ -271,7 +272,7 @@ const vehicleTypes = createRoute({
         'application/json': {
           schema: z
             .object({
-              version: z.number().int().min(1),
+              version: VersionInt,
               vehicleTypes: z.array(z.enum(VEHICLE_TYPES)).max(VEHICLE_TYPES.length * 2),
             })
             .strict()
@@ -301,7 +302,7 @@ const productSegments = createRoute({
         'application/json': {
           schema: z
             .object({
-              version: z.number().int().min(1),
+              version: VersionInt,
               segments: z.array(z.enum(VEHICLE_SEGMENTS)).max(VEHICLE_SEGMENTS.length * 2),
             })
             .strict()
@@ -360,7 +361,7 @@ const attributes = createRoute({
         'application/json': {
           schema: z
             .object({
-              version: z.number().int().min(1),
+              version: VersionInt,
               attributes: z
                 .record(z.string().max(40), z.union([z.string().max(40), z.number(), z.boolean()]))
                 .refine((a) => Object.keys(a).length <= 20, 'At most 20 attributes'),

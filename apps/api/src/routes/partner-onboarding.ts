@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createHash } from 'node:crypto';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
@@ -41,7 +42,7 @@ import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { log, safeError } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { enforceRate, rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { enforceRateRefundable, rateLimit, RATE_RULES } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -179,12 +180,14 @@ export function partnerPublicRoutes(deps: AppDeps) {
       const b = c.req.valid('json');
       const application = parseApplication(b.application);
       await human(deps, c, b.turnstileToken);
-      await enforceRate(c, deps.rateLimiter, APPLY_PER_PHONE, phoneKey(application.phone), 1);
-      const r = await submitSellerApplication(deps.db, {
-        application,
-        source: 'public',
-        keyring: keyringOf(deps),
-      });
+      // A refused application (PIN not served, duplicate GSTIN, bad products) does not use up the phone's tries.
+      const r = await enforceRateRefundable(
+        c,
+        deps.rateLimiter,
+        APPLY_PER_PHONE,
+        phoneKey(application.phone),
+        () => submitSellerApplication(deps.db, { application, source: 'public', keyring: keyringOf(deps) }),
+      );
       return c.json(r, 201);
     },
   );
@@ -341,7 +344,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
       security: [{ bearerAuth: [] }],
       request: {
         params: z.object({ code: Code }),
-        ...body(z.object({ version: z.number().int().min(1), coverage: Coverage }).strict()),
+        ...body(z.object({ version: VersionInt, coverage: Coverage }).strict()),
       },
       responses: { 200: json(z.object({ shopId: z.string() }), 'Approved'), ...conflict, ...errorResponses },
     }),
@@ -368,11 +371,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
       security: [{ bearerAuth: [] }],
       request: {
         params: z.object({ code: Code }),
-        ...body(
-          z
-            .object({ version: z.number().int().min(1), note: z.string().trim().max(300).optional() })
-            .strict(),
-        ),
+        ...body(z.object({ version: VersionInt, note: z.string().trim().max(300).optional() }).strict()),
       },
       responses: { 200: json(z.object({ status: z.string() }), 'Approved'), ...conflict, ...errorResponses },
     }),
@@ -401,7 +400,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
         ...body(
           z
             .object({
-              version: z.number().int().min(1),
+              version: VersionInt,
               reasonCode: z.enum(APPLICATION_REJECT_REASONS),
               note: z.string().trim().max(300).optional(),
             })
@@ -539,7 +538,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
         ...body(
           z
             .object({
-              version: z.number().int().min(1),
+              version: VersionInt,
               decision: z.enum(['approved', 'rejected']),
               reasonCode: z.enum(PRICE_REJECT_REASONS).optional(),
             })
@@ -737,7 +736,7 @@ export function shopOnboardingRoutes(deps: AppDeps, cache: SessionCache) {
       tags: ['shop'],
       summary: 'Accept a version of the seller agreement',
       security: [{ bearerAuth: [] }],
-      request: { params: ShopParam, ...body(z.object({ version: z.number().int().min(1) }).strict()) },
+      request: { params: ShopParam, ...body(z.object({ version: VersionInt }).strict()) },
       responses: { 200: json(z.object({ live: z.boolean() }), 'Accepted'), ...conflict, ...errorResponses },
     }),
     async (c) => {
@@ -809,17 +808,13 @@ export function partnerMechanicRoutes(deps: AppDeps, cache: SessionCache) {
       }),
       async (c) => {
         const userId = c.get('auth').user.id;
-        await enforceRate(c, deps.rateLimiter, MECHANIC_APPLY_PER_USER, userId, 1);
-        try {
-          const r = await submitMechanicApplication(deps.db, { userId, ...c.req.valid('json') });
-          return c.json(r, 201);
-        } catch (err) {
-          // Only an accepted application uses up the day's one try (live bug 2026-12-09: a failed insert locked the
-          // mechanic out with 429 on every retry). A repeat after an accepted one is refused by the open-application
-          // check itself, so crediting here loses no protection.
-          await deps.rateLimiter.credit?.(MECHANIC_APPLY_PER_USER, userId, 1);
-          throw err;
-        }
+        // Only an accepted application uses up the day's one try (live bug 2026-12-09: a failed insert locked the
+        // mechanic out with 429 on every retry). A repeat after an accepted one is refused by the open-application
+        // check itself, so crediting here loses no protection.
+        const r = await enforceRateRefundable(c, deps.rateLimiter, MECHANIC_APPLY_PER_USER, userId, () =>
+          submitMechanicApplication(deps.db, { userId, ...c.req.valid('json') }),
+        );
+        return c.json(r, 201);
       },
     );
 }

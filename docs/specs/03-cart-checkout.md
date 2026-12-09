@@ -97,6 +97,17 @@ Plan `docs/superpowers/plans/2026-11-12-razorpay-checkout-backend.md`; user chos
 
 Cart drawer (concept "Your cart" modal copy), checkout pages reuse concept "Checkout · Delivery details" and "Review your order" labels; shop-group blocks "Sold by {shop} · Delivery ₹x · {n} days"; coupon field; payment selector; COD OTP screen; confirmation "Order placed" with stepper.
 
+## Cart quantity and stock (2026-12-09, live bug)
+
+- The server cart caps an add or set at what one shop can deliver now (and 99); the answer lists `capped` entries
+  `{ sku, code: QTY_CAPPED, available }`. A pack nobody offers stays in the cart as `unavailable`.
+- Every cart line is returned with `status` (`ok` | `qty_reduced` | `unavailable`) and `available`; nothing is hidden.
+- The cart page lists every line: "Only N available" + "Reduce to N", or "No longer available" + Remove; checkout is
+  blocked until fixed; the empty state is for a cart with no lines only; badge and page use `cartUnitCount`.
+- The product page says "Only N available. We kept what is in stock." (en + hi) when an add is capped.
+- Checkout still re-checks per PIN (quote issue, `CHECKOUT_UNAVAILABLE`). Tests: `packages/db/test/cart-stock-cap.test.ts`,
+  `apps/api/test/cart-stock-cap.test.ts`, `apps/web/test/cart-never-hides-lines.test.ts`. Decision: 2026-12-09.
+
 ## Rules
 
 Server re-prices every line from `shop_inventory` for the pincode; qty ≤ stock and ≤ per-SKU max; price change since add → notice; fitment warning with override; coupons: percent/flat/free-shipping, min subtotal, first-order, per-user and total limits, schedule, stacking off by default, allocation across lines (Fowler allocate); GST: CGST+SGST if shop state == ship state else IGST, inclusive maths from `data-integrity.md` §6; COD: cap per city (default ₹5,000), OTP confirm, fee optional, blocked for RTO-flagged customers/pincodes/categories; order codes `MD-{CITY}-{YYYY}-{6 base32}`; email + phone verified required to place.
