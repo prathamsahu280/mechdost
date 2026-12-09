@@ -9,6 +9,7 @@ import {
   listPartnerWarningsForPartner,
   listShopOrders,
   shopIdsFrom,
+  ValidationError,
 } from '@mechdost/db/repo';
 import { ShopWarningsList } from '@mechdost/shared/partner-warnings';
 import type { Permission } from '@mechdost/shared/rbac';
@@ -69,6 +70,19 @@ const ShopOrder = z
     deliveredAt: z.string().nullable().optional(),
   })
   .openapi('ShopOrder');
+const AcceptBody = z
+  .object({
+    prices: z
+      .array(
+        z
+          .object({ sku: z.string().min(1).max(64), pricePaise: z.number().int().min(1).max(100_000_000) })
+          .strict(),
+      )
+      .min(1)
+      .max(20)
+      .optional(),
+  })
+  .strict();
 const Changed = z.object({ status: z.string(), version: z.number().int() });
 
 const json = <T extends z.ZodType>(schema: T, description: string) => ({
@@ -104,35 +118,10 @@ const accept = createRoute({
   method: 'post',
   path: '/shop/offers/{assignmentId}/accept',
   tags: ['shop'],
-  summary: 'Accept an offer before its timer ends (the first accept wins)',
+  summary:
+    'Accept an offer before its timer ends (the first accept wins). Sell-on-order offers: optional JSON body {prices:[{sku,pricePaise}]} (the shop price per unit)',
   security: [{ bearerAuth: [] }],
-  request: {
-    params: z.object({ assignmentId: AssignmentId }),
-    // Sell-on-order offers only: what the shop is paid per unit, by SKU (never above what the customer pays).
-    body: {
-      required: false,
-      content: {
-        'application/json': {
-          schema: z
-            .object({
-              prices: z
-                .array(
-                  z
-                    .object({
-                      sku: z.string().min(1).max(64),
-                      pricePaise: z.number().int().min(1).max(100_000_000),
-                    })
-                    .strict(),
-                )
-                .min(1)
-                .max(20),
-            })
-            .strict()
-            .openapi('AcceptOffer'),
-        },
-      },
-    },
-  },
+  request: { params: z.object({ assignmentId: AssignmentId }) },
   responses: { 200: json(Changed, 'Confirmed'), ...conflict, ...errorResponses },
 });
 
@@ -307,8 +296,11 @@ export function shopOrderRoutes(deps: AppDeps, cache: SessionCache) {
       );
     })
     .openapi(accept, async (c) => {
-      const prices = (c.req.valid('json') as { prices: { sku: string; pricePaise: number }[] } | undefined)
-        ?.prices;
+      // Sell-on-order offers only: the shop's price per unit by SKU. The body is optional (older clients send none), so
+      // it is read here instead of by the route validator.
+      const parsed = AcceptBody.safeParse(await c.req.json().catch(() => ({})));
+      if (!parsed.success) throw new ValidationError('Invalid prices', 'SHOP_PRICE_REQUIRED');
+      const prices = parsed.data.prices;
       const r = await acceptShopOffer(deps.db, {
         shopIds: shops(c, 'assignments:respond'),
         assignmentId: c.req.valid('param').assignmentId,
