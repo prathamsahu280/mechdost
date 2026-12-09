@@ -6112,3 +6112,27 @@ Live 2026-12-08/09: `assignment_expiry_failed` and `pause_resume_failed` with po
 try, so one bad row stopped every shop behind it (a paused shop would not resume); the assignment sweep already isolated rows. Both now
 check the row field (id, version) before the next query, report the failing row id (or its column names when the id is missing; never
 personal data) and carry on; the next run reads the row again. `resumeEndedPauses(db, now, onError)` keeps returning the count.
+## 2026-12-09 — Staff access window: 7 days idle (sliding), 30 days absolute (founder)
+
+- **Founder, 2026-12-09:** "keep it like atleast 7 days if the session goes stale and if the website gets loaded again and
+  again then we can let it stay". Replaces the fixed 12 h staff session (`STAFF_SESSION_MAX_AGE_SECONDS`, removed).
+- **Rule:** a two-step staff session (`staff_2fa` claim) opens staff access while the person keeps using the site, ends
+  after `staff.session_idle_days` (default **7**, admin 1 to 14) without activity, and never later than
+  `staff.session_max_days` (default **30**, admin 1 to 90) after the staff sign-in (Firebase `auth_time`); the cap is never
+  shorter than the idle time. Both are global admin settings (spec 08, hard rule 8). **Q-STAFF-SESS-1:** the 30-day cap
+  is my default; the founder may change it in Admin, Settings.
+- **Where it lives (no migration):** the device-list row every staff sign-in already has (`user_sessions`, the `mds` claim;
+  staff sign-in already refuses to issue a token without it). Activity = `last_active_at`, refreshed at most hourly on the
+  session-cache-miss path, so no new table, no new per-request query and no extra database egress beyond one settings
+  read per cache miss of a staff session. Rejected: re-minting the custom token on activity (a second token path and a
+  longer-lived credential in the client, no server-side record), a `staff_sessions` table (duplicates `user_sessions`).
+- **Safety properties:** server-side only, nothing trusted from the client; an ended window is not revived by browsing
+  (the activity refresh is skipped once ended, only a new staff sign-in with a phone code opens a new window); a staff
+  token with no device row keeps the old 12 h limit (fails closed); revocation is unchanged and does not wait for the
+  window (role removal, password change, sign-out everywhere and suspension end it within the 60 s session cache, at
+  once on the instance that made the change). Resumed sessions still never carry `staff_2fa`.
+- **Audit:** start = `auth.staff_signed_in` (existing); end = `auth.staff_session_expired` (entity `user_session`,
+  `after.reason`), written once per session by the first request that sees the end. The sign-in stays (customer access);
+  the screen shows "Sign in again for staff access" as before.
+- **Residual:** "activity" is any signed-in request on that device session (the hourly refresh), not only admin pages;
+  an unattended open admin tab that polls would keep the window open (the 30-day cap bounds it).

@@ -13,6 +13,7 @@ import { auditLog, cities, userSessions, users } from '../schema';
 import { recordServerEvent } from './events';
 import { ConflictError, NotFoundError } from './errors';
 import type { Tx } from './orders';
+import { rowsOf } from './sql-rows';
 
 /**
  * Password sign-ins as rows (spec 01 § Devices, decision 2026-11-28; table `user_sessions`, migration 0117).
@@ -571,4 +572,26 @@ export async function revokeSessionsPredatingChangeByUid(
     .where(eq(users.firebaseUid, firebaseUid))
     .limit(1);
   return u ? revokeSessionsPredatingChange(db, u.id, changedAt) : 0;
+}
+
+/**
+ * A staff access window that ended (idle or absolute cap): one audit row per device session, written the first time
+ * the end is seen. `insert ... where not exists` keeps it to one row however many requests or instances see the end
+ * (a rare simultaneous pair may write two, which is harmless). Returns whether it wrote. Does not end the sign-in:
+ * the person stays signed in as a customer and signs in again for staff access.
+ */
+export async function recordStaffSessionExpired(
+  db: Tx,
+  input: { userId: string; sessionId: string; reason: 'idle_expired' | 'max_age_expired' },
+): Promise<boolean> {
+  const action = 'auth.staff_session_expired';
+  const rows = await db.execute(sql`
+    insert into audit_log (actor_user_id, actor_role, action, entity, entity_id, after)
+    select ${input.userId}::uuid, 'staff', ${action}, 'user_session', ${input.sessionId},
+           ${JSON.stringify({ reason: input.reason })}::jsonb
+    where not exists (
+      select 1 from audit_log where entity = 'user_session' and entity_id = ${input.sessionId} and action = ${action}
+    )
+    returning id`);
+  return rowsOf<{ id: unknown }>(rows).length > 0;
 }

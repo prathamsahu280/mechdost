@@ -7,17 +7,40 @@ import {
   globalFlagSetting,
   linkApplicantOwner,
   loadGrants,
+  readStaffSessionLimits,
+  recordStaffSessionExpired,
   sessionStateByKey,
   touchSessionActive,
 } from '@mechdost/db/repo';
 import { DEVICE_ACTIVE_REFRESH_MS } from '@mechdost/shared/devices';
-import { isStaffGrant, STAFF_SESSION_MAX_AGE_SECONDS } from '@mechdost/shared/auth';
+import { isStaffGrant, staffSessionStatus } from '@mechdost/shared/auth';
 import { blockEffects } from '@mechdost/shared/customers';
 import { can, isSellerAccount, type Permission, type Target } from '@mechdost/shared/rbac';
-import type { SessionCache } from '../auth/session-cache';
+import type { SessionCache, StaffWindow } from '../auth/session-cache';
 import { TokenError } from '../auth/token-verifier';
 import { ApiError, Forbidden, Unauthorized } from '../errors';
 import type { AppDeps, AppEnv } from '../types';
+
+/** Sessions whose staff-window end was already written on this instance (the database also keeps it to one row). */
+const expiryNoted = new Set<string>();
+
+/** Writes the audit row for an ended staff window once; never delays or fails the request. */
+function noteStaffSessionExpired(
+  deps: Pick<AppDeps, 'db'>,
+  userId: string,
+  sessionId: string,
+  reason: 'idle_expired' | 'max_age_expired',
+): void {
+  if (expiryNoted.has(sessionId)) return;
+  if (expiryNoted.size >= 2000) expiryNoted.clear();
+  expiryNoted.add(sessionId);
+  recordStaffSessionExpired(deps.db, { userId, sessionId, reason }).catch((err: unknown) => {
+    expiryNoted.delete(sessionId);
+    log('warn', 'staff_session_expired_audit_failed', {
+      message: err instanceof Error ? err.message : 'unknown',
+    });
+  });
+}
 
 export const BEARER = /^Bearer ([A-Za-z0-9._-]{20,4096})$/;
 
@@ -85,27 +108,54 @@ export function authenticate(
       // Device list (decision 2026-11-28): a token that carries a session key is valid only while its row is live
       // and the person's own. Tokens without one (phone-code sessions, sign-ins from before the device list) skip
       // this. Checked on the cache-miss path only, so an ended device is out within the cache period.
-      const sessionLoad = (async (): Promise<string | null> => {
-        if (!identity.sessionKey) return null;
+      const sessionLoad = (async (): Promise<{
+        id: string | null;
+        staffWindow: StaffWindow | null;
+      }> => {
+        if (!identity.sessionKey)
+          return {
+            id: null,
+            staffWindow: identity.staff2fa
+              ? { lastActiveAtMs: null, ...(await readStaffSessionLimits(deps.db)) }
+              : null,
+          };
         const state = await sessionStateByKey(deps.db, identity.sessionKey);
         if (!state || state.revoked || state.userId !== user.id)
           throw Unauthorized('SESSION_ENDED', 'This sign-in was ended — sign in again');
+        // Staff access window (decision 2026-12-09): read the window before touching, because the touch below must not
+        // bring an ended staff window back (an expired staff session is left untouched until a new staff sign-in).
+        const limits = identity.staff2fa ? await readStaffSessionLimits(deps.db) : null;
+        const staffEnded =
+          limits !== null &&
+          staffSessionStatus({
+            nowMs: Date.now(),
+            authTimeSec: identity.authTime,
+            lastActiveAtMs: state.lastActiveAt.getTime(),
+            ...limits,
+          }) !== 'active';
+        let lastActiveAtMs = state.lastActiveAt.getTime();
         // Last active, at most hourly: a failure here is logged and never fails the request.
-        if (Date.now() - state.lastActiveAt.getTime() >= DEVICE_ACTIVE_REFRESH_MS) {
+        if (!staffEnded && Date.now() - lastActiveAtMs >= DEVICE_ACTIVE_REFRESH_MS) {
           try {
-            await touchSessionActive(deps.db, state.id);
+            if (await touchSessionActive(deps.db, state.id)) lastActiveAtMs = Date.now();
           } catch (err) {
             log('warn', 'session_touch_failed', { message: err instanceof Error ? err.message : 'unknown' });
           }
         }
-        return state.id;
+        return { id: state.id, staffWindow: limits ? { lastActiveAtMs, ...limits } : null };
       })();
-      const [grants, blocks, sessionId] = await Promise.all([
+      const [grants, blocks, sessionLoaded] = await Promise.all([
         grantsLoad,
         activeBlockLevels(deps.db, user.id),
         sessionLoad,
       ]);
-      session = { user, grants, blocks, sessionId };
+      session = {
+        user,
+        grants,
+        blocks,
+        sessionId: sessionLoaded.id,
+        staffWindow: sessionLoaded.staffWindow,
+      };
       cache.setIfCurrent(key, session, generation);
     }
     if (session.user.status !== 'active')
@@ -114,11 +164,21 @@ export function authenticate(
     // session-cache TTL like role changes (Q29).
     if (!blockEffects(session.blocks).signIn) throw Forbidden('ACCOUNT_BLOCKED', 'This account is blocked');
 
-    // Staff permissions need the two-step staff session (password + fresh phone code, decision 2026-11-01),
-    // at most one working day old. Any other session of a staff member keeps only the non-staff grants, so a
-    // phone code alone (sign-up / reset path) never opens the admin side.
-    const staffSession =
-      identity.staff2fa && Date.now() / 1000 - identity.authTime <= STAFF_SESSION_MAX_AGE_SECONDS;
+    // Staff permissions need the two-step staff session (password + fresh phone code, decision 2026-11-01) inside its
+    // window (decision 2026-12-09): it ends after the admin's idle days without activity or the absolute cap from the
+    // staff sign-in. Any other session of a staff member keeps only the non-staff grants, so a phone code alone
+    // (sign-up / reset path) never opens the admin side. Revocation does not wait for the window (role, password,
+    // sign-out and suspension are checked above on every session load).
+    const staffStatus = identity.staff2fa
+      ? staffSessionStatus({
+          nowMs: Date.now(),
+          authTimeSec: identity.authTime,
+          ...(session.staffWindow ?? { lastActiveAtMs: null, idleSeconds: 0, maxSeconds: 0 }),
+        })
+      : null;
+    const staffSession = staffStatus === 'active';
+    if (staffStatus && staffStatus !== 'active' && session.sessionId && session.grants.some(isStaffGrant))
+      noteStaffSessionExpired(deps, session.user.id, session.sessionId, staffStatus);
     const staffWithheld = staffSession ? [] : session.grants.filter(isStaffGrant);
     c.set('auth', {
       user: session.user,

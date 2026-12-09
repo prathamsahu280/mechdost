@@ -109,6 +109,12 @@ export const OPERATIONAL_SETTINGS = {
   // One catalogue for every city: publishing reads the global value only.
   'catalogue.require_hindi_to_publish': { kind: 'boolean', default: false, globalOnly: true },
   /**
+   * Staff access (decision 2026-12-09): ends after this many days without staff activity (sliding while the person keeps
+   * using the site), and never later than the absolute cap below. Staff then sign in again with password and phone code.
+   */
+  'staff.session_idle_days': { kind: 'int', min: 1, max: 14, default: 7, globalOnly: true },
+  'staff.session_max_days': { kind: 'int', min: 1, max: 90, default: 30, globalOnly: true },
+  /**
    * Customers must verify their email (not only their phone) before ordering, booking or reviewing. Off by default:
    * phone OTP is enough (user 2026-11-14). Staff and partners always need both.
    */

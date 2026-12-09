@@ -1152,3 +1152,5 @@ Own 360 vehicle photo shoot in Raipur: founder 2026-12-03 "we won't really do th
   deploy; if those families are a real share, say "block" and one line is uncommented (`docs/runbooks/traffic.md`
   "Blocking scrapers"). A per-IP page rate limit needs a custom Caddy build (new dependency), so it is only documented.
   **Default meanwhile: nothing is blocked; the log records and the API cache absorbs repeat reads.**
+
+| Q-STAFF-SESS-1 | Decision | P2 | **Staff access absolute cap.** You asked for 7 days idle, sliding while the site is used. I added a safety cap of 30 days from the staff sign-in (then password + phone code again even if always active). Keep 30, or change it? Both numbers are in Admin, Settings. | Staff sign-in | **Default 30 days in use** |

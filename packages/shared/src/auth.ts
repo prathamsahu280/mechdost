@@ -42,8 +42,39 @@ export function isStaffGrant(
 
 /** The phone code of a staff sign-in must be this fresh when the second step reaches the API (seconds). */
 export const STAFF_CODE_MAX_AGE_SECONDS = 300;
-/** A staff session lasts one working day; then password + code again (seconds). */
-export const STAFF_SESSION_MAX_AGE_SECONDS = 12 * 3600;
+/**
+ * Staff session (founder, 2026-12-09: "keep it like atleast 7 days if the session goes stale and if the website gets
+ * loaded again and again then we can let it stay"): staff access stays while the person keeps using the site and ends
+ * after this many days without activity, with an absolute cap as a safety net (Q-STAFF-SESS-1, default 30 days). Both
+ * are admin settings (`staff.session_idle_days`, `staff.session_max_days`); these are the defaults.
+ */
+export const STAFF_SESSION_IDLE_DAYS_DEFAULT = 7;
+export const STAFF_SESSION_MAX_DAYS_DEFAULT = 30;
+/** A staff token with no activity record (no device-list row) keeps the old one-working-day limit (seconds). */
+export const STAFF_SESSION_NO_RECORD_MAX_AGE_SECONDS = 12 * 3600;
+
+export type StaffSessionStatus = 'active' | 'idle_expired' | 'max_age_expired';
+
+/**
+ * Whether a two-step staff session still opens staff access. `authTimeSec` is Firebase `auth_time` (the staff sign-in,
+ * fixed for the whole sign-in); `lastActiveAtMs` is the device-list row's last activity (null: no row, old 12 h rule).
+ * The cap never ends a session earlier than the idle time (a misconfigured pair cannot shorten it). A clock behind the
+ * sign-in counts as no time passed.
+ */
+export function staffSessionStatus(input: {
+  nowMs: number;
+  authTimeSec: number;
+  lastActiveAtMs: number | null;
+  idleSeconds: number;
+  maxSeconds: number;
+}): StaffSessionStatus {
+  const sinceSignIn = Math.max(0, input.nowMs / 1000 - input.authTimeSec);
+  if (input.lastActiveAtMs === null)
+    return sinceSignIn <= STAFF_SESSION_NO_RECORD_MAX_AGE_SECONDS ? 'active' : 'max_age_expired';
+  if (sinceSignIn > Math.max(input.maxSeconds, input.idleSeconds)) return 'max_age_expired';
+  const idle = Math.max(0, (input.nowMs - input.lastActiveAtMs) / 1000);
+  return idle > input.idleSeconds ? 'idle_expired' : 'active';
+}
 /** Custom-token claim that marks a session made by both staff steps. */
 export const STAFF_2FA_CLAIM = 'staff_2fa';
 
