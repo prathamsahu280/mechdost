@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   cityCodeOfPincode,
@@ -80,7 +81,7 @@ const replace = createRoute({
             .object({
               city: CityCode,
               /** The row's version, or null to add the first polygon of a PIN that has none. */
-              version: z.number().int().min(1).nullable(),
+              version: VersionInt.nullable(),
               geojson: z.string().min(2).max(PINCODE_AREA_UPLOAD_MAX_CHARS),
             })
             .strict()

@@ -153,6 +153,30 @@ ssh -t ubuntu@13.207.157.3 'chmod 600 /opt/mechdost/.env && nano /opt/mechdost/.
 
 **Optional, once real sign-in is live:** `REVALIDATE_SECRET` (32 or more random characters, for example `openssl rand -hex 24`). The API and the website must see the same value (`compose.yml` passes it to the web container from this file). With it, a published policy page, home layout or company detail shows on the website at once (the API calls the website's `/api/revalidate`); without it the change shows within 60 seconds. Rotating it is a normal edit of `.env` plus a redeploy of both.
 
+**Public response cache (egress pass 3, decision 2026-12-08; spec 16 "Public response cache"):** on by default, no
+new secret. The API keeps public anonymous GET answers (catalogue, content, site settings, workshops, roadside city) in
+the same server Redis as the rate limits, through `srh` with `UPSTASH_REDIS_REST_URL`/`_TOKEN` (never the Upstash
+service), and clears them on every write that changes them; the worker clears them after its stock and pause sweeps.
+Settings (API and worker, optional): `PUBLIC_CACHE=on|off` (default `on`; `off` is the emergency switch, then recreate
+the API slot and the worker) and `PUBLIC_CACHE_REDIS_MB` (default 8, max 32: the most one API process keeps in Redis;
+Redis has 64 MB in all, `noeviction`, and also holds the rate-limit counters). With `REVALIDATE_SECRET` set, every
+catalogue, workshop, roadside or network-access write also refreshes the website's cache at once (catalogue: no stale
+price is ever served); without it the website catches up within 60 s. Check after a deploy: `curl -sI
+'https://api.mechdost.com/v1/catalogue/categories?locale=en' | grep -i x-cache` twice shows `MISS` then `HIT`;
+`docker compose logs api_<slot> | grep public_cache` every 500 lookups; `docker compose exec redis redis-cli -a
+"$REDIS_PASSWORD" info memory | grep used_memory_human` should stay well under 64 MB (the cache stops storing above
+40 MB on its own).
+
+**Private refresh address (review 2026-12-08):** `compose.yml` gives both website slots the network alias
+`web-internal` and sets `WEB_INTERNAL_URL=http://web-internal:3000` for the API slots and the worker, so the refresh
+call (with `X-Revalidate-Secret`) stays on the private Docker network and never passes Caddy. Before this change the
+call went through `https://mechdost.com`, and Caddy's access log recorded the header in clear (the log now also deletes
+it). **After this deploy, rotate `REVALIDATE_SECRET`** (`openssl rand -hex 24`, set it with `set-env.sh`, then recreate
+both apps through a normal deploy): the old value sits in log files of the last 30 days. Old log files can also be
+cleared: `docker compose exec caddy sh -c 'rm -f /var/log/caddy/access-*.log.gz'` (keeps the current file).
+Check: `docker compose exec api_<slot> node -e "fetch('http://web-internal:3000/api/revalidate',{method:'POST'}).then(r=>console.log(r.status))"`
+prints `401` (reachable, no secret sent), never a connection error.
+
 **Ustaad Network share teasers:** `USTAAD_SHARE_SECRET` (32 or more random characters, `openssl rand -hex 24`, API
 only). It signs the WhatsApp teaser links `/ustaad/s/{token}` (spec 23 § 10 step 7). Unset = the Share button answers
 503 `SHARE_UNAVAILABLE`. Rotating it breaks every teaser link already sent.
@@ -295,6 +319,10 @@ docker compose exec -T caddy sh -c 'cat /var/log/caddy/access.log' | grep -E '"s
 # the same count per minute, to compare with the deploy's start and end
 docker compose exec -T caddy sh -c 'cat /var/log/caddy/access.log' | grep -oE '"status":50[234]' | sort | uniq -c
 ```
+
+Who is calling (bots, crawlers, the website's own server): `bash /opt/mechdost/bot-report.sh --hours 24` (copied by
+every deploy; `docs/runbooks/traffic.md` "Bot report"). `docker compose logs caddy` shows only Caddy's own messages, not
+the visitor lines. The ready-to-enable scraper block and page rate limit are in `docs/runbooks/traffic.md`.
 
 Expected: nothing in the deploy window. While watching a release you can also run `while sleep 0.5; do curl -s -o /dev/null -w '%{http_code}\n' https://mechdost.com/; done | uniq -c` from your machine: only `200` (a request that lands in a switch is slower, never an error).
 

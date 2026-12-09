@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context, MiddlewareHandler } from 'hono';
 import {
@@ -106,7 +107,7 @@ const ReservedNameWriteDto = z
   .strict()
   .openapi('UstaadReservedName');
 const ReservedNameUpdateDto = z
-  .object({ active: z.boolean(), version: z.number().int().min(1) })
+  .object({ active: z.boolean(), version: VersionInt })
   .strict()
   .openapi('UstaadReservedNameUpdate');
 const Anything = z.any();
@@ -169,7 +170,7 @@ const R = {
         z
           .object({
             value: z.union([z.number().int(), z.boolean(), z.string().max(40)]),
-            version: z.number().int().min(1).nullable(),
+            version: VersionInt.nullable(),
             reasonCode: UstaadSettingsSaveDto.shape.reasonCode,
           })
           .strict()

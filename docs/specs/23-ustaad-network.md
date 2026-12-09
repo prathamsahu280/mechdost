@@ -226,6 +226,7 @@ own profile" is **not** adopted because it contradicts the founder's "open to al
 14. **Settings and my choices.** Language, data saver, smart correction mode (if `correction.member_can_change`),
     message mode, suggest-me switch, location choices, the four join consents, leave the network (keeps the MechDost
     account; content handled per § 13 retention).
+    A member under a timed restriction may leave (2026-12-09): the end date moves into the `left` event and comes back on rejoin (a sanction is never shortened by leaving).
 15. **First-time tutorial and coach-marks (founder 2026-11-26: "a tutorial sort of thing for them too").** Right after
     join: 4–6 short swipeable cards with a big picture or light animation each, a **play button for voice narration**
     (recorded audio in Hindi and English uploaded by staff; if a card has no recording, the browser's own

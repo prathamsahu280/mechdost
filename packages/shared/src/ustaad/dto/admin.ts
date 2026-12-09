@@ -4,6 +4,7 @@
  * the Sponsored label, the distance bands) are not settings and never stored: they are shown read-only and any save
  * that names one is refused with 422 `SETTING_INVARIANT` (SR-8, SR-41, SR-29; AT-LEVEL-2, AT-PROMO-1).
  */
+import { VersionInt } from '../../version';
 import { z } from 'zod';
 import {
   COACHMARK_TARGETS,
@@ -36,7 +37,7 @@ export {
 // ── Settings ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 const SettingValue = z.union([z.number().int(), z.boolean(), z.string().max(40)]);
-const Version = z.number().int().min(1);
+const Version = VersionInt;
 
 /**
  * One save = every changed key with the version it was read at (null = never saved). Keys are checked against the

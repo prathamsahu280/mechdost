@@ -7,6 +7,7 @@
  * overrides any limit (table `usage_limits`, hard rule 8). Decimal units (1 GB = 10^9 bytes) are used on purpose:
  * where a provider does not say, the smaller reading warns earlier.
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 
 export const USAGE_PROVIDERS = ['r2', 'supabase', 'server', 'resend'] as const;
@@ -189,7 +190,7 @@ export const UsageAlertConfigInput = z
     recipients: z.array(z.email().max(254)).max(10),
     /** Language of the alert email for the addresses typed here (accounts get their own language). */
     emailLocale: z.enum(['en', 'hi']),
-    expectedVersion: z.number().int().min(1),
+    expectedVersion: VersionInt,
   })
   .strict()
   .refine((v) => v.warnPct < v.criticalPct, { path: ['warnPct'], error: 'USAGE_THRESHOLD_ORDER' });
@@ -201,7 +202,7 @@ export const UsageLimitInput = z
     limit: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable(),
     alerts: z.boolean(),
     /** Null when no override row exists yet. */
-    expectedVersion: z.number().int().min(1).nullable(),
+    expectedVersion: VersionInt.nullable(),
   })
   .strict();
 export type UsageLimitInputDto = z.infer<typeof UsageLimitInput>;

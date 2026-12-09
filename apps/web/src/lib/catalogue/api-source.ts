@@ -67,11 +67,12 @@ export async function fetchCataloguePage(
   if (segment) url.searchParams.set('segment', segment);
   if (query.cursor) url.searchParams.set('cursor', query.cursor);
 
-  let res = await get(url, { revalidate: 30, tags: ['catalogue'] });
+  // 60 s (was 30, egress pass 3): every price, stock or product write now refreshes the `catalogue` tag at once.
+  let res = await get(url, { revalidate: 60, tags: ['catalogue'] });
   if (res.status === 422 && query.cursor && query.restartOnBadCursor !== false) {
     // A tampered or outdated cursor in a shared link: start again from the first page.
     url.searchParams.delete('cursor');
-    res = await get(url, { revalidate: 30, tags: ['catalogue'] });
+    res = await get(url, { revalidate: 60, tags: ['catalogue'] });
   }
   if (!res.ok) throw new Error(`catalogue API ${String(res.status)}`);
   const page = CataloguePageSchema.parse(await res.json());

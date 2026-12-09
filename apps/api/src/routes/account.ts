@@ -55,7 +55,7 @@ const problems = {
 const Id = z.uuid().openapi({ param: { name: 'id', in: 'path' } });
 const params = z.object({ id: Id });
 const localeQuery = z.object({ locale: z.enum(['en', 'hi']).optional() });
-const deleteQuery = z.object({ version: z.coerce.number().int().min(1) });
+const deleteQuery = z.object({ version: z.coerce.number().int().min(1).max(2_147_483_647) });
 const body = <T extends z.ZodType>(schema: T) => ({
   body: { required: true, content: { 'application/json': { schema } } },
 });

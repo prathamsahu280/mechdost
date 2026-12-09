@@ -378,3 +378,127 @@ Tests: `packages/db/test/catalogue-egress.test.ts`, `notify.test.ts` (idle check
 `keep-pool-warm.test.ts`; `apps/api/test/live.test.ts` (idle pass; gate agrees with the claims), `whatsapp.test.ts`
 (dispatcher idle tick), `whatsapp-autoreply.test.ts` (idle run), `backstop.test.ts`, `catalogue-segments.test.ts`
 (lists served from the instance).
+
+### Public response cache (egress pass 3, 2026-12-08)
+
+Evidence (founder, live): ~2,000 API requests an hour even at 4–6 AM; in 10 minutes 58 `/v1/catalogue/products`
+(~350/hour, the "with ranked as (…)" listing, ~49 wide rows a call, the biggest remaining database cost) and ~10–13 each
+of `/v1/content*`, `/v1/workshops`, `/v1/site/*`, `/v1/roadside/city`, `/v1/recommendations`, `/v1/company`,
+`/v1/ustaad-access`: almost all of it the website re-rendering pages for crawlers, its data cache refreshing each answer
+about once a minute.
+
+**API side** (`apps/api/src/cache/`, `middleware/public-cache.ts`): public anonymous GETs are kept in the server's own
+Redis (the `redis` container through `srh`, the same `UPSTASH_REDIS_REST_*` settings as the rate limits; never the
+Upstash service), keyed by policy + path + the handler's own query parameters (sorted, defaults filled, unknown ones
+dropped so random parameters cannot fill Redis; a repeated parameter is not cached), so locale, city, PIN, cursor and
+search words each get their own entry. Only 200 JSON answers without `private`/`no-store`, at most 512 KB, stored gzip.
+**Never** for a signed-in request, `Authorization: Bearer <JWT>` (Firebase ID tokens; the emulator's unsigned ones
+too): signed-in callers always reach the handler. Any other Authorization value cannot be a session and the public
+handlers ignore it, so it gets the public answer (a junk header cannot force misses). The API reads no cookies (a test
+checks the source). Coordinates in `/v1/workshops` are rounded to 3 decimals (about 110 m) in the key and in the
+handler alike, so a phone's GPS does not make one entry per metre. A hit skips the route's own per-IP limit (the global
+per-IP limit before it still counts): the route limits protect the database, which a hit does not touch. `X-Cache: HIT | MISS | BYPASS` on every cached route. Checkout quotes are POSTs and
+never pass through it (`quoteInternal` reads the database live; test `public-cache-price.test.ts`).
+
+| Endpoint                                                                   | TTL (s) | Tag             | Browser `Cache-Control` (unchanged)      |
+| -------------------------------------------------------------------------- | ------- | --------------- | ---------------------------------------- |
+| `GET /v1/catalogue/products` (listing, search, filters)                    | 120     | `catalogue`     | `max-age=30, stale-while-revalidate=120` |
+| `GET /v1/catalogue/products/{slug}`                                        | 120     | `catalogue`     | same                                     |
+| `GET /v1/catalogue/categories`, `/v1/catalogue/segments`                   | 300     | `catalogue`     | `max-age=300, swr=600`                   |
+| `GET /v1/search/suggest`                                                   | 120     | `catalogue`     | `max-age=60, swr=120`                    |
+| `GET /v1/recommendations`                                                  | 300     | `catalogue`     | `max-age=300, swr=600`                   |
+| `GET /v1/content`, `/v1/content/policies/{key}`                            | 300     | `content`       | `max-age=60, s-maxage=300, swr=600`      |
+| `GET /v1/site/home-layout`, `search-destinations`, `motion`; `/v1/company` | 300     | `site`          | same                                     |
+| `GET /v1/roadside/city`                                                    | 300     | `roadside`      | `max-age=60`                             |
+| `GET /v1/workshops` (nearby), `/v1/workshops/{slug}`                       | 120     | `workshops`     | `max-age=30, swr=120`                    |
+| `GET /v1/ustaad-access`                                                    | 60      | `ustaad-access` | `max-age=30`                             |
+
+**Tag invalidation** by version counters: every entry stores the versions of its tags read _before_ its handler ran; a
+write `INCR`s the versions of the tags it can change, so every older entry stops matching at once (a write during a
+read wins). The write middleware runs on every mutating route (webhooks too) after the handler, for any status but 4xx,
+and awaits the bump before the answer leaves, so the writer's next read (and every shopper's) is fresh. Every mutating
+route must match a rule in `WRITE_RULES` (`public-cache-rules.ts`), with tags or explicitly none;
+`test/public-cache-rules.test.ts` builds the whole app and fails on any unclassified route.
+
+| Write path                                                                                                                                                | Tags cleared             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `/v1/admin/settings/*` (motion switches, labour promise, mechanic price, fees …)                                                                          | all                      |
+| `/v1/admin/catalogue/*` (products, variants, categories, brands, groups, photo upload/approve/reject), `/v1/admin/prices/*`, `/v1/admin/price-requests/*` | `catalogue`              |
+| `/v1/admin/shops/*` (pause, suspend), `/v1/admin/recommendation-rules/*`, `/v1/admin/coupons/*`, `/v1/admin/orders/*` (reject, reroute: stock)            | `catalogue`              |
+| `/v1/shop/*` (stock, prices, offers, photos, hours, busy, orders, CSV; not team/staff), `/v1/shops/{id}/inventory*`, `/v1/shop-onboarding/*`              | `catalogue`              |
+| `/v1/orders*`, `/v1/payments/*`, `/webhooks/razorpay` (stock holds)                                                                                       | `catalogue`              |
+| `/v1/quotes/{code}/accept` (places an order: stock), `/v1/admin/refunds/*` (a refund decision can restore stock); found by the stock guard below          | `catalogue`              |
+| `/v1/admin/reviews/*`, `/v1/my-reviews*`, `/v1/admin/pincodes*`, `/v1/admin/pincode-areas*`, partner approvals and invites, agreements                    | `catalogue`, `workshops` |
+| `/v1/admin/content/*`                                                                                                                                     | `content`                |
+| `/v1/admin/site/*`, `/v1/admin/company`                                                                                                                   | `site`                   |
+| `/v1/admin/workshops*`, `/v1/admin/workshop-changes*`, `/v1/workshop/*` (profile, hours, home service, slots)                                             | `workshops`              |
+| `/v1/admin/roadside/*`, `/v1/workshop/roadside/*`                                                                                                         | `roadside`               |
+| `/v1/admin/ustaad/settings*`                                                                                                                              | `ustaad-access`          |
+| Worker sweeps: stock holds released, unpaid online orders expired, ended shop pauses resumed (`cache/from-config.ts`)                                     | `catalogue`              |
+| Everything else (own account, carts, events, support, requests, the Mechanic Network, staff tools)                                                        | none (listed explicitly) |
+
+**Stock guard** (review 2026-12-08): the same test also finds, mechanically, every route that moves stock: functions
+in `packages/db/src` and `apps/api/src` that update/insert/delete `shopInventory`, then every function calling one of
+them, transitively; any mutating route handler calling one of those must clear `catalogue`. It found the quote accept
+(acceptQuoteOffer → placeOrder → reserveStock) and the refund decisions, which the first version had listed as "none".
+
+**TTL-only writers** (no invalidation reaches the cache; changes show within the TTL, at most 120 s for catalogue,
+300 s for the rest): the CLI importers (`db:import:*`), `pnpm db:prices:import`, the seed scripts and any manual SQL —
+they run from the repo machine, which cannot reach the server's private Redis; also the in-process 5-minute segment
+name lookup (`vehicle-segments.ts`) and the network access mode's 10 s in-process cache. About the window the
+website's own cache already had. A price at checkout is always computed live.
+
+**Safety:** Redis errors or a reply slower than 250 ms mark it down for 15 s and the in-process copy takes over (TTL
+capped at 30 s, 300 entries); a request never fails because of the cache. An unreadable entry is a miss (`badEntries`),
+not "Redis down". Single flight per key in a process, joined only by a request that saw the same tag versions (one that
+saw a newer version never takes an older run's answer).
+
+**Lost bumps** (review 2026-12-08): a bump that cannot reach Redis stays pending in the process, and while anything is
+pending that process neither serves from nor stores into Redis (in-process copies only); the pending bumps are replayed
+before its next Redis read, after its next invalidation, and every 5 s in the worker (which makes no reads). Every API
+and worker process also bumps every tag once at start, so bumps held by a slot that a blue/green switch stopped, or by
+a crashed worker, are delivered by its successor. **Residual bound:** an entry can outlive a write only if the writing
+process dies while Redis is unreachable and no process starts afterwards; then it is stale for at most its TTL (120 s
+catalogue, 300 s others).
+
+**Redis memory** (review 2026-12-08): Redis is 64 MB with `noeviction` and also holds the rate-limit counters (which
+fail closed), so the cache is fenced three ways: each process keeps at most `PUBLIC_CACHE_REDIS_MB` (default 8) of
+live entries, each counted with ~100 bytes of Redis overhead on top of key and value; nothing is stored while Redis
+reports `used_memory` above 40 MB (INFO read through a constant EVAL script at most every 15 s); entries over 512 KB are
+never stored. A separate cache Redis with `allkeys-lru` was considered and not built: the API speaks to Redis through
+`srh` (REST), so it would need a second `srh` container (160 MB limit) on a 1.9 GB server.
+
+With the shared cache on, the per-process 60 s copies of the category/segment lists and search suggestions are skipped
+(they would hand a just-cleared cache up to 60 s old data to store). Switch: `PUBLIC_CACHE=off`. Metrics: one
+`public_cache` log line every 500 lookups (`hits`, `misses`, `shared`, `bypass`, `stored`, `overBudget`, `overMemory`,
+`redisErrors`, `badEntries`, `memoryMode`, `pendingBumps`, `redisBytes`, `redisUsedMemory`); `public_cache_redis_down`
+when it falls back.
+
+**Website side:** the public sources already used the data cache with tags (`next: { revalidate, tags }`, server-side
+only; no JS budget change). Now the API also refreshes the website after every classified write (`/api/revalidate`,
+`REVALIDATE_SECRET`, batched 500 ms): tags `catalogue` (expires at once, `{ expire: 0 }`, so no stale price),
+`workshops`, `roadside-city`, `ustaad-access`, plus the earlier `content`, `site-layout`, `company` (served stale while
+refreshing). The content, site and company routes keep refreshing their own website tags themselves (precisely, at
+once), so the cache layer refreshes none for them, and for a settings write it leaves out `site-layout` (the settings
+route sends it on a motion switch): no duplicate calls. The call goes to `WEB_INTERNAL_URL`
+(`http://web-internal:3000`, a compose alias of both website slots) so the secret header never passes Caddy, its log
+or a future page rate limit; Caddy's log also drops `X-Revalidate-Secret` should a call ever go through it. The website
+ignores tags it does not know (an API one release ahead) and refreshes the known ones. Because of all that the catalogue
+listing and the workshop page moved from 30 s to 60 s. Signed-in fetches stay `no-store`
+(`apps/web/test/public-fetch-cache.test.ts`).
+
+**Expected savings** (to be measured with `pg_stat_statements` and the `public_cache` hit ratio a day after deploy):
+site furniture, content, company, roadside, network access, categories, segments, workshops and recommendations are
+refreshed by the website about once a minute each; the API now answers 4 of 5 of those refreshes (TTL 300 s) or 1 of 2
+(120 s) from Redis: **about 60–80 % fewer database reads** for those routes. The catalogue listing and product page
+depend on how often crawlers repeat a URL within 2 minutes; with the website's own refresh halved (30 → 60 s) and both
+website slots, browser pickers and crawlers sharing one copy, expect **about 30–60 % fewer listing queries** (~100–200 an
+hour instead of ~350). Together roughly a third to a half of the remaining public-read egress. Next lever if bots
+dominate: the scraper block in Caddy (`docs/runbooks/traffic.md`).
+
+Tests: `apps/api/test/public-cache.test.ts` (keys, TTLs, hit/miss, invalidation, a write during a read, single flight,
+Redis down/slow, replayed bumps, byte budget, signed-in bypass, errors and private answers never stored),
+`public-cache-rules.test.ts` (every write route classified, read policies, no cookie readers),
+`public-cache-price.test.ts` (real app + PGlite: a price change shows on the next anonymous read; checkout not cached);
+`apps/web/test/public-fetch-cache.test.ts`, `admin-tier2.test.ts` (revalidation tags and profiles),
+`catalogue-api-source.test.ts`, `caddy-bot-rules.test.ts`.

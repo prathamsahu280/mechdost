@@ -45,6 +45,13 @@ services:
       REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
     expose:
       - '3000'
+    # Private name for the API's cache refresh calls (egress pass 3 review, 2026-12-08): the API reaches
+    # `http://web-internal:3000/api/revalidate` on this network, so the shared secret never passes Caddy (or its log, or a
+    # future page rate limit). Both slots carry it; during a switch either may answer (the other refreshes within 60 s).
+    networks:
+      default:
+        aliases:
+          - web-internal
     # Faster first check than the image's 30 s so a new slot is switched in as soon as it is up (release.sh waits
     # for "healthy"); the test itself still comes from the image's HEALTHCHECK.
     healthcheck:
@@ -116,6 +123,8 @@ services:
       SENTRY_RELEASE: ${IMAGE_TAG:?set IMAGE_TAG}
       # One proxy (Caddy) in front: client IPs for rate limits come from X-Forwarded-For.
       TRUSTED_PROXY_HOPS: '1'
+      # Website cache refresh over the private network, not through Caddy (see the web slots' alias).
+      WEB_INTERNAL_URL: http://web-internal:3000
       # Firebase admin credentials (Q93, 2026-11-14): the project's service-account key, copied once to
       # /opt/mechdost/firebase-admin.json on the server (mode 600, uid 1000 = the container's `node` user), never in
       # git. Needed for revocation checks, sign-in tokens and the Realtime Database.
@@ -167,6 +176,7 @@ services:
       NODE_OPTIONS: --max-old-space-size=160
       SENTRY_RELEASE: ${IMAGE_TAG:?set IMAGE_TAG}
       TRUSTED_PROXY_HOPS: '1'
+      WEB_INTERNAL_URL: http://web-internal:3000
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-admin.json
       DATABASE_CA_CERT: /run/secrets/supabase-ca.crt
     volumes:

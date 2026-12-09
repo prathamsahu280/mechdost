@@ -21,6 +21,7 @@ import { AssistantUnavailableError, type AssistantModel } from './provider';
 import { paiseToMicro, type AssistantRuntime } from './runtime';
 import { runTool, type AssistantData, type ToolContext } from './tools';
 import { looksLikeProductQuery } from './presearch';
+import { categoryOfSearch, productSearchWords } from './search-words';
 import { withDeadline } from '../notify/deadline';
 import { buildUserContext } from './user-context';
 import { NEUTRALISE_MAX, neutraliseLinkable, toWhatsAppMarks } from './whatsapp-format';
@@ -111,6 +112,42 @@ const openLabel = (style: ReplyStyle, page: string) =>
       ? hi.assistant.srv_open_page
       : en.assistant.srv_open_page
   ).replace('{page}', page);
+
+/** Shop categories with a "See all …" button (slug → `categories.<key>` in the locale files). */
+const CATEGORY_KEYS: Readonly<Record<string, 'tyres' | 'lubricants' | 'batteries' | 'bearings' | 'filters'>> =
+  {
+    tyres: 'tyres',
+    lubricants: 'lubricants',
+    batteries: 'batteries',
+    bearings: 'bearings',
+    filters: 'filters',
+  };
+
+/** The category page as an open link ("See all lubricants" → `/shop?category=lubricants`), or null. */
+export function categoryLink(
+  slug: string | null,
+  style: ReplyStyle,
+  path: (href: string) => string,
+): AnswerResult['links'][number] | null {
+  const key = slug ? CATEGORY_KEYS[slug] : undefined;
+  if (!slug || !key) return null;
+  const name = (style === 'hi' ? hi : en).categories[key];
+  const action =
+    style === 'hinglish'
+      ? en.assistant.srv_wa_see_category_hinglish.replace('{category}', name)
+      : (style === 'hi' ? hi : en).assistant.srv_wa_see_category.replace(
+          '{category}',
+          style === 'hi' ? name : name.toLowerCase(),
+        );
+  return {
+    id: `category_${slug}`,
+    href: path(`/shop?category=${slug}`),
+    label: name,
+    start: null,
+    open: true,
+    action,
+  };
+}
 
 export const mentionsSupport = (text: string) => /whatsapp|व्हाट्सएप|7978776551/iu.test(text);
 
@@ -257,12 +294,15 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     };
     // A product question on WhatsApp gets its catalogue search now, so the model answers in one round instead of two
     // (founder 2026-12-07: ~7 s). Bounded: a slow or failed search just leaves the model to search itself.
-    const pre =
-      input.channel === 'whatsapp' && looksLikeProductQuery(last)
-        ? await withDeadline(2_500, 'assistant_presearch', () =>
-            runTool(deps.data, 'search_products', { query: last.slice(0, 120) }, ctx),
-          ).catch(() => null)
-        : null;
+    // The query is the message's product words, not the whole sentence (founder 2026-12-08: "just tell me how i can
+    // get hp lubricants" matched nothing, because the catalogue search needs every word).
+    const productQuery =
+      whatsapp && looksLikeProductQuery(last) ? productSearchWords(last) || last.slice(0, 120) : null;
+    const pre = productQuery
+      ? await withDeadline(2_500, 'assistant_presearch', () =>
+          runTool(deps.data, 'search_products', { query: productQuery }, ctx),
+        ).catch(() => null)
+      : null;
     input.onStep?.('presearch');
     const preBlock =
       pre && pre.cards.length > 0
@@ -331,6 +371,13 @@ catalogue already searched for this message (search_products result; call search
       model: r.model,
       channel: input.channel,
     });
+    const cards = r.cards.length > 0 ? r.cards : (pre?.cards ?? []);
+    // Nothing found for a product question on WhatsApp: a button to the category it names ("See all lubricants"),
+    // never another brand's product (founder 2026-12-08).
+    const category =
+      page && productQuery !== null && cards.length === 0
+        ? categoryLink(categoryOfSearch(productQuery), style, path)
+        : null;
     return {
       ...base,
       id,
@@ -342,8 +389,8 @@ catalogue already searched for this message (search_products result; call search
       fixedKey: page ? null : 'srv_handoff',
       tools: r.tools,
       // The model answered from the pre-search without calling the tool: those results are the reply's products.
-      cards: r.cards.length > 0 ? r.cards : (pre?.cards ?? []),
-      links: page?.links ?? [],
+      cards,
+      links: [...(category ? [category] : []), ...(page?.links ?? [])],
       reply,
     };
   } catch (err) {

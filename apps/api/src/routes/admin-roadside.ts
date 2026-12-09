@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import type { Permission } from '@mechdost/shared/rbac';
@@ -40,7 +41,7 @@ const responses = { 200: json(Anything, 'OK'), ...conflict, ...errorResponses };
 const meta = { tags: ['roadside-admin'], security: [{ bearerAuth: [] }] };
 const City = z.object({ city: z.string().regex(/^[A-Z]{3}$/) });
 const Override = z
-  .object({ reason: z.string().trim().min(5).max(200), expectedVersion: z.number().int().min(1) })
+  .object({ reason: z.string().trim().min(5).max(200), expectedVersion: VersionInt })
   .strict()
   .openapi('RsaArrivalOverride');
 

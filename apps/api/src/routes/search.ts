@@ -64,7 +64,7 @@ export function searchRoutes(deps: AppDeps) {
     c.header('Cache-Control', SUGGEST_CACHE);
     if (Array.from(q).length < SUGGEST_QUERY_MIN) return c.json({ items: [], didYouMean: null }, 200);
     const key = `${cityCode}|${locale}|${q.toLowerCase()}`;
-    const body = await cache.getOrLoad(key, async () => {
+    const load = async () => {
       const found = await suggestCatalogue(deps.db, {
         q,
         locale,
@@ -78,7 +78,10 @@ export function searchRoutes(deps: AppDeps) {
         priceFrom: i.priceFrom ?? false,
       }));
       return { items, didYouMean: items.length === 0 ? await didYouMeanCatalogue(deps.db, q) : null };
-    });
+    };
+    // With the shared public cache on (egress pass 3) it is cached in front of this handler with tag invalidation;
+    // a per-process copy here would hand it up to 60 s old prices right after a price change.
+    const body = deps.publicCache ? await load() : await cache.getOrLoad(key, load);
     return c.json(body, 200);
   });
 }

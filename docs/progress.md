@@ -8,6 +8,94 @@ spec 08, spec 12, decision 2026-12-08 (PROPOSED), Q-MX-1..4, demo runbook. No mi
 Next (lead): founder picks the variant (Q-MX-1) and landing (Q-MX-2); then remove the other variants and the demo route,
 run the Q-USTAAD-WS-1 cleanup SQL, merge, deploy with the switch off, turn it on (Q-MX-4).
 
+## 2026-12-09 01:00 IST - LIVE: egress pass 3 + WhatsApp search fix (269d8f88)
+
+Deployed 269d8f88 (CI + Deploy green, checked live): public API cache on (public_cache log: hits rising, 0 Redis
+errors), website refresh over `web-internal` (401 = secret checked). `REVALIDATE_SECRET` was never set on the server
+before tonight (so no secret ever reached the Caddy log); a fresh one was set with set-env.sh and web_blue, api_green and
+worker recreated. One 500 on `/v1/catalogue/products` (toCard `num()` TypeError, query redacted, website-server caller)
+— pre-existing code path, Sonnet debug agent running. WhatsApp fix live: founder to re-send "just tell me how i can get
+hp lubricants" from his phone.
+
+Not merged, waiting for the founder on 2026-12-09 (reminders in memory):
+
+- Mechanic mode demo (branch `worktree-agent-a705190eb6138acb1` 55808c4c, demo :3195): pick A/B/C + landing.
+- Add-vehicle v2 + owner photos (branch `worktree-agent-a5351222b9aeaa732`, head 016e202f, migration 0151, security
+  review fixed): founder review; needs a private R2 bucket `mechdost-vehicle-photos` before deploy.
+- 38 Commons vehicle photo candidates + 21 BiRefNet re-cuts (branch `worktree-agent-a0c96d779419e99b0` 10b8cbab):
+  review sheet; check bay lights before shipping re-cuts.
+- Cut-out choice (tap-to-cut / overnight HD / both); `img.mechdost.com` on Cloudflare.
+- Agents use Sonnet from 2026-12-08 (founder); lead verifies their work.
+
+## 2026-12-09 - URGENT: mechanics could not apply (builder, branch `worktree-agent-a061090ac5e4fbdaf`; not pushed)
+
+Root cause and fix in decision 2026-12-09 "Mechanic self-serve application fixed". Migration `0151_mechanic_note_optional`
+(NOT VALID + VALIDATE), rate limit credited on failed submits, friendly en + hi errors, option-matrix + founder-payload
+tests, sibling-form minimal-input tests (seller, delivery agent, trade, fleet all passed; garage has no writer yet).
+Deploy: migration 0151 first (`pnpm db:migrate`), then API, then web. Nothing touched on the server or real database.
+
+## 2026-12-09 - Worker sweeps: UNDEFINED_VALUE failures (urgent builder; not pushed)
+
+Live logs (worker 269d8f88): `assignment_expiry_failed` and `pause_resume_failed` with `UNDEFINED_VALUE`. Root cause of the undefined
+not proven from code: both sweeps read rows (`select id ...`, `select id, version, ...`) and pass a field straight into the next
+query; a row that comes back without that field reaches postgres.js as `undefined`. These paths have not changed since 2026-11-15
+(partners, assignments) and 2026-11-03 (expiry loop), so 269d8f88 did not change them. Fix: `resumeEndedPauses` isolates each shop
+(try per shop, `onError` callback, row guard) as the assignment sweep already did; `expireDueAssignments` guards a row without an id
+and reports its column names; the worker logs shop id / column names. See decisions 2026-12-09. Lead: run the SQL in the report on
+live to see rows still due, deploy worker.
+
+## 2026-12-09 - Catalogue list 500 "not a number" in toCard (builder, branch `worktree-agent-a5578a35f7b7ff55f`; not pushed)
+
+Live 2026-12-08 19:07:30 UTC (API 269d8f88): one `GET /v1/catalogue/products` returned 500, `TypeError: not a number` from
+`num` in `toCard`. Fuzzed `listCatalogue` on PGlite (`packages/db/test/catalogue-fuzz.test.ts`): q (incl. Hindi, typo, size),
+category, brand, PIN (known, unknown, none), sort x5, available, locale, segments, vehicle, productIds, paging to the end,
+over data with photos, approved and pending reviews, city and PIN admin prices, active variants with null MRP: no failure,
+so the SQL gives every card column in every branch and the cause is not a query shape the schema allows. Not reproduced;
+likely a transient row-shape hole (driver or pooler side). Hardened `toCard` (`packages/db/src/repo/catalogue.ts`): a hole
+in one numeric column (price without MRP, rating count without average, photo without size, missing size count) drops that
+part of the card (no offer, no rating, no photo, one size) instead of failing the list, and logs one JSON line per
+row `{"severity":"WARNING","message":"catalogue_card_hole",productId,field,valueType}` (hard rule 3: never silent; lead
+review: the live pooler is the session pooler, so the pooler hypothesis is out); test
+`packages/db/test/catalogue-card-row.test.ts` (RED before, GREEN after). Follow-up for the lead: search the API log for `catalogue_card_hole` (its `field` names the column).
+
+## 2026-12-09 - Staff access window 7 days idle / 30 days absolute (builder, branch `worktree-agent-a5899c305a5324d44`; not pushed)
+
+Founder decision (decisions 2026-12-09): staff access slides while used, ends after `staff.session_idle_days` (7) without
+activity, capped at `staff.session_max_days` (30, Q-STAFF-SESS-1). Reuses `user_sessions.last_active_at` (no migration);
+audit `auth.staff_session_expired`; review fixes: stored end (`staff_ended_at`, migration 0152) so raised settings never revive a window, unique audit row, resume pinned; no step-up (founder); admin settings with Hindi labels; specs 01 and 13 updated. Tests:
+`apps/api/test/staff-session.test.ts`, `packages/shared/test/auth.test.ts`. Lead: independent security review, then merge.
+
+## 2026-12-08 - Egress pass 3: public API cache, website refresh on writes, bot report (builder, branch `worktree-agent-a1699b3e4a9575cf9`; not pushed)
+
+Founder items 1–3. Built (decision 2026-12-08 "Egress pass 3"; spec 16 "Public response cache"): shared Redis cache
+(through `srh`, existing client) for public anonymous GETs with TTLs 60–300 s, tag version counters bumped by every
+classified write route (test fails on an unclassified one) and by the worker's stock/pause sweeps, in-process fallback,
+single flight, byte budget, `X-Cache` header, `public_cache` log line; website refresh of `catalogue` (expire at once),
+`workshops`, `roadside-city`, `ustaad-access` on writes; catalogue listing and workshop page website cache 30 → 60 s;
+Caddy log rotation 32 MiB × 20 gzip; `deploy/bot-report.sh`; ready-to-enable `block_scrapers` and commented page
+rate limit (needs a Caddy plugin). New env (optional): `PUBLIC_CACHE`, `PUBLIC_CACHE_REDIS_MB`. No migration, nothing
+on the server or real database. Next (lead): merge, deploy (API + worker + web), recreate Caddy once at a quiet moment
+for the new rotation, check `X-Cache` MISS→HIT and Redis memory, run the bot report after a day, snapshot
+`pg_stat_statements` before/after; founder decides Q-BOTS-1.
+
+Review fixes (second commit, decision 2026-12-08 "Egress pass 3: independent review fixes"): quote accept and refund
+decisions clear `catalogue` (mechanical stock guard test); no Redis reads or stores while a bump is pending, worker
+replays every 5 s, every process bumps all tags at start; refresh goes to `WEB_INTERNAL_URL` (compose alias
+`web-internal`) and Caddy deletes `X-Revalidate-Secret` from its log — **rotate `REVALIDATE_SECRET` after deploy**;
+budget 8 MB with per-key overhead and a 40 MB `used_memory` ceiling; workshop coordinates rounded to 3 decimals; nits
+5–11 (same-version single flight, bad entry = miss, website ignores unknown tags, Bearer-JWT-only bypass, no duplicate
+website refreshes, docs).
+
+## 2026-12-08 - WhatsApp assistant: product words search, brand filter, "View product" button (founder bug)
+
+Founder 20:56: "just tell me how i can get hp lubricants" → a BPCL MAK tractor oil link preview + raw address. Root
+cause: the WhatsApp pre-search sent the whole sentence to the catalogue search (every word must match → 0 rows) and
+the model improvised. Fixed in the assistant layer only (website search unchanged): `search-words.ts`
+(`productSearchWords` en / Hinglish / Hindi, `namedBrands`, `categoryOfSearch`, `searchSteps` ≤ 3 queries); named
+brand = filter (data layer + tool, note `named_brand_not_found`, prompt rule); one product → "View product" button, no
+address in the text; nothing found → "See all <category>" button (`/shop?category=…`). Spec 18, decision 2026-12-07
+amended. Not pushed. Next (lead): merge, deploy API + worker, re-ask the founder's sentence on the test number.
+
 ## 2026-12-08 - Database egress pass 2 (builder, branch `worktree-agent-afb6da45ef17c55e7`; not pushed)
 
 After 7c5ce277 (reconnects) ~250 MB/day of Supabase pooler egress remained. Built (spec 16 "Database egress
@@ -3071,3 +3159,17 @@ Built per the founder's rulings (spec 01 "My Garage v4", decisions 2026-11-29): 
 
 - Founder iPhone "Sign-in isn't working right now" on Send code = `auth/invalid-recaptcha-token` (unmapped). Fixed: mapped to the bot-check message, one automatic retry with a new verifier (`auth_code_retry` event), warm verifier dropped after 90 s. See decisions 2026-12-01 and `apps/web/src/lib/auth/phone-send.ts`.
 - Console side (not code): phone enforcement ENFORCE and toll-fraud block at 0.5 are being relaxed by the lead/founder. Verify on a real iPhone after deploy by comparing `auth_code_retry` with `auth_code_failed`.
+
+## 2026-12-09 16:30 IST - Cart bug fixed on a branch (badge 13, page "empty"; not pushed)
+
+Cause and rulings in decision 2026-12-09 "Cart: quantity stops at stock". Server caps add/set at stock (QTY_CAPPED) and
+returns per-line status; the cart page lists every line (Only N available / No longer available), blocks checkout until
+fixed; badge and page share `cartUnitCount`; product page message en + hi. Tests in db, api, web. No migration. Founder's
+live cart self-corrects after deploy (next sync adopts the capped server cart, or one tap on "Reduce to 2").
+
+## 2026-12-09 - Audit follow-up builder (branch `worktree-agent-acac34b0a65b80586`, not pushed)
+
+Fixed from the audit: workshop form honest in real mode (C2), rate-limit refunds (H3), Ustaad leave under a restriction
+(H4), support "Account deletion" option (H5), pg codes to 422 (H6), version cap, NUL guard, garage dates, checkout and
+delivery messages. Gates added: minimal-body sweep, form-options-match-API. Decision "Audit ... 500 class closed" in
+`docs/decisions.md`. Open: Q111 (workshop application API), follow-ups in `docs/questions-for-user.md`.

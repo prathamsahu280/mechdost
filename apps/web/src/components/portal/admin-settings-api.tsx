@@ -90,6 +90,8 @@ const SETTING_HELP = {
   'quotes.min_units': 'help_quotes_min_units',
   'quotes.cod_cap_paise': 'help_quotes_cod_cap_paise',
   'catalogue.require_hindi_to_publish': 'help_catalogue_require_hindi_to_publish',
+  'staff.session_idle_days': 'help_staff_session_idle_days',
+  'staff.session_max_days': 'help_staff_session_max_days',
   'customers.require_verified_email': 'help_customers_require_verified_email',
   'customers.savings_enabled': 'help_customers_savings_enabled',
   'support.customer_messages_per_ticket_per_day': 'help_support_customer_messages_per_ticket_per_day',

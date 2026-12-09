@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   cityScopeFrom,
@@ -87,7 +88,7 @@ const save = createRoute({
       content: {
         'application/json': {
           schema: z
-            .object({ city: CityCode.nullable(), value: Value, version: z.number().int().min(1).nullable() })
+            .object({ city: CityCode.nullable(), value: Value, version: VersionInt.nullable() })
             .strict()
             .openapi('AdminSettingSave'),
         },
@@ -115,10 +116,7 @@ const clear = createRoute({
       required: true,
       content: {
         'application/json': {
-          schema: z
-            .object({ city: CityCode, version: z.number().int().min(1) })
-            .strict()
-            .openapi('AdminSettingClear'),
+          schema: z.object({ city: CityCode, version: VersionInt }).strict().openapi('AdminSettingClear'),
         },
       },
     },

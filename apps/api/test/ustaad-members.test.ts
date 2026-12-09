@@ -263,13 +263,11 @@ describe('open', () => {
     expect(shape(await call(customer, 'POST', '/ustaad/me/leave'))).toEqual(expected);
   });
 
-  it('join is limited to 3 a day with Retry-After (SR-43)', async () => {
+  it('join: refused attempts do not use the 3-a-day limit (SR-43, audit 2026-12-09 H3)', async () => {
     const p = await person();
     const bad = { ...JOIN, pincode: '440001' };
-    for (let i = 0; i < 3; i += 1) expect((await call(p, 'POST', '/ustaad/join', bad)).status).toBe(422);
-    const limited = await call(p, 'POST', '/ustaad/join', bad);
-    expect(limited.status).toBe(429);
-    expect(limited.headers.get('retry-after')).toBeTruthy();
+    for (let i = 0; i < 5; i += 1) expect((await call(p, 'POST', '/ustaad/join', bad)).status).toBe(422);
+    expect((await call(p, 'POST', '/ustaad/join', JOIN)).status).not.toBe(429);
   });
 
   it('a member who left is out at once', async () => {

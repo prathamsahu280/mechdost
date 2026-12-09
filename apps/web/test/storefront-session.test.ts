@@ -49,6 +49,7 @@ const line = (sku: string, qty = 1) => ({ sku, qty });
 const serverCart = (...lines: { sku: string; qty: number }[]) => ({
   lines: lines.map((l) => ({ ...l, slug: l.sku.toLowerCase(), name: l.sku, brand: 'B' })),
   dropped: [],
+  capped: [],
 });
 
 beforeEach(() => {

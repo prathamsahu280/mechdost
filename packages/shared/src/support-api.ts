@@ -21,6 +21,20 @@ export const SUPPORT_TICKET_KINDS = [
   'other',
 ] as const;
 export type SupportTicketKind = (typeof SUPPORT_TICKET_KINDS)[number];
+
+/**
+ * The kinds the support form offers (they must all be creatable through `POST /support/tickets`, whose enum has no
+ * `deletion_request`: account deletion has its own route; audit 2026-12-09). `labour_redo` only when a job is preset.
+ */
+export function supportFormKinds(presetRedo: boolean): SupportTicketKind[] {
+  return SUPPORT_TICKET_KINDS.filter(
+    (k) =>
+      (k !== 'labour_redo' || presetRedo) &&
+      k !== 'rsa_bill_dispute' &&
+      k !== 'ustaad_appeal' &&
+      k !== 'deletion_request',
+  );
+}
 /** Same limits as the API (`TICKET_BODY_MAX`, `DAILY_TICKET_LIMIT` in packages/db). */
 export const SUPPORT_BODY_MAX = 2000;
 export const SUPPORT_DAILY_LIMIT = 5;

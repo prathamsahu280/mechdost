@@ -1,5 +1,6 @@
 import { CartDto, CartUnchangedDto, CART_MAX_LINES, type ServerCart } from '@mechdost/shared/cart-api';
 import { cartNow, replaceCart, type CartLine } from '@/demo/cart-store';
+import { CART_CAPPED_EVENT, type CartCappedDetail } from './cart-capped-event';
 import { authed } from './orders-api';
 
 /**
@@ -116,7 +117,17 @@ async function sendOp(locale: Locale, op: Op): Promise<ServerCart | null> {
       : op.kind === 'set'
         ? await authed(locale, `${path}${q}`, CartDto, { method: 'PUT', body: { qty: op.qty } })
         : await authed(locale, `${path}/add${q}`, CartDto, { method: 'POST', body: { qty: op.qty } });
-  return res.ok ? res.data : null;
+  if (res.ok) {
+    // The server cut a quantity down to stock (QTY_CAPPED): tell the product page's button, which words it (en + hi).
+    for (const c of res.data.capped)
+      window.dispatchEvent(
+        new CustomEvent<CartCappedDetail>(CART_CAPPED_EVENT, {
+          detail: { sku: c.sku, available: c.available },
+        }),
+      );
+    return res.data;
+  }
+  return null;
 }
 
 /** After an op the snapshot says what this browser now believes the server holds for that line. */

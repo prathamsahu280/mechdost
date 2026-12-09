@@ -28,8 +28,24 @@ export interface PricedLine {
   listPricePaise?: number | null;
 }
 
+/**
+ * A cart line the quote could not price (live bug 2026-12-09: the cart page showed "empty" while the badge counted 13).
+ * It stays on the page with what is wrong: `insufficient_stock` (only `available` can be delivered) or `unavailable`.
+ */
+export interface IssueLine {
+  sku: string;
+  slug: string;
+  name: string;
+  qty: number;
+  issue: 'unavailable' | 'insufficient_stock';
+  available: number;
+  photo: PricedLine['product']['photo'];
+}
+
 export interface CartPricing {
   priced: PricedLine[];
+  /** Real data mode: lines that cannot be bought as they are; always empty in the demo. */
+  issues: IssueLine[];
   subtotalPaise: number;
   deliveryPaise: number;
   /** Cash-on-delivery total (includes `codFeePaise`); the total for an online payment is `onlineTotalPaise`. */
@@ -62,6 +78,7 @@ function useDemoCartPricing(lines: readonly CartLine[]): CartPricing {
   return useMemo(() => {
     const demo = priceCart(lines);
     return {
+      issues: [],
       priced: demo.priced.map(({ product, qty, linePaise, unitPaise, sku, sizeLabel }) => ({
         sizeLabel,
         product: {
@@ -167,8 +184,24 @@ function useApiCartPricing(
           },
         ],
   );
+  const issues: IssueLine[] = (quote?.lines ?? []).flatMap((l) =>
+    l.issue === null
+      ? []
+      : [
+          {
+            sku: l.sku,
+            slug: bySku.get(l.sku) ?? l.sku.toLowerCase(),
+            name: l.name ?? l.sku,
+            qty: l.qty,
+            issue: l.issue,
+            available: l.available ?? 0,
+            photo: l.photo ?? null,
+          },
+        ],
+  );
   return {
     priced,
+    issues,
     subtotalPaise: quote?.subtotalPaise ?? 0,
     deliveryPaise: quote?.shippingPaise ?? 0,
     totalPaise: quote?.totalPaise ?? 0,

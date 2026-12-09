@@ -11,6 +11,7 @@ import { LocalLink } from '@/components/ui/local-link';
 import { portalField } from '@/components/portal/portal-styles';
 import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
+import { agentApplyErrorKey } from '@/lib/delivery/apply-error';
 
 type Field = 'name' | 'email' | 'vehicle' | 'consent';
 const ORDER: readonly Field[] = ['name', 'email', 'vehicle', 'consent'];
@@ -113,7 +114,7 @@ export function AgentApplyForm() {
       },
     });
     if (res.ok) return { code: res.data.code, tracked: res.data.code !== null };
-    setFormError(res.status === 429 ? t('errLimit') : t('errSend'));
+    setFormError(t(agentApplyErrorKey(res.status, res.code)));
     requestAnimationFrame(() => document.getElementById('agent-apply-form-error')?.focus());
     return null;
   }

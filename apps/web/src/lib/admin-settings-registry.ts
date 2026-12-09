@@ -74,7 +74,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
   },
   // WhatsApp AI auto-reply (spec 18, 2026-12-06) answers support messages, so it sits with support.
   { id: 'support', icon: LifeBuoy, prefixes: ['support.', 'whatsapp.'] },
-  { id: 'limits', icon: ShieldCheck, prefixes: ['api.', 'assistant.', 'garage_ai.'] },
+  { id: 'limits', icon: ShieldCheck, prefixes: ['api.', 'assistant.', 'garage_ai.', 'staff.'] },
   // Roadside assistance (user 2026-11-23): its settings land here once the keys exist (prefix `roadside.`).
   { id: 'roadside', icon: Siren, prefixes: ['roadside.'] },
   { id: 'other', icon: Settings2, prefixes: [] },
