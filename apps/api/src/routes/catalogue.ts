@@ -150,19 +150,24 @@ export function catalogueRoutes(deps: AppDeps) {
   // Egress (2026-12-08): the category and segment lists (with their live counts) are the same for everyone and
   // already public-cacheable for 5 minutes; each instance now also keeps them a minute, so the home page and the
   // shop's chips do not count every product on every request. One entry per language.
+  // With the shared public cache on (egress pass 3) these lists are cached in front of the handler, with tag
+  // invalidation; a second, per-process copy here would hand a just-invalidated cache up to 60 s old data to store.
+  const local = !deps.publicCache;
   const categoryCache = new TtlCache<CatalogueCategory[]>(PUBLIC_LIST_TTL_MS, 2);
   const segmentCache = new TtlCache<PublicSegment[]>(PUBLIC_LIST_TTL_MS, 2);
 
   return app
     .openapi(categories, async (c) => {
       const locale = c.req.valid('query').locale;
-      const rows = await categoryCache.getOrLoad(locale, () => listCatalogueCategories(deps.db, locale));
+      const load = () => listCatalogueCategories(deps.db, locale);
+      const rows = local ? await categoryCache.getOrLoad(locale, load) : await load();
       c.header('Cache-Control', CATEGORY_CACHE);
       return c.json({ categories: rows }, 200);
     })
     .openapi(segments, async (c) => {
       const locale = c.req.valid('query').locale;
-      const rows = await segmentCache.getOrLoad(locale, () => listPublicSegments(deps.db, locale));
+      const load = () => listPublicSegments(deps.db, locale);
+      const rows = local ? await segmentCache.getOrLoad(locale, load) : await load();
       c.header('Cache-Control', CATEGORY_CACHE);
       return c.json({ segments: rows }, 200);
     })

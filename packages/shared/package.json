@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./money": "./src/money.ts",
+    "./version": "./src/version.ts",
     "./email-canonical": "./src/email-canonical.ts",
     "./coins": "./src/coins.ts",
     "./coins-api": "./src/coins-api.ts",

@@ -3,6 +3,7 @@
  * "Membership" onboarding; plan tasks B2, B4). Strict bodies (no mass assignment); never a phone number in a view
  * (SR-34). The certificate proof stays refused while `verify.certificate_enabled` is off (PENDING #28).
  */
+import { VersionInt } from '../../version';
 import { z } from 'zod';
 import {
   COACHMARK_TARGETS,
@@ -22,7 +23,7 @@ import { WORKSHOP_APPLICANT_ROLES } from '../../partner-codes';
 import { LADDER_UNLOCKS } from '../ladder';
 
 const REQUESTABLE = ['naya', 'pakka', 'bada', 'master'] as const;
-const version = z.number().int().min(1);
+const version = VersionInt;
 const note = z.string().trim().max(500).nullable();
 
 export const RequestVerificationDto = z

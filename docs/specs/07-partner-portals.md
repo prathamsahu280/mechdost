@@ -12,6 +12,8 @@ Mobile-first portals where partners accept work fast, manage catalogue/menus and
 
 > **2026-12-06 (founder): workshop applications ask "Are you the workshop's owner or manager?"** (required radio, Owner / Manager; `apply.applicantRole*`, en + hi). Stored as a code: `partner_applications.applicant_role` (`owner` | `manager`, nullable for older rows, CHECK only on kind `garage`; migration `0145_workshop_applicant_role`, **not applied** to any database yet). Code list `WORKSHOP_APPLICANT_ROLES` and `WorkshopApplicantRoleSchema` in `packages/shared/src/partner-codes.ts` / `partners.ts`; staff see "Owner or manager: …" on the application in both admin views (`ApplicationDetail.applicantRole`, `getApplication`). The workshop form still saves to the demo store (no `POST` for workshop applications, Q111), so server-side "required" arrives with that endpoint; the column and Zod schema are ready for it. The `click` event is strict `{ id, path }`, so the answer is not an analytics property yet. Tests: `packages/db/test/workshop-applicant-role.test.ts`, `packages/shared/test/partners.test.ts`, e2e `apps/web/e2e/workshop-application.spec.ts`. Same day: workshop roles lost Mechanic Network access (spec 23 "Eligibility"); the partner space still does not offer a workshop "Apply as a mechanic".
 
+> **2026-12-09 (audit): in real mode (`NEXT_PUBLIC_AUTH_MODE=firebase`) `/partners/apply/garage` shows a hand-off to MechDost support (WhatsApp with a drafted message, and a call; copy `apply.garageSupport*`, click ids `partner_application_garage_whatsapp` / `_call`) instead of the form, because the form only wrote to the browser demo store and staff never saw the application. The form stays for demo builds. Real `POST` for workshops: still Q111. Test: `apps/web/test/workshop-apply-support.test.ts`.**
+
 Public forms (concept `launchRequest` kinds Seller / Garage / Mechanic application with the same fields + light KYC uploads: GSTIN or declaration, PAN, bank, photos, location pin) → `partner_applications` → admin review checklist → approve creates `shops`/`workshops` + invites owner phone (OTP login gives `partner_id` claim) → owner completes profile → admin publishes. Rejected with reason; reapply allowed.
 
 ## Shop portal (`/partner/shop`)
@@ -601,3 +603,12 @@ application pre-filled from their Mechanic Network card (name, workshop name, PI
 account; owner or manager; consent). Admin → Onboarding shows "Fast track: Garage Malik". Staff review and approve it
 like any workshop application; this is the first API-created workshop application (the public workshop form is still
 the demo form, Q111), so the approval converts it with the existing workshop onboarding steps.
+
+### Mechanic application: optional fields and retries (2026-12-09)
+
+`POST /v1/me/mechanic-application`: the note is optional and may be null in `partner_applications.details` for kind
+`mechanic` (CHECK `partner_applications_details_for_others`, migration 0151). The one-a-day limit counts only accepted
+applications (a failed attempt is credited back). Errors the form shows in its own words (en + hi): `RATE_LIMITED`
+(wait time from `Retry-After`), `APPLICATION_OPEN`, `PINCODE_NOT_SERVED` (422, on the PIN field),
+`VERIFICATION_REQUIRED`, `VALIDATION` (400). Acceptance tests: `mechanic-application-submit.test.ts` (every speciality,
+radius, years 0 and 60, note empty or present), `mechanic-apply-retry.test.ts` (founder payload, retry after a failure).

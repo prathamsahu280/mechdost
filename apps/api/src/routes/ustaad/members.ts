@@ -25,7 +25,7 @@ import {
   isStaffSessionExpired,
   requireUstaadMember,
 } from '../../middleware/ustaad-member';
-import { rateLimit } from '../../middleware/rate-limit';
+import { rateLimit, rateLimitRefunding } from '../../middleware/rate-limit';
 import { USTAAD_RATE_RULES } from '../../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../../types';
 import { validationHook } from '../../validation';
@@ -78,7 +78,7 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
     ['/ustaad/join', '/ustaad/me/leave'],
     rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.membershipWrites, userKey),
   );
-  app.on('POST', '/ustaad/join', rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.join, userKey));
+  app.on('POST', '/ustaad/join', rateLimitRefunding(deps.rateLimiter, USTAAD_RATE_RULES.join, userKey));
   app.on('POST', '/ustaad/me/leave', requireUstaadMember(deps));
 
   async function human(c: Context<AppEnv>, token: string | undefined) {

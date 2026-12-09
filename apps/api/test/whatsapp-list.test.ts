@@ -95,12 +95,58 @@ describe('WhatsApp reply with products', () => {
     expect(out.body).toContain(`${O}/shop/b`);
   });
 
-  it('one product card → text with the link preview on and its address (the preview rule), no button', () => {
+  it('one product card → a "View product" button to its page; no preview, no address in the text (founder 2026-12-08)', () => {
     const out = buildWhatsAppReply(answer([card('exide-a', 'Exide A')]), 'en', O);
     expect(out.kind).toBe('text');
-    expect(out.preview).toBe(true);
-    expect(out.extra).toBeUndefined();
-    expect(out.body).toContain(`${O}/shop/exide-a`);
+    expect(out.preview).toBe(false);
+    expect(out.extra).toEqual({ label: 'View product', url: `${O}/shop/exide-a` });
+    expect(out.body).not.toMatch(/https?:\/\//u);
+    expect(out.body).toContain('Exide A (₹4,999)');
+  });
+
+  it.each([
+    ['hi', 'प्रोडक्ट खोलें', '/hi/shop/exide-a'],
+    ['hinglish', 'Product dekhein', '/shop/exide-a'],
+  ] as const)('one product in style %s → the button label from the locale files', (style, label, path) => {
+    const out = buildWhatsAppReply(
+      { reply: 'x', links: [], cards: [{ ...card('exide-a', 'Exide A'), href: path }], faqLink: null },
+      style,
+      O,
+    );
+    expect(out.extra).toEqual({ label, url: `${O}${path}` });
+  });
+
+  it('one product: a model-written product address never reaches the text', () => {
+    const out = buildWhatsAppReply(
+      answer([card('exide-a', 'Exide A')], 'Exide A fits. See https://mechdost.com/shop/exide-a'),
+      'en',
+      O,
+    );
+    expect(out.body).not.toMatch(/mechdost\.com|https?:/u);
+  });
+
+  it('no products and a category page link → that category as the button ("See all lubricants")', () => {
+    const out = buildWhatsAppReply(
+      {
+        reply: "I couldn't find HP lubricants in stock right now.",
+        links: [
+          {
+            id: 'category_lubricants',
+            href: '/shop?category=lubricants',
+            label: 'Lubricants',
+            start: null,
+            open: true,
+            action: 'See all lubricants',
+          },
+        ],
+        cards: [],
+        faqLink: null,
+      },
+      'en',
+      O,
+    );
+    expect(out.extra).toEqual({ label: 'See all lubricants', url: `${O}/shop?category=lubricants` });
+    expect(out.body).not.toMatch(/https?:/u);
   });
 
   it('a page-only answer → the page link button, no preview', () => {

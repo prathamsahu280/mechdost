@@ -15,6 +15,20 @@ Decision 2026-11-14 (`docs/decisions.md` "Monitoring"). Both run in the **EU** a
 
 Nothing personal leaves: Sentry v11 (2026-11-30) is told to collect nothing on its own (`dataCollection: sentryDataCollectionOff()` in every `init`; v11 collects everything when that is unset), and events pass `scrubErrorEvent` (`packages/shared/src/error-scrub.ts`: no user, host, body, headers, cookies, query strings; no emails, phone numbers, tokens or SQL parameters in messages). PostHog gets only events with consent under notice `2026-11-14`+, personless, GeoIP off, props scrubbed again; server events carry no user.
 
+## Public response cache and who is calling (egress pass 3, 2026-12-08)
+
+- **Cache health:** the API logs `public_cache` every 500 lookups: `hits`, `misses`, `shared` (waited for another
+  request's answer), `bypass` (signed-in or odd query), `stored`, `overBudget` (Redis byte budget full, answer served
+  but not stored), `redisErrors`, `memoryMode` (Redis down, in-process copies), `redisBytes`.
+  `docker compose logs --since 1h api_<slot> | grep -E 'public_cache'`. A hit ratio under ~30 % after a day means the
+  traffic is mostly unique URLs (crawlers walking the catalogue): read the bot report. `public_cache_redis_down` means
+  Redis was slow (> 250 ms) or failing; requests still work. `public_cache_unclassified_write` means a write route is
+  missing from `WRITE_RULES` (the rules test should have caught it; it clears every tag meanwhile).
+- **Single response:** `curl -sI '<api url>' | grep -i x-cache` → `HIT`, `MISS` or `BYPASS`.
+- **Who is calling:** `bash /opt/mechdost/bot-report.sh --hours 24` (`docs/runbooks/traffic.md` "Bot report").
+- **Egress:** snapshot `pg_stat_statements` before and a day after the deploy (spec 16 "Database egress") and read the
+  Supabase egress graph.
+
 ## Reading 429s (API rate limits)
 
 A 429 `RATE_LIMITED` response carries `Retry-After` and `RateLimit-Limit/Remaining/Reset` (the rule that answered). The API log line has the route and status 429, no personal data. The limit that tripped is told by `RateLimit-Limit`: the signed-in number (default 300) means one account was too busy; the guest number (600) means one IP not signed in; the flood number (3000) means one IP overall. Change the numbers in Admin → Settings (API request limits); they apply on every instance within 45 seconds. Spec 13 "Global API limits".

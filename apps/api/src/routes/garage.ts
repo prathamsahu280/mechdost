@@ -97,7 +97,7 @@ const RequestCode = z
   .regex(/^SR-[A-Z]{3}-[0-9]{4}-[0-9A-HJKMNP-TV-Z]{6}$/)
   .openapi({ param: { name: 'code', in: 'path' } });
 const vehicleParams = z.object({ vehicleId: VehicleId });
-const versionQuery = z.object({ version: z.coerce.number().int().min(1) });
+const versionQuery = z.object({ version: z.coerce.number().int().min(1).max(2_147_483_647) });
 
 const WrittenDto = z.object({ id: z.uuid(), version: z.number().int() });
 const CheckWrittenDto = z.object({ id: z.uuid(), lifeLeftPct: z.number().int() });

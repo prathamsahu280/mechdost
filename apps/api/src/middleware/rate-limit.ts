@@ -36,6 +36,47 @@ export function rateLimit(limiter: RateLimiter, rule: RateRule, key: (c: Context
 }
 
 /**
+ * Like `rateLimit`, but a failed attempt (any 4xx or 5xx answer, 429 from another limit included) gives its unit
+ * back: a rejected form or a server error must not lock the person out (audit 2026-12-09, H3: Ustaad join, posts,
+ * stories, comments, reports, media). Use it only where failures cannot be abused (never sign-in or OTP attempts);
+ * the global per-user and per-IP limits still bound a flood of failures.
+ */
+export function rateLimitRefunding(
+  limiter: RateLimiter,
+  rule: RateRule,
+  key: (c: Context<AppEnv>) => string,
+  weight = 1,
+) {
+  return createMiddleware<AppEnv>(async (c, next) => {
+    const k = key(c);
+    await enforceRate(c, limiter, rule, k);
+    await next();
+    if (c.res.status >= 400) await limiter.credit?.(rule, k, weight);
+  });
+}
+
+/**
+ * Count `weight` against `rule`, run `work`, and give the unit back if `work` throws (the pattern of the mechanic
+ * application route). A 429 from the count itself throws before `work`, so nothing is credited then.
+ */
+export async function enforceRateRefundable<T>(
+  c: Context<AppEnv>,
+  limiter: RateLimiter,
+  rule: RateRule,
+  key: string,
+  work: () => Promise<T>,
+  weight = 1,
+): Promise<T> {
+  await enforceRate(c, limiter, rule, key, weight);
+  try {
+    return await work();
+  } catch (err) {
+    await limiter.credit?.(rule, key, weight);
+    throw err;
+  }
+}
+
+/**
  * Count `weight` units against `rule` inside a handler (weighted limits, e.g. events per batch). RateLimit-*
  * headers describe the request rule set by the middleware, so a weighted rule only adds Retry-After when it refuses.
  */

@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   DeletionBlockedError,
@@ -28,10 +29,7 @@ const Ask = z
   .object({ note: z.string().trim().max(2000).optional() })
   .strict()
   .openapi('AccountDeletionRequest');
-const Confirm = z
-  .object({ version: z.number().int().min(1) })
-  .strict()
-  .openapi('AccountDeletionConfirm');
+const Confirm = z.object({ version: VersionInt }).strict().openapi('AccountDeletionConfirm');
 
 const json = <T extends z.ZodType>(schema: T, description: string) => ({
   description,

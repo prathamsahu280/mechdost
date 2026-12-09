@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   bulkSetMrp,
@@ -50,7 +51,7 @@ const SwitchBody = z
   .object({
     hidden: z.boolean(),
     reasonCode: Reason.nullable().optional(),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict()
   .openapi('AdminGroupSwitch');

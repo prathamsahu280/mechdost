@@ -66,7 +66,7 @@ import {
 import { ApiError } from '../../errors';
 import { log, safeError } from '../../logger';
 import { requireUstaadMember, ustaadViewerOf } from '../../middleware/ustaad-member';
-import { rateLimit } from '../../middleware/rate-limit';
+import { rateLimit, rateLimitRefunding } from '../../middleware/rate-limit';
 import { USTAAD_RATE_RULES } from '../../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../../types';
 import { forYouPage, memoryFeedSnapshots } from '../../ustaad/feed/snapshot';
@@ -359,6 +359,9 @@ export function ustaadFeedRoutes(deps: AppDeps) {
   const userKey = (c: Context<AppEnv>) => c.get('auth').user.id;
   const limit = (rule: (typeof USTAAD_RATE_RULES)[keyof typeof USTAAD_RATE_RULES]) =>
     rateLimit(deps.rateLimiter, rule, userKey);
+  /** Posts, stories and comments: a refused or failed attempt does not use up the day's quota (audit H3). */
+  const refunding = (rule: (typeof USTAAD_RATE_RULES)[keyof typeof USTAAD_RATE_RULES]) =>
+    rateLimitRefunding(deps.rateLimiter, rule, userKey);
   for (const path of [
     '/ustaad/feed',
     '/ustaad/feed/fresh',
@@ -391,16 +394,16 @@ export function ustaadFeedRoutes(deps: AppDeps) {
     limit(USTAAD_RATE_RULES.memberReads),
   );
   app.on('GET', '/ustaad/tags', limit(USTAAD_RATE_RULES.search));
-  app.on('POST', '/ustaad/posts', limit(USTAAD_RATE_RULES.posts));
+  app.on('POST', '/ustaad/posts', refunding(USTAAD_RATE_RULES.posts));
   app.on('DELETE', '/ustaad/posts/:id', limit(USTAAD_RATE_RULES.membershipWrites));
   app.on(['POST', 'DELETE'], '/ustaad/posts/:id/like', limit(USTAAD_RATE_RULES.likes));
   app.on(['POST', 'DELETE'], '/ustaad/posts/:id/useful', limit(USTAAD_RATE_RULES.likes));
   app.on(['POST', 'DELETE'], '/ustaad/posts/:id/save', limit(USTAAD_RATE_RULES.likes));
   app.on('POST', '/ustaad/posts/:id/share', limit(USTAAD_RATE_RULES.membershipWrites));
-  app.on('POST', '/ustaad/posts/:id/comments', limit(USTAAD_RATE_RULES.comments));
+  app.on('POST', '/ustaad/posts/:id/comments', refunding(USTAAD_RATE_RULES.comments));
   app.on('DELETE', '/ustaad/comments/:id', limit(USTAAD_RATE_RULES.membershipWrites));
   app.on('POST', '/ustaad/polls/:id/vote', limit(USTAAD_RATE_RULES.votes));
-  app.on('POST', '/ustaad/stories', limit(USTAAD_RATE_RULES.stories));
+  app.on('POST', '/ustaad/stories', refunding(USTAAD_RATE_RULES.stories));
   app.on('POST', '/ustaad/stories/:id/view', limit(USTAAD_RATE_RULES.memberReads));
   app.on(['PUT', 'DELETE'], '/ustaad/tags/:slug/follow', limit(USTAAD_RATE_RULES.follows));
   app.on('POST', '/ustaad/tag-suggestions', limit(USTAAD_RATE_RULES.membershipWrites));

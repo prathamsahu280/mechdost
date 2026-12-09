@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MechanicApplicationSchema } from '@mechdost/shared/partners';
-import { emptyMechanicDraft, mechanicBody, mechanicErrors, type MechanicDraft } from '@/lib/mechanic-apply';
+import { MECHANIC_SERVICE_RADII_KM } from '@mechdost/shared/partner-codes';
+import { USTAAD_SEGMENT_CODES, USTAAD_WORK_CODES } from '@mechdost/shared/ustaad/codes';
+import {
+  emptyMechanicDraft,
+  mechanicBody,
+  mechanicErrors,
+  mechanicSubmitError,
+  type MechanicDraft,
+} from '@/lib/mechanic-apply';
 
 const filled: MechanicDraft = {
   name: 'Raju Sahu',
@@ -55,5 +63,60 @@ describe('travel-radius options fit their box (audit 46655118833)', () => {
     const row = src.slice(src.indexOf('id="mech-radius"'), src.indexOf('mechRadiusHint'));
     expect(row).toContain('flex flex-wrap');
     expect(row).not.toMatch(/grid-cols/);
+  });
+});
+
+describe('what the form sends is always accepted by the API schema (live bug 2026-12-09)', () => {
+  it('every vehicle type with every kind of work, every radius, years 0 and 60, note empty and present', () => {
+    for (const seg of USTAAD_SEGMENT_CODES)
+      for (const work of USTAAD_WORK_CODES)
+        for (const km of MECHANIC_SERVICE_RADII_KM)
+          for (const years of ['0', '60'])
+            for (const note of ['', 'Nothing']) {
+              const d = {
+                ...filled,
+                specialities: [seg, work],
+                serviceRadiusKm: km,
+                yearsClaimed: years,
+                note,
+              };
+              expect(mechanicErrors(d)).toEqual({});
+              expect(MechanicApplicationSchema.safeParse(mechanicBody(d)).success).toBe(true);
+            }
+  });
+
+  it('the founder answers: PIN 492004, 14 years, radius 2 km', () => {
+    const d = {
+      ...filled,
+      pincode: '492004',
+      specialities: ['two_wheeler', 'engine', 'electrical', 'suspension_brakes'],
+      yearsClaimed: '14',
+      serviceRadiusKm: 2,
+    } satisfies MechanicDraft;
+    expect(MechanicApplicationSchema.safeParse(mechanicBody(d)).success).toBe(true);
+    expect(MechanicApplicationSchema.safeParse(mechanicBody({ ...d, note: 'Nothing' })).success).toBe(true);
+  });
+});
+
+describe('a failed submit says what to do (live bug 2026-12-09)', () => {
+  it('maps the API codes to their own messages', () => {
+    expect(mechanicSubmitError({ status: 422, code: 'PINCODE_NOT_SERVED' }).key).toBe(
+      'mechErrPincodeNotServed',
+    );
+    expect(mechanicSubmitError({ status: 403, code: 'VERIFICATION_REQUIRED' }).key).toBe('mechErrPhone');
+    expect(mechanicSubmitError({ status: 409, code: 'APPLICATION_OPEN' }).key).toBe('mechErrOpen');
+    expect(mechanicSubmitError({ status: 400, code: 'VALIDATION' }).key).toBe('mechErrInvalid');
+    expect(mechanicSubmitError({ status: 500, code: 'INTERNAL' }).key).toBe('mechErrGeneric');
+  });
+
+  it('a rate limit tells how long to wait, in minutes or hours', () => {
+    expect(mechanicSubmitError({ status: 429, code: 'RATE_LIMITED', retryAfterSeconds: 600 })).toEqual({
+      key: 'mechErrRateMinutes',
+      values: { minutes: 10 },
+    });
+    expect(mechanicSubmitError({ status: 429, code: 'RATE_LIMITED', retryAfterSeconds: 86_000 })).toEqual({
+      key: 'mechErrRateHours',
+      values: { hours: 24 },
+    });
   });
 });

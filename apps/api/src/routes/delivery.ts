@@ -109,7 +109,7 @@ import type { SessionCache } from '../auth/session-cache';
 import { ApiError, errorBody } from '../errors';
 import { log } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { enforceRate, rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { enforceRateRefundable, rateLimit, RATE_RULES } from '../middleware/rate-limit';
 import { processPhoto } from '../photos/image';
 import { signPhotoUrl, verifyPhotoUrl } from '../photos/url-token';
 import type { RateRule } from '../rate-limit/limiter';
@@ -356,12 +356,27 @@ export function deliveryAgentRoutes(deps: AppDeps, cache: SessionCache) {
         { body: body(DeliveryAgentApplyMine) },
       ),
       async (c) => {
-        await enforceRate(c, deps.rateLimiter, AGENT_APPLY_PER_USER, me(c), 1);
         const { consent: _consent, ...input } = c.req.valid('json');
-        // The same per-address budget as the public form (a typed address could be anyone's).
-        if (input.email)
-          await enforceRate(c, deps.rateLimiter, AGENT_APPLY_PER_EMAIL, emailKey(input.email), 1);
-        const out = await submitMyAgentApplication(deps.db, { ...input, userId: me(c) });
+        // A refused application (PHONE_NOT_VERIFIED, ALREADY_AGENT) gives both tries back (audit 2026-12-09, H3).
+        const out = await enforceRateRefundable(
+          c,
+          deps.rateLimiter,
+          AGENT_APPLY_PER_USER,
+          me(c),
+          async () => {
+            // The same per-address budget as the public form (a typed address could be anyone's).
+            const submit = () => submitMyAgentApplication(deps.db, { ...input, userId: me(c) });
+            return input.email
+              ? enforceRateRefundable(
+                  c,
+                  deps.rateLimiter,
+                  AGENT_APPLY_PER_EMAIL,
+                  emailKey(input.email),
+                  submit,
+                )
+              : submit();
+          },
+        );
         return c.json(DeliveryAgentApplyMineResult.parse(out), 200);
       },
     )

@@ -5,6 +5,7 @@
  * The database layer must not import this module at runtime (L101/L102); it uses `quote-rules.ts`.
  */
 import { z } from 'zod';
+import { VersionInt } from './version';
 import {
   QUOTE_CODE_RE,
   QUOTE_LINE_MAX_QTY,
@@ -26,7 +27,7 @@ const text = (min: number, max: number) => z.string().trim().min(min).max(max);
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,119}$/;
 const SKU_RE = /^[A-Z0-9][A-Z0-9-]{1,47}$/;
 const PINCODE_RE = /^[1-9][0-9]{5}$/;
-const version = z.number().int().min(1);
+const version = VersionInt;
 
 // ── requests ──────────────────────────────────────────────────────────────────────────────────────────────────
 

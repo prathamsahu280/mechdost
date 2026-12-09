@@ -3,6 +3,7 @@
  * `admin-prices.ts`), for the web admin screen to validate what it receives (hard rule 4). Loaded only by the
  * admin catalogue editor (dynamic import), never by shop pages.
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 import { CATALOGUE_SLUG_RE, CatalogueCategorySchema } from './catalogue';
 import { IMPORT_COLUMNS, IMPORT_ERROR_CODES, PRODUCT_GST_RATES_BP, SKU_RE } from './catalogue-import';
@@ -92,7 +93,7 @@ export const AdminVariantAdd = z
   .strict();
 export const AdminVariantPatch = z
   .object({
-    version: z.number().int().min(1),
+    version: VersionInt,
     options: AdminVariantOptions.optional(),
     mrpPaise: Mrp.nullable().optional(),
     barcode: Barcode.optional(),

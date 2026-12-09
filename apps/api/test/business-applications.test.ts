@@ -117,7 +117,7 @@ describe('trade application: signed in only', () => {
     ).toBe(400);
   });
 
-  it('is rate limited per account', async () => {
+  it('does not charge failed attempts to the per-account limit (audit 2026-12-09, H3)', async () => {
     const fresh = await buildApp({ turnstile: new FakeTurnstile([HUMAN]) });
     await seedRaipurDemo(fresh.db, fixture);
     const token = fresh.verifier.add('token-business-rl-0000000000', {
@@ -134,6 +134,7 @@ describe('trade application: signed in only', () => {
     });
     const h = { ...bearer(token), 'content-type': 'application/json' };
     let last = 0;
+    // A PIN code we do not serve is refused every time with 422; none of those eats the account's hourly tries.
     for (let i = 0; i < 8; i++)
       last = (
         await fresh.app.request('/v1/me/trade-application', {
@@ -142,7 +143,7 @@ describe('trade application: signed in only', () => {
           body: JSON.stringify({ application: trade({ pincode: '110001' }) }),
         })
       ).status;
-    expect(last).toBe(429);
+    expect(last).toBe(422);
   });
 });
 

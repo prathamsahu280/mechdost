@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   cancelOrderAsStaff,
@@ -131,10 +132,7 @@ const route = createRoute({
       required: true,
       content: {
         'application/json': {
-          schema: z
-            .object({ shopId: z.uuid(), version: z.number().int().min(1) })
-            .strict()
-            .openapi('RouteOrder'),
+          schema: z.object({ shopId: z.uuid(), version: VersionInt }).strict().openapi('RouteOrder'),
         },
       },
     },
@@ -162,7 +160,7 @@ const reject = createRoute({
             .object({
               reasonCode: z.enum(ORDER_REJECT_REASONS),
               message: z.string().trim().min(10).max(500),
-              version: z.number().int().min(1),
+              version: VersionInt,
             })
             .strict()
             .openapi('RejectOrder'),
@@ -190,7 +188,7 @@ const cancelRoute = createRoute({
       content: {
         'application/json': {
           schema: z
-            .object({ reasonCode: z.enum(PERSON_CANCEL_REASONS), version: z.number().int().min(1) })
+            .object({ reasonCode: z.enum(PERSON_CANCEL_REASONS), version: VersionInt })
             .strict()
             .openapi('CancelOrderAsStaff'),
         },
@@ -217,7 +215,7 @@ const deliverOverride = createRoute({
       content: {
         'application/json': {
           schema: z
-            .object({ reason: z.string().trim().min(5).max(300), version: z.number().int().min(1) })
+            .object({ reason: z.string().trim().min(5).max(300), version: VersionInt })
             .strict()
             .openapi('OverrideDelivery'),
         },

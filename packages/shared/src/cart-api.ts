@@ -5,14 +5,22 @@
  * (spec 03), so a client cannot name its own price. Hard rule 4: one schema, used by the API and the website.
  */
 import { z } from 'zod';
-import { CART_DROP_REASONS, CART_MAX_LINES, CART_MAX_QTY, CART_SKU_RE } from './cart-limits';
+import {
+  CART_DROP_REASONS,
+  CART_LINE_STATUSES,
+  CART_MAX_LINES,
+  CART_MAX_QTY,
+  CART_SKU_RE,
+} from './cart-limits';
 
 export {
   CART_DROP_REASONS,
+  CART_LINE_STATUSES,
   CART_MAX_LINES,
   CART_MAX_QTY,
   CART_SKU_RE,
   type CartDropReason,
+  type CartLineStatus,
 } from './cart-limits';
 
 export const CartLineIn = z
@@ -37,12 +45,23 @@ export const CartLineDto = z.object({
   name: z.string(),
   brand: z.string(),
   qty: z.number().int(),
+  /**
+   * What the cart can deliver now (live bug 2026-12-09, never hide a line): `ok`, `qty_reduced` (the quantity is above
+   * what one shop holds; `available` says how many) or `unavailable` (no shop offers it now). Absent from an older API.
+   */
+  status: z.enum(CART_LINE_STATUSES).default('ok'),
+  /** The most one shop can deliver now; 0 when `unavailable`; null when not known (an older API). */
+  available: z.number().int().min(0).nullable().default(null),
 });
 
 export const CartDto = z.object({
   lines: z.array(CartLineDto),
   /** Lines of the request the server did not keep, with a code (the website words it in the locale). */
   dropped: z.array(z.object({ sku: z.string(), reason: z.enum(CART_DROP_REASONS) })),
+  /** Lines an add or set cut down to what is in stock (`QTY_CAPPED`); empty for every other answer. */
+  capped: z
+    .array(z.object({ sku: z.string(), code: z.literal('QTY_CAPPED'), available: z.number().int().min(0) }))
+    .default([]),
   /** The cart's version: moves on every effective change; 0 before the first one. The refresh sends it back as `since`. */
   version: z.number().int().min(0),
 });

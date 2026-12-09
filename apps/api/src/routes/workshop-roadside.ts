@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import {
@@ -92,11 +93,7 @@ const arrive = createRoute({
   summary: "Enter the customer's arrival code",
   request: {
     params: code,
-    body: body(
-      RsaArrivalBody.extend({ expectedVersion: z.number().int().min(1) })
-        .strict()
-        .openapi('RsaArrive'),
-    ),
+    body: body(RsaArrivalBody.extend({ expectedVersion: VersionInt }).strict().openapi('RsaArrive')),
   },
   responses,
 });

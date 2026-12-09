@@ -1,3 +1,4 @@
+import { VersionInt } from './version';
 import { z } from 'zod';
 import { PINCODE_RE } from './geo';
 import {
@@ -95,14 +96,12 @@ export const RsaCodeParam = z.object({
 
 // ── dispatch (admin) ──────────────────────────────────────────────────────────────────────────────────────────
 
-export const RsaSendOfferBody = z
-  .object({ workshopId: z.uuid(), expectedVersion: z.number().int().min(1) })
-  .strict();
+export const RsaSendOfferBody = z.object({ workshopId: z.uuid(), expectedVersion: VersionInt }).strict();
 export const RsaCancelBody = z
   .object({
     reasonCode: z.enum(RSA_CANCEL_REASONS),
     note: Note.optional(),
-    expectedVersion: z.number().int().min(1),
+    expectedVersion: VersionInt,
   })
   .strict();
 export const RsaViewParams = z
@@ -136,7 +135,7 @@ export const RsaBillLineInput = z
 export const RsaBillBody = z
   .object({
     lines: z.array(RsaBillLineInput).min(1).max(RSA_MAX_BILL_LINES),
-    expectedVersion: z.number().int().min(1),
+    expectedVersion: VersionInt,
   })
   .strict()
   .refine(
@@ -146,7 +145,7 @@ export const RsaBillBody = z
     },
     { error: 'bill total must be above zero and within the limit', path: ['lines'] },
   );
-export const RsaVersionBody = z.object({ expectedVersion: z.number().int().min(1) }).strict();
+export const RsaVersionBody = z.object({ expectedVersion: VersionInt }).strict();
 
 /** The customer questions the roadside bill (opens a support request linked to it). */
 export const RsaDisputeBody = z.object({ note: Note.optional() }).strict();

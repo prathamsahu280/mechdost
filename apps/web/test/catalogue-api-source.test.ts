@@ -116,7 +116,7 @@ describe('catalogue API source (plan 2026-11-10 task 3)', () => {
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit & {
       next?: { revalidate: number; tags: string[] };
     };
-    expect(init.next).toEqual({ revalidate: 30, tags: ['catalogue'] });
+    expect(init.next).toEqual({ revalidate: 60, tags: ['catalogue'] });
     expect(init.signal).toBeInstanceOf(AbortSignal);
 
     fetchMock.mockResolvedValue(json(product));

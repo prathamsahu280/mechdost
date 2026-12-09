@@ -30,6 +30,7 @@ class FakeServer {
         brand: 'B',
       })),
       dropped: [],
+      capped: [],
       version: this.version,
     };
   }
