@@ -33,6 +33,7 @@ import { GTop } from './g-top';
 import { GVitals } from './g-vitals';
 import type { Notice } from './g-sheets';
 import { usePrefix } from './garage-ui';
+import { prefetchVehicleIndex } from '@/lib/vehicle-index-api';
 import { editVehicleInGarage, removeVehicleFromGarage } from '@/lib/garage/add-vehicle';
 
 // Sheets and the print view load when first opened (JS budget).
@@ -48,6 +49,7 @@ const PaperSheet = lazy(() => import('./g-sheets').then((m) => ({ default: m.Pap
 const AddSheet = lazy(() => import('./g-add').then((m) => ({ default: m.AddSheet })));
 const GaragePrint = lazy(() => import('./garage-print').then((m) => ({ default: m.GaragePrint })));
 const VehiclesSheet = lazy(() => import('./g-vehicles').then((m) => ({ default: m.VehiclesSheet })));
+const PictureSheet = lazy(() => import('./g-picture').then((m) => ({ default: m.PictureSheet })));
 
 /** How long "Undo" stays after a vehicle is removed; the delete is sent only after it (simulation B1b). */
 export const UNDO_MS = 6000;
@@ -58,6 +60,7 @@ type Sheet =
   | { k: 'paper'; kind: PaperDto['kind'] }
   | { k: 'add'; editId?: string }
   | { k: 'manage' }
+  | { k: 'picture' }
   | null;
 
 /** One place for the page's fallback while data or a sheet loads: no layout jump. */
@@ -230,8 +233,12 @@ export function GaragePage() {
   }, [ready, locale, reload]);
   const atLimit = vehicles.length >= MAX_BAYS;
   const openAdd = () => {
-    if (!atLimit) setSheet({ k: 'add' });
+    if (atLimit) return;
+    prefetchVehicleIndex();
+    setSheet({ k: 'add' });
   };
+  // Own photos (founder 2026-12-08): only with real data (the browser demo keeps no files) and the admin switch on.
+  const ownPhotosOn = DATA_MODE === 'api' && (ready?.ownPhotos ?? false);
 
   let body: ReactNode;
   if (!hydrated) body = <Skeleton key={attempt} onRetry={retry} />;
@@ -275,6 +282,10 @@ export function GaragePage() {
             paintTick={paintTick}
             photosOn={ready?.vehiclePhotos ?? true}
             cordOn={ready?.bayLightCord ?? true}
+            ownPhotosOn={ownPhotosOn}
+            onPicture={() => {
+              setSheet({ k: 'picture' });
+            }}
             onIndex={(i) => {
               setSelectedId(vehicles[i]?.id ?? null);
               setRolledIn(null);
@@ -382,6 +393,8 @@ export function GaragePage() {
           count={vehicles.length}
           max={MAX_BAYS}
           editing={editing}
+          photosOn={ready?.vehiclePhotos ?? true}
+          ownPhotos={ownPhotosOn}
           onClose={close}
           onParked={(id, n) => {
             setSelectedId(id);
@@ -418,6 +431,18 @@ export function GaragePage() {
         />
       );
     if (!v) return null;
+    if (sheet.k === 'picture')
+      return (
+        <PictureSheet
+          vehicle={v}
+          photosOn={ready?.vehiclePhotos ?? true}
+          onClose={close}
+          onDone={(n) => {
+            reload();
+            done(n);
+          }}
+        />
+      );
     if (sheet.k === 'odo')
       return <OdometerSheet vehicle={v} actions={actions} onClose={close} onDone={done} />;
     if (sheet.k === 'job') return <JobSheet vehicle={v} subjects={sheet.subjects} onClose={close} />;

@@ -39,7 +39,9 @@ describe('add vehicle starts empty', () => {
   it('the sheet no longer pre-picks TVS Jupiter 2024 petrol for a new vehicle', () => {
     const sheet = readFileSync(join(__dirname, '..', 'src', 'components', 'garage', 'g-add.tsx'), 'utf8');
     expect(sheet).not.toMatch(/\?\? 'TVS'|\?\? 'Jupiter'|\?\? 2024|\?\? 'petrol'/);
-    expect(sheet).toContain('aria-disabled');
-    expect(sheet).toContain("aria-describedby={missing ? 'g-add-missing' : undefined}");
+    // Add vehicle v2 (2026-12-08): nothing is preset; a missing year is said only after "Park in bay" was pressed,
+    // tied to the Year group, and Park refuses without a year and a fuel.
+    expect(sheet).toContain('aria-describedby={yearErr ? `${base}-yerr` : undefined}');
+    expect(sheet).toMatch(/year === null \|\| fuelNow === null/);
   });
 });

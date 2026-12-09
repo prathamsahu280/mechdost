@@ -22,6 +22,29 @@ spec 08, spec 12, decision 2026-12-08 (PROPOSED), Q-MX-1..4, demo runbook. No mi
 Next (lead): founder picks the variant (Q-MX-1) and landing (Q-MX-2); then remove the other variants and the demo route,
 run the Q-USTAAD-WS-1 cleanup SQL, merge, deploy with the switch off, turn it on (Q-MX-4).
 
+## 2026-12-09 - Owner photos: security review follow-ups (builder, same branch; not pushed)
+
+Fixed from the independent review: hide blocks re-upload (409 VEHICLE_PHOTO_HIDDEN, staff "Allow a new photo", setting
+`garage.own_photo_hidden_block_days` 30); picture choice falls back after a hide; hidden photos erased with the vehicle
+and the account; hourly worker sweep deletes files of deleted photos (orphans) and of hidden ones after 90 days;
+search query scrub drops numbers/plates (client + server refine); upload limits fail closed; picture queue capped (503 +
+Retry-After); migration 0156 CHECKs NOT VALID + VALIDATE, SET LOCAL lock_timeout; one focus ring on the search field.
+Decision 2026-12-09. Migration renumbered 0156 at the merge with integrate/2026-12-08 (not applied anywhere).
+
+## 2026-12-08 - My Vehicles: "Add vehicle" v2 + owner photos (builder, branch `worktree-agent-a5351222b9aeaa732`; not pushed)
+
+Founder (screen recording): add flow cramped and picture-less; wants owners to add their own photo with a cut-out.
+Built (design `docs/superpowers/specs/2026-12-08-my-vehicles-add-and-photos-design.md`, decision 2026-12-08): two-
+screen add flow (FIND: one search over make + model on `GET /v1/vehicles/index`, popular tiles, "Add it yourself";
+CONFIRM: picture, per-model year chips, fuel only when needed, optional details and photo, "Park in bay"), full-height
+sheet on phones / 760 px dialog on desktop, 160 px thumbnails, owner photo upload (private R2 bucket
+`mechdost-vehicle-photos`, EXIF stripped, WebP re-encode, owner-only signed links), cut-out provider interface with the
+no-op provider (framed photo card in the bay), per-vehicle Vehicle picture sheet, Admin → My Garage → Owner photos
+(hide with reason, bell notice), switch `garage.own_photos_enabled`. Migration `0156_vehicle_owner_photos` (renumber
+at merge if taken), not applied. Open: Q-VPH-1 (cut-out engine), Q-VPH-3/4/5/7. Next (lead): merge, migrate, set
+`R2_BUCKET_VEHICLE_PHOTOS` + create the private bucket and add it to the R2 token, deploy; pick the engine (Q-VPH-1);
+Commons pass for more catalogue photos (design § 2, P1).
+
 ## 2026-12-09 - Sell on order: review fixes + priced first (continuation builder; not pushed)
 
 Branch `worktree-agent-a953ac238be1929b9` = sell-on-order branch (0f367d3d) merged with origin/main 5e8da9ee, no conflicts;

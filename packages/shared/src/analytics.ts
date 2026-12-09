@@ -7,7 +7,9 @@ import { DEVICE_BROWSERS, DEVICE_KINDS, DEVICE_OSES } from './devices';
 import { ORDER_CANCEL_REASONS } from './state';
 import { VEHICLE_SEGMENTS } from './vehicle-segments';
 import { HOST, PAGE_ENGAGED_MAX_SECONDS, PAGE_SECTIONS, TRAFFIC_GROUPS, UTM_CODE } from './growth';
-import { VEHICLE_PICK_SURFACES } from './vehicle-catalogue';
+import { VEHICLE_BODIES, VEHICLE_PICK_SURFACES } from './vehicle-catalogue';
+import { looksPersonal, VEHICLE_SCOPES } from './vehicle-index';
+import { PICTURE_SOURCES } from './garage/vehicle-photo';
 import { VEHICLE_TYPES } from './vehicles';
 import { RECO_ALGOS, RECO_SURFACES } from './recommendation-limits';
 import { USTAAD_CLIENT_EVENT_SCHEMAS, type UstaadServerEventProps } from './ustaad/analytics';
@@ -1100,6 +1102,58 @@ export const CLIENT_EVENT_SCHEMAS = {
       withYear: z.boolean(),
     })
     .strict(),
+  // "Add vehicle" v2 (founder 2026-12-08): one search over make + model, popular tiles, two steps. No free text except
+  // the scrubbed no-result query (letters and digits, at most 40, no word with 5+ digits: `analyticsQuery`).
+  vehicle_search_used: z.object({ surface: z.enum(VEHICLE_PICK_SURFACES) }).strict(),
+  vehicle_search_no_result: z
+    .object({
+      scope: z.enum(VEHICLE_SCOPES),
+      q_norm: z
+        .string()
+        .max(40)
+        .regex(/^[\p{L}\p{N} ]*$/u)
+        // Never a phone number or a number plate (security review 2026-12-08), whatever the client sent.
+        .refine((q) => !looksPersonal(q), 'personal data'),
+    })
+    .strict(),
+  vehicle_search_pick: z
+    .object({
+      source: z.enum(['popular', 'search']),
+      rank: z.number().int().min(0).max(200),
+      type: z.enum(VEHICLE_TYPES),
+      body: z.enum(VEHICLE_BODIES),
+      hasPhoto: z.boolean(),
+      queryLen: z.number().int().min(0).max(100),
+    })
+    .strict(),
+  vehicle_custom_started: z
+    .object({ type: z.enum(VEHICLE_TYPES).nullable(), fromQuery: z.boolean() })
+    .strict(),
+  garage_add_step: z
+    .object({ step: z.enum(['find', 'confirm', 'custom', 'details_open', 'photo_open']) })
+    .strict(),
+  garage_add_abandon: z
+    .object({
+      step: z.enum(['find', 'confirm', 'custom']),
+      ms_open: z.number().int().min(0).max(86_400_000),
+    })
+    .strict(),
+  garage_add_done: z
+    .object({
+      withYear: z.boolean(),
+      withPlate: z.boolean(),
+      withOdo: z.boolean(),
+      withColour: z.boolean(),
+      custom: z.boolean(),
+      picture: z.enum(['catalogue', 'silhouette', 'own_pending']),
+    })
+    .strict(),
+  // Owner photo (founder 2026-12-08): client side of the upload and the per-vehicle picture choice.
+  vehicle_photo_picked: z.object({ via: z.enum(['add', 'picture_sheet']) }).strict(),
+  vehicle_photo_upload_failed: z
+    .object({ code: z.enum(['too_large', 'type', 'rate_limited', 'off', 'blocked', 'busy', 'failed']) })
+    .strict(),
+  vehicle_picture_set: z.object({ source: z.enum(PICTURE_SOURCES) }).strict(),
   // Cash on delivery not offered to this person or cart (founder ruling 2026-11-26): the reason code and the surface.
   checkout_cod_unavailable_shown: z
     .object({

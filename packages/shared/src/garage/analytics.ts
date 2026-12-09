@@ -70,4 +70,24 @@ export interface GarageServerEventProps {
     lead: number | null;
     channels: string[];
   };
+  /** My Vehicles own photo (founder 2026-12-08). `kb` = stored large copy in whole kilobytes (no image, no URL). */
+  vehicle_photo_uploaded: {
+    vehicleId: string;
+    photoId: string;
+    status: string;
+    provider: string;
+    replaced: boolean;
+    kb: number;
+  };
+  vehicle_photo_deleted: { vehicleId: string; photoId: string };
+  vehicle_photo_face_set: { vehicleId: string; photoId: string; face: string };
+  vehicle_photo_cutout_done: {
+    vehicleId: string;
+    photoId: string;
+    provider: string;
+    ms: number;
+    outcome: string;
+  };
+  vehicle_picture_chosen: { vehicleId: string; source: string };
+  admin_vehicle_photo_hidden: { photoId: string; vehicleId: string; reason: string };
 }

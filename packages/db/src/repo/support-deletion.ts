@@ -1,3 +1,4 @@
+import { retireUserVehiclePhotos } from './vehicle-photos';
 import { and, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { publicCode } from '@mechdost/shared/ids';
 import {
@@ -191,13 +192,16 @@ export async function confirmAccountDeletion(
       .where(and(eq(supportTickets.id, t.id), eq(supportTickets.version, input.expectedVersion)))
       .returning({ version: supportTickets.version });
     if (!row) throw new ConflictError('This request changed; reload and try again', 'STALE_TICKET');
+    // The person's own vehicle photos (live or hidden) are erased: marked deleted now, files removed by the worker's
+    // retention sweep (security review 2026-12-08).
+    const photos = await retireUserVehiclePhotos(tx, t.userId, input.staffUserId);
     await tx.insert(auditLog).values({
       actorUserId: input.staffUserId,
       actorRole: 'staff',
       action: 'user.deletion_confirmed',
       entity: 'support_ticket',
       entityId: t.id,
-      after: { code: input.code },
+      after: { code: input.code, vehiclePhotos: photos },
     });
     await recordServerEvent(tx, 'support_deletion_confirmed', {
       userId: input.staffUserId,

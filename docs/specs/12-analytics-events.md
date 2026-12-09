@@ -651,6 +651,28 @@ order). Registered in `packages/shared/src/analytics.ts`.
   `home_mx_orders`, `home_mx_bulk`, `footer_mx_network`, `footer_mx_jobs`, `footer_mx_learn`, `footer_mx_leaderboard`,
   `footer_mx_my_card`.
 
+## My Vehicles: "Add vehicle" v2 and own photos (2026-12-08, founder)
+
+Client events (typed in `packages/shared/src/analytics.ts`; ids, codes and counts only; never a plate, a name or a
+photo): `vehicle_search_used {surface}` (once per sheet, first keystroke), `vehicle_search_no_result {scope, q_norm}`
+(once per distinct query after typing pauses 0.9 s; `q_norm` = `analyticsQuery`: letters and digits, ≤ 40, words with 5
+or more digits removed so a phone number or plate never leaves), `vehicle_search_pick {source: popular|search, rank,
+type, body, hasPhoto, queryLen}`, `vehicle_custom_started {type|null, fromQuery}`, `garage_add_step {step: find|
+confirm|custom|details_open|photo_open}`, `garage_add_abandon {step, ms_open}` (closed without parking),
+`garage_add_done {withYear, withPlate, withOdo, withColour, custom, picture: catalogue|silhouette|own_pending}` (the
+click id `garage_add_done` is still sent by the page), `vehicle_picker_completed` unchanged (fired on Park),
+`vehicle_photo_picked {via: add|picture_sheet}`, `vehicle_photo_upload_failed {code: too_large|type|rate_limited|off|
+failed}`, `vehicle_picture_set {source}`. Click ids: `garage_picture_open` (bay tool), `admin_garage_tab_photos`,
+`admin_garage_photos_live|hidden`, `admin_garage_photo_hide_open`, `admin_garage_photo_hide`. Server events (typed in
+`packages/shared/src/garage/analytics.ts`, same transaction as the change): `vehicle_photo_uploaded`,
+`vehicle_photo_deleted`, `vehicle_photo_face_set`, `vehicle_photo_cutout_done`, `vehicle_picture_chosen`,
+`admin_vehicle_photo_hidden` (ids and codes only; never the image or its URL).
+
+Security review 2026-12-09: `vehicle_search_no_result.q_norm` is empty (not sent) when the query has 5+ digits in total
+or looks like a number plate, and the server schema refuses such a value (`looksPersonal`, `.refine`).
+`vehicle_photo_upload_failed.code` adds `blocked` (409 VEHICLE_PHOTO_HIDDEN) and `busy` (503 PHOTOS_BUSY). Click id
+`admin_garage_photo_allow_new`.
+
 ## Sell on order events (2026-12-09)
 
 Client: `product_viewed {slug, offerKind: shop|on_order|none}` (once per product page load), `add_to_cart` gains optional

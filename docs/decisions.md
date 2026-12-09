@@ -6087,6 +6087,72 @@ Founder approved a second "more free vehicle photos" pass and reviews every phot
   with both mirrors but the lights need re-placing; Jupiter; Swift). Each photo's `cutout` field in the manifest says
   which. `process.py` gained `--model` (BiRefNet variants only) and `--out` (a staging folder for before/after checks).
 
+## 2026-12-08 — My Vehicles: "Add vehicle" v2, one vehicle search, owner photos on private R2 (founder)
+
+Founder (2026-12-08, screen recording): "we need to get more images for my vehicles so people can add it and also we
+need to improve the ui of add vehicles in my vehicles"; "give the users an option so that they can add their own image
+and then we get the cutout out of it". Approved: "New add-vehicle flow" and "Own photo upload" (design
+`docs/superpowers/specs/2026-12-08-my-vehicles-add-and-photos-design.md` § 1, § 3 upload/storage, § 4 bay). Declined: a
+staff photo shoot. Not decided: the cut-out engine (Q-VPH-1).
+
+- **Two screens instead of three:** FIND (one search over make + model, popular tiles, "Add it yourself") and CONFIRM
+  (picture, year chips per model, fuel only when needed, optional details and photo, "Park in bay"). Type, make and
+  body are inferred from the catalogue model; asked only on the "Add it yourself" path. Full-height sheet on phones,
+  760 px dialog on desktop. The year stays required (Q-VPH-3 default). Q-GAR-ADDPRESET holds: nothing is preset (the
+  scope chips only filter; a single catalogue fuel is the catalogue's fact, not a guess).
+- **`GET /v1/vehicles/index`:** the whole active catalogue in one cached public answer (≈ 42 KB gzip, ETag), searched in
+  the browser (`packages/shared/src/vehicle-index.ts`, prepared texts: ~4 ms per keystroke over 997 models). Chosen
+  over make → model round trips (the cause of the cramped two-combobox UI) and over a server search per keystroke.
+  Browser demo: a generated list of the 270 popular and photographed models (`content/vehicle-index-demo.json`,
+  dynamic import in demo builds only).
+- **160 px thumbnails** of the reviewed photos (`public/vehicles/<slug>-160.webp`, ≈ 3.7 KB each; `process.py` now
+  writes them too) for rows and tiles; models without a photo show the body drawing in muted ink.
+- **Owner photos on Cloudflare R2, private (Q-VPH-2 answered "R2", partly supersedes "R2 stays Ustaad-only" and the
+  2026-12-08 product-photo entry's "garage files stay on Supabase" for this new kind only):** bucket
+  `R2_BUCKET_VEHICLE_PHOTOS` (default `mechdost-vehicle-photos`), never public, no custom domain; files reached only
+  through the API's 10-minute signed links after a rights check. Why: Supabase's free 1 GB is shared by the whole site;
+  R2 has 10 GB free and no egress fee. Without R2 keys (dev, tests) the API falls back to the private Supabase bucket
+  with a warning. Same SigV4 signer, no SDK, no new dependency.
+- **Pipeline:** the phone redraws the photo (no EXIF/GPS, ≤ 1600 px); the API sniffs, refuses HEIC/GIF/SVG/other,
+  re-encodes WebP 1280 + 320 (all metadata gone), 8 MB cap, 10 uploads/account/day and 3/vehicle/day. One live photo
+  per vehicle (partial unique index), replacing deletes the old files after the commit.
+- **Cut-out:** a `CutoutProvider` interface with the no-op provider (`VEHICLE_CUTOUT_PROVIDER=off`); every photo is
+  `framed` until an engine exists; statuses `pending_cutout | cutout | cutout_failed` and the normalise/quality-gate code
+  are ready, so an engine plugs in without UI changes. No paid API call is made. No admin switch for the engine until
+  there is a real choice behind it ("invent no toggles").
+- **Bay:** ladder own cut-out → own framed photo → catalogue photo → drawing, overridable per vehicle in the **Vehicle
+  picture** sheet (`vehicles.picture_source`, compare-and-set on the vehicle's version). The framed photo is a pinned
+  card on the same 16:10 canvas, floor line and contact shadow. Owner only: workshops never see it (Q-VPH-7 default).
+- **Admin:** My Garage → Owner photos (`garage:review`), hide with a reason code, audited, owner told in the bell;
+  switch `garage.own_photos_enabled` (default on).
+- **Cost if wrong:** R2 storage ≈ 0.4 MB per photo (2,000 photos ≈ 0.8 GB of the 10 GB free); the index answer is one
+  ~42 KB download per add-sheet open (cached 5 minutes + browser cache).
+
+## 2026-12-09 — Owner vehicle photos: hide block, erasure and retention, query scrub (independent security review)
+
+Independent security review of the My Vehicles owner-photo branch (no blockers); all items fixed on the branch.
+
+- **A hidden photo blocks a new upload for that vehicle:** 409 `VEHICLE_PHOTO_HIDDEN` ("A photo of this vehicle was
+  removed by MechDost. You can add a new one later.", en + hi) until staff choose **Allow a new photo** (Admin → My
+  Garage → Owner photos, Hidden; compare-and-set, audited, event `hide_cleared`) or `garage.own_photo_hidden_block_days`
+  (admin setting, default **30**, 0 = no block) have passed since the hide. Checked before any image work and again
+  inside the save transaction. Why: before, hiding only removed one photo and the owner could upload the same picture
+  again at once. Cost if wrong: an owner whose photo was hidden by mistake waits until staff allow it.
+- **After a hide the picture choice falls back:** a vehicle set to "My photo" goes back to `auto` (version bumped), so
+  it never points at a photo that no longer shows.
+- **Erasure and retention:** deleting a vehicle now also erases photos staff hid; confirming an account deletion marks
+  every photo of the person `deleted`; an hourly worker sweep (`apps/api/src/photos/vehicle-photo-purge.ts`) deletes
+  the files of `deleted` photos still stored (after a 60-minute grace for the deleting request; this is also the orphan
+  sweep for failed deletes) and the files of **hidden photos 90 days after the hide** (`VEHICLE_PHOTO_HIDDEN_RETENTION_DAYS`;
+  the evidence period for a complaint), records `files_purged_at` once with an event and an audit row, and reads each
+  photo's bucket from its media row (R2 or the private Supabase fallback). The row and its events stay.
+- **Search analytics never carry a phone number or a plate:** the whole no-result query is dropped when it has 5 or
+  more digits in total or matches an Indian plate pattern (`looksPersonal`); the server event schema refuses the same
+  with a `.refine` whatever a client sends.
+- **Hardening:** upload rate limits fail closed; the picture queue is capped (2 running + 8 waiting per instance, then
+  503 `PHOTOS_BUSY` with `Retry-After: 10`); migration 0156 adds the CHECKs on existing tables NOT VALID then VALIDATE and
+  bounds the lock wait with `SET LOCAL lock_timeout`; the search field shows one focus ring (on its frame).
+
 ## 2026-12-08 — Egress pass 3: shared cache for public API answers, website refresh on writes, bot report (founder, items 1–3)
 
 Founder approved items 1–3 (Supabase free egress, 5 GB/month, counted as pooler bytes returned to the API; the API serves
@@ -6530,3 +6596,18 @@ he allowed the processing on his PC: "u can run it on my machine mate". Both rec
 - **Coverage:** 58 of 997 catalogue models have a photo (was 30); 54 of the 266 popular models (was 26): 2W 18 of 89,
   3W 3 of 10, 4W 33 of 167.
 - Open for the founder: Q-GAR-PHOTO-3 (Activa body-year choice).
+
+## 2026-12-09 — Add vehicle v2 ships; owner photos ship switched off (founder approved the screenshots)
+
+Founder 2026-12-09: "ok these look good and also make sure it covers all the models of the vehicles that were listed".
+
+- **Coverage:** a DB test serves the index from the seeded catalogue tables (`listVehicleIndex`, what `GET
+/v1/vehicles/index` answers) and checks that every active model (997 seed models, 77 makes) is found by "make model"
+  in the top 10, by its name, and by each of its 1,920 seed aliases; a model and alias an admin adds are found at once
+  (`packages/db/test/vehicle-catalogue.test.ts`); the shared test checks the same over the seed file.
+- **Owner photos ship off:** `garage.own_photos_enabled` defaults to **false** until the founder creates the private R2
+  bucket `mechdost-vehicle-photos`; with it off the add sheet has no "Add your photo" and the bay no "Vehicle picture".
+  The API no longer falls back to the shared Supabase photo bucket in production (development only); without R2 keys
+  owner photos are unavailable.
+- **Migration renumbered 0156** (`0156_vehicle_owner_photos`) at the merge with `integrate/2026-12-08` (0151–0153 taken,
+  0154–0155 reserved).

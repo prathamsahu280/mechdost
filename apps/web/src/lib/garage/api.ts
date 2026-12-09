@@ -59,6 +59,7 @@ export async function fetchGarage(locale: string): Promise<ApiResult<GarageDto>>
       aiConsent: consent.data.granted,
       vehiclePhotos: full.data.vehiclePhotos,
       bayLightCord: full.data.bayLightCord,
+      ownPhotos: full.data.ownPhotos,
     },
   };
 }

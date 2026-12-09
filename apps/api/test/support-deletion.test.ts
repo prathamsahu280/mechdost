@@ -122,6 +122,33 @@ describe('account deletion request API', () => {
     const asha = await person(ctx, '04', null);
     const agent = await person(ctx, '05', 'support_agent');
     const admin = await person(ctx, '06', 'super_admin');
+    // Security review 2026-12-08: the person's own vehicle photos (live or hidden) are erased with the account.
+    const [car] = await ctx.db
+      .insert(schema.vehicles)
+      .values({ userId: asha.id, type: '2W', make: 'Honda', model: 'Shine', fuel: 'petrol' })
+      .returning({ id: schema.vehicles.id });
+    const mediaId = crypto.randomUUID();
+    await ctx.db.insert(schema.mediaObjects).values({
+      id: mediaId,
+      ownerKind: 'vehicle_photo',
+      ownerId: car?.id ?? '',
+      bucket: 'mechdost-vehicle-photos',
+      path: `vehicle-photo/${car?.id ?? ''}/${mediaId}.webp`,
+      thumbPath: `vehicle-photo/${car?.id ?? ''}/${mediaId}-thumb.webp`,
+      width: 10,
+      height: 10,
+      bytes: 10,
+      thumbBytes: 10,
+      sha256: 'b'.repeat(64),
+    });
+    await ctx.db.insert(schema.vehiclePhotos).values({
+      vehicleId: car?.id ?? '',
+      userId: asha.id,
+      mediaId,
+      status: 'hidden',
+      hideReason: 'abuse',
+      hiddenAt: new Date(),
+    });
     const { code } = (await (
       await ctx.app.request('/v1/support/deletion-request', {
         method: 'POST',
@@ -155,5 +182,7 @@ describe('account deletion request API', () => {
       deletionConfirmedAt: string | null;
     };
     expect(mine.deletionConfirmedAt).not.toBeNull();
+    const photos = await ctx.db.select().from(schema.vehiclePhotos);
+    expect(photos.filter((p) => p.userId === asha.id).map((p) => p.status)).toEqual(['deleted']);
   });
 });

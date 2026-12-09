@@ -51,6 +51,7 @@ import { pincodeAdminRoutes, pincodePublicRoutes } from './routes/geo';
 import { pincodeAreaAdminRoutes } from './routes/geo-areas';
 import { accountRoutes } from './routes/account';
 import { garageRoutes } from './routes/garage';
+import { vehiclePhotoRoutes } from './routes/vehicle-photos';
 import { storefrontRoutes } from './routes/storefront';
 import { productPhotoRoutes } from './routes/product-photos';
 import { noticeRoutes } from './routes/notices';
@@ -222,6 +223,8 @@ export function createApp(deps: AppDeps) {
   v1.route('/', adminOpsRoutes(deps, sessions));
   v1.route('/', adminAssistantRoutes(deps, sessions, assistantRuntime));
   v1.route('/', adminGarageRoutes(deps, sessions));
+  // After garageRoutes and adminGarageRoutes: their `/me/garage/*` and `/admin/garage/*` limits run first.
+  v1.route('/', vehiclePhotoRoutes(deps, sessions));
   // Vehicle catalogue + picker lists (founder 2026-12-01).
   v1.route('/', vehiclePublicRoutes(deps));
   v1.route('/', vehicleAdminRoutes(deps, sessions));

@@ -564,6 +564,11 @@ mechdost.com. Free tier: 10 GB-month storage, 1M Class A and 10M Class B operati
 
 A fifth, **public** bucket `mechdost-product-photos` with a custom domain (Q-R2-PHOTOS-1); the R2 token must include it.
 Server `.env`: `PRODUCT_PHOTO_STORE` (`supabase` until the copy is done, then `r2`), `R2_BUCKET_PRODUCT_PHOTOS`.
+
+Owner vehicle photos (2026-12-08): create a **private** R2 bucket `mechdost-vehicle-photos` (no public access, no
+custom domain), add it to the R2 API token, set `R2_BUCKET_VEHICLE_PHOTOS` (default that name) and
+`VEHICLE_CUTOUT_PROVIDER=off` on the server; run migration `0156_vehicle_owner_photos` first. Without R2 keys the API
+falls back to the private Supabase bucket and logs `vehicle_photo_r2_missing`.
 GitHub variable `NEXT_PUBLIC_PRODUCT_PHOTO_BASE` (web build arg: CSP img-src + direct photo URLs; rebuild after
 changing it). Migration `0150_product_photo_r2` before the code. Full order, copy and rollback:
 `docs/runbooks/photos-to-r2.md`.
@@ -578,3 +583,10 @@ changing it). Migration `0150_product_photo_r2` before the code. Full order, cop
 - **R2 token:** the check lists the four buckets (ListObjectsV2), which "Object Read & Write" already allows.
 - **After deploy:** Admin → Usage & limits → Check now, or `pnpm usage:check` from a checkout with the production
   `.env` (prints only). The worker logs `usage_checked` once a day. Details: `docs/runbooks/monitoring.md`.
+
+Owner vehicle photos, ship plan 2026-12-09: migration `0156_vehicle_owner_photos` (after 0151–0153). The admin switch
+`garage.own_photos_enabled` ships **off**. To turn owner photos on: create the private R2 bucket
+`mechdost-vehicle-photos` (no public access, no custom domain), add it to the R2 API token, set
+`R2_BUCKET_VEHICLE_PHOTOS` if the name differs, restart API and worker, check the log has no `vehicle_photo_r2_missing`
+/ `vehicle_photo_bucket_failed`, then Admin → Settings → Catalogue → "My Vehicles: owners' own photos" on. In
+production there is no Supabase fallback for these photos.

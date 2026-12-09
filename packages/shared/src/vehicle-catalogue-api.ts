@@ -54,6 +54,32 @@ export const CatalogueModelDto = z.object({
 export const CatalogueModelListDto = z.object({ items: z.array(CatalogueModelDto) });
 
 /**
+ * `GET /v1/vehicles/index` (founder 2026-12-08, one search for make + model in "Add vehicle"): every active model with
+ * its make, current and discontinued, in one cached answer. `version` changes when the catalogue changes (ETag).
+ */
+export const VehicleIndexItemDto = z.object({
+  id: z.string(),
+  slug: z.string(),
+  makeId: z.string(),
+  make: z.string(),
+  makeHi: z.string().nullable(),
+  makeAliases: z.array(z.string()),
+  name: z.string(),
+  nameHi: z.string().nullable(),
+  aliases: z.array(z.string()),
+  type: VehicleType,
+  body: z.enum(VEHICLE_BODIES),
+  fuels: z.array(z.enum(VEHICLE_FUELS)),
+  yearFrom: z.number().int(),
+  yearTo: z.number().int().nullable(),
+  yearsApprox: z.boolean(),
+  discontinued: z.boolean(),
+  popular: z.boolean(),
+  sort: z.number().int(),
+});
+export const VehicleIndexDto = z.object({ version: z.string(), items: z.array(VehicleIndexItemDto) });
+
+/**
  * What a form adds to its vehicle text: the catalogue ids of the pick (both null when the person used "Other"). The
  * server reads the names again from the catalogue; the typed text stays the fallback (old clients send none of this).
  */

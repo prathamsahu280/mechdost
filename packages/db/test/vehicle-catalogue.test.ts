@@ -8,6 +8,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { istDateString } from '@mechdost/shared/time';
+import { searchVehicleIndex } from '@mechdost/shared/vehicle-index';
 import {
   addCustomVehicleToCatalogue,
   adminListVehicleMakes,
@@ -18,6 +19,7 @@ import {
   listCatalogueMakes,
   listCatalogueModels,
   listCustomVehicles,
+  listVehicleIndex,
   saveVehicleModel,
   updateVehicle,
   type Tx,
@@ -367,5 +369,66 @@ describe('admin queue', () => {
   it('admin search finds models by alias across makes', async () => {
     const hits = await adminListVehicleModels(t(), { q: 'splendor' });
     expect(hits.some((m) => m.makeName === 'Hero MotoCorp' || m.makeName === 'Hero Honda')).toBe(true);
+  });
+});
+
+// Founder 2026-12-09 ("make sure it covers all the models of the vehicles that were listed"): the add-vehicle search
+// runs on `GET /v1/vehicles/index`, which is `listVehicleIndex` over the seeded catalogue tables. Every active model
+// is in the index and is found by its make and name (top 10), by its name alone, and by each of its aliases, including
+// a model and an alias an admin adds later.
+describe('add-vehicle index covers the whole catalogue', () => {
+  it('every seeded model is served and found by "make model", by its name, and by each alias', async () => {
+    const { items } = await listVehicleIndex(t());
+    const active = await db
+      .select({ id: s.vehicleModels.id })
+      .from(s.vehicleModels)
+      .where(eq(s.vehicleModels.active, true));
+    expect(items).toHaveLength(active.length);
+    expect(items.length).toBeGreaterThanOrEqual(cat.models.length);
+    const bySlug = new Set(items.map((i) => i.slug));
+    expect(cat.models.filter((m) => !bySlug.has(m.slug)).map((m) => m.slug)).toEqual([]);
+    const missed: string[] = [];
+    let aliasChecks = 0;
+    for (const m of items) {
+      if (!searchVehicleIndex(items, `${m.make} ${m.name}`, 'all', 10).some((h) => h.id === m.id))
+        missed.push(`make+model: ${m.slug}`);
+      if (!searchVehicleIndex(items, m.name, 'all', 2000).some((h) => h.id === m.id))
+        missed.push(`name: ${m.slug}`);
+      for (const a of m.aliases) {
+        aliasChecks += 1;
+        if (!searchVehicleIndex(items, a, 'all', 2000).some((h) => h.id === m.id))
+          missed.push(`alias ${a}: ${m.slug}`);
+      }
+    }
+    expect(missed).toEqual([]);
+    // Every seed model (997) and every seed alias (1,920) was searched.
+    expect(items.length).toBeGreaterThanOrEqual(997);
+    expect(aliasChecks).toBeGreaterThanOrEqual(1920);
+  }, 180_000);
+
+  it('a model an admin adds, with its own alias, is served and found at once', async () => {
+    const activa = await modelBySlug('honda-activa-6g-2w');
+    const added = await saveVehicleModel(t(), {
+      modelId: null,
+      staffUserId: f.staff,
+      input: {
+        makeId: activa.makeId,
+        name: 'Zippa 99',
+        nameHi: null,
+        aliases: ['zipster'],
+        type: '2W',
+        body: 'scooter',
+        fuels: ['electric'],
+        yearFrom: 2025,
+        yearTo: null,
+        yearsApprox: false,
+        popular: false,
+        active: true,
+      },
+    });
+    const { items } = await listVehicleIndex(t());
+    expect(items.some((i) => i.id === added.id)).toBe(true);
+    expect(searchVehicleIndex(items, 'zipster')[0]?.id).toBe(added.id);
+    expect(searchVehicleIndex(items, 'honda zippa')[0]?.id).toBe(added.id);
   });
 });

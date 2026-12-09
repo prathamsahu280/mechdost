@@ -479,6 +479,76 @@ Here: My Garage "Add vehicle" step 1 is the type and the picker (make + model; t
 edit opens a typed vehicle under "Other" with its names filled in. `POST/PATCH /v1/me/vehicles` take `vehicleMakeId`,
 `vehicleModelId`, `vehicleCustom`; the answer carries `vehicleModelId`.
 
+## My Vehicles: "Add vehicle" v2 and the owner's own photo (2026-12-08, founder)
+
+Founder (2026-12-08, with a screen recording): "we need to get more images for my vehicles so people can add it and
+also we need to improve the ui of add vehicles in my vehicles"; "give the users an option so that they can add their
+own image and then we get the cutout out of it". Approved design:
+`docs/superpowers/specs/2026-12-08-my-vehicles-add-and-photos-design.md` (§ 1 add flow, § 3 upload and storage, § 4
+bay display). The cut-out engine is **not chosen yet** (Q-VPH-1): every own photo is shown framed until it is.
+
+**Add vehicle: two screens** (`components/garage/g-add.tsx`, `g-find.tsx`, `g-thumb.tsx`; replaces the 3-step wizard
+with its two half-width make/model comboboxes):
+
+- **FIND:** one search over make **and** model (`GET /v1/vehicles/index`, below; searched in the browser with
+  `searchVehicleIndex`, `packages/shared/src/vehicle-index.ts`): "activa 6g", "thar", "honda shine", "maruti swift
+  dzire", "एक्टिवा 125", typos ("actva 6g"). Ranking: a model named in the query beats models that only share the make;
+  ties put current models before discontinued ones, then popular, then the admin's make order. Optional scope chips
+  (All · Scooter / bike · Auto · Car) are a radio group and only filter (Q-GAR-ADDPRESET: nothing is preset). Empty
+  query: **Popular vehicles** tiles (All = 5 two-wheelers, 1 auto, 3 cars; a type = 9 of it). Rows and tiles show the
+  vehicle on the bay's studio floor: the reviewed photo (160 px `public/vehicles/<slug>-160.webp`) or the body drawing
+  in muted ink. 8 rows on phones and 10 on desktop, then "Show more" (no inner scroll box, nothing overlaps the footer).
+  The last row is always **"Can't find it? Add “<query>” yourself"**. Escape clears the query first, then closes.
+- **CUSTOM** (the "Add it yourself" path): type, scooter or motorcycle (2W), make (a text field with the type's makes as
+  suggestions; pre-filled when the query starts with a make or alias, `customFromQuery`), model (the rest of the
+  query); stored as before: `vehicleCustom: true`, counted in "Vehicles people typed".
+- **CONFIRM:** the big picture (16:10), the name with **Change** (back to FIND, the query kept), **Year** chips of that
+  model (every year when it was sold 8 years or fewer, else the last 6 + "Other year"; `yearChoices`), **Fuel** only
+  when the model has two or more (a single fuel is taken from the catalogue), **More details (optional)** (variant,
+  paint, number plate, odometer; closed by default) and **Add your photo (optional)** (only with real data and the
+  admin switch on), then **Park in bay**, the only primary button, in a footer that stays at the bottom of the sheet.
+  The year message shows only after a press of Park in bay, next to the Year group, and focus moves to the first year
+  chip. An edit opens CONFIRM directly with the vehicle's values.
+- **Sheet:** full height on phones (`min(92dvh, visual viewport − 8px)`, the keyboard lift kept), a 760 px dialog on
+  desktop (`GSheet wide`, `.g-sheet-in[data-wide]`); the other garage sheets keep 460 px.
+- **Keyboard / screen reader:** WAI-ARIA 1.2 combobox (input keeps focus; ↑/↓, Home/End on an active row, Enter
+  picks; `aria-activedescendant`; result count in a polite live region), popular tiles are buttons in a list, scope
+  chips a radio group with arrow keys, Year/Fuel are fieldsets with legends, errors tied with `aria-describedby`,
+  focus goes to the heading on CONFIRM and to the search on FIND, 44 px targets (rows 64 px), reduced motion = no slide.
+  Brand and model names are Latin `lang="en"` on /hi; the make shows its Hindi name where the catalogue has one.
+- **Browser demo:** the index is a built-in list of the 270 popular and photographed models
+  (`content/vehicle-index-demo.json`, generated from the seed catalogue; dynamic import, demo builds only). If the index
+  cannot load, FIND says so and offers "Add it yourself".
+
+**Index endpoint:** `GET /v1/vehicles/index` (public): every active model with its make (`VehicleIndexDto`, about 42 KB
+gzip), per-IP limit `vehicles_ip` 120/min, 2-minute instance cache, `Cache-Control: public, max-age=300,
+stale-while-revalidate=3600`, ETag (304). Fetched once per page view, warmed when "Add vehicle" is pressed.
+
+**Own photo** (owner only; admin switch `garage.own_photos_enabled`, default off until the private R2 bucket exists (2026-12-09); real data mode only):
+
+- From CONFIRM ("Add your photo (optional)", uploaded right after the vehicle is parked) or later from the bay tool
+  **Vehicle picture**. Take photo (`capture="environment"`) or choose from the phone; preview in the 16:10 frame;
+  "Which way does the front point?" (left / right: the roll-in direction; pixels are never mirrored). The phone
+  redraws it first (upright, ≤ 1600 px, WebP/JPEG, no EXIF/GPS); the API checks the first bytes, refuses HEIC/GIF/SVG/
+  other files, re-encodes to WebP (1280 px + 320 px thumbnail, every metadata tag dropped) and stores it in a
+  **private** Cloudflare R2 bucket; it is read only through 10-minute signed links. Limits: 8 MB, 10 uploads per
+  account and 3 per vehicle per day (429 with a friendly line). One live photo per vehicle; a new one replaces it.
+- **Bay:** the fallback ladder own cut-out → own photo (framed) → catalogue photo → drawing (`pictureShown`). Without a
+  cut-out the photo is a pinned **photo card** on the bay's 16:10 canvas, floor line and contact shadow, with a soft
+  vignette; the lamp-off shade dims it. A cut-out (once an engine exists) uses the catalogue photos' stage (reflection,
+  contact shadow, masked sheen and shade; no lamp beams). Credit line: "Your photo". The rail uses the thumbnail.
+- **Vehicle picture sheet** (`g-picture.tsx`): radio list with thumbnails — Best available / My photo, background
+  removed (once a cut-out exists) / My photo / Catalogue picture (when the model has one) / Drawing — saved with the
+  vehicle's version (409 → "changed on another device"); Replace photo and Delete photo (after a confirmation) in the
+  same sheet.
+- Staff can hide a photo with a reason (spec 08); the owner is told in the bell. Workshops never see it (Q-VPH-7).
+
+Tests: shared `vehicle-index.test.ts` (ranking table, "every model is found by make + model" over the 997 seed models,
+popular mix, year chips, custom pre-fill, analytics scrub, picture ladder); web `vehicle-picker-wiring.test.ts`,
+`panel-dismiss.test.ts`, e2e `e2e/garage-add.spec.ts` (keyboard-only add, phone tile + year error + footer, custom path,
+760 px dialog, Escape, Hindi) and the add-sheet step of `e2e/hindi-coverage.spec.ts`; API tests in
+`apps/api/test/vehicle-photos.test.ts` and `vehicles.test.ts` (see spec 13/14 notes).
+
 ## Wrong code: the code field shakes (2026-12-04, founder pick 5B)
 
 A wrong sign-up, sign-in, password-reset or staff code shows the same "That code is not right." error as before and
@@ -511,3 +581,13 @@ instance at once (SESSION_ENDED on the ended device's next request; other instan
 ends a staff session there. The profile card is now `components/account/profile-api.tsx` with slots (Security card,
 email hint, phone note, cards between, heading level); the customer page fills the Security slot with the deletion
 request (`customer-profile.tsx`, `deletion-request.tsx`).
+
+### Owner photos: security review follow-ups (2026-12-09)
+
+After staff hide a photo, the owner cannot add a new photo of that vehicle for `garage.own_photo_hidden_block_days`
+(default 30) unless staff allow it; the add flow and the Vehicle picture sheet say "A photo of this vehicle was removed
+by MechDost. You can add a new one later." A "My photo" choice falls back to the best available picture after a hide.
+Deleting a vehicle or the account erases its photos (hidden ones too); hidden photos' files are deleted 90 days after
+the hide. A busy server answers "Many photos are being added right now. Try again in a moment." (503, Retry-After).
+Decision 2026-12-09; tests `apps/api/test/vehicle-photos.test.ts` (security review block), `photo-queue.test.ts`,
+`support-deletion.test.ts`.

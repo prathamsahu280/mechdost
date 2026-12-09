@@ -214,5 +214,7 @@ export function vehicleFromApi(
     reminders: g.reminders.map((r) => reminder(r, g.vehicle.odometerKm, now)),
     cost: cost(g, now),
     reminderPrefs: prefsFromApi(prefs),
+    pictureSource: g.vehicle.pictureSource,
+    ownPhoto: g.vehicle.ownPhoto,
   };
 }

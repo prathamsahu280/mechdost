@@ -13,11 +13,21 @@ const src = (rel: string) => readFileSync(new URL(`../src/${rel}`, import.meta.u
 
 const FORMS = [
   { file: 'components/workshops/booking-form-api.tsx', surface: 'service_request' },
-  { file: 'components/garage/g-add.tsx', surface: 'garage' },
   { file: 'components/roadside/roadside-request.tsx', surface: 'roadside' },
 ];
 
 describe('vehicle picker wiring', () => {
+  // "Add vehicle" v2 (founder 2026-12-08): one search over make and model (GFind on the vehicle index) instead of the
+  // make → model picker; it still sends the catalogue ids or the typed names and the finished-pick event.
+  it('the garage add sheet uses the one-search FIND step and sends the pick', () => {
+    const code = src('components/garage/g-add.tsx');
+    expect(code).toMatch(/<GFind/);
+    expect(code).toMatch(/trackPickCompleted\('garage'/);
+    expect(code).toMatch(/modelId: chosen\.item\.id/);
+    expect(code).toMatch(/custom: true/);
+    expect(src('components/garage/g-find.tsx')).toMatch(/role="combobox"/);
+  });
+
   it.each(FORMS)('$file renders the picker for its surface and sends the pick', ({ file, surface }) => {
     const code = src(file);
     expect(code).toMatch(/<VehiclePicker/);

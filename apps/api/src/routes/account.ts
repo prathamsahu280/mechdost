@@ -33,6 +33,7 @@ import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { errorResponses, ErrorSchema } from './schemas';
+import { removeVehiclePhotoFiles } from './vehicle-photos';
 
 /**
  * The signed-in customer's saved addresses and vehicles (design 2026-11-15; spec 01). Every route is the caller's
@@ -240,12 +241,14 @@ export function accountRoutes(deps: AppDeps, cache: SessionCache) {
       );
     })
     .openapi(deleteVehicleRoute, async (c) => {
-      await deleteVehicle(
+      const { removedPhotoPaths } = await deleteVehicle(
         deps.db,
         c.get('auth').user.id,
         c.req.valid('param').id,
         c.req.valid('query').version,
       );
+      // The owner's own vehicle photo goes with the vehicle (files deleted after the commit).
+      await removeVehiclePhotoFiles(deps, removedPhotoPaths);
       return c.json({ deleted: true as const }, 200);
     });
 }

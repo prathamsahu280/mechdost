@@ -26,6 +26,7 @@ import type {
   AdminVehicleModel,
   AdminVehicleModelInput,
 } from '@mechdost/shared/vehicle-catalogue-api';
+import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 import { auditLog, vehicleCustomEntries, vehicleMakes, vehicleModels } from '../schema';
 import { ConflictError, NotFoundError, ValidationError, mapPgError } from './errors';
@@ -63,6 +64,55 @@ export async function listCatalogueMakes(db: Tx, type: VehicleType): Promise<Cat
         a.name.localeCompare(b.name),
     )
     .map(({ sortOrder: _s, ...r }) => r);
+}
+
+/**
+ * The one-search index of "Add vehicle" (`GET /v1/vehicles/index`, founder 2026-12-08): every active model of an active
+ * make, with the make's names copied in. About 1,000 rows, one query on two small tables, cached by the API. `version`
+ * changes whenever a make or model is added, edited or switched off (the max `updated_at` and the row counts), so it
+ * doubles as the ETag.
+ */
+export async function listVehicleIndex(db: Tx): Promise<{ version: string; items: VehicleIndexItem[] }> {
+  const rows = await db
+    .select({
+      id: vehicleModels.id,
+      slug: vehicleModels.slug,
+      makeId: vehicleMakes.id,
+      make: vehicleMakes.name,
+      makeHi: vehicleMakes.nameHi,
+      makeAliases: vehicleMakes.aliases,
+      name: vehicleModels.name,
+      nameHi: vehicleModels.nameHi,
+      aliases: vehicleModels.aliases,
+      type: vehicleModels.vehicleType,
+      body: vehicleModels.body,
+      fuels: vehicleModels.fuels,
+      yearFrom: vehicleModels.yearFrom,
+      yearTo: vehicleModels.yearTo,
+      yearsApprox: vehicleModels.yearsApprox,
+      discontinued: vehicleModels.discontinued,
+      popular: vehicleModels.popular,
+      sort: vehicleMakes.sortOrder,
+      modelUpdated: vehicleModels.updatedAt,
+      makeUpdated: vehicleMakes.updatedAt,
+    })
+    .from(vehicleModels)
+    .innerJoin(vehicleMakes, eq(vehicleMakes.id, vehicleModels.makeId))
+    .where(and(eq(vehicleModels.active, true), eq(vehicleMakes.active, true)))
+    .orderBy(asc(vehicleMakes.sortOrder), asc(vehicleMakes.name), asc(vehicleModels.name));
+  let newest = 0;
+  const makes = new Set<string>();
+  const items = rows.map(({ modelUpdated, makeUpdated, ...r }) => {
+    newest = Math.max(newest, modelUpdated.getTime(), makeUpdated.getTime());
+    makes.add(r.makeId);
+    return {
+      ...r,
+      type: r.type as VehicleType,
+      body: r.body as VehicleBody,
+      fuels: r.fuels as VehicleFuel[],
+    };
+  });
+  return { version: `${String(newest)}-${String(items.length)}-${String(makes.size)}`, items };
 }
 
 /** Active models of one make and type: popular first, then on sale, then by name. */

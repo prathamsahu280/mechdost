@@ -29,6 +29,7 @@ import {
   REMINDER_STATUSES,
   SNOOZE_DAYS_MAX,
 } from './codes';
+import { OwnVehiclePhotoDto, PICTURE_SOURCES } from './vehicle-photo';
 
 /** A real calendar day: `2026-02-31` has the right shape but Postgres refuses it (22008), so check the day exists. */
 const IsoDate = z
@@ -78,6 +79,10 @@ export const GarageVehicleDto = z.object({
   odometerAt: IsoInstant.nullable(),
   isPrimary: z.boolean(),
   version: z.number().int(),
+  /** The owner's picture choice (founder 2026-12-08); `auto` = own cut-out, own photo, catalogue photo, drawing. */
+  pictureSource: z.enum(PICTURE_SOURCES).default('auto'),
+  /** The owner's own photo (signed 10-minute links), null when there is none or own photos are off. */
+  ownPhoto: OwnVehiclePhotoDto.nullable().default(null),
 });
 export type GarageVehicleDto = z.infer<typeof GarageVehicleDto>;
 
@@ -231,6 +236,8 @@ export const GarageFullDto = z.object({
   vehiclePhotos: z.boolean().default(true),
   /** Admin switch `garage.bay_light_cord` (2026-12-04, pull cord 8A); missing in an older answer = on. */
   bayLightCord: z.boolean().default(true),
+  /** Admin switch `garage.own_photos_enabled` (2026-12-08): owners may add their own vehicle photo. Missing = off. */
+  ownPhotos: z.boolean().default(false),
 });
 export type GarageFullDto = z.infer<typeof GarageFullDto>;
 

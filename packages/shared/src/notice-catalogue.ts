@@ -319,6 +319,15 @@ export const NOTICE_CATALOGUE = {
     text: ['vehicle'],
     link: garage,
   }),
+  // Staff hid the owner's own vehicle photo (Admin → My Garage → Owner photos, 2026-12-08). Names only the vehicle;
+  // never the reason code or the note (the owner can ask support).
+  'garage.photo_hidden': def({
+    category: T,
+    entity: 'account',
+    audience: 'customer',
+    text: ['vehicle'],
+    link: garage,
+  }),
   'garage.entry_voided': def({
     category: T,
     entity: 'shop',

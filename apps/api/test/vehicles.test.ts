@@ -3,9 +3,12 @@
  * Admin → Catalogue → Vehicles (`categories:write` only; role-leak for every other role; compare-and-set; the typed
  * queue's add / dismiss).
  */
+import { gzipSync, zstdCompressSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole, recordCustomVehicle } from '@mechdost/db/repo';
 import { loadVehicleCatalogue, seedVehicleCatalogue } from '@mechdost/db/vehicle-catalogue-seed';
+import { VehicleIndexDto } from '@mechdost/shared/vehicle-catalogue-api';
+import { VEHICLES_RATE } from '../src/routes/vehicles';
 import { bearer, buildApp } from './helpers';
 
 type Role = 'super_admin' | 'catalogue_manager' | 'support_agent' | 'ops_manager' | 'finance' | 'marketing';
@@ -42,6 +45,33 @@ describe('/v1/vehicles and /v1/admin/vehicles', () => {
   beforeAll(async () => {
     ctx = await buildApp();
     await seedVehicleCatalogue(ctx.db, loadVehicleCatalogue());
+  });
+
+  it('answers the one-search index publicly: every active model with its make, cached, ETag and 304', async () => {
+    const res = await req('/vehicles/index');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('public, max-age=300, stale-while-revalidate=3600');
+    const etag = res.headers.get('etag');
+    expect(etag).toMatch(/^W\/".+"$/);
+    const body = VehicleIndexDto.parse(await res.json());
+    expect(body.items.length).toBeGreaterThan(900);
+    const activa = body.items.find((i) => i.name === 'Activa 6G');
+    expect(activa).toMatchObject({ make: 'Honda', type: '2W', body: 'scooter', slug: 'honda-activa-6g-2w' });
+    expect(activa?.makeAliases).toContain('honda');
+    expect(new Set(body.items.map((i) => i.id)).size).toBe(body.items.length);
+    // Compact enough for one fetch when the sheet opens: ~42 KB gzip, ~47 KB zstd at its default level (Caddy `encode zstd gzip`) for 997
+    // models on 2026-12-08; design § 5.4 estimated 30–40 KB. Fail past 45 KB gzip or 50 KB zstd.
+    expect(gzipSync(JSON.stringify(body)).length).toBeLessThan(45_000);
+    expect(zstdCompressSync(JSON.stringify(body)).length).toBeLessThan(50_000);
+    const again = await req('/vehicles/index', { 'If-None-Match': etag ?? '' });
+    expect(again.status).toBe(304);
+    expect(await again.text()).toBe('');
+    expect(again.headers.get('etag')).toBe(etag);
+  });
+
+  it('the index rejects unknown query fields and shares the per-IP vehicles limit', async () => {
+    expect((await req('/vehicles/index?x=1')).status).toBe(400);
+    expect(VEHICLES_RATE).toEqual({ name: 'vehicles_ip', limit: 120, windowSeconds: 60 });
   });
 
   it('lists makes and models publicly with a shared cache and small answers', async () => {

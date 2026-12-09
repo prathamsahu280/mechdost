@@ -23,6 +23,8 @@ export const MEDIA_OWNER_KINDS = [
   'agent_document',
   // My Garage (0123): a photo of a vehicle paper (insurance, PUC, RC, ...), private, signed URLs only.
   'vehicle_paper',
+  // My Vehicles (0151, founder 2026-12-08): the owner's own vehicle photo, private, signed URLs only.
+  'vehicle_photo',
 ] as const;
 
 export const mediaObjects = pgTable(

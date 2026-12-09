@@ -647,6 +647,21 @@ State audit: model row `API-ADM-GARAGE` (tabs x full / empty / error x panel clo
 
 **Vehicle photos switch (2026-12-02):** Admin → Settings → Catalogue, `garage.vehicle_photos_enabled` ("My Garage: real vehicle photos", on by default, global only). Off: every garage bay shows the drawings and no photo credit line. A single model's photo is taken down by moving it to `gaps` in `packages/db/seed/vehicle-photos/manifest.json` (and regenerating the credits file).
 
+**Owner photos (2026-12-08, founder; spec 01 "My Vehicles: Add vehicle v2 and the owner's own photo"):** a fifth tab
+**Owner photos** (`garage:review`) in Admin → My Garage (`components/portal/admin-garage-photos.tsx`): the newest owner
+vehicle photos first (thumbnail through a 10-minute signed link, the owner as a short pseudonymous reference — the
+first 8 characters of their id, never a name or phone — vehicle type, status and cut-out outcome), filters **Shown** /
+**Hidden**, cursor paging. One action per row: **Hide** with a reason code (`not_a_vehicle`, `nudity`, `abuse`,
+`personal_data`, `other`) and an optional note (≤ 300); compare-and-set on the photo's version, audited
+(`garage.vehicle_photo_hidden`), an append-only `vehicle_photo_events` row, and the owner is told in the bell
+(`garage.photo_hidden`, "Your vehicle photo was removed"). A hidden photo is never served again; the owner can add
+another. API: `GET /v1/admin/garage/owner-photos?status=live|hidden&cursor=`, `POST
+/v1/admin/garage/owner-photos/{id}/hide`. Switch: Admin → Settings → Catalogue, `garage.own_photos_enabled` ("My
+Vehicles: owners' own photos", off by default until the private R2 bucket exists (2026-12-09), global only). Off: no "Add your photo" and no own photo in the garage
+answer or the bay (files stay stored; on again shows them). The cut-out engine is not an admin setting yet: it is the
+server variable `VEHICLE_CUTOUT_PROVIDER` (only `off` today) until the founder picks one (Q-VPH-1); then a setting
+follows with the real choices (no switch without an engine behind it).
+
 **"Verified since" switch (2026-12-03):** Admin → Settings → Service, `workshops.verified_since_chip` ("Workshops:
 “Verified since” year", on by default, global only). Off: the public workshop answers carry `verifiedSinceYear: null`,
 so finder cards show "Location checked" and the workshop page "Location checked by MechDost" again (spec 06). Takes
@@ -838,6 +853,13 @@ Settings (Orders and Payments, Service, Roadside categories): `orders.remote_pin
 `service.remote_pincodes_enabled`, `roadside.remote_pincodes_enabled`, `checkout.remote_shipping_paise`,
 `checkout.remote_delivery_days_min/max`, `checkout.remote_cod_enabled` (labels and help in en and hi). The orders queue shows
 an "Outside delivery area" tag and a filter checkbox.
+
+**Owner photos: Allow a new photo (2026-12-09, security review):** a hidden photo blocks new uploads of its vehicle for
+`garage.own_photo_hidden_block_days` (Admin → Settings → Catalogue, "My Vehicles: days without a new photo after a
+hide", default 30, 0 = none). Under **Hidden**, rows still blocking show "Allow a new photo" (`POST
+/v1/admin/garage/owner-photos/{id}/allow-new` with the photo's version; `garage:review`, all cities, audited
+`garage.vehicle_photo_block_cleared`, event `hide_cleared`); the list carries `hideClearedAt`. Hidden photos' files are
+deleted 90 days after the hide by the worker (the row stays, `files_purged_at`).
 
 ## Sell on order (2026-12-09, founder)
 

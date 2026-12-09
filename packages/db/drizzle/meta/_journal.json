@@ -1051,6 +1051,13 @@
       "when": 1797900000000,
       "tag": "0155_mrp_exempt_bulk",
       "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1798000000000,
+      "tag": "0156_vehicle_owner_photos",
+      "breakpoints": true
     }
   ]
 }

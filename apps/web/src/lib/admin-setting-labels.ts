@@ -100,6 +100,8 @@ export const SETTING_LABEL = {
   'delivery.max_load_three_wheeler_kg': 'api_set_delivery_max_load_three_wheeler_kg',
   'delivery.max_load_goods_vehicle_kg': 'api_set_delivery_max_load_goods_vehicle_kg',
   'garage.vehicle_photos_enabled': 'api_set_garage_vehicle_photos_enabled',
+  'garage.own_photos_enabled': 'api_set_garage_own_photos_enabled',
+  'garage.own_photo_hidden_block_days': 'api_set_garage_own_photo_hidden_block_days',
   'garage.bay_light_cord': 'api_set_garage_bay_light_cord',
   'workshops.verified_since_chip': 'api_set_workshops_verified_since_chip',
   'checkout.receipt_print_animation': 'api_set_checkout_receipt_print_animation',

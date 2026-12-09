@@ -155,6 +155,8 @@ describe('vehicle photo credits', () => {
 
   it('ships no orphan file: every file in public/vehicles belongs to a credited photo', () => {
     const listed = new Set(credits.photos.flatMap((c) => c.files.map((f) => f.replace('/vehicles/', ''))));
+    // The 160 px add-flow thumbnail of each credited photo (founder 2026-12-08; process.py writes it, WebP only).
+    for (const c of credits.photos) listed.add(`${c.slug}-160.webp`);
     const dir = new URL('../../../apps/web/public/vehicles/', import.meta.url);
     for (const name of readdirSync(dir)) expect(listed.has(name), name).toBe(true);
   });

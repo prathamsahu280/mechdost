@@ -229,6 +229,17 @@ const schema = z
       .string()
       .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/)
       .default('mechdost-product-photos'),
+    /**
+     * My Vehicles own photos (founder 2026-12-08, decision 2026-12-08): a PRIVATE R2 bucket (never public, no custom
+     * domain); the API serves each picture through 10-minute signed links after its own rights check. Same R2 keys as
+     * above; without them the photos go to the private Supabase bucket with a warning.
+     */
+    R2_BUCKET_VEHICLE_PHOTOS: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/)
+      .default('mechdost-vehicle-photos'),
+    /** Cut-out engine for owner vehicle photos (Q-VPH-1). Only `off` is built: every photo is shown framed. */
+    VEHICLE_CUTOUT_PROVIDER: z.string().optional(),
     /** Public host of the media bucket (CSP img-src / media-src) and of the docs bucket (downloads only, SR-16). */
     R2_MEDIA_HOST: z.string().optional(),
     R2_DOCS_HOST: z.string().optional(),
@@ -508,6 +519,18 @@ function toConfig(env: z.infer<typeof schema>) {
               bucket: env.R2_BUCKET_PRODUCT_PHOTOS,
             }
           : null,
+    },
+    vehiclePhotos: {
+      r2:
+        env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY
+          ? {
+              accountId: env.R2_ACCOUNT_ID,
+              credentials: { accessKeyId: env.R2_ACCESS_KEY_ID, secretAccessKey: env.R2_SECRET_ACCESS_KEY },
+              bucket: env.R2_BUCKET_VEHICLE_PHOTOS,
+              cacheControl: 'private, max-age=0, no-store',
+            }
+          : null,
+      cutoutProvider: env.VEHICLE_CUTOUT_PROVIDER,
     },
     ustaadMedia: {
       host: env.MEDIA_HOST,

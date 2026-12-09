@@ -25,7 +25,8 @@ const DEMO_PASSWORD = 'Raipur@2026';
 const PHONES = { customer: '9876543210', shop: '9000000001', workshop: '9000000002', admin: '9000000003' };
 
 /** Collects what a person sees or hears on the page, minus user-typed text and licence credits. */
-function collectVisibleText(): string[] {
+function collectVisibleText(rootSelector = 'body'): string[] {
+  const root = document.querySelector(rootSelector) ?? document.body;
   const skip = '[data-user-content], .maplibregl-ctrl-attrib, script, style, noscript, template';
   const visible = (el: Element) => el.checkVisibility({ visibilityProperty: true });
   // Text declared in another language (`lang="en"`): the language switcher's "English", the English column of
@@ -38,8 +39,8 @@ function collectVisibleText(): string[] {
       !declared.getAttribute('lang')?.startsWith('hi')
     );
   };
-  const out: string[] = [document.title];
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const out: string[] = rootSelector === 'body' ? [document.title] : [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const el = node.parentElement;
     const text = node.textContent?.trim();
@@ -48,7 +49,7 @@ function collectVisibleText(): string[] {
     if (select ? !visible(select) : !visible(el)) continue;
     out.push(text);
   }
-  for (const el of document.body.querySelectorAll('[aria-label], [placeholder], [title], img[alt]')) {
+  for (const el of root.querySelectorAll('[aria-label], [placeholder], [title], img[alt]')) {
     if (el.closest(skip) || foreign(el) || !visible(el)) continue;
     for (const attr of ['aria-label', 'placeholder', 'title', 'alt']) {
       const value = el.getAttribute(attr);
@@ -137,7 +138,7 @@ async function audit(page: Page, paths: readonly string[], signedIn: boolean): P
       await page.locator('article button[aria-pressed]').first().click();
       await expect(page.locator('.maplibregl-popup').first(), url).toBeVisible();
     }
-    const words = latinOffenders((await page.evaluate(collectVisibleText)).join('\n'));
+    const words = latinOffenders((await page.evaluate(collectVisibleText, 'body')).join('\n'));
     if (words.length > 0) failures.push(`${url}: ${words.join(', ')}`);
   }
   return failures;
@@ -378,6 +379,33 @@ test.describe('Hindi pages have no English left (hard rule 10)', () => {
     });
     const admin = await audit(page, ['/admin/delivery?seeded=1'], true);
     const failures = [...shop, ...customer, ...admin];
+    expect(failures, report(failures)).toEqual([]);
+  });
+
+  test('My Vehicles: the add-vehicle sheet (FIND, CONFIRM, CUSTOM)', async ({ page }) => {
+    // Founder 2026-12-08: the add sheet is a dialog over /garage, so the crawl opens it and reads only the dialog.
+    test.setTimeout(120_000);
+    await signIn(page, PHONES.customer);
+    await page.goto('/hi/garage');
+    await page.getByRole('button', { name: 'गाड़ी जोड़ें', exact: true }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('.g-tile').first()).toBeVisible();
+    const failures: string[] = [];
+    const check = async (step: string) => {
+      const words = latinOffenders((await page.evaluate(collectVisibleText, 'dialog[open]')).join('\n'));
+      if (words.length > 0) failures.push(`/hi/garage add sheet (${step}): ${words.join(', ')}`);
+    };
+    await check('find');
+    await dialog.getByRole('combobox').fill('splendor');
+    await expect(dialog.getByRole('option').first()).toBeVisible();
+    await check('find results');
+    await dialog.getByRole('option').first().click();
+    await dialog.getByRole('button', { name: 'और जानकारी (वैकल्पिक)' }).click();
+    await check('confirm');
+    await dialog.getByRole('button', { name: 'बदलें' }).click();
+    await dialog.getByRole('combobox').fill('qqq 77');
+    await dialog.getByRole('option').last().click();
+    await check('custom');
     expect(failures, report(failures)).toEqual([]);
   });
 

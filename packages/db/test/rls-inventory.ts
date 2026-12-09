@@ -40,6 +40,8 @@ const NONE = [
   'vehicle_odometer_reviews',
   'vehicle_part_check_reviews',
   'vehicle_photo_signals',
+  'vehicle_photos',
+  'vehicle_photo_events',
   'garage_parts',
   'garage_part_overrides',
   'garage_paper_rules',

@@ -221,6 +221,7 @@ export async function buildApp(
     razorpay?: RazorpayGateway | null;
     sentryIssues?: SentryIssuesClient | null;
     photoStorage?: PhotoStorage | null;
+    vehiclePhotoStorage?: PhotoStorage | null;
     productPhotoStore?: ProductPhotoStore | null;
     photoCache?: PhotoByteCache | null;
     revalidate?: Revalidator;
@@ -267,6 +268,7 @@ export async function buildApp(
     razorpay: opts.razorpay ?? null,
     sentryIssues: opts.sentryIssues ?? null,
     photoStorage: opts.photoStorage ?? null,
+    ...(opts.vehiclePhotoStorage ? { vehiclePhotoStorage: opts.vehiclePhotoStorage } : {}),
     ...(opts.productPhotoStore ? { productPhotoStore: opts.productPhotoStore } : {}),
     photoCache: opts.photoCache ?? null,
     ...(opts.revalidate ? { revalidate: opts.revalidate } : {}),

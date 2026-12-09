@@ -40,6 +40,7 @@ import { log, safeError } from './logger';
 import { reportException, startSentry } from './monitoring/sentry';
 import { createSentryIssuesClient } from './monitoring/sentry-issues';
 import { supabaseStorage } from './photos/storage';
+import { cutoutProviderFromEnv } from './photos/cutout';
 import { productPhotoStore } from './photos/product-photo-store';
 import { r2PhotoStorage } from './photos/r2-storage';
 import { createPhotoByteCache } from './photos/byte-cache';
@@ -141,6 +142,25 @@ if (productPhotos?.writesToR2)
     log('error', 'product_photo_bucket_failed', safeError(err));
   });
 
+// Owner vehicle photos (My Vehicles, decision 2026-12-08): the private R2 bucket; HEAD check only (the founder creates
+// the bucket, this never creates or changes one). Without R2 keys: in production none (owner photos unavailable, the
+// admin switch stays off; ship plan 2026-12-09); in development the private Supabase photo bucket, with a warning.
+const vp = config.vehiclePhotos;
+const vehiclePhotoR2 = vp.r2 ? countingPhotoStorage(r2PhotoStorage(vp.r2), usageCounter) : null;
+if (vehiclePhotoR2)
+  void vehiclePhotoR2.ensureBucket().catch((err: unknown) => {
+    log('error', 'vehicle_photo_bucket_failed', safeError(err));
+  });
+else
+  log('warn', 'vehicle_photo_r2_missing', {
+    note:
+      config.env === 'production'
+        ? 'R2_* not set — owner vehicle photos are unavailable'
+        : 'R2_* not set — owner vehicle photos use Supabase Storage (development only)',
+  });
+const vehiclePhotoStorage = vehiclePhotoR2 ?? (config.env === 'production' ? null : photoStorage);
+const cutoutProvider = cutoutProviderFromEnv(vp.cutoutProvider);
+
 // AI cost log (founder 2026-12-01): one meter for every model call; rows are written in batches after the reply.
 const ai = createAiMeter(db);
 const assistantRuntime = createAssistantRuntime(db, { meter: ai.meter });
@@ -200,6 +220,8 @@ const app = createApp({
   sentryIssues: config.sentryIssues ? createSentryIssuesClient(config.sentryIssues) : null,
   photoStorage,
   productPhotoStore: productPhotos,
+  vehiclePhotoStorage,
+  cutoutProvider,
   mediaHost,
   photoCache: config.photoCacheBytes > 0 ? createPhotoByteCache(config.photoCacheBytes) : null,
   publicCache,

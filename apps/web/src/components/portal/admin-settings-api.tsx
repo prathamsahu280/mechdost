@@ -152,6 +152,8 @@ const SETTING_HELP = {
   'delivery.max_load_three_wheeler_kg': 'help_delivery_max_load_three_wheeler_kg',
   'delivery.max_load_goods_vehicle_kg': 'help_delivery_max_load_goods_vehicle_kg',
   'garage.vehicle_photos_enabled': 'help_garage_vehicle_photos_enabled',
+  'garage.own_photos_enabled': 'help_garage_own_photos_enabled',
+  'garage.own_photo_hidden_block_days': 'help_garage_own_photo_hidden_block_days',
   'garage.bay_light_cord': 'help_garage_bay_light_cord',
   'workshops.verified_since_chip': 'help_workshops_verified_since_chip',
   'checkout.receipt_print_animation': 'help_checkout_receipt_print_animation',

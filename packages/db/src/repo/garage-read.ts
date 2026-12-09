@@ -81,6 +81,9 @@ function vehicleDto(v: GarageVehicleRow, segment: string, odometerAt: Date | nul
     odometerAt: odometerAt === null ? null : odometerAt.toISOString(),
     isPrimary: v.isPrimary,
     version: v.version,
+    pictureSource: v.pictureSource as GarageDto['vehicle']['pictureSource'],
+    // The own photo needs signed links: the route fills it in (`listOwnVehiclePhotos`).
+    ownPhoto: null,
   };
 }
 

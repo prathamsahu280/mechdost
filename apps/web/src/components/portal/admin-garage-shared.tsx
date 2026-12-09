@@ -82,7 +82,7 @@ interface PageShape<T> {
   items: T[];
   nextCursor: string | null;
 }
-type Status = 'open' | 'resolved';
+type Status = 'open' | 'resolved' | 'live' | 'hidden';
 
 /** A cursor-paged list: first page on mount and when the filter changes, "show more" appends. */
 export function usePagedList<T extends { id: string }>(

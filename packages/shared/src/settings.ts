@@ -202,6 +202,18 @@ export const OPERATIONAL_SETTINGS = {
    */
   'garage.bay_light_cord': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * Owners add their own vehicle photo in My Vehicles (founder 2026-12-08). Off: no "Add your photo" anywhere, the
+   * garage answer carries no own photo (files stay stored; switching on shows them again). Staff hide single photos
+   * in Admin → My Garage → Owner photos.
+   */
+  // Off until the private R2 bucket exists (ship plan 2026-12-09); the admin switches it on.
+  'garage.own_photos_enabled': { kind: 'boolean', default: false, globalOnly: true },
+  /*
+   * Security review 2026-12-08: after staff hide an owner photo, no new photo for that vehicle for this many days
+   * (unless staff choose "Allow a new photo"). 0 = no block.
+   */
+  'garage.own_photo_hidden_block_days': { kind: 'int', min: 0, max: 365, default: 30, globalOnly: true },
+  /*
    * "Verified since {year}" chip on workshop cards and pages (founder 2026-12-03, research idea 7). Off: the public
    * workshop answers carry no year and the cards show "Location checked" as before.
    */

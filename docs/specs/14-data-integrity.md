@@ -327,3 +327,32 @@ null`) and `vehicle_custom`. Seed is add-only and never overwrites an edited row
   the worker: telemetry, not business data).
 - Indexes added on `notification_outbox`: `outbox_failed_created_idx` (failed rows by `created_at`) and
   `outbox_whatsapp_sent_idx` (WhatsApp `sent_at`). All tables RLS on, `anon`/`authenticated` revoked (`rls-inventory.ts`).
+
+## Data model note: owner vehicle photos (migration 0156_vehicle_owner_photos, 2026-12-08)
+
+Founder 2026-12-08 (spec 01 "My Vehicles: Add vehicle v2 and the owner's own photo"; decision 2026-12-08).
+
+- `vehicle_photos`: one row per stored owner photo (uuid v7, `vehicle_id`, `user_id`, `media_id` → `media_objects`
+  owner kind `vehicle_photo`), `status` CHECK (`framed | pending_cutout | cutout | cutout_failed | hidden | deleted`),
+  `fail_reason` / `hide_reason` codes (CHECK: hidden ⇒ hide reason, cutout_failed ⇒ fail reason, cutout ⇒ file),
+  `hide_note` ≤ 300, `hidden_by` / `hidden_at`, `provider` code (default `off`), `provider_ms`, `cutout_path` (path-safe
+  CHECK), geometry `ground_x_1000` (0..1000), `contact_l_bp` / `contact_r_bp`, `face` (`left|right`),
+  `alpha_coverage_bp`, `version`, timestamps, `created_by`. **Invariant:** one live photo per vehicle (partial unique
+  index on `vehicle_id` where status is framed / pending_cutout / cutout / cutout_failed); a concurrent second upload
+  loses with 409 `PHOTO_RACE` and its files are removed. Admin list index `(status, created_at desc, id desc)`. RLS on,
+  no access (API only).
+- `vehicle_photo_events`: append-only (update/delete refused by trigger), `kind` CHECK (`uploaded, cutout_done,
+cutout_failed, face_set, picture_chosen, hidden, deleted, replaced`), ids and codes in `props`; no foreign keys on
+  purpose (an append-only row must never be cascaded or nulled).
+- `vehicles.picture_source` (`auto | own_cutout | own_full | catalogue | drawing`, default `auto`), changed only by a
+  conditional UPDATE on the vehicle's `version` (409 `STALE_VERSION`).
+- Every mutation (upload, replace, face, delete, picture choice, staff hide, vehicle delete) writes `audit_log` and a
+  `vehicle_photo_events` row in the same transaction; files are deleted only after the commit (a failed delete is
+  logged `vehicle_photo_delete_failed`; the nightly orphan sweep is a follow-up). The cut-out result is recorded by
+  `completeCutout` as a conditional `pending_cutout → cutout | cutout_failed` update, so a job retry changes nothing.
+
+Owner photos, security review 2026-12-09 (same migration 0156, not applied yet): `vehicle_photos.hide_cleared_at` /
+`hide_cleared_by` (staff lifted the upload block), `files_purged_at` (set once by a conditional UPDATE when the files are
+gone), indexes `vehicle_photos_purge_due_idx` (status, updated_at where files not purged and status deleted/hidden) and
+`vehicle_photos_hidden_vehicle_idx` (vehicle, hidden_at where hidden); event kinds `hide_cleared`, `files_purged`. The
+CHECKs added to `vehicles` and `media_objects` are NOT VALID then VALIDATE, under `SET LOCAL lock_timeout = '5s'`.
