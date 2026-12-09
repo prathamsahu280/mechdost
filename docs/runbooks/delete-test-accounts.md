@@ -59,6 +59,12 @@ deleted): `ustaad_moderation_actions.actor_id` (moderation history), `delivery_a
 run prints the rows; options: keep that one account, or `--also-delete table.column` when the rows are clearly test
 data.
 
+`--also-delete ustaad_moderation_actions.actor_id --also-delete delivery_agent_invites.created_by` (founder-confirmed
+2026-12-10: all 17 actions are QA community-manager simulations, the invite is "Sonu QA") deletes only rows whose
+actor/creator is a selected test user, with the append-only trigger pattern and the rows in the backup. A real member's
+strike pointing at a deleted action gets `action_id` nulled, a report decided by a test account gets `decided_by`
+nulled; both are kept. Repeat the flag for each link (the CLI accepts it several times).
+
 Trade accounts: `trade_accounts` (one row per user, with `trade_account_events` verified/revoked) is the user's own
 business-verification record. `purge-test-transactions` does not touch it (it is not a transaction), so this tool
 deletes it, events first (append-only trigger pattern), together with the user.

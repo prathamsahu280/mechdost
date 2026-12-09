@@ -321,6 +321,86 @@ describe('delete test accounts', () => {
     });
   });
 
+  it('--also-delete removes test moderation actions and invites (children unlinked), refused without it', async () => {
+    class Done extends Error {}
+    const [city] = await db.select().from(s.cities).limit(1);
+    const attempt = async (fn: (tx: Tx) => Promise<void>) => {
+      await expect(
+        db.transaction(async (tx) => {
+          const [act] = await tx
+            .insert(s.ustaadModerationActions)
+            .values({
+              targetType: 'member',
+              targetId: realMember,
+              action: 'warn',
+              reasonCode: 'abuse',
+              actorId: qa,
+            })
+            .returning();
+          // A real member's strike points at the test moderator's action; a report was decided by the test account.
+          await tx
+            .insert(s.ustaadStrikes)
+            .values({ memberId: realMember, reasonCode: 'abuse', actionId: act?.id });
+          await tx.insert(s.ustaadReports).values({
+            code: 'UR-RPR-2026-ABCDEF',
+            targetType: 'member',
+            targetId: realMember,
+            reporterId: realMember,
+            reasonCode: 'abuse',
+            dueAt: new Date(),
+            status: 'dismissed',
+            decidedBy: qa,
+          } as never);
+          await tx.insert(s.deliveryAgentInvites).values({
+            tokenHash: randomUUID().replace(/-/g, '').repeat(2),
+            name: 'Sonu QA',
+            phone: '+919000000007',
+            cityId: city?.id ?? '',
+            vehicleType: 'bike',
+            status: 'revoked',
+            createdBy: qa,
+            expiresAt: new Date(),
+          });
+          await fn(tx);
+          throw new Done();
+        }),
+      ).rejects.toBeInstanceOf(Done);
+    };
+    const also = ['ustaad_moderation_actions.actor_id', 'delivery_agent_invites.created_by'];
+    await attempt(async (tx) => {
+      const run = await deleteTestAccounts(tx, { apply: false });
+      expect(run.plan.blocking.map((b) => b.table).sort()).toEqual([
+        'delivery_agent_invites',
+        'ustaad_moderation_actions',
+      ]);
+    });
+    await attempt(async (tx) => {
+      await expect(deleteTestAccounts(tx, { apply: true })).rejects.toThrow(/block the delete/);
+    });
+    await attempt(async (tx) => {
+      const run = await deleteTestAccounts(tx, { apply: true, alsoDelete: also });
+      expect(run.plan.blocking).toEqual([]);
+      expect(run.deleted?.ustaad_moderation_actions).toBe(1);
+      expect(run.deleted?.delivery_agent_invites).toBe(1);
+      expect(run.backup.map((b) => b.table)).toContain('ustaad_moderation_actions');
+      const n = async (q: ReturnType<typeof sql>) =>
+        Number(rowsOf<{ n: unknown }>(await tx.execute(q))[0]?.n);
+      expect(
+        await n(
+          sql`select count(*) as n from ustaad_strikes where member_id = ${realMember} and action_id is null`,
+        ),
+      ).toBe(1);
+      expect(
+        await n(
+          sql`select count(*) as n from ustaad_reports where code = 'UR-RPR-2026-ABCDEF' and decided_by is null`,
+        ),
+      ).toBe(1);
+      expect(
+        await n(sql`select count(*) as n from pg_trigger where tgenabled = 'D' and not tgisinternal`),
+      ).toBe(0);
+    });
+  });
+
   it('refuses a protected phone or name, too many accounts, and a staff-role tester outside the QA range', async () => {
     await expect(dryRun({ protectedPhones: ['+91 98123 00002'] })).rejects.toThrow(/protected phone/);
     await expect(dryRun({ protectedNames: ['tester two'] })).rejects.toThrow(/protected name/);
