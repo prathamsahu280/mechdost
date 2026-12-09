@@ -243,6 +243,37 @@ describe('routing', () => {
     expect((await getRoutingOrder(t(), raipur, good.code, 'en')).status).toBe('needs_rerouting');
   });
 
+  it('a due row read without its id is reported with its column names and the others still expire (live 2026-12-09)', async () => {
+    const code = await place('routing-key-000000012');
+    const { assignmentId } = await routeOrder(t(), {
+      scope: raipur,
+      code,
+      shopId: shopId['Gupta Lubes & Spares']!,
+      expectedVersion: await version(code),
+      staffUserId: staff,
+    });
+    await db
+      .update(s.orderAssignments)
+      .set({ offeredAt: sql`now() - interval '20 minutes'`, expiresAt: sql`now() - interval '1 second'` })
+      .where(eq(s.orderAssignments.id, assignmentId));
+    const odd = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop === 'execute')
+          return async (q: never) => {
+            const res = (await (target.execute as (x: never) => Promise<unknown>)(q)) as {
+              rows?: { id: string }[];
+            };
+            return [{ exists: true }, ...(res.rows ?? [])];
+          };
+        return Reflect.get(target, prop, receiver) as unknown;
+      },
+    }) as unknown as Tx;
+    const out = await expireDueAssignments(odd);
+    expect(out.expired).toBe(1);
+    expect(out.failed).toHaveLength(1);
+    expect(out.failed[0]).toMatchObject({ assignmentId: null, rowKeys: ['exists'] });
+  });
+
   it("a shop's own acceptance time wins over the city setting (admin shop profile, 2026-11-14)", async () => {
     const code = await place('routing-key-shop-timer');
     const gupta = shopId['Gupta Lubes & Spares']!;

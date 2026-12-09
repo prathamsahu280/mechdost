@@ -12,6 +12,56 @@ form, analytics (`product_viewed`, `offerKind`, `sell_on_order_routed`, `sell_on
 queued with defaults. Next (lead): merge, deploy (migration 0151 first, then API + worker + web), re-run the founder's three
 CSVs (dry run first), check a real order through route → accept → deliver, and the shop accept form on a phone.
 
+## 2026-12-09 01:00 IST - LIVE: egress pass 3 + WhatsApp search fix (269d8f88)
+
+Deployed 269d8f88 (CI + Deploy green, checked live): public API cache on (public_cache log: hits rising, 0 Redis
+errors), website refresh over `web-internal` (401 = secret checked). `REVALIDATE_SECRET` was never set on the server
+before tonight (so no secret ever reached the Caddy log); a fresh one was set with set-env.sh and web_blue, api_green and
+worker recreated. One 500 on `/v1/catalogue/products` (toCard `num()` TypeError, query redacted, website-server caller)
+— pre-existing code path, Sonnet debug agent running. WhatsApp fix live: founder to re-send "just tell me how i can get
+hp lubricants" from his phone.
+
+Not merged, waiting for the founder on 2026-12-09 (reminders in memory):
+
+- Mechanic mode demo (branch `worktree-agent-a705190eb6138acb1` 55808c4c, demo :3195): pick A/B/C + landing.
+- Add-vehicle v2 + owner photos (branch `worktree-agent-a5351222b9aeaa732`, head 016e202f, migration 0151, security
+  review fixed): founder review; needs a private R2 bucket `mechdost-vehicle-photos` before deploy.
+- 38 Commons vehicle photo candidates + 21 BiRefNet re-cuts (branch `worktree-agent-a0c96d779419e99b0` 10b8cbab):
+  review sheet; check bay lights before shipping re-cuts.
+- Cut-out choice (tap-to-cut / overnight HD / both); `img.mechdost.com` on Cloudflare.
+- Agents use Sonnet from 2026-12-08 (founder); lead verifies their work.
+
+## 2026-12-09 - URGENT: mechanics could not apply (builder, branch `worktree-agent-a061090ac5e4fbdaf`; not pushed)
+
+Root cause and fix in decision 2026-12-09 "Mechanic self-serve application fixed". Migration `0151_mechanic_note_optional`
+(NOT VALID + VALIDATE), rate limit credited on failed submits, friendly en + hi errors, option-matrix + founder-payload
+tests, sibling-form minimal-input tests (seller, delivery agent, trade, fleet all passed; garage has no writer yet).
+Deploy: migration 0151 first (`pnpm db:migrate`), then API, then web. Nothing touched on the server or real database.
+
+## 2026-12-09 - Worker sweeps: UNDEFINED_VALUE failures (urgent builder; not pushed)
+
+Live logs (worker 269d8f88): `assignment_expiry_failed` and `pause_resume_failed` with `UNDEFINED_VALUE`. Root cause of the undefined
+not proven from code: both sweeps read rows (`select id ...`, `select id, version, ...`) and pass a field straight into the next
+query; a row that comes back without that field reaches postgres.js as `undefined`. These paths have not changed since 2026-11-15
+(partners, assignments) and 2026-11-03 (expiry loop), so 269d8f88 did not change them. Fix: `resumeEndedPauses` isolates each shop
+(try per shop, `onError` callback, row guard) as the assignment sweep already did; `expireDueAssignments` guards a row without an id
+and reports its column names; the worker logs shop id / column names. See decisions 2026-12-09. Lead: run the SQL in the report on
+live to see rows still due, deploy worker.
+
+## 2026-12-09 - Catalogue list 500 "not a number" in toCard (builder, branch `worktree-agent-a5578a35f7b7ff55f`; not pushed)
+
+Live 2026-12-08 19:07:30 UTC (API 269d8f88): one `GET /v1/catalogue/products` returned 500, `TypeError: not a number` from
+`num` in `toCard`. Fuzzed `listCatalogue` on PGlite (`packages/db/test/catalogue-fuzz.test.ts`): q (incl. Hindi, typo, size),
+category, brand, PIN (known, unknown, none), sort x5, available, locale, segments, vehicle, productIds, paging to the end,
+over data with photos, approved and pending reviews, city and PIN admin prices, active variants with null MRP: no failure,
+so the SQL gives every card column in every branch and the cause is not a query shape the schema allows. Not reproduced;
+likely a transient row-shape hole (driver or pooler side). Hardened `toCard` (`packages/db/src/repo/catalogue.ts`): a hole
+in one numeric column (price without MRP, rating count without average, photo without size, missing size count) drops that
+part of the card (no offer, no rating, no photo, one size) instead of failing the list, and logs one JSON line per
+row `{"severity":"WARNING","message":"catalogue_card_hole",productId,field,valueType}` (hard rule 3: never silent; lead
+review: the live pooler is the session pooler, so the pooler hypothesis is out); test
+`packages/db/test/catalogue-card-row.test.ts` (RED before, GREEN after). Follow-up for the lead: search the API log for `catalogue_card_hole` (its `field` names the column).
+
 ## 2026-12-08 - Egress pass 3: public API cache, website refresh on writes, bot report (builder, branch `worktree-agent-a1699b3e4a9575cf9`; not pushed)
 
 Founder items 1–3. Built (decision 2026-12-08 "Egress pass 3"; spec 16 "Public response cache"): shared Redis cache

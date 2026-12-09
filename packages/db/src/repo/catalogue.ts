@@ -265,7 +265,8 @@ export function normalisePartNumber(q: string): string {
   return q.toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
-interface CardRow {
+/** @internal exported for the card-row test. */
+export interface CardRow {
   id: string;
   slug: string;
   name: string;
@@ -308,15 +309,50 @@ interface CardRow {
 /** An offer's kind and, for sell on order, the days promise from the admin settings. */
 function offerKindFields(
   kind: string | null,
-  soo: SellOnOrderSettings,
+  soo: SellOnOrderSettings | undefined,
 ): Pick<CatalogueOffer, 'kind' | 'leadDaysMin' | 'leadDaysMax'> {
   return kind === 'on_order'
-    ? { kind: 'on_order', leadDaysMin: soo.daysMin, leadDaysMax: soo.daysMax }
+    ? { kind: 'on_order', leadDaysMin: soo?.daysMin ?? 2, leadDaysMax: soo?.daysMax ?? 4 }
     : { kind: 'shop', leadDaysMin: null, leadDaysMax: null };
 }
 
-function toCard(r: CardRow, locale: CatalogueLocale, soo: SellOnOrderSettings): CatalogueCard {
+/** A numeric column as a number, or null when the value is missing or not numeric (never throws). */
+function numeric(v: unknown): number | null {
+  return typeof v === 'number' || typeof v === 'bigint' || typeof v === 'string' ? Number(v) : null;
+}
+
+/**
+ * The card column a row lacked (so `toCard` dropped that part of the card). One JSON line per row, in the API's log
+ * format (`severity`, `message`), so a hole is never silent (hard rule 3). No customer data: ids and a type name only.
+ */
+function reportCardHole(productId: string, field: string, value: unknown): void {
+  console.warn(
+    JSON.stringify({
+      severity: 'WARNING',
+      message: 'catalogue_card_hole',
+      time: new Date().toISOString(),
+      productId,
+      field,
+      valueType: typeof value,
+    }),
+  );
+}
+
+/** @internal exported for the card-row test. */
+export function toCard(r: CardRow, locale: CatalogueLocale, soo?: SellOnOrderSettings): CatalogueCard {
   const price = numOrNull(r.price);
+  // A hole in one numeric column drops that part of the card, never the whole list (live 500, 2026-12-08).
+  const mrp = numeric(r.mrp);
+  const ratingAvg = numeric(r.rating_avg);
+  const photoWidth = numeric(r.photo_width);
+  const photoHeight = numeric(r.photo_height);
+  // Report a hole only where the part would have been shown (not for a row that simply has no offer or photo).
+  if (price !== null && mrp === null) reportCardHole(r.id, 'mrp', r.mrp);
+  if ((numeric(r.rating_count) ?? 0) > 0 && ratingAvg === null)
+    reportCardHole(r.id, 'rating_avg', r.rating_avg);
+  if (r.photo_path !== null && photoWidth === null) reportCardHole(r.id, 'photo_width', r.photo_width);
+  if (r.photo_path !== null && photoHeight === null) reportCardHole(r.id, 'photo_height', r.photo_height);
+  if (numeric(r.size_count) === null) reportCardHole(r.id, 'size_count', r.size_count);
   const highlightsHi = r.highlights_hi ?? [];
   return {
     id: r.id,
@@ -332,29 +368,32 @@ function toCard(r: CardRow, locale: CatalogueLocale, soo: SellOnOrderSettings): 
     ),
     mrpFromPaise: numOrNull(r.mrp_from),
     mrpVaries: r.mrp_varies === true,
-    sizeCount: Math.max(1, num(r.size_count ?? 1)),
+    sizeCount: Math.max(1, numeric(r.size_count) ?? 1),
     matchedSizes: (r.matched_sizes ?? []).map((m) => ({ label: variantLabel(m.options), sku: m.sku })),
     offer:
-      price === null
+      price === null || mrp === null
         ? null
         : {
             sku: r.sku ?? '',
             pricePaise: price,
-            mrpPaise: num(r.mrp),
+            mrpPaise: mrp,
             netQuantity: netQuantityOf(r.net_qty, r.net_unit),
             shippingPaise: numOrNull(r.shipping),
             leadDays: numOrNull(r.lead_days),
             ...offerKindFields(r.offer_kind, soo),
           },
-    rating: num(r.rating_count ?? 0) > 0 ? { avg: num(r.rating_avg), count: num(r.rating_count) } : null,
+    rating:
+      ratingAvg !== null && (numeric(r.rating_count) ?? 0) > 0
+        ? { avg: ratingAvg, count: num(r.rating_count) }
+        : null,
     photo:
-      r.photo_path === null
+      r.photo_path === null || photoWidth === null || photoHeight === null
         ? null
         : {
             path: r.photo_path,
             alt: localized(r.photo_alt ?? '', r.photo_alt_hi, locale),
-            width: num(r.photo_width),
-            height: num(r.photo_height),
+            width: photoWidth,
+            height: photoHeight,
             lqip: r.photo_lqip,
             cdn: r.photo_cdn,
           },

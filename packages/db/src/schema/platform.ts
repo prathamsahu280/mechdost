@@ -760,7 +760,7 @@ export const partnerApplications = pgTable(
     ),
     check(
       'partner_applications_details_for_others',
-      sql`${t.kind} in ('seller','delivery_agent') or ${t.details} is not null`,
+      sql`${t.kind} in ('seller','delivery_agent','mechanic') or ${t.details} is not null`,
     ),
     // An owned application always has its claim time (the time stays after the owner's account is deleted).
     check(

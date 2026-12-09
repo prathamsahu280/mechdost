@@ -6121,3 +6121,30 @@ response cache" has the endpoint, TTL and invalidation tables):
   refused (admin reroutes); one sub-order for all such lines; city default delivery charge; intra-state GST; no mechanic
   price on them; a real offer with too little stock stays "insufficient stock"; COD allowed.
 - Plan: `docs/superpowers/plans/2026-12-09-sell-on-order.md`. Tests: `packages/db/test/sell-on-order-*.test.ts`.
+
+## 2026-12-09 - Mechanic self-serve application fixed: optional note, rate limit on accepted tries only (live bug)
+
+- **Bug:** no mechanic could apply. `partner_applications_details_for_others` (migration 0038/0105) required `details`
+  for every kind except seller and delivery_agent; the mechanic form's note is optional by design, the repo wrote
+  `details: note ?? null`, so every note-less submit was a 23514 (500). The one-a-day limit `MECHANIC_APPLY_PER_USER`
+  was counted before the insert, so each retry was then a 429.
+- **Fix:** migration `0151_mechanic_note_optional` lets kind `mechanic` leave `details` null (drop and re-add the CHECK
+  as NOT VALID, then VALIDATE; the new rule is wider, so no row can fail). A failed submit credits its try back
+  (`rateLimiter.credit`); an accepted application still blocks a repeat (429 / `APPLICATION_OPEN`).
+- **Web:** the form maps `RATE_LIMITED` (with `Retry-After`: minutes or hours), `APPLICATION_OPEN`,
+  `PINCODE_NOT_SERVED`, `VERIFICATION_REQUIRED`, `VALIDATION` to their own en + hi messages instead of one generic text.
+- **Rule (bug class "optional in the form, NOT NULL or CHECK in the database"):** every public application path has a
+  DB-backed test that inserts with only its required answers and the full option matrix
+  (`packages/db/test/mechanic-application-submit.test.ts`, `application-minimal-input.test.ts`). A new optional form
+  field or a new CHECK needs both. The workshop (`garage` kind) application has no writer yet (Q111): its future
+  endpoint must send `details` or extend the same CHECK in its migration.
+- The two 400s in the live log could not be reproduced: the web payload (every vehicle x work pair, radius, years 0 and
+  60, note empty or present) always parses with the API schema (`apps/web/test/mechanic-apply.test.ts`); PIN not served
+  is 422, not 400.
+
+## 2026-12-09 - Worker sweeps never pass an unchecked row field on, and each row is its own try
+
+Live 2026-12-08/09: `assignment_expiry_failed` and `pause_resume_failed` with postgres.js `UNDEFINED_VALUE`. The pause sweep had no per-row
+try, so one bad row stopped every shop behind it (a paused shop would not resume); the assignment sweep already isolated rows. Both now
+check the row field (id, version) before the next query, report the failing row id (or its column names when the id is missing; never
+personal data) and carry on; the next run reads the row again. `resumeEndedPauses(db, now, onError)` keeps returning the count.

@@ -1,6 +1,6 @@
 {
-  "id": "ea263f0f-3591-4dbb-b169-8c49dd6024bf",
-  "prevId": "5bbe20fe-8f9b-4d71-8a4a-94513c71ecdd",
+  "id": "affadb94-e375-43bc-bd3a-e8506bd4dba7",
+  "prevId": "d4545d69-0162-4bbc-be28-02f8226800cd",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -13092,7 +13092,7 @@
         },
         "partner_applications_details_for_others": {
           "name": "partner_applications_details_for_others",
-          "value": "\"partner_applications\".\"kind\" in ('seller','delivery_agent') or \"partner_applications\".\"details\" is not null"
+          "value": "\"partner_applications\".\"kind\" in ('seller','delivery_agent','mechanic') or \"partner_applications\".\"details\" is not null"
         },
         "partner_applications_claimed_when_owned": {
           "name": "partner_applications_claimed_when_owned",

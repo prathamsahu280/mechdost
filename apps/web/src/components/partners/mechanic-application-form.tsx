@@ -18,6 +18,7 @@ import {
   emptyMechanicDraft,
   mechanicBody,
   mechanicErrors,
+  mechanicSubmitError,
   MECHANIC_RADII,
   MECHANIC_YEARS,
   type MechanicDraft,
@@ -148,12 +149,13 @@ export function MechanicApplicationForm() {
     const r = await submitMechanicApplication(locale, mechanicBody(draft));
     setBusy(false);
     if (!r.ok) {
-      if (r.code === 'PINCODE_NOT_SERVED') {
-        setErrors({ pincode: t('mechErrPincodeNotServed') });
+      const failure = mechanicSubmitError(r);
+      if (failure.key === 'mechErrPincodeNotServed') {
+        setErrors({ pincode: t(failure.key) });
         document.getElementById('mech-pincode')?.focus();
         return;
       }
-      setFormError(t(r.code === 'VERIFICATION_REQUIRED' ? 'mechErrPhone' : 'mechErrGeneric'));
+      setFormError(failure.values ? t(failure.key, failure.values) : t(failure.key));
       return;
     }
     track('click', { id: 'partner_application_mechanic', path: window.location.pathname });

@@ -663,19 +663,33 @@ export async function rejectOrder(
 export async function expireDueAssignments(
   db: Tx,
   limit = 50,
-): Promise<{ expired: number; failed: { assignmentId: string; error: unknown }[] }> {
-  const due = rowsOf<{ id: string }>(
+): Promise<{
+  expired: number;
+  failed: { assignmentId: string | null; error: unknown; rowKeys?: string[] }[];
+}> {
+  const due = rowsOf<{ id?: string }>(
     await db.execute(sql`select id from order_assignments where status = 'offered' and expires_at <= now()
       order by expires_at limit ${limit}`),
   );
   let expired = 0;
-  const failed: { assignmentId: string; error: unknown }[] = [];
+  const failed: { assignmentId: string | null; error: unknown; rowKeys?: string[] }[] = [];
   for (const a of due) {
+    // Live 2026-12-09: a due row came back without its id and `undefined` reached the lookup (UNDEFINED_VALUE). Report
+    // it (column names only) and go on; the next run reads it again.
+    const id = a.id;
+    if (typeof id !== 'string') {
+      failed.push({
+        assignmentId: null,
+        error: new Error('Due assignment row without an id'),
+        rowKeys: Object.keys(a),
+      });
+      continue;
+    }
     try {
-      const done = await db.transaction((tx) => expireAssignment(tx, { assignmentId: a.id }));
+      const done = await db.transaction((tx) => expireAssignment(tx, { assignmentId: id }));
       if (done) expired += 1;
     } catch (error) {
-      failed.push({ assignmentId: a.id, error });
+      failed.push({ assignmentId: id, error });
     }
   }
   return { expired, failed };
