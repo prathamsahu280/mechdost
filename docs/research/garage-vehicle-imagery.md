@@ -163,7 +163,7 @@ to identify the customer's own vehicle (descriptive use), never as an endorsemen
   One generic body entry (`generic-e-rickshaw`) is the fallback for every e-rickshaw model.
 - `packages/db/scripts/vehicle-photos/process.py` (+ pinned `requirements.txt`): `check` (slugs exist, licence
   allowed, fields present), `credits` (writes the app credits file), `process` (download to a cache **outside** the
-  repo, blur plates, crop, background removal with **rembg 2.0.67 / isnet-general-use**, trim, centre on a 16:10
+  repo, blur plates, crop, background removal with **rembg 2.0.67 / isnet-general-use** (pinned to `birefnet-general` from 2026-12-08), trim, centre on a 16:10
   transparent canvas with a soft ground shadow, export WebP + AVIF at 640 and 1280 px to
   `apps/web/public/vehicles/<slug>-<width>.<ext>`, plus a contact sheet for review). Originals are never committed.
 - `apps/web/src/content/vehicle-photo-credits.json`: what the app shows.
@@ -213,6 +213,32 @@ Ways to close them for free: (a) ask the founder, staff or workshops to photogra
 view, plain wall, plates covered) and release them to MechDost (we then own the copyright, no credit needed);
 (b) a customer's own garage photo (already planned); (c) re-check Commons every few months; (d) body-type fallbacks
 (scooter, bike, auto, hatchback, SUV) from our own photos.
+
+### Second pass (2026-12-08): candidates for the founder's review
+
+Tool: `packages/db/scripts/vehicle-photos/commons_probe.py` (runbook `docs/runbooks/vehicle-photos.md`). Results and
+counts are in the 2026-12-08 decision and `docs/progress.md`; the chosen files are manifest `candidates[]`.
+
+What the pass taught:
+
+- **Commons throttles full-text search per client** (HTTP 429 with Retry-After 2–50 s) even at one request every
+  second; categories and `imageinfo` are not throttled the same way. Searching at most every 4 s and honouring
+  Retry-After keeps a 65-model run to about 35 minutes.
+- **Model names in Commons rarely match the catalogue name.** "Bajaj Platina 100", "Honda Activa 125" return nothing;
+  the model or base category ("Honda Activa", "Bajaj Pulsar") holds the files, usually in sub-categories by
+  generation ("Maruti Wagon R (second generation)", "Suzuki Dzire (2024)"). The probe searches the base name too but
+  keeps a file from a base category only when its title or sub-category names the model.
+- **YouTube stills are common for new Indian cars** (DriveSpark, Riding Hub, The Drivers Hub) and most never passed
+  Commons licence review: `verify` refuses them. Flickr imports from FlickreviewR are fine.
+- **Same body, other market:** many current Indian cars are best covered by photos from Chile, Indonesia, Brunei,
+  Malaysia, Macau or the US (Dzire, Ertiga, Scorpio, Seltos, Innova, Eeco). The candidate notes say so.
+- **Still nothing free** for the core Raipur two- and three-wheelers: Activa 6G and 125, HF Deluxe, Shine, Glamour,
+  Platina, Jupiter 125, Pulsar 125 / N160, XL 100, SP 125, Pleasure+, Treo, Maxima Cargo, Alfa (only street scenes).
+  Only staff photos (Q-GAR-PHOTO-1 (b)) or the owner's own photo cover them.
+- **Background model licence:** `isnet-general-use` weights (DIS) have no clear licence; rembg's default `bria-rmbg`
+  is non-commercial; **BiRefNet is MIT** for code and weights (github.com/ZhengPeng7/BiRefNet LICENSE,
+  huggingface.co/ZhengPeng7/BiRefNet), shipped by rembg 2.0.67 as `birefnet-general`
+  (`BiRefNet-general-epoch_244.onnx`). Pinned in `process.py`.
 
 ### Commons API notes
 

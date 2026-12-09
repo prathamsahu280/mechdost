@@ -28,7 +28,7 @@ describe('vehicle photo mapping', () => {
       const m = bySlug.get(s);
       expect(m, s).toBeDefined();
       if (!m) continue;
-      const hit = photoFor({ make: m.make, model: m.name, type: m.type }, true);
+      const hit = photoFor({ ...nameOf(s), year: VEHICLE_PHOTOS[s]?.years?.[0] ?? null }, true);
       expect(hit?.slug, s).toBe(s);
     }
   });
@@ -43,13 +43,30 @@ describe('vehicle photo mapping', () => {
     expect(photoFor({ make: 'Maruti Suzuki', model: 'Swift', type: '2W' }, true)).toBeNull();
   });
 
+  it('shows an older or newer generation only for the model years its body matches', () => {
+    const limited = slugs.filter((s) => VEHICLE_PHOTOS[s]?.years);
+    expect(limited.length).toBeGreaterThan(0);
+    for (const s of limited) {
+      const years = VEHICLE_PHOTOS[s]?.years;
+      if (!years) continue;
+      const base = nameOf(s);
+      expect(photoFor({ ...base, year: years[0] }, true)?.slug, s).toBe(s);
+      expect(photoFor({ ...base, year: years[0] - 1 }, true), `${s} year before`).toBeNull();
+      if (years[1] !== null)
+        expect(photoFor({ ...base, year: years[1] + 1 }, true), `${s} year after`).toBeNull();
+      // no year saved: the drawing, never a guess
+      expect(photoFor({ ...base, year: null }, true), `${s} no year`).toBeNull();
+      expect(photoFor(base, true), `${s} year missing`).toBeNull();
+    }
+  });
+
   it('shows no photo at all when the admin switch is off', () => {
     expect(photoFor({ make: 'Maruti Suzuki', model: 'Swift', type: '4W' }, false)).toBeNull();
   });
 
   it('carries a credit with author, licence and the Commons page for every photo', () => {
     for (const s of slugs) {
-      const p = photoFor({ ...nameOf(s) }, true);
+      const p = photoFor({ ...nameOf(s), year: VEHICLE_PHOTOS[s]?.years?.[0] ?? null }, true);
       expect(p?.credit.author.length, s).toBeGreaterThan(0);
       expect(p?.credit.licence, s).toMatch(/^(CC|Public domain)/);
       expect(p?.credit.pageUrl, s).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);

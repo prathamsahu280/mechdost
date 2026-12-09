@@ -78,6 +78,39 @@ Root cause: 400-token ceiling spent on Haiku 5.5's thinking (`engine.ts`). Ceili
 
 Later the same evening (founder: bland product reply, "HP HP …"): product card with photo header, list rows with price/pack/grade, JPEG photo route, env `PUBLIC_API_URL` (see decision amendment 2026-12-09 "later"). Needs `PUBLIC_API_URL` on the server; the first live card send is the Meta check.
 
+## 2026-12-09 - Vehicle photos: 38 approved, 28 cut out and mapped, 10 held back (builder, branch `worktree-agent-ac648cd4766c931d2`; not pushed)
+
+Founder: "u can use them all and also get a proper cutout for them" (all 38 candidates approved). `promote` done, plate
+boxes set, `process --model birefnet-general-lite` run on the founder's PC (2 threads, one image at a time; model from
+Hugging Face because the GitHub asset ran at 10 kB/s; venv and model deleted). 28 ship (files in
+`apps/web/public/vehicles/`, credits regenerated, mapped in `content/vehicle-photos.ts` with light/check-point positions
+and `years` limits); 10 held back with `gaps` rows (see decisions 2026-12-09). Coverage: 58 of 997 models, 54 of 266
+popular. New: `PhotoSpec.years` + `photoFor(year)`. Open: Q-GAR-PHOTO-3 (Activa). Lead: real-browser check of the bay for
+the 28 new photos (the light and check-point positions are placed from grid sheets), decide on the held-back ones.
+Contact sheet (outside the repo): `vehicle-photo-review/processed.html`.
+
+## 2026-12-08 - More free vehicle photos: 38 candidates for the founder's review (builder, branch `worktree-agent-a0c96d779419e99b0`; not pushed)
+
+Founder approved a second free-photo pass and reviews photos before they go live. Built: polite, resumable Commons
+search `packages/db/scripts/vehicle-photos/commons_probe.py` (`search`, `sheet`, `verify`, `review`), manifest
+`candidates[]` (status `candidate`; never shipped: db test), `process.py promote` (approved only) and `--model`
+(MIT BiRefNet only) / `--out`; background model pinned to `birefnet-general` (decision 2026-12-08); runbook
+`docs/runbooks/vehicle-photos.md`; Q-GAR-PHOTO-2. Probed 79 of the 240 popular models without a photo (the 65 on the
+priority list first, then 14 more before throttling made the run too slow; rerun `search` to continue). 38 candidates
+(2W 17, 3W 3, 4W 18), every one checked by eye on contact sheets and by `verify` (4 YouTube stills without licence
+review refused). Review sheet (outside the repo): the lead sends the founder `commons_probe.py review` output.
+Still nothing free for Activa 125, HF Deluxe, Shine, Glamour, Platina 100/110, Jupiter 125, Pulsar 125/N160, XL 100,
+SP 125, Pleasure+, Raider (people), CT 100, Hunter 350, Treo, Maxima Cargo, Alfa, Bolero Neo / Pik-Up, Scorpio Classic,
+Grand i10 Nios, Verna (current), Nexon EV, Tiago EV, Ace (clean), Alto (old). Next (lead): send the sheet; on the
+founder's list set `approved`, add plate boxes, `promote`, `process` on the runner, photo QA, `credits`, map in
+`content/vehicle-photos.ts`.
+
+Same branch, founder ruling 2026-12-08 ("u can run it on my machine mate"): the 30 shipped photos were re-cut with
+BiRefNet **lite** (MIT) on the founder's PC: 533 s for 30, 2 threads. 21 replaced (`apps/web/public/vehicles/`, 84
+files), 9 kept (5 worse, 1 hand-blurred sticker would come back, 3 framing moved 0.9–2 %); details in the 2026-12-08
+decision, per-photo `cutout` field in the manifest. Not live. Lead: real-browser check of the bay on a few replaced
+photos (lights), and decide whether Burgman Street (better cut-out, framing moved 0.9 %) gets new light positions.
+
 ## 2026-12-09 01:00 IST - LIVE: egress pass 3 + WhatsApp search fix (269d8f88)
 
 Deployed 269d8f88 (CI + Deploy green, checked live): public API cache on (public_cache log: hits rising, 0 Redis

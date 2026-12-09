@@ -6048,6 +6048,45 @@ the features exclusive to our website like the mechanic network etc".
 - No new backend feature: one tiny public read (`GET /v1/site/mechanic-mode`) of two settings; the counter uses existing
   reads only.
 
+## 2026-12-08 — More free vehicle photos: candidates the founder approves, background model pinned to BiRefNet
+
+Founder approved a second "more free vehicle photos" pass and reviews every photo before it goes live.
+
+- **Candidates, not photos.** New finds go into `manifest.json` `candidates[]` with `status: "candidate"`, the
+  generation the photo shows (`generation`), review notes (older generation, plate, people, showroom) and the licence
+  data from the Commons API. Nothing ships from there: `process.py promote` moves only `approved` candidates into
+  `photos[]`; the db test fails if a processed file exists for a candidate. Flow and commands:
+  `docs/runbooks/vehicle-photos.md`.
+- **Search tool** `packages/db/scripts/vehicle-photos/commons_probe.py` (standard library): one request at a time,
+  full-text search at most every 4 s (Commons answers 429 to faster search and the script honours Retry-After; an API
+  `error` body is retried, never read as "no photos"), resumable state outside the repo, generic User-Agent without
+  personal data. `verify` rejects any candidate whose YouTube or Flickr import has no passed licence review (hidden
+  categories and templates checked): it refused four YouTube stills on the first pass (a 3rd-gen Wagon R, an Eeco,
+  Nexon EV, Tiago EV).
+- **Older generations are offered, labelled.** Where Commons has no photo of the current Indian generation (Activa 6G,
+  Wagon R 3rd gen, Baleno 2022, Dzire 2024) the closest free photo is a candidate with the generation spelled out;
+  the founder decides whether a near look-alike is acceptable. Same-body cars photographed abroad (Chile, Indonesia,
+  Malaysia, Macau, US) are allowed and noted.
+- **Background removal: `birefnet-general`, pinned.** BiRefNet (ZhengPeng7) is MIT for code and weights (GitHub
+  LICENSE, Hugging Face model card); rembg 2.0.67 ships it as `birefnet-general`. The previous `isnet-general-use`
+  weights carry no clear licence, and rembg's own default is now `bria-rmbg` (non-commercial), so the model is pinned
+  in `process.py` (`REMBG_MODEL`) and must never fall back to the default. About 1 GB of weights, several GB of RAM:
+  runner or cloud box only, as before. The 30 shipped photos keep their 2026-12-02 cut-outs. Several 2026-12-02
+  rejects were cut-out artefacts (background through windows or frames) and are offered again for a BiRefNet retry.
+- Founder question: Q-GAR-PHOTO-2 (approve the candidates on the review sheet).
+- **Re-cut of the shipped photos on the founder's PC (founder, 2026-12-08: "u can run it on my machine mate").** A
+  one-time exception to "process never on the founder's PC", for re-processing the existing photos with BiRefNet.
+  Run with `--model birefnet-general-lite` (also MIT; 224 MB instead of about 1 GB, which the office line could not
+  download in reasonable time), 2 ONNX threads, one image at a time, venv and model in the session scratchpad: 30
+  photos in 533 s (about 18 s each). Compared old against new at 1280 px on dark, light and mid-grey, plus the
+  bounding-box drift (the bay's light positions depend on the framing). **21 replaced** (equal or cleaner, framing
+  within 0.4 % of the width). **9 kept** on their 2026-12-02 cut-outs: worse with BiRefNet (Pleasure: dark fragment at
+  the tail; Kwid: ground chunk under the bumper; Ola S1: a red background object on the handlebar; Scorpio-N: a metal
+  bracket over the bonnet and a fragment at the rear; XUV 3XO: a fragment on the roof; Scooty Streak: the sticker the
+  lead blurred by hand on 2026-12-02 comes back readable) or framing moved 0.9–2 % (Burgman Street, better cut-out
+  with both mirrors but the lights need re-placing; Jupiter; Swift). Each photo's `cutout` field in the manifest says
+  which. `process.py` gained `--model` (BiRefNet variants only) and `--out` (a staging folder for before/after checks).
+
 ## 2026-12-08 — Egress pass 3: shared cache for public API answers, website refresh on writes, bot report (founder, items 1–3)
 
 Founder approved items 1–3 (Supabase free egress, 5 GB/month, counted as pooler bytes returned to the API; the API serves
@@ -6457,3 +6496,37 @@ show them randomly ykwim like rotate amongst them".
   hydration mismatch, fixed frame, no layout shift).
 - Alt text per part in en and hi, never a brand. Prompts and processing: `docs/runbooks/shelf-images.md`.
 - No new colours or fonts (existing tokens). Removed: `lib/garage/shelf-photos.ts`, `g-shelf-photo.tsx`, the old test.
+
+## 2026-12-09 — Vehicle photos: all 38 candidates approved, cut out on the founder's PC, 28 ship (builder, branch `worktree-agent-ac648cd4766c931d2`; not pushed)
+
+Founder, 2026-12-09, on the review sheet: "u can use them all and also get a proper cutout for them". Earlier (2026-12-08)
+he allowed the processing on his PC: "u can run it on my machine mate". Both recorded here; Q-GAR-PHOTO-2 is answered.
+
+- **Approved and promoted:** all 38 candidates (`approvedAt` 2026-12-09, `process.py promote`). Plate boxes were set after
+  looking at every original (RE Compact front and rear, Wagon R, Ertiga, Dzire, Eeco, Seltos, Scorpio, Altroz, Innova,
+  Ape Xtra, Super Splendor, and the web address placard on the Brezza bumper). The Punch driver is hidden with
+  `interiorFill`.
+- **Processing:** `process.py process --model birefnet-general-lite` on the founder's PC, 2 ONNX threads, one image at a
+  time, venv and model in the session scratchpad (both deleted afterwards). The full `birefnet-general` was not tried:
+  the GitHub release asset ran at 10-25 kB/s on this line (5 h for the lite file, 11 h for the full one). The same MIT
+  lite weights are on Hugging Face `onnx-community/BiRefNet_lite-ONNX` (`onnx/model.onnx`, 224,005,088 bytes) at about
+  1 MB/s; placed as `birefnet-general-lite.onnx` in `U2NET_HOME`, rembg uses it unchanged (runbook).
+- **QA by eye at 1280 px on dark and light, all 38 looked at: 28 ship, 10 do not.** Held back, each with a `gaps` row:
+  Pulsar 150 (helmet and tarp stay in the cut), RTR 180 (grass strands in both wheels), Ntorq 125 (neighbouring scooter
+  fused), Meteor 350, Dominar 400 and Super Splendor (vehicle cut by the photo's own edge), R15 V4 (show placard and
+  paddock stand stay in, rear missing), Ape City (front wheel hidden by a towel), Ertiga (neighbouring car fused to the
+  roof), Activa 6G (clean cut, but the body is the 3G-5G of 2015-2019 and no catalogue 6G year matches: not mapped).
+- **Model years.** `content/vehicle-photos.ts` gained `years: [from, to|null]` on a `PhotoSpec` and `photoFor` takes the
+  vehicle's `year`: an older or newer generation shows only for the model years its body matches; another year, or no
+  year saved, keeps the drawing (never a guess). 17 of the 28 are year-limited (Wagon R 2010-2019, Baleno 2015-2022,
+  Dzire 2020-2024, Celerio 2014-2021, i20 2014-2020, Seltos 2019-2023, Amaze 2018-2024, Altroz 2020-2024, Innova
+  2005-2016, Scorpio 2014-2022, RTR 160 2007-2011, S1 Pro 2021-2023, Alto K10 2022-, Bolero 2020-, Brezza 2022-, Sonet
+  2024-, Bullet 350 2023-). Test: `vehicle-photos.test.ts`.
+- **Light and check-point positions** for the 28 were placed on 10 % grid sheets and are approximations: the lead
+  checks them in the bay in a real browser (tyre, battery, oil, papers points; headlight beams).
+- **Licence rule kept:** Commons free licences only, author, licence and page from the API, edited CC BY-SA files
+  shared under the same licence (credits page), plates blurred. Ape Xtra carries a third party's logo on the door
+  (incidental); Eeco carries the owner's roof rack with planks.
+- **Coverage:** 58 of 997 catalogue models have a photo (was 30); 54 of the 266 popular models (was 26): 2W 18 of 89,
+  3W 3 of 10, 4W 33 of 167.
+- Open for the founder: Q-GAR-PHOTO-3 (Activa body-year choice).
