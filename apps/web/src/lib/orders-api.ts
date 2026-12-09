@@ -18,7 +18,8 @@ import {
 const API = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 const TIMEOUT_MS = 15_000;
 
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; code: string };
+export type ApiResult<T> =
+  { ok: true; data: T } | { ok: false; status: number; code: string; retryAfterSeconds?: number };
 
 export interface Schema<T> {
   safeParse(value: unknown): { success: true; data: T } | { success: false };
@@ -73,7 +74,15 @@ export async function call<T>(
         m.noteApiAnswer(401, code);
       });
     }
-    return { ok: false, status: res.status, code: errorCode(body) ?? `HTTP_${String(res.status)}` };
+    const retryAfter = Number(res.headers.get('retry-after'));
+    return {
+      ok: false,
+      status: res.status,
+      code: errorCode(body) ?? `HTTP_${String(res.status)}`,
+      ...(res.status === 429 && Number.isFinite(retryAfter) && retryAfter > 0
+        ? { retryAfterSeconds: retryAfter }
+        : {}),
+    };
   }
   const parsed = schema.safeParse(body);
   return parsed.success
