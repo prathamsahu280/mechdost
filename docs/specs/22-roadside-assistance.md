@@ -195,3 +195,10 @@ the API checks ids (exist, active, same type) and stores the catalogue names. Ca
 
 Here: optional, under the vehicle type. `vehicleLabel` stays the snapshot; the request also stores the catalogue ids or
 `vehicle_custom`.
+
+## Roadside from courier PIN codes (2026-12-09, Open Chhattisgarh)
+
+A remote Chhattisgarh PIN may ask for roadside help only when an opted-in responder's own radius covers the pin (same
+eligibility as dispatch) and the pin is within 30 km of the PIN centre; the responder city's settings apply (not its PIN
+list). Else 422 `RSA_NO_RESPONDER_NEARBY`; `GET /v1/roadside/availability` returns that reason. Switch
+`roadside.remote_pincodes_enabled`.

@@ -79,6 +79,12 @@ const Quote = z
     /** GST state code of the delivery PIN (place of supply), e.g. '22'. */
     deliveryStateCode: z.string(),
     pincode: z.string(),
+    /** `courier`: a PIN no city serves yet, delivered by courier in about `daysMin` to `daysMax` days. */
+    delivery: z.object({
+      mode: z.enum(['local', 'courier']),
+      daysMin: z.number().int().nullable(),
+      daysMax: z.number().int().nullable(),
+    }),
     lines: z.array(
       z.object({
         sku: z.string(),

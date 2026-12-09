@@ -11,7 +11,7 @@ import { adminApi, type AdminResult, type ResponseSchema } from './admin-api';
  */
 export interface RoadsideAvailability {
   available: boolean;
-  reason: 'RSA_NOT_AVAILABLE' | 'RSA_OUT_OF_AREA' | 'RSA_CLOSED' | null;
+  reason: 'RSA_NOT_AVAILABLE' | 'RSA_OUT_OF_AREA' | 'RSA_CLOSED' | 'RSA_NO_RESPONDER_NEARBY' | null;
   cityCode: string | null;
   centroid: { lat: number; lng: number } | null;
   vehicleTypes: VehicleType[];
@@ -145,6 +145,7 @@ const KNOWN_ERRORS = [
   'RSA_NOT_AVAILABLE',
   'RSA_OUT_OF_AREA',
   'RSA_CLOSED',
+  'RSA_NO_RESPONDER_NEARBY',
   'RSA_VEHICLE_NOT_OFFERED',
   'RSA_PROBLEM_NOT_OFFERED',
   'RSA_ALREADY_OPEN',

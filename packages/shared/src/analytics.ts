@@ -32,6 +32,8 @@ export interface ServerEventProps
     paymentMethod: 'cod' | 'online';
     /** MechDost Coins used (spec 20); 0 when none. Optional: events stored before 2026-11-14 have none. */
     coinsRedeemed?: number;
+    /** Courier order to a PIN no city serves yet (decision 2026-12-09 "Open Chhattisgarh"). Optional: older events have none. */
+    remote?: boolean;
   };
   admin_order_routed: { orderCode: string; shopId: string; attempt: number };
   admin_order_rerouted: { orderCode: string; shopId: string; attempt: number };
@@ -1129,6 +1131,16 @@ export const CLIENT_EVENT_SCHEMAS = {
   // "Order again" pressed on the account orders list or the order page (2026-11-22); the server records the outcome
   // as `order_again` (ids and counts), so this one is the UI action only.
   order_again_clicked: z.object({ code: id, source: z.enum(['list', 'page']) }).strict(),
+  // Open Chhattisgarh (decision 2026-12-09, spec 15): a customer typed a PIN code and was told local delivery, courier
+  // delivery or unavailable (the reason for the last; never the PIN itself).
+  pin_checked: z
+    .object({
+      mode: z.enum(['local', 'courier', 'unavailable']),
+      reason: z.enum(['outside_state', 'unknown', 'switched_off']).optional(),
+    })
+    .strict(),
+  // A customer in a courier PIN was told there is no workshop or roadside responder near yet (which one, never where).
+  service_unavailable_nearby: z.object({ kind: z.enum(['service', 'roadside']) }).strict(),
   // Order-placed receipt (decision 2026-12-04, receipt A): shown once per order (`animated` = it printed after the
   // customer's own tap; false = it simply appeared: reload, reduced motion, slow phone), Save as PDF pressed, Share
   // (native sheet or copied text, with the outcome) and the Sound switch.

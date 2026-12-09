@@ -1030,6 +1030,13 @@
       "when": 1797600000000,
       "tag": "0152_staff_session_ended",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1797800000000,
+      "tag": "0154_open_chhattisgarh",
+      "breakpoints": true
     }
   ]
 }

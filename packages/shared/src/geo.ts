@@ -21,6 +21,26 @@ export type PincodeInactiveReason = (typeof PINCODE_INACTIVE_REASONS)[number];
 export const PINCODE_SOURCES = ['seed', 'admin'] as const;
 export type PincodeSource = (typeof PINCODE_SOURCES)[number];
 
+/**
+ * How a PIN code is served (decision 2026-12-09 "Open Chhattisgarh"): `local` = a city with its shops covering it;
+ * `remote` = a Chhattisgarh PIN with no city yet, fulfilled by courier from a fulfilment city's shops, routed by admin.
+ */
+export const PINCODE_SERVED_MODES = ['local', 'remote'] as const;
+export type PincodeServedMode = (typeof PINCODE_SERVED_MODES)[number];
+
+/** The state whose PIN codes may be ordered from remotely (the founder's scope, 2026-12-09). */
+export const REMOTE_STATE_CODE = 'CG';
+
+/**
+ * How far from a courier PIN's centre a workshop may be for a service request (km). Equals `NEARBY_DEFAULT_RADIUS_KM` of
+ * the nearby-workshops search (`service-requests.ts`, which builds Zod schemas, so the db package cannot import it).
+ */
+export const REMOTE_SERVICE_RADIUS_KM = 15;
+
+/** The promise a PIN code gets: local delivery, courier, or nothing (and why). */
+export const PIN_PROMISES = ['local', 'courier', 'unavailable'] as const;
+export type PinPromise = (typeof PIN_PROMISES)[number];
+
 /** Area name length (English and Hindi), same bounds as the `pincodes_locality_len` CHECK. */
 export const PINCODE_AREA_MIN = 2;
 export const PINCODE_AREA_MAX = 80;

@@ -39,6 +39,8 @@ const QueueItem = z.object({
   attempts: z.number().int(),
   /** Set when the latest attempt was a shop giving the order up after accepting it. */
   gaveUpReason: z.string().nullable(),
+  /** Courier order to a PIN no city serves yet: the queue tags it "Outside delivery area". */
+  remote: z.boolean(),
   offer: z.object({ shop: z.string(), expiresAt: z.string() }).nullable(),
 });
 const RankedShop = z.object({
@@ -64,6 +66,7 @@ const OrderView = z
     status: z.string(),
     version: z.number().int(),
     pincode: z.string(),
+    remote: z.boolean(),
     totalPaise: z.number().int(),
     items: z.array(
       z.object({ sku: z.string(), title: z.string(), qty: z.number().int(), unitPaise: z.number().int() }),
@@ -102,6 +105,8 @@ const queue = createRoute({
       view: z.enum(['needs_routing', 'awaiting_shop', 'in_progress', 'closed']).default('needs_routing'),
       cursor: z.string().max(200).optional(),
       locale: Locale,
+      /** `1`: only courier orders outside our delivery cities ("Outside delivery area"). */
+      remote: z.enum(['1']).optional(),
     }),
   },
   responses: {
@@ -271,6 +276,7 @@ export function adminOrderRoutes(deps: AppDeps, cache: SessionCache) {
         view: q.view,
         cursor: q.cursor ? decode(q.cursor) : null,
         locale: q.locale,
+        remoteOnly: q.remote === '1',
       });
       return c.json(
         {

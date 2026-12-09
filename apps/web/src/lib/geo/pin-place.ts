@@ -9,6 +9,13 @@ export interface PlaceAnswer {
   city: string | null;
   state: string;
   serviceable: boolean;
+  /** What we promise this PIN (decision 2026-12-09 "Open Chhattisgarh"); absent from an older API or the demo. */
+  delivery?: {
+    promise: 'local' | 'courier' | 'unavailable';
+    reason: 'outside_state' | 'unknown' | 'switched_off' | null;
+    daysMin: number | null;
+    daysMax: number | null;
+  };
 }
 
 export type PinPlace =
@@ -56,17 +63,22 @@ export function acceptPlace(current: string, answer: PinPlace): boolean {
 export function placeView(state: PinPlace): {
   city: string;
   state: string;
-  note: 'checking' | 'unknownPin' | 'notServed' | null;
+  note: 'checking' | 'unknownPin' | 'notServed' | 'outsideState' | 'courier' | null;
+  /** The courier window for the `courier` note. */
+  days?: { min: number; max: number };
 } {
   switch (state.kind) {
     case 'checking':
       return { city: '', state: '', note: 'checking' };
-    case 'known':
-      return {
-        city: state.place.city ?? '',
-        state: state.place.state,
-        note: state.place.serviceable ? null : 'notServed',
-      };
+    case 'known': {
+      const d = state.place.delivery;
+      const base = { city: state.place.city ?? '', state: state.place.state };
+      if (d?.promise === 'courier' && d.daysMin !== null && d.daysMax !== null)
+        return { ...base, note: 'courier', days: { min: d.daysMin, max: d.daysMax } };
+      if (d?.promise === 'unavailable' && d.reason === 'outside_state')
+        return { ...base, note: 'outsideState' };
+      return { ...base, note: state.place.serviceable ? null : 'notServed' };
+    }
     case 'unknown':
       return { city: '', state: '', note: 'unknownPin' };
     case 'failed':

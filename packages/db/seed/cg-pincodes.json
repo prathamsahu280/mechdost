@@ -1,0 +1,2078 @@
+{
+  "source": {
+    "name": "All India Pincode Directory (India Post)",
+    "publisher": "Department of Posts, Government of India",
+    "url": "https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month",
+    "licence": "Government Open Data License - India (GODL-India)",
+    "rows": "Chhattisgarh post offices of the directory, one row per PIN (district = most frequent, centroid = median of valid office coordinates)"
+  },
+  "state": {
+    "code": "CG",
+    "name": "Chhattisgarh",
+    "nameHi": "छत्तीसगढ़",
+    "gstStateCode": "22"
+  },
+  "fulfilmentCityCode": "RPR",
+  "districts": [
+    {
+      "key": "BALOD",
+      "en": "Balod",
+      "hi": "बालोद"
+    },
+    {
+      "key": "BALODA BAZAR",
+      "en": "Baloda Bazar",
+      "hi": "बलौदा बाजार"
+    },
+    {
+      "key": "BALRAMPUR",
+      "en": "Balrampur",
+      "hi": "बलरामपुर"
+    },
+    {
+      "key": "BASTAR",
+      "en": "Bastar",
+      "hi": "बस्तर"
+    },
+    {
+      "key": "BEMETARA",
+      "en": "Bemetara",
+      "hi": "बेमेतरा"
+    },
+    {
+      "key": "BIJAPUR",
+      "en": "Bijapur",
+      "hi": "बीजापुर"
+    },
+    {
+      "key": "BILASPUR",
+      "en": "Bilaspur",
+      "hi": "बिलासपुर"
+    },
+    {
+      "key": "DANTEWADA",
+      "en": "Dantewada",
+      "hi": "दंतेवाड़ा"
+    },
+    {
+      "key": "DHAMTARI",
+      "en": "Dhamtari",
+      "hi": "धमतरी"
+    },
+    {
+      "key": "DURG",
+      "en": "Durg",
+      "hi": "दुर्ग"
+    },
+    {
+      "key": "GARIYABAND",
+      "en": "Gariyaband",
+      "hi": "गरियाबंद"
+    },
+    {
+      "key": "GAURELLA PENDRA MARWAHI",
+      "en": "Gaurella Pendra Marwahi",
+      "hi": "गौरेला-पेंड्रा-मरवाही"
+    },
+    {
+      "key": "JANJGIR-CHAMPA",
+      "en": "Janjgir-Champa",
+      "hi": "जांजगीर-चांपा"
+    },
+    {
+      "key": "JASHPUR",
+      "en": "Jashpur",
+      "hi": "जशपुर"
+    },
+    {
+      "key": "KABIRDHAM",
+      "en": "Kabirdham",
+      "hi": "कबीरधाम"
+    },
+    {
+      "key": "KANKER",
+      "en": "Kanker",
+      "hi": "कांकेर"
+    },
+    {
+      "key": "KONDAGAON",
+      "en": "Kondagaon",
+      "hi": "कोंडागांव"
+    },
+    {
+      "key": "KORBA",
+      "en": "Korba",
+      "hi": "कोरबा"
+    },
+    {
+      "key": "KOREA",
+      "en": "Korea",
+      "hi": "कोरिया"
+    },
+    {
+      "key": "MAHASAMUND",
+      "en": "Mahasamund",
+      "hi": "महासमुंद"
+    },
+    {
+      "key": "MUNGELI",
+      "en": "Mungeli",
+      "hi": "मुंगेली"
+    },
+    {
+      "key": "NARAYANPUR",
+      "en": "Narayanpur",
+      "hi": "नारायणपुर"
+    },
+    {
+      "key": "RAIGARH",
+      "en": "Raigarh",
+      "hi": "रायगढ़"
+    },
+    {
+      "key": "RAIPUR",
+      "en": "Raipur",
+      "hi": "रायपुर"
+    },
+    {
+      "key": "RAJNANDGAON",
+      "en": "Rajnandgaon",
+      "hi": "राजनांदगांव"
+    },
+    {
+      "key": "SUKMA",
+      "en": "Sukma",
+      "hi": "सुकमा"
+    },
+    {
+      "key": "SURAJPUR",
+      "en": "Surajpur",
+      "hi": "सूरजपुर"
+    },
+    {
+      "key": "SURGUJA",
+      "en": "Surguja",
+      "hi": "सरगुजा"
+    }
+  ],
+  "pincodes": [
+    {
+      "pincode": "490001",
+      "district": "DURG",
+      "lat": 21.18883,
+      "lng": 81.28471,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "490006",
+      "district": "DURG",
+      "lat": 21.11359,
+      "lng": 81.20475,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "490009",
+      "district": "DURG",
+      "lat": 21.1503,
+      "lng": 81.25324,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "490011",
+      "district": "DURG",
+      "lat": 21.15713,
+      "lng": 81.26281,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "490020",
+      "district": "DURG",
+      "lat": 21.16037,
+      "lng": 81.23791,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "490021",
+      "district": "DURG",
+      "lat": 21.18493,
+      "lng": 81.46464,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "490022",
+      "district": "DURG",
+      "lat": 21.12001,
+      "lng": 81.18437,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "490023",
+      "district": "DURG",
+      "lat": 21.21528,
+      "lng": 81.3372,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "490024",
+      "district": "DURG",
+      "lat": 21.21755,
+      "lng": 81.33856,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "490025",
+      "district": "DURG",
+      "lat": 21.21197,
+      "lng": 81.41933,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "490026",
+      "district": "DURG",
+      "lat": 21.19086,
+      "lng": 81.28471,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "490036",
+      "district": "DURG",
+      "lat": 21.31591,
+      "lng": 81.45262,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "490042",
+      "district": "DURG",
+      "lat": 21.19889,
+      "lng": 81.49742,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491001",
+      "district": "DURG",
+      "lat": 21.187,
+      "lng": 81.24362,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491107",
+      "district": "DURG",
+      "lat": 21.13141,
+      "lng": 81.40077,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491111",
+      "district": "DURG",
+      "lat": 21.17132,
+      "lng": 81.47045,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491221",
+      "district": "DURG",
+      "lat": 21.05518,
+      "lng": 81.31415,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491222",
+      "district": "BALOD",
+      "lat": 20.89851,
+      "lng": 81.33719,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491223",
+      "district": "BALOD",
+      "lat": 20.94966,
+      "lng": 81.34819,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491225",
+      "district": "BALOD",
+      "lat": 21.01477,
+      "lng": 81.24362,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491226",
+      "district": "BALOD",
+      "lat": 20.71301,
+      "lng": 81.23424,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491227",
+      "district": "BALOD",
+      "lat": 20.68515,
+      "lng": 81.40317,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491228",
+      "district": "BALOD",
+      "lat": 20.60527,
+      "lng": 81.07995,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491229",
+      "district": "RAJNANDGAON",
+      "lat": 20.55162,
+      "lng": 80.91862,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491230",
+      "district": "BALOD",
+      "lat": 20.53421,
+      "lng": 81.12339,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491331",
+      "district": "DURG",
+      "lat": 21.55465,
+      "lng": 81.34088,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491332",
+      "district": "BEMETARA",
+      "lat": 21.53741,
+      "lng": 81.53221,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491335",
+      "district": "BEMETARA",
+      "lat": 21.72319,
+      "lng": 81.55964,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491336",
+      "district": "KABIRDHAM",
+      "lat": 21.90419,
+      "lng": 81.33444,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491337",
+      "district": "BEMETARA",
+      "lat": 21.90589,
+      "lng": 81.55827,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491338",
+      "district": "BEMETARA",
+      "lat": 21.73585,
+      "lng": 81.35919,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491340",
+      "district": "BEMETARA",
+      "lat": 21.81954,
+      "lng": 81.78007,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491441",
+      "district": "RAJNANDGAON",
+      "lat": 21.10064,
+      "lng": 81.03022,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491444",
+      "district": "RAJNANDGAON",
+      "lat": 21.09711,
+      "lng": 81.09879,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491445",
+      "district": "RAJNANDGAON",
+      "lat": 21.18843,
+      "lng": 80.75879,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491557",
+      "district": "RAJNANDGAON",
+      "lat": 21.07002,
+      "lng": 80.675,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491558",
+      "district": "RAJNANDGAON",
+      "lat": 20.96671,
+      "lng": 80.84999,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491559",
+      "district": "KABIRDHAM",
+      "lat": 22.18316,
+      "lng": 81.41214,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491661",
+      "district": "RAJNANDGAON",
+      "lat": 20.9713,
+      "lng": 80.8518,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491665",
+      "district": "RAJNANDGAON",
+      "lat": 20.777,
+      "lng": 80.75509,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491666",
+      "district": "RAJNANDGAON",
+      "lat": 20.57942,
+      "lng": 80.74644,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491668",
+      "district": "RAJNANDGAON",
+      "lat": 21.10064,
+      "lng": 81.00992,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491771",
+      "district": "BALOD",
+      "lat": 20.81555,
+      "lng": 81.08167,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491881",
+      "district": "RAJNANDGAON",
+      "lat": 21.40331,
+      "lng": 80.92975,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491885",
+      "district": "RAJNANDGAON",
+      "lat": 21.52501,
+      "lng": 80.9952,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491888",
+      "district": "RAJNANDGAON",
+      "lat": 21.66835,
+      "lng": 81.06297,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491993",
+      "district": "BEMETARA",
+      "lat": 21.6926,
+      "lng": 81.37258,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491995",
+      "district": "KABIRDHAM",
+      "lat": 21.98328,
+      "lng": 81.25188,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491996",
+      "district": "KABIRDHAM",
+      "lat": 21.96805,
+      "lng": 81.2859,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492001",
+      "district": "RAIPUR",
+      "lat": 21.23902,
+      "lng": 81.64263,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492002",
+      "district": "RAIPUR",
+      "lat": 21.09311,
+      "lng": 81.47514,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492003",
+      "district": "RAIPUR",
+      "lat": 21.30833,
+      "lng": 81.61776,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492004",
+      "district": "RAIPUR",
+      "lat": 21.25457,
+      "lng": 81.65708,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492005",
+      "district": "RAIPUR",
+      "lat": 21.24336,
+      "lng": 81.63606,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492008",
+      "district": "RAIPUR",
+      "lat": 21.25724,
+      "lng": 81.67285,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492009",
+      "district": "RAIPUR",
+      "lat": 21.25202,
+      "lng": 81.66384,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492010",
+      "district": "RAIPUR",
+      "lat": 21.19477,
+      "lng": 81.47849,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492012",
+      "district": "RAIPUR",
+      "lat": 21.23784,
+      "lng": 81.70542,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492013",
+      "district": "RAIPUR",
+      "lat": 21.23784,
+      "lng": 81.70542,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492014",
+      "district": "RAIPUR",
+      "lat": 21.23784,
+      "lng": 81.70542,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492015",
+      "district": "RAIPUR",
+      "lat": 21.36892,
+      "lng": 81.60271,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492016",
+      "district": "RAIPUR",
+      "lat": 21.24336,
+      "lng": 81.63606,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492017",
+      "district": "RAIPUR",
+      "lat": 21.2514,
+      "lng": 81.6296,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492018",
+      "district": "RAIPUR",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "district"
+    },
+    {
+      "pincode": "492099",
+      "district": "RAIPUR",
+      "lat": 21.37978,
+      "lng": 81.53872,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492101",
+      "district": "RAIPUR",
+      "lat": 21.23784,
+      "lng": 81.603,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492109",
+      "district": "DHAMTARI",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "492112",
+      "district": "MAHASAMUND",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493101",
+      "district": "BALODA BAZAR",
+      "lat": 21.23784,
+      "lng": 81.70542,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493111",
+      "district": "RAIPUR",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493113",
+      "district": "BALODA BAZAR",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493114",
+      "district": "RAIPUR",
+      "lat": 21.5,
+      "lng": 81.2,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493116",
+      "district": "RAIPUR",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493118",
+      "district": "BALODA BAZAR",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493195",
+      "district": "BALODA BAZAR",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493196",
+      "district": "BALODA BAZAR",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493221",
+      "district": "RAIPUR",
+      "lat": 21.5,
+      "lng": 81.2,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493222",
+      "district": "BALODA BAZAR",
+      "lat": 21.5,
+      "lng": 81.2,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493225",
+      "district": "RAIPUR",
+      "lat": 21.23784,
+      "lng": 81.70542,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493228",
+      "district": "BALODA BAZAR",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493229",
+      "district": "BALODA BAZAR",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493331",
+      "district": "BALODA BAZAR",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493332",
+      "district": "BALODA BAZAR",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493335",
+      "district": "BALODA BAZAR",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493338",
+      "district": "BALODA BAZAR",
+      "lat": 21.5,
+      "lng": 81.2,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493344",
+      "district": "BALODA BAZAR",
+      "lat": 21.23784,
+      "lng": 81.70542,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493441",
+      "district": "RAIPUR",
+      "lat": 21.5,
+      "lng": 81.2,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493445",
+      "district": "MAHASAMUND",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493448",
+      "district": "MAHASAMUND",
+      "lat": 21.5,
+      "lng": 81.2,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493449",
+      "district": "MAHASAMUND",
+      "lat": 21.5,
+      "lng": 81.2,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493526",
+      "district": "BALODA BAZAR",
+      "lat": 21.5,
+      "lng": 81.2,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493551",
+      "district": "MAHASAMUND",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493554",
+      "district": "MAHASAMUND",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493555",
+      "district": "MAHASAMUND",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493558",
+      "district": "MAHASAMUND",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493559",
+      "district": "BALODA BAZAR",
+      "lat": 21.23784,
+      "lng": 81.70542,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493661",
+      "district": "RAIPUR",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493662",
+      "district": "DHAMTARI",
+      "lat": 21.5,
+      "lng": 81.2,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493663",
+      "district": "DHAMTARI",
+      "lat": 21.5,
+      "lng": 81.2,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493770",
+      "district": "DHAMTARI",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493773",
+      "district": "DHAMTARI",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493776",
+      "district": "DHAMTARI",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493778",
+      "district": "DHAMTARI",
+      "lat": 21.5,
+      "lng": 81.2,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493881",
+      "district": "RAIPUR",
+      "lat": 20.58028,
+      "lng": 81.5143,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493885",
+      "district": "GARIYABAND",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493887",
+      "district": "GARIYABAND",
+      "lat": 20.50045,
+      "lng": 81.55447,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493888",
+      "district": "GARIYABAND",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493889",
+      "district": "GARIYABAND",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493890",
+      "district": "GARIYABAND",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493891",
+      "district": "GARIYABAND",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493992",
+      "district": "GARIYABAND",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "493996",
+      "district": "GARIYABAND",
+      "lat": 21.5,
+      "lng": 81.5,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494001",
+      "district": "BASTAR",
+      "lat": 19.071,
+      "lng": 82.003,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494010",
+      "district": "BASTAR",
+      "lat": 19.1407,
+      "lng": 81.739,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494111",
+      "district": "SUKMA",
+      "lat": 18.391,
+      "lng": 81.65,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494114",
+      "district": "SUKMA",
+      "lat": 18.01,
+      "lng": 81.215,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494115",
+      "district": "SUKMA",
+      "lat": 18.659,
+      "lng": 81.662,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494122",
+      "district": "SUKMA",
+      "lat": 18.0983,
+      "lng": 81.189,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494221",
+      "district": "BASTAR",
+      "lat": 18.9422,
+      "lng": 82.1326,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494222",
+      "district": "BASTAR",
+      "lat": 18.9277,
+      "lng": 81.21225,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494223",
+      "district": "BASTAR",
+      "lat": 19.1065,
+      "lng": 81.9312,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494224",
+      "district": "BASTAR",
+      "lat": 19.1625,
+      "lng": 81.921,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494226",
+      "district": "KONDAGAON",
+      "lat": 20.154,
+      "lng": 81.1545,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494228",
+      "district": "KONDAGAON",
+      "lat": 19.814,
+      "lng": 81.62985,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494229",
+      "district": "KONDAGAON",
+      "lat": 19.6001,
+      "lng": 81.6646,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494230",
+      "district": "KONDAGAON",
+      "lat": 19.92655,
+      "lng": 81.6736,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494237",
+      "district": "KONDAGAON",
+      "lat": 19.5331,
+      "lng": 81.5979,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494331",
+      "district": "KONDAGAON",
+      "lat": 20.08306,
+      "lng": 81.59453,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494332",
+      "district": "KANKER",
+      "lat": 20.20275,
+      "lng": 80.95835,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494333",
+      "district": "KANKER",
+      "lat": 19.4412,
+      "lng": 81.6254,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494334",
+      "district": "KANKER",
+      "lat": 20.1605,
+      "lng": 81.14995,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494335",
+      "district": "KANKER",
+      "lat": 21.23335,
+      "lng": 81.5733,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494336",
+      "district": "KANKER",
+      "lat": 20.271,
+      "lng": 81.4721,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494337",
+      "district": "KANKER",
+      "lat": 20.15535,
+      "lng": 81.0244,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494347",
+      "district": "KONDAGAON",
+      "lat": 19.3908,
+      "lng": 81.8231,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494441",
+      "district": "DANTEWADA",
+      "lat": 18.962,
+      "lng": 81.369,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494442",
+      "district": "BASTAR",
+      "lat": 19.0183,
+      "lng": 81.854,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494444",
+      "district": "BIJAPUR",
+      "lat": 18.782,
+      "lng": 80.811,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494446",
+      "district": "BIJAPUR",
+      "lat": 18.777,
+      "lng": 80.3225,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494447",
+      "district": "BIJAPUR",
+      "lat": 18.52815,
+      "lng": 80.762,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494448",
+      "district": "BIJAPUR",
+      "lat": 18.765,
+      "lng": 80.524,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494449",
+      "district": "DANTEWADA",
+      "lat": 18.85,
+      "lng": 81.3425,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494450",
+      "district": "BIJAPUR",
+      "lat": 19.01255,
+      "lng": 81.04465,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494552",
+      "district": "DANTEWADA",
+      "lat": 18.8785,
+      "lng": 81.313,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494553",
+      "district": "DANTEWADA",
+      "lat": 18.79,
+      "lng": 81.28,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494556",
+      "district": "DANTEWADA",
+      "lat": 18.625,
+      "lng": 81.249,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494635",
+      "district": "KANKER",
+      "lat": 20.30415,
+      "lng": 81.03675,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494661",
+      "district": "NARAYANPUR",
+      "lat": 19.4416,
+      "lng": 81.0694,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494665",
+      "district": "KANKER",
+      "lat": 20.0546,
+      "lng": 80.4549,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494669",
+      "district": "KANKER",
+      "lat": 19.5423,
+      "lng": 81.0547,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494670",
+      "district": "KANKER",
+      "lat": 20.31813,
+      "lng": 81.27115,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494771",
+      "district": "KANKER",
+      "lat": 20.15517,
+      "lng": 80.4104,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494776",
+      "district": "KANKER",
+      "lat": 20.0225,
+      "lng": 81.6389,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494777",
+      "district": "KANKER",
+      "lat": 19.19335,
+      "lng": 81.04,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495001",
+      "district": "BILASPUR",
+      "lat": 22.08297,
+      "lng": 82.15368,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495003",
+      "district": "BILASPUR",
+      "lat": 22.08988,
+      "lng": 82.04752,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495004",
+      "district": "BILASPUR",
+      "lat": 22.05943,
+      "lng": 82.16828,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495006",
+      "district": "BILASPUR",
+      "lat": 22.08668,
+      "lng": 82.19882,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495009",
+      "district": "BILASPUR",
+      "lat": 22.17126,
+      "lng": 82.16138,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495112",
+      "district": "BILASPUR",
+      "lat": 22.21504,
+      "lng": 82.04071,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495113",
+      "district": "BILASPUR",
+      "lat": 22.2908,
+      "lng": 81.96985,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495115",
+      "district": "MUNGELI",
+      "lat": 22.26802,
+      "lng": 81.64186,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495116",
+      "district": "BILASPUR",
+      "lat": 22.44326,
+      "lng": 82.05161,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495117",
+      "district": "GAURELLA PENDRA MARWAHI",
+      "lat": 22.73498,
+      "lng": 81.87161,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495118",
+      "district": "GAURELLA PENDRA MARWAHI",
+      "lat": 22.97259,
+      "lng": 82.07067,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495119",
+      "district": "GAURELLA PENDRA MARWAHI",
+      "lat": 22.79296,
+      "lng": 82.01619,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495220",
+      "district": "BILASPUR",
+      "lat": 22.0132,
+      "lng": 82.0609,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495222",
+      "district": "BILASPUR",
+      "lat": 22.17002,
+      "lng": 82.38956,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495224",
+      "district": "BILASPUR",
+      "lat": 21.93314,
+      "lng": 82.12376,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495330",
+      "district": "MUNGELI",
+      "lat": 22.1343,
+      "lng": 81.86614,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495334",
+      "district": "MUNGELI",
+      "lat": 22.06854,
+      "lng": 81.66172,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495335",
+      "district": "MUNGELI",
+      "lat": 22.00589,
+      "lng": 81.85249,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495442",
+      "district": "BILASPUR",
+      "lat": 22.26965,
+      "lng": 82.16592,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495444",
+      "district": "KORBA",
+      "lat": 22.46289,
+      "lng": 82.56101,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495445",
+      "district": "KORBA",
+      "lat": 22.50307,
+      "lng": 82.51182,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495446",
+      "district": "KORBA",
+      "lat": 22.27423,
+      "lng": 82.54699,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495447",
+      "district": "KORBA",
+      "lat": 22.40379,
+      "lng": 82.6103,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495448",
+      "district": "KORBA",
+      "lat": 22.62885,
+      "lng": 82.53177,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495449",
+      "district": "KORBA",
+      "lat": 22.37527,
+      "lng": 82.3262,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495450",
+      "district": "KORBA",
+      "lat": 22.42082,
+      "lng": 82.65351,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495452",
+      "district": "KORBA",
+      "lat": 22.3543,
+      "lng": 82.64245,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495454",
+      "district": "KORBA",
+      "lat": 22.34649,
+      "lng": 82.6374,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495455",
+      "district": "KORBA",
+      "lat": 22.38361,
+      "lng": 82.64884,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495550",
+      "district": "BILASPUR",
+      "lat": 22.05327,
+      "lng": 82.29499,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495551",
+      "district": "BILASPUR",
+      "lat": 21.86,
+      "lng": 82.28548,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495552",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 22.05127,
+      "lng": 82.40416,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495553",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.94068,
+      "lng": 82.43272,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495554",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.83404,
+      "lng": 82.44699,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495555",
+      "district": "BILASPUR",
+      "lat": 22.11728,
+      "lng": 82.29038,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495556",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.7917,
+      "lng": 82.54293,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495557",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.78259,
+      "lng": 82.6652,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495559",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 22.14371,
+      "lng": 82.5037,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495660",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.93056,
+      "lng": 82.73568,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495661",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.75793,
+      "lng": 82.81559,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495663",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.92796,
+      "lng": 82.34643,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495668",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.93521,
+      "lng": 82.5862,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495669",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 22.01606,
+      "lng": 82.59451,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495671",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 22.04991,
+      "lng": 82.66556,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495674",
+      "district": "KORBA",
+      "lat": 22.26771,
+      "lng": 82.91923,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495677",
+      "district": "KORBA",
+      "lat": 22.35707,
+      "lng": 82.70658,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495682",
+      "district": "KORBA",
+      "lat": 22.33641,
+      "lng": 82.7321,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495683",
+      "district": "KORBA",
+      "lat": 22.3588,
+      "lng": 82.81399,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495684",
+      "district": "KORBA",
+      "lat": 22.52186,
+      "lng": 82.74853,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495686",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.97229,
+      "lng": 82.76625,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495687",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 22.03277,
+      "lng": 82.81683,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495688",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.8168,
+      "lng": 83.08445,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495689",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 22.01307,
+      "lng": 82.94343,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495690",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.86084,
+      "lng": 82.85195,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495691",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.83462,
+      "lng": 82.97838,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495692",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.79631,
+      "lng": 83.16959,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495695",
+      "district": "JANJGIR-CHAMPA",
+      "lat": 21.94113,
+      "lng": 83.05225,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496001",
+      "district": "RAIGARH",
+      "lat": 21.88303,
+      "lng": 83.40929,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496005",
+      "district": "RAIGARH",
+      "lat": 21.92441,
+      "lng": 83.35776,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496100",
+      "district": "RAIGARH",
+      "lat": 21.79596,
+      "lng": 83.31748,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496107",
+      "district": "RAIGARH",
+      "lat": 22.0925,
+      "lng": 83.50276,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496108",
+      "district": "RAIGARH",
+      "lat": 21.89757,
+      "lng": 83.391,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496109",
+      "district": "RAIGARH",
+      "lat": 21.89757,
+      "lng": 83.391,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496111",
+      "district": "RAIGARH",
+      "lat": 22.15818,
+      "lng": 83.35234,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496113",
+      "district": "RAIGARH",
+      "lat": 22.32393,
+      "lng": 83.6084,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496115",
+      "district": "RAIGARH",
+      "lat": 22.40552,
+      "lng": 83.48581,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496116",
+      "district": "RAIGARH",
+      "lat": 22.42018,
+      "lng": 83.20241,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496118",
+      "district": "RAIGARH",
+      "lat": 22.58089,
+      "lng": 83.43501,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496220",
+      "district": "JASHPUR",
+      "lat": 22.48863,
+      "lng": 83.69068,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496223",
+      "district": "JASHPUR",
+      "lat": 22.65359,
+      "lng": 83.72788,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496224",
+      "district": "JASHPUR",
+      "lat": 22.92857,
+      "lng": 83.63883,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496225",
+      "district": "JASHPUR",
+      "lat": 22.77394,
+      "lng": 83.90957,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496227",
+      "district": "JASHPUR",
+      "lat": 22.502,
+      "lng": 83.96778,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496242",
+      "district": "JASHPUR",
+      "lat": 22.48583,
+      "lng": 83.79691,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496245",
+      "district": "JASHPUR",
+      "lat": 22.38331,
+      "lng": 83.8526,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496330",
+      "district": "JASHPUR",
+      "lat": 23.07804,
+      "lng": 84.01939,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496331",
+      "district": "JASHPUR",
+      "lat": 22.87211,
+      "lng": 84.12768,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496334",
+      "district": "JASHPUR",
+      "lat": 22.75645,
+      "lng": 84.06431,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496336",
+      "district": "JASHPUR",
+      "lat": 23.0855,
+      "lng": 83.8108,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496338",
+      "district": "JASHPUR",
+      "lat": 22.91061,
+      "lng": 84.25422,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496440",
+      "district": "RAIGARH",
+      "lat": 21.75858,
+      "lng": 83.39184,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496445",
+      "district": "RAIGARH",
+      "lat": 21.57909,
+      "lng": 83.04438,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496450",
+      "district": "RAIGARH",
+      "lat": 21.68481,
+      "lng": 83.1086,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496551",
+      "district": "RAIGARH",
+      "lat": 21.52828,
+      "lng": 83.28271,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496554",
+      "district": "RAIGARH",
+      "lat": 21.6373,
+      "lng": 83.34928,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496661",
+      "district": "RAIGARH",
+      "lat": 21.98036,
+      "lng": 83.14346,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "496665",
+      "district": "RAIGARH",
+      "lat": 22.11959,
+      "lng": 83.13541,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497001",
+      "district": "SURGUJA",
+      "lat": 23.13549,
+      "lng": 83.18179,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497101",
+      "district": "SURGUJA",
+      "lat": 22.98067,
+      "lng": 83.41365,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497111",
+      "district": "SURGUJA",
+      "lat": 22.55386,
+      "lng": 83.27736,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497114",
+      "district": "SURGUJA",
+      "lat": 21.89567,
+      "lng": 83.39525,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497116",
+      "district": "SURGUJA",
+      "lat": 23.11602,
+      "lng": 83.19312,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497117",
+      "district": "SURGUJA",
+      "lat": 22.56845,
+      "lng": 83.22745,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497118",
+      "district": "BALRAMPUR",
+      "lat": 23.33525,
+      "lng": 83.52069,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497119",
+      "district": "BALRAMPUR",
+      "lat": 23.58566,
+      "lng": 83.7146,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497220",
+      "district": "BALRAMPUR",
+      "lat": 23.80706,
+      "lng": 83.51235,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497223",
+      "district": "SURAJPUR",
+      "lat": 22.92968,
+      "lng": 83.20366,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497224",
+      "district": "BALRAMPUR",
+      "lat": 23.33024,
+      "lng": 83.92546,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497225",
+      "district": "BALRAMPUR",
+      "lat": 23.72239,
+      "lng": 82.80481,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497226",
+      "district": "SURAJPUR",
+      "lat": 23.19098,
+      "lng": 82.96775,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497229",
+      "district": "SURAJPUR",
+      "lat": 23.2148,
+      "lng": 82.8694,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497231",
+      "district": "SURAJPUR",
+      "lat": 23.19098,
+      "lng": 82.86876,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497235",
+      "district": "SURAJPUR",
+      "lat": 23.19098,
+      "lng": 82.96775,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497331",
+      "district": "KOREA",
+      "lat": 23.27143,
+      "lng": 82.46552,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497333",
+      "district": "SURAJPUR",
+      "lat": 23.1487,
+      "lng": 82.7185,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497335",
+      "district": "KOREA",
+      "lat": 23.26054,
+      "lng": 82.56249,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497339",
+      "district": "KOREA",
+      "lat": 23.33427,
+      "lng": 82.51992,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497442",
+      "district": "KOREA",
+      "lat": 23.34547,
+      "lng": 82.52594,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497446",
+      "district": "KOREA",
+      "lat": 21.89567,
+      "lng": 83.39525,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497447",
+      "district": "KOREA",
+      "lat": 22.51033,
+      "lng": 83.16152,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497448",
+      "district": "KOREA",
+      "lat": 23.18789,
+      "lng": 82.17229,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497449",
+      "district": "KOREA",
+      "lat": 23.26054,
+      "lng": 82.56249,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497450",
+      "district": "KOREA",
+      "lat": 23.18795,
+      "lng": 82.35416,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497451",
+      "district": "KOREA",
+      "lat": 23.1923,
+      "lng": 82.35308,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497553",
+      "district": "KOREA",
+      "lat": 21.89567,
+      "lng": 83.39525,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497555",
+      "district": "KOREA",
+      "lat": 21.89567,
+      "lng": 83.39525,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497557",
+      "district": "KOREA",
+      "lat": 23.19308,
+      "lng": 82.38123,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497559",
+      "district": "KOREA",
+      "lat": 22.62222,
+      "lng": 82.95741,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497773",
+      "district": "KOREA",
+      "lat": 23.18996,
+      "lng": 82.35002,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "497778",
+      "district": "KOREA",
+      "lat": 23.33427,
+      "lng": 82.51992,
+      "centroid": "offices"
+    }
+  ]
+}

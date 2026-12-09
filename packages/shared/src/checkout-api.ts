@@ -14,6 +14,14 @@ export const CheckoutQuoteDto = z.object({
   cityCode: z.string(),
   deliveryStateCode: z.string(),
   pincode: z.string(),
+  /** Local delivery or courier to a PIN no city serves yet (decision 2026-12-09); absent from an older API = local. */
+  delivery: z
+    .object({
+      mode: z.enum(['local', 'courier']),
+      daysMin: z.number().int().nullable(),
+      daysMax: z.number().int().nullable(),
+    })
+    .optional(),
   lines: z.array(
     z.object({
       sku: z.string(),

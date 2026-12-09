@@ -178,6 +178,12 @@ export const orders = pgTable(
      * itself, today's flow). Set at routing from the shop's mode; COD is always `shop`; staff may switch to `shop`.
      */
     deliveryMode: text().notNull().default('shop'),
+    /**
+     * Snapshot at checkout: delivered by courier to a PIN code no city serves yet (decision 2026-12-09 "Open
+     * Chhattisgarh"). Routing then ranks every shop of the order's city (not only those covering the PIN) and the
+     * admin queue tags the order "Outside delivery area". Never changes after placing.
+     */
+    remoteDelivery: boolean().notNull().default(false),
     /** Reject (later: cancel) reason code and the message shown to the customer (spec 04). */
     statusReasonCode: text(),
     customerMessage: text(),
@@ -190,6 +196,9 @@ export const orders = pgTable(
   },
   (t) => [
     unique().on(t.groupId, t.subNo),
+    index('orders_remote_queue_idx')
+      .on(t.placedAt)
+      .where(sql`${t.remoteDelivery}`),
     check('orders_status_valid', sql`${t.status} in (${inList(ORDER_STATES)})`),
     check('orders_sub_no_positive', sql`${t.subNo} > 0`),
     check('orders_delivery_mode_valid', sql`${t.deliveryMode} in (${inList(ORDER_DELIVERY_MODES)})`),

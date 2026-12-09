@@ -1155,3 +1155,19 @@ Own 360 vehicle photo shoot in Raipur: founder 2026-12-03 "we won't really do th
   **Default meanwhile: nothing is blocked; the log records and the API cache absorbs repeat reads.**
 
 | Q-STAFF-SESS-1 | Decision | P2 | **Staff access absolute cap.** You asked for 7 days idle, sliding while the site is used. I added a safety cap of 30 days from the staff sign-in (then password + phone code again even if always active). Keep 30, or change it? Both numbers are in Admin, Settings. | Staff sign-in | **Default 30 days in use** |
+
+## Open Chhattisgarh (builder, 2026-12-09)
+
+- **Q-CG-1 (Decision, P1) Delivery charge for courier orders outside Raipur's PIN codes.** Started at Rs 40 (the partner default
+  shipping), set in Admin, Settings (`checkout.remote_shipping_paise`), with the window "usually 3 to 6 days". Courier cost to
+  far districts is usually higher. **Default meanwhile: Rs 40, 3 to 6 days; change both in Admin.**
+- **Q-CG-2 (Decision, P1) Cash on delivery to courier PIN codes.** Off (online payment only) with an admin switch
+  (`checkout.remote_cod_enabled`). When you turn it on the usual COD rules (cap, approved customers) still apply.
+  **Default meanwhile: online only.**
+- **Q-CG-3 (Decision, P2) Hindi area names for remote PIN codes.** They show the district ("Bilaspur" / "बिलासपुर") because the
+  post-office names have no Hindi source. A person could add Hindi office names in Admin, PIN codes later.
+  **Default meanwhile: district name.**
+- **Q-CG-4 (Info, P2) The five newest districts (2022)** are not in the India Post file I used; their PIN codes show the old
+  district. **Default meanwhile: old district names.**
+- **Q-CG-5 (Decision, P2) Bulk quotes, COD requests, partner applications from a courier PIN** stay refused (Raipur only).
+  **Default meanwhile: refused.**

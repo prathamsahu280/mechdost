@@ -6,6 +6,7 @@ import { auditLog, cities, pincodes, rsaCitySettings } from '../schema';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
+import { nearestResponderCity, remoteRoadsideCentre } from './remote-nearby';
 
 /**
  * Per-city roadside settings (spec 22, spec 08): which PIN codes, hours, vehicle types, advance per type, accept timer,
@@ -140,11 +141,18 @@ export async function saveRsaSettings(
  */
 export function assertRsaServiceable(
   settings: RsaSettings,
-  input: { pincode: string; vehicleType: VehicleType; problemType: RsaProblemType | null; now: Date },
+  input: {
+    pincode: string;
+    vehicleType: VehicleType;
+    problemType: RsaProblemType | null;
+    now: Date;
+    /** A remote PIN (decision 2026-12-09): the city's PIN list does not apply; a responder's radius decided. */
+    remote?: boolean;
+  },
 ): void {
   if (!settings.enabled)
     throw new ValidationError('Roadside help is not available here yet', 'RSA_NOT_AVAILABLE');
-  if (!settings.pincodes.includes(input.pincode))
+  if (!input.remote && !settings.pincodes.includes(input.pincode))
     throw new ValidationError('Roadside help does not cover this area yet', 'RSA_OUT_OF_AREA');
   if (!rsaOpenAt(settings, input.now))
     throw new ValidationError('Roadside help is closed at this hour', 'RSA_CLOSED');
@@ -160,7 +168,7 @@ export function assertRsaServiceable(
 export interface RsaAvailability {
   available: boolean;
   /** The refusal code or null. */
-  reason: 'RSA_NOT_AVAILABLE' | 'RSA_OUT_OF_AREA' | 'RSA_CLOSED' | null;
+  reason: 'RSA_NOT_AVAILABLE' | 'RSA_OUT_OF_AREA' | 'RSA_CLOSED' | 'RSA_NO_RESPONDER_NEARBY' | null;
   cityCode: string | null;
   /** The PIN code's centre, so a customer without GPS still gives a point to drive to. */
   centroid: { lat: number; lng: number } | null;
@@ -192,6 +200,38 @@ export async function getRsaAvailability(
     .innerJoin(cities, eq(cities.id, pincodes.cityId))
     .where(and(eq(pincodes.pincode, input.pincode), eq(pincodes.active, true)))
     .limit(1);
+  // A Chhattisgarh PIN no city serves yet (founder 2026-12-09): open when a responder's own radius covers its centre.
+  const remoteCentre = place?.cityId ? null : await remoteRoadsideCentre(db, input.pincode);
+  if (remoteCentre) {
+    const spot = await nearestResponderCity(db, {
+      point: remoteCentre,
+      vehicleType: null,
+      problemType: null,
+    });
+    const s = spot ? await getRsaSettings(db, spot.cityId) : null;
+    const reason =
+      !spot || !s
+        ? 'RSA_NO_RESPONDER_NEARBY'
+        : !s.enabled
+          ? 'RSA_NOT_AVAILABLE'
+          : !rsaOpenAt(s, input.now ?? new Date())
+            ? 'RSA_CLOSED'
+            : null;
+    const d = defaultRsaSettings();
+    return {
+      available: reason === null,
+      reason,
+      cityCode: spot?.cityCode ?? null,
+      centroid: remoteCentre,
+      vehicleTypes: s?.vehicleTypes ?? [],
+      advancePaise: s?.advancePaise ?? {},
+      problemTypes: s?.problemTypes ?? [],
+      sosPhone: s?.sosPhone ?? null,
+      alwaysOpen: s?.alwaysOpen ?? d.alwaysOpen,
+      opensAtMinute: s?.opensAtMinute ?? 0,
+      closesAtMinute: s?.closesAtMinute ?? 0,
+    };
+  }
   if (!place?.cityId)
     return {
       available: false,

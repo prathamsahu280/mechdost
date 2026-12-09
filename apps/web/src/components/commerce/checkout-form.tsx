@@ -1074,6 +1074,15 @@ export function CheckoutForm() {
         ) : deliveryPaise > 0 ? (
           <p className="mt-3 text-xs text-muted">{cartT('freeDeliveryHint')}</p>
         ) : null}
+        {/* A PIN no city serves yet is delivered by courier (decision 2026-12-09 "Open Chhattisgarh"): say so, with the
+            window the admin set. */}
+        {pricing.quote?.delivery?.mode === 'courier' &&
+        pricing.quote.delivery.daysMin !== null &&
+        pricing.quote.delivery.daysMax !== null ? (
+          <p className="mt-3 text-sm font-bold text-ink">
+            {t('courierNote', { min: pricing.quote.delivery.daysMin, max: pricing.quote.delivery.daysMax })}
+          </p>
+        ) : null}
       </aside>
     </div>
   );

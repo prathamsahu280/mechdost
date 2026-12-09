@@ -377,3 +377,11 @@ City and State from the PIN. `POST /v1/orders` gets house → `line1` (minimum 1
 landmark → `landmark` (both were already accepted and are part of the order's request hash and snapshot). A picked
 saved address fills every part; the PIN still re-quotes as it changes. The browser demo's order keeps one line
 `"house, street, landmark"`.
+
+## Courier delivery to PIN codes outside our cities (2026-12-09, Open Chhattisgarh)
+
+`POST /v1/checkout/quote` and `placeOrder` accept an active `remote` PIN (spec 15 "Open Chhattisgarh"): the offer is the
+fulfilment city's best shop ignoring `shop_pincodes`, delivery = `checkout.remote_shipping_paise`, `quote.delivery =
+{ mode: 'courier', daysMin, daysMax }`, COD refused (`cod.reason = 'pincode'`) unless `checkout.remote_cod_enabled`.
+The order row carries `remote_delivery = true`. Switch: `orders.remote_pincodes_enabled`; off = `PINCODE_NOT_SERVICEABLE`
+as before. Tests: `packages/db/test/open-chhattisgarh.test.ts`.

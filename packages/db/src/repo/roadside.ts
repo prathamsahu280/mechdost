@@ -20,6 +20,7 @@ import { recordServerEvent } from './events';
 import type { Tx } from './orders';
 import { lockRsa, requireRsaStatus, transitionRsa } from './roadside-core';
 import { assertRsaServiceable, getRsaSettings } from './roadside-settings';
+import { nearestResponderCity, REMOTE_POINT_MAX_KM, remoteRoadsideCentre } from './remote-nearby';
 import { createSupportTicket } from './support';
 import { rowsOf } from './sql-rows';
 import { resolveVehiclePick } from './vehicle-catalogue';
@@ -65,12 +66,36 @@ export async function createRsaRequest(
     );
     if (earlier) return { ...earlier, replayed: true };
 
-    const [place] = await tx
+    const [localPlace] = await tx
       .select({ cityId: pincodes.cityId, cityCode: cities.code })
       .from(pincodes)
       .innerJoin(cities, eq(cities.id, pincodes.cityId))
       .where(and(eq(pincodes.pincode, b.pincode), eq(pincodes.active, true)))
       .limit(1);
+    let place = localPlace;
+    // A Chhattisgarh PIN no city serves yet (founder 2026-12-09): only when an opted-in responder's own radius covers
+    // the pin; the request belongs to that responder's city and the PIN list and city radius do not apply.
+    let remote = false;
+    if (!place?.cityId) {
+      const centre = await remoteRoadsideCentre(tx, b.pincode);
+      if (centre) {
+        const km = rowsOf<{ km: unknown }>(
+          await tx.execute(sql`select ST_Distance(ST_SetSRID(ST_MakePoint(${centre.lng}, ${centre.lat}), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${b.lng}, ${b.lat}), 4326)::geography) / 1000 as km`),
+        )[0];
+        const spot =
+          Number(km?.km) <= REMOTE_POINT_MAX_KM
+            ? await nearestResponderCity(tx, {
+                point: { lat: b.lat, lng: b.lng },
+                vehicleType: b.vehicleType,
+                problemType: b.problemType ?? null,
+              })
+            : null;
+        if (!spot) throw new ValidationError('No roadside help near you yet', 'RSA_NO_RESPONDER_NEARBY');
+        place = spot;
+        remote = true;
+      }
+    }
     if (!place?.cityId) throw new ValidationError('We do not serve this PIN code yet', 'PINCODE_NOT_SERVED');
     const settings = await getRsaSettings(tx, place.cityId);
     assertRsaServiceable(settings, {
@@ -78,14 +103,17 @@ export async function createRsaRequest(
       vehicleType: b.vehicleType,
       problemType: b.problemType ?? null,
       now,
+      remote,
     });
     // The pin must be inside the city (abuse guard: a covered PIN code with a point in another town). Skipped for a city
-    // with no centre set.
-    const [near] = rowsOf<{ ok: boolean | null }>(
-      await tx.execute(sql`select (c.centroid is null or ST_DWithin(c.centroid,
+    // with no centre set, and for a remote PIN (a responder's own radius covers the pin instead).
+    const [near] = remote
+      ? []
+      : rowsOf<{ ok: boolean | null }>(
+          await tx.execute(sql`select (c.centroid is null or ST_DWithin(c.centroid,
           ST_SetSRID(ST_MakePoint(${b.lng}, ${b.lat}), 4326)::geography, c.radius_km * 1000)) as ok
         from cities c where c.id = ${place.cityId}::uuid`),
-    );
+        );
     if (near?.ok === false)
       throw new ValidationError('The location is outside this city', 'RSA_LOCATION_OUTSIDE', undefined);
     const advancePaise = settings.advancePaise[b.vehicleType];

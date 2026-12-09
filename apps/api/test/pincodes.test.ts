@@ -270,6 +270,7 @@ describe('public PIN list and serviceability', () => {
       city: 'रायपुर',
       state: 'Chhattisgarh',
       serviceable: true,
+      delivery: { promise: 'local', reason: null, daysMin: null, daysMax: null, shippingPaise: null },
     });
     const noCity = (await (await ctx.app.request('/v1/geo/pincode/490098')).json()) as {
       city: string | null;
@@ -278,7 +279,14 @@ describe('public PIN list and serviceability', () => {
     expect(noCity).toMatchObject({ city: null, state: 'Chhattisgarh', serviceable: false });
     const off = (await (await ctx.app.request('/v1/geo/pincode/492097')).json()) as { serviceable: boolean };
     expect(off).toMatchObject({ city: 'Raipur', serviceable: false });
-    expect((await ctx.app.request('/v1/geo/pincode/400001')).status).toBe(404);
+    // Outside Chhattisgarh answers 200 "unavailable: outside_state" (decision 2026-12-09); an unknown 49xxxx PIN stays 404.
+    const outside = await ctx.app.request('/v1/geo/pincode/400001');
+    expect(outside.status).toBe(200);
+    expect(await outside.json()).toMatchObject({
+      serviceable: false,
+      delivery: { promise: 'unavailable', reason: 'outside_state' },
+    });
+    expect((await ctx.app.request('/v1/geo/pincode/498999')).status).toBe(404);
     expect((await ctx.app.request('/v1/geo/pincode/0123ab')).status).toBe(400);
   });
 

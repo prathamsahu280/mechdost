@@ -109,6 +109,8 @@ export interface QueueItem {
   attempts: number;
   /** The reason code when the latest attempt was a shop giving the order up after accepting it, else null. */
   gaveUpReason: string | null;
+  /** Courier order to a PIN no city serves yet: the queue tags it "Outside delivery area" (decision 2026-12-09). */
+  remote: boolean;
   offer: { shop: string; expiresAt: Date } | null;
 }
 
@@ -121,6 +123,8 @@ export async function listRoutingQueue(
     limit?: number;
     cursor?: { placedAt: string; id: string } | null;
     locale: CatalogueLocale;
+    /** Only courier orders to PIN codes outside our delivery cities. */
+    remoteOnly?: boolean;
   },
 ): Promise<{ items: QueueItem[]; next: { placedAt: string; id: string } | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 100);
@@ -143,13 +147,14 @@ export async function listRoutingQueue(
     version: unknown;
     attempts: unknown;
     gave_up_reason: string | null;
+    remote_delivery: boolean;
     shop_name: string | null;
     shop_name_hi: string | null;
     expires_at: string | Date | null;
   }>(
     await db.execute(sql`
       select o.id, o.code, o.status, o.pincode, o.placed_at, o.placed_at::text as placed_key, o.total_paise,
-        o.version,
+        o.version, o.remote_delivery,
         (select count(*) from order_items i where i.order_id = o.id)::int as items,
         (select count(*) from order_assignments a where a.order_id = o.id and a.status in ('declined', 'expired', 'given_up'))::int
           as attempts,
@@ -161,6 +166,7 @@ export async function listRoutingQueue(
         select s.name as shop_name, s.name_hi as shop_name_hi, a.expires_at from order_assignments a
         join shops s on s.id = a.shop_id where a.order_id = o.id and a.status = 'offered' limit 1) cur on true
       where o.status in (${statuses}) and ${inScope(scope)} and ${after}
+        ${opts.remoteOnly ? sql`and o.remote_delivery` : sql``}
         and exists (select 1 from order_groups g where g.id = o.group_id
           and (g.payment_method = 'cod' or g.payment_status in ('paid', 'partially_refunded', 'refunded')))
       order by o.placed_at, o.id
@@ -179,6 +185,7 @@ export async function listRoutingQueue(
       version: num(r.version),
       attempts: num(r.attempts),
       gaveUpReason: r.gave_up_reason,
+      remote: r.remote_delivery,
       offer:
         r.shop_name && r.expires_at
           ? { shop: localized(r.shop_name, r.shop_name_hi, opts.locale), expiresAt: new Date(r.expires_at) }
@@ -250,6 +257,15 @@ export async function rankShopsForOrder(
   orderId: string,
   locale: CatalogueLocale,
 ): Promise<RankedShop[]> {
+  // A courier order (decision 2026-12-09 "Open Chhattisgarh") has no PIN coverage: every approved shop of the order's
+  // city is a candidate and the admin picks. Local orders keep the coverage join untouched.
+  const [kind] = rowsOf<{ remote: boolean }>(
+    await db.execute(sql`select remote_delivery as remote from orders where id = ${orderId}`),
+  );
+  const candidates = kind?.remote
+    ? sql`join shops s on s.city_id = o.city_id and s.status = 'approved' and s.gst_status = 'registered'`
+    : sql`join shop_pincodes sp on sp.pincode = o.pincode and sp.active
+      join shops s on s.id = sp.shop_id and s.status = 'approved' and s.gst_status = 'registered'`;
   const rows = rowsOf<{
     shop_id: string;
     name: string;
@@ -266,7 +282,7 @@ export async function rankShopsForOrder(
     hours: unknown;
   }>(
     await db.execute(sql`
-      with o as (select id, pincode from orders where id = ${orderId}),
+      with o as (select id, pincode, city_id from orders where id = ${orderId}),
       -- The most a shop may be paid per unit: the customer price, or for a negotiated bulk quote line the catalogue
       -- price it had at checkout (review C1, 2026-11-14) — a quote below the shop price is still routable.
       items as (select variant_id, qty, coalesce(cost_ceiling_paise, unit_paise) as ceiling_paise
@@ -288,8 +304,7 @@ export async function rankShopsForOrder(
         exists (select 1 from order_assignments a where a.order_id = o.id and a.shop_id = s.id
           and a.status = 'given_up') as gave_up
       from o
-      join shop_pincodes sp on sp.pincode = o.pincode and sp.active
-      join shops s on s.id = sp.shop_id and s.status = 'approved' and s.gst_status = 'registered'
+      ${candidates}
         and not (s.busy and (s.busy_until is null or s.busy_until > now()))
       left join lateral (
         select count(*) filter (where a.status = 'accepted')::int as accepted,
@@ -343,6 +358,8 @@ export interface RoutingOrderView {
   status: string;
   version: number;
   pincode: string;
+  /** Courier order to a PIN no city serves yet ("Outside delivery area"). */
+  remote: boolean;
   totalPaise: number;
   items: { sku: string; title: string; qty: number; unitPaise: number }[];
   history: {
@@ -386,14 +403,15 @@ export async function getRoutingOrder(
     await db.execute(sql`select s.name, s.name_hi, a.status, a.offered_at, a.responded_at, a.decline_reason, a.give_up_reason
       from order_assignments a join shops s on s.id = a.shop_id where a.order_id = ${o.id} order by a.offered_at`),
   );
-  const [total] = rowsOf<{ total_paise: unknown }>(
-    await db.execute(sql`select total_paise from orders where id = ${o.id}`),
+  const [total] = rowsOf<{ total_paise: unknown; remote: boolean }>(
+    await db.execute(sql`select total_paise, remote_delivery as remote from orders where id = ${o.id}`),
   );
   return {
     code: o.code,
     status: o.status,
     version: o.version,
     pincode: o.pincode,
+    remote: total?.remote ?? false,
     totalPaise: num(total?.total_paise ?? 0),
     items: items.map((i) => ({
       sku: i.sku,

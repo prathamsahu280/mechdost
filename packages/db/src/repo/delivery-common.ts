@@ -347,13 +347,19 @@ export async function deliveryModeFor(
   input: { orderId: string; shopId: string; cityId: string },
 ): Promise<OrderDeliveryMode> {
   const [row] = await tx
-    .select({ method: orderGroups.paymentMethod, shopMode: shops.deliveryMode })
+    .select({
+      method: orderGroups.paymentMethod,
+      shopMode: shops.deliveryMode,
+      remote: orders.remoteDelivery,
+    })
     .from(orders)
     .innerJoin(orderGroups, eq(orderGroups.id, orders.groupId))
     .innerJoin(shops, eq(shops.id, input.shopId))
     .where(eq(orders.id, input.orderId))
     .limit(1);
   if (!row) return 'shop';
+  // A courier order (decision 2026-12-09 "Open Chhattisgarh") is handed to a courier by the shop, never an agent.
+  if (row.remote) return 'shop';
   const settings = await deliverySettings(tx, input.cityId);
   return subOrderDeliveryMode({
     shopMode: row.shopMode === 'agents' ? 'agents' : 'self',

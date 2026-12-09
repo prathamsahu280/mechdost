@@ -113,6 +113,8 @@ export const RoutingQueueItem = z.object({
   attempts: z.number().int(),
   /** Set when the latest attempt was a shop giving the order up after accepting it. */
   gaveUpReason: z.string().nullable(),
+  /** Courier order to a PIN no city serves yet ("Outside delivery area"); absent from an older API. */
+  remote: z.boolean().optional(),
   offer: z.object({ shop: z.string(), expiresAt: z.string() }).nullable(),
 });
 export type RoutingQueueItemDto = z.infer<typeof RoutingQueueItem>;
@@ -142,6 +144,7 @@ export const RoutingOrder = z.object({
   status: z.string(),
   version: z.number().int(),
   pincode: z.string(),
+  remote: z.boolean().optional(),
   totalPaise: z.number().int(),
   items: z.array(
     z.object({ sku: z.string(), title: z.string(), qty: z.number().int(), unitPaise: z.number().int() }),

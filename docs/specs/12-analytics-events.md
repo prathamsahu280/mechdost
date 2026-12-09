@@ -633,3 +633,9 @@ history stays comparable. No names, phones, PINs or text in any of them.
 and flags only, no role or city names). Clicks (`click {id}` via `data-track`): `menu_my_account` (header menu),
 `admin_my_account_not_you`, `admin_my_account_resignin` (after a staff password change),
 `admin_my_account_notifications`.
+
+## Open Chhattisgarh events (2026-12-09)
+
+Client `pin_checked {mode: local|courier|unavailable, reason?: outside_state|unknown|switched_off}` (a typed PIN got its
+promise; never the PIN), `service_unavailable_nearby {kind: service|roadside}`; server `purchase` gains `remote` (courier
+order). Registered in `packages/shared/src/analytics.ts`.

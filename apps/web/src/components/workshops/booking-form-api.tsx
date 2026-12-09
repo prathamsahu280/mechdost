@@ -49,6 +49,7 @@ const FIELD_OF: Record<string, Field> = {
   DATE_OUT_OF_RANGE: 'date',
   PINCODE_NOT_SERVED: 'pincode',
   PINCODE_UNKNOWN: 'pincode',
+  SERVICE_NO_WORKSHOP_NEARBY: 'pincode',
   WORKSHOP_OUT_OF_AREA: 'pincode',
   VEHICLE_NOT_SERVED: 'vehicleType',
   UNKNOWN_SERVICE: 'services',
@@ -200,6 +201,7 @@ export function BookingFormApi({
     }
     setSubmitting(false);
     track('click', { id: `booking_${res.code.toLowerCase()}`, path: window.location.pathname });
+    if (res.code === 'SERVICE_NO_WORKSHOP_NEARBY') track('service_unavailable_nearby', { kind: 'service' });
     const field = FIELD_OF[res.code];
     if (field) {
       setErrors({ [field]: message(res.code) });

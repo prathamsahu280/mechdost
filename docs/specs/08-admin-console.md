@@ -825,3 +825,10 @@ signed-in person only, nothing takes another person's id.
 Security review follow-ups (2026-12-08): on this page a password change always signs the other devices out (the box is
 hidden, a note says so); a staff sign-in that cannot write its device row is refused with 503 so every staff session is
 listed and can be ended; see decisions 2026-12-08 "security review follow-ups".
+
+## Open Chhattisgarh settings and queue tag (2026-12-09)
+
+Settings (Orders and Payments, Service, Roadside categories): `orders.remote_pincodes_enabled`,
+`service.remote_pincodes_enabled`, `roadside.remote_pincodes_enabled`, `checkout.remote_shipping_paise`,
+`checkout.remote_delivery_days_min/max`, `checkout.remote_cod_enabled` (labels and help in en and hi). The orders queue shows
+an "Outside delivery area" tag and a filter checkbox.

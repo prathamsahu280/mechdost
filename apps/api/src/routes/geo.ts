@@ -8,6 +8,7 @@ import {
   listActivePincodes,
   listCityPincodes,
   NotFoundError,
+  pinDelivery,
   resolvePincodeAt,
   setPincodeActive,
   updatePincode,
@@ -323,6 +324,14 @@ const placeRoute = createRoute({
           city: z.string().nullable(),
           state: z.string(),
           serviceable: z.boolean(),
+          /** What we promise this PIN: local delivery, courier (with the window) or nothing (and why). */
+          delivery: z.object({
+            promise: z.enum(['local', 'courier', 'unavailable']),
+            reason: z.enum(['outside_state', 'unknown', 'switched_off']).nullable(),
+            daysMin: z.number().int().nullable(),
+            daysMax: z.number().int().nullable(),
+            shippingPaise: z.number().int().nullable(),
+          }),
         })
         .openapi('PincodePlace'),
       'City and state of the PIN',
@@ -373,9 +382,17 @@ export function pincodePublicRoutes(deps: AppDeps) {
         c.req.valid('param').pincode,
         c.req.valid('query').locale,
       );
+      const pin = c.req.valid('param').pincode;
+      const delivery = await pinDelivery(deps.db, pin);
+      // A PIN outside Chhattisgarh is not in our table: answer "we deliver across Chhattisgarh only for now" instead of
+      // a 404, so the form can say so (decision 2026-12-09). A Chhattisgarh-looking PIN we do not know stays 404.
+      if (!place && delivery.reason === 'outside_state') {
+        c.header('Cache-Control', CACHE);
+        return c.json({ pincode: pin, area: null, city: null, state: '', serviceable: false, delivery }, 200);
+      }
       if (!place) throw new NotFoundError('PIN code not found');
       c.header('Cache-Control', CACHE);
-      return c.json(place, 200);
+      return c.json({ ...place, serviceable: delivery.promise !== 'unavailable', delivery }, 200);
     });
 }
 

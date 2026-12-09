@@ -1,3 +1,13 @@
+## 2026-12-09 - Open Chhattisgarh: every Chhattisgarh PIN can order (builder, branch `worktree-agent-a22aaf157203c97f8`; not pushed)
+
+Founder: "we need to keep the mechdost open to all pincodes man so we can start the sales" (decision 2026-12-09 "Open
+Chhattisgarh", spec 15). 274 Chhattisgarh PIN codes (India Post directory, GODL-India) as courier-delivered `remote` PINs of
+Raipur; orders accepted (online only, admin routes or rejects with refund, tagged "Outside delivery area"), services only with a
+workshop within 15 km, roadside only with a responder in reach, admin switches for each, outside Chhattisgarh refused
+("We deliver across Chhattisgarh only for now"). Migration `0154_open_chhattisgarh` (0153 is the unmerged "sell on order"
+branch). Questions Q-CG-1..5 (charge, COD, Hindi office names, new districts, quotes). Deploy: migration 0154, then
+`pnpm db:seed:cg-pincodes`, then API and web. Tests: `packages/db/test/open-chhattisgarh*.test.ts`.
+
 ## 2026-12-09 01:00 IST - LIVE: egress pass 3 + WhatsApp search fix (269d8f88)
 
 Deployed 269d8f88 (CI + Deploy green, checked live): public API cache on (public_cache log: hits rising, 0 Redis

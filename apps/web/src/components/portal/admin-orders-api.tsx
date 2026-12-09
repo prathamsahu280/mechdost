@@ -90,6 +90,8 @@ export function OrderRoutingApi() {
   const awaitingPage = useCallback((c: string | null) => page('awaiting_shop')(c), [page]);
   const progressPage = useCallback((c: string | null) => page('in_progress')(c), [page]);
   const closedPage = useCallback((c: string | null) => page('closed')(c), [page]);
+  // "Outside delivery area" filter (decision 2026-12-09): courier orders to PIN codes no city serves yet.
+  const [remoteOnly, setRemoteOnly] = useState(false);
   const needs = useApiList(needsPage, POLL_MS);
   const awaiting = useApiList(awaitingPage, POLL_MS);
   const progress = useApiList(progressPage);
@@ -103,19 +105,32 @@ export function OrderRoutingApi() {
     refresh,
   );
 
+  const shown = (items: RoutingQueueItemDto[]) =>
+    remoteOnly ? items.filter((i) => i.remote === true) : items;
   const groups: { key: AdminGroup; list: ApiList<RoutingQueueItemDto>; items: RoutingQueueItemDto[] }[] = [
-    { key: 'needs', list: needs, items: needs.items },
-    { key: 'awaiting', list: awaiting, items: awaiting.items },
-    { key: 'done', list: progress, items: progress.items },
+    { key: 'needs', list: needs, items: shown(needs.items) },
+    { key: 'awaiting', list: awaiting, items: shown(awaiting.items) },
+    { key: 'done', list: progress, items: shown(progress.items) },
     ...(['delivered', 'rejected', 'cancelled', 'returned'] as const).map((key) => ({
       key,
       list: closed,
-      items: closed.items.filter((i) => closedGroup(i.status) === key),
+      items: shown(closed.items.filter((i) => closedGroup(i.status) === key)),
     })),
   ];
 
   return (
     <div className="space-y-8">
+      <label className="flex min-h-11 items-center gap-3 text-sm font-bold text-ink">
+        <input
+          type="checkbox"
+          checked={remoteOnly}
+          onChange={(e) => {
+            setRemoteOnly(e.target.checked);
+          }}
+          className="size-6 accent-[var(--color-accent-button)]"
+        />
+        {t('remoteFilter')}
+      </label>
       {groups.map(({ key, list, items }) => (
         <section key={key} aria-labelledby={`queue-${key}`}>
           <h3 id={`queue-${key}`} className="font-heading text-xl font-extrabold text-ink">
@@ -226,7 +241,14 @@ function RoutingCard({
       className={`${adminCard} ${can.route ? 'border-accent-button/60' : ''}`}
       aria-busy={busy || undefined}
     >
-      <p className="font-heading text-lg font-extrabold text-ink">{item.code}</p>
+      <p className="font-heading text-lg font-extrabold text-ink">
+        {item.code}
+        {item.remote ? (
+          <StatusBadge tone="warning" className="ms-2 align-middle">
+            {t('remoteTag')}
+          </StatusBadge>
+        ) : null}
+      </p>
       <p className="text-xs text-muted">
         {formatDate(item.placedAt, locale)} ·{' '}
         {t('orderMeta', {

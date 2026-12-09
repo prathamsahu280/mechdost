@@ -19,6 +19,7 @@ import { localized } from './localized';
 import { firstPhotoLateral, photoCdnStem } from './first-photo-sql';
 import { buildSearchSql, parseCatalogueQuery, sizeMatchCondition } from './search-sql';
 import type { Tx } from './orders';
+import { findRemotePlace, remoteTerms } from './remote-delivery';
 import { num, numOrNull, rowsOf } from './sql-rows';
 
 /**
@@ -50,6 +51,11 @@ export interface CataloguePlace {
   pincode: string | null;
   /** False when the PIN is unknown or outside every city; prices are then all null. */
   pincodeKnown: boolean | null;
+  /**
+   * Courier delivery to a PIN no city serves yet (decision 2026-12-09 "Open Chhattisgarh"): the offer is the fulfilment
+   * city's best, ignoring `shop_pincodes` coverage, with the admin's remote delivery charge.
+   */
+  remote?: { shippingPaise: number };
 }
 
 export interface CatalogueOffer {
@@ -147,6 +153,17 @@ async function resolvePlace(db: Tx, cityCode: string, pincode: string | null): P
         where pc.pincode = ${pincode} and pc.active and c.status = 'live'`),
     );
     if (row) return { cityId: row.city_id, cityCode: row.code, pincode, pincodeKnown: true };
+    const remote = await findRemotePlace(db, pincode);
+    if (remote) {
+      const terms = await remoteTerms(db, remote.cityId);
+      return {
+        cityId: remote.cityId,
+        cityCode: remote.cityCode,
+        pincode,
+        pincodeKnown: true,
+        remote: { shippingPaise: terms.shippingPaise },
+      };
+    }
   }
   // Cached code → id (egress 2026-12-08); throws NotFoundError for an unknown city, as before.
   const cityId = await cityIdByCode(db, cityCode);
@@ -173,6 +190,20 @@ export const BUYABLE_OFFER = sql`v.status = 'active' and v.mrp_paise is not null
  */
 function offerLateral(place: CataloguePlace, variants: SQL): SQL {
   const buyable = BUYABLE_OFFER;
+  if (place.pincode && place.remote) {
+    return sql`left join lateral (
+      select ${CUSTOMER_PRICE} as price, v.sku as sku, v.mrp_paise as mrp, v.net_qty as net_qty, v.net_unit as net_unit,
+        ${place.remote.shippingPaise}::bigint as shipping,
+        si.lead_days as lead_days, s.name as shop_name, s.name_hi as shop_name_hi
+      from product_variants v
+      join shop_inventory si on si.variant_id = v.id
+      join shops s on s.id = si.shop_id and s.city_id = ${place.cityId}
+      ${adminPriceJoins(sql`v.id`, place.cityId, place.pincode)}
+      where ${variants} and ${buyable} and si.selling_paise <= ${CUSTOMER_PRICE}
+      order by st_distance(s.location, (select centroid from pincodes where pincode = ${place.pincode})) asc nulls last,
+        si.selling_paise, s.id
+      limit 1) o on true`;
+  }
   if (place.pincode) {
     // Customer price: the admin's PIN override, else city price, else the shop's own (Q26); only shops paid at or
     // below it qualify (design 2026-11-13: never sold below what the shop is paid).

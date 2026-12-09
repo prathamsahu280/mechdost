@@ -331,3 +331,10 @@ Garage chip (its catalogue ids are copied onto the request). Error `VEHICLE_NOT_
   `apps/web/test/workshop-verified-since.test.ts` (en/hi text, year as string, older answers parse). State audit
   row `API-WS-VERIFIED-SINCE` (every card / some / none × long text).
 - **Not built:** the chip on the home "Top workshops" band and the map popup (Q-VS-3).
+
+## Service requests from courier PIN codes (2026-12-09, Open Chhattisgarh)
+
+A remote Chhattisgarh PIN may request a service only when a bookable workshop serving the vehicle type is within the
+15 km search radius of the PIN centre (PostGIS); the request's city is that workshop's. Else 422
+`SERVICE_NO_WORKSHOP_NEARBY` ("No workshop near you yet", call or WhatsApp support) and nothing is stored. Switch
+`service.remote_pincodes_enabled`.

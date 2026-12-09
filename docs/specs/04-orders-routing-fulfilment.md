@@ -207,3 +207,10 @@ pickup with the code and a photo) out_for_delivery →(agent with the customer's
 A delivered part that earned MechDost Coins shows the Coins card (Delivered pill, balance, "On the way +N · usable from
 {date}") with the founder-approved Coins moment; `GET /v1/orders/{code}` carries `coinsEarned` per part, `coinBalance`
 and the admin switch `coinsMoment`. Rules and data: spec 20 "Coins moment on the order page".
+
+## Courier orders in the routing queue (2026-12-09, Open Chhattisgarh)
+
+A remote order is tagged "Outside delivery area" (`GET /v1/admin/orders` item `remote`, filter `?remote=1`, web checkbox).
+`rankShopsForOrder` ranks every approved shop of the order's city for it (no PIN coverage), admin routes as usual or rejects
+(`unserviceable_address`) and a paid order gets its full refund request; `deliveryModeFor` is always `shop`; the shop hands
+the parcel to a courier with courier name + AWB (`COURIER_DETAILS`).

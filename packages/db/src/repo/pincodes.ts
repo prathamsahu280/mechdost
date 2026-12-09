@@ -181,7 +181,10 @@ export async function findPincodePlace(
   }>(
     await db.execute(sql`
       select p.pincode, p.locality, p.locality_hi, p.active,
-             c.name as city_name, c.name_hi as city_name_hi, c.status as city_status,
+             -- A courier PIN has no city: its district stands in for it in the address form (decision 2026-12-09).
+             coalesce(c.name, case when p.served_mode = 'remote' then p.locality end) as city_name,
+             coalesce(c.name_hi, case when p.served_mode = 'remote' then p.locality_hi end) as city_name_hi,
+             c.status as city_status,
              s.name as state_name, s.name_hi as state_name_hi
       from pincodes p
       join states s on s.id = p.state_id

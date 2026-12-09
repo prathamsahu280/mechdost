@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
+import { track } from '@/lib/analytics';
 import { acceptPlace, isDemoCityPin, pinToLookUp, placeView, type PinPlace } from '@/lib/geo/pin-place';
 
 /**
@@ -99,7 +100,16 @@ export function AddressFields({
     }
     setPlace({ kind: 'checking', pincode: p });
     void resolvePlace(p, locale, demoNames).then((answer) => {
-      if (acceptPlace(current.current, answer)) setPlace(answer);
+      if (!acceptPlace(current.current, answer)) return;
+      setPlace(answer);
+      // Spec 12: what a typed PIN was promised (never the PIN itself).
+      if (answer.kind === 'known' && answer.place.delivery) {
+        const d = answer.place.delivery;
+        track('pin_checked', {
+          mode: d.promise,
+          ...(d.reason ? { reason: d.reason === 'unknown' ? 'unknown' : d.reason } : {}),
+        });
+      }
     });
   }
 
@@ -237,10 +247,12 @@ export function AddressFields({
         <p
           id={id('place-note')}
           aria-live="polite"
-          className={`min-[600px]:col-span-3 text-xs ${view.note === 'unknownPin' || view.note === 'notServed' ? 'font-bold text-warning' : 'text-muted'} ${view.note ? '' : 'sr-only'}`}
+          className={`min-[600px]:col-span-3 text-xs ${view.note === 'unknownPin' || view.note === 'notServed' || view.note === 'outsideState' ? 'font-bold text-warning' : 'text-muted'} ${view.note ? '' : 'sr-only'}`}
         >
           {view.note
-            ? t(view.note)
+            ? view.note === 'courier' && view.days
+              ? t('courier', { min: view.days.min, max: view.days.max })
+              : t(view.note)
             : place.kind === 'known'
               ? // Screen readers hear what was filled in; the boxes show it to everyone else.
                 t('found', { place: [view.city, view.state].filter((v) => v !== '').join(', ') })

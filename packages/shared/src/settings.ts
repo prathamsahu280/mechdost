@@ -47,6 +47,20 @@ export const OPERATIONAL_SETTINGS = {
   /** Minutes to finish an online payment; the stock hold lasts as long, then the worker cancels the unpaid
    *  order and puts the stock back (Razorpay, plan 2026-11-12). */
   'checkout.online_payment_minutes': { kind: 'int', min: 10, max: 120, default: 30 },
+  /**
+   * Service requests from Chhattisgarh PIN codes no city serves yet (decision 2026-12-09): allowed only when a verified
+   * workshop is within the search radius. Off = refused like an unknown PIN (today's behaviour).
+   */
+  'service.remote_pincodes_enabled': { kind: 'boolean', default: true },
+  /** The same for roadside help: allowed only when an opted-in responder's own radius covers the pin. */
+  'roadside.remote_pincodes_enabled': { kind: 'boolean', default: true },
+  /** Delivery charge on an order to a PIN no city serves yet (courier, paise). Default = the partner default shipping. */
+  'checkout.remote_shipping_paise': { kind: 'int', min: 0, max: 50_000, default: 4_000 },
+  /** Courier delivery window shown for those PIN codes: "usually {min}-{max} days". */
+  'checkout.remote_delivery_days_min': { kind: 'int', min: 1, max: 30, default: 3 },
+  'checkout.remote_delivery_days_max': { kind: 'int', min: 1, max: 30, default: 6 },
+  /** Cash on delivery to those PIN codes (off: online payment only). */
+  'checkout.remote_cod_enabled': { kind: 'boolean', default: false },
   /** Delivery charge pre-filled for each PIN when approving a new shop (paise; design 2026-11-13). */
   'partners.default_shipping_paise': { kind: 'int', min: 0, max: 50_000, default: 4_000 },
   /** Delivery days pre-filled for each PIN when approving a new shop. */
@@ -72,6 +86,11 @@ export const OPERATIONAL_SETTINGS = {
   'orders.customer_self_cancel_cod': { kind: 'boolean', default: false },
   /** The same rule for orders paid online (refund to the original method on cancel); separate (user 2026-11-14). */
   'orders.customer_self_cancel_online': { kind: 'boolean', default: false },
+  /**
+   * Orders from Chhattisgarh PIN codes no city serves yet (decision 2026-12-09 "Open Chhattisgarh"): on = checkout
+   * accepts them (courier, admin routes); off = they are refused like any unknown PIN (today's behaviour).
+   */
+  'orders.remote_pincodes_enabled': { kind: 'boolean', default: true },
   /** How long a shop has to accept an offered order (minutes). */
   // Same bounds as the demo `/admin/settings` screen and spec 08 (5–120 min).
   'orders.acceptance_timeout_min': { kind: 'int', min: 5, max: 120, default: 15 },

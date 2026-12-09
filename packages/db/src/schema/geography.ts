@@ -6,6 +6,7 @@ import {
   PINCODE_INACTIVE_REASONS,
   PINCODE_AREA_SOURCES,
   PINCODE_NOTE_MAX,
+  PINCODE_SERVED_MODES,
   PINCODE_SOURCES,
 } from '@mechdost/shared/geo';
 import {
@@ -91,11 +92,26 @@ export const pincodes = pgTable(
      * override (shop, then city setting `checkout.free_delivery_min_paise`), 0 = always free. Integer paise.
      */
     freeDeliveryMinPaise: paise(),
+    /**
+     * `local` (a city's shops cover it) or `remote` (decision 2026-12-09 "Open Chhattisgarh": a PIN in a state we ship
+     * to by courier but no city serves yet). A remote row has `city_id` NULL, so every city-joined path refuses it
+     * exactly as it refuses an unknown PIN; only checkout, the catalogue offer, routing, service and roadside read
+     * `fulfilment_city_id` (the city whose shops and workshops fulfil it). A future city claims a PIN by setting
+     * `city_id` and `served_mode = 'local'`.
+     */
+    servedMode: text().notNull().default('local'),
+    fulfilmentCityId: uuid().references(() => cities.id, { onDelete: 'restrict' }),
     version: version(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
+    check('pincodes_served_mode_valid', sql`${t.servedMode} in (${inList(PINCODE_SERVED_MODES)})`),
+    check(
+      'pincodes_remote_shape',
+      sql`${t.servedMode} = 'local' or (${t.cityId} is null and ${t.fulfilmentCityId} is not null)`,
+    ),
+    index('pincodes_fulfilment_city_idx').on(t.fulfilmentCityId),
     check('pincodes_format', sql`${t.pincode} ~ '^[1-9][0-9]{5}$'`),
     check('pincodes_locality_pair', sql`(${t.locality} is null) = (${t.localityHi} is null)`),
     check(

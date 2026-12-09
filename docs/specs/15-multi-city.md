@@ -127,3 +127,25 @@ and CHECKs (`ST_IsValid`, not empty), `source` (`dop_2025` | `admin`), `attribut
   rows staff did not replace; staff-replaced rows are never touched; the report names active PINs still without a polygon.
 - **City scope:** every PIN belongs to one city; adding another city means adding its PINs and polygons, no code change.
 - Known gaps: 492006, 492007, 492011, 492017 have no polygon; 492002 and 492005 are point-like. Q-PIN-1.
+
+## Open Chhattisgarh (2026-12-09, migration 0154)
+
+Founder: "we need to keep the mechdost open to all pincodes man so we can start the sales". Every Chhattisgarh PIN code
+(274, seeded by `pnpm db:seed:cg-pincodes`, source `research/cg-pincodes.md`) is orderable.
+
+- **Model.** `pincodes.served_mode` (`local` | `remote`) and `pincodes.fulfilment_city_id`. A `remote` row has `city_id`
+  NULL (so city-joined code refuses it unchanged) and a fulfilment city (Raipur today). `orders.remote_delivery` is the
+  snapshot. A city claims PINs later by setting `city_id` + `served_mode = 'local'`; nothing else changes.
+- **What a PIN is promised** (`pinDelivery`, `GET /v1/geo/pincode/{pin}` field `delivery`): `local`, `courier` (window
+  and charge from admin settings) or `unavailable` (`outside_state` | `unknown` | `switched_off`).
+- **Orders.** Offer = best shop of the fulfilment city ignoring `shop_pincodes`; charge `checkout.remote_shipping_paise`;
+  COD off unless `checkout.remote_cod_enabled`; the order is tagged remote, admin routes it (ranking = all approved shops
+  of the city) or rejects it with a refund; delivery by courier + AWB, mode `shop`. Master switch
+  `orders.remote_pincodes_enabled` (default on).
+- **Services / roadside.** Only with a verified workshop within 15 km (service) or an opted-in responder whose radius
+  covers the pin (roadside, pin within 30 km of the PIN centre); the request belongs to that provider's city. Else
+  `SERVICE_NO_WORKSHOP_NEARBY` / `RSA_NO_RESPONDER_NEARBY`. Switches `service.remote_pincodes_enabled`,
+  `roadside.remote_pincodes_enabled`.
+- **Not opened:** bulk quotes, COD requests, partner and mechanic applications, shop coverage and the admin PIN list
+  (all city-joined, so a remote PIN is refused or absent there, as before).
+- **Tests:** `packages/db/test/open-chhattisgarh.test.ts`, `open-chhattisgarh-services.test.ts`.

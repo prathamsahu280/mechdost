@@ -58,6 +58,16 @@ export const PincodePlace = z.object({
   city: z.string().nullable(),
   state: z.string(),
   serviceable: z.boolean(),
+  /** What we promise this PIN (decision 2026-12-09 "Open Chhattisgarh"); absent from an older API. */
+  delivery: z
+    .object({
+      promise: z.enum(['local', 'courier', 'unavailable']),
+      reason: z.enum(['outside_state', 'unknown', 'switched_off']).nullable(),
+      daysMin: z.number().int().nullable(),
+      daysMax: z.number().int().nullable(),
+      shippingPaise: z.number().int().nullable(),
+    })
+    .optional(),
 });
 export type PincodePlaceDto = z.infer<typeof PincodePlace>;
 

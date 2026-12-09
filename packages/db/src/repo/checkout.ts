@@ -40,6 +40,7 @@ import { reserveStock } from './inventory';
 import { localized } from './localized';
 import { firstPhotoLateral } from './first-photo-sql';
 import type { Tx } from './orders';
+import { findRemotePlace, remoteTerms } from './remote-delivery';
 import { num, numOrNull, rowsOf } from './sql-rows';
 import type { CatalogueLocale } from './catalogue';
 
@@ -131,6 +132,8 @@ export interface CheckoutQuote {
   /** GST state code of the delivery PIN (place of supply), e.g. '22' for Chhattisgarh. */
   deliveryStateCode: string;
   pincode: string;
+  /** How it is delivered: by the city's shops (`local`) or by courier to a PIN no city serves yet (`courier`). */
+  delivery: { mode: 'local' | 'courier'; daysMin: number | null; daysMax: number | null };
   lines: QuoteLine[];
   groups: QuoteGroup[];
   subtotalPaise: number;
@@ -251,6 +254,8 @@ interface PricedLine {
 export interface InternalQuote {
   quote: CheckoutQuote;
   cityId: string;
+  /** Courier delivery to a PIN no city serves yet (decision 2026-12-09); snapshotted on the order. */
+  remote: boolean;
   priced: PricedLine[];
   groupShops: string[];
   /** Per group: the delivery charge the free-delivery threshold waived (0 when charged); `orders.delivery_waived_paise`. */
@@ -400,7 +405,7 @@ async function setting(db: Tx, cityId: string, key: string): Promise<number | nu
 }
 
 /** A yes/no setting for a city (city value, else global, else the registry default). */
-async function flagSetting(db: Tx, cityId: string, key: SettingKey): Promise<boolean> {
+export async function flagSetting(db: Tx, cityId: string, key: SettingKey): Promise<boolean> {
   const rows = await db
     .select({ cityId: settings.cityId, value: settings.value })
     .from(settings)
@@ -424,7 +429,7 @@ export async function quoteInternal(
   input: { pincode: string; lines: readonly CartLine[]; locale: CatalogueLocale; userId?: string | null },
 ): Promise<InternalQuote> {
   validateLines(input.lines);
-  const [place] = rowsOf<{
+  const [localPlace] = rowsOf<{
     city_id: string;
     city_code: string;
     state_id: string;
@@ -439,7 +444,31 @@ export async function quoteInternal(
       from pincodes pc join cities c on c.id = pc.city_id join states st on st.id = pc.state_id
       where pc.pincode = ${input.pincode} and pc.active and c.status = 'live'`),
   );
-  if (!place) throw new ValidationError('We do not deliver to this PIN code yet', 'PINCODE_NOT_SERVICEABLE');
+  // A Chhattisgarh PIN no city serves yet is delivered by courier from the fulfilment city (decision 2026-12-09).
+  const remotePlace = localPlace ? null : await findRemotePlace(db, input.pincode);
+  const terms = remotePlace ? await remoteTerms(db, remotePlace.cityId) : null;
+  const resolved = localPlace
+    ? { ...localPlace, remote: false as const }
+    : remotePlace
+      ? {
+          city_id: remotePlace.cityId,
+          city_code: remotePlace.cityCode,
+          state_id: remotePlace.stateId,
+          state_gst_code: remotePlace.stateGstCode,
+          cod_allowed: remotePlace.codAllowed,
+          free_delivery_min_paise: remotePlace.freeDeliveryMinPaise,
+          remote: true as const,
+        }
+      : null;
+  if (!resolved)
+    throw new ValidationError('We do not deliver to this PIN code yet', 'PINCODE_NOT_SERVICEABLE');
+  const place = resolved;
+  // Remote: no shop coverage row; every approved shop of the city can offer (the admin routes later) and the courier
+  // charge and window come from the admin settings.
+  const coverage = terms
+    ? sql`cross join (select ${terms.shippingPaise}::bigint as shipping_paise, null::integer as lead_days) sp`
+    : sql`join shop_pincodes sp on sp.shop_id = s.id and sp.pincode = ${input.pincode} and sp.active`;
+  const inCity = terms ? sql`and s.city_id = ${place.city_id}::uuid` : sql``;
 
   const rows = rowsOf<{
     sku: string;
@@ -490,9 +519,9 @@ export async function quoteInternal(
           coalesce(si.lead_days, sp.lead_days) as lead_days, s.free_delivery_min_paise as shop_free_min
         from shop_inventory si
         join shops s on s.id = si.shop_id
-        join shop_pincodes sp on sp.shop_id = s.id and sp.pincode = ${input.pincode} and sp.active
+        ${coverage}
         ${adminPriceJoins(sql`si.variant_id`, place.city_id, input.pincode)}
-        where p.id is not null and si.variant_id = v.id and si.active and not si.admin_blocked
+        where p.id is not null and si.variant_id = v.id and si.active and not si.admin_blocked ${inCity}
           and si.on_hand - si.reserved >= l.qty and s.status = 'approved' and s.gst_status = 'registered' and not (s.busy and (s.busy_until is null or s.busy_until > now()))
           and si.selling_paise <= coalesce(ap_pin.selling_paise, ap_city.selling_paise, si.selling_paise)
         order by st_distance(s.location, (select centroid from pincodes where pincode = ${input.pincode})) asc nulls last,
@@ -502,9 +531,9 @@ export async function quoteInternal(
         select max(si.on_hand - si.reserved) as max_free
         from shop_inventory si
         join shops s on s.id = si.shop_id
-        join shop_pincodes sp on sp.shop_id = s.id and sp.pincode = ${input.pincode} and sp.active
+        ${coverage}
         ${adminPriceJoins(sql`si.variant_id`, place.city_id, input.pincode)}
-        where p.id is not null and si.variant_id = v.id and si.active and not si.admin_blocked
+        where p.id is not null and si.variant_id = v.id and si.active and not si.admin_blocked ${inCity}
           and si.selling_paise <= coalesce(ap_pin.selling_paise, ap_city.selling_paise, si.selling_paise)
           and s.status = 'approved' and s.gst_status = 'registered'
           and not (s.busy and (s.busy_until is null or s.busy_until > now()))) best on true`),
@@ -654,6 +683,7 @@ export async function quoteInternal(
   });
   return {
     cityId: place.city_id,
+    remote: place.remote,
     priced,
     groupShops,
     groupWaivedPaise,
@@ -661,6 +691,9 @@ export async function quoteInternal(
       cityCode: place.city_code,
       deliveryStateCode: place.state_gst_code,
       pincode: input.pincode,
+      delivery: terms
+        ? { mode: 'courier' as const, daysMin: terms.daysMin, daysMax: terms.daysMax }
+        : { mode: 'local' as const, daysMin: null, daysMax: null },
       lines,
       groups,
       subtotalPaise: subtotal,
@@ -1109,6 +1142,7 @@ export async function placeOrder(
           code,
           userId: input.userId,
           cityId,
+          remoteDelivery: internal.remote,
           suggestedShopId: shopId,
           shippingAddress: input.address,
           pincode: input.address.pincode,
@@ -1177,6 +1211,7 @@ export async function placeOrder(
         items: priced.length,
         totalPaise,
         paymentMethod: input.method,
+        remote: internal.remote,
       },
     });
     await tx.insert(auditLog).values({

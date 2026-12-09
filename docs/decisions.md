@@ -6218,3 +6218,50 @@ form never reaches the server. Decisions:
 - **New gates:** `apps/api/test/minimal-body-sweep.test.ts` (every mutating OpenAPI route, minimal body from the schema,
   anonymous + customer + super admin, never 500), `form-options-match-api.test.ts` (web option lists vs API enums),
   `version-cap.test.ts`, `reject-nul.test.ts`, `rate-limit-refund.test.ts`.
+
+## 2026-12-09 - Open Chhattisgarh: every Chhattisgarh PIN can order, services and roadside open where help is near
+
+Founder, 2026-12-09: "we need to keep the mechdost open to all pincodes man so we can start the sales". Scope: "All of
+Chhattisgarh". Fulfilment: "just allow the orders first , the admin can then handle it". Services: "we can make it open
+for cg aswell but they can only request a service if there is a workshop nearby right and for roadside if theres mechanics
+nearby". Until now only 27 Raipur PIN codes worked; every other PIN got `PINCODE_NOT_SERVED` / `PINCODE_NOT_SERVICEABLE`.
+
+- **Data.** All 274 Chhattisgarh PIN codes (not the 800 to 1,000 estimated: the India Post directory has 4,082 post offices
+  in 274 PINs and 28 districts) seeded by `pnpm db:seed:cg-pincodes` from `packages/db/seed/cg-pincodes.json`. Source:
+  All India Pincode Directory, Department of Posts, data.gov.in, Government Open Data License - India (GODL-India)
+  (`docs/research/cg-pincodes.md`). Add-only and idempotent: a PIN already listed (the 27 local ones, any admin edit) is
+  never touched. Area name = the district in English and Hindi (28 district names translated by hand; post-office names
+  have no Hindi source and would be Latin script on `/hi`, which the Hindi gate forbids). Centroid = median of the PIN's
+  post-office coordinates (one PIN uses the district's).
+- **Model (migration 0154; 0153 is the unmerged "sell on order" branch).** `pincodes.served_mode` (`local` | `remote`) and
+  `pincodes.fulfilment_city_id`; CHECK: a remote row has `city_id` NULL and a fulfilment city. Because `city_id` is NULL,
+  every city-joined path (shop coverage lists, partner applications, the admin PIN list, bulk quotes, COD requests, the
+  PIN waitlist) refuses a remote PIN exactly as it refuses an unknown one: the blast radius is the paths that opt in
+  (`remote-delivery.ts`, `remote-nearby.ts`). A future city claims a PIN by setting `city_id` and `served_mode = 'local'`.
+  `orders.remote_delivery` snapshots the mode on each order (never changes).
+- **Orders.** Checkout and quote accept a remote PIN: the line's offer is the best shop of the fulfilment city (price,
+  stock, distance to the PIN centre; `shop_pincodes` coverage ignored). Delivery charge = admin
+  `checkout.remote_shipping_paise` (default 4,000 = the partner default shipping; Q-CG-1), window =
+  `checkout.remote_delivery_days_min/max` (3 to 6; shown in en and hi). COD for these PINs is OFF
+  (`checkout.remote_cod_enabled`, default false; Q-CG-2), enforced in `placeOrder` through the existing COD reason
+  `pincode`. The order is created as usual (stock reserved, online payment first). It lands in the admin queue tagged
+  "Outside delivery area"; routing ranks every approved shop of the order's city (not only those covering the PIN) and
+  admin picks one, or rejects with `unserviceable_address` and a message; a paid order then gets its full refund request
+  through the existing `requestRefundForClosedOrder` path. Delivery mode is always `shop` (never a delivery agent); the
+  shop ships by courier with AWB (existing `COURIER_DETAILS` hand-over) and the customer's delivery code still closes it.
+- **Switches (admin settings).** `orders.remote_pincodes_enabled` (default ON, founder), `service.remote_pincodes_enabled`,
+  `roadside.remote_pincodes_enabled`. Off = the PIN is refused as before this change (tested).
+- **Services.** A request from a remote PIN needs a bookable, verified workshop within the existing search radius (15 km,
+  PostGIS on the PIN centre) that serves the vehicle type; the request's city is that workshop's. Otherwise
+  `SERVICE_NO_WORKSHOP_NEARBY` ("No workshop near you yet", call or WhatsApp support) and nothing is stored.
+- **Roadside.** From a remote PIN: an opted-in responder whose own radius covers the pin (same eligibility as dispatch),
+  the pin within 30 km of the PIN centre (abuse guard), the responder city's settings (enabled, hours, vehicle types,
+  advance) apply and its PIN list does not. Otherwise `RSA_NO_RESPONDER_NEARBY`. Availability returns the same reason.
+- **Outside Chhattisgarh:** "We deliver across Chhattisgarh only for now" (`GET /v1/geo/pincode/{pin}` answers 200 with
+  `delivery.promise = unavailable, reason = outside_state`); bulk quotes, COD requests and partner applications stay
+  Raipur-only (a remote PIN is refused there as before).
+- **UI.** The address form note (also used by checkout) says local, "Delivery by courier, usually N to M days" or the
+  Chhattisgarh-only line; the checkout summary repeats the courier window; the admin orders queue tags and filters
+  "Outside delivery area". There is no header PIN picker yet; the promise lives where a PIN is typed.
+- **Analytics (spec 12).** Client `pin_checked {mode, reason?}`, `service_unavailable_nearby {kind}`; server `purchase`
+  carries `remote`.

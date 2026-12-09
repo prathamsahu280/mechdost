@@ -97,6 +97,8 @@ export function RoadsideRequest() {
       if (data) {
         setAvail(data);
         track('rsa_location_set', { via, inArea: data.available });
+        if (data.reason === 'RSA_NO_RESPONDER_NEARBY')
+          track('service_unavailable_nearby', { kind: 'roadside' });
         setVehicleType((cur) =>
           cur && data.vehicleTypes.includes(cur) ? cur : (data.vehicleTypes[0] ?? ''),
         );

@@ -47,6 +47,7 @@ import { queueWorkshopBookingCancelled } from './service-notifications';
 import { recordServerEvent } from './events';
 import { localized } from './localized';
 import type { Tx } from './orders';
+import { nearestWorkshopCity } from './remote-nearby';
 import { rowsOf } from './sql-rows';
 import { releaseRequestSlots } from './workshop-slots';
 import { resolveVehiclePick, type ResolvedVehicle } from './vehicle-catalogue';
@@ -764,13 +765,25 @@ export async function createServiceRequest(
     const earlier = await replay();
     if (earlier) return earlier;
 
-    const [place] = await tx
+    const [localPlace] = await tx
       .select({ cityId: pincodes.cityId, cityCode: cities.code })
       .from(pincodes)
       .innerJoin(cities, eq(cities.id, pincodes.cityId))
       // An inactive PIN is not serviceable (spec 15 "PIN codes").
       .where(and(eq(pincodes.pincode, b.pincode), eq(pincodes.active, true)))
       .limit(1);
+    let place = localPlace;
+    if (!place?.cityId) {
+      // A Chhattisgarh PIN no city serves yet: allowed only with a verified workshop in the search radius
+      // (founder 2026-12-09); its city is the workshop's.
+      const near = await nearestWorkshopCity(tx, {
+        pincode: b.pincode,
+        vehicleType: b.vehicleType,
+        slug: b.workshopSlug ?? null,
+      });
+      if (near.spot) place = near.spot;
+      else if (near.open) throw new ValidationError('No workshop near you yet', 'SERVICE_NO_WORKSHOP_NEARBY');
+    }
     if (!place?.cityId) throw new ValidationError('We do not serve this PIN code yet', 'PINCODE_NOT_SERVED');
 
     let saved: { makeId: string | null; modelId: string | null; custom: boolean } | null = null;
