@@ -26,6 +26,13 @@ export const CatalogueOfferSchema = z.object({
   netQuantity: NetQuantitySchema.nullable(),
   shippingPaise: z.number().int().nullable(),
   leadDays: z.number().int().nullable(),
+  /**
+   * `shop`: a real shop offer. `on_order` (sell on order, founder 2026-12-09): the admin price with no shop yet; the
+   * order ships after MechDost confirms a shop, usually `leadDaysMin`-`leadDaysMax` days. Absent from an older API = shop.
+   */
+  kind: z.enum(['shop', 'on_order']).optional(),
+  leadDaysMin: z.number().int().nullable().optional(),
+  leadDaysMax: z.number().int().nullable().optional(),
 });
 
 export const CataloguePhotoSchema = z.object({

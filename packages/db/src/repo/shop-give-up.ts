@@ -4,7 +4,7 @@ import {
   assignmentMachine,
   type AssignmentGiveUpReason,
 } from '@mechdost/shared/state';
-import { auditLog, orderAssignments, orders } from '../schema';
+import { auditLog, orderAssignments, orderItems, orders } from '../schema';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { restoreCommittedStock } from './inventory';
@@ -80,6 +80,11 @@ export async function giveUpShopOrder(
       patch: { shopId: null, confirmedAt: null },
     });
     await restoreCommittedStock(tx, o.id);
+    // Sell on order: the next shop names its own price (the earlier one no longer applies).
+    await tx
+      .update(orderItems)
+      .set({ shopUnitPaise: null })
+      .where(and(eq(orderItems.orderId, o.id), eq(orderItems.sellOnOrder, true)));
     const [t] = rowsOf<{ minutes: unknown }>(
       await tx.execute(sql`select extract(epoch from (now() - responded_at)) / 60 as minutes
         from order_assignments where id = ${a.id}`),

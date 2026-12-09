@@ -4,6 +4,7 @@ import { adminPrices, auditLog, cities, pincodes, productVariants, products } fr
 import { BUYABLE_OFFER } from './catalogue';
 import { ConflictError, NotFoundError, ValidationError, pgCode } from './errors';
 import type { Tx } from './orders';
+import { sellOnOrderSettings } from './sell-on-order';
 import { num, rowsOf } from './sql-rows';
 
 /**
@@ -152,7 +153,7 @@ export async function setAdminPrice(
     expectedVersion: number | null;
     staffUserId: string;
   },
-): Promise<{ version: number }> {
+): Promise<{ version: number; sellOnOrder: boolean }> {
   const variant = await variantBySku(db, input.sku);
   if (variant.mrpPaise === null)
     throw new ValidationError("Set this pack's MRP before its price", 'MRP_MISSING');
@@ -173,7 +174,11 @@ export async function setAdminPrice(
     mrpPaise,
     lowestShopPaise: lows.length > 0 ? Math.min(...lows) : null,
   });
-  if (issue) throw new ValidationError(PRICE_MESSAGES[issue], issue);
+  // Sell on order (founder 2026-12-09): with no shop to price against the price is still saved, and the pack is then
+  // orderable at it ("admin finds a shop"). Every other rule (MRP, price above zero, never below a shop that exists)
+  // stays; the switch off brings the old refusal back.
+  const soldOnOrder = issue === 'NO_SHOP' && (await sellOnOrderSettings(db, city.id)).enabled;
+  if (issue && !soldOnOrder) throw new ValidationError(PRICE_MESSAGES[issue], issue);
 
   return db.transaction(async (tx) => {
     const [current] = await tx
@@ -220,8 +225,78 @@ export async function setAdminPrice(
       before: current ? { cityCode: city.code, pincode: input.pincode, pricePaise: current.price } : null,
       after: { cityCode: city.code, pincode: input.pincode, pricePaise: input.pricePaise },
     });
-    return { version };
+    return { version, sellOnOrder: soldOnOrder };
   });
+}
+
+export interface SellOnOrderPriceRow {
+  id: string;
+  sku: string;
+  product: string;
+  productHi: string | null;
+  brand: string;
+  mrpPaise: number;
+  pricePaise: number;
+  /** Null = the city price; else the PIN override. */
+  pincode: string | null;
+  updatedAt: Date;
+}
+
+/**
+ * Sell on order (founder 2026-12-09): the admin prices that are orderable only because no shop can sell the pack now:
+ * a city price with no buyable shop offer in the city, or a PIN override with none covering that PIN at or below it.
+ * Derived on every read, so it never goes stale when a shop starts stocking the pack. Keyset-paged on the price id.
+ */
+export async function listSellOnOrderPrices(
+  db: Tx,
+  input: { cityCode: string; cursor?: string | null; limit?: number },
+): Promise<{ items: SellOnOrderPriceRow[]; nextCursor: string | null }> {
+  const city = await cityByCode(db, input.cityCode);
+  const limit = Math.min(Math.max(input.limit ?? 50, 1), 100);
+  const rows = rowsOf<{
+    id: string;
+    sku: string;
+    name: string;
+    name_hi: string | null;
+    brand: string;
+    mrp_paise: unknown;
+    selling_paise: unknown;
+    pincode: string | null;
+    updated_at: string | Date;
+  }>(
+    await db.execute(sql`
+      select ap.id, v.sku, p.name, p.name_hi, b.name as brand, v.mrp_paise, ap.selling_paise, ap.pincode, ap.updated_at
+      from admin_prices ap
+      join product_variants v on v.id = ap.variant_id and v.status = 'active' and v.mrp_paise is not null
+      join products p on p.id = v.product_id
+      join brands b on b.id = p.brand_id
+      where ap.city_id = ${city.id} and ap.selling_paise <= v.mrp_paise
+        ${input.cursor ? sql`and ap.id > ${input.cursor}::uuid` : sql``}
+        and not exists (
+          select 1 from shop_inventory si
+          join shops s on s.id = si.shop_id and s.city_id = ap.city_id
+          where si.variant_id = v.id and ${BUYABLE_OFFER} and si.selling_paise <= ap.selling_paise
+            and (ap.pincode is null or exists (select 1 from shop_pincodes sp
+              where sp.shop_id = s.id and sp.pincode = ap.pincode and sp.active)))
+      order by ap.id
+      limit ${limit + 1}`),
+  );
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    items: page.map((r) => ({
+      id: r.id,
+      sku: r.sku,
+      product: r.name,
+      productHi: r.name_hi,
+      brand: r.brand,
+      mrpPaise: num(r.mrp_paise),
+      pricePaise: num(r.selling_paise),
+      pincode: r.pincode,
+      updatedAt: new Date(r.updated_at),
+    })),
+    nextCursor: rows.length > limit && last ? last.id : null,
+  };
 }
 
 /** Remove a PIN override (the PIN then follows the city price). */

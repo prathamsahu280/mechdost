@@ -93,7 +93,11 @@ export interface ShopOrderItem {
    * row, whose lines now carry the next shop's price (never shown to a competitor, security review 2026-11-15).
    */
   items: { title: string; titleHi: string | null; sku: string; qty: number; unitPaise: number | null }[];
-  /** Offers only. */
+  /**
+   * Sell on order (founder 2026-12-09): no shelf backs this order. On an offer, `items[].unitPaise` is then the most
+   * the shop may name (what the customer pays), `payoutPaise` is null until the accepting shop names its price.
+   */
+  sellOnOrder: boolean;
   /** History only: the reason code of an order this shop accepted and gave up (status `given_up`). */
   givenUpReason: string | null;
   assignmentId: string | null;
@@ -200,6 +204,18 @@ export async function listShopOrders(
   const last = rows.at(-1);
   const nextCursor = more && last ? encodeCursor({ k: last.sort_key, id: last.id }) : null;
   const ids = rows.map((r) => r.id);
+  const sellOnOrderIds = new Set(
+    ids.length === 0
+      ? []
+      : rowsOf<{ id: string }>(
+          await db.execute(
+            sql`select id from orders where sell_on_order and id in (${sql.join(
+              ids.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})`,
+          ),
+        ).map((r) => r.id),
+  );
   const items =
     ids.length === 0
       ? []
@@ -212,6 +228,7 @@ export async function listShopOrders(
             qty: orderItems.qty,
             // The shop's own price (snapshot at routing); older orders without one fall back to the unit price.
             unitPaise: sql<number>`coalesce(${orderItems.shopUnitPaise}, ${orderItems.unitPaise})`,
+            priced: sql<boolean>`${orderItems.shopUnitPaise} is not null`,
           })
           .from(orderItems)
           .where(inArray(orderItems.orderId, ids));
@@ -222,13 +239,18 @@ export async function listShopOrders(
     const lines = items.filter((i) => i.orderId === r.id);
     const priced = r.status !== 'given_up';
     const shows = priced && moneyShops.has(r.shop_id);
+    const onOrder = sellOnOrderIds.has(r.id);
+    // A sell-on-order order has no shop price until the accepting shop names one.
+    const awaitingPrice = onOrder && lines.some((i) => !i.priced);
     return {
       code: r.code,
       status: r.status,
       version: num(r.version),
       totalPaise: num(r.total_paise),
       coinDiscountPaise: num(r.coin_discount_paise),
-      payoutPaise: shows ? lines.reduce((sum, i) => sum + num(i.unitPaise) * num(i.qty), 0) : null,
+      sellOnOrder: onOrder,
+      payoutPaise:
+        shows && !awaitingPrice ? lines.reduce((sum, i) => sum + num(i.unitPaise) * num(i.qty), 0) : null,
       collectPaise: r.payment_method === 'cod' ? num(r.total_paise) : null,
       pincode: r.pincode,
       items: lines.map((i) => ({
@@ -303,9 +325,55 @@ async function holdEveryItem(tx: Tx, orderId: string, shopId: string): Promise<s
 }
 
 /** Accept: compare-and-set on the offer (late accepts fail), order confirmed, every item's hold committed. */
+/**
+ * Sell on order (founder 2026-12-09): no shelf backs the order, so the accepting shop names what it will be paid per
+ * unit (`unitPricesPaise` by SKU). Every item needs a whole-paise price above zero and never above what the customer
+ * pays for it; otherwise nothing changes (`SHOP_PRICE_REQUIRED`, `SHOP_PRICE_ABOVE_CUSTOMER`: admin decides).
+ */
+async function sellOnOrderPrices(
+  tx: Tx,
+  orderId: string,
+  unitPricesPaise: Readonly<Record<string, number>> | undefined,
+  mayPrice: boolean,
+): Promise<{ itemId: string; pricePaise: number }[] | null> {
+  const [o] = rowsOf<{ sell_on_order: boolean }>(
+    await tx.execute(sql`select sell_on_order from orders where id = ${orderId}`),
+  );
+  if (!o?.sell_on_order) return null;
+  // What a shop is paid is money: only people who may see payouts set it (spec 13).
+  if (!mayPrice)
+    throw new ForbiddenError(
+      'Only people who can see your payouts can set the price',
+      'SHOP_PRICE_FORBIDDEN',
+    );
+  const items = await tx
+    .select({ id: orderItems.id, sku: orderItems.sku, unitPaise: orderItems.unitPaise })
+    .from(orderItems)
+    .where(eq(orderItems.orderId, orderId));
+  return items.map((item) => {
+    const price = unitPricesPaise?.[item.sku];
+    if (price === undefined || !Number.isSafeInteger(price) || price <= 0)
+      throw new ValidationError('Enter the price you will be paid for every item', 'SHOP_PRICE_REQUIRED');
+    if (price > item.unitPaise)
+      throw new ConflictError(
+        'Your price is above what the customer pays; MechDost decides how to proceed',
+        'SHOP_PRICE_ABOVE_CUSTOMER',
+      );
+    return { itemId: item.id, pricePaise: price };
+  });
+}
+
 export async function acceptShopOffer(
   db: Tx,
-  input: { shopIds: readonly string[]; assignmentId: string; staffUserId: string },
+  input: {
+    shopIds: readonly string[];
+    assignmentId: string;
+    staffUserId: string;
+    /** Sell-on-order offers only: what the shop is paid per unit, by SKU. Ignored for stocked orders. */
+    unitPricesPaise?: Readonly<Record<string, number>> | undefined;
+    /** Shops where the caller holds `payouts:read`; undefined = already checked by the caller. */
+    moneyShopIds?: readonly string[] | undefined;
+  },
 ) {
   return db.transaction(async (tx) => {
     const a = await ownAssignment(tx, input.shopIds, input.assignmentId);
@@ -321,12 +389,24 @@ export async function acceptShopOffer(
         'Your shop is paused or suspended and cannot take new orders',
         'SHOP_NOT_ACTIVE',
       );
+    const sellPrices = await sellOnOrderPrices(
+      tx,
+      a.orderId,
+      input.unitPricesPaise,
+      input.moneyShopIds === undefined || input.moneyShopIds.includes(a.shopId),
+    );
     const row = await acceptAssignment(tx, {
       assignmentId: a.id,
       shopId: a.shopId,
       actor: { type: 'shop', userId: input.staffUserId },
     });
-    for (const id of await holdEveryItem(tx, a.orderId, a.shopId)) await commitReservation(tx, id);
+    if (sellPrices) {
+      // No shelf: the shop's own price replaces the stock hold (the accept is already a compare-and-set above).
+      for (const p of sellPrices)
+        await tx.update(orderItems).set({ shopUnitPaise: p.pricePaise }).where(eq(orderItems.id, p.itemId));
+    } else {
+      for (const id of await holdEveryItem(tx, a.orderId, a.shopId)) await commitReservation(tx, id);
+    }
     const [info] = rowsOf<{ code: string; city_id: string; seconds: unknown }>(
       await tx.execute(sql`select o.code, o.city_id, extract(epoch from a.responded_at - a.offered_at)::int as seconds
         from order_assignments a join orders o on o.id = a.order_id where a.id = ${a.id}`),

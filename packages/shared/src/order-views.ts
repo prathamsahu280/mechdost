@@ -43,6 +43,11 @@ export const ShopOrder = z.object({
   deliveryLocked: z.boolean().optional(),
   /** When the order was delivered (ISO, `delivered` rows only); optional so older API answers still parse. */
   deliveredAt: z.string().nullable().optional(),
+  /**
+   * Sell on order (founder 2026-12-09): no shelf backs it. On an offer `items[].unitPaise` is the most the shop may name
+   * and `payoutPaise` is null until it names its price. Optional so older API answers still parse.
+   */
+  sellOnOrder: z.boolean().optional(),
   /** Who delivers (spec 24); optional so older API answers still parse. */
   deliveryMode: z.enum(['agent', 'shop']).optional(),
   /** Agent-mode orders: pickup code, agent, return, switch request (spec 24). */
@@ -114,6 +119,8 @@ export const RoutingQueueItem = z.object({
   /** Set when the latest attempt was a shop giving the order up after accepting it. */
   gaveUpReason: z.string().nullable(),
   offer: z.object({ shop: z.string(), expiresAt: z.string() }).nullable(),
+  /** Sell on order (2026-12-09): no shop stocked it; sold from the admin price. */
+  sellOnOrder: z.boolean().optional(),
 });
 export type RoutingQueueItemDto = z.infer<typeof RoutingQueueItem>;
 export const RoutingQueue = z.object({ items: z.array(RoutingQueueItem), nextCursor: z.string().nullable() });
@@ -130,6 +137,8 @@ export const RankedShop = z.object({
   triedBefore: z.boolean(),
   /** This shop accepted the order and gave it up before. */
   gaveUpBefore: z.boolean(),
+  /** Fit to be offered first (normal order: same as eligible; sell on order: carries the brand or category). */
+  suggested: z.boolean().optional(),
   eligible: z.boolean(),
   /** Inside its working hours now (IST); a closed shop's offer waits until `opensAt` + the grace setting. */
   openNow: z.boolean(),
@@ -143,6 +152,8 @@ export const RoutingOrder = z.object({
   version: z.number().int(),
   pincode: z.string(),
   totalPaise: z.number().int(),
+  /** Sell on order: shops are ranked by brand/category, not stock; nothing is held. Absent from an older API. */
+  sellOnOrder: z.boolean().optional(),
   items: z.array(
     z.object({ sku: z.string(), title: z.string(), qty: z.number().int(), unitPaise: z.number().int() }),
   ),

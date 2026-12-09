@@ -93,7 +93,10 @@ function report(outcomes: PriceImportOutcome[]): number {
     ...outcomes.filter((o) => o.status === 'rejected'),
   ];
   console.log(`\n${values.apply ? 'SET' : 'WOULD SET'} (${String(set.length)})`);
-  for (const o of set) console.log(`  ${where(o)}: ${rupees(o.previousPaise)} → ${rupees(o.pricePaise)}`);
+  for (const o of set)
+    console.log(
+      `  ${where(o)}: ${rupees(o.previousPaise)} → ${rupees(o.pricePaise)}${o.sellOnOrder ? '  [sell on order: no shop stocks it yet]' : ''}`,
+    );
   console.log(`\nREJECTED (${String(rejected.length)}), not changed:`);
   const byCode = new Map<string, typeof rejected>();
   for (const r of rejected) byCode.set(r.code ?? 'ERROR', [...(byCode.get(r.code ?? 'ERROR') ?? []), r]);
@@ -103,7 +106,7 @@ function report(outcomes: PriceImportOutcome[]): number {
       console.log(`    ${where(r)}${'pricePaise' in r ? ` ${rupees(r.pricePaise)}` : ''}`);
   }
   console.log(
-    `\nSummary: ${String(set.length)} ${values.apply ? 'set' : 'to set'}, ${String(unchanged.length)} already at that price, ${String(sheet.blank)} blank (skipped), ${String(rejected.length)} rejected, ${String(sheet.sheetsWithoutHeader.length)} file(s) not read.`,
+    `\nSummary: ${String(set.length)} ${values.apply ? 'set' : 'to set'} (${String(set.filter((o) => o.sellOnOrder).length)} as sell on order), ${String(unchanged.length)} already at that price, ${String(sheet.blank)} blank (skipped), ${String(rejected.length)} rejected, ${String(sheet.sheetsWithoutHeader.length)} file(s) not read.`,
   );
   return rejected.length + sheet.sheetsWithoutHeader.length;
 }

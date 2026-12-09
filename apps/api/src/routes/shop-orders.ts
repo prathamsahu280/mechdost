@@ -43,6 +43,8 @@ const ShopOrder = z
     version: z.number().int(),
     totalPaise: z.number().int(),
     payoutPaise: z.number().int().nullable(),
+    /** Sell on order (2026-12-09): no shelf; on an offer the shop names its price when it accepts. */
+    sellOnOrder: z.boolean(),
     collectPaise: z.number().int().nullable(),
     /** MechDost Coins discount on this part, paid by MechDost (never by the shop; spec 20); 0 when none. */
     coinDiscountPaise: z.number().int(),
@@ -104,7 +106,33 @@ const accept = createRoute({
   tags: ['shop'],
   summary: 'Accept an offer before its timer ends (the first accept wins)',
   security: [{ bearerAuth: [] }],
-  request: { params: z.object({ assignmentId: AssignmentId }) },
+  request: {
+    params: z.object({ assignmentId: AssignmentId }),
+    // Sell-on-order offers only: what the shop is paid per unit, by SKU (never above what the customer pays).
+    body: {
+      required: false,
+      content: {
+        'application/json': {
+          schema: z
+            .object({
+              prices: z
+                .array(
+                  z
+                    .object({
+                      sku: z.string().min(1).max(64),
+                      pricePaise: z.number().int().min(1).max(100_000_000),
+                    })
+                    .strict(),
+                )
+                .min(1)
+                .max(20),
+            })
+            .strict()
+            .openapi('AcceptOffer'),
+        },
+      },
+    },
+  },
   responses: { 200: json(Changed, 'Confirmed'), ...conflict, ...errorResponses },
 });
 
@@ -279,10 +307,14 @@ export function shopOrderRoutes(deps: AppDeps, cache: SessionCache) {
       );
     })
     .openapi(accept, async (c) => {
+      const prices = (c.req.valid('json') as { prices: { sku: string; pricePaise: number }[] } | undefined)
+        ?.prices;
       const r = await acceptShopOffer(deps.db, {
         shopIds: shops(c, 'assignments:respond'),
         assignmentId: c.req.valid('param').assignmentId,
         staffUserId: c.get('auth').user.id,
+        unitPricesPaise: prices ? Object.fromEntries(prices.map((p) => [p.sku, p.pricePaise])) : undefined,
+        moneyShopIds: shops(c, 'payouts:read'),
       });
       return c.json(r, 200);
     })

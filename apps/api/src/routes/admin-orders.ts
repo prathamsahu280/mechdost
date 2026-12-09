@@ -39,6 +39,7 @@ const QueueItem = z.object({
   /** Set when the latest attempt was a shop giving the order up after accepting it. */
   gaveUpReason: z.string().nullable(),
   offer: z.object({ shop: z.string(), expiresAt: z.string() }).nullable(),
+  sellOnOrder: z.boolean(),
 });
 const RankedShop = z.object({
   shopId: z.string(),
@@ -52,6 +53,7 @@ const RankedShop = z.object({
   triedBefore: z.boolean(),
   /** This shop accepted the order and gave it up before. */
   gaveUpBefore: z.boolean(),
+  suggested: z.boolean(),
   eligible: z.boolean(),
   /** Inside its working hours now (IST); a closed shop's offer waits until `opensAt` + the grace setting. */
   openNow: z.boolean(),
@@ -64,6 +66,7 @@ const OrderView = z
     version: z.number().int(),
     pincode: z.string(),
     totalPaise: z.number().int(),
+    sellOnOrder: z.boolean(),
     items: z.array(
       z.object({ sku: z.string(), title: z.string(), qty: z.number().int(), unitPaise: z.number().int() }),
     ),
@@ -99,6 +102,8 @@ const queue = createRoute({
   request: {
     query: z.object({
       view: z.enum(['needs_routing', 'awaiting_shop', 'in_progress', 'closed']).default('needs_routing'),
+      /** Sell on order (2026-12-09): only those parts ('true') or only the others ('false'); absent = all. */
+      sellOnOrder: z.enum(['true', 'false']).optional(),
       cursor: z.string().max(200).optional(),
       locale: Locale,
     }),
@@ -273,6 +278,7 @@ export function adminOrderRoutes(deps: AppDeps, cache: SessionCache) {
         view: q.view,
         cursor: q.cursor ? decode(q.cursor) : null,
         locale: q.locale,
+        sellOnOrder: q.sellOnOrder === undefined ? null : q.sellOnOrder === 'true',
       });
       return c.json(
         {

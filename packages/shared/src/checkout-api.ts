@@ -26,6 +26,8 @@ export const CheckoutQuoteDto = z.object({
       totalPaise: z.number().int().nullable(),
       group: z.number().int().nullable(),
       issue: z.enum(['unavailable', 'insufficient_stock']).nullable(),
+      /** Sell on order (2026-12-09): priced from the admin price, no shop yet. */
+      sellOnOrder: z.boolean().optional(),
       available: z.number().int().nullable(),
       /**
        * The product's cover photo (same pick as the catalogue cards, cart photo 2026-12-07): `path` is the photo id for
@@ -53,6 +55,8 @@ export const CheckoutQuoteDto = z.object({
       taxPaise: z.number().int(),
       totalPaise: z.number().int(),
       leadDays: z.number().int(),
+      /** Sell on order (2026-12-09): no shop yet; `seller` is empty and the order ships after confirmation. */
+      sellOnOrder: z.boolean().optional(),
     }),
   ),
   subtotalPaise: z.number().int(),

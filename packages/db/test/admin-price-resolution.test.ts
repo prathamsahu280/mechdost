@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import {
+  forgetSellOnOrderSettings,
   getPriceBoard,
   listCatalogue,
   placeCodOrder,
@@ -145,9 +146,16 @@ describe('customer price resolution', () => {
       .where(
         and(eq(s.shopInventory.variantId, variant!.id), sql`${s.shopInventory.sellingPaise} <= ${price}`),
       );
+    // No shop is left to sell it, but the admin price stands: it is sold on order (founder 2026-12-09) ...
+    expect((await card())?.offer).toMatchObject({ kind: 'on_order', pricePaise: price });
+    // ... and with that switch off, it is price on request again, as before.
+    await db.insert(s.settings).values({ key: 'catalogue.sell_on_order_enabled', value: false });
+    forgetSellOnOrderSettings();
     expect((await card())?.offer).toBeNull();
     const q = await quoteCheckout(t(), { pincode: PIN, lines: [{ sku: SKU, qty: 1 }], locale: 'en' });
     expect(q.lines[0]!.unitPaise).toBeNull();
+    await db.delete(s.settings).where(eq(s.settings.key, 'catalogue.sell_on_order_enabled'));
+    forgetSellOnOrderSettings();
   });
 });
 
