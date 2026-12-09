@@ -1,3 +1,15 @@
+## 2026-12-09 - Sell on order: review fixes + priced first (continuation builder; not pushed)
+
+Branch `worktree-agent-a953ac238be1929b9` = sell-on-order branch (0f367d3d) merged with origin/main 5e8da9ee, no conflicts;
+migration stays 0153 (an "open Chhattisgarh" branch takes 0154). Added, one commit each, test first: (1) the accepting
+shop's shelf is decremented when it has stock by then (never below 0, else logged in the audit entry); (2) shop payout
+price capped at the line's net collected, `SHOP_PRICE_ABOVE_NET` (coupon, Coins, prepaid mixed-cart partial reject refund
+tests); (3) cart `availability()` treats a sell-on-order pack as available up to `CART_MAX_QTY` (switch off =
+unavailable); (4) priced-first listing: already true by design (`mix_buyable` = has a price, on-order counts), so
+tests only (default, category, segment, daily mix, price sort, relevance ties); (5) docs: decision amendments, specs 02/03/04,
+runbook, customer note "Mechanic prices do not apply", rejectOrder comment. Deploy: merge, run migration 0153, deploy API +
+worker + web, dry-run then apply the founder's three CSVs.
+
 ## 2026-12-09 - Sell on order (builder, branch `worktree-agent-a8605edd2b8f6d1f5`; not pushed)
 
 Founder: 703 sheet rows refused as NO_SHOP → "just save them and start the selling"; "orderable now, admin finds a shop".
