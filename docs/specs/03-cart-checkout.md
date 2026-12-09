@@ -400,3 +400,10 @@ Tests: `packages/db/test/sell-on-order-orders.test.ts`.
   need the split redone at invoice finalisation (not built, Q-SOO-4).
 - **Coupon and Coins** are shared out over the lines as for any order; a rejected part refunds that sub-order's own total
   (already net of both), checked by the mixed-cart prepaid test.
+
+## MRP-exempt bulk packs (2026-12-09)
+
+The quote line of an MRP-exempt pack has `mrpPaise: null` and `mrpExempt: true`: no "% off", no MRP in the savings estimate
+(the savings maths already skips a line without an MRP). `order_items.mrp_exempt_bulk` snapshots it and the order receipt
+prints "Bulk pack · MRP not applicable · Not for retail sale" after the item (hi: "बल्क पैक · एमआरपी लागू नहीं · खुदरा बिक्री के
+लिए नहीं"). Cart sellability and the sell-on-order checkout price accept the pack with no MRP. See spec 02.

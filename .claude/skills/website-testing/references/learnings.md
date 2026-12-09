@@ -697,3 +697,5 @@ T-OPS-LOCALHOST · 2026-12-03 · ops alerts / email · The test alert email (`pn
 - 2026-12-09 · bug class "discount-blind payout cap / late stock on an unreserved order / cart stricter than checkout" · Tests: `packages/db/test/sell-on-order-orders.test.ts` (shelf at accept, net cap with coupon and Coins, prepaid mixed-cart refund), `packages/db/test/cart-stock-cap.test.ts` (sell-on-order availability, switch off, price above MRP), `packages/db/test/catalogue-mixed-order.test.ts` (priced first, daily mix kept).
 
 - 2026-12-09 · bug class "duplicate flag fires on own spawned row after state change" · Test: approve, then re-read the detail (partner-applications.test.ts); also assert a genuine twin still flags.
+
+- 2026-12-09 · bug class "CHECK passes on NULL" · Test: `packages/db/test/mrp-exempt-bulk.test.ts` flags a pack with a NULL reason and a NULL net quantity and expects the database to refuse.

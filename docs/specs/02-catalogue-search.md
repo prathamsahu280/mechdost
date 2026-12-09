@@ -486,3 +486,14 @@ offer (a shop's or a sell-on-order one) before every product without a price; in
 mixed order is unchanged (`mix_buyable` is `o.price is not null`, and the on-order offer counts as a price). Price and
 newest sorts keep their behaviour; search relevance keeps relevance and ties prefer priced products (in-stock boost).
 Tests: `packages/db/test/catalogue-mixed-order.test.ts` ("priced first").
+
+## MRP-exempt bulk packs (2026-12-09, decision "MRP-exempt bulk packs")
+
+`product_variants.mrp_exempt_bulk` + `mrp_exempt_reason` (`BULK_INSTITUTIONAL`), migration 0155. Allowed only for `ml` / `g`
+packs of 25 000 or more (25 L / 25 kg; DB CHECK). Such a pack may have no MRP: `BUYABLE_OFFER`, the sell-on-order select,
+shop offers, price requests, admin prices, the price-sheet import and the bulk-list tool accept it (price above zero; an MRP, if
+present, is still the ceiling). Every other pack keeps the MRP rule. Offers and variants carry `mrpPaise: null` and
+`mrpExempt: true`; the card, product page and size picker print "Bulk pack · MRP not applicable · Not for retail sale" (hi in
+`catalogue.bulkPack`) with no struck-through MRP and no "% off". Admin sets it in Catalogue, Sizes (needs `products:publish`,
+audited `variant.mrp_exempt_set` / `_cleared`); an exempt pack keeps a 25 L / 25 kg net quantity. Tests:
+`packages/db/test/mrp-exempt-bulk.test.ts`, `catalogue-card-row.test.ts`, `apps/web/test/size-options.test.ts`.

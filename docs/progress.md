@@ -3213,3 +3213,12 @@ Fixed from the audit: workshop form honest in real mode (C2), rate-limit refunds
 (H4), support "Account deletion" option (H5), pg codes to 422 (H6), version cap, NUL guard, garage dates, checkout and
 delivery messages. Gates added: minimal-body sweep, form-options-match-API. Decision "Audit ... 500 class closed" in
 `docs/decisions.md`. Open: Q111 (workshop application API), follow-ups in `docs/questions-for-user.md`.
+
+## 2026-12-09 - MRP-exempt bulk packs (builder; branch worktree-agent-aae074444c71d6118, not pushed)
+
+Founder: list the 45 no-MRP Gulf bulk packs with their prices anyway. Built (decision 2026-12-09 "MRP-exempt bulk packs"; specs
+02, 03; runbooks mrp-exempt-bulk, price-sheet-import, shop-bulk-list): migration **0155** (`product_variants.mrp_exempt_bulk`,
+`mrp_exempt_reason`, size CHECKs; `order_items.mrp_exempt_bulk`), admin Sizes toggle with audit, offers / admin prices /
+price requests / checkout / cart / catalogue accept an exempt pack with no MRP, UI statement en + hi, receipt statement,
+`pnpm db:mrp-exempt:mark` for the founder's 45 SKUs. Next (lead): merge, migrate (0155; journal idx 148 here, renumber if the
+0154 branch lands first), then mark the 45 (dry run, apply), bulk-list Shourya Enterprises, import prices.

@@ -47,3 +47,8 @@ Settings -> Partners (and `agreement_versions` if on) before relying on it.
 The seller's tick-list is stored (`partner_application_products`) for the admin and routing categories only. By design
 nothing turns it into offers: "prices are asked after approval" (spec 07), and every shop price is a price request or a
 staff-set price. So 0 offers after approval is expected, not a bug.
+
+## MRP-exempt bulk packs (2026-12-09)
+
+An MRP-exempt bulk pack (see `mrp-exempt-bulk.md`) is listed by this tool with no MRP, at the sheet price (above zero). Run
+`pnpm db:mrp-exempt:mark` before this tool; an unmarked pack without an MRP is still refused (`MRP_MISSING`).

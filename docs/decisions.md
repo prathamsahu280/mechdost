@@ -6295,3 +6295,38 @@ hold; 9999 simply never runs out in practice. A shop that later tracks stock set
 gained `goLive?: boolean` (default true, as before) so the tool does not flip the shop's status by itself; `--go-live` asks
 for the normal one-time pending -> approved check. Cost if wrong: an item can be oversold beyond real stock; the shop
 declines or the order is rerouted by the normal flow. Runbook: `docs/runbooks/shop-bulk-list.md`.
+
+## 2026-12-09 - MRP-exempt bulk packs (founder; legal-metrology adviser to confirm)
+
+Founder: "u can list those 45 items with their prices if we have filled the price just maybe try to search for the mrp on the
+web and even if u dont get the mrp just list them". Research found no MRP for any of the 45: all are Gulf bulk packs (50 / 54 /
+55 / 210 L drums, 180 kg grease kegs).
+
+Legal note (from secondary sources, **not legal advice; a legal-metrology adviser should confirm before launch**): the Legal
+Metrology (Packaged Commodities) Rules 2011, rule 26, exempts packages over 25 kg / 25 L and industrial or institutional
+packs from the MRP declaration; such packs should state "Not for Retail Sale". Rule 6(1)(e) and 6(10) otherwise require the
+MRP to be shown online.
+
+Decision: a per-pack flag `product_variants.mrp_exempt_bulk` (default false) with a reason code `mrp_exempt_reason`
+(`BULK_INSTITUTIONAL`, hard rule 16), migration **0155**.
+
+- CHECKs: the flag is allowed only when the pack is `ml` or `g` and `net_qty >= 25000` (25 L / 25 kg); the flag and the reason
+  come together.
+- Set by staff with `products:publish` in Admin, Catalogue, Sizes (button shown only for a bulk-sized pack), audited
+  (`variant.mrp_exempt_set` / `_cleared`, before and after). An exempt pack's net quantity cannot be cleared or shrunk
+  (`MRP_EXEMPT_NEEDS_BULK_PACK`).
+- Rules: an exempt pack **may have no MRP**. Offers (`saveShopOffer`), price requests, admin prices (`setAdminPrice`), the
+  price-sheet import and the bulk-list tool accept it with a price above zero (integer paise). If it does have an MRP, that
+  MRP is still a ceiling. **Every non-exempt pack still needs an MRP and a price at or below it** (`MRP_MISSING`,
+  `PRICE_ABOVE_MRP`, `MRP_EXCEEDED` unchanged).
+- Sale: `BUYABLE_OFFER`, the sell-on-order select, cart sellability and the checkout quote accept `(mrp is not null or
+mrp_exempt_bulk)`. The offer carries `mrpPaise: null, mrpExempt: true`; no struck-through MRP, no "% off", no savings
+  (the order line snapshots `order_items.mrp_paise = null` and `order_items.mrp_exempt_bulk = true`).
+- Words: product page, card and size picker say "Bulk pack · MRP not applicable · Not for retail sale" (hi: "बल्क पैक · एमआरपी
+  लागू नहीं · खुदरा बिक्री के लिए नहीं"); the order receipt prints the same after the item.
+- Not changed: bulk quote requests (spec 19) still skip packs without an MRP; the "Missing MRP" admin list no longer counts
+  an exempt pack.
+- One-off data step: `pnpm db:mrp-exempt:mark` (dry run by default, `--apply --yes`, add-only, audited, refuses a pack under
+  25 L / 25 kg). Runbook `docs/runbooks/mrp-exempt-bulk.md`.
+  Cost if wrong: if the adviser says the exemption does not hold for online retail to consumers, clear the flag in Admin (the
+  packs then drop out of sale until an MRP is set); no order data is lost.
