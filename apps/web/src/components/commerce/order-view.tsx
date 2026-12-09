@@ -22,7 +22,6 @@ import {
 import { OrderAgain } from '@/components/account/order-again';
 import { useOrderRules } from '@/demo/order-rules';
 import { receiptFromDemo } from '@/lib/receipt/model';
-import { ReceiptCard } from './receipt-card';
 import { armCoinsMoment } from '@/lib/coins-moment/arm';
 import { track } from '@/lib/analytics';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
@@ -31,6 +30,10 @@ import { StatusTimeline } from './status-timeline';
 import { productNameFor } from '@/demo/i18n/product-name';
 import { GstInvoiceLine } from '@/components/commerce/gst-invoice-line';
 import { SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
+
+/** The order-placed receipt (JS budget, spec 16): its own chunk; the skeleton holds its place so nothing shifts. */
+const ReceiptCard = lazy(() => import('./receipt-card').then((m) => ({ default: m.ReceiptCard })));
+const receiptSkeleton = <div className="skeleton min-h-[24rem] rounded-card" aria-hidden="true" />;
 
 /** "Your savings" (decision 2026-11-26): its own chunk. */
 const OrderSavingsDemo = lazy(() =>
@@ -100,7 +103,9 @@ export function OrderView({
       <div className="space-y-6">
         {/* Not on an order that has since been cancelled or rejected (QA 2026-11-14, B5). */}
         {isNew && !order.cancellation && !order.rejection && receiptPrint ? (
-          <ReceiptCard model={receiptFromDemo(order, (slug, name) => productNameFor(slug, name, locale))} />
+          <Suspense fallback={receiptSkeleton}>
+            <ReceiptCard model={receiptFromDemo(order, (slug, name) => productNameFor(slug, name, locale))} />
+          </Suspense>
         ) : isNew && !order.cancellation && !order.rejection ? (
           <div
             role="status"

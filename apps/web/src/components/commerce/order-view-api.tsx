@@ -24,7 +24,10 @@ import { OrderAgain } from '@/components/account/order-again';
 import { orderTotalLines } from '@/lib/order-totals';
 import { StatusTimeline } from './status-timeline';
 import { receiptFromApi } from '@/lib/receipt/model';
-import { ReceiptCard } from './receipt-card';
+
+/** The order-placed receipt (JS budget, spec 16): its own chunk; the skeleton holds its place so nothing shifts. */
+const ReceiptCard = lazy(() => import('./receipt-card').then((m) => ({ default: m.ReceiptCard })));
+const receiptSkeleton = <div className="skeleton min-h-[24rem] rounded-card" aria-hidden="true" />;
 
 /** Reviews of delivered products (spec 02 § Reviews): its own chunk, fetched only when something was delivered. */
 const WriteReviewApi = lazy(() =>
@@ -129,7 +132,9 @@ export function OrderViewApi({
     <div className="space-y-6">
       {/* The receipt prints after the customer's own tap (admin switch checkout.receipt_print_animation, 2026-12-04). */}
       {isNew && anyOpen && order.receiptPrint !== false ? (
-        <ReceiptCard model={receiptFromApi(order)} />
+        <Suspense fallback={receiptSkeleton}>
+          <ReceiptCard model={receiptFromApi(order)} />
+        </Suspense>
       ) : isNew && anyOpen ? (
         <div role="status" className="flex items-center gap-3 rounded-card bg-success-bg p-5 text-success">
           <PartyPopper aria-hidden="true" className="size-6 shrink-0" />

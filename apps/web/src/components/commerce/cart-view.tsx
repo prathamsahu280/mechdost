@@ -70,6 +70,9 @@ export function CartView({
     if (next.some((l, i) => l.sku !== now[i]?.sku)) replaceCart(next);
   }, [lines]);
 
+  // Demo: the catalogue chunk is still arriving for a cart with lines; hold the place, never flash "empty".
+  if (DATA_MODE !== 'api' && pricing.status === 'loading')
+    return <div className="skeleton h-80 rounded-card" aria-hidden="true" />;
   if (DATA_MODE === 'api' && priced.length === 0 && lines.length > 0 && pricing.status !== 'ready')
     return (
       <p

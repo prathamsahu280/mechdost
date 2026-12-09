@@ -502,3 +502,11 @@ Redis down/slow, replayed bumps, byte budget, signed-in bypass, errors and priva
 `public-cache-price.test.ts` (real app + PGlite: a price change shows on the next anonymous read; checkout not cached);
 `apps/web/test/public-fetch-cache.test.ts`, `admin-tier2.test.ts` (revalidation tags and profiles),
 `catalogue-api-source.test.ts`, `caddy-bot-rules.test.ts`.
+
+## JS budget, 2026-12-10 (checkout)
+
+The combined release of 2026-12-09 put `/checkout` at 182.4 KB gz (CI, demo build). Fix, same behaviour: the submit path
+(`checkout-submit.ts`), the business fields, the Coins choice, the demo catalogue pricing (`use-cart-pricing.ts`, demo
+mode only) and the order page's `ReceiptCard` are lazy chunks with skeletons that keep their place. Result: `/checkout`
+175.7, `/orders/...?new=1` 176.7 KB gz. **Run `node apps/web/scripts/measure-js.mjs` locally against a production build
+before pushing merges that touch checkout, cart or the order page.**

@@ -1,0 +1,385 @@
+/**
+ * The checkout's submit path (validation, order placing, failure notes), its own chunk: it is needed only when the
+ * customer presses "Place order", so it stays out of the checkout's first-load JS (budget 180 KB gz, spec 16, hard rule
+ * 6). `checkout-form` loads it when the form mounts, so the press runs it synchronously inside the tap (the receipt
+ * sound needs the gesture); the very first press before it arrives simply waits for it.
+ */
+import { addressPartErrors, composeAddressWithLandmark } from '@mechdost/shared/address-parts';
+import { isGstin, normaliseGstin } from '@mechdost/shared/gst';
+import type { useTranslations } from 'next-intl';
+import type { Dispatch, RefObject, SetStateAction } from 'react';
+import { track } from '@/lib/analytics';
+import { checkoutErrorKey } from '@/lib/checkout-error';
+import { paymentNoteShakes } from '@/lib/payment-note-shake';
+import { priceCart } from '@/demo/cart-pricing';
+import { coinBalanceOf, redeemCoins } from '@/demo/coins';
+import { customerAllowed } from '@/demo/customer-blocks';
+import { findAccount } from '@/demo/session-state';
+import { clearCart, type CartLine } from '@/demo/cart-store';
+import type { AppliedCoupon } from '@/lib/coupon-api';
+import type { useCartPricing } from '@/lib/use-cart-pricing';
+import type { AddressFieldKey } from '../ui/address-fields';
+
+export type Field = 'name' | 'phone' | AddressFieldKey | 'gstin' | 'businessName' | 'consent';
+
+/** What the form collected (decision 2026-12-06 "Address in parts"). */
+export interface Details {
+  name: string;
+  phone: string;
+  house: string;
+  street: string;
+  landmark: string;
+  pincode: string;
+}
+
+type CartPricing = ReturnType<typeof useCartPricing>;
+
+export type OnlineNote = { text: string; link?: 'sign_in' | 'verify_email' } | null;
+
+type Translator<N extends 'checkout' | 'addressForm' | 'coupons'> = ReturnType<typeof useTranslations<N>>;
+
+/** Everything the submit path reads and sets: the form's state at the moment of the press. */
+export interface SubmitContext {
+  t: Translator<'checkout'>;
+  addr: Translator<'addressForm'>;
+  couponT: Translator<'coupons'>;
+  locale: string;
+  prefix: string;
+  realData: boolean;
+  isBusiness: boolean;
+  sessionId: string | null;
+  lines: readonly CartLine[];
+  pricing: CartPricing;
+  priced: { product: { sku: string }; qty: number }[];
+  codAvailable: boolean;
+  noPaymentMethod: boolean;
+  method: 'cod' | 'online';
+  useCoinsOn: boolean;
+  coinAccount: string | null;
+  redemption: { coins: number; discountPaise: number };
+  coinDiscount: number;
+  couponDiscount: number;
+  coupon: AppliedCoupon | null;
+  attemptKey: RefObject<string | null>;
+  paidHeading: RefObject<HTMLHeadingElement | null>;
+  push: (href: string) => void;
+  armReceipt: () => void;
+  setErrors: Dispatch<SetStateAction<Partial<Record<Field, string>>>>;
+  setBlockedNote: (note: string | null) => void;
+  setOnlineNote: (note: OnlineNote) => void;
+  setSubmitting: (on: boolean) => void;
+  setCoupon: (coupon: AppliedCoupon | null) => void;
+  setUseCoinsOn: (on: boolean) => void;
+  setCoinsReload: Dispatch<SetStateAction<number>>;
+  setPaid: (code: string) => void;
+  setPayFailures: Dispatch<SetStateAction<number>>;
+}
+
+const PHONE = /^[6-9]\d{9}$/;
+const PIN = /^[1-9]\d{5}$/;
+
+/** The API's order address: house -> line1, street -> line2. */
+const orderAddress = (d: Details) => ({
+  contactName: d.name,
+  contactPhone: `+91${d.phone}`,
+  line1: d.house,
+  line2: d.street === '' ? null : d.street,
+  landmark: d.landmark === '' ? null : d.landmark,
+  pincode: d.pincode,
+});
+
+/** Focuses a field at once, or as soon as it mounts (the business fields are a lazy chunk, up to ~10 frames). */
+function focusWhenMounted(id: string, tries = 10): void {
+  const el = document.getElementById(id);
+  if (el) el.focus();
+  else if (tries > 0)
+    window.requestAnimationFrame(() => {
+      focusWhenMounted(id, tries - 1);
+    });
+}
+
+/** The form pressed: check it, then place the order on the demo store or the API (cash or online). */
+export function submitCheckout(c: SubmitContext, data: FormData): void {
+  const {
+    t,
+    addr,
+    couponT,
+    locale,
+    prefix,
+    realData,
+    isBusiness,
+    sessionId,
+    lines,
+    pricing,
+    priced,
+    codAvailable,
+    noPaymentMethod,
+    method,
+    useCoinsOn,
+    coinAccount,
+    redemption,
+    coinDiscount,
+    couponDiscount,
+    coupon,
+    attemptKey,
+    paidHeading,
+    setErrors,
+    setBlockedNote,
+    setOnlineNote,
+    setSubmitting,
+    setCoupon,
+    setUseCoinsOn,
+    setCoinsReload,
+    setPaid,
+    setPayFailures,
+  } = c;
+  const router = { push: c.push };
+  /** Real data mode, cash on delivery: the API places the order (one key per attempt, never a second order). */
+  async function placeCodApi(details: Details, business: { gstin: string; businessName: string } | null) {
+    const quote = pricing.quote;
+    setOnlineNote(null);
+    if (pricing.error === 'PINCODE_NOT_SERVICEABLE') {
+      setErrors({ pincode: t('errService') });
+      document.getElementById('checkout-pincode')?.focus();
+      return;
+    }
+    if (!quote) {
+      setOnlineNote({ text: pricing.status === 'error' ? t('pricesError') : t('pricesLoading') });
+      return;
+    }
+    // Judged on what the customer pays at the door, after coins (the server checks the same and decides).
+    if (!codAvailable) {
+      setOnlineNote({ text: t('cod_not_eligible') });
+      return;
+    }
+    setSubmitting(true);
+    attemptKey.current ??= crypto.randomUUID().replace(/-/g, '');
+    const { placeCodOrder } = await import('@/lib/orders-api');
+    const res = await placeCodOrder(
+      locale,
+      {
+        address: orderAddress(details),
+        lines: priced.map(({ product, qty }) => ({ sku: product.sku, qty })),
+        expectedTotalPaise: quote.totalPaise - couponDiscount - coinDiscount,
+        business,
+        coins: coinDiscount > 0 ? redemption.coins : 0,
+        // An automatic offer is not sent: the server finds it again (never stacked with a code, 2026-11-16).
+        couponCode: coupon?.source === 'code' ? coupon.coupon.code : null,
+      },
+      attemptKey.current,
+    );
+    setSubmitting(false);
+    if (res.ok) {
+      track('purchase_submitted', {
+        code: res.data.code,
+        valuePaise: res.data.totalPaise,
+        demo: false,
+        businessPurchase: business !== null,
+      });
+      clearCart();
+      attemptKey.current = null;
+      router.push(`${prefix}/orders/${res.data.code}?new=1`);
+      return;
+    }
+    track('click', { id: `checkout_cod_${res.code.toLowerCase()}`, path: window.location.pathname });
+    if (
+      [
+        'PRICE_CHANGED',
+        'OUT_OF_STOCK',
+        'CHECKOUT_UNAVAILABLE',
+        'IDEMPOTENCY_MISMATCH',
+        'COINS_CHANGED',
+        'INSUFFICIENT_COINS',
+        'COUPON_INVALID',
+      ].includes(res.code)
+    )
+      attemptKey.current = null;
+    // The coupon no longer applies (used up, ended, cart changed): drop it, show the new total, let them choose again.
+    if (res.code === 'COUPON_INVALID') {
+      setCoupon(null);
+      setOnlineNote({ text: couponT('err_changed') });
+      return;
+    }
+    // The coins changed (spent elsewhere, or the rules changed): reload them and let the customer check again.
+    if (res.code === 'COINS_CHANGED' || res.code === 'INSUFFICIENT_COINS') {
+      setUseCoinsOn(false);
+      setCoinsReload((n) => n + 1);
+      setOnlineNote({ text: t('coins_api_changed') });
+      return;
+    }
+    const specific = checkoutErrorKey(res.code);
+    const note =
+      res.code === 'AUTH_REQUIRED'
+        ? { text: t('cod_sign_in'), link: 'sign_in' as const }
+        : res.code === 'VERIFICATION_REQUIRED'
+          ? { text: t('cod_verify_email'), link: 'verify_email' as const }
+          : res.code === 'PRICE_CHANGED'
+            ? { text: t('cod_price_changed') }
+            : res.code === 'OUT_OF_STOCK' || res.code === 'CHECKOUT_UNAVAILABLE'
+              ? { text: t('online_cart_changed') }
+              : res.code === 'COD_NOT_ALLOWED'
+                ? { text: t('cod_not_allowed') }
+                : res.code === 'COD_NOT_ELIGIBLE'
+                  ? { text: t('cod_not_eligible') }
+                  : res.code === 'ORDERS_BLOCKED'
+                    ? { text: t('blockedOrders') }
+                    : { text: specific ? t(specific) : t('cod_unavailable') };
+    setOnlineNote(note);
+  }
+
+  async function payOnlineNow(details: Details, business: { gstin: string; businessName: string } | null) {
+    setOnlineNote(null);
+    setSubmitting(true);
+    attemptKey.current ??= crypto.randomUUID();
+    void import('@/lib/shake'); // warm the failed-payment shake (pick 5B) while the window opens
+    const { payOnline } = await import('@/lib/payments/pay-online');
+    const result = await payOnline({
+      locale,
+      idempotencyKey: attemptKey.current,
+      lines: priced.map(({ product, qty }) => ({ sku: product.sku, qty })),
+      address: orderAddress(details),
+      business,
+      coins: coinDiscount > 0 ? { count: redemption.coins, discountPaise: coinDiscount } : null,
+      coupon: coupon
+        ? { code: coupon.source === 'code' ? coupon.coupon.code : null, discountPaise: couponDiscount }
+        : null,
+    });
+    setSubmitting(false);
+    if (result.ok) {
+      track('click', { id: 'checkout_paid_online', path: window.location.pathname });
+      clearCart();
+      attemptKey.current = null;
+      setPaid(result.orderCode);
+      window.requestAnimationFrame(() => paidHeading.current?.focus());
+      return;
+    }
+    track('click', { id: `checkout_online_${result.reason}`, path: window.location.pathname });
+    // A changed cart, price or details, or a closed payment window, needs a fresh order: the next try gets a new key.
+    if (
+      result.reason === 'cart_changed' ||
+      result.reason === 'price_changed' ||
+      result.reason === 'expired' ||
+      result.reason === 'details_changed' ||
+      result.reason === 'coins_changed'
+    )
+      attemptKey.current = null;
+    if (result.reason === 'coins_changed') {
+      setUseCoinsOn(false);
+      setCoinsReload((n) => n + 1);
+    }
+    if (result.reason === 'coupon_invalid') {
+      setCoupon(null);
+      setOnlineNote({ text: couponT('err_changed') });
+      return;
+    }
+    setOnlineNote({
+      text: t(`online_${result.reason}`),
+      link: result.reason === 'sign_in' || result.reason === 'verify_email' ? result.reason : undefined,
+    });
+    if (paymentNoteShakes(result.reason)) setPayFailures((n) => n + 1);
+  }
+
+  function submit(data: FormData) {
+    const value = (k: string) => {
+      const v = data.get(k);
+      return typeof v === 'string' ? v.trim() : '';
+    };
+    const phone = value('phone')
+      .replace(/\D/g, '')
+      .replace(/^91(?=\d{10}$)/, '');
+    const pincode = value('pincode');
+    const next: Partial<Record<Field, string>> = {};
+    if (value('name').length < 2) next.name = t('errName');
+    if (!PHONE.test(phone)) next.phone = t('errPhone');
+    const missing = addressPartErrors({ house: value('house'), street: value('street'), pincode });
+    if (missing.includes('house')) next.house = addr('errHouse');
+    if (missing.includes('street')) next.street = addr('errStreet');
+    if (!PIN.test(pincode)) next.pincode = t('errPincode');
+    // Demo: Raipur only. Real data mode: the API decides which PINs are served (any city, rule 7).
+    else if (!realData && !pincode.startsWith('4920')) next.pincode = t('errService');
+    const business = isBusiness
+      ? { gstin: normaliseGstin(value('gstin')), businessName: value('businessName') }
+      : null;
+    if (business && !isGstin(business.gstin)) next.gstin = t('errGstin');
+    if (business && (business.businessName.length < 2 || business.businessName.length > 120))
+      next.businessName = t('errBusinessName');
+    if (data.get('consent') !== 'on') next.consent = t('errConsent');
+    setErrors(next);
+    const firstError = Object.keys(next)[0];
+    if (firstError) {
+      focusWhenMounted(`checkout-${firstError}`);
+      return;
+    }
+    // Customer blocks (spec 08): the signed-in account, or the account behind the phone number typed in, so
+    // signing out does not get round a block. The demo takes cash on delivery only, so a COD block stops ordering.
+    const allowed = realData
+      ? { order: true, cod: true }
+      : customerAllowed(sessionId ?? findAccount(phone)?.id ?? null);
+    if (!allowed.order || !allowed.cod) {
+      setBlockedNote(allowed.order ? t('blockedCod') : t('blockedOrders'));
+      track('click', {
+        id: allowed.order ? 'checkout_blocked_cod' : 'checkout_blocked_orders',
+        path: window.location.pathname,
+      });
+      return;
+    }
+    setBlockedNote(null);
+    // No way to pay here (the demo has no online payment and cash on delivery is not theirs): say so, order nothing.
+    if (noPaymentMethod) {
+      setOnlineNote({ text: t('codNoMethod') });
+      return;
+    }
+    // The order-placed receipt prints (with sound) only after this tap: arm it now, inside the gesture, before any
+    // await (decision 2026-12-04, receipt A).
+    c.armReceipt();
+    const details: Details = {
+      name: value('name'),
+      phone,
+      house: value('house'),
+      street: value('street'),
+      landmark: value('landmark'),
+      pincode,
+    };
+    if (method === 'online') {
+      void payOnlineNow(details, business);
+      return;
+    }
+    if (realData) {
+      void placeCodApi(details, business);
+      return;
+    }
+    setSubmitting(true);
+    // The browser demo's order keeps one address line: "house, street, landmark".
+    const demoCustomer = {
+      name: details.name,
+      phone,
+      address: composeAddressWithLandmark(details.house, details.street, details.landmark),
+      pincode,
+    };
+    void import('@/demo/store').then(
+      ({ placeDemoOrder }) => {
+        // Re-check the balance at the moment of ordering (another tab may have used the coins); no await between the
+        // check, the order and the redemption.
+        const spend =
+          useCoinsOn && coinAccount && redemption.coins > 0 && coinBalanceOf(coinAccount) >= redemption.coins
+            ? { accountId: coinAccount, coins: redemption.coins, discountPaise: redemption.discountPaise }
+            : null;
+        const order = placeDemoOrder(demoCustomer, priceCart(lines), spend, business);
+        if (spend) redeemCoins(spend.accountId, spend.coins, order.code);
+        track('purchase_submitted', {
+          code: order.code,
+          valuePaise: order.totalPaise,
+          demo: true,
+          businessPurchase: business !== null,
+        });
+        router.push(`${prefix}/orders/${order.code}?new=1`);
+      },
+      () => {
+        // The chunk did not load (offline): nothing was ordered; the button comes back for another try.
+        setSubmitting(false);
+        setOnlineNote({ text: t('cod_unavailable') });
+      },
+    );
+  }
+  submit(data);
+}

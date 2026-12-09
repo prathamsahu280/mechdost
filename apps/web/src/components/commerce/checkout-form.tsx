@@ -1,31 +1,21 @@
 'use client';
 
-import { Coins } from 'lucide-react';
 import { coinRedemption, type CoinRules } from '@mechdost/shared/coins';
-import { GST_STATE_CODES, gstinStateCode, isGstin, normaliseGstin } from '@mechdost/shared/gst';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { lazy, Suspense, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import type { SavedAddress } from '@mechdost/shared/account-api';
-import {
-  addressPartErrors,
-  composeAddressWithLandmark,
-  partsFromSaved,
-  splitAddressLine,
-} from '@mechdost/shared/address-parts';
-import type { AddressFieldKey } from '../ui/address-fields';
+import { partsFromSaved, splitAddressLine } from '@mechdost/shared/address-parts';
 import { track } from '@/lib/analytics';
 import { armReceipt } from '@/lib/receipt/arm';
 import { formatPrice } from '@/lib/format';
 import { MechanicPriceNote } from './mechanic-price-note';
-import { coinBalanceOf, redeemCoins, useCoins } from '@/demo/coins';
+import { useCoins } from '@/demo/coins';
 import { customerAllowed, useCustomerBlocks } from '@/demo/customer-blocks';
-import { findAccount, useSession } from '@/demo/session-state';
+import { useSession } from '@/demo/session-state';
 import { coinRulesFrom, useSiteSettings } from '@/demo/site-config';
-import { DEMO_CITY } from '@/demo/city';
-import { clearCart, useCart, useHydrated } from '@/demo/cart-store';
-import { priceCart } from '@/demo/cart-pricing';
+import { useCart, useHydrated } from '@/demo/cart-store';
 import { useCartPricing } from '@/lib/use-cart-pricing';
 import { freeDeliveryHints } from '@/lib/free-delivery-hint';
 import { checkoutTotals } from '@/lib/checkout-totals';
@@ -39,8 +29,6 @@ const SavedAddressPicker = lazy(() =>
 );
 import { productNameFor } from '@/demo/i18n/product-name';
 import type { AppliedCoupon } from '@/lib/coupon-api';
-import { paymentNoteShakes } from '@/lib/payment-note-shake';
-import { checkoutErrorKey } from '@/lib/checkout-error';
 
 // Real data mode: the coupon field (spec 03), loaded only when the customer opens checkout, never with the page shell.
 const CheckoutCoupon = lazy(() => import('./checkout-coupon'));
@@ -48,6 +36,11 @@ const CheckoutCoupon = lazy(() => import('./checkout-coupon'));
 const PaidReceipt = lazy(() => import('./paid-receipt'));
 // Cash on delivery on request (founder ruling 2026-11-26): loaded only when the customer opens it.
 const CodRequestPanel = lazy(() => import('./cod-request-panel'));
+// Opened by their own controls (JS budget, spec 16): the business details and the Coins choice.
+const loadBusinessFields = () => import('./checkout-business-fields');
+const loadCoinsChoice = () => import('./checkout-coins-choice');
+const CheckoutBusinessFields = lazy(loadBusinessFields);
+const CheckoutCoinsChoice = lazy(loadCoinsChoice);
 
 /**
  * Build-time modes, written inline so each build folds them and drops the other mode's code (JS budget, Q-RCPT-1
@@ -67,29 +60,12 @@ const cartSkeleton = <div className="skeleton h-80 rounded-card" aria-hidden="tr
 /** The demo order book (orders, routing, delivery codes): loaded only when a demo order is placed. */
 const loadDemoStore = () => import('@/demo/store');
 
-type Field = 'name' | 'phone' | AddressFieldKey | 'gstin' | 'businessName' | 'consent';
+import type { Field, SubmitContext } from './checkout-submit';
 
-/** What the form collected (decision 2026-12-06 "Address in parts"). */
-interface Details {
-  name: string;
-  phone: string;
-  house: string;
-  street: string;
-  landmark: string;
-  pincode: string;
-}
+/** The submit path: its own chunk (JS budget), warmed when the form mounts so the press runs inside the tap. */
+const loadSubmit = () => import('./checkout-submit');
+let submitModule: Awaited<ReturnType<typeof loadSubmit>> | null = null;
 
-/** The API's order address: house → line1, street → line2. */
-const orderAddress = (d: Details) => ({
-  contactName: d.name,
-  contactPhone: `+91${d.phone}`,
-  line1: d.house,
-  line2: d.street === '' ? null : d.street,
-  landmark: d.landmark === '' ? null : d.landmark,
-  pincode: d.pincode,
-});
-
-const PHONE = /^[6-9]\d{9}$/;
 const PIN = /^[1-9]\d{5}$/;
 
 /**
@@ -108,7 +84,6 @@ const AddressFields = lazy(() => import('../ui/address-fields').then((m) => ({ d
 
 export function CheckoutForm() {
   const t = useTranslations('checkout');
-  const states = useTranslations('gstStates');
   const cartT = useTranslations('cart');
   const couponT = useTranslations('coupons');
   const addr = useTranslations('addressForm');
@@ -142,6 +117,14 @@ export function CheckoutForm() {
     // Loaded with the payment (warmed in payOnlineNow), so the checkout's first load does not carry it.
     if (payFailures > 0) void import('@/lib/shake').then((m) => m.shake(onlineNoteEl.current));
   }, [payFailures]);
+  useEffect(() => {
+    void loadSubmit().then((m) => {
+      submitModule = m;
+    });
+    // Warmed too, so a tap on the business toggle or a Coins choice finds its chunk already here.
+    void loadBusinessFields();
+    void loadCoinsChoice();
+  }, []);
   // MechDost Coins (spec 20): signed-in customers may use coins for part of the products, never delivery.
   const session = useSession();
   const settings = useSiteSettings();
@@ -286,9 +269,6 @@ export function CheckoutForm() {
   // Business purchase (buyer GSTIN plan 2026-11-13): optional; checked with the shared, Zod-free GST helpers.
   const [isBusiness, setIsBusiness] = useState(false);
   const [gstinInput, setGstinInput] = useState('');
-  const typedGstin = normaliseGstin(gstinInput);
-  type StateKey = Parameters<typeof states>[0];
-  const isStateKey = (code: string): code is StateKey => GST_STATE_CODES.includes(code);
   // A verified trade account (audience entry design 2026-11-22): its saved GSTIN and business name are offered here.
   // Optional like the rest: nothing is switched on or required for the customer. Loaded lazily, real sign-in only.
   const [trade, setTrade] = useState<{ gstin: string | null; businessName: string } | null>(null);
@@ -307,10 +287,6 @@ export function CheckoutForm() {
       live = false;
     };
   }, [locale]);
-  const gstinState = isBusiness && isGstin(typedGstin) ? gstinStateCode(typedGstin) : null;
-  const otherState =
-    gstinState && gstinState !== DEMO_CITY.gstStateCode && isStateKey(gstinState) ? gstinState : null;
-
   // Shop accounts never buy (user 2026-11-22): the note and the way back, no form.
   if (session?.role === 'shop')
     return (
@@ -354,6 +330,8 @@ export function CheckoutForm() {
         {pricing.status === 'error' ? t('pricesError') : t('pricesLoading')}
       </p>
     );
+  // Demo: the catalogue is still arriving for a cart with lines; hold the place, never flash "empty".
+  if (!realData && pricing.status === 'loading' && !submitting) return cartSkeleton;
   if (priced.length === 0 && !submitting)
     return hydrated ? (
       <Suspense fallback={cartSkeleton}>
@@ -363,254 +341,52 @@ export function CheckoutForm() {
       cartSkeleton
     );
 
-  /** Real data mode, cash on delivery: the API places the order (one key per attempt, never a second order). */
-  async function placeCodApi(details: Details, business: { gstin: string; businessName: string } | null) {
-    const quote = pricing.quote;
-    setOnlineNote(null);
-    if (pricing.error === 'PINCODE_NOT_SERVICEABLE') {
-      setErrors({ pincode: t('errService') });
-      document.getElementById('checkout-pincode')?.focus();
-      return;
-    }
-    if (!quote) {
-      setOnlineNote({ text: pricing.status === 'error' ? t('pricesError') : t('pricesLoading') });
-      return;
-    }
-    // Judged on what the customer pays at the door, after coins (the server checks the same and decides).
-    if (!codAvailable) {
-      setOnlineNote({ text: t('cod_not_eligible') });
-      return;
-    }
-    setSubmitting(true);
-    attemptKey.current ??= crypto.randomUUID().replace(/-/g, '');
-    const { placeCodOrder } = await import('@/lib/orders-api');
-    const res = await placeCodOrder(
-      locale,
-      {
-        address: orderAddress(details),
-        lines: priced.map(({ product, qty }) => ({ sku: product.sku, qty })),
-        expectedTotalPaise: quote.totalPaise - couponDiscount - coinDiscount,
-        business,
-        coins: coinDiscount > 0 ? redemption.coins : 0,
-        // An automatic offer is not sent: the server finds it again (never stacked with a code, 2026-11-16).
-        couponCode: coupon?.source === 'code' ? coupon.coupon.code : null,
-      },
-      attemptKey.current,
-    );
-    setSubmitting(false);
-    if (res.ok) {
-      track('purchase_submitted', {
-        code: res.data.code,
-        valuePaise: res.data.totalPaise,
-        demo: false,
-        businessPurchase: business !== null,
-      });
-      clearCart();
-      attemptKey.current = null;
-      router.push(`${prefix}/orders/${res.data.code}?new=1`);
-      return;
-    }
-    track('click', { id: `checkout_cod_${res.code.toLowerCase()}`, path: window.location.pathname });
-    if (
-      [
-        'PRICE_CHANGED',
-        'OUT_OF_STOCK',
-        'CHECKOUT_UNAVAILABLE',
-        'IDEMPOTENCY_MISMATCH',
-        'COINS_CHANGED',
-        'INSUFFICIENT_COINS',
-        'COUPON_INVALID',
-      ].includes(res.code)
-    )
-      attemptKey.current = null;
-    // The coupon no longer applies (used up, ended, cart changed): drop it, show the new total, let them choose again.
-    if (res.code === 'COUPON_INVALID') {
-      setCoupon(null);
-      setOnlineNote({ text: couponT('err_changed') });
-      return;
-    }
-    // The coins changed (spent elsewhere, or the rules changed): reload them and let the customer check again.
-    if (res.code === 'COINS_CHANGED' || res.code === 'INSUFFICIENT_COINS') {
-      setUseCoinsOn(false);
-      setCoinsReload((n) => n + 1);
-      setOnlineNote({ text: t('coins_api_changed') });
-      return;
-    }
-    const specific = checkoutErrorKey(res.code);
-    const note =
-      res.code === 'AUTH_REQUIRED'
-        ? { text: t('cod_sign_in'), link: 'sign_in' as const }
-        : res.code === 'VERIFICATION_REQUIRED'
-          ? { text: t('cod_verify_email'), link: 'verify_email' as const }
-          : res.code === 'PRICE_CHANGED'
-            ? { text: t('cod_price_changed') }
-            : res.code === 'OUT_OF_STOCK' || res.code === 'CHECKOUT_UNAVAILABLE'
-              ? { text: t('online_cart_changed') }
-              : res.code === 'COD_NOT_ALLOWED'
-                ? { text: t('cod_not_allowed') }
-                : res.code === 'COD_NOT_ELIGIBLE'
-                  ? { text: t('cod_not_eligible') }
-                  : res.code === 'ORDERS_BLOCKED'
-                    ? { text: t('blockedOrders') }
-                    : { text: specific ? t(specific) : t('cod_unavailable') };
-    setOnlineNote(note);
-  }
-
-  async function payOnlineNow(details: Details, business: { gstin: string; businessName: string } | null) {
-    setOnlineNote(null);
-    setSubmitting(true);
-    attemptKey.current ??= crypto.randomUUID();
-    void import('@/lib/shake'); // warm the failed-payment shake (pick 5B) while the window opens
-    const { payOnline } = await import('@/lib/payments/pay-online');
-    const result = await payOnline({
-      locale,
-      idempotencyKey: attemptKey.current,
-      lines: priced.map(({ product, qty }) => ({ sku: product.sku, qty })),
-      address: orderAddress(details),
-      business,
-      coins: coinDiscount > 0 ? { count: redemption.coins, discountPaise: coinDiscount } : null,
-      coupon: coupon
-        ? { code: coupon.source === 'code' ? coupon.coupon.code : null, discountPaise: couponDiscount }
-        : null,
-    });
-    setSubmitting(false);
-    if (result.ok) {
-      track('click', { id: 'checkout_paid_online', path: window.location.pathname });
-      clearCart();
-      attemptKey.current = null;
-      setPaid(result.orderCode);
-      window.requestAnimationFrame(() => paidHeading.current?.focus());
-      return;
-    }
-    track('click', { id: `checkout_online_${result.reason}`, path: window.location.pathname });
-    // A changed cart, price or details, or a closed payment window, needs a fresh order: the next try gets a new key.
-    if (
-      result.reason === 'cart_changed' ||
-      result.reason === 'price_changed' ||
-      result.reason === 'expired' ||
-      result.reason === 'details_changed' ||
-      result.reason === 'coins_changed'
-    )
-      attemptKey.current = null;
-    if (result.reason === 'coins_changed') {
-      setUseCoinsOn(false);
-      setCoinsReload((n) => n + 1);
-    }
-    if (result.reason === 'coupon_invalid') {
-      setCoupon(null);
-      setOnlineNote({ text: couponT('err_changed') });
-      return;
-    }
-    setOnlineNote({
-      text: t(`online_${result.reason}`),
-      link: result.reason === 'sign_in' || result.reason === 'verify_email' ? result.reason : undefined,
-    });
-    if (paymentNoteShakes(result.reason)) setPayFailures((n) => n + 1);
-  }
-
   function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    const value = (k: string) => {
-      const v = data.get(k);
-      return typeof v === 'string' ? v.trim() : '';
+    const ctx: SubmitContext = {
+      t,
+      addr,
+      couponT,
+      locale,
+      prefix,
+      realData,
+      isBusiness,
+      sessionId: session?.id ?? null,
+      lines,
+      pricing,
+      priced,
+      codAvailable,
+      noPaymentMethod,
+      method,
+      useCoinsOn,
+      coinAccount,
+      redemption,
+      coinDiscount,
+      couponDiscount,
+      coupon,
+      attemptKey,
+      paidHeading,
+      push: (href) => {
+        router.push(href);
+      },
+      armReceipt,
+      setErrors,
+      setBlockedNote,
+      setOnlineNote,
+      setSubmitting,
+      setCoupon,
+      setUseCoinsOn,
+      setCoinsReload,
+      setPaid,
+      setPayFailures,
     };
-    const phone = value('phone')
-      .replace(/\D/g, '')
-      .replace(/^91(?=\d{10}$)/, '');
-    const pincode = value('pincode');
-    const next: Partial<Record<Field, string>> = {};
-    if (value('name').length < 2) next.name = t('errName');
-    if (!PHONE.test(phone)) next.phone = t('errPhone');
-    const missing = addressPartErrors({ house: value('house'), street: value('street'), pincode });
-    if (missing.includes('house')) next.house = addr('errHouse');
-    if (missing.includes('street')) next.street = addr('errStreet');
-    if (!PIN.test(pincode)) next.pincode = t('errPincode');
-    // Demo: Raipur only. Real data mode: the API decides which PINs are served (any city, rule 7).
-    else if (!realData && !pincode.startsWith('4920')) next.pincode = t('errService');
-    const business = isBusiness
-      ? { gstin: normaliseGstin(value('gstin')), businessName: value('businessName') }
-      : null;
-    if (business && !isGstin(business.gstin)) next.gstin = t('errGstin');
-    if (business && (business.businessName.length < 2 || business.businessName.length > 120))
-      next.businessName = t('errBusinessName');
-    if (data.get('consent') !== 'on') next.consent = t('errConsent');
-    setErrors(next);
-    const firstError = Object.keys(next)[0];
-    if (firstError) {
-      document.getElementById(`checkout-${firstError}`)?.focus();
-      return;
-    }
-    // Customer blocks (spec 08): the signed-in account, or the account behind the phone number typed in, so
-    // signing out does not get round a block. The demo takes cash on delivery only, so a COD block stops ordering.
-    const allowed = realData
-      ? { order: true, cod: true }
-      : customerAllowed(session?.id ?? findAccount(phone)?.id ?? null);
-    if (!allowed.order || !allowed.cod) {
-      setBlockedNote(allowed.order ? t('blockedCod') : t('blockedOrders'));
-      track('click', {
-        id: allowed.order ? 'checkout_blocked_cod' : 'checkout_blocked_orders',
-        path: window.location.pathname,
+    // Loaded already (warmed on mount): run inside the tap. Only a press before it arrives waits for it.
+    if (submitModule) submitModule.submitCheckout(ctx, data);
+    else
+      void loadSubmit().then((m) => {
+        m.submitCheckout(ctx, data);
       });
-      return;
-    }
-    setBlockedNote(null);
-    // No way to pay here (the demo has no online payment and cash on delivery is not theirs): say so, order nothing.
-    if (noPaymentMethod) {
-      setOnlineNote({ text: t('codNoMethod') });
-      return;
-    }
-    // The order-placed receipt prints (with sound) only after this tap: arm it now, inside the gesture, before any
-    // await (decision 2026-12-04, receipt A).
-    armReceipt();
-    const details: Details = {
-      name: value('name'),
-      phone,
-      house: value('house'),
-      street: value('street'),
-      landmark: value('landmark'),
-      pincode,
-    };
-    if (method === 'online') {
-      void payOnlineNow(details, business);
-      return;
-    }
-    if (realData) {
-      void placeCodApi(details, business);
-      return;
-    }
-    setSubmitting(true);
-    // The browser demo's order keeps one address line: "house, street, landmark".
-    const demoCustomer = {
-      name: details.name,
-      phone,
-      address: composeAddressWithLandmark(details.house, details.street, details.landmark),
-      pincode,
-    };
-    void loadDemoStore().then(
-      ({ placeDemoOrder }) => {
-        // Re-check the balance at the moment of ordering (another tab may have used the coins); no await between the
-        // check, the order and the redemption.
-        const spend =
-          useCoinsOn && coinAccount && redemption.coins > 0 && coinBalanceOf(coinAccount) >= redemption.coins
-            ? { accountId: coinAccount, coins: redemption.coins, discountPaise: redemption.discountPaise }
-            : null;
-        const order = placeDemoOrder(demoCustomer, priceCart(lines), spend, business);
-        if (spend) redeemCoins(spend.accountId, spend.coins, order.code);
-        track('purchase_submitted', {
-          code: order.code,
-          valuePaise: order.totalPaise,
-          demo: true,
-          businessPurchase: business !== null,
-        });
-        router.push(`${prefix}/orders/${order.code}?new=1`);
-      },
-      () => {
-        // The chunk did not load (offline): nothing was ordered; the button comes back for another try.
-        setSubmitting(false);
-        setOnlineNote({ text: t('cod_unavailable') });
-      },
-    );
   }
 
   const field = (id: Field) => ({
@@ -846,52 +622,20 @@ export function CheckoutForm() {
             </span>
           </label>
           {isBusiness ? (
-            <div className="mt-4 grid gap-4 min-[600px]:grid-cols-2">
-              <div>
-                <label htmlFor="checkout-gstin" className="text-sm font-bold text-ink">
-                  {t('gstin')}
-                </label>
-                <input
-                  {...field('gstin')}
-                  value={gstinInput}
-                  onChange={(e) => {
-                    setGstinInput(e.target.value);
-                    // A corrected GSTIN must not keep its old error next to the state note (final review).
-                    if (errors.gstin) setErrors(({ gstin: _g, ...rest }) => rest);
-                  }}
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  spellCheck={false}
-                  maxLength={20}
-                  className={`${inputClass} uppercase`}
-                />
-                {errorText('gstin')}
-                {trade?.gstin && typedGstin === trade.gstin ? (
-                  <p className="mt-1 text-xs text-muted">{t('tradeGstinNote')}</p>
-                ) : null}
-                {otherState ? (
-                  <p role="status" className="mt-1 text-xs text-muted">
-                    {t('gstStateNote', {
-                      state: states(otherState),
-                      deliveryState: states(DEMO_CITY.gstStateCode),
-                    })}
-                  </p>
-                ) : null}
-              </div>
-              <div>
-                <label htmlFor="checkout-businessName" className="text-sm font-bold text-ink">
-                  {t('businessName')}
-                </label>
-                <input
-                  {...field('businessName')}
-                  defaultValue={trade?.businessName ?? ''}
-                  autoComplete="organization"
-                  maxLength={120}
-                  className={inputClass}
-                />
-                {errorText('businessName')}
-              </div>
-            </div>
+            <Suspense fallback={<div className="mt-4 h-[5.5rem]" aria-hidden="true" />}>
+              <CheckoutBusinessFields
+                gstinInput={gstinInput}
+                onGstinChange={(e) => {
+                  setGstinInput(e.target.value);
+                  // A corrected GSTIN must not keep its old error next to the state note (final review).
+                  if (errors.gstin) setErrors(({ gstin: _g, ...rest }) => rest);
+                }}
+                trade={trade}
+                field={field}
+                errorText={errorText}
+                inputClass={inputClass}
+              />
+            </Suspense>
           ) : null}
         </div>
         {realData && FIREBASE_AUTH && priced.length > 0 ? (
@@ -911,42 +655,14 @@ export function CheckoutForm() {
           </div>
         ) : null}
         {showCoins ? (
-          <div className="mt-5 rounded-tile border border-line-card bg-surface-alt p-4">
-            {redemption.coins > 0 ? (
-              <label className="flex items-start gap-3 text-sm text-ink">
-                <input
-                  type="checkbox"
-                  checked={useCoinsOn}
-                  onChange={(e) => {
-                    setUseCoinsOn(e.target.checked);
-                    track('click', {
-                      id: e.target.checked ? 'checkout_coins_on' : 'checkout_coins_off',
-                      path: window.location.pathname,
-                    });
-                  }}
-                  className="mt-0.5 size-6 shrink-0 accent-[var(--color-accent-button)]"
-                />
-                <span>
-                  <Coins
-                    aria-hidden="true"
-                    className="mr-1 inline size-4 align-[-0.2em] text-accent-soft-text"
-                  />
-                  <span className="font-bold">
-                    {t('useCoins', {
-                      coins: redemption.coins,
-                      amount: formatPrice(redemption.discountPaise),
-                    })}
-                  </span>
-                  <span className="block text-xs text-muted">{t('coinsNote', { balance })}</span>
-                </span>
-              </label>
-            ) : (
-              <p className="text-sm text-muted">
-                <Coins aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
-                {t('coinsNotUsable', { balance })}
-              </p>
-            )}
-          </div>
+          <Suspense fallback={<div className="skeleton mt-5 h-[4.5rem] rounded-tile" aria-hidden="true" />}>
+            <CheckoutCoinsChoice
+              redemption={redemption}
+              balance={balance}
+              useCoinsOn={useCoinsOn}
+              onToggle={setUseCoinsOn}
+            />
+          </Suspense>
         ) : null}
         <p className="mt-5 rounded-lg bg-warning-bg px-3 py-2 text-sm leading-6 text-warning">
           <span className="font-bold">{t('policyTitle')}</span> {t('policyNote')}{' '}

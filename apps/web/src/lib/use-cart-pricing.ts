@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { CheckoutQuote } from '@mechdost/shared/checkout-api';
-import { priceCart } from '@/demo/cart-pricing';
 import type { CategoryKey } from '@/demo/catalogue';
+import type { priceCart } from '@/demo/cart-pricing';
 import type { CartLine } from '@/demo/cart-store';
 import { DATA_MODE } from './data-mode';
 
@@ -74,42 +74,83 @@ export const DEFAULT_PIN = '492001';
  * numbers shown (spec 03), re-quoted when the cart or the PIN changes. Lines saved without a SKU (from the demo)
  * cannot be priced by the API and are left out.
  */
+type DemoPricer = typeof priceCart;
+/** The demo catalogue and its pricing load on first use, outside the page's first-load JS (budget, spec 16). */
+let demoPricer: DemoPricer | null = null;
+const loadDemoPricer = () =>
+  import('@/demo/cart-pricing').then((m) => {
+    demoPricer = m.priceCart;
+    return m.priceCart;
+  });
+
+const demoPricing = (price: DemoPricer, lines: readonly CartLine[]): CartPricing => {
+  const demo = price(lines);
+  return {
+    issues: [],
+    priced: demo.priced.map(({ product, qty, linePaise, unitPaise, sku, sizeLabel }) => ({
+      sizeLabel,
+      product: {
+        slug: product.slug,
+        sku,
+        name: product.name,
+        brand: product.brand,
+        category: product.category,
+        pricePaise: unitPaise,
+        // The demo catalogue has no photos: the category placeholder.
+        photo: null,
+      },
+      qty,
+      linePaise,
+    })),
+    subtotalPaise: demo.subtotalPaise,
+    deliveryPaise: demo.deliveryPaise,
+    totalPaise: demo.totalPaise,
+    codFeePaise: 0,
+    onlineTotalPaise: demo.totalPaise,
+    savings: {
+      totalPaise: demo.savingsPaise,
+      excludedLines: 0,
+      mrpPaise: demo.savingsPaise,
+      deliveryPaise: 0,
+    },
+    quote: null,
+    status: 'ready' as const,
+    error: null,
+  };
+};
+
+/**
+ * Demo pricing waits for the catalogue chunk: until it arrives a cart with lines reads `loading` (the views hold a
+ * skeleton, never "empty"); a cart with no lines needs no catalogue and is `ready` at once.
+ */
 function useDemoCartPricing(lines: readonly CartLine[]): CartPricing {
+  // Wrapped: a bare function would be run by `useState` as its initialiser.
+  const [loaded, setLoaded] = useState<{ price: DemoPricer } | null>(
+    demoPricer ? { price: demoPricer } : null,
+  );
+  const price = loaded?.price ?? null;
+  useEffect(() => {
+    if (!price)
+      void loadDemoPricer().then((p) => {
+        setLoaded({ price: p });
+      });
+  }, [price]);
   return useMemo(() => {
-    const demo = priceCart(lines);
+    if (price) return demoPricing(price, lines);
     return {
       issues: [],
-      priced: demo.priced.map(({ product, qty, linePaise, unitPaise, sku, sizeLabel }) => ({
-        sizeLabel,
-        product: {
-          slug: product.slug,
-          sku,
-          name: product.name,
-          brand: product.brand,
-          category: product.category,
-          pricePaise: unitPaise,
-          // The demo catalogue has no photos: the category placeholder.
-          photo: null,
-        },
-        qty,
-        linePaise,
-      })),
-      subtotalPaise: demo.subtotalPaise,
-      deliveryPaise: demo.deliveryPaise,
-      totalPaise: demo.totalPaise,
+      priced: [],
+      subtotalPaise: 0,
+      deliveryPaise: 0,
+      totalPaise: 0,
       codFeePaise: 0,
-      onlineTotalPaise: demo.totalPaise,
-      savings: {
-        totalPaise: demo.savingsPaise,
-        excludedLines: 0,
-        mrpPaise: demo.savingsPaise,
-        deliveryPaise: 0,
-      },
+      onlineTotalPaise: 0,
+      savings: { totalPaise: 0, excludedLines: 0, mrpPaise: 0, deliveryPaise: 0 },
       quote: null,
-      status: 'ready' as const,
+      status: lines.length === 0 ? ('ready' as const) : ('loading' as const),
       error: null,
     };
-  }, [lines]);
+  }, [price, lines]);
 }
 
 function useApiCartPricing(

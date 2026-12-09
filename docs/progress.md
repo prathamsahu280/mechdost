@@ -1,3 +1,14 @@
+## 2026-12-10 - Release blocker: /checkout JS budget (builder, worktree branch; not pushed)
+
+CI run 48400041422 (job "Browser suites (demo mode)", JS budget): `/checkout` 182.4 KB gz, `/orders/...?new=1` 179.3, others
+174-177. Reproduced locally with the CI command (`next build` demo mode, `next start --port 3100`, `node
+apps/web/scripts/measure-js.mjs`). Now `/checkout` 175.7 and the order page 176.7 KB gz; script exits 0; budget unchanged,
+no feature removed. Moved out of the first load: the submit path (validation, order placing, failure notes) to
+`checkout-submit.ts` (warmed on mount, runs inside the tap), the business GSTIN fields and the Coins choice to their own
+chunks (opened by their controls), the demo catalogue pricing in `use-cart-pricing.ts` (loaded on first use; a cart with
+lines reads `loading` and the views hold a skeleton, never "empty"), the order-placed `ReceiptCard` on the order page
+(skeleton holds its place). Spec 16 § budget note updated.
+
 ## 2026-12-09 - Open Chhattisgarh: every Chhattisgarh PIN can order (builder, branch `worktree-agent-a22aaf157203c97f8`; not pushed)
 
 Founder: "we need to keep the mechdost open to all pincodes man so we can start the sales" (decision 2026-12-09 "Open

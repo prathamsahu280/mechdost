@@ -122,7 +122,7 @@ describe('what staff still use stays wired', () => {
     expect(read('components/account/account-area.tsx')).toMatch(/trade-badge/);
     const checkout = read('components/commerce/checkout-form.tsx');
     expect(checkout).toMatch(/import\('@\/lib\/business-api'\)/);
-    expect(checkout).toMatch(/tradeGstinNote/);
+    expect(read('components/commerce/checkout-business-fields.tsx')).toMatch(/tradeGstinNote/);
     expect(checkout).not.toMatch(/from '@\/lib\/business-api'/);
   });
 });
