@@ -6112,6 +6112,7 @@ Live 2026-12-08/09: `assignment_expiry_failed` and `pause_resume_failed` with po
 try, so one bad row stopped every shop behind it (a paused shop would not resume); the assignment sweep already isolated rows. Both now
 check the row field (id, version) before the next query, report the failing row id (or its column names when the id is missing; never
 personal data) and carry on; the next run reads the row again. `resumeEndedPauses(db, now, onError)` keeps returning the count.
+
 ## 2026-12-09 — Staff access window: 7 days idle (sliding), 30 days absolute (founder)
 
 - **Founder, 2026-12-09:** "keep it like atleast 7 days if the session goes stale and if the website gets loaded again and
@@ -6136,3 +6137,17 @@ personal data) and carry on; the next run reads the row again. `resumeEndedPause
   the screen shows "Sign in again for staff access" as before.
 - **Residual:** "activity" is any signed-in request on that device session (the hourly refresh), not only admin pages;
   an unattended open admin tab that polls would keep the window open (the 30-day cap bounds it).
+
+## 2026-12-09 — Staff access window: security review fixes, and no step-up (founder)
+
+- **Stored end (migration 0152):** the end of a staff window is written to `user_sessions.staff_ended_at` / `staff_ended_reason`
+  the first time it is seen, atomically with its audit row (`with ended as (update ... where staff_ended_at is null returning)
+insert into audit_log ... on conflict do nothing`); a partial unique index on `audit_log (entity_id) where action =
+'auth.staff_session_expired'` makes the single audit row a database guarantee. Raising `staff.session_idle_days` or
+  `staff.session_max_days` afterwards therefore cannot revive an ended window; staff grants are refused while it is set.
+  Residual: a window that lapsed and was never seen by a request is evaluated against the settings at its next use.
+- **Setting changes** apply within the ~60 s session-cache period (per instance) for windows not yet stored.
+- **Resume pinned:** `resumeSession` refreshes `last_active_at` on the same row but never clears the stored end, so an old
+  `staff_2fa` token cannot be reactivated by a resume (test in `apps/api/test/staff-session.test.ts`); resumed tokens still never carry `staff_2fa`.
+- **Founder: no step-up** for high-risk staff actions (no extra phone code for money, exports or role changes); the window
+  above is the whole rule. Not built.

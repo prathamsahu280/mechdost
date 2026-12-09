@@ -7,6 +7,8 @@ export interface StaffWindow {
   lastActiveAtMs: number | null;
   idleSeconds: number;
   maxSeconds: number;
+  /** The stored end of this window (set the first time it was seen): staff powers stay refused whatever the settings say. */
+  endedReason: 'idle_expired' | 'max_age_expired' | null;
 }
 
 interface Entry {

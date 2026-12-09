@@ -116,7 +116,7 @@ export function authenticate(
           return {
             id: null,
             staffWindow: identity.staff2fa
-              ? { lastActiveAtMs: null, ...(await readStaffSessionLimits(deps.db)) }
+              ? { lastActiveAtMs: null, endedReason: null, ...(await readStaffSessionLimits(deps.db)) }
               : null,
           };
         const state = await sessionStateByKey(deps.db, identity.sessionKey);
@@ -125,14 +125,16 @@ export function authenticate(
         // Staff access window (decision 2026-12-09): read the window before touching, because the touch below must not
         // bring an ended staff window back (an expired staff session is left untouched until a new staff sign-in).
         const limits = identity.staff2fa ? await readStaffSessionLimits(deps.db) : null;
+        // An end stored earlier (first seen) stays, whatever the settings say now (review fix 2026-12-09).
         const staffEnded =
-          limits !== null &&
-          staffSessionStatus({
-            nowMs: Date.now(),
-            authTimeSec: identity.authTime,
-            lastActiveAtMs: state.lastActiveAt.getTime(),
-            ...limits,
-          }) !== 'active';
+          state.staffEnded !== null ||
+          (limits !== null &&
+            staffSessionStatus({
+              nowMs: Date.now(),
+              authTimeSec: identity.authTime,
+              lastActiveAtMs: state.lastActiveAt.getTime(),
+              ...limits,
+            }) !== 'active');
         let lastActiveAtMs = state.lastActiveAt.getTime();
         // Last active, at most hourly: a failure here is logged and never fails the request.
         if (!staffEnded && Date.now() - lastActiveAtMs >= DEVICE_ACTIVE_REFRESH_MS) {
@@ -142,7 +144,10 @@ export function authenticate(
             log('warn', 'session_touch_failed', { message: err instanceof Error ? err.message : 'unknown' });
           }
         }
-        return { id: state.id, staffWindow: limits ? { lastActiveAtMs, ...limits } : null };
+        return {
+          id: state.id,
+          staffWindow: limits ? { lastActiveAtMs, endedReason: state.staffEnded, ...limits } : null,
+        };
       })();
       const [grants, blocks, sessionLoaded] = await Promise.all([
         grantsLoad,
@@ -169,13 +174,16 @@ export function authenticate(
     // staff sign-in. Any other session of a staff member keeps only the non-staff grants, so a phone code alone
     // (sign-up / reset path) never opens the admin side. Revocation does not wait for the window (role, password,
     // sign-out and suspension are checked above on every session load).
-    const staffStatus = identity.staff2fa
-      ? staffSessionStatus({
-          nowMs: Date.now(),
-          authTimeSec: identity.authTime,
-          ...(session.staffWindow ?? { lastActiveAtMs: null, idleSeconds: 0, maxSeconds: 0 }),
-        })
-      : null;
+    const staffClock = session.staffWindow ?? {
+      lastActiveAtMs: null,
+      endedReason: null,
+      idleSeconds: 0,
+      maxSeconds: 0,
+    };
+    const staffStatus = !identity.staff2fa
+      ? null
+      : (staffClock.endedReason ??
+        staffSessionStatus({ nowMs: Date.now(), authTimeSec: identity.authTime, ...staffClock }));
     const staffSession = staffStatus === 'active';
     if (staffStatus && staffStatus !== 'active' && session.sessionId && session.grants.some(isStaffGrant))
       noteStaffSessionExpired(deps, session.user.id, session.sessionId, staffStatus);

@@ -8,6 +8,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   ensureUser,
   grantRole,
+  recordStaffSessionExpired,
+  resumeSession,
   revokeAllUserSessions,
   saveOperationalSetting,
   startUserSession,
@@ -102,10 +104,10 @@ describe('staff session window', () => {
   it('holds the absolute cap (30 days) even when always active', async () => {
     const p = await person('ops_manager');
     await p.setLastActive(new Date());
+    expect((await admin(p.token({ authTime: nowSec() - 29 * DAY }))).status).toBe(200);
     const r = await admin(p.token({ authTime: nowSec() - 31 * DAY }));
     expect(r.status).toBe(403);
     expect(await code(r)).toBe('STAFF_2FA_REQUIRED');
-    expect((await admin(p.token({ authTime: nowSec() - 29 * DAY }))).status).toBe(200);
     expect((await expiredAudits((await p.row()).id))[0]?.after).toMatchObject({ reason: 'max_age_expired' });
   });
 
@@ -118,13 +120,17 @@ describe('staff session window', () => {
       expectedVersion: null,
       staffUserId: boss.user.id,
     });
-    const p = await person('ops_manager');
-    await p.setLastActive(new Date(Date.now() - 2 * DAY * 1000));
-    expect(await code(await admin(p.token()))).toBe('STAFF_2FA_REQUIRED');
-    await p.setLastActive(new Date(Date.now() - 3600_000));
-    expect((await admin(p.token())).status).toBe(200);
-    // Leave the shared database as found: later tests use the defaults.
-    await ctx.db.delete(s.settings).where(eq(s.settings.key, 'staff.session_idle_days'));
+    try {
+      const idle = await person('ops_manager');
+      await idle.setLastActive(new Date(Date.now() - 2 * DAY * 1000));
+      expect(await code(await admin(idle.token()))).toBe('STAFF_2FA_REQUIRED');
+      const fresh = await person('ops_manager');
+      await fresh.setLastActive(new Date(Date.now() - 3600_000));
+      expect((await admin(fresh.token())).status).toBe(200);
+    } finally {
+      // Leave the shared database as found: later tests use the defaults.
+      await ctx.db.delete(s.settings).where(eq(s.settings.key, 'staff.session_idle_days'));
+    }
   });
 
   it('a token with no activity record (no device row) keeps the old 12-hour limit', async () => {
@@ -155,6 +161,92 @@ describe('staff session window', () => {
     const r = await p.row();
     expect(Date.now() - r.lastActiveAt.getTime()).toBeLessThan(60_000);
     expect(await expiredAudits(r.id)).toHaveLength(0);
+  });
+});
+
+describe('an ended window stays ended', () => {
+  it('raising the idle days afterwards does not bring an ended window back; the end is stored once', async () => {
+    const boss = await person('super_admin');
+    const p = await person('ops_manager');
+    await p.setLastActive(new Date(Date.now() - 8 * DAY * 1000));
+    expect(await code(await admin(p.token({ authTime: nowSec() - 8 * DAY })))).toBe('STAFF_2FA_REQUIRED');
+    const ended = await p.row();
+    expect(ended.staffEndedAt).not.toBeNull();
+    expect(ended.staffEndedReason).toBe('idle_expired');
+    await saveOperationalSetting(ctx.db, {
+      key: 'staff.session_idle_days',
+      cityId: null,
+      value: 14,
+      expectedVersion: null,
+      staffUserId: boss.user.id,
+    });
+    try {
+      // A fresh session load (new cache key) still refuses staff powers; the customer sign-in is kept.
+      expect(await code(await admin(p.token({ authTime: nowSec() - 8 * DAY })))).toBe('STAFF_2FA_REQUIRED');
+      expect((await me(p.token({ authTime: nowSec() - 8 * DAY }))).status).toBe(200);
+      expect((await p.row()).staffEndedAt?.getTime()).toBe(ended.staffEndedAt?.getTime());
+    } finally {
+      await ctx.db.delete(s.settings).where(eq(s.settings.key, 'staff.session_idle_days'));
+    }
+  });
+
+  it('a device-session resume on the same row never reactivates an old staff_2fa token', async () => {
+    const p = await person('ops_manager');
+    const stamp = new Date('2026-12-01T00:00:00Z');
+    // The resume trade rotates the key and marks the row active now; an ended staff window must stay ended.
+    const started = await startUserSession(ctx.db, {
+      userId: p.user.id,
+      device: { deviceKind: 'desktop', browser: 'chrome', os: 'windows' },
+      place: null,
+    });
+    const [other] = await ctx.db
+      .select()
+      .from(s.userSessions)
+      .where(eq(s.userSessions.publicId, started.publicId));
+    await ctx.db
+      .update(s.userSessions)
+      .set({ survivesChangeAt: stamp, staffEndedAt: new Date(), staffEndedReason: 'idle_expired' })
+      .where(eq(s.userSessions.id, other!.id));
+    const resumed = await resumeSession(ctx.db, {
+      sessionId: other!.id,
+      oldKey: started.resumeKey,
+      survivesChangeAt: stamp,
+    });
+    expect(resumed).not.toBeNull();
+    const after = (await ctx.db.select().from(s.userSessions).where(eq(s.userSessions.id, other!.id)))[0]!;
+    expect(after.staffEndedAt).not.toBeNull();
+    const oldToken = ctx.verifier.add(`ss-resume-old-${String(n)}-abcdefghijkl`, {
+      firebaseUid: `ss-${String(n).padStart(2, '0')}`,
+      phone: `+9198555000${String(n).padStart(2, '0')}`,
+      email: `ss-${String(n).padStart(2, '0')}@example.com`,
+      emailVerified: true,
+      signInProvider: 'custom',
+      sessionKey: started.publicId,
+      staff2fa: true,
+      authTime: nowSec() - 3600,
+    });
+    expect(await code(await admin(oldToken))).toBe('STAFF_2FA_REQUIRED');
+  });
+
+  it('the expiry audit is written once however many racers see the end (unique index)', async () => {
+    const p = await person('ops_manager');
+    const row = await p.row();
+    const input = { userId: p.user.id, sessionId: row.id, reason: 'idle_expired' as const };
+    const wrote = await Promise.all([
+      recordStaffSessionExpired(ctx.db, input),
+      recordStaffSessionExpired(ctx.db, input),
+      recordStaffSessionExpired(ctx.db, input),
+    ]);
+    expect(wrote.filter(Boolean)).toHaveLength(1);
+    expect(await expiredAudits(row.id)).toHaveLength(1);
+    await expect(
+      ctx.db.insert(s.auditLog).values({
+        actorUserId: p.user.id,
+        action: 'auth.staff_session_expired',
+        entity: 'user_session',
+        entityId: row.id,
+      }),
+    ).rejects.toThrow();
   });
 });
 
