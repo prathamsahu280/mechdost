@@ -6102,7 +6102,7 @@ response cache" has the endpoint, TTL and invalidation tables):
   order list (`GET /v1/admin/prices/sell-on-order`) never goes stale when a shop starts stocking the pack.
 - **Orders:** `quoteInternal` prices such a line live from the admin price; all of a checkout's sell-on-order lines form
   **one** extra sub-order created unassigned (`suggested_shop_id` null) with `orders.sell_on_order` and
-  `order_items.sell_on_order` (migration 0152). **No stock is reserved or decremented**; delivery charge = the city's
+  `order_items.sell_on_order` (migration 0153). **No stock is reserved or decremented**; delivery charge = the city's
   `partners.default_shipping_paise`; free-delivery threshold as for any group; GST split as intra-state (the city's state)
   until a shop is chosen. COD and online work as today; invoice numbers stay gapless at finalisation.
 - **Routing:** the order enters the normal admin queue (tagged "Sell on order", filter). Ranked shops are those covering

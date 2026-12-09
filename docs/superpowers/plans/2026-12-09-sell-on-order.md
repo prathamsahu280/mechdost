@@ -41,7 +41,7 @@ instead of stock; accept needs the shop's own price and commits nothing (no rese
 
 ## Tasks
 
-1. Migration 0152: `orders.sell_on_order`, `order_items.sell_on_order` (boolean not null default false); settings
+1. Migration 0153: `orders.sell_on_order`, `order_items.sell_on_order` (boolean not null default false); settings
    registry keys; analytics event types. Test: registry defaults.
 2. Admin price: `setAdminPrice` allows NO_SHOP when the switch is on (import and admin screen share it); tests in
    `price-sheet-import.test.ts` + `admin-prices.test.ts` (saved, MRP rules still reject, shop floor still applies).

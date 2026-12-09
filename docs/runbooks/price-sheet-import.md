@@ -68,4 +68,4 @@ it is now **saved** as the admin city price and the pack becomes orderable ("sel
 order). The dry-run/apply report marks such rows `[sell on order: no shop stocks it yet]` and the summary counts them
 ("N as sell on order"). Still refused: `MRP_MISSING`, `BAD_PRICE`, `MRP_EXCEEDED`, `BELOW_SHOP_PRICE` (when a shop exists), unknown or
 duplicate SKUs. Switch the setting off and `NO_SHOP` refuses again. The saved rows are listed under Admin → Catalogue → Sell on
-order. Deploy order: migration 0152 first, then API + worker + web, then re-run the sheet (dry run first).
+order. Deploy order: migration 0153 first, then API + worker + web, then re-run the sheet (dry run first).
