@@ -1457,36 +1457,25 @@
   text-decoration: none;
   box-shadow: var(--g-card-shadow);
 }
+/* The shelf picture (founder 2026-12-09): a photorealistic workshop scene (dark glossy floor, warm rim light, navy garage)
+   shown whole as a rounded square, so the product and its reflection are never cropped. The frame is square and navy
+   (the scene's own tone) before the picture arrives, so nothing shifts and it reads as intended in light and dark. The
+   card's text sits below it, on the card, never over the picture. */
 .g-pic {
-  height: 96px;
+  aspect-ratio: 1;
   border-radius: 15px;
-  background: radial-gradient(70% 70% at 50% 40%, #ffffff12, transparent), var(--color-navy);
-  display: grid;
-  place-items: center;
+  background: var(--color-navy);
   position: relative;
   overflow: hidden;
 }
-.g-pic-art {
+.g-pic picture {
   display: contents;
 }
-/* A real product photo (founder 2026-12-06): a white box filling the fixed frame, like the shop's product cards, so
-   nothing moves when it arrives and the photo's white background reads as intended in both themes. */
-.g-pic-photo {
-  position: absolute;
-  inset: 0;
-  background: #fff;
-  padding: 8px;
-  display: grid;
-  place-items: center;
-}
-.g-pic-photo img {
-  max-width: 100%;
-  max-height: 100%;
-}
-.g-pic svg {
-  width: 70px;
-  height: 70px;
-  filter: drop-shadow(0 8px 10px #000);
+.g-pic-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* Spends */

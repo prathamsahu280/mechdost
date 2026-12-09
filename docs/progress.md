@@ -17,6 +17,13 @@ Not merged, waiting for the founder on 2026-12-09 (reminders in memory):
 - Cut-out choice (tap-to-cut / overnight HD / both); `img.mechdost.com` on Cloudflare.
 - Agents use Sonnet from 2026-12-08 (founder); lead verifies their work.
 
+## 2026-12-09 - My Vehicles shelf: generic brand-free pictures, rotating (founder)
+
+Shelf cards show generic, brand-free workshop-scene pictures per category and vehicle type (18, two per type, random per
+page view, AVIF + WebP); the catalogue fetch is gone. Code `lib/garage/shelf-images.ts`, `g-road.tsx`, `garage.css`,
+`scripts/make-shelf-images.mjs`, files `public/garage/shelf/`; test `test/garage-shelf-images.test.ts`. Docs: decisions
+2026-12-09, runbooks/shelf-images.md, spec 01. Branch only, not pushed. Next (lead): merge, deploy, look at it signed in.
+
 ## 2026-12-09 - URGENT: mechanics could not apply (builder, branch `worktree-agent-a061090ac5e4fbdaf`; not pushed)
 
 Root cause and fix in decision 2026-12-09 "Mechanic self-serve application fixed". Migration `0151_mechanic_note_optional`

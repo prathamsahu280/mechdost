@@ -5442,7 +5442,7 @@ open, action}` (`packages/shared/src/assistant-pages.ts`, applied to model answe
   there" shortcut before the model (more false positives on "open a shop account"). Not now.
 - **Open:** admin renames/hides of destinations and the roadside/quotes gates are not applied yet (Q-ASST-NAV-1).
 
-## 2026-12-06 — "My Garage" is "My Vehicles" again; the parts shelf shows real product photos (founder)
+## 2026-12-06 — "My Garage" is "My Vehicles" again; the parts shelf shows real product photos (founder; shelf part superseded 2026-12-09)
 
 Founder 2026-12-06: rename "My Garage" back to "My Vehicles" everywhere the customer sees it, and on that page the
 "Parts for your car" cards need "actual images, real images" instead of drawings.
@@ -6218,3 +6218,21 @@ form never reaches the server. Decisions:
 - **New gates:** `apps/api/test/minimal-body-sweep.test.ts` (every mutating OpenAPI route, minimal body from the schema,
   anonymous + customer + super admin, never 500), `form-options-match-api.test.ts` (web option lists vs API enums),
   `version-cap.test.ts`, `reject-nul.test.ts`, `rate-limit-refund.test.ts`.
+
+## 2026-12-09 — My Vehicles shelf: generic, brand-free pictures instead of product photos (founder)
+
+Founder, 2026-12-09: "in the image of engine oil, batteries, tyres that you have we need it to be like a generic image
+but realistic and it shouldnt show any brand bc that would be like free promotion for that brand"; then: "those images
+look good but maybe u can improve the background and not make it look so dull and like we can use all of them and just
+show them randomly ykwim like rotate amongst them".
+
+- Supersedes the shelf part of the 2026-12-06 entry (real catalogue photos). The shelf no longer calls
+  `GET /v1/catalogue/products` (also saves API and database egress); the cards still open the same filtered listing.
+- 18 photorealistic, brand-free workshop scenes (oil, battery, tyre for 2W, 3W, 4W; two variants each: dark glossy floor,
+  warm orange rim light, navy garage), generated with Higgsfield (Qwen Image 3) on 2026-12-09 from the founder's account,
+  commercial-use. Founder, same day: the first set (cut out on a CSS gradient) "read as hand painted", so the scene is
+  baked into the picture and shown whole in a rounded square (no crop, no CSS backdrop, no text over it).
+- Each card shows a random variant of its type per page view (server renders variant 1, switch after mount: no
+  hydration mismatch, fixed frame, no layout shift).
+- Alt text per part in en and hi, never a brand. Prompts and processing: `docs/runbooks/shelf-images.md`.
+- No new colours or fonts (existing tokens). Removed: `lib/garage/shelf-photos.ts`, `g-shelf-photo.tsx`, the old test.
