@@ -84,6 +84,25 @@ const imageCorp = createMiddleware<AppEnv>(async (c, next) => {
     c.res.headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
 });
 
+/**
+ * Postgres text cannot hold a NUL character (error 22021, a 500 per field). Refuse it once, at the edge: a `%00` in the
+ * query string or a `\u0000` escape in a JSON body is a 422 INVALID_INPUT (audit 2026-12-09, M2). Only JSON bodies
+ * are read (multipart photo uploads carry raw bytes and have their own checks).
+ */
+export const rejectNulBytes = createMiddleware<AppEnv>(async (c, next) => {
+  const invalid = () =>
+    c.json(errorBody(c, 'INVALID_INPUT', 'Some of the details are not valid; check them and try again'), 422);
+  if (/%00/i.test(c.req.url)) return invalid();
+  const type = c.req.header('content-type') ?? '';
+  if (/^application\/json/i.test(type) && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
+    // `text()` is cached by Hono, so the validator reads the same body afterwards.
+    const raw = await c.req.text();
+    if (raw.toLowerCase().includes(String.raw`\u0000`) || raw.includes(String.fromCharCode(0)))
+      return invalid();
+  }
+  await next();
+});
+
 export function securityMiddleware(config: Config) {
   return [
     requestId({ headerName: 'X-Request-Id', limitLength: 64 }),
@@ -113,6 +132,7 @@ export function securityMiddleware(config: Config) {
     }),
     rejectEncodedBodies,
     bodyLimitExceptPhotos,
+    rejectNulBytes,
     noStore,
   ];
 }
