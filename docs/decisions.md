@@ -6112,3 +6112,34 @@ Live 2026-12-08/09: `assignment_expiry_failed` and `pause_resume_failed` with po
 try, so one bad row stopped every shop behind it (a paused shop would not resume); the assignment sweep already isolated rows. Both now
 check the row field (id, version) before the next query, report the failing row id (or its column names when the id is missing; never
 personal data) and carry on; the next run reads the row again. `resumeEndedPauses(db, now, onError)` keeps returning the count.
+
+## 2026-12-09 - Cart: quantity stops at stock, and no line is ever hidden (live bug, founder's phone)
+
+Evidence: header badge 13, `/cart` "Your cart is empty". The cart held one line, 13 of a battery pack, while the only
+shop holding it had 2. Two causes. (a) `addCartLine`/`setCartLine` (`packages/db/src/repo/cart.ts`) only knew the 99
+limit, never stock. (b) `useApiCartPricing` (`apps/web/src/lib/use-cart-pricing.ts`) dropped every quote line with a null
+price (issue `insufficient_stock` or `unavailable`) and `CartView` showed the empty state when nothing was left, while the
+badge (`CartPill`) summed the raw local quantities.
+
+Rulings:
+
+- **Server cap.** An add or set keeps at most what one shop can deliver now (approved, GST-registered, not busy, active,
+  unblocked stock; `on_hand - reserved`, any PIN) and at most 99. The answer carries `capped` with entries of
+  `{ sku, code: 'QTY_CAPPED', available }`. A pack nobody offers is still kept (shown as unavailable) so the customer can
+  see and remove it.
+- **Every line comes back with a status.** `GET /v1/me/cart` and every write return per line `status`: `ok`,
+  `qty_reduced` (quantity above stock, `available` N) or `unavailable` (no offer, `available` 0). Nothing is dropped
+  silently. Old lines above stock are reported, not rewritten, so a read never changes the cart.
+- **Cart page.** Every quote line is listed. A line the quote could not price shows "Only N available" with "Reduce to
+  N", or "No longer available. Remove it to continue." with Remove. Checkout is blocked (aria-disabled button and a
+  note) until none is left. "Empty" shows only when the cart has no lines. Badge and page use one function
+  (`cartUnitCount`, `lib/cart-count.ts`); the page marks its total as `data-cart-units`.
+- **Product page.** When the server caps an add, `cart-sync` fires `mechdost:cart-capped`; the add-to-cart button says
+  "Only N available. We kept what is in stock." (`catalogue.qtyCapped`, en + hi). The browser cart then follows the
+  server answer on the same sync (existing adopt step), so the badge drops to the real quantity.
+- **Checkout** already re-checks per PIN (quote `insufficient_stock`, `CHECKOUT_UNAVAILABLE` on order, reservation by
+  conditional decrement); a test now pins it (13 asked, 2 held). No per-order maximum exists beyond 99.
+- The cart cap is PIN-agnostic on purpose (the cart has no PIN); the PIN-specific check stays at the quote.
+
+Self-heal for carts already above stock: the next sync adopts the server cart; the cart page shows the line as "Only N
+available" with one tap to reduce. Nothing needs a data fix.

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { useCart, useHydrated } from '@/demo/cart-store';
 import { afterLanding, badgeMotion } from '@/lib/cart-motion';
+import { cartUnitCount } from '@/lib/cart-count';
 import { motionOn } from '@/lib/motion';
 import { isPortalPath } from '@/lib/portal-path';
 
@@ -28,7 +29,7 @@ export function CartPill({
   const pathname = usePathname();
   const locale = pathname === '/hi' || pathname.startsWith('/hi/') ? 'hi' : 'en';
   const onCartPage = /\/(cart|checkout)(\/|$)/.test(pathname);
-  const count = lines.reduce((n, l) => n + l.qty, 0);
+  const count = cartUnitCount(lines);
   const badge = useBadgeMotion(count);
   const sr = (count === 0 ? countText.zero : count === 1 ? countText.one : countText.other).replace(
     '#',
