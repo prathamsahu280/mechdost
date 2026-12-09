@@ -12,6 +12,7 @@ const text: SizeText = {
   onRequest: 'Price on request',
   outOfStock: 'Out of stock',
   delivery: (d) => `Delivery in ${String(d)} days`,
+  deliveryOnOrder: (min, max) => `Ships after confirmation, usually ${String(min)}-${String(max)} days`,
   askHref: (label) => `wa:${label}`,
 };
 

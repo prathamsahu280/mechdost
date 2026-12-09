@@ -105,7 +105,7 @@ export function OrderRoutingApi() {
     refresh,
   );
 
-  const groups: { key: AdminGroup; list: ApiList<RoutingQueueItemDto>; items: RoutingQueueItemDto[] }[] = [
+  const allGroups: { key: AdminGroup; list: ApiList<RoutingQueueItemDto>; items: RoutingQueueItemDto[] }[] = [
     { key: 'needs', list: needs, items: needs.items },
     { key: 'awaiting', list: awaiting, items: awaiting.items },
     { key: 'done', list: progress, items: progress.items },
@@ -114,7 +114,10 @@ export function OrderRoutingApi() {
       list: closed,
       items: closed.items.filter((i) => closedGroup(i.status) === key),
     })),
-  ].map((g) => (onlyOnOrder ? { ...g, items: g.items.filter((i) => i.sellOnOrder === true) } : g));
+  ];
+  const groups = onlyOnOrder
+    ? allGroups.map((g) => ({ ...g, items: g.items.filter((i) => i.sellOnOrder === true) }))
+    : allGroups;
 
   return (
     <div className="space-y-8">
