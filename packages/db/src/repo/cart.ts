@@ -67,7 +67,7 @@ async function resolve(tx: Tx, skus: readonly string[]): Promise<Map<string, Res
   if (skus.length === 0) return out;
   const rows = rowsOf<{ sku: string; id: string; sellable: boolean }>(
     await tx.execute(sql`
-      select v.sku, v.id, (v.status = 'active' and v.mrp_paise is not null and ${productVisible('p')}) as sellable
+      select v.sku, v.id, (v.status = 'active' and (v.mrp_paise is not null or v.mrp_exempt_bulk) and ${productVisible('p')}) as sellable
       from product_variants v join products p on p.id = v.product_id
       where v.sku in (select jsonb_array_elements_text(${JSON.stringify(skus)}::jsonb))`),
   );
@@ -94,9 +94,9 @@ async function availability(tx: Tx, variantIds: readonly string[]): Promise<Map<
           from shop_inventory si join shops s on s.id = si.shop_id
           where si.variant_id = v.id and si.active and not si.admin_blocked and s.status = 'approved'
             and s.gst_status = 'registered' and not (s.busy and (s.busy_until is null or s.busy_until > now()))) as free,
-        (v.status = 'active' and v.mrp_paise is not null and exists (
+        (v.status = 'active' and (v.mrp_paise is not null or v.mrp_exempt_bulk) and exists (
           select 1 from admin_prices ap
-          where ap.variant_id = v.id and ap.pincode is null and ap.selling_paise <= v.mrp_paise
+          where ap.variant_id = v.id and ap.pincode is null and (v.mrp_paise is null or ap.selling_paise <= v.mrp_paise)
             and coalesce(
               (select st.value from settings st where st.key = 'catalogue.sell_on_order_enabled' and st.city_id = ap.city_id),
               (select st.value from settings st where st.key = 'catalogue.sell_on_order_enabled' and st.city_id is null),
@@ -159,7 +159,7 @@ async function pruneUnsellable(tx: Tx, cartId: string): Promise<ServerCart['drop
     await tx.execute(sql`
       delete from cart_items ci using product_variants v, products p
       where ci.cart_id = ${cartId} and v.id = ci.variant_id and p.id = v.product_id
-        and (v.status <> 'active' or v.mrp_paise is null or not ${productVisible('p')})
+        and (v.status <> 'active' or (v.mrp_paise is null and not v.mrp_exempt_bulk) or not ${productVisible('p')})
       returning v.sku`),
   );
   return gone.map((g) => ({ sku: g.sku, reason: 'not_for_sale' as const }));

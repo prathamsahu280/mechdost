@@ -102,6 +102,8 @@ export interface QuoteLine {
   /** Mechanic price lines (spec 07): the regular customer price per unit, shown struck through; null otherwise. */
   listUnitPaise: number | null;
   mrpPaise: number | null;
+  /** Bulk pack exempt from the MRP rule (2026-12-09): no MRP, no "% off"; the cart and invoice say "MRP not applicable". */
+  mrpExempt: boolean;
   totalPaise: number | null;
   /** Index into `groups`; null when the line cannot be bought. */
   group: number | null;
@@ -261,6 +263,8 @@ interface PricedLine {
   costCeilingPaise: number | null;
   /** The printed MRP per unit right now (snapshot onto `order_items.mrp_paise` for "Your savings"). */
   mrpPaise: number | null;
+  /** Snapshot onto `order_items.mrp_exempt_bulk` (2026-12-09). */
+  mrpExempt: boolean;
 }
 
 export interface InternalQuote {
@@ -452,7 +456,7 @@ async function onOrderPrices(
       where v.id in (${sql.join(
         variantIds.map((id) => sql`${id}::uuid`),
         sql`, `,
-      )}) and v.status = 'active' and v.mrp_paise is not null and ${price} is not null and ${price} <= v.mrp_paise`),
+      )}) and v.status = 'active' and (v.mrp_paise is not null or v.mrp_exempt_bulk) and ${price} is not null and (v.mrp_paise is null or ${price} <= v.mrp_paise)`),
   );
   return new Map(rows.map((r) => [r.id, num(r.price)]));
 }
@@ -493,6 +497,7 @@ export async function quoteInternal(
     hsn: string | null;
     gst_rate_bp: unknown;
     mrp_paise: unknown;
+    mrp_exempt_bulk: boolean | null;
     inventory_id: string | null;
     shop_id: string | null;
     shop_name: string | null;
@@ -513,11 +518,11 @@ export async function quoteInternal(
   }>(
     await db.execute(sql`
       select l.sku, l.qty, v.id as variant_id, p.category_id, p.name, p.name_hi, v.options, (select count(*) from product_variants sz where sz.product_id = v.product_id and sz.status = 'active') as sizes, b.name as brand, p.hsn, p.gst_rate_bp,
-        v.mrp_paise, o.inventory_id, o.shop_id, o.shop_name, o.shop_name_hi, o.shop_state_id, o.price, o.shop_price,
+        v.mrp_paise, v.mrp_exempt_bulk, o.inventory_id, o.shop_id, o.shop_name, o.shop_name_hi, o.shop_state_id, o.price, o.shop_price,
         o.shipping, o.lead_days, best.max_free, o.shop_free_min, ph.photo_path, ph.photo_alt, ph.photo_alt_hi,
         ph.photo_width, ph.photo_height, ph.photo_cdn
       from jsonb_to_recordset(${JSON.stringify(input.lines)}::jsonb) as l(sku text, qty int)
-      left join product_variants v on v.sku = l.sku and v.status = 'active' and v.mrp_paise is not null
+      left join product_variants v on v.sku = l.sku and v.status = 'active' and (v.mrp_paise is not null or v.mrp_exempt_bulk)
       left join products p on p.id = v.product_id and ${productVisible('p')}
       left join brands b on b.id = p.brand_id
       ${firstPhotoLateral(sql`p.id`)}
@@ -581,6 +586,7 @@ export async function quoteInternal(
       name,
       listUnitPaise: null,
       mrpPaise: numOrNull(r?.mrp_paise),
+      mrpExempt: r?.mrp_exempt_bulk === true,
       sellOnOrder: false,
       photo: r?.name ? quoteLinePhoto(r, input.locale) : null,
     };
@@ -694,6 +700,7 @@ export async function quoteInternal(
       listUnitPaise: isMechanic ? listUnit : null,
       costCeilingPaise: null,
       mrpPaise: numOrNull(r.mrp_paise),
+      mrpExempt: r.mrp_exempt_bulk === true,
     });
     return {
       ...base,
@@ -1233,6 +1240,7 @@ export async function placeOrder(
           gstRateBp: line.gstRateBp,
           unitPaise: line.unitPaise,
           mrpPaise: line.mrpPaise,
+          mrpExemptBulk: line.mrpExempt,
           shopUnitPaise: line.shopUnitPaise,
           qty: line.qty,
           lineDiscountPaise: subCoupon?.lines[lineIndex] ?? 0,

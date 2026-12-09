@@ -21,6 +21,8 @@ export interface SizeOption {
   priceText: string | null;
   mrpText: string | null;
   saveText: string | null;
+  /** Bulk pack with no MRP (2026-12-09): the statement printed where the MRP would be. */
+  bulkText?: string | null;
   unitText: string | null;
   /** "MRP ₹4,550" for a size with an MRP but no shop offer yet (never a price, never sellable). */
   mrpOnlyText: string | null;
@@ -215,6 +217,7 @@ export function SizeBuyBox({
                           {s.mrpText ? <span className="font-normal line-through">{s.mrpText}</span> : null}
                         </span>
                       ) : null}
+                      {s.bulkText ? <span className="mt-0.5 text-xs font-normal">{s.bulkText}</span> : null}
                       {note ? (
                         <span
                           className={`mt-0.5 text-xs font-normal ${fit?.sku === s.sku && s.inStock ? 'text-success' : ''}`}
@@ -244,6 +247,7 @@ export function SizeBuyBox({
               </>
             ) : null}
           </div>
+          {current.bulkText ? <p className="mt-1 text-sm font-bold text-ink">{current.bulkText}</p> : null}
           {current.unitText ? <p className="mt-1 text-sm text-muted">{current.unitText}</p> : null}
           <p className="mt-1 text-xs text-muted">{labels.inclusive}</p>
         </>

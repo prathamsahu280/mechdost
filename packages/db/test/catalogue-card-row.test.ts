@@ -26,6 +26,7 @@ const row = (over: Partial<CardRow> = {}): CardRow => ({
   price: '110000',
   sku: 'SKU-1',
   mrp: '150000',
+  mrp_exempt: false,
   mrp_from: '150000',
   mrp_varies: false,
   size_count: '1',
@@ -61,6 +62,11 @@ describe('toCard with a hole in a numeric column', () => {
     expect(() => toCard(row({ mrp: null }), 'en')).not.toThrow();
     expect(toCard(row({ mrp: null }), 'en').offer).toBeNull();
     expect(toCard(row({ mrp: undefined }), 'en').offer).toBeNull();
+  });
+
+  it('an MRP-exempt bulk pack keeps its offer with no MRP (2026-12-09) and is not a hole', () => {
+    const c = toCard(row({ mrp: null, mrp_exempt: true }), 'en');
+    expect(c.offer).toMatchObject({ pricePaise: 110000, mrpPaise: null, mrpExempt: true });
   });
 
   it('a rating count without an average shows no rating', () => {

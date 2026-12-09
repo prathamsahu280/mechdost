@@ -234,6 +234,9 @@ export function ProductCard({
         </div>
         <div className="mt-0.5 px-1 text-xs">
           {price && !sizes ? <UnitPrice pricePaise={price.pricePaise} pack={product.pack} /> : null}
+          {price?.mrpExempt === true && price.mrpPaise === null ? (
+            <p className="font-bold text-ink">{t('bulkPack')}</p>
+          ) : null}
         </div>
         <p
           data-align="stock"

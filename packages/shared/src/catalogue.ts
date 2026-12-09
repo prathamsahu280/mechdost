@@ -21,7 +21,10 @@ export const CatalogueOfferSchema = z.object({
   /** The offered variant's sku: what the cart line needs (a card without an offer has none). */
   sku: z.string(),
   pricePaise: z.number().int(),
-  mrpPaise: z.number().int(),
+  /** Null only for an MRP-exempt bulk pack (2026-12-09). */
+  mrpPaise: z.number().int().nullable(),
+  /** Bulk pack exempt from the MRP rule: "MRP not applicable · Not for retail sale". Absent from an older API. */
+  mrpExempt: z.boolean().optional(),
   /** The pack this offer prices; null when its size is not listed. */
   netQuantity: NetQuantitySchema.nullable(),
   shippingPaise: z.number().int().nullable(),

@@ -1,7 +1,9 @@
 import { and, asc, eq, gt, sql, type SQL } from 'drizzle-orm';
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import {
+  canBeMrpExempt,
   isNetQuantity,
+  type MrpExemptReason,
   readAttributes,
   validateAttributes,
   type AttrValue,
@@ -187,6 +189,9 @@ export interface AdminVariant {
   /** Null = price on request: the admin sets it (design 2026-11-22). */
   mrpPaise: number | null;
   netQuantity: NetQuantity | null;
+  /** Bulk pack exempt from the MRP rule (2026-12-09); `mrpExemptReason` is its code. */
+  mrpExemptBulk: boolean;
+  mrpExemptReason: MrpExemptReason | null;
   /** The size as one line ("145/70 R12 69T TL"), built from `options`. */
   label: string;
   options: Record<string, unknown>;
@@ -213,6 +218,8 @@ export async function getAdminProduct(
       mrpPaise: productVariants.mrpPaise,
       netQty: productVariants.netQty,
       netUnit: productVariants.netUnit,
+      mrpExemptBulk: productVariants.mrpExemptBulk,
+      mrpExemptReason: productVariants.mrpExemptReason,
       options: productVariants.options,
       barcode: productVariants.barcode,
       status: productVariants.status,
@@ -227,6 +234,8 @@ export async function getAdminProduct(
       sku: v.sku,
       mrpPaise: v.mrpPaise,
       netQuantity: isNetQuantity(q) ? q : null,
+      mrpExemptBulk: v.mrpExemptBulk,
+      mrpExemptReason: v.mrpExemptReason === 'BULK_INSTITUTIONAL' ? ('BULK_INSTITUTIONAL' as const) : null,
       label: variantLabel(v.options as Record<string, unknown>),
       options: v.options as Record<string, unknown>,
       barcode: v.barcode,
@@ -484,11 +493,22 @@ export async function setVariantNetQuantity(
   const next = input.netQuantity;
   return db.transaction(async (tx) => {
     const [current] = await tx
-      .select({ id: productVariants.id, netQty: productVariants.netQty, netUnit: productVariants.netUnit })
+      .select({
+        id: productVariants.id,
+        netQty: productVariants.netQty,
+        netUnit: productVariants.netUnit,
+        exempt: productVariants.mrpExemptBulk,
+      })
       .from(productVariants)
       .where(eq(productVariants.sku, input.sku))
+      .for('update')
       .limit(1);
     if (!current) throw new NotFoundError('Variant not found');
+    if (current.exempt && !canBeMrpExempt(next))
+      throw new ConflictError(
+        'This pack is MRP-exempt: it must stay 25 L or 25 kg or more; remove the exemption first',
+        'MRP_EXEMPT_NEEDS_BULK_PACK',
+      );
     await tx
       .update(productVariants)
       .set({ netQty: next?.qty ?? null, netUnit: next?.unit ?? null })

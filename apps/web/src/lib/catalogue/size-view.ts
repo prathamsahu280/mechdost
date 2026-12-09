@@ -22,7 +22,7 @@ export function viewForSize(product: ProductView, sku: string | null | undefined
     sizeLabel: chosen.label,
     price:
       buyable && chosen.pricePaise !== null
-        ? { pricePaise: chosen.pricePaise, mrpPaise: chosen.mrpPaise }
+        ? { pricePaise: chosen.pricePaise, mrpPaise: chosen.mrpPaise, mrpExempt: chosen.mrpExempt === true }
         : null,
     mrpFrom: !buyable && chosen.mrpPaise !== null ? { paise: chosen.mrpPaise, varies: false } : null,
     pack: chosen.pack,

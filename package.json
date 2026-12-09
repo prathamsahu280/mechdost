@@ -28,6 +28,7 @@
     "db:purge:test-transactions": "pnpm --filter @mechdost/db purge:test-transactions",
     "db:prices:import": "pnpm --filter @mechdost/db prices:import",
     "db:shop:bulk-list": "pnpm --filter @mechdost/db shop:bulk-list",
+    "db:mrp-exempt:mark": "pnpm --filter @mechdost/db mrp-exempt:mark",
     "wa:templates": "pnpm --filter @mechdost/api wa:templates",
     "usage:check": "pnpm --filter @mechdost/api usage:check",
     "ops:alert:test": "pnpm --filter @mechdost/api ops:alert:test",

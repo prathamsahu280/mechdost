@@ -38,6 +38,7 @@ async function loadCatalog(tx: Tx, shopId: string, skus: readonly string[]) {
     .select({
       sku: productVariants.sku,
       mrp: productVariants.mrpPaise,
+      exempt: productVariants.mrpExemptBulk,
       vStatus: productVariants.status,
       pStatus: products.status,
       offerId: shopInventory.id,
@@ -57,9 +58,9 @@ async function loadCatalog(tx: Tx, shopId: string, skus: readonly string[]) {
     .where(inArray(productVariants.sku, [...skus]));
   for (const r of rows)
     map.set(r.sku, {
-      mrpPaise: r.mrp ?? 0,
-      // No MRP yet = not offerable (design 2026-11-22).
-      live: r.mrp !== null && r.pStatus === 'live' && r.vStatus === 'active',
+      mrpPaise: r.mrp,
+      // No MRP yet = not offerable (design 2026-11-22), unless an MRP-exempt bulk pack (2026-12-09).
+      live: (r.mrp !== null || r.exempt) && r.pStatus === 'live' && r.vStatus === 'active',
       offer:
         r.offerId === null
           ? null

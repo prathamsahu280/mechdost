@@ -160,7 +160,9 @@ export function apiCard(c: ApiCard): CardView {
     compatibility: null,
     vehicleTypes: c.vehicleTypes,
     segments: c.segments,
-    price: c.offer ? { pricePaise: c.offer.pricePaise, mrpPaise: c.offer.mrpPaise } : null,
+    price: c.offer
+      ? { pricePaise: c.offer.pricePaise, mrpPaise: c.offer.mrpPaise, mrpExempt: c.offer.mrpExempt === true }
+      : null,
     pack: c.offer?.netQuantity ?? null,
     availability: c.offer ? 'in_stock' : 'on_request',
     sizes: c.sizeCount > 1 ? { count: c.sizeCount, fromPaise: c.offer?.pricePaise ?? null } : null,
@@ -183,7 +185,8 @@ function apiVariant(v: ApiVariant): VariantView {
     label: v.label,
     pricePaise: v.offer?.pricePaise ?? null,
     mrpPaise: v.mrpPaise,
-    priceOnRequest: v.mrpPaise === null,
+    mrpExempt: v.offer?.mrpExempt === true,
+    priceOnRequest: v.mrpPaise === null && v.offer?.mrpExempt !== true,
     inStock: v.offer !== null,
     leadDays: v.offer?.leadDays ?? null,
     onOrder: onOrderOf(v.offer),

@@ -88,6 +88,7 @@ const Quote = z
         /** Mechanic price lines: the regular price per unit (shown struck through); null otherwise. */
         listUnitPaise: z.number().int().nullable(),
         mrpPaise: z.number().int().nullable(),
+        mrpExempt: z.boolean(),
         totalPaise: z.number().int().nullable(),
         group: z.number().int().nullable(),
         issue: z.enum(['unavailable', 'insufficient_stock']).nullable(),

@@ -281,6 +281,8 @@ export const orderItems = pgTable(
      * Null on lines placed before migration 0101: they are excluded from savings, never filled from today's MRP.
      */
     mrpPaise: paise(),
+    /** The pack was an MRP-exempt bulk pack when ordered (2026-12-09): `mrp_paise` is null and the invoice says so. */
+    mrpExemptBulk: boolean().notNull().default(false),
     /** The chosen shop's approved price per unit (what it is paid); `unit_paise` - this = MechDost's margin (Q11). Null on orders before 2026-11-13. */
     shopUnitPaise: paise(),
     qty: integer().notNull(),

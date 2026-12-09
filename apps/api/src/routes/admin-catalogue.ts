@@ -42,7 +42,7 @@ import {
   SearchSynonymSchema,
   SetSynonymActiveSchema,
 } from '@mechdost/shared/search-api';
-import { NET_QTY_MAX, NET_UNITS } from '@mechdost/shared/product-attributes';
+import { MRP_EXEMPT_REASONS, NET_QTY_MAX, NET_UNITS } from '@mechdost/shared/product-attributes';
 import { can } from '@mechdost/shared/rbac';
 import { PRODUCT_STATES } from '@mechdost/shared/state';
 import { VEHICLE_TYPES } from '@mechdost/shared/vehicles';
@@ -103,6 +103,8 @@ const ProductDetail = Product.extend({
     z.object({
       sku: z.string(),
       mrpPaise: z.number().int().nullable(),
+      mrpExemptBulk: z.boolean(),
+      mrpExemptReason: z.enum(MRP_EXEMPT_REASONS).nullable(),
       netQuantity: z.object({ qty: z.number().int(), unit: z.enum(NET_UNITS) }).nullable(),
       label: z.string(),
       options: z.record(z.string(), z.unknown()),
@@ -710,7 +712,7 @@ export function adminCatalogueRoutes(deps: AppDeps, cache: SessionCache) {
     .openapi(variantPatch, async (c) => {
       const { version, ...changes } = c.req.valid('json');
       // Archiving or restoring changes what customers see: publish-level, like the product status.
-      if (changes.status !== undefined) mayPublish(c, true);
+      if (changes.status !== undefined || changes.mrpExemptBulk !== undefined) mayPublish(c, true);
       const r = await updateVariant(deps.db, {
         sku: c.req.valid('param').sku,
         expectedVersion: version,

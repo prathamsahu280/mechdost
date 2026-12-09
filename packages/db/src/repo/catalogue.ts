@@ -59,7 +59,10 @@ export interface CatalogueOffer {
   /** The offered variant's sku (the cart line key). */
   sku: string;
   pricePaise: number;
-  mrpPaise: number;
+  /** Null only for an MRP-exempt bulk pack with no MRP (2026-12-09): no "% off", no struck-through MRP. */
+  mrpPaise: number | null;
+  /** Bulk pack exempt from the MRP rule (Legal Metrology rule 26): "MRP not applicable · Not for retail sale". */
+  mrpExempt: boolean;
   /** Net quantity of the very pack this offer prices (unit price, design 2026-11-13); null when not listed. */
   netQuantity: NetQuantity | null;
   /** Delivery charge for the PIN; null without a PIN. */
@@ -171,7 +174,7 @@ async function resolvePlace(db: Tx, cityCode: string, pincode: string | null): P
  * shops with only a GST enrolment number are never priced (design 2026-11-13). Shared by the catalogue, checkout
  * and the admin price board, so all three agree on which shops count.
  */
-export const BUYABLE_OFFER = sql`v.status = 'active' and v.mrp_paise is not null and si.active and not si.admin_blocked and si.on_hand - si.reserved > 0
+export const BUYABLE_OFFER = sql`v.status = 'active' and (v.mrp_paise is not null or v.mrp_exempt_bulk) and si.active and not si.admin_blocked and si.on_hand - si.reserved > 0
     and s.status = 'approved' and s.gst_status = 'registered'
     and not (s.busy and (s.busy_until is null or s.busy_until > now()))`;
 
@@ -184,7 +187,7 @@ function shopOfferSelect(place: CataloguePlace, variants: SQL): SQL {
   if (place.pincode) {
     // Customer price: the admin's PIN override, else city price, else the shop's own (Q26); only shops paid at or
     // below it qualify (design 2026-11-13: never sold below what the shop is paid).
-    return sql`select ${CUSTOMER_PRICE} as price, v.sku as sku, v.mrp_paise as mrp, v.net_qty as net_qty, v.net_unit as net_unit,
+    return sql`select ${CUSTOMER_PRICE} as price, v.sku as sku, v.mrp_paise as mrp, v.mrp_exempt_bulk as mrp_exempt, v.net_qty as net_qty, v.net_unit as net_unit,
         sp.shipping_paise as shipping,
         coalesce(si.lead_days, sp.lead_days) as lead_days, s.name as shop_name, s.name_hi as shop_name_hi
       from product_variants v
@@ -198,7 +201,7 @@ function shopOfferSelect(place: CataloguePlace, variants: SQL): SQL {
       limit 1`;
   }
   // City-wide "From ₹": the city price when the admin set one (PIN overrides are shown once a PIN is known).
-  return sql`select ${CUSTOMER_PRICE} as price, v.sku as sku, v.mrp_paise as mrp, v.net_qty as net_qty, v.net_unit as net_unit,
+  return sql`select ${CUSTOMER_PRICE} as price, v.sku as sku, v.mrp_paise as mrp, v.mrp_exempt_bulk as mrp_exempt, v.net_qty as net_qty, v.net_unit as net_unit,
       null::bigint as shipping, si.lead_days as lead_days,
       s.name as shop_name, s.name_hi as shop_name_hi
     from product_variants v
@@ -217,13 +220,13 @@ function shopOfferSelect(place: CataloguePlace, variants: SQL): SQL {
  */
 function onOrderSelect(place: CataloguePlace, variants: SQL, soo: SellOnOrderSettings): SQL {
   const price = sql`coalesce(ap_pin.selling_paise, ap_city.selling_paise)`;
-  return sql`select ${price} as price, v.sku as sku, v.mrp_paise as mrp, v.net_qty as net_qty, v.net_unit as net_unit,
+  return sql`select ${price} as price, v.sku as sku, v.mrp_paise as mrp, v.mrp_exempt_bulk as mrp_exempt, v.net_qty as net_qty, v.net_unit as net_unit,
       ${place.pincode ? soo.shippingPaise : null}::bigint as shipping, null::int as lead_days,
       null::text as shop_name, null::text as shop_name_hi
     from product_variants v
     ${adminPriceJoins(sql`v.id`, place.cityId, place.pincode)}
-    where ${variants} and v.status = 'active' and v.mrp_paise is not null and a.price is null
-      and ${price} is not null and ${price} <= v.mrp_paise
+    where ${variants} and v.status = 'active' and (v.mrp_paise is not null or v.mrp_exempt_bulk) and a.price is null
+      and ${price} is not null and (v.mrp_paise is null or ${price} <= v.mrp_paise)
     order by ${price}, v.sku
     limit 1`;
 }
@@ -232,6 +235,7 @@ const OFFER_COLUMNS = [
   'price',
   'sku',
   'mrp',
+  'mrp_exempt',
   'net_qty',
   'net_unit',
   'shipping',
@@ -285,6 +289,7 @@ export interface CardRow {
   price: unknown;
   sku: string | null;
   mrp: unknown;
+  mrp_exempt: boolean | null;
   mrp_from: unknown;
   mrp_varies: unknown;
   size_count: unknown;
@@ -347,7 +352,7 @@ export function toCard(r: CardRow, locale: CatalogueLocale, soo?: SellOnOrderSet
   const photoWidth = numeric(r.photo_width);
   const photoHeight = numeric(r.photo_height);
   // Report a hole only where the part would have been shown (not for a row that simply has no offer or photo).
-  if (price !== null && mrp === null) reportCardHole(r.id, 'mrp', r.mrp);
+  if (price !== null && mrp === null && r.mrp_exempt !== true) reportCardHole(r.id, 'mrp', r.mrp);
   if ((numeric(r.rating_count) ?? 0) > 0 && ratingAvg === null)
     reportCardHole(r.id, 'rating_avg', r.rating_avg);
   if (r.photo_path !== null && photoWidth === null) reportCardHole(r.id, 'photo_width', r.photo_width);
@@ -371,12 +376,13 @@ export function toCard(r: CardRow, locale: CatalogueLocale, soo?: SellOnOrderSet
     sizeCount: Math.max(1, numeric(r.size_count) ?? 1),
     matchedSizes: (r.matched_sizes ?? []).map((m) => ({ label: variantLabel(m.options), sku: m.sku })),
     offer:
-      price === null || mrp === null
+      price === null || (mrp === null && r.mrp_exempt !== true)
         ? null
         : {
             sku: r.sku ?? '',
             pricePaise: price,
             mrpPaise: mrp,
+            mrpExempt: r.mrp_exempt === true,
             netQuantity: netQuantityOf(r.net_qty, r.net_unit),
             shippingPaise: numOrNull(r.shipping),
             leadDays: numOrNull(r.lead_days),
@@ -471,7 +477,7 @@ const cardSelect = (locale: CatalogueLocale): SQL => sql`pg.id, pg.slug,
           pg.highlights_hi`
   },
   pg.vehicle_types, pg.mrp_from, pg.mrp_varies, pg.size_count,
-  pg.price, pg.sku, pg.mrp, pg.net_qty, pg.net_unit, pg.shipping, pg.lead_days, pg.offer_kind, pg.sort_key_text,
+  pg.price, pg.sku, pg.mrp, pg.mrp_exempt, pg.net_qty, pg.net_unit, pg.shipping, pg.lead_days, pg.offer_kind, pg.sort_key_text,
   ph.photo_path, ${localisedPair(sql`ph.photo_alt`, sql`ph.photo_alt_hi`, locale, 'photo_alt')},
   ph.photo_width, ph.photo_height, ph.photo_lqip, ph.photo_cdn, rv.rating_avg, rv.rating_count`;
 
@@ -655,7 +661,7 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
         (select min(mv.mrp_paise) from product_variants mv where mv.product_id = p.id and mv.status = 'active') as mrp_from,
         (select count(distinct mv.mrp_paise) > 1 from product_variants mv where mv.product_id = p.id and mv.status = 'active') as mrp_varies,
         (select count(*) from product_variants sv where sv.product_id = p.id and sv.status = 'active') as size_count,
-        o.price, o.sku, o.mrp, o.net_qty, o.net_unit, o.shipping, o.lead_days, o.kind as offer_kind,
+        o.price, o.sku, o.mrp, o.mrp_exempt, o.net_qty, o.net_unit, o.shipping, o.lead_days, o.kind as offer_kind,
         ${sort === 'mixed' ? MIX_COLUMNS : sql`${k.expr} as sort_key`}
       from products p
       join brands b on b.id = p.brand_id
@@ -759,6 +765,7 @@ interface VariantRow {
   pack_unit: string | null;
   price: unknown;
   mrp: unknown;
+  mrp_exempt: boolean | null;
   shipping: unknown;
   lead_days: unknown;
   offer_kind: string | null;
@@ -823,7 +830,7 @@ export async function getCatalogueProduct(
           (select min(mv.mrp_paise) from product_variants mv where mv.product_id = p.id and mv.status = 'active') as mrp_from,
           (select count(distinct mv.mrp_paise) > 1 from product_variants mv where mv.product_id = p.id and mv.status = 'active') as mrp_varies,
         (select count(*) from product_variants sv where sv.product_id = p.id and sv.status = 'active') as size_count,
-          null::bigint as price, null::text as sku, null::bigint as mrp, null::int as net_qty, null::text as net_unit,
+          null::bigint as price, null::text as sku, null::bigint as mrp, null::boolean as mrp_exempt, null::int as net_qty, null::text as net_unit,
           null::bigint as shipping, null::int as lead_days, null::text as offer_kind, pc.slug as parent_category_slug,
           '' as sort_key_text
         from products p join brands b on b.id = p.brand_id join categories c on c.id = p.category_id
@@ -849,7 +856,7 @@ export async function getCatalogueProduct(
     db
       .execute(
         sql`
-      select pv.sku, pv.options, pv.mrp_paise, pv.net_qty as pack_qty, pv.net_unit as pack_unit, o.price, o.mrp, o.shipping, o.lead_days, o.kind as offer_kind, o.shop_name, o.shop_name_hi
+      select pv.sku, pv.options, pv.mrp_paise, pv.net_qty as pack_qty, pv.net_unit as pack_unit, o.price, o.mrp, o.mrp_exempt, o.shipping, o.lead_days, o.kind as offer_kind, o.shop_name, o.shop_name_hi
       from product_variants pv
       ${offerLateral(place, sql`v.id = pv.id`, soo)}
       where pv.product_id = ${p.id} and pv.status = 'active'
@@ -913,7 +920,8 @@ export async function getCatalogueProduct(
             : {
                 sku: v.sku,
                 pricePaise: price,
-                mrpPaise: num(v.mrp),
+                mrpPaise: numOrNull(v.mrp),
+                mrpExempt: v.mrp_exempt === true,
                 netQuantity: pack,
                 shippingPaise: numOrNull(v.shipping),
                 leadDays: numOrNull(v.lead_days),

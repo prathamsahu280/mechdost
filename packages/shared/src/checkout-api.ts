@@ -23,6 +23,8 @@ export const CheckoutQuoteDto = z.object({
       /** Mechanic price lines (founder 2026-12-08): the regular price per unit; null otherwise, absent from an older API. */
       listUnitPaise: z.number().int().nullable().optional(),
       mrpPaise: z.number().int().nullable(),
+      /** MRP-exempt bulk pack (2026-12-09): no MRP, no "% off". */
+      mrpExempt: z.boolean().optional(),
       totalPaise: z.number().int().nullable(),
       group: z.number().int().nullable(),
       issue: z.enum(['unavailable', 'insufficient_stock']).nullable(),

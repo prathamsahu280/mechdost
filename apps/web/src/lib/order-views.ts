@@ -247,7 +247,7 @@ export function shopIdsOf(roles: readonly { role: string; shopId: string | null 
 export interface PriceRow {
   sku: string;
   product: string;
-  mrpPaise: number;
+  mrpPaise: number | null;
   /** The approved price the shop is paid; null when the product is not on sale from this shop yet. */
   livePaise: number | null;
   onHand: number;
@@ -263,7 +263,7 @@ export interface PriceRow {
 interface OfferIn {
   sku: string;
   product: string;
-  mrpPaise: number;
+  mrpPaise: number | null;
   sellingPaise: number;
   onHand: number;
   reserved?: number;
@@ -272,7 +272,7 @@ interface OfferIn {
 interface RequestIn {
   sku: string;
   product: string;
-  mrpPaise: number;
+  mrpPaise: number | null;
   status: string;
   requestedPaise: number;
   reasonCode: string | null;

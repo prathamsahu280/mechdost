@@ -7,7 +7,7 @@ import { VersionInt } from './version';
 import { z } from 'zod';
 import { CATALOGUE_SLUG_RE, CatalogueCategorySchema } from './catalogue';
 import { IMPORT_COLUMNS, IMPORT_ERROR_CODES, PRODUCT_GST_RATES_BP, SKU_RE } from './catalogue-import';
-import { NET_QTY_MAX, NET_UNITS } from './product-attributes';
+import { MRP_EXEMPT_REASONS, NET_QTY_MAX, NET_UNITS } from './product-attributes';
 import { VEHICLE_TYPES } from './vehicles';
 
 const ProductBase = z.object({
@@ -45,6 +45,9 @@ export const AdminProductDetail = ProductBase.extend({
       sku: z.string(),
       mrpPaise: z.number().int().nullable(),
       netQuantity: NetQuantity.nullable(),
+      /** Bulk pack exempt from the MRP rule (2026-12-09); the reason is its code. */
+      mrpExemptBulk: z.boolean().optional(),
+      mrpExemptReason: z.enum(MRP_EXEMPT_REASONS).nullable().optional(),
       /** The size as one line, built from `options` (user 2026-11-24). */
       label: z.string(),
       options: z.record(z.string(), z.unknown()),
@@ -98,8 +101,15 @@ export const AdminVariantPatch = z
     mrpPaise: Mrp.nullable().optional(),
     barcode: Barcode.optional(),
     status: z.enum(['active', 'archived']).optional(),
+    /** Mark or unmark a bulk pack as MRP-exempt (2026-12-09); marking needs the reason code. */
+    mrpExemptBulk: z.boolean().optional(),
+    mrpExemptReason: z.enum(MRP_EXEMPT_REASONS).optional(),
   })
-  .strict();
+  .strict()
+  .refine((v) => v.mrpExemptBulk !== true || v.mrpExemptReason !== undefined, {
+    error: 'A reason code is required',
+    path: ['mrpExemptReason'],
+  });
 export const AdminVariantSaved = z.object({ sku: z.string(), version: z.number().int() });
 
 export const AdminTextsSaved = z.object({ version: z.number().int(), missingHindi: z.array(z.string()) });
@@ -117,6 +127,7 @@ export const AdminPriceBoard = z.object({
     z.object({
       sku: z.string(),
       mrpPaise: z.number().int().nullable(),
+      mrpExempt: z.boolean().optional(),
       city: PriceRef.nullable(),
       pins: z.array(
         z.object({
@@ -145,7 +156,8 @@ export const SellOnOrderPrices = z.object({
       product: z.string(),
       productHi: z.string().nullable(),
       brand: z.string(),
-      mrpPaise: z.number().int(),
+      mrpPaise: z.number().int().nullable(),
+      mrpExempt: z.boolean().optional(),
       pricePaise: z.number().int(),
       pincode: z.string().nullable(),
       updatedAt: z.string(),

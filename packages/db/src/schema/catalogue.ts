@@ -492,6 +492,14 @@ export const productVariants = pgTable(
      */
     netQty: integer(),
     netUnit: text(),
+    /**
+     * Bulk pack exempt from the MRP rule (founder 2026-12-09; Legal Metrology (Packaged Commodities) Rules 2011, rule 26:
+     * packs over 25 kg / 25 L and industrial or institutional packs). The pack may then have no MRP and is sold at the
+     * admin or shop price, shown as "MRP not applicable". Only for ml/g packs of at least 25 000 (the CHECK).
+     */
+    mrpExemptBulk: boolean().notNull().default(false),
+    /** Why the pack is exempt (`MRP_EXEMPT_REASONS`); set together with the flag, never without it. */
+    mrpExemptReason: text(),
     status: text().notNull().default('active'),
     /**
      * The size text without spaces and punctuation ("9090125 4JTL"), kept by the `product_variants_size_compact`
@@ -509,6 +517,14 @@ export const productVariants = pgTable(
     check('product_variants_status_valid', sql`${t.status} in ('active','archived')`),
     check('product_variants_net_pair', sql`(${t.netQty} is null) = (${t.netUnit} is null)`),
     check('product_variants_net_qty_range', sql`${t.netQty} between 1 and 1000000`),
+    check(
+      'product_variants_mrp_exempt_bulk',
+      sql`not ${t.mrpExemptBulk} or coalesce(${t.netUnit} in ('ml','g') and ${t.netQty} >= 25000, false)`,
+    ),
+    check(
+      'product_variants_mrp_exempt_reason',
+      sql`${t.mrpExemptBulk} = (${t.mrpExemptReason} is not null) and (${t.mrpExemptReason} is null or ${t.mrpExemptReason} = 'BULK_INSTITUTIONAL')`,
+    ),
     check('product_variants_net_unit_valid', sql`${t.netUnit} in (${inList(NET_UNITS)})`),
     index().on(t.productId),
     index().on(t.barcode),

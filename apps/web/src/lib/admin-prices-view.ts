@@ -23,6 +23,8 @@ export interface BoardVariant {
   sku: string;
   /** Null = no MRP yet: the price form is replaced by a hint (design 2026-11-22). */
   mrpPaise: number | null;
+  /** MRP-exempt bulk pack (2026-12-09): may be priced with no MRP. */
+  mrpExempt?: boolean;
   city: PriceRef | null;
   pins: BoardPin[];
 }
@@ -91,7 +93,7 @@ export type PriceInputIssue = RupeeError | AdminPriceIssue;
 /** A typed rupee amount checked against the shared admin price rules. */
 export function readPriceInput(
   raw: string,
-  rules: { mrpPaise: number; lowestShopPaise: number | null },
+  rules: { mrpPaise: number | null; lowestShopPaise: number | null },
 ): { ok: true; paise: number } | { ok: false; issue: PriceInputIssue } {
   const parsed = parseRupees(raw);
   if (!parsed.ok) return { ok: false, issue: parsed.error };
@@ -103,6 +105,8 @@ export function readPriceInput(
 const KNOWN = new Set([
   'MRP_EXCEEDED',
   'MRP_MISSING',
+  'MRP_EXEMPT_NEEDS_BULK_PACK',
+  'MRP_EXEMPT_REASON',
   'STALE_GROUP',
   'REASON_CODE',
   'BULK_SIZE',

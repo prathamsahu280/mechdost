@@ -19,7 +19,9 @@ export interface ShopOffer {
   sku: string;
   product: string;
   productSlug: string;
-  mrpPaise: number;
+  /** Null only for an MRP-exempt bulk pack with no MRP (2026-12-09). */
+  mrpPaise: number | null;
+  mrpExempt: boolean;
   sellingPaise: number;
   onHand: number;
   reserved: number;
@@ -41,6 +43,7 @@ export async function listShopInventory(
       nameHi: products.nameHi,
       slug: products.slug,
       mrp: productVariants.mrpPaise,
+      exempt: productVariants.mrpExemptBulk,
       selling: shopInventory.sellingPaise,
       onHand: shopInventory.onHand,
       reserved: shopInventory.reserved,
@@ -55,12 +58,13 @@ export async function listShopInventory(
     .orderBy(asc(productVariants.sku))
     .limit(1000);
   return rows
-    .flatMap((r) => (r.mrp === null ? [] : [{ ...r, mrp: r.mrp }]))
+    .filter((r) => r.mrp !== null || r.exempt)
     .map((r) => ({
       sku: r.sku,
       product: localized(r.name, r.nameHi, locale),
       productSlug: r.slug,
       mrpPaise: r.mrp,
+      mrpExempt: r.exempt,
       sellingPaise: r.selling,
       onHand: r.onHand,
       reserved: r.reserved,
@@ -78,11 +82,12 @@ export interface OfferInput {
   active?: boolean;
 }
 
-function check(input: OfferInput, mrpPaise: number) {
+/** `mrpPaise` null = an MRP-exempt bulk pack with no MRP: no ceiling, the price still has to be above zero. */
+function check(input: OfferInput, mrpPaise: number | null) {
   if (input.sellingPaise !== undefined) {
     if (!Number.isSafeInteger(input.sellingPaise) || input.sellingPaise <= 0)
       throw new ValidationError('Enter a price above zero', 'PRICE_INVALID');
-    if (input.sellingPaise > mrpPaise)
+    if (mrpPaise !== null && input.sellingPaise > mrpPaise)
       throw new ValidationError('The price cannot be above the MRP', 'PRICE_ABOVE_MRP');
   }
   if (
@@ -120,6 +125,7 @@ export async function saveShopOffer(
       .select({
         id: productVariants.id,
         mrp: productVariants.mrpPaise,
+        exempt: productVariants.mrpExemptBulk,
         vStatus: productVariants.status,
         pStatus: products.status,
       })
@@ -128,7 +134,7 @@ export async function saveShopOffer(
       .where(eq(productVariants.sku, input.sku))
       .limit(1);
     if (!variant) throw new NotFoundError('No such SKU');
-    if (variant.mrp === null)
+    if (variant.mrp === null && !variant.exempt)
       throw new ConflictError('This pack has no MRP yet; it cannot be offered', 'MRP_MISSING');
     check(input.changes, variant.mrp);
     // A shop's own price is always a request for staff approval (user 2026-11-13); stock and on/off stay direct.

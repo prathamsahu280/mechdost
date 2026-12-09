@@ -1037,6 +1037,13 @@
       "when": 1797700000000,
       "tag": "0153_sell_on_order",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1797900000000,
+      "tag": "0155_mrp_exempt_bulk",
+      "breakpoints": true
     }
   ]
 }

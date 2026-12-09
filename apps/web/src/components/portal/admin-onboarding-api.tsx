@@ -30,7 +30,7 @@ import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { adminApi, type ResponseSchema } from '@/lib/admin-api';
 import { commonErrorKey } from '@/lib/api-error-key';
 import { track } from '@/lib/analytics';
-import { formatDate, formatPrice } from '@/lib/format';
+import { formatDate, formatMrp, formatPrice } from '@/lib/format';
 import { parseCoverage } from '@/lib/partner-onboarding-view';
 import { AdminApplicationProducts } from './admin-application-products';
 import { GenuineClauseButton } from './genuine-clause';
@@ -1002,7 +1002,7 @@ function PriceRequestRow({ request: r, onDone }: { request: PriceRequestRowDto; 
             {t('priceRequestLine', {
               shop: r.shopName,
               price: formatPrice(r.requestedPaise),
-              mrp: formatPrice(r.mrpPaise),
+              mrp: formatMrp(r.mrpPaise),
             })}
           </span>
         </p>

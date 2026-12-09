@@ -128,7 +128,8 @@ export function parseShopCsv(text: string): ShopCsvParse {
 
 /** What the plan needs to know about one SKU for this shop (absent from the map = no such SKU). */
 export interface ShopCsvCatalogEntry {
-  mrpPaise: number;
+  /** Null = an MRP-exempt bulk pack with no MRP (2026-12-09): no ceiling. */
+  mrpPaise: number | null;
   live: boolean;
   offer: {
     onHand: number;
@@ -182,7 +183,8 @@ export function planShopCsv(
       if (r.requestedPaise === null) fail('sku', 'NOT_CARRIED');
       else if (r.stock === null) fail('stock', 'STOCK_REQUIRED');
       else if (!entry.live) fail('sku', 'PRODUCT_NOT_LIVE');
-      else if (r.requestedPaise > entry.mrpPaise) fail('requested_price', 'PRICE_ABOVE_MRP');
+      else if (entry.mrpPaise !== null && r.requestedPaise > entry.mrpPaise)
+        fail('requested_price', 'PRICE_ABOVE_MRP');
       else
         changes.push({
           line: r.line,
@@ -211,7 +213,7 @@ export function planShopCsv(
       if (!entry.live) {
         fail('sku', 'PRODUCT_NOT_LIVE');
         ok = false;
-      } else if (r.requestedPaise > entry.mrpPaise) {
+      } else if (entry.mrpPaise !== null && r.requestedPaise > entry.mrpPaise) {
         fail('requested_price', 'PRICE_ABOVE_MRP');
         ok = false;
       } else

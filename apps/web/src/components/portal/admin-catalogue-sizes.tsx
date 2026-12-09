@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type SyntheticEvent } from 'react';
 import { AdminVariantSaved, type AdminProductDetailDto } from '@mechdost/shared/admin-catalogue';
+import { canBeMrpExempt } from '@mechdost/shared/product-attributes';
 import { adminApi } from '@/lib/admin-api';
 import { errorKey } from '@/lib/admin-prices-view';
 import { track } from '@/lib/analytics';
@@ -78,6 +79,7 @@ function SizeRow({ variant, onSaved }: { variant: Variant; onSaved: () => Promis
   const key = labelKeyOf(variant.options);
   const archived = variant.status === 'archived';
   const id = `size-${variant.sku}`;
+  const exempt = variant.mrpExemptBulk === true;
 
   async function send(body: Record<string, unknown>, event: string) {
     const res = await adminApi(locale, `/admin/catalogue/variants/${variant.sku}`, AdminVariantSaved, {
@@ -127,6 +129,7 @@ function SizeRow({ variant, onSaved }: { variant: Variant; onSaved: () => Promis
           <span>{variant.sku}</span>
           {archived ? <span className="ml-2 font-bold text-warning">{t('cat_size_archived')}</span> : null}
           {variant.mrpPaise !== null ? <span className="ml-2">{formatPrice(variant.mrpPaise)}</span> : null}
+          {exempt ? <span className="ml-2 font-bold text-ink">{t('cat_size_exemptOn')}</span> : null}
         </p>
       </div>
       <div className="grid gap-3 tab:grid-cols-3">
@@ -183,8 +186,25 @@ function SizeRow({ variant, onSaved }: { variant: Variant; onSaved: () => Promis
         >
           {archived ? t('cat_size_restore') : t('cat_size_archive')}
         </button>
+        {exempt || canBeMrpExempt(variant.netQuantity) ? (
+          <button
+            type="button"
+            onClick={() => {
+              void send(
+                exempt
+                  ? { mrpExemptBulk: false }
+                  : { mrpExemptBulk: true, mrpExemptReason: 'BULK_INSTITUTIONAL' },
+                exempt ? 'admin_size_mrp_exempt_cleared' : 'admin_size_mrp_exempt_set',
+              );
+            }}
+            className={portalQuiet}
+          >
+            {exempt ? t('cat_size_exemptClear') : t('cat_size_exemptSet')}
+          </button>
+        ) : null}
         <Line notice={notice} />
       </div>
+      {exempt ? <p className="text-xs text-muted">{t('cat_size_exemptHint')}</p> : null}
     </form>
   );
 }
