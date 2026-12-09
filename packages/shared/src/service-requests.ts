@@ -3,6 +3,7 @@
  * same way (Zod at every boundary, hard rule 4). Responses are described by the API's OpenAPI document.
  * Money in integer paise; times as ISO strings; reason and status values are codes (hard rule 16).
  */
+import { VersionInt } from './version';
 import { z } from 'zod';
 import { ESTIMATE_GST_RATES_BP, ESTIMATE_MAX_LINES, ESTIMATE_MAX_UNIT_PAISE } from './service-bill';
 import {
@@ -144,7 +145,7 @@ export type CreateWorkshopInput = z.infer<typeof CreateWorkshopSchema>;
 /** Admin: edit a workshop (any subset of fields; `menu` replaces the whole menu by key). */
 export const UpdateWorkshopSchema = z
   .object({
-    version: z.number().int().min(1),
+    version: VersionInt,
     name: WorkshopFields.name.optional(),
     nameHi: WorkshopFields.nameHi,
     addressLine: WorkshopFields.addressLine.optional(),
@@ -180,7 +181,7 @@ export const WorkshopStandingSchema = z
   .object({
     status: z.enum(['approved', 'paused', 'suspended']),
     reason: text(5, 300),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict();
 
@@ -239,22 +240,20 @@ export const CreateServiceRequestSchema = z
   });
 export type CreateServiceRequestInput = z.infer<typeof CreateServiceRequestSchema>;
 
-export const VersionSchema = z.object({ version: z.number().int().min(1) }).strict();
+export const VersionSchema = z.object({ version: VersionInt }).strict();
 
 export const CancelServiceRequestSchema = z
-  .object({ reasonCode: z.enum(SERVICE_CANCEL_REASONS), version: z.number().int().min(1) })
+  .object({ reasonCode: z.enum(SERVICE_CANCEL_REASONS), version: VersionInt })
   .strict();
 
 /** Customer: accept the workshop's proposal, or turn it down (the workshop proposes again). */
-export const ProposalDecisionSchema = z
-  .object({ accept: z.boolean(), version: z.number().int().min(1) })
-  .strict();
+export const ProposalDecisionSchema = z.object({ accept: z.boolean(), version: VersionInt }).strict();
 
 /** Customer: a decision on every line of the current estimate, with consent. */
 export const EstimateDecisionSchema = z
   .object({
     revision: z.number().int().min(1),
-    version: z.number().int().min(1),
+    version: VersionInt,
     decisions: z
       .array(z.object({ itemId: z.uuid(), decision: z.enum(['approved', 'declined']) }).strict())
       .min(1)
@@ -288,7 +287,7 @@ export const ProposeSchema = z
       .regex(/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u)
       .nullable()
       .optional(),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict()
   .refine((p) => p.highPaise >= p.lowPaise, { error: 'high below low', path: ['highPaise'] })
@@ -296,7 +295,7 @@ export const ProposeSchema = z
 
 /** Customer: move a booking before the vehicle arrives (a new date and part of the day). */
 export const RescheduleServiceRequestSchema = z
-  .object({ date: isoDate, slot: z.enum(SERVICE_SLOTS), version: z.number().int().min(1) })
+  .object({ date: isoDate, slot: z.enum(SERVICE_SLOTS), version: VersionInt })
   .strict();
 
 /** Workshop portal: the owner's own capacity edit for one hour. */
@@ -314,7 +313,7 @@ export const SlotCapacitySchema = z
  */
 export const WorkshopSelfEditSchema = z
   .object({
-    version: z.number().int().min(1),
+    version: VersionInt,
     name: WorkshopFields.name.optional(),
     nameHi: WorkshopFields.nameHi,
     addressLine: WorkshopFields.addressLine.optional(),
@@ -349,12 +348,12 @@ export const WorkshopChangeDecisionSchema = z
   .object({
     approve: z.boolean(),
     note: z.string().trim().min(5).max(300).nullable().optional(),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict();
 
 export const WorkshopDeclineSchema = z
-  .object({ reasonCode: z.enum(SERVICE_DECLINE_REASONS), version: z.number().int().min(1) })
+  .object({ reasonCode: z.enum(SERVICE_DECLINE_REASONS), version: VersionInt })
   .strict();
 
 export const VehicleReceivedSchema = z
@@ -362,7 +361,7 @@ export const VehicleReceivedSchema = z
     odometerKm: z.number().int().min(0).max(ODOMETER_MAX_KM),
     /** Home visits: the code the customer shows at the door. */
     arrivalCode: z.string().regex(ARRIVAL_CODE_RE).optional(),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict();
 
@@ -371,18 +370,16 @@ export const MoveProposalSchema = z
   .object({
     reasonCode: z.enum(MOVE_REASONS),
     transport: z.enum(MOVE_TRANSPORTS),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict();
 
 /** Customer: accept or decline the offer to move the job to the workshop. */
-export const MoveDecisionSchema = z
-  .object({ accept: z.boolean(), version: z.number().int().min(1) })
-  .strict();
+export const MoveDecisionSchema = z.object({ accept: z.boolean(), version: VersionInt }).strict();
 
 /** Workshop: waive the home visit fee (the bill keeps the line at 0). */
 export const WaiveVisitFeeSchema = z
-  .object({ reasonCode: z.enum(VISIT_FEE_WAIVE_REASONS), version: z.number().int().min(1) })
+  .object({ reasonCode: z.enum(VISIT_FEE_WAIVE_REASONS), version: VersionInt })
   .strict();
 
 /** Admin: confirm the mechanic's arrival without the code (audited with a reason). */
@@ -390,7 +387,7 @@ export const ArrivalOverrideSchema = z
   .object({
     reason: text(5, 300),
     odometerKm: z.number().int().min(0).max(ODOMETER_MAX_KM),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict();
 
@@ -401,7 +398,7 @@ export const HomeSettingsSchema = z
     homeRadiusKm: HomeRadius,
     homeVisitFeePaise: HomeFee,
     homeServiceKeys: z.array(z.string().min(2).max(40).regex(SERVICE_KEY_RE)).max(MAX_MENU_ITEMS),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict();
 export type HomeSettingsInput = z.infer<typeof HomeSettingsSchema>;
@@ -422,27 +419,27 @@ export const EstimateLineSchema = z
 export const SendEstimateSchema = z
   .object({
     lines: z.array(EstimateLineSchema).min(1).max(ESTIMATE_MAX_LINES),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict();
 export type SendEstimateInput = z.infer<typeof SendEstimateSchema>;
 
 export const MarkPaidSchema = z
-  .object({ method: z.enum(SERVICE_PAYMENT_METHODS), version: z.number().int().min(1) })
+  .object({ method: z.enum(SERVICE_PAYMENT_METHODS), version: VersionInt })
   .strict();
 
 /** Admin: send the request to an eligible workshop (from needs_routing, awaiting_workshop or proposed). */
-export const ReassignSchema = z.object({ workshopId: z.uuid(), version: z.number().int().min(1) }).strict();
+export const ReassignSchema = z.object({ workshopId: z.uuid(), version: VersionInt }).strict();
 
 /** Staff cancel (permission `service:cancel`): a reason code from the closed list, no free text. */
 export const StaffCancelServiceRequestSchema = z
-  .object({ reasonCode: z.enum(SERVICE_STAFF_CANCEL_REASONS), version: z.number().int().min(1) })
+  .object({ reasonCode: z.enum(SERVICE_STAFF_CANCEL_REASONS), version: VersionInt })
   .strict();
 
 export const RejectServiceRequestSchema = z
   .object({
     reasonCode: z.enum(SERVICE_REJECT_REASONS),
     message: text(10, 500),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict();

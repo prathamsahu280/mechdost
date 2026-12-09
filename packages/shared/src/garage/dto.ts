@@ -4,6 +4,7 @@
  * codes (hard rule 16); the human text comes from the locale files by code. Money is integer paise, odometer km,
  * dates are ISO `YYYY-MM-DD` (IST) and instants are ISO UTC.
  */
+import { VersionInt } from '../version';
 import { z } from 'zod';
 import { cleanLine } from '../text';
 import { VEHICLE_FUELS } from '../account';
@@ -268,7 +269,7 @@ export type PaperInput = z.infer<typeof PaperInput>;
 
 export const PaperPatch = z
   .object({
-    version: z.number().int().min(1),
+    version: VersionInt,
     validUntil: IsoDate.nullable().optional(),
     issuer: z
       .string()

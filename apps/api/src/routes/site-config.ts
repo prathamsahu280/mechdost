@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   cityIdByCode,
@@ -106,7 +107,7 @@ const saveLayout = createRoute({
   security: [{ bearerAuth: [] }],
   request: body(
     z
-      .object({ city: CityCode.nullable(), layout: Layout, version: z.number().int().min(1).nullable() })
+      .object({ city: CityCode.nullable(), layout: Layout, version: VersionInt.nullable() })
       .strict()
       .openapi('AdminLayoutSave'),
   ),
@@ -127,10 +128,7 @@ const resetLayout = createRoute({
     'Remove the saved layout of a scope (a city inherits the global one; the global one is the default)',
   security: [{ bearerAuth: [] }],
   request: body(
-    z
-      .object({ city: CityCode.nullable(), version: z.number().int().min(1) })
-      .strict()
-      .openapi('AdminLayoutReset'),
+    z.object({ city: CityCode.nullable(), version: VersionInt }).strict().openapi('AdminLayoutReset'),
   ),
   responses: {
     200: json(z.object({ ok: z.literal(true) }), 'Reset'),
@@ -162,10 +160,7 @@ const saveCompanyRoute = createRoute({
   summary: 'Save the company details (compare-and-set; version null creates). An empty field is not shown',
   security: [{ bearerAuth: [] }],
   request: body(
-    z
-      .object({ details: Company, version: z.number().int().min(1).nullable() })
-      .strict()
-      .openapi('AdminCompanySave'),
+    z.object({ details: Company, version: VersionInt.nullable() }).strict().openapi('AdminCompanySave'),
   ),
   responses: {
     200: json(z.object({ version: z.number().int(), details: z.record(z.string(), z.string()) }), 'Saved'),
@@ -240,7 +235,7 @@ const saveSearchNavRoute = createRoute({
   security: [{ bearerAuth: [] }],
   request: body(
     z
-      .object({ value: SearchNav, version: z.number().int().min(1).nullable() })
+      .object({ value: SearchNav, version: VersionInt.nullable() })
       .strict()
       .openapi('AdminSearchDestinationsSave'),
   ),

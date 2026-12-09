@@ -5,6 +5,7 @@
  * opened when the item has no open report), so four-eyes, self-moderation, notices and audit stay one implementation.
  * Pin and feature (founder 2026-12-02: "yes u can add pinned or featured post") are posts-only.
  */
+import { VersionInt } from '../../version';
 import { z } from 'zod';
 import type { REPORT_TARGETS } from '../codes';
 import { MODERATION_DECISIONS } from './moderation';
@@ -76,7 +77,7 @@ export const PostPinDto = z
     /** Pin only: when it ends (ISO instant, at most 90 days ahead); absent = until unpinned. */
     until: z.iso.datetime({ offset: true }).optional(),
     note: note.optional(),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict();
 export type PostPinBody = z.infer<typeof PostPinDto>;

@@ -2,6 +2,7 @@
  * Reports and moderation DTOs (spec 23 § 8 "Reports" and "Admin", § 13; plan task F2). Strict bodies (no mass
  * assignment). Staff views carry names, handles, codes and text, never a phone number or an exact location (SR-38).
  */
+import { VersionInt } from '../../version';
 import { z } from 'zod';
 import { TICKET_CODE_RE } from '../../support-guest';
 import { REPORT_REASONS, REPORT_TARGETS } from '../codes';
@@ -53,17 +54,17 @@ export const ModerationActDto = z
     /** Ban length in days; null = permanent. Ignored for other actions. */
     days: z.number().int().min(1).max(36_500).nullable().optional(),
     note: note.optional(),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict();
 export type ModerationActBody = z.infer<typeof ModerationActDto>;
 
 /** The second staff member confirms a proposed ban (four-eyes). */
-export const ConfirmBanDto = z.object({ proposalId: z.uuid(), version: z.number().int().min(1) }).strict();
+export const ConfirmBanDto = z.object({ proposalId: z.uuid(), version: VersionInt }).strict();
 
 /** The author's appeal arrives as a support ticket `REQ-…`; staff link it to the report. */
 export const OpenAppealDto = z
-  .object({ ticketCode: z.string().regex(TICKET_CODE_RE), version: z.number().int().min(1) })
+  .object({ ticketCode: z.string().regex(TICKET_CODE_RE), version: VersionInt })
   .strict();
 
 /** `upheld` = the decision stands; `overturned` = the decision is reversed (content restored, strikes overturned). */
@@ -71,7 +72,7 @@ export const DecideAppealDto = z
   .object({
     outcome: z.enum(['upheld', 'overturned']),
     note: note.optional(),
-    version: z.number().int().min(1),
+    version: VersionInt,
   })
   .strict();
 

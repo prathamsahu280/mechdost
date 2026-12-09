@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   adjustCoins,
@@ -171,7 +172,7 @@ const adjust = createRoute({
               reasonCode: z.enum(COIN_ADJUST_REASONS),
               note: z.string().trim().min(3).max(200).nullable().optional(),
               /** The account version the screen showed (null = no coins yet). */
-              version: z.number().int().min(1).nullable(),
+              version: VersionInt.nullable(),
             })
             .strict()
             .openapi('CoinAdjust'),

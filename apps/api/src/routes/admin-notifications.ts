@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   cityScopeFrom,
@@ -83,7 +84,7 @@ const TemplateSave = z
     body: z.string().min(1).max(4000),
     enabled: z.boolean(),
     /** null to create; the current version to edit (compare-and-set). */
-    version: z.number().int().min(1).nullable(),
+    version: VersionInt.nullable(),
   })
   .strict()
   .openapi('NotificationTemplateSave');
@@ -108,7 +109,7 @@ const Usage = z
 const BudgetSave = z
   .object({
     budgetPaise: z.number().int().min(0).max(1_000_000_000),
-    version: z.number().int().min(1).nullable(),
+    version: VersionInt.nullable(),
   })
   .strict()
   .openapi('WhatsAppBudgetSave');
@@ -196,7 +197,7 @@ const EmailSave = z
     buttonLabel: z.string().max(100).nullable(),
     enabled: z.boolean(),
     /** null to create; the current version to edit (compare-and-set). */
-    version: z.number().int().min(1).nullable(),
+    version: VersionInt.nullable(),
   })
   .strict()
   .openapi('EmailTemplateSave');
@@ -206,9 +207,7 @@ const EmailTarget = z
   .strict()
   .openapi('EmailTemplateTarget');
 
-const EmailReset = EmailTarget.extend({ version: z.number().int().min(1) })
-  .strict()
-  .openapi('EmailTemplateReset');
+const EmailReset = EmailTarget.extend({ version: VersionInt }).strict().openapi('EmailTemplateReset');
 
 const listEmails = createRoute({
   method: 'get',

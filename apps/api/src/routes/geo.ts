@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   addPincode,
@@ -186,7 +187,7 @@ const edit = createRoute({
       z
         .object({
           city: CityCode,
-          version: z.number().int().min(1),
+          version: VersionInt,
           centroid: z.object({ lat: Lat, lng: Lng }).strict().optional(),
           area: z.object({ en: Area, hi: Area }).strict().optional(),
           freeDeliveryMinPaise: FreeMin.optional(),
@@ -213,11 +214,11 @@ const status = createRoute({
     body: body(
       z
         .discriminatedUnion('active', [
-          z.object({ city: CityCode, version: z.number().int().min(1), active: z.literal(true) }).strict(),
+          z.object({ city: CityCode, version: VersionInt, active: z.literal(true) }).strict(),
           z
             .object({
               city: CityCode,
-              version: z.number().int().min(1),
+              version: VersionInt,
               active: z.literal(false),
               reason: z.enum(PINCODE_INACTIVE_REASONS),
               note: z.string().trim().max(PINCODE_NOTE_MAX).nullable().default(null),

@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createHash } from 'node:crypto';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
@@ -343,7 +344,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
       security: [{ bearerAuth: [] }],
       request: {
         params: z.object({ code: Code }),
-        ...body(z.object({ version: z.number().int().min(1), coverage: Coverage }).strict()),
+        ...body(z.object({ version: VersionInt, coverage: Coverage }).strict()),
       },
       responses: { 200: json(z.object({ shopId: z.string() }), 'Approved'), ...conflict, ...errorResponses },
     }),
@@ -370,11 +371,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
       security: [{ bearerAuth: [] }],
       request: {
         params: z.object({ code: Code }),
-        ...body(
-          z
-            .object({ version: z.number().int().min(1), note: z.string().trim().max(300).optional() })
-            .strict(),
-        ),
+        ...body(z.object({ version: VersionInt, note: z.string().trim().max(300).optional() }).strict()),
       },
       responses: { 200: json(z.object({ status: z.string() }), 'Approved'), ...conflict, ...errorResponses },
     }),
@@ -403,7 +400,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
         ...body(
           z
             .object({
-              version: z.number().int().min(1),
+              version: VersionInt,
               reasonCode: z.enum(APPLICATION_REJECT_REASONS),
               note: z.string().trim().max(300).optional(),
             })
@@ -541,7 +538,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
         ...body(
           z
             .object({
-              version: z.number().int().min(1),
+              version: VersionInt,
               decision: z.enum(['approved', 'rejected']),
               reasonCode: z.enum(PRICE_REJECT_REASONS).optional(),
             })
@@ -739,7 +736,7 @@ export function shopOnboardingRoutes(deps: AppDeps, cache: SessionCache) {
       tags: ['shop'],
       summary: 'Accept a version of the seller agreement',
       security: [{ bearerAuth: [] }],
-      request: { params: ShopParam, ...body(z.object({ version: z.number().int().min(1) }).strict()) },
+      request: { params: ShopParam, ...body(z.object({ version: VersionInt }).strict()) },
       responses: { 200: json(z.object({ live: z.boolean() }), 'Accepted'), ...conflict, ...errorResponses },
     }),
     async (c) => {
