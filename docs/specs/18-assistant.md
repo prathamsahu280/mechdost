@@ -193,17 +193,21 @@ title = brand + name (≤ 24, cut with "…"; a cut title moves whole into the d
 at most 10 rows. **The body is never a bare heading (founder 2026-12-09, "Matching products:" alone):** when the model's text is empty or only a label with a colon,
 the body is a sentence built from what we know (`productListBody`, `list-body.ts`; `assistant.srv_wa_list_body_both|category|brand|generic`, en / hi / Hinglish): the brand and category the message named and the number of products, e.g. "Here are the 3 HP lubricants we have — tap \"View products\" to see prices and order."; a cut-off text with a whole sentence keeps that sentence. Row text is catalogue/partner text: `neutraliseLinkable`. Limits are enforced again in the sender
 (`whatsAppMessage`, `notify/whatsapp.ts`). Body over 1,024 characters → plain text with the products as address lines
-(the product-preview format below). **One product card** → a **"View product" button** (`cta_url`,
-`srv_wa_view_product`, en / hi / Hinglish) to the product page, the body = the answer text plus one line "• Name
-(₹price)" and **no address in the text** (founder 2026-12-08: "it didnt send the link as a button"; until then a link
-preview plus a raw address bullet); body over 1,024 characters → the old preview text. A page-only answer → the page
+(the product-preview format below). **One product card** → the same product card as a tapped row, the model's sentence as
+its intro (founder 2026-12-09; the earlier "View product" button, `srv_wa_view_product`, remains when the product cannot be read), and **no address in the text** (founder 2026-12-08); body over 1,024 characters → the old preview text. **List rows (2026-12-09):** title = the product name cut at a word (≤ 24), description = "₹price · pack · grade" (≤ 72, `cardSubtitle`); the section is named by the category (`categories.*`, else "Matching products"). A page-only answer → the page
 link button (merge with main, founder 2026-12-07). When the customer taps a row, Meta sends `type: interactive` with `list_reply {id, title}`: the
 webhook stores **only the id, and only when it is our form** (`parseWaPickId`, slug rule `^[a-z0-9][a-z0-9-]{0,119}$`);
 any other id is never stored and the row title counts as typed text (normal answer path). The reply job answers a
-`p:<slug>` message without the model: `AssistantData.productDetail` (`getCatalogueProduct`, city offers) → "_Brand
-Name_", "Price: ₹…" only when it can be bought now (`srv_wa_pick_price`), "Made for <vehicles>" from the catalogue's
-`compatibility` text when known (`srv_wa_pick_made_for`, ≤ 160), and a "View product" button to
-`https://mechdost.com/shop/<slug>` (`/hi/shop/…` for Hindi accounts; the site's product page is `/shop/<slug>`, not
+`p:<slug>` message without the model: `AssistantData.productDetail` (`getCatalogueProduct`, city offers) → the
+**product card** (founder 2026-12-09, after "HP HP Racer Synth 10W-30" and a bare button): an `interactive.cta_url`
+message with a **header** (the cover photo as an https image link at 640 px, else the product name as a ≤ 60 character
+text header), a body of at most 1,024 characters (trimmed from the last line): a friendly intro line (`srv_wa_card_intro`,
+or the model's own sentence when the card answers a question), "_Name_" (`productCardTitle`: the brand is never printed
+twice), one spec line (catalogue spec · pack), "Price: ₹389.50 ~MRP ₹450~" and "You save ₹60.50 (13%)" (all integer
+paise; the saving only from 1 %, never when the MRP is not above the price), a delivery line from the offer's lead
+days (`srv_wa_card_delivery_*`; a generic line when unknown), the payment note (`srv_wa_card_pay`), "Made for …" (≤ 160)
+and the button "View & order" (`srv_wa_card_view`, ≤ 20, en / hi / Hinglish) to `https://mechdost.com/shop/<slug>`
+(`/hi/shop/…` for Hindi accounts; the site's product page is `/shop/<slug>`, not
 `/products/…`). The pick's language follows the account language (a row id has no words). A product that is gone →
 the normal answer path with the slug's words. Same gates as every reply (switch, test list, 24-hour window, rate
 limit). No schema change: a pick is a `text` job whose question is the row id (a typed "p:<slug>" is answered the
@@ -423,3 +427,8 @@ Tests: `apps/web/test/assistant-touch.test.ts`, `apps/web/test/assistant-ui.test
 support tickets and no pauses: "agent" and any hand-off get `srv_wa_no_agent` ("A person can't reply in this chat yet.
 For help, call MechDost on {phone}…"), a handed-back message is dropped, and the next message is answered by the
 assistant. `whatsapp.ai_handoff_pause_hours` now allows 0 (never pause). Test: `whatsapp-autoreply.test.ts`.
+
+**Card photo for WhatsApp (2026-12-09).** Meta takes JPEG or PNG headers only and every stored copy is WebP, so the API serves
+`GET /v1/product-photos-jpeg/{photoId}/{320|640|800|1600}` (approved photos only, flattened on white, public and
+immutable, the photo rate limit). The worker builds the link from `PUBLIC_API_URL` (e.g. `https://api.mechdost.com`);
+unset or not https = text header. Tests: `whatsapp-card.test.ts`, `product-photos.test.ts`.

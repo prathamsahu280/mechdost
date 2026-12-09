@@ -12,6 +12,7 @@ import { EMAIL_SUPPORT_PHONE } from '@mechdost/shared/email-layout';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import type { PolicyKey } from '@mechdost/shared/policy';
+import { formatPack } from './pack';
 import { namedBrands, searchSteps } from './search-words';
 import type { AssistantData, PolicyTopic } from './tools';
 
@@ -85,6 +86,7 @@ export function createAssistantData(db: Tx, cityCode: string): AssistantData {
           orderableNow: p.offer !== null,
           fitsVehicleTypes: p.vehicleTypes,
           spec: p.specSummary,
+          pack: formatPack(p.offer?.netQuantity ?? null),
           slug: p.slug,
         }));
       }
@@ -149,12 +151,20 @@ export function createAssistantData(db: Tx, cityCode: string): AssistantData {
     async productDetail(slug, locale) {
       try {
         const p = await getCatalogueProduct(db, slug, { cityCode, locale });
-        const prices = p.variants.flatMap((v) => (v.offer ? [v.offer.pricePaise] : []));
+        // The cheapest live offer carries the price, MRP, pack and lead time of the same pack.
+        const offered = p.variants
+          .flatMap((v) => (v.offer ? [{ v, offer: v.offer }] : []))
+          .sort((a, b) => a.offer.pricePaise - b.offer.pricePaise)[0];
         return {
           slug: p.slug,
           name: p.name,
           brand: p.brand.name,
-          priceRupees: prices.length ? rupees(Math.min(...prices)) : null,
+          pricePaise: offered?.offer.pricePaise ?? null,
+          mrpPaise: offered?.offer.mrpPaise ?? null,
+          pack: formatPack(offered?.offer.netQuantity ?? offered?.v.netQuantity ?? null),
+          spec: p.specSummary,
+          photoId: p.photos[0]?.path ?? null,
+          leadDays: offered?.offer.leadDays ?? null,
           madeFor: p.compatibility?.trim() ? p.compatibility.trim() : null,
           locale,
         };

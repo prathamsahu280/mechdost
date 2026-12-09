@@ -13,6 +13,12 @@ const CATEGORY_KEYS: Readonly<Record<string, CategoryKey>> = {
   filters: 'filters',
 };
 
+/** A shop category's name in the reply's language (Hinglish uses the English names), or null for a slug we do not name. */
+export function categoryLabel(style: ReplyStyle, slug: string | null | undefined): string | null {
+  const key = slug ? CATEGORY_KEYS[slug] : undefined;
+  return key ? (style === 'hi' ? hi : en).categories[key] : null;
+}
+
 type BodyKey = 'both' | 'category' | 'brand' | 'generic';
 
 /**

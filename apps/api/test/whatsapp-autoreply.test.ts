@@ -30,6 +30,7 @@ const WA_ENV = {
   WHATSAPP_VERIFY_TOKEN: 'verify-token-0123456789',
 };
 const ORIGIN = 'https://mechdost.com';
+const API = 'https://api.mechdost.com';
 
 type Step = { text: string } | { tool: string; input?: Record<string, unknown> } | { cutOff: string };
 class FakeModel implements AssistantModel {
@@ -101,7 +102,12 @@ class FakeData implements AssistantData {
       slug,
       name: 'Mileage MLM42',
       brand: 'Exide',
-      priceRupees: 4999,
+      pricePaise: 499_900,
+      mrpPaise: 560_000,
+      pack: null,
+      spec: '12V 35Ah',
+      photoId: '6b8f0e0a-0000-4000-8000-000000000001',
+      leadDays: 2,
       madeFor: 'Maruti Swift',
       locale,
     });
@@ -213,6 +219,7 @@ async function setup(
       data,
       limiter,
       siteOrigin: ORIGIN,
+      apiOrigin: API,
       now: () => now,
       typing: (messageId) => {
         order.push(`typing:${messageId}`);
@@ -319,6 +326,7 @@ describe('WhatsApp AI auto-reply (webhook → job → reply)', () => {
       data: new FakeData(),
       limiter: new MemoryRateLimiter(),
       siteOrigin: ORIGIN,
+      apiOrigin: API,
       send: () => Promise.reject(new Error('nothing should be sent')),
     });
     expect(idle).toEqual({ handled: 0, retried: 0, failed: 0 });
@@ -544,13 +552,18 @@ describe('WhatsApp product list and pick (founder 2026-12-07)', () => {
     await x.tick();
     expect(x.model.calls).toHaveLength(0);
     expect(x.data.detailCalls).toEqual(['exide-mileage-mlm42']);
-    expect(x.sent).toEqual([
-      {
-        to: '+919811100131',
-        body: '*Exide Mileage MLM42*\nPrice: ₹4,999\nMade for Maruti Swift',
-        extra: { label: 'View product', url: `${ORIGIN}/shop/exide-mileage-mlm42` },
-      },
-    ]);
+    expect(x.sent).toHaveLength(1);
+    expect(x.sent[0]?.body).toContain('*Exide Mileage MLM42*');
+    expect(x.sent[0]?.body).toContain('12V 35Ah');
+    expect(x.sent[0]?.body).toContain('Price: ₹4,999  ~MRP ₹5,600~');
+    expect(x.sent[0]?.body).toContain('You save ₹601 (10%)');
+    expect(x.sent[0]?.body).toContain('Delivery in about 2 days');
+    expect(x.sent[0]?.body).not.toMatch(/Exide Exide/u);
+    expect(x.sent[0]?.extra).toEqual({
+      label: 'View & order',
+      url: `${ORIGIN}/shop/exide-mileage-mlm42`,
+      header: { image: `${API}/v1/product-photos-jpeg/6b8f0e0a-0000-4000-8000-000000000001/640` },
+    });
     expect(await x.ticketsOf({ phone: '+919811100131' })).toHaveLength(0);
     const [job] = await x.db
       .select()
@@ -680,13 +693,18 @@ describe('WhatsApp product list and pick (founder 2026-12-07)', () => {
     });
   });
 
-  it('one product found → a "View product" button, never a link preview with the raw address', async () => {
+  it('one product found → the product card ("View & order"), never a link preview with the raw address', async () => {
     const x = await setup({ script: [{ text: 'Yes, the Exide Mileage MLM42 fits your Swift.' }] });
     x.data.hits = [hit('exide-mileage-mlm42', 'Mileage MLM42', 4999)];
     await setting(x.t, 'whatsapp.ai_autoreply', true);
     await x.deliver('919811100144', { text: 'exide battery for swift' });
     await x.tick();
-    expect(x.sent[0]?.extra).toEqual({ label: 'View product', url: `${ORIGIN}/shop/exide-mileage-mlm42` });
+    // The same card as a tapped row, the model's sentence as its intro (founder 2026-12-09).
+    expect(x.sent[0]?.extra).toMatchObject({
+      label: 'View & order',
+      url: `${ORIGIN}/shop/exide-mileage-mlm42`,
+    });
+    expect(x.sent[0]?.body.startsWith('Yes, the Exide Mileage MLM42 fits your Swift.')).toBe(true);
     expect(x.sent[0]?.body).not.toMatch(/https?:/u);
   });
 });

@@ -6,6 +6,8 @@ import {
   whatsAppParamProblem,
 } from '@mechdost/shared/whatsapp';
 import {
+  WA_BUTTON_LABEL_MAX,
+  WA_HEADER_TEXT_MAX,
   WA_INTERACTIVE_BODY_MAX,
   WA_LIST_BUTTON_MAX,
   WA_LIST_DESCRIPTION_MAX,
@@ -117,6 +119,11 @@ export async function sendWhatsAppTemplate(
 export interface WhatsAppLinkButton {
   label: string;
   url: string;
+  /**
+   * The card's header (founder 2026-12-09): the product photo by https link (JPEG or PNG: Meta takes nothing else), or a
+   * short text when there is no photo. A header that does not pass the checks below is left out, never sent.
+   */
+  header?: { image: string } | { text: string };
 }
 /** One row of a list message: `id` is our `p:<slug>` code (echoed back by WhatsApp when tapped). */
 export interface WhatsAppListRow {
@@ -139,6 +146,15 @@ export type WhatsAppTextSender = (
   preview?: boolean,
 ) => Promise<{ providerId: string }>;
 
+/** The Graph API header of a link button: an https image link, or a text cut to Meta's 60; else none. */
+function linkHeader(h: WhatsAppLinkButton['header']): Record<string, unknown> | null {
+  if (!h) return null;
+  if ('image' in h)
+    return /^https:\/\/[^\s]{1,1900}$/u.test(h.image) ? { type: 'image', image: { link: h.image } } : null;
+  const text = clipWaText(h.text.replace(/\s+/gu, ' '), WA_HEADER_TEXT_MAX);
+  return text ? { type: 'text', text } : null;
+}
+
 const isList = (x: WhatsAppLinkButton | WhatsAppListMessage): x is WhatsAppListMessage => 'rows' in x;
 
 /** The Graph API message for a text, a `cta_url` button or a `list`, with Meta's limits enforced here too. */
@@ -149,15 +165,21 @@ export function whatsAppMessage(
 ): Record<string, unknown> {
   const rows = extra && isList(extra) ? extra.rows.slice(0, WA_LIST_ROWS_MAX) : [];
   if (extra && body.length <= WA_INTERACTIVE_BODY_MAX && (!isList(extra) || rows.length > 0)) {
-    if (!isList(extra))
+    if (!isList(extra)) {
+      const header = linkHeader(extra.header);
       return {
         type: 'interactive',
         interactive: {
           type: 'cta_url',
+          ...(header ? { header } : {}),
           body: { text: body },
-          action: { name: 'cta_url', parameters: { display_text: extra.label, url: extra.url } },
+          action: {
+            name: 'cta_url',
+            parameters: { display_text: clipWaText(extra.label, WA_BUTTON_LABEL_MAX), url: extra.url },
+          },
         },
       };
+    }
     return {
       type: 'interactive',
       interactive: {

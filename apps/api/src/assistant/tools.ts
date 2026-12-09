@@ -8,6 +8,17 @@ import { hitBrandSlug, namedBrands } from './search-words';
  * normal screens or support (OWASP LLM06). Results are compact JSON wrapped as data; the prompt says instructions
  * inside them are ignored.
  */
+/** "₹450 · 1 L · 10W-30": price, pack and the first part of the spec, for a card line and a WhatsApp list row. */
+export function cardSubtitle(h: Pick<ProductHit, 'priceRupees' | 'pack' | 'spec'>): string | null {
+  if (h.priceRupees === null) return null;
+  const parts = [
+    `₹${h.priceRupees.toLocaleString('en-IN')}`,
+    h.pack ?? null,
+    h.spec ? h.spec.split(' · ')[0]?.slice(0, 30) : null,
+  ].filter((t): t is string => typeof t === 'string' && t !== '');
+  return parts.join(' · ');
+}
+
 /** "Exide Xplore XLTZ4A", not "Exide Exide Xplore XLTZ4A" when the name already starts with the brand (2026-12-07). */
 export function productCardTitle(brand: string, name: string): string {
   const starts =
@@ -93,6 +104,8 @@ export interface ProductHit {
   orderableNow: boolean;
   fitsVehicleTypes: string[];
   spec: string | null;
+  /** The offered pack ("1 L", "3.5 L"); null when the catalogue does not list it. */
+  pack?: string | null;
   slug: string;
 }
 export interface WorkshopHit {
@@ -120,13 +133,26 @@ export interface RequestHit {
 }
 
 /** Read-only, actor-scoped data access for the tools. `userId` is always the verified caller (or null). */
-/** One product for a WhatsApp list pick (founder 2026-12-07): localised name, best price for the city, fitment text. */
+/**
+ * One product for a WhatsApp product card (founder 2026-12-07 list pick, 2026-12-09 card): localised name, best offer in
+ * integer paise with the MRP, the pack and spec lines, the photo id and the lead time. All read by slug, never by the model.
+ */
 export interface AssistantProductDetail {
   slug: string;
   name: string;
   brand: string;
-  /** Lowest current offer in rupees; null when it cannot be bought now. */
-  priceRupees: number | null;
+  /** Lowest current offer in paise; null when it cannot be bought now. */
+  pricePaise: number | null;
+  /** MRP of that offer in paise; null when unknown. */
+  mrpPaise?: number | null;
+  /** The offered pack ("1 L"). */
+  pack?: string | null;
+  /** The catalogue's one-line spec ("10W-30 · fully synthetic"), localised. */
+  spec?: string | null;
+  /** Cover photo id (the JPEG route serves it to WhatsApp); null = none approved. */
+  photoId?: string | null;
+  /** Days to deliver for the offer; null when unknown. */
+  leadDays?: number | null;
   /** The catalogue's vehicle list ("Maruti Swift, Hyundai i20 and 12 more"), localised; null when unknown. */
   madeFor: string | null;
   locale: 'en' | 'hi';
@@ -208,7 +234,7 @@ export async function runTool(
         cards: hits.slice(0, 5).map((h) => ({
           kind: 'product',
           title: productCardTitle(h.brand, h.name),
-          subtitle: h.priceRupees === null ? null : `₹${h.priceRupees.toLocaleString('en-IN')}`,
+          subtitle: cardSubtitle(h),
           href: ctx.path(`/shop/${h.slug}`),
         })),
         liveData: true,

@@ -6235,3 +6235,20 @@ Worker log: presearch ok, `assistant_answer` model `claude-haiku-5-5`, `outcome:
 - Copy in `assistant.srv_wa_list_body_*` (en, hi, Hinglish). `srv_wa_list_section` stays only as the list's section title.
 - Tests: `assistant-truncated.test.ts`, `whatsapp-autoreply.test.ts` (cut off with no text, en / hi / Hinglish; cut off
   after a sentence), `assistant-length.test.ts`.
+
+### Amendment 2026-12-09 (later): WhatsApp product replies are cards (founder, screenshot of "HP HP Racer Synth 10W-30")
+
+"maybe if that would not be such a bland reply, we need to keep the replies attractive so that the user would click and
+like give them a lil preview as well".
+
+- A tapped list row, and a single product answer, now send a **card**: `cta_url` with a photo header (text header when no
+  photo), name (brand never doubled), spec and pack line, price with the MRP struck through and the saving (integer
+  paise, shown from 1 %), delivery and payment notes, a friendly line, button "View & order". Text in
+  `assistant.srv_wa_card_*` (en, hi, Hinglish); emoji: one check mark and one truck.
+- List rows: title cut at a word, description "price · pack · grade"; section named by the category.
+- **Photo as JPEG.** Meta header images must be JPEG or PNG, the stored copies are WebP: new public route
+  `/v1/product-photos-jpeg/{id}/{width}` (approved only) and env `PUBLIC_API_URL` (optional; unset = text header).
+  Deploy: set `PUBLIC_API_URL=https://api.mechdost.com` on the API and worker; this is the one change that needs the
+  founder's server env.
+- Not verified against Meta here (no real message sent): first live send is the check that Meta accepts the image link;
+  a rejected send is logged as `whatsapp_ai_send_failed` and a person answers.

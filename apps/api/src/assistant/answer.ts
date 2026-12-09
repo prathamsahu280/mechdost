@@ -82,6 +82,9 @@ export interface AnswerResult {
   links: (AssistantPageLink & { action: string | null })[];
   /** The FAQ's own link (admin-set), already localised. */
   faqLink: { href: string; label: string } | null;
+  /** WhatsApp product list (2026-12-09): the brand slug and shop category the message named, for the list's words. */
+  listBrand?: string | null;
+  listCategory?: string | null;
 }
 
 export interface AnswerDeps {
@@ -400,6 +403,9 @@ catalogue already searched for this message (search_products result; call search
       cards,
       links: [...(category ? [category] : []), ...(page?.links ?? [])],
       reply,
+      ...(productQuery !== null
+        ? { listBrand: namedBrands(last)[0] ?? null, listCategory: categoryOfSearch(productQuery) }
+        : {}),
     };
   } catch (err) {
     if (err instanceof AssistantUnavailableError) {

@@ -2,6 +2,8 @@ import type { AssistantCard, ReplyStyle } from '@mechdost/shared/assistant';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import {
+  WA_BUTTON_LABEL_MAX,
+  WA_HEADER_TEXT_MAX,
   WA_INTERACTIVE_BODY_MAX,
   WA_LIST_DESCRIPTION_MAX,
   WA_LIST_ROWS_MAX,
@@ -12,8 +14,8 @@ import {
 } from '@mechdost/shared/whatsapp-autoreply';
 import type { WhatsAppLinkButton, WhatsAppListMessage, WhatsAppListRow } from '../notify/whatsapp';
 import type { AnswerResult } from './answer';
-import { productListBody } from './list-body';
-import type { AssistantProductDetail } from './tools';
+import { categoryLabel, productListBody } from './list-body';
+import { productCardTitle, type AssistantProductDetail } from './tools';
 
 /**
  * An assistant answer as one WhatsApp text message (spec 18 "WhatsApp channel", 2026-12-06). WhatsApp shows plain
@@ -206,7 +208,21 @@ const isBareHeading = (text: string) => {
   return t === '' || (t.endsWith(':') && t.split(/\s+/u).length <= 3);
 };
 
-type WaTextKey = 'list_button' | 'list_section' | 'view_product' | 'pick_price' | 'pick_made_for';
+type WaTextKey =
+  | 'list_button'
+  | 'list_section'
+  | 'view_product'
+  | 'pick_price'
+  | 'pick_made_for'
+  | 'card_view'
+  | 'card_intro'
+  | 'card_save'
+  | 'card_mrp'
+  | 'card_delivery_one'
+  | 'card_delivery_other'
+  | 'card_delivery_none'
+  | 'card_pay'
+  | 'card_no_price';
 /** A WhatsApp label in the style the person wrote in (`assistant.srv_wa_*`, Hinglish keys in Latin script). */
 const waText = (style: ReplyStyle, key: WaTextKey) => {
   const k = `srv_wa_${key}` as const;
@@ -215,6 +231,16 @@ const waText = (style: ReplyStyle, key: WaTextKey) => {
 
 /** A product card's page (`/shop/<slug>` or `/hi/shop/<slug>`, server-built from a tool result) → its slug. */
 const PRODUCT_PATH = /^(?:\/hi)?\/shop\/([a-z0-9][a-z0-9-]{0,119})$/u;
+
+/** A row title of at most 24 characters, cut at a word ("HP Milcy Turbo Plus…", not "HP Milcy Turbo Plus Gol…"). */
+export function shortRowTitle(title: string): string {
+  const chars = Array.from(title);
+  if (chars.length <= WA_LIST_TITLE_MAX) return title;
+  const head = chars.slice(0, WA_LIST_TITLE_MAX - 1);
+  const atWord = chars[WA_LIST_TITLE_MAX - 1] === ' ' ? head.length : head.lastIndexOf(' ');
+  const cut = atWord >= 8 ? head.slice(0, atWord) : head;
+  return `${cut.join('').trimEnd()}…`;
+}
 
 /**
  * List rows for the product cards of an answer (founder 2026-12-07): id `p:<slug>` (our own code, checked again when
@@ -229,7 +255,7 @@ export function productListRows(cards: readonly AssistantCard[]): WhatsAppListRo
     if (!slug) continue;
     const title = plain(c.title).replace(/\s+/gu, ' ').trim();
     const subtitle = c.subtitle ? plain(c.subtitle).replace(/\s+/gu, ' ').trim() : '';
-    const short = clipWaText(title, WA_LIST_TITLE_MAX);
+    const short = shortRowTitle(title);
     rows.push({
       id: waPickId(slug),
       title: short,
@@ -251,7 +277,8 @@ export function productListRows(cards: readonly AssistantCard[]): WhatsAppListRo
  * `whatsapp_ai_replied`.
  */
 export function buildWhatsAppReply(
-  reply: Pick<AnswerResult, 'reply' | 'links' | 'cards' | 'faqLink'>,
+  reply: Pick<AnswerResult, 'reply' | 'links' | 'cards' | 'faqLink'> &
+    Partial<Pick<AnswerResult, 'listBrand' | 'listCategory'>>,
   style: ReplyStyle,
   origin: string,
 ): {
@@ -267,7 +294,11 @@ export function buildWhatsAppReply(
       ? {
           ...reply,
           links: [],
-          reply: productListBody(style, { brand: null, category: null, count: rows.length }),
+          reply: productListBody(style, {
+            brand: reply.listBrand ?? null,
+            category: reply.listCategory ?? null,
+            count: rows.length,
+          }),
         }
       : reply;
   if (rows.length >= 2) {
@@ -276,7 +307,11 @@ export function buildWhatsAppReply(
       return {
         kind: 'list',
         body,
-        extra: { button: waText(style, 'list_button'), section: waText(style, 'list_section'), rows },
+        extra: {
+          button: waText(style, 'list_button'),
+          section: categoryLabel(style, reply.listCategory) ?? waText(style, 'list_section'),
+          rows,
+        },
         preview: false,
       };
   }
@@ -309,26 +344,97 @@ export function buildWhatsAppReply(
 
 /** Longest "Made for …" text in a pick reply. */
 const MADE_FOR_MAX = 160;
+/** Longest spec line and intro sentence on a product card (the body must stay under WhatsApp's 1,024). */
+const SPEC_MAX = 120;
+const INTRO_MAX = 240;
+/** Longest product name on a card. */
+const NAME_MAX = 100;
+
+/** Integer paise → "₹450" or "₹389.50" (whole rupees carry no decimals; Indian grouping). */
+export function rupeesText(paise: number): string {
+  const whole = Math.floor(paise / 100);
+  const frac = paise % 100;
+  const grouped = whole.toLocaleString('en-IN');
+  return `₹${grouped}${frac === 0 ? '' : `.${String(frac).padStart(2, '0')}`}`;
+}
 
 /**
- * The reply to a tapped product row (founder 2026-12-07): its name, the price when it can be bought now, "Made for
- * <vehicles>" when the catalogue knows them, and a link button to the product page in the reply's language. Catalogue
- * text is neutralised; the address is server-built from the slug.
+ * The photo WhatsApp fetches for a card's header: our JPEG route at 640 px (Meta takes JPEG or PNG only; the stored
+ * copies are WebP). Needs the API's public https address; without a photo or that address there is no image header.
+ */
+export function waPhotoUrl(
+  photoId: string | null | undefined,
+  apiBase: string | null | undefined,
+): string | null {
+  if (!photoId || !apiBase?.startsWith('https://')) return null;
+  return `${apiBase.replace(/\/+$/u, '')}/v1/product-photos-jpeg/${photoId}/640`;
+}
+
+/**
+ * A product as one WhatsApp card (founder 2026-12-09, after "HP HP Racer Synth 10W-30" and a bare button): photo
+ * header (text header when there is no photo), an intro line, the name, one spec line (spec · pack), the price with the
+ * MRP struck through and the saving, delivery and payment notes, "Made for …", and a "View & order" button. The
+ * saving is computed in integer paise and shown only from 1 %. Catalogue and partner text is neutralised; the address
+ * is server-built from the slug. The body is trimmed line by line (last first) to fit WhatsApp's 1,024 characters.
+ * `intro` is the model's own sentence when the card answers a question; else a stock line.
  */
 export function formatWhatsAppPick(
   p: AssistantProductDetail,
   style: ReplyStyle,
   origin: string,
+  opts: { photoUrl?: string | null; intro?: string | null } = {},
 ): { body: string; button: WhatsAppLinkButton } {
-  const name = plain(`${p.brand} ${p.name}`).replace(/\s+/gu, ' ').trim();
-  const lines = [`*${name}*`];
-  if (p.priceRupees !== null)
-    lines.push(waText(style, 'pick_price').replace('{price}', `₹${p.priceRupees.toLocaleString('en-IN')}`));
+  const name = plain(productCardTitle(p.brand, p.name)).replace(/\s+/gu, ' ').trim().slice(0, NAME_MAX);
+  const intro = opts.intro ? clipWaText(plain(opts.intro).replace(/\s+/gu, ' '), INTRO_MAX) : '';
+  const specLine = clipWaText(
+    [p.spec ? plain(p.spec) : '', p.pack ? plain(p.pack) : '']
+      .map((t) => t.replace(/\s+/gu, ' ').trim())
+      .filter((t) => t !== '')
+      .join(' · '),
+    SPEC_MAX,
+  );
+  const lines: string[] = [intro || waText(style, 'card_intro'), '', `*${name}*`];
+  if (specLine) lines.push(specLine);
+  if (p.pricePaise === null) lines.push(waText(style, 'card_no_price'));
+  else {
+    const hasMrp = typeof p.mrpPaise === 'number' && p.mrpPaise > p.pricePaise;
+    const price = waText(style, 'pick_price').replace('{price}', rupeesText(p.pricePaise));
+    lines.push(
+      hasMrp
+        ? `${price}  ~${waText(style, 'card_mrp').replace('{mrp}', rupeesText(p.mrpPaise ?? 0))}~`
+        : price,
+    );
+    if (hasMrp) {
+      const saving = (p.mrpPaise ?? 0) - p.pricePaise;
+      const percent = Math.floor((saving * 100) / (p.mrpPaise ?? 1));
+      if (percent >= 1)
+        lines.push(
+          waText(style, 'card_save')
+            .replace('{saving}', rupeesText(saving))
+            .replace('{percent}', String(percent)),
+        );
+    }
+    lines.push(
+      p.leadDays === null || p.leadDays === undefined || p.leadDays < 1
+        ? waText(style, 'card_delivery_none')
+        : waText(style, p.leadDays === 1 ? 'card_delivery_one' : 'card_delivery_other').replace(
+            '{days}',
+            String(p.leadDays),
+          ),
+      waText(style, 'card_pay'),
+    );
+  }
   const madeFor = p.madeFor ? clipWaText(plain(p.madeFor).replace(/\s+/gu, ' '), MADE_FOR_MAX) : '';
   if (madeFor) lines.push(waText(style, 'pick_made_for').replace('{vehicle}', madeFor));
+  while (Array.from(lines.join('\n')).length > WA_INTERACTIVE_BODY_MAX && lines.length > 3) lines.pop();
   const path = `${p.locale === 'hi' ? '/hi' : ''}/shop/${p.slug}`;
+  const photo = opts.photoUrl?.startsWith('https://') ? opts.photoUrl : null;
   return {
-    body: lines.join('\n'),
-    button: { label: waText(style, 'view_product'), url: siteUrl(origin, path) ?? `${origin}/shop` },
+    body: clipWaText(lines.join('\n'), WA_INTERACTIVE_BODY_MAX),
+    button: {
+      label: clipWaText(waText(style, 'card_view'), WA_BUTTON_LABEL_MAX),
+      url: siteUrl(origin, path) ?? `${origin}/shop`,
+      header: photo ? { image: photo } : { text: clipWaText(name, WA_HEADER_TEXT_MAX) },
+    },
   };
 }

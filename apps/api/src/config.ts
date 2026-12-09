@@ -97,6 +97,11 @@ const schema = z
       .default('mechdost.com'),
     /** The website origin, for links in emails. */
     WEB_BASE_URL: z.url().default('http://localhost:3000'),
+    /**
+     * The API's public https address (e.g. https://api.mechdost.com). WhatsApp product cards fetch the photo from
+     * `{this}/v1/product-photos-jpeg/...`; unset = cards carry a text header instead of the photo.
+     */
+    PUBLIC_API_URL: z.url().optional(),
     /** Grievance officer contact shown in the email footer; the line stays hidden while this is unset (Q15b). */
     EMAIL_GRIEVANCE_CONTACT: z.string().trim().min(3).max(200).optional(),
     /**
@@ -442,6 +447,7 @@ function toConfig(env: z.infer<typeof schema>) {
         }
       : null,
     webBaseUrl: env.WEB_BASE_URL,
+    publicApiUrl: env.PUBLIC_API_URL ?? null,
     webInternalUrl: env.WEB_INTERNAL_URL ?? null,
     revalidateSecret: env.REVALIDATE_SECRET ?? null,
     ustaadShareSecret: env.USTAAD_SHARE_SECRET ?? null,

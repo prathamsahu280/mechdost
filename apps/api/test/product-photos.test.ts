@@ -254,6 +254,19 @@ describe('staff upload and list', () => {
     expect((await image('/product-photos/not-a-uuid/640')).status).toBe(404);
   });
 
+  // Founder 2026-12-09: WhatsApp card headers take JPEG or PNG only; the stored copies are WebP.
+  it('serves an approved photo as a JPEG for WhatsApp (public, immutable, four widths only)', async () => {
+    const id = photosOf(await call(admin, 'GET', base()))[0]!.id;
+    const res = await image(`/product-photos-jpeg/${id}/640`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('image/jpeg');
+    expect(res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    const bytes = Buffer.from(await res.arrayBuffer());
+    expect([...bytes.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+    expect((await image(`/product-photos-jpeg/${id}/500`)).status).toBe(404);
+    expect((await image(`/product-photos-jpeg/${randomUUID()}/640`)).status).toBe(404);
+  });
+
   it('a cache hit returns the same bytes and headers as a miss and skips Storage', async () => {
     const id = photosOf(await call(admin, 'GET', base()))[0]!.id;
     photoCache.evict(id); // earlier tests may have warmed it
@@ -374,6 +387,10 @@ describe('shop photos', () => {
 
     // not public, not in the catalogue
     expect((await image(`/product-photos/${photo.id}/640`)).status).toBe(404);
+    expect((await image(`/product-photos-jpeg/${photo.id}/640`)).status).toBe(404);
+    expect((await image(photo.previewUrl.replace('/product-photos/', '/product-photos-jpeg/'))).status).toBe(
+      404,
+    );
     const tampered = photo.previewUrl.replace(/s=[^&]+/, 's=AAAA');
     expect((await image(tampered)).status).toBe(404);
     const gets = storage.gets;
