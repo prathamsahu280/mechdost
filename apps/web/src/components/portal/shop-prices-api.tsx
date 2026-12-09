@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { adminApi } from '@/lib/admin-api';
 import { track } from '@/lib/analytics';
-import { formatPrice } from '@/lib/format';
+import { formatMrp, formatPrice } from '@/lib/format';
 import { parseRupees } from '@/lib/money-input';
 import { MyShops, type MyShopDto } from '@mechdost/shared/shop-api';
 import { apiErrorKey, priceRows, type PriceRow } from '@/lib/order-views';
@@ -137,8 +137,8 @@ function PriceRowCard({
       setError(t('priceErrFormat'));
       return;
     }
-    if (parsed.paise > row.mrpPaise) {
-      setError(t('priceErrAboveMrp', { mrp: formatPrice(row.mrpPaise) }));
+    if (row.mrpPaise !== null && parsed.paise > row.mrpPaise) {
+      setError(t('priceErrAboveMrp', { mrp: formatMrp(row.mrpPaise) }));
       return;
     }
     setBusy(true);
@@ -160,7 +160,7 @@ function PriceRowCard({
   return (
     <li className={portalCard}>
       <p className="font-bold text-ink">{row.product}</p>
-      <p className="text-xs text-muted">{t('priceMrp', { mrp: formatPrice(row.mrpPaise) })}</p>
+      <p className="text-xs text-muted">{t('priceMrp', { mrp: formatMrp(row.mrpPaise) })}</p>
       <div className="mt-2 space-y-1 text-sm">
         {row.livePaise !== null ? (
           <p className="font-bold text-ink">{t('priceOnSale', { price: formatPrice(row.livePaise) })}</p>

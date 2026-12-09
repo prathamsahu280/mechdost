@@ -68,7 +68,7 @@ export async function listBrandGroups(db: Tx): Promise<BrandGroup[]> {
         (select count(*) from products p where p.brand_id = b.id) as products,
         (select count(*) from products p where p.brand_id = b.id and p.status = 'live') as live,
         (select count(*) from product_variants v join products p on p.id = v.product_id
-          where p.brand_id = b.id and v.status = 'active' and v.mrp_paise is null) as missing,
+          where p.brand_id = b.id and v.status = 'active' and v.mrp_paise is null and not v.mrp_exempt_bulk) as missing,
         null::text as brand_slug
       from brands b order by lower(b.name), b.slug`),
   );
@@ -78,7 +78,7 @@ export async function listBrandGroups(db: Tx): Promise<BrandGroup[]> {
         (select count(*) from products p where p.range_id = r.id) as products,
         (select count(*) from products p where p.range_id = r.id and p.status = 'live') as live,
         (select count(*) from product_variants v join products p on p.id = v.product_id
-          where p.range_id = r.id and v.status = 'active' and v.mrp_paise is null) as missing,
+          where p.range_id = r.id and v.status = 'active' and v.mrp_paise is null and not v.mrp_exempt_bulk) as missing,
         b.slug as brand_slug
       from product_ranges r join brands b on b.id = r.brand_id order by r.sort, lower(r.name), r.slug`),
   );

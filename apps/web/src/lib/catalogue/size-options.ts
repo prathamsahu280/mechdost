@@ -10,6 +10,8 @@ export interface SizeText {
   mrpOnly: (paise: number) => string;
   save: (percent: number) => string;
   unit: (per: 'litre' | 'kg' | 'piece' | 'metre', paise: number) => string;
+  /** "Bulk pack · MRP not applicable · Not for retail sale" (2026-12-09). */
+  bulkPack: string;
   inStock: string;
   onRequest: string;
   outOfStock: string;
@@ -37,6 +39,7 @@ export function sizeOptions(variants: readonly VariantView[], text: SizeText): S
       priceText: hasPrice && v.pricePaise !== null ? text.price(v.pricePaise) : null,
       mrpText: hasPrice && v.mrpPaise !== null && off ? text.mrp(v.mrpPaise) : null,
       saveText: off ? text.save(off) : null,
+      bulkText: hasPrice && v.mrpExempt === true && v.mrpPaise === null ? text.bulkPack : null,
       unitText: unit ? text.unit(unit.per, unit.paise) : null,
       mrpOnlyText: !hasPrice && v.mrpPaise !== null && v.mrpPaise > 0 ? text.mrpOnly(v.mrpPaise) : null,
       availabilityText: hasPrice ? text.inStock : v.priceOnRequest ? text.onRequest : text.outOfStock,

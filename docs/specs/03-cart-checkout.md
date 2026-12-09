@@ -415,3 +415,10 @@ Founder, 2026-12-09: "No, always charge Rs 40 courier". A courier order (remote 
 `checkout.remote_shipping_paise` per shop part: the free-delivery threshold (PIN override, shop, city setting) is not
 applied to it, in the quote, in `placeOrder` and in sell-on-order lines; its group shows `freeDeliveryMinPaise: null`. A
 Raipur (local) PIN keeps the threshold. Test: `open-chhattisgarh.test.ts` "always charges the courier fee".
+
+## MRP-exempt bulk packs (2026-12-09)
+
+The quote line of an MRP-exempt pack has `mrpPaise: null` and `mrpExempt: true`: no "% off", no MRP in the savings estimate
+(the savings maths already skips a line without an MRP). `order_items.mrp_exempt_bulk` snapshots it and the order receipt
+prints "Bulk pack · MRP not applicable · Not for retail sale" after the item (hi: "बल्क पैक · एमआरपी लागू नहीं · खुदरा बिक्री के
+लिए नहीं"). Cart sellability and the sell-on-order checkout price accept the pack with no MRP. See spec 02.

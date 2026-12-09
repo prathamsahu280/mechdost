@@ -30,6 +30,8 @@ export interface PriceBoardPin {
 export interface PriceBoardVariant {
   sku: string;
   mrpPaise: number | null;
+  /** MRP-exempt bulk pack (2026-12-09): the price has no MRP ceiling. */
+  mrpExempt: boolean;
   city: AdminPriceRef | null;
   pins: PriceBoardPin[];
 }
@@ -92,7 +94,12 @@ export async function getPriceBoard(
 ): Promise<PriceBoard> {
   const city = await cityByCode(db, input.cityCode);
   const variants = await db
-    .select({ id: productVariants.id, sku: productVariants.sku, mrpPaise: productVariants.mrpPaise })
+    .select({
+      id: productVariants.id,
+      sku: productVariants.sku,
+      mrpPaise: productVariants.mrpPaise,
+      mrpExempt: productVariants.mrpExemptBulk,
+    })
     .from(productVariants)
     .innerJoin(products, eq(products.id, productVariants.productId))
     .where(and(eq(products.slug, input.productSlug), eq(productVariants.status, 'active')))
@@ -112,6 +119,7 @@ export async function getPriceBoard(
     out.push({
       sku: v.sku,
       mrpPaise: v.mrpPaise,
+      mrpExempt: v.mrpExempt,
       city: cityRow ? { pricePaise: cityRow.price, version: cityRow.version } : null,
       pins: [...shops.entries()].map(([pincode, s]) => ({
         pincode,
@@ -125,9 +133,16 @@ export async function getPriceBoard(
   return { productSlug: input.productSlug, cityCode: city.code, variants: out };
 }
 
-async function variantBySku(db: Tx, sku: string): Promise<{ id: string; mrpPaise: number | null }> {
+async function variantBySku(
+  db: Tx,
+  sku: string,
+): Promise<{ id: string; mrpPaise: number | null; mrpExempt: boolean }> {
   const [v] = await db
-    .select({ id: productVariants.id, mrpPaise: productVariants.mrpPaise })
+    .select({
+      id: productVariants.id,
+      mrpPaise: productVariants.mrpPaise,
+      mrpExempt: productVariants.mrpExemptBulk,
+    })
     .from(productVariants)
     .where(eq(productVariants.sku, sku))
     .limit(1);
@@ -155,7 +170,8 @@ export async function setAdminPrice(
   },
 ): Promise<{ version: number; sellOnOrder: boolean }> {
   const variant = await variantBySku(db, input.sku);
-  if (variant.mrpPaise === null)
+  // An MRP-exempt bulk pack may be priced with no MRP (2026-12-09); every other pack needs its MRP first.
+  if (variant.mrpPaise === null && !variant.mrpExempt)
     throw new ValidationError("Set this pack's MRP before its price", 'MRP_MISSING');
   const mrpPaise = variant.mrpPaise;
   const city = await cityByCode(db, input.cityCode);
@@ -235,7 +251,9 @@ export interface SellOnOrderPriceRow {
   product: string;
   productHi: string | null;
   brand: string;
-  mrpPaise: number;
+  /** Null for an MRP-exempt bulk pack (2026-12-09). */
+  mrpPaise: number | null;
+  mrpExempt: boolean;
   pricePaise: number;
   /** Null = the city price; else the PIN override. */
   pincode: string | null;
@@ -260,17 +278,18 @@ export async function listSellOnOrderPrices(
     name_hi: string | null;
     brand: string;
     mrp_paise: unknown;
+    mrp_exempt_bulk: boolean;
     selling_paise: unknown;
     pincode: string | null;
     updated_at: string | Date;
   }>(
     await db.execute(sql`
-      select ap.id, v.sku, p.name, p.name_hi, b.name as brand, v.mrp_paise, ap.selling_paise, ap.pincode, ap.updated_at
+      select ap.id, v.sku, p.name, p.name_hi, b.name as brand, v.mrp_paise, v.mrp_exempt_bulk, ap.selling_paise, ap.pincode, ap.updated_at
       from admin_prices ap
-      join product_variants v on v.id = ap.variant_id and v.status = 'active' and v.mrp_paise is not null
+      join product_variants v on v.id = ap.variant_id and v.status = 'active' and (v.mrp_paise is not null or v.mrp_exempt_bulk)
       join products p on p.id = v.product_id
       join brands b on b.id = p.brand_id
-      where ap.city_id = ${city.id} and ap.selling_paise <= v.mrp_paise
+      where ap.city_id = ${city.id} and (v.mrp_paise is null or ap.selling_paise <= v.mrp_paise)
         ${input.cursor ? sql`and ap.id > ${input.cursor}::uuid` : sql``}
         and not exists (
           select 1 from shop_inventory si
@@ -290,7 +309,8 @@ export async function listSellOnOrderPrices(
       product: r.name,
       productHi: r.name_hi,
       brand: r.brand,
-      mrpPaise: num(r.mrp_paise),
+      mrpPaise: r.mrp_paise === null ? null : num(r.mrp_paise),
+      mrpExempt: r.mrp_exempt_bulk,
       pricePaise: num(r.selling_paise),
       pincode: r.pincode,
       updatedAt: new Date(r.updated_at),

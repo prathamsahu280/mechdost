@@ -18,7 +18,7 @@ import {
 import { adminApi } from '@/lib/admin-api';
 import { commonErrorKey } from '@/lib/api-error-key';
 import { track } from '@/lib/analytics';
-import { formatPrice } from '@/lib/format';
+import { formatMrp, formatPrice } from '@/lib/format';
 import { parseRupees } from '@/lib/money-input';
 import { newestRequestBySku, priceRowState, shopIdFromRoles } from '@/lib/partner-onboarding-view';
 import { portalCard, portalField, portalPrimary, portalQuiet } from './portal-styles';
@@ -178,8 +178,8 @@ function PriceRow({
       setError(t('priceErrFormat'));
       return;
     }
-    if (parsed.paise > offer.mrpPaise) {
-      setError(t('priceErrAboveMrp', { mrp: formatPrice(offer.mrpPaise) }));
+    if (offer.mrpPaise !== null && parsed.paise > offer.mrpPaise) {
+      setError(t('priceErrAboveMrp', { mrp: formatMrp(offer.mrpPaise) }));
       return;
     }
     setBusy(true);
@@ -191,7 +191,7 @@ function PriceRow({
     if (!res.ok) {
       setError(
         res.code === 'PRICE_ABOVE_MRP'
-          ? t('priceErrAboveMrp', { mrp: formatPrice(offer.mrpPaise) })
+          ? t('priceErrAboveMrp', { mrp: formatMrp(offer.mrpPaise) })
           : res.code === 'PRICE_INVALID'
             ? t('priceErrFormat')
             : res.code === 'PRODUCT_NOT_LIVE'
@@ -246,7 +246,7 @@ function PriceRow({
       <p data-user-content className="font-bold text-ink">
         {offer.product}
       </p>
-      <p className="text-xs text-muted">{t('priceMrp', { mrp: formatPrice(offer.mrpPaise) })}</p>
+      <p className="text-xs text-muted">{t('priceMrp', { mrp: formatMrp(offer.mrpPaise) })}</p>
       <div className="mt-2 space-y-1 text-sm">
         {lines.map((s) => (
           <p key={s} className="font-bold text-ink">

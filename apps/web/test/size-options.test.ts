@@ -8,6 +8,7 @@ const text: SizeText = {
   mrpOnly: (p) => `MRP only ${p}`,
   save: (n) => `Save ${String(n)}%`,
   unit: (per, p) => `${p} per ${per}`,
+  bulkPack: 'Bulk pack, MRP not applicable',
   inStock: 'In stock',
   onRequest: 'Price on request',
   outOfStock: 'Out of stock',
@@ -29,6 +30,25 @@ const base: VariantView = {
 };
 
 describe('size options for the picker', () => {
+  it('an MRP-exempt bulk pack shows the statement, no MRP, no saving, and is not price on request', () => {
+    const [o] = sizeOptions(
+      [{ ...base, mrpPaise: null, mrpExempt: true, priceOnRequest: false, pricePaise: 8_000_000 }],
+      text,
+    );
+    expect(o).toMatchObject({
+      priceText: 'Rs 80000',
+      mrpText: null,
+      saveText: null,
+      bulkText: 'Bulk pack, MRP not applicable',
+      priceOnRequest: false,
+      availabilityText: 'In stock',
+    });
+  });
+
+  it('a normal pack never carries the bulk statement', () => {
+    expect(sizeOptions([base], text)[0]?.bulkText).toBeNull();
+  });
+
   it('a size with an offer shows price, MRP, saving and delivery', () => {
     const [o] = sizeOptions([base], text);
     expect(o).toMatchObject({

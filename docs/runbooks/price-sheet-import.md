@@ -71,3 +71,9 @@ duplicate SKUs. Switch the setting off and `NO_SHOP` refuses again. The saved ro
 order. Deploy order: migration 0153 first, then API + worker + web, then re-run the sheet (dry run first). After the import the
 priced products (shop or sell on order) list first in the shop, each group in the daily mix; turning the switch off later
 only stops new sales on order, open orders keep flowing.
+
+## MRP-exempt bulk packs (2026-12-09)
+
+A pack flagged MRP-exempt (25 L / 25 kg or more, Admin, Catalogue, Sizes, or `pnpm db:mrp-exempt:mark`, runbook
+`mrp-exempt-bulk.md`) is priced by this import with no MRP: the row needs a price above zero and nothing else. Mark the packs
+first; an unmarked pack without an MRP is still refused (`MRP_MISSING`). Every pack that has an MRP still must not exceed it.

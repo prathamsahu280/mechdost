@@ -143,6 +143,20 @@ describe('order receipt document', () => {
     expect(doc.payment.status).toBe('paid');
   });
 
+  it('an MRP-exempt bulk pack line says so in the document language (2026-12-09)', () => {
+    const src = order();
+    const first = src.items[0];
+    if (!first) throw new Error('fixture has no items');
+    const exempt = { ...src, items: [{ ...first, mrpExempt: true }, ...src.items.slice(1)] };
+    expect(orderReceiptDocument(exempt, 'en').lines[0]?.description).toContain(
+      'MRP not applicable · Not for retail sale',
+    );
+    expect(orderReceiptDocument(exempt, 'hi').lines[0]?.description).toContain(
+      'एमआरपी लागू नहीं · खुदरा बिक्री के लिए नहीं',
+    );
+    expect(orderReceiptDocument(exempt, 'en').lines[1]?.description).not.toContain('MRP');
+  });
+
   it('shows the Hindi item title when there is one, the English one otherwise', () => {
     const doc = orderReceiptDocument(order(), 'hi');
     expect(doc.lines.map((l) => l.description)).toEqual(['बॉश ब्रेक पैड', 'Engine Oil 5W-30']);

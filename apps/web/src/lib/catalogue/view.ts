@@ -22,7 +22,8 @@ export interface CardView {
   vehicleTypes: readonly VehicleType[];
   /** Vehicle segments in the shown order, named in the page language (design 2026-11-25); empty = none set. */
   segments: readonly { code: VehicleSegment; name: string }[];
-  price: { pricePaise: number; mrpPaise: number | null } | null;
+  /** `mrpExempt`: a bulk pack with no MRP (2026-12-09): shown as "MRP not applicable · Not for retail sale", never "% off". */
+  price: { pricePaise: number; mrpPaise: number | null; mrpExempt?: boolean } | null;
   /** Lowest pack MRP, shown as "MRP ₹x" when there is no price (no shop offer yet); never a price, never sellable. */
   mrpFrom: { paise: number; varies: boolean } | null;
   /** Net quantity of the pack the price is for (unit price, design 2026-11-13); null when not listed. */
@@ -54,6 +55,8 @@ export interface VariantView {
   label: string;
   pricePaise: number | null;
   mrpPaise: number | null;
+  /** MRP-exempt bulk pack (2026-12-09): has no MRP by law, so it is not "price on request". */
+  mrpExempt?: boolean;
   priceOnRequest: boolean;
   inStock: boolean;
   leadDays: number | null;

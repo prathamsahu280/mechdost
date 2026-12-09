@@ -1,4 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
+import { canBeMrpExempt, isNetQuantity, type MrpExemptReason } from '@mechdost/shared/product-attributes';
 import { variantLabel } from '@mechdost/shared/variants';
 import { auditLog, productVariants, products } from '../schema';
 import { ConflictError, NotFoundError, pgCode, ValidationError } from './errors';
@@ -37,6 +38,9 @@ export interface VariantChanges {
   mrpPaise?: number | null;
   barcode?: string | null;
   status?: 'active' | 'archived';
+  /** Mark or unmark a 25 L / 25 kg or larger pack as MRP-exempt (2026-12-09); marking needs `mrpExemptReason`. */
+  mrpExemptBulk?: boolean;
+  mrpExemptReason?: MrpExemptReason;
 }
 
 function cleanOptions(options: VariantOptions): Record<string, string> {
@@ -137,7 +141,8 @@ export async function updateVariant(
     c.options === undefined &&
     c.mrpPaise === undefined &&
     c.barcode === undefined &&
-    c.status === undefined
+    c.status === undefined &&
+    c.mrpExemptBulk === undefined
   )
     throw new ValidationError('Nothing to change', 'EMPTY_PATCH');
   if (c.mrpPaise !== undefined) checkMrp(c.mrpPaise);
@@ -153,6 +158,9 @@ export async function updateVariant(
         barcode: productVariants.barcode,
         status: productVariants.status,
         version: productVariants.version,
+        netQty: productVariants.netQty,
+        netUnit: productVariants.netUnit,
+        exempt: productVariants.mrpExemptBulk,
       })
       .from(productVariants)
       .where(eq(productVariants.sku, input.sku))
@@ -169,6 +177,17 @@ export async function updateVariant(
     if (optionChanges !== undefined && variantLabel(nextOptions) === '')
       throw new ValidationError('A size needs a label', 'VARIANT_LABEL');
     const nextMrp = c.mrpPaise === undefined ? cur.mrpPaise : c.mrpPaise;
+    const nextExempt = c.mrpExemptBulk ?? cur.exempt;
+    if (c.mrpExemptBulk === true) {
+      if (c.mrpExemptReason !== 'BULK_INSTITUTIONAL')
+        throw new ValidationError('A reason code is required', 'MRP_EXEMPT_REASON');
+      const q = { qty: cur.netQty, unit: cur.netUnit };
+      if (!isNetQuantity(q) || !canBeMrpExempt(q))
+        throw new ConflictError(
+          'Only a pack of 25 L or 25 kg or more can be MRP-exempt: set its net quantity first',
+          'MRP_EXEMPT_NEEDS_BULK_PACK',
+        );
+    }
     const nextStatus = c.status ?? (cur.status === 'archived' ? 'archived' : 'active');
 
     if (c.mrpPaise !== undefined && c.mrpPaise !== null) {
@@ -199,6 +218,8 @@ export async function updateVariant(
       .set({
         options: nextOptions,
         mrpPaise: nextMrp,
+        mrpExemptBulk: nextExempt,
+        mrpExemptReason: nextExempt ? 'BULK_INSTITUTIONAL' : null,
         barcode: barcode === undefined ? cur.barcode : barcode,
         status: nextStatus,
         version: sql`${productVariants.version} + 1`,
@@ -212,11 +233,31 @@ export async function updateVariant(
     await tx.insert(auditLog).values({
       actorUserId: input.staffUserId,
       actorRole: 'staff',
-      action: action === 'edited' ? 'variant.updated' : `variant.${action}`,
+      action:
+        c.mrpExemptBulk !== undefined && c.mrpExemptBulk !== cur.exempt
+          ? c.mrpExemptBulk
+            ? 'variant.mrp_exempt_set'
+            : 'variant.mrp_exempt_cleared'
+          : action === 'edited'
+            ? 'variant.updated'
+            : `variant.${action}`,
       entity: 'product_variant',
       entityId: cur.id,
-      before: { options: cur.options, mrpPaise: cur.mrpPaise, barcode: cur.barcode, status: cur.status },
-      after: { options: nextOptions, mrpPaise: nextMrp, barcode: barcode ?? cur.barcode, status: nextStatus },
+      before: {
+        options: cur.options,
+        mrpPaise: cur.mrpPaise,
+        barcode: cur.barcode,
+        status: cur.status,
+        mrpExemptBulk: cur.exempt,
+      },
+      after: {
+        options: nextOptions,
+        mrpPaise: nextMrp,
+        barcode: barcode ?? cur.barcode,
+        status: nextStatus,
+        mrpExemptBulk: nextExempt,
+        ...(nextExempt ? { reason: 'BULK_INSTITUTIONAL' } : {}),
+      },
     });
     const [prod] = await tx
       .select({ slug: products.slug })

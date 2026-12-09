@@ -13,11 +13,12 @@ export type AdminPriceIssue = 'MRP_EXCEEDED' | 'BELOW_SHOP_PRICE' | 'NO_SHOP' | 
  */
 export function checkAdminPrice(input: {
   pricePaise: number;
-  mrpPaise: number;
+  /** Null = an MRP-exempt bulk pack with no MRP: no ceiling (2026-12-09). */
+  mrpPaise: number | null;
   lowestShopPaise: number | null;
 }): AdminPriceIssue | null {
   if (!Number.isSafeInteger(input.pricePaise) || input.pricePaise <= 0) return 'BAD_PRICE';
-  if (input.pricePaise > input.mrpPaise) return 'MRP_EXCEEDED';
+  if (input.mrpPaise !== null && input.pricePaise > input.mrpPaise) return 'MRP_EXCEEDED';
   if (input.lowestShopPaise === null) return 'NO_SHOP';
   if (input.pricePaise < input.lowestShopPaise) return 'BELOW_SHOP_PRICE';
   return null;

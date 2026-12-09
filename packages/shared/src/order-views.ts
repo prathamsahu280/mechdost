@@ -74,7 +74,9 @@ export const ShopOffer = z.object({
   sku: z.string(),
   product: z.string(),
   productSlug: z.string(),
-  mrpPaise: z.number().int(),
+  /** Null for an MRP-exempt bulk pack (2026-12-09). */
+  mrpPaise: z.number().int().nullable(),
+  mrpExempt: z.boolean().optional(),
   sellingPaise: z.number().int(),
   onHand: z.number().int(),
   reserved: z.number().int(),
@@ -94,7 +96,8 @@ export const ShopPriceRequest = z.object({
   status: z.string(),
   sku: z.string(),
   product: z.string(),
-  mrpPaise: z.number().int(),
+  mrpPaise: z.number().int().nullable(),
+  mrpExempt: z.boolean().optional(),
   requestedPaise: z.number().int(),
   reasonCode: z.string().nullable(),
 });

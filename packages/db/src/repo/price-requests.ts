@@ -30,6 +30,7 @@ async function variantForSku(tx: Tx, sku: string) {
     .select({
       id: productVariants.id,
       mrp: productVariants.mrpPaise,
+      exempt: productVariants.mrpExemptBulk,
       vStatus: productVariants.status,
       pStatus: products.status,
     })
@@ -38,14 +39,17 @@ async function variantForSku(tx: Tx, sku: string) {
     .where(eq(productVariants.sku, sku))
     .limit(1);
   if (!v) throw new NotFoundError('No such SKU');
-  if (v.mrp === null) throw new ConflictError('This pack has no MRP yet; it cannot be priced', 'MRP_MISSING');
-  return { ...v, mrp: v.mrp };
+  // An MRP-exempt bulk pack may have none (2026-12-09): `mrp` null then means no ceiling.
+  if (v.mrp === null && !v.exempt)
+    throw new ConflictError('This pack has no MRP yet; it cannot be priced', 'MRP_MISSING');
+  return v;
 }
 
-function checkPrice(pricePaise: number, mrp: number) {
+function checkPrice(pricePaise: number, mrp: number | null) {
   if (!Number.isSafeInteger(pricePaise) || pricePaise <= 0)
     throw new ValidationError('Enter a price above zero', 'PRICE_INVALID');
-  if (pricePaise > mrp) throw new ValidationError('The price cannot be above the MRP', 'PRICE_ABOVE_MRP');
+  if (mrp !== null && pricePaise > mrp)
+    throw new ValidationError('The price cannot be above the MRP', 'PRICE_ABOVE_MRP');
 }
 
 export async function submitPriceRequest(
@@ -259,6 +263,7 @@ export async function listPriceRequests(
       sku: productVariants.sku,
       product: products.name,
       mrpPaise: productVariants.mrpPaise,
+      mrpExempt: productVariants.mrpExemptBulk,
       requestedPaise: shopPriceRequests.requestedPaise,
       previousPaise: shopPriceRequests.previousPaise,
       onHand: shopPriceRequests.onHand,
@@ -299,10 +304,8 @@ export async function listPriceRequests(
         : [asc(shopPriceRequests.createdAt), asc(shopPriceRequests.id)]),
     )
     .limit(limit + 1);
-  // A request needs an MRP to exist, so the filter never drops a row; it only narrows the type.
-  const items = rows
-    .slice(0, limit)
-    .flatMap((r) => (r.mrpPaise === null ? [] : [{ ...r, mrpPaise: r.mrpPaise }]));
+  // A request needs an MRP (or the bulk exemption) to exist, so the filter never drops a row.
+  const items = rows.slice(0, limit).filter((r) => r.mrpPaise !== null || r.mrpExempt);
   return { items, more: rows.length > limit };
 }
 

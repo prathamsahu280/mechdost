@@ -6,6 +6,11 @@ export function formatPrice(paise: number): string {
   return full.endsWith('.00') ? full.slice(0, -3) : full;
 }
 
+/** The MRP, or a dash for an MRP-exempt bulk pack that has none (2026-12-09): the pages that print an MRP never throw on null. */
+export function formatMrp(mrpPaise: number | null): string {
+  return mrpPaise === null ? '—' : formatPrice(mrpPaise);
+}
+
 /** Whole-number discount percentage, or null when there is no MRP above the price. */
 export function discountPercent(pricePaise: number, mrpPaise?: number): number | null {
   if (!mrpPaise || mrpPaise <= pricePaise) return null;

@@ -801,7 +801,7 @@ function VariantPrices({
   const mrp = v.mrpPaise;
 
   async function save(raw: string, pincode: string | null, version: number | null, lowest: number | null) {
-    if (mrp === null) {
+    if (mrp === null && v.mrpExempt !== true) {
       setNotice({ kind: 'error', text: t('cat_err_MRP_MISSING') });
       return;
     }
@@ -844,9 +844,12 @@ function VariantPrices({
       className="space-y-3 border-t border-line pt-4 first:border-0 first:pt-0"
     >
       <h4 id={`price-${v.sku}`} className="text-sm font-extrabold text-ink">
-        {v.sku} · MRP {mrp === null ? t('cat_mrpNone') : formatPrice(mrp)}
+        {v.sku} · MRP{' '}
+        {mrp === null ? t(v.mrpExempt === true ? 'cat_mrpExempt' : 'cat_mrpNone') : formatPrice(mrp)}
       </h4>
-      {mrp === null ? <p className="text-xs text-muted">{t('cat_err_MRP_MISSING')}</p> : null}
+      {mrp === null && v.mrpExempt !== true ? (
+        <p className="text-xs text-muted">{t('cat_err_MRP_MISSING')}</p>
+      ) : null}
       <MrpEdit sku={v.sku} mrp={mrp} onSaved={onSaved} />
       <form
         onSubmit={(e) => {
@@ -877,7 +880,8 @@ function VariantPrices({
           ? t('cat_cityNoShop')
           : t('cat_cityHint', {
               floor: formatPrice(floor),
-              mrp: mrp === null ? t('cat_mrpNone') : formatPrice(mrp),
+              mrp:
+                mrp === null ? t(v.mrpExempt === true ? 'cat_mrpExempt' : 'cat_mrpNone') : formatPrice(mrp),
             })}
       </p>
       <NoticeLine notice={notice} />

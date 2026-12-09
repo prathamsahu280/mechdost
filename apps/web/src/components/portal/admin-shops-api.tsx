@@ -33,7 +33,7 @@ import {
 } from '@/lib/admin-shop-form';
 import { memberPhone } from '@/lib/admin-workshop-form';
 import { track } from '@/lib/analytics';
-import { formatDate, formatPrice } from '@/lib/format';
+import { formatDate, formatMrp, formatPrice } from '@/lib/format';
 import { parseRupees } from '@/lib/money-input';
 import { ApiListState, LoadMore } from './api-list-state';
 import { CatalogueSkuPicker, type SkuChoice } from './catalogue-sku-picker';
@@ -808,7 +808,7 @@ function OfferRow({
   async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     const p = parseRupees(price);
-    if (!p.ok || p.paise > offer.mrpPaise) {
+    if (!p.ok || (offer.mrpPaise !== null && p.paise > offer.mrpPaise)) {
       setProblem('price');
       return;
     }
@@ -851,7 +851,7 @@ function OfferRow({
       <p className="text-sm">
         <span className="font-bold text-ink">{offer.product}</span>
         <span className="block text-xs text-muted">
-          {offer.sku} · {t('shops_api_prodMrp', { mrp: formatPrice(offer.mrpPaise) })} ·{' '}
+          {offer.sku} · {t('shops_api_prodMrp', { mrp: formatMrp(offer.mrpPaise) })} ·{' '}
           {t('shops_api_prodReserved', { count: offer.reserved })}
         </span>
       </p>
@@ -906,7 +906,7 @@ function OfferRow({
       {problem ? (
         <p id={`${id}-problem`} className="text-xs font-bold text-error min-[600px]:col-span-5">
           {problem === 'price'
-            ? t('shops_api_prodErrPrice', { mrp: formatPrice(offer.mrpPaise) })
+            ? t('shops_api_prodErrPrice', { mrp: formatMrp(offer.mrpPaise) })
             : t('shops_api_prodErrStock')}
         </p>
       ) : null}

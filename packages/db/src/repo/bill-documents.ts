@@ -107,6 +107,7 @@ interface ItemRow {
   cgstPaise: number;
   sgstPaise: number;
   igstPaise: number;
+  mrpExemptBulk: boolean;
 }
 
 const toItems = (rows: ItemRow[]): OrderReceiptSource['items'] =>
@@ -117,6 +118,7 @@ const toItems = (rows: ItemRow[]): OrderReceiptSource['items'] =>
     unitPaise: i.unitPaise,
     totalPaise: i.totalPaise,
     gstPaise: i.cgstPaise + i.sgstPaise + i.igstPaise,
+    mrpExempt: i.mrpExemptBulk,
   }));
 
 const itemColumns = {
@@ -128,6 +130,7 @@ const itemColumns = {
   cgstPaise: orderItems.cgstPaise,
   sgstPaise: orderItems.sgstPaise,
   igstPaise: orderItems.igstPaise,
+  mrpExemptBulk: orderItems.mrpExemptBulk,
 };
 
 /** The method the gateway reported for the checkout's captured payment (upi, card…), if any. */

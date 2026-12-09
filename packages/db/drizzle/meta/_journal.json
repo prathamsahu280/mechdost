@@ -1044,6 +1044,13 @@
       "when": 1797800000000,
       "tag": "0154_open_chhattisgarh",
       "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1797900000000,
+      "tag": "0155_mrp_exempt_bulk",
+      "breakpoints": true
     }
   ]
 }

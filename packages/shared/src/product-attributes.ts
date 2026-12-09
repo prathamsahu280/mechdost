@@ -31,6 +31,17 @@ export function isNetQuantity(v: unknown): v is NetQuantity {
   );
 }
 
+/** Smallest pack that may be MRP-exempt: 25 L or 25 kg in base units (ml, g). Mirrors the `product_variants_mrp_exempt_bulk` CHECK. */
+export const MRP_EXEMPT_MIN_QTY = 25_000;
+/** Why a pack is MRP-exempt (codes, hard rule 16). Legal Metrology (Packaged Commodities) Rules 2011, rule 26. */
+export const MRP_EXEMPT_REASONS = ['BULK_INSTITUTIONAL'] as const;
+export type MrpExemptReason = (typeof MRP_EXEMPT_REASONS)[number];
+
+/** True when a pack of this net quantity may be marked MRP-exempt (25 L / 25 kg or more). */
+export function canBeMrpExempt(net: NetQuantity | null): boolean {
+  return net !== null && (net.unit === 'ml' || net.unit === 'g') && net.qty >= MRP_EXEMPT_MIN_QTY;
+}
+
 export type UnitBasis = 'litre' | 'kg' | 'piece' | 'metre';
 
 /**

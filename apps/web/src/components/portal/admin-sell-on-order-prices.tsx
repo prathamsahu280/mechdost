@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 import { DEMO_CITY } from '@/demo/city';
 import { adminApi } from '@/lib/admin-api';
-import { formatPrice } from '@/lib/format';
+import { formatMrp, formatPrice } from '@/lib/format';
 import { ApiListState, LoadMore } from './api-list-state';
 import { adminCard } from './admin-ui';
 import { useApiList } from './use-api-list';
@@ -55,7 +55,7 @@ export function AdminSellOnOrderPrices() {
               </p>
               <p className="mt-1 text-sm text-ink">
                 {formatPrice(i.pricePaise)}{' '}
-                <span className="text-muted line-through">{formatPrice(i.mrpPaise)}</span>
+                <span className="text-muted line-through">{formatMrp(i.mrpPaise)}</span>
               </p>
             </li>
           ))}

@@ -34,6 +34,7 @@ const Board = z
       z.object({
         sku: z.string(),
         mrpPaise: z.number().int().nullable(),
+        mrpExempt: z.boolean(),
         city: Ref.nullable(),
         pins: z.array(
           z.object({
@@ -78,7 +79,8 @@ const SellOnOrderList = z
         product: z.string(),
         productHi: z.string().nullable(),
         brand: z.string(),
-        mrpPaise: z.number().int(),
+        mrpPaise: z.number().int().nullable(),
+        mrpExempt: z.boolean(),
         pricePaise: z.number().int(),
         pincode: z.string().nullable(),
         updatedAt: z.string(),

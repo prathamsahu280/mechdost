@@ -184,7 +184,7 @@ describe('catalogue API source (plan 2026-11-10 task 3)', () => {
     expect(view.vehicleTypes).toEqual([]); // the card says "Fitment not listed"
     expect(apiCard({ ...card, vehicleTypes: ['2W', '3W'] }).vehicleTypes).toEqual(['2W', '3W']);
     expect(view.category).toEqual({ key: 'lubricants', slug: 'lubricants', name: 'Lubricants' });
-    expect(apiCard(card).price).toEqual({ pricePaise: 44_000, mrpPaise: 47_500 });
+    expect(apiCard(card).price).toEqual({ pricePaise: 44_000, mrpPaise: 47_500, mrpExempt: false });
     expect(apiCard(card).availability).toBe('in_stock');
   });
 

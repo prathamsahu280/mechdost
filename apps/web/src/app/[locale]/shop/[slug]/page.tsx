@@ -186,6 +186,7 @@ export default async function ProductPage({ params }: Props) {
         price: formatPrice,
         mrp: (paise) => t('mrp', { price: formatPrice(paise) }),
         mrpOnly: (paise) => t('mrp', { price: formatPrice(paise) }),
+        bulkPack: t('bulkPack'),
         save: (percent) => t('save', { percent }),
         unit: (per, paise) => t(`unitPrice_${per}`, { price: formatPrice(paise) }),
         inStock: t('inStock'),
@@ -417,6 +418,9 @@ export default async function ProductPage({ params }: Props) {
                       </>
                     ) : null}
                   </div>
+                  {price.mrpExempt === true && price.mrpPaise === null ? (
+                    <p className="mt-1 text-sm font-bold text-ink">{t('bulkPack')}</p>
+                  ) : null}
                   <UnitPrice pricePaise={price.pricePaise} pack={product.pack} className="mt-1 text-sm" />
                   <p className="mt-1 text-xs text-muted">{t('inclusive')}</p>
                 </>

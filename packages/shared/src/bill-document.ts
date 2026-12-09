@@ -97,6 +97,8 @@ export interface OrderReceiptSource {
     totalPaise: number;
     /** CGST + SGST + IGST of the line, already inside `totalPaise`. */
     gstPaise: number;
+    /** MRP-exempt bulk pack (2026-12-09): the line says "MRP not applicable" and "Not for retail sale". */
+    mrpExempt?: boolean;
   }[];
   subtotalPaise: number;
   discountPaise: number;
@@ -133,6 +135,8 @@ interface Labels {
   paidOn: string;
   support: string;
   copyNote: string;
+  /** Printed after the item of an MRP-exempt bulk pack (Legal Metrology rule 26). */
+  mrpExempt: string;
 }
 
 const LABELS: Record<BillLocale, Labels> = {
@@ -170,6 +174,7 @@ const LABELS: Record<BillLocale, Labels> = {
     paidOn: 'Paid on',
     support: 'Questions? Call or WhatsApp MechDost support on',
     copyNote: 'This is your copy for your records.',
+    mrpExempt: 'Bulk pack · MRP not applicable · Not for retail sale',
   },
   hi: {
     billTitle: 'बिल',
@@ -205,6 +210,7 @@ const LABELS: Record<BillLocale, Labels> = {
     paidOn: 'भुगतान की तारीख',
     support: 'सवाल? MechDost सहायता को कॉल या WhatsApp करें:',
     copyNote: 'यह आपके रिकॉर्ड के लिए आपकी प्रति है।',
+    mrpExempt: 'बल्क पैक · एमआरपी लागू नहीं · खुदरा बिक्री के लिए नहीं',
   },
 };
 
@@ -281,7 +287,9 @@ export function orderReceiptDocument(src: OrderReceiptSource, locale: BillLocale
     customerName: src.customerName,
     vehicle: null,
     lines: src.items.map((i) => ({
-      description: locale === 'hi' && i.titleHi ? i.titleHi : i.title,
+      description:
+        (locale === 'hi' && i.titleHi ? i.titleHi : i.title) +
+        (i.mrpExempt === true ? ` (${l.mrpExempt})` : ''),
       qty: i.qty,
       unitPaise: i.unitPaise,
       gstRateBp: null,
