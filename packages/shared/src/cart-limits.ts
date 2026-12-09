@@ -9,3 +9,7 @@ export const CART_SKU_RE = /^[A-Z0-9][A-Z0-9-]{1,47}$/;
 
 export const CART_DROP_REASONS = ['unknown_sku', 'not_for_sale', 'too_many_lines'] as const;
 export type CartDropReason = (typeof CART_DROP_REASONS)[number];
+
+/** What a cart line can deliver now: fine, above what one shop holds, or offered by no shop. */
+export const CART_LINE_STATUSES = ['ok', 'qty_reduced', 'unavailable'] as const;
+export type CartLineStatus = (typeof CART_LINE_STATUSES)[number];

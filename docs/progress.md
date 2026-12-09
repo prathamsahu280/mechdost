@@ -3149,3 +3149,10 @@ Built per the founder's rulings (spec 01 "My Garage v4", decisions 2026-11-29): 
 
 - Founder iPhone "Sign-in isn't working right now" on Send code = `auth/invalid-recaptcha-token` (unmapped). Fixed: mapped to the bot-check message, one automatic retry with a new verifier (`auth_code_retry` event), warm verifier dropped after 90 s. See decisions 2026-12-01 and `apps/web/src/lib/auth/phone-send.ts`.
 - Console side (not code): phone enforcement ENFORCE and toll-fraud block at 0.5 are being relaxed by the lead/founder. Verify on a real iPhone after deploy by comparing `auth_code_retry` with `auth_code_failed`.
+
+## 2026-12-09 16:30 IST - Cart bug fixed on a branch (badge 13, page "empty"; not pushed)
+
+Cause and rulings in decision 2026-12-09 "Cart: quantity stops at stock". Server caps add/set at stock (QTY_CAPPED) and
+returns per-line status; the cart page lists every line (Only N available / No longer available), blocks checkout until
+fixed; badge and page share `cartUnitCount`; product page message en + hi. Tests in db, api, web. No migration. Founder's
+live cart self-corrects after deploy (next sync adopts the capped server cart, or one tap on "Reduce to 2").
