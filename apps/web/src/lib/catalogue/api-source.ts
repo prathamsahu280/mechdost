@@ -38,6 +38,8 @@ export interface CatalogueQuery {
   segments?: readonly VehicleSegment[];
   cursor?: string;
   limit?: number;
+  /** Only products with a buyable offer (the API's `available=true`). */
+  availableOnly?: boolean;
   /** A shared link starts again at page 1 on a bad cursor; "Load more" must fail instead (review B6). */
   restartOnBadCursor?: boolean;
 }
@@ -66,6 +68,7 @@ export async function fetchCataloguePage(
   const segment = formatSegmentParam(query.segments ?? []);
   if (segment) url.searchParams.set('segment', segment);
   if (query.cursor) url.searchParams.set('cursor', query.cursor);
+  if (query.availableOnly) url.searchParams.set('available', 'true');
 
   // 60 s (was 30, egress pass 3): every price, stock or product write now refreshes the `catalogue` tag at once.
   let res = await get(url, { revalidate: 60, tags: ['catalogue'] });

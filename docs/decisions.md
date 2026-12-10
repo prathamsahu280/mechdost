@@ -6822,3 +6822,11 @@ wether to accept it or not". This replaces the first brief (GPS or map pin, radi
   NO new Meta template and no staff WhatsApp template for the routing alert (queued note for the lead).
 - **Not built.** Rating and photo of the mechanic on the customer page (name only; the mechanic has no roadside rating yet),
   a menu link to `/partner/mechanic` (the offer notice opens it), automatic offers to mechanics.
+
+## 2026-12-10 - Home product range rotates and shows only products for sale (builder, not pushed)
+
+Founder: "Browse our product range should also rotate products and also it should also show those products that are
+currently available for sale". `homeRangeCards` now passes the existing `available=true` catalogue filter (already in the
+`READ_POLICIES` key, so no new cache param and no new SQL rule), reads a 96 product pool, and picks 4 by a seeded shuffle
+(seed = floor(now / 60 s), matching the 60 s web data cache and ISR) with one-per-brand first. Same window = same mix
+(no hydration mismatch); a new window = a new mix. No client JS, no carousel; "show other products" control not built.
