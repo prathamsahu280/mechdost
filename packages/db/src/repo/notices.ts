@@ -3,6 +3,7 @@ import {
   composeNotice,
   noticeLink,
   NOTICE_CATALOGUE,
+  ORDER_SLA_STAGE_NAMES,
   type NoticeKind,
   type NoticeOverride,
 } from '@mechdost/shared/notice-catalogue';
@@ -237,6 +238,7 @@ const STAFF_PERMISSION = {
   'staff.shop_declined': 'orders:route',
   'staff.shop_timed_out': 'orders:route',
   'staff.shop_gave_up': 'orders:route',
+  'staff.order_sla_breach': 'orders:route',
   'staff.refund_overdue': 'refunds:approve',
   'staff.refund_alert': 'refunds:approve',
   'staff.new_application': 'applications:review',
@@ -748,5 +750,56 @@ export async function queueRefundOverdueAlerts(tx: Tx, slaHours: number): Promis
       version: 1,
       params: { orderCode: r.code },
     });
+  return sent;
+}
+
+export interface OrderSlaHours {
+  confirmed: number;
+  packed: number;
+  out_for_delivery: number;
+}
+
+/**
+ * Orders that sat too long after the shop accepted them (spec 04 `order.sla_breach`, audit B-H3): confirmed, packed
+ * or out for delivery for longer than the stage's limit (wall-clock hours since the order entered that status). The
+ * staff who can route orders in the order's city get one bell notice per order and stage (dedupe on the stage).
+ * Each order is isolated in a savepoint: one failing row is reported through `onRowError` and the rest still alert.
+ * Returns the notices written. Called every 15 minutes by the worker.
+ */
+export async function queueOrderSlaAlerts(
+  tx: Tx,
+  hours: OrderSlaHours,
+  onRowError?: (orderId: string, err: unknown) => void,
+  /** The clock (tests pass a later one: events are append-only and stamped by the database). */
+  now: Date = new Date(),
+): Promise<number> {
+  const due = rowsOf<{ id: string; status: keyof OrderSlaHours; code: string; city_id: string }>(
+    await tx.execute(sql`
+      select o.id, o.status, o.code, o.city_id
+      from orders o
+      where o.status in ('confirmed', 'packed', 'out_for_delivery')
+        and (select max(e.created_at) from order_events e where e.order_id = o.id and e.to_status = o.status)
+            < ${now.toISOString()}::timestamptz - make_interval(hours => case o.status
+                when 'confirmed' then ${hours.confirmed}::int
+                when 'packed' then ${hours.packed}::int
+                else ${hours.out_for_delivery}::int end)
+      order by o.updated_at limit 200`),
+  );
+  let sent = 0;
+  for (const o of due) {
+    try {
+      sent += await tx.transaction((sp) =>
+        queueStaffNotice(sp, {
+          kind: 'staff.order_sla_breach',
+          cityId: o.city_id,
+          entityId: o.id,
+          version: o.status,
+          params: (locale) => ({ orderCode: o.code, stage: ORDER_SLA_STAGE_NAMES[o.status][locale] }),
+        }),
+      );
+    } catch (err) {
+      onRowError?.(o.id, err);
+    }
+  }
   return sent;
 }

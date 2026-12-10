@@ -47,7 +47,7 @@ Shop accepts exactly at expiry → whichever CAS wins is final; shop app offline
 
 ## Notifications & events
 
-`order.routed` (shop), `order.confirmed` (customer, admin), `order.declined|expired` (admin), `order.rejected` (customer), `order.packed|shipped|out_for_delivery|delivered` (customer), `order.sla_breach` (admin). Outbox dedupe per (event, order).
+`order.routed` (shop), `order.confirmed` (customer, admin), `order.declined|expired` (admin), `order.rejected` (customer), `order.packed|shipped|out_for_delivery|delivered` (customer), `order.sla_breach` (admin; implemented as the `staff.order_sla_breach` bell notice, worker sweep every 15 min, limits in settings `orders.sla_*_hours`, wall-clock). Outbox dedupe per (event, order).
 
 ## Analytics
 

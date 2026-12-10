@@ -93,6 +93,13 @@ export const OPERATIONAL_SETTINGS = {
   /** The same rule for orders paid online (refund to the original method on cancel); separate (user 2026-11-14). */
   'orders.customer_self_cancel_online': { kind: 'boolean', default: false },
   /**
+   * Order SLA alerts (spec 04, audit B-H3): hours (wall-clock, not business hours) an order may stay confirmed, packed or
+   * out for delivery before the ops staff of its city get a bell alert, once per order and stage.
+   */
+  'orders.sla_confirmed_hours': { kind: 'int', min: 1, max: 240, default: 4, globalOnly: true },
+  'orders.sla_packed_hours': { kind: 'int', min: 1, max: 240, default: 24, globalOnly: true },
+  'orders.sla_out_for_delivery_hours': { kind: 'int', min: 1, max: 240, default: 48, globalOnly: true },
+  /**
    * Orders from Chhattisgarh PIN codes no city serves yet (decision 2026-12-09 "Open Chhattisgarh"): on = checkout
    * accepts them (courier, admin routes); off = they are refused like any unknown PIN (today's behaviour).
    */

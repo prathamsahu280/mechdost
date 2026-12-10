@@ -54,6 +54,7 @@ import {
   purgeOldNotices,
   queueOfferExpiryReminders,
   queueRefundOverdueAlerts,
+  queueOrderSlaAlerts,
   queueQuoteExpiringEmails,
   readForwardableEvents,
   resumeEndedPauses,
@@ -746,6 +747,31 @@ const noticeHourlyTimer = setInterval(() => {
     });
 }, 3_600_000);
 noticeHourlyTimer.unref();
+// 2b) Orders stuck after the shop accepted them (confirmed / packed / out for delivery past the admin limits) alert the
+//     ops staff of the city once per order and stage (audit B-H3). Every 15 minutes; each order is isolated.
+let alertingOrderSla = false;
+const orderSlaTimer = setInterval(() => {
+  if (alertingOrderSla) return;
+  alertingOrderSla = true;
+  void (async () => {
+    const hours = {
+      confirmed: await globalIntSetting(db, 'orders.sla_confirmed_hours'),
+      packed: await globalIntSetting(db, 'orders.sla_packed_hours'),
+      out_for_delivery: await globalIntSetting(db, 'orders.sla_out_for_delivery_hours'),
+    };
+    const sent = await queueOrderSlaAlerts(db, hours, (id, err) => {
+      log('error', 'order_sla_alert_row_failed', { id, ...safeError(err) });
+    });
+    if (sent > 0) log('info', 'order_sla_alerts_queued', { count: sent });
+  })()
+    .catch((err: unknown) => {
+      log('error', 'order_sla_alerts_failed', safeError(err));
+    })
+    .finally(() => {
+      alertingOrderSla = false;
+    });
+}, 900_000);
+orderSlaTimer.unref();
 // 3) Retention: bell rows older than `notifications.retention_days` are deleted, and so are the ones the person removed
 //    (after 7 days), whose action is done (after 1 day) and read information older than `notifications.info_clear_days`
 //    (every 24 h, and once at start; batched deletes, spec 10).

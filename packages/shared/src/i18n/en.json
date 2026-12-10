@@ -3595,6 +3595,9 @@
     "api_set_service_acceptance_timeout_min": "Minutes a workshop has to answer a new request before it goes back to routing",
     "api_set_orders_customer_self_cancel_cod": "Customers may cancel their own cash-on-delivery order until the shop confirms it",
     "api_set_orders_customer_self_cancel_online": "Customers may cancel their own prepaid (online) order until the shop confirms it; the refund goes to the original payment method",
+    "api_set_orders_sla_confirmed_hours": "Hours an accepted order may wait to be packed before staff are alerted",
+    "api_set_orders_sla_packed_hours": "Hours a packed order may wait to be sent before staff are alerted",
+    "api_set_orders_sla_out_for_delivery_hours": "Hours an order may be out for delivery before staff are alerted",
     "api_set_orders_acceptance_timeout_min": "Time a shop has to accept an order",
     "api_set_orders_closed_shop_grace_min": "Extra time after a closed shop opens to accept an order",
     "api_set_quotes_min_units": "Smallest bulk quote (units in total)",
@@ -4980,6 +4983,10 @@
     "staff_shop_gave_up": {
       "title": "A shop gave an order back",
       "body": "A shop gave back {orderCode}. Choose another shop or reject."
+    },
+    "staff_order_sla_breach": {
+      "title": "Order is late",
+      "body": "{orderCode} is {stage} past its time limit."
     },
     "staff_refund_overdue": {
       "title": "Refund waiting",
@@ -7441,6 +7448,9 @@
     "help_partners_list_picked_products_on_approval": "When on, approving a seller application lists the products the seller picked as the shop's offers wherever you have set a city price. Stock starts at 0 and the shop sets it. Products without your price stay for the shop to price.",
     "help_orders_customer_self_cancel_cod": "Lets customers cancel a cash-on-delivery order themselves until the shop confirms it. Off: they ask support.",
     "help_orders_customer_self_cancel_online": "Same for online-paid orders; the refund goes back to the original payment method.",
+    "help_orders_sla_confirmed_hours": "Wall-clock hours since the shop accepted. Past this, ops staff of the order's city get one alert in the bell.",
+    "help_orders_sla_packed_hours": "Wall-clock hours since the order was packed. Past this, ops staff get one alert in the bell.",
+    "help_orders_sla_out_for_delivery_hours": "Wall-clock hours since the order went out for delivery. Past this, ops staff get one alert in the bell.",
     "help_orders_acceptance_timeout_min": "How long a shop has to accept an order before it comes back to you to reroute.",
     "help_orders_closed_shop_grace_min": "Extra time a closed shop gets after it next opens to accept an order routed to it.",
     "help_refunds_approval_sla_hours": "A refund request waiting longer than this is flagged overdue in the Refunds queue.",

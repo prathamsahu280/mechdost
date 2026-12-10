@@ -152,6 +152,7 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'staff.shop_declined': 'urgent',
   'staff.shop_timed_out': 'urgent',
   'staff.shop_gave_up': 'urgent',
+  'staff.order_sla_breach': 'urgent',
   'staff.refund_overdue': 'urgent',
   'staff.refund_alert': 'urgent',
   'staff.new_application': 'action',

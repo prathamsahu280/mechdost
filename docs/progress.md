@@ -3,6 +3,7 @@
 Done in order: A-H1 coupon 429 (see decisions 2026-12-10).; A-H2 online codes; A-H3 address join; B-H4/A-H4 IP refunds; B-H5 sweeps; B-H1 pending sweep + activate API
 
 - B-H2 done (picked products become offers on approval, setting partners.list_picked_products_on_approval).
+- B-H3 done (order SLA sweep + staff.order_sla_breach notice; spec 04 line 50 now implemented).
 
 ## 2026-12-10 - Release blocker: /checkout JS budget (builder, worktree branch; not pushed)
 

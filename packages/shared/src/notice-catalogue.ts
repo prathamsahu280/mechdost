@@ -423,6 +423,13 @@ export const NOTICE_CATALOGUE = {
     text: ['orderCode'],
     link: at('/admin/orders'),
   }),
+  'staff.order_sla_breach': def({
+    category: T,
+    entity: 'order',
+    audience: 'staff',
+    text: ['orderCode', 'stage'],
+    link: at('/admin/orders'),
+  }),
   'staff.refund_overdue': def({
     category: T,
     entity: 'refund',
@@ -1042,3 +1049,10 @@ export const noticePath = (locale: NoticeLocale, path: string): string =>
 export function noticeLink(kind: NoticeKind, locale: NoticeLocale, params: Record<string, string>): string {
   return noticePath(locale, NOTICE_CATALOGUE[kind].link(params));
 }
+
+/** The stage names an order SLA alert uses (`staff.order_sla_breach`), in the staff member's language. */
+export const ORDER_SLA_STAGE_NAMES = {
+  confirmed: { en: 'accepted but not packed', hi: 'स्वीकार हुआ पर पैक नहीं' },
+  packed: { en: 'packed but not sent', hi: 'पैक हुआ पर भेजा नहीं' },
+  out_for_delivery: { en: 'out for delivery but not delivered', hi: 'डिलीवरी पर निकला पर पहुँचा नहीं' },
+} as const;
