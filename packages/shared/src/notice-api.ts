@@ -81,6 +81,7 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'ticket.resolved': 'success',
   // Shops and workshops
   'rsa.offer': 'urgent',
+  'rsa.mechanic_offer': 'urgent',
   'shop.order_routed': 'urgent',
   'shop.order_cancelled': 'urgent',
   'workshop.booking_cancelled': 'urgent',
@@ -148,6 +149,7 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'staff.usage_alert': 'urgent',
   'staff.ops_alert': 'urgent',
   'staff.rsa_cash': 'info',
+  'staff.rsa_needs_routing': 'urgent',
   'staff.order_needs_routing': 'urgent',
   'staff.shop_declined': 'urgent',
   'staff.shop_timed_out': 'urgent',

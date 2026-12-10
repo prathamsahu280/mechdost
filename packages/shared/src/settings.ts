@@ -60,6 +60,8 @@ export const OPERATIONAL_SETTINGS = {
   'service.remote_pincodes_enabled': { kind: 'boolean', default: true },
   /** The same for roadside help: allowed only when an opted-in responder's own radius covers the pin. */
   'roadside.remote_pincodes_enabled': { kind: 'boolean', default: true },
+  /** Individual mechanics take roadside jobs too (founder 2026-12-10); staff route a request to a mechanic or a workshop. */
+  'roadside.mechanics_enabled': { kind: 'boolean', default: false },
   /** Delivery charge on an order to a PIN no city serves yet (courier, paise). Default = the partner default shipping. */
   'checkout.remote_shipping_paise': { kind: 'int', min: 0, max: 50_000, default: 4_000 },
   /** Courier delivery window shown for those PIN codes: "usually {min}-{max} days". */

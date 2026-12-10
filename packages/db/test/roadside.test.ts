@@ -455,7 +455,7 @@ describe('dispatch', () => {
     expect(ids).toContain(W.near!.id);
     expect(ids).not.toContain(W.far!.id);
     expect(ids).not.toContain(W.closed!.id);
-    expect(list[0]!.distanceM).toBeLessThanOrEqual(list[1]!.distanceM);
+    expect(list[0]!.distanceM!).toBeLessThanOrEqual(list[1]!.distanceM!);
     const near = await getAdminWorkshop(t(), ALL, W.near!.id);
     await setWorkshopStanding(t(), {
       scope: ALL,

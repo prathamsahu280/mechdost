@@ -18,6 +18,7 @@ export const SETTING_LABEL = {
   'checkout.cod_fee_paise': 'api_set_checkout_cod_fee_paise',
   'service.remote_pincodes_enabled': 'api_set_service_remote_pincodes_enabled',
   'roadside.remote_pincodes_enabled': 'api_set_roadside_remote_pincodes_enabled',
+  'roadside.mechanics_enabled': 'api_set_roadside_mechanics_enabled',
   'orders.remote_pincodes_enabled': 'api_set_orders_remote_pincodes_enabled',
   'inventory.track_stock': 'api_set_inventory_track_stock',
   'checkout.remote_shipping_paise': 'api_set_checkout_remote_shipping_paise',

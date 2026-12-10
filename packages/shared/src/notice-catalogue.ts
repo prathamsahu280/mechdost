@@ -172,6 +172,21 @@ export const NOTICE_CATALOGUE = {
     text: ['requestCode', 'minutes'],
     link: at('/partner/workshop'),
   }),
+  /** The same offer for an individual mechanic (founder 2026-12-10): opens the mechanic's roadside page. */
+  'rsa.mechanic_offer': def({
+    category: T,
+    entity: 'rsa_request',
+    audience: 'partner',
+    text: ['requestCode', 'minutes'],
+    link: at('/partner/mechanic'),
+  }),
+  'staff.rsa_needs_routing': def({
+    category: T,
+    entity: 'rsa_request',
+    audience: 'staff',
+    text: ['requestCode'],
+    link: at('/admin/roadside'),
+  }),
   'staff.rsa_cash': def({
     category: T,
     entity: 'rsa_request',

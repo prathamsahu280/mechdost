@@ -245,6 +245,7 @@ const STAFF_PERMISSION = {
   'staff.new_application': 'applications:review',
   'staff.new_ticket': 'tickets:reply',
   'staff.rsa_cash': 'roadside:read',
+  'staff.rsa_needs_routing': 'roadside:dispatch',
   // Usage and free limits (2026-11-26): staff with an all-cities settings read (super admin, operations manager).
   'staff.usage_alert': 'settings:read',
   // System health (2026-12-02): the same people as the usage alerts.

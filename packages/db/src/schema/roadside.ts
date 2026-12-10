@@ -33,6 +33,7 @@ import { RSA_OFFER_STATES, RSA_STATES } from '@mechdost/shared/state';
 import { createdAt, encryptedCheck, geographyPoint, id, paise, ts, updatedAt, version } from './_common';
 import { cities } from './geography';
 import { users, vehicleMakes, vehicleModels } from './identity';
+import { partnerApplications } from './platform';
 import { workshops } from './services';
 
 const inList = (values: readonly (string | number)[]) =>
@@ -148,6 +149,44 @@ export const rsaResponders = pgTable(
   ],
 );
 
+/**
+ * An approved mechanic's roadside profile (founder 2026-12-10: "mechanics should get roadside jobs too"; admin routes the
+ * job, "its on the mechanic whether to accept it or not"). Keyed on the mechanic's approved `partner_applications` row.
+ * No location and no radius: staff pick the mechanic by city and PIN area; the mechanic only says on/off, which vehicle
+ * and problem types they take and whether they are available now. No towing. Written only by `repo/roadside-mechanic.ts`.
+ */
+export const rsaMechanicResponders = pgTable(
+  'rsa_mechanic_responders',
+  {
+    applicationId: uuid()
+      .primaryKey()
+      .references(() => partnerApplications.id, { onDelete: 'restrict' }),
+    enabled: boolean().notNull().default(false),
+    availableNow: boolean().notNull().default(true),
+    vehicleTypes: text()
+      .array()
+      .notNull()
+      .default(sql`'{2W}'::text[]`),
+    problemTypes: text()
+      .array()
+      .notNull()
+      .default(sql`'{dead_battery,flat_tyre,out_of_fuel,minor_fix,unknown}'::text[]`),
+    version: version(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check(
+      'rsa_mechanic_responders_vehicle_types',
+      sql`${t.vehicleTypes} <@ array[${inList(VEHICLE_TYPES)}]::text[] and cardinality(${t.vehicleTypes}) >= 1`,
+    ),
+    check(
+      'rsa_mechanic_responders_problem_types',
+      sql`${t.problemTypes} <@ array[${inList(RSA_PROBLEM_TYPES)}]::text[] and cardinality(${t.problemTypes}) >= 1 and not ('needs_towing' = any(${t.problemTypes}))`,
+    ),
+  ],
+);
+
 export const rsaRequests = pgTable(
   'rsa_requests',
   {
@@ -185,6 +224,8 @@ export const rsaRequests = pgTable(
     advancePaidAt: ts(),
     /** The responder once an offer is accepted. */
     workshopId: uuid().references(() => workshops.id, { onDelete: 'restrict' }),
+    /** Or an individual mechanic (approved `partner_applications` row); never both (CHECK). */
+    mechanicId: uuid().references(() => partnerApplications.id, { onDelete: 'restrict' }),
     totalPaise: paise(),
     balancePaise: paise(),
     /** Refund raised because the total came in under the advance. */
@@ -245,8 +286,9 @@ export const rsaRequests = pgTable(
     ),
     check(
       'rsa_requests_responder_attached',
-      sql`${t.status} not in ('accepted','en_route','arrived','in_progress','billed') or ${t.workshopId} is not null`,
+      sql`${t.status} not in ('accepted','en_route','arrived','in_progress','billed') or (${t.workshopId} is not null) <> (${t.mechanicId} is not null)`,
     ),
+    check('rsa_requests_one_responder', sql`${t.workshopId} is null or ${t.mechanicId} is null`),
     check(
       'rsa_requests_advance_paid',
       sql`${t.status} = 'awaiting_payment' or ${t.status} = 'cancelled' or ${t.advancePaidAt} is not null`,
@@ -263,6 +305,7 @@ export const rsaRequests = pgTable(
     index('rsa_requests_city_status_idx').on(t.cityId, t.status, t.createdAt, t.id),
     index().on(t.userId, t.createdAt),
     index().on(t.workshopId, t.status),
+    index().on(t.mechanicId, t.status),
     index().on(t.createdBy),
     index('rsa_requests_location_gix').using('gist', t.location),
     // The worker's expiry of unpaid requests touches only these.
@@ -280,11 +323,10 @@ export const rsaOffers = pgTable(
     requestId: uuid()
       .notNull()
       .references(() => rsaRequests.id, { onDelete: 'restrict' }),
-    /** Only `workshop` today; `mechanic` joins in phase 2 (widen the CHECK, add `mechanic_id`). */
+    /** `workshop` or `mechanic` (the responder kind); exactly the matching id is set (CHECK). */
     responderType: text().notNull().default('workshop'),
-    workshopId: uuid()
-      .notNull()
-      .references(() => workshops.id, { onDelete: 'restrict' }),
+    workshopId: uuid().references(() => workshops.id, { onDelete: 'restrict' }),
+    mechanicId: uuid().references(() => partnerApplications.id, { onDelete: 'restrict' }),
     status: text().notNull().default('offered'),
     /** 1 for the first offer of a request, 2 for the next after a decline or timeout, and so on. */
     attempt: smallint().notNull().default(1),
@@ -298,7 +340,11 @@ export const rsaOffers = pgTable(
   },
   (t) => [
     check('rsa_offers_status_valid', sql`${t.status} in (${inList(RSA_OFFER_STATES)})`),
-    check('rsa_offers_responder_type', sql`${t.responderType} in ('workshop')`),
+    check('rsa_offers_responder_type', sql`${t.responderType} in ('workshop','mechanic')`),
+    check(
+      'rsa_offers_responder_matches',
+      sql`(${t.responderType} = 'workshop' and ${t.workshopId} is not null and ${t.mechanicId} is null) or (${t.responderType} = 'mechanic' and ${t.mechanicId} is not null and ${t.workshopId} is null)`,
+    ),
     check('rsa_offers_expiry_after_offer', sql`${t.expiresAt} > ${t.offeredAt}`),
     check(
       'rsa_offers_decline_reason',
@@ -311,6 +357,7 @@ export const rsaOffers = pgTable(
       .on(t.expiresAt)
       .where(sql`${t.status} = 'offered'`),
     index().on(t.workshopId, t.status),
+    index().on(t.mechanicId, t.status),
     index().on(t.requestId, t.attempt),
     index().on(t.offeredBy),
   ],

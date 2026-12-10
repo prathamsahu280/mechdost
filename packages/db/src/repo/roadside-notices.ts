@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { userRoles } from '../schema';
+import { partnerApplications, userRoles } from '../schema';
 import { queueNotice } from './notices';
 import type { Tx } from './orders';
 
@@ -59,4 +59,24 @@ export async function queueRsaOfferNotice(
       version: input.offerId,
       params: { requestCode: input.code, minutes: input.minutes },
     });
+}
+
+/** An offer reaches the individual mechanic who holds the application (push + bell; opens the mechanic's roadside page). */
+export async function queueRsaMechanicOfferNotice(
+  tx: Tx,
+  input: { requestId: string; offerId: string; applicationId: string; code: string; minutes: number },
+): Promise<void> {
+  const [p] = await tx
+    .select({ userId: partnerApplications.applicantUserId })
+    .from(partnerApplications)
+    .where(eq(partnerApplications.id, input.applicationId))
+    .limit(1);
+  if (!p?.userId) return;
+  await queueNotice(tx, {
+    kind: 'rsa.mechanic_offer',
+    userId: p.userId,
+    entityId: input.requestId,
+    version: input.offerId,
+    params: { requestCode: input.code, minutes: input.minutes },
+  });
 }

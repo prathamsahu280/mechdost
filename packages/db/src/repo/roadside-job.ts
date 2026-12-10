@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import {
   RSA_MAX_BILL_PAISE,
   rsaBalancePaise,
@@ -9,7 +9,7 @@ import {
 } from '@mechdost/shared/rsa';
 import type { RsaStatus } from '@mechdost/shared/state';
 import type { Keyring } from '../crypto';
-import { auditLog, rsaArrivalCodes, rsaBillLines, rsaRequests, workshops } from '../schema';
+import { auditLog, rsaArrivalCodes, rsaBillLines, rsaRequests } from '../schema';
 import { ARRIVAL_CODE_MAX_ATTEMPTS, verifyArrivalCode, type ArrivalCheck } from './arrival-code';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
@@ -39,27 +39,48 @@ interface Line {
 
 interface StepInput {
   workshopIds: readonly string[];
+  /** The caller's approved mechanic applications (an individual mechanic's jobs; empty for a workshop caller). */
+  mechanicIds?: readonly string[];
   code: string;
   staffUserId: string;
   expectedVersion: number;
 }
 
-async function jobFor(tx: Tx, workshopIds: readonly string[], code: string): Promise<RsaCore> {
-  if (workshopIds.length === 0) throw new NotFoundError('Roadside request not found');
-  return lockRsa(tx, and(eq(rsaRequests.code, code), inArray(rsaRequests.workshopId, [...workshopIds])));
+/** The job of `code` held by one of the caller's workshops or mechanics; 404 for anyone else's. */
+async function jobFor(
+  tx: Tx,
+  who: { workshopIds: readonly string[]; mechanicIds?: readonly string[] },
+  code: string,
+): Promise<RsaCore> {
+  const mechanicIds = who.mechanicIds ?? [];
+  if (who.workshopIds.length === 0 && mechanicIds.length === 0)
+    throw new NotFoundError('Roadside request not found');
+  return lockRsa(
+    tx,
+    and(
+      eq(rsaRequests.code, code),
+      or(
+        who.workshopIds.length > 0 ? inArray(rsaRequests.workshopId, [...who.workshopIds]) : undefined,
+        mechanicIds.length > 0 ? inArray(rsaRequests.mechanicId, [...mechanicIds]) : undefined,
+      ),
+    ),
+  );
 }
+
+/** Props that say who answered, for every roadside server event. */
+const whoProps = (r: RsaCore) => ({
+  responderKind: r.mechanicId ? ('mechanic' as const) : ('workshop' as const),
+  workshopId: r.workshopId ?? '',
+  ...(r.mechanicId ? { mechanicId: r.mechanicId } : {}),
+});
 
 const workshopActor = (userId: string) => ({ type: 'workshop' as const, userId });
 
-async function workshopName(tx: Tx, id: string | null): Promise<string> {
-  if (!id) return '';
-  const [w] = await tx.select({ name: workshops.name }).from(workshops).where(eq(workshops.id, id)).limit(1);
-  return w?.name ?? '';
-}
+const customerName = (tx: Tx, r: RsaCore) => responderName(tx, r, 'en');
 
 export async function markRsaEnRoute(db: Tx, input: StepInput): Promise<{ version: number }> {
   return db.transaction(async (tx) => {
-    const r = await jobFor(tx, input.workshopIds, input.code);
+    const r = await jobFor(tx, input, input.code);
     requireRsaStatus(r, ['accepted']);
     const moved = await transitionRsa(tx, {
       request: r,
@@ -70,7 +91,7 @@ export async function markRsaEnRoute(db: Tx, input: StepInput): Promise<{ versio
     await recordServerEvent(tx, 'rsa_en_route', {
       userId: input.staffUserId,
       cityId: r.cityId,
-      props: { requestCode: r.code, workshopId: r.workshopId ?? '' },
+      props: { requestCode: r.code, ...whoProps(r) },
     });
     return { version: moved.version };
   });
@@ -99,7 +120,7 @@ async function arriveInTx(
     requestId: r.id,
     userId: r.userId,
     code: r.code,
-    workshopName: await workshopName(tx, r.workshopId),
+    workshopName: await customerName(tx, r),
     version: moved.version,
   });
   await queueRsaEmail(tx, {
@@ -109,7 +130,7 @@ async function arriveInTx(
     version: moved.version,
     payload: async (locale) => ({
       requestCode: r.code,
-      workshopName: await responderName(tx, r.workshopId, locale),
+      workshopName: await responderName(tx, r, locale),
     }),
   });
   await queueRsaWhatsApp(tx, {
@@ -122,7 +143,7 @@ async function arriveInTx(
   await recordServerEvent(tx, 'rsa_arrived', {
     userId: input.actorUserId,
     cityId: r.cityId,
-    props: { requestCode: r.code, workshopId: r.workshopId ?? '', via: input.via },
+    props: { requestCode: r.code, ...whoProps(r), via: input.via },
   });
   return { version: moved.version };
 }
@@ -133,7 +154,7 @@ export async function confirmRsaArrival(
   input: StepInput & { arrivalCode: string; keyring: Keyring | null },
 ): Promise<ArrivalCheck | { ok: true; version: number }> {
   return db.transaction(async (tx) => {
-    const r = await jobFor(tx, input.workshopIds, input.code);
+    const r = await jobFor(tx, input, input.code);
     requireRsaStatus(r, ['accepted', 'en_route']);
     const check = await verifyArrivalCode(tx, input.keyring, r.id, input.arrivalCode, 'rsa');
     if (!check.ok) return check;
@@ -210,7 +231,7 @@ export async function overrideRsaArrival(
 
 export async function startRsaWork(db: Tx, input: StepInput): Promise<{ version: number }> {
   return db.transaction(async (tx) => {
-    const r = await jobFor(tx, input.workshopIds, input.code);
+    const r = await jobFor(tx, input, input.code);
     requireRsaStatus(r, ['arrived']);
     const moved = await transitionRsa(tx, {
       request: r,
@@ -246,7 +267,7 @@ export async function billRsa(db: Tx, input: StepInput & { lines: readonly Line[
   if (totalPaise > RSA_MAX_BILL_PAISE)
     throw new ValidationError('The bill is above the limit', 'BILL_TOO_LARGE');
   return db.transaction(async (tx) => {
-    const r = await jobFor(tx, input.workshopIds, input.code);
+    const r = await jobFor(tx, input, input.code);
     requireRsaStatus(r, ['in_progress']);
     const { maxBillPaise } = await getRsaSettings(tx, r.cityId);
     if (totalPaise > maxBillPaise)
@@ -279,7 +300,7 @@ export async function billRsa(db: Tx, input: StepInput & { lines: readonly Line[
       cityId: r.cityId,
       props: {
         requestCode: r.code,
-        workshopId: r.workshopId ?? '',
+        ...whoProps(r),
         totalPaise,
         lines: rows.length,
         balancePaise,
@@ -312,7 +333,7 @@ export async function billRsa(db: Tx, input: StepInput & { lines: readonly Line[
       version: moved.version,
       payload: async (locale) => ({
         requestCode: r.code,
-        workshopName: await responderName(tx, r.workshopId, locale),
+        workshopName: await responderName(tx, r, locale),
         total: paiseText(totalPaise),
         advance: paiseText(Math.min(r.advancePaise, totalPaise)),
         balance: paiseText(balancePaise),
@@ -330,7 +351,7 @@ export async function billRsa(db: Tx, input: StepInput & { lines: readonly Line[
       requestId: r.id,
       userId: r.userId,
       code: r.code,
-      workshopName: await workshopName(tx, r.workshopId),
+      workshopName: await customerName(tx, r),
       version: moved.version,
     });
     return {
@@ -369,7 +390,7 @@ export async function finishRsa(
     version: r.version,
     payload: async (locale) => ({
       requestCode: r.code,
-      workshopName: await responderName(tx, r.workshopId, locale),
+      workshopName: await responderName(tx, r, locale),
       total: paiseText(r.totalPaise ?? 0),
     }),
   });
@@ -378,7 +399,9 @@ export async function finishRsa(
     cityId: r.cityId,
     props: {
       requestCode: r.code,
+      responderKind: r.mechanicId ? 'mechanic' : 'workshop',
       workshopId: r.workshopId,
+      ...(r.mechanicId ? { mechanicId: r.mechanicId } : {}),
       totalPaise: r.totalPaise ?? 0,
       via: how.method === 'none' ? 'advance_covers' : how.method,
     },
@@ -388,7 +411,7 @@ export async function finishRsa(
 /** The customer paid the balance in cash: the responder marks it. Refused when nothing is owed (it completed at billing). */
 export async function markRsaBalanceCash(db: Tx, input: StepInput): Promise<void> {
   await db.transaction(async (tx) => {
-    const r = await jobFor(tx, input.workshopIds, input.code);
+    const r = await jobFor(tx, input, input.code);
     requireRsaStatus(r, ['billed']);
     if (r.version !== input.expectedVersion)
       throw new ConflictError('This request changed meanwhile; reload it and try again', 'STALE_REQUEST');
@@ -406,7 +429,7 @@ export async function markRsaBalanceCash(db: Tx, input: StepInput): Promise<void
     await recordServerEvent(tx, 'rsa_cash_marked', {
       userId: input.staffUserId,
       cityId: r.cityId,
-      props: { requestCode: r.code, workshopId: r.workshopId ?? '', amountPaise },
+      props: { requestCode: r.code, ...whoProps(r), amountPaise },
     });
   });
 }
@@ -449,10 +472,40 @@ export async function listWorkshopRsa(
   db: Tx,
   workshopIds: readonly string[],
 ): Promise<{ offers: RsaWorkshopOffer[]; jobs: RsaWorkshopJob[] }> {
-  if (workshopIds.length === 0) return { offers: [], jobs: [] };
-  const ids = sql.join(
-    workshopIds.map((id) => sql`${id}::uuid`),
-    sql`, `,
+  return listResponderRsa(db, { workshopIds, mechanicIds: [] });
+}
+
+/** The same lists for an individual mechanic: offers addressed to, and jobs held by, the caller's applications. */
+export async function listMechanicRsa(
+  db: Tx,
+  mechanicIds: readonly string[],
+): Promise<{ offers: RsaWorkshopOffer[]; jobs: RsaWorkshopJob[] }> {
+  return listResponderRsa(db, { workshopIds: [], mechanicIds });
+}
+
+async function listResponderRsa(
+  db: Tx,
+  who: { workshopIds: readonly string[]; mechanicIds: readonly string[] },
+): Promise<{ offers: RsaWorkshopOffer[]; jobs: RsaWorkshopJob[] }> {
+  if (who.workshopIds.length === 0 && who.mechanicIds.length === 0) return { offers: [], jobs: [] };
+  const uuids = (list: readonly string[]) =>
+    sql.join(
+      list.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    );
+  const offerWho = sql.join(
+    [
+      ...(who.workshopIds.length > 0 ? [sql`o.workshop_id in (${uuids(who.workshopIds)})`] : []),
+      ...(who.mechanicIds.length > 0 ? [sql`o.mechanic_id in (${uuids(who.mechanicIds)})`] : []),
+    ],
+    sql` or `,
+  );
+  const jobWho = sql.join(
+    [
+      ...(who.workshopIds.length > 0 ? [sql`r.workshop_id in (${uuids(who.workshopIds)})`] : []),
+      ...(who.mechanicIds.length > 0 ? [sql`r.mechanic_id in (${uuids(who.mechanicIds)})`] : []),
+    ],
+    sql` or `,
   );
   const offers = rowsOf<{
     code: string;
@@ -465,9 +518,9 @@ export async function listWorkshopRsa(
     workshop_id: string;
   }>(
     await db.execute(sql`select r.code, r.vehicle_type, r.fuel, r.problem_type, r.pincode,
-        o.distance_m, o.expires_at::text as expires_at, o.workshop_id
+        o.distance_m, o.expires_at::text as expires_at, coalesce(o.workshop_id, o.mechanic_id) as workshop_id
       from rsa_offers o join rsa_requests r on r.id = o.request_id
-      where o.workshop_id in (${ids}) and o.status = 'offered' and o.expires_at > now()
+      where (${offerWho}) and o.status = 'offered' and o.expires_at > now()
       order by o.expires_at, o.id limit 50`),
   );
   const jobs = rowsOf<{
@@ -489,12 +542,12 @@ export async function listWorkshopRsa(
     balance_paise: unknown;
     locked: boolean;
   }>(
-    await db.execute(sql`select r.code, r.status, r.version, r.workshop_id, r.vehicle_type, r.fuel, r.vehicle_label,
+    await db.execute(sql`select r.code, r.status, r.version, coalesce(r.workshop_id, r.mechanic_id) as workshop_id, r.vehicle_type, r.fuel, r.vehicle_label,
         r.problem_type, r.note, r.pincode, r.address_line, ST_Y(r.location::geometry) as lat, ST_X(r.location::geometry) as lng,
         r.advance_paise, r.total_paise, r.balance_paise,
         coalesce((select c.attempts >= 5 from rsa_arrival_codes c where c.request_id = r.id), false) as locked
       from rsa_requests r
-      where r.workshop_id in (${ids}) and r.status in ('accepted', 'en_route', 'arrived', 'in_progress', 'billed')
+      where (${jobWho}) and r.status in ('accepted', 'en_route', 'arrived', 'in_progress', 'billed')
       order by r.created_at, r.id limit 50`),
   );
   return {

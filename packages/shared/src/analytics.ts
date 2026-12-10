@@ -394,14 +394,51 @@ export interface ServerEventProps
     advancePaise: number;
   };
   rsa_fee_paid: { requestCode: string; amountPaise: number; method: string };
-  rsa_offered: { requestCode: string; workshopId: string; attempt: number; distanceM: number | null };
-  rsa_accepted: { requestCode: string; workshopId: string; secondsToAccept: number };
-  rsa_declined: { requestCode: string; workshopId: string; reasonCode: string };
-  rsa_timeout: { requestCode: string; workshopId: string };
-  rsa_en_route: { requestCode: string; workshopId: string };
-  rsa_arrived: { requestCode: string; workshopId: string; via: 'code' | 'override' };
+  rsa_offered: {
+    responderKind?: 'workshop' | 'mechanic';
+    mechanicId?: string;
+    requestCode: string;
+    workshopId: string;
+    attempt: number;
+    distanceM: number | null;
+  };
+  rsa_accepted: {
+    responderKind?: 'workshop' | 'mechanic';
+    mechanicId?: string;
+    requestCode: string;
+    workshopId: string;
+    secondsToAccept: number;
+  };
+  rsa_declined: {
+    responderKind?: 'workshop' | 'mechanic';
+    mechanicId?: string;
+    requestCode: string;
+    workshopId: string;
+    reasonCode: string;
+  };
+  rsa_timeout: {
+    responderKind?: 'workshop' | 'mechanic';
+    mechanicId?: string;
+    requestCode: string;
+    workshopId: string;
+  };
+  rsa_en_route: {
+    responderKind?: 'workshop' | 'mechanic';
+    mechanicId?: string;
+    requestCode: string;
+    workshopId: string;
+  };
+  rsa_arrived: {
+    responderKind?: 'workshop' | 'mechanic';
+    mechanicId?: string;
+    requestCode: string;
+    workshopId: string;
+    via: 'code' | 'override';
+  };
   rsa_billed: {
     requestCode: string;
+    responderKind?: 'workshop' | 'mechanic';
+    mechanicId?: string;
     workshopId: string;
     totalPaise: number;
     lines: number;
@@ -409,6 +446,8 @@ export interface ServerEventProps
   };
   rsa_completed: {
     requestCode: string;
+    responderKind?: 'workshop' | 'mechanic';
+    mechanicId?: string;
     workshopId: string | null;
     totalPaise: number;
     via: 'online' | 'cash' | 'advance_covers';
@@ -426,6 +465,10 @@ export interface ServerEventProps
   rsa_late_capture: { requestCode: string; amountPaise: number; reason: 'cancelled' | 'settled' };
   admin_rsa_settings_saved: { cityId: string; enabled: boolean; vehicleTypes: number; pincodes: number };
   workshop_rsa_opt_in_saved: { workshopId: string; enabled: boolean };
+  /** An individual mechanic's roadside profile (founder 2026-12-10): on/off and availability only; never a location. */
+  mechanic_rsa_profile_saved: { applicationId: string; enabled: boolean; availableNow: boolean };
+  /** Staff switched one mechanic's roadside off (audited, reason kept in the audit row). */
+  admin_mechanic_rsa_switched_off: { applicationId: string };
   admin_workshop_saved: { workshopId: string; action: 'created' | 'updated'; published: boolean };
   /** Shop management (decision 2026-11-14 "Shop management"; specs 07/08). */
   admin_partner_standing_changed: {
@@ -1464,6 +1507,8 @@ export const CLIENT_EVENT_SCHEMAS = {
     })
     .strict(),
   rsa_sos: z.object({ channel: z.enum(['call_support', 'call_112']) }).strict(),
+  // A mechanic opens the roadside jobs page / sees an offer (founder 2026-12-10). Codes only.
+  mechanic_rsa_offer_seen: z.object({ requestCode: z.string().max(40) }).strict(),
   admin_export_action: z
     .object({
       dataset: z.enum([
