@@ -621,3 +621,10 @@ ignored) or the admin shop offers panel. A listing is product + price + on/off; 
 product" / "Sell it again" (`PATCH /shops/{id}/inventory/{sku} {version, active}`; a listing MechDost blocked stays off,
 `LISTING_BLOCKED`). Staff still see and edit the on-hand count only when tracking is on. The API reports `trackStock` on the
 shop's inventory list and `/shop/me` so the portal never guesses. Component: `shop-pause-toggle.tsx`.
+
+## Mechanic roadside page (2026-12-10)
+
+An approved mechanic (signed in, not suspended) has `/partner/mechanic`: roadside on/off, available now, vehicle types,
+problem types, the offers staff route to them (accept or decline with a countdown) and the active job (customer point and map
+link, arrival code, bill lines, cash). It is the workshop roadside component set reused; behind `roadside.mechanics_enabled`.
+Spec 22 "Responder kinds".

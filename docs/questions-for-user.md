@@ -1430,3 +1430,14 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
 - **Q-SWA-2 (Decision, P2) Seller approval from a button** uses the city default PIN coverage (as an invite does) and refuses when it is
   empty or the GST number is a duplicate. Default: as built. Want sellers to always need View?
 - **Q-SWA-3 (Input, P1)** Set `WA_ACTION_SECRET` on the server before switching the staff alerts on.
+
+- **Q-RSA-MECH-1 (Decision, P1) How is a mechanic paid for roadside?** Built default: same as workshops. The customer pays the advance
+  online to MechDost; the mechanic enters the bill; the balance is paid online or the mechanic marks cash (ops alerted).
+  No payout, no commission, no payout account: nothing invented. Want a commission or a payout to the mechanic for roadside?
+- **Q-RSA-MECH-2 (Decision, P2) Cash-only for mechanics until payouts exist?** Default: no, both methods like workshops.
+- **Q-RSA-MECH-3 (Decision, P2) Should workshop roadside requests also go through staff routing only (turn off automatic offers)?**
+  Safe default: keep today's behaviour (the workshop rule and its radius decide who is suggested; sending is already a staff click).
+- **Q-RSA-MECH-4 (Input, P2) Staff WhatsApp alert for "needs routing"?** Queued note: no template was added (no new Meta template).
+  Say if you want one (utility, request code only) for the dispatcher.
+- **Q-RSA-MECH-5 (Decision, P3) Mechanic rating and photo on the customer's tracking page?** Built: name only. A roadside rating
+  for mechanics does not exist yet.

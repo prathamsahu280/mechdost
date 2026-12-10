@@ -15,3 +15,7 @@ Roadside is **off** in every city until you do the steps below, in this order.
 6. **Check.** Make a test request with a real test login on the test Razorpay keys: pay the advance, send the offer, accept as the workshop, enter the arrival code, bill, pay the balance. Watch Admin → Audit and the outbox.
 
 Turning it off again: Admin → Roadside → Settings → off. Requests already open continue to their end.
+
+## Mechanics (2026-12-10)
+
+To let individual mechanics take roadside jobs: apply migration 0158, switch `roadside.mechanics_enabled` on for the city (Admin settings), ask approved mechanics to open `/partner/mechanic` and switch roadside on. Staff then see them next to workshops when sending an offer (Admin, Roadside). Pausing a mechanic (Admin, Partners, Mechanics) removes them at once; the roadside profile can also be switched off there. No payout or commission exists for roadside (Q-RSA-MECH-1).

@@ -369,3 +369,11 @@ only action surface; no money, refund, role or setting change is reachable from 
   per-person tokens, expiry, scope, audit, the person's own off switch (Admin -> My account), and rotating `WA_ACTION_SECRET` to cancel all open buttons.
 - **Acceptance tests**: `apps/api/test/staff-wa-token.test.ts`, `apps/api/test/staff-wa-button.test.ts`,
   `packages/db/test/staff-wa-actions.test.ts`.
+
+## Mechanic roadside routes (2026-12-10)
+
+`/v1/mechanic/roadside/*` is identity-gated, not permission-gated: the caller must hold an approved, not suspended mechanic
+`partner_applications` row filed by their account (else 403 `NOT_A_MECHANIC`), and every offer, job and profile lookup is by the
+caller's own application ids (another mechanic's id is 404). Strict Zod bodies (no location, no towing), version CAS, one shared
+write limit (60 per 10 minutes per user) and the arrival-code limit. Staff routing needs `roadside:dispatch` in the request's
+city; the staff switch-off needs `partners:approve` in the mechanic's city and writes an audit row with the reason.

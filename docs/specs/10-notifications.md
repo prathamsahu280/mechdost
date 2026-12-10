@@ -377,3 +377,8 @@ The ticket bridge keeps working unchanged while the admin switch `whatsapp.ai_au
 on, a typed question becomes a reply job instead of a ticket, and "agent" / a hand-off / any cap / outside the window
 send the message to the existing ticket flow. New WhatsApp tickets now also notify staff in the bell
 (`staff.new_ticket`). Runbook: `docs/runbooks/whatsapp-ai-autoreply.md`.
+
+Roadside for mechanics (2026-12-10): `rsa.mechanic_offer` (urgent, partner, opens `/partner/mechanic`; resolved when the request
+leaves `offered`) and `staff.rsa_needs_routing` (urgent, staff with `roadside:dispatch` in the city; queued when a roadside request
+becomes `requested` while `roadside.mechanics_enabled` is on; resolved when it leaves `requested`). The mechanic's WhatsApp reuses
+`rsa.offer` / `partner_new_roadside_job`. No new Meta template.
