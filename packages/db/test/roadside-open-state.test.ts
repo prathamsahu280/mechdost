@@ -388,7 +388,7 @@ describe('the unassigned reminder sweep', () => {
         return Reflect.get(target, prop, recv) as unknown;
       },
     });
-    const res = await alertUnassignedRsa(wrapped as unknown as Tx);
+    const res = await alertUnassignedRsa(wrapped);
     expect(res.failed).toHaveLength(1);
     expect(res.alerted).toBe(1);
   });
