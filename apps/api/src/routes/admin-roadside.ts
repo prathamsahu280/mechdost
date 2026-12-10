@@ -57,7 +57,7 @@ const suggestions = createRoute({
   ...meta,
   method: 'get',
   path: '/admin/roadside/requests/{code}/suggestions',
-  summary: 'Ranked workshops for a request',
+  summary: 'Ranked workshops and mechanics for a request',
   request: { params: code },
   responses,
 });
@@ -65,7 +65,7 @@ const offer = createRoute({
   ...meta,
   method: 'post',
   path: '/admin/roadside/requests/{code}/offer',
-  summary: 'Send the request to one workshop',
+  summary: 'Send the request to one workshop or mechanic',
   request: { params: code, body: body(RsaSendOfferBody.openapi('RsaSendOffer')) },
   responses,
 });
@@ -145,7 +145,8 @@ export function adminRoadsideRoutes(deps: AppDeps, cache: SessionCache) {
       const out = await sendRsaOffer(deps.db, {
         scope: scope(c, 'roadside:dispatch'),
         code: c.req.valid('param').code,
-        workshopId: b.workshopId,
+        ...(b.workshopId ? { workshopId: b.workshopId } : {}),
+        ...(b.mechanicId ? { mechanicId: b.mechanicId } : {}),
         expectedVersion: b.expectedVersion,
         staffUserId: c.get('auth').user.id,
       });

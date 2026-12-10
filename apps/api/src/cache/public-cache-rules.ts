@@ -271,6 +271,11 @@ export const WRITE_RULES: readonly WriteRule[] = [
   { path: /^\/v1\/admin\/(workshops|workshop-changes)(\/|$)/, tags: ['workshops'], why: 'workshop profiles' },
   { path: /^\/v1\/admin\/roadside(\/|$)/, tags: ['roadside'], why: 'roadside switch per city' },
   { path: /^\/v1\/workshop\/roadside(\/|$)/, tags: ['roadside'], why: 'workshop roadside availability' },
+  {
+    path: /^\/v1\/mechanic\/roadside(\/|$)/,
+    tags: ['roadside'],
+    why: 'mechanic roadside availability (nearby help)',
+  },
   { path: /^\/v1\/workshop(\/|$)/, tags: ['workshops'], why: 'workshop profile, hours, home service, slots' },
   // ── Mechanic Network access switch.
   { path: /^\/v1\/admin\/ustaad\/settings(\/|$)/, tags: ['ustaad-access'], why: 'network access mode' },
