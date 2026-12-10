@@ -1,3 +1,15 @@
+## 2026-12-10 11:05 IST - LIVE: combined release bb774f40
+
+CI green (unit, types, lint, real-sign-in build, browser suites, JS budget: checkout 182.4 -> 175.7 KB after c7378b92).
+Live: sell on order + priced first (0153), open Chhattisgarh (0154; 249 courier PINs seeded, Rs 40 courier always, COD
+off for courier PINs), MRP-exempt bulk packs (0155; 45 Gulf drums), mechanic mode B (on, landing home), WhatsApp product
+cards (PUBLIC_API_URL set on the server), shelf workshop images, 28 vehicle photos, add-vehicle v2 (owner photos off until
+the private R2 bucket exists; 0156), delete-test-accounts CLI, no wishlist tick, neutral text-field focus. Data: 749
+price-sheet prices; Shourya Enterprises live with 749 listings; test accounts fully removed (DB, files, Firebase logins;
+backups in C:/Users/Lenovo/MechDost-backups/2026-12-10-*). Next: verify and ship the audit-fix branch
+`worktree-agent-a9e2cc82883c3dba9` (6 HIGH fixes) after full gates and the JS budget script; remaining audit items and the
+"no stock for any shop" rule.
+
 ## 2026-12-10 - Release blocker: /checkout JS budget (builder, worktree branch; not pushed)
 
 CI run 48400041422 (job "Browser suites (demo mode)", JS budget): `/checkout` 182.4 KB gz, `/orders/...?new=1` 179.3, others
