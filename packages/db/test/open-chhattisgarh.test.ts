@@ -113,6 +113,16 @@ describe('Chhattisgarh PIN seed', () => {
     expect(cgFile.districts.length).toBeGreaterThanOrEqual(28);
   });
 
+  it('carries the seven PINs the 2026 directory added (decision 2026-12-10), two sources recorded', () => {
+    const byPin = new Map(cgFile.pincodes.map((p) => [p.pincode, p]));
+    for (const pin of ['490004', '491002', '491443', '494220', '494551', '494662', '495002']) {
+      expect(byPin.has(pin), pin).toBe(true);
+    }
+    expect(byPin.get('494551')?.centroid).toBe('district');
+    expect(cgFile.pincodes.map((p) => p.pincode)).toEqual(cgFile.pincodes.map((p) => p.pincode).sort());
+    expect(cgFile.alsoFrom?.length).toBeGreaterThanOrEqual(2);
+  });
+
   it('adds every missing PIN as a courier PIN once, touches nothing that exists, and is idempotent', async () => {
     const [local] = await db.select().from(s.pincodes).where(eq(s.pincodes.pincode, '492004'));
     const before = await db.$count(s.pincodes);

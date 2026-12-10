@@ -20,3 +20,26 @@ Sukma 4, Surajpur 6, Surguja 6 (total 274).
 
 Open points: the five newest districts of 2022 (Sakti, Manendragarh, Mohla-Manpur, Sarangarh-Bilaigarh,
 Khairagarh-Chhuikhadan-Gandai) are not in this directory yet; PINs of those areas carry their old district's name.
+
+## Completeness check (2026-12-10)
+
+Founder: "its still missing a lot of pincodes bro". Re-checked against more sources (downloaded to a scratch folder, parsed
+with Python in isolated mode):
+
+| Source                                                                                                             | Licence    | Date              | Rows in 490001-497778                                | PINs         |
+| ------------------------------------------------------------------------------------------------------------------ | ---------- | ----------------- | ---------------------------------------------------- | ------------ |
+| sathishkvn1/AllIndiaPincodeDirectory `all-india-pincode-html-csv-Ver-2026.csv` (India Post directory, data.gov.in) | GODL-India | pushed 2026-07-06 | 4,770 (4,410 state CHHATTISGARH + 360 with state NA) | 280          |
+| harsha1205/Pincode-India-CSV (same directory, identical rows)                                                      | CC0-1.0    | 2026-01-11        | 4,770                                                | 280          |
+| code-kasha/bharat-post-dir `db.sqlite3` (India Post, "on or before June 2023")                                     | MIT        | 2026-09-26        | 3,431 (state spelled Chattisgarh)                    | 274          |
+| api.postalpincode.in (live per-PIN lookup, India Post)                                                             | public     | 2026-12-10        | checked 7 PINs                                       | 494551 found |
+
+The 2024 mirror used on 2026-12-09 filtered on state = CHHATTISGARH only, so it dropped rows whose state and district are
+"NA" and missed PINs that the older snapshot lacked. The 2026 directory has 280 PINs in the Chhattisgarh range; our file had
+274; the 2023 snapshot has 274 too (it lacks 494332, has 494551). Result: the real list is **281 PINs**, 7 were added
+(add-only): 490004 NDC Bhilai Nagar (Durg), 491002 IIT Bhilai (Durg), 491443 Somni (Rajnandgaon), 494220 Hadeli/Mulnaar
+(Kondagaon, 23 offices), 494551 Gamawada/Kumharras (Dantewada, from the 2023 snapshot and the live lookup, no coordinates
+so the district's median is used, centroid "district"), 494662 Dhanora/Badgaon (Narayanpur, 38 offices), 495002 NDC Bilaspur
+(Bilaspur). A row "NDC Bikaner" with PIN 334002 is a Rajasthan PIN mislabelled Raipur in the directory and was not added.
+Every PIN in our earlier file is in the 2026 directory. District of 28 PINs differs between the file (older boundaries) and
+the 2026 directory (which has NA or newer districts): left as is (area names are only a label). The ~281 figure matches the
+state's real count; the five 2022 districts still carry the old district's name.

@@ -4,7 +4,7 @@
     "publisher": "Department of Posts, Government of India",
     "url": "https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month",
     "licence": "Government Open Data License - India (GODL-India)",
-    "rows": "Chhattisgarh post offices of the directory, one row per PIN (district = most frequent, centroid = median of valid office coordinates)"
+    "rows": "Chhattisgarh post offices of the directory (PIN range 490001 to 497778; rows whose state/district is NA are kept by PIN), one row per PIN (district = most frequent, centroid = median of valid office coordinates)"
   },
   "state": {
     "code": "CG",
@@ -164,6 +164,13 @@
       "centroid": "offices"
     },
     {
+      "pincode": "490004",
+      "district": "DURG",
+      "lat": 21.18472,
+      "lng": 81.34125,
+      "centroid": "offices"
+    },
+    {
       "pincode": "490006",
       "district": "DURG",
       "lat": 21.11359,
@@ -252,6 +259,13 @@
       "district": "DURG",
       "lat": 21.187,
       "lng": 81.24362,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491002",
+      "district": "DURG",
+      "lat": 21.24188,
+      "lng": 81.31356,
       "centroid": "offices"
     },
     {
@@ -385,6 +399,13 @@
       "district": "RAJNANDGAON",
       "lat": 21.10064,
       "lng": 81.03022,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "491443",
+      "district": "RAJNANDGAON",
+      "lat": 22.22339,
+      "lng": 81.41204,
       "centroid": "offices"
     },
     {
@@ -983,6 +1004,13 @@
       "centroid": "offices"
     },
     {
+      "pincode": "494220",
+      "district": "KONDAGAON",
+      "lat": 19.4355,
+      "lng": 81.296,
+      "centroid": "offices"
+    },
+    {
       "pincode": "494221",
       "district": "BASTAR",
       "lat": 18.9422,
@@ -1158,6 +1186,13 @@
       "centroid": "offices"
     },
     {
+      "pincode": "494551",
+      "district": "DANTEWADA",
+      "lat": 18.85,
+      "lng": 81.313,
+      "centroid": "district"
+    },
+    {
       "pincode": "494552",
       "district": "DANTEWADA",
       "lat": 18.8785,
@@ -1190,6 +1225,13 @@
       "district": "NARAYANPUR",
       "lat": 19.4416,
       "lng": 81.0694,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "494662",
+      "district": "NARAYANPUR",
+      "lat": 19.43642,
+      "lng": 81.18015,
       "centroid": "offices"
     },
     {
@@ -1239,6 +1281,13 @@
       "district": "BILASPUR",
       "lat": 22.08297,
       "lng": 82.15368,
+      "centroid": "offices"
+    },
+    {
+      "pincode": "495002",
+      "district": "BILASPUR",
+      "lat": 22.08665,
+      "lng": 82.14458,
       "centroid": "offices"
     },
     {
@@ -2073,6 +2122,20 @@
       "lat": 23.33427,
       "lng": 82.51992,
       "centroid": "offices"
+    }
+  ],
+  "alsoFrom": [
+    {
+      "name": "All India Pincode Directory 2026 version, republished (sathishkvn1/AllIndiaPincodeDirectory and harsha1205/Pincode-India-CSV, identical 4,770 rows in the PIN range, 280 PINs)",
+      "url": "https://github.com/sathishkvn1/AllIndiaPincodeDirectory",
+      "licence": "Government Open Data License - India (GODL-India), data from data.gov.in; harsha1205 copy CC0-1.0",
+      "checked": "2026-12-10"
+    },
+    {
+      "name": "India Post directory snapshot \"On or before June 2023\" (code-kasha/bharat-post-dir db.sqlite3, 3,431 Chhattisgarh rows, 274 PINs) and api.postalpincode.in (PIN 494551)",
+      "url": "https://github.com/code-kasha/bharat-post-dir",
+      "licence": "MIT (data: India Post, GODL-India)",
+      "checked": "2026-12-10"
     }
   ]
 }

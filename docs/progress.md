@@ -61,6 +61,12 @@ chunks (opened by their controls), the demo catalogue pricing in `use-cart-prici
 lines reads `loading` and the views hold a skeleton, never "empty"), the order-placed `ReceiptCard` on the order page
 (skeleton holds its place). Spec 16 § budget note updated.
 
+## 2026-12-10 - Chhattisgarh PIN list completed (data builder, not pushed)
+
+Founder: "still missing a lot of pincodes". 2026 India Post directory (2 copies) + 2023 snapshot + live lookup: 281 real PINs, 7
+added to `packages/db/seed/cg-pincodes.json` (490004, 491002, 491443, 494220, 494551, 494662, 495002). Lead: run
+`pnpm db:seed:cg-pincodes` on production (adds 7, touches nothing else). Decisions 2026-12-10; `docs/research/cg-pincodes.md`.
+
 ## 2026-12-09 - Open Chhattisgarh: every Chhattisgarh PIN can order (builder, branch `worktree-agent-a22aaf157203c97f8`; not pushed)
 
 Founder: "we need to keep the mechdost open to all pincodes man so we can start the sales" (decision 2026-12-09 "Open

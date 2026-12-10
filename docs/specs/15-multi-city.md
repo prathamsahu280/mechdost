@@ -131,7 +131,7 @@ and CHECKs (`ST_IsValid`, not empty), `source` (`dop_2025` | `admin`), `attribut
 ## Open Chhattisgarh (2026-12-09, migration 0154)
 
 Founder: "we need to keep the mechdost open to all pincodes man so we can start the sales". Every Chhattisgarh PIN code
-(274, seeded by `pnpm db:seed:cg-pincodes`, source `research/cg-pincodes.md`) is orderable.
+(281 since 2026-12-10, seeded by `pnpm db:seed:cg-pincodes`, source `research/cg-pincodes.md`) is orderable.
 
 - **Model.** `pincodes.served_mode` (`local` | `remote`) and `pincodes.fulfilment_city_id`. A `remote` row has `city_id`
   NULL (so city-joined code refuses it unchanged) and a fulfilment city (Raipur today). `orders.remote_delivery` is the
