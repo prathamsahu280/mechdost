@@ -917,7 +917,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
   const panel = (
     <div
       id={INLINE_PANEL_ID}
-      className="search-pop flex h-full w-full flex-col overflow-hidden bg-surface nav:mt-24 nav:h-auto nav:max-h-[calc(100dvh-120px)] nav:w-[min(880px,calc(100%-32px))] nav:rounded-3xl nav:shadow-dialog"
+      className="search-pop flex h-full w-full flex-col overflow-hidden bg-surface nav:mt-[min(6rem,8dvh)] nav:h-auto nav:max-h-[calc(100dvh-min(12rem,16dvh))] nav:w-[min(880px,calc(100%-32px))] nav:rounded-3xl nav:shadow-dialog"
     >
       <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 pt-[calc(env(safe-area-inset-top)+10px)] pb-3 nav:h-[76px] nav:gap-4 nav:px-6 nav:pt-0 nav:pb-0">
         <button
@@ -979,7 +979,9 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
         {fresh ? copy.count.replace('{count}', String(items.length + pageMatches.length)) : ''}
       </p>
 
-      <div className="flex min-h-0 flex-1 nav:h-[520px] nav:flex-none">
+      {/* 520 px on tall screens; on a short window (a laptop at 100 % with Windows scaling, founder 2026-12-10: "this is
+          getting cutoff") the lists shrink and scroll inside the palette instead of the palette being clipped. */}
+      <div className="flex min-h-0 flex-1 nav:h-[520px] nav:flex-initial">
         <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[max(1rem,env(safe-area-inset-bottom))] nav:px-3 nav:pb-3.5">
           {!long && recent.length > 0 ? (
             <button

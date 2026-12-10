@@ -1,6 +1,6 @@
 {
-  "id": "1683f45a-2d1b-4b59-8441-7a1c661eb26a",
-  "prevId": "d7129abc-0460-4508-91a9-5ce1ecf94d93",
+  "id": "13233695-7e7b-4480-a16a-ba50a0ecbd31",
+  "prevId": "e63c00d3-3099-4b1b-9284-a999e9fb93ae",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1810,6 +1810,13 @@
           "notNull": true,
           "default": "'active'"
         },
+        "staff_wa_alerts": {
+          "name": "staff_wa_alerts",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
         "deactivated_at": {
           "name": "deactivated_at",
           "type": "timestamp with time zone",
@@ -2921,6 +2928,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "picture_source": {
+          "name": "picture_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'auto'"
+        },
         "is_primary": {
           "name": "is_primary",
           "type": "boolean",
@@ -3133,6 +3147,10 @@
         "vehicles_body_style_valid": {
           "name": "vehicles_body_style_valid",
           "value": "\"vehicles\".\"body_style\" is null or \"vehicles\".\"body_style\" in ('motorcycle','scooter')"
+        },
+        "vehicles_picture_source_valid": {
+          "name": "vehicles_picture_source_valid",
+          "value": "\"vehicles\".\"picture_source\" in ('auto','own_cutout','own_full','catalogue','drawing')"
         },
         "vehicles_odometer_nonneg": {
           "name": "vehicles_odometer_nonneg",
@@ -4072,6 +4090,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "mrp_exempt_bulk": {
+          "name": "mrp_exempt_bulk",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "mrp_exempt_reason": {
+          "name": "mrp_exempt_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "status": {
           "name": "status",
           "type": "text",
@@ -4181,6 +4212,14 @@
         "product_variants_net_qty_range": {
           "name": "product_variants_net_qty_range",
           "value": "\"product_variants\".\"net_qty\" between 1 and 1000000"
+        },
+        "product_variants_mrp_exempt_bulk": {
+          "name": "product_variants_mrp_exempt_bulk",
+          "value": "not \"product_variants\".\"mrp_exempt_bulk\" or coalesce(\"product_variants\".\"net_unit\" in ('ml','g') and \"product_variants\".\"net_qty\" >= 25000, false)"
+        },
+        "product_variants_mrp_exempt_reason": {
+          "name": "product_variants_mrp_exempt_reason",
+          "value": "\"product_variants\".\"mrp_exempt_bulk\" = (\"product_variants\".\"mrp_exempt_reason\" is not null) and (\"product_variants\".\"mrp_exempt_reason\" is null or \"product_variants\".\"mrp_exempt_reason\" = 'BULK_INSTITUTIONAL')"
         },
         "product_variants_net_unit_valid": {
           "name": "product_variants_net_unit_valid",
@@ -8113,6 +8152,13 @@
           "type": "bigint",
           "primaryKey": false,
           "notNull": false
+        },
+        "mrp_exempt_bulk": {
+          "name": "mrp_exempt_bulk",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "shop_unit_paise": {
           "name": "shop_unit_paise",
@@ -19432,6 +19478,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "open_districts": {
+          "name": "open_districts",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{Raipur,Durg,Dhamtari}'::text[]"
+        },
+        "extra_pincodes": {
+          "name": "extra_pincodes",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{493885,493881,493992,491222,491230,491338,493445}'::text[]"
+        },
         "updated_by": {
           "name": "updated_by",
           "type": "uuid",
@@ -19670,6 +19730,97 @@
       },
       "isRLSEnabled": false
     },
+    "public.rsa_mechanic_responders": {
+      "name": "rsa_mechanic_responders",
+      "schema": "",
+      "columns": {
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "available_now": {
+          "name": "available_now",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "vehicle_types": {
+          "name": "vehicle_types",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{2W}'::text[]"
+        },
+        "problem_types": {
+          "name": "problem_types",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{dead_battery,flat_tyre,out_of_fuel,minor_fix,unknown}'::text[]"
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "rsa_mechanic_responders_application_id_partner_applications_id_fk": {
+          "name": "rsa_mechanic_responders_application_id_partner_applications_id_fk",
+          "tableFrom": "rsa_mechanic_responders",
+          "tableTo": "partner_applications",
+          "columnsFrom": [
+            "application_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "rsa_mechanic_responders_vehicle_types": {
+          "name": "rsa_mechanic_responders_vehicle_types",
+          "value": "\"rsa_mechanic_responders\".\"vehicle_types\" <@ array['2W','3W','4W']::text[] and cardinality(\"rsa_mechanic_responders\".\"vehicle_types\") >= 1"
+        },
+        "rsa_mechanic_responders_problem_types": {
+          "name": "rsa_mechanic_responders_problem_types",
+          "value": "\"rsa_mechanic_responders\".\"problem_types\" <@ array['dead_battery','flat_tyre','out_of_fuel','minor_fix','needs_towing','unknown']::text[] and cardinality(\"rsa_mechanic_responders\".\"problem_types\") >= 1 and not ('needs_towing' = any(\"rsa_mechanic_responders\".\"problem_types\"))"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.rsa_offers": {
       "name": "rsa_offers",
       "schema": "",
@@ -19698,7 +19849,13 @@
           "name": "workshop_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "mechanic_id": {
+          "name": "mechanic_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",
@@ -19813,6 +19970,27 @@
           "method": "btree",
           "with": {}
         },
+        "rsa_offers_mechanic_id_status_index": {
+          "name": "rsa_offers_mechanic_id_status_index",
+          "columns": [
+            {
+              "expression": "mechanic_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "rsa_offers_request_id_attempt_index": {
           "name": "rsa_offers_request_id_attempt_index",
           "columns": [
@@ -19877,6 +20055,19 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
+        "rsa_offers_mechanic_id_partner_applications_id_fk": {
+          "name": "rsa_offers_mechanic_id_partner_applications_id_fk",
+          "tableFrom": "rsa_offers",
+          "tableTo": "partner_applications",
+          "columnsFrom": [
+            "mechanic_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
         "rsa_offers_offered_by_users_id_fk": {
           "name": "rsa_offers_offered_by_users_id_fk",
           "tableFrom": "rsa_offers",
@@ -19901,7 +20092,11 @@
         },
         "rsa_offers_responder_type": {
           "name": "rsa_offers_responder_type",
-          "value": "\"rsa_offers\".\"responder_type\" in ('workshop')"
+          "value": "\"rsa_offers\".\"responder_type\" in ('workshop','mechanic')"
+        },
+        "rsa_offers_responder_matches": {
+          "name": "rsa_offers_responder_matches",
+          "value": "(\"rsa_offers\".\"responder_type\" = 'workshop' and \"rsa_offers\".\"workshop_id\" is not null and \"rsa_offers\".\"mechanic_id\" is null) or (\"rsa_offers\".\"responder_type\" = 'mechanic' and \"rsa_offers\".\"mechanic_id\" is not null and \"rsa_offers\".\"workshop_id\" is null)"
         },
         "rsa_offers_expiry_after_offer": {
           "name": "rsa_offers_expiry_after_offer",
@@ -20038,6 +20233,12 @@
         },
         "workshop_id": {
           "name": "workshop_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mechanic_id": {
+          "name": "mechanic_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -20280,6 +20481,27 @@
           "method": "btree",
           "with": {}
         },
+        "rsa_requests_mechanic_id_status_index": {
+          "name": "rsa_requests_mechanic_id_status_index",
+          "columns": [
+            {
+              "expression": "mechanic_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "rsa_requests_created_by_index": {
           "name": "rsa_requests_created_by_index",
           "columns": [
@@ -20393,6 +20615,19 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
+        "rsa_requests_mechanic_id_partner_applications_id_fk": {
+          "name": "rsa_requests_mechanic_id_partner_applications_id_fk",
+          "tableFrom": "rsa_requests",
+          "tableTo": "partner_applications",
+          "columnsFrom": [
+            "mechanic_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
         "rsa_requests_created_by_users_id_fk": {
           "name": "rsa_requests_created_by_users_id_fk",
           "tableFrom": "rsa_requests",
@@ -20477,7 +20712,11 @@
         },
         "rsa_requests_responder_attached": {
           "name": "rsa_requests_responder_attached",
-          "value": "\"rsa_requests\".\"status\" not in ('accepted','en_route','arrived','in_progress','billed') or \"rsa_requests\".\"workshop_id\" is not null"
+          "value": "\"rsa_requests\".\"status\" not in ('accepted','en_route','arrived','in_progress','billed') or (\"rsa_requests\".\"workshop_id\" is not null) <> (\"rsa_requests\".\"mechanic_id\" is not null)"
+        },
+        "rsa_requests_one_responder": {
+          "name": "rsa_requests_one_responder",
+          "value": "\"rsa_requests\".\"workshop_id\" is null or \"rsa_requests\".\"mechanic_id\" is null"
         },
         "rsa_requests_advance_paid": {
           "name": "rsa_requests_advance_paid",
@@ -21945,7 +22184,7 @@
       "checkConstraints": {
         "media_objects_owner_kind_valid": {
           "name": "media_objects_owner_kind_valid",
-          "value": "\"media_objects\".\"owner_kind\" in ('service_photo','ticket_message','product_photo','quote_message','delivery_photo','agent_document','vehicle_paper')"
+          "value": "\"media_objects\".\"owner_kind\" in ('service_photo','ticket_message','product_photo','quote_message','delivery_photo','agent_document','vehicle_paper','vehicle_photo')"
         },
         "media_objects_mime_valid": {
           "name": "media_objects_mime_valid",
@@ -46375,6 +46614,940 @@
         "vehicle_service_logs_workshop_len": {
           "name": "vehicle_service_logs_workshop_len",
           "value": "\"vehicle_service_logs\".\"workshop_name\" is null or char_length(\"vehicle_service_logs\".\"workshop_name\") between 1 and 100"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.vehicle_photo_events": {
+      "name": "vehicle_photo_events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "photo_id": {
+          "name": "photo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vehicle_id": {
+          "name": "vehicle_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_user_id": {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actor_role": {
+          "name": "actor_role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "props": {
+          "name": "props",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "vehicle_photo_events_photo_id_created_at_index": {
+          "name": "vehicle_photo_events_photo_id_created_at_index",
+          "columns": [
+            {
+              "expression": "photo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photo_events_actor_user_id_index": {
+          "name": "vehicle_photo_events_actor_user_id_index",
+          "columns": [
+            {
+              "expression": "actor_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "vehicle_photo_events_kind_valid": {
+          "name": "vehicle_photo_events_kind_valid",
+          "value": "\"vehicle_photo_events\".\"kind\" in ('uploaded','cutout_done','cutout_failed','face_set','picture_chosen','hidden','deleted','replaced','hide_cleared','files_purged')"
+        },
+        "vehicle_photo_events_role_valid": {
+          "name": "vehicle_photo_events_role_valid",
+          "value": "\"vehicle_photo_events\".\"actor_role\" in ('customer','staff','system')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.vehicle_photos": {
+      "name": "vehicle_photos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "vehicle_id": {
+          "name": "vehicle_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "media_id": {
+          "name": "media_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fail_reason": {
+          "name": "fail_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hide_reason": {
+          "name": "hide_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hide_note": {
+          "name": "hide_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hidden_by": {
+          "name": "hidden_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hidden_at": {
+          "name": "hidden_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hide_cleared_at": {
+          "name": "hide_cleared_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hide_cleared_by": {
+          "name": "hide_cleared_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "files_purged_at": {
+          "name": "files_purged_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'off'"
+        },
+        "provider_ms": {
+          "name": "provider_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cutout_path": {
+          "name": "cutout_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ground_x_1000": {
+          "name": "ground_x_1000",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contact_l_bp": {
+          "name": "contact_l_bp",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contact_r_bp": {
+          "name": "contact_r_bp",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "face": {
+          "name": "face",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'left'"
+        },
+        "alpha_coverage_bp": {
+          "name": "alpha_coverage_bp",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "vehicle_photos_one_live_uq": {
+          "name": "vehicle_photos_one_live_uq",
+          "columns": [
+            {
+              "expression": "vehicle_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"vehicle_photos\".\"status\" in ('framed','pending_cutout','cutout','cutout_failed')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_status_created_idx": {
+          "name": "vehicle_photos_status_created_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_user_id_index": {
+          "name": "vehicle_photos_user_id_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_media_id_index": {
+          "name": "vehicle_photos_media_id_index",
+          "columns": [
+            {
+              "expression": "media_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_hidden_by_index": {
+          "name": "vehicle_photos_hidden_by_index",
+          "columns": [
+            {
+              "expression": "hidden_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_hide_cleared_by_index": {
+          "name": "vehicle_photos_hide_cleared_by_index",
+          "columns": [
+            {
+              "expression": "hide_cleared_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_purge_due_idx": {
+          "name": "vehicle_photos_purge_due_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"vehicle_photos\".\"files_purged_at\" is null and \"vehicle_photos\".\"status\" in ('deleted','hidden')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_hidden_vehicle_idx": {
+          "name": "vehicle_photos_hidden_vehicle_idx",
+          "columns": [
+            {
+              "expression": "vehicle_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "hidden_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"vehicle_photos\".\"status\" = 'hidden'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_created_by_index": {
+          "name": "vehicle_photos_created_by_index",
+          "columns": [
+            {
+              "expression": "created_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "vehicle_photos_vehicle_id_vehicles_id_fk": {
+          "name": "vehicle_photos_vehicle_id_vehicles_id_fk",
+          "tableFrom": "vehicle_photos",
+          "tableTo": "vehicles",
+          "columnsFrom": [
+            "vehicle_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "vehicle_photos_user_id_users_id_fk": {
+          "name": "vehicle_photos_user_id_users_id_fk",
+          "tableFrom": "vehicle_photos",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "vehicle_photos_media_id_media_objects_id_fk": {
+          "name": "vehicle_photos_media_id_media_objects_id_fk",
+          "tableFrom": "vehicle_photos",
+          "tableTo": "media_objects",
+          "columnsFrom": [
+            "media_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "vehicle_photos_hidden_by_users_id_fk": {
+          "name": "vehicle_photos_hidden_by_users_id_fk",
+          "tableFrom": "vehicle_photos",
+          "tableTo": "users",
+          "columnsFrom": [
+            "hidden_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "vehicle_photos_hide_cleared_by_users_id_fk": {
+          "name": "vehicle_photos_hide_cleared_by_users_id_fk",
+          "tableFrom": "vehicle_photos",
+          "tableTo": "users",
+          "columnsFrom": [
+            "hide_cleared_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "vehicle_photos_created_by_users_id_fk": {
+          "name": "vehicle_photos_created_by_users_id_fk",
+          "tableFrom": "vehicle_photos",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "vehicle_photos_status_valid": {
+          "name": "vehicle_photos_status_valid",
+          "value": "\"vehicle_photos\".\"status\" in ('framed','pending_cutout','cutout','cutout_failed','hidden','deleted')"
+        },
+        "vehicle_photos_fail_reason_valid": {
+          "name": "vehicle_photos_fail_reason_valid",
+          "value": "\"vehicle_photos\".\"fail_reason\" is null or \"vehicle_photos\".\"fail_reason\" in ('low_coverage','fragmented','cut_off','provider_error','timeout','cap_reached')"
+        },
+        "vehicle_photos_hide_reason_valid": {
+          "name": "vehicle_photos_hide_reason_valid",
+          "value": "\"vehicle_photos\".\"hide_reason\" is null or \"vehicle_photos\".\"hide_reason\" in ('not_a_vehicle','nudity','abuse','personal_data','other')"
+        },
+        "vehicle_photos_hide_note_len": {
+          "name": "vehicle_photos_hide_note_len",
+          "value": "\"vehicle_photos\".\"hide_note\" is null or char_length(\"vehicle_photos\".\"hide_note\") between 1 and 300"
+        },
+        "vehicle_photos_provider_valid": {
+          "name": "vehicle_photos_provider_valid",
+          "value": "\"vehicle_photos\".\"provider\" in ('off','cf_bria','self_birefnet','test_fake')"
+        },
+        "vehicle_photos_face_valid": {
+          "name": "vehicle_photos_face_valid",
+          "value": "\"vehicle_photos\".\"face\" in ('left','right')"
+        },
+        "vehicle_photos_cutout_path_safe": {
+          "name": "vehicle_photos_cutout_path_safe",
+          "value": "\"vehicle_photos\".\"cutout_path\" is null or \"vehicle_photos\".\"cutout_path\" ~ '^[a-z0-9-]+/[0-9a-f-]{36}/[0-9a-f-]{36}-cutout[.]webp$'"
+        },
+        "vehicle_photos_geometry": {
+          "name": "vehicle_photos_geometry",
+          "value": "(\"vehicle_photos\".\"ground_x_1000\" is null or \"vehicle_photos\".\"ground_x_1000\" between 0 and 1000) and (\"vehicle_photos\".\"contact_l_bp\" is null or \"vehicle_photos\".\"contact_l_bp\" between 0 and 5000) and (\"vehicle_photos\".\"contact_r_bp\" is null or \"vehicle_photos\".\"contact_r_bp\" between 0 and 5000) and (\"vehicle_photos\".\"alpha_coverage_bp\" is null or \"vehicle_photos\".\"alpha_coverage_bp\" between 0 and 10000)"
+        },
+        "vehicle_photos_provider_ms": {
+          "name": "vehicle_photos_provider_ms",
+          "value": "\"vehicle_photos\".\"provider_ms\" is null or \"vehicle_photos\".\"provider_ms\" >= 0"
+        },
+        "vehicle_photos_hidden_has_reason": {
+          "name": "vehicle_photos_hidden_has_reason",
+          "value": "\"vehicle_photos\".\"status\" <> 'hidden' or \"vehicle_photos\".\"hide_reason\" is not null"
+        },
+        "vehicle_photos_failed_has_reason": {
+          "name": "vehicle_photos_failed_has_reason",
+          "value": "\"vehicle_photos\".\"status\" <> 'cutout_failed' or \"vehicle_photos\".\"fail_reason\" is not null"
+        },
+        "vehicle_photos_cutout_has_file": {
+          "name": "vehicle_photos_cutout_has_file",
+          "value": "\"vehicle_photos\".\"status\" <> 'cutout' or \"vehicle_photos\".\"cutout_path\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.staff_whatsapp_action_events": {
+      "name": "staff_whatsapp_action_events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "action_id": {
+          "name": "action_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "staff_id": {
+          "name": "staff_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sender_hash": {
+          "name": "sender_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "props": {
+          "name": "props",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "staff_whatsapp_action_events_sender_hash_created_at_index": {
+          "name": "staff_whatsapp_action_events_sender_hash_created_at_index",
+          "columns": [
+            {
+              "expression": "sender_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_whatsapp_action_events_action_id_index": {
+          "name": "staff_whatsapp_action_events_action_id_index",
+          "columns": [
+            {
+              "expression": "action_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_whatsapp_action_events_staff_id_created_at_index": {
+          "name": "staff_whatsapp_action_events_staff_id_created_at_index",
+          "columns": [
+            {
+              "expression": "staff_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "staff_whatsapp_action_events_kind_valid": {
+          "name": "staff_whatsapp_action_events_kind_valid",
+          "value": "\"staff_whatsapp_action_events\".\"kind\" in ('issued','tap')"
+        },
+        "staff_whatsapp_action_events_result_valid": {
+          "name": "staff_whatsapp_action_events_result_valid",
+          "value": "\"staff_whatsapp_action_events\".\"result\" is null or \"staff_whatsapp_action_events\".\"result\" in ('done','bad_token','bad_signature','expired','unknown_sender','wrong_sender','not_staff','no_permission','out_of_scope','already_used','already_handled','changed','not_found','needs_view','shop_not_eligible','rate_limited')"
+        },
+        "staff_whatsapp_action_events_sender_hash": {
+          "name": "staff_whatsapp_action_events_sender_hash",
+          "value": "\"staff_whatsapp_action_events\".\"sender_hash\" ~ '^[0-9a-f]{16}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.staff_whatsapp_actions": {
+      "name": "staff_whatsapp_actions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nonce": {
+          "name": "nonce",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "staff_id": {
+          "name": "staff_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_id": {
+          "name": "entity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_version": {
+          "name": "entity_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "shop_id": {
+          "name": "shop_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'issued'"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "result_code": {
+          "name": "result_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "staff_whatsapp_actions_nonce_uq": {
+          "name": "staff_whatsapp_actions_nonce_uq",
+          "columns": [
+            {
+              "expression": "nonce",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_whatsapp_actions_staff_id_created_at_index": {
+          "name": "staff_whatsapp_actions_staff_id_created_at_index",
+          "columns": [
+            {
+              "expression": "staff_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_whatsapp_actions_entity_id_index": {
+          "name": "staff_whatsapp_actions_entity_id_index",
+          "columns": [
+            {
+              "expression": "entity_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_whatsapp_actions_shop_id_index": {
+          "name": "staff_whatsapp_actions_shop_id_index",
+          "columns": [
+            {
+              "expression": "shop_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_whatsapp_actions_expires_at_index": {
+          "name": "staff_whatsapp_actions_expires_at_index",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"staff_whatsapp_actions\".\"status\" = 'issued'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "staff_whatsapp_actions_staff_id_users_id_fk": {
+          "name": "staff_whatsapp_actions_staff_id_users_id_fk",
+          "tableFrom": "staff_whatsapp_actions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "staff_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "staff_whatsapp_actions_shop_id_shops_id_fk": {
+          "name": "staff_whatsapp_actions_shop_id_shops_id_fk",
+          "tableFrom": "staff_whatsapp_actions",
+          "tableTo": "shops",
+          "columnsFrom": [
+            "shop_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "staff_whatsapp_actions_action_valid": {
+          "name": "staff_whatsapp_actions_action_valid",
+          "value": "\"staff_whatsapp_actions\".\"action\" in ('approve_application','route_order')"
+        },
+        "staff_whatsapp_actions_status_valid": {
+          "name": "staff_whatsapp_actions_status_valid",
+          "value": "\"staff_whatsapp_actions\".\"status\" in ('issued','used','rejected')"
+        },
+        "staff_whatsapp_actions_result_valid": {
+          "name": "staff_whatsapp_actions_result_valid",
+          "value": "\"staff_whatsapp_actions\".\"result_code\" is null or \"staff_whatsapp_actions\".\"result_code\" in ('done','bad_token','bad_signature','expired','unknown_sender','wrong_sender','not_staff','no_permission','out_of_scope','already_used','already_handled','changed','not_found','needs_view','shop_not_eligible','rate_limited')"
+        },
+        "staff_whatsapp_actions_used_has_time": {
+          "name": "staff_whatsapp_actions_used_has_time",
+          "value": "\"staff_whatsapp_actions\".\"status\" = 'issued' or \"staff_whatsapp_actions\".\"used_at\" is not null"
         }
       },
       "isRLSEnabled": false
