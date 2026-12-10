@@ -6881,3 +6881,11 @@ and the staff WhatsApp Approve button (`channel: 'whatsapp'`) all send:
   account unless it was proved by OTP.
 - Meta: the new template must be submitted by the lead (`pnpm wa:templates --submit --yes` creates only the missing ones).
   Until Meta approves each language and staff switch the event on, no WhatsApp is queued; the bell and email work now.
+
+## 2026-12-10 - Admin information architecture: two options behind a demo-only switch (proposal, nothing shipped)
+
+Founder asked for a better organised admin and for the sub-sections of each section to be improved, shown as a live local demo. Built as
+real restyles of the real admin (no feature, toggle or control invented; every section placed exactly once in each tree, unit-tested) behind
+`?admin_ui=a|b|off` (localStorage `md-admin-ui`), active only when `AUTH_MODE !== 'firebase'`. Existing tokens only (no new colour, font or
+radius). Proposal strings live in `admin-ia/copy.ts` (en + hi) until a choice is made, then move to the locale files. Spec 08 "Admin IA
+proposal" lists the pattern. Pending: Q-ADMIN-IA-1 (pick an option). Today's grouped side bar (2026-11-24) stays the production layout until then.

@@ -897,3 +897,12 @@ Admin -> Notifications lists one new WhatsApp event, **Application approved (sho
 with the usual on/off switch, English and Hindi text and live preview (placeholders `{{1}}` kind, `{{2}}` application code). It stays off
 until staff switch it on after Meta approves the template. The bell message (Messages tab) and the email (Emails tab,
 `application_approved`) are editable like the others. Spec 10 "Approval notices".
+
+## Admin IA proposal (2026-12-10, demo only, not shipped)
+
+Two information architectures are built behind a demo switch for the founder's review: Option A (task-first Today home, side bar by job, badges)
+and Option B (six workspaces, rail with the section's parts, feed home). Shared pattern: a sticky section header (title, queue counts, the one
+primary action in the existing header slot) and one tab row of the section's own parts (`admin-ia/sub-sections.tsx` reads the blocks from the
+page today; a production build should have each section declare them and support `?tab=`), a Ctrl+K palette over sections and settings
+categories, settings categories grouped into four areas, phone patterns (A bottom bar + drawer, B two chip rows). Code in
+`apps/web/src/components/portal/admin-ia/`. Decision 2026-12-10 and Q-ADMIN-IA-1..5.

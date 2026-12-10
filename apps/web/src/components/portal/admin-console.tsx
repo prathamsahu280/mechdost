@@ -49,7 +49,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
-import { useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { useHashTarget } from '@/lib/admin-hash-target';
 import { useAutoGrow } from '@/lib/use-auto-grow';
 import { useCenterCurrent } from '@/lib/use-center-current';
@@ -106,6 +106,11 @@ import { useNow } from './use-now';
 import { StatusBadge, adminCard } from './admin-ui';
 import { OverviewTile, type TileTone } from './admin-overview-tile';
 import { AdminPageHeader } from './admin-page-header';
+import { HomeA, HomeB } from './admin-ia/home';
+import { IaShell } from './admin-ia/shell';
+import { Switcher } from './admin-ia/switcher';
+import { useAdminUi } from './admin-ia/mode';
+import { ui as iaCopy } from './admin-ia/copy';
 import { portalField, portalFieldBare, portalPrimary, portalQuiet } from './portal-styles';
 import { offerLeftParams } from '@/lib/offer-time';
 import { Applications } from './admin-applications';
@@ -262,7 +267,7 @@ const AdminGarageApi = dynamic(() => import('./admin-garage-api').then((m) => m.
 });
 
 /** One line icon per section (lucide, never emoji; design 2026-11-24). */
-const SECTION_ICON: Record<AdminSection, LucideIcon> = {
+export const SECTION_ICON: Record<AdminSection, LucideIcon> = {
   overview: LayoutDashboard,
   analytics: ChartColumn,
   orders: Route,
@@ -316,7 +321,7 @@ export function AdminConsole({
   return (
     <div data-portal-section className="min-w-0 scroll-mt-28 space-y-5">
       <AdminPageHeader section={section} />
-      {section === 'overview' ? AUTH_MODE === 'firebase' ? <AdminOverviewApi /> : <Overview /> : null}
+      {section === 'overview' ? AUTH_MODE === 'firebase' ? <AdminOverviewApi /> : <OverviewSwitch /> : null}
       {section === 'analytics' && AUTH_MODE === 'firebase' ? <AdminAnalyticsApi /> : null}
       {section === 'refunds' && AUTH_MODE === 'firebase' ? <RefundQueueApi /> : null}
       {section === 'orders' ? AUTH_MODE === 'firebase' ? <OrderRoutingApi /> : <OrderRouting /> : null}
@@ -407,8 +412,30 @@ export function AdminFrame({ children }: { children: ReactNode }) {
 function AdminFrameBody({ section, children }: { section: AdminSection; children: ReactNode }) {
   const access = useAdminAccess();
   const allowed = sectionsFor(ADMIN_SECTIONS, access);
+  const ui = useAdminUi();
+  useEffect(() => {
+    document.documentElement.dataset.adminUi = ui;
+    return () => {
+      delete document.documentElement.dataset.adminUi;
+    };
+  }, [ui]);
+  const body =
+    access.status === 'loading' ? (
+      <div className="skeleton h-64 rounded-card" aria-hidden="true" />
+    ) : allowed.includes(section) ? (
+      children
+    ) : (
+      <NoSectionAccess />
+    );
+  if (ui !== 'off')
+    return (
+      <IaShell ui={ui} section={section} allowed={allowed}>
+        {body}
+      </IaShell>
+    );
   return (
     <div className="grid gap-6 nav:grid-cols-[220px_minmax(0,1fr)] nav:items-start">
+      <Switcher />
       <AdminNav current={section} sections={allowed} />
       {access.status === 'loading' ? (
         <div className="skeleton h-64 rounded-card" aria-hidden="true" />
@@ -522,6 +549,16 @@ function AdminNav({ current, sections }: { current: AdminSection; sections: read
       </ul>
     </nav>
   );
+}
+
+/** Overview: today's tiles, or the proposed Today (A) / Command centre (B) home while a proposal is on (demo only). */
+function OverviewSwitch() {
+  const ui = useAdminUi();
+  const access = useAdminAccess();
+  const allowed = sectionsFor(ADMIN_SECTIONS, access);
+  if (ui === 'a') return <HomeA allowed={allowed} />;
+  if (ui === 'b') return <HomeB allowed={allowed} />;
+  return <Overview />;
 }
 
 function Overview() {
@@ -747,6 +784,8 @@ function DeliveryOverride({ order }: { order: DemoOrder }) {
 }
 
 function RoutingCard({ order, now }: { order: DemoOrder; now: number }) {
+  const iaUi = useAdminUi();
+  const [moreShops, setMoreShops] = useState(false);
   const t = useTranslations('portal');
   const a = useTranslations('account');
   const locale = useLocale();
@@ -912,7 +951,7 @@ function RoutingCard({ order, now }: { order: DemoOrder; now: number }) {
             <p className="mt-2 text-sm font-bold text-warning">{t('noShopCanTake')}</p>
           ) : null}
           <ul className="mt-2 space-y-2">
-            {suggestions.map((s, i) => (
+            {(iaUi !== 'off' && !moreShops ? suggestions.slice(0, 1) : suggestions).map((s, i) => (
               <li
                 key={s.slug}
                 className="flex flex-wrap items-center justify-between gap-2 rounded-tile border border-line-card p-3"
@@ -954,6 +993,17 @@ function RoutingCard({ order, now }: { order: DemoOrder; now: number }) {
               </li>
             ))}
           </ul>
+          {iaUi !== 'off' && !moreShops && suggestions.length > 1 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMoreShops(true);
+              }}
+              className="press mt-2 min-h-9 rounded-button px-2 text-sm font-bold text-accent-soft-text hover:underline"
+            >
+              {iaCopy('otherShops', locale === 'hi' ? 'hi' : 'en')} ({suggestions.length - 1})
+            </button>
+          ) : null}
         </div>
       ) : null}
 

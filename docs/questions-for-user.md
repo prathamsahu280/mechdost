@@ -1445,3 +1445,12 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
 - **Q-RSA-OPEN-1 (Decision, P2) Should a roadside request nobody takes be cancelled automatically after some time?** Built default:
   never automatically; staff are alerted again after 45 min (`roadside.unassigned_alert_minutes`) and cancel with the refund. Say a
   time (for example 90 min) if you want an auto-cancel with refund; it would be a new admin setting, default off.
+
+- **Q-ADMIN-IA-1 (Decision, P1) Admin layout: Option A (Today), Option B (Workspaces), or A with B's feed and rail?** Live demo:
+  `/admin?admin_ui=a` and `?admin_ui=b` in the demo build. Recommended: A with the feed rows and the section parts as a rail on wide screens.
+  Safe default: today's admin stays; nothing ships until chosen.
+- **Q-ADMIN-IA-2 (Decision, P2) Group names and placement** (Ustaad under Partners, Coins and Coupons under Catalogue & prices, My Garage and
+  Chatbot under Customers & support, Refunds and CSV exports under Money).
+- **Q-ADMIN-IA-3 (Decision, P2) Hide the storefront header inside the admin** (logo links to the site)? Both options do.
+- **Q-ADMIN-IA-4 (Decision, P2) Phone navigation:** bottom bar (A) or two chip rows (B); which four items on the bar.
+- **Q-ADMIN-IA-5 (Decision, P3) Partners opens on the list; "Invite a seller" as a header button instead of a tab?**

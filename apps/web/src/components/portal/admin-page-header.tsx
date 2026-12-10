@@ -4,10 +4,12 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { AdminSection } from '@/lib/sections';
+import { useAdminUi } from './admin-ia/mode';
+import { IaSectionHeader } from './admin-ia/section-header';
 
 /** Id of the heading every admin section's landmark points at (`aria-labelledby`). */
 export const ADMIN_PAGE_TITLE_ID = 'admin-page-title';
-const ACTIONS_SLOT_ID = 'admin-header-actions';
+export const ACTIONS_SLOT_ID = 'admin-header-actions';
 
 /**
  * The one header every admin section starts with (design 2026-11-25, admin round 2): the section's name (the same
@@ -17,6 +19,8 @@ const ACTIONS_SLOT_ID = 'admin-header-actions';
  */
 export function AdminPageHeader({ section }: { section: AdminSection }) {
   const t = useTranslations('portal');
+  const ui = useAdminUi();
+  if (ui !== 'off') return <IaSectionHeader section={section} ui={ui} />;
   return (
     <header data-admin-header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div className="min-w-0 flex-1 basis-64">

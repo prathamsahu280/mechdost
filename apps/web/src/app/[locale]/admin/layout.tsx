@@ -14,11 +14,13 @@ import { Container, Eyebrow } from '@/components/ui/page-intro';
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const t = await getTranslations('portal');
   return (
-    <Container className="py-10 tab:py-14">
+    <Container className="admin-frame py-10 tab:py-14">
       <div>
         <ClientMessages
           namespaces={[
             'portal',
+            // The brand logo in the proposed admin top bar (admin IA proposal, demo only).
+            'common',
             'vehiclePicker',
             'adminVehicles',
             // Admin → Workshops analytics renders the partner kit (bullet bars, updated line; 2026-11-28).
@@ -110,7 +112,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             phones it shrinks into one row with Sign out, so two rows of chrome come before the console (founder
             2026-11-30). The guard's own signed-in row then shows from 760 px only.
           */}
-          <header className="flex items-center justify-between gap-3 tab:block tab:max-w-3xl">
+          <header data-admin-hero className="flex items-center justify-between gap-3 tab:block tab:max-w-3xl">
             <div className="min-w-0">
               <Eyebrow className="hidden tab:block">MechDost</Eyebrow>
               <h1 className="font-heading text-xl font-extrabold text-ink tab:mt-4 tab:text-[clamp(34px,4vw,56px)] tab:leading-[1.05] tab:tracking-[-0.03em]">
@@ -119,7 +121,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             </div>
             <PortalSignOut className="tab:hidden" />
           </header>
-          <div className="mt-4 tab:mt-8">
+          <div className="admin-frame-body mt-4 tab:mt-8">
             <AdminFrame>{children}</AdminFrame>
           </div>
         </ClientMessages>

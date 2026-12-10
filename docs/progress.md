@@ -1,3 +1,14 @@
+## 2026-12-10 - Admin IA proposal, two options behind a demo switch (design builder, branch `worktree-agent-aff37584e903391fd`; not pushed, not for shipping)
+
+Founder: "the admin area ... organize it more and in a much better way", then "subsections need a lot of improvements as well ...
+just show me a live demo locally". Demo-only switch (`?admin_ui=a|b|off`, localStorage `md-admin-ui`, never active with real sign-in):
+Option A "Today" (task-first, grouped by job, badges, ranked queue home) and Option B "Workspaces" (6 top workspaces, rail with the
+section's parts, feed home). Both add a sticky section header with counts and one tab row of the section's own parts (Orders queues,
+Partners, Notifications ...), a Ctrl+K palette, grouped settings areas, mobile patterns. Code: `apps/web/src/components/portal/admin-ia/*`,
+small hooks in `admin-console.tsx`, `admin-page-header.tsx`, `admin-settings-workbench.tsx`, admin `layout.tsx`, `globals.css`. Test:
+`apps/web/test/admin-ia-trees.test.ts`. Proposal text with audit, research, trees and click depth lives in the agent scratchpad
+(`admin-ia/proposal.md`). Waiting for the founder to pick; see Q-ADMIN-IA-1..5 in `docs/questions-for-user.md`.
+
 ## 2026-12-10 - Roadside from every Chhattisgarh PIN, admin routes (builder, branch `worktree-agent-ab20c2d437bbf1939`; not pushed)
 
 Founder: "too little pin codes in roadside help" then "All of Chhattisgarh, admin routes". Settings `roadside.open_all_state` (default on)
