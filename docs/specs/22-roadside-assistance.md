@@ -232,3 +232,5 @@ workshop ... its on the mechanic wether to accept it or not". Decision 2026-12-1
   full job with bill and cash, foreign offer 404, one winner among parallel accepts, one active offer, decline / timeout /
   withdraw back to staff with the alert, late pause refused, profile and staff switch-off audit, CHECKs) and
   `apps/api/test/mechanic-roadside.test.ts` (role leak, profile and strict body, staff scope).
+
+- **Follow-up 2026-12-10 (lead):** the "Roadside jobs" entry shows in the account menu and the mechanic counter when mechanic mode AND `roadside.mechanics_enabled` (global or any city) are on: `GET /v1/site/mechanic-mode` now also returns `roadside`, the layout writes `data-mx-rsa`, no extra fetch, no count badge. The page checks the mechanic city itself. Wording: nothing a mechanic responder can see or that names them says "workshop" (dispatch withdraw/empty-list, `staff.rsa_cash`, `staff.rsa_needs_routing`, notification event label); tests `packages/shared/test/rsa-mechanic-copy.test.ts` and the "wording" test in `packages/db/test/roadside-mechanic.test.ts`.

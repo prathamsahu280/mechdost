@@ -581,3 +581,59 @@ describe('integrity', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('wording', () => {
+  it('names a mechanic responder without the word workshop, in the customer, mechanic and staff notices and emails', async () => {
+    await setSwitch(true);
+    await syncRbacCatalogue(t());
+    const [ops] = await db
+      .insert(s.users)
+      .values({ firebaseUid: 'rm-ops-words', phone: '+919833399002', name: 'Words Ops', language: 'hi' })
+      .returning();
+    await grantRole(t(), { userId: ops!.id, role: 'ops_manager', cityId: null, grantedBy: null });
+    const m = await addMechanic('Words Mistri');
+    const code = await live();
+    await db
+      .update(s.users)
+      .set({ language: 'hi' })
+      .where(eq(s.users.id, owner.get(code)!));
+    await sendTo(code, { mechanicId: m.appId });
+    const accepted = await acceptRsaOffer(t(), { ...mech(m), code, staffUserId: m.userId, keyring });
+    const view = await getCustomerRsa(t(), { userId: owner.get(code)!, code, keyring });
+    const step = (version: number) => ({ ...mech(m), code, staffUserId: m.userId, expectedVersion: version });
+    const arrived = await confirmRsaArrival(t(), {
+      ...step(accepted.version),
+      arrivalCode: view.arrivalCode!,
+      keyring,
+    });
+    if (!arrived.ok || !('version' in arrived)) throw new Error('arrival');
+    const started = await startRsaWork(t(), step(arrived.version));
+    await billRsa(t(), {
+      ...step(started.version),
+      lines: [{ kind: 'labour', description: 'Jump start', quantity: 1, unitPricePaise: 150_000 }],
+    });
+    await markRsaBalanceCash(t(), step((await row(code)).version));
+    const rows = await db.select().from(s.notifications);
+    const mine = rows.filter(
+      (n) =>
+        [owner.get(code), m.userId, ops!.id].includes(n.userId) &&
+        /^(rsa\.|staff\.rsa_)/.test(n.kind) &&
+        JSON.stringify(n).includes(code),
+    );
+    expect(mine.map((n) => n.kind)).toEqual(
+      expect.arrayContaining([
+        'rsa.mechanic_offer',
+        'rsa.accepted',
+        'rsa.arrived',
+        'rsa.bill_ready',
+        'staff.rsa_cash',
+      ]),
+    );
+    for (const n of mine) expect(`${n.title} ${n.body}`, n.kind).not.toMatch(/workshop|वर्कशॉप/i);
+    expect(mine.find((n) => n.kind === 'rsa.accepted')?.body).toContain('Words Mistri');
+    expect(view.responder?.workshopName).toBe('Words Mistri');
+    const outbox = await db.select().from(s.notificationOutbox);
+    for (const e of outbox.filter((x) => JSON.stringify(x.payload ?? {}).includes(code)))
+      expect(JSON.stringify(e.payload), e.templateKey).not.toMatch(/workshop|वर्कशॉप/i);
+  });
+});

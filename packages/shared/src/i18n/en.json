@@ -3828,7 +3828,7 @@
     "notify_ev_rsa_arrived": "Roadside mechanic arrived",
     "notify_ev_rsa_bill_ready": "Roadside bill ready",
     "notify_ev_rsa_refunded": "Roadside refund processed",
-    "notify_ev_rsa_offer": "New roadside request for a workshop",
+    "notify_ev_rsa_offer": "New roadside job offer",
     "cat_tab_sizes": "Sizes",
     "cat_sizes_title": "Sizes of this product",
     "cat_sizes_intro": "Customers pick one size on the product page. Each size has its own SKU, MRP, barcode, price and stock.",
@@ -5076,7 +5076,7 @@
     },
     "staff_rsa_cash": {
       "title": "Roadside balance marked as cash",
-      "body": "A workshop marked the balance of roadside request {requestCode} as paid in cash. Check it if the amount looks wrong."
+      "body": "The balance of roadside request {requestCode} was marked as paid in cash by whoever did the job. Check it if the amount looks wrong."
     },
     "ustaad_question_waiting": {
       "title": "A question needs an Ustaad",
@@ -5359,7 +5359,7 @@
       "body": "Roadside request {requestCode} is waiting for you. Answer within {minutes} minutes."
     },
     "staff_rsa_needs_routing": {
-      "title": "A roadside request needs a mechanic or workshop",
+      "title": "A roadside request is waiting to be sent",
       "body": "Roadside request {requestCode} is waiting to be sent. Pick who should take it."
     }
   },
@@ -7779,9 +7779,9 @@
     "admin_queueEmpty": "No request is waiting for a mechanic.",
     "admin_manage": "Manage",
     "admin_suggestions": "Nearest mechanics that opted in",
-    "admin_noSuggestions": "No opted-in workshop can take this now. You can cancel it below.",
+    "admin_noSuggestions": "Nobody who opted in can take this now. You can cancel it below.",
     "admin_sendOffer": "Send offer",
-    "admin_withdraw": "Take back from this workshop",
+    "admin_withdraw": "Take back and send to someone else",
     "admin_cancelReason": "Reason",
     "admin_cancel": "Cancel and refund advance",
     "admin_cancelNote": "Only while nobody has accepted. The advance refund is raised at once and waits for finance approval like every refund.",
