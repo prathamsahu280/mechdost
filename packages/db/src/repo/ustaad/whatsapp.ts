@@ -281,42 +281,57 @@ export async function sendUstaadWhatsApp(tx: Tx, input: UstaadWhatsAppEvent): Pr
  */
 export async function releaseUstaadWhatsAppHolds(
   db: Tx,
-  opts: { now?: Date; batch?: number } = {},
+  opts: { now?: Date; batch?: number; onRowError?: (id: string, error: unknown) => void } = {},
 ): Promise<Record<UstaadWaOutcome, number>> {
   const now = opts.now ?? new Date();
   const out: Record<UstaadWaOutcome, number> = { sent: 0, held: 0, coalesced: 0, skipped: 0, ignored: 0 };
   for (let i = 0; i < (opts.batch ?? 100); i += 1) {
-    const outcome = await db.transaction(async (tx): Promise<UstaadWaOutcome | null> => {
-      const [row] = await tx
-        .select()
-        .from(ustaadWhatsappHolds)
-        .where(lte(ustaadWhatsappHolds.releaseAt, now))
-        .orderBy(ustaadWhatsappHolds.releaseAt)
-        .limit(1)
-        .for('update', { skipLocked: true });
-      if (!row) return null;
-      const kind = row.kind as UstaadWaKind;
-      await lockMemberKind(tx, row.userId, kind);
-      const person = await personOf(tx, row.userId);
-      if (!person || !(await gateOpen(tx, row.userId, kind, person.locale))) {
-        await tx.delete(ustaadWhatsappHolds).where(eq(ustaadWhatsappHolds.id, row.id));
-        await emit(tx, row.userId, {
-          kind,
-          action: 'skipped',
-          reason: 'gate_closed',
-          count: row.pendingCount,
-        });
-        return 'skipped';
-      }
-      return decideAndApply(
-        tx,
-        row,
-        person,
-        'worker',
-        now,
-        (row.params as { notice?: string }).notice === 'banned',
-      );
-    });
+    let picked: string | null = null;
+    let outcome: UstaadWaOutcome | null;
+    try {
+      outcome = await db.transaction(async (tx): Promise<UstaadWaOutcome | null> => {
+        const [row] = await tx
+          .select()
+          .from(ustaadWhatsappHolds)
+          .where(lte(ustaadWhatsappHolds.releaseAt, now))
+          .orderBy(ustaadWhatsappHolds.releaseAt)
+          .limit(1)
+          .for('update', { skipLocked: true });
+        if (!row) return null;
+        picked = row.id;
+        const kind = row.kind as UstaadWaKind;
+        await lockMemberKind(tx, row.userId, kind);
+        const person = await personOf(tx, row.userId);
+        if (!person || !(await gateOpen(tx, row.userId, kind, person.locale))) {
+          await tx.delete(ustaadWhatsappHolds).where(eq(ustaadWhatsappHolds.id, row.id));
+          await emit(tx, row.userId, {
+            kind,
+            action: 'skipped',
+            reason: 'gate_closed',
+            count: row.pendingCount,
+          });
+          return 'skipped';
+        }
+        return decideAndApply(
+          tx,
+          row,
+          person,
+          'worker',
+          now,
+          (row.params as { notice?: string }).notice === 'banned',
+        );
+      });
+    } catch (error) {
+      // One bad row must not block the later ones (audit 2026-12-10, B-H5): report it and look at it again in 10 min.
+      opts.onRowError?.(picked ?? 'unknown', error);
+      if (picked !== null)
+        await db
+          .update(ustaadWhatsappHolds)
+          .set({ releaseAt: new Date(now.getTime() + 600_000) })
+          .where(eq(ustaadWhatsappHolds.id, picked))
+          .catch(() => undefined);
+      continue;
+    }
     if (outcome === null) break;
     out[outcome] += 1;
     // A re-hold moves release_at forward, so the same row is not picked again in this run.

@@ -472,6 +472,26 @@ describe('auto-close (worker, clock)', () => {
     await db.delete(s.settings).where(eq(s.settings.key, 'support.auto_close_days'));
   });
 
+  it('one failing ticket is reported by id and the later ones still close (audit 2026-12-10, B-H5)', async () => {
+    const { code: first } = await resolvedAgo(9);
+    const { code: second } = await resolvedAgo(8);
+    const failures: string[] = [];
+    let calls = 0;
+    const res = await autoCloseResolvedTickets(t(), new Date(), {
+      beforeUpdate: () => {
+        calls += 1;
+        return calls === 1 ? Promise.reject(new Error('boom')) : Promise.resolve();
+      },
+      onRowError: (id) => failures.push(id),
+    });
+    expect(res.failed).toBe(1);
+    expect(failures).toHaveLength(1);
+    expect(res.closed).toBeGreaterThanOrEqual(1);
+    const states = [(await row(first)).status, (await row(second)).status].sort();
+    expect(states).toContain('closed');
+    await autoCloseResolvedTickets(t(), new Date());
+  });
+
   it('skips a ticket whose version changed under it (compare-and-set)', async () => {
     const { code } = await resolvedAgo(9);
     const r = await row(code);

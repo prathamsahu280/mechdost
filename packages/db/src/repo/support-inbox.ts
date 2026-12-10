@@ -285,8 +285,8 @@ const AUTO_CLOSE_BATCH = 200;
 export async function autoCloseResolvedTickets(
   db: Tx,
   now: Date,
-  hooks: { beforeUpdate?: () => Promise<void> } = {},
-): Promise<{ closed: number; skipped: number }> {
+  hooks: { beforeUpdate?: () => Promise<void>; onRowError?: (id: string, error: unknown) => void } = {},
+): Promise<{ closed: number; skipped: number; failed: number }> {
   const { autoCloseDays } = await supportSla(db);
   const cutoff = new Date(now.getTime() - autoCloseDays * 86_400_000);
   const due = await db
@@ -302,41 +302,48 @@ export async function autoCloseResolvedTickets(
     .limit(AUTO_CLOSE_BATCH);
   let closed = 0;
   let skipped = 0;
+  let failed = 0;
+  // One bad row never stops the rest of the batch (audit 2026-12-10, B-H5): it is counted and reported by id.
   for (const t of due) {
-    await hooks.beforeUpdate?.();
-    ticketMachine.assert('resolved', 'closed', 'system');
-    const ok = await db.transaction(async (tx) => {
-      const [row] = await tx
-        .update(supportTickets)
-        .set({ status: 'closed', closedAt: now, closeReason: 'auto' })
-        .where(
-          and(
-            eq(supportTickets.id, t.id),
-            eq(supportTickets.version, t.version),
-            eq(supportTickets.status, 'resolved'),
-            lte(supportTickets.resolvedAt, cutoff),
-          ),
-        )
-        .returning({ id: supportTickets.id });
-      if (!row) return false;
-      await resolveTicketReplyNotices(tx, t.id);
-      await tx.insert(auditLog).values({
-        actorUserId: null,
-        actorRole: 'system',
-        action: 'ticket.auto_closed',
-        entity: 'support_ticket',
-        entityId: t.id,
-        before: { status: 'resolved' },
-        after: { status: 'closed', days: autoCloseDays },
+    try {
+      await hooks.beforeUpdate?.();
+      ticketMachine.assert('resolved', 'closed', 'system');
+      const ok = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(supportTickets)
+          .set({ status: 'closed', closedAt: now, closeReason: 'auto' })
+          .where(
+            and(
+              eq(supportTickets.id, t.id),
+              eq(supportTickets.version, t.version),
+              eq(supportTickets.status, 'resolved'),
+              lte(supportTickets.resolvedAt, cutoff),
+            ),
+          )
+          .returning({ id: supportTickets.id });
+        if (!row) return false;
+        await resolveTicketReplyNotices(tx, t.id);
+        await tx.insert(auditLog).values({
+          actorUserId: null,
+          actorRole: 'system',
+          action: 'ticket.auto_closed',
+          entity: 'support_ticket',
+          entityId: t.id,
+          before: { status: 'resolved' },
+          after: { status: 'closed', days: autoCloseDays },
+        });
+        await recordServerEvent(tx, 'support_ticket_closed', {
+          cityId: t.cityId,
+          props: { reason: 'auto', kind: t.kind },
+        });
+        return true;
       });
-      await recordServerEvent(tx, 'support_ticket_closed', {
-        cityId: t.cityId,
-        props: { reason: 'auto', kind: t.kind },
-      });
-      return true;
-    });
-    if (ok) closed += 1;
-    else skipped += 1;
+      if (ok) closed += 1;
+      else skipped += 1;
+    } catch (error) {
+      failed += 1;
+      hooks.onRowError?.(t.id, error);
+    }
   }
-  return { closed, skipped };
+  return { closed, skipped, failed };
 }

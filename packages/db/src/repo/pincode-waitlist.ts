@@ -185,7 +185,10 @@ export async function waitlistDemand(tx: Tx, scope: CityScope): Promise<Waitlist
  * Worker: for waiting rows whose PIN is now served, writes the bell notice (and push, per the person's choices) and
  * marks the row notified in the same transaction, so each person is told once. Deactivated accounts keep waiting.
  */
-export async function notifyServedWaitlist(db: Tx, opts: { batch?: number }): Promise<number> {
+export async function notifyServedWaitlist(
+  db: Tx,
+  opts: { batch?: number; onRowError?: (id: string, error: unknown) => void },
+): Promise<number> {
   const due = rowsOf<{ id: string; user_id: string; pincode: string }>(
     await db.execute(sql`
       select w.id, w.user_id, w.pincode from pincode_waitlist w join users u on u.id = w.user_id
@@ -193,24 +196,32 @@ export async function notifyServedWaitlist(db: Tx, opts: { batch?: number }): Pr
       order by w.created_at, w.id limit ${opts.batch ?? 200}`),
   );
   let told = 0;
+  // One bad row never starves the later ones (audit 2026-12-10, B-H5).
   for (const w of due) {
-    await db.transaction(async (tx) => {
-      const rows = await tx
-        .update(pincodeWaitlist)
-        .set({ status: 'notified', notifiedAt: new Date() })
-        .where(and(eq(pincodeWaitlist.id, w.id), eq(pincodeWaitlist.status, 'waiting')))
-        .returning({ id: pincodeWaitlist.id });
-      if (rows.length === 0) return;
-      await queueNotice(tx, {
-        kind: 'account.pin_served',
-        userId: w.user_id,
-        entityId: w.id,
-        version: 1,
-        params: { pincode: w.pincode },
+    try {
+      await db.transaction(async (tx) => {
+        const rows = await tx
+          .update(pincodeWaitlist)
+          .set({ status: 'notified', notifiedAt: new Date() })
+          .where(and(eq(pincodeWaitlist.id, w.id), eq(pincodeWaitlist.status, 'waiting')))
+          .returning({ id: pincodeWaitlist.id });
+        if (rows.length === 0) return;
+        await queueNotice(tx, {
+          kind: 'account.pin_served',
+          userId: w.user_id,
+          entityId: w.id,
+          version: 1,
+          params: { pincode: w.pincode },
+        });
+        await recordServerEvent(tx, 'waitlist_notified', {
+          userId: w.user_id,
+          props: { pincode: w.pincode },
+        });
+        told += 1;
       });
-      await recordServerEvent(tx, 'waitlist_notified', { userId: w.user_id, props: { pincode: w.pincode } });
-      told += 1;
-    });
+    } catch (error) {
+      opts.onRowError?.(w.id, error);
+    }
   }
   return told;
 }
