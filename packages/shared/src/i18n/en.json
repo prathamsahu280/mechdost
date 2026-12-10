@@ -4042,7 +4042,9 @@
     "notify_group_shop_help": "What shops, workshops and riders get on WhatsApp. Their bell texts are in the Messages tab and their emails in the Emails tab: all three can be switched and edited there.",
     "notify_group_staff": "Alerts to staff",
     "notify_group_staff_help": "Sent to every staff member who can act on it, in their language: new applications, orders to route, and orders a shop gave back. The Approve or Route button works once, for 24 hours, only from the sender's own number. Each person can turn their own alerts off in My account.",
-    "api_set_roadside_mechanics_enabled": "Let individual mechanics take roadside jobs (staff send them the request)"
+    "api_set_roadside_mechanics_enabled": "Let individual mechanics take roadside jobs (staff send them the request)",
+    "api_set_roadside_open_all_state": "Roadside help from any Chhattisgarh PIN code (staff route it)",
+    "api_set_roadside_unassigned_alert_minutes": "Alert staff again when a roadside request is still unassigned after (minutes)"
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",
@@ -7641,7 +7643,9 @@
     "help_auth_mechanic_landing_network": "While mechanic mode is on: after signing in, a mechanic lands on the network home (on) or the site home with the Mechanic counter (off, the default). A return link (checkout, a shared page) always wins. Workshop owners keep their portal.",
     "help_garage_own_photos_enabled": "Lets owners add their own photo of each vehicle (private to them; location data removed). Off hides the option and every owner photo; stored photos come back when it is on again. Hide single photos in My Garage → Owner photos.",
     "help_garage_own_photo_hidden_block_days": "After staff hide an owner photo, the owner cannot add a new photo of that vehicle for this many days (staff can allow it earlier in My Garage → Owner photos). 0 = no wait.",
-    "help_roadside_mechanics_enabled": "On: approved mechanics who switched roadside on appear next to workshops when staff send a roadside request, and count as nearby help. Off: roadside works exactly as before (workshops only)."
+    "help_roadside_mechanics_enabled": "On: approved mechanics who switched roadside on appear next to workshops when staff send a roadside request, and count as nearby help. Off: roadside works exactly as before (workshops only).",
+    "help_roadside_open_all_state": "On: anyone with an active Chhattisgarh PIN code can ask for roadside help, even where no workshop is nearby. Staff then send it to a mechanic or workshop who can go; if nobody accepts, staff cancel it and the advance is refunded in full. Off: only PIN codes where a responder is nearby can ask.",
+    "help_roadside_unassigned_alert_minutes": "A paid roadside request that is still waiting for a responder this many minutes after it needed routing alerts staff again. It is never cancelled automatically."
   },
   "roadside": {
     "eyebrow": "Roadside help",
@@ -7711,7 +7715,7 @@
     "status_completed": "Done",
     "status_cancelled": "Request cancelled",
     "statusHint_awaiting_payment": "Pay the advance to send your request. Nothing is sent until you do.",
-    "statusHint_requested": "Your advance is paid. MechDost is choosing the nearest verified mechanic.",
+    "statusHint_requested": "Your advance is paid. MechDost is finding a verified mechanic or workshop who can come to you. Our team does this by hand, so it can take a little while. If nobody can reach you, your advance is refunded in full.",
     "statusHint_offered": "We asked a nearby mechanic and are waiting for the answer.",
     "statusHint_accepted": "Keep your arrival code ready. Show it only when the mechanic reaches you.",
     "statusHint_en_route": "The mechanic is coming to you. Keep your arrival code ready.",

@@ -158,6 +158,14 @@ describe('service requests from a courier PIN', () => {
 });
 
 describe('roadside from a courier PIN', () => {
+  // The older rule (founder 2026-12-09) applies with `roadside.open_all_state` off; the open state has its own test file.
+  beforeAll(async () => {
+    await setFlag('roadside.open_all_state', false);
+  });
+  afterAll(async () => {
+    await db.execute(sql`delete from settings where key = 'roadside.open_all_state'`);
+  });
+
   it('reports availability: open with a responder in reach, honest message without one', async () => {
     const near = await getRsaAvailability(t(), { pincode: NEAR });
     expect(near).toMatchObject({ available: true, reason: null, cityCode: 'RPR' });

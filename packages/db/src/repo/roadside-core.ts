@@ -7,6 +7,7 @@ import { ConflictError, NotFoundError } from './errors';
 import { flagSetting } from './checkout';
 import { queueStaffNotice, resolveNotices } from './notices';
 import type { Tx } from './orders';
+import { rowsOf } from './sql-rows';
 
 /**
  * Core of roadside assistance (spec 22): the locked request row and the one function that moves it. Every status change
@@ -32,6 +33,22 @@ export interface RsaCore {
   totalPaise: number | null;
   balancePaise: number | null;
 }
+
+/**
+ * SQL: does an enabled, bookable workshop of the request's city serve this request from within its own radius (not one
+ * that already declined or timed out)? One rule for the staff suggestions (relaxed when false, founder 2026-12-10) and
+ * for the routing bell.
+ */
+export const nearbyWorkshopExists = (requestId: string) => sql`exists (select 1 from rsa_requests rr0
+  join workshops w0 on w0.city_id = rr0.city_id
+  join rsa_responders r0 on r0.workshop_id = w0.id and r0.enabled
+  where rr0.id = ${requestId}::uuid and w0.published and w0.location_verified and w0.status = 'approved' and not w0.busy
+    and rr0.vehicle_type = any(r0.vehicle_types)
+    and (rr0.problem_type is null or rr0.problem_type = 'unknown' or rr0.problem_type = any(r0.problem_types))
+    and (rr0.problem_type is distinct from 'needs_towing' or r0.towing)
+    and ST_DWithin(w0.location, rr0.location, r0.radius_km * 1000)
+    and not exists (select 1 from rsa_offers o0 where o0.request_id = rr0.id and o0.workshop_id = w0.id
+      and o0.status in ('declined', 'expired')))`;
 
 const CORE = {
   id: rsaRequests.id,
@@ -92,6 +109,19 @@ const ASKS: Partial<
   offered: ['rsa.offer', 'rsa.mechanic_offer'],
   billed: ['rsa.bill_ready'],
 };
+
+/**
+ * Staff need the bell when mechanics are switched on (they pick between two kinds) or when the state is open
+ * (`roadside.open_all_state`) and no workshop within its own radius can take the request: a routed request.
+ */
+async function needsRoutingBell(tx: Tx, r: RsaCore): Promise<boolean> {
+  if (await flagSetting(tx, r.cityId, 'roadside.mechanics_enabled')) return true;
+  if (!(await flagSetting(tx, r.cityId, 'roadside.open_all_state'))) return false;
+  const [row] = rowsOf<{ near: boolean }>(
+    await tx.execute(sql`select ${nearbyWorkshopExists(r.id)} as near`),
+  );
+  return !row?.near;
+}
 
 export async function transitionRsa(
   tx: Tx,
@@ -154,7 +184,7 @@ export async function transitionRsa(
     );
   // Staff are told when a request needs routing or comes back to the queue (only while mechanics are switched on: with
   // the switch off roadside behaves exactly as before).
-  if (args.to === 'requested' && (await flagSetting(tx, r.cityId, 'roadside.mechanics_enabled')))
+  if (args.to === 'requested' && (await needsRoutingBell(tx, r)))
     await queueStaffNotice(tx, {
       kind: 'staff.rsa_needs_routing',
       cityId: r.cityId,

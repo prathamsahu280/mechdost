@@ -62,6 +62,10 @@ export const OPERATIONAL_SETTINGS = {
   'roadside.remote_pincodes_enabled': { kind: 'boolean', default: true },
   /** Individual mechanics take roadside jobs too (founder 2026-12-10); staff route a request to a mechanic or a workshop. */
   'roadside.mechanics_enabled': { kind: 'boolean', default: false },
+  /** Any Chhattisgarh PIN can request roadside help; staff route it (founder 2026-12-10, supersedes "only where responders are nearby"). */
+  'roadside.open_all_state': { kind: 'boolean', default: true },
+  /** A roadside request still unassigned this many minutes after it needs routing alerts staff again. */
+  'roadside.unassigned_alert_minutes': { kind: 'int', min: 5, max: 1440, default: 45 },
   /** Delivery charge on an order to a PIN no city serves yet (courier, paise). Default = the partner default shipping. */
   'checkout.remote_shipping_paise': { kind: 'int', min: 0, max: 50_000, default: 4_000 },
   /** Courier delivery window shown for those PIN codes: "usually {min}-{max} days". */

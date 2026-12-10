@@ -6830,3 +6830,26 @@ currently available for sale". `homeRangeCards` now passes the existing `availab
 `READ_POLICIES` key, so no new cache param and no new SQL rule), reads a 96 product pool, and picks 4 by a seeded shuffle
 (seed = floor(now / 60 s), matching the 60 s web data cache and ISR) with one-per-brand first. Same window = same mix
 (no hydration mismatch); a new window = a new mix. No client JS, no carousel; "show other products" control not built.
+
+## 2026-12-10 - Roadside from every Chhattisgarh PIN, staff route it (founder; supersedes the 2026-12-09 roadside rule)
+
+Founder: "and also theres too little pin codes in roadside help aswell"; he then chose "All of Chhattisgarh, admin routes":
+"Any CG PIN can request. You/staff route it to a mechanic or workshop who can go; if nobody accepts, it's cancelled with an
+automatic refund of the advance." This SUPERSEDES, for roadside only, the 2026-12-09 rule "for roadside if theres mechanics
+nearby" (the "only where responders are nearby" check). Services keep the workshop-nearby rule.
+
+- Admin setting `roadside.open_all_state` (per city, global fallback, **default ON**). On: any active Chhattisgarh PIN
+  (local or remote) whose live city or `fulfilment_city_id` has roadside on in `rsa_city_settings` is available; `cityCode` is
+  the fulfilment city and vehicle types, problem types, advance and hours come from that city, not from a workshop. Off: the
+  2026-12-09 rule (a responder's radius must cover the PIN) and `roadside.remote_pincodes_enabled` apply again. Non-CG PINs or
+  PINs not in our table stay `RSA_OUT_OF_AREA`; unknown CG PINs 490-497 are not in the table and stay out (nothing mapped).
+  A pin more than 30 km from its PIN centre is refused (`RSA_LOCATION_OUTSIDE`).
+- Dispatch is staff routing (there were never automatic offers). A request with no workshop inside its own radius is created and
+  rings `staff.rsa_needs_routing` (always, not only with mechanics on); staff suggestions then include any eligible workshop of the
+  city regardless of radius (the radius is relaxed only while no in-radius workshop remains, so Raipur lists are unchanged), and
+  mechanics when `roadside.mechanics_enabled` is on. Decline or timeout goes back to staff; no responder = the existing staff cancel
+  with message and automatic refund of the advance.
+- Safety net: `roadside.unassigned_alert_minutes` (default 45): a request still `requested` that long alerts staff again (once per
+  request version; worker sweep every 30 s). It never cancels. An auto-cancel time was NOT built: question Q-RSA-OPEN-1.
+- Customer copy (en+hi) `roadside.statusHint_requested`: MechDost is finding a mechanic or workshop by hand, can take a while,
+  advance refunded in full if nobody can reach you. No ETA.

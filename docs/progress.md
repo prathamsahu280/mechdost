@@ -1,3 +1,11 @@
+## 2026-12-10 - Roadside from every Chhattisgarh PIN, admin routes (builder, branch `worktree-agent-ab20c2d437bbf1939`; not pushed)
+
+Founder: "too little pin codes in roadside help" then "All of Chhattisgarh, admin routes". Settings `roadside.open_all_state` (default on)
+and `roadside.unassigned_alert_minutes` (45); availability/create open for remote CG PINs; staff suggestions relax the workshop radius
+when none is in range; routing bell for routed requests; worker `alertUnassignedRsa`; customer hint copy en+hi. Decision 2026-12-10
+supersedes the 2026-12-09 roadside rule. Tests: roadside-open-state (new), open-chhattisgarh-services (now sets the setting off),
+roadside, roadside-mechanic (db), roadside (api), admin-settings-registry (web). Open: Q-RSA-OPEN-1 (auto-cancel time). No migration.
+
 ## 2026-12-10 - Mechanic PIN is plain input (builder, not pushed)
 
 Founder: "arent the pincodes just for input? in the mechanics atleast?" New `mechanic-region.ts`; mechanic application,
