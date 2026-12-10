@@ -24,8 +24,9 @@ export type WishlistLocale = 'en' | 'hi';
 export async function wishlistVersion(db: Tx, userId: string): Promise<number> {
   const [row] = rowsOf<{ v: number | string | null }>(
     await db.execute(
-      sql`select (coalesce(sum(hashtext(product_id::text)::bigint), 0) % 2147483647 + 2147483647) % 2147483647 as v
-        from wishlist_items where user_id = ${userId}`,
+      sql`select (coalesce(sum(hashtext(w.product_id::text)::bigint), 0) % 2147483647 + 2147483647) % 2147483647 as v
+        from wishlist_items w join products p on p.id = w.product_id and ${productVisible('p')}
+        where w.user_id = ${userId}`,
     ),
   );
   return Number(row?.v ?? 0);
@@ -109,6 +110,7 @@ export async function setWishlisted(
       const [row] = await tx
         .select({ n: sql<number>`count(*)::int` })
         .from(wishlistItems)
+        .innerJoin(products, and(eq(products.id, wishlistItems.productId), productVisible('products')))
         .where(eq(wishlistItems.userId, userId));
       return row?.n ?? 0;
     };
