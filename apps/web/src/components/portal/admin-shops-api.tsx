@@ -39,6 +39,7 @@ import { ApiListState, LoadMore } from './api-list-state';
 import { CatalogueSkuPicker, type SkuChoice } from './catalogue-sku-picker';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { PausePrompt, useShopWarnings, WarningsPanel } from './admin-shop-warnings';
+import { ActivateShopButton } from './admin-shop-activate';
 import { ShopHoursFields } from './shop-hours-fields';
 import { useApiList } from './use-api-list';
 import { StatusBadge, adminCard } from './admin-ui';
@@ -193,7 +194,12 @@ function ShopRow({
             ) : null}
           </ul>
           {s.status === 'pending' ? (
-            <p className="mt-2 text-sm text-muted">{t('shops_api_pendingNote')}</p>
+            <>
+              <p className="mt-2 text-sm text-muted">{t('shops_api_pendingNote')}</p>
+              <div className="mt-3">
+                <ActivateShopButton shopId={s.id} version={s.version} onActivated={onChanged} />
+              </div>
+            </>
           ) : null}
         </div>
         <button
@@ -1112,6 +1118,9 @@ function StandingPanel({ shop, onSaved }: { shop: AdminShopDetailDto; onSaved: (
 
   return (
     <div className="space-y-4">
+      {shop.status === 'pending' ? (
+        <ActivateShopButton shopId={shop.id} version={shop.version} onActivated={onSaved} />
+      ) : null}
       {shop.status === 'paused' || shop.status === 'suspended' ? (
         <p className="rounded-lg bg-warning-bg p-3 text-sm text-warning">
           <span className="font-bold">

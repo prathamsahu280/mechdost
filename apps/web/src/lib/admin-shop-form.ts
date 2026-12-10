@@ -268,6 +268,8 @@ export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
 const SHOP_ERRORS = new Set([
   'STALE_SHOP',
+  'STALE_VERSION',
+  'NOT_READY_TO_GO_LIVE',
   'GSTIN_INVALID',
   'GSTIN_STATE',
   'PINCODE_OTHER_CITY',

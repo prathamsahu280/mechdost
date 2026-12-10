@@ -179,6 +179,9 @@ describe('standing, deadlines and errors', () => {
     expect(shopErrorKey('ALREADY_OWNER')).toBe('shops_api_err_ALREADY_OWNER');
     expect(shopErrorKey('PINCODE_OTHER_CITY')).toBe('shops_api_err_PINCODE_OTHER_CITY');
     expect(shopErrorKey('STALE_SHOP')).toBe('shops_api_err_STALE_SHOP');
+    // "Activate now" (audit B-H1): its two refusals have their own text.
+    expect(shopErrorKey('NOT_READY_TO_GO_LIVE')).toBe('shops_api_err_NOT_READY_TO_GO_LIVE');
+    expect(shopErrorKey('STALE_VERSION')).toBe('shops_api_err_STALE_VERSION');
     expect(shopErrorKey('HTTP_429')).toBe('api_common_err_rate');
     expect(shopErrorKey('SOMETHING_NEW')).toBe('api_common_err_generic');
   });
