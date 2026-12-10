@@ -6751,3 +6751,15 @@ Admin -> Notifications".
   texts were already editable in the Messages tab and shop emails in the Emails tab; the group help says so.
 - Not done: the View link opens the admin list (the pages do not read a code in the URL yet). Queued as Q-SWA-1.
 - Migration `0157_staff_whatsapp_actions` (the lead renumbers at merge). Meta submission is pending, by the lead.
+
+## 2026-12-10 - Chhattisgarh PIN list completed: 281 PINs, 7 added (founder; data builder, not pushed)
+
+Founder: "its still missing a lot of pincodes bro" and "form refusing them and a lot of missing pincodes aswell i think".
+The first load (decision 2026-12-09 "Open Chhattisgarh", 274 PINs) used a 2024 mirror filtered on state CHHATTISGARH. The 2026
+India Post directory (two identical republished copies, GODL-India, 4,770 rows, 280 PINs) plus the 2023 snapshot and the live
+postalpincode.in lookup give 281. Added (add-only, file stays sorted): 490004, 491002, 491443, 494220, 494551, 494662, 495002
+(details and source table in docs/research/cg-pincodes.md). 494551 has no coordinates in any source: the Dantewada median is
+used and `centroid` is `district` (already allowed by the file format). The file got an optional `alsoFrom` provenance
+list. The directory has no other Chhattisgarh PINs, so a refused PIN that is not one of the 281 is not a real Chhattisgarh
+PIN (or is a typo), and a refusal of one of the 281 is a form or database problem, not a missing row: the lead should check
+the production `pincodes` table after running `pnpm db:seed:cg-pincodes`. No schema change.

@@ -16,6 +16,8 @@ import * as s from './schema';
  */
 export interface CgPincodeFile {
   source: { name: string; publisher: string; url: string; licence: string; rows: string };
+  /** Republished copies and snapshots that corroborate the PIN list (provenance only, never read by the seed). */
+  alsoFrom?: { name: string; url: string; licence: string; checked: string }[];
   state: { code: string; name: string; nameHi: string; gstStateCode: string };
   fulfilmentCityCode: string;
   districts: { key: string; en: string; hi: string }[];
