@@ -19,6 +19,8 @@ const WORKSHOP_BY_NATURE = new Set([
   'err_WORKSHOP_NOT_ELIGIBLE',
   'set_maxBill',
   'admin_kindWorkshop',
+  // Shown while staff look for anyone (2026-12-10, open all of Chhattisgarh): names both, "a mechanic or workshop".
+  'statusHint_requested',
 ]);
 
 describe('roadside copy for a mechanic responder', () => {
