@@ -107,6 +107,18 @@ describe('addresses', () => {
     });
   });
 
+  it('a PIN that gets a live city after the address was saved becomes serviceable (audit A-H3)', async () => {
+    const u = await freshUser();
+    const [pc] = await db.select().from(s.pincodes).where(eq(s.pincodes.pincode, '492001'));
+    await db.insert(s.pincodes).values({ pincode: '110002', stateId: pc!.stateId, cityId: null });
+    const saved = await createAddress(t(), u, addr({ pincode: '110002' }), 'en');
+    expect(saved).toMatchObject({ cityName: null, serviceable: false });
+    await db.update(s.pincodes).set({ cityId: f.raipur }).where(eq(s.pincodes.pincode, '110002'));
+    const [after] = await listAddresses(t(), u, 'en');
+    expect(after).toMatchObject({ serviceable: true });
+    expect(after?.cityName).toBeTruthy();
+  });
+
   it('enforces the limit of 10 even when creates race', async () => {
     const u = await freshUser();
     await Promise.allSettled(Array.from({ length: 14 }, () => createAddress(t(), u, addr(), 'en')));
