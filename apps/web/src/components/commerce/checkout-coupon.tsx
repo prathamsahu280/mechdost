@@ -4,7 +4,12 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { checkCoupon, type AppliedCoupon } from '@/lib/coupon-api';
-import { conditionLines, couponErrorKey, type CouponErrorKey } from '@/lib/coupon-view';
+import {
+  conditionLines,
+  couponCheckIsTransient,
+  couponErrorKey,
+  type CouponErrorKey,
+} from '@/lib/coupon-view';
 import { formatDate, formatPrice } from '@/lib/format';
 
 /**
@@ -41,9 +46,14 @@ export default function CheckoutCoupon({
   const appliedRef = useRef(applied);
   appliedRef.current = applied;
 
-  async function run(codeText: string | null): Promise<AppliedCoupon | null> {
+  /** `'keep'`: the check itself failed (busy, offline), so whatever is applied must stay (audit 2026-12-10, A-H1). */
+  async function run(codeText: string | null): Promise<AppliedCoupon | null | 'keep'> {
     const res = await checkCoupon(locale, { code: codeText, pincode, lines });
     if (!res.ok) {
+      if (couponCheckIsTransient(res.code)) {
+        if (codeText !== null || appliedRef.current) setError(couponErrorKey(res.code));
+        return 'keep';
+      }
       // Asking for the automatic offer is silent: a failure there is simply "no automatic offer shown".
       if (codeText !== null) {
         setError(couponErrorKey(res.code));
@@ -68,6 +78,7 @@ export default function CheckoutCoupon({
   /** Ask the server which automatic offer this cart gets (none when the customer has a code applied). */
   async function syncAutomatic(): Promise<void> {
     const auto = await run(null);
+    if (auto === 'keep') return;
     if (appliedRef.current?.source === 'code') return;
     if (auto?.source === 'automatic') {
       if (appliedRef.current?.coupon.code !== auto.coupon.code)
@@ -88,7 +99,8 @@ export default function CheckoutCoupon({
     setFound(null);
     const ok = await run(typed);
     setWorking(false);
-    if (ok) {
+    if (ok === 'keep') field.current?.focus();
+    else if (ok) {
       setFound(ok);
       track('apply_coupon', { result: 'applicable', reason: null, funder: ok.coupon.funder });
     } else field.current?.focus();
@@ -102,7 +114,7 @@ export default function CheckoutCoupon({
     if (appliedCode === null) void syncAutomatic();
     else
       void run(appliedCode).then((again) => {
-        if (live) onApply(again);
+        if (live && again !== 'keep') onApply(again);
       });
     return () => {
       live = false;

@@ -6659,3 +6659,7 @@ absolutely hate it so check the whole site and audit it and fix it".
   labels keep the orange ring (the founder spoke of input boxes only; queued as a question). Per-field orange Tailwind
   classes removed; gates: `field-focus-neutral.test.ts`, `tokens.test.ts` (new pairs), the UI audit rule `c-focus`
   (field ring 2 px / offset 0 / `--color-focus-field`). New token `--color-focus-field` in `packages/ui/src/tokens.css`.
+
+## 2026-12-10 - Audit A/B fixes (builder)
+
+- A-H1 coupons: the checkout's automatic-offer lookup (no code) is no longer counted against the coupon guess limits, the per-IP guess limit is 300/h (was 60, shops and carrier NAT share IPs), and a busy/offline check keeps the applied coupon and shows the rate message.

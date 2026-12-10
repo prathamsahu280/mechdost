@@ -300,4 +300,12 @@ describe('customer: check a code, then place with it', () => {
       ).status;
     expect(last).toBe(429);
   });
+
+  it('does not count the automatic-offer lookup (no code) against the guess limits', async () => {
+    const shopper = await person('23', null);
+    for (let i = 0; i < 40; i += 1) {
+      const res = await call(shopper, 'POST', '/checkout/coupon', { pincode: '492004', lines, locale: 'en' });
+      expect(res.status).toBe(200);
+    }
+  });
 });

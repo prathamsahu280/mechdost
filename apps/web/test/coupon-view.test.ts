@@ -5,6 +5,7 @@ import {
   adminErrorKey,
   conditionLines,
   couponErrorKey,
+  couponCheckIsTransient,
   couponStatus,
   emptyForm,
   formFromCoupon,
@@ -280,5 +281,14 @@ describe('the checkout summary adds up with a coupon', () => {
       payablePaise: 87_000,
     });
     expect(checkoutTotals({ ...input, method: 'online' }).payablePaise).toBe(97_000);
+  });
+});
+
+describe('transient coupon check failures (audit 2026-12-10, A-H1)', () => {
+  it('a rate limit or network failure keeps the applied coupon; a real refusal does not', () => {
+    for (const c of ['RATE_LIMITED', 'HTTP_429', 'NETWORK', 'UNAVAILABLE', 'HTTP_503'])
+      expect(couponCheckIsTransient(c)).toBe(true);
+    for (const c of ['not_found', 'expired', 'AUTH_REQUIRED', 'VALIDATION'])
+      expect(couponCheckIsTransient(c)).toBe(false);
   });
 });
