@@ -267,6 +267,8 @@ describe('the admin queue for courier orders', () => {
     const tagged = queue.items.filter((i) => i.remote);
     expect(tagged.map((i) => i.code)).toEqual(expect.arrayContaining([a.orders[0]!.code, b.orders[0]!.code]));
     expect(queue.items.some((i) => !i.remote)).toBe(false);
+    // The queue says who delivers, so the admin card never offers a code-less override on an agent order (audit B-M2).
+    expect(tagged.every((i) => i.deliveryMode === 'shop')).toBe(true);
     const only = await listRoutingQueue(t(), ALL, { view: 'needs_routing', locale: 'en', remoteOnly: true });
     expect(only.items.every((i) => i.remote)).toBe(true);
 

@@ -114,6 +114,8 @@ export interface QueueItem {
   offer: { shop: string; expiresAt: Date } | null;
   /** Sell on order (founder 2026-12-09): no shop stocked it; this part was sold from the admin price. */
   sellOnOrder: boolean;
+  /** Who delivers (spec 24): an agent order is overridden through its delivery job, never from the order card. */
+  deliveryMode: 'agent' | 'shop';
 }
 
 /** The routing queue, oldest first (FIFO), keyset on (placed_at, id). */
@@ -153,13 +155,14 @@ export async function listRoutingQueue(
     gave_up_reason: string | null;
     remote_delivery: boolean;
     sell_on_order: boolean;
+    delivery_mode: string;
     shop_name: string | null;
     shop_name_hi: string | null;
     expires_at: string | Date | null;
   }>(
     await db.execute(sql`
       select o.id, o.code, o.status, o.pincode, o.placed_at, o.placed_at::text as placed_key, o.total_paise,
-        o.version, o.remote_delivery, o.sell_on_order,
+        o.version, o.remote_delivery, o.sell_on_order, o.delivery_mode,
         (select count(*) from order_items i where i.order_id = o.id)::int as items,
         (select count(*) from order_assignments a where a.order_id = o.id and a.status in ('declined', 'expired', 'given_up'))::int
           as attempts,
@@ -193,6 +196,7 @@ export async function listRoutingQueue(
       gaveUpReason: r.gave_up_reason,
       remote: r.remote_delivery,
       sellOnOrder: r.sell_on_order,
+      deliveryMode: r.delivery_mode === 'agent' ? 'agent' : 'shop',
       offer:
         r.shop_name && r.expires_at
           ? { shop: localized(r.shop_name, r.shop_name_hi, opts.locale), expiresAt: new Date(r.expires_at) }

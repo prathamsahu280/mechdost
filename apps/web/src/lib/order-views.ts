@@ -150,7 +150,10 @@ export function closedGroup(status: string): 'delivered' | 'rejected' | 'cancell
 }
 
 /** What staff may do to a sub-order now, from the shared state machine (the API checks the same). */
-export function adminActions(status: string): {
+export function adminActions(
+  status: string,
+  deliveryMode?: 'agent' | 'shop',
+): {
   route: boolean;
   reject: boolean;
   cancel: boolean;
@@ -162,7 +165,8 @@ export function adminActions(status: string): {
     route: s === 'placed' || s === 'needs_rerouting',
     reject: orderMachine.canActor(s, 'rejected', 'admin'),
     cancel: orderMachine.canActor(s, 'cancelled', 'admin'),
-    override: s === 'out_for_delivery',
+    // An agent-delivered order is closed through its delivery job; the order override answers AGENT_DELIVERY (audit B-M2).
+    override: s === 'out_for_delivery' && deliveryMode !== 'agent',
   };
 }
 

@@ -126,6 +126,8 @@ export const RoutingQueueItem = z.object({
   offer: z.object({ shop: z.string(), expiresAt: z.string() }).nullable(),
   /** Sell on order (2026-12-09): no shop stocked it; sold from the admin price. */
   sellOnOrder: z.boolean().optional(),
+  /** Who delivers (spec 24); optional so older API answers still parse. */
+  deliveryMode: z.enum(['agent', 'shop']).optional(),
 });
 export type RoutingQueueItemDto = z.infer<typeof RoutingQueueItem>;
 export const RoutingQueue = z.object({ items: z.array(RoutingQueueItem), nextCursor: z.string().nullable() });

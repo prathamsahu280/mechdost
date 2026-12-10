@@ -114,6 +114,8 @@ describe('shop portal on the API', () => {
 
 describe('admin routing on the API', () => {
   it('allows each staff action exactly where the order state machine does', () => {
+    expect(adminActions('out_for_delivery', 'agent').override).toBe(false); // agent orders use the job override
+    expect(adminActions('out_for_delivery', 'shop').override).toBe(true);
     expect(adminActions('placed')).toEqual({ route: true, reject: true, cancel: true, override: false });
     expect(adminActions('needs_rerouting')).toEqual({
       route: true,

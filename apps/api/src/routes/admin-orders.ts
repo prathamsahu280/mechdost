@@ -43,6 +43,7 @@ const QueueItem = z.object({
   remote: z.boolean(),
   offer: z.object({ shop: z.string(), expiresAt: z.string() }).nullable(),
   sellOnOrder: z.boolean(),
+  deliveryMode: z.enum(['agent', 'shop']),
 });
 const RankedShop = z.object({
   shopId: z.string(),
