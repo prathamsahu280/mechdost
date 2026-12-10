@@ -86,7 +86,7 @@ export const ShopOffer = z.object({
   version: z.number().int(),
 });
 export type ShopOfferDto = z.infer<typeof ShopOffer>;
-export const ShopOfferList = z.object({ offers: z.array(ShopOffer) });
+export const ShopOfferList = z.object({ offers: z.array(ShopOffer), trackStock: z.boolean().optional() });
 /** The answer of `PATCH /v1/shops/{shopId}/inventory/{sku}`: the offer's new version. */
 export const ShopOfferSaved = z.object({ version: z.number().int() });
 

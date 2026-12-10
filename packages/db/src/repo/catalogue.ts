@@ -1,4 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
+import { freeStock } from './stock-mode';
 import { adminPriceJoins, CUSTOMER_PRICE } from './admin-price-sql';
 import { variantLabel } from '@mechdost/shared/variants';
 import { VEHICLE_TYPES, isVehicleType, type VehicleType } from '@mechdost/shared/vehicles';
@@ -190,7 +191,7 @@ async function resolvePlace(db: Tx, cityCode: string, pincode: string | null): P
  * shops with only a GST enrolment number are never priced (design 2026-11-13). Shared by the catalogue, checkout
  * and the admin price board, so all three agree on which shops count.
  */
-export const BUYABLE_OFFER = sql`v.status = 'active' and (v.mrp_paise is not null or v.mrp_exempt_bulk) and si.active and not si.admin_blocked and si.on_hand - si.reserved > 0
+export const BUYABLE_OFFER = sql`v.status = 'active' and (v.mrp_paise is not null or v.mrp_exempt_bulk) and si.active and not si.admin_blocked and ${freeStock('si')} > 0
     and s.status = 'approved' and s.gst_status = 'registered'
     and not (s.busy and (s.busy_until is null or s.busy_until > now()))`;
 

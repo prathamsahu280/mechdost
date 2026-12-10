@@ -672,7 +672,7 @@ export function shopOnboardingRoutes(deps: AppDeps, cache: SessionCache) {
             .object({
               sku: z.string().min(1).max(64),
               pricePaise: z.number().int().min(1),
-              onHand: z.number().int().min(0).max(100_000),
+              onHand: z.number().int().min(0).max(100_000).optional(),
             })
             .strict(),
         ),

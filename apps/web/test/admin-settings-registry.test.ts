@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SETTING_KEYS } from '@mechdost/shared/settings';
+import { OPERATIONAL_SETTINGS, SETTING_KEYS } from '@mechdost/shared/settings';
 import {
   SETTINGS_CATEGORIES,
   SETTINGS_CATEGORY_IDS,
@@ -35,6 +35,16 @@ describe('settings categories (design 2026-11-24)', () => {
     expect(categoryOfKey('orders.acceptance_timeout_min')).toBe('orders');
     expect(categoryOfKey('coins.expiry_days')).toBe('coins');
     expect(categoryOfKey('api.ip_flood_per_minute')).toBe('limits');
+  });
+
+  it('files the stock-tracking switch under Orders, global only, off by default (2026-12-10)', () => {
+    expect(categoryOfKey('inventory.track_stock')).toBe('orders');
+    expect(SETTING_KEYS).toContain('inventory.track_stock');
+    expect(OPERATIONAL_SETTINGS['inventory.track_stock']).toEqual({
+      kind: 'boolean',
+      default: false,
+      globalOnly: true,
+    });
   });
 
   it('takes a roadside key without any other change (the extension point)', () => {

@@ -26,7 +26,7 @@ const CHANGES_SHOWN = 15;
  * price request. One primary action at a time: Check, then Apply. The check is repeated on the server when applying, so
  * what was previewed is never trusted. Real API mode only; own module (JS budget).
  */
-export function ShopCsvCard({ shopId }: { shopId: string }) {
+export function ShopCsvCard({ shopId, trackStock = true }: { shopId: string; trackStock?: boolean }) {
   const t = useTranslations('shopTier2');
   const locale = useLocale();
   const input = useRef<HTMLInputElement>(null);
@@ -81,7 +81,9 @@ export function ShopCsvCard({ shopId }: { shopId: string }) {
     reset();
     show({
       tone: 'ok',
-      text: t('csvApplied', { stock: r.data.stock, active: r.data.active, prices: r.data.priceRequests }),
+      text: trackStock
+        ? t('csvApplied', { stock: r.data.stock, active: r.data.active, prices: r.data.priceRequests })
+        : t('csvAppliedNoStock', { active: r.data.active, prices: r.data.priceRequests }),
     });
   }
 
@@ -93,9 +95,9 @@ export function ShopCsvCard({ shopId }: { shopId: string }) {
   return (
     <section aria-labelledby={`${id}-title`} id="shop-csv" className={portalCard}>
       <h3 id={`${id}-title`} className="font-heading text-lg font-extrabold text-ink">
-        {t('csvTitle')}
+        {t(trackStock ? 'csvTitle' : 'csvTitleNoStock')}
       </h3>
-      <p className="mt-1 text-sm text-muted">{t('csvLead')}</p>
+      <p className="mt-1 text-sm text-muted">{t(trackStock ? 'csvLead' : 'csvLeadNoStock')}</p>
       <p className="mt-1 text-xs text-muted">
         {t.rich('csvRules', { rows: SHOP_CSV_MAX_ROWS, code: (parts) => <code lang="en">{parts}</code> })}
       </p>
@@ -152,13 +154,20 @@ export function ShopCsvCard({ shopId }: { shopId: string }) {
       {preview ? (
         <div className="mt-4 space-y-3">
           <p role="status" className="text-sm text-ink">
-            {t('csvSummary', {
-              rows: preview.rows,
-              stock: preview.counts.stock,
-              active: preview.counts.active,
-              prices: preview.counts.priceRequests,
-              unchanged: preview.unchanged,
-            })}
+            {trackStock
+              ? t('csvSummary', {
+                  rows: preview.rows,
+                  stock: preview.counts.stock,
+                  active: preview.counts.active,
+                  prices: preview.counts.priceRequests,
+                  unchanged: preview.unchanged,
+                })
+              : t('csvSummaryNoStock', {
+                  rows: preview.rows,
+                  active: preview.counts.active,
+                  prices: preview.counts.priceRequests,
+                  unchanged: preview.unchanged,
+                })}
           </p>
 
           {preview.errors.length > 0 ? (

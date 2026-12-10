@@ -680,7 +680,7 @@ function CoverageForm({ shop, onSaved }: { shop: AdminShopDetailDto; onSaved: ()
                 {t('shops_api_covRemove')}
               </label>
               {problem ? (
-                <p id={`${rid}-error`} className="text-xs font-bold text-error min-[600px]:col-span-5">
+                <p id={`${rid}-error`} className="text-xs font-bold text-error min-[600px]:col-span-full">
                   {t(PROBLEM_KEY[problem] as 'shops_api_covErrPin')}
                 </p>
               ) : null}
@@ -718,6 +718,7 @@ function ProductsPanel({ shop, onChanged }: { shop: AdminShopDetailDto; onChange
   const t = useTranslations('portal');
   const locale = useLocale();
   const [offers, setOffers] = useState<ShopOfferDto[] | null>(null);
+  const [trackStock, setTrackStock] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const load = useCallback(async () => {
@@ -728,6 +729,7 @@ function ProductsPanel({ shop, onChanged }: { shop: AdminShopDetailDto; onChange
     );
     if (res.ok) {
       setOffers(res.data.offers);
+      setTrackStock(res.data.trackStock !== false);
       setError(null);
     } else setError(res.code);
   }, [locale, shop.id]);
@@ -753,7 +755,7 @@ function ProductsPanel({ shop, onChanged }: { shop: AdminShopDetailDto; onChange
         <ul className="space-y-2">
           {offers.map((o) => (
             <li key={o.sku}>
-              <OfferRow shopId={shop.id} offer={o} onSaved={load} />
+              <OfferRow shopId={shop.id} offer={o} trackStock={trackStock} onSaved={load} />
             </li>
           ))}
         </ul>
@@ -761,6 +763,7 @@ function ProductsPanel({ shop, onChanged }: { shop: AdminShopDetailDto; onChange
       {adding ? (
         <AddOffer
           shopId={shop.id}
+          trackStock={trackStock}
           listed={new Set((offers ?? []).map((o) => o.sku))}
           onDone={async () => {
             setAdding(false);
@@ -789,10 +792,12 @@ function ProductsPanel({ shop, onChanged }: { shop: AdminShopDetailDto; onChange
 function OfferRow({
   shopId,
   offer,
+  trackStock,
   onSaved,
 }: {
   shopId: string;
   offer: ShopOfferDto;
+  trackStock: boolean;
   onSaved: () => Promise<void>;
 }) {
   const t = useTranslations('portal');
@@ -813,13 +818,13 @@ function OfferRow({
       return;
     }
     const n = Number(stock.trim());
-    if (stock.trim() === '' || !Number.isInteger(n) || n < 0 || n > 100_000) {
+    if (trackStock && (stock.trim() === '' || !Number.isInteger(n) || n < 0 || n > 100_000)) {
       setProblem('stock');
       return;
     }
     const body: Record<string, unknown> = { version: offer.version };
     if (p.paise !== offer.sellingPaise) body.sellingPaise = p.paise;
-    if (n !== offer.onHand) body.onHand = n;
+    if (trackStock && n !== offer.onHand) body.onHand = n;
     if (active !== offer.active) body.active = active;
     if (Object.keys(body).length === 1) {
       setError('EMPTY_PATCH');
@@ -846,13 +851,17 @@ function OfferRow({
       noValidate
       onSubmit={(e) => void onSubmit(e)}
       aria-busy={busy || undefined}
-      className="grid gap-2 rounded-tile border border-line-card p-3 min-[600px]:grid-cols-[2fr_1fr_1fr_auto_auto] min-[600px]:items-end"
+      className={`grid gap-2 rounded-tile border border-line-card p-3 min-[600px]:items-end ${
+        trackStock
+          ? 'min-[600px]:grid-cols-[2fr_1fr_1fr_auto_auto]'
+          : 'min-[600px]:grid-cols-[2fr_1fr_auto_auto]'
+      }`}
     >
       <p className="text-sm">
         <span className="font-bold text-ink">{offer.product}</span>
         <span className="block text-xs text-muted">
-          {offer.sku} · {t('shops_api_prodMrp', { mrp: formatMrp(offer.mrpPaise) })} ·{' '}
-          {t('shops_api_prodReserved', { count: offer.reserved })}
+          {offer.sku} · {t('shops_api_prodMrp', { mrp: formatMrp(offer.mrpPaise) })}
+          {trackStock ? <> · {t('shops_api_prodReserved', { count: offer.reserved })}</> : null}
         </span>
       </p>
       <div>
@@ -872,23 +881,25 @@ function OfferRow({
           className={portalField}
         />
       </div>
-      <div>
-        <label htmlFor={`${id}-stock`} className="text-xs font-bold text-muted">
-          {t('shops_api_prodStock')}
-        </label>
-        <input
-          id={`${id}-stock`}
-          inputMode="numeric"
-          value={stock}
-          aria-invalid={problem === 'stock' ? true : undefined}
-          aria-describedby={problem === 'stock' ? `${id}-problem` : undefined}
-          onChange={(e) => {
-            setStock(e.target.value);
-            setProblem(null);
-          }}
-          className={portalField}
-        />
-      </div>
+      {trackStock ? (
+        <div>
+          <label htmlFor={`${id}-stock`} className="text-xs font-bold text-muted">
+            {t('shops_api_prodStock')}
+          </label>
+          <input
+            id={`${id}-stock`}
+            inputMode="numeric"
+            value={stock}
+            aria-invalid={problem === 'stock' ? true : undefined}
+            aria-describedby={problem === 'stock' ? `${id}-problem` : undefined}
+            onChange={(e) => {
+              setStock(e.target.value);
+              setProblem(null);
+            }}
+            className={portalField}
+          />
+        </div>
+      ) : null}
       <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
         <input
           type="checkbox"
@@ -904,14 +915,14 @@ function OfferRow({
         {t('shops_api_prodSave')}
       </button>
       {problem ? (
-        <p id={`${id}-problem`} className="text-xs font-bold text-error min-[600px]:col-span-5">
+        <p id={`${id}-problem`} className="text-xs font-bold text-error min-[600px]:col-span-full">
           {problem === 'price'
             ? t('shops_api_prodErrPrice', { mrp: formatMrp(offer.mrpPaise) })
             : t('shops_api_prodErrStock')}
         </p>
       ) : null}
       {error ? (
-        <div className="min-[600px]:col-span-5">
+        <div className="min-[600px]:col-span-full">
           <ShopError code={error} />
         </div>
       ) : null}
@@ -921,11 +932,13 @@ function OfferRow({
 
 function AddOffer({
   shopId,
+  trackStock,
   listed,
   onDone,
   onCancel,
 }: {
   shopId: string;
+  trackStock: boolean;
   listed: ReadonlySet<string>;
   onDone: () => Promise<void>;
   onCancel: () => void;
@@ -951,7 +964,7 @@ function AddOffer({
       return;
     }
     const n = Number(stock.trim());
-    if (stock.trim() === '' || !Number.isInteger(n) || n < 0 || n > 100_000) {
+    if (trackStock && (stock.trim() === '' || !Number.isInteger(n) || n < 0 || n > 100_000)) {
       setProblem('stock');
       document.getElementById(`${id}-stock`)?.focus();
       return;
@@ -959,7 +972,7 @@ function AddOffer({
     setBusy(true);
     const res = await adminApi(locale, `/admin/shops/${shopId}/inventory`, ShopVersion, {
       method: 'POST',
-      body: { sku: choice.sku, sellingPaise: p.paise, onHand: n, active },
+      body: { sku: choice.sku, sellingPaise: p.paise, ...(trackStock ? { onHand: n } : {}), active },
     });
     setBusy(false);
     if (!res.ok) {
@@ -984,7 +997,11 @@ function AddOffer({
             <span className="font-bold">{choice.name}</span> · {choice.sku} ·{' '}
             {t('shops_api_prodMrp', { mrp: formatPrice(choice.mrpPaise) })}
           </p>
-          <div className="grid gap-2 min-[600px]:grid-cols-[1fr_1fr_auto] min-[600px]:items-end">
+          <div
+            className={`grid gap-2 min-[600px]:items-end ${
+              trackStock ? 'min-[600px]:grid-cols-[1fr_1fr_auto]' : 'min-[600px]:grid-cols-[1fr_auto]'
+            }`}
+          >
             <div>
               <label htmlFor={`${id}-price`} className="text-xs font-bold text-muted">
                 {t('shops_api_prodPrice')}
@@ -1002,23 +1019,25 @@ function AddOffer({
                 className={portalField}
               />
             </div>
-            <div>
-              <label htmlFor={`${id}-stock`} className="text-xs font-bold text-muted">
-                {t('shops_api_prodStock')}
-              </label>
-              <input
-                id={`${id}-stock`}
-                inputMode="numeric"
-                value={stock}
-                aria-invalid={problem === 'stock' ? true : undefined}
-                aria-describedby={problem === 'stock' ? `${id}-problem` : undefined}
-                onChange={(e) => {
-                  setStock(e.target.value);
-                  setProblem(null);
-                }}
-                className={portalField}
-              />
-            </div>
+            {trackStock ? (
+              <div>
+                <label htmlFor={`${id}-stock`} className="text-xs font-bold text-muted">
+                  {t('shops_api_prodStock')}
+                </label>
+                <input
+                  id={`${id}-stock`}
+                  inputMode="numeric"
+                  value={stock}
+                  aria-invalid={problem === 'stock' ? true : undefined}
+                  aria-describedby={problem === 'stock' ? `${id}-problem` : undefined}
+                  onChange={(e) => {
+                    setStock(e.target.value);
+                    setProblem(null);
+                  }}
+                  className={portalField}
+                />
+              </div>
+            ) : null}
             <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
               <input
                 type="checkbox"

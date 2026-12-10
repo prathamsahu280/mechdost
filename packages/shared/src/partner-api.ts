@@ -195,7 +195,8 @@ const ShopOffer = z.object({
 export type ShopOfferDto = z.infer<typeof ShopOffer>;
 
 /** `GET /v1/shops/{shopId}/inventory`. */
-export const ShopOffers = z.object({ offers: z.array(ShopOffer) });
+/** `trackStock` false: stock tracking is switched off, so no stock field is shown (absent counts as on). */
+export const ShopOffers = z.object({ offers: z.array(ShopOffer), trackStock: z.boolean().optional() });
 
 /** The roles part of `GET /v1/me`: which shop a partner account manages. */
 export const MeRoles = z.object({

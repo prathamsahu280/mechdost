@@ -111,7 +111,7 @@ export async function buildTestDbTemplate(): Promise<string> {
  * old behaviour through one global setting row unless `codDefaults: true` asks for the real defaults (the COD
  * eligibility suites do).
  */
-export async function createTestDb(opts: { codDefaults?: boolean } = {}) {
+export async function createTestDb(opts: { codDefaults?: boolean; stockDefaults?: boolean } = {}) {
   const template = process.env[TEMPLATE_ENV];
   let handle: ReturnType<typeof wrap>;
   if (template && existsSync(template)) {
@@ -122,6 +122,12 @@ export async function createTestDb(opts: { codDefaults?: boolean } = {}) {
   if (!opts.codDefaults)
     await handle.client.exec(
       `insert into settings (city_id, key, value) values (null, 'checkout.cod_everyone', 'true'::jsonb)`,
+    );
+  // Stock tracking: the product default is off (founder 2026-12-09), but the integrity suites assert reserve / commit /
+  // decrement, so test databases track stock unless `stockDefaults: true` asks for the real default.
+  if (!opts.stockDefaults)
+    await handle.client.exec(
+      `insert into settings (city_id, key, value) values (null, 'inventory.track_stock', 'true'::jsonb)`,
     );
   return handle;
 }

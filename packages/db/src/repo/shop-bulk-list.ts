@@ -1,3 +1,4 @@
+import { stockTracked } from './stock-mode';
 import { and, eq } from 'drizzle-orm';
 import { can } from '@mechdost/shared/rbac';
 import type { PriceSheetRow } from '../price-sheet';
@@ -70,6 +71,8 @@ export async function bulkListShopOffers(
   },
 ): Promise<BulkListOutcome[]> {
   const out: BulkListOutcome[] = [];
+  // Stock tracking off (2026-12-10): the count is ignored; a new listing gets the never-runs-out figure by itself.
+  const onHand = (await stockTracked(db)) ? input.onHand : undefined;
   for (const row of input.rows) {
     const [found] = await db
       .select({ id: productVariants.id })
@@ -102,14 +105,18 @@ export async function bulkListShopOffers(
         await saveShopOffer(db, {
           ...base,
           expectedVersion: null,
-          changes: { sellingPaise: row.pricePaise, onHand: input.onHand, active: true },
+          changes: {
+            sellingPaise: row.pricePaise,
+            ...(onHand === undefined ? {} : { onHand }),
+            active: true,
+          },
         });
         out.push({ ...row, status: 'listed' });
         continue;
       }
       const changes = {
         ...(current.selling === row.pricePaise ? {} : { sellingPaise: row.pricePaise }),
-        ...(current.onHand === input.onHand ? {} : { onHand: input.onHand }),
+        ...(onHand === undefined || current.onHand === onHand ? {} : { onHand }),
         ...(current.active ? {} : { active: true }),
       };
       if (Object.keys(changes).length === 0) {

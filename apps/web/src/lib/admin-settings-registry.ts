@@ -114,6 +114,7 @@ const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   'checkout.cod_request_reapply_days': 'payments',
   'checkout.cod_fee_paise': 'payments',
   'orders.remote_pincodes_enabled': 'orders',
+  'inventory.track_stock': 'orders',
   'checkout.remote_shipping_paise': 'payments',
   'checkout.remote_delivery_days_min': 'payments',
   'checkout.remote_delivery_days_max': 'payments',

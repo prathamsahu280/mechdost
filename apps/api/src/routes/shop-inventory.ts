@@ -5,6 +5,7 @@ import {
   cityScopeFrom,
   getMyShops,
   listShopInventory,
+  stockTracked,
   NotFoundError,
   saveShopOffer,
   setOwnShopHours,
@@ -89,7 +90,7 @@ function routesFor(base: '/shops' | '/admin/shops', tag: string) {
       security: [{ bearerAuth: [] }],
       request: { params: z.object({ shopId: ShopId }), query: z.object({ locale: Locale }) },
       responses: {
-        200: json(z.object({ offers: z.array(Offer) }), 'Offers'),
+        200: json(z.object({ offers: z.array(Offer), trackStock: z.boolean() }), 'Offers'),
         404: json(ErrorSchema, 'Not found'),
         ...errorResponses,
       },
@@ -138,7 +139,8 @@ function registerInventory(
   app.openapi(r.list, async (c) => {
     const { shopId } = c.req.valid('param');
     await scoped(c, shopId, false);
-    return c.json({ offers: await listShopInventory(deps.db, shopId, c.req.valid('query').locale) }, 200);
+    const offers = await listShopInventory(deps.db, shopId, c.req.valid('query').locale);
+    return c.json({ offers, trackStock: await stockTracked(deps.db) }, 200);
   });
   app.openapi(r.create, async (c) => {
     const { shopId } = c.req.valid('param');
@@ -228,7 +230,13 @@ export function shopInventoryRoutes(deps: AppDeps, cache: SessionCache) {
       const grants = c.get('auth').grants;
       const owned = new Set(grants.filter((g) => g.role === 'seller_owner').map((g) => g.shopId));
       const shops = await getMyShops(deps.db, shopIdsFrom(grants, 'orders:read'));
-      return c.json({ shops: shops.map((s) => ({ ...s, isOwner: owned.has(s.id) })) }, 200);
+      return c.json(
+        {
+          shops: shops.map((s) => ({ ...s, isOwner: owned.has(s.id) })),
+          trackStock: await stockTracked(deps.db),
+        },
+        200,
+      );
     })
     .openapi(ownHours, async (c) => {
       const { shopId } = c.req.valid('param');

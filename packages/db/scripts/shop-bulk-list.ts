@@ -121,7 +121,9 @@ function report(outcomes: BulkListOutcome[], shopStatus: { before: string; after
   console.log(
     `\nSummary: ${String(count('listed'))} ${verb}listed, ${String(count('updated'))} ${verb}updated, ${String(count('unchanged'))} unchanged, ${String(sheet.blank)} blank price (skipped), ${String(rejected.length)} rejected, ${String(sheet.sheetsWithoutHeader.length)} file(s) not read.`,
   );
-  console.log(`Stock set to ${String(onHand)} on hand per new/updated row (reserved untouched).`);
+  console.log(
+    `Stock set to ${String(onHand)} on hand per new/updated row while stock tracking is on (reserved untouched); ignored while it is off (the default).`,
+  );
   console.log(
     `Shop status: ${shopStatus.before} → ${shopStatus.after}${values['go-live'] ? '' : ' (status not touched: --go-live not given)'}`,
   );

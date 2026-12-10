@@ -11,10 +11,14 @@ import { parseRupees } from '@/lib/money-input';
 import { MyShops, type MyShopDto } from '@mechdost/shared/shop-api';
 import { apiErrorKey, priceRows, type PriceRow } from '@/lib/order-views';
 import { ApiListState } from './api-list-state';
+import { ShopPauseToggle } from './shop-pause-toggle';
 import { ShopStockStepper } from './shop-stock-stepper';
 import { portalCard, portalField, portalPrimary } from './portal-styles';
 
-type Load = { status: 'loading' } | { status: 'error'; code: string } | { status: 'ok'; rows: PriceRow[] };
+type Load =
+  | { status: 'loading' }
+  | { status: 'error'; code: string }
+  | { status: 'ok'; rows: PriceRow[]; trackStock: boolean };
 
 /**
  * "Your prices" on the API (user 2026-11-13, design § Prices; real sign-in only): the shop's offers
@@ -80,7 +84,11 @@ function ShopPrices({ shop, showName }: { shop: MyShopDto; showName: boolean }) 
       setLoad({ status: 'error', code: requests.code });
       return;
     }
-    setLoad({ status: 'ok', rows: priceRows(offers.data.offers, requests.data.items) });
+    setLoad({
+      status: 'ok',
+      rows: priceRows(offers.data.offers, requests.data.items),
+      trackStock: offers.data.trackStock !== false,
+    });
   }, [locale, shopId]);
 
   useEffect(() => {
@@ -104,7 +112,7 @@ function ShopPrices({ shop, showName }: { shop: MyShopDto; showName: boolean }) 
       {load.status === 'ok' && load.rows.length > 0 ? (
         <ul className="grid gap-3 nav:grid-cols-2">
           {load.rows.map((r) => (
-            <PriceRowCard key={r.sku} shopId={shopId} row={r} onSent={reload} />
+            <PriceRowCard key={r.sku} shopId={shopId} row={r} trackStock={load.trackStock} onSent={reload} />
           ))}
         </ul>
       ) : null}
@@ -115,10 +123,12 @@ function ShopPrices({ shop, showName }: { shop: MyShopDto; showName: boolean }) 
 function PriceRowCard({
   shopId,
   row,
+  trackStock,
   onSent,
 }: {
   shopId: string;
   row: PriceRow;
+  trackStock: boolean;
   onSent: () => Promise<void>;
 }) {
   const t = useTranslations('portal');
@@ -144,7 +154,7 @@ function PriceRowCard({
     setBusy(true);
     const res = await adminApi(locale, `/shop-onboarding/${shopId}/price-requests`, PriceRequestCreated, {
       method: 'POST',
-      body: { sku: row.sku, pricePaise: parsed.paise, onHand: row.onHand },
+      body: { sku: row.sku, pricePaise: parsed.paise, ...(trackStock ? { onHand: row.onHand } : {}) },
     });
     setBusy(false);
     if (!res.ok) {
@@ -199,7 +209,17 @@ function PriceRowCard({
           </p>
         ) : null}
       </form>
-      {row.version !== null ? (
+      {row.version !== null && !trackStock && row.active !== null ? (
+        <ShopPauseToggle
+          shopId={shopId}
+          sku={row.sku}
+          product={row.product}
+          active={row.active}
+          version={row.version}
+          onChanged={onSent}
+        />
+      ) : null}
+      {row.version !== null && trackStock ? (
         <ShopStockStepper
           shopId={shopId}
           sku={row.sku}

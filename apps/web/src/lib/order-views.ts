@@ -253,6 +253,8 @@ export interface PriceRow {
   onHand: number;
   /** Units held for open orders (stock cannot go below it); 0 when the row has no inventory yet. */
   reserved: number;
+  /** Whether the listing is on sale (null: not listed from this shop yet). */
+  active: boolean | null;
   /** The inventory row's version for the stock −/+ (null: not on sale from this shop yet, no stock to change). */
   version: number | null;
   pendingPaise: number | null;
@@ -268,6 +270,7 @@ interface OfferIn {
   onHand: number;
   reserved?: number;
   version?: number;
+  active?: boolean;
 }
 interface RequestIn {
   sku: string;
@@ -302,6 +305,7 @@ export function priceRows(offers: readonly OfferIn[], requests: readonly Request
       onHand: o.onHand,
       reserved: o.reserved ?? 0,
       version: o.version ?? null,
+      active: o.active ?? true,
     }),
   );
   const listed = new Set(offers.map((o) => o.sku));
@@ -316,6 +320,7 @@ export function priceRows(offers: readonly OfferIn[], requests: readonly Request
           onHand: 0,
           reserved: 0,
           version: null,
+          active: null,
         }),
       );
   return rows;

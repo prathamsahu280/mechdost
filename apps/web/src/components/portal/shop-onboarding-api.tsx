@@ -94,6 +94,7 @@ function PriceBoard({ shopId }: { shopId: string }) {
   const locale = useLocale();
   const [offers, setOffers] = useState<ShopOfferDto[] | null>(null);
   const [requests, setRequests] = useState<PriceRequestRowDto[]>([]);
+  const [trackStock, setTrackStock] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -107,6 +108,7 @@ function PriceBoard({ shopId }: { shopId: string }) {
     }
     setError(null);
     setOffers(o.data.offers);
+    setTrackStock(o.data.trackStock !== false);
     setRequests(r.data.items);
   }, [locale, shopId]);
   useEffect(() => {
@@ -139,6 +141,7 @@ function PriceBoard({ shopId }: { shopId: string }) {
           key={o.sku}
           shopId={shopId}
           offer={o}
+          trackStock={trackStock}
           newest={newest.get(o.sku)}
           onChanged={() => void load()}
         />
@@ -154,11 +157,13 @@ function reasonLabel(code: string | null): (typeof PRICE_REJECT_REASONS)[number]
 function PriceRow({
   shopId,
   offer,
+  trackStock,
   newest,
   onChanged,
 }: {
   shopId: string;
   offer: ShopOfferDto;
+  trackStock: boolean;
   newest: PriceRequestRowDto | undefined;
   onChanged: () => void;
 }) {
@@ -185,7 +190,7 @@ function PriceRow({
     setBusy(true);
     const res = await adminApi(locale, `/shop-onboarding/${shopId}/price-requests`, PriceRequested, {
       method: 'POST',
-      body: { sku: offer.sku, pricePaise: parsed.paise, onHand: offer.onHand },
+      body: { sku: offer.sku, pricePaise: parsed.paise, ...(trackStock ? { onHand: offer.onHand } : {}) },
     });
     setBusy(false);
     if (!res.ok) {

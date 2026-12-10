@@ -1,4 +1,5 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
+import { TRACK_STOCK, freeStock, stockTracked } from './stock-mode';
 import type { OrderRejectReason, OrderStatus } from '@mechdost/shared/state';
 import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { ROLES, isRoleKey } from '@mechdost/shared/rbac';
@@ -316,8 +317,8 @@ export async function rankShopsForOrder(
         else
         (select count(*) from items i join shop_inventory si on si.variant_id = i.variant_id and si.shop_id = s.id
            and si.active and not si.admin_blocked and si.selling_paise <= i.ceiling_paise
-           and si.on_hand - si.reserved + coalesce((select sum(r.qty) from reservations r
-             where r.order_id = o.id and r.status = 'active' and r.inventory_id = si.id), 0) >= i.qty)::int
+           and ${freeStock('si')} + case when ${TRACK_STOCK} then coalesce((select sum(r.qty) from reservations r
+             where r.order_id = o.id and r.status = 'active' and r.inventory_id = si.id), 0) else 0 end >= i.qty)::int
         end as stocked, o.sell_on_order as on_order,
         (select count(*) from items)::int as total,
         (select sum(si.selling_paise * i.qty) from items i join shop_inventory si
@@ -491,6 +492,8 @@ async function moveReservations(tx: Tx, orderId: string, shopId: string, ttlMinu
       left join shop_inventory si on si.variant_id = i.variant_id and si.shop_id = ${shopId} and si.active
       where i.order_id = ${orderId}`),
   );
+  // Tracking off: nothing to hold; eligibility already required an active listing at this shop.
+  if (!(await stockTracked(tx))) return;
   for (const item of items.filter((i) => !keep.has(i.variant_id))) {
     const reserved = item.inventory_id
       ? await reserveStock(tx, { inventoryId: item.inventory_id, orderId, qty: num(item.qty), ttlMinutes })

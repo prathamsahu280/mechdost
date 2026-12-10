@@ -5,6 +5,7 @@ export * from './actor';
 export * from './orders';
 export * from './assignments';
 export * from './inventory';
+export * from './stock-mode';
 export * from './invoices';
 export * from './users';
 export * from './rbac';

@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { eq } from '@mechdost/db/testing';
 import { seedRaipurDemo, type DemoFixture } from '@mechdost/db/demo-seed';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
@@ -98,5 +99,23 @@ describe('shop inventory API', () => {
       },
     );
     expect(staffEdit.status).toBe(200);
+  });
+
+  it('tells the portal whether stock is tracked (admin switch inventory.track_stock, 2026-12-10)', async () => {
+    const owner = await person('03', 'seller_owner', shop['Sharma Auto Parts']);
+    const mine = `/v1/shops/${shop['Sharma Auto Parts']!}/inventory`;
+    const flag = async () =>
+      ((await (await ctx.app.request(mine, { headers: owner })).json()) as { trackStock: boolean })
+        .trackStock;
+    expect(await flag()).toBe(true); // test databases track stock (createTestDb)
+    await ctx.db.delete(s.settings).where(eq(s.settings.key, 'inventory.track_stock'));
+    expect(await flag()).toBe(false); // the product default
+    // A price request names no count while tracking is off.
+    const res = await ctx.app.request(`/v1/shop-onboarding/${shop['Sharma Auto Parts']!}/price-requests`, {
+      method: 'POST',
+      headers: owner,
+      body: JSON.stringify({ sku: OIL, pricePaise: 100 }),
+    });
+    expect(res.status).toBe(201);
   });
 });
