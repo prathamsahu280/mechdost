@@ -95,6 +95,7 @@ export function MechanicRoadsideLine({
       {may && profile.enabled && !open ? (
         <button
           type="button"
+          data-disclosure-trigger={`rsa-off-${id}`}
           className={`${portalQuiet} mt-2`}
           onClick={() => {
             setOpen(true);
@@ -124,6 +125,7 @@ export function MechanicRoadsideLine({
             </button>
             <button
               type="button"
+              data-panel-cancel={`rsa-off-${id}`}
               className={portalQuiet}
               onClick={() => {
                 setOpen(false);

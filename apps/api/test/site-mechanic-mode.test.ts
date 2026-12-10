@@ -92,7 +92,9 @@ describe('site mechanic mode', () => {
     });
     expect(rsa.status).toBe(200);
     expect(refreshed.at(-1)).toEqual(['site-layout']);
-    expect((await (await ctx.app.request('/v1/site/mechanic-mode')).json()).roadside).toBe(true);
+    expect(
+      ((await (await ctx.app.request('/v1/site/mechanic-mode')).json()) as { roadside: boolean }).roadside,
+    ).toBe(true);
   });
 
   it('refuses a city value (global only)', async () => {

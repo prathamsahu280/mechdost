@@ -223,7 +223,7 @@ export async function getRsaAvailability(
       available: reason === null,
       reason,
       cityCode: spot?.cityCode ?? null,
-      centroid: remoteCentre,
+      centroid: { lat: remoteCentre.lat, lng: remoteCentre.lng },
       vehicleTypes: s?.vehicleTypes ?? [],
       advancePaise: s?.advancePaise ?? {},
       problemTypes: s?.problemTypes ?? [],
