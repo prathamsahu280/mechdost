@@ -1,3 +1,4 @@
+import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   addShopMember,
@@ -126,12 +127,7 @@ const activate = createRoute({
   security: [{ bearerAuth: [] }],
   request: {
     params: z.object({ shopId: ShopId }),
-    body: body(
-      z
-        .object({ version: z.number().int().min(1) })
-        .strict()
-        .openapi('ShopActivate'),
-    ),
+    body: body(z.object({ version: VersionInt }).strict().openapi('ShopActivate')),
   },
   responses: { 200: json(ShopStandingSaved, 'Live'), ...conflict, ...errorResponses },
 });

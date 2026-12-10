@@ -172,8 +172,10 @@ describe('fleet enquiry', () => {
     for (let i = 0; i < 3; i++) expect((await send(fleet({ phone }))).status).toBe(201);
     expect((await send(fleet({ phone }))).status).toBe(429);
     expect((await send(fleet({ phone: '+919870100998' }))).status).toBe(201);
-    // 5 per IP per hour in total (the refused fourth counted too): the next different phone is refused.
-    expect((await send(fleet({ phone: '+919870100997' }))).status).toBe(429);
+    // 5 per IP per hour in total; a request the phone limit refused gives its IP unit back (audit 2026-12-10, a shared
+    // carrier IP is not locked out by one phone), so a fifth phone still gets in and the sixth request is refused.
+    expect((await send(fleet({ phone: '+919870100997' }))).status).toBe(201);
+    expect((await send(fleet({ phone: '+919870100996' }))).status).toBe(429);
   });
 
   it('signed in: no Turnstile, linked to the account', async () => {
