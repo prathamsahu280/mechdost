@@ -1,3 +1,12 @@
+## 2026-12-10 - Fits every screen: fit rules and viewport matrix (builder, branch `worktree-agent-aa576d7f5365b886d`; not pushed)
+
+Founder: "yeah so u gotta make the whole website responsive right" (search palette clipped on his laptop; fixed in e53ee4acb).
+New `apps/web/e2e/state-audit/fit.ts` (`f-dialog-fit`, `f-hscroll`, `f-clip`, `f-sticky-cover` P1, `f-above-fold-cta` P2; unit
+tests `test/state-audit-fit.test.ts`), run on every audit row; `STATE_AUDIT_FIT=WxH` (+ `STATE_AUDIT_FIT_ONLY=1`) runs a deduped row
+sample at any window size. Matrix result and fixes in the lead's report; assistant launcher is icon-only from 1024 to 1439 px
+(it covered content at 1366), search palette hints 13 px (scale). Docs: design-system "Fits every screen", decision 2026-12-10,
+website-testing learning L-FIT-1210. Next: lead merges; run the matrix after any new dialog or sheet.
+
 ## 2026-12-10 - Roadside per district (builder, branch `worktree-agent-ad7bcee748ab17fab`; not pushed)
 
 Founder: "Bhilai durg, Rajim aur Dhamtari arang and not jagdalpur, ambikapur". Migration 0159 (`open_districts`, `extra_pincodes` on

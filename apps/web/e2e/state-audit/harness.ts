@@ -51,6 +51,7 @@ import {
   sweepPositions,
   type SweepFinding,
 } from './scroll-sweep.ts';
+import { analyseFit, collectFitFacts, parseFitViewport, defaultHeight } from './fit.ts';
 import { isBlockedOriginNoise } from './console-noise.ts';
 import { dismissCheck } from './dismiss.ts';
 import { filledFieldValue } from './fill-values.ts';
@@ -514,10 +515,13 @@ export interface ApiHooks {
   prepare(page: Page, c: AuditCase): Promise<string[]>;
 }
 
-export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: ApiHooks): Promise<void> {
+export async function runCase(page: Page, base: AuditCase, info: TestInfo, api?: ApiHooks): Promise<void> {
+  // STATE_AUDIT_FIT=1366x768 runs the row at that window (fit.ts); otherwise the row's own width and the default height.
+  const fitVp = parseFitViewport(process.env.STATE_AUDIT_FIT);
+  const c: AuditCase = fitVp ? { ...base, width: fitVp.w } : base;
   const allowKnown = process.env.STATE_AUDIT_KNOWN === 'allow';
   const now = Date.now();
-  await page.setViewportSize({ width: c.width, height: c.width < 768 ? 844 : 900 });
+  await page.setViewportSize({ width: c.width, height: fitVp ? fitVp.h : defaultHeight(c.width) });
   // The saved theme is the opposite of the system one, so a lost choice shows; reduced motion measures the
   // final state of every transition (T7).
   await page.emulateMedia({ colorScheme: c.theme === 'light' ? 'dark' : 'light', reducedMotion: 'reduce' });
@@ -594,6 +598,46 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
 
   // Interaction cases measure while the pointer or focus holds.
   notes.push(...(await interact(page, c, local)));
+
+  const fitOnly = process.env.STATE_AUDIT_FIT_ONLY === '1';
+  // Fit layer (fit.ts): open layers inside the window, no sideways scroll, nothing cut, no bar over a control.
+  {
+    const facts = await page.evaluate(collectFitFacts, { scope: c.scope, cta: true });
+    const fit = analyseFit(facts);
+    notes.push(
+      `fit ${String(facts.viewport.w)}x${String(facts.viewport.h)}: ${String(facts.layers.length)} open layers, ${String(facts.layers.reduce((n, l) => n + l.actions.length, 0))} controls in them`,
+    );
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    const seen = new Set<string>();
+    for (const f of fit) {
+      const key = `${f.rule}|${f.where}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({ rule: f.rule, severity: f.severity, where: f.where, detail: f.detail });
+    }
+  }
+
+  if (fitOnly) {
+    // STATE_AUDIT_FIT_ONLY=1: open the layer, run the fit rules only (fast matrix runs); skip every other check.
+    for (const n of notes.filter((x) => x.startsWith('fit ')))
+      info.annotations.push({ type: 'fit', description: n });
+    const shot = info.outputPath('fit.png');
+    if (findings.some((f) => f.severity === 'P1')) await page.screenshot({ path: shot });
+    await info.attach('fit-findings', {
+      body: JSON.stringify({ id: c.id, state: describeCase(c), vp: fitVp, notes, findings }, null, 2),
+      contentType: 'application/json',
+    });
+    expect(
+      findings.filter((f) => f.severity === 'P1').length,
+      [
+        `${c.id} · ${describeCase(c)}`,
+        ...findings.map((f) => `${f.severity} ${f.rule} · ${f.where} · ${f.detail}`),
+      ].join('\n'),
+    ).toBe(0);
+    return;
+  }
 
   // Whole-component measurement.
   findings.push(

@@ -988,3 +988,14 @@ over content there), and no row seeded "recently viewed", so the block never ren
 - Run: `gh workflow run ui-state-audit.yml -f only=ACC- -f mode=demo` (or `-f only=ACC-OVERVIEW-FULL-`).
 
 Found by the first proof run of the sweep (run 46627695722): the "Recently viewed" strip used viewport breakpoints for its columns (`nav:grid-cols-4`), so in a narrow column the four cards were about 50 px wide and a card's link overlapped the neighbours' price and brand text (`overlap`). The strip now uses container-based columns (`repeat(auto-fill, minmax(min(100%, 15rem), 1fr))`); guard `apps/web/test/recently-viewed-layout.test.ts`.
+
+### 9.11 Fit rules and the viewport matrix (founder 2026-12-10)
+
+`apps/web/e2e/state-audit/fit.ts` adds `f-dialog-fit`, `f-hscroll`, `f-clip`, `f-sticky-cover` (P1) and `f-above-fold-cta` (P2) to every
+audit row (unit tests `test/state-audit-fit.test.ts`). `STATE_AUDIT_FIT=WxH` runs a deduped sample (light, English, one row per page, role
+and opened layer) at that window; add `STATE_AUDIT_FIT_ONLY=1` to run only the fit rules (about 2 s a row). Matrix: 1280x720, 1366x768,
+1536x730, 1280x600, 360x640, 390x664, 1024x768, 1920x1080 (key pages: all; other pages: 1366x768 and 390x664). Example:
+`STATE_AUDIT_FIT=1280x600 STATE_AUDIT_FIT_ONLY=1 STATE_AUDIT_ONLY=CHR-,HOME-,SHOP- pnpm exec playwright test -c playwright.state-audit.config.ts`.
+A build made with `next build` directly lacks the map worker: run `node scripts/copy-map-worker.mjs` first or every map row logs
+"Worker failed to load". Exempt a deliberate case with `data-consistency-exempt="<reason>"`. Rules and pattern: docs/design-system.md
+"Fits every screen".

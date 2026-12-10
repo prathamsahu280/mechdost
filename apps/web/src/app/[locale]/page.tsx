@@ -95,6 +95,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   };
   return (
     <>
+      {/* data-launcher-compact: the round assistant button instead of the pill from 640 px; the pill rested on the audience cards at 1280-1536 px (fit rules, founder 2026-12-10; globals.css). */}
+      <div data-launcher-compact hidden />
       <JsonLd data={[organizationLd(), websiteLd(locale)]} />
       <Hero region={region} />
       {/* Mechanic mode: the Mechanic counter right under the hero (shown only to a mechanic). */}
