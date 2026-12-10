@@ -584,3 +584,37 @@ describe('automatic offers (no code, never stacked)', () => {
     ).rejects.toBeTruthy();
   });
 });
+
+describe('an online order cannot be placed for less than the payment minimum (audit M1, 2026-12-10)', () => {
+  it('a coupon that brings the online total under ₹1 is refused with ONLINE_TOTAL_TOO_LOW before anything is created', async () => {
+    // Free delivery plus a flat coupon that covers the whole product price: the total reaches ₹0.
+    await db.update(s.shopPincodes).set({ shippingPaise: 0 });
+    const c = await make({ kind: 'flat', value: 10_000_000 });
+    const lines = [{ sku: OIL, qty: 1 }];
+    const p = await previewCoupon(t(), {
+      userId: ravi,
+      code: c.code,
+      pincode: '492004',
+      lines,
+      locale: 'en',
+    });
+    expect(p.ok).toBe(true);
+    if (!p.ok) return;
+    expect(p.onlineTotalPaise).toBeLessThan(100);
+    const before = await db.select().from(s.orderGroups);
+    await expect(
+      placeOrder(t(), {
+        method: 'online',
+        userId: ravi,
+        idempotencyKey: key(),
+        address: address(),
+        lines,
+        expectedTotalPaise: p.onlineTotalPaise,
+        note: null,
+        locale: 'en',
+        couponCode: c.code,
+      }),
+    ).rejects.toMatchObject({ code: 'ONLINE_TOTAL_TOO_LOW' });
+    expect(await db.select().from(s.orderGroups)).toHaveLength(before.length);
+  });
+});

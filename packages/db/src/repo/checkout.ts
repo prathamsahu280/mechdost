@@ -1013,6 +1013,9 @@ export function placeCodOrder(db: Tx, input: PlaceOrderInput): Promise<PlacedOrd
  * the API then creates the Razorpay order. Throws CHECKOUT_UNAVAILABLE (with the line issues as details),
  * PRICE_CHANGED, COD_NOT_ALLOWED, OUT_OF_STOCK, ORDERS_BLOCKED.
  */
+/** The smallest online payment (Razorpay's own minimum is ₹1). */
+export const ONLINE_MIN_TOTAL_PAISE = 100;
+
 export async function placeOrder(
   db: Tx,
   input: PlaceOrderInput & { method: PaymentMethod },
@@ -1081,6 +1084,14 @@ export async function placeOrder(
     const codFeePaise = online ? 0 : quote.codFeePaise;
     if (totalPaise !== input.expectedTotalPaise)
       throw new ConflictError('The total changed since you reviewed it', 'PRICE_CHANGED');
+    // Razorpay takes ₹1 at least and `payments.amount_paise` must be above zero: coupons and Coins can bring an online
+    // total to ₹0 (audit M1, 2026-12-10). Refused here, before anything is created; cash on delivery can still be chosen.
+    if (online && totalPaise < ONLINE_MIN_TOTAL_PAISE)
+      throw new ValidationError(
+        'The total is too low to pay online. Choose cash on delivery or add an item',
+        'ONLINE_TOTAL_TOO_LOW',
+        { minPaise: ONLINE_MIN_TOTAL_PAISE },
+      );
     // The COD cap applies to what the customer pays at the door (after coins). A quote order has its own ceiling,
     // checked when the offer is accepted (`quotes.cod_cap_paise`, spec 19), so the checkout cap does not apply.
     // Then the admin's minimum order (on what is paid at the door) and pieces (founder ruling 2026-11-26).

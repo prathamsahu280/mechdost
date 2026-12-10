@@ -988,6 +988,7 @@
     "err_pin_not_served": "We do not deliver to this PIN code yet. Try another address.",
     "err_cart_limit": "Your cart has too many different products or too many of one product. Remove a few and try again.",
     "err_cart_busy": "Your cart is being updated. Wait a moment and try again.",
+    "err_online_total_low": "This total is too low to pay online. Choose cash on delivery, or add another item.",
     "courierNote": "Delivery by courier, usually {min} to {max} days."
   },
   "receipt": {

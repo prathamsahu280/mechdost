@@ -6,6 +6,7 @@ Done in order: A-H1 coupon 429 (see decisions 2026-12-10).; A-H2 online codes; A
 - B-H3 done (order SLA sweep + staff.order_sla_breach notice; spec 04 line 50 now implemented).
 - B-M1 done (shop portal KNOWN_ERRORS).
 - U2 done (speciality cap 12 shared by web and API).
+- A-M1 zero-total online order done (blocked with ONLINE_TOTAL_TOO_LOW).
 
 ## 2026-12-10 - Release blocker: /checkout JS budget (builder, worktree branch; not pushed)
 

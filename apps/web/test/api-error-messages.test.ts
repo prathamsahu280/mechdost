@@ -27,8 +27,9 @@ describe('actionable API errors are shown, not hidden behind a generic line (aud
     expect(checkoutErrorKey('VALIDATION')).toBe('err_invalid');
     expect(checkoutErrorKey('INVALID_INPUT')).toBe('err_invalid');
     expect(checkoutErrorKey('PINCODE_NOT_SERVICEABLE')).toBe('err_pin_not_served');
+    expect(checkoutErrorKey('ONLINE_TOTAL_TOO_LOW')).toBe('err_online_total_low');
     expect(checkoutErrorKey('SOMETHING_ELSE')).toBeNull();
-    for (const k of ['err_rate_limited', 'err_invalid', 'err_pin_not_served']) {
+    for (const k of ['err_rate_limited', 'err_invalid', 'err_pin_not_served', 'err_online_total_low']) {
       expect(get(en, `checkout.${k}`)).toBeTruthy();
       expect(get(hi, `checkout.${k}`)).toBeTruthy();
     }
