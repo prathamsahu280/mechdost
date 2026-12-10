@@ -65,6 +65,17 @@ describe('region (SR-46)', () => {
   });
 });
 
+describe('region ignores delivery coverage (founder 2026-12-10)', () => {
+  it('an inactive local PIN and a Chhattisgarh PIN with no row both resolve to Raipur', async () => {
+    await db
+      .update(s.pincodes)
+      .set({ active: false, inactiveReason: 'no_partners' })
+      .where(eq(s.pincodes.pincode, '492009'));
+    expect(await ustaadRegionFor(t(), { pincode: '492009' })).toBe(f.raipur);
+    expect(await ustaadRegionFor(t(), { pincode: '495999' })).toBe(f.raipur);
+  });
+});
+
 describe('join', () => {
   it('creates an Ustaad · to verify member with a verification request, specialities, counters, consents and the mechanic grant', async () => {
     const m = await joinUstaad(t(), { userId: f.customer }, join(), { via: 'ustaad' });

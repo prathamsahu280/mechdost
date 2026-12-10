@@ -199,3 +199,18 @@ describe('mechanic standing', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('a mechanic whose PIN has no delivery row', () => {
+  it('still shows in the admin list, flagged as not on the delivery list', async () => {
+    const m = await approvedMechanic();
+    await db
+      .update(s.partnerApplications)
+      .set({ pincode: '495999' })
+      .where(eq(s.partnerApplications.id, m.id));
+    const rows = await listAdminMechanics(t(), { scope: { all: true } });
+    const mine = rows.find((r) => r.code === m.code);
+    expect(mine?.pincodeKnown).toBe(false);
+    const scoped = await listAdminMechanics(t(), { scope: { all: false, cityIds: [f.raipur] } });
+    expect(scoped.some((r) => r.code === m.code)).toBe(true);
+  });
+});

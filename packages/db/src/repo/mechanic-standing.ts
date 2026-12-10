@@ -35,6 +35,8 @@ export interface AdminMechanicRow {
   code: string;
   name: string;
   pincode: string | null;
+  /** False when the PIN has no delivery-list row (the admin list shows a small note). */
+  pincodeKnown: boolean;
   standing: MechanicStanding;
   standingReason: string | null;
   standingChangedAt: Date | null;
@@ -42,6 +44,12 @@ export interface AdminMechanicRow {
   approvedAt: Date;
   history: MechanicHistoryRow[];
 }
+
+/**
+ * A mechanic's city for scoping: the PIN's city, else its fulfilment city, else RPR (a Chhattisgarh PIN with no row;
+ * founder 2026-12-10, the PIN is plain input). Needs `pincodes p` left-joined in the query.
+ */
+const MECHANIC_CITY_SQL = sql`coalesce(p.city_id, p.fulfilment_city_id, (select id from cities where code = 'RPR'))`;
 
 const asStanding = (v: string): MechanicStanding => (v === 'paused' || v === 'suspended' ? v : 'approved');
 const asReason = (v: string | null): PartnerStandingReason | null =>
@@ -58,7 +66,7 @@ export async function listAdminMechanics(
   const limit = Math.min(Math.max(input.limit ?? 100, 1), 100);
   const cityFilter = input.scope.all
     ? sql``
-    : sql`and p.city_id in (${sql.join(
+    : sql`and ${MECHANIC_CITY_SQL} in (${sql.join(
         input.scope.cityIds.map((id) => sql`${id}`),
         sql`, `,
       )})`;
@@ -67,15 +75,16 @@ export async function listAdminMechanics(
     code: string;
     name: string;
     pincode: string | null;
+    pincode_known: boolean;
     standing: string;
     standing_reason: string | null;
     standing_changed_at: Date | string | null;
     version: number | string;
     updated_at: Date | string;
   }>(
-    await db.execute(sql`select a.id, a.code, a.name, a.pincode, a.standing, a.standing_reason,
-        a.standing_changed_at, a.version, a.updated_at
-      from partner_applications a join pincodes p on p.pincode = a.pincode
+    await db.execute(sql`select a.id, a.code, a.name, a.pincode, (p.pincode is not null) as pincode_known, a.standing,
+        a.standing_reason, a.standing_changed_at, a.version, a.updated_at
+      from partner_applications a left join pincodes p on p.pincode = a.pincode
       where a.kind = 'mechanic' and a.status = 'approved' ${cityFilter}
       order by a.created_at desc, a.id desc limit ${limit}`),
   );
@@ -104,6 +113,7 @@ export async function listAdminMechanics(
     code: r.code,
     name: r.name,
     pincode: r.pincode,
+    pincodeKnown: r.pincode_known,
     standing: asStanding(r.standing),
     standingReason: r.standing === 'approved' ? null : r.standing_reason,
     standingChangedAt: r.standing_changed_at === null ? null : toDate(r.standing_changed_at),
@@ -148,8 +158,8 @@ export async function setMechanicStanding(
       version: number | string;
       city_id: string;
     }>(
-      await tx.execute(sql`select a.id, a.standing, a.version, p.city_id from partner_applications a
-        join pincodes p on p.pincode = a.pincode
+      await tx.execute(sql`select a.id, a.standing, a.version, ${MECHANIC_CITY_SQL} as city_id from partner_applications a
+        left join pincodes p on p.pincode = a.pincode
         where a.code = ${input.code} and a.kind = 'mechanic' and a.status = 'approved' for update of a`),
     );
     const scope = input.scope;

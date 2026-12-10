@@ -120,6 +120,9 @@ describe('a failed submit says what to do (live bug 2026-12-09)', () => {
     expect(mechanicSubmitError({ status: 422, code: 'PINCODE_NOT_SERVED' }).key).toBe(
       'mechErrPincodeNotServed',
     );
+    expect(mechanicSubmitError({ status: 422, code: 'PINCODE_OUTSIDE_REGION' }).key).toBe(
+      'mechErrPincodeOutside',
+    );
     expect(mechanicSubmitError({ status: 403, code: 'VERIFICATION_REQUIRED' }).key).toBe('mechErrPhone');
     expect(mechanicSubmitError({ status: 409, code: 'APPLICATION_OPEN' }).key).toBe('mechErrOpen');
     expect(mechanicSubmitError({ status: 400, code: 'VALIDATION' }).key).toBe('mechErrInvalid');

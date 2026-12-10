@@ -621,3 +621,9 @@ ignored) or the admin shop offers panel. A listing is product + price + on/off; 
 product" / "Sell it again" (`PATCH /shops/{id}/inventory/{sku} {version, active}`; a listing MechDost blocked stays off,
 `LISTING_BLOCKED`). Staff still see and edit the on-hand count only when tracking is on. The API reports `trackStock` on the
 shop's inventory list and `/shop/me` so the portal never guesses. Component: `shop-pause-toggle.tsx`.
+
+## Mechanic PIN is plain input (2026-12-10)
+
+Mechanic applications accept any valid Indian PIN; the city resolves from the PIN row (active or not), else RPR for a
+Chhattisgarh PIN (490-497), else `PINCODE_OUTSIDE_REGION`. Admin mechanics list left-joins `pincodes` and notes "PIN not on
+delivery list". Seller and shop applications keep the delivery-coverage check. See decisions 2026-12-10.

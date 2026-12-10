@@ -152,7 +152,7 @@ export function MechanicApplicationForm() {
     setBusy(false);
     if (!r.ok) {
       const failure = mechanicSubmitError(r);
-      if (failure.key === 'mechErrPincodeNotServed') {
+      if (failure.key === 'mechErrPincodeNotServed' || failure.key === 'mechErrPincodeOutside') {
         setErrors({ pincode: t(failure.key) });
         document.getElementById('mech-pincode')?.focus();
         return;

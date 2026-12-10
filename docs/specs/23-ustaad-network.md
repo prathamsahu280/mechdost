@@ -3577,3 +3577,9 @@ network routers (`admin-ustaad-staff.ts`, `admin-ustaad-console.ts`) answer `STA
 grant, like the rest of admin. A suspended mechanic (Admin → Partners → Mechanics, migration 0141) is not eligible
 for the network (`ustaadEligibilityOf`). Still open: report-reason on/off in the member sheet, `ustaad.notify.digest`,
 composer media limits from settings (Q-ADM-B5).
+
+## Region for a join uses the mechanic PIN rule (2026-12-10)
+
+`ustaadRegionFor` resolves the PIN with the same rule as mechanic applications (row city active or not, else RPR for
+490-497, else refused); the reach-city switches and `ustaad.general.all_state` then decide. Delivery `active` no longer
+blocks a join (founder: the PIN is just an input for mechanics).

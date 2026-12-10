@@ -81,6 +81,7 @@ export function mechanicBody(d: MechanicDraft): MechanicApplication {
 export interface MechanicSubmitError {
   key:
     | 'mechErrPincodeNotServed'
+    | 'mechErrPincodeOutside'
     | 'mechErrPhone'
     | 'mechErrOpen'
     | 'mechErrRateMinutes'
@@ -96,6 +97,7 @@ export function mechanicSubmitError(failure: {
   retryAfterSeconds?: number;
 }): MechanicSubmitError {
   if (failure.code === 'PINCODE_NOT_SERVED') return { key: 'mechErrPincodeNotServed' };
+  if (failure.code === 'PINCODE_OUTSIDE_REGION') return { key: 'mechErrPincodeOutside' };
   if (failure.code === 'VERIFICATION_REQUIRED') return { key: 'mechErrPhone' };
   if (failure.code === 'APPLICATION_OPEN') return { key: 'mechErrOpen' };
   if (failure.code === 'VALIDATION') return { key: 'mechErrInvalid' };

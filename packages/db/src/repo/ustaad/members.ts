@@ -18,9 +18,7 @@ import { startLevel } from '@mechdost/shared/ustaad/levels';
 import {
   cities,
   consents,
-  pincodes,
   roles,
-  states,
   userRoles,
   ustaadEvents,
   ustaadMemberCounters,
@@ -34,6 +32,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import type { Tx } from '../orders';
 import { insertUserRole } from '../rbac';
 import { markUstaadInviteJoined, ustaadInviteFor } from './application-links';
+import { mechanicPlaceFor } from '../mechanic-region';
 import { recordUstaadEvent } from './events';
 import { assertUstaadNameAllowed } from './names';
 import { readUstaadSettingValues } from './settings';
@@ -49,23 +48,18 @@ const REACH_STATE_CODE = 'CG';
  * maps to its city. Workstream E adds the `ST_Within`/radius check for a garage pin.
  */
 export async function ustaadRegionFor(tx: Tx, place: { pincode: string }): Promise<string | null> {
-  const [row] = await tx
-    .select({
-      cityId: pincodes.cityId,
-      enabled: ustaadReachCities.enabled,
-      stateCode: states.code,
-      active: pincodes.active,
-    })
-    .from(pincodes)
-    .innerJoin(states, eq(states.id, pincodes.stateId))
-    .leftJoin(ustaadReachCities, eq(ustaadReachCities.cityId, pincodes.cityId))
-    .where(eq(pincodes.pincode, place.pincode))
+  // Mechanics: the PIN is plain input; delivery coverage and `pincodes.active` never block (founder 2026-12-10).
+  const found = await mechanicPlaceFor(tx, place.pincode);
+  if (!found) return null;
+  const [reach] = await tx
+    .select({ enabled: ustaadReachCities.enabled })
+    .from(ustaadReachCities)
+    .where(eq(ustaadReachCities.cityId, found.cityId))
     .limit(1);
-  if (!row?.cityId || !row.active) return null;
-  if (row.enabled === true) return row.cityId;
-  if (row.enabled === false) return null; // switched off explicitly wins over "all state"
+  if (reach?.enabled === true) return found.cityId;
+  if (reach?.enabled === false) return null; // switched off explicitly wins over "all state"
   const s = await readUstaadSettingValues(tx, ['ustaad.general.all_state']);
-  return s['ustaad.general.all_state'] && row.stateCode === REACH_STATE_CODE ? row.cityId : null;
+  return s['ustaad.general.all_state'] && found.stateCode === REACH_STATE_CODE ? found.cityId : null;
 }
 
 /** The member view of a row (shared with `profile.ts`). */

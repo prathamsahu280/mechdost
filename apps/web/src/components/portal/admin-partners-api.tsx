@@ -169,6 +169,7 @@ function MechanicRow({
           <p className="text-xs text-muted">
             {m.code}
             {m.pincode ? ` · ${m.pincode}` : ''}
+            {m.pincodeKnown ? '' : ` · ${t('mechanicsApi_pinNotListed')}`}
           </p>
         </div>
         <StatusBadge code={STANDING_BADGE[m.standing]}>

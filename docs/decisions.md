@@ -6751,3 +6751,16 @@ Admin -> Notifications".
   texts were already editable in the Messages tab and shop emails in the Emails tab; the group help says so.
 - Not done: the View link opens the admin list (the pages do not read a code in the URL yet). Queued as Q-SWA-1.
 - Migration `0157_staff_whatsapp_actions` (the lead renumbers at merge). Meta submission is pending, by the lead.
+
+## 2026-12-10 - A mechanic's PIN code is plain input, not delivery coverage
+
+Founder: "its still missing a lot of pincodes bro ... and arent the pincodes just for input? in the mechanics atleast?"
+
+- Mechanic application and Mechanic Network join no longer check the delivery PIN table. Any valid Indian PIN (6 digits,
+  first 1-9) is accepted as input; `pincodes.active` never blocks.
+- City order (`packages/db/src/repo/mechanic-region.ts`): (a) the PIN's row city, or `fulfilment_city_id` for a remote
+  PIN, active or not; (b) a Chhattisgarh PIN by prefix 490-497 with no row: the fulfilment city RPR; (c) otherwise
+  `PINCODE_OUTSIDE_REGION` (422, "MechDost is in Chhattisgarh for now", en + hi).
+- `ustaad_reach_cities` and `ustaad.general.all_state` stay the admin's decision, applied to the resolved city.
+- Admin mechanics list and standing use LEFT JOIN with the same city fallback; a PIN with no row shows "PIN not on delivery
+  list". Seller, shop and workshop applications are unchanged: their PIN still decides delivery coverage.

@@ -1,3 +1,11 @@
+## 2026-12-10 - Mechanic PIN is plain input (builder, not pushed)
+
+Founder: "arent the pincodes just for input? in the mechanics atleast?" New `mechanic-region.ts`; mechanic application,
+Ustaad join region, admin mechanics list and standing use it (LEFT JOIN, RPR fallback for CG PINs 490-497,
+`PINCODE_OUTSIDE_REGION` otherwise, en+hi). Seller/shop/workshop applications untouched. Tests: mechanic-application-submit,
+ustaad-members, mechanic-standing (db), mechanic-apply (web). Not changed: workshop-path fast-track still uses delivery
+PINs (a garage is a delivery-covered workshop); raise if the founder wants it relaxed too.
+
 ## 2026-12-10 11:05 IST - LIVE: combined release bb774f40
 
 CI green (unit, types, lint, real-sign-in build, browser suites, JS budget: checkout 182.4 -> 175.7 KB after c7378b92).

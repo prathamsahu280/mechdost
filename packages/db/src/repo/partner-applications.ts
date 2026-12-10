@@ -31,6 +31,7 @@ import {
 import { queueApplicationEmail } from './email-events';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
 import { newShopDeliveryMode } from './delivery-common';
+import { requireMechanicPlace } from './mechanic-region';
 import { productVisible } from './visibility';
 import { recordServerEvent } from './events';
 import { queueStaffNotice, resolveNotices } from './notices';
@@ -543,11 +544,7 @@ export async function submitMechanicApplication(
       .limit(1);
     if (!u?.phone || !u.phoneVerifiedAt)
       throw new ForbiddenError('Verify your phone number to continue', 'VERIFICATION_REQUIRED');
-    const [place] = rowsOf<{ city_id: string; code: string }>(
-      await tx.execute(sql`select c.id as city_id, c.code from pincodes p join cities c on c.id = p.city_id
-        where p.pincode = ${input.pincode}`),
-    );
-    if (!place) throw new ValidationError('We do not serve this PIN code yet', 'PINCODE_NOT_SERVED');
+    const place = await requireMechanicPlace(tx, input.pincode);
     const [open] = await tx
       .select({ id: partnerApplications.id })
       .from(partnerApplications)
@@ -561,7 +558,7 @@ export async function submitMechanicApplication(
       .limit(1)
       .for('update');
     if (open) throw new ConflictError('You have already applied', 'APPLICATION_OPEN');
-    const code = publicCode('PA', place.code);
+    const code = publicCode('PA', place.cityCode);
     const [row] = await tx
       .insert(partnerApplications)
       .values({
@@ -592,12 +589,12 @@ export async function submitMechanicApplication(
     });
     await recordServerEvent(tx, 'partner_application_submitted', {
       userId: input.userId,
-      cityId: place.city_id,
+      cityId: place.cityId,
       props: { kind: 'mechanic', source: 'public', gstStatus: 'none', products: 0, locationSource: 'none' },
     });
     await queueStaffNotice(tx, {
       kind: 'staff.new_application',
-      cityId: place.city_id,
+      cityId: place.cityId,
       entityId: row.id,
       version: 1,
     });

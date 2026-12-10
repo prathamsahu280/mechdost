@@ -23,6 +23,7 @@ export const AdminMechanic = z.object({
   code: z.string(),
   name: z.string(),
   pincode: z.string().nullable(),
+  pincodeKnown: z.boolean().default(true),
   standing: z.enum(MECHANIC_STANDINGS),
   standingReason: z.string().nullable(),
   standingChangedAt: Iso.nullable(),

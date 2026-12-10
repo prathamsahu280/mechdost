@@ -89,3 +89,47 @@ describe('submitMechanicApplication accepts everything the form can send', () =>
     expect(row?.specialities).toHaveLength(12);
   });
 });
+
+describe('the PIN is plain input for a mechanic (founder 2026-12-10)', () => {
+  const specialities = ['two_wheeler', 'engine'];
+  const cityCodeOf = async (code: string): Promise<string | undefined> =>
+    (
+      await db
+        .select({ code: s.partnerApplications.code })
+        .from(s.partnerApplications)
+        .where(eq(s.partnerApplications.code, code))
+    )[0]?.code.split('-')[1];
+
+  it('an inactive Raipur PIN is accepted and belongs to RPR', async () => {
+    const [raipur] = await db.select().from(s.cities).where(eq(s.cities.code, 'RPR'));
+    await db
+      .update(s.pincodes)
+      .set({ active: false, inactiveReason: 'no_partners' })
+      .where(eq(s.pincodes.pincode, '492009'));
+    const a = await submitMechanicApplication(t(), {
+      userId: await user(),
+      ...base,
+      pincode: '492009',
+      specialities,
+    });
+    expect(a.status).toBe('new');
+    expect(raipur).toBeDefined();
+    expect(await cityCodeOf(a.code)).toBe('RPR');
+  });
+
+  it('a Chhattisgarh PIN missing from the table is accepted and belongs to RPR', async () => {
+    const a = await submitMechanicApplication(t(), {
+      userId: await user(),
+      ...base,
+      pincode: '495999',
+      specialities,
+    });
+    expect(await cityCodeOf(a.code)).toBe('RPR');
+  });
+
+  it('a PIN outside Chhattisgarh is refused with PINCODE_OUTSIDE_REGION', async () => {
+    await expect(
+      submitMechanicApplication(t(), { userId: await user(), ...base, pincode: '110001', specialities }),
+    ).rejects.toMatchObject({ code: 'PINCODE_OUTSIDE_REGION' });
+  });
+});
