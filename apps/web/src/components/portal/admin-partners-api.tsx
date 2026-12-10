@@ -25,6 +25,11 @@ import { track } from '@/lib/analytics';
 import { formatDate, formatPrice } from '@/lib/format';
 import { useAdminCan } from '@/lib/use-admin-permissions';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
+import {
+  ADMIN_MECHANIC_RSA,
+  MechanicRoadsideLine,
+  type AdminMechanicRsaProfile,
+} from './admin-mechanic-roadside';
 import { EmptyState, StatusBadge, adminCard } from './admin-ui';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 
@@ -80,6 +85,7 @@ export function AdminMechanicsApi() {
   const t = useTranslations('portal');
   const { data: page, failed, load } = useList('/admin/mechanics', AdminMechanicList);
   const data = page?.mechanics ?? null;
+  const { data: rsa, load: loadRsa } = useList('/admin/mechanics/roadside', ADMIN_MECHANIC_RSA);
   const [said, setSaid] = useState('');
   return (
     <section aria-labelledby="admin-mechanics-title" className={adminCard}>
@@ -100,7 +106,14 @@ export function AdminMechanicsApi() {
         ) : (
           <ul className="space-y-3">
             {data.map((m) => (
-              <MechanicRow key={m.code} mechanic={m} onSaved={load} onDone={setSaid} />
+              <MechanicRow
+                key={m.code}
+                mechanic={m}
+                onSaved={load}
+                onDone={setSaid}
+                rsa={rsa?.profiles[m.code]}
+                onRsaChanged={loadRsa}
+              />
             ))}
           </ul>
         )}
@@ -113,10 +126,14 @@ function MechanicRow({
   mechanic: m,
   onSaved,
   onDone,
+  rsa,
+  onRsaChanged,
 }: {
   mechanic: AdminMechanicDto;
   onSaved: () => Promise<void>;
   onDone: (message: string) => void;
+  rsa: AdminMechanicRsaProfile | undefined;
+  onRsaChanged: () => Promise<void>;
 }) {
   const t = useTranslations('portal');
   const locale = useLocale();
@@ -186,6 +203,8 @@ function MechanicRow({
           ) : null}
         </p>
       ) : null}
+
+      <MechanicRoadsideLine code={m.code} profile={rsa} onChanged={onRsaChanged} />
 
       {mayChange && !open ? (
         <button

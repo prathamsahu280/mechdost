@@ -109,14 +109,14 @@ export function WorkshopRoadside() {
   );
 }
 
-type Act = (
+export type Act = (
   code: string,
   path: string,
   body: unknown,
   demoAction: Parameters<typeof demoStep>[0],
 ) => Promise<void>;
 
-function Offer({ o, act }: { o: RoadsideOffer; act: Act }) {
+export function Offer({ o, act }: { o: RoadsideOffer; act: Act }) {
   const t = useTranslations('roadside');
   const [reason, setReason] = useState<RsaDeclineReason>('busy');
   const [left, setLeft] = useState(() =>
@@ -183,7 +183,7 @@ interface DraftLine {
   rupees: string;
 }
 
-function Job({ j, act }: { j: RoadsideJob; act: Act }) {
+export function Job({ j, act }: { j: RoadsideJob; act: Act }) {
   const t = useTranslations('roadside');
   const [code, setCode] = useState('');
   const [lines, setLines] = useState<DraftLine[]>([

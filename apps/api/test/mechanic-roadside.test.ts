@@ -134,7 +134,7 @@ describe("the mechanic's own page", () => {
     await setSwitch(false);
     const off = await call(m, 'PUT', `/mechanic/roadside/profile/${m.appId}`, PROFILE);
     expect(off.status).toBe(422);
-    expect(off.body.error?.code).toBe('ROADSIDE_MECHANICS_OFF');
+    expect(off.body.error.code).toBe('ROADSIDE_MECHANICS_OFF');
     await setSwitch(true);
     const view = await call(m, 'GET', '/mechanic/roadside');
     expect(view.status).toBe(200);

@@ -101,7 +101,7 @@ export const RsaSendOfferBody = z
   .object({ workshopId: z.uuid().optional(), mechanicId: z.uuid().optional(), expectedVersion: VersionInt })
   .strict()
   .refine((b) => (b.workshopId === undefined) !== (b.mechanicId === undefined), {
-    message: 'Pick one workshop or one mechanic',
+    error: 'Pick one workshop or one mechanic',
   });
 
 // ── responder (individual mechanic), founder 2026-12-10 ────────────────────────────────────────────────────────

@@ -7886,7 +7886,8 @@
     "admin_mechanicProfile": "रोडसाइड प्रोफ़ाइल",
     "admin_mechanicSwitchOff": "रोडसाइड बंद करें",
     "admin_mechanicSwitchOffReason": "कारण (इतिहास में रहेगा)",
-    "admin_mechanicSwitchedOff": "इस मैकेनिक का रोडसाइड बंद कर दिया गया।"
+    "admin_mechanicSwitchedOff": "इस मैकेनिक का रोडसाइड बंद कर दिया गया।",
+    "admin_closeForm": "बंद करें"
   },
   "segments": {
     "two_wheeler": "दोपहिया",

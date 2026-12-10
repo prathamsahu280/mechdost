@@ -3,7 +3,7 @@ import type { RsaCancelReason, RsaDeclineReason } from '@mechdost/shared/rsa';
 import type { RsaStatus } from '@mechdost/shared/state';
 import { rsaOfferMachine } from '@mechdost/shared/state';
 import type { Keyring } from '../crypto';
-import { auditLog, rsaOffers, rsaRequests, workshops } from '../schema';
+import { auditLog, rsaOffers, rsaRequests } from '../schema';
 import { flagSetting } from './checkout';
 import { issueArrivalCode, readArrivalCode } from './arrival-code';
 import { ConflictError, NotFoundError, ValidationError } from './errors';

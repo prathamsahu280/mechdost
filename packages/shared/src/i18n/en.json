@@ -7886,7 +7886,8 @@
     "admin_mechanicProfile": "Roadside profile",
     "admin_mechanicSwitchOff": "Switch roadside off",
     "admin_mechanicSwitchOffReason": "Reason (kept in the history)",
-    "admin_mechanicSwitchedOff": "Roadside switched off for this mechanic."
+    "admin_mechanicSwitchedOff": "Roadside switched off for this mechanic.",
+    "admin_closeForm": "Close"
   },
   "segments": {
     "two_wheeler": "Two-wheeler",

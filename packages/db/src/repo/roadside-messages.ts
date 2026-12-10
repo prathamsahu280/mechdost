@@ -141,7 +141,7 @@ export async function queueRsaMechanicOfferWhatsApp(
     .innerJoin(users, eq(users.id, partnerApplications.applicantUserId))
     .where(eq(partnerApplications.id, input.applicationId))
     .limit(1);
-  if (!p || p.status !== 'active' || !p.phone) return;
+  if (p?.status !== 'active' || !p.phone) return;
   await queueWhatsApp(tx, {
     event: 'rsa.offer',
     dedupeKey: `rsa.offer:${input.offerId}:${p.userId}:whatsapp`,
