@@ -3906,6 +3906,7 @@
     "api_set_delivery_low_rating_min_count": "कम रेटिंग की सूचना से पहले ज़रूरी रेटिंग",
     "notify_ev_delivery_offer": "एजेंट के लिए नया डिलीवरी काम",
     "notify_ev_delivery_agent_invite": "डिलीवरी एजेंट बनने का न्योता",
+    "notify_ev_partner_application_approved": "आवेदन मंज़ूर होने की सूचना (दुकान, वर्कशॉप या मैकेनिक)",
     "notify_ev_delivery_agent_application": "डिलीवरी एजेंट आवेदन मिलने की सूचना",
     "nav_delivery": "डिलीवरी",
     "adminHeader_delivery": "डिलीवरी एजेंट: एजेंट का इंतज़ार करते काम, आवेदन, एजेंट, दुकानों के अनुरोध और शहर की सेटिंग्स।",
@@ -5009,6 +5010,10 @@
     "shop_offer_expiring": {
       "title": "ऑफ़र जल्द खत्म होगा",
       "body": "ऑर्डर {orderCode} लगभग {minutes} मिनट में खत्म हो जाएगा।"
+    },
+    "partner_application_approved": {
+      "title": "आपका आवेदन मंज़ूर हो गया",
+      "body": "आपका {kind} आवेदन {applicationCode} मंज़ूर हो गया है। सेटअप करके शुरू करने के लिए डैशबोर्ड खोलें।"
     },
     "partner_warning": {
       "title": "आपकी दुकान के बारे में सूचना",

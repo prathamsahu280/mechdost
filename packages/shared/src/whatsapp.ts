@@ -170,6 +170,19 @@ export const WHATSAPP_TEMPLATES = {
     params: ['code', 'hours'],
     audience: 'partner',
   },
+  /**
+   * The applicant's own application was approved (seller, workshop or mechanic; founder 2026-12-10). A status update on their
+   * own application, so utility: the kind as one word from a fixed list in their language and the reference code, no
+   * typed text. One template for the three kinds: the button is `https://mechdost.com/{{1}}` and the suffix (`dashboard`:
+   * `partner/shop`, `partner/workshop` or `ustaad`, from `partner-approval.ts`) is carried in the payload only.
+   */
+  'partner.application_approved': {
+    name: 'partner_application_approved',
+    category: 'utility',
+    params: ['kind', 'code'],
+    urlParam: 'dashboard',
+    audience: 'partner',
+  },
   /** The reference of a rider application, sent to the signed-in applicant's own OTP-proved phone only (Q-DC-2; the code only, no typed text, no promo wording). */
   'delivery.agent_application': {
     name: 'partner_delivery_application',

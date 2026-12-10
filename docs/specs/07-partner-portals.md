@@ -634,3 +634,10 @@ An approved mechanic (signed in, not suspended) has `/partner/mechanic`: roadsid
 problem types, the offers staff route to them (accept or decline with a countdown) and the active job (customer point and map
 link, arrival code, bill lines, cash). It is the workshop roadside component set reused; behind `roadside.mechanics_enabled`.
 Spec 22 "Responder kinds".
+
+## Approval notices (2026-12-10, founder)
+
+When staff approve a seller, workshop or mechanic application (admin approve, invite, mechanic approve or the WhatsApp Approve
+button) the applicant is told on WhatsApp (template `partner_application_approved`, button "Open dashboard"), in the bell and by
+email, each opening their own dashboard: shop `/partner/shop`, workshop `/partner/workshop`, mechanic `/ustaad`. Mechanics with no
+email now hear by WhatsApp and the bell. Details: spec 10 "Approval notices" and decisions 2026-12-10.

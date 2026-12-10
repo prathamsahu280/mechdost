@@ -1,6 +1,8 @@
 import { and, asc, desc, eq } from 'drizzle-orm';
 import {
   applicationReasonPhrase,
+  approvalNextPhrase,
+  approvalPortalPhrase,
   cancelReasonPhrase,
   emailDate,
   paymentMethodPhrase,
@@ -361,20 +363,27 @@ export async function queueApplicationEmail(
     email: string | null;
     code: string;
     reasonCode?: string | null;
+    /** Seller by default; chooses the portal and first step the approval email names and the dashboard it opens. */
+    kind?: string;
+    /** The applicant's language when they have an account; applications carry none, so English otherwise. */
+    locale?: Locale;
   },
 ): Promise<void> {
   if (!input.email) return;
-  // TODO(preferred language): applications carry no language; add the site language to the form, then pass it here.
+  const kind = input.kind ?? 'seller';
   await queueEmail(tx, {
     template: input.template,
     entityId: input.applicationId,
     version: input.version,
     audience: 'partner',
-    to: { email: input.email, locale: 'en' as Locale },
+    to: { email: input.email, locale: input.locale ?? ('en' as Locale) },
     payload: (locale) => ({
       name: input.name,
       applicationCode: input.code,
       reason: applicationReasonPhrase(input.reasonCode ?? null, locale),
+      portal: approvalPortalPhrase(kind, locale),
+      next: approvalNextPhrase(kind, locale),
+      kindCode: kind,
     }),
   });
 }

@@ -74,6 +74,7 @@ const SAMPLE: Record<string, string> = {
   name: 'Ravi Sahu',
   hours: '72',
   code: 'PA-RPR-2026-7K3QWX',
+  dashboard: 'partner/shop',
   paper: 'PUC',
   when: '15 Dec 2026',
   vehicleId: '0193f2a4-7c1e-7b2a-9d3e-5f6a7b8c9d0e',
@@ -143,6 +144,9 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
   'delivery.offer': {},
   'delivery.agent_invite': {},
   'delivery.agent_application': {},
+  'partner.application_approved': {
+    button: { label: { en: 'Open dashboard', hi: 'डैशबोर्ड खोलें' }, path: '/{{1}}' },
+  },
   'service.proposed': {
     button: { label: { en: 'Review proposal', hi: 'प्रस्ताव देखें' }, path: '/service/{{1}}' },
   },
@@ -215,6 +219,7 @@ const BODIES: Record<
     rsa: Record<string, string>;
     delivery: Record<string, string>;
     garage: Record<string, string>;
+    partner: Record<string, string>;
     ustaad: Record<string, string>;
     ops: Record<string, string>;
     staff: Record<string, string>;
@@ -227,7 +232,19 @@ const BODIES: Record<
 /** The locale-file text of a catalogue event, e.g. `order.confirmed` → `notifyTemplates.order.confirmed`. */
 export function whatsAppBodyText(key: WhatsAppTemplateKey, locale: WhatsAppLocale): string {
   const [group, event] = key.split('.') as [
-    'order' | 'service' | 'ticket' | 'quote' | 'rsa' | 'delivery' | 'garage' | 'ustaad' | 'ops' | 'staff',
+    (
+      | 'order'
+      | 'service'
+      | 'ticket'
+      | 'quote'
+      | 'rsa'
+      | 'delivery'
+      | 'garage'
+      | 'partner'
+      | 'ustaad'
+      | 'ops'
+      | 'staff'
+    ),
     string,
   ];
   return BODIES[locale][group][event] ?? '';

@@ -34,6 +34,9 @@
     "agent_invite": "Application update: your MechDost delivery agent application {{1}} is approved. Sign in on mechdost.com with this mobile number within {{2}} hours to add your documents.",
     "agent_application": "MechDost received your delivery agent application. Your reference is {{1}}. We will call you on this number."
   },
+  "partner": {
+    "application_approved": "Your MechDost {{1}} application {{2}} is approved. Tap below to set up and start."
+  },
   "garage": {
     "paper_due": "Reminder from My Vehicles: the {{1}} of one of your vehicles ends on {{2}}. Tap below to see which vehicle and the details.",
     "service_due": "Reminder from My Vehicles: a service or part check for one of your vehicles is due around {{1}}. Tap below to see what needs attention.",

@@ -6853,3 +6853,31 @@ nearby" (the "only where responders are nearby" check). Services keep the worksh
   request version; worker sweep every 30 s). It never cancels. An auto-cancel time was NOT built: question Q-RSA-OPEN-1.
 - Customer copy (en+hi) `roadside.statusHint_requested`: MechDost is finding a mechanic or workshop by hand, can take a while,
   advance refunded in full if nobody can reach you. No ETA.
+
+## 2026-12-10 - Approved shops, workshops and mechanics are told: WhatsApp, bell and email (founder; builder, not pushed)
+
+Founder, asked whether shops, workshops and mechanics get told when approved: "u can build the new meta template yes , we
+would also send them email notification aswell". Before this, an approval queued only the email, and only when the applicant
+gave an address (most mechanics have none, so they heard nothing). Now every approval of a seller, workshop or mechanic
+application goes through one helper, `notifyApplicationDecided` (`packages/db/src/repo/partner-approval-notify.ts`), called by
+`decide()` and by the invite pre-approval in `submitSellerApplication`, so the admin approve, the invite, the mechanic approve
+and the staff WhatsApp Approve button (`channel: 'whatsapp'`) all send:
+
+- WhatsApp `partner.application_approved`, Meta template `partner_application_approved` (utility, one template for the three
+  kinds). Body: "Your MechDost {{1}} application {{2}} is approved. Tap below to set up and start." ({{1}} = shop / workshop /
+  mechanic, one word from `staffAlertWords.kind` in the person's language; {{2}} = the PA code). A dynamic URL button
+  "Open dashboard" / "डैशबोर्ड खोलें" = `https://mechdost.com/{{1}}`, suffix `partner/shop`, `partner/workshop` or `ustaad`
+  (`packages/shared/src/partner-approval.ts`), carried in the payload only (`urlParam: 'dashboard'`). One template with a
+  dynamic suffix rather than three static-URL templates: fewest things for Meta to review. A status update on the person's own
+  application, so no promo words. Sent through `queueWhatsApp`: the event switch in Admin -> Notifications (off until staff
+  switch it on, like every event), Meta's approval per language and the user's own WhatsApp switch. Dedupe key per application.
+- Bell notice `partner.application_approved` for the applicant's account (the one that applied, the shop owner, or the one
+  that holds the verified phone on the form), en + hi, opening the same dashboard.
+- Email `application_approved` now serves all three kinds (portal and first step as phrases in the person's language, button
+  "Open your dashboard" to the right home); it uses the account's language when there is one (was always English). The
+  received/rejected emails no longer say "selling".
+- Rejected: email only. No WhatsApp for a rejection (founder). Delivery agents keep `delivery.agent_invite` unchanged.
+- Recipient phone: the account's verified phone, else the number on the application. A phone is never matched to an
+  account unless it was proved by OTP.
+- Meta: the new template must be submitted by the lead (`pnpm wa:templates --submit --yes` creates only the missing ones).
+  Until Meta approves each language and staff switch the event on, no WhatsApp is queued; the bell and email work now.

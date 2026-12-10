@@ -890,3 +890,10 @@ the Emails tab; the group help says so. Each staff member turns their own alerts
 `users.staff_wa_alerts`, API `GET/PUT /admin/me/whatsapp-alerts`, own row only). Security of the buttons: spec 13 "Actions from WhatsApp".
 
 - `roadside.mechanics_enabled` (2026-12-10, spec 22 "Responder kinds"): per city, default off; lets approved mechanics with roadside on be offered roadside jobs by staff and count as nearby help.
+
+## Notifications: approval message for new partners (2026-12-10, founder)
+
+Admin -> Notifications lists one new WhatsApp event, **Application approved (shop, workshop or mechanic)** (`partner.application_approved`),
+with the usual on/off switch, English and Hindi text and live preview (placeholders `{{1}}` kind, `{{2}}` application code). It stays off
+until staff switch it on after Meta approves the template. The bell message (Messages tab) and the email (Emails tab,
+`application_approved`) are editable like the others. Spec 10 "Approval notices".

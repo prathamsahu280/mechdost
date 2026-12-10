@@ -15,6 +15,17 @@ Nothing is submitted to Meta unless you run `--submit --yes`.
 | `WHATSAPP_API_VERSION`         | optional               | Pinned Graph version, default `v23.0`.                                                         |
 | `DATABASE_URL`                 | `--status --save` only | To store the statuses for the admin screen and the send gate.                                  |
 
+## Partner approval template (founder 2026-12-10): awaiting submission by the lead
+
+| Event key                      | Meta name                      | Purpose                                                         | Placeholders       | Button                                                           | Meta status       |
+| ------------------------------ | ------------------------------ | --------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------- | ----------------- |
+| `partner.application_approved` | `partner_application_approved` | A shop, workshop or mechanic application was approved (own one) | kind word, PA code | URL "Open dashboard" / "डैशबोर्ड खोलें" `https://mechdost.com/{{1}}` | not yet submitted |
+
+English: "Your MechDost {{1}} application {{2}} is approved. Tap below to set up and start." Hindi: "आपका MechDost {{1}} आवेदन {{2}}
+मंज़ूर हो गया है। सेटअप करके शुरू करने के लिए नीचे दबाएँ।" Samples: shop, PA-RPR-2026-7K3QWX; button sample `partner/shop`. Submit with
+`pnpm wa:templates --submit --yes` (creates only the missing templates), then `pnpm wa:templates --status --save`, then switch the event on
+in Admin -> Notifications. If Meta classes it MARKETING, keep the name rule in this file: a category cannot be changed, so make a `_v2`.
+
 ## Steps
 
 1. `pnpm wa:templates` (same as `--dry-run`): prints every template in English and Hindi with its button and sample

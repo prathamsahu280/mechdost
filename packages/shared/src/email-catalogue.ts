@@ -8,6 +8,7 @@
  */
 import { emailActionPath } from './email-action-link';
 import type { EmailPurpose } from './email-templates';
+import { approvalHomeOf } from './partner-approval';
 
 export interface EmailCopy {
   subject: string;
@@ -885,13 +886,13 @@ export const EMAIL_CATALOGUE = {
     en: {
       subject: 'We received your application {applicationCode}',
       heading: 'We received your application',
-      body: 'Hello {name},\n\nThank you for applying to sell on MechDost. Your application {applicationCode} is with our team. We check the details and will email you the result. It usually takes a few working days.',
+      body: 'Hello {name},\n\nThank you for applying to MechDost. Your application {applicationCode} is with our team. We check the details and will email you the result. It usually takes a few working days.',
       button: null,
     },
     hi: {
       subject: 'आपका आवेदन {applicationCode} मिल गया',
       heading: 'हमें आपका आवेदन मिल गया है',
-      body: 'नमस्ते {name},\n\nMechDost पर बेचने के लिए आवेदन करने का धन्यवाद। आपका आवेदन {applicationCode} हमारी टीम के पास है। हम जानकारी जाँचकर नतीजा आपको ईमेल करेंगे। इसमें आमतौर पर कुछ कार्य-दिवस लगते हैं।',
+      body: 'नमस्ते {name},\n\nMechDost में आवेदन करने का धन्यवाद। आपका आवेदन {applicationCode} हमारी टीम के पास है। हम जानकारी जाँचकर नतीजा आपको ईमेल करेंगे। इसमें आमतौर पर कुछ कार्य-दिवस लगते हैं।',
       button: null,
     },
   }),
@@ -899,21 +900,29 @@ export const EMAIL_CATALOGUE = {
     purpose: 'system',
     category: 'transactional',
     audience: T.partner,
-    text: ['name', 'applicationCode'],
-    params: ['name', 'applicationCode'],
-    button: partnerHome,
-    sample: { name: 'Asha Verma', applicationCode: 'PA-RPR-2026-3D6F8G' },
+    // Seller, workshop and mechanic applications (founder 2026-12-10): the portal and the first step come as phrases in the
+    // person's language, and `kindCode` only chooses the dashboard the button opens.
+    text: ['name', 'applicationCode', 'portal', 'next'],
+    params: ['name', 'applicationCode', 'portal', 'next', 'kindCode'],
+    button: (p) => approvalHomeOf(p.kindCode ?? ''),
+    sample: {
+      name: 'Asha Verma',
+      applicationCode: 'PA-RPR-2026-3D6F8G',
+      portal: 'shop portal',
+      next: 'add your prices and start receiving orders',
+      kindCode: 'seller',
+    },
     en: {
       subject: 'Your MechDost application is approved',
       heading: 'Welcome to MechDost',
-      body: 'Hello {name},\n\nYour application {applicationCode} is approved. Sign in with the mobile number you applied with to open your shop portal, add your prices and start receiving orders.',
-      button: 'Open your shop portal',
+      body: 'Hello {name},\n\nYour application {applicationCode} is approved. Sign in with the mobile number you applied with to open your {portal}, {next}.',
+      button: 'Open your dashboard',
     },
     hi: {
       subject: 'आपका MechDost आवेदन मंज़ूर हो गया',
       heading: 'MechDost में आपका स्वागत है',
-      body: 'नमस्ते {name},\n\nआपका आवेदन {applicationCode} मंज़ूर हो गया है। जिस मोबाइल नंबर से आपने आवेदन किया था, उसी से साइन इन करके अपना शॉप पोर्टल खोलें, दाम जोड़ें और ऑर्डर पाना शुरू करें।',
-      button: 'शॉप पोर्टल खोलें',
+      body: 'नमस्ते {name},\n\nआपका आवेदन {applicationCode} मंज़ूर हो गया है। जिस मोबाइल नंबर से आपने आवेदन किया था, उसी से साइन इन करके अपना {portal} खोलें, {next}।',
+      button: 'डैशबोर्ड खोलें',
     },
   }),
   application_rejected: def({
@@ -931,13 +940,13 @@ export const EMAIL_CATALOGUE = {
     en: {
       subject: 'About your MechDost application {applicationCode}',
       heading: 'We are not able to approve your application',
-      body: 'Hello {name},\n\nThank you for your interest in selling on MechDost. We are not able to approve application {applicationCode} right now.\n\n{reason}\n\nYou are welcome to apply again once this is sorted out. Call our support line if you would like to talk it through.',
+      body: 'Hello {name},\n\nThank you for your interest in joining MechDost. We are not able to approve application {applicationCode} right now.\n\n{reason}\n\nYou are welcome to apply again once this is sorted out. Call our support line if you would like to talk it through.',
       button: null,
     },
     hi: {
       subject: 'आपके MechDost आवेदन {applicationCode} के बारे में',
       heading: 'हम अभी आपका आवेदन मंज़ूर नहीं कर पा रहे',
-      body: 'नमस्ते {name},\n\nMechDost पर बेचने में रुचि दिखाने का धन्यवाद। हम अभी आवेदन {applicationCode} को मंज़ूर नहीं कर पा रहे हैं।\n\n{reason}\n\nयह ठीक हो जाने पर आप दोबारा आवेदन कर सकते हैं। बात करना चाहें तो हमारी सहायता लाइन पर कॉल करें।',
+      body: 'नमस्ते {name},\n\nMechDost से जुड़ने में रुचि दिखाने का धन्यवाद। हम अभी आवेदन {applicationCode} को मंज़ूर नहीं कर पा रहे हैं।\n\n{reason}\n\nयह ठीक हो जाने पर आप दोबारा आवेदन कर सकते हैं। बात करना चाहें तो हमारी सहायता लाइन पर कॉल करें।',
       button: null,
     },
   }),

@@ -382,3 +382,17 @@ Roadside for mechanics (2026-12-10): `rsa.mechanic_offer` (urgent, partner, open
 leaves `offered`) and `staff.rsa_needs_routing` (urgent, staff with `roadside:dispatch` in the city; queued when a roadside request
 becomes `requested` while `roadside.mechanics_enabled` is on; resolved when it leaves `requested`). The mechanic's WhatsApp reuses
 `rsa.offer` / `partner_new_roadside_job`. No new Meta template.
+
+## Approval notices for shops, workshops and mechanics (2026-12-10, founder)
+
+Founder: "u can build the new meta template yes , we would also send them email notification aswell". On approval of a seller,
+workshop or mechanic application the applicant gets WhatsApp `partner.application_approved` (Meta `partner_application_approved`,
+utility; params kind word + PA code; dynamic button "Open dashboard" = `https://mechdost.com/{{1}}` with suffix `partner/shop`,
+`partner/workshop` or `ustaad`), a bell notice of the same kind (success priority, opens the same dashboard) and the email
+`application_approved` (one template for all three kinds; portal and first step are phrases in the person's language). One helper,
+`notifyApplicationDecided`, is called by `decide()` and the invite pre-approval, so the admin approve, invite, mechanic approve and
+the staff WhatsApp Approve button all send; dedupe keys are per application; the standard gates apply (event switch, Meta approval
+per language, the user's WhatsApp switch). Rejection stays email only. Delivery agents are unchanged (`delivery.agent_invite`).
+English: "Your MechDost {{1}} application {{2}} is approved. Tap below to set up and start." Hindi: "आपका MechDost {{1}} आवेदन {{2}} मंज़ूर
+हो गया है। सेटअप करके शुरू करने के लिए नीचे दबाएँ।" Tests: `packages/db/test/partner-approval-notify.test.ts`,
+`packages/shared/test/partner-approval.test.ts`. Decision entry 2026-12-10.

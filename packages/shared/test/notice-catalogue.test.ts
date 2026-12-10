@@ -46,6 +46,9 @@ const SAMPLE = {
   month: 'November 2026',
   city: 'Raipur',
   coins: '500',
+  // Application approved (founder 2026-12-10)
+  kind: 'shop',
+  applicationCode: 'PA-RPR-2026-7K3QWX',
   // System health (2026-12-02)
   what: 'Server disk',
   level: 'Critical',
