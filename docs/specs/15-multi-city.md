@@ -154,3 +154,8 @@ Founder: "we need to keep the mechdost open to all pincodes man so we can start 
   courier charge of a remote PIN; local PINs keep it. See spec 03.
 - **Saved addresses** in a courier PIN show as deliverable with the courier window while `orders.remote_pincodes_enabled` is
   on (`listAddresses` asks `pinDelivery`, the same answer as the form and checkout); off, they read "not served" again.
+
+## Roadside from every Chhattisgarh PIN (2026-12-10)
+
+Roadside no longer needs a responder near the PIN: `roadside.open_all_state` (default on, per city) opens every active Chhattisgarh
+PIN to the fulfilment city's roadside; staff route the request there. Services and orders keep their own rules. See spec 22.

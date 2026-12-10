@@ -19,6 +19,8 @@ export const SETTING_LABEL = {
   'service.remote_pincodes_enabled': 'api_set_service_remote_pincodes_enabled',
   'roadside.remote_pincodes_enabled': 'api_set_roadside_remote_pincodes_enabled',
   'roadside.mechanics_enabled': 'api_set_roadside_mechanics_enabled',
+  'roadside.open_all_state': 'api_set_roadside_open_all_state',
+  'roadside.unassigned_alert_minutes': 'api_set_roadside_unassigned_alert_minutes',
   'orders.remote_pincodes_enabled': 'api_set_orders_remote_pincodes_enabled',
   'inventory.track_stock': 'api_set_inventory_track_stock',
   'checkout.remote_shipping_paise': 'api_set_checkout_remote_shipping_paise',

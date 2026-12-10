@@ -25,20 +25,20 @@ export interface RemoteSpot {
 async function remoteCentre(
   db: Tx,
   pincode: string,
-  switchKey: 'service.remote_pincodes_enabled' | 'roadside.remote_pincodes_enabled',
+  switchKey: 'service.remote_pincodes_enabled' | 'roadside.remote_pincodes_enabled' | null,
 ) {
   if (!isPincode(pincode)) return null;
-  const [r] = rowsOf<{ lat: unknown; lng: unknown; city_id: string }>(
+  const [r] = rowsOf<{ lat: unknown; lng: unknown; city_id: string; city_code: string }>(
     await db.execute(sql`
-      select ST_Y(pc.centroid::geometry) as lat, ST_X(pc.centroid::geometry) as lng, pc.fulfilment_city_id as city_id
+      select ST_Y(pc.centroid::geometry) as lat, ST_X(pc.centroid::geometry) as lng, pc.fulfilment_city_id as city_id, c.code as city_code
       from pincodes pc join states st on st.id = pc.state_id
       join cities c on c.id = pc.fulfilment_city_id and c.status = 'live'
       where pc.pincode = ${pincode} and pc.served_mode = 'remote' and pc.active and st.code = ${REMOTE_STATE_CODE}
         and pc.centroid is not null`),
   );
   if (!r) return null;
-  if (!(await flagSetting(db, r.city_id, switchKey))) return null;
-  return { lat: Number(r.lat), lng: Number(r.lng), cityId: r.city_id };
+  if (switchKey && !(await flagSetting(db, r.city_id, switchKey))) return null;
+  return { lat: Number(r.lat), lng: Number(r.lng), cityId: r.city_id, cityCode: r.city_code };
 }
 
 /**
@@ -130,7 +130,15 @@ export async function mechanicResponderCity(
   return m ? { cityId, cityCode: m.city_code } : null;
 }
 
-/** The centre of an open remote PIN for roadside (the same state and admin-switch rules as services). */
+/**
+ * The centre of an open remote PIN for roadside. With `roadside.open_all_state` on (founder 2026-12-10, default) every
+ * active Chhattisgarh PIN is open and `openAll` is true: staff route the request, no responder radius applies. With it
+ * off the older switch `roadside.remote_pincodes_enabled` decides and a responder's own radius must cover the point.
+ */
 export async function remoteRoadsideCentre(db: Tx, pincode: string) {
-  return remoteCentre(db, pincode, 'roadside.remote_pincodes_enabled');
+  const c = await remoteCentre(db, pincode, null);
+  if (!c) return null;
+  if (await flagSetting(db, c.cityId, 'roadside.open_all_state')) return { ...c, openAll: true };
+  if (await flagSetting(db, c.cityId, 'roadside.remote_pincodes_enabled')) return { ...c, openAll: false };
+  return null;
 }

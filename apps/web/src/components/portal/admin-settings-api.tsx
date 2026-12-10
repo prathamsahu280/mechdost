@@ -71,6 +71,8 @@ const SETTING_HELP = {
   'service.remote_pincodes_enabled': 'help_service_remote_pincodes_enabled',
   'roadside.remote_pincodes_enabled': 'help_roadside_remote_pincodes_enabled',
   'roadside.mechanics_enabled': 'help_roadside_mechanics_enabled',
+  'roadside.open_all_state': 'help_roadside_open_all_state',
+  'roadside.unassigned_alert_minutes': 'help_roadside_unassigned_alert_minutes',
   'orders.remote_pincodes_enabled': 'help_orders_remote_pincodes_enabled',
   'inventory.track_stock': 'help_inventory_track_stock',
   'checkout.remote_shipping_paise': 'help_checkout_remote_shipping_paise',

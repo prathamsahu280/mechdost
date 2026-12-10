@@ -203,12 +203,15 @@ export async function getRsaAvailability(
   // A Chhattisgarh PIN no city serves yet (founder 2026-12-09): open when a responder's own radius covers its centre.
   const remoteCentre = place?.cityId ? null : await remoteRoadsideCentre(db, input.pincode);
   if (remoteCentre) {
-    const spot = await nearestResponderCity(db, {
-      point: remoteCentre,
-      vehicleType: null,
-      problemType: null,
-      fulfilmentCityId: remoteCentre.cityId,
-    });
+    // Open to the whole state (founder 2026-12-10): the fulfilment city's own roadside settings decide; staff route.
+    const spot = remoteCentre.openAll
+      ? { cityId: remoteCentre.cityId, cityCode: remoteCentre.cityCode }
+      : await nearestResponderCity(db, {
+          point: remoteCentre,
+          vehicleType: null,
+          problemType: null,
+          fulfilmentCityId: remoteCentre.cityId,
+        });
     const s = spot ? await getRsaSettings(db, spot.cityId) : null;
     const reason =
       !spot || !s
@@ -223,7 +226,7 @@ export async function getRsaAvailability(
       available: reason === null,
       reason,
       cityCode: spot?.cityCode ?? null,
-      centroid: remoteCentre,
+      centroid: { lat: remoteCentre.lat, lng: remoteCentre.lng },
       vehicleTypes: s?.vehicleTypes ?? [],
       advancePaise: s?.advancePaise ?? {},
       problemTypes: s?.problemTypes ?? [],

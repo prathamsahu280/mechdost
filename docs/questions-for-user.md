@@ -1441,3 +1441,7 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
   Say if you want one (utility, request code only) for the dispatcher.
 - **Q-RSA-MECH-5 (Decision, P3) Mechanic rating and photo on the customer's tracking page?** Built: name only. A roadside rating
   for mechanics does not exist yet.
+
+- **Q-RSA-OPEN-1 (Decision, P2) Should a roadside request nobody takes be cancelled automatically after some time?** Built default:
+  never automatically; staff are alerted again after 45 min (`roadside.unassigned_alert_minutes`) and cancel with the refund. Say a
+  time (for example 90 min) if you want an auto-cancel with refund; it would be a new admin setting, default off.

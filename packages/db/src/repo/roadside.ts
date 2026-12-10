@@ -84,15 +84,20 @@ export async function createRsaRequest(
           await tx.execute(sql`select ST_Distance(ST_SetSRID(ST_MakePoint(${centre.lng}, ${centre.lat}), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${b.lng}, ${b.lat}), 4326)::geography) / 1000 as km`),
         )[0];
-        const spot =
-          Number(km?.km) <= REMOTE_POINT_MAX_KM
-            ? await nearestResponderCity(tx, {
+        const withinReach = Number(km?.km) <= REMOTE_POINT_MAX_KM;
+        // Open to the whole state (founder 2026-12-10): no responder needed up front, staff route the request.
+        const spot = !withinReach
+          ? null
+          : centre.openAll
+            ? { cityId: centre.cityId, cityCode: centre.cityCode }
+            : await nearestResponderCity(tx, {
                 point: { lat: b.lat, lng: b.lng },
                 vehicleType: b.vehicleType,
                 problemType: b.problemType ?? null,
                 fulfilmentCityId: centre.cityId,
-              })
-            : null;
+              });
+        if (!spot && centre.openAll && !withinReach)
+          throw new ValidationError('The location is outside this PIN code', 'RSA_LOCATION_OUTSIDE');
         if (!spot) throw new ValidationError('No roadside help near you yet', 'RSA_NO_RESPONDER_NEARBY');
         place = spot;
         remote = true;

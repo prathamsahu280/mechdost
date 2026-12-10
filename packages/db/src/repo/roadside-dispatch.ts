@@ -4,13 +4,14 @@ import type { RsaStatus } from '@mechdost/shared/state';
 import { rsaOfferMachine } from '@mechdost/shared/state';
 import type { Keyring } from '../crypto';
 import { auditLog, rsaOffers, rsaRequests } from '../schema';
-import { flagSetting } from './checkout';
+import { flagSetting, settingOr } from './checkout';
 import { issueArrivalCode, readArrivalCode } from './arrival-code';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
+import { queueStaffNotice } from './notices';
 import type { Tx } from './orders';
 import { requestRefundForRsa } from './refunds';
-import { lockRsa, requireRsaStatus, transitionRsa } from './roadside-core';
+import { lockRsa, nearbyWorkshopExists, requireRsaStatus, transitionRsa } from './roadside-core';
 import {
   paiseText,
   queueRsaEmail,
@@ -168,8 +169,10 @@ export type RsaResponderPick = { kind: 'workshop' | 'mechanic'; id: string } | n
  * rows are empty and the order is exactly the old one (distance, then accept rate).
  */
 const eligible = (requestId: string, pick: RsaResponderPick, mechanicsOn: boolean) => sql`
-  select * from (
+  select kind, id, name, name_hi, towing, distance_m, accept_rate, pin, same_pin from (
+   select kind, id, name, name_hi, towing, in_radius, distance_m, accept_rate, pin, same_pin from (
     select 'workshop'::text as kind, w.id, w.name, w.name_hi, rr.towing,
+      ST_DWithin(w.location, r.location, rr.radius_km * 1000) as in_radius,
       ST_Distance(w.location, r.location)::int as distance_m,
       coalesce(st.accepted::float8 / nullif(st.total, 0), 1) as accept_rate,
       w.pincode as pin, false as same_pin
@@ -182,16 +185,19 @@ const eligible = (requestId: string, pick: RsaResponderPick, mechanicsOn: boolea
       where o.workshop_id = w.id and o.status in ('accepted', 'declined', 'expired') and o.offered_at > now() - interval '90 days'
     ) st on true
     where r.id = ${requestId}::uuid
-      and ${pick === null || pick.kind === 'workshop' ? sql`true` : sql`false`}
-      and ${pick?.kind === 'workshop' ? sql`w.id = ${pick.id}::uuid` : sql`true`}
       and w.published and w.location_verified and w.status = 'approved' and not w.busy
       and r.vehicle_type = any(rr.vehicle_types)
       and (r.problem_type is null or r.problem_type = 'unknown' or r.problem_type = any(rr.problem_types))
       and (r.problem_type is distinct from 'needs_towing' or rr.towing)
-      and ST_DWithin(w.location, r.location, rr.radius_km * 1000)
       and not exists (select 1 from rsa_offers o where o.request_id = r.id and o.workshop_id = w.id and o.status in ('declined', 'expired'))
+   ) ws
+   -- Workshops of the city in their own radius come first; only when none is (a request from a faraway Chhattisgarh PIN,
+   -- or every near one declined) may staff route to any other eligible workshop of the city (founder 2026-12-10).
+   where (ws.in_radius or not ${nearbyWorkshopExists(requestId)})
+     and ${pick === null || pick.kind === 'workshop' ? sql`true` : sql`false`}
+     and ${pick?.kind === 'workshop' ? sql`ws.id = ${pick.id}::uuid` : sql`true`}
     union all
-    select 'mechanic'::text as kind, a.id, a.name, null::text as name_hi, false as towing,
+    select 'mechanic'::text as kind, a.id, a.name, null::text as name_hi, false as towing, true as in_radius,
       case when pc.centroid is null then null else ST_Distance(pc.centroid, r.location)::int end as distance_m,
       coalesce(st.accepted::float8 / nullif(st.total, 0), 1) as accept_rate,
       a.pincode as pin, (a.pincode = r.pincode) as same_pin
@@ -703,4 +709,43 @@ export async function expireDueRsaOffers(
     }
   }
   return { expired, failed };
+}
+
+/**
+ * Worker sweep (every 5 min): a paid request still waiting for routing (status `requested`) longer than the city's
+ * `roadside.unassigned_alert_minutes` (default 45) alerts the city's staff again, once per version of the request
+ * (a new decline or timeout starts a new wait). Never cancels anything (founder 2026-12-10). One bad row never blocks
+ * the rest.
+ */
+export async function alertUnassignedRsa(
+  db: Tx,
+  limit = 100,
+): Promise<{ alerted: number; failed: { requestId: string; error: unknown }[] }> {
+  const rows = rowsOf<{ id: string; code: string; city_id: string; version: number; age_min: unknown }>(
+    await db.execute(sql`select id, code, city_id, version,
+        extract(epoch from (now() - updated_at)) / 60 as age_min
+      from rsa_requests where status = 'requested' and updated_at <= now() - interval '5 minutes'
+      order by updated_at limit ${limit}`),
+  );
+  let alerted = 0;
+  const failed: { requestId: string; error: unknown }[] = [];
+  for (const r of rows) {
+    try {
+      const wait = await settingOr(db, r.city_id, { key: 'roadside.unassigned_alert_minutes', fallback: 45 });
+      if (num(r.age_min) < wait) continue;
+      const n = await db.transaction((tx) =>
+        queueStaffNotice(tx, {
+          kind: 'staff.rsa_needs_routing',
+          cityId: r.city_id,
+          entityId: r.id,
+          version: `${r.version}:unassigned`,
+          params: { requestCode: r.code },
+        }),
+      );
+      if (n > 0) alerted += 1;
+    } catch (error) {
+      failed.push({ requestId: r.id, error });
+    }
+  }
+  return { alerted, failed };
 }

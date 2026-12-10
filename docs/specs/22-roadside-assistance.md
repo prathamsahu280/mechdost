@@ -234,3 +234,13 @@ workshop ... its on the mechanic wether to accept it or not". Decision 2026-12-1
   `apps/api/test/mechanic-roadside.test.ts` (role leak, profile and strict body, staff scope).
 
 - **Follow-up 2026-12-10 (lead):** the "Roadside jobs" entry shows in the account menu and the mechanic counter when mechanic mode AND `roadside.mechanics_enabled` (global or any city) are on: `GET /v1/site/mechanic-mode` now also returns `roadside`, the layout writes `data-mx-rsa`, no extra fetch, no count badge. The page checks the mechanic city itself. Wording: nothing a mechanic responder can see or that names them says "workshop" (dispatch withdraw/empty-list, `staff.rsa_cash`, `staff.rsa_needs_routing`, notification event label); tests `packages/shared/test/rsa-mechanic-copy.test.ts` and the "wording" test in `packages/db/test/roadside-mechanic.test.ts`.
+
+## Roadside from every Chhattisgarh PIN (2026-12-10, supersedes "Roadside from courier PIN codes")
+
+With `roadside.open_all_state` on (default) `GET /v1/roadside/availability` returns available for any active Chhattisgarh PIN
+whose fulfilment city has roadside on, with that city's vehicle types, problem types, advance and hours (`cityCode` = fulfilment
+city). Create from such a PIN stores the request in that city (pin within 30 km of the PIN centre, else `RSA_LOCATION_OUTSIDE`)
+and, with no workshop in its own radius, rings `staff.rsa_needs_routing`. Staff suggestions include any eligible workshop of the
+city when none is in radius (mechanics when `roadside.mechanics_enabled`). Decline/timeout/no responder: back to staff, cancel
+refunds the advance. Worker sweep `alertUnassignedRsa` re-alerts staff after `roadside.unassigned_alert_minutes` (default 45), once
+per request version, never cancels. With the setting off the 2026-12-09 rule applies. Tests: `packages/db/test/roadside-open-state.test.ts`.
