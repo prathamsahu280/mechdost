@@ -33,27 +33,29 @@ export function AudienceBand({ network }: { network: boolean }) {
         >
           {t('title')}
         </h2>
-        <ul className="mt-5 grid gap-4 tab:grid-cols-2 nav:grid-cols-4">
+        <ul className="card-rows mt-5 grid gap-4 tab:grid-cols-2 nav:grid-cols-4">
           {CARDS.map(({ key, href, track, Icon }) => (
             <li key={key}>
+              {/* Icon tile left across both rows, title and body in the list's shared rows (`.card-rows`), so a
+                  title that wraps pushes every body in its row down alike. The card hovers as a whole (border), no
+                  title underline on any card. */}
               <LocalLink
                 href={hrefOf(key, href)}
                 data-track={track}
-                className="group flex h-full min-h-11 gap-4 rounded-card border border-line-card bg-surface p-5 shadow-card transition-colors duration-200 hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="card-rows-item min-h-11 grid-cols-[3rem_minmax(0,1fr)] gap-x-4 rounded-card border border-line-card bg-surface p-5 shadow-card transition-colors duration-200 hover:border-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-text">
+                <span className="row-span-2 flex size-12 items-center justify-center self-start rounded-2xl bg-accent-soft text-accent-soft-text">
                   <Icon aria-hidden="true" className="size-6" />
                 </span>
-                <span className="min-w-0">
-                  <span
-                    id={`audience-${key}-title`}
-                    className="block font-heading text-lg font-extrabold text-ink underline-offset-4 group-hover:underline"
-                  >
-                    {t(`${key}Title`)}
-                  </span>
-                  <span id={`audience-${key}-body`} className="mt-1 block text-sm text-muted">
-                    {t(`${key}Body`)}
-                  </span>
+                <span
+                  id={`audience-${key}-title`}
+                  data-row="title"
+                  className="block font-heading text-lg font-extrabold text-ink"
+                >
+                  {t(`${key}Title`)}
+                </span>
+                <span id={`audience-${key}-body`} data-row="body" className="mt-1 block text-sm text-muted">
+                  {t(`${key}Body`)}
                 </span>
               </LocalLink>
             </li>

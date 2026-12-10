@@ -18,7 +18,10 @@ export function StatusLabel({ tone, children }: { tone: 'live' | 'soon'; childre
   );
 }
 
-/** One benefit: an h2, a status label (optional), the text and an optional secondary link. */
+/**
+ * One benefit: an h2, a status label (optional), the text and an optional secondary link. Put it in a
+ * `card-rows [--card-rows:4]` list: status, title, text and link are the list's shared rows.
+ */
 export function Benefit({
   title,
   body,
@@ -31,15 +34,19 @@ export function Benefit({
   link?: { href: string; label: string; track: string };
 }) {
   return (
-    <li className="flex flex-col rounded-card border border-line-card bg-surface p-6 shadow-card">
-      {status ? <div className="mb-3">{status}</div> : null}
-      <h2 className="font-heading text-xl font-extrabold text-ink">{title}</h2>
-      <p className="mt-2 flex-1 text-sm text-muted">{body}</p>
+    <li className="rounded-card border border-line-card bg-surface p-6 shadow-card">
+      {status ? <div className="row-start-1 mb-3">{status}</div> : null}
+      <h2 data-row="title" className="row-start-2 font-heading text-xl font-extrabold text-ink">
+        {title}
+      </h2>
+      <p data-row="body" className="row-start-3 mt-2 text-sm text-muted">
+        {body}
+      </p>
       {link ? (
         <LocalLink
           href={link.href}
           data-track={link.track}
-          className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-accent-soft-text underline underline-offset-4"
+          className="row-start-4 mt-4 inline-flex min-h-11 items-center justify-self-start text-sm font-bold text-accent-soft-text underline underline-offset-4"
         >
           {link.label}
         </LocalLink>

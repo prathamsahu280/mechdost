@@ -6881,3 +6881,26 @@ and the staff WhatsApp Approve button (`channel: 'whatsapp'`) all send:
   account unless it was proved by OTP.
 - Meta: the new template must be submitted by the lead (`pnpm wa:templates --submit --yes` creates only the missing ones).
   Until Meta approves each language and staff switch the event on, no WhatsApp is queued; the bell and email work now.
+
+## 2026-12-10 - Card rows align: rule c-row-align and the shared `.card-rows` subgrid
+
+Founder, with a screenshot of the home "Who are you shopping for?" cards and the trust row: "we need to do another ui consistency
+review aswell bc currently this looks oddly weird and also like the headings and the contents of the cards next to each other
+arent at the same level you get me right? and this is the case in multiple places so please check all".
+
+- New P1 state-audit rule `c-row-align` (check `rowalign`, in `BASE_CHECKS`, so every audited row at 390/768/1440, light and dark):
+  sibling cards in one visual row (same top within 2 px, same grid/flex parent, same tag and class) must have equal first-line tops
+  (within 2 px) for title, body, price, action and foot. Exemption only `data-consistency-exempt="<reason>"`.
+  `STATE_AUDIT_CHECKS=rowalign` runs only that check (fast crawl of one rule).
+- Fix at the source, one pattern: `.card-rows` subgrid rows (design-system.md "Card rows align"), no truncation, text left-aligned.
+- Link affordance: the whole card is the link and hovers as a card (border); no title underline on any card (the underline seen on
+  "For mechanics & garages" was the group-hover title underline on the hovered card only).
+- The home trust strip was hidden by the admin layout the same day (repeats other content); it still passes the rule if re-enabled.
+- First crawl (demo mode, production build, 768 / 1024 / 1440 light, en + hi, ~650 audit rows): 21 failing groups. Fixed with
+  `.card-rows` (or its CSS twin): home audience cards, trust strip, order route (4 stops), top workshops (demo + API), mechanics band,
+  category tiles, recently viewed rows; /mechanics, /partners, /business/fleets, /business/garages (`Benefit` is now a 4-row card);
+  compare header (name / size / price rows); My Garage vitals, perks and parts cards; account overview heading rows; /workshops
+  promise cards. Exempt with a reason: the shop portal's active orders (different blocks per stage) and the account overview
+  panels (list beside an empty state). Detection tightened after the first crawl (form-field divs and key/value rows are not
+  cards; a part some card marks is never guessed on another). Final run: 1,712 rows (390 / 768 / 1024 / 1440, light + dark,
+  en + hi), 0 findings.

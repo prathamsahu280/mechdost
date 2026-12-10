@@ -64,19 +64,28 @@ export default async function PartnersPage() {
       <PartnerSpaceSlot surface="partners" heading="h1" />
       <div className="pp-out">
         <PageIntro eyebrow={t('eyebrow')} line1={t('titleLine1')} line2={t('titleLine2')} lead={t('lead')} />
-        <ul className="mt-10 grid gap-4 nav:grid-cols-2 min-[1280px]:grid-cols-4">
+        <ul className="card-rows mt-10 grid gap-4 [--card-rows:6] nav:grid-cols-2 min-[1280px]:grid-cols-4">
           {KINDS.map(({ kind, glyph, tone }, i) => (
             <li
               key={kind}
-              className="flex flex-col rounded-card border border-line-card bg-surface p-6 shadow-card tab:p-7"
+              className="rounded-card border border-line-card bg-surface p-6 shadow-card tab:p-7"
             >
-              <IconTile glyph={glyph} tone={tone} size="lg" appear index={i} />
-              <h2 className="mt-5 font-heading text-xl font-extrabold text-ink">{t(`${kind}Title`)}</h2>
-              <p className="mt-2 text-sm text-muted">{t(`${kind}Body`)}</p>
+              <span className="row-start-1 self-start justify-self-start">
+                <IconTile glyph={glyph} tone={tone} size="lg" appear index={i} />
+              </span>
+              <h2 data-row="title" className="row-start-2 mt-5 font-heading text-xl font-extrabold text-ink">
+                {t(`${kind}Title`)}
+              </h2>
+              <p data-row="body" className="row-start-3 mt-2 text-sm text-muted">
+                {t(`${kind}Body`)}
+              </p>
               {kind === 'seller' ? (
-                <TrustLine placement="partner" className="mt-3 text-sm font-bold text-accent-soft-text" />
+                <TrustLine
+                  placement="partner"
+                  className="row-start-4 mt-3 text-sm font-bold text-accent-soft-text"
+                />
               ) : null}
-              <ul className="mt-5 flex-1 space-y-3 border-t border-line pt-5">
+              <ul className="row-start-5 mt-5 space-y-3 border-t border-line pt-5">
                 {POINTS.map((n) => (
                   <li key={n} className="flex gap-3 text-sm text-ink">
                     <Check
@@ -94,7 +103,7 @@ export default async function PartnersPage() {
               <ButtonLink
                 href={`/partners/apply/${kind}`}
                 data-track={`partners_apply_${kind}`}
-                className="mt-7 self-start"
+                className="row-start-6 mt-7 self-start justify-self-start"
               >
                 {t(`${kind}Action`)}
               </ButtonLink>

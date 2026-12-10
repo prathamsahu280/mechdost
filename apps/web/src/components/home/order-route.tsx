@@ -38,29 +38,33 @@ export function OrderRoute() {
           </h2>
           <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-hero-copy">{t('lead')}</p>
 
-          <ol aria-label={t('stopsLabel')} className="relative mt-10 grid gap-8 nav:grid-cols-4 nav:gap-6">
+          <ol
+            aria-label={t('stopsLabel')}
+            className="card-rows relative mt-10 grid gap-8 [--card-gap:2rem] [--card-rows:4] nav:grid-cols-4 nav:gap-6 nav:[--card-gap:0px]"
+          >
             {/* The road: vertical on phones, horizontal from 1024px, through the centre of each stop. */}
             <span
               aria-hidden="true"
               className="absolute top-7 bottom-7 left-7 border-l-2 border-dashed border-white/30 nav:right-[12%] nav:bottom-auto nav:left-[12%] nav:border-t-2 nav:border-l-0"
             />
             {STOPS.map(({ n, Icon }) => (
-              <li key={n} className="relative flex gap-4 nav:flex-col nav:items-center nav:text-center">
+              <li
+                key={n}
+                className="relative grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 nav:grid-cols-1 nav:justify-items-center nav:text-center"
+              >
                 <span
                   aria-hidden="true"
-                  className="grid size-14 shrink-0 place-items-center rounded-full bg-navy text-white ring-2 ring-white/30"
+                  className="row-span-4 grid size-14 place-items-center self-start rounded-full nav:row-span-1 bg-navy text-white ring-2 ring-white/30"
                 >
                   <Icon className="size-6" strokeWidth={1.9} />
                 </span>
-                <span className="min-w-0">
-                  <span className="block text-xs font-extrabold text-accent-light tabular-nums">
-                    {String(n).padStart(2, '0')}
-                  </span>
-                  <h3 className="mt-1 font-heading text-lg font-bold">{t(`step${n}Title`)}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-hero-copy">
-                    {t.rich(`step${n}Body`, { min: liveMinutes })}
-                  </p>
+                <span className="block text-xs font-extrabold text-accent-light tabular-nums nav:mt-4">
+                  {String(n).padStart(2, '0')}
                 </span>
+                <h3 className="mt-1 font-heading text-lg font-bold">{t(`step${n}Title`)}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-hero-copy">
+                  {t.rich(`step${n}Body`, { min: liveMinutes })}
+                </p>
               </li>
             ))}
           </ol>
