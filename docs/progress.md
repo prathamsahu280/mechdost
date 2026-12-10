@@ -1,3 +1,10 @@
+## 2026-12-10 - Recently viewed: demo looks A and B (design builder, branch `worktree-agent-a23f0b8c8abed9e9e`; not merged, not pushed)
+
+Founder: "look for designs about it on the web and improve it too". Two demo-only looks behind `?rv=a|b|current` (remembered in this
+browser, demo build only; production unchanged): A = swipeable rail of tiles with prev/next, B = image-first tiled panel. Same data,
+Clear, switch and tracking. New keys `recent.prev` / `recent.next` (en + hi). Plan: `docs/superpowers/plans/2026-12-10-recently-viewed.md`.
+Waiting for the founder's pick; no decisions entry until then. `next dev` 500s on `/` and product pages (`t.raw`, known), so the demo runs as a production build.
+
 ## 2026-12-10 - Roadside from every Chhattisgarh PIN, admin routes (builder, branch `worktree-agent-ab20c2d437bbf1939`; not pushed)
 
 Founder: "too little pin codes in roadside help" then "All of Chhattisgarh, admin routes". Settings `roadside.open_all_state` (default on)

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   RECO_ALGOS,
   RECO_SURFACES,
@@ -10,6 +11,8 @@ import {
 import type { RecentEntry } from '@mechdost/shared/recently-viewed';
 import { recentCards } from '@/app/[locale]/recent-actions';
 import { useSession } from '@/demo/session-state';
+import { SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
+import { RECENT_VARIANT_KEY, resolveRecentVariant, type RecentVariant } from '@/lib/recent-variant';
 import type { Locale } from '@/i18n/routing';
 import { track } from '@/lib/analytics';
 import { impressionGroups } from '@/lib/reco-impressions';
@@ -29,6 +32,8 @@ export interface RecentLabels {
   cleared: string;
   switch: string;
   switchHelp: string;
+  prev: string;
+  next: string;
 }
 
 export interface RecentlyViewedProps {
@@ -143,6 +148,11 @@ export default function RecentlyViewed({
   const [list, setList] = useState<RecentEntry[] | null>(null);
   const [cards, setCards] = useState<{ slug: string; node: ReactNode }[]>([]);
   const [off, setOff] = useState(false);
+  // Demo-only look (`?rv=a|b|current`, remembered in this browser); null until read, so the first cards already
+  // use the right look. Production (real data) is always today's look.
+  const [look, setLook] = useState<RecentVariant | null>(null);
+  const railRef = useRef<HTMLUListElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
   const [said, setSaid] = useState('');
   // After "Clear" the section stays (heading + status) so focus has somewhere to land.
   const [cleared, setCleared] = useState(false);
@@ -153,6 +163,16 @@ export default function RecentlyViewed({
   // Record this product page's view and read the device list; signed in (real sign-in), merge with the account's.
   useEffect(() => {
     const storage = browserStorage();
+    const query = new URLSearchParams(window.location.search).get('rv');
+    const chosen = resolveRecentVariant(SHOW_DEMO_CONTROLS, query, storage?.getItem(RECENT_VARIANT_KEY));
+    if (SHOW_DEMO_CONTROLS && query) {
+      try {
+        storage?.setItem(RECENT_VARIANT_KEY, chosen);
+      } catch {
+        /* blocked storage: the look lasts for this page */
+      }
+    }
+    setLook(chosen);
     setOff(isRecentOff(storage));
     const local = currentSlug ? rememberView(storage, currentSlug) : loadRecent(storage);
     setList(local);
@@ -179,8 +199,9 @@ export default function RecentlyViewed({
       setCards([]);
       return;
     }
+    if (look === null) return;
     let live = true;
-    recentCards(locale, key.split(','))
+    recentCards(locale, key.split(','), look)
       .then((res) => {
         if (live) setCards(res);
       })
@@ -190,7 +211,7 @@ export default function RecentlyViewed({
     return () => {
       live = false;
     };
-  }, [key, locale]);
+  }, [key, locale, look]);
 
   // a11y review 2026-11-26 (live regions): after Clear, focus first (the switch on the account page, else the heading),
   // then the polite "cleared" message a moment later so the focus announcement does not swallow it; the message is
@@ -213,6 +234,32 @@ export default function RecentlyViewed({
   useEffect(() => {
     if (cards.length > 0) setCleared(false);
   }, [cards.length]);
+
+  // Rail look: which end buttons are usable (read from the scroll position, no layout reads while idle).
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const update = () => {
+      setEdge({
+        start: rail.scrollLeft <= 4,
+        end: Math.ceil(Math.abs(rail.scrollLeft)) + rail.clientWidth >= rail.scrollWidth - 4,
+      });
+    };
+    update();
+    rail.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      rail.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [cards.length, look]);
+
+  function slide(dir: 1 | -1) {
+    const rail = railRef.current;
+    if (!rail) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rail.scrollBy({ left: dir * rail.clientWidth * 0.8, behavior: calm ? 'auto' : 'smooth' });
+  }
 
   useSuggestionTracking(cards.length);
 
@@ -251,6 +298,17 @@ export default function RecentlyViewed({
   );
 
   if (signedInOnly && !signedIn) return null;
+  // Looks A and B reserve their height while the cards load (no layout shift; the list is below the fold).
+  if (
+    !visible &&
+    !showSwitch &&
+    !cleared &&
+    !said &&
+    look !== null &&
+    look !== 'current' &&
+    shown.length >= minItems
+  )
+    return <div aria-hidden="true" className={`mt-14 ${look === 'a' ? 'h-[22rem]' : 'h-64'}`} />;
   // An empty list renders nothing; right after "Clear" the heading stays (focus lands there) with the status.
   if (!visible && !showSwitch && !cleared && !said) return null;
 
@@ -271,14 +329,42 @@ export default function RecentlyViewed({
           {labels.title}
         </h2>
         {visible ? (
-          <button
-            type="button"
-            onClick={clear}
-            aria-label={labels.clearName}
-            className="press inline-flex min-h-11 items-center rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill"
-          >
-            {labels.clear}
-          </button>
+          <div className="flex items-center gap-2">
+            {look === 'a' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    slide(-1);
+                  }}
+                  disabled={edge.start}
+                  aria-label={labels.prev}
+                  className="press hidden size-11 items-center justify-center rounded-pill border border-input-border bg-surface text-ink hover:bg-pill disabled:opacity-40 sm:inline-flex"
+                >
+                  <ChevronLeft aria-hidden="true" className="size-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    slide(1);
+                  }}
+                  disabled={edge.end}
+                  aria-label={labels.next}
+                  className="press hidden size-11 items-center justify-center rounded-pill border border-input-border bg-surface text-ink hover:bg-pill disabled:opacity-40 sm:inline-flex"
+                >
+                  <ChevronRight aria-hidden="true" className="size-5" />
+                </button>
+              </>
+            ) : null}
+            <button
+              type="button"
+              onClick={clear}
+              aria-label={labels.clearName}
+              className="press inline-flex min-h-11 items-center rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill"
+            >
+              {labels.clear}
+            </button>
+          </div>
         ) : null}
       </div>
       {showSwitch ? (
@@ -307,7 +393,31 @@ export default function RecentlyViewed({
       ) : null}
       {/* Columns follow the width of the container, not the window: in a narrow column, viewport breakpoints made
           four cards of 50 px that overlapped (audit 2026-12-01). */}
-      {visible ? (
+      {visible && look === 'a' ? (
+        <ul
+          ref={railRef}
+          className="no-scrollbar mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-1"
+        >
+          {cards.map((c) => (
+            <li
+              key={c.slug}
+              className="w-[44%] min-w-40 shrink-0 snap-start sm:w-[30%] lg:w-[18%] lg:min-w-48"
+            >
+              {c.node}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {visible && look === 'b' ? (
+        <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,7.5rem),1fr))] gap-2 rounded-card bg-pill p-2">
+          {cards.map((c) => (
+            <li key={c.slug} className="min-w-0">
+              {c.node}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {visible && look !== 'a' && look !== 'b' ? (
         <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
           {cards.map((c) => (
             <li key={c.slug} className="min-w-0">
