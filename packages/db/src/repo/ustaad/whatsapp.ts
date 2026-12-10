@@ -286,7 +286,7 @@ export async function releaseUstaadWhatsAppHolds(
   const now = opts.now ?? new Date();
   const out: Record<UstaadWaOutcome, number> = { sent: 0, held: 0, coalesced: 0, skipped: 0, ignored: 0 };
   for (let i = 0; i < (opts.batch ?? 100); i += 1) {
-    let picked: string | null = null;
+    const picked: { id: string | null } = { id: null };
     let outcome: UstaadWaOutcome | null;
     try {
       outcome = await db.transaction(async (tx): Promise<UstaadWaOutcome | null> => {
@@ -298,7 +298,7 @@ export async function releaseUstaadWhatsAppHolds(
           .limit(1)
           .for('update', { skipLocked: true });
         if (!row) return null;
-        picked = row.id;
+        picked.id = row.id;
         const kind = row.kind as UstaadWaKind;
         await lockMemberKind(tx, row.userId, kind);
         const person = await personOf(tx, row.userId);
@@ -323,12 +323,12 @@ export async function releaseUstaadWhatsAppHolds(
       });
     } catch (error) {
       // One bad row must not block the later ones (audit 2026-12-10, B-H5): report it and look at it again in 10 min.
-      opts.onRowError?.(picked ?? 'unknown', error);
-      if (picked !== null)
+      opts.onRowError?.(picked.id ?? 'unknown', error);
+      if (picked.id !== null)
         await db
           .update(ustaadWhatsappHolds)
           .set({ releaseAt: new Date(now.getTime() + 600_000) })
-          .where(eq(ustaadWhatsappHolds.id, picked))
+          .where(eq(ustaadWhatsappHolds.id, picked.id))
           .catch(() => undefined);
       continue;
     }
