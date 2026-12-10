@@ -512,7 +512,10 @@ function Overview({ account, savingsOverride }: { account: DemoAccount; savingsO
         </section>
       ) : null}
 
-      <div className="grid gap-6 nav:grid-cols-2">
+      <div
+        data-consistency-exempt="dashboard panels: one shows a list, the other an empty state, so their bodies differ by content; the heading rows are aligned by ListSection"
+        className="grid gap-6 nav:grid-cols-2"
+      >
         <OrdersList limit={3} />
         <ServicesList limit={3} />
       </div>
@@ -558,8 +561,8 @@ function ListSection({
   // the same action moves to the heading row.
   return (
     <section aria-labelledby={id}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={id} className="font-heading text-xl font-extrabold text-ink">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h2 id={id} className="flex min-h-11 items-center font-heading text-xl font-extrabold text-ink">
           {title}
         </h2>
         {empty ? null : (

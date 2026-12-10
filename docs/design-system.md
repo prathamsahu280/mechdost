@@ -568,3 +568,20 @@ only; no layout shift; under `prefers-reduced-motion` the new state shows at onc
   left carries on after a pause (`lib/undo-clock.ts`). `aria-hidden`, `pointer-events: none`; Undo and Close stay
   ordinary buttons in the tab order. Error toasts have no bar (they wait to be closed). Reduced motion: no rise and no
   bar. No exit animation (the toast leaves at once, as before).
+
+## Card rows align (2026-12-10, founder: "the headings and the contents of the cards next to each other arent at the same level")
+
+Sibling cards in one visual row start their title, body, price, action and foot at the same top (within 2 px). A title that
+wraps to two lines in one card pushes the body line of every card in that row down by the same amount; text stays
+left-aligned and a title is never truncated to make this work.
+
+- **One shared pattern:** a list gets `.card-rows` (globals.css, the generic form of `.card-grid`). Each `<li>`, and the one card
+  element inside it marked `.card-rows-item`, spans `--card-rows` rows (default 2: title, body; set 3 for a foot or action row)
+  as a CSS subgrid of the list's grid. The icon tile sits left across the rows (`row-span-2 self-start`), so it lines up with
+  the first title line. Mark the parts `data-row="title|body|price|action|foot"` (headings and the first `p` after them are
+  found without a mark). Under 1024 px, where cards stack, every card is its own row group and the rule has nothing to compare.
+- **Link affordance:** a card that is one link hovers as a whole card (`hover:border-accent`); card titles carry no underline
+  on any card (the audience band underlined only the hovered title). A title underline is only for inline text links.
+- **Machine check:** state-audit rule `c-row-align` (P1, `e2e/state-audit/consistency.ts`, check `rowalign`, on every row at
+  390/768/1440 in light and dark). Exemption only with `data-consistency-exempt="<reason>"`.
+- Applied to: home "Who are you shopping for?" and the trust strip (see decisions 2026-12-10 "Card rows align" for the full list).

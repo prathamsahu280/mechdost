@@ -60,14 +60,21 @@ export default async function WorkshopsPage() {
           <WorkshopFinder />
         </ClientMessages>
       </div>
-      <ul className="mt-12 grid gap-4 tab:grid-cols-3">
+      <ul className="card-rows mt-12 grid gap-4 tab:grid-cols-3">
         {PROMISES.map(({ n, icon, tone }) => (
-          <li key={n} className="reveal flex gap-4 rounded-tile border border-line-card bg-surface p-6">
-            <IconTile glyph={icon} tone={tone} size="md" />
-            <div>
-              <h2 className="font-heading text-lg font-bold text-ink">{t(`promise${n}Title`)}</h2>
-              <p className="mt-1 text-sm text-muted">{t(`promise${n}Body`)}</p>
-            </div>
+          <li
+            key={n}
+            className="reveal grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 rounded-tile border border-line-card bg-surface p-6"
+          >
+            <span className="row-span-2 self-start">
+              <IconTile glyph={icon} tone={tone} size="md" />
+            </span>
+            <h2 data-row="title" className="font-heading text-lg font-bold text-ink">
+              {t(`promise${n}Title`)}
+            </h2>
+            <p data-row="body" className="mt-1 text-sm text-muted">
+              {t(`promise${n}Body`)}
+            </p>
           </li>
         ))}
       </ul>

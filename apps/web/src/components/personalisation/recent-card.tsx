@@ -20,7 +20,7 @@ export function RecentCard({ product, locale }: { product: CardView; locale: str
     <NextLink
       href={localePath(href, locale)}
       data-reco-slug={product.slug}
-      className="group flex h-full min-h-20 items-center gap-3 rounded-tile border border-line-card bg-surface p-2.5 pr-3 hover:border-accent focus-visible:border-accent"
+      className="group flex h-full min-h-20 items-start gap-3 rounded-tile border border-line-card bg-surface p-2.5 pr-3 hover:border-accent focus-visible:border-accent"
     >
       <span aria-hidden="true" className="block w-16 shrink-0">
         {product.photo ? (
@@ -34,13 +34,18 @@ export function RecentCard({ product, locale }: { product: CardView; locale: str
           <ItemPlaceholder kind={placeholderKindFor(product.category)} size="thumb" />
         )}
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-bold text-muted uppercase">{product.brand}</span>
+      <span className="flex h-full min-h-16 min-w-0 flex-1 flex-col">
+        <span data-row="title" className="block text-xs font-bold text-muted uppercase">
+          {product.brand}
+        </span>
         <span className="line-clamp-2 text-sm leading-snug font-bold text-ink group-hover:underline">
           {product.name}
         </span>
         {price !== null ? (
-          <span className="mt-0.5 block font-heading text-[15px] font-extrabold text-ink">
+          <span
+            data-row="price"
+            className="mt-auto block pt-0.5 font-heading text-[15px] font-extrabold text-ink"
+          >
             {formatPrice(price)}
           </span>
         ) : null}

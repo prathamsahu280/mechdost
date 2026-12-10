@@ -156,21 +156,24 @@ function PartCard({
   return (
     <li className={card}>
       {/* Wraps: the page column is 440 px even on a tablet, so two cards side by side leave a name and its chip little room. */}
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-        <div className="min-w-0">
-          <h4 className="font-heading text-base font-extrabold text-ink">{partName(part)}</h4>
-          {part.safetyCritical ? <p className="text-xs font-bold text-muted">{t('safetyPart')}</p> : null}
-        </div>
+      <div className="row-start-1 flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <h4 data-row="title" className="min-w-0 font-heading text-base font-extrabold text-ink">
+          {partName(part)}
+        </h4>
         <Chip status={part.status}>{t(`chip_${part.status}`)}</Chip>
       </div>
+      {/* Its own row of the list's shared rows (card rows align): a card without the label leaves the row empty. */}
+      {part.safetyCritical ? (
+        <p className="row-start-2 text-xs font-bold text-muted">{t('safetyPart')}</p>
+      ) : null}
 
       {life === null ? (
-        <div className="mt-3">
+        <div data-row="body" className="row-start-3 mt-3">
           <p className="text-sm font-bold text-ink">{t('partNotChecked')}</p>
           <p className="text-sm text-muted">{t('partNotCheckedHelp')}</p>
         </div>
       ) : (
-        <div className="mt-3">
+        <div data-row="body" className="row-start-3 mt-3">
           <div
             role="progressbar"
             aria-label={t('partLife', { pct: life })}
@@ -193,7 +196,7 @@ function PartCard({
       )}
 
       {checked ? (
-        <div className="mt-3 border-t border-line pt-3 text-xs text-muted">
+        <div className="row-start-4 mt-3 border-t border-line pt-3 text-xs text-muted">
           <p>{ago === 0 ? t('checkedToday') : t('checkedAgo', { days: ago })}</p>
           <p className="mt-0.5 font-bold">
             {part.source === 'workshop'
@@ -220,15 +223,17 @@ function PartCard({
       ) : null}
 
       {flagOpen ? (
-        <FlagForm
-          vehicleId={vehicle.id}
-          part={part}
-          actions={actions}
-          onClose={() => {
-            onFlag(false);
-            focusOpener(`garage-flag-${part.code}`);
-          }}
-        />
+        <div className="row-start-5">
+          <FlagForm
+            vehicleId={vehicle.id}
+            part={part}
+            actions={actions}
+            onClose={() => {
+              onFlag(false);
+              focusOpener(`garage-flag-${part.code}`);
+            }}
+          />
+        </div>
       ) : null}
     </li>
   );
@@ -282,7 +287,7 @@ export function GarageParts({ vehicle, actions }: { vehicle: GarageVehicleDto; a
       {shown.length === 0 ? (
         <p className="text-sm text-muted">{t('partsEmpty')}</p>
       ) : (
-        <ul className="grid gap-3 tab:grid-cols-2">
+        <ul className="card-rows grid gap-3 [--card-gap:0.75rem] [--card-rows:5] tab:grid-cols-2">
           {shown.map((p) => (
             <PartCard
               key={p.code}

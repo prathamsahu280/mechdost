@@ -43,29 +43,30 @@ function DemoTopWorkshops({ region }: { region: string }) {
             {t('viewAll')}
           </ButtonLink>
         </div>
-        <ul className="mt-6 grid gap-4 tab:grid-cols-3">
+        <ul className="card-rows mt-6 grid gap-4 [--card-rows:5] tab:grid-cols-3">
           {top.map((w) => (
             <HideIfSuspended key={w.slug} kind="workshop" slug={w.slug}>
               <li>
-                <article className="flex h-full flex-col rounded-card border border-line-card bg-surface p-5 shadow-card">
-                  <div className="flex items-start gap-3">
+                <article className="card-rows-item grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-card border border-line-card bg-surface p-5 shadow-card">
+                  <span className="row-span-2 self-start">
                     <IconTile
                       glyph={vehicleKind(w.vehicles.includes('4W') ? '4W' : (w.vehicles[0] ?? '2W'))}
                       size="md"
                     />
-                    <div className="min-w-0">
-                      <h3 className="font-heading text-lg leading-snug font-extrabold text-ink">
-                        <LocalLink href={`/workshops/${w.slug}`} className="hover:underline">
-                          {w.name}
-                        </LocalLink>
-                      </h3>
-                      <p className="flex items-center gap-1 text-sm text-muted">
-                        <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
-                        {w.area} · {w.pincode}
-                      </p>
-                    </div>
-                  </div>
-                  <p className="mt-4 flex items-center gap-2 text-sm">
+                  </span>
+                  <h3
+                    data-row="title"
+                    className="min-w-0 font-heading text-lg leading-snug font-extrabold text-ink"
+                  >
+                    <LocalLink href={`/workshops/${w.slug}`} className="hover:underline">
+                      {w.name}
+                    </LocalLink>
+                  </h3>
+                  <p data-row="body" className="col-start-2 flex items-center gap-1 text-sm text-muted">
+                    <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
+                    {w.area} · {w.pincode}
+                  </p>
+                  <p className="col-span-2 mt-4 flex items-center gap-2 text-sm">
                     <StarRating
                       rating={w.rating}
                       label={finder('rating', { rating: w.rating.toFixed(1), count: w.reviews })}
@@ -77,7 +78,7 @@ function DemoTopWorkshops({ region }: { region: string }) {
                       {t('reviews', { count: w.reviews })}
                     </span>
                   </p>
-                  <ul className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold">
+                  <ul className="col-span-2 mt-3 flex flex-wrap content-start gap-2 text-[11px] font-bold">
                     <li className="rounded-lg bg-pill px-2 py-1 text-ink">{w.vehicles.join(' · ')}</li>
                     {w.pickup ? (
                       <li className="rounded-lg bg-pill px-2 py-1 text-ink">
@@ -92,7 +93,10 @@ function DemoTopWorkshops({ region }: { region: string }) {
                       </li>
                     ) : null}
                   </ul>
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
+                  <div
+                    data-row="foot"
+                    className="col-span-2 flex flex-wrap items-center justify-between gap-3 self-end pt-5"
+                  >
                     <p className="text-sm font-bold text-ink">
                       {t('from', { price: formatPrice(fromPricePaise(w)) })}
                     </p>

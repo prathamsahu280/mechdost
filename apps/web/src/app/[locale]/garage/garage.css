@@ -1154,13 +1154,18 @@
   border-radius: 18px;
   padding: 14px;
   text-align: left;
+  /* Label, value and note are three rows shared by the tiles of a row (card rows align, founder 2026-12-10). */
   display: grid;
-  align-content: start;
-  gap: 8px;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
   min-height: 118px;
   overflow: hidden;
   color: var(--g-text);
   box-shadow: var(--g-card-shadow);
+}
+.g-vital > * + * {
+  margin-top: 8px;
 }
 .g-vital::after {
   content: '';
@@ -2062,10 +2067,16 @@ dialog.g-sheet::backdrop {
   display: grid;
   gap: 12px;
 }
+/* Icon, title and text are three rows shared by the three cards (card rows align, founder 2026-12-10). */
 .g-perks > li {
   display: grid;
-  gap: 4px;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
   padding: 16px;
+}
+.g-perks > li > * + * {
+  margin-top: 4px;
 }
 @media (min-width: 768px) {
   .g-gate {

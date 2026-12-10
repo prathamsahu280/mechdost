@@ -7,6 +7,18 @@ availability + create use it, admin checklist in Roadside > Settings, `GET /admi
 roadside-open-state, admin-access-matrix. Lead: apply migration 0159, run the district backfill (docs/runbooks/deploy.md), see
 docs/research/roadside-area-check.md. Open: Q-RSA-DIST-1.
 
+## 2026-12-10 - Card rows align: c-row-align rule + shared .card-rows subgrid (builder, branch `worktree-agent-ae0dc3674807b7015`; not pushed)
+
+Founder: "headings and the contents of the cards next to each other arent at the same level ... check all". New P1 rule `c-row-align`
+(check `rowalign`, in `BASE_CHECKS`; `STATE_AUDIT_CHECKS`, `STATE_AUDIT_WIDTHS`, `STATE_AUDIT_THEMES` env filters for a fast crawl);
+crawl of the demo site found 21 failing groups (home audiences, trust strip, route, workshops, mechanics band, categories,
+recently viewed; /mechanics, /partners, /business/*, compare header, My Garage vitals/perks/parts, account headings, /workshops
+promises); all fixed with the shared `.card-rows` subgrid (globals.css) and the audience-card underline removed (card hover only).
+Final crawl 1,712 rows 0 findings. Docs: design-system "Card rows align", decisions 2026-12-10, runbook ui-test-catalogue 9.14,
+learnings (advisor + website-testing). Screenshots before/after: scratchpad `row-align/`. Open: signed-in screens (garage, account)
+were crawled in the audit states only, not screenshotted; the floating assistant button over compare prices (`covered`) and
+`sweep-overlap` notes are pre-existing and untouched.
+
 ## 2026-12-10 - Roadside from every Chhattisgarh PIN, admin routes (builder, branch `worktree-agent-ab20c2d437bbf1939`; not pushed)
 
 Founder: "too little pin codes in roadside help" then "All of Chhattisgarh, admin routes". Settings `roadside.open_all_state` (default on)

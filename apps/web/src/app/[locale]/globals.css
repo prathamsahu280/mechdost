@@ -72,6 +72,28 @@
     row-gap: 0;
   }
 
+  /* Card rows align (founder 2026-12-10: card headings and their text "arent at the same level"): the generic form of
+     `.card-grid`. A list with `.card-rows` gives each item (and the one card element inside it, `.card-rows-item`)
+     `--card-rows` rows (default 2: title, body; set 3 with a foot or action row) as a subgrid of the list's grid, so a
+     wrapped title in one card pushes the body line of every card in that row down by the same amount. Text stays
+     left-aligned and nothing is truncated. Checked by the state audit's c-row-align rule. */
+  .card-rows > li,
+  .card-rows > li > .card-rows-item {
+    display: grid;
+    grid-row: span var(--card-rows, 2);
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  /* The list's own row gap is moved to the items' bottom margin (`--card-gap`, default 1rem = gap-4): a track with no
+     content in one row of cards (no status, no trust line) would otherwise still add the list gap twice. */
+  .card-rows {
+    row-gap: 0 !important;
+    margin-bottom: calc(var(--card-gap, 1rem) * -1);
+  }
+  .card-rows > li {
+    margin-bottom: var(--card-gap, 1rem);
+  }
+
   /* An item opened from the header search (lib/admin-hash-target.ts, 2026-12-06): marked for a moment with the focus
      ring and the soft accent; a programmatic focus on a plain row draws no other ring. */
   [data-search-hit] {
@@ -1086,6 +1108,20 @@ html:has([data-compare-head]) {
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   column-gap: 0.75rem;
+}
+/* Header row: name, size and price are three shared rows (card rows align, founder 2026-12-10), so a product name that
+   wraps pushes the size and price of every product down alike. */
+.compare-head-row {
+  grid-template-rows: repeat(3, auto);
+}
+.compare-head-row > .compare-col {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+.compare-head-row > .compare-label {
+  grid-row: span 3;
 }
 .compare-label {
   grid-column: 1 / -1;

@@ -34,6 +34,8 @@ import {
 } from './geometry.ts';
 import {
   analyseConsistency,
+  collectRowFacts,
+  rowAlign,
   collectConsistencyFacts,
   countByRule,
   focusRing,
@@ -550,7 +552,10 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
     await page.evaluate(applyStress, { scope: c.scope, stress: c.state.stress, locale: c.locale });
 
   const findings: Finding[] = [];
-  const has = (k: string) => (c.checks as readonly string[]).includes(k);
+  // STATE_AUDIT_CHECKS=rowalign: run only the listed checks (a fast crawl of one rule across every row).
+  const only = (process.env.STATE_AUDIT_CHECKS ?? '').split(',').filter(Boolean);
+  const has = (k: string) =>
+    (c.checks as readonly string[]).includes(k) && (only.length === 0 || only.includes(k));
   // The privacy banner hides the compare tray below 1024 px until it is answered (decision 2026-11-14): by design.
   const trayWaits =
     c.code === 'SHOP-TRAY' &&
@@ -616,12 +621,16 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
   // per row that `scripts/state-audit-consistency-summary.mjs` totals.
   const focusRings: FocusFact[] = [];
   const consistency: ConsistencyFinding[] = [];
-  const wantsConsistency = has('paired') || has('consistency');
+  const wantsConsistency = has('paired') || has('consistency') || has('rowalign');
   if (wantsConsistency) {
     const facts = await page.evaluate(collectConsistencyFacts, { scope: c.scope, max: 3000 });
     const all = analyseConsistency(facts, [], loadTokens(), c.theme);
     consistency.push(...all.filter((f) => (f.rule === 'paired-align' ? has('paired') : has('consistency'))));
   }
+
+  // c-row-align (founder 2026-12-10): sibling cards in one row start titles, bodies, prices and actions together.
+  if (has('rowalign'))
+    consistency.push(...rowAlign(await page.evaluate(collectRowFacts, { scope: c.scope })));
 
   if (has('sync'))
     for (const p of [

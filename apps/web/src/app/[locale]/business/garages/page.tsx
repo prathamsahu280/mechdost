@@ -41,7 +41,10 @@ export default async function GaragesPage() {
   return (
     <Container className="py-12 tab:py-16">
       <PageIntro eyebrow={t('eyebrow')} line1={t('titleLine1')} line2={t('titleLine2')} lead={t('lead')} />
-      <ul aria-label={t('benefitsTitle')} className="mt-10 grid gap-4 tab:grid-cols-2">
+      <ul
+        aria-label={t('benefitsTitle')}
+        className="card-rows mt-10 grid gap-4 [--card-rows:4] tab:grid-cols-2"
+      >
         <Benefit title={t('b1Title')} body={t('b1Body')} status={live} />
         <Benefit title={t('b2Title')} body={t('b2Body')} status={live} />
         <Benefit
