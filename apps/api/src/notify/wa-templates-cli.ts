@@ -133,7 +133,9 @@ export async function runWaTemplates(
       say(
         `${own.length === 0 ? 'ok     ' : 'PROBLEM'} ${name}  ${language}  ${category}` +
           (button?.type === 'BUTTONS'
-            ? `  button "${button.buttons[0]?.text ?? ''}" -> ${button.buttons[0]?.url ?? ''}`
+            ? `  ${button.buttons
+                .map((b) => (b.type === 'URL' ? `button "${b.text}" -> ${b.url}` : `reply "${b.text}"`))
+                .join('  ')}`
             : ''),
       );
       if (body?.type === 'BODY') {

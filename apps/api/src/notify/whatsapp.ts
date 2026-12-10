@@ -18,7 +18,9 @@ import {
   clipWaText,
 } from '@mechdost/shared/whatsapp-autoreply';
 import type { OutboxRow } from '@mechdost/db/repo';
+import type { StaffWaActionName } from '@mechdost/shared/staff-wa';
 import { ChannelError, type ChannelAdapter } from './dispatcher';
+import { signStaffWaToken } from './staff-wa-token';
 
 /**
  * Meta WhatsApp Cloud API, called directly (decision 2026-11-02: cheapest, no provider markup).
@@ -29,6 +31,8 @@ export interface WhatsAppConfig {
   phoneNumberId: string;
   accessToken: string;
   apiVersion: string;
+  /** Signs the staff alert buttons (`WA_ACTION_SECRET`); null = those alerts cannot be sent. */
+  actionSecret?: string | null;
 }
 
 interface GraphError {
@@ -60,6 +64,18 @@ export function createWhatsAppAdapter(
       const components: unknown[] = [
         { type: 'body', parameters: values.map((text) => ({ type: 'text', text })) },
       ];
+      // Staff alerts (2026-12-10): button 0 is the quick reply carrying the signed one-time action token, button 1 the View link.
+      let urlIndex = '0';
+      if ('action' in template) {
+        const token = staffActionPayload(cfg, template.action, row.payload);
+        components.push({
+          type: 'button',
+          sub_type: 'quick_reply',
+          index: '0',
+          parameters: [{ type: 'payload', payload: token }],
+        });
+        urlIndex = '1';
+      }
       if ('urlParam' in template) {
         const rawSuffix = row.payload[template.urlParam];
         const suffix = typeof rawSuffix === 'string' ? rawSuffix : '';
@@ -67,7 +83,7 @@ export function createWhatsAppAdapter(
         components.push({
           type: 'button',
           sub_type: 'url',
-          index: '0',
+          index: urlIndex,
           parameters: [{ type: 'text', text: suffix }],
         });
       }
@@ -75,6 +91,31 @@ export function createWhatsAppAdapter(
       return sendWhatsAppTemplate(cfg, { to, name: template.name, locale: row.locale, components }, opts);
     },
   };
+}
+
+/**
+ * The signed button token of a staff alert, from the fields the queue wrote into the payload. Refuses (permanently, so the
+ * row is marked failed and nothing is retried) when `WA_ACTION_SECRET` is not set: a button is never sent unsigned.
+ */
+function staffActionPayload(
+  cfg: WhatsAppConfig,
+  action: StaffWaActionName,
+  payload: Record<string, unknown>,
+): string {
+  if (!cfg.actionSecret) throw new ChannelError('permanent', 'action_secret_missing');
+  const shop = payload.actionShop;
+  try {
+    return signStaffWaToken(cfg.actionSecret, {
+      action,
+      entityId: String(payload.actionEntity),
+      version: Number(payload.actionVersion),
+      shopId: typeof shop === 'string' && shop !== '-' ? shop : null,
+      nonce: String(payload.actionNonce),
+      exp: Number(payload.actionExp),
+    });
+  } catch {
+    throw new ChannelError('permanent', 'bad_action_payload');
+  }
 }
 
 /**

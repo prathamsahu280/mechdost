@@ -26,6 +26,8 @@
     "./live": "./src/live.ts",
     "./whatsapp": "./src/whatsapp.ts",
     "./whatsapp-meta": "./src/whatsapp-meta.ts",
+    "./staff-wa": "./src/staff-wa.ts",
+    "./staff-wa-words": "./src/staff-wa-words.ts",
     "./i18n/*": "./src/i18n/*",
     "./notify-templates/*": "./src/notify-templates/*",
     "./customers": "./src/customers.ts",

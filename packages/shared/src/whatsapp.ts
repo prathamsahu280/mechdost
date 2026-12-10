@@ -20,9 +20,21 @@ export interface WhatsAppTemplate {
   params: readonly string[];
   /** Optional dynamic URL button suffix key (e.g. the order code appended to https://mechdost.com/orders/). */
   urlParam?: string;
-  /** Who it goes to (for the admin matrix and the partner consent clause); `staff` = MechDost's own team (ops alerts). */
-  audience: 'customer' | 'partner' | 'staff';
+  /**
+   * Who it goes to (for the admin matrix and the partner consent clause). `staff` = MechDost's own team, sent directly by
+   * the ops alerts (never a switchable event). `staff_alert` = a team alert sent through the outbox to the staff who hold
+   * the action's permission (Admin -> Notifications "Staff alerts", 2026-12-10): switchable like any other event.
+   */
+  audience: 'customer' | 'partner' | 'staff' | 'staff_alert';
+  /**
+   * Two buttons: a quick reply that carries a signed one-time action token (the person approves or routes from WhatsApp,
+   * `docs/decisions.md` 2026-12-10) and a View link (the `urlParam` suffix). Only these templates are sent with a token.
+   */
+  action?: StaffWaAction;
 }
+
+/** What a tapped quick-reply button does (the token's action code is the short form in `STAFF_WA_ACTION_CODE`). */
+export type StaffWaAction = 'approve_application' | 'route_order';
 
 export const WHATSAPP_TEMPLATES = {
   'order.confirmed': {
@@ -272,6 +284,33 @@ export const WHATSAPP_TEMPLATES = {
     category: 'utility',
     params: ['level', 'what', 'value', 'action'],
     audience: 'staff',
+  },
+  // Staff alerts with a one-tap action (founder 2026-12-10). Params are localized words, numbers and short names (never a
+  // GSTIN, address or full phone: the phone shows its last four digits only). The quick-reply payload is a signed token
+  // (`apps/api/src/notify/staff-wa-token.ts`); the View button opens the admin page.
+  'staff.application_new': {
+    name: 'staff_application_new',
+    category: 'utility',
+    params: ['kind', 'name', 'phone', 'place', 'gst', 'offers', 'when'],
+    urlParam: 'code',
+    audience: 'staff_alert',
+    action: 'approve_application',
+  },
+  'staff.order_to_route': {
+    name: 'staff_order_to_route',
+    category: 'utility',
+    params: ['orderCode', 'items', 'total', 'payment', 'place', 'shop', 'when'],
+    urlParam: 'orderCode',
+    audience: 'staff_alert',
+    action: 'route_order',
+  },
+  'staff.order_back': {
+    name: 'staff_order_back',
+    category: 'utility',
+    params: ['orderCode', 'items', 'total', 'payment', 'place', 'from', 'why', 'shop', 'when'],
+    urlParam: 'orderCode',
+    audience: 'staff_alert',
+    action: 'route_order',
   },
 } as const satisfies Record<string, WhatsAppTemplate>;
 

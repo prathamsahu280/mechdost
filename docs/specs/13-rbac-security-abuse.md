@@ -343,3 +343,29 @@ instance, then 503 `PHOTOS_BUSY` with `Retry-After`; a hidden photo blocks re-up
 `VEHICLE_PHOTO_HIDDEN`, staff can lift it, audited); hidden photos' files are erased 90 days after the hide, and with
 the vehicle or the account; the no-result search query never carries a phone number or a plate (client scrub +
 server `.refine`).
+
+## Actions from WhatsApp (2026-12-10, founder: approve and route from the staff alert)
+
+A staff alert (`staff_application_new`, `staff_order_to_route`, `staff_order_back`) carries a quick-reply button. The button is the
+only action surface; no money, refund, role or setting change is reachable from it.
+
+- **Token**: `v1.<action>.<entity>.<version>.<shop|->.<nonce>.<exp>.<mac>` (about 105 characters; uuids packed to 22). `mac` is the first
+  16 bytes of HMAC-SHA256 over everything before it with `WA_ACTION_SECRET`, compared in constant time before anything else is read.
+  Expiry 24 h. No secret set: the adapter refuses to send buttons (`action_secret_missing`) and every tap is refused.
+- **Authority is the database**: `staff_whatsapp_actions` (nonce unique; staff id; action; entity and version; shop; status
+  issued/used/rejected). A tap claims it by one conditional UPDATE (same staff member, `issued`, not expired). Two taps or a Meta retry
+  act once; a spent token replays its first outcome. The signed fields must also equal the row.
+- **Sender**: the WhatsApp number must be exactly one active user with that verified phone, and be the person the token was issued to
+  (a forwarded button is refused as `wrong_sender`). Unknown numbers get no reply at all.
+- **Permission now**: `loadGrants` at tap time, `partners:approve` or `orders:route`, with city scope (`out_of_scope` for another city).
+  Never the send-time list.
+- **Same function as the console**: `approveApplication`, `approveMechanicApplication`, `routeOrder`, with actor = the staff member,
+  the version compare-and-set, state machine, audit and events carrying `channel: 'whatsapp'`. A step that needs input (PIN codes, a
+  duplicate GST number, another application kind, a shop no longer eligible) does nothing and replies "Open View to finish: reason".
+- **Abuse**: 12 taps a minute per phone (counted in `staff_whatsapp_action_events`, append-only, sender stored as a 16-hex hash);
+  every refusal is logged with a result code (`StaffWaResult`). Replies are free-form text inside the 24 h window the tap opens, in
+  the person's language, and never contain data beyond the shop name, the minutes or a colleague's name and time.
+- **Residual risk**: whoever holds a staff member's unlocked WhatsApp can approve or route within 24 h and their scope. Mitigations:
+  per-person tokens, expiry, scope, audit, the person's own off switch (Admin -> My account), and rotating `WA_ACTION_SECRET` to cancel all open buttons.
+- **Acceptance tests**: `apps/api/test/staff-wa-token.test.ts`, `apps/api/test/staff-wa-button.test.ts`,
+  `packages/db/test/staff-wa-actions.test.ts`.

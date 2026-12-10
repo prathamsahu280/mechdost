@@ -33,6 +33,9 @@ export const EVENT_LABEL = {
   'ustaad.message_request': 'notify_ev_ustaad_message_request',
   'ustaad.question_answered': 'notify_ev_ustaad_question_answered',
   'ustaad.account_notice': 'notify_ev_ustaad_account_notice',
+  'staff.application_new': 'notify_ev_staff_application_new',
+  'staff.order_to_route': 'notify_ev_staff_order_to_route',
+  'staff.order_back': 'notify_ev_staff_order_back',
   // Never listed in Admin -> Notifications (staff audience: sent directly by the ops alerts); here for the type only.
   'ops.system_alert': 'notify_ev_ops_system_alert',
 } as const satisfies Record<WhatsAppTemplateKey, string>;
@@ -63,6 +66,17 @@ export const SAMPLES: Record<string, string> = {
   reason: 'we need a few more details',
   count: '3',
   notice: 'one of your posts was removed',
+  kind: 'shop',
+  phone: 'ending 4821',
+  place: '492001 Shankar Nagar',
+  gst: 'registered',
+  offers: '12 products',
+  items: '2 items: Exide battery, Bosch spark plug',
+  total: '₹4,250',
+  payment: 'paid online',
+  shop: 'Sharma Auto Parts, 2.4 km away',
+  from: 'Gupta Lubes & Spares',
+  why: 'out of stock',
 };
 
 /** Hindi preview values where the English sample is a word, not a code (hindi-coverage, 2026-11-30). */
@@ -71,9 +85,42 @@ const SAMPLES_HI: Record<string, string> = {
   when: '15 दिसंबर 2026',
   reason: 'कुछ और जानकारी चाहिए',
   notice: 'आपकी एक पोस्ट हटाई गई',
+  kind: 'दुकान',
+  phone: 'अंतिम अंक 4821',
+  place: '492001 शंकर नगर',
+  gst: 'पंजीकृत',
+  offers: '12 उत्पाद',
+  items: '2 आइटम: एक्साइड बैटरी, बॉश स्पार्क प्लग',
+  payment: 'ऑनलाइन चुकाया',
+  shop: 'शर्मा ऑटो पार्ट्स, 2.4 किमी दूर',
+  from: 'गुप्ता ल्यूब्स',
+  why: 'स्टॉक में नहीं',
 };
 
 /** The preview values of a template's params in the language of the text being previewed. */
 export function samplesFor(params: readonly string[], lang: 'en' | 'hi'): string[] {
   return params.map((p) => (lang === 'hi' ? SAMPLES_HI[p] : undefined) ?? SAMPLES[p] ?? p);
+}
+
+/** The three groups of the WhatsApp tab (founder 2026-12-10): who the message goes to. */
+export const EVENT_GROUPS = [
+  { id: 'customer', title: 'notify_group_customer', help: 'notify_group_customer_help' },
+  { id: 'shop', title: 'notify_group_shop', help: 'notify_group_shop_help' },
+  { id: 'staff', title: 'notify_group_staff', help: 'notify_group_staff_help' },
+] as const;
+
+export type EventGroupId = (typeof EVENT_GROUPS)[number]['id'];
+
+/** Which group an event belongs to, by who receives it. */
+export function groupOfAudience(audience: 'customer' | 'partner' | 'staff' | 'staff_alert'): EventGroupId {
+  return audience === 'partner' ? 'shop' : audience === 'customer' ? 'customer' : 'staff';
+}
+
+/** Audience line of an event card (locale key). */
+export function audienceLabel(audience: 'customer' | 'partner' | 'staff' | 'staff_alert') {
+  return audience === 'partner'
+    ? 'notify_audience_partner'
+    : audience === 'customer'
+      ? 'notify_audience_customer'
+      : 'notify_audience_staff_alert';
 }

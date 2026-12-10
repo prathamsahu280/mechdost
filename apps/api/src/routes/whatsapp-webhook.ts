@@ -3,7 +3,9 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { recordDeliveryReceipt, recordWebhookEvent, wakeWhatsAppBridge } from '@mechdost/db/repo';
 import { parseWaPickId } from '@mechdost/shared/whatsapp-autoreply';
-import { log } from '../logger';
+import { log, safeError } from '../logger';
+import { STAFF_BUTTON_PREFIX, handleStaffButton } from '../notify/staff-wa-button';
+import { createWhatsAppTextSender } from '../notify/whatsapp';
 import type { AppDeps, AppEnv } from '../types';
 
 /**
@@ -29,6 +31,10 @@ const Inbound = z.object({
   timestamp: z.string().regex(/^\d{9,11}$/),
   type: z.string().max(30),
   text: z.object({ body: z.string().max(4096) }).optional(),
+  // A tapped quick-reply button of a template (a staff alert's Approve / Route; founder 2026-12-10).
+  button: z
+    .object({ payload: z.string().max(512).optional(), text: z.string().max(256).optional() })
+    .optional(),
   // A tapped list row (founder 2026-12-07); other interactive replies (buttons) carry no text.
   interactive: z
     .object({
@@ -157,6 +163,33 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
           });
         }
         for (const m of change.value.messages ?? []) {
+          // A staff alert button: never stored as a customer message and never woken into the support bridge. The
+          // webhook event row (id only, never the token) makes Meta's retries of the same tap a no-op.
+          const payload = m.type === 'button' ? m.button?.payload : undefined;
+          if (payload?.startsWith(STAFF_BUTTON_PREFIX)) {
+            const first = await recordWebhookEvent(deps.db, {
+              id: `wa:${m.id}`,
+              provider: 'whatsapp',
+              type: 'staff_button',
+              payload: { type: m.type, timestamp: m.timestamp },
+            });
+            if (first && deps.keyring)
+              await handleStaffButton(
+                {
+                  db: deps.db,
+                  secret: cfg.actionSecret ?? null,
+                  keyring: deps.keyring,
+                  send: createWhatsAppTextSender(cfg),
+                },
+                { from: m.from, payload },
+              ).catch((error: unknown) => {
+                log('error', 'staff_wa_button_failed', {
+                  requestId: c.get('requestId'),
+                  ...safeError(error),
+                });
+              });
+            continue;
+          }
           await recordWebhookEvent(deps.db, {
             id: `wa:${m.id}`,
             provider: 'whatsapp',

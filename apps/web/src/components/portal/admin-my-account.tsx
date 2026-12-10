@@ -8,6 +8,7 @@ import { track } from '@/lib/analytics';
 import { accessRows, accessViewedProps, fetchMyAccess, signInParts } from '@/lib/my-access';
 import { ProfileApi } from '@/components/account/profile-api';
 import { StaffEmailState, StaffPhoneNote } from '@/components/account/staff-profile-bits';
+import { StaffWaAlertsCard } from './staff-wa-alerts-card';
 
 // The customer profile's cards, reused (founder 2026-12-08); loaded when they are reached.
 const SecurityCard = lazy(() =>
@@ -60,6 +61,7 @@ export function AdminMyAccount() {
         )}
       />
       <NotificationChoices />
+      <StaffWaAlertsCard />
     </div>
   );
 }

@@ -34,6 +34,14 @@ the new pause button), and decide when to deploy (the default flips behaviour on
 - A-M2 garage AI caps, A-M4 (partial) done.
 - U-M nightly level job covers every member.
 
+## 2026-12-10 - Staff WhatsApp alerts and one-tap Approve / Route (builder, branch `worktree-agent-a946ca7c29dac108e`; not pushed)
+
+Founder 2026-12-10 (decisions.md same date). Built: three staff templates (en + hi, quick reply + View), fan-out from `queueStaffNotice`,
+signed one-time action tokens (`WA_ACTION_SECRET`, table `staff_whatsapp_actions`, migration `0157`, the lead renumbers), webhook button
+handling, per-person switch in Admin -> My account, grouped WhatsApp tab. Open for the lead: submit templates to Meta (runbook
+whatsapp-templates.md "Staff alert templates"), set `WA_ACTION_SECRET`, switch the events on after approval, questions Q-SWA-1..3.
+Plan: docs/superpowers/plans/2026-12-10-staff-whatsapp-approvals.md.
+
 ## 2026-12-10 - Release blocker: /checkout JS budget (builder, worktree branch; not pushed)
 
 CI run 48400041422 (job "Browser suites (demo mode)", JS budget): `/checkout` 182.4 KB gz, `/orders/...?new=1` 179.3, others

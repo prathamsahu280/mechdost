@@ -40,6 +40,11 @@ export const users = pgTable(
     emailVerifiedAt: ts(),
     language: text().notNull().default('en'),
     status: text().notNull().default('active'),
+    /**
+     * Staff only (2026-12-10): receive the team's WhatsApp alerts (new application, order to route, shop gave the order
+     * back) with one-tap actions. On by default; the person turns it off in Admin -> Notifications. Ignored for other roles.
+     */
+    staffWaAlerts: boolean().notNull().default(true),
     deactivatedAt: ts(),
     deletionRequestedAt: ts(),
     deletedAt: ts(),

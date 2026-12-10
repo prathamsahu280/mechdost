@@ -678,3 +678,5 @@ or looks like a number plate, and the server schema refuses such a value (`looks
 Client: `product_viewed {slug, offerKind: shop|on_order|none}` (once per product page load), `add_to_cart` gains optional
 `offerKind`. Server: `sell_on_order_routed {orderCode, shopId, carries}` (admin routed a sell-on-order order; `carries` = the
 shop lists the brand or category), `sell_on_order_rejected_no_shop {orderCode, reasonCode, triedShops}`.
+
+- **Staff WhatsApp alerts (2026-12-10)**: server `staff_wa_alert_sent` (template key, action, whether a shop was suggested; written when the alert is queued), `staff_wa_action` (action, result code: `done` or a refusal), `channel: 'whatsapp'` on `admin_order_routed` / `admin_order_rerouted` / `partner_application_decided` when done from a button; client `staff_wa_alerts_switched` (enabled). No names, phones or ids beyond codes.

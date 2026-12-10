@@ -71,6 +71,74 @@ describe('WhatsApp adapter (Meta Cloud API direct)', () => {
     });
   });
 
+  it('sends a staff alert with a signed quick-reply token (button 0) and the View link (button 1)', async () => {
+    const meta = fakeMeta(200, { messages: [{ id: 'wamid.STAFF' }] });
+    const secret = 's'.repeat(40);
+    const adapter = createWhatsAppAdapter({ ...CFG, actionSecret: secret }, { fetchImpl: meta.fetchImpl });
+    const entity = '0192f3a4-5b6c-7d8e-9f01-23456789abcd';
+    const shop = '0192f3a4-5b6c-7d8e-9f01-23456789abce';
+    await adapter.send(
+      row({
+        templateKey: 'staff.order_to_route',
+        locale: 'en',
+        payload: {
+          orderCode: 'MD-RPR-2026-7K3QWX',
+          items: '2 items: Exide battery, Bosch plug',
+          total: '₹4,250',
+          payment: 'paid online',
+          place: '492001 Shankar Nagar',
+          shop: 'Sharma Auto Parts, 2.4 km away',
+          when: '10 Dec, 4:30 pm',
+          actionNonce: 'AbCdEfGhIjKlMnOp',
+          actionExp: Math.floor(Date.now() / 1000) + 3600,
+          actionEntity: entity,
+          actionVersion: 3,
+          actionShop: shop,
+        },
+      }),
+    );
+    const body = JSON.parse(meta.calls[0]!.init.body as string) as {
+      template: {
+        name: string;
+        components: {
+          type: string;
+          sub_type?: string;
+          index?: string;
+          parameters: Record<string, string>[];
+        }[];
+      };
+    };
+    expect(body.template.name).toBe('staff_order_to_route');
+    const [bodyPart, reply, link] = body.template.components;
+    expect(bodyPart?.parameters).toHaveLength(7);
+    expect(reply).toMatchObject({ type: 'button', sub_type: 'quick_reply', index: '0' });
+    expect(reply?.parameters[0]?.type).toBe('payload');
+    expect(reply?.parameters[0]?.payload?.length).toBeLessThanOrEqual(128);
+    expect(link).toMatchObject({ sub_type: 'url', index: '1', parameters: [{ text: 'MD-RPR-2026-7K3QWX' }] });
+  });
+
+  it('never sends a staff alert button without the action secret (permanent failure, no Meta call)', async () => {
+    const meta = fakeMeta(200, { messages: [{ id: 'x' }] });
+    const adapter = createWhatsAppAdapter(CFG, { fetchImpl: meta.fetchImpl });
+    await expect(
+      adapter.send(
+        row({
+          templateKey: 'staff.order_to_route',
+          payload: {
+            orderCode: 'MD-1',
+            items: '1 item: x',
+            total: '₹1',
+            payment: 'paid online',
+            place: '492001',
+            shop: 'none',
+            when: 'now',
+          },
+        }),
+      ),
+    ).rejects.toMatchObject({ failure: 'permanent', code: 'action_secret_missing' });
+    expect(meta.calls).toHaveLength(0);
+  });
+
   it('never calls Meta for bad input', async () => {
     const meta = fakeMeta(200, {});
     const adapter = createWhatsAppAdapter(CFG, { fetchImpl: meta.fetchImpl });

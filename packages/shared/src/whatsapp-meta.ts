@@ -40,9 +40,15 @@ export interface MetaUrlButton {
   /** Absent on a static button (a URL without a variable). */
   example?: string[];
 }
+/** A quick-reply button: its text is static, the payload comes with each send (a signed action token). */
+export interface MetaQuickReplyButton {
+  type: 'QUICK_REPLY';
+  text: string;
+}
 export interface MetaButtonsComponent {
   type: 'BUTTONS';
-  buttons: MetaUrlButton[];
+  /** Quick replies come first, then the link (Meta groups button types). */
+  buttons: (MetaQuickReplyButton | MetaUrlButton)[];
 }
 export interface MetaTemplatePayload {
   name: string;
@@ -78,10 +84,23 @@ const SAMPLE: Record<string, string> = {
   what: 'Resend emails this month',
   value: '92%',
   action: 'Upgrade Resend or pause bulk emails',
+  kind: 'shop',
+  why: 'out of stock',
+  phone: 'ending 4821',
+  place: 'Raipur 492001',
+  gst: 'GST registered',
+  offers: '12 products',
+  items: '2 items: Exide battery, Bosch spark plug',
+  total: 'Rs 4,250',
+  payment: 'Paid online',
+  shop: 'Sharma Auto Parts, 2.4 km away',
+  from: 'Gupta Lubes & Spares',
 };
 
 interface ButtonCopy {
   label: Record<WhatsAppLocale, string>;
+  /** Staff alerts: the quick-reply button shown before the link (its payload is a signed token at send time). */
+  reply?: Record<WhatsAppLocale, string>;
   /** Path after the origin; ends in `{{1}}` for a dynamic button, has none for a static one (Mechanic Network). */
   path: string;
 }
@@ -161,6 +180,29 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
   'ops.system_alert': {
     button: { label: { en: 'Open System health', hi: 'सिस्टम हेल्थ खोलें' }, path: '/admin/usage' },
   },
+  // Staff alerts (2026-12-10): quick reply (acts) + View (opens the admin page). The View link ends in the code; the admin
+  // pages ignore the query string today and open the list.
+  'staff.application_new': {
+    button: {
+      label: { en: 'View', hi: 'देखें' },
+      reply: { en: 'Approve', hi: 'मंज़ूर करें' },
+      path: '/admin/applications?code={{1}}',
+    },
+  },
+  'staff.order_to_route': {
+    button: {
+      label: { en: 'View', hi: 'देखें' },
+      reply: { en: 'Route to suggested shop', hi: 'सुझाई दुकान को भेजें' },
+      path: '/admin/orders?order={{1}}',
+    },
+  },
+  'staff.order_back': {
+    button: {
+      label: { en: 'View', hi: 'देखें' },
+      reply: { en: 'Route to suggested shop', hi: 'सुझाई दुकान को भेजें' },
+      path: '/admin/orders?order={{1}}',
+    },
+  },
 };
 
 const BODIES: Record<
@@ -175,6 +217,7 @@ const BODIES: Record<
     garage: Record<string, string>;
     ustaad: Record<string, string>;
     ops: Record<string, string>;
+    staff: Record<string, string>;
   }
 > = {
   en,
@@ -184,7 +227,7 @@ const BODIES: Record<
 /** The locale-file text of a catalogue event, e.g. `order.confirmed` → `notifyTemplates.order.confirmed`. */
 export function whatsAppBodyText(key: WhatsAppTemplateKey, locale: WhatsAppLocale): string {
   const [group, event] = key.split('.') as [
-    'order' | 'service' | 'ticket' | 'quote' | 'rsa' | 'delivery' | 'garage' | 'ustaad' | 'ops',
+    'order' | 'service' | 'ticket' | 'quote' | 'rsa' | 'delivery' | 'garage' | 'ustaad' | 'ops' | 'staff',
     string,
   ];
   return BODIES[locale][group][event] ?? '';
@@ -215,6 +258,7 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
         components.push({
           type: 'BUTTONS',
           buttons: [
+            ...(button.reply ? [{ type: 'QUICK_REPLY' as const, text: button.reply[language] }] : []),
             {
               type: 'URL',
               text: button.label[language],
@@ -272,6 +316,7 @@ export function metaTemplateProblems(p: MetaTemplatePayload): MetaProblem[] {
     if (c.type !== 'BUTTONS') continue;
     for (const b of c.buttons) {
       if (b.text.length > 25) problems.push('button_text_too_long');
+      if (b.type === 'QUICK_REPLY') continue;
       if (b.url.length > 2000) problems.push('button_url_too_long');
       if (b.url.includes('{{1}}') && (b.example?.length ?? 0) !== 1) problems.push('button_example');
     }

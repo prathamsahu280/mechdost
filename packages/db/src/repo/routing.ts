@@ -519,7 +519,15 @@ async function paymentAllowsRouting(tx: Tx, orderId: string): Promise<boolean> {
 /** Route (or reroute) to one shop: eligible only; reservations move; accept timer from settings. */
 export async function routeOrder(
   db: Tx,
-  input: { scope: CityScope; code: string; shopId: string; expectedVersion: number; staffUserId: string },
+  input: {
+    scope: CityScope;
+    code: string;
+    shopId: string;
+    expectedVersion: number;
+    staffUserId: string;
+    /** `whatsapp` when the staff member tapped the button of a staff WhatsApp alert (audit and analytics say so). */
+    channel?: 'whatsapp';
+  },
 ) {
   return db.transaction(async (tx) => {
     const o = await findOrder(tx, input.scope, input.code, true); // order row first (lockOrder)
@@ -594,6 +602,7 @@ export async function routeOrder(
         timeoutMinutes: timeout,
         shopClosed: deadline.closed,
         expiresAt: assignment.expiresAt,
+        ...(input.channel ? { channel: input.channel } : {}),
       },
     });
     await recordServerEvent(tx, o.status === 'placed' ? 'admin_order_routed' : 'admin_order_rerouted', {
@@ -603,6 +612,7 @@ export async function routeOrder(
         orderCode: o.code,
         shopId: input.shopId,
         attempt: await tx.$count(orderAssignments, eq(orderAssignments.orderId, o.id)),
+        ...(input.channel ? { channel: input.channel } : {}),
       },
     });
     if (o.sellOnOrder)

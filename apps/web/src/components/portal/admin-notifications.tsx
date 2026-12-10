@@ -19,7 +19,14 @@ import {
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
-import { EVENT_LABEL, PROBLEM_LABEL, samplesFor } from './notify-labels';
+import {
+  EVENT_GROUPS,
+  EVENT_LABEL,
+  PROBLEM_LABEL,
+  audienceLabel,
+  groupOfAudience,
+  samplesFor,
+} from './notify-labels';
 import { portalField, portalPrimary } from './portal-styles';
 import { adminCard } from './admin-ui';
 
@@ -68,20 +75,34 @@ function DemoNotifications({ actor, defaults }: { actor: string; defaults: Notif
         </p>
         <p className="mt-1">{t('notify_status_body')}</p>
       </div>
-      <ul className="grid gap-4">
-        {WHATSAPP_EVENTS.map((event) => (
-          <li key={event}>
-            <EventCard
-              event={event}
-              actor={actor}
-              defaults={defaults[event]}
-              enabled={config.events[event]?.enabled ?? false}
-              body={config.events[event]?.body ?? {}}
-              version={config.events[event]?.version ?? 0}
-            />
-          </li>
-        ))}
-      </ul>
+      {EVENT_GROUPS.map((g) => {
+        const events = WHATSAPP_EVENTS.filter(
+          (e) => groupOfAudience(WHATSAPP_TEMPLATES[e].audience) === g.id,
+        );
+        if (events.length === 0) return null;
+        return (
+          <section key={g.id} aria-labelledby={`notify-group-${g.id}`} className="space-y-3">
+            <h2 id={`notify-group-${g.id}`} className="font-heading text-lg font-extrabold text-ink">
+              {t(g.title)}
+            </h2>
+            <p className="max-w-prose text-sm text-muted">{t(g.help)}</p>
+            <ul className="grid gap-4">
+              {events.map((event) => (
+                <li key={event}>
+                  <EventCard
+                    event={event}
+                    actor={actor}
+                    defaults={defaults[event]}
+                    enabled={config.events[event]?.enabled ?? false}
+                    body={config.events[event]?.body ?? {}}
+                    version={config.events[event]?.version ?? 0}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
       <BudgetCard actor={actor} budgetPaise={config.budgetPaise} version={config.budgetVersion} />
       <div className={adminCard}>
         <h3 className="font-heading text-base font-extrabold text-ink">{t('notify_history')}</h3>
@@ -159,8 +180,7 @@ function EventCard({
         <div>
           <h3 className="font-heading text-base font-extrabold text-ink">{t(EVENT_LABEL[event])}</h3>
           <p className="mt-0.5 text-xs font-bold text-muted">
-            {t(template.audience === 'partner' ? 'notify_audience_partner' : 'notify_audience_customer')} ·{' '}
-            {t('notify_placeholders', { list: placeholders })}
+            {t(audienceLabel(template.audience))} · {t('notify_placeholders', { list: placeholders })}
           </p>
         </div>
         <label className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-sm font-bold text-ink">

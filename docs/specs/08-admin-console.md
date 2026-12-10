@@ -878,3 +878,13 @@ deleted 90 days after the hide by the worker (the row stays, `files_purged_at`).
   is city-joined and lists only local PINs. Only the global switches (`orders.remote_pincodes_enabled`,
   `service.remote_pincodes_enabled`, `roadside.remote_pincodes_enabled`) and the courier charge, window and COD settings exist.
   Per-PIN control of courier PINs is a follow-up (add to the PIN list with the `remote` mode shown).
+
+## Staff alerts and shop messages (2026-12-10, founder)
+
+Admin -> Notifications -> WhatsApp is grouped by who receives the message: **Messages to customers**, **Messages to shops and
+workshops**, **Alerts to staff**. Each event keeps the existing card (on/off, English and Hindi text with preview, Meta approval
+status). The staff group holds `staff.application_new`, `staff.order_to_route` and `staff.order_back` (utility, Approve or Route
+button plus View). They start off and send only after Meta approves a language and an admin switches the event on. Bell texts of
+shop messages (new order to accept, offer ending, cancelled, delivery decisions) are edited in the Messages tab and shop emails in
+the Emails tab; the group help says so. Each staff member turns their own alerts off in Admin -> My account ("WhatsApp alerts", default on,
+`users.staff_wa_alerts`, API `GET/PUT /admin/me/whatsapp-alerts`, own row only). Security of the buttons: spec 13 "Actions from WhatsApp".
