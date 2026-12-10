@@ -6776,3 +6776,11 @@ used and `centroid` is `district` (already allowed by the file format). The file
 list. The directory has no other Chhattisgarh PINs, so a refused PIN that is not one of the 281 is not a real Chhattisgarh
 PIN (or is a typo), and a refusal of one of the 281 is a form or database problem, not a missing row: the lead should check
 the production `pincodes` table after running `pnpm db:seed:cg-pincodes`. No schema change.
+
+## 2026-12-10 - Home product range rotates and shows only products for sale (builder, not pushed)
+
+Founder: "Browse our product range should also rotate products and also it should also show those products that are
+currently available for sale". `homeRangeCards` now passes the existing `available=true` catalogue filter (already in the
+`READ_POLICIES` key, so no new cache param and no new SQL rule), reads a 96 product pool, and picks 4 by a seeded shuffle
+(seed = floor(now / 60 s), matching the 60 s web data cache and ISR) with one-per-brand first. Same window = same mix
+(no hydration mismatch); a new window = a new mix. No client JS, no carousel; "show other products" control not built.

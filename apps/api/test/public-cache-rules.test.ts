@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { READ_POLICIES, readPolicyFor, writeTagsFor } from '../src/cache/public-cache-rules';
+import { READ_POLICIES, normaliseQuery, readPolicyFor, writeTagsFor } from '../src/cache/public-cache-rules';
 import { buildApp } from './helpers';
 
 let routes: { method: string; path: string }[] = [];
@@ -168,3 +168,15 @@ function stockMovingRoutes(): string[] {
   }
   return [...paths].map((p) => sample(p.startsWith('/webhooks') ? p : `/v1${p}`)).sort();
 }
+
+describe('catalogue list cache key (home range asks for available=true)', () => {
+  it('keeps `available` in the key, so for-sale and all-products lists never share an entry', () => {
+    const policy = readPolicyFor('/v1/catalogue/products');
+    expect(policy).not.toBeNull();
+    if (!policy) return;
+    const on = normaliseQuery(policy, new URLSearchParams('available=true&limit=48&sort=newest&city=RPR'));
+    const off = normaliseQuery(policy, new URLSearchParams('limit=48&sort=newest&city=RPR'));
+    expect(on).toContain('available=true');
+    expect(on).not.toEqual(off);
+  });
+});

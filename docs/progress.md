@@ -3410,3 +3410,8 @@ Founder: add three items, remove them one by one; the last one stayed visible. C
 good quote while a new one loads (2026-11-14), and an empty cart asks for no new quote, so the old quote (with the
 removed line) stayed. Fix: `staleQuoteFor` narrows the old quote to lines still in the cart and returns null for an
 empty cart (test `apps/web/test/cart-stale-quote.test.ts`).
+
+## 2026-12-10 - Home range rotates, for-sale only (builder, not pushed)
+
+`home-range.ts` (seeded 60 s rotation, 96 pool, `available=true`), `api-source.ts` (`availableOnly`), tests in
+`apps/web/test/home-range.test.ts` and `apps/api/test/public-cache-rules.test.ts`; spec 02 + decisions updated.

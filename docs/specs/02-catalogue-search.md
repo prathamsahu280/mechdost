@@ -497,3 +497,5 @@ present, is still the ceiling). Every other pack keeps the MRP rule. Offers and 
 `catalogue.bulkPack`) with no struck-through MRP and no "% off". Admin sets it in Catalogue, Sizes (needs `products:publish`,
 audited `variant.mrp_exempt_set` / `_cleared`); an exempt pack keeps a 25 L / 25 kg net quantity. Tests:
 `packages/db/test/mrp-exempt-bulk.test.ts`, `catalogue-card-row.test.ts`, `apps/web/test/size-options.test.ts`.
+
+- **Home "Browse our product range" rotates and shows only products for sale (founder 2026-12-10):** `homeRangeCards` reads up to 96 products (two pages of 48) with the existing `available=true` filter (a price from a live shop offer, on-order or no-stock mode: the same `o.price` rule as the shop page, one source of truth), keeps those with a photo, shuffles them with a seed that changes every 60 s (the page and API cache window, so server HTML is stable inside a window and there is no hydration mismatch), then takes one per brand first and fills to `HOME_RANGE_COUNT` (4). Fewer than four qualify: shows what there is; none: the band is hidden as before. Server work only, no extra client JS; no carousel.
