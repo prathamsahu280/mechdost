@@ -48,6 +48,7 @@
     "./exports": "./src/exports.ts",
     "./error-scrub": "./src/error-scrub.ts",
     "./settings": "./src/settings.ts",
+    "./rsa-area": "./src/rsa-area.ts",
     "./motion-switches": "./src/motion-switches.ts",
     "./mechanic-mode": "./src/mechanic-mode.ts",
     "./devices": "./src/devices.ts",

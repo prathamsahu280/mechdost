@@ -80,6 +80,8 @@ export async function createRsaRequest(
     if (!place?.cityId) {
       const centre = await remoteRoadsideCentre(tx, b.pincode);
       if (centre) {
+        if (!centre.areaOpen)
+          throw new ValidationError('Roadside help does not cover this area yet', 'RSA_OUT_OF_AREA');
         const km = rowsOf<{ km: unknown }>(
           await tx.execute(sql`select ST_Distance(ST_SetSRID(ST_MakePoint(${centre.lng}, ${centre.lat}), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${b.lng}, ${b.lat}), 4326)::geography) / 1000 as km`),

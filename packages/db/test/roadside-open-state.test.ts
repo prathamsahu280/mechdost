@@ -125,6 +125,7 @@ beforeAll(async () => {
       cityId: null,
       fulfilmentCityId: f.raipur,
       servedMode: 'remote',
+      district: 'Durg',
       active: true,
       centroid: { lng: DURG_AT.lng, lat: DURG_AT.lat },
     })

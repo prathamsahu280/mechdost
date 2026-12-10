@@ -32,6 +32,7 @@
     "seed:demo": "tsx src/seed-demo.ts",
     "seed:pincodes": "tsx src/seed-pincodes.ts",
     "seed:cg-pincodes": "tsx src/seed-cg-pincodes.ts",
+    "seed:cg-districts": "tsx src/seed-cg-districts.ts",
     "seed:pincode-areas": "tsx src/seed-pincode-areas.ts",
     "seed:ustaad-starter": "tsx src/seed-ustaad-starter.ts",
     "seed:garage-parts": "tsx src/seed-garage-parts.ts",

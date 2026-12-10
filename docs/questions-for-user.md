@@ -1445,3 +1445,11 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
 - **Q-RSA-OPEN-1 (Decision, P2) Should a roadside request nobody takes be cancelled automatically after some time?** Built default:
   never automatically; staff are alerted again after 45 min (`roadside.unassigned_alert_minutes`) and cancel with the refund. Say a
   time (for example 90 min) if you want an auto-cancel with refund; it would be a new admin setting, default off.
+
+- **Q-RSA-DIST-1 (Decision, P2) Check the roadside area list.** Built default: districts Raipur, Durg, Dhamtari on, plus extra PINs
+  Rajim 493885, Nawapara Rajim 493881, Fingeshwar 493992, Sikosa 491222, Dondi 491230, Khamaria 491338, Mahasamund 493445 (58 PINs,
+  516 post-office localities; table in docs/research/roadside-area-check.md). Whole Dhamtari district is on, which includes Sihawa/Nagri
+  493778 about 116 km from Raipur. Ten PINs inside the 25 km net were left out because the directory coordinates look wrong
+  (listed in that file). Tell me which to add or remove, or switch districts in Admin > Roadside > Settings. Also optional: show the
+  village names under each PIN in the admin list (data exists, not built), and fix the poor PIN centres (a customer inside a PIN can
+  be refused as "outside this PIN" when the centre is wrong).

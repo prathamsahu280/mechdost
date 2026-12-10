@@ -1,4 +1,10 @@
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
+import {
+  RSA_DEFAULT_EXTRA_PINCODES,
+  RSA_DEFAULT_OPEN_DISTRICTS,
+  rsaRemoteAreaOpen,
+} from '@mechdost/shared/rsa-area';
+import { rsaCitySettings } from '../schema';
 import { isPincode, REMOTE_SERVICE_RADIUS_KM, REMOTE_STATE_CODE } from '@mechdost/shared/geo';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 import { flagSetting } from './checkout';
@@ -28,9 +34,15 @@ async function remoteCentre(
   switchKey: 'service.remote_pincodes_enabled' | 'roadside.remote_pincodes_enabled' | null,
 ) {
   if (!isPincode(pincode)) return null;
-  const [r] = rowsOf<{ lat: unknown; lng: unknown; city_id: string; city_code: string }>(
+  const [r] = rowsOf<{
+    lat: unknown;
+    lng: unknown;
+    city_id: string;
+    city_code: string;
+    district: string | null;
+  }>(
     await db.execute(sql`
-      select ST_Y(pc.centroid::geometry) as lat, ST_X(pc.centroid::geometry) as lng, pc.fulfilment_city_id as city_id, c.code as city_code
+      select ST_Y(pc.centroid::geometry) as lat, ST_X(pc.centroid::geometry) as lng, pc.fulfilment_city_id as city_id, c.code as city_code, pc.district
       from pincodes pc join states st on st.id = pc.state_id
       join cities c on c.id = pc.fulfilment_city_id and c.status = 'live'
       where pc.pincode = ${pincode} and pc.served_mode = 'remote' and pc.active and st.code = ${REMOTE_STATE_CODE}
@@ -38,7 +50,13 @@ async function remoteCentre(
   );
   if (!r) return null;
   if (switchKey && !(await flagSetting(db, r.city_id, switchKey))) return null;
-  return { lat: Number(r.lat), lng: Number(r.lng), cityId: r.city_id, cityCode: r.city_code };
+  return {
+    lat: Number(r.lat),
+    lng: Number(r.lng),
+    cityId: r.city_id,
+    cityCode: r.city_code,
+    district: r.district,
+  };
 }
 
 /**
@@ -131,14 +149,36 @@ export async function mechanicResponderCity(
 }
 
 /**
- * The centre of an open remote PIN for roadside. With `roadside.open_all_state` on (founder 2026-12-10, default) every
- * active Chhattisgarh PIN is open and `openAll` is true: staff route the request, no responder radius applies. With it
- * off the older switch `roadside.remote_pincodes_enabled` decides and a responder's own radius must cover the point.
+ * The districts and single PINs the city has switched on for roadside (founder 2026-12-10, "Pick districts in
+ * admin"). No saved row = the shared defaults (Raipur, Durg, Dhamtari and the Rajim PINs).
+ */
+async function roadsideArea(db: Tx, cityId: string) {
+  const [row] = await db
+    .select({ openDistricts: rsaCitySettings.openDistricts, extraPincodes: rsaCitySettings.extraPincodes })
+    .from(rsaCitySettings)
+    .where(eq(rsaCitySettings.cityId, cityId))
+    .limit(1);
+  return (
+    row ?? { openDistricts: [...RSA_DEFAULT_OPEN_DISTRICTS], extraPincodes: [...RSA_DEFAULT_EXTRA_PINCODES] }
+  );
+}
+
+/**
+ * The centre of a remote PIN for roadside. With `roadside.open_all_state` on (founder 2026-12-10, default) staff route
+ * the request, no responder radius applies (`openAll`), and the PIN is open only when its district is switched on or
+ * it is one of the city's extra PINs (`areaOpen`; otherwise the caller answers `RSA_OUT_OF_AREA`). With it off the
+ * older switch `roadside.remote_pincodes_enabled` decides and a responder's own radius must cover the point.
  */
 export async function remoteRoadsideCentre(db: Tx, pincode: string) {
   const c = await remoteCentre(db, pincode, null);
   if (!c) return null;
-  if (await flagSetting(db, c.cityId, 'roadside.open_all_state')) return { ...c, openAll: true };
-  if (await flagSetting(db, c.cityId, 'roadside.remote_pincodes_enabled')) return { ...c, openAll: false };
+  if (await flagSetting(db, c.cityId, 'roadside.open_all_state'))
+    return {
+      ...c,
+      openAll: true,
+      areaOpen: rsaRemoteAreaOpen(await roadsideArea(db, c.cityId), pincode, c.district),
+    };
+  if (await flagSetting(db, c.cityId, 'roadside.remote_pincodes_enabled'))
+    return { ...c, openAll: false, areaOpen: true };
   return null;
 }

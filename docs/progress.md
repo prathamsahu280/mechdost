@@ -1,3 +1,12 @@
+## 2026-12-10 - Roadside per district (builder, branch `worktree-agent-ad7bcee748ab17fab`; not pushed)
+
+Founder: "Bhilai durg, Rajim aur Dhamtari arang and not jagdalpur, ambikapur". Migration 0159 (`open_districts`, `extra_pincodes` on
+`rsa_city_settings`), shared `rsa-area.ts` (28 districts en+hi, defaults, the one rule), `remoteRoadsideCentre` returns `areaOpen`,
+availability + create use it, admin checklist in Roadside > Settings, `GET /admin/roadside/districts` (PIN counts),
+`pnpm db:seed:cg-districts` (dry run default). Decision 2026-12-10 "Roadside per district". Tests: roadside-open-districts (new),
+roadside-open-state, admin-access-matrix. Lead: apply migration 0159, run the district backfill (docs/runbooks/deploy.md), see
+docs/research/roadside-area-check.md. Open: Q-RSA-DIST-1.
+
 ## 2026-12-10 - Roadside from every Chhattisgarh PIN, admin routes (builder, branch `worktree-agent-ab20c2d437bbf1939`; not pushed)
 
 Founder: "too little pin codes in roadside help" then "All of Chhattisgarh, admin routes". Settings `roadside.open_all_state` (default on)

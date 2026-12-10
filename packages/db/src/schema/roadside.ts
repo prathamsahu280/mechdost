@@ -77,6 +77,19 @@ export const rsaCitySettings = pgTable(
       .notNull()
       .default(sql`'{dead_battery,flat_tyre,out_of_fuel,minor_fix,needs_towing,unknown}'::text[]`),
     sosPhone: text(),
+    /**
+     * Districts (`CG_DISTRICTS[].en`) switched on for roadside while `roadside.open_all_state` is on (founder
+     * 2026-12-10, "Pick districts in admin"); default Raipur (with Arang), Durg (with Bhilai) and Dhamtari.
+     */
+    openDistricts: text()
+      .array()
+      .notNull()
+      .default(sql`'{Raipur,Durg,Dhamtari}'::text[]`),
+    /** Single PINs switched on whatever their district: Rajim 493885 and Nawapara Rajim 493881 by default. */
+    extraPincodes: text()
+      .array()
+      .notNull()
+      .default(sql`'{493885,493881,493992,491222,491230,491338,493445}'::text[]`),
     updatedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     version: version(),
     createdAt: createdAt(),

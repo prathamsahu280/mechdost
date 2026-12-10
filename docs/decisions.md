@@ -6881,3 +6881,22 @@ and the staff WhatsApp Approve button (`channel: 'whatsapp'`) all send:
   account unless it was proved by OTP.
 - Meta: the new template must be submitted by the lead (`pnpm wa:templates --submit --yes` creates only the missing ones).
   Until Meta approves each language and staff switch the event on, no WhatsApp is queued; the bell and email work now.
+
+## 2026-12-10 - Roadside per district, not the whole state (builder, branch `worktree-agent-ad7bcee748ab17fab`; not pushed)
+
+Founder: "we need to mainly add these cities Bhilai durg, Rajim aur Dhamtari arang and not jagdalpur, ambikapur those r too far";
+chose "Pick districts in admin"; then "all the subpins under them and near them bro" and "like sub sub pins too".
+Decision: with `roadside.open_all_state` on, a remote Chhattisgarh PIN is open for roadside only when its district is on in the
+fulfilment city's `rsa_city_settings.open_districts` or the PIN is in `extra_pincodes` (migration 0159; typed lists on the
+existing per-city roadside row, version CAS and audit as before, because the int/boolean settings registry cannot hold lists).
+Defaults: Raipur (with Arang, Abhanpur), Durg (Bhilai, Durg, Patan, Dhamdha, Kumhari) and Dhamtari (Kurud, Magarlod); extra
+PINs Rajim 493885 and Nawapara Rajim 493881 (Gariyaband stays off: it reaches far), Fingeshwar 493992, Sikosa 491222, Dondi
+491230, Khamaria 491338 and Mahasamund 493445 (found once with a 25 km net around Bhilai, Durg, Rajim, Dhamtari and Arang,
+`RSA_NET_RADIUS_KM`; not a live rule). A closed district answers `RSA_OUT_OF_AREA` ("Roadside help isn't available in your area
+yet", en+hi) from availability and from request creation through one function (`rsaRemoteAreaOpen`); a request already created
+is never touched, and staff suggestions work on created requests. Raipur local PINs are unchanged. District comes from
+`pincodes.district` (English name from the PIN seed); `pnpm db:seed:cg-districts` fills empty ones (dry run by default, add-only).
+Cache: the admin save goes through `/v1/admin/roadside/*`, already tagged `roadside`. OSM check: Nominatim answered only the
+first requests and then blocked this machine (HTTP 629); not worked around; see docs/research/roadside-area-check.md. Alternatives:
+a new global setting key (rejected: no list kind for strings; the existing per-city roadside row fits); all of Gariyaband on
+(rejected: reaches far). Open: Q-RSA-DIST-1.

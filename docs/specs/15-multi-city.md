@@ -157,5 +157,9 @@ Founder: "we need to keep the mechdost open to all pincodes man so we can start 
 
 ## Roadside from every Chhattisgarh PIN (2026-12-10)
 
+Narrowed per district the same day (founder: "not jagdalpur, ambikapur those r too far"): the fulfilment city's roadside row
+holds `open_districts` and `extra_pincodes`; see spec 22 "Per district". `pincodes.district` is the English district name of the PIN seed
+(`pnpm db:seed:cg-districts` fills empty values).
+
 Roadside no longer needs a responder near the PIN: `roadside.open_all_state` (default on, per city) opens every active Chhattisgarh
 PIN to the fulfilment city's roadside; staff route the request there. Services and orders keep their own rules. See spec 22.

@@ -8,6 +8,7 @@ import {
   getRsaSettings,
   listRsaQueue,
   overrideRsaArrival,
+  rsaDistrictPinCounts,
   saveRsaSettings,
   sendRsaOffer,
   suggestRsaResponders,
@@ -101,6 +102,13 @@ const getSettings = createRoute({
   request: { query: City },
   responses,
 });
+const getDistricts = createRoute({
+  ...meta,
+  method: 'get',
+  path: '/admin/roadside/districts',
+  summary: 'PIN codes per Chhattisgarh district (for the district checklist)',
+  responses,
+});
 const putSettings = createRoute({
   ...meta,
   method: 'put',
@@ -128,6 +136,7 @@ export function adminRoadsideRoutes(deps: AppDeps, cache: SessionCache) {
   app.on('GET', '/admin/roadside/requests/:code/suggestions', requirePermission('roadside:dispatch'));
   app.on('PUT', '/admin/roadside/settings', requirePermission('roadside:settings'));
   app.on('GET', '/admin/roadside/settings', requirePermission('roadside:settings'));
+  app.on('GET', '/admin/roadside/districts', requirePermission('roadside:settings'));
   const scope = (c: Context<AppEnv>, p: Permission) => cityScopeFrom(c.get('auth').grants, p);
 
   return app
@@ -191,6 +200,7 @@ export function adminRoadsideRoutes(deps: AppDeps, cache: SessionCache) {
       const cityId = await scopedCity(deps, c, c.req.valid('query').city, 'roadside:settings');
       return c.json(cityId ? await getRsaSettings(deps.db, cityId) : null, 200);
     })
+    .openapi(getDistricts, async (c) => c.json({ counts: await rsaDistrictPinCounts(deps.db) }, 200))
     .openapi(putSettings, async (c) => {
       const cityId = await scopedCity(deps, c, c.req.valid('query').city, 'roadside:settings');
       if (!cityId) return c.json(null, 200);

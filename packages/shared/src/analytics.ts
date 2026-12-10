@@ -463,7 +463,14 @@ export interface ServerEventProps
   /** A workshop marked the balance as paid in cash (finance and ops were alerted). */
   rsa_cash_marked: { requestCode: string; workshopId: string; amountPaise: number };
   rsa_late_capture: { requestCode: string; amountPaise: number; reason: 'cancelled' | 'settled' };
-  admin_rsa_settings_saved: { cityId: string; enabled: boolean; vehicleTypes: number; pincodes: number };
+  admin_rsa_settings_saved: {
+    cityId: string;
+    enabled: boolean;
+    vehicleTypes: number;
+    pincodes: number;
+    openDistricts: number;
+    extraPincodes: number;
+  };
   workshop_rsa_opt_in_saved: { workshopId: string; enabled: boolean };
   /** An individual mechanic's roadside profile (founder 2026-12-10): on/off and availability only; never a location. */
   mechanic_rsa_profile_saved: { applicationId: string; enabled: boolean; availableNow: boolean };

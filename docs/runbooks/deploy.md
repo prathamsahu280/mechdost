@@ -510,6 +510,10 @@ Items decided to happen before going public; tick them off here.
      `pnpm db:seed:pincode-areas` adds a polygon for every PIN already in a live city (add-only, safe to repeat) and lists active PINs
      still without one; `--update` refreshes polygons nobody replaced. Run it after the PIN codes seed; without it "use my location"
      keeps showing the nearest-PIN choices. Replace one PIN's outline in Admin → Settings → PIN areas.
+   - **Roadside districts** (migration 0159, founder 2026-12-10): `pnpm db:seed:cg-districts` (dry run) lists the PINs whose
+     `pincodes.district` is empty and the district each would get; `pnpm db:seed:cg-districts --apply` fills them. Add-only: a
+     district already set is never changed and no PIN is added. Run it after `pnpm db:migrate` and `pnpm db:seed:cg-pincodes`.
+     A PIN with no district is closed for roadside unless it is in the extra-PIN list (Admin > Roadside > Settings).
    - **Migration 0051 (shop management: free-delivery override, standing reason codes, shop hours; backfills
      `shop_users`)** is needed by the shop screens below; apply it before deploying that code.
 5. **Flip the switches:**

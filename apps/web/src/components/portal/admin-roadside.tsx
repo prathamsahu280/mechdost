@@ -11,6 +11,7 @@ import {
   type RsaProblemType,
   type RsaSettings,
 } from '@mechdost/shared/rsa';
+import { CG_DISTRICTS } from '@mechdost/shared/rsa-area';
 import { VEHICLE_TYPES, type VehicleType } from '@mechdost/shared/vehicles';
 import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { DEMO_SUGGESTIONS, demoQueue, demoStep, useDemoRoadside } from '@/demo/roadside';
@@ -292,6 +293,8 @@ function Settings({ city }: { city: string }) {
   const locale = useLocale();
   const [s, setS] = useState<RsaSettings>(defaultRsaSettings());
   const [pins, setPins] = useState('');
+  const [extraPins, setExtraPins] = useState('');
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [msg, setMsg] = useState<{ ok: boolean; key: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -302,9 +305,21 @@ function Settings({ city }: { city: string }) {
       if (r.ok) {
         setS(r.data);
         setPins(r.data.pincodes.join(', '));
+        setExtraPins(r.data.extraPincodes.join(', '));
       } else setLoadError(roadsideErrorKey(r.code));
     });
+    void roadsideCall<{ counts: Record<string, number> }>(locale, '/admin/roadside/districts').then((r) => {
+      if (r.ok) setCounts(r.data.counts);
+    });
   }, [locale, city]);
+  const toggleDistrict = (name: string) => {
+    setS((cur) => ({
+      ...cur,
+      openDistricts: cur.openDistricts.includes(name)
+        ? cur.openDistricts.filter((x) => x !== name)
+        : [...cur.openDistricts, name],
+    }));
+  };
   const toggleType = (vt: VehicleType) => {
     setS((cur) => {
       const on = cur.vehicleTypes.includes(vt);
@@ -331,7 +346,11 @@ function Settings({ city }: { city: string }) {
       return;
     }
     setBusy(true);
-    const body = { ...s, pincodes: pins.split(/[\s,]+/).filter(Boolean) };
+    const body = {
+      ...s,
+      pincodes: pins.split(/[\s,]+/).filter(Boolean),
+      extraPincodes: extraPins.split(/[\s,]+/).filter(Boolean),
+    };
     const res = await roadsideCall<RsaSettings>(locale, `/admin/roadside/settings?city=${city}`, {
       method: 'PUT',
       body,
@@ -411,6 +430,37 @@ function Settings({ city }: { city: string }) {
             setPins(e.target.value);
           }}
         />
+      </label>
+      <fieldset className="space-y-1">
+        <legend className="text-sm font-bold">{t('set_districts')}</legend>
+        <p className="text-sm text-muted">{t('set_districtsHelp')}</p>
+        <div className="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+          {CG_DISTRICTS.map((d) => (
+            <label key={d.en} className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={s.openDistricts.includes(d.en)}
+                onChange={() => {
+                  toggleDistrict(d.en);
+                }}
+              />
+              <span>{locale === 'hi' ? d.hi : d.en}</span>
+              <span className="text-muted">{t('set_districtPins', { count: counts[d.en] ?? 0 })}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="block text-sm font-bold">
+        {t('set_extraPincodes')}
+        <textarea
+          className={portalField}
+          rows={2}
+          value={extraPins}
+          onChange={(e) => {
+            setExtraPins(e.target.value);
+          }}
+        />
+        <span className="mt-1 block text-sm font-normal text-muted">{t('set_extraPincodesHelp')}</span>
       </label>
       <fieldset className="space-y-2">
         <legend className="text-sm font-bold">{t('set_hours')}</legend>
