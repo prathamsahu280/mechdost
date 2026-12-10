@@ -9,6 +9,7 @@ import {
   USTAAD_DM_MODES,
   USTAAD_LANGS,
   USTAAD_LEVELS,
+  USTAAD_MAX_SPECIALITIES,
   USTAAD_SPECIALITY_CODES,
   USTAAD_TRACKS,
   USTAAD_VERIFICATION_STATES,
@@ -35,7 +36,7 @@ export const JoinConsentsDto = z
 export const JoinDto = z
   .object({
     track: z.enum(USTAAD_TRACKS),
-    specialities: z.array(z.enum(USTAAD_SPECIALITY_CODES)).min(1).max(12),
+    specialities: z.array(z.enum(USTAAD_SPECIALITY_CODES)).min(1).max(USTAAD_MAX_SPECIALITIES),
     displayName: name,
     garageName: z.string().trim().min(2).max(80).nullable().optional(),
     showGarage: z.boolean(),
@@ -89,7 +90,7 @@ export type ProfilePhoto = z.infer<typeof ProfilePhotoDto>;
 
 /** `PUT /ustaad/me/specialities`: the full list (codes from the shared list; earned steps are kept). */
 export const SpecialitiesDto = z
-  .object({ codes: z.array(z.enum(USTAAD_SPECIALITY_CODES)).min(1).max(12) })
+  .object({ codes: z.array(z.enum(USTAAD_SPECIALITY_CODES)).min(1).max(USTAAD_MAX_SPECIALITIES) })
   .strict();
 export type Specialities = z.infer<typeof SpecialitiesDto>;
 

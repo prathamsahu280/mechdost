@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import type { MyMechanicApplication } from '@mechdost/shared/partners';
 import {
+  USTAAD_MAX_SPECIALITIES,
   USTAAD_SEGMENT_CODES,
   USTAAD_WORK_CODES,
   type UstaadSpecialityCode,
@@ -134,7 +135,8 @@ export function MechanicApplicationForm() {
     e.preventDefault();
     const found = mechanicErrors(draft);
     const next: Partial<Record<MechanicField, string>> = {};
-    for (const [field, key] of Object.entries(found)) next[field as MechanicField] = t(key);
+    for (const [field, key] of Object.entries(found))
+      next[field as MechanicField] = t(key, { max: USTAAD_MAX_SPECIALITIES });
     setErrors(next);
     setFormError(null);
     const first = (Object.keys(focusId) as MechanicField[]).find((f) => found[f]);
@@ -224,6 +226,9 @@ export function MechanicApplicationForm() {
                   type="checkbox"
                   name="specialities"
                   checked={draft.specialities.includes(code)}
+                  disabled={
+                    !draft.specialities.includes(code) && draft.specialities.length >= USTAAD_MAX_SPECIALITIES
+                  }
                   onChange={() => {
                     toggle(code);
                   }}
@@ -233,6 +238,9 @@ export function MechanicApplicationForm() {
             </div>
           </Group>
         ))}
+        <p className="text-sm font-bold text-ink-muted" role="status">
+          {t('mechSkillsCount', { count: draft.specialities.length, max: USTAAD_MAX_SPECIALITIES })}
+        </p>
       </Group>
 
       <div className="grid gap-4 min-[600px]:grid-cols-2">

@@ -4,7 +4,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { USTAAD_SEGMENT_CODES, USTAAD_WORK_CODES } from '@mechdost/shared/ustaad/codes';
+import {
+  USTAAD_MAX_SPECIALITIES,
+  USTAAD_SEGMENT_CODES,
+  USTAAD_WORK_CODES,
+} from '@mechdost/shared/ustaad/codes';
 import { useSession } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
 import { track } from '@/lib/analytics';
@@ -266,7 +270,7 @@ export function UstaadJoinFlow({
     list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
   const msg = (field: string) => {
     const k = errors[field];
-    return k ? t(k) : undefined;
+    return k ? t(k, { max: USTAAD_MAX_SPECIALITIES }) : undefined;
   };
   const last = step === JOIN_STEPS.length - 1;
 
@@ -394,6 +398,10 @@ export function UstaadJoinFlow({
                     type="checkbox"
                     name="specialities"
                     checked={draft.specialities.includes(code)}
+                    disabled={
+                      !draft.specialities.includes(code) &&
+                      draft.specialities.length >= USTAAD_MAX_SPECIALITIES
+                    }
                     onChange={() => {
                       set('specialities', toggle(draft.specialities, code));
                     }}
@@ -403,6 +411,9 @@ export function UstaadJoinFlow({
               </div>
             </Group>
           ))}
+          <p className="text-sm font-bold text-ink-muted" role="status">
+            {t('workCount', { count: draft.specialities.length, max: USTAAD_MAX_SPECIALITIES })}
+          </p>
         </Group>
       ) : null}
 
