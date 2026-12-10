@@ -199,8 +199,10 @@ function useApiCartPricing(
 
   const fresh = state.key === key;
   const current = fresh ? state.quote : null;
-  // Lines still in the cart keep their last known prices while a new quote loads or after it fails.
-  const quote = current ?? state.lastGood;
+  // Lines still in the cart keep their last known prices while a new quote loads or after it fails; a removed line
+  // never comes back from that old quote, and an empty cart shows nothing from it (founder 2026-12-10: the last
+  // removed item stayed on screen until a reload, because an empty cart asks for no new quote).
+  const quote = current ?? staleQuoteFor(state.lastGood, apiLines);
   const bySku = new Map(apiLines.map((l) => [l.sku, l.slug]));
   const priced: PricedLine[] = (quote?.lines ?? []).flatMap((l) =>
     l.unitPaise === null || l.totalPaise === null
@@ -272,3 +274,13 @@ export const useCartPricing: (
   locale: string,
   personal?: boolean,
 ) => CartPricing = DATA_MODE === 'api' ? useApiCartPricing : useDemoCartPricing;
+
+/** The last good quote narrowed to the lines still in the cart; null for an empty cart. */
+export function staleQuoteFor(
+  lastGood: CheckoutQuote | null,
+  lines: readonly { sku: string }[],
+): CheckoutQuote | null {
+  if (lastGood === null || lines.length === 0) return null;
+  const inCart = new Set(lines.map((l) => l.sku));
+  return { ...lastGood, lines: lastGood.lines.filter((l) => inCart.has(l.sku)) };
+}

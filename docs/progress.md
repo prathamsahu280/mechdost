@@ -3403,3 +3403,10 @@ nulled, never ownership; explicit `OWNED_COLUMNS` / `DELETABLE_CHILDREN` allow-l
 Decision 2026-12-10 "No tick on the wishlist heart...". Heart has no save-tick; `ui.save_tick_animation` default off.
 Text fields use a neutral 2 px ring (`--color-focus-field`); buttons and links unchanged. Gates and screenshots in the
 builder report. Open: delete `save-tick.tsx`? Orange focus on buttons/links for the founder to confirm.
+
+## 2026-12-10 - Fix: the last removed cart item stayed on screen until a reload
+
+Founder: add three items, remove them one by one; the last one stayed visible. Cause: `useCartPricing` shows the last
+good quote while a new one loads (2026-11-14), and an empty cart asks for no new quote, so the old quote (with the
+removed line) stayed. Fix: `staleQuoteFor` narrows the old quote to lines still in the cart and returns null for an
+empty cart (test `apps/web/test/cart-stale-quote.test.ts`).
