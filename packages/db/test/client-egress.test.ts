@@ -11,7 +11,8 @@ describe('database client egress settings', () => {
     const o = sql.options as unknown as { fetch_types: boolean; idle_timeout: number; max_lifetime: number };
     expect(o.fetch_types).toBe(true);
     expect(o.idle_timeout).toBeGreaterThanOrEqual(300);
-    expect(o.max_lifetime).toBeGreaterThanOrEqual(1800);
+    // 6 h (2026-12-10): reconnects re-read pg_type, the biggest row count the database returned.
+    expect(o.max_lifetime).toBeGreaterThanOrEqual(6 * 60 * 60);
     await sql.end({ timeout: 0 });
   });
 });

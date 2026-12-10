@@ -43,6 +43,12 @@ function pipelineOption(transactionPooler: boolean): Record<string, number> {
 
 /** A pooled connection closes after this many idle seconds (egress 2026-12-08: was 20 s). */
 export const POOL_IDLE_SECONDS = 600;
+/**
+ * A pooled connection is replaced after this long (egress 2026-12-10: was 1 h; ~20 pooled connections across the API
+ * slots and the worker then reopened ~24 times an hour, each new one reading the ~630-row pg_type catalogue, half of
+ * all rows the database returned). postgres.js adds its own jitter to this.
+ */
+export const POOL_MAX_LIFETIME_SECONDS = 6 * 60 * 60;
 /** `keepPoolWarm`'s default ping interval: inside the idle timeout, so warm connections are never closed. */
 export const KEEP_WARM_EVERY_MS = 240_000;
 
@@ -55,7 +61,7 @@ export function createDb(url: string, opts: { max?: number; transactionPooler?: 
     // connection, and a 20 s idle timeout reopened connections ~3,000 times a day (72M of the 79M rows the database ever
     // returned). Connections now stay open for minutes. `fetch_types` must stay on: without it arrays come back as text.
     idle_timeout: POOL_IDLE_SECONDS,
-    max_lifetime: 60 * 60,
+    max_lifetime: POOL_MAX_LIFETIME_SECONDS,
     connect_timeout: 10,
     ssl: tlsFor(url),
     connection: { application_name: 'mechdost-api', TimeZone: 'UTC' },

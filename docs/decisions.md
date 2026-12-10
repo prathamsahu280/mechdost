@@ -6776,3 +6776,11 @@ used and `centroid` is `district` (already allowed by the file format). The file
 list. The directory has no other Chhattisgarh PINs, so a refused PIN that is not one of the 281 is not a real Chhattisgarh
 PIN (or is a typo), and a refusal of one of the 281 is a form or database problem, not a missing row: the lead should check
 the production `pincodes` table after running `pnpm db:seed:cg-pincodes`. No schema change.
+
+## 2026-12-10 - Database connections live 6 hours (egress)
+
+Founder: "yeah add the connection fix in the next release". pg_stat_statements since 2026-12-08 05:07 UTC: the
+postgres.js pg_type read (~634 rows per new connection, 1,324 new connections in ~55 h) was half of all rows returned.
+Pooled connections now live up to 6 h (`POOL_MAX_LIFETIME_SECONDS`, was 1 h); idle close stays 10 min, keep-warm pings
+unchanged, `fetch_types` stays on (arrays). Expected: about 5x fewer reconnects. Verify with the same pg_stat_statements
+row counts a day after the deploy.
