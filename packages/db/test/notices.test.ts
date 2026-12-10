@@ -480,7 +480,7 @@ describe('staff notices', () => {
     expect(await queueOrderSlaAlerts(t(), T, undefined, later(3))).toBe(0); // not yet past its limit
     expect(await queueOrderSlaAlerts(t(), T, undefined, later(5))).toBeGreaterThan(0);
     expect(await queueOrderSlaAlerts(t(), T, undefined, later(5))).toBe(0); // once per order and stage
-    expect((await rows(F.ops!)).filter((r) => r.kind === 'staff.order_sla_breach')).toHaveLength(1);
+    expect((await rows(F.ops)).filter((r) => r.kind === 'staff.order_sla_breach')).toHaveLength(1);
     // The next stage is a new alert after its own limit.
     await db.update(s.orders).set({ status: 'packed' }).where(eq(s.orders.id, order.id));
     await db.insert(s.orderEvents).values({
@@ -491,7 +491,7 @@ describe('staff notices', () => {
     });
     expect(await queueOrderSlaAlerts(t(), T, undefined, later(5))).toBe(0);
     expect(await queueOrderSlaAlerts(t(), T, undefined, later(25))).toBeGreaterThan(0);
-    expect((await rows(F.ops!)).filter((r) => r.kind === 'staff.order_sla_breach')).toHaveLength(2);
+    expect((await rows(F.ops)).filter((r) => r.kind === 'staff.order_sla_breach')).toHaveLength(2);
   });
 });
 
