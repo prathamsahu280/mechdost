@@ -10,7 +10,7 @@ import type { Keyring } from '@mechdost/db/crypto';
 import type { Tx } from '@mechdost/db/repo';
 import { replyKeyFor, type StaffWaResult } from '@mechdost/shared/staff-wa';
 import { staffReply } from '@mechdost/shared/staff-wa-words';
-import { log } from '../logger';
+import { log, safeError } from '../logger';
 import type { WhatsAppTextSender } from './whatsapp';
 import { verifyStaffWaToken } from './staff-wa-token';
 
@@ -81,6 +81,6 @@ async function reply(
     );
   } catch (error) {
     // The action is already done or refused; a reply that cannot be delivered (window closed, network) never undoes it.
-    log('warn', 'staff_wa_reply_failed', { code: error instanceof Error ? error.message : 'unknown' });
+    log('warn', 'staff_wa_reply_failed', safeError(error));
   }
 }

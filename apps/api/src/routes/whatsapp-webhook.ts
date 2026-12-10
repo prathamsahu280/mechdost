@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { recordDeliveryReceipt, recordWebhookEvent, wakeWhatsAppBridge } from '@mechdost/db/repo';
 import { parseWaPickId } from '@mechdost/shared/whatsapp-autoreply';
-import { log } from '../logger';
+import { log, safeError } from '../logger';
 import { STAFF_BUTTON_PREFIX, handleStaffButton } from '../notify/staff-wa-button';
 import { createWhatsAppTextSender } from '../notify/whatsapp';
 import type { AppDeps, AppEnv } from '../types';
@@ -185,7 +185,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
               ).catch((error: unknown) => {
                 log('error', 'staff_wa_button_failed', {
                   requestId: c.get('requestId'),
-                  message: String(error),
+                  ...safeError(error),
                 });
               });
             continue;

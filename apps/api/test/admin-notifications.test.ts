@@ -143,7 +143,10 @@ describe('admin notifications API', () => {
     ]);
     // Staff alerts are switchable events in their own group (founder 2026-12-10); the ops alert is not.
     const audiences = Object.fromEntries(
-      (json.whatsappCatalogue as { key: string; audience: string }[]).map((c) => [c.key, c.audience]),
+      (json.whatsappCatalogue as unknown as { key: string; audience?: string }[]).map((c) => [
+        c.key,
+        c.audience,
+      ]),
     );
     expect(audiences['staff.application_new']).toBe('staff_alert');
     expect(audiences['staff.order_to_route']).toBe('staff_alert');
