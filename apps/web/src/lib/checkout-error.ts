@@ -5,7 +5,7 @@
  */
 export function checkoutErrorKey(
   code: string,
-): 'err_rate_limited' | 'err_invalid' | 'err_pin_not_served' | null {
+): 'err_rate_limited' | 'err_invalid' | 'err_pin_not_served' | 'err_cart_limit' | 'err_cart_busy' | null {
   switch (code) {
     case 'RATE_LIMITED':
       return 'err_rate_limited';
@@ -14,6 +14,11 @@ export function checkoutErrorKey(
       return 'err_invalid';
     case 'PINCODE_NOT_SERVICEABLE':
       return 'err_pin_not_served';
+    case 'CART_MAX_LINES':
+    case 'LINE_QTY':
+      return 'err_cart_limit';
+    case 'CART_BUSY':
+      return 'err_cart_busy';
     default:
       return null;
   }

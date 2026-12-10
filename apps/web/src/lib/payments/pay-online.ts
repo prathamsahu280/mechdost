@@ -32,7 +32,11 @@ export type PayOnlineResult =
         /** The payment window of this order closed: the next try starts a new order. */
         | 'expired'
         /** Name, phone or address changed since the last try: the next try starts a new order. */
-        | 'details_changed';
+        | 'details_changed'
+        /** The API refused with a code the customer can act on (rate limit, PIN not served, invalid details...). */
+        | 'api';
+      /** The API error code when `reason` is `api` (shown through `checkoutErrorKey`). */
+      code?: string;
       orderCode?: string;
     };
 
@@ -176,7 +180,11 @@ export async function payOnline(input: PayOnlineInput): Promise<PayOnlineResult>
       lines: input.lines,
       locale: input.locale === 'hi' ? 'hi' : 'en',
     });
-    if (!quoteRes.ok) return { ok: false, reason: 'cart_changed' };
+    if (!quoteRes.ok) {
+      const quoteCode = await errorCode(quoteRes);
+      if (quoteRes.status < 500 && quoteCode) return { ok: false, reason: 'api', code: quoteCode };
+      return { ok: false, reason: 'unavailable' };
+    }
     const quote = (await quoteRes.json()) as { ok: boolean; onlineTotalPaise: number };
     if (!quote.ok) return { ok: false, reason: 'cart_changed' };
 
@@ -216,6 +224,8 @@ export async function payOnline(input: PayOnlineInput): Promise<PayOnlineResult>
       if (code === 'CHECKOUT_UNAVAILABLE' || code === 'OUT_OF_STOCK')
         return { ok: false, reason: 'cart_changed' };
       if (code === 'IDEMPOTENCY_MISMATCH') return { ok: false, reason: 'details_changed' };
+      // Any other refusal the customer can act on (rate limit, PIN not served, too many lines...) keeps its code.
+      if (placeRes.status < 500 && code) return { ok: false, reason: 'api', code };
       return { ok: false, reason: 'unavailable' };
     }
     const placed = (await placeRes.json()) as {

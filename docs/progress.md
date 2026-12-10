@@ -1,6 +1,6 @@
 ## 2026-12-10 - Audit A/B fixes (builder, not pushed)
 
-Done in order: A-H1 coupon 429 (see decisions 2026-12-10).
+Done in order: A-H1 coupon 429 (see decisions 2026-12-10).; A-H2 online codes
 
 ## 2026-12-10 - Release blocker: /checkout JS budget (builder, worktree branch; not pushed)
 

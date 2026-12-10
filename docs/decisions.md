@@ -6663,3 +6663,4 @@ absolutely hate it so check the whole site and audit it and fix it".
 ## 2026-12-10 - Audit A/B fixes (builder)
 
 - A-H1 coupons: the checkout's automatic-offer lookup (no code) is no longer counted against the coupon guess limits, the per-IP guess limit is 300/h (was 60, shops and carrier NAT share IPs), and a busy/offline check keeps the applied coupon and shows the rate message.
+- A-H2 online checkout: payOnline returns reason api with the code for any non-5xx refusal (quote or place), shown through checkoutErrorKey (new messages for too many lines and a busy cart, en+hi); only 5xx and network failures say "online payment unavailable".
