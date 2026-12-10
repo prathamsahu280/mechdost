@@ -96,7 +96,8 @@ export interface GarageAiTools {
 export const ESTIMATE_MAX_INPUT_TOKENS = 9_000;
 
 /** Output ceilings per call; the cost estimate reserves them in full. */
-export const GARAGE_AI_TOOL_MAX_TOKENS = { estimate: 1_500, reword: 300, photo: 300, voice: 700 } as const;
+// reword and photo were 300, too small for Hindi (audit A-M2, 2026-12-10); the estimate reads a quote (mostly numbers); voice raised for Hindi speech.
+export const GARAGE_AI_TOOL_MAX_TOKENS = { estimate: 1_500, reword: 750, photo: 750, voice: 1_200 } as const;
 
 export function createAnthropicGarageTools(opts: {
   apiKey: string;
