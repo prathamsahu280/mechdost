@@ -517,8 +517,8 @@ export function focusRing(
         });
       continue;
     }
-    const ring = f.field === true ? FIELD_FOCUS_RING : FOCUS_RING;
-    const set = f.field === true ? tokens.focusField : tokens.focus;
+    const ring = FOCUS_RING;
+    const set = tokens.focus;
     const want = theme === 'dark' ? set.dark : set.light;
     const c = parseColour(f.color);
     const [wr, wg, wb] = want.split(',').map(Number);
