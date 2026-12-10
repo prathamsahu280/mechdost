@@ -476,3 +476,28 @@ describe('picked products become offers on approval (audit B-H2, 2026-12-10)', (
     expect(await offersOf(shopId)).toEqual([]);
   });
 });
+
+describe('a rejected application does not make a re-applying seller a duplicate (audit B-M6, 2026-12-10)', () => {
+  it('the same GSTIN after a rejection is not flagged', async () => {
+    const GST = '22QWERT5678Y1ZM';
+    const first = await submitSellerApplication(t(), {
+      application: application({ gstNumber: GST, phone: '+919844444401' }),
+      source: 'public',
+      keyring,
+    });
+    const detail = await getApplication(t(), ALL, first.code, keyring);
+    await rejectApplication(t(), {
+      scope: ALL,
+      code: first.code,
+      expectedVersion: detail.version,
+      staffUserId: staff,
+      reasonCode: 'other',
+    });
+    const again = await submitSellerApplication(t(), {
+      application: application({ gstNumber: GST, phone: '+919844444402' }),
+      source: 'public',
+      keyring,
+    });
+    expect((await getApplication(t(), ALL, again.code, keyring)).duplicateGstin).toBe(false);
+  });
+});

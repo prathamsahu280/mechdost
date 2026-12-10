@@ -237,6 +237,8 @@ async function isDuplicateGstin(
     .where(
       and(
         eq(partnerApplications.gstinIndex, index),
+        // A rejected application frees the number (same rule as gstinHeldElsewhere; audit B-M6).
+        sql`${partnerApplications.status} <> 'rejected'`,
         exceptId ? sql`${partnerApplications.id} <> ${exceptId}` : undefined,
       ),
     )
