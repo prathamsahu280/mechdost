@@ -72,12 +72,13 @@ describe('POST /v1/me/mechanic-application', () => {
     expect(r.status).toBe(201);
   });
 
-  it('a failed attempt (PIN not served) does not use up the day: the retry is accepted, not 429', async () => {
+  it('a failed attempt (PIN outside Chhattisgarh) does not use up the day: the retry is accepted, not 429', async () => {
     const h = await person();
-    const bad = await apply(h, { ...FOUNDER, pincode: '999999' });
+    // A mechanic's PIN is plain input now (2026-12-10): any CG PIN is accepted, one outside the state is refused.
+    const bad = await apply(h, { ...FOUNDER, pincode: '110001' });
     expect(bad.status).toBe(422);
-    expect(bad.body.error.code).toBe('PINCODE_NOT_SERVED');
-    expect((await apply(h, { ...FOUNDER, pincode: '999998' })).status).toBe(422);
+    expect(bad.body.error.code).toBe('PINCODE_OUTSIDE_REGION');
+    expect((await apply(h, { ...FOUNDER, pincode: '400001' })).status).toBe(422);
     expect((await apply(h, FOUNDER)).status).toBe(201);
   });
 
