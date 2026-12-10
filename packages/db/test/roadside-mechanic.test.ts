@@ -617,7 +617,7 @@ describe('wording', () => {
     const mine = rows.filter(
       (n) =>
         [owner.get(code), m.userId, ops!.id].includes(n.userId) &&
-        /^(rsa\.|staff\.rsa_)/.test(n.kind) &&
+        /^(rsa\.|staff\.rsa_)/.test(n.kind ?? '') &&
         JSON.stringify(n).includes(code),
     );
     expect(mine.map((n) => n.kind)).toEqual(
@@ -629,7 +629,7 @@ describe('wording', () => {
         'staff.rsa_cash',
       ]),
     );
-    for (const n of mine) expect(`${n.title} ${n.body}`, n.kind).not.toMatch(/workshop|वर्कशॉप/i);
+    for (const n of mine) expect(`${n.title} ${n.body}`, n.kind ?? undefined).not.toMatch(/workshop|वर्कशॉप/i);
     expect(mine.find((n) => n.kind === 'rsa.accepted')?.body).toContain('Words Mistri');
     expect(view.responder?.workshopName).toBe('Words Mistri');
     const outbox = await db.select().from(s.notificationOutbox);
