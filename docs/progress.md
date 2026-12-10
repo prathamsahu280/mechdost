@@ -10,6 +10,7 @@ Done in order: A-H1 coupon 429 (see decisions 2026-12-10).; A-H2 online codes; A
 - Activate now admin button done.
 - Mediums done so far: B-M6, B-M3, B-M7, A-M6, B-M2.
 - A-M2 garage AI caps, A-M4 (partial) done.
+- U-M nightly level job covers every member.
 
 ## 2026-12-10 - Release blocker: /checkout JS budget (builder, worktree branch; not pushed)
 
