@@ -17,6 +17,7 @@ import type { EmailTemplateKey } from './email-templates';
 import en from './i18n/en.json';
 import hi from './i18n/hi.json';
 import type { NoticeCategory, NoticeEntityType } from './notice-api';
+import { approvalHomeOf } from './partner-approval';
 
 /** `member` = an Ustaad Network member (spec 23 § 12). */
 export type NoticeAudience = 'customer' | 'partner' | 'staff' | 'member';
@@ -386,6 +387,14 @@ export const NOTICE_CATALOGUE = {
     audience: 'partner',
     text: ['orderCode', 'minutes'],
     link: at('/partner/shop'),
+  }),
+  // The applicant's own application was approved (founder 2026-12-10): opens the dashboard of the kind (`kindCode`).
+  'partner.application_approved': def({
+    category: T,
+    entity: 'application',
+    audience: 'partner',
+    text: ['kind', 'applicationCode'],
+    link: (p) => approvalHomeOf(p.kindCode ?? ''),
   }),
   'partner.warning': def({
     category: T,

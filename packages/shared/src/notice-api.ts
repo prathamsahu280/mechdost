@@ -86,6 +86,7 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'workshop.booking_cancelled': 'urgent',
   'shop.offer_expiring': 'urgent',
   'partner.warning': 'action',
+  'partner.application_approved': 'success',
   // Ustaad Network (spec 23 § 12)
   'ustaad.question_waiting': 'action',
   'ustaad.answer_received': 'info',

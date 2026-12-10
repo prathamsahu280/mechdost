@@ -888,3 +888,10 @@ button plus View). They start off and send only after Meta approves a language a
 shop messages (new order to accept, offer ending, cancelled, delivery decisions) are edited in the Messages tab and shop emails in
 the Emails tab; the group help says so. Each staff member turns their own alerts off in Admin -> My account ("WhatsApp alerts", default on,
 `users.staff_wa_alerts`, API `GET/PUT /admin/me/whatsapp-alerts`, own row only). Security of the buttons: spec 13 "Actions from WhatsApp".
+
+## Notifications: approval message for new partners (2026-12-10, founder)
+
+Admin -> Notifications lists one new WhatsApp event, **Application approved (shop, workshop or mechanic)** (`partner.application_approved`),
+with the usual on/off switch, English and Hindi text and live preview (placeholders `{{1}}` kind, `{{2}}` application code). It stays off
+until staff switch it on after Meta approves the template. The bell message (Messages tab) and the email (Emails tab,
+`application_approved`) are editable like the others. Spec 10 "Approval notices".

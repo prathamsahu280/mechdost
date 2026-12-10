@@ -377,3 +377,17 @@ The ticket bridge keeps working unchanged while the admin switch `whatsapp.ai_au
 on, a typed question becomes a reply job instead of a ticket, and "agent" / a hand-off / any cap / outside the window
 send the message to the existing ticket flow. New WhatsApp tickets now also notify staff in the bell
 (`staff.new_ticket`). Runbook: `docs/runbooks/whatsapp-ai-autoreply.md`.
+
+## Approval notices for shops, workshops and mechanics (2026-12-10, founder)
+
+Founder: "u can build the new meta template yes , we would also send them email notification aswell". On approval of a seller,
+workshop or mechanic application the applicant gets WhatsApp `partner.application_approved` (Meta `partner_application_approved`,
+utility; params kind word + PA code; dynamic button "Open dashboard" = `https://mechdost.com/{{1}}` with suffix `partner/shop`,
+`partner/workshop` or `ustaad`), a bell notice of the same kind (success priority, opens the same dashboard) and the email
+`application_approved` (one template for all three kinds; portal and first step are phrases in the person's language). One helper,
+`notifyApplicationDecided`, is called by `decide()` and the invite pre-approval, so the admin approve, invite, mechanic approve and
+the staff WhatsApp Approve button all send; dedupe keys are per application; the standard gates apply (event switch, Meta approval
+per language, the user's WhatsApp switch). Rejection stays email only. Delivery agents are unchanged (`delivery.agent_invite`).
+English: "Your MechDost {{1}} application {{2}} is approved. Tap below to set up and start." Hindi: "आपका MechDost {{1}} आवेदन {{2}} मंज़ूर
+हो गया है। सेटअप करके शुरू करने के लिए नीचे दबाएँ।" Tests: `packages/db/test/partner-approval-notify.test.ts`,
+`packages/shared/test/partner-approval.test.ts`. Decision entry 2026-12-10.

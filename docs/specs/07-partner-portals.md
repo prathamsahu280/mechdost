@@ -627,3 +627,10 @@ shop's inventory list and `/shop/me` so the portal never guesses. Component: `sh
 Mechanic applications accept any valid Indian PIN; the city resolves from the PIN row (active or not), else RPR for a
 Chhattisgarh PIN (490-497), else `PINCODE_OUTSIDE_REGION`. Admin mechanics list left-joins `pincodes` and notes "PIN not on
 delivery list". Seller and shop applications keep the delivery-coverage check. See decisions 2026-12-10.
+
+## Approval notices (2026-12-10, founder)
+
+When staff approve a seller, workshop or mechanic application (admin approve, invite, mechanic approve or the WhatsApp Approve
+button) the applicant is told on WhatsApp (template `partner_application_approved`, button "Open dashboard"), in the bell and by
+email, each opening their own dashboard: shop `/partner/shop`, workshop `/partner/workshop`, mechanic `/ustaad`. Mechanics with no
+email now hear by WhatsApp and the bell. Details: spec 10 "Approval notices" and decisions 2026-12-10.

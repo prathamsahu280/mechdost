@@ -28,6 +28,7 @@
     "./whatsapp-meta": "./src/whatsapp-meta.ts",
     "./staff-wa": "./src/staff-wa.ts",
     "./staff-wa-words": "./src/staff-wa-words.ts",
+    "./partner-approval": "./src/partner-approval.ts",
     "./i18n/*": "./src/i18n/*",
     "./notify-templates/*": "./src/notify-templates/*",
     "./customers": "./src/customers.ts",

@@ -20,6 +20,7 @@ export const EVENT_LABEL = {
   'delivery.offer': 'notify_ev_delivery_offer',
   'delivery.agent_invite': 'notify_ev_delivery_agent_invite',
   'delivery.agent_application': 'notify_ev_delivery_agent_application',
+  'partner.application_approved': 'notify_ev_partner_application_approved',
   'service.proposed': 'notify_ev_service_proposed',
   'service.ready': 'notify_ev_service_ready',
   'service.billed': 'notify_ev_service_billed',

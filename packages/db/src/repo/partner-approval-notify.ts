@@ -1,0 +1,90 @@
+import { and, eq, isNull } from 'drizzle-orm';
+import { approvalButtonSuffix, isApprovalKind } from '@mechdost/shared/partner-approval';
+import { kindWord } from '@mechdost/shared/staff-wa-words';
+import { partnerApplications, users } from '../schema';
+import { queueApplicationEmail } from './email-events';
+import { queueNotice } from './notices';
+import type { Tx } from './orders';
+import { queueWhatsApp } from './whatsapp-send';
+
+/**
+ * Tells an applicant their application was decided (founder 2026-12-10: "u can build the new meta template yes, we would
+ * also send them email notification as well"). The one place every approval path calls, inside the transaction of the
+ * decision, so a rolled-back decision tells nobody and a retry tells once:
+ * - approved seller, workshop or mechanic: WhatsApp `partner.application_approved`, a bell notice of the same kind and the
+ *   email `application_approved` (when an address exists; most mechanics have none, so WhatsApp and the bell reach them);
+ * - rejected: the email only (no WhatsApp for a rejection, founder's call);
+ * - delivery agents keep their own message (`delivery.agent_invite`) and are not handled here.
+ * WhatsApp goes through `queueWhatsApp`, so the event switch, Meta's approval per language and the person's own WhatsApp
+ * switch all apply. Recipient: the applicant's account (the one that applied, the shop owner, or the one holding this
+ * verified phone); its verified phone, else the number on the application; its language, else English.
+ */
+export async function notifyApplicationDecided(
+  tx: Tx,
+  input: { applicationId: string; decision: 'approved' | 'rejected'; reasonCode?: string | null },
+): Promise<void> {
+  const [app] = await tx
+    .select({
+      kind: partnerApplications.kind,
+      code: partnerApplications.code,
+      name: partnerApplications.name,
+      email: partnerApplications.email,
+      phone: partnerApplications.phone,
+      applicantUserId: partnerApplications.applicantUserId,
+      ownerUserId: partnerApplications.ownerUserId,
+      version: partnerApplications.version,
+    })
+    .from(partnerApplications)
+    .where(eq(partnerApplications.id, input.applicationId))
+    .limit(1);
+  if (!app || app.kind === 'delivery_agent') return;
+
+  const accountId = app.applicantUserId ?? app.ownerUserId;
+  const [account] = await tx
+    .select({
+      id: users.id,
+      phone: users.phone,
+      phoneVerifiedAt: users.phoneVerifiedAt,
+      language: users.language,
+    })
+    .from(users)
+    .where(
+      accountId
+        ? and(eq(users.id, accountId), isNull(users.deletedAt))
+        : and(eq(users.phone, app.phone), isNull(users.deletedAt)),
+    )
+    .limit(1);
+  // An account found only by the number on the form must have proved that number (OTP); one that applied is trusted.
+  const holder = account && (accountId !== null || account.phoneVerifiedAt !== null) ? account : null;
+  const locale = holder?.language === 'hi' ? 'hi' : 'en';
+
+  await queueApplicationEmail(tx, {
+    template: input.decision === 'approved' ? 'application_approved' : 'application_rejected',
+    applicationId: input.applicationId,
+    version: app.version,
+    name: app.name,
+    email: app.email,
+    code: app.code,
+    reasonCode: input.reasonCode ?? null,
+    kind: app.kind,
+    locale,
+  });
+
+  if (input.decision !== 'approved' || !isApprovalKind(app.kind)) return;
+  const phone = holder?.phoneVerifiedAt && holder.phone ? holder.phone : app.phone;
+  await queueWhatsApp(tx, {
+    event: 'partner.application_approved',
+    dedupeKey: `partner_application_approved:${input.applicationId}:whatsapp`,
+    to: { userId: holder?.id ?? null, phone, locale },
+    payload: { kind: kindWord(locale, app.kind), code: app.code, dashboard: approvalButtonSuffix(app.kind) },
+  });
+  if (holder)
+    await queueNotice(tx, {
+      kind: 'partner.application_approved',
+      userId: holder.id,
+      entityId: input.applicationId,
+      version: 1,
+      params: (l) => ({ kind: kindWord(l, app.kind), applicationCode: app.code }),
+      linkParams: { kindCode: app.kind },
+    });
+}

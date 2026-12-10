@@ -160,6 +160,30 @@ export const rejectReasonPhrase = (code: string | null, locale: PhraseLocale): s
   pick(REJECT_REASON, code, locale);
 export const warningReasonPhrase = (code: string | null, locale: PhraseLocale): string =>
   pick(WARNING_REASON, code, locale);
+/**
+ * The approval email, per kind of application (founder 2026-12-10): which portal opens and what to do first. Same kinds and
+ * dashboards as the WhatsApp message and the bell notice (`partner-approval.ts`).
+ */
+const APPROVAL_PORTAL: Readonly<Record<string, Pair>> = {
+  seller: { en: 'shop portal', hi: 'शॉप पोर्टल' },
+  garage: { en: 'workshop portal', hi: 'वर्कशॉप पोर्टल' },
+  mechanic: { en: 'Mechanic Network', hi: 'मैकेनिक नेटवर्क' },
+};
+const APPROVAL_NEXT: Readonly<Record<string, Pair>> = {
+  seller: { en: 'add your prices and start receiving orders', hi: 'दाम जोड़ें और ऑर्डर पाना शुरू करें' },
+  garage: {
+    en: 'set up your workshop and start receiving bookings',
+    hi: 'अपना वर्कशॉप सेट करें और बुकिंग पाना शुरू करें',
+  },
+  mechanic: {
+    en: 'complete your profile and join the conversation',
+    hi: 'अपनी प्रोफ़ाइल पूरी करें और चर्चा में शामिल हों',
+  },
+};
+export const approvalPortalPhrase = (kind: string, locale: PhraseLocale): string =>
+  (APPROVAL_PORTAL[kind] ?? APPROVAL_PORTAL.seller)?.[locale] ?? '';
+export const approvalNextPhrase = (kind: string, locale: PhraseLocale): string =>
+  (APPROVAL_NEXT[kind] ?? APPROVAL_NEXT.seller)?.[locale] ?? '';
 export const applicationReasonPhrase = (code: string | null, locale: PhraseLocale): string =>
   pick(APPLICATION_REASON, code, locale);
 export const paymentMethodPhrase = (method: string | null, locale: PhraseLocale): string =>

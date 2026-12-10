@@ -3905,6 +3905,7 @@
     "api_set_delivery_low_rating_min_count": "Ratings needed before a low-rating alert",
     "notify_ev_delivery_offer": "New delivery job for an agent",
     "notify_ev_delivery_agent_invite": "Invitation to become a delivery agent",
+    "notify_ev_partner_application_approved": "Application approved (shop, workshop or mechanic)",
     "notify_ev_delivery_agent_application": "Application for a delivery agent received",
     "nav_delivery": "Delivery",
     "adminHeader_delivery": "Delivery agents: jobs waiting for an agent, applications, agents, shop requests and the city settings.",
@@ -5005,6 +5006,10 @@
     "shop_offer_expiring": {
       "title": "Offer about to expire",
       "body": "Order {orderCode} expires in about {minutes} minutes."
+    },
+    "partner_application_approved": {
+      "title": "Your application is approved",
+      "body": "Your {kind} application {applicationCode} is approved. Open your dashboard to set up and start."
     },
     "partner_warning": {
       "title": "Notice about your shop",

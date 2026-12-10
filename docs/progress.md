@@ -1,3 +1,12 @@
+## 2026-12-10 - Approval notices for new partners (builder, branch `worktree-agent-ac03912c01a86287f`; not pushed)
+
+Founder: "u can build the new meta template yes , we would also send them email notification aswell". New WhatsApp event
+`partner.application_approved` (Meta `partner_application_approved`, utility, dynamic "Open dashboard" button), bell notice and the
+per-kind approval email, all through `notifyApplicationDecided` (called by `decide()` and the invite pre-approval), so every approve
+path sends. Rejected stays email only; delivery agents unchanged. Lead to do: submit the template to Meta
+(`pnpm wa:templates --submit --yes`), then `--status --save`, then switch the event on. Docs: decisions, specs 07, 08, 10, runbook
+whatsapp-templates.
+
 ## 2026-12-10 - Mechanic PIN is plain input (builder, not pushed)
 
 Founder: "arent the pincodes just for input? in the mechanics atleast?" New `mechanic-region.ts`; mechanic application,

@@ -26,6 +26,7 @@ describe('WhatsApp templates (decision 2026-11-02: Meta direct, cheapest)', () =
       if (
         'urlParam' in t &&
         t.urlParam !== 'vehicleId' &&
+        t.urlParam !== 'dashboard' &&
         !(key === 'staff.application_new' && t.urlParam === 'code')
       )
         expect(t.params).toContain(t.urlParam);
