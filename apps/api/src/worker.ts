@@ -57,6 +57,7 @@ import {
   queueQuoteExpiringEmails,
   readForwardableEvents,
   resumeEndedPauses,
+  sweepPendingShops,
   withStatementTimeout,
   type Tx,
   rollupGrowth,
@@ -437,6 +438,34 @@ const pauseTimer = setInterval(() => {
 }, 60_000);
 pauseTimer.unref();
 
+// Pending shops are checked against the go-live gates every hour (audit 2026-12-10, B-H1), so a shop released by
+// something no event covers (agreement switched off, a PIN activated) does not wait forever.
+let sweepingPending = false;
+const pendingShopTimer = setInterval(() => {
+  if (sweepingPending) return;
+  sweepingPending = true;
+  void boundedShared('pending_shops', (pool) =>
+    sweepPendingShops(pool, {
+      onRowError: (id, err) => {
+        log('error', 'pending_shop_sweep_row_failed', { id, ...safeError(err) });
+      },
+    }),
+  )
+    .then((r) => {
+      if (r.live > 0 || r.failed > 0) {
+        log('info', 'pending_shops_swept', r);
+        if (r.live > 0) void invalidatePublic(['catalogue']);
+      }
+    })
+    .catch((err: unknown) => {
+      log('error', 'pending_shop_sweep_failed', safeError(err));
+    })
+    .finally(() => {
+      sweepingPending = false;
+    });
+}, 3_600_000);
+pendingShopTimer.unref();
+
 // Owner vehicle photos (security review 2026-12-08): files of deleted photos that are still stored, and of photos staff
 // hid 90 days ago, are removed every hour (`photos/vehicle-photo-purge.ts`). The stores are the private R2 bucket and,
 // for photos written without R2 keys, the private Supabase bucket; a photo's media row names its bucket.
@@ -496,9 +525,16 @@ let closingTickets = false;
 const ticketCloseTimer = setInterval(() => {
   if (closingTickets) return;
   closingTickets = true;
-  void boundedShared('tickets', (pool) => autoCloseResolvedTickets(pool, new Date()))
-    .then(({ closed, skipped }) => {
-      if (closed > 0 || skipped > 0) log('info', 'support_auto_closed', { closed, skipped });
+  void boundedShared('tickets', (pool) =>
+    autoCloseResolvedTickets(pool, new Date(), {
+      onRowError: (id, err) => {
+        log('error', 'support_auto_close_row_failed', { id, ...safeError(err) });
+      },
+    }),
+  )
+    .then(({ closed, skipped, failed }) => {
+      if (closed > 0 || skipped > 0 || failed > 0)
+        log('info', 'support_auto_closed', { closed, skipped, failed });
     })
     .catch((err: unknown) => {
       log('error', 'support_auto_close_failed', safeError(err));
@@ -646,7 +682,11 @@ const quoteTimer = setInterval(() => {
   void expireQuotes(db, { skip: quoteBackoff.skipped(Date.now()) })
     .then(async ({ offersExpired, expired, failed }) => {
       // The 24-hour "offer ends soon" email (design 2026-11-15); idempotent per offer, so every sweep may call it.
-      const reminded = await queueQuoteExpiringEmails(db).catch((err: unknown) => {
+      const reminded = await queueQuoteExpiringEmails(db, {
+        onRowError: (id, err) => {
+          log('error', 'quote_expiring_email_row_failed', { id, ...safeError(err) });
+        },
+      }).catch((err: unknown) => {
         log('error', 'quote_expiring_email_failed', safeError(err));
         return 0;
       });
@@ -960,7 +1000,13 @@ let releasingUstaadWhatsApp = false;
 const ustaadWhatsAppTimer = setInterval(() => {
   if (releasingUstaadWhatsApp) return;
   releasingUstaadWhatsApp = true;
-  void boundedShared('ustaad_whatsapp', (pool) => releaseUstaadWhatsAppHolds(pool))
+  void boundedShared('ustaad_whatsapp', (pool) =>
+    releaseUstaadWhatsAppHolds(pool, {
+      onRowError: (id, err) => {
+        log('error', 'ustaad_whatsapp_row_failed', { id, ...safeError(err) });
+      },
+    }),
+  )
     .then((r) => {
       if (r.sent + r.skipped + r.held > 0) log('info', 'ustaad_whatsapp_released', r);
     })
@@ -1063,7 +1109,11 @@ let tellingWaitlist = false;
 const waitlistTimer = setInterval(() => {
   if (tellingWaitlist) return;
   tellingWaitlist = true;
-  void notifyServedWaitlist(db, {})
+  void notifyServedWaitlist(db, {
+    onRowError: (id, err) => {
+      log('error', 'waitlist_notify_row_failed', { id, ...safeError(err) });
+    },
+  })
     .then((n) => {
       if (n > 0) log('info', 'waitlist_notified', { count: n });
     })

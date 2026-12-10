@@ -16,7 +16,7 @@ import {
 } from '@mechdost/shared/support-guest';
 import { ApiError } from '../errors';
 import { log, safeError } from '../logger';
-import { enforceRate, enforceRateRefundable, rateLimit } from '../middleware/rate-limit';
+import { enforceRate, enforceRateRefundable, rateLimit, rateLimitRefunding } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -107,7 +107,7 @@ export function supportGuestRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use(
     '/support-guest/tickets',
-    rateLimit(deps.rateLimiter, CREATE_PER_IP, (c) => c.get('clientIp')),
+    rateLimitRefunding(deps.rateLimiter, CREATE_PER_IP, (c) => c.get('clientIp')),
   );
   for (const path of ['/support-guest/lookup', '/support-guest/reply'])
     app.use(

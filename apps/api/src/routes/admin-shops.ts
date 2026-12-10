@@ -8,6 +8,7 @@ import {
   listPartnerWarningsForAdmin,
   setShopCoverage,
   setShopStanding,
+  activatePendingShop,
   updateShopProfile,
   ValidationError,
   withdrawPartnerWarning,
@@ -117,6 +118,24 @@ const standing = createRoute({
   responses: { 200: json(ShopStandingSaved, 'Saved'), ...conflict, ...errorResponses },
 });
 
+const activate = createRoute({
+  method: 'post',
+  path: '/admin/shops/{shopId}/activate',
+  tags: ['admin'],
+  summary: 'Activate a pending shop now: checks the go-live gates; 409 NOT_READY_TO_GO_LIVE when unmet',
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: z.object({ shopId: ShopId }),
+    body: body(
+      z
+        .object({ version: z.number().int().min(1) })
+        .strict()
+        .openapi('ShopActivate'),
+    ),
+  },
+  responses: { 200: json(ShopStandingSaved, 'Live'), ...conflict, ...errorResponses },
+});
+
 const member = createRoute({
   method: 'post',
   path: '/admin/shops/{shopId}/members',
@@ -181,6 +200,7 @@ export function adminShopRoutes(deps: AppDeps, cache: SessionCache) {
   app.use('/admin/shops/*', requirePermission('partners:read'));
   app.on(['POST', 'PATCH', 'PUT'], '/admin/shops/*', requirePermission('partners:write'));
   app.on('POST', '/admin/shops/:shopId/standing', requirePermission('partners:approve'));
+  app.on('POST', '/admin/shops/:shopId/activate', requirePermission('partners:approve'));
   app.on('POST', '/admin/shops/:shopId/members', requirePermission('partners:approve'));
   // Warnings are a disciplinary step, like pausing: same permission and city scope.
   app.on('POST', '/admin/shops/:shopId/warnings', requirePermission('partners:approve'));
@@ -241,6 +261,15 @@ export function adminShopRoutes(deps: AppDeps, cache: SessionCache) {
         staffUserId: c.get('auth').user.id,
         expectedVersion: b.version,
         pausedUntil: b.pausedUntil ? new Date(b.pausedUntil) : null,
+      });
+      return c.json(r, 200);
+    })
+    .openapi(activate, async (c) => {
+      const r = await activatePendingShop(deps.db, {
+        shopId: c.req.valid('param').shopId,
+        staffUserId: c.get('auth').user.id,
+        expectedVersion: c.req.valid('json').version,
+        scope: cityScopeFrom(c.get('auth').grants, 'partners:approve'),
       });
       return c.json(r, 200);
     })

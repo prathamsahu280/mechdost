@@ -10,6 +10,10 @@ backups in C:/Users/Lenovo/MechDost-backups/2026-12-10-*). Next: verify and ship
 `worktree-agent-a9e2cc82883c3dba9` (6 HIGH fixes) after full gates and the JS budget script; remaining audit items and the
 "no stock for any shop" rule.
 
+## 2026-12-10 - Audit A/B fixes (builder, not pushed)
+
+Done in order: A-H1 coupon 429 (see decisions 2026-12-10).; A-H2 online codes; A-H3 address join; B-H4/A-H4 IP refunds; B-H5 sweeps; B-H1 pending sweep + activate API
+
 ## 2026-12-10 - Release blocker: /checkout JS budget (builder, worktree branch; not pushed)
 
 CI run 48400041422 (job "Browser suites (demo mode)", JS budget): `/checkout` 182.4 KB gz, `/orders/...?new=1` 179.3, others

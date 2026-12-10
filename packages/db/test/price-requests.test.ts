@@ -11,6 +11,8 @@ import { and, eq, ne } from 'drizzle-orm';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import {
   acceptAgreement,
+  activatePendingShop,
+  sweepPendingShops,
   decidePriceRequest,
   getCatalogueProduct,
   listPriceRequests,
@@ -344,6 +346,59 @@ describe('going live', () => {
     await db.insert(s.shopPincodes).values({ shopId: shop!.id, pincode: '492004', shippingPaise: 4000 });
     await acceptAgreement(t(), { shopId: shop!.id, userId: staff, version }); // re-check is idempotent
     expect(await status()).toBe('approved');
+  });
+});
+
+describe('go-live sweep and staff activation (audit 2026-12-10, B-H1)', () => {
+  it('the sweep releases a waiting shop whose last gate opened without an event; activate refuses an unready one', async () => {
+    const pincode = (await db.select().from(s.pincodes).where(eq(s.pincodes.pincode, '492004')))[0]!;
+    const [shop] = await db
+      .insert(s.shops)
+      .values({
+        name: 'Sweep Shop',
+        phone: '+919800000077',
+        addressLine: 'Main Road',
+        pincode: '492004',
+        cityId: pincode.cityId!,
+        stateId: pincode.stateId,
+      })
+      .returning();
+    const read = async () => (await db.select().from(s.shops).where(eq(s.shops.id, shop!.id)))[0]!;
+    const all = { all: true, cityIds: [] as string[] } as const;
+    await expect(
+      activatePendingShop(t(), {
+        shopId: shop!.id,
+        staffUserId: staff,
+        expectedVersion: (await read()).version,
+        scope: all,
+      }),
+    ).rejects.toMatchObject({ code: 'NOT_READY_TO_GO_LIVE' });
+    await expect(
+      activatePendingShop(t(), { shopId: shop!.id, staffUserId: staff, expectedVersion: 999, scope: all }),
+    ).rejects.toMatchObject({ code: 'STALE_VERSION' });
+    const req = await submitPriceRequest(t(), {
+      shopId: shop!.id,
+      userId: staff,
+      sku: OIL,
+      pricePaise: 43000,
+      onHand: 4,
+    });
+    const [row] = await db.select().from(s.shopPriceRequests).where(eq(s.shopPriceRequests.id, req.id));
+    await decidePriceRequest(t(), {
+      id: req.id,
+      expectedVersion: row!.version,
+      staffUserId: staff,
+      decision: 'approved',
+    });
+    const versions = await db.select().from(s.agreementVersions);
+    const current = Math.max(...versions.map((v) => v.version));
+    await acceptAgreement(t(), { shopId: shop!.id, userId: staff, version: current });
+    // The delivery area is added straight in the table: no go-live event fires, only the sweep notices it.
+    await db.insert(s.shopPincodes).values({ shopId: shop!.id, pincode: '492004', shippingPaise: 4000 });
+    expect((await read()).status).toBe('pending');
+    const res = await sweepPendingShops(t());
+    expect(res.live).toBeGreaterThanOrEqual(1);
+    expect((await read()).status).toBe('approved');
   });
 });
 

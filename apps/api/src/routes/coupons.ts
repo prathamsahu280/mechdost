@@ -1,5 +1,5 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-import type { Context } from 'hono';
+import type { Context, MiddlewareHandler } from 'hono';
 import {
   cityIdByCode,
   cityScopeFrom,
@@ -57,9 +57,10 @@ export const COUPON_CHECK_USER_RATE: RateRule = {
   windowSeconds: 3600,
   failClosed: true,
 };
+/** Per IP: shops, offices and carrier NAT share one address, so this is far above one person's use (audit 2026-12-10, A-H1). */
 export const COUPON_CHECK_IP_RATE: RateRule = {
   name: 'coupon_check_ip',
-  limit: 60,
+  limit: 300,
   windowSeconds: 3600,
   failClosed: true,
 };
@@ -224,6 +225,23 @@ const shopDecide = createRoute({
   },
 });
 
+/**
+ * The checkout asks for the automatic offer on every cart change with no code in the body; that call guesses nothing,
+ * so only calls carrying a typed code are counted against the guess limits (audit 2026-12-10, A-H1).
+ */
+function whenCodeTyped(mw: MiddlewareHandler<AppEnv>): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    const typed =
+      typeof body === 'object' &&
+      body !== null &&
+      'code' in body &&
+      (body as { code?: unknown }).code != null;
+    if (!typed && body !== null) return next();
+    return mw(c, next);
+  };
+}
+
 export function couponRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
 
@@ -236,12 +254,12 @@ export function couponRoutes(deps: AppDeps, cache: SessionCache) {
   // Customer: one pattern per prefix (L54). Anonymous IP limit first (cheap), then sign-in, then the per-user limit.
   app.use(
     '/checkout/coupon',
-    rateLimit(deps.rateLimiter, COUPON_CHECK_IP_RATE, (c) => c.get('clientIp')),
+    whenCodeTyped(rateLimit(deps.rateLimiter, COUPON_CHECK_IP_RATE, (c) => c.get('clientIp'))),
   );
   app.use('/checkout/coupon', authenticate(deps, cache));
   app.use(
     '/checkout/coupon',
-    rateLimit(deps.rateLimiter, COUPON_CHECK_USER_RATE, (c) => c.get('auth').user.id),
+    whenCodeTyped(rateLimit(deps.rateLimiter, COUPON_CHECK_USER_RATE, (c) => c.get('auth').user.id)),
   );
   app.use('/checkout/coupon', forbidSellers);
   app.use('/checkout/coupon', requireCustomerVerified(deps));

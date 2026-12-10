@@ -160,7 +160,11 @@ function toAddress(r: AddressRow): AddressRecord {
   };
 }
 
-/** One address of this user (or all of them, oldest first) with the PIN's city and state names. */
+/**
+ * One address of this user (or all of them, oldest first) with the PIN's city and state names. City, state and
+ * "serviceable" come from the PIN's current row, never the address's own columns frozen at save time, the same rule
+ * checkout and quotes use (audit 2026-12-10, A-H3).
+ */
 async function readAddresses(
   tx: Tx,
   userId: string,
@@ -175,12 +179,12 @@ async function readAddresses(
              ${cityName} as city_name, ${stateName} as state_name,
              ST_Y(a.location::geometry) as lat, ST_X(a.location::geometry) as lng,
              a.is_default_shipping, a.is_default_billing,
-             (a.city_id is not null and c.status = 'live' and p.active) as serviceable,
+             (p.city_id is not null and c.status = 'live' and p.active) as serviceable,
              a.version
         from addresses a
         join pincodes p on p.pincode = a.pincode
-        join states st on st.id = a.state_id
-        left join cities c on c.id = a.city_id
+        join states st on st.id = p.state_id
+        left join cities c on c.id = p.city_id
        where a.user_id = ${userId} and a.deleted_at is null
          ${id === undefined ? sql`` : sql`and a.id = ${id}`}
        order by a.created_at, a.id`),

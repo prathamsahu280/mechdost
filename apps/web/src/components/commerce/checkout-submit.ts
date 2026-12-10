@@ -272,6 +272,11 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
       setOnlineNote({ text: couponT('err_changed') });
       return;
     }
+    if (result.reason === 'api') {
+      const specific = checkoutErrorKey(result.code ?? '');
+      setOnlineNote({ text: t(specific ?? 'online_unavailable') });
+      return;
+    }
     setOnlineNote({
       text: t(`online_${result.reason}`),
       link: result.reason === 'sign_in' || result.reason === 'verify_email' ? result.reason : undefined,

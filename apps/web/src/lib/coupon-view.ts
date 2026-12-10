@@ -45,6 +45,11 @@ export function couponErrorKey(codeOrReason: string): CouponErrorKey {
   }
 }
 
+/** A failed check that says nothing about the coupon (busy, offline): the applied offer must stay. */
+export function couponCheckIsTransient(code: string): boolean {
+  return ['RATE_LIMITED', 'HTTP_429', 'NETWORK', 'UNAVAILABLE'].includes(code) || /^HTTP_5\d\d$/.test(code);
+}
+
 export interface ConditionLine {
   key: 'cond_percent' | 'cond_flat' | 'cond_free' | 'cond_cap' | 'cond_min' | 'cond_ends' | 'cond_first';
   /** Plain numbers / paise; the screen formats them. */

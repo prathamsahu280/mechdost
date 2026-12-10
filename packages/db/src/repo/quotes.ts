@@ -1493,7 +1493,7 @@ async function queueOfferEmail(tx: Tx, q: LockedQuote, offerVersion: number, val
  */
 export async function queueQuoteExpiringEmails(
   db: Tx,
-  opts: { hoursAhead?: number; limit?: number } = {},
+  opts: { hoursAhead?: number; limit?: number; onRowError?: (id: string, error: unknown) => void } = {},
 ): Promise<number> {
   const hours = Math.min(Math.max(Math.floor(opts.hoursAhead ?? 24), 1), 72);
   const limit = Math.min(Math.max(opts.limit ?? 100, 1), 500);
@@ -1507,24 +1507,29 @@ export async function queueQuoteExpiringEmails(
       limit ${limit}`),
   );
   let queued = 0;
+  // One bad offer never starves the later ones (audit 2026-12-10, B-H5).
   for (const r of due) {
-    const sent = await db.transaction(async (tx) => {
-      // The WhatsApp reminder shares the sweep; its own dedupe key (offer id) keeps it to one per offer.
-      await queueQuoteWhatsApp(tx, {
-        userId: r.user_id,
-        quoteCode: r.code,
-        event: 'quote.expiring',
-        dedupe: r.offer_id,
+    try {
+      const sent = await db.transaction(async (tx) => {
+        // The WhatsApp reminder shares the sweep; its own dedupe key (offer id) keeps it to one per offer.
+        await queueQuoteWhatsApp(tx, {
+          userId: r.user_id,
+          quoteCode: r.code,
+          event: 'quote.expiring',
+          dedupe: r.offer_id,
+        });
+        return queueEmail(tx, {
+          template: 'quote_expiring',
+          entityId: r.offer_id,
+          version: 1,
+          userId: r.user_id,
+          payload: { quoteCode: r.code, validUntil: istDateString(new Date(r.valid_until)) },
+        });
       });
-      return queueEmail(tx, {
-        template: 'quote_expiring',
-        entityId: r.offer_id,
-        version: 1,
-        userId: r.user_id,
-        payload: { quoteCode: r.code, validUntil: istDateString(new Date(r.valid_until)) },
-      });
-    });
-    if (sent) queued += 1;
+      if (sent) queued += 1;
+    } catch (error) {
+      opts.onRowError?.(r.offer_id, error);
+    }
   }
   return queued;
 }

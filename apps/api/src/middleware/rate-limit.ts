@@ -51,8 +51,19 @@ export function rateLimitRefunding(
     const k = key(c);
     await enforceRate(c, limiter, rule, k);
     await next();
-    if (c.res.status >= 400) await limiter.credit?.(rule, k, weight);
+    if (c.res.status >= 400 && !(await failedHumanCheck(c))) await limiter.credit?.(rule, k, weight);
   });
+}
+
+/** A failed Turnstile still counts against the IP: only validation and server errors are given back. */
+async function failedHumanCheck(c: Context<AppEnv>): Promise<boolean> {
+  if (c.res.status !== 400) return false;
+  const body: unknown = await c.res
+    .clone()
+    .json()
+    .catch(() => null);
+  const code = (body as { error?: { code?: unknown } } | null)?.error?.code;
+  return code === 'TURNSTILE_FAILED';
 }
 
 /**

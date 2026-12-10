@@ -113,3 +113,38 @@ describe('after Razorpay took the payment', () => {
     expect(await payOnline(INPUT)).toEqual({ ok: true, orderCode: 'MD-RPR-2026-CCCCCC' });
   });
 });
+
+describe('payOnline hides no actionable API code (audit 2026-12-10, A-H2)', () => {
+  const err = (status: number, code: string) => json(status, { error: { code, message: 'x' } });
+
+  it('a quote refused for the PIN or the rate limit comes back as that code', async () => {
+    for (const [status, code] of [
+      [422, 'PINCODE_NOT_SERVICEABLE'],
+      [429, 'RATE_LIMITED'],
+      [400, 'VALIDATION'],
+    ] as const) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.resolve(err(status, code))),
+      );
+      expect(await payOnline(INPUT)).toEqual({ ok: false, reason: 'api', code });
+    }
+  });
+
+  it('a server error on the quote stays unavailable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(err(500, 'INTERNAL'))),
+    );
+    expect(await payOnline(INPUT)).toMatchObject({ ok: false, reason: 'unavailable' });
+  });
+
+  it('a place error with its own code passes through; a 5xx stays unavailable', async () => {
+    fakeApi({ place: () => err(429, 'RATE_LIMITED') });
+    expect(await payOnline(INPUT)).toEqual({ ok: false, reason: 'api', code: 'RATE_LIMITED' });
+    fakeApi({ place: () => err(422, 'CART_MAX_LINES') });
+    expect(await payOnline(INPUT)).toEqual({ ok: false, reason: 'api', code: 'CART_MAX_LINES' });
+    fakeApi({ place: () => err(503, 'UNAVAILABLE') });
+    expect(await payOnline(INPUT)).toMatchObject({ ok: false, reason: 'unavailable' });
+  });
+});

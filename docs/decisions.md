@@ -6659,3 +6659,12 @@ absolutely hate it so check the whole site and audit it and fix it".
   labels keep the orange ring (the founder spoke of input boxes only; queued as a question). Per-field orange Tailwind
   classes removed; gates: `field-focus-neutral.test.ts`, `tokens.test.ts` (new pairs), the UI audit rule `c-focus`
   (field ring 2 px / offset 0 / `--color-focus-field`). New token `--color-focus-field` in `packages/ui/src/tokens.css`.
+
+## 2026-12-10 - Audit A/B fixes (builder)
+
+- A-H1 coupons: the checkout's automatic-offer lookup (no code) is no longer counted against the coupon guess limits, the per-IP guess limit is 300/h (was 60, shops and carrier NAT share IPs), and a busy/offline check keeps the applied coupon and shows the rate message.
+- A-H2 online checkout: payOnline returns reason api with the code for any non-5xx refusal (quote or place), shown through checkoutErrorKey (new messages for too many lines and a busy cart, en+hi); only 5xx and network failures say "online payment unavailable".
+- A-H3 saved addresses: city, state and serviceable come from the PIN row (pincodes.city_id/state_id), not the address columns frozen at save time; the open-Chhattisgarh courier fallback already covered remote PINs and now local PINs that gained a live city also show serviceable.
+- B-H4/A-H4 public forms: the per-IP limit of seller applications, fleet enquiries and the guest support form is now rateLimitRefunding; validation and server errors give the unit back, a failed Turnstile (400 TURNSTILE_FAILED) still counts, and the per-phone limits are unchanged.
+- B-H5/U3 worker sweeps: autoCloseResolvedTickets, notifyServedWaitlist, queueQuoteExpiringEmails and releaseUstaadWhatsAppHolds isolate each row (try/catch) and report the row id through an onRowError hook the worker logs; a failing Ustaad hold is pushed 10 min forward so the loop moves on. Tested for the ticket sweep only.
+- B-H1 pending shops: an hourly worker sweep (sweepPendingShops) re-checks the go-live gates for every pending shop, and staff with partners:approve can POST /admin/shops/{shopId}/activate (version CAS, city scope, audited by shop.went_live). The gates are never skipped: an unready shop answers 409 NOT_READY_TO_GO_LIVE. The admin console button is not built yet (API only).
