@@ -1079,13 +1079,6 @@
       "when": 1798300000000,
       "tag": "0159_roadside_open_districts",
       "breakpoints": true
-    },
-    {
-      "idx": 154,
-      "version": "7",
-      "when": 1796921109025,
-      "tag": "0154_black_alice",
-      "breakpoints": true
     }
   ]
 }

@@ -19490,7 +19490,7 @@
           "type": "text[]",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{493885,493881}'::text[]"
+          "default": "'{493885,493881,493992,491222,491230,491338,493445}'::text[]"
         },
         "updated_by": {
           "name": "updated_by",
