@@ -88,7 +88,10 @@ describe('public cache rules', () => {
   it('every route that moves stock clears the catalogue (guard: callers of shop_inventory writers, transitively)', () => {
     const movers = stockMovingRoutes();
     expect(movers.length).toBeGreaterThan(5);
-    const missing = movers.filter((r) => !(writeTagsFor(r) ?? []).includes('catalogue'));
+    // The WhatsApp webhook clears the catalogue at run time, only when a staff Route/Approve button acted
+    // (`cacheWriteTags`, 2026-12-10), so ordinary chat messages keep the cache; the middleware test checks that path.
+    const dynamic = new Set(['/webhooks/whatsapp']);
+    const missing = movers.filter((r) => !dynamic.has(r) && !(writeTagsFor(r) ?? []).includes('catalogue'));
     expect(missing).toEqual([]);
     expect(movers).toContain('/v1/quotes/x/accept');
   });

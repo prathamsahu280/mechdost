@@ -90,9 +90,11 @@ export function publicCacheInvalidate(cache: PublicCache, revalidate: (tags: rea
       });
       tags = CACHE_TAGS;
     }
+    const extra = c.get('cacheWriteTags') ?? [];
+    if (extra.length > 0) tags = [...new Set([...tags, ...extra])];
     if (tags.length === 0) return;
     await cache.invalidate(tags);
-    const web = webTagsFor(rule ?? { tags });
+    const web = webTagsFor(extra.length > 0 || !rule ? { tags } : rule);
     if (web.length > 0) revalidate(web);
   });
 }

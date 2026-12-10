@@ -173,8 +173,8 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
               type: 'staff_button',
               payload: { type: m.type, timestamp: m.timestamp },
             });
-            if (first && deps.keyring)
-              await handleStaffButton(
+            if (first && deps.keyring) {
+              const result = await handleStaffButton(
                 {
                   db: deps.db,
                   secret: cfg.actionSecret ?? null,
@@ -187,7 +187,11 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
                   requestId: c.get('requestId'),
                   ...safeError(error),
                 });
+                return null;
               });
+              // An approval opens a shop or workshop and a route moves stock: clear those public answers.
+              if (result === 'done') c.set('cacheWriteTags', ['catalogue', 'workshops']);
+            }
             continue;
           }
           await recordWebhookEvent(deps.db, {

@@ -376,6 +376,14 @@ function miniApp(cache: PublicCache, revalidated: string[][] = []) {
   });
   app.put('/v1/admin/prices-refused/:sku', (c) => c.json({ error: 'x' }, 422));
   app.post('/v1/events', (c) => c.json({ ok: true }));
+  // The WhatsApp webhook: a chat message clears nothing; a staff button that acted sets its own tags.
+  app.post('/webhooks/whatsapp', (c) => {
+    if (c.req.query('acted') === '1') {
+      price = 80;
+      c.set('cacheWriteTags', ['catalogue', 'workshops']);
+    }
+    return c.json({ ok: true });
+  });
   return { app, runs: () => runs };
 }
 
@@ -436,6 +444,21 @@ describe('middleware', () => {
     await app.request('/v1/events', { method: 'POST' });
     expect((await app.request(url)).headers.get('x-cache')).toBe('HIT');
     expect(revalidated).toEqual([]);
+  });
+
+  it('the WhatsApp webhook clears the catalogue only when a staff button acted (2026-12-10)', async () => {
+    const revalidated: string[][] = [];
+    const { app } = miniApp(new PublicCache({ redis: new FakeRedis() }), revalidated);
+    const url = '/v1/catalogue/products/exide-a?city=RPR';
+    await app.request(url);
+    await app.request('/webhooks/whatsapp', { method: 'POST' });
+    expect((await app.request(url)).headers.get('x-cache')).toBe('HIT');
+    expect(revalidated).toEqual([]);
+    await app.request('/webhooks/whatsapp?acted=1', { method: 'POST' });
+    const after = await app.request(url);
+    expect(after.headers.get('x-cache')).toBe('MISS');
+    expect(((await after.json()) as { price: number }).price).toBe(80);
+    expect(revalidated).toEqual([['catalogue', 'workshops']]);
   });
 
   it('never stores errors or private answers', async () => {

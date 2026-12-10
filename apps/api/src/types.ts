@@ -1,3 +1,4 @@
+import type { CacheTag } from './cache/public-cache-rules';
 import type { Keyring } from '@mechdost/db/crypto';
 import type { SignInThrottle } from './auth/signin-throttle';
 import type { Tx, UserRecord } from '@mechdost/db/repo';
@@ -145,5 +146,7 @@ export interface AppEnv {
     ustaadMember?: MemberView;
     /** A staff reader of the network without a membership (Q-U-STAFF1; set by `requireUstaadMember` on GETs only). */
     ustaadStaffViewer?: UstaadStaffViewer;
+    /** Extra public-cache tags a write cleared by what it actually did (a route whose rule clears none; 2026-12-10). */
+    cacheWriteTags?: readonly CacheTag[];
   };
 }

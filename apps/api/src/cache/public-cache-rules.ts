@@ -281,11 +281,13 @@ export const WRITE_RULES: readonly WriteRule[] = [
     why: 'own account, conversations, requests and analytics; product photo writes go through admin or shop routes',
   },
   {
-    path: /^\/v1\/admin\/(staff|customers|notifications|support|usage|ops-health|ops|exports|assistant|garage|vehicles|quotes|service-requests|business-applications|errors|audit|mechanics|ustaad|coins|delivery|scope|analytics|cod|cod-requests|payouts)(\/|$)/,
+    path: /^\/v1\/admin\/(staff|customers|notifications|support|usage|ops-health|ops|exports|assistant|garage|vehicles|quotes|service-requests|business-applications|errors|audit|mechanics|ustaad|coins|delivery|scope|analytics|cod|cod-requests|payouts|me)(\/|$)/,
     tags: NONE,
     why: 'staff tools whose data no cached public answer shows',
   },
-  { path: /^\/webhooks\/whatsapp$/, tags: NONE, why: 'messages only' },
+  // A staff Approve/Route button that acted sets `cacheWriteTags` itself (catalogue, workshops), so ordinary chat
+  // messages never clear the cache (2026-12-10).
+  { path: /^\/webhooks\/whatsapp$/, tags: NONE, why: 'messages; staff buttons clear their own tags' },
 ];
 
 export function writeRuleFor(path: string): WriteRule | null {
