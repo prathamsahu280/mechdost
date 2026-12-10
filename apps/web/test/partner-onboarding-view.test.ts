@@ -19,6 +19,11 @@ describe('applyErrorView (seller form on the API)', () => {
 
   it('APPLICATION_INVALID without fields falls back to a form message, never a blank', () => {
     expect(applyErrorView('APPLICATION_INVALID')).toEqual({ fields: {}, form: 'api_errGeneric' });
+    // An invite whose delivery area cannot be built (no active PIN codes in the city): a PIN message, not a bare generic one.
+    expect(applyErrorView('COVERAGE')).toEqual({
+      fields: { pincode: 'api_errPincodeNotServed' },
+      form: null,
+    });
   });
 
   it('PIN, product and invite-city refusals land on their field with a specific message', () => {
