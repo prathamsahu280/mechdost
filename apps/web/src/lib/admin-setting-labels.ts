@@ -32,6 +32,7 @@ export const SETTING_LABEL = {
   'partners.warning_threshold': 'api_set_partners_warning_threshold',
   'partners.warning_window_days': 'api_set_partners_warning_window_days',
   'partners.agreement_required': 'api_set_partners_agreement_required',
+  'partners.list_picked_products_on_approval': 'api_set_partners_list_picked_products_on_approval',
   'orders.customer_self_cancel_cod': 'api_set_orders_customer_self_cancel_cod',
   'orders.customer_self_cancel_online': 'api_set_orders_customer_self_cancel_online',
   'orders.acceptance_timeout_min': 'api_set_orders_acceptance_timeout_min',

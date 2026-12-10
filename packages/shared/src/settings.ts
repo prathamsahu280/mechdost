@@ -80,6 +80,12 @@ export const OPERATIONAL_SETTINGS = {
    */
   'partners.agreement_required': { kind: 'boolean', default: false },
   /**
+   * On approving a seller application, the products the seller picked become the new shop's offers wherever the admin
+   * has set a city price (audit B-H2, 2026-12-10). Stock starts at 0 and the shop stays pending; products with no admin
+   * price are left for the shop to price. Off = the shop lists everything itself.
+   */
+  'partners.list_picked_products_on_approval': { kind: 'boolean', default: true },
+  /**
    * Customers may cancel their own cash-on-delivery order until the shop confirms it. Off by default: cancelling
    * goes through support (Q25, user 2026-11-13). Copied onto each order at checkout (`orders.cancellable_until_status`).
    */

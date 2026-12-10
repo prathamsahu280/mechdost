@@ -84,6 +84,7 @@ const SETTING_HELP = {
   'partners.warning_threshold': 'help_partners_warning_threshold',
   'partners.warning_window_days': 'help_partners_warning_window_days',
   'partners.agreement_required': 'help_partners_agreement_required',
+  'partners.list_picked_products_on_approval': 'help_partners_list_picked_products_on_approval',
   'orders.customer_self_cancel_cod': 'help_orders_customer_self_cancel_cod',
   'orders.customer_self_cancel_online': 'help_orders_customer_self_cancel_online',
   'orders.acceptance_timeout_min': 'help_orders_acceptance_timeout_min',

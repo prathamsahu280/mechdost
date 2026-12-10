@@ -2,6 +2,8 @@
 
 Done in order: A-H1 coupon 429 (see decisions 2026-12-10).; A-H2 online codes; A-H3 address join; B-H4/A-H4 IP refunds; B-H5 sweeps; B-H1 pending sweep + activate API
 
+- B-H2 done (picked products become offers on approval, setting partners.list_picked_products_on_approval).
+
 ## 2026-12-10 - Release blocker: /checkout JS budget (builder, worktree branch; not pushed)
 
 CI run 48400041422 (job "Browser suites (demo mode)", JS budget): `/checkout` 182.4 KB gz, `/orders/...?new=1` 179.3, others
