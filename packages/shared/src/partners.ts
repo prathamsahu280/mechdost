@@ -15,7 +15,12 @@ import {
   MECHANIC_SERVICE_RADII_KM,
   WORKSHOP_APPLICANT_ROLES,
 } from './partner-codes';
-import { USTAAD_SEGMENT_CODES, USTAAD_SPECIALITY_CODES, USTAAD_WORK_CODES } from './ustaad/codes';
+import {
+  USTAAD_MAX_SPECIALITIES,
+  USTAAD_SEGMENT_CODES,
+  USTAAD_SPECIALITY_CODES,
+  USTAAD_WORK_CODES,
+} from './ustaad/codes';
 
 /** At most this many products on one application (a large shop can add more after approval). */
 export const APPLICATION_PRODUCTS_MAX = 500;
@@ -87,7 +92,7 @@ export const MechanicApplicationSchema = z
   .object({
     name: z.string().trim().min(2).max(80),
     pincode: z.string().regex(/^[1-9]\d{5}$/),
-    specialities: z.array(z.enum(USTAAD_SPECIALITY_CODES)).max(12),
+    specialities: z.array(z.enum(USTAAD_SPECIALITY_CODES)).max(USTAAD_MAX_SPECIALITIES),
     yearsClaimed: z.number().int().min(0).max(60),
     serviceRadiusKm: z.literal([...MECHANIC_SERVICE_RADII_KM]),
     note: z.string().trim().max(300).optional(),

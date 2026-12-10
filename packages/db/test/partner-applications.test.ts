@@ -19,6 +19,7 @@ import {
   listInvites,
   openInvite,
   rejectApplication,
+  setAdminPrice,
   revokeInvite,
   submitSellerApplication,
   syncRbacCatalogue,
@@ -417,5 +418,86 @@ describe('duplicate GSTIN flag after approval (live bug 2026-12-09)', () => {
       keyring,
     });
     expect((await getApplication(t(), ALL, app.code, keyring)).duplicateGstin).toBe(true);
+  });
+});
+
+describe('picked products become offers on approval (audit B-H2, 2026-12-10)', () => {
+  const approveWith = async (phone: string) => {
+    const app = await submitSellerApplication(t(), {
+      application: application({ phone }),
+      source: 'public',
+      keyring,
+    });
+    const detail = await getApplication(t(), ALL, app.code, keyring);
+    const { shopId } = await approveApplication(t(), {
+      scope: ALL,
+      code: app.code,
+      expectedVersion: detail.version,
+      staffUserId: staff,
+      coverage: [{ pincode: '492004', shippingPaise: 4000, leadDays: 2 }],
+      keyring,
+    });
+    return shopId;
+  };
+  const offersOf = (shopId: string) =>
+    db
+      .select({
+        sku: s.productVariants.sku,
+        selling: s.shopInventory.sellingPaise,
+        onHand: s.shopInventory.onHand,
+      })
+      .from(s.shopInventory)
+      .innerJoin(s.productVariants, eq(s.productVariants.id, s.shopInventory.variantId))
+      .where(eq(s.shopInventory.shopId, shopId));
+
+  it('lists the picked packs that have an admin city price, leaves the rest, and the shop stays pending', async () => {
+    await setAdminPrice(t(), {
+      sku: 'CAS-ACT4T-0900',
+      cityCode: 'RPR',
+      pincode: null,
+      pricePaise: 45_000,
+      expectedVersion: null,
+      staffUserId: staff,
+    });
+    const shopId = await approveWith('+919822222201');
+    expect(await offersOf(shopId)).toEqual([{ sku: 'CAS-ACT4T-0900', selling: 45_000, onHand: 0 }]);
+    const [shop] = await db.select().from(s.shops).where(eq(s.shops.id, shopId));
+    expect(shop?.status).toBe('pending');
+  });
+
+  it('does nothing when the setting is off', async () => {
+    await db.insert(s.settings).values({
+      key: 'partners.list_picked_products_on_approval',
+      value: false,
+      cityId: null,
+      updatedBy: staff,
+    });
+    const shopId = await approveWith('+919822222202');
+    expect(await offersOf(shopId)).toEqual([]);
+  });
+});
+
+describe('a rejected application does not make a re-applying seller a duplicate (audit B-M6, 2026-12-10)', () => {
+  it('the same GSTIN after a rejection is not flagged', async () => {
+    const GST = '22QWERT5678Y1ZM';
+    const first = await submitSellerApplication(t(), {
+      application: application({ gstNumber: GST, phone: '+919844444401' }),
+      source: 'public',
+      keyring,
+    });
+    const detail = await getApplication(t(), ALL, first.code, keyring);
+    await rejectApplication(t(), {
+      scope: ALL,
+      code: first.code,
+      expectedVersion: detail.version,
+      staffUserId: staff,
+      reasonCode: 'other',
+    });
+    const again = await submitSellerApplication(t(), {
+      application: application({ gstNumber: GST, phone: '+919844444402' }),
+      source: 'public',
+      keyring,
+    });
+    expect((await getApplication(t(), ALL, again.code, keyring)).duplicateGstin).toBe(false);
   });
 });

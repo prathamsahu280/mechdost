@@ -226,6 +226,23 @@ describe('wishlist', () => {
     expect((await listWishlist(t(), a, 'hi')).items).toHaveLength(1);
   });
 
+  it('does not count products that were hidden after they were saved (audit A-M6, 2026-12-10)', async () => {
+    const u = await user();
+    await setWishlisted(t(), u, slugs[0]!, true);
+    await setWishlisted(t(), u, slugs[1]!, true);
+    await db.execute(sql`update products set status = 'draft' where slug = ${slugs[0]!}`);
+    try {
+      const list = await listWishlist(t(), u, 'en');
+      expect(list.items).toHaveLength(1);
+      // The count the toggle returns, and the version of the list, follow what the customer can see.
+      const again = await setWishlisted(t(), u, slugs[1]!, true);
+      expect(again.count).toBe(1);
+      expect(again.version).toBe(list.version);
+    } finally {
+      await db.execute(sql`update products set status = 'live' where slug = ${slugs[0]!}`);
+    }
+  });
+
   it('stops at 100 products, also when adds arrive together', async () => {
     const u = await user();
     // 100 distinct products: the demo catalogue has fewer, so fill the table directly with real product rows.

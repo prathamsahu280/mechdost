@@ -88,6 +88,8 @@ export const USTAAD_WORK_CODES = [
 export type UstaadWorkCode = (typeof USTAAD_WORK_CODES)[number];
 export const USTAAD_SPECIALITY_CODES = [...USTAAD_SEGMENT_CODES, ...USTAAD_WORK_CODES] as const;
 export type UstaadSpecialityCode = (typeof USTAAD_SPECIALITY_CODES)[number];
+/** Most specialities one member or applicant may pick; the join form, the mechanic form and the API all use it. */
+export const USTAAD_MAX_SPECIALITIES = 12;
 export const USTAAD_SPECIALITY_STEPS = ['shuru', 'pakka', 'mahir'] as const;
 
 /** Proofs chosen at join or from Me (certificate is "Coming soon", PENDING #28). */

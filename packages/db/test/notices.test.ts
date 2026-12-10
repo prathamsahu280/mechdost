@@ -18,6 +18,7 @@ import {
   queueEmail,
   queueNotice,
   queueOfferExpiryReminders,
+  queueOrderSlaAlerts,
   queueRefundOverdueAlerts,
   queueStaffNotice,
   queueStaffOrderPlaced,
@@ -461,6 +462,36 @@ describe('staff notices', () => {
     expect(await queueRefundOverdueAlerts(t(), 24)).toBe(1);
     expect(await queueRefundOverdueAlerts(t(), 24)).toBe(0); // once per refund
     expect((await rows(F.finance)).map((r) => r.kind)).toEqual(['staff.refund_overdue']);
+  });
+
+  const T = { confirmed: 4, packed: 24, out_for_delivery: 48 } as const;
+  it('alerts ops staff once per order and stage when an order sits past its limit', async () => {
+    const { order } = await placedOrder(F.city!, 'MD-RPR-2026-NSMAFF');
+    F.ops = (await db.insert(s.users).values({ firebaseUid: 'fb-n-ops-sla' }).returning())[0]!.id;
+    await grantRole(t(), { userId: F.ops, role: 'ops_manager', grantedBy: null });
+    await db.update(s.orders).set({ status: 'confirmed', shopId: F.shop! }).where(eq(s.orders.id, order.id));
+    await db.insert(s.orderEvents).values({
+      orderId: order.id,
+      fromStatus: 'awaiting_shop',
+      toStatus: 'confirmed',
+      actorType: 'shop',
+    });
+    const later = (h: number) => new Date(Date.now() + h * 3_600_000);
+    expect(await queueOrderSlaAlerts(t(), T, undefined, later(3))).toBe(0); // not yet past its limit
+    expect(await queueOrderSlaAlerts(t(), T, undefined, later(5))).toBeGreaterThan(0);
+    expect(await queueOrderSlaAlerts(t(), T, undefined, later(5))).toBe(0); // once per order and stage
+    expect((await rows(F.ops!)).filter((r) => r.kind === 'staff.order_sla_breach')).toHaveLength(1);
+    // The next stage is a new alert after its own limit.
+    await db.update(s.orders).set({ status: 'packed' }).where(eq(s.orders.id, order.id));
+    await db.insert(s.orderEvents).values({
+      orderId: order.id,
+      fromStatus: 'confirmed',
+      toStatus: 'packed',
+      actorType: 'shop',
+    });
+    expect(await queueOrderSlaAlerts(t(), T, undefined, later(5))).toBe(0);
+    expect(await queueOrderSlaAlerts(t(), T, undefined, later(25))).toBeGreaterThan(0);
+    expect((await rows(F.ops!)).filter((r) => r.kind === 'staff.order_sla_breach')).toHaveLength(2);
   });
 });
 

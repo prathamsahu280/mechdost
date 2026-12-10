@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MechanicApplicationSchema } from '@mechdost/shared/partners';
 import { MECHANIC_SERVICE_RADII_KM } from '@mechdost/shared/partner-codes';
-import { USTAAD_SEGMENT_CODES, USTAAD_WORK_CODES } from '@mechdost/shared/ustaad/codes';
+import {
+  USTAAD_MAX_SPECIALITIES,
+  USTAAD_SEGMENT_CODES,
+  USTAAD_SPECIALITY_CODES,
+  USTAAD_WORK_CODES,
+} from '@mechdost/shared/ustaad/codes';
 import {
   emptyMechanicDraft,
   mechanicBody,
@@ -22,6 +27,18 @@ const filled: MechanicDraft = {
 };
 
 describe('mechanic application form rules (founder 2026-12-01)', () => {
+  it('more skills than the API takes are an error, not a generic 400 (audit U2)', () => {
+    const over: MechanicDraft = { ...filled, specialities: [...USTAAD_SPECIALITY_CODES] };
+    expect(mechanicErrors(over).specialities).toBe('mechErrSkillsMax');
+    const atCap: MechanicDraft = {
+      ...filled,
+      specialities: USTAAD_SPECIALITY_CODES.slice(0, USTAAD_MAX_SPECIALITIES),
+    };
+    expect(mechanicErrors(atCap).specialities).toBeUndefined();
+    expect(MechanicApplicationSchema.safeParse(mechanicBody(atCap)).success).toBe(true);
+    expect(MechanicApplicationSchema.safeParse(mechanicBody(over)).success).toBe(false);
+  });
+
   it('an empty form reports every required field', () => {
     expect(mechanicErrors(emptyMechanicDraft())).toEqual({
       name: 'errName',

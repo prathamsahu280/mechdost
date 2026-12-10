@@ -114,6 +114,8 @@ describe('shop portal on the API', () => {
 
 describe('admin routing on the API', () => {
   it('allows each staff action exactly where the order state machine does', () => {
+    expect(adminActions('out_for_delivery', 'agent').override).toBe(false); // agent orders use the job override
+    expect(adminActions('out_for_delivery', 'shop').override).toBe(true);
     expect(adminActions('placed')).toEqual({ route: true, reject: true, cancel: true, override: false });
     expect(adminActions('needs_rerouting')).toEqual({
       route: true,
@@ -183,6 +185,31 @@ describe('API errors and shop prices', () => {
       'HTTP_500',
       'SOMETHING_NEW',
     ];
+    // Codes the shop and admin order routes return (audit B-M1, 2026-12-10): none may fall to the generic text.
+    const shopCodes = [
+      'STOCK_NOT_HELD',
+      'AGENT_DELIVERY',
+      'COURIER_DETAILS',
+      'DECLINE_REASON',
+      'REJECT_REASON',
+      'REJECT_MESSAGE',
+      'OVERRIDE_REASON',
+      'SHOP_PRICE_REQUIRED',
+      'SHOP_PRICE_ABOVE_CUSTOMER',
+      'SHOP_PRICE_ABOVE_NET',
+      'SHOP_PRICE_FORBIDDEN',
+      'NOT_READY_TO_GO_LIVE',
+      'STOCK_BELOW_RESERVED',
+      'STALE_OFFER',
+      'LISTING_BLOCKED',
+      'PRICE_INVALID',
+      'STOCK_INVALID',
+      'MRP_MISSING',
+      'PRICE_NEEDS_APPROVAL',
+      'ALREADY_LISTED',
+    ];
+    for (const code of shopCodes) expect(apiErrorKey(code)).toBe(`api_err_${code}`);
+    codes.push(...shopCodes);
     for (const code of codes) {
       const key = apiErrorKey(code);
       expect(key.startsWith('api_err_')).toBe(true);

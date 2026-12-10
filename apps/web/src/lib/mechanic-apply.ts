@@ -1,6 +1,7 @@
 import { MECHANIC_SERVICE_RADII_KM, type MechanicServiceRadiusKm } from '@mechdost/shared/partner-codes';
 import type { MechanicApplication } from '@mechdost/shared/partners';
 import {
+  USTAAD_MAX_SPECIALITIES,
   USTAAD_SEGMENT_CODES,
   USTAAD_WORK_CODES,
   type UstaadSpecialityCode,
@@ -24,7 +25,13 @@ export interface MechanicDraft {
 export type MechanicField =
   'name' | 'pincode' | 'specialities' | 'yearsClaimed' | 'serviceRadiusKm' | 'consent';
 export type MechanicErrorKey =
-  'errName' | 'errPincode' | 'mechErrSkills' | 'mechErrYears' | 'mechErrRadius' | 'errConsent';
+  | 'errName'
+  | 'errPincode'
+  | 'mechErrSkills'
+  | 'mechErrSkillsMax'
+  | 'mechErrYears'
+  | 'mechErrRadius'
+  | 'errConsent';
 
 export const MECHANIC_RADII = MECHANIC_SERVICE_RADII_KM;
 export const MECHANIC_YEARS = Array.from({ length: 61 }, (_, i) => i);
@@ -48,6 +55,7 @@ export function mechanicErrors(d: MechanicDraft): Partial<Record<MechanicField, 
   if (!/^[1-9]\d{5}$/.test(d.pincode)) e.pincode = 'errPincode';
   const has = (codes: readonly UstaadSpecialityCode[]) => codes.some((c) => d.specialities.includes(c));
   if (!has(USTAAD_SEGMENT_CODES) || !has(USTAAD_WORK_CODES)) e.specialities = 'mechErrSkills';
+  else if (d.specialities.length > USTAAD_MAX_SPECIALITIES) e.specialities = 'mechErrSkillsMax';
   const years = Number(d.yearsClaimed);
   if (d.yearsClaimed.trim() === '' || !Number.isInteger(years) || years < 0 || years > 60)
     e.yearsClaimed = 'mechErrYears';

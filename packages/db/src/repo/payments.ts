@@ -304,7 +304,10 @@ export async function applyRazorpayPayment(
  * The window is `checkout.online_payment_minutes` of the order's city (else global), the same value that set its
  * stock hold (final review 2026-11-12, finding 7). One group failing never stops the rest. Run by the worker.
  */
-export async function expireUnpaidOnlineOrders(db: Tx): Promise<{ closed: number; failed: number }> {
+export async function expireUnpaidOnlineOrders(
+  db: Tx,
+  onRowError?: (groupId: string, err: unknown) => void,
+): Promise<{ closed: number; failed: number }> {
   const key = CHECKOUT_SETTINGS.onlinePaymentMinutes.key;
   // Same choice as `settingOr`: the city row if there is one, else the global row; a value that is not a
   // non-negative integer falls back to the registry default. Deciding it in SQL means a batch holds only groups
@@ -329,8 +332,9 @@ export async function expireUnpaidOnlineOrders(db: Tx): Promise<{ closed: number
   for (const g of due) {
     try {
       if (await expireGroup(db, g.id)) closed += 1;
-    } catch {
+    } catch (err) {
       failed += 1;
+      onRowError?.(g.id, err);
     }
   }
   return { closed, failed };

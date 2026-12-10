@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { publicCode } from '@mechdost/shared/ids';
 import {
   APPLICATION_REJECT_REASONS,
@@ -12,6 +12,7 @@ import { USTAAD_SEGMENT_CODES, USTAAD_WORK_CODES } from '@mechdost/shared/ustaad
 import { applicationMachine, type ApplicationStatus } from '@mechdost/shared/state';
 import { blindIndex, decryptField, encryptField, type Keyring } from '../crypto';
 import {
+  adminPrices,
   auditLog,
   brands,
   categories,
@@ -35,6 +36,7 @@ import { queueStaffNotice, resolveNotices } from './notices';
 import { findOpenInvite } from './partner-invites';
 import type { Tx } from './orders';
 import { grantRole } from './rbac';
+import { saveShopOffer } from './shop-inventory';
 import type { CityScope } from './routing';
 import { num, rowsOf } from './sql-rows';
 
@@ -235,6 +237,8 @@ async function isDuplicateGstin(
     .where(
       and(
         eq(partnerApplications.gstinIndex, index),
+        // A rejected application frees the number (same rule as gstinHeldElsewhere; audit B-M6).
+        sql`${partnerApplications.status} <> 'rejected'`,
         exceptId ? sql`${partnerApplications.id} <> ${exceptId}` : undefined,
       ),
     )
@@ -427,8 +431,63 @@ export async function approveApplication(
       keyring: input.keyring,
     });
     await decide(tx, app, 'approved', input.staffUserId, null, null, shopId);
+    if (await listPickedOnApproval(tx))
+      await listPickedProducts(tx, {
+        applicationId: app.id,
+        shopId,
+        cityId: app.city_id,
+        staffUserId: input.staffUserId,
+      });
     return { shopId };
   });
+}
+
+async function listPickedOnApproval(tx: Tx): Promise<boolean> {
+  const key = 'partners.list_picked_products_on_approval';
+  const [row] = rowsOf<{ value: unknown }>(
+    await tx.execute(sql`select value from settings where key = ${key} and city_id is null limit 1`),
+  );
+  return typeof row?.value === 'boolean' ? row.value : OPERATIONAL_SETTINGS[key].default;
+}
+
+/**
+ * The seller's picked products become the shop's offers where the admin has a city price (audit B-H2, 2026-12-10):
+ * price = that city price, stock 0 (the shop sets it), shop stays pending. A pack the offer rules refuse is skipped
+ * (savepoint per row); products with no admin price are left for the shop to price.
+ */
+async function listPickedProducts(
+  tx: Tx,
+  input: { applicationId: string; shopId: string; cityId: string; staffUserId: string },
+): Promise<void> {
+  const rows = await tx
+    .select({ sku: productVariants.sku, pricePaise: adminPrices.sellingPaise })
+    .from(partnerApplicationProducts)
+    .innerJoin(productVariants, eq(productVariants.productId, partnerApplicationProducts.productId))
+    .innerJoin(
+      adminPrices,
+      and(
+        eq(adminPrices.variantId, productVariants.id),
+        eq(adminPrices.cityId, input.cityId),
+        isNull(adminPrices.pincode),
+      ),
+    )
+    .where(eq(partnerApplicationProducts.applicationId, input.applicationId));
+  for (const row of rows) {
+    try {
+      await saveShopOffer(tx, {
+        shopId: input.shopId,
+        sku: row.sku,
+        expectedVersion: null,
+        changes: { sellingPaise: row.pricePaise, onHand: 0, active: true },
+        actorUserId: input.staffUserId,
+        actorRole: 'staff',
+        goLive: false,
+      });
+    } catch (err) {
+      if (!(err instanceof ValidationError || err instanceof ConflictError || err instanceof NotFoundError))
+        throw err;
+    }
+  }
 }
 
 export async function rejectApplication(

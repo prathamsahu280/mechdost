@@ -32,6 +32,7 @@ const SAMPLE = {
   count: '12',
   metric: 'Cloudflare R2 (Ustaad media): Storage',
   percent: '72',
+  stage: 'accepted but not packed',
   // My Garage reminders (design 2026-11-29)
   vehicle: 'Hero Splendor',
   item: 'Third-party insurance',

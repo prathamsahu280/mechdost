@@ -5,6 +5,7 @@
  * optional consents start unticked; the required one too (the person ticks it themselves).
  */
 import { PINCODE_RE } from '@mechdost/shared/geo';
+import { USTAAD_MAX_SPECIALITIES } from '@mechdost/shared/ustaad/codes';
 import type { USTAAD_JOIN_CONSENTS, UstaadSpecialityCode, UstaadTrack } from '@mechdost/shared/ustaad/codes';
 import type { Join } from '@mechdost/shared/ustaad/dto/members';
 
@@ -61,7 +62,15 @@ export function emptyJoinDraft(prefill?: { name?: string; pincode?: string }): J
 
 /** Message keys of `ustaad.join` this module returns (typed so `t()` accepts them). */
 export type JoinStepErrorKey =
-  'errTrack' | 'errWork' | 'errName2' | 'errPincode' | 'errArea' | 'errYears' | 'errWorkPlace' | 'errConsent';
+  | 'errTrack'
+  | 'errWork'
+  | 'errWorkMax'
+  | 'errName2'
+  | 'errPincode'
+  | 'errArea'
+  | 'errYears'
+  | 'errWorkPlace'
+  | 'errConsent';
 export type JoinApiErrorKey =
   | 'errRegion'
   | 'errName'
@@ -83,6 +92,7 @@ export function stepErrors(step: JoinStep, d: JoinDraft): Partial<Record<string,
       break;
     case 'work':
       if (d.specialities.length === 0) e.specialities = 'errWork';
+      else if (d.specialities.length > USTAAD_MAX_SPECIALITIES) e.specialities = 'errWorkMax';
       break;
     case 'details': {
       const name = d.displayName.trim();

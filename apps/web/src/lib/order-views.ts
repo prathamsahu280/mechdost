@@ -150,7 +150,10 @@ export function closedGroup(status: string): 'delivered' | 'rejected' | 'cancell
 }
 
 /** What staff may do to a sub-order now, from the shared state machine (the API checks the same). */
-export function adminActions(status: string): {
+export function adminActions(
+  status: string,
+  deliveryMode?: 'agent' | 'shop',
+): {
   route: boolean;
   reject: boolean;
   cancel: boolean;
@@ -162,7 +165,8 @@ export function adminActions(status: string): {
     route: s === 'placed' || s === 'needs_rerouting',
     reject: orderMachine.canActor(s, 'rejected', 'admin'),
     cancel: orderMachine.canActor(s, 'cancelled', 'admin'),
-    override: s === 'out_for_delivery',
+    // An agent-delivered order is closed through its delivery job; the order override answers AGENT_DELIVERY (audit B-M2).
+    override: s === 'out_for_delivery' && deliveryMode !== 'agent',
   };
 }
 
@@ -222,6 +226,26 @@ const KNOWN_ERRORS = new Set([
   'DELIVERY_CODES_UNAVAILABLE',
   'PRICE_ABOVE_MRP',
   'PRODUCT_NOT_LIVE',
+  'STOCK_NOT_HELD',
+  'AGENT_DELIVERY',
+  'COURIER_DETAILS',
+  'DECLINE_REASON',
+  'REJECT_REASON',
+  'REJECT_MESSAGE',
+  'OVERRIDE_REASON',
+  'SHOP_PRICE_REQUIRED',
+  'SHOP_PRICE_ABOVE_CUSTOMER',
+  'SHOP_PRICE_ABOVE_NET',
+  'SHOP_PRICE_FORBIDDEN',
+  'NOT_READY_TO_GO_LIVE',
+  'STOCK_BELOW_RESERVED',
+  'STALE_OFFER',
+  'LISTING_BLOCKED',
+  'PRICE_INVALID',
+  'STOCK_INVALID',
+  'MRP_MISSING',
+  'PRICE_NEEDS_APPROVAL',
+  'ALREADY_LISTED',
 ]);
 const ALIASES: Record<string, string> = {
   CONFLICT: 'STALE_ORDER',

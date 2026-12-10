@@ -41,7 +41,8 @@ const INVITE: Record<string, ApplyFormError> = {
 export function applyErrorView(code: string, fields: readonly string[] = []): ApplyErrorView {
   if (code === 'APPLICATION_INVALID' && fields.length > 0)
     return { fields: Object.fromEntries(fields.map((f) => [f, null])), form: null };
-  if (code === 'PINCODE_NOT_SERVED') return { fields: { pincode: 'api_errPincodeNotServed' }, form: null };
+  if (code === 'PINCODE_NOT_SERVED' || code === 'COVERAGE')
+    return { fields: { pincode: 'api_errPincodeNotServed' }, form: null };
   if (code === 'INVITE_CITY') return { fields: { pincode: 'api_errInviteCity' }, form: null };
   if (code === 'PRODUCTS') return { fields: { productSlugs: 'api_errProductsGone' }, form: null };
   const invite = INVITE[code];

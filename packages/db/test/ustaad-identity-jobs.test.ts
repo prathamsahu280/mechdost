@@ -26,6 +26,7 @@ import {
   requestUstaadVerification,
   saveUstaadSetting,
   syncRbacCatalogue,
+  ustaadMembersForLevelJob,
   ustaadAttestPage,
   type Tx,
   type UstaadFollowChangeSource,
@@ -725,5 +726,21 @@ describe('voucher trust (security review 2026-11-26)', () => {
         and(eq(s.ustaadVerifications.memberId, e.memberId), eq(s.ustaadVerifications.status, 'in_review')),
       );
     expect(rows).toHaveLength(0);
+  });
+});
+
+describe('the nightly level job reaches every member (audit U-M, 2026-12-10)', () => {
+  it('pages by id, so members beyond the first page are not skipped every night', async () => {
+    const made = [await mkMember(), await mkMember(), await mkMember()];
+    const seen: string[] = [];
+    let after: string | null = null;
+    for (let guard = 0; guard < 500; guard += 1) {
+      const page: string[] = await ustaadMembersForLevelJob(t(), 2, after);
+      seen.push(...page);
+      if (page.length < 2) break;
+      after = page.at(-1) ?? null;
+    }
+    for (const m of made) expect(seen).toContain(m.memberId);
+    expect(new Set(seen).size).toBe(seen.length); // no member twice
   });
 });

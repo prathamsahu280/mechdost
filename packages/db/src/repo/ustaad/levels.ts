@@ -289,13 +289,26 @@ export async function ustaadQualifiedFollowerCount(
   });
 }
 
-/** Members to recompute in the nightly job: active members, oldest check first (bounded batch). */
-export async function ustaadMembersForLevelJob(tx: Tx, limit = 500): Promise<string[]> {
+/**
+ * Members to recompute in the nightly job: active and restricted members, one page in id order after `afterId` (audit
+ * U-M, 2026-12-10: ordering by recent activity and stopping at 500 left everyone below the first 500 unchecked, every
+ * night). The caller pages until a page comes back short.
+ */
+export async function ustaadMembersForLevelJob(
+  tx: Tx,
+  limit = 500,
+  afterId: string | null = null,
+): Promise<string[]> {
   const rows = await tx
     .select({ id: ustaadMembers.id })
     .from(ustaadMembers)
-    .where(inArray(ustaadMembers.status, ['active', 'restricted']))
-    .orderBy(sql`${ustaadMembers.lastActiveAt} desc nulls last`)
+    .where(
+      and(
+        inArray(ustaadMembers.status, ['active', 'restricted']),
+        afterId ? sql`${ustaadMembers.id} > ${afterId}::uuid` : undefined,
+      ),
+    )
+    .orderBy(ustaadMembers.id)
     .limit(limit);
   return rows.map((r) => r.id);
 }

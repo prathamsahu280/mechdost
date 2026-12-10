@@ -217,7 +217,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
             ? { text: t('cod_price_changed') }
             : res.code === 'OUT_OF_STOCK' || res.code === 'CHECKOUT_UNAVAILABLE'
               ? { text: t('online_cart_changed') }
-              : res.code === 'COD_NOT_ALLOWED'
+              : res.code === 'COD_NOT_ALLOWED' || res.code === 'PAYMENT_METHOD_UNAVAILABLE'
                 ? { text: t('cod_not_allowed') }
                 : res.code === 'COD_NOT_ELIGIBLE'
                   ? { text: t('cod_not_eligible') }

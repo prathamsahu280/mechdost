@@ -207,7 +207,7 @@ function RoutingCard({
   const [detailError, setDetailError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const can = adminActions(item.status);
+  const can = adminActions(item.status, item.deliveryMode);
   const version = detail?.version ?? item.version;
 
   // Items, offer history and ranked shops come with the order itself; loaded for the open queues only.

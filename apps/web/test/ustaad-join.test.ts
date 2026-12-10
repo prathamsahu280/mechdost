@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { JoinDto } from '@mechdost/shared/ustaad/dto/members';
+import { USTAAD_MAX_SPECIALITIES, USTAAD_SPECIALITY_CODES } from '@mechdost/shared/ustaad/codes';
 import {
   emptyJoinDraft,
   JOIN_STEPS,
@@ -17,6 +18,7 @@ import {
   type JoinDraft,
 } from '../src/lib/ustaad/join';
 
+const OPTS = { turnstileToken: 'human-token-123', via: 'ustaad' } as const;
 const filled = (): JoinDraft => ({
   ...emptyJoinDraft(),
   track: 'ustaad',
@@ -55,6 +57,17 @@ describe('Ustaad join draft', () => {
   it('a prefill from an old application fills name and PIN (steps 3–4)', () => {
     const d = emptyJoinDraft({ name: 'Old Applicant', pincode: '492004' });
     expect(d).toMatchObject({ displayName: 'Old Applicant', pincode: '492004' });
+  });
+
+  it('the work step agrees with the API: at most USTAAD_MAX_SPECIALITIES, and the API refuses more (audit U2, 2026-12-10)', () => {
+    expect(USTAAD_SPECIALITY_CODES.length).toBeGreaterThan(USTAAD_MAX_SPECIALITIES); // the cap really bites
+    const all = [...USTAAD_SPECIALITY_CODES];
+    const atCap = { ...filled(), specialities: all.slice(0, USTAAD_MAX_SPECIALITIES) };
+    expect(stepErrors('work', atCap)).toEqual({});
+    expect(JoinDto.safeParse(joinBody(atCap, OPTS)).success).toBe(true);
+    const over = { ...filled(), specialities: all.slice(0, USTAAD_MAX_SPECIALITIES + 1) };
+    expect(stepErrors('work', over)).toEqual({ specialities: 'errWorkMax' });
+    expect(JoinDto.safeParse(joinBody(over, OPTS)).success).toBe(false);
   });
 
   it('each step blocks only on its own fields', () => {

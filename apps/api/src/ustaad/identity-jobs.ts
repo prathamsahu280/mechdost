@@ -63,13 +63,25 @@ export interface UstaadNightlyReport {
   failed: number;
 }
 
+/** Every active member, in pages of 500 by id (no member is left out by a cap). */
+async function allLevelJobMembers(db: Db): Promise<string[]> {
+  const ids: string[] = [];
+  let after: string | null = null;
+  for (;;) {
+    const page: string[] = await ustaadMembersForLevelJob(db, 500, after);
+    ids.push(...page);
+    if (page.length < 500) return ids;
+    after = page.at(-1) ?? null;
+  }
+}
+
 /** Nightly part, in order (each member in its own transaction). */
 export async function runUstaadNightly(db: Db, log: Log): Promise<UstaadNightlyReport> {
   const rings = await runUstaadRingDetect(db);
   const { drifted } = await db.transaction((tx) => reconcileUstaadCounters(tx));
   if (drifted > 0) log('info', 'ustaad_counter_drift', { members: drifted });
   const rolling = await db.transaction((tx) => refreshUstaadCounters30d(tx));
-  const ids = await ustaadMembersForLevelJob(db);
+  const ids = await allLevelJobMembers(db);
   let qualifiedChanged = 0;
   let badges = 0;
   let specialities = 0;

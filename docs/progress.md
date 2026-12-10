@@ -24,6 +24,16 @@ CLAUDE.md. Decision 2026-12-10, specs 03/04/07, runbooks. Tests: `packages/db/te
 (API), admin-settings-registry, order-views. Lead to run: full gates, e2e (shop portal, hindi-coverage, state audit for
 the new pause button), and decide when to deploy (the default flips behaviour on deploy: no setting row needed).
 
+- B-H2 done (picked products become offers on approval, setting partners.list_picked_products_on_approval).
+- B-H3 done (order SLA sweep + staff.order_sla_breach notice; spec 04 line 50 now implemented).
+- B-M1 done (shop portal KNOWN_ERRORS).
+- U2 done (speciality cap 12 shared by web and API).
+- A-M1 zero-total online order done (blocked with ONLINE_TOTAL_TOO_LOW).
+- Activate now admin button done.
+- Mediums done so far: B-M6, B-M3, B-M7, A-M6, B-M2.
+- A-M2 garage AI caps, A-M4 (partial) done.
+- U-M nightly level job covers every member.
+
 ## 2026-12-10 - Release blocker: /checkout JS budget (builder, worktree branch; not pushed)
 
 CI run 48400041422 (job "Browser suites (demo mode)", JS budget): `/checkout` 182.4 KB gz, `/orders/...?new=1` 179.3, others

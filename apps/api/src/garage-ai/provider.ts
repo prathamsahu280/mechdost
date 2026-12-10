@@ -110,7 +110,11 @@ export interface GarageAiProvider {
 }
 
 /** Output ceilings per call; the cost estimate reserves them in full. */
-export const GARAGE_AI_MAX_TOKENS = { paper_read: 700, summary: 800, ask: 600 } as const;
+/**
+ * Sized for Hindi (audit A-M2, 2026-12-10): Devanagari costs about 2.5x the tokens of English and low-effort thinking
+ * counts against the ceiling, and a stop at `max_tokens` is a hard failure. A cap, not a spend: billed on use.
+ */
+export const GARAGE_AI_MAX_TOKENS = { paper_read: 1_200, summary: 2_000, ask: 1_500 } as const;
 
 function schemaOf(schema: z.ZodType): Record<string, unknown> {
   const { $schema: _ignored, ...json } = z.toJSONSchema(schema) as Record<string, unknown>;
