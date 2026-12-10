@@ -572,7 +572,11 @@ let expiringPayments = false;
 const paymentTimer = setInterval(() => {
   if (expiringPayments) return;
   expiringPayments = true;
-  void boundedShared('unpaid_orders', (pool) => expireUnpaidOnlineOrders(pool))
+  void boundedShared('unpaid_orders', (pool) =>
+    expireUnpaidOnlineOrders(pool, (id, err) => {
+      log('error', 'unpaid_order_expiry_row_failed', { id, ...safeError(err) });
+    }),
+  )
     .then(({ closed, failed }) => {
       if (closed > 0) {
         log('info', 'unpaid_orders_expired', { count: closed });

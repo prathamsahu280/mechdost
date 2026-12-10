@@ -413,3 +413,29 @@ describe('payment emails (spec 10, design 2026-11-15)', () => {
     expect(receipt.paymentId).toBe(`pay_${providerOrderId}`);
   });
 });
+
+describe('the unpaid-order sweep names the group that fails (audit B-M3, 2026-12-10)', () => {
+  it('reports the group id and the error through onRowError and still returns the count', async () => {
+    const { groupId } = await placeOnline();
+    await db.execute(
+      sql`update order_groups set created_at = now() - interval '45 minutes' where id = ${groupId}`,
+    );
+    const broken = new Proxy(t(), {
+      get(target, prop, receiver) {
+        if (prop === 'transaction')
+          return () => {
+            throw new Error('boom');
+          };
+        return Reflect.get(target, prop, receiver) as unknown;
+      },
+    });
+    const seen: { id: string; message: string }[] = [];
+    const r = await expireUnpaidOnlineOrders(broken, (id, err) => {
+      seen.push({ id, message: err instanceof Error ? err.message : '' });
+    });
+    expect(r).toEqual({ closed: 0, failed: 1 });
+    expect(seen).toEqual([{ id: groupId, message: 'boom' }]);
+    // The real sweep still closes it afterwards.
+    expect(await expireUnpaidOnlineOrders(t())).toEqual({ closed: 1, failed: 0 });
+  });
+});
