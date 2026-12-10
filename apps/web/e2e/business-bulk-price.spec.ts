@@ -17,7 +17,7 @@ for (const [from, to] of [
     expect(res?.status()).toBe(200);
     await expect(page).toHaveURL((url) => url.pathname === to);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
-      to.startsWith('/hi') ? 'थोक भाव पूछें' : 'Ask for a bulk price',
+      to.startsWith('/hi') ? 'बल्क दाम पूछें' : 'Ask for a bulk price',
     );
   });
 }
