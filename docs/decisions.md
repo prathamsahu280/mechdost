@@ -6900,3 +6900,15 @@ Cache: the admin save goes through `/v1/admin/roadside/*`, already tagged `roads
 first requests and then blocked this machine (HTTP 629); not worked around; see docs/research/roadside-area-check.md. Alternatives:
 a new global setting key (rejected: no list kind for strings; the existing per-city roadside row fits); all of Gariyaband on
 (rejected: reaches far). Open: Q-RSA-DIST-1.
+
+## 2026-12-10 Fits every screen (founder)
+
+Trigger: the header search dialog was cut off on the founder's laptop at 100 % browser zoom (fixed 520 px body inside a
+`max-h-[calc(100dvh-120px)]` box with `overflow-hidden`; the Open button and category chips were lost). Founder: "yeah so u
+gotta make the whole website responsive right". Decision: short and small windows are first-class. The state audit gets a
+viewport matrix (1280x720, 1366x768, 1536x730, 1280x600, 360x640, 390x664, 1024x768, 1920x1080 on top of 390x844, 768x1024,
+1440x900; `STATE_AUDIT_FIT=WxH`) and five gates in `apps/web/e2e/state-audit/fit.ts`: `f-dialog-fit`, `f-hscroll`, `f-clip`,
+`f-sticky-cover` (P1) and `f-above-fold-cta` (P2). Layers follow the dialog pattern in docs/design-system.md "Fits every
+screen" (`max-h-[calc(100dvh-...)]`, flex column, scroll region with `min-h-0`, never a fixed inner height). No new colours,
+fonts, radii or type sizes; JS budget unchanged. Rejected: testing only the founder's one laptop size (other sizes break the
+same way); `clamp()` type (the type scale is fixed).

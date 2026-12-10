@@ -568,3 +568,25 @@ only; no layout shift; under `prefers-reduced-motion` the new state shows at onc
   left carries on after a pause (`lib/undo-clock.ts`). `aria-hidden`, `pointer-events: none`; Undo and Close stay
   ordinary buttons in the tab order. Error toasts have no bar (they wait to be closed). Reduced motion: no rise and no
   bar. No exit animation (the toast leaves at once, as before).
+
+## Fits every screen (founder 2026-12-10, decisions "Fits every screen")
+
+The header search dialog was cut off on a 100 % zoom laptop (a fixed 520 px body inside a `max-h` box with `overflow-hidden`).
+Rule: **nothing may depend on a tall window.** Every page, dialog, sheet, menu and bar works from 360 x 640 up.
+
+**Viewport matrix** (state audit, `STATE_AUDIT_FIT=WxH`, rules in `apps/web/e2e/state-audit/fit.ts`): 390x844, 768x1024,
+1440x900 (default rows) plus 1280x720, 1366x768, 1536x730 (1920x1080 at 125 % scaling), 1280x600, 360x640, 390x664 (phone
+with toolbars or keyboard), 1024x768 and 1920x1080. Key pages (home, shop, product, cart, checkout, roadside, admin home,
+partner shop home) run the whole matrix; the other pages run 1366x768 and 390x664. Chromium plus WebKit for home and checkout.
+
+**Dialog pattern.** A dialog, sheet, palette or popover is a flex column capped with `max-h-[calc(100dvh-<chrome>)]`
+(`dvh`, not `vh`, so phone toolbars count): header and footer `shrink-0`, the body `min-h-0 flex-1 overflow-y-auto`
+(`overscroll-contain`). Never a fixed inner height (`h-[520px]`) inside a max-height box, and never `overflow-hidden` on a
+box whose content can outgrow it. The primary button lives in the footer or at the bottom of the scroll region, so it is
+reachable by scrolling inside the dialog. Fixed bars (header, bottom tab bar, help bubble, cookie bar) keep the page's last
+controls clear with bottom padding. Type stays on the fixed scale (no `clamp()` sizes invented).
+
+**Gates (all in `fit.ts`, unit-tested):** `f-dialog-fit` (open layer inside the window, each control visible or reachable by
+scrolling inside it), `f-hscroll` (no sideways page scroll), `f-clip` (nothing cut by a box that cannot scroll),
+`f-sticky-cover` (no bar over a control at the end of the page), `f-above-fold-cta` (P2 note). Exempt only with
+`data-consistency-exempt="<reason>"`.

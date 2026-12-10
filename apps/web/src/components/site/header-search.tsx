@@ -683,7 +683,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     }
   }
 
-  const headerClass = 'flex items-center px-3 pt-3.5 pb-1.5 text-[12.5px] font-bold text-muted';
+  const headerClass = 'flex items-center px-3 pt-3.5 pb-1.5 text-[13px] font-bold text-muted';
 
   function optionProps(row: Row) {
     const i = indexOf.get(row.key) ?? -1;
@@ -1042,7 +1042,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
 
       <div
         aria-hidden="true"
-        className="hidden h-12 shrink-0 items-center gap-5 border-t border-line px-6 text-[12.5px] text-muted nav:flex"
+        className="hidden h-12 shrink-0 items-center gap-5 border-t border-line px-6 text-[13px] text-muted nav:flex"
       >
         <span className="inline-flex items-center gap-1.5">
           <kbd lang="en" className="rounded-md bg-pill px-1.5 py-0.5 font-sans font-bold text-ink">
