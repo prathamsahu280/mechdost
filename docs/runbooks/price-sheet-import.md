@@ -77,3 +77,8 @@ only stops new sales on order, open orders keep flowing.
 A pack flagged MRP-exempt (25 L / 25 kg or more, Admin, Catalogue, Sizes, or `pnpm db:mrp-exempt:mark`, runbook
 `mrp-exempt-bulk.md`) is priced by this import with no MRP: the row needs a price above zero and nothing else. Mark the packs
 first; an unmarked pack without an MRP is still refused (`MRP_MISSING`). Every pack that has an MRP still must not exceed it.
+
+## Stock tracking switch (2026-12-10)
+
+The price import never touches stock. Shops are not asked for stock while `inventory.track_stock` is off (default); see
+decisions 2026-12-10 and `shop-bulk-list.md`.

@@ -52,3 +52,8 @@ staff-set price. So 0 offers after approval is expected, not a bug.
 
 An MRP-exempt bulk pack (see `mrp-exempt-bulk.md`) is listed by this tool with no MRP, at the sheet price (above zero). Run
 `pnpm db:mrp-exempt:mark` before this tool; an unmarked pack without an MRP is still refused (`MRP_MISSING`).
+
+## Stock tracking switch (2026-12-10)
+
+`--on-hand` matters only while the admin switch `inventory.track_stock` is on. Off (the default) it is ignored: new listings
+get 9999 by themselves and existing counts are left alone. Admin > Settings > Orders > "Track stock per shop" turns tracking on.
