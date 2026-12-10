@@ -1,3 +1,13 @@
+## 2026-12-11 00:55 IST - Night ship: roadside districts live, card rows + responsive fit pushed
+
+LIVE ec29f1cb: roadside switched on per district (Raipur, Durg, Dhamtari) plus extra PINs (Rajim 493885, Nawapara
+493881, Fingeshwar 493992, Sikosa 491222, Dondi 491230, Khamaria 491338, Mahasamund 493445); migration 0159 and the
+district backfill applied; Jagdalpur/Ambikapur out of area. Search palette fits short laptop windows. Pushed 2a4af74d:
+card rows align (shared `.card-rows` subgrid, audit rule `c-row-align`, 21 rows fixed) and fit rules (`f-dialog-fit`,
+`f-hscroll`, `f-clip`, `f-sticky-cover`, viewport matrix incl. 1366x768, 1280x600, 1536x730, 360x640). Home trust strip
+hidden in the home layout. Demos waiting for the founder: recently viewed (branch @97e85a74b) and admin IA (@772edb944).
+Flaky to fix: `ustaad-staff-items.test.ts` across IST midnight.
+
 ## 2026-12-10 - Fits every screen: fit rules and viewport matrix (builder, branch `worktree-agent-aa576d7f5365b886d`; not pushed)
 
 Founder: "yeah so u gotta make the whole website responsive right" (search palette clipped on his laptop; fixed in e53ee4acb).
