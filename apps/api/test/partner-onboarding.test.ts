@@ -105,6 +105,24 @@ describe('public application form', () => {
   });
 });
 
+describe('per-IP limit gives back refused forms (audit 2026-12-10, B-H4)', () => {
+  it('validation failures do not use up the IP quota, a failed Turnstile still does', async () => {
+    const fresh = await buildApp({ keyring, turnstile: new FakeTurnstile([HUMAN]) });
+    const submit = (over: Record<string, unknown>, token: string) =>
+      fresh.app.request('/v1/partner-applications', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ application: application(over), turnstileToken: token }),
+      });
+    for (let i = 0; i < 7; i++)
+      expect((await submit({ gstNumber: '27AAPFU0939F1ZW' }, HUMAN)).status).toBe(400);
+    expect((await submit({}, HUMAN)).status).toBe(201);
+    let last = 0;
+    for (let i = 0; i < 6; i++) last = (await submit({}, 'robot')).status;
+    expect(last).toBe(429);
+  });
+});
+
 describe('per-phone limit (final review 2026-11-13)', () => {
   it('one mobile number can apply 3 times a day, whatever the IP; another number still can', async () => {
     const fresh = await buildApp({ keyring, turnstile: new FakeTurnstile([HUMAN]) });

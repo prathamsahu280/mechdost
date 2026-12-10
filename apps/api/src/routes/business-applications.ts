@@ -151,7 +151,7 @@ export function businessPublicRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use(
     '/business-applications/fleet',
-    rateLimit(deps.rateLimiter, FLEET_PER_IP, (c) => c.get('clientIp')),
+    rateLimitRefunding(deps.rateLimiter, FLEET_PER_IP, (c) => c.get('clientIp')),
   );
   app.openapi(
     createRoute({

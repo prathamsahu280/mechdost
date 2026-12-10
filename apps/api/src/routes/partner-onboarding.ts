@@ -42,7 +42,7 @@ import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { log, safeError } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { enforceRateRefundable, rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { enforceRateRefundable, rateLimit, rateLimitRefunding, RATE_RULES } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -157,7 +157,7 @@ export function partnerPublicRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use(
     '/partner-applications',
-    rateLimit(deps.rateLimiter, APPLY_PER_IP, (c) => c.get('clientIp')),
+    rateLimitRefunding(deps.rateLimiter, APPLY_PER_IP, (c) => c.get('clientIp')),
   );
   app.use(
     '/partner-invites/*',
