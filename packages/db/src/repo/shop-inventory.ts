@@ -1,3 +1,4 @@
+import { UNTRACKED_ON_HAND, stockTracked } from './stock-mode';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { auditLog, productVariants, products, shopInventory, shops } from '../schema';
 import { ConflictError, NotFoundError, pgCode, ValidationError } from './errors';
@@ -154,7 +155,7 @@ export async function saveShopOffer(
               shopId: input.shopId,
               variantId: variant.id,
               sellingPaise: input.changes.sellingPaise ?? 0,
-              onHand: input.changes.onHand ?? 0,
+              onHand: input.changes.onHand ?? ((await stockTracked(tx)) ? 0 : UNTRACKED_ON_HAND),
               leadDays: input.changes.leadDays ?? null,
               active: input.changes.active ?? true,
             })

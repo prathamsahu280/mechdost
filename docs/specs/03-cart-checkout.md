@@ -422,3 +422,11 @@ The quote line of an MRP-exempt pack has `mrpPaise: null` and `mrpExempt: true`:
 (the savings maths already skips a line without an MRP). `order_items.mrp_exempt_bulk` snapshots it and the order receipt
 prints "Bulk pack · MRP not applicable · Not for retail sale" after the item (hi: "बल्क पैक · एमआरपी लागू नहीं · खुदरा बिक्री के
 लिए नहीं"). Cart sellability and the sell-on-order checkout price accept the pack with no MRP. See spec 02.
+
+## No-stock mode (2026-12-10)
+
+With the admin switch `inventory.track_stock` off (the default; decisions 2026-12-10) the cart cap is `CART_MAX_QTY` for any
+pack at least one eligible shop lists (no `QTY_CAPPED` for stock), the quote never reports `insufficient_stock` for a listed
+pack, and `placeOrder` reserves nothing (no `reservations` rows, `on_hand` / `reserved` untouched). With it on, the stock cap,
+`insufficient_stock` and the conditional reserve work exactly as before (`OUT_OF_STOCK` on a lost race). Tests:
+`packages/db/test/no-stock-mode.test.ts`, `cart-stock-cap.test.ts`.

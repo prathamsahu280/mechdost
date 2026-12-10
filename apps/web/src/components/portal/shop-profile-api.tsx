@@ -27,7 +27,10 @@ import { ShopPhotosApi } from './shop-photos-api';
 import { ShopTeamApi } from './shop-team-api';
 import { ShopDeliveryModeCard } from '../delivery/shop-delivery';
 
-type Load = { kind: 'loading' } | { kind: 'error'; code: string } | { kind: 'ok'; shops: MyShopDto[] };
+type Load =
+  | { kind: 'loading' }
+  | { kind: 'error'; code: string }
+  | { kind: 'ok'; shops: MyShopDto[]; trackStock: boolean };
 
 /** The signed-in person's shop(s) from `GET /v1/shop/me` (ids come from their grants, never from the page). */
 function useMyShops() {
@@ -35,7 +38,11 @@ function useMyShops() {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const reload = useCallback(async () => {
     const res = await adminApi(locale, '/shop/me', MyShops);
-    setLoad(res.ok ? { kind: 'ok', shops: res.data.shops } : { kind: 'error', code: res.code });
+    setLoad(
+      res.ok
+        ? { kind: 'ok', shops: res.data.shops, trackStock: res.data.trackStock !== false }
+        : { kind: 'error', code: res.code },
+    );
   }, [locale]);
   useEffect(() => {
     void reload();
@@ -81,7 +88,7 @@ export function ShopProfileApi({ part }: { part: ShopPart }) {
   return (
     <>
       {load.shops.map((s) => (
-        <ShopHeader key={s.id} shop={s} part={part} onChanged={reload} />
+        <ShopHeader key={s.id} shop={s} part={part} trackStock={load.trackStock} onChanged={reload} />
       ))}
     </>
   );
@@ -90,10 +97,12 @@ export function ShopProfileApi({ part }: { part: ShopPart }) {
 function ShopHeader({
   shop: s,
   part,
+  trackStock,
   onChanged,
 }: {
   shop: MyShopDto;
   part: ShopPart;
+  trackStock: boolean;
   onChanged: () => Promise<void>;
 }) {
   const t = useTranslations('portal');
@@ -103,7 +112,7 @@ function ShopHeader({
     return (
       <div className="space-y-3">
         {s.isOwner ? <ShopOffersApi shopId={s.id} /> : null}
-        <ShopCsvCard shopId={s.id} />
+        <ShopCsvCard shopId={s.id} trackStock={trackStock} />
       </div>
     );
   if (part === 'numbers')
@@ -338,6 +347,7 @@ function NewProduct({ shopId }: { shopId: string }) {
   const [choice, setChoice] = useState<SkuChoice | null>(null);
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
+  const [trackStock, setTrackStock] = useState(true);
   const [problem, setProblem] = useState<'price' | 'stock' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -354,6 +364,7 @@ function NewProduct({ shopId }: { shopId: string }) {
       return;
     }
     const skus = new Set(o.data.offers.map((x) => x.sku));
+    setTrackStock(o.data.trackStock !== false);
     setListed(skus);
     setWaiting(r.data.items.filter((x) => x.status === 'pending' && !skus.has(x.sku)));
   }, [locale, shopId]);
@@ -371,7 +382,7 @@ function NewProduct({ shopId }: { shopId: string }) {
       return;
     }
     const n = Number(stock.trim());
-    if (stock.trim() === '' || !Number.isInteger(n) || n < 0 || n > 100_000) {
+    if (trackStock && (stock.trim() === '' || !Number.isInteger(n) || n < 0 || n > 100_000)) {
       setProblem('stock');
       document.getElementById(`${id}-stock`)?.focus();
       return;
@@ -379,7 +390,7 @@ function NewProduct({ shopId }: { shopId: string }) {
     setBusy(true);
     const res = await adminApi(locale, `/shop-onboarding/${shopId}/price-requests`, PriceRequested, {
       method: 'POST',
-      body: { sku: choice.sku, pricePaise: p.paise, onHand: n },
+      body: { sku: choice.sku, pricePaise: p.paise, ...(trackStock ? { onHand: n } : {}) },
     });
     setBusy(false);
     if (!res.ok) {
@@ -405,7 +416,10 @@ function NewProduct({ shopId }: { shopId: string }) {
             <li key={w.id} className={`${portalCard} text-sm`}>
               <span className="font-bold text-ink">{w.product}</span>{' '}
               <span className="text-muted">
-                · {t('shops_api_newWaiting', { price: formatPrice(w.requestedPaise), stock: w.onHand })}
+                ·{' '}
+                {trackStock
+                  ? t('shops_api_newWaiting', { price: formatPrice(w.requestedPaise), stock: w.onHand })
+                  : t('shops_api_newWaitingNoStock', { price: formatPrice(w.requestedPaise) })}
               </span>
             </li>
           ))}
@@ -461,23 +475,25 @@ function NewProduct({ shopId }: { shopId: string }) {
                     className={portalField}
                   />
                 </div>
-                <div>
-                  <label htmlFor={`${id}-stock`} className="text-xs font-bold text-muted">
-                    {t('shops_api_prodStock')}
-                  </label>
-                  <input
-                    id={`${id}-stock`}
-                    inputMode="numeric"
-                    value={stock}
-                    aria-invalid={problem === 'stock' ? true : undefined}
-                    aria-describedby={problem ? `${id}-problem` : undefined}
-                    onChange={(e) => {
-                      setStock(e.target.value);
-                      setProblem(null);
-                    }}
-                    className={portalField}
-                  />
-                </div>
+                {trackStock ? (
+                  <div>
+                    <label htmlFor={`${id}-stock`} className="text-xs font-bold text-muted">
+                      {t('shops_api_prodStock')}
+                    </label>
+                    <input
+                      id={`${id}-stock`}
+                      inputMode="numeric"
+                      value={stock}
+                      aria-invalid={problem === 'stock' ? true : undefined}
+                      aria-describedby={problem ? `${id}-problem` : undefined}
+                      onChange={(e) => {
+                        setStock(e.target.value);
+                        setProblem(null);
+                      }}
+                      className={portalField}
+                    />
+                  </div>
+                ) : null}
               </div>
               {problem ? (
                 <p id={`${id}-problem`} className="text-xs font-bold text-error">

@@ -19,7 +19,8 @@ import {
   type DeliveryCheck,
 } from './delivery';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
-import { commitReservation, reserveStock } from './inventory';
+import { commitReservation, releaseReservation, reserveStock } from './inventory';
+import { stockTracked } from './stock-mode';
 import { decodeCursor, encodeCursor, pageSize } from './cursor';
 import { recordServerEvent } from './events';
 import { lockOrder, transitionOrder, type Tx } from './orders';
@@ -316,6 +317,12 @@ async function holdEveryItem(tx: Tx, orderId: string, shopId: string): Promise<s
     .from(reservations)
     .innerJoin(shopInventory, eq(shopInventory.id, reservations.inventoryId))
     .where(and(eq(reservations.orderId, orderId), eq(reservations.status, 'active')));
+  if (!(await stockTracked(tx))) {
+    // Tracking off: nothing new is held. Holds an order took while tracking was on still end properly: the ones at
+    // this shop are sold, those at another shop are let go.
+    for (const h of held.filter((x) => x.shopId !== shopId)) await releaseReservation(tx, h.id);
+    return held.filter((x) => x.shopId === shopId).map((x) => x.id);
+  }
   if (held.some((h) => h.shopId !== shopId)) throw notHeld();
   const items = await tx
     .select({ variantId: orderItems.variantId, qty: orderItems.qty, inventoryId: shopInventory.id })
@@ -345,6 +352,7 @@ async function holdEveryItem(tx: Tx, orderId: string, shopId: string): Promise<s
  * written to the audit entry. Returns the SKUs whose shelf was not decremented.
  */
 async function takeFromShelf(tx: Tx, orderId: string, shopId: string): Promise<string[]> {
+  if (!(await stockTracked(tx))) return [];
   const lines = await tx
     .select({ sku: orderItems.sku, qty: orderItems.qty, inventoryId: shopInventory.id })
     .from(orderItems)

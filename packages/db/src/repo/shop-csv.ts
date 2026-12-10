@@ -1,3 +1,4 @@
+import { UNTRACKED_ON_HAND, stockTracked } from './stock-mode';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import {
   parseShopCsv,
@@ -86,7 +87,10 @@ async function plan(tx: Tx, shopId: string, text: string): Promise<Parsed> {
   return {
     kind: 'ok',
     rows: parsed.rows.length,
-    plan: planShopCsv(parsed.rows, parsed.errors, catalog),
+    plan: planShopCsv(parsed.rows, parsed.errors, catalog, {
+      trackStock: await stockTracked(tx),
+      untrackedOnHand: UNTRACKED_ON_HAND,
+    }),
     skus,
   };
 }
@@ -182,5 +186,5 @@ export async function shopCsvTemplateFor(db: Tx, shopId: string): Promise<string
     .where(eq(shopInventory.shopId, shopId))
     .orderBy(asc(productVariants.sku))
     .limit(2000);
-  return shopCsvTemplate(rows);
+  return shopCsvTemplate(rows, { trackStock: await stockTracked(db) });
 }

@@ -13,6 +13,12 @@ export type SettingSpec = { globalOnly?: true } & (
 );
 
 export const OPERATIONAL_SETTINGS = {
+  /**
+   * Track stock per shop (founder 2026-12-09: "the stocks per shop is a no go for now"). Off: shops only list which
+   * products they sell and the price; nothing runs out and nothing is reserved or deducted. On: on-hand counts, holds
+   * at checkout and decrement on accept, as before. Global only.
+   */
+  'inventory.track_stock': { kind: 'boolean', default: false, globalOnly: true },
   /** Largest cash-on-delivery order total (paise). */
   'checkout.cod_cap_paise': { kind: 'int', min: 0, max: 10_000_000, default: 500_000 },
   /**

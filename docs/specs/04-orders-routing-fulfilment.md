@@ -242,3 +242,11 @@ deliver, decline, two admins race, no-shop reject with refund, role leak, price 
   every item) is often empty for a mixed basket; admin then picks any other shop (`eligible`).
 - **Switch off** (`catalogue.sell_on_order_enabled`) affects new listings, carts and checkouts only; placed orders keep
   flowing (the flag is on the order).
+
+## No-stock mode (2026-12-10)
+
+Switch `inventory.track_stock` (admin, default off). Off: routing ranks shops by listing (active, unblocked, price within the
+ceiling) without counting stock, `moveReservations` is a no-op for new orders, and accept commits nothing (holds taken
+while tracking was on still commit, or are released when held at another shop). Sell-on-order's accept no longer touches the
+shelf. Decline, timeout, reroute and refund are unchanged: they are how an order a shop cannot fill is handled. On: unchanged.
+Mixed-state rules: decisions 2026-12-10.

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { freeStock } from './stock-mode';
 import { and, asc, desc, eq, gt, inArray, sql, type SQL } from 'drizzle-orm';
 import { publicCode } from '@mechdost/shared/ids';
 import type { AdminQuoteView } from '@mechdost/shared/quote-api';
@@ -372,8 +373,8 @@ async function lineCosts(
   const rows = rowsOf<{ line_no: number; cost: number | string | null; stock: number | string | null }>(
     await db.execute(sql`
       select l.line_no,
-        min(si.selling_paise) filter (where si.on_hand - si.reserved >= l.qty) as cost,
-        max(si.on_hand - si.reserved) as stock
+        min(si.selling_paise) filter (where ${freeStock('si')} >= l.qty) as cost,
+        max(${freeStock('si')}) as stock
       from quote_lines l
       left join shop_inventory si on si.variant_id = l.variant_id and si.active and not si.admin_blocked
         and exists (

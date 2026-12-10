@@ -14,6 +14,16 @@ backups in C:/Users/Lenovo/MechDost-backups/2026-12-10-*). Next: verify and ship
 
 Done in order: A-H1 coupon 429 (see decisions 2026-12-10).; A-H2 online codes; A-H3 address join; B-H4/A-H4 IP refunds; B-H5 sweeps; B-H1 pending sweep + activate API
 
+## 2026-12-10 - No per-shop stock: `inventory.track_stock` switch (builder, branch `worktree-agent-a08bfd61e5a2e4240`; not pushed)
+
+Founder: "make it so like we wont really ask for stocks of any shops , the stocks per shop is a no go for now so we will only ask for the products they sell and enable the selling okay?" Admin switch `inventory.track_stock`, default off = no-stock mode: listings buyable regardless of
+`on_hand`, cart cap `CART_MAX_QTY`, nothing reserved/held/committed at checkout, routing or accept (orders placed under
+tracking still finish correctly), stock fields hidden in shop portal, onboarding, CSV and admin offers panel, pause toggle
+instead of the stepper, bulk-list `--on-hand` ignored. No migration (columns and CHECKs kept). Hard rule 3 amended in
+CLAUDE.md. Decision 2026-12-10, specs 03/04/07, runbooks. Tests: `packages/db/test/no-stock-mode.test.ts`, shop-csv, shop-inventory
+(API), admin-settings-registry, order-views. Lead to run: full gates, e2e (shop portal, hindi-coverage, state audit for
+the new pause button), and decide when to deploy (the default flips behaviour on deploy: no setting row needed).
+
 ## 2026-12-10 - Release blocker: /checkout JS budget (builder, worktree branch; not pushed)
 
 CI run 48400041422 (job "Browser suites (demo mode)", JS budget): `/checkout` 182.4 KB gz, `/orders/...?new=1` 179.3, others

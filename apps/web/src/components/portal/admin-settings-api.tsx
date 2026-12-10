@@ -71,6 +71,7 @@ const SETTING_HELP = {
   'service.remote_pincodes_enabled': 'help_service_remote_pincodes_enabled',
   'roadside.remote_pincodes_enabled': 'help_roadside_remote_pincodes_enabled',
   'orders.remote_pincodes_enabled': 'help_orders_remote_pincodes_enabled',
+  'inventory.track_stock': 'help_inventory_track_stock',
   'checkout.remote_shipping_paise': 'help_checkout_remote_shipping_paise',
   'checkout.remote_delivery_days_min': 'help_checkout_remote_delivery_days_min',
   'checkout.remote_delivery_days_max': 'help_checkout_remote_delivery_days_max',

@@ -164,13 +164,17 @@ export function planShopCsv(
   rows: readonly ShopCsvRow[],
   cellErrors: readonly ShopCsvError[],
   catalog: ReadonlyMap<string, ShopCsvCatalogEntry>,
+  /** Off (stock tracking switched off, 2026-12-10): the stock column is ignored and a new listing needs no count. */
+  opts: { trackStock?: boolean; untrackedOnHand?: number } = {},
 ): ShopCsvPlan {
+  const track = opts.trackStock !== false;
   const errors = [...cellErrors];
   const changes: ShopCsvChange[] = [];
   let unchanged = 0;
   const badLines = new Set(cellErrors.map((e) => e.line));
-  for (const r of rows) {
-    if (badLines.has(r.line)) continue;
+  for (const row of rows) {
+    if (badLines.has(row.line)) continue;
+    const r = track ? row : { ...row, stock: null };
     const fail = (column: ShopCsvColumn, code: ShopCsvErrorCode) =>
       errors.push({ line: r.line, column, code });
     const entry = catalog.get(r.sku);
@@ -181,7 +185,7 @@ export function planShopCsv(
     const offer = entry.offer;
     if (!offer) {
       if (r.requestedPaise === null) fail('sku', 'NOT_CARRIED');
-      else if (r.stock === null) fail('stock', 'STOCK_REQUIRED');
+      else if (r.stock === null && track) fail('stock', 'STOCK_REQUIRED');
       else if (!entry.live) fail('sku', 'PRODUCT_NOT_LIVE');
       else if (entry.mrpPaise !== null && r.requestedPaise > entry.mrpPaise)
         fail('requested_price', 'PRICE_ABOVE_MRP');
@@ -191,7 +195,11 @@ export function planShopCsv(
           sku: r.sku,
           stock: null,
           active: null,
-          price: { requestedPaise: r.requestedPaise, currentPaise: null, onHand: r.stock },
+          price: {
+            requestedPaise: r.requestedPaise,
+            currentPaise: null,
+            onHand: r.stock ?? opts.untrackedOnHand ?? 0,
+          },
           version: null,
         });
       continue;
@@ -237,7 +245,16 @@ export function safeCsvCell(value: string): string {
 }
 
 /** The template: one row per SKU the shop offers now (stock and on/off as they are), the price column empty. */
-export function shopCsvTemplate(offers: readonly { sku: string; onHand: number; active: boolean }[]): string {
+export function shopCsvTemplate(
+  offers: readonly { sku: string; onHand: number; active: boolean }[],
+  opts: { trackStock?: boolean } = {},
+): string {
+  // Stock tracking off: no stock column at all (the shop only says which products it sells).
+  if (opts.trackStock === false) {
+    const cols = SHOP_CSV_COLUMNS.filter((c) => c !== 'stock');
+    const rows = offers.map((o) => [safeCsvCell(o.sku), o.active ? 'yes' : 'no', ''].join(','));
+    return `${[cols.join(','), ...rows].join('\r\n')}\r\n`;
+  }
   const lines: string[] = [SHOP_CSV_COLUMNS.join(',')];
   for (const o of offers)
     lines.push([safeCsvCell(o.sku), String(o.onHand), o.active ? 'yes' : 'no', ''].join(','));

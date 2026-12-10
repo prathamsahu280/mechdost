@@ -612,3 +612,12 @@ applications (a failed attempt is credited back). Errors the form shows in its o
 (wait time from `Retry-After`), `APPLICATION_OPEN`, `PINCODE_NOT_SERVED` (422, on the PIN field),
 `VERIFICATION_REQUIRED`, `VALIDATION` (400). Acceptance tests: `mechanic-application-submit.test.ts` (every speciality,
 radius, years 0 and 60, note empty or present), `mechanic-apply-retry.test.ts` (founder payload, retry after a failure).
+
+## No-stock mode (2026-12-10, founder: "we will only ask for the products they sell")
+
+While `inventory.track_stock` is off (default) shops are never asked for stock: no stock field in onboarding, "Sell another
+product", "Your prices", the CSV (the template has `sku, active, requested_price`; a stock column in an uploaded file is
+ignored) or the admin shop offers panel. A listing is product + price + on/off; the old stock stepper becomes "Pause this
+product" / "Sell it again" (`PATCH /shops/{id}/inventory/{sku} {version, active}`; a listing MechDost blocked stays off,
+`LISTING_BLOCKED`). Staff still see and edit the on-hand count only when tracking is on. The API reports `trackStock` on the
+shop's inventory list and `/shop/me` so the portal never guesses. Component: `shop-pause-toggle.tsx`.

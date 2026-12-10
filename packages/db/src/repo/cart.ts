@@ -1,4 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
+import { freeStock } from './stock-mode';
 import {
   CART_MAX_LINES,
   CART_MAX_QTY,
@@ -90,7 +91,7 @@ async function availability(tx: Tx, variantIds: readonly string[]): Promise<Map<
   const rows = rowsOf<{ variant_id: string; free: unknown; on_order: boolean }>(
     await tx.execute(sql`
       select v.id as variant_id,
-        (select max(si.on_hand - si.reserved)
+        (select max(${freeStock('si', CART_MAX_QTY)})
           from shop_inventory si join shops s on s.id = si.shop_id
           where si.variant_id = v.id and si.active and not si.admin_blocked and s.status = 'approved'
             and s.gst_status = 'registered' and not (s.busy and (s.busy_until is null or s.busy_until > now()))) as free,

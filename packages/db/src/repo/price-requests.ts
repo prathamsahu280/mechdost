@@ -1,3 +1,4 @@
+import { UNTRACKED_ON_HAND } from './stock-mode';
 import { and, asc, desc, eq, gt, inArray, lt, or, sql } from 'drizzle-orm';
 import { PRICE_REJECT_REASONS } from '@mechdost/shared/partners';
 import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
@@ -54,9 +55,11 @@ function checkPrice(pricePaise: number, mrp: number | null) {
 
 export async function submitPriceRequest(
   db: Tx,
-  input: { shopId: string; userId: string; sku: string; pricePaise: number; onHand: number },
+  input: { shopId: string; userId: string; sku: string; pricePaise: number; onHand?: number | undefined },
 ): Promise<{ id: string }> {
-  if (!Number.isInteger(input.onHand) || input.onHand < 0 || input.onHand > 100_000)
+  // Stock tracking off (2026-12-10): a request names no count; the listing carries the "never runs out" figure.
+  const onHand = input.onHand ?? UNTRACKED_ON_HAND;
+  if (!Number.isInteger(onHand) || onHand < 0 || onHand > 100_000)
     throw new ValidationError('Stock must be 0 to 100000', 'STOCK_INVALID');
   return db.transaction(async (tx) => {
     const v = await variantForSku(tx, input.sku);
@@ -90,7 +93,7 @@ export async function submitPriceRequest(
         variantId: v.id,
         requestedPaise: input.pricePaise,
         previousPaise: current && current.active && !current.blocked ? current.selling : null,
-        onHand: input.onHand,
+        onHand,
         requestedBy: input.userId,
       })
       .returning({ id: shopPriceRequests.id });

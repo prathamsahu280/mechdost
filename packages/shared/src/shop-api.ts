@@ -202,4 +202,5 @@ export const MyShop = z.object({
   isOwner: z.boolean(),
 });
 export type MyShopDto = z.infer<typeof MyShop>;
-export const MyShops = z.object({ shops: z.array(MyShop) });
+/** `trackStock` false: stock tracking is switched off (admin setting `inventory.track_stock`); absent counts as on. */
+export const MyShops = z.object({ shops: z.array(MyShop), trackStock: z.boolean().optional() });

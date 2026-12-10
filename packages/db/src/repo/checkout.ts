@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { freeStock, stockTracked } from './stock-mode';
 import { adminPriceJoins } from './admin-price-sql';
 import { and, eq, isNull, or, sql } from 'drizzle-orm';
 import type { BusinessPurchase } from '@mechdost/shared/business';
@@ -567,13 +568,13 @@ export async function quoteInternal(
         ${coverage}
         ${adminPriceJoins(sql`si.variant_id`, place.city_id, input.pincode)}
         where p.id is not null and si.variant_id = v.id and si.active and not si.admin_blocked ${inCity}
-          and si.on_hand - si.reserved >= l.qty and s.status = 'approved' and s.gst_status = 'registered' and not (s.busy and (s.busy_until is null or s.busy_until > now()))
+          and ${freeStock('si')} >= l.qty and s.status = 'approved' and s.gst_status = 'registered' and not (s.busy and (s.busy_until is null or s.busy_until > now()))
           and si.selling_paise <= coalesce(ap_pin.selling_paise, ap_city.selling_paise, si.selling_paise)
         order by st_distance(s.location, (select centroid from pincodes where pincode = ${input.pincode})) asc nulls last,
           si.selling_paise, s.id
         limit 1) o on true
       left join lateral (
-        select max(si.on_hand - si.reserved) as max_free
+        select max(${freeStock('si')}) as max_free
         from shop_inventory si
         join shops s on s.id = si.shop_id
         ${coverage}
@@ -1220,6 +1221,8 @@ export async function placeOrder(
       cityId,
       online ? CHECKOUT_SETTINGS.onlinePaymentMinutes : CHECKOUT_SETTINGS.codReservationMinutes,
     );
+    // Stock tracking off (admin switch, founder 2026-12-09): a listing is a promise to sell, nothing is held.
+    const trackStock = await stockTracked(tx);
     const placed: { code: string; totalPaise: number }[] = [];
     for (const [index, shopId] of groupShops.entries()) {
       const g = quote.groups[index];
@@ -1294,7 +1297,7 @@ export async function placeOrder(
           sellOnOrder: line.sellOnOrder,
         });
         // A sell-on-order line holds nothing: there is no shelf to decrement until a shop accepts.
-        if (line.inventoryId === null) continue;
+        if (line.inventoryId === null || !trackStock) continue;
         const reservation = await reserveStock(tx, {
           inventoryId: line.inventoryId,
           orderId: order.id,

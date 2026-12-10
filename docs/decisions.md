@@ -6676,3 +6676,35 @@ searchbox, textbox) now draw no outline on focus (`outline: none`; the caret mar
 fails WCAG 2.2 2.4.7 (focus visible) for keyboard users and chose it anyway; buttons, links, tabs and cards keep the
 orange ring. The state audit's c-focus rule now flags any outline on a focused text field. Supersedes the same day's
 neutral 2 px field ring.
+
+## 2026-12-10 - No per-shop stock for now: `inventory.track_stock` admin switch, off by default (founder)
+
+Founder (2026-12-09): "make it so like we wont really ask for stocks of any shops , the stocks per shop is a no go for now so we will only ask for the products they sell and enable the selling okay?" Interpretation he accepted: shops only say WHICH products they sell (and their price);
+nothing runs out, nothing is reserved or deducted; a shop that cannot supply declines as today and admin reroutes or
+refunds. Builds on "Not tracking stock yet" (2026-12-09, `on_hand = 9999`) and the cart stock cap (2026-12-09).
+
+- **Switch.** Global admin setting `inventory.track_stock` (Admin > Settings > Orders; registry default **off**, global only).
+  Off: an active, unblocked listing of an approved, GST-registered, not-busy shop is buyable whatever `on_hand` says
+  (`BUYABLE_OFFER`, catalogue offers incl. the courier branch, cart `availability()` caps at `CART_MAX_QTY`, checkout
+  quote, bulk-quote costs, routing ranking). Checkout reserves nothing; routing moves no holds; accept commits nothing and
+  sell-on-order takes nothing from the shelf; the 60 s hold-expiry sweep simply has no new holds. On: today's behaviour,
+  unchanged (reserve at checkout, hold on route, commit on accept, release on decline/cancel).
+- **Hard rule 3 amended.** "Stock via conditional decrement + CHECK" now applies **when stock tracking is on**. The columns
+  (`on_hand`, `reserved`), the CHECKs (`reserved >= 0`, `on_hand >= reserved`) and the reservation tables stay, so no
+  migration and no data is lost; with the switch off nothing writes them except staff/shop edits and the 9999 default.
+- **Mixed state is safe.** The switch is read inside each transaction. An order placed with tracking on keeps its active
+  holds: accept commits the ones at the accepting shop (units leave the shelf), releases holds at other shops, decline /
+  cancel / expiry release as before. An order placed with tracking off has no holds; if tracking is turned on before
+  accept, accept holds and commits from that shop's shelf or is refused (`STOCK_NOT_HELD`) for admin to reroute.
+- **Listings.** A new listing without a count gets `on_hand = 9999` while off (0 while on), so turning tracking on later does
+  not show every listing sold out. Price requests (`POST /shop-onboarding/<built-in function id>/price-requests`) take `onHand` as optional.
+  `GET /shops/<built-in function id>/inventory`, `/admin/shops/<built-in function id>/inventory` and `/shop/me` return `trackStock`.
+- **UI when off.** Shop portal "Your prices", onboarding price board, "Sell another product", the stock CSV (no stock column;
+  the file's stock cells are ignored), and the admin shop offers panel show no stock, reserved or quantity field. The stock
+  stepper is replaced by "Pause this product / Sell it again" (`active` on/off). Copy in `partnerShop.pause_*`,
+  `shopTier2.csv*NoStock`, `portal.shops_api_newWaitingNoStock` (English + Hindi).
+- **Tooling.** `db:shop:bulk-list --on-hand` is ignored while the switch is off. Test databases track stock unless
+  `createTestDb({ stockDefaults: true })` (the integrity suites assert reserve / commit / decrement); the new suite
+  `packages/db/test/no-stock-mode.test.ts` runs both modes.
+- **Cost if wrong.** A shop can take an order it cannot fill; it declines (or the order times out) and admin reroutes or
+  refunds, as already ruled for 9999 stock. Cart quantities up to 99 are never refused for stock.

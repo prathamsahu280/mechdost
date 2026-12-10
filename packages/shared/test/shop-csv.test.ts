@@ -153,3 +153,40 @@ describe('template', () => {
     expect(safeCsvCell('a,b')).toBe('"a,b"');
   });
 });
+
+describe('stock tracking off (2026-12-10)', () => {
+  const planOff = (csv: string, catalog: Record<string, ShopCsvCatalogEntry>) => {
+    const p = ok(csv);
+    return planShopCsv(p.rows, p.errors, new Map(Object.entries(catalog)), {
+      trackStock: false,
+      untrackedOnHand: 9_999,
+    });
+  };
+
+  it('ignores the stock column: no stock change, nothing below reserved, no count needed for a new product', () => {
+    const r = planOff('sku,stock,active\nAB-12,0,\n', {
+      'AB-12': entry({
+        offer: {
+          onHand: 10,
+          reserved: 5,
+          active: true,
+          adminBlocked: false,
+          sellingPaise: 40_000,
+          version: 3,
+        },
+      }),
+    });
+    expect(r.errors).toEqual([]);
+    expect(r.changes).toEqual([]);
+    expect(r.unchanged).toBe(1);
+    const n = planOff('sku,requested_price\nEF-56,300\n', { 'EF-56': entry({ offer: null }) });
+    expect(n.errors).toEqual([]);
+    expect(n.changes[0]).toMatchObject({ price: { requestedPaise: 30_000, onHand: 9_999 }, version: null });
+  });
+
+  it('the template has no stock column', () => {
+    expect(shopCsvTemplate([{ sku: 'AB-12', onHand: 4, active: false }], { trackStock: false })).toBe(
+      'sku,active,requested_price\r\nAB-12,no,\r\n',
+    );
+  });
+});
