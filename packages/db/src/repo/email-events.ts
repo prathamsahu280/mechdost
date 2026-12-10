@@ -376,7 +376,7 @@ export async function queueApplicationEmail(
     entityId: input.applicationId,
     version: input.version,
     audience: 'partner',
-    to: { email: input.email, locale: input.locale ?? ('en' as Locale) },
+    to: { email: input.email, locale: input.locale ?? 'en' },
     payload: (locale) => ({
       name: input.name,
       applicationCode: input.code,
