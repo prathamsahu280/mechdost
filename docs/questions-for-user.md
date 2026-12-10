@@ -1422,3 +1422,11 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
   | Q-STAFF-SESS-1 | Decision | P2 | **Staff access absolute cap.** You asked for 7 days idle, sliding while the site is used. I added a safety cap of 30 days from the staff sign-in (then password + phone code again even if always active). Keep 30, or change it? Both numbers are in Admin, Settings. | Staff sign-in | **Default 30 days in use** |
 
 - **Q-CG-6 (closed 2026-12-09)** Free delivery on courier orders: founder said "always charge Rs 40 courier"; built.
+
+## Staff WhatsApp alerts (builder, 2026-12-10)
+
+- **Q-SWA-1 (Decision, P2) View deep link**: the View button opens `/admin/applications` or `/admin/orders`; the pages do not read the code
+  in the link yet. Default: list opens. Want the exact record to open?
+- **Q-SWA-2 (Decision, P2) Seller approval from a button** uses the city default PIN coverage (as an invite does) and refuses when it is
+  empty or the GST number is a duplicate. Default: as built. Want sellers to always need View?
+- **Q-SWA-3 (Input, P1)** Set `WA_ACTION_SECRET` on the server before switching the staff alerts on.

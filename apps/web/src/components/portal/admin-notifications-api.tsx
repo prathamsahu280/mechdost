@@ -32,7 +32,14 @@ import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
 import type { NotifyDefaults } from './admin-notifications';
-import { EVENT_LABEL, PROBLEM_LABEL, samplesFor } from './notify-labels';
+import {
+  EVENT_GROUPS,
+  EVENT_LABEL,
+  PROBLEM_LABEL,
+  audienceLabel,
+  groupOfAudience,
+  samplesFor,
+} from './notify-labels';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
 
@@ -148,13 +155,27 @@ export function NotificationsApi({ defaults }: { defaults: NotifyDefaults }) {
             </p>
             <p className="mt-1">{t('api_notify_meta_note')}</p>
           </div>
-          <ul className="grid gap-4">
-            {views.map(([event, view]) => (
-              <li key={event}>
-                <EventCard event={event} view={view} meta={data.metaStatus[event]} onReload={load} />
-              </li>
-            ))}
-          </ul>
+          {EVENT_GROUPS.map((g) => {
+            const items = views.filter(
+              ([event]) => groupOfAudience(WHATSAPP_TEMPLATES[event].audience) === g.id,
+            );
+            if (items.length === 0) return null;
+            return (
+              <section key={g.id} aria-labelledby={`notify-group-${g.id}`} className="space-y-3">
+                <h2 id={`notify-group-${g.id}`} className="font-heading text-lg font-extrabold text-ink">
+                  {t(g.title)}
+                </h2>
+                <p className="max-w-prose text-sm text-muted">{t(g.help)}</p>
+                <ul className="grid gap-4">
+                  {items.map(([event, view]) => (
+                    <li key={event}>
+                      <EventCard event={event} view={view} meta={data.metaStatus[event]} onReload={load} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
           <BudgetCard usage={data.usage} onReload={load} />
         </>
       ) : null}
@@ -234,8 +255,7 @@ function EventCard({
         <div>
           <h3 className="font-heading text-base font-extrabold text-ink">{t(EVENT_LABEL[event])}</h3>
           <p className="mt-0.5 text-xs font-bold text-muted">
-            {t(template.audience === 'partner' ? 'notify_audience_partner' : 'notify_audience_customer')} ·{' '}
-            {t('notify_placeholders', { list: placeholders })}
+            {t(audienceLabel(template.audience))} · {t('notify_placeholders', { list: placeholders })}
           </p>
           {meta ? (
             <p className="mt-0.5 text-xs font-bold text-muted">

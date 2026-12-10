@@ -29,6 +29,7 @@ import { NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { STAFF_WITH } from './live';
 import { enqueueNotification, type Locale } from './notify';
+import { isStaffWaAlertKind, queueStaffWhatsAppAlerts } from './staff-wa-alerts';
 import type { Tx } from './orders';
 import { globalIntSetting } from './settings-admin';
 import { rowsOf } from './sql-rows';
@@ -289,6 +290,10 @@ export async function queueStaffNotice(
     )
       written += 1;
   }
+  // The same people also get the WhatsApp alert for the kinds that have one (founder 2026-12-10; staff-wa-alerts.ts):
+  // gated by the event switch, Meta's approval and each person's own switch, one outbox row per person.
+  if (isStaffWaAlertKind(input.kind))
+    await queueStaffWhatsAppAlerts(tx, { kind: input.kind, cityId: input.cityId, entityId: input.entityId });
   return written;
 }
 

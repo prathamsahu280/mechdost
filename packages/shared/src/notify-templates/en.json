@@ -48,5 +48,79 @@
   },
   "ops": {
     "system_alert": "MechDost system alert ({{1}}): {{2}}. Reading: {{3}}. Suggested next step: {{4}}. Open System health in the admin console for the details."
+  },
+  "staff": {
+    "application_new": "New {{1}} application from {{2}} (phone {{3}}), location {{4}}. GST: {{5}}. Applying with: {{6}}. Submitted {{7}}. Tap Approve to accept it here, or View to read the full details first.",
+    "order_to_route": "Order {{1}} needs a shop: {{2}}, total {{3}}, {{4}}. Deliver to {{5}}. Suggested shop: {{6}}. Placed {{7}}. Tap Route to suggested shop to send it there, or View to choose another shop.",
+    "order_back": "Order {{1}} came back to you: {{2}}, total {{3}}, {{4}}. Deliver to {{5}}. {{6}} could not take it ({{7}}). Next best shop: {{8}}. Placed {{9}}. Tap Route to suggested shop to send it there, or View to choose another shop."
+  },
+  "staffAlertWords": {
+    "kind": {
+      "seller": "shop",
+      "garage": "workshop",
+      "mechanic": "mechanic",
+      "delivery_agent": "delivery agent"
+    },
+    "gst": {
+      "registered": "registered",
+      "composition": "composition scheme",
+      "exempt": "exempt",
+      "enrolment": "enrolment number",
+      "none": "no GST number",
+      "unknown": "not stated"
+    },
+    "offers": {
+      "products": "{n} products",
+      "work": "{n} kinds of work",
+      "none": "not stated"
+    },
+    "phone": "ending {last4}",
+    "payment": {
+      "online": "paid online",
+      "cod": "cash on delivery"
+    },
+    "place": {
+      "local": "{pin} {area}",
+      "courier": "{pin} {area} by courier"
+    },
+    "items": {
+      "one": "1 item: {names}",
+      "many": "{n} items: {names}"
+    },
+    "shop": {
+      "near": "{name}, {km} km away",
+      "far": "{name}",
+      "none": "none yet, choose in View"
+    },
+    "reason": {
+      "out_of_stock": "out of stock",
+      "too_far": "too far",
+      "shop_closed": "shop closed",
+      "too_busy": "too busy",
+      "price_mismatch": "price mismatch",
+      "stock_damaged": "stock damaged",
+      "cannot_deliver": "cannot deliver",
+      "price_issue": "price issue",
+      "other": "other reason",
+      "timed_out": "no reply in time"
+    },
+    "unknownShop": "the shop"
+  },
+  "staffReplies": {
+    "approved": "Approved by you. The applicant has been told.",
+    "routed": "Routed to {shop}. It has {minutes} minutes to accept.",
+    "handled": "Already handled by {name} at {time}.",
+    "expired": "This button has expired. Open View to continue.",
+    "not_allowed": "This action is not allowed from this number.",
+    "changed": "This changed since the alert. Open View to continue.",
+    "needs_view": "Open View to finish: {reason}",
+    "reason": {
+      "coverage": "choose the PIN codes it delivers to",
+      "duplicate_gstin": "the GST number is already known",
+      "kind": "this kind of application needs your review",
+      "shop": "that shop can no longer take this order",
+      "other": "it needs your decision"
+    },
+    "someone": "a colleague"
   }
 }

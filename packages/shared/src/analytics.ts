@@ -37,8 +37,9 @@ export interface ServerEventProps
     /** Courier order to a PIN no city serves yet (decision 2026-12-09 "Open Chhattisgarh"). Optional: older events have none. */
     remote?: boolean;
   };
-  admin_order_routed: { orderCode: string; shopId: string; attempt: number };
-  admin_order_rerouted: { orderCode: string; shopId: string; attempt: number };
+  /** `channel` is `whatsapp` when the staff member tapped the button in a staff WhatsApp alert (2026-12-10); absent in the admin console. */
+  admin_order_routed: { orderCode: string; shopId: string; attempt: number; channel?: 'whatsapp' };
+  admin_order_rerouted: { orderCode: string; shopId: string; attempt: number; channel?: 'whatsapp' };
   admin_order_rejected: { orderCode: string; reasonCode: string };
   /** Sell on order (decision 2026-12-09): admin routed an order that no shop stocked; `carries` = the shop carries the brand or category. */
   sell_on_order_routed: { orderCode: string; shopId: string; carries: boolean };
@@ -255,7 +256,16 @@ export interface ServerEventProps
     products: number;
     locationSource: string;
   };
-  partner_application_decided: { decision: 'approved' | 'rejected'; reasonCode: string | null };
+  partner_application_decided: {
+    decision: 'approved' | 'rejected';
+    reasonCode: string | null;
+    /** `whatsapp` when approved by the button in a staff WhatsApp alert (2026-12-10); absent in the admin console. */
+    channel?: 'whatsapp';
+  };
+  /** A staff WhatsApp alert was queued for one staff member (2026-12-10); `event` is the template key, `action` what its button does. */
+  staff_wa_alert_sent: { event: string; action: 'approve_application' | 'route_order'; hasShop: boolean };
+  /** A staff member tapped the button of a staff WhatsApp alert; `result` is `done` or the refusal code (`StaffWaResult`). */
+  staff_wa_action: { action: 'approve_application' | 'route_order'; result: string };
   /** Business applications (audience entry design 2026-11-22): codes only, no names or contacts. */
   business_application_submitted: { kind: 'trade' | 'fleet'; signedIn: boolean };
   business_application_decided: {
@@ -1021,6 +1031,8 @@ export const CLIENT_EVENT_SCHEMAS = {
       hasPrevious: z.boolean(),
     })
     .strict(),
+  // Admin -> My account (2026-12-10): the person turned their own staff WhatsApp alerts on or off.
+  staff_wa_alerts_switched: z.object({ enabled: z.boolean() }).strict(),
   // Back to a product list put the shopper where they were (`pages` = "Show more" pages open).
   list_position_restored: z.object({ pages: z.number().int().min(1).max(10) }).strict(),
   // `source` is optional so events from tabs opened before comparison existed still pass.

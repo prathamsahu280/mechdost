@@ -6659,3 +6659,37 @@ absolutely hate it so check the whole site and audit it and fix it".
   labels keep the orange ring (the founder spoke of input boxes only; queued as a question). Per-field orange Tailwind
   classes removed; gates: `field-focus-neutral.test.ts`, `tokens.test.ts` (new pairs), the UI audit rule `c-focus`
   (field ring 2 px / offset 0 / `--color-focus-field`). New token `--color-focus-field` in `packages/ui/src/tokens.css`.
+
+## 2026-12-10 - Staff WhatsApp alerts and one-tap Approve / Route (founder; builder branch `worktree-agent-a946ca7c29dac108e`; not pushed)
+
+Founder: "basically approval alerts, and new order to route etc etc ykwim ... and also can we let the admin just do the approvals
+from whatsapp itself like we give him approve button and view button and also like in the approval message it would be a proper
+message where the admin can see everything". Picked: partner applications, new order to route, shop declined / timed out.
+Recipients "all the staffs/admin". Meta: "Yes, submit straight away" (the lead submits). Also: "shop messages must be editable in
+Admin -> Notifications".
+
+- Three UTILITY templates (en + hi), audience `staff_alert`: `staff_application_new`, `staff_order_to_route`, `staff_order_back`.
+  Each has a quick-reply button (Approve / Route to suggested shop) and a View link to the admin page. Sent through the outbox via
+  `queueWhatsApp` from `queueStaffNotice` (bell kinds `staff.new_application`, `staff.order_needs_routing`, `staff.shop_declined`,
+  `staff.shop_timed_out`, `staff.shop_gave_up`). Event switch, Meta approval per language and budget gates all still apply; the
+  events start OFF until staff switch them on after Meta approves.
+- Recipients: active staff holding `partners:approve` (applications) or `orders:route` (orders) in the city (all-city grants, or
+  the matching city manager), with a verified phone and their own switch on (`users.staff_wa_alerts`, default on; Admin ->
+  My account). Language = their own. Dedupe key per (event, entity, version, person).
+- The alert carries no GST number (encrypted at rest), no full phone (last four digits), no address; applications show kind, name,
+  place, GST status, what they offer, time. Document count is not shown: applications have no documents today.
+- Security model of the button (spec 13 "Actions from WhatsApp"): payload `v1.<action>.<entity>.<version>.<shop|->.<nonce>.<exp>.<mac>`
+  (uuids packed to 22 chars, about 105 characters), HMAC-SHA256 with the new env secret `WA_ACTION_SECRET`, first 16 bytes,
+  constant-time compare, 24 h expiry. No secret = no buttons sent and every tap refused. The table `staff_whatsapp_actions` is the
+  authority: one row per alert and person, claimed by one conditional UPDATE (`issued` to `used`), bound to that person's phone.
+  A tap re-checks the sender (one active staff member with that verified phone), the permission and city scope now, the entity
+  version and state, then calls the same `approveApplication` / `approveMechanicApplication` / `routeOrder` as the console, with
+  `channel: 'whatsapp'` in audit and analytics. A spent token replays its first outcome. Unknown numbers are never answered.
+  Taps per phone are limited (12 a minute, counted in the append-only `staff_whatsapp_action_events`).
+- What a button will not do: a seller approval needs the PIN codes it delivers to; the button uses the city default coverage (as an
+  invite does) and refuses with "Open View to finish" when that is empty, when the GST number is a duplicate, or for other
+  application kinds. A route refuses when the shop is no longer eligible (paused, suspended, no stock). No money action is possible.
+- Admin -> Notifications WhatsApp tab is now grouped: messages to customers, to shops and workshops, alerts to staff. Shop bell
+  texts were already editable in the Messages tab and shop emails in the Emails tab; the group help says so.
+- Not done: the View link opens the admin list (the pages do not read a code in the URL yet). Queued as Q-SWA-1.
+- Migration `0157_staff_whatsapp_actions` (the lead renumbers at merge). Meta submission is pending, by the lead.

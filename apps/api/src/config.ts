@@ -127,6 +127,12 @@ const schema = z
     WHATSAPP_APP_SECRET: z.string().min(16).optional(),
     WHATSAPP_VERIFY_TOKEN: z.string().min(16).optional(),
     /**
+     * HMAC key that signs the one-tap Approve / Route buttons of the staff WhatsApp alerts (founder 2026-12-10; spec 13
+     * "Actions from WhatsApp"). Unset = those alerts are never sent with buttons (the send fails as `action_secret_missing`)
+     * and a tapped button is refused. 32+ random characters, only in the server env; change it to cancel every open button.
+     */
+    WA_ACTION_SECRET: z.string().trim().min(32).max(200).optional(),
+    /**
      * City used when a request carries none: catalogue reads without `city`, ticket codes from WhatsApp when the
      * sender's city is unknown (code segment only). Launch city Raipur.
      */
@@ -475,6 +481,7 @@ function toConfig(env: z.infer<typeof schema>) {
             appSecret: env.WHATSAPP_APP_SECRET,
             verifyToken: env.WHATSAPP_VERIFY_TOKEN,
             apiVersion: env.WHATSAPP_API_VERSION,
+            actionSecret: env.WA_ACTION_SECRET ?? null,
           }
         : null,
     defaultCityCode: env.DEFAULT_CITY_CODE,

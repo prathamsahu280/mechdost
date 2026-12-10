@@ -1,0 +1,113 @@
+import en from './notify-templates/en.json';
+import hi from './notify-templates/hi.json';
+import type { StaffWaReplyKey, StaffWaViewReason } from './staff-wa';
+import type { WhatsAppLocale } from './whatsapp';
+
+/**
+ * The words in the staff WhatsApp alerts and in the replies to a tapped button (founder 2026-12-10). The texts live in the
+ * locale files `notify-templates/{en,hi}.json` (`staffAlertWords`, `staffReplies`), never inline (hard rule 10). Every value
+ * that goes into a template parameter passes `cleanParam`: one line, no tabs, at most 60 characters (Meta's limits).
+ */
+const WORDS = { en, hi } as const;
+
+type Vars = Record<string, string | number>;
+
+/** Replaces `{name}` placeholders; an unknown one is left as written. */
+export function fillWords(text: string, vars: Vars): string {
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole));
+}
+
+/** One line, single spaces, at most 60 characters (an ellipsis marks a cut); never empty. */
+export function cleanParam(value: string, fallback = '-'): string {
+  const one = value.replace(/\s+/g, ' ').trim();
+  if (one === '') return fallback;
+  return one.length > 60 ? `${one.slice(0, 59).trimEnd()}…` : one;
+}
+
+type AlertWords = (typeof en)['staffAlertWords'];
+
+export function alertWords(locale: WhatsAppLocale): AlertWords {
+  return WORDS[locale].staffAlertWords;
+}
+
+const pick = (table: Record<string, string>, code: string | null | undefined, fallback: string): string =>
+  (code ? table[code] : undefined) ?? fallback;
+
+export const kindWord = (locale: WhatsAppLocale, kind: string): string =>
+  pick(alertWords(locale).kind, kind, kind);
+export const gstWord = (locale: WhatsAppLocale, status: string | null): string =>
+  pick(alertWords(locale).gst, status ?? 'unknown', alertWords(locale).gst.unknown);
+export const paymentWord = (locale: WhatsAppLocale, cod: boolean): string =>
+  alertWords(locale).payment[cod ? 'cod' : 'online'];
+export const reasonWord = (locale: WhatsAppLocale, code: string | null): string =>
+  pick(alertWords(locale).reason, code, alertWords(locale).reason.other);
+
+/** "ending 4821": the last four digits of a phone and nothing else. */
+export function phoneWord(locale: WhatsAppLocale, phone: string): string {
+  return fillWords(alertWords(locale).phone, { last4: phone.replace(/\D/g, '').slice(-4) });
+}
+
+/** "2 items: Exide battery, Bosch spark plug" (the first two names, the rest only counted). */
+export function itemsWord(locale: WhatsAppLocale, names: readonly string[]): string {
+  const words = alertWords(locale).items;
+  const shown = names.slice(0, 2).join(', ');
+  return names.length === 1
+    ? fillWords(words.one, { names: shown })
+    : fillWords(words.many, { n: names.length, names: shown });
+}
+
+export function placeWord(
+  locale: WhatsAppLocale,
+  input: { pin: string; area: string | null; courier: boolean },
+) {
+  return fillWords(alertWords(locale).place[input.courier ? 'courier' : 'local'], {
+    pin: input.pin,
+    area: input.area ?? '',
+  }).replace(/\s+/g, ' ');
+}
+
+/** "Sharma Auto Parts, 2.4 km away" or the name alone, or the "none yet" phrase. */
+export function shopWord(
+  locale: WhatsAppLocale,
+  shop: { name: string; distanceKm: number | null } | null,
+): string {
+  const words = alertWords(locale).shop;
+  if (!shop) return words.none;
+  return shop.distanceKm === null
+    ? fillWords(words.far, { name: shop.name })
+    : fillWords(words.near, { name: shop.name, km: shop.distanceKm });
+}
+
+/** Rupees from integer paise: `₹4,250`, or `₹4,250.50` when there are paise. */
+export function rupeesWord(paise: number): string {
+  const rupees = Math.trunc(paise / 100);
+  const rest = Math.abs(paise % 100);
+  const grouped = rupees.toLocaleString('en-IN');
+  return rest === 0 ? `₹${grouped}` : `₹${grouped}.${String(rest).padStart(2, '0')}`;
+}
+
+/** Date and time in IST in the person's language: "10 Dec, 4:30 pm". */
+export function istWhen(locale: WhatsAppLocale, at: Date): string {
+  return new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(at);
+}
+
+/** The reply text for a result; `needs_view` names the reason. */
+export function staffReply(
+  locale: WhatsAppLocale,
+  key: StaffWaReplyKey,
+  vars: Vars & { reason?: StaffWaViewReason } = {},
+): string {
+  const replies = WORDS[locale].staffReplies;
+  if (key === 'needs_view') {
+    const why = replies.reason[vars.reason ?? 'other'];
+    return fillWords(replies.needs_view, { reason: why });
+  }
+  const named = key === 'handled' && vars.name === '-' ? { ...vars, name: replies.someone } : vars;
+  return fillWords(replies[key], named);
+}

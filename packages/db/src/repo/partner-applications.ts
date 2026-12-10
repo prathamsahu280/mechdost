@@ -411,6 +411,8 @@ export async function approveApplication(
     staffUserId: string;
     coverage: readonly CoverageInput[];
     keyring: Keyring;
+    /** `whatsapp` when approved by the button of a staff WhatsApp alert (audit and analytics say so). */
+    channel?: 'whatsapp';
   },
 ): Promise<{ shopId: string }> {
   return db.transaction(async (tx) => {
@@ -426,7 +428,7 @@ export async function approveApplication(
       coverage: input.coverage,
       keyring: input.keyring,
     });
-    await decide(tx, app, 'approved', input.staffUserId, null, null, shopId);
+    await decide(tx, app, 'approved', input.staffUserId, null, null, shopId, input.channel);
     return { shopId };
   });
 }
@@ -587,6 +589,7 @@ export async function approveMechanicApplication(
     expectedVersion: number;
     staffUserId: string;
     note?: string | null;
+    channel?: 'whatsapp';
   },
 ): Promise<void> {
   await db.transaction(async (tx) => {
@@ -596,7 +599,7 @@ export async function approveMechanicApplication(
     applicationMachine.assert(app.status, 'approved', 'admin');
     if (app.version !== input.expectedVersion)
       throw new ConflictError('Someone else changed this application; reload', 'STALE_APPLICATION');
-    await decide(tx, app, 'approved', input.staffUserId, null, input.note ?? null);
+    await decide(tx, app, 'approved', input.staffUserId, null, input.note ?? null, null, input.channel);
   });
 }
 
@@ -608,6 +611,7 @@ async function decide(
   reasonCode: string | null,
   note: string | null = null,
   convertedShopId: string | null = null,
+  channel?: 'whatsapp',
 ) {
   const updated = await tx
     .update(partnerApplications)
@@ -637,12 +641,12 @@ async function decide(
     entity: 'partner_application',
     entityId: app.id,
     before: { status: app.status },
-    after: { status: to, reasonCode },
+    after: { status: to, reasonCode, ...(channel ? { channel } : {}) },
   });
   await recordServerEvent(tx, 'partner_application_decided', {
     userId: staffUserId,
     cityId: app.city_id,
-    props: { decision: to, reasonCode },
+    props: { decision: to, reasonCode, ...(channel ? { channel } : {}) },
   });
   // Email the applicant the decision (spec 10): approved with the way in, rejected with the reason in plain words.
   const [who] = await tx

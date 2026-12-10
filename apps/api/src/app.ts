@@ -17,6 +17,7 @@ import { adminStaffRoutes } from './routes/admin-staff';
 import { adminAuditRoutes } from './routes/admin-audit';
 import { adminExportRoutes } from './routes/admin-exports';
 import { adminNotificationRoutes } from './routes/admin-notifications';
+import { staffWaAlertsRoutes } from './routes/staff-wa-alerts';
 import { adminOrderRoutes } from './routes/admin-orders';
 import { adminMechanicRoutes } from './routes/admin-mechanics';
 import { adminScopeRoutes } from './routes/admin-scope';
@@ -205,6 +206,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', myRefundRoutes(deps, sessions));
   v1.route('/', payoutRoutes(deps, sessions));
   v1.route('/', adminNotificationRoutes(deps, sessions));
+  v1.route('/', staffWaAlertsRoutes(deps, sessions));
   v1.route('/', supportGuestRoutes(deps));
   v1.route('/', supportRoutes(deps, sessions));
   v1.route('/', adminCustomerRoutes(deps, sessions));

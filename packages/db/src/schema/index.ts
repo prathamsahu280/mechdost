@@ -39,6 +39,7 @@ export * from './user-sessions';
 // My Garage v3 (design 2026-11-29, migration 0123).
 export * from './garage';
 export * from './vehicle-photos';
+export * from './staff-whatsapp';
 // Customer assistant and AI cost (founder 2026-12-01, migration 0138).
 export * from './assistant';
 // WhatsApp AI auto-reply (founder 2026-12-06, migration 0145).

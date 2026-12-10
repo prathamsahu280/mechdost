@@ -3992,7 +3992,17 @@
     "api_set_site_mechanic_mode": "मिस्त्री मोड: मिस्त्रियों को मिस्त्री वाली साइट दिखे",
     "api_set_auth_mechanic_landing_network": "मिस्त्री मोड: साइन इन के बाद उस्ताद अड्डा खुले",
     "api_set_garage_own_photos_enabled": "मेरे वाहन: मालिकों की अपनी फ़ोटो",
-    "api_set_garage_own_photo_hidden_block_days": "मेरे वाहन: फ़ोटो छिपाने के बाद नई फ़ोटो के लिए दिन"
+    "api_set_garage_own_photo_hidden_block_days": "मेरे वाहन: फ़ोटो छिपाने के बाद नई फ़ोटो के लिए दिन",
+    "notify_ev_staff_application_new": "स्टाफ़ अलर्ट: नया आवेदन (मंज़ूर करें या देखें)",
+    "notify_ev_staff_order_to_route": "स्टाफ़ अलर्ट: भेजने के लिए नया ऑर्डर (भेजें या देखें)",
+    "notify_ev_staff_order_back": "स्टाफ़ अलर्ट: दुकान ने ऑर्डर वापस किया (भेजें या देखें)",
+    "notify_audience_staff_alert": "स्टाफ़ को",
+    "notify_group_customer": "ग्राहकों को संदेश",
+    "notify_group_customer_help": "ऑर्डर, बुकिंग, सपोर्ट और बल्क कोटेशन की जानकारी जो ग्राहक को WhatsApp पर मिलती है।",
+    "notify_group_shop": "दुकानों और वर्कशॉप को संदेश",
+    "notify_group_shop_help": "दुकानों, वर्कशॉप और राइडर को WhatsApp पर क्या मिलता है। उनके बेल के संदेश संदेश टैब में और ईमेल ईमेल टैब में हैं: तीनों वहाँ चालू-बंद और बदले जा सकते हैं।",
+    "notify_group_staff": "स्टाफ़ को अलर्ट",
+    "notify_group_staff_help": "हर उस स्टाफ़ सदस्य को उसकी भाषा में जाता है जो इस पर काम कर सकता है: नए आवेदन, भेजने के लिए ऑर्डर और दुकान से लौटे ऑर्डर। मंज़ूर करें या भेजें बटन 24 घंटे में एक ही बार चलता है, और सिर्फ़ पाने वाले के अपने नंबर से। हर व्यक्ति मेरा खाता में अपने अलर्ट बंद कर सकता है।"
   },
   "shopGiveUp": {
     "action": "यह ऑर्डर पूरा नहीं कर सकते",
@@ -5681,7 +5691,16 @@
     "pwOthersForced": "आपके दूसरे डिवाइस से भी साइन आउट हो जाएगा: वहाँ नए पासवर्ड और फ़ोन कोड से साइन इन करना होगा।",
     "notificationsTitle": "सूचनाएँ",
     "notificationsHelp": "चुनें कि कौन-सी सूचनाएँ इस डिवाइस पर आपको मिलें।",
-    "notificationsLink": "सूचना की पसंद"
+    "notificationsLink": "सूचना की पसंद",
+    "waAlertsTitle": "WhatsApp अलर्ट",
+    "waAlertsHelp": "नया आवेदन या ऑर्डर आपका इंतज़ार करे तो WhatsApp संदेश पाएँ, जिसमें फ़ोन से ही मंज़ूर करने या भेजने के बटन हों। यह इस खाते के सत्यापित फ़ोन पर आता है।",
+    "waAlertsSwitch": "WhatsApp अलर्ट",
+    "waAlertsOn": "चालू",
+    "waAlertsOff": "बंद",
+    "waAlertsNoPhone": "इस खाते में सत्यापित फ़ोन नहीं है, इसलिए अलर्ट नहीं भेजे जा सकते।",
+    "waAlertsSaved": "सेव हो गया।",
+    "waAlertsError": "सेव नहीं हो सका। फिर कोशिश करें।",
+    "waAlertsLoadError": "यह सेटिंग लोड नहीं हो सकी।"
   },
   "adminPeople": {
     "staff_title": "स्टाफ़ और भूमिकाएँ",

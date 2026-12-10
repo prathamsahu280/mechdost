@@ -197,3 +197,13 @@ Source: Meta, WhatsApp "template guidelines" (https://developers.facebook.com/do
 | `ustaad.account_notice`    | `ustaad_account_update_v2`  | Update on your MechDost Mechanic Network account after a moderation review: {{1}}. This was done under the network rules you agreed to. Button: View details | MechDost मैकेनिक नेटवर्क पर आपके अकाउंट की मॉडरेशन समीक्षा के बाद अपडेट: {{1}}। यह कार्रवाई नेटवर्क के उन नियमों के तहत की गई है जिन्हें आपने स्वीकार किया था। Button: विवरण देखें |
 
 Steps after the merge and deploy: `pnpm --filter @mechdost/api wa:templates --submit --yes` (creates the six missing), then `--status --save` straight away (so the stored status of these three events becomes pending and nothing is sent before approval), re-run `--status --save` once Meta approves, then run `pnpm --filter @mechdost/db exec tsx scripts/wa-enable-all.ts` so the admin rows show the new text. If Meta still says MARKETING, check the category column of `--status` and reword again with a `_v3` name.
+
+## Staff alert templates (2026-12-10): submit with the existing script
+
+Three new utility templates, each in en and hi, with a quick-reply button (Approve, or Route to suggested shop) and a View link:
+`staff_application_new`, `staff_order_to_route`, `staff_order_back` (catalogue keys `staff.application_new`, `staff.order_to_route`,
+`staff.order_back`). Dry run first: `pnpm wa:templates` (no Meta call; shows body, samples, the buttons). Then
+`pnpm wa:templates --submit` with `WHATSAPP_BUSINESS_ACCOUNT_ID` and the management token set (only missing templates are sent).
+After approval: `pnpm wa:templates --status --save`, then switch the three events on in Admin -> Notifications -> Alerts to staff.
+New env `WA_ACTION_SECRET` (32+ random characters; API and worker; see `.env.example`): without it no staff alert is sent and no button works.
+Rotating it cancels every button already sent. The webhook must also receive message events (it already does for support replies).
