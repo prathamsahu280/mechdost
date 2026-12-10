@@ -22,7 +22,13 @@ describe('WhatsApp templates (decision 2026-11-02: Meta direct, cheapest)', () =
       if (key !== 'ustaad.verified') expect(t.params.length).toBeGreaterThan(0);
       // The button suffix is a body param, except the garage vehicle id: it only builds the link (an id in the text
       // reads badly), and the adapter reads it from the payload on its own (2026-11-29).
-      if ('urlParam' in t && t.urlParam !== 'vehicleId') expect(t.params).toContain(t.urlParam);
+      // The staff application alert links by application code too (founder 2026-12-10; the text names the applicant).
+      if (
+        'urlParam' in t &&
+        t.urlParam !== 'vehicleId' &&
+        !(key === 'staff.application_new' && t.urlParam === 'code')
+      )
+        expect(t.params).toContain(t.urlParam);
     }
     expect(isWhatsAppTemplateKey('order.confirmed')).toBe(true);
     expect(isWhatsAppTemplateKey('toString')).toBe(false);
