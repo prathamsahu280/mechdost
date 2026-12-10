@@ -21,7 +21,7 @@
  *   c-icon         P2  inline svg icons in controls use the icon scale
  *   c-spacing      P2  flex/grid gaps and card padding are multiples of 4 px
  *   c-component    P2  elements sharing a component marker share height, padding, radius and font
- *   c-focus        P2  focus ring equals the token ring (3px solid --color-focus, offset 3px); text fields the neutral 2px --color-focus-field ring
+ *   c-focus        P2  focus ring equals the token ring (3px solid --color-focus, offset 3px); text fields show no outline (founder 2026-12-10)
  *
  * Exemptions: `data-consistency-exempt="<reason>"` on an element or an ancestor skips every c-* check inside it
  * (reason is mandatory, reviewed in the PR); `data-user-content` skips fonts and colours (user-written text);
@@ -505,6 +505,18 @@ export function focusRing(
 ): ConsistencyFinding[] {
   const out: ConsistencyFinding[] = [];
   for (const f of facts) {
+    // Text fields show no highlight at all (founder 2026-12-10: "just remove the highlighter on the input box
+    // completely man"): any visible outline on a focused field is a finding.
+    if (f.field === true) {
+      if (f.style !== 'none' && f.width > 0.5)
+        out.push({
+          rule: 'c-focus',
+          severity: 'P1',
+          where: f.desc,
+          detail: `text field shows a focus outline (${String(f.width)} px ${f.style} ${f.color}); fields have none`,
+        });
+      continue;
+    }
     const ring = f.field === true ? FIELD_FOCUS_RING : FOCUS_RING;
     const set = f.field === true ? tokens.focusField : tokens.focus;
     const want = theme === 'dark' ? set.dark : set.light;

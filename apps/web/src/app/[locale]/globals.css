@@ -1643,10 +1643,9 @@ html
     [role='searchbox'],
     [role='textbox']
   ):focus-visible {
-  outline-width: 2px !important;
-  outline-style: solid !important;
-  outline-color: var(--color-focus-field) !important;
-  outline-offset: 0 !important;
+  /* No highlight at all on text fields (founder 2026-12-10: "just remove the highlighter on the input box completely
+     man"), accepted against WCAG 2.2 2.4.7 for keyboard users; the caret marks the field. */
+  outline: none !important;
 }
 
 /* "Ask MechDost" input (founder 2026-12-03: "the orange highlighter thing is overriding the send button … we just don't

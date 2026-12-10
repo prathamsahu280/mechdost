@@ -43,14 +43,14 @@ describe('wishlist heart', () => {
 });
 
 describe('text fields take a neutral focus ring', () => {
-  it('the global rule covers input, textarea, select and the text roles with a 2 px --color-focus-field outline', () => {
-    const at = globals.indexOf('outline-color: var(--color-focus-field)');
+  it('the global rule removes every highlight from input, textarea, select and the text roles (founder 2026-12-10)', () => {
+    const at = globals.indexOf('just remove the highlighter on the input box completely');
     expect(at).toBeGreaterThan(0);
-    const rule = globals.slice(globals.lastIndexOf('html\n  :is(', at), at + 40);
+    const rule = globals.slice(globals.lastIndexOf('html\n  :is(', at), at + 300);
     for (const sel of ['input:not(', 'textarea', 'select', "[role='combobox']", "[role='searchbox']"])
       expect(rule).toContain(sel);
-    expect(rule).toMatch(/outline-width: 2px !important/);
     expect(rule).toMatch(/:focus-visible/);
+    expect(rule).toMatch(/outline: none !important/);
   });
 
   it('the field ring is neutral ink with at least 3:1 on the field and page in both themes', () => {

@@ -6668,3 +6668,11 @@ absolutely hate it so check the whole site and audit it and fix it".
 - B-H4/A-H4 public forms: the per-IP limit of seller applications, fleet enquiries and the guest support form is now rateLimitRefunding; validation and server errors give the unit back, a failed Turnstile (400 TURNSTILE_FAILED) still counts, and the per-phone limits are unchanged.
 - B-H5/U3 worker sweeps: autoCloseResolvedTickets, notifyServedWaitlist, queueQuoteExpiringEmails and releaseUstaadWhatsAppHolds isolate each row (try/catch) and report the row id through an onRowError hook the worker logs; a failing Ustaad hold is pushed 10 min forward so the loop moves on. Tested for the ticket sweep only.
 - B-H1 pending shops: an hourly worker sweep (sweepPendingShops) re-checks the go-live gates for every pending shop, and staff with partners:approve can POST /admin/shops/{shopId}/activate (version CAS, city scope, audited by shop.went_live). The gates are never skipped: an unready shop answers 409 NOT_READY_TO_GO_LIVE. The admin console button is not built yet (API only).
+
+## 2026-12-10 - Text fields show no focus highlight at all
+
+Founder: "just remove the highlighter on the input box completely man". Text fields (input, textarea, select, combobox,
+searchbox, textbox) now draw no outline on focus (`outline: none`; the caret marks the field). The founder was told it
+fails WCAG 2.2 2.4.7 (focus visible) for keyboard users and chose it anyway; buttons, links, tabs and cards keep the
+orange ring. The state audit's c-focus rule now flags any outline on a focused text field. Supersedes the same day's
+neutral 2 px field ring.

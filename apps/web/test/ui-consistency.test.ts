@@ -210,19 +210,19 @@ describe('focus ring and tokens', () => {
     expect(focusRing([ok, { ...ok, desc: 'b', width: 2 }], t, 'light').map((x) => x.where)).toEqual(['b']);
     expect(focusRing([ok], t, 'dark')).toHaveLength(1);
   });
-  it('a text field takes the neutral 2 px ring, never the orange one (founder 2026-12-10)', () => {
+  it('a text field shows no outline at all (founder 2026-12-10)', () => {
     const t = parseTokens(css);
     const field = {
       desc: 'input "Search"',
-      width: 2,
-      style: 'solid',
+      width: 0,
+      style: 'none',
       color: 'rgb(16, 31, 52)',
       offset: 0,
       field: true,
     };
     expect(focusRing([field], t, 'light')).toEqual([]);
-    expect(focusRing([{ ...field, color: 'rgb(232, 238, 245)' }], t, 'dark')).toEqual([]);
-    const orange = { ...field, width: 3, color: 'rgb(230, 83, 37)', offset: 3 };
+    expect(focusRing([{ ...field, width: 2, style: 'solid' }], t, 'light')).toHaveLength(1);
+    const orange = { ...field, width: 3, style: 'solid', color: 'rgb(230, 83, 37)', offset: 3 };
     expect(focusRing([orange], t, 'light')).toHaveLength(1);
     expect(focusRing([{ ...orange, field: false }], t, 'light')).toEqual([]);
   });

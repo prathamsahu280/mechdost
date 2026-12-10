@@ -236,7 +236,8 @@ function whenCodeTyped(mw: MiddlewareHandler<AppEnv>): MiddlewareHandler<AppEnv>
       typeof body === 'object' &&
       body !== null &&
       'code' in body &&
-      (body as { code?: unknown }).code != null;
+      (body as { code?: unknown }).code !== undefined &&
+      (body as { code?: unknown }).code !== null;
     if (!typed && body !== null) return next();
     return mw(c, next);
   };
