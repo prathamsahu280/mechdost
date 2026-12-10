@@ -1,3 +1,4 @@
+import { stockTracked, UNTRACKED_ON_HAND } from './stock-mode';
 import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { publicCode } from '@mechdost/shared/ids';
 import {
@@ -474,13 +475,15 @@ async function listPickedProducts(
       ),
     )
     .where(eq(partnerApplicationProducts.applicationId, input.applicationId));
+  // No-stock mode (founder 2026-12-09): the listing carries the untracked count; with tracking on it starts at 0.
+  const onHand = (await stockTracked(tx)) ? 0 : UNTRACKED_ON_HAND;
   for (const row of rows) {
     try {
       await saveShopOffer(tx, {
         shopId: input.shopId,
         sku: row.sku,
         expectedVersion: null,
-        changes: { sellingPaise: row.pricePaise, onHand: 0, active: true },
+        changes: { sellingPaise: row.pricePaise, onHand, active: true },
         actorUserId: input.staffUserId,
         actorRole: 'staff',
         goLive: false,
