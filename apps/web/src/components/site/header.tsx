@@ -301,6 +301,7 @@ export function Header({
     mechanics: c('menuMechanics'),
     mxMyCard: c('menuMyCard'),
     mxJobs: c('menuJobs'),
+    mxRoadside: c('menuRoadsideJobs'),
     mxLevel: c('mxChip', { level: '{level}', hunar: '{hunar}' }),
     mxLevels: levelNames,
     dark: theme('toggle'),

@@ -295,7 +295,8 @@
       "joinBody": "Ask Ustaads, show your work, earn Hunar Points and find jobs near you.",
       "joinCta": "Join now",
       "sample": "Sample data in this demo.",
-      "loading": "Loading your counter…"
+      "loading": "Loading your counter…",
+      "roadsideJobs": "Roadside jobs"
     }
   },
   "footer": {
@@ -7385,7 +7386,8 @@
     "mxChip": "{level} · {hunar} Hunar Points",
     "mxChipLabel": "{level} · {hunar} Hunar Points. Open My card",
     "mxChipJoin": "Join the network",
-    "mxChipJoinShort": "Join"
+    "mxChipJoinShort": "Join",
+    "menuRoadsideJobs": "Roadside jobs"
   },
   "emailAction": {
     "title": "Email link",

@@ -14,9 +14,14 @@ import { type MechanicLanding, type MechanicModeView } from '@mechdost/shared/me
  */
 
 /** The `<html>` attributes for the layout: `data-mx` only while the admin switch is on. */
-export function mechanicModeAttrs(view: MechanicModeView): { 'data-mx'?: string; 'data-mx-landing': string } {
+export function mechanicModeAttrs(view: MechanicModeView): {
+  'data-mx'?: string;
+  'data-mx-rsa'?: string;
+  'data-mx-landing': string;
+} {
   return {
     ...(view.enabled ? { 'data-mx': '' } : {}),
+    ...(view.enabled && view.roadside ? { 'data-mx-rsa': '' } : {}),
     'data-mx-landing': view.landing,
   };
 }
@@ -25,6 +30,12 @@ export function mechanicModeAttrs(view: MechanicModeView): { 'data-mx'?: string;
 export function mechanicModeOn(): boolean {
   if (typeof document === 'undefined') return false;
   return document.documentElement.hasAttribute('data-mx');
+}
+
+/** Browser: mechanic mode is on and roadside jobs for mechanics are switched on (the "Roadside jobs" entries show). */
+export function mechanicRoadsideOn(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.documentElement.hasAttribute('data-mx-rsa');
 }
 
 /** Browser: where a mechanic lands after sign-in (admin `auth.mechanic_landing_network`). */

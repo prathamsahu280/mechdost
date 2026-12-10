@@ -57,20 +57,32 @@ describe('mechanic mode: who gets it', () => {
 
 describe('mechanic mode: settings and attributes', () => {
   it('a malformed or missing answer is off (today’s site)', () => {
-    expect(readMechanicMode(null)).toEqual({ enabled: false, landing: 'home' });
-    expect(readMechanicMode({ enabled: 'yes' })).toEqual({ enabled: false, landing: 'home' });
+    expect(readMechanicMode(null)).toEqual({ enabled: false, landing: 'home', roadside: false });
+    expect(readMechanicMode({ enabled: 'yes' })).toEqual({
+      enabled: false,
+      landing: 'home',
+      roadside: false,
+    });
     expect(readMechanicMode({ enabled: true, landing: 'network' })).toEqual({
       enabled: true,
       landing: 'network',
+      roadside: false,
     });
+    expect(readMechanicMode({ enabled: true, roadside: true }).roadside).toBe(true);
   });
 
   it('writes data-mx only when on', () => {
-    expect(mechanicModeAttrs({ enabled: false, landing: 'network' })).toEqual({
+    expect(mechanicModeAttrs({ enabled: false, landing: 'network', roadside: true })).toEqual({
       'data-mx-landing': 'network',
     });
-    expect(mechanicModeAttrs({ enabled: true, landing: 'home' })).toEqual({
+    expect(mechanicModeAttrs({ enabled: true, landing: 'home', roadside: false })).toEqual({
       'data-mx': '',
+      'data-mx-landing': 'home',
+    });
+    // The Roadside jobs entries need mechanic mode AND the roadside switch.
+    expect(mechanicModeAttrs({ enabled: true, landing: 'home', roadside: true })).toEqual({
+      'data-mx': '',
+      'data-mx-rsa': '',
       'data-mx-landing': 'home',
     });
   });

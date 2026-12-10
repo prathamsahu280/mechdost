@@ -65,6 +65,18 @@ export async function mechanicsEnabledIn(db: Tx, cityId: string | null): Promise
   return cityId === null ? false : flagSetting(db, cityId, 'roadside.mechanics_enabled');
 }
 
+/**
+ * Whether `roadside.mechanics_enabled` is on globally or in any city: the cheap public answer behind the "Roadside jobs"
+ * entries in mechanic mode (one indexed lookup on `settings`; the page then checks the mechanic's own city).
+ */
+export async function mechanicsRoadsideOnAnywhere(db: Tx): Promise<boolean> {
+  const [r] = rowsOf<{ on: boolean }>(
+    await db.execute(sql`select exists (
+      select 1 from settings where key = 'roadside.mechanics_enabled' and value = 'true'::jsonb) as on`),
+  );
+  return r?.on === true;
+}
+
 export async function getMechanicRsaProfiles(db: Tx, userId: string): Promise<MechanicRsaProfile[]> {
   const rows = rowsOf<{
     id: string;

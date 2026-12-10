@@ -295,7 +295,8 @@
       "joinBody": "उस्तादों से पूछो, अपना काम दिखाओ, हुनर कमाओ और पास की नौकरी पाओ।",
       "joinCta": "अभी जुड़ें",
       "sample": "इस डेमो में नमूना डेटा है।",
-      "loading": "आपका काउंटर खुल रहा है…"
+      "loading": "आपका काउंटर खुल रहा है…",
+      "roadsideJobs": "रोडसाइड काम"
     }
   },
   "footer": {
@@ -7385,7 +7386,8 @@
     "mxChip": "{level} · {hunar} हुनर",
     "mxChipLabel": "{level} · {hunar} हुनर। मेरा कार्ड खोलें",
     "mxChipJoin": "अड्डे से जुड़ें",
-    "mxChipJoinShort": "जुड़ें"
+    "mxChipJoinShort": "जुड़ें",
+    "menuRoadsideJobs": "रोडसाइड काम"
   },
   "emailAction": {
     "title": "ईमेल लिंक",
