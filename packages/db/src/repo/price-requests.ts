@@ -387,3 +387,67 @@ export async function maybeGoLive(
   });
   return true;
 }
+
+/**
+ * Worker sweep (hourly; audit 2026-12-10, B-H1): checks every `pending` shop against the go-live gates again, so a
+ * shop released by something no event covers (agreement switched off, a PIN activated, an offer re-enabled) is not
+ * left waiting. One transaction per shop; a failing shop is reported by id and never blocks the rest.
+ */
+export async function sweepPendingShops(
+  db: Tx,
+  opts: { limit?: number; onRowError?: (id: string, error: unknown) => void } = {},
+): Promise<{ checked: number; live: number; failed: number }> {
+  const due = await db
+    .select({ id: shops.id })
+    .from(shops)
+    .where(eq(shops.status, 'pending'))
+    .orderBy(asc(shops.createdAt), asc(shops.id))
+    .limit(opts.limit ?? 200);
+  let live = 0;
+  let failed = 0;
+  for (const shop of due) {
+    try {
+      if (await db.transaction((tx) => maybeGoLive(tx, shop.id, null, 'system'))) live += 1;
+    } catch (error) {
+      failed += 1;
+      opts.onRowError?.(shop.id, error);
+    }
+  }
+  return { checked: due.length, live, failed };
+}
+
+/**
+ * Staff "Activate now" (`partners:approve`): checks a pending shop's go-live gates on the spot. Version
+ * compare-and-set, audited (`shop.went_live` by maybeGoLive). A shop that does not meet the gates stays pending and
+ * the answer is 409 `NOT_READY_TO_GO_LIVE`; the gates are never skipped.
+ */
+export async function activatePendingShop(
+  db: Tx,
+  input: { shopId: string; staffUserId: string; expectedVersion: number; scope: CityScope },
+): Promise<{ status: string; version: number }> {
+  return db.transaction(async (tx) => {
+    const [shop] = await tx
+      .select({ status: shops.status, version: shops.version, cityId: shops.cityId })
+      .from(shops)
+      .where(eq(shops.id, input.shopId))
+      .for('update');
+    if (!shop || (!input.scope.all && !input.scope.cityIds.includes(shop.cityId)))
+      throw new NotFoundError('Shop not found');
+    if (shop.version !== input.expectedVersion)
+      throw new ConflictError('Someone else changed this shop; reload and try again', 'STALE_VERSION');
+    if (shop.status !== 'pending')
+      throw new ConflictError('Only a shop that is still pending can be activated', 'STATUS_TRANSITION');
+    if (!(await maybeGoLive(tx, input.shopId, input.staffUserId, 'staff')))
+      throw new ConflictError(
+        'The shop is not ready: it needs the agreement, a product on sale at an approved price and a served PIN',
+        'NOT_READY_TO_GO_LIVE',
+      );
+    const [bumped] = await tx
+      .update(shops)
+      .set({ version: sql`${shops.version} + 1` })
+      .where(eq(shops.id, input.shopId))
+      .returning({ status: shops.status, version: shops.version });
+    if (!bumped) throw new NotFoundError('Shop not found');
+    return bumped;
+  });
+}

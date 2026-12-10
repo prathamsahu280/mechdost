@@ -57,6 +57,7 @@ import {
   queueQuoteExpiringEmails,
   readForwardableEvents,
   resumeEndedPauses,
+  sweepPendingShops,
   withStatementTimeout,
   type Tx,
   rollupGrowth,
@@ -436,6 +437,34 @@ const pauseTimer = setInterval(() => {
     });
 }, 60_000);
 pauseTimer.unref();
+
+// Pending shops are checked against the go-live gates every hour (audit 2026-12-10, B-H1), so a shop released by
+// something no event covers (agreement switched off, a PIN activated) does not wait forever.
+let sweepingPending = false;
+const pendingShopTimer = setInterval(() => {
+  if (sweepingPending) return;
+  sweepingPending = true;
+  void boundedShared('pending_shops', (pool) =>
+    sweepPendingShops(pool, {
+      onRowError: (id, err) => {
+        log('error', 'pending_shop_sweep_row_failed', { id, ...safeError(err) });
+      },
+    }),
+  )
+    .then((r) => {
+      if (r.live > 0 || r.failed > 0) {
+        log('info', 'pending_shops_swept', r);
+        if (r.live > 0) void invalidatePublic(['catalogue']);
+      }
+    })
+    .catch((err: unknown) => {
+      log('error', 'pending_shop_sweep_failed', safeError(err));
+    })
+    .finally(() => {
+      sweepingPending = false;
+    });
+}, 3_600_000);
+pendingShopTimer.unref();
 
 // Owner vehicle photos (security review 2026-12-08): files of deleted photos that are still stored, and of photos staff
 // hid 90 days ago, are removed every hour (`photos/vehicle-photo-purge.ts`). The stores are the private R2 bucket and,
