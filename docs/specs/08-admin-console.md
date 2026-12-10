@@ -888,3 +888,5 @@ button plus View). They start off and send only after Meta approves a language a
 shop messages (new order to accept, offer ending, cancelled, delivery decisions) are edited in the Messages tab and shop emails in
 the Emails tab; the group help says so. Each staff member turns their own alerts off in Admin -> My account ("WhatsApp alerts", default on,
 `users.staff_wa_alerts`, API `GET/PUT /admin/me/whatsapp-alerts`, own row only). Security of the buttons: spec 13 "Actions from WhatsApp".
+
+- `roadside.mechanics_enabled` (2026-12-10, spec 22 "Responder kinds"): per city, default off; lets approved mechanics with roadside on be offered roadside jobs by staff and count as nearby help.

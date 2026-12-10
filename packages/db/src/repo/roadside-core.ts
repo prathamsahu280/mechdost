@@ -4,7 +4,8 @@ import type { VehicleType } from '@mechdost/shared/vehicles';
 import { auditLog, rsaEvents, rsaRequests } from '../schema';
 import type { ActorContext } from './actor';
 import { ConflictError, NotFoundError } from './errors';
-import { resolveNotices } from './notices';
+import { flagSetting } from './checkout';
+import { queueStaffNotice, resolveNotices } from './notices';
 import type { Tx } from './orders';
 
 /**
@@ -21,6 +22,8 @@ export interface RsaCore {
   userId: string;
   cityId: string;
   workshopId: string | null;
+  /** An individual mechanic instead of a workshop (never both). */
+  mechanicId: string | null;
   status: RsaStatus;
   version: number;
   vehicleType: VehicleType;
@@ -36,6 +39,7 @@ const CORE = {
   userId: rsaRequests.userId,
   cityId: rsaRequests.cityId,
   workshopId: rsaRequests.workshopId,
+  mechanicId: rsaRequests.mechanicId,
   status: rsaRequests.status,
   version: rsaRequests.version,
   vehicleType: rsaRequests.vehicleType,
@@ -62,6 +66,7 @@ type RsaPatch = Partial<
   Pick<
     typeof rsaRequests.$inferInsert,
     | 'workshopId'
+    | 'mechanicId'
     | 'advancePaidAt'
     | 'totalPaise'
     | 'balancePaise'
@@ -77,9 +82,15 @@ type RsaPatch = Partial<
 >;
 
 /** Notices that ask for something stop being true once the request leaves the status that asked. */
-const ASKS: Partial<Record<RsaStatus, 'rsa.offer' | 'rsa.bill_ready'>> = {
-  offered: 'rsa.offer',
-  billed: 'rsa.bill_ready',
+const ASKS: Partial<
+  Record<
+    RsaStatus,
+    readonly ('rsa.offer' | 'rsa.mechanic_offer' | 'rsa.bill_ready' | 'staff.rsa_needs_routing')[]
+  >
+> = {
+  requested: ['staff.rsa_needs_routing'],
+  offered: ['rsa.offer', 'rsa.mechanic_offer'],
+  billed: ['rsa.bill_ready'],
 };
 
 export async function transitionRsa(
@@ -131,6 +142,7 @@ export async function transitionRsa(
   r.status = row.status as RsaStatus;
   r.version = row.version;
   if (args.patch?.workshopId !== undefined) r.workshopId = args.patch.workshopId;
+  if (args.patch?.mechanicId !== undefined) r.mechanicId = args.patch.mechanicId;
   // Later steps in the same transaction read the amounts this move set (the completed email, the event).
   if (typeof args.patch?.totalPaise === 'number') r.totalPaise = args.patch.totalPaise;
   if (typeof args.patch?.balancePaise === 'number') r.balancePaise = args.patch.balancePaise;
@@ -140,7 +152,17 @@ export async function transitionRsa(
       sql`update notification_outbox set payload = payload - 'arrivalCode'
         where template_key = 'rsa_accepted' and dedupe_key like ${`rsa_accepted:${r.id}:%`}`,
     );
+  // Staff are told when a request needs routing or comes back to the queue (only while mechanics are switched on: with
+  // the switch off roadside behaves exactly as before).
+  if (args.to === 'requested' && (await flagSetting(tx, r.cityId, 'roadside.mechanics_enabled')))
+    await queueStaffNotice(tx, {
+      kind: 'staff.rsa_needs_routing',
+      cityId: r.cityId,
+      entityId: r.id,
+      version: r.version,
+      params: { requestCode: r.code },
+    });
   const ask = ASKS[from];
-  if (ask) await resolveNotices(tx, { kinds: [ask], entityIds: [r.id] });
+  if (ask) await resolveNotices(tx, { kinds: [...ask], entityIds: [r.id] });
   return { status: r.status, version: r.version };
 }

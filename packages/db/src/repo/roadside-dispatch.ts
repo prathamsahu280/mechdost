@@ -1,9 +1,10 @@
-import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import type { RsaCancelReason, RsaDeclineReason } from '@mechdost/shared/rsa';
 import type { RsaStatus } from '@mechdost/shared/state';
 import { rsaOfferMachine } from '@mechdost/shared/state';
 import type { Keyring } from '../crypto';
-import { auditLog, rsaOffers, rsaRequests, workshops } from '../schema';
+import { auditLog, rsaOffers, rsaRequests } from '../schema';
+import { flagSetting } from './checkout';
 import { issueArrivalCode, readArrivalCode } from './arrival-code';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
@@ -13,11 +14,12 @@ import { lockRsa, requireRsaStatus, transitionRsa } from './roadside-core';
 import {
   paiseText,
   queueRsaEmail,
+  queueRsaMechanicOfferWhatsApp,
   queueRsaOfferWhatsApp,
   queueRsaWhatsApp,
   responderName,
 } from './roadside-messages';
-import { queueRsaCustomerNotice, queueRsaOfferNotice } from './roadside-notices';
+import { queueRsaCustomerNotice, queueRsaMechanicOfferNotice, queueRsaOfferNotice } from './roadside-notices';
 import { getRsaSettings } from './roadside-settings';
 import type { CityScope } from './routing';
 import { num, rowsOf } from './sql-rows';
@@ -68,6 +70,8 @@ export interface RsaQueueItem {
   createdAt: string;
   waitingSeconds: number;
   workshopName: string | null;
+  /** Who holds or was offered the job: a workshop or an individual mechanic (null when nobody). */
+  responderKind: 'workshop' | 'mechanic' | null;
   offerExpiresAt: string | null;
   attempts: number;
   /** A question about the bill is open with support. */
@@ -92,6 +96,7 @@ export async function listRsaQueue(
     created_at: string;
     waiting_s: unknown;
     workshop_name: string | null;
+    responder_kind: 'workshop' | 'mechanic' | null;
     offer_expires_at: string | null;
     attempts: unknown;
     disputed: boolean;
@@ -99,13 +104,16 @@ export async function listRsaQueue(
     await db.execute(sql`select r.code, r.status, r.version, r.vehicle_type, r.problem_type, r.pincode, r.address_line,
         r.advance_paise, r.created_at::text as created_at,
         extract(epoch from (now() - r.created_at)) as waiting_s,
-        w.name as workshop_name,
+        coalesce(w.name, ma.name) as workshop_name,
+        case when w.id is not null then 'workshop' when ma.id is not null then 'mechanic' end as responder_kind,
         (select o.expires_at::text from rsa_offers o where o.request_id = r.id and o.status = 'offered') as offer_expires_at,
         (select count(*) from rsa_offers o where o.request_id = r.id) as attempts,
         exists (select 1 from support_tickets t where t.rsa_request_id = r.id and t.kind = 'rsa_bill_dispute'
           and t.status in ('open', 'in_review', 'awaiting_customer')) as disputed
       from rsa_requests r left join workshops w on w.id = coalesce(r.workshop_id,
         (select o.workshop_id from rsa_offers o where o.request_id = r.id and o.status = 'offered'))
+      left join partner_applications ma on ma.id = coalesce(r.mechanic_id,
+        (select o.mechanic_id from rsa_offers o where o.request_id = r.id and o.status = 'offered'))
       where ${inScopeRaw(scope)} and ${VIEW[view]}
       order by r.created_at, r.id
       limit ${limit}`),
@@ -122,6 +130,7 @@ export async function listRsaQueue(
     createdAt: new Date(r.created_at).toISOString(),
     waitingSeconds: Math.floor(num(r.waiting_s)),
     workshopName: r.workshop_name,
+    responderKind: r.responder_kind,
     offerExpiresAt: r.offer_expires_at ? new Date(r.offer_expires_at).toISOString() : null,
     attempts: num(r.attempts),
     disputed: r.disputed,
@@ -129,49 +138,94 @@ export async function listRsaQueue(
 }
 
 export interface RsaSuggestion {
+  /** The responder's kind; `workshopId` is the workshop id or, for a mechanic, the application id (`mechanicId` too). */
+  kind: 'workshop' | 'mechanic';
   workshopId: string;
+  mechanicId: string | null;
   name: string;
   nameHi: string | null;
-  distanceM: number;
+  /** Metres to the request; for a mechanic from the centre of their PIN area (display only), null without one. */
+  distanceM: number | null;
+  /** The responder's PIN code (a mechanic's application PIN) and whether it is the request's own PIN. */
+  pincode: string | null;
+  samePin: boolean;
   /** Share of this workshop's recent roadside offers it accepted (1 until it has any). */
   acceptRate: number;
   towing: boolean;
 }
 
+export type RsaResponderPick = { kind: 'workshop' | 'mechanic'; id: string } | null;
+
 /**
- * The eligibility rule, once, in SQL: bookable (published, location verified, approved standing, not busy: a paused,
- * suspended or unpublished workshop is never offered), same city, opted in, serves the vehicle type, handles the
- * problem (or the customer does not know), tows when towing is needed, within its own radius, and has not already
- * declined or timed out on this request. Ranked by distance, then accept rate.
+ * The eligibility rule, once, in SQL, for both responder kinds (founder 2026-12-10). A workshop: bookable (published,
+ * location verified, approved standing, not busy: a paused, suspended or unpublished workshop is never offered), same
+ * city, opted in, serves the vehicle type, handles the problem (or the customer does not know), tows when towing is
+ * needed, within its own radius. A mechanic (only while `roadside.mechanics_enabled` is on in the city): an approved
+ * application of standing `approved` whose PIN lies in the request's city, roadside on and available now, serving the
+ * vehicle and problem type, never for towing, with an active account; no radius (staff choose, the mechanic decides).
+ * Both: not already declined or timed out on this request. Ranked: a mechanic in the request's own PIN first, then
+ * distance (workshops to the pin, mechanics from their PIN centre), then accept rate. With the switch off the mechanic
+ * rows are empty and the order is exactly the old one (distance, then accept rate).
  */
-const eligible = (requestId: string, workshopId: SQL) => sql`
-  select w.id, w.name, w.name_hi, rr.towing,
-    ST_Distance(w.location, r.location)::int as distance_m,
-    coalesce(st.accepted::float8 / nullif(st.total, 0), 1) as accept_rate
-  from rsa_requests r
-  join workshops w on w.city_id = r.city_id
-  join rsa_responders rr on rr.workshop_id = w.id and rr.enabled
-  left join lateral (
-    select count(*) filter (where o.status = 'accepted') as accepted, count(*) as total
-    from rsa_offers o
-    where o.workshop_id = w.id and o.status in ('accepted', 'declined', 'expired') and o.offered_at > now() - interval '90 days'
-  ) st on true
-  where r.id = ${requestId}::uuid and ${workshopId}
-    and w.published and w.location_verified and w.status = 'approved' and not w.busy
-    and r.vehicle_type = any(rr.vehicle_types)
-    and (r.problem_type is null or r.problem_type = 'unknown' or r.problem_type = any(rr.problem_types))
-    and (r.problem_type is distinct from 'needs_towing' or rr.towing)
-    and ST_DWithin(w.location, r.location, rr.radius_km * 1000)
-    and not exists (select 1 from rsa_offers o where o.request_id = r.id and o.workshop_id = w.id and o.status in ('declined', 'expired'))
-  order by distance_m, accept_rate desc, w.id`;
+const eligible = (requestId: string, pick: RsaResponderPick, mechanicsOn: boolean) => sql`
+  select * from (
+    select 'workshop'::text as kind, w.id, w.name, w.name_hi, rr.towing,
+      ST_Distance(w.location, r.location)::int as distance_m,
+      coalesce(st.accepted::float8 / nullif(st.total, 0), 1) as accept_rate,
+      w.pincode as pin, false as same_pin
+    from rsa_requests r
+    join workshops w on w.city_id = r.city_id
+    join rsa_responders rr on rr.workshop_id = w.id and rr.enabled
+    left join lateral (
+      select count(*) filter (where o.status = 'accepted') as accepted, count(*) as total
+      from rsa_offers o
+      where o.workshop_id = w.id and o.status in ('accepted', 'declined', 'expired') and o.offered_at > now() - interval '90 days'
+    ) st on true
+    where r.id = ${requestId}::uuid
+      and ${pick === null || pick.kind === 'workshop' ? sql`true` : sql`false`}
+      and ${pick?.kind === 'workshop' ? sql`w.id = ${pick.id}::uuid` : sql`true`}
+      and w.published and w.location_verified and w.status = 'approved' and not w.busy
+      and r.vehicle_type = any(rr.vehicle_types)
+      and (r.problem_type is null or r.problem_type = 'unknown' or r.problem_type = any(rr.problem_types))
+      and (r.problem_type is distinct from 'needs_towing' or rr.towing)
+      and ST_DWithin(w.location, r.location, rr.radius_km * 1000)
+      and not exists (select 1 from rsa_offers o where o.request_id = r.id and o.workshop_id = w.id and o.status in ('declined', 'expired'))
+    union all
+    select 'mechanic'::text as kind, a.id, a.name, null::text as name_hi, false as towing,
+      case when pc.centroid is null then null else ST_Distance(pc.centroid, r.location)::int end as distance_m,
+      coalesce(st.accepted::float8 / nullif(st.total, 0), 1) as accept_rate,
+      a.pincode as pin, (a.pincode = r.pincode) as same_pin
+    from rsa_requests r
+    join partner_applications a on a.kind = 'mechanic' and a.status = 'approved' and a.standing = 'approved'
+      and a.applicant_user_id is not null
+    join pincodes pc on pc.pincode = a.pincode and coalesce(pc.city_id, pc.fulfilment_city_id) = r.city_id
+    join rsa_mechanic_responders mr on mr.application_id = a.id and mr.enabled and mr.available_now
+    join users u on u.id = a.applicant_user_id and u.status = 'active'
+    left join lateral (
+      select count(*) filter (where o.status = 'accepted') as accepted, count(*) as total
+      from rsa_offers o
+      where o.mechanic_id = a.id and o.status in ('accepted', 'declined', 'expired') and o.offered_at > now() - interval '90 days'
+    ) st on true
+    where r.id = ${requestId}::uuid and ${mechanicsOn}
+      and ${pick === null || pick.kind === 'mechanic' ? sql`true` : sql`false`}
+      and ${pick?.kind === 'mechanic' ? sql`a.id = ${pick.id}::uuid` : sql`true`}
+      and r.vehicle_type = any(mr.vehicle_types)
+      and (r.problem_type is null or r.problem_type = 'unknown' or r.problem_type = any(mr.problem_types))
+      and r.problem_type is distinct from 'needs_towing'
+      and not exists (select 1 from rsa_offers o where o.request_id = r.id and o.mechanic_id = a.id and o.status in ('declined', 'expired'))
+  ) e
+  order by same_pin desc, distance_m nulls last, accept_rate desc, id`;
 
 interface EligibleRow {
+  kind: 'workshop' | 'mechanic';
   id: string;
   name: string;
   name_hi: string | null;
   towing: boolean;
   distance_m: unknown;
   accept_rate: unknown;
+  pin: string | null;
+  same_pin: boolean;
 }
 
 export async function suggestRsaResponders(
@@ -181,36 +235,69 @@ export async function suggestRsaResponders(
   limit = 10,
 ): Promise<RsaSuggestion[]> {
   const [r] = await db
-    .select({ id: rsaRequests.id })
+    .select({ id: rsaRequests.id, cityId: rsaRequests.cityId })
     .from(rsaRequests)
     .where(scopedCode(scope, code))
     .limit(1);
   if (!r) throw new NotFoundError('Roadside request not found');
-  const rows = rowsOf<EligibleRow>(await db.execute(sql`${eligible(r.id, sql`true`)} limit ${limit}`));
+  const mechanicsOn = await flagSetting(db, r.cityId, 'roadside.mechanics_enabled');
+  const rows = rowsOf<EligibleRow>(
+    await db.execute(sql`${eligible(r.id, null, mechanicsOn)} limit ${limit}`),
+  );
   return rows.map((w) => ({
+    kind: w.kind,
     workshopId: w.id,
+    mechanicId: w.kind === 'mechanic' ? w.id : null,
     name: w.name,
     nameHi: w.name_hi,
-    distanceM: num(w.distance_m),
+    distanceM: w.distance_m === null ? null : num(w.distance_m),
+    pincode: w.pin,
+    samePin: w.same_pin,
     acceptRate: Math.round(num(w.accept_rate) * 100) / 100,
     towing: w.towing,
   }));
 }
 
-/** Admin sends the request to one workshop; the timer is the city's. From `requested` only. */
+/**
+ * Admin sends the request to one responder (a workshop or, with `roadside.mechanics_enabled` on, an individual mechanic);
+ * the timer is the city's. From `requested` only. Exactly one of `workshopId` and `mechanicId`.
+ */
 export async function sendRsaOffer(
   db: Tx,
-  input: { scope: CityScope; code: string; workshopId: string; expectedVersion: number; staffUserId: string },
+  input: {
+    scope: CityScope;
+    code: string;
+    workshopId?: string;
+    mechanicId?: string;
+    expectedVersion: number;
+    staffUserId: string;
+  },
 ): Promise<{ offerId: string; expiresAt: string }> {
+  const pick: NonNullable<RsaResponderPick> | null =
+    input.workshopId && !input.mechanicId
+      ? { kind: 'workshop', id: input.workshopId }
+      : input.mechanicId && !input.workshopId
+        ? { kind: 'mechanic', id: input.mechanicId }
+        : null;
+  if (!pick) throw new ValidationError('Pick one workshop or one mechanic', 'RESPONDER_REQUIRED');
   return db.transaction(async (tx) => {
     const r = await lockRsa(tx, scopedCode(input.scope, input.code));
     requireRsaStatus(r, ['requested']);
-    // FOR SHARE: a concurrent pause or unpublish waits for this offer (and then applies to it).
-    await tx.execute(sql`select id from workshops where id = ${input.workshopId}::uuid for share`);
-    const [w] = rowsOf<EligibleRow>(
-      await tx.execute(sql`${eligible(r.id, sql`w.id = ${input.workshopId}::uuid`)} limit 1`),
-    );
-    if (!w) throw new ValidationError('This workshop cannot take this request now', 'WORKSHOP_NOT_ELIGIBLE');
+    const mechanicsOn = await flagSetting(tx, r.cityId, 'roadside.mechanics_enabled');
+    if (pick.kind === 'mechanic' && !mechanicsOn)
+      throw new ValidationError('Roadside jobs for mechanics are not switched on', 'ROADSIDE_MECHANICS_OFF');
+    // FOR SHARE: a concurrent pause, unpublish or standing change waits for this offer (and then applies to it).
+    if (pick.kind === 'workshop')
+      await tx.execute(sql`select id from workshops where id = ${pick.id}::uuid for share`);
+    else await tx.execute(sql`select id from partner_applications where id = ${pick.id}::uuid for share`);
+    const [w] = rowsOf<EligibleRow>(await tx.execute(sql`${eligible(r.id, pick, mechanicsOn)} limit 1`));
+    if (!w)
+      throw new ValidationError(
+        pick.kind === 'workshop'
+          ? 'This workshop cannot take this request now'
+          : 'This mechanic cannot take this request now',
+        pick.kind === 'workshop' ? 'WORKSHOP_NOT_ELIGIBLE' : 'RESPONDER_NOT_ELIGIBLE',
+      );
     const settings = await getRsaSettings(tx, r.cityId);
     const [{ n }] = rowsOf<{ n: unknown }>(
       await tx.execute(sql`select count(*) as n from rsa_offers where request_id = ${r.id}::uuid`),
@@ -220,9 +307,10 @@ export async function sendRsaOffer(
       .insert(rsaOffers)
       .values({
         requestId: r.id,
-        workshopId: input.workshopId,
+        responderType: pick.kind,
+        ...(pick.kind === 'workshop' ? { workshopId: pick.id } : { mechanicId: pick.id }),
         attempt,
-        distanceM: num(w.distance_m),
+        distanceM: w.distance_m === null ? null : num(w.distance_m),
         offeredBy: input.staffUserId,
         expiresAt: sql`now() + make_interval(secs => ${settings.acceptTimerSeconds})`,
       })
@@ -233,27 +321,34 @@ export async function sendRsaOffer(
       to: 'offered',
       expectedVersion: input.expectedVersion,
       actor: { type: 'admin', userId: input.staffUserId },
-      payload: { workshopId: input.workshopId, offerId: offer.id, attempt },
+      payload: {
+        responderKind: pick.kind,
+        ...(pick.kind === 'workshop' ? { workshopId: pick.id } : { mechanicId: pick.id }),
+        offerId: offer.id,
+        attempt,
+      },
       visibleToCustomer: false,
     });
-    await queueRsaOfferNotice(tx, {
-      requestId: r.id,
-      offerId: offer.id,
-      workshopId: input.workshopId,
-      code: r.code,
-      minutes: Math.max(1, Math.ceil(settings.acceptTimerSeconds / 60)),
-    });
-    await queueRsaOfferWhatsApp(tx, {
-      requestId: r.id,
-      offerId: offer.id,
-      workshopId: input.workshopId,
-      code: r.code,
-      minutes: Math.max(1, Math.ceil(settings.acceptTimerSeconds / 60)),
-    });
+    const minutes = Math.max(1, Math.ceil(settings.acceptTimerSeconds / 60));
+    const offerArgs = { requestId: r.id, offerId: offer.id, code: r.code, minutes };
+    if (pick.kind === 'workshop') {
+      await queueRsaOfferNotice(tx, { ...offerArgs, workshopId: pick.id });
+      await queueRsaOfferWhatsApp(tx, { ...offerArgs, workshopId: pick.id });
+    } else {
+      await queueRsaMechanicOfferNotice(tx, { ...offerArgs, applicationId: pick.id });
+      await queueRsaMechanicOfferWhatsApp(tx, { ...offerArgs, applicationId: pick.id });
+    }
     await recordServerEvent(tx, 'rsa_offered', {
       userId: input.staffUserId,
       cityId: r.cityId,
-      props: { requestCode: r.code, workshopId: input.workshopId, attempt, distanceM: num(w.distance_m) },
+      props: {
+        requestCode: r.code,
+        responderKind: pick.kind,
+        workshopId: pick.kind === 'workshop' ? pick.id : '',
+        ...(pick.kind === 'mechanic' ? { mechanicId: pick.id } : {}),
+        attempt,
+        distanceM: w.distance_m === null ? null : num(w.distance_m),
+      },
     });
     return { offerId: offer.id, expiresAt: offer.expiresAt.toISOString() };
   });
@@ -269,7 +364,7 @@ async function closeOffer(
     actor: 'workshop' | 'admin' | 'system';
     reason?: string;
   },
-): Promise<{ id: string; workshopId: string; offeredAt: Date } | null> {
+): Promise<{ id: string; workshopId: string | null; mechanicId: string | null; offeredAt: Date } | null> {
   rsaOfferMachine.assert(input.from, input.to, input.actor);
   const [row] = await tx
     .update(rsaOffers)
@@ -279,7 +374,12 @@ async function closeOffer(
       declineReason: input.to === 'declined' ? (input.reason ?? 'other') : null,
     })
     .where(and(eq(rsaOffers.requestId, input.requestId), eq(rsaOffers.status, input.from)))
-    .returning({ id: rsaOffers.id, workshopId: rsaOffers.workshopId, offeredAt: rsaOffers.offeredAt });
+    .returning({
+      id: rsaOffers.id,
+      workshopId: rsaOffers.workshopId,
+      mechanicId: rsaOffers.mechanicId,
+      offeredAt: rsaOffers.offeredAt,
+    });
   return row ?? null;
 }
 
@@ -298,7 +398,7 @@ export async function withdrawRsaOffer(
       to: 'requested',
       expectedVersion: input.expectedVersion,
       actor: { type: 'admin', userId: input.staffUserId },
-      patch: { workshopId: null },
+      patch: { workshopId: null, mechanicId: null },
       payload: { reason: 'withdrawn', offerId: closed?.id ?? null },
       visibleToCustomer: false,
     });
@@ -366,9 +466,17 @@ export async function cancelRsaByStaff(
 
 // ── the workshop answers ──────────────────────────────────────────────────────────────────────────────────────
 
-/** The active offer of `code` to one of the caller's workshops, locked after the request row; 404 for anyone else's. */
-async function lockOwnOffer(tx: Tx, workshopIds: readonly string[], code: string) {
-  if (workshopIds.length === 0) throw new NotFoundError('Roadside request not found');
+/** Who is answering: the caller's workshops and/or their approved mechanic applications. */
+export interface RsaResponderScope {
+  workshopIds: readonly string[];
+  mechanicIds?: readonly string[];
+}
+
+/** The active offer of `code` to one of the caller's workshops or mechanics, locked after the request row; 404 for anyone else's. */
+async function lockOwnOffer(tx: Tx, scope: RsaResponderScope, code: string) {
+  const mechanicIds = scope.mechanicIds ?? [];
+  if (scope.workshopIds.length === 0 && mechanicIds.length === 0)
+    throw new NotFoundError('Roadside request not found');
   const [probe] = await tx
     .select({ id: rsaRequests.id })
     .from(rsaRequests)
@@ -380,6 +488,7 @@ async function lockOwnOffer(tx: Tx, workshopIds: readonly string[], code: string
     .select({
       id: rsaOffers.id,
       workshopId: rsaOffers.workshopId,
+      mechanicId: rsaOffers.mechanicId,
       offeredAt: rsaOffers.offeredAt,
       live: sql<boolean>`${rsaOffers.expiresAt} > now()`,
     })
@@ -388,7 +497,10 @@ async function lockOwnOffer(tx: Tx, workshopIds: readonly string[], code: string
       and(
         eq(rsaOffers.requestId, r.id),
         eq(rsaOffers.status, 'offered'),
-        inArray(rsaOffers.workshopId, [...workshopIds]),
+        or(
+          scope.workshopIds.length > 0 ? inArray(rsaOffers.workshopId, [...scope.workshopIds]) : undefined,
+          mechanicIds.length > 0 ? inArray(rsaOffers.mechanicId, [...mechanicIds]) : undefined,
+        ),
       ),
     )
     .for('update')
@@ -399,20 +511,30 @@ async function lockOwnOffer(tx: Tx, workshopIds: readonly string[], code: string
 
 export async function acceptRsaOffer(
   db: Tx,
-  input: { workshopIds: readonly string[]; code: string; staffUserId: string; keyring: Keyring | null },
+  input: RsaResponderScope & { code: string; staffUserId: string; keyring: Keyring | null },
 ): Promise<{ version: number }> {
   return db.transaction(async (tx) => {
-    const { r, offer } = await lockOwnOffer(tx, input.workshopIds, input.code);
+    const { r, offer } = await lockOwnOffer(tx, input, input.code);
     requireRsaStatus(r, ['offered']);
     if (!offer.live) throw new ConflictError('This offer has run out of time', 'OFFER_EXPIRED');
     // A workshop paused, suspended, unpublished or marked busy after the offer went out cannot take the job (FOR SHARE: a
     // concurrent pause waits for this accept and then applies to it).
+    // A mechanic paused, suspended, switched off or marked unavailable after the offer went out cannot take it either.
     const [standing] = rowsOf<{ ok: boolean }>(
-      await tx.execute(sql`select (w.published and w.status = 'approved' and not w.busy) as ok
-        from workshops w where w.id = ${offer.workshopId}::uuid for share`),
+      offer.mechanicId
+        ? await tx.execute(sql`select (a.status = 'approved' and a.standing = 'approved'
+              and coalesce(mr.enabled and mr.available_now, false)
+              and ${await flagSetting(tx, r.cityId, 'roadside.mechanics_enabled')}) as ok
+            from partner_applications a left join rsa_mechanic_responders mr on mr.application_id = a.id
+            where a.id = ${offer.mechanicId}::uuid for share of a`)
+        : await tx.execute(sql`select (w.published and w.status = 'approved' and not w.busy) as ok
+            from workshops w where w.id = ${offer.workshopId ?? ''}::uuid for share`),
     );
     if (!standing?.ok)
-      throw new ValidationError('This workshop cannot take requests now', 'WORKSHOP_NOT_ELIGIBLE');
+      throw new ValidationError(
+        offer.mechanicId ? 'You cannot take roadside jobs now' : 'This workshop cannot take requests now',
+        offer.mechanicId ? 'MECHANIC_NOT_ELIGIBLE' : 'WORKSHOP_NOT_ELIGIBLE',
+      );
     const closed = await tx
       .update(rsaOffers)
       .set({ status: 'accepted', respondedAt: new Date() })
@@ -425,21 +547,20 @@ export async function acceptRsaOffer(
       to: 'accepted',
       expectedVersion: r.version,
       actor: { type: 'workshop', userId: input.staffUserId },
-      patch: { workshopId: offer.workshopId },
-      payload: { workshopId: offer.workshopId, offerId: offer.id },
+      patch: offer.mechanicId ? { mechanicId: offer.mechanicId } : { workshopId: offer.workshopId },
+      payload: {
+        responderKind: offer.mechanicId ? 'mechanic' : 'workshop',
+        ...(offer.mechanicId ? { mechanicId: offer.mechanicId } : { workshopId: offer.workshopId }),
+        offerId: offer.id,
+      },
     });
     await issueArrivalCode(tx, input.keyring, r.id, 'rsa');
-    const [w] = await tx
-      .select({ name: workshops.name })
-      .from(workshops)
-      .where(eq(workshops.id, offer.workshopId))
-      .limit(1);
     await queueRsaCustomerNotice(tx, {
       kind: 'rsa.accepted',
       requestId: r.id,
       userId: r.userId,
       code: r.code,
-      workshopName: w?.name ?? '',
+      workshopName: await responderName(tx, r, 'en'),
       version: moved.version,
     });
     // The arrival code goes in the email only (the customer asked to have it in writing); push and WhatsApp never carry it.
@@ -451,7 +572,7 @@ export async function acceptRsaOffer(
       version: moved.version,
       payload: async (locale) => ({
         requestCode: r.code,
-        workshopName: await responderName(tx, offer.workshopId, locale),
+        workshopName: await responderName(tx, r, locale),
         arrivalCode: arrival?.code ?? '',
       }),
     });
@@ -465,7 +586,13 @@ export async function acceptRsaOffer(
     await recordServerEvent(tx, 'rsa_accepted', {
       userId: input.staffUserId,
       cityId: r.cityId,
-      props: { requestCode: r.code, workshopId: offer.workshopId, secondsToAccept },
+      props: {
+        requestCode: r.code,
+        responderKind: offer.mechanicId ? 'mechanic' : 'workshop',
+        workshopId: offer.workshopId ?? '',
+        ...(offer.mechanicId ? { mechanicId: offer.mechanicId } : {}),
+        secondsToAccept,
+      },
     });
     return { version: moved.version };
   });
@@ -473,10 +600,10 @@ export async function acceptRsaOffer(
 
 export async function declineRsaOffer(
   db: Tx,
-  input: { workshopIds: readonly string[]; code: string; staffUserId: string; reasonCode: RsaDeclineReason },
+  input: RsaResponderScope & { code: string; staffUserId: string; reasonCode: RsaDeclineReason },
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    const { r, offer } = await lockOwnOffer(tx, input.workshopIds, input.code);
+    const { r, offer } = await lockOwnOffer(tx, input, input.code);
     requireRsaStatus(r, ['offered']);
     await closeOffer(tx, {
       requestId: r.id,
@@ -490,13 +617,24 @@ export async function declineRsaOffer(
       to: 'requested',
       expectedVersion: r.version,
       actor: { type: 'workshop', userId: input.staffUserId },
-      payload: { reason: 'declined', reasonCode: input.reasonCode, workshopId: offer.workshopId },
+      payload: {
+        reason: 'declined',
+        reasonCode: input.reasonCode,
+        responderKind: offer.mechanicId ? 'mechanic' : 'workshop',
+        ...(offer.mechanicId ? { mechanicId: offer.mechanicId } : { workshopId: offer.workshopId }),
+      },
       visibleToCustomer: false,
     });
     await recordServerEvent(tx, 'rsa_declined', {
       userId: input.staffUserId,
       cityId: r.cityId,
-      props: { requestCode: r.code, workshopId: offer.workshopId, reasonCode: input.reasonCode },
+      props: {
+        requestCode: r.code,
+        responderKind: offer.mechanicId ? 'mechanic' : 'workshop',
+        workshopId: offer.workshopId ?? '',
+        ...(offer.mechanicId ? { mechanicId: offer.mechanicId } : {}),
+        reasonCode: input.reasonCode,
+      },
     });
   });
 }
@@ -513,7 +651,7 @@ export async function expireRsaOffer(db: Tx, offerId: string): Promise<boolean> 
     const r = await lockRsa(tx, eq(rsaRequests.id, o.requestId));
     // Read again under the request lock: an accept that won the lock first leaves nothing to expire.
     const [live] = await tx
-      .select({ id: rsaOffers.id, workshopId: rsaOffers.workshopId })
+      .select({ id: rsaOffers.id, workshopId: rsaOffers.workshopId, mechanicId: rsaOffers.mechanicId })
       .from(rsaOffers)
       .where(
         and(eq(rsaOffers.id, offerId), eq(rsaOffers.status, 'offered'), sql`${rsaOffers.expiresAt} <= now()`),
@@ -526,12 +664,21 @@ export async function expireRsaOffer(db: Tx, offerId: string): Promise<boolean> 
       to: 'requested',
       expectedVersion: r.version,
       actor: { type: 'system', userId: null },
-      payload: { reason: 'offer_timeout', workshopId: live.workshopId },
+      payload: {
+        reason: 'offer_timeout',
+        responderKind: live.mechanicId ? 'mechanic' : 'workshop',
+        ...(live.mechanicId ? { mechanicId: live.mechanicId } : { workshopId: live.workshopId }),
+      },
       visibleToCustomer: false,
     });
     await recordServerEvent(tx, 'rsa_timeout', {
       cityId: r.cityId,
-      props: { requestCode: r.code, workshopId: live.workshopId },
+      props: {
+        requestCode: r.code,
+        responderKind: live.mechanicId ? 'mechanic' : 'workshop',
+        workshopId: live.workshopId ?? '',
+        ...(live.mechanicId ? { mechanicId: live.mechanicId } : {}),
+      },
     });
     return true;
   });

@@ -207,6 +207,7 @@ export async function getRsaAvailability(
       point: remoteCentre,
       vehicleType: null,
       problemType: null,
+      fulfilmentCityId: remoteCentre.cityId,
     });
     const s = spot ? await getRsaSettings(db, spot.cityId) : null;
     const reason =

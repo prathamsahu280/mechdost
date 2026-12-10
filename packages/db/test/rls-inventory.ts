@@ -125,6 +125,7 @@ const NONE = [
   'rsa_bill_lines',
   'rsa_city_settings',
   'rsa_events',
+  'rsa_mechanic_responders',
   'rsa_offers',
   'rsa_requests',
   'rsa_responders',

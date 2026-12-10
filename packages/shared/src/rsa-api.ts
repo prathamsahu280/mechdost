@@ -96,7 +96,29 @@ export const RsaCodeParam = z.object({
 
 // ── dispatch (admin) ──────────────────────────────────────────────────────────────────────────────────────────
 
-export const RsaSendOfferBody = z.object({ workshopId: z.uuid(), expectedVersion: VersionInt }).strict();
+/** One responder: a workshop or (with the admin switch on) an individual mechanic's application id. */
+export const RsaSendOfferBody = z
+  .object({ workshopId: z.uuid().optional(), mechanicId: z.uuid().optional(), expectedVersion: VersionInt })
+  .strict()
+  .refine((b) => (b.workshopId === undefined) !== (b.mechanicId === undefined), {
+    error: 'Pick one workshop or one mechanic',
+  });
+
+// ── responder (individual mechanic), founder 2026-12-10 ────────────────────────────────────────────────────────
+
+/** A mechanic's own roadside profile: on/off, availability, what they take. No location, radius or towing. */
+export const RsaMechanicProfileBody = z
+  .object({
+    enabled: z.boolean(),
+    availableNow: z.boolean(),
+    vehicleTypes: z.array(VehicleTypeEnum).min(1).max(3),
+    problemTypes: z.array(z.enum(RSA_PROBLEM_TYPES).exclude(['needs_towing'])).min(1),
+    version: z.number().int().min(0),
+  })
+  .strict();
+export const RsaMechanicSwitchOffBody = z
+  .object({ reason: z.string().trim().min(5).max(200), expectedVersion: VersionInt })
+  .strict();
 export const RsaCancelBody = z
   .object({
     reasonCode: z.enum(RSA_CANCEL_REASONS),

@@ -295,7 +295,8 @@
       "joinBody": "Ask Ustaads, show your work, earn Hunar Points and find jobs near you.",
       "joinCta": "Join now",
       "sample": "Sample data in this demo.",
-      "loading": "Loading your counter…"
+      "loading": "Loading your counter…",
+      "roadsideJobs": "Roadside jobs"
     }
   },
   "footer": {
@@ -3828,7 +3829,7 @@
     "notify_ev_rsa_arrived": "Roadside mechanic arrived",
     "notify_ev_rsa_bill_ready": "Roadside bill ready",
     "notify_ev_rsa_refunded": "Roadside refund processed",
-    "notify_ev_rsa_offer": "New roadside request for a workshop",
+    "notify_ev_rsa_offer": "New roadside job offer",
     "cat_tab_sizes": "Sizes",
     "cat_sizes_title": "Sizes of this product",
     "cat_sizes_intro": "Customers pick one size on the product page. Each size has its own SKU, MRP, barcode, price and stock.",
@@ -4040,7 +4041,8 @@
     "notify_group_shop": "Messages to shops and workshops",
     "notify_group_shop_help": "What shops, workshops and riders get on WhatsApp. Their bell texts are in the Messages tab and their emails in the Emails tab: all three can be switched and edited there.",
     "notify_group_staff": "Alerts to staff",
-    "notify_group_staff_help": "Sent to every staff member who can act on it, in their language: new applications, orders to route, and orders a shop gave back. The Approve or Route button works once, for 24 hours, only from the sender's own number. Each person can turn their own alerts off in My account."
+    "notify_group_staff_help": "Sent to every staff member who can act on it, in their language: new applications, orders to route, and orders a shop gave back. The Approve or Route button works once, for 24 hours, only from the sender's own number. Each person can turn their own alerts off in My account.",
+    "api_set_roadside_mechanics_enabled": "Let individual mechanics take roadside jobs (staff send them the request)"
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",
@@ -5076,7 +5078,7 @@
     },
     "staff_rsa_cash": {
       "title": "Roadside balance marked as cash",
-      "body": "A workshop marked the balance of roadside request {requestCode} as paid in cash. Check it if the amount looks wrong."
+      "body": "The balance of roadside request {requestCode} was marked as paid in cash by whoever did the job. Check it if the amount looks wrong."
     },
     "ustaad_question_waiting": {
       "title": "A question needs an Ustaad",
@@ -5353,6 +5355,14 @@
     "garage_photo_hidden": {
       "title": "Your vehicle photo was removed",
       "body": "{vehicle}: we removed the photo you added because it did not follow our photo rules. You can add another photo in My Vehicles."
+    },
+    "rsa_mechanic_offer": {
+      "title": "New roadside job",
+      "body": "Roadside request {requestCode} is waiting for you. Answer within {minutes} minutes."
+    },
+    "staff_rsa_needs_routing": {
+      "title": "A roadside request is waiting to be sent",
+      "body": "Roadside request {requestCode} is waiting to be sent. Pick who should take it."
     }
   },
   "adminNotices": {
@@ -7378,7 +7388,8 @@
     "mxChip": "{level} · {hunar} Hunar Points",
     "mxChipLabel": "{level} · {hunar} Hunar Points. Open My card",
     "mxChipJoin": "Join the network",
-    "mxChipJoinShort": "Join"
+    "mxChipJoinShort": "Join",
+    "menuRoadsideJobs": "Roadside jobs"
   },
   "emailAction": {
     "title": "Email link",
@@ -7629,7 +7640,8 @@
     "help_site_mechanic_mode": "For signed-in approved mechanics and network members only: the header, phone bar, home page and footer drop Workshops, For business, Roadside and other customer-only parts, and put उस्ताद अड्डा, Jobs, My orders and their level up front. Hidden pages still open by link, footer and search. Customers, shops, workshops and signed-out visitors see no change. On by default (founder 2026-12-09). Off: everyone sees today's site.",
     "help_auth_mechanic_landing_network": "While mechanic mode is on: after signing in, a mechanic lands on the network home (on) or the site home with the Mechanic counter (off, the default). A return link (checkout, a shared page) always wins. Workshop owners keep their portal.",
     "help_garage_own_photos_enabled": "Lets owners add their own photo of each vehicle (private to them; location data removed). Off hides the option and every owner photo; stored photos come back when it is on again. Hide single photos in My Garage → Owner photos.",
-    "help_garage_own_photo_hidden_block_days": "After staff hide an owner photo, the owner cannot add a new photo of that vehicle for this many days (staff can allow it earlier in My Garage → Owner photos). 0 = no wait."
+    "help_garage_own_photo_hidden_block_days": "After staff hide an owner photo, the owner cannot add a new photo of that vehicle for this many days (staff can allow it earlier in My Garage → Owner photos). 0 = no wait.",
+    "help_roadside_mechanics_enabled": "On: approved mechanics who switched roadside on appear next to workshops when staff send a roadside request, and count as nearby help. Off: roadside works exactly as before (workshops only)."
   },
   "roadside": {
     "eyebrow": "Roadside help",
@@ -7769,9 +7781,9 @@
     "admin_queueEmpty": "No request is waiting for a mechanic.",
     "admin_manage": "Manage",
     "admin_suggestions": "Nearest mechanics that opted in",
-    "admin_noSuggestions": "No opted-in workshop can take this now. You can cancel it below.",
+    "admin_noSuggestions": "Nobody who opted in can take this now. You can cancel it below.",
     "admin_sendOffer": "Send offer",
-    "admin_withdraw": "Take back from this workshop",
+    "admin_withdraw": "Take back and send to someone else",
     "admin_cancelReason": "Reason",
     "admin_cancel": "Cancel and refund advance",
     "admin_cancelNote": "Only while nobody has accepted. The advance refund is raised at once and waits for finance approval like every refund.",
@@ -7855,7 +7867,31 @@
     "admin_disputed": "Bill questioned",
     "set_billDispute": "Customers can question a bill (\"Question this bill\" opens a support request)",
     "err_RSA_DISPUTE_OFF": "Questioning a bill is not available here. Contact MechDost support.",
-    "set_sosPlaceholder": "+91 and 10 digits"
+    "set_sosPlaceholder": "+91 and 10 digits",
+    "mech_title": "Roadside jobs",
+    "mech_intro": "When a driver near you needs help, MechDost sends you the job. You choose whether to accept it.",
+    "mech_closed": "Roadside jobs are not open for mechanics yet.",
+    "mech_notMechanic": "Roadside jobs are for approved MechDost mechanics.",
+    "mech_takeRoadside": "Take roadside jobs",
+    "mech_available": "Available now",
+    "mech_availableHint": "Switch this off when you are busy. You will get no new jobs until you switch it on.",
+    "mech_area": "Your area: PIN {pincode}",
+    "mech_paused": "Your account is paused, so you will not get roadside jobs.",
+    "mech_jobs": "Your roadside jobs",
+    "mech_noJobs": "No active roadside job.",
+    "mech_noOffers": "No new job right now. Keep this page open or check your notifications.",
+    "err_RESPONDER_NOT_ELIGIBLE": "This mechanic cannot take this request now.",
+    "err_MECHANIC_NOT_ELIGIBLE": "You cannot take roadside jobs right now.",
+    "err_ROADSIDE_MECHANICS_OFF": "Roadside jobs for mechanics are not switched on.",
+    "admin_kindMechanic": "Mechanic",
+    "admin_kindWorkshop": "Workshop",
+    "admin_inPin": "In PIN {pincode}",
+    "admin_sameArea": "Same area",
+    "admin_mechanicProfile": "Roadside profile",
+    "admin_mechanicSwitchOff": "Switch roadside off",
+    "admin_mechanicSwitchOffReason": "Reason (kept in the history)",
+    "admin_mechanicSwitchedOff": "Roadside switched off for this mechanic.",
+    "admin_closeForm": "Close"
   },
   "segments": {
     "two_wheeler": "Two-wheeler",

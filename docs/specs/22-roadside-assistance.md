@@ -202,3 +202,35 @@ A remote Chhattisgarh PIN may ask for roadside help only when an opted-in respon
 eligibility as dispatch) and the pin is within 30 km of the PIN centre; the responder city's settings apply (not its PIN
 list). Else 422 `RSA_NO_RESPONDER_NEARBY`; `GET /v1/roadside/availability` returns that reason. Switch
 `roadside.remote_pincodes_enabled`.
+
+## Responder kinds: individual mechanics (2026-12-10)
+
+Founder: "mechanics should get roadside jobs too ... the admin will just like route the assistance to a mechanic or
+workshop ... its on the mechanic wether to accept it or not". Decision 2026-12-10; plan `docs/superpowers/plans/2026-12-10-roadside-mechanics.md`.
+
+- **Switch** `roadside.mechanics_enabled` (per city, default off). Off = this spec as written above.
+- **Data (migration 0158):** `rsa_mechanic_responders` (application id PK, `enabled`, `available_now`, `vehicle_types`,
+  `problem_types` without towing, `version`; RLS on, deny-all, version and updated_at triggers). `rsa_requests.mechanic_id` and
+  `rsa_offers.mechanic_id` (FK `partner_applications`), `rsa_offers.workshop_id` nullable; CHECKs `rsa_offers_responder_matches`
+  (exactly one), `rsa_requests_one_responder` (not both), `rsa_requests_responder_attached` (xor once accepted). Events and
+  the audit log carry `responderKind`; the mechanic acts as `workshop` in `rsaMachine` (the responder role).
+- **Eligibility (one SQL, `eligible()` in `roadside-dispatch.ts`):** workshop rows as before; mechanic rows: application
+  `approved`, standing `approved`, signed-in applicant with an active account, city of the application's PIN = request city,
+  profile on and available now, serves the vehicle type and the problem, request is not towing, not already declined or timed out
+  on this request. Rank: mechanic in the request's PIN, distance (mechanic: from the PIN centre, display only), accept rate.
+- **API:** `GET /mechanic/roadside`, `PUT /mechanic/roadside/profile/{applicationId}`, `POST /mechanic/roadside/requests/{code}/(accept|decline|en-route|arrive|start|bill|cash)`
+  (403 `NOT_A_MECHANIC` unless the caller holds an approved mechanic application; every lookup by the caller's own
+  application ids, so another mechanic's job or offer is 404; shared per-user write limit 60 per 10 minutes; arrival code limit as workshops).
+  Staff: the offer body is `{ workshopId | mechanicId, expectedVersion }` (exactly one), `GET /admin/mechanics/roadside`,
+  `POST /admin/mechanics/{code}/roadside-off` (`partners:approve`, reason, version, audited).
+- **Web:** `/partner/mechanic` (profile form, offers with countdown, active jobs: same `Offer` and `Job` components as the
+  workshop portal), dispatch suggestions show a Mechanic/Workshop label, PIN area and "Same area", Admin → Partners → Mechanics
+  shows the roadside profile with the switch-off form.
+- **Nearby help:** `mechanicResponderCity` (remote-nearby.ts) is the fallback of `nearestResponderCity`.
+- **Analytics:** `rsa_*` events gain `responderKind` and `mechanicId`; new `mechanic_rsa_profile_saved`, `admin_mechanic_rsa_switched_off`, client `mechanic_rsa_offer_seen`.
+- **Tests:** `packages/db/test/roadside-mechanic.test.ts` (switch off = workshop-only, eligibility matrix, ranking, nearby help,
+  full job with bill and cash, foreign offer 404, one winner among parallel accepts, one active offer, decline / timeout /
+  withdraw back to staff with the alert, late pause refused, profile and staff switch-off audit, CHECKs) and
+  `apps/api/test/mechanic-roadside.test.ts` (role leak, profile and strict body, staff scope).
+
+- **Follow-up 2026-12-10 (lead):** the "Roadside jobs" entry shows in the account menu and the mechanic counter when mechanic mode AND `roadside.mechanics_enabled` (global or any city) are on: `GET /v1/site/mechanic-mode` now also returns `roadside`, the layout writes `data-mx-rsa`, no extra fetch, no count badge. The page checks the mechanic city itself. Wording: nothing a mechanic responder can see or that names them says "workshop" (dispatch withdraw/empty-list, `staff.rsa_cash`, `staff.rsa_needs_routing`, notification event label); tests `packages/shared/test/rsa-mechanic-copy.test.ts` and the "wording" test in `packages/db/test/roadside-mechanic.test.ts`.

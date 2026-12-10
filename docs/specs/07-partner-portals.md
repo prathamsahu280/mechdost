@@ -627,3 +627,10 @@ shop's inventory list and `/shop/me` so the portal never guesses. Component: `sh
 Mechanic applications accept any valid Indian PIN; the city resolves from the PIN row (active or not), else RPR for a
 Chhattisgarh PIN (490-497), else `PINCODE_OUTSIDE_REGION`. Admin mechanics list left-joins `pincodes` and notes "PIN not on
 delivery list". Seller and shop applications keep the delivery-coverage check. See decisions 2026-12-10.
+
+## Mechanic roadside page (2026-12-10)
+
+An approved mechanic (signed in, not suspended) has `/partner/mechanic`: roadside on/off, available now, vehicle types,
+problem types, the offers staff route to them (accept or decline with a countdown) and the active job (customer point and map
+link, arrival code, bill lines, cash). It is the workshop roadside component set reused; behind `roadside.mechanics_enabled`.
+Spec 22 "Responder kinds".

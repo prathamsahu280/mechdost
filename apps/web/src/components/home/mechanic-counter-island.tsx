@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSession } from '@/demo/session-state';
 import { LevelEmblem } from '@/components/site/level-emblem';
 import { partnerKindsOf } from '@/lib/partner-space';
-import { mechanicModeFor, mechanicModeOn } from '@/lib/mechanic-mode';
+import { mechanicModeFor, mechanicModeOn, mechanicRoadsideOn } from '@/lib/mechanic-mode';
 import { loadMechanicCounter, payRange, type MechanicCounter } from '@/lib/mechanic-counter';
 
 export interface MechanicCounterCopy {
@@ -46,6 +46,8 @@ export interface MechanicCounterCopy {
   partsTitle: string;
   partsShop: string;
   partsOrders: string;
+  /** Roadside jobs (spec 22): a row in the parts card while the admin switch is on. */
+  roadsideJobs: string;
   partsBulk: string;
   joinTitle: string;
   joinBody: string;
@@ -62,6 +64,7 @@ export interface MechanicCounterHrefs {
   leaderboard: string;
   shop: string;
   orders: string;
+  roadsideJobs: string;
   bulk: string | null;
 }
 
@@ -424,6 +427,14 @@ export function MechanicCounterIsland({
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-white/70" />
               </Link>
             </li>
+            {mechanicRoadsideOn() ? (
+              <li>
+                <Link href={hrefs.roadsideJobs} data-track="home_mx_roadside_jobs" className={NAV_ROW}>
+                  {copy.roadsideJobs}
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-white/70" />
+                </Link>
+              </li>
+            ) : null}
             {hrefs.bulk ? (
               <li>
                 <Link href={hrefs.bulk} data-track="home_mx_bulk" className={NAV_ROW}>

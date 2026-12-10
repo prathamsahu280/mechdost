@@ -70,6 +70,7 @@ const SETTING_HELP = {
   'checkout.cod_fee_paise': 'help_checkout_cod_fee_paise',
   'service.remote_pincodes_enabled': 'help_service_remote_pincodes_enabled',
   'roadside.remote_pincodes_enabled': 'help_roadside_remote_pincodes_enabled',
+  'roadside.mechanics_enabled': 'help_roadside_mechanics_enabled',
   'orders.remote_pincodes_enabled': 'help_orders_remote_pincodes_enabled',
   'inventory.track_stock': 'help_inventory_track_stock',
   'checkout.remote_shipping_paise': 'help_checkout_remote_shipping_paise',

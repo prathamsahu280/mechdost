@@ -12,6 +12,7 @@ import {
   rsaEvents,
   rsaRequests,
   supportTickets,
+  partnerApplications,
   workshops,
 } from '../schema';
 import { readArrivalCode } from './arrival-code';
@@ -89,6 +90,7 @@ export async function createRsaRequest(
                 point: { lat: b.lat, lng: b.lng },
                 vehicleType: b.vehicleType,
                 problemType: b.problemType ?? null,
+                fulfilmentCityId: centre.cityId,
               })
             : null;
         if (!spot) throw new ValidationError('No roadside help near you yet', 'RSA_NO_RESPONDER_NEARBY');
@@ -293,9 +295,11 @@ export async function getCustomerRsa(
       r: rsaRequests,
       workshopName: workshops.name,
       workshopNameHi: workshops.nameHi,
+      mechanicName: partnerApplications.name,
     })
     .from(rsaRequests)
     .leftJoin(workshops, eq(workshops.id, rsaRequests.workshopId))
+    .leftJoin(partnerApplications, eq(partnerApplications.id, rsaRequests.mechanicId))
     .where(and(eq(rsaRequests.code, input.code), eq(rsaRequests.userId, input.userId)))
     .limit(1);
   if (!r) throw new NotFoundError('Roadside request not found');
@@ -335,7 +339,13 @@ export async function getCustomerRsa(
     advancePaid: q.advancePaidAt !== null,
     createdAt: q.createdAt.toISOString(),
     cancelReason: q.cancelReason,
-    responder: r.workshopName ? { workshopName: r.workshopName, workshopNameHi: r.workshopNameHi } : null,
+    // An individual mechanic shows under their own name (the field keeps its name for the page; no "workshop" wording
+    // reaches the customer: the page prints the name only).
+    responder: r.workshopName
+      ? { workshopName: r.workshopName, workshopNameHi: r.workshopNameHi }
+      : r.mechanicName
+        ? { workshopName: r.mechanicName, workshopNameHi: null }
+        : null,
     arrivalCode: code?.code ?? null,
     arrivalLocked: code?.locked ?? false,
     bill:

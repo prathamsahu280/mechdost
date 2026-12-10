@@ -145,7 +145,10 @@ function Queue() {
               {t('waiting', { minutes: Math.floor(r.waitingSeconds / 60) })}
             </p>
             {r.status === 'offered' ? (
-              <p className="mt-1 text-sm">{t('offeredTo', { name: r.workshopName ?? '' })}</p>
+              <p className="mt-1 text-sm">
+                {t('offeredTo', { name: r.workshopName ?? '' })}
+                {r.responderKind === 'mechanic' ? ` (${t('admin_kindMechanic')})` : ''}
+              </p>
             ) : null}
             <button
               type="button"
@@ -204,8 +207,13 @@ function Dispatch({ item, onDone }: { item: RoadsideQueueItem; onDone: () => voi
             {list.map((w) => (
               <li key={w.workshopId} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span>
-                  {locale === 'hi' && w.nameHi ? w.nameHi : w.name} · {(w.distanceM / 1000).toFixed(1)}{' '}
-                  {t('km')} · {Math.round(w.acceptRate * 100)}%
+                  {locale === 'hi' && w.nameHi ? w.nameHi : w.name}
+                  {' · '}
+                  {w.kind === 'mechanic' ? t('admin_kindMechanic') : t('admin_kindWorkshop')}
+                  {w.distanceM !== null ? ` · ${(w.distanceM / 1000).toFixed(1)} ${t('km')}` : ''}
+                  {w.kind === 'mechanic' && w.pincode ? ` · ${t('admin_inPin', { pincode: w.pincode })}` : ''}
+                  {w.samePin ? ` · ${t('admin_sameArea')}` : ''}
+                  {` · ${String(Math.round(w.acceptRate * 100))}%`}
                 </span>
                 <button
                   type="button"
@@ -214,7 +222,9 @@ function Dispatch({ item, onDone }: { item: RoadsideQueueItem; onDone: () => voi
                   onClick={() =>
                     void run(
                       'offer',
-                      { workshopId: w.workshopId, expectedVersion: item.version },
+                      w.kind === 'mechanic'
+                        ? { mechanicId: w.workshopId, expectedVersion: item.version }
+                        : { workshopId: w.workshopId, expectedVersion: item.version },
                       { kind: 'offer' },
                     )
                   }

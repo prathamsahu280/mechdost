@@ -6,6 +6,15 @@ Ustaad join region, admin mechanics list and standing use it (LEFT JOIN, RPR fal
 ustaad-members, mechanic-standing (db), mechanic-apply (web). Not changed: workshop-path fast-track still uses delivery
 PINs (a garage is a delivery-covered workshop); raise if the founder wants it relaxed too.
 
+## 2026-12-10 - Roadside jobs for individual mechanics (builder, branch `worktree-agent-a3a405c58211dd143`; not pushed)
+
+Founder: "mechanics should get roadside jobs too" and "the admin will just like route the assistance to a mechanic or
+workshop". Migration 0158 (`rsa_mechanic_responders`, `mechanic_id` on `rsa_requests` and `rsa_offers`), repos, `/mechanic/roadside`
+routes, `/partner/mechanic` page, dispatch and admin mechanics UI, behind `roadside.mechanics_enabled` (default off). Decision
+2026-12-10, spec 22 "Responder kinds", plan `docs/superpowers/plans/2026-12-10-roadside-mechanics.md`, questions Q-RSA-MECH-1..5.
+Tests: `packages/db/test/roadside-mechanic.test.ts`, `apps/api/test/mechanic-roadside.test.ts`; existing roadside tests unchanged and green.
+Lead to run: full gates, state audit for the two new screens, hindi-coverage on `/hi/partner/mechanic`, renumber the migration if another branch took 0158.
+
 ## 2026-12-10 11:05 IST - LIVE: combined release bb774f40
 
 CI green (unit, types, lint, real-sign-in build, browser suites, JS budget: checkout 182.4 -> 175.7 KB after c7378b92).

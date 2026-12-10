@@ -34,6 +34,8 @@ export interface AccountMenuCopy {
   /** Mechanic mode (founder 2026-12-08, PROPOSED): My card, Jobs, the level line under the name and its level names. */
   mxMyCard: string;
   mxJobs: string;
+  /** Roadside jobs for a mechanic (spec 22), shown while the admin switch is on. */
+  mxRoadside: string;
   /** "{level} · {hunar} Hunar Points". */
   mxLevel: string;
   mxLevels: Record<string, string>;

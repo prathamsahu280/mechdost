@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { rupees } from '@mechdost/shared/email-phrases';
 import type { EmailTemplateKey } from '@mechdost/shared/email-templates';
 import type { WhatsAppTemplateKey } from '@mechdost/shared/whatsapp';
-import { userRoles, users, workshops } from '../schema';
+import { partnerApplications, userRoles, users, workshops } from '../schema';
 import { queueEmail } from './email-notifications';
 import { notificationChannelEnabled } from './notification-admin';
 import type { Locale } from './notify';
@@ -33,13 +33,28 @@ export type RsaCustomerWhatsApp = Extract<
 
 export const paiseText = rupees;
 
-/** The responder's name in the reader's language (the English name when there is no Hindi one). */
-export async function responderName(tx: Tx, workshopId: string | null, locale: Locale): Promise<string> {
-  if (!workshopId) return '';
+/**
+ * The responder's name in the reader's language: the workshop's (English name when there is no Hindi one) or the
+ * individual mechanic's own name (one spelling, user-written). Customer text never says "workshop" for a mechanic.
+ */
+export async function responderName(
+  tx: Tx,
+  responder: { workshopId: string | null; mechanicId: string | null },
+  locale: Locale,
+): Promise<string> {
+  if (responder.mechanicId) {
+    const [m] = await tx
+      .select({ name: partnerApplications.name })
+      .from(partnerApplications)
+      .where(eq(partnerApplications.id, responder.mechanicId))
+      .limit(1);
+    return m?.name ?? '';
+  }
+  if (!responder.workshopId) return '';
   const [w] = await tx
     .select({ name: workshops.name, nameHi: workshops.nameHi })
     .from(workshops)
-    .where(eq(workshops.id, workshopId))
+    .where(eq(workshops.id, responder.workshopId))
     .limit(1);
   if (!w) return '';
   return locale === 'hi' && w.nameHi ? w.nameHi : w.name;
@@ -112,4 +127,25 @@ export async function queueRsaOfferWhatsApp(
       payload: { rsaCode: input.code, acceptMinutes: input.minutes },
     });
   }
+}
+
+/** A new roadside offer reaches the individual mechanic by WhatsApp too (same template and gate as a workshop's). */
+export async function queueRsaMechanicOfferWhatsApp(
+  tx: Tx,
+  input: { requestId: string; offerId: string; applicationId: string; code: string; minutes: number },
+): Promise<void> {
+  if (!(await notificationChannelEnabled(tx, 'rsa.offer', 'whatsapp'))) return;
+  const [p] = await tx
+    .select({ userId: users.id, phone: users.phone, language: users.language, status: users.status })
+    .from(partnerApplications)
+    .innerJoin(users, eq(users.id, partnerApplications.applicantUserId))
+    .where(eq(partnerApplications.id, input.applicationId))
+    .limit(1);
+  if (p?.status !== 'active' || !p.phone) return;
+  await queueWhatsApp(tx, {
+    event: 'rsa.offer',
+    dedupeKey: `rsa.offer:${input.offerId}:${p.userId}:whatsapp`,
+    to: { userId: p.userId, phone: p.phone, locale: p.language === 'hi' ? 'hi' : 'en' },
+    payload: { rsaCode: input.code, acceptMinutes: input.minutes },
+  });
 }

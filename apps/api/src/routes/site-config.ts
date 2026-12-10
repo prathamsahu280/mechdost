@@ -10,6 +10,7 @@ import {
   resetHomeLayout,
   saveCompany,
   saveHomeLayout,
+  mechanicsRoadsideOnAnywhere,
   saveSearchNav,
 } from '@mechdost/db/repo';
 import { COMPANY_FIELDS, COMPANY_MAX, type CompanyField } from '@mechdost/shared/company';
@@ -283,7 +284,7 @@ const publicMechanicMode = createRoute({
   responses: {
     200: json(
       z
-        .object({ enabled: z.boolean(), landing: z.enum(['network', 'home']) })
+        .object({ enabled: z.boolean(), landing: z.enum(['network', 'home']), roadside: z.boolean() })
         .strict()
         .openapi('MechanicMode'),
       'Mechanic mode',
@@ -329,12 +330,16 @@ export function siteConfigPublicRoutes(deps: AppDeps) {
       return c.json({ switches }, 200);
     })
     .openapi(publicMechanicMode, async (c) => {
-      const [enabled, landingNetwork] = await Promise.all([
+      const [enabled, landingNetwork, roadside] = await Promise.all([
         globalFlagSetting(deps.db, MECHANIC_MODE_KEYS.enabled),
         globalFlagSetting(deps.db, MECHANIC_MODE_KEYS.landingNetwork),
+        mechanicsRoadsideOnAnywhere(deps.db),
       ]);
       c.header('Cache-Control', cacheable);
-      return c.json({ enabled, landing: landingNetwork ? ('network' as const) : ('home' as const) }, 200);
+      return c.json(
+        { enabled, landing: landingNetwork ? ('network' as const) : ('home' as const), roadside },
+        200,
+      );
     });
 }
 

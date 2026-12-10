@@ -58,7 +58,7 @@ describe('site mechanic mode', () => {
     const res = await ctx.app.request('/v1/site/mechanic-mode');
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toContain('public');
-    expect(await res.json()).toEqual({ enabled: true, landing: 'home' });
+    expect(await res.json()).toEqual({ enabled: true, landing: 'home', roadside: false });
   });
 
   it('the admin turns it off and picks the network landing; each save refreshes the website cache', async () => {
@@ -81,7 +81,18 @@ describe('site mechanic mode', () => {
     expect(await (await ctx.app.request('/v1/site/mechanic-mode')).json()).toEqual({
       enabled: false,
       landing: 'network',
+      roadside: false,
     });
+    // The roadside switch for mechanics feeds the Roadside jobs entries and refreshes the same cache tag.
+    refreshed.length = 0;
+    const rsa = await ctx.app.request('/v1/admin/settings/roadside.mechanics_enabled', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ city: null, value: true, version: null }),
+    });
+    expect(rsa.status).toBe(200);
+    expect(refreshed.at(-1)).toEqual(['site-layout']);
+    expect((await (await ctx.app.request('/v1/site/mechanic-mode')).json()).roadside).toBe(true);
   });
 
   it('refuses a city value (global only)', async () => {

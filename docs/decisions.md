@@ -6784,3 +6784,41 @@ postgres.js pg_type read (~634 rows per new connection, 1,324 new connections in
 Pooled connections now live up to 6 h (`POOL_MAX_LIFETIME_SECONDS`, was 1 h); idle close stays 10 min, keep-warm pings
 unchanged, `fetch_types` stays on (arrays). Expected: about 5x fewer reconnects. Verify with the same pg_stat_statements
 row counts a day after the deploy.
+
+## 2026-12-10 - Roadside jobs for individual mechanics, routed by staff (founder)
+
+Founder: "yes build it, mechanics should get roadside jobs too". Design change the same day: "and the admin will just like
+route the assistance to a mechanic or workshop , mechanics location wont really be that important, its on the mechanic
+wether to accept it or not". This replaces the first brief (GPS or map pin, radius, PIN-centre fallback, setting
+`roadside.mechanic_pin_centroid_ok`): none of those were built.
+
+- **Switch.** `roadside.mechanics_enabled` (admin settings, per city, falls back to global, default OFF; en + hi labels).
+  With it off roadside is exactly the workshop flow: the mechanic SQL branch is empty, no staff alert is queued, an offer to
+  a mechanic is refused (`ROADSIDE_MECHANICS_OFF`).
+- **Responder kinds.** A responder is a `workshop` or a `mechanic` (an approved mechanic application filed by the signed-in
+  account, standing `approved`). `rsa_requests.mechanic_id` and `rsa_offers.mechanic_id` (migration 0158) sit beside the
+  workshop ids; CHECKs: an offer has exactly one, a request never both and exactly one once accepted. One active offer per
+  request stays the partial unique index; accept is the conditional UPDATE on the offer then the request (version CAS).
+- **Routing is by staff.** The dispatch list mixes eligible workshops (today's automatic GPS and radius rule, unchanged) and
+  roadside-on mechanics of the request's city, ranked: a mechanic in the request's own PIN first, then distance (a mechanic's
+  distance is from the centre of their PIN area and is display only; none shown when the PIN has no centre), then accept
+  rate. Staff send one offer with the city timer. The responder accepts or declines (a reason code) or the timer runs out;
+  the request returns to staff to route again or cancel with the existing refund path. A responder that declined or timed
+  out is not offered the same request again. Paused or suspended mechanics are never offered, and an accept re-checks
+  standing, the profile switches and the city switch under a row lock.
+- **Mechanic profile.** On/off, "available now", vehicle types, problem types. No location, no radius, no towing (CHECK).
+  Staff can switch a mechanic's roadside off (audited, version CAS, reason); pausing the mechanic is the lasting control.
+- **"Services only near a responder" (2026-12-09)** now also counts a city with at least one approved, roadside-on,
+  available mechanic when the switch is on (no radius).
+- **Money (defaults, queued as Q-RSA-MECH-1, -2).** A mechanic's job uses the workshop's flow unchanged: advance paid online
+  to MechDost, bill lines, balance online or cash marked by the responder, cash mark alerts ops (`staff.rsa_cash`). No
+  payout or commission is built or invented for roadside (workshops have none for roadside either).
+- **Customer copy** never says "workshop" for a mechanic: the page and messages print the responder's name only.
+- **Privacy (DPDP).** No location is stored for a mechanic. The customer's point reaches a mechanic only after they accept
+  (same rule as workshops); offers show PIN, vehicle and problem type only.
+- **Notifications.** New bell and push kinds `rsa.mechanic_offer` (opens `/partner/mechanic`) and `staff.rsa_needs_routing`
+  (staff with `roadside:dispatch`; queued when a request needs routing or comes back, only while the switch is on). The
+  approved WhatsApp template `partner_new_roadside_job` is reused for the mechanic's phone (same gate: switched on and approved);
+  NO new Meta template and no staff WhatsApp template for the routing alert (queued note for the lead).
+- **Not built.** Rating and photo of the mechanic on the customer page (name only; the mechanic has no roadside rating yet),
+  a menu link to `/partner/mechanic` (the offer notice opens it), automatic offers to mechanics.

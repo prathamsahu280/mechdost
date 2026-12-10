@@ -38,7 +38,7 @@ async function remoteCentre(
   );
   if (!r) return null;
   if (!(await flagSetting(db, r.city_id, switchKey))) return null;
-  return { lat: Number(r.lat), lng: Number(r.lng) };
+  return { lat: Number(r.lat), lng: Number(r.lng), cityId: r.city_id };
 }
 
 /**
@@ -77,6 +77,12 @@ export async function nearestResponderCity(
     /** Null = any vehicle type (the availability check before the customer picked one). */
     vehicleType: VehicleType | null;
     problemType: string | null;
+    /**
+     * The city that fulfils the PIN (its `remoteCentre`): with `roadside.mechanics_enabled` on there, an approved,
+     * roadside-on, available mechanic of that city also counts as nearby help (founder 2026-12-09 and 2026-12-10: no
+     * radius for mechanics; the city is the area).
+     */
+    fulfilmentCityId?: string | null;
   },
 ): Promise<RemoteSpot | null> {
   const point = sql`ST_SetSRID(ST_MakePoint(${input.point.lng}, ${input.point.lat}), 4326)::geography`;
@@ -95,7 +101,33 @@ export async function nearestResponderCity(
       order by w.location <-> ${point}, w.id
       limit 1`),
   );
-  return w ? { cityId: w.city_id, cityCode: w.city_code } : null;
+  if (w) return { cityId: w.city_id, cityCode: w.city_code };
+  return input.fulfilmentCityId ? mechanicResponderCity(db, input) : null;
+}
+
+/** The city when it has the mechanics switch on and at least one eligible mechanic (no radius), else null. */
+export async function mechanicResponderCity(
+  db: Tx,
+  input: { fulfilmentCityId?: string | null; vehicleType: VehicleType | null; problemType: string | null },
+): Promise<RemoteSpot | null> {
+  const cityId = input.fulfilmentCityId;
+  if (!cityId || !(await flagSetting(db, cityId, 'roadside.mechanics_enabled'))) return null;
+  const [m] = rowsOf<{ city_code: string }>(
+    await db.execute(sql`
+      select ci.code as city_code
+      from partner_applications a
+      join pincodes pc on pc.pincode = a.pincode and coalesce(pc.city_id, pc.fulfilment_city_id) = ${cityId}::uuid
+      join cities ci on ci.id = ${cityId}::uuid and ci.status = 'live'
+      join rsa_mechanic_responders mr on mr.application_id = a.id and mr.enabled and mr.available_now
+      join users u on u.id = a.applicant_user_id and u.status = 'active'
+      where a.kind = 'mechanic' and a.status = 'approved' and a.standing = 'approved'
+        and (${input.vehicleType}::text is null or ${input.vehicleType}::text = any(mr.vehicle_types))
+        and (${input.problemType}::text is null or ${input.problemType}::text = 'unknown'
+          or ${input.problemType}::text = any(mr.problem_types))
+        and ${input.problemType}::text is distinct from 'needs_towing'
+      limit 1`),
+  );
+  return m ? { cityId, cityCode: m.city_code } : null;
 }
 
 /** The centre of an open remote PIN for roadside (the same state and admin-switch rules as services). */

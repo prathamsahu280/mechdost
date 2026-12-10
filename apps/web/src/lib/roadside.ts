@@ -68,16 +68,22 @@ export interface RoadsideQueueItem {
   pincode: string;
   waitingSeconds: number;
   workshopName: string | null;
+  responderKind?: 'workshop' | 'mechanic' | null;
   offerExpiresAt: string | null;
   attempts: number;
   disputed: boolean;
 }
 
 export interface RoadsideSuggestion {
+  /** `workshopId` is the workshop id or, for a mechanic, the application id (also `mechanicId`). */
+  kind?: 'workshop' | 'mechanic';
+  mechanicId?: string | null;
+  pincode?: string | null;
+  samePin?: boolean;
   workshopId: string;
   name: string;
   nameHi: string | null;
-  distanceM: number;
+  distanceM: number | null;
   acceptRate: number;
 }
 
@@ -123,6 +129,25 @@ export interface RoadsideWorkshopOverview {
   optIns: RoadsideOptIn[];
 }
 
+export interface MechanicRoadsideProfile {
+  applicationId: string;
+  name: string;
+  pincode: string | null;
+  switchedOn: boolean;
+  standingOk: boolean;
+  enabled: boolean;
+  availableNow: boolean;
+  vehicleTypes: VehicleType[];
+  problemTypes: RsaProblemType[];
+  version: number;
+}
+
+export interface RoadsideMechanicOverview {
+  offers: RoadsideOffer[];
+  jobs: RoadsideJob[];
+  profiles: MechanicRoadsideProfile[];
+}
+
 export type RoadsideSettings = RsaSettings;
 
 /** The API's answer is trusted for its shape only after this object check; the screens read named fields. */
@@ -157,6 +182,9 @@ const KNOWN_ERRORS = [
   'WRONG_STEP',
   'OFFER_EXPIRED',
   'WORKSHOP_NOT_ELIGIBLE',
+  'RESPONDER_NOT_ELIGIBLE',
+  'MECHANIC_NOT_ELIGIBLE',
+  'ROADSIDE_MECHANICS_OFF',
   'ARRIVAL_CODE_WRONG',
   'ARRIVAL_CODE_LOCKED',
   'RSA_PINCODE_UNKNOWN',

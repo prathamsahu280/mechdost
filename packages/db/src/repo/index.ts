@@ -146,6 +146,7 @@ export * from './roadside';
 export * from './roadside-dispatch';
 export * from './roadside-job';
 export * from './roadside-payments';
+export * from './roadside-mechanic';
 export * from './roadside-responder';
 export * from './roadside-messages';
 export * from './whatsapp-send';

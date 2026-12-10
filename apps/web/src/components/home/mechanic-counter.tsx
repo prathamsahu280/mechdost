@@ -41,6 +41,7 @@ export async function MechanicCounter() {
     partsTitle: t('partsTitle'),
     partsShop: t('partsShop'),
     partsOrders: t('partsOrders'),
+    roadsideJobs: t('roadsideJobs'),
     partsBulk: t('partsBulk'),
     joinTitle: t('joinTitle'),
     joinBody: t('joinBody'),
@@ -67,6 +68,7 @@ export async function MechanicCounter() {
             leaderboard: localePath('/ustaad/leaderboard', locale),
             shop: localePath('/shop', locale),
             orders: localePath('/account/orders', locale),
+            roadsideJobs: localePath('/partner/mechanic', locale),
             bulk: QUOTES_AVAILABLE ? localePath('/quotes/new', locale) : null,
           }}
         />

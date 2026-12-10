@@ -680,3 +680,7 @@ Client: `product_viewed {slug, offerKind: shop|on_order|none}` (once per product
 shop lists the brand or category), `sell_on_order_rejected_no_shop {orderCode, reasonCode, triedShops}`.
 
 - **Staff WhatsApp alerts (2026-12-10)**: server `staff_wa_alert_sent` (template key, action, whether a shop was suggested; written when the alert is queued), `staff_wa_action` (action, result code: `done` or a refusal), `channel: 'whatsapp'` on `admin_order_routed` / `admin_order_rerouted` / `partner_application_decided` when done from a button; client `staff_wa_alerts_switched` (enabled). No names, phones or ids beyond codes.
+
+- **Roadside for mechanics (2026-12-10, spec 22):** every `rsa_*` server event above also carries `responderKind: workshop|mechanic`
+  and `mechanicId` (for a mechanic `workshopId` is empty). New: `mechanic_rsa_profile_saved { applicationId, enabled, availableNow }`,
+  `admin_mechanic_rsa_switched_off { applicationId }`; client `mechanic_rsa_offer_seen { requestCode }`. Never a location.

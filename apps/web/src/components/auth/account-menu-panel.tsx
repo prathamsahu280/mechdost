@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
   Briefcase,
   BriefcaseBusiness,
+  Wrench,
   Car,
   IdCard,
   CircleUserRound,
@@ -30,6 +31,7 @@ import {
 } from 'react';
 import { homeFor, type DemoRole } from '@/demo/session-state';
 import { switchLocalePath, type SiteLocale } from '@/lib/locale-path';
+import { mechanicRoadsideOn } from '@/lib/mechanic-mode';
 import { ACCOUNT_SECTIONS, ADMIN_SECTIONS } from '@/lib/sections';
 import { growOrigin } from '@/lib/menu-grow';
 import { motionOn } from '@/lib/motion';
@@ -283,6 +285,16 @@ export default function AccountMenuPanel({
             >
               {copy.mxJobs}
             </MenuLink>
+            {mechanicRoadsideOn() ? (
+              <MenuLink
+                href={`${prefix}/partner/mechanic`}
+                track="menu_roadside_jobs"
+                icon={Wrench}
+                onClose={onClose}
+              >
+                {copy.mxRoadside}
+              </MenuLink>
+            ) : null}
             <div role="separator" className="mx-1 my-1.5 h-px bg-line" />
           </>
         ) : null}
