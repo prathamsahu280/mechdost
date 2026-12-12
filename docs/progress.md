@@ -1,5 +1,6 @@
 ## 2026-12-13 - Recently viewed: look B as one scrolling row with drift, cap 20 (design builder, branch `worktree-agent-a23f0b8c8abed9e9e`; not pushed)
 
+Follow-up 2026-12-13: fewer, bigger tiles (2.3 / 4 / 5 by container), newest 8 shown, research-2 with fetched sources, decisions entry added.
 Founder picked B + autoscroll + visible scrollbar + "last 10 or 20" cap. Switch and look A removed; one row, themed always-visible scrollbar,
 slow drift with Pause/Play (en + hi), pauses on hover/focus/touch/off-screen/reduced motion, resumes after 8 s. `RECENT_MAX` 20, `RECENT_SHOW` 12.
 Decision 2026-12-13, design-system section added. Tests: recent-drift (new), recently-viewed-layout (rewritten), shared personalisation (cap/trim).

@@ -6895,5 +6895,20 @@ endless list". Look B (tinted panel of image-first tiles) is the look; the demo 
   Never moves focus. A visible Pause/Play button (en + hi) meets WCAG 2.2.2; it shows only when the row overflows and motion is allowed.
   Rules in `apps/web/src/lib/recent-drift.ts` (tested). No live region.
 - **Cap:** `RECENT_MAX` 20 (was 10) kept per browser and per account (newest first, one entry per product; longer stored lists are trimmed on
-  read); `RECENT_SHOW` 12 shown on home, product, cart and the empty search; the account page shows all 20. Server and API use the same constant.
+  read); `RECENT_SHOW` 12 (now 8, see the next entry) shown on home, product, cart and the empty search; the account page shows all 20. Server and API use the same constant.
 - Space is reserved while the cards load (no layout shift); the list stays a lazy chunk. New keys `recent.pause` / `recent.play`.
+
+## 2026-12-13 - Recently viewed: fewer, bigger tiles; newest 8 (founder follow-up)
+
+Founder: "the recently viewed looks good but maybe we are seeing a bit too many items ... reduce the number of items that render at once
+and also increase the size a bit and also maybe look for more ui designs on the web". Research with fetched sources (links in the
+session's `recently-viewed/research-2.md`; most retailer pages could not be read as a guest, so it rests on NN/g, Smashing, Baymard via
+PageFly, the Hyva default and Shopify theme docs): five or fewer frames, a peek of the next tile, arrows or a visible scroll cue,
+a visible Pause for anything that moves, placement near the page end.
+
+- `RECENT_SHOW` 12 to **8** (home, product, cart, search); `RECENT_MAX` stays 20 and the account page shows all 20.
+- Tiles by container width: about **2.3** visible on a phone (the peek invites swiping), **4** from 576 px, **5** from 768 px of container
+  (about 200 to 230 px wide on desktop). Larger square picture, name up to two lines, price at 16 px. Drift, Pause/Play, visible scrollbar,
+  reduced motion and the 20 stored are unchanged. Reserved height recomputed (no layout shift).
+- Open: NN/g and Smashing advise against auto-advance on mobile; kept as the founder asked. Option if he wants it: drift on
+  desktop only.
