@@ -10,6 +10,7 @@ import {
 const go: DriftState = {
   overflows: true,
   reducedMotion: false,
+  finePointer: true,
   paused: false,
   hovered: false,
   focusWithin: false,
@@ -26,6 +27,7 @@ describe('recently viewed drift rules', () => {
   it.each([
     ['row fits', { overflows: false }],
     ['reduced motion', { reducedMotion: true }],
+    ['touch or coarse pointer', { finePointer: false }],
     ['paused', { paused: true }],
     ['hover', { hovered: true }],
     ['focus inside', { focusWithin: true }],

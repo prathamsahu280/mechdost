@@ -31,6 +31,10 @@ describe('Recently viewed row', () => {
     expect(css).toMatch(/\.recent-rail::-webkit-scrollbar-thumb/);
     expect(source).not.toContain('no-scrollbar');
   });
+  it('drifts only for a fine pointer that can hover, never on touch', () => {
+    expect(source).toContain('(hover: hover) and (pointer: fine)');
+    expect(source).toContain('showPause = overflows && fine && !reduced');
+  });
   it('has a Pause/Play control and respects reduced motion', () => {
     expect(source).toContain('labels.pause');
     expect(source).toContain('labels.play');

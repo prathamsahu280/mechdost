@@ -154,6 +154,11 @@ export default function RecentlyViewed({
   const [overflows, setOverflows] = useState(false);
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
+  // Auto-drift only where a mouse hovers (founder 2026-12-13, NN/g + Smashing: no auto-advance on touch); phones keep peek + swipe.
+  const [fine, setFine] = useState(false);
+  const pauseRef = useRef<HTMLButtonElement>(null);
+  const clearRef = useRef<HTMLButtonElement>(null);
+  const pauseHadFocus = useRef(false);
   const [said, setSaid] = useState('');
   // After "Clear" the section stays (heading + status) so focus has somewhere to land.
   const [cleared, setCleared] = useState(false);
@@ -233,13 +238,17 @@ export default function RecentlyViewed({
   // moves focus, and it runs its frame loop only while the row is on screen.
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const pointer = window.matchMedia('(hover: hover) and (pointer: fine)');
     const sync = () => {
       setReduced(mq.matches);
+      setFine(pointer.matches);
     };
     sync();
     mq.addEventListener('change', sync);
+    pointer.addEventListener('change', sync);
     return () => {
       mq.removeEventListener('change', sync);
+      pointer.removeEventListener('change', sync);
     };
   }, []);
 
@@ -248,10 +257,10 @@ export default function RecentlyViewed({
     if (!rail) return;
     const flags = { hovered: false, focusWithin: false, pressing: false, inView: false };
     let lastTouch = -Infinity;
-    let lastDrive = 0;
     const born = performance.now();
     let pos = rail.scrollLeft;
     let holdUntil = 0;
+    let atEnd = false;
     let raf = 0;
     let last = 0;
     const idle = () => performance.now() - lastTouch;
@@ -272,6 +281,7 @@ export default function RecentlyViewed({
         shouldDrift({
           overflows: maxLeft > 2,
           reducedMotion: reduced,
+          finePointer: fine,
           paused,
           ...flags,
           tabVisible: !document.hidden,
@@ -279,26 +289,29 @@ export default function RecentlyViewed({
         });
       if (go) {
         rail.style.scrollSnapType = 'none';
-        const step = nextDrift(pos, maxLeft, dt);
-        pos = step.left;
-        lastDrive = now;
-        rail.scrollLeft = pos;
-        if (step.atEnd) {
-          // Rest at the end, then glide back to the start.
-          holdUntil = now + 2500;
-          window.setTimeout(() => {
-            lastDrive = performance.now();
-            pos = 0;
-            rail.scrollTo({ left: 0, behavior: 'smooth' });
-          }, 2500);
+        if (atEnd) {
+          // Rested at the end: glide back to the start (only here, so every pause rule still applies).
+          atEnd = false;
+          pos = 0;
+          holdUntil = now + 1500;
+          rail.style.scrollSnapType = '';
+          rail.scrollTo({ left: 0, behavior: 'smooth' });
+        } else {
+          const step = nextDrift(pos, maxLeft, dt);
+          pos = step.left;
+          rail.scrollLeft = pos;
+          if (step.atEnd) {
+            atEnd = true;
+            holdUntil = now + 2500;
+          }
         }
       } else if (rail.style.scrollSnapType === 'none') {
         rail.style.scrollSnapType = '';
       }
-      if (flags.inView && !reduced && !paused) raf = requestAnimationFrame(frame);
+      if (flags.inView && fine && !reduced && !paused) raf = requestAnimationFrame(frame);
     };
     const start = () => {
-      if (raf === 0 && flags.inView && !reduced && !paused) {
+      if (raf === 0 && flags.inView && fine && !reduced && !paused) {
         last = 0;
         raf = requestAnimationFrame(frame);
       }
@@ -306,7 +319,12 @@ export default function RecentlyViewed({
     const onScroll = () => {
       // A scroll the drift did not make is the shopper's: follow it and wait before drifting again.
       // (The first moments are the browser settling the row on its first snap point, not the shopper.)
-      if (performance.now() - born > 1500 && performance.now() - lastDrive > 80) {
+      // The glide back to the start is ours too (`holdUntil`); anything else that moved the row is the shopper's.
+      if (
+        performance.now() - born > 1500 &&
+        performance.now() >= holdUntil &&
+        Math.abs(rail.scrollLeft - pos) > 2
+      ) {
         pos = rail.scrollLeft;
         touch();
       }
@@ -330,6 +348,8 @@ export default function RecentlyViewed({
     };
     const onFocusIn = () => {
       flags.focusWithin = true;
+      pos = rail.scrollLeft;
+      touch();
     };
     const onFocusOut = (e: FocusEvent) => {
       if (!(e.relatedTarget instanceof Node) || !rail.contains(e.relatedTarget)) {
@@ -380,7 +400,16 @@ export default function RecentlyViewed({
       rail.removeEventListener('focusout', onFocusOut);
       document.removeEventListener('visibilitychange', start);
     };
-  }, [cards.length, reduced, paused]);
+  }, [cards.length, reduced, fine, paused]);
+
+  // The Pause/Play button exists only where the row drifts; if it goes away while it holds focus, focus moves to Clear.
+  const showPause = overflows && fine && !reduced;
+  useEffect(() => {
+    if (!showPause && pauseHadFocus.current) {
+      pauseHadFocus.current = false;
+      clearRef.current?.focus();
+    }
+  }, [showPause]);
 
   useSuggestionTracking(cards.length);
 
@@ -413,7 +442,7 @@ export default function RecentlyViewed({
 
   const visible = cards.length >= minItems;
   const status = (
-    <p role="status" aria-live="polite" className="sr-only">
+    <p role="status" className="sr-only">
       {said}
     </p>
   );
@@ -443,11 +472,19 @@ export default function RecentlyViewed({
         </h2>
         {visible ? (
           <div className="flex items-center gap-2">
-            {overflows && !reduced ? (
+            {showPause ? (
               <button
+                ref={pauseRef}
                 type="button"
+                onFocus={() => {
+                  pauseHadFocus.current = true;
+                }}
+                onBlur={() => {
+                  pauseHadFocus.current = false;
+                }}
                 onClick={() => {
-                  setPaused((p) => !p);
+                  setPaused(!paused);
+                  track('recently_viewed_drift_toggled', { surface, on: paused });
                 }}
                 aria-label={paused ? labels.play : labels.pause}
                 className="press inline-flex size-11 items-center justify-center rounded-pill border border-input-border bg-surface text-ink hover:bg-pill"
@@ -460,6 +497,7 @@ export default function RecentlyViewed({
               </button>
             ) : null}
             <button
+              ref={clearRef}
               type="button"
               onClick={clear}
               aria-label={labels.clearName}
@@ -500,7 +538,8 @@ export default function RecentlyViewed({
         <div className="@container mt-5">
           <ul
             ref={railRef}
-            className="recent-rail flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain rounded-card bg-pill p-3 pb-4"
+            role="list"
+            className="recent-rail flex scroll-px-3 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain rounded-card bg-pill p-3 pb-4"
           >
             {cards.map((c) => (
               <li

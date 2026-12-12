@@ -11,6 +11,8 @@ export interface DriftState {
   /** The row is wider than its box. */
   overflows: boolean;
   reducedMotion: boolean;
+  /** A mouse-like pointer that can hover; touch and other coarse pointers never auto-advance. */
+  finePointer: boolean;
   /** The shopper pressed Pause (stays paused until they press Play). */
   paused: boolean;
   hovered: boolean;
@@ -30,6 +32,7 @@ export function shouldDrift(s: DriftState): boolean {
   return (
     s.overflows &&
     !s.reducedMotion &&
+    s.finePointer &&
     !s.paused &&
     !s.hovered &&
     !s.focusWithin &&

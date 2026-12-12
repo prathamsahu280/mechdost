@@ -39,7 +39,10 @@ export function RecentCard({ product, locale }: { product: CardView; locale: str
         {product.name}
       </span>
       {price !== null ? (
-        <span className="font-heading text-base font-extrabold text-ink">{formatPrice(price)}</span>
+        <span className="font-heading text-base font-extrabold text-ink">
+          <span className="sr-only">, </span>
+          {formatPrice(price)}
+        </span>
       ) : null}
     </NextLink>
   );
