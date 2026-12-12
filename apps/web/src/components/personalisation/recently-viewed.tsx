@@ -249,6 +249,7 @@ export default function RecentlyViewed({
     const flags = { hovered: false, focusWithin: false, pressing: false, inView: false };
     let lastTouch = -Infinity;
     let lastDrive = 0;
+    const born = performance.now();
     let pos = rail.scrollLeft;
     let holdUntil = 0;
     let raf = 0;
@@ -304,7 +305,8 @@ export default function RecentlyViewed({
     };
     const onScroll = () => {
       // A scroll the drift did not make is the shopper's: follow it and wait before drifting again.
-      if (performance.now() - lastDrive > 80) {
+      // (The first moments are the browser settling the row on its first snap point, not the shopper.)
+      if (performance.now() - born > 1500 && performance.now() - lastDrive > 80) {
         pos = rail.scrollLeft;
         touch();
       }
@@ -419,7 +421,7 @@ export default function RecentlyViewed({
   if (signedInOnly && !signedIn) return null;
   // The row reserves its height while the cards load (no layout shift; the list is below the fold).
   if (!visible && !showSwitch && !cleared && !said && shown.length >= minItems)
-    return <div aria-hidden="true" className="mt-14 h-64" />;
+    return <div aria-hidden="true" className="mt-14 h-[18.5rem]" />;
   // An empty list renders nothing; right after "Clear" the heading stays (focus lands there) with the status.
   if (!visible && !showSwitch && !cleared && !said) return null;
 
