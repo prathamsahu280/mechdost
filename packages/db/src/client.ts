@@ -44,11 +44,11 @@ function pipelineOption(transactionPooler: boolean): Record<string, number> {
 /** A pooled connection closes after this many idle seconds (egress 2026-12-08: was 20 s). */
 export const POOL_IDLE_SECONDS = 600;
 /**
- * A pooled connection is replaced after this long (egress 2026-12-10: was 1 h; ~20 pooled connections across the API
- * slots and the worker then reopened ~24 times an hour, each new one reading the ~630-row pg_type catalogue, half of
- * all rows the database returned). postgres.js adds its own jitter to this.
+ * A pooled connection is replaced after this long. Back to 1 h (2026-12-13): the 6 h lifetime tried on 2026-12-10 for
+ * egress left connections the pooler had silently dropped in the pool, so every database read hung until the 10 s
+ * request timeout (live outage 2026-12-11/12, 504 on every route that reads the database). postgres.js adds jitter.
  */
-export const POOL_MAX_LIFETIME_SECONDS = 6 * 60 * 60;
+export const POOL_MAX_LIFETIME_SECONDS = 60 * 60;
 /** `keepPoolWarm`'s default ping interval: inside the idle timeout, so warm connections are never closed. */
 export const KEEP_WARM_EVERY_MS = 240_000;
 
