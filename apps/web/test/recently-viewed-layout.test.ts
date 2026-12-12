@@ -20,6 +20,9 @@ describe('Recently viewed row', () => {
   it('lets its section shrink inside a grid column (a wide row must never widen the page: audit 2026-12-13)', () => {
     expect(source).toContain('className="min-w-0 mt-14"');
   });
+  it("is a positioned scroller, so the tiles' visually-hidden text cannot widen the page (audit 2026-12-13)", () => {
+    expect(source).toContain('recent-rail relative flex');
+  });
   it('has no grid of columns, so it cannot wrap into an endless list', () => {
     expect(source).not.toMatch(/grid-cols-/);
   });

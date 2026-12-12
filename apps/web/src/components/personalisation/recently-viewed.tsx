@@ -539,7 +539,7 @@ export default function RecentlyViewed({
           <ul
             ref={railRef}
             role="list"
-            className="recent-rail flex scroll-px-3 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain rounded-card bg-pill p-3 pb-4"
+            className="recent-rail relative flex scroll-px-3 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain rounded-card bg-pill p-3 pb-4"
           >
             {cards.map((c) => (
               <li
