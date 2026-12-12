@@ -62,7 +62,8 @@ describe('FAQ seed against the free matcher (founder 2026-12-01: good 0-API answ
     for (let i = 0; i < runs; i++) matchFaq(asked[i % asked.length] ?? '', entries);
     const perMessage = (performance.now() - start) / runs;
     console.warn(`matchFaq over ${String(entries.length)} entries: ${perMessage.toFixed(3)} ms per message`);
-    expect(perMessage).toBeLessThan(5);
+    // 5 ms on a quiet machine; 10x on shared CI runners (a regression to a slow matcher is orders of magnitude).
+    expect(perMessage).toBeLessThan(process.env.CI ? 50 : 5);
   });
 
   it('detects the reply style per message', () => {

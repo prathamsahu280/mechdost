@@ -8,7 +8,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import sharp from 'sharp';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadKeyring } from '@mechdost/db/crypto';
 import { eq, sql } from '@mechdost/db/testing';
 import {
@@ -27,6 +27,7 @@ import {
   VEHICLE_PHOTO_MAX_BYTES,
   VehiclePictureDto,
 } from '@mechdost/shared/garage';
+import { PHOTO_URL_TTL_SECONDS } from '@mechdost/shared/service-photos';
 import type { PhotoStorage } from '../src/photos/storage';
 import { MemoryRateLimiter, type RateLimiter, type RateRule } from '../src/rate-limit/limiter';
 import { signPhotoUrl } from '../src/photos/url-token';
@@ -335,11 +336,24 @@ describe('signed links', () => {
     const pic = VehiclePictureDto.parse((await call(owner, 'GET', `/me/garage/${vehicle.id}/photo`)).body);
     const url = pic.photo?.largeUrl ?? '';
     const mediaId = /vehicle-photos\/([0-9a-f-]{36})\//.exec(url)?.[1] ?? '';
-    expect((await fetchLink(url.replace(/s=./, 's=A'))).status).toBe(404);
-    const old = signPhotoUrl(keyring, mediaId, Date.now() - 3_600_000);
-    expect(
-      (await fetchLink(`/vehicle-photos/${mediaId}/large?e=${String(old.exp)}&s=${old.sig}`)).status,
-    ).toBe(404);
+    // Flip the first signature character to a different one: a fixed 'A' left the link untouched one time in 64
+    // (the signature is base64url), a rare 200 instead of 404.
+    const tampered = url.replace(/s=(.)/, (_m, c: string) => `s=${c === 'A' ? 'B' : 'A'}`);
+    expect(tampered).not.toBe(url);
+    expect((await fetchLink(tampered)).status).toBe(404);
+    // Expiry is exact on a fixed clock: good through the expiry second, 404 one second later.
+    const signedAt = Date.UTC(2026, 11, 10, 18, 29, 59, 0);
+    const old = signPhotoUrl(keyring, mediaId, signedAt);
+    const oldLink = `/vehicle-photos/${mediaId}/large?e=${String(old.exp)}&s=${old.sig}`;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(signedAt + PHOTO_URL_TTL_SECONDS * 1000);
+      expect((await fetchLink(oldLink)).status).toBe(200);
+      vi.setSystemTime(signedAt + (PHOTO_URL_TTL_SECONDS + 1) * 1000);
+      expect((await fetchLink(oldLink)).status).toBe(404);
+    } finally {
+      vi.useRealTimers();
+    }
     const now = signPhotoUrl(keyring, mediaId);
     expect(
       (await fetchLink(`/vehicle-photos/${mediaId}/cutout?e=${String(now.exp)}&s=${now.sig}`)).status,

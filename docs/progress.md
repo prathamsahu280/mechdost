@@ -8,6 +8,12 @@ condition buckets, Mechanic Network jobs filter chips, tyre/battery size and pac
 token pairs added to `tokens.test.ts`. Docs: design-system "Selected state (no ticks)", decision 2026-12-13. Kept ticks: done/verified/matched/
 copied/Accept meanings (list in the decision).
 
+## 2026-12-13 - Flaky clock/timing tests made deterministic (builder, branch `worktree-agent-a931571548191a4ea`; not pushed)
+
+- `packages/db/test/ustaad-staff-items.test.ts` active-day test: one fixed instant (noon IST), `last_active_at` cleared; no production change (the code already uses `Asia/Kolkata`).
+- `apps/api/test/vehicle-photos.test.ts` signed links: tamper flips to a different character (1 in 64 no-op before), exact expiry on a fixed clock.
+- Timing budgets get CI headroom: `assistant-faq-seed`, `custom-token-local`, `whatsapp-autoreply` (linear time), `auth-signin-speed` (larger D under CI). `devices-api` "once an hour" is relative to the wall clock only: no change. Learning L-CLOCK-1213.
+
 ## 2026-12-11 00:55 IST - Night ship: roadside districts live, card rows + responsive fit pushed
 
 LIVE ec29f1cb: roadside switched on per district (Raipur, Durg, Dhamtari) plus extra PINs (Rajim 493885, Nawapara
