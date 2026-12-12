@@ -24,7 +24,7 @@ export function IaSectionHeader({ section, ui }: { section: AdminSection; ui: Ex
   return (
     <header
       data-admin-header
-      className={`${ui === 'a' ? 'sticky top-14 z-20' : 'nav:sticky nav:top-14 nav:z-20'} -mx-3 border-b border-line-card bg-bg px-3 pt-1 tab:-mx-5 tab:px-5`}
+      className="sticky top-14 z-20 -mx-3 border-b border-line-card bg-bg px-3 pt-1 tab:-mx-5 tab:px-5"
     >
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pb-2">
         <div className="min-w-0 flex-1 basis-64">

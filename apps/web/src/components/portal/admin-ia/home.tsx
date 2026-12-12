@@ -1,13 +1,13 @@
 'use client';
 
-import { ArrowRight, CircleCheck } from 'lucide-react';
+import { ArrowRight, Inbox } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useApplications } from '@/demo/partner-store';
 import { useQuotes } from '@/demo/quote-store';
 import { routingState, useOrders, APPLICATION_STAGES } from '@/demo/store';
 import { useTickets } from '@/demo/support';
-import { formatPrice } from '@/lib/format';
+import { compactRupees } from './compact-number';
 import type { AdminSection } from '@/lib/sections';
 import { SECTION_ICON } from '../admin-console';
 import { adminCard } from '../admin-ui';
@@ -43,7 +43,7 @@ export function HomeA({ allowed }: { allowed: readonly AdminSection[] }) {
         {attention.length === 0 ? (
           <div className={`${adminCard} flex flex-wrap items-center gap-4`}>
             <span className="grid size-11 place-items-center rounded-tile bg-success-bg text-success">
-              <CircleCheck aria-hidden="true" className="size-6" />
+              <Inbox aria-hidden="true" className="size-6" />
             </span>
             <div className="min-w-0 flex-1 basis-60">
               <p className="font-bold text-ink">{copy('allClear', locale)}</p>
@@ -113,7 +113,7 @@ export function HomeA({ allowed }: { allowed: readonly AdminSection[] }) {
               className={`${adminCard} press block h-full bg-success-bg hover:shadow-card-hover`}
             >
               <span className="block font-heading text-2xl font-extrabold text-success tabular-nums">
-                {formatPrice(valuePaise)}
+                {compactRupees(valuePaise)}
               </span>
               <span className="block text-sm text-muted">{t('kpi_value')}</span>
             </Link>
@@ -156,7 +156,7 @@ export function HomeB({ allowed }: { allowed: readonly AdminSection[] }) {
         key: o.code,
         section: 'orders' as const,
         title: o.code,
-        detail: `${o.customer.name} · ${formatPrice(o.totalPaise)} · ${t('kpi_needsRouting')}`,
+        detail: `${o.customer.name} · ${compactRupees(o.totalPaise)} · ${t('kpi_needsRouting')}`,
         at: Date.parse(o.createdAt),
       })),
     ...tickets
@@ -213,7 +213,7 @@ export function HomeB({ allowed }: { allowed: readonly AdminSection[] }) {
         ))}
         <li className={`${adminCard} bg-success-bg`}>
           <span className="block font-heading text-3xl font-extrabold text-success tabular-nums">
-            {formatPrice(valuePaise)}
+            {compactRupees(valuePaise)}
           </span>
           <span className="block text-sm text-muted">{t('kpi_value')}</span>
         </li>

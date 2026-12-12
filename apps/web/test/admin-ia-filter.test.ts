@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { compactRupees } from '@/components/portal/admin-ia/compact-number';
 import { matchesFilter } from '@/components/portal/admin-ia/list-filter';
 
 describe('admin IA list filter', () => {
@@ -9,5 +10,12 @@ describe('admin IA list filter', () => {
   it('shows everything for an empty query and matches Hindi text', () => {
     expect(matchesFilter('anything', '  ')).toBe(true);
     expect(matchesFilter('ऑर्डर पक्का हुआ', 'पक्का')).toBe(true);
+  });
+
+  it('formats money compactly from paise', () => {
+    expect(compactRupees(56_900)).toBe('₹569');
+    expect(compactRupees(148_000)).toBe('₹1.5K');
+    expect(compactRupees(12_345_000)).toBe('₹1.2L');
+    expect(compactRupees(2_500_000_000)).toBe('₹2.5Cr');
   });
 });
