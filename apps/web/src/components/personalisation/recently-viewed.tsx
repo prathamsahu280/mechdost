@@ -421,7 +421,7 @@ export default function RecentlyViewed({
   if (signedInOnly && !signedIn) return null;
   // The row reserves its height while the cards load (no layout shift; the list is below the fold).
   if (!visible && !showSwitch && !cleared && !said && shown.length >= minItems)
-    return <div aria-hidden="true" className="mt-14 h-[20rem] @3xl:h-[23rem]" />;
+    return <div aria-hidden="true" className="mt-14 h-[19.5rem] sm:h-[21rem] lg:h-[26rem]" />;
   // An empty list renders nothing; right after "Clear" the heading stays (focus lands there) with the status.
   if (!visible && !showSwitch && !cleared && !said) return null;
 
