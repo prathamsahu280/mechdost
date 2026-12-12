@@ -623,6 +623,7 @@ describe('admin overview queues', () => {
         applications: null,
         prices: null,
         refunds: null,
+        roadside: null,
         analytics: { all: false, cityIds: [f.raipur] },
       },
     });
@@ -638,6 +639,7 @@ describe('admin overview queues', () => {
       priceRequestsPending: null,
       refundsWaiting: null,
       refundsNeedChecking: null,
+      roadsideNeedDispatch: null,
       ordersToday: 0,
       gmvTodayPaise: 0,
     });

@@ -1073,6 +1073,7 @@ function analyticsMocks(): Mock[] {
           priceRequestsPending: 1,
           refundsWaiting: 3,
           refundsNeedChecking: 1,
+          roadsideNeedDispatch: 2,
           ordersToday: 12,
           gmvTodayPaise: 4_589_900,
         } satisfies Dto<typeof AdminOverviewDto>,

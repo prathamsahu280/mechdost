@@ -146,6 +146,8 @@ export const AdminOverviewDto = z.object({
   /** Refunds waiting for approval, and refunds that need checking at Razorpay (needs `refunds:read`). */
   refundsWaiting: Count.nullable(),
   refundsNeedChecking: Count.nullable(),
+  /** Roadside requests waiting for staff to send a responder (`roadside:read`), for the admin side bar badge. */
+  roadsideNeedDispatch: Count.nullable(),
   /** Today (IST): orders placed and their value; null without `analytics:read`. */
   ordersToday: Count.nullable(),
   gmvTodayPaise: Paise.nullable(),

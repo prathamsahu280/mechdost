@@ -300,6 +300,7 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
         applications: scopeOrNull(grants, 'applications:review'),
         prices: scopeOrNull(grants, 'prices:approve'),
         refunds: scopeOrNull(grants, 'refunds:read'),
+        roadside: scopeOrNull(grants, 'roadside:read'),
         analytics: scopeOrNull(grants, 'analytics:read'),
       };
       if (Object.values(scopes).every((s) => s === null)) {

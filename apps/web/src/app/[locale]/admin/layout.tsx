@@ -19,8 +19,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <ClientMessages
           namespaces={[
             'portal',
-            // The brand logo in the proposed admin top bar (admin IA proposal, demo only).
+            // The admin shell (side tree, header, palette) and the brand logo in its top bar.
             'common',
+            'adminShell',
             'vehiclePicker',
             'adminVehicles',
             // Admin → Workshops analytics renders the partner kit (bullet bars, updated line; 2026-11-28).

@@ -1,10 +1,9 @@
 'use client';
 
 import { Search, X } from 'lucide-react';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { setCalm, setCompact, useCalm, useCompact } from './calm';
-import { ui as copy } from './copy';
 import { listRows, matchesFilter } from './list-filter';
 import { useSubSections } from './sub-sections';
 
@@ -19,7 +18,7 @@ const PAGE_ROWS = 8;
  * the list is long enough to need it. It filters what the page already lists; it adds no query to the API.
  */
 export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
-  const locale = useLocale();
+  const s = useTranslations('adminShell');
   const calm = useCalm();
   const { active } = useSubSections();
   const [query, setQuery] = useState('');
@@ -66,7 +65,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
       {showBar ? (
         <>
           <label className="relative block min-w-0 flex-1 basis-56 tab:max-w-sm">
-            <span className="sr-only">{copy('filterLabel', locale)}</span>
+            <span className="sr-only">{s('filterLabel')}</span>
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
@@ -77,7 +76,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
               onChange={(e) => {
                 setQuery(e.target.value);
               }}
-              placeholder={copy('filterPlaceholder', locale)}
+              placeholder={s('filterPlaceholder')}
               className="min-h-11 w-full rounded-input border border-input-border bg-surface pr-3 pl-9 text-[15px] text-ink placeholder:text-muted"
             />
           </label>
@@ -87,7 +86,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
                 {query}
                 <button
                   type="button"
-                  aria-label={copy('clearAll', locale)}
+                  aria-label={s('clearAll')}
                   onClick={() => {
                     setQuery('');
                   }}
@@ -103,12 +102,12 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
                 }}
                 className="press min-h-9 rounded-button px-2 text-sm font-bold text-accent-soft-text underline-offset-2 hover:underline"
               >
-                {copy('clearAll', locale)}
+                {s('clearAll')}
               </button>
               <span role="status" className="text-sm text-muted tabular-nums">
                 {counts.shown === 0
-                  ? copy('noMatch', locale)
-                  : `${copy('showing', locale)} ${String(counts.shown)} ${copy('of', locale)} ${String(counts.total)}`}
+                  ? s('noMatch')
+                  : `${s('showing')} ${String(counts.shown)} ${s('of')} ${String(counts.total)}`}
               </span>
             </>
           ) : (
@@ -124,7 +123,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
           }}
           className="press ml-auto min-h-9 rounded-button border border-input-border px-3 text-sm font-bold text-ink hover:bg-pill"
         >
-          {copy('showMore', locale)} ({counts.total - counts.shown})
+          {s('showMore')} ({counts.total - counts.shown})
         </button>
       ) : null}
       <button
@@ -137,7 +136,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
           compact ? 'border-transparent bg-pill text-ink' : 'border-input-border text-muted hover:bg-pill'
         } ${!toggleOnly && !all && query === '' && counts.total > counts.shown ? '' : 'ml-auto'}`}
       >
-        {copy('compact', locale)}
+        {s('compact')}
       </button>
       <button
         type="button"
@@ -149,7 +148,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
           calm ? 'border-input-border text-muted hover:bg-pill' : 'border-transparent bg-pill text-ink'
         }`}
       >
-        {copy('details', locale)}
+        {s('details')}
       </button>
     </div>
   );

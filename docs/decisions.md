@@ -6889,3 +6889,13 @@ real restyles of the real admin (no feature, toggle or control invented; every s
 `?admin_ui=a|b|off` (localStorage `md-admin-ui`), active only when `AUTH_MODE !== 'firebase'`. Existing tokens only (no new colour, font or
 radius). Proposal strings live in `admin-ia/copy.ts` (en + hi) until a choice is made, then move to the locale files. Spec 08 "Admin IA
 proposal" lists the pattern. Pending: Q-ADMIN-IA-1 (pick an option). Today's grouped side bar (2026-11-24) stays the production layout until then.
+
+## 2026-12-13 - Admin shell ships: one side tree, workspaces, parts with ?tab=, live counts (founder approval)
+
+Founder: "i do like this admin portal ui design u can directly ship it after its done just make sure to do the checks"; earlier "for the admin
+demo i like the b ... i need to go to a whole different section from the top to go to another section" and "doesnt look like a mess ... doesnt
+show me too much content". Decision: Option B (revised) is THE admin. Replaced: the 7-group flat side bar (`admin-nav-groups.ts`, 2026-11-24) by
+`ADMIN_TREE` (Home plus six workspaces, collapsible, counts); the Overview tiles (2026-11-25) by the Home rows; the demo switch, Option A and
+the sample-queue button are gone; sub-sections are declared by each section (`useSectionParts`, `?tab=`) instead of read from the page.
+Counts come from `GET /v1/admin/overview` (new `roadsideNeedDispatch`). Top workspace bar: removed on purpose. Unchanged: tokens, fonts, radii, the
+API as the only authority for permissions. Built now for Orders, Partners, Notifications; the rest of the anatomy is queued in spec 08.

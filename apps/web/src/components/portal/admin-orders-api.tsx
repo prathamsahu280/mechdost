@@ -34,6 +34,7 @@ import {
 import { deadlineView, istDayTime } from '@/lib/admin-shop-form';
 import { ApiError, ApiListState, LoadMore } from './api-list-state';
 import { useNow } from './use-now';
+import { Part, useSectionParts } from './admin-ia/sub-sections';
 import { StatusBadge, adminCard } from './admin-ui';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { offerLeftParams } from '@/lib/offer-time';
@@ -123,6 +124,16 @@ export function OrderRoutingApi() {
     ? allGroups.map((g) => ({ ...g, items: g.items.filter((i) => i.sellOnOrder === true) }))
     : allGroups;
 
+  // The queues are the section's parts (tabs); the address `?tab=<queue>` opens one, else the first with work.
+  useSectionParts(
+    groups.map((g) => ({
+      id: g.key,
+      label: t(`queue_${g.key}`),
+      count: g.list.loading ? null : g.items.length,
+    })),
+    groups.find((g) => g.items.length > 0)?.key ?? null,
+  );
+
   return (
     <div className="space-y-8">
       <label className="flex min-h-11 items-center gap-3 text-sm font-bold text-ink">
@@ -149,40 +160,42 @@ export function OrderRoutingApi() {
         {t('sellOnOrderFilter')}
       </label>
       {groups.map(({ key, list, items }) => (
-        <section key={key} aria-labelledby={`queue-${key}`}>
-          <h3 id={`queue-${key}`} className="font-heading text-xl font-extrabold text-ink">
-            {t(`queue_${key}`)}{' '}
-            {list.loading ? null : (
-              <StatusBadge tone={QUEUE_TONE[key]} className="align-middle tabular-nums">
-                {items.length}
-              </StatusBadge>
-            )}
-          </h3>
-          <ApiListState
-            loading={list.loading}
-            error={list.error}
-            count={items.length}
-            empty={t('emptyQueue')}
-            onRetry={() => void list.reload()}
-          />
-          {items.length > 0 ? (
-            <ul className="mt-3 grid gap-3 xl:grid-cols-2">
-              {items.map((o) => (
-                <li key={o.code}>
-                  <RoutingCard
-                    item={o}
-                    detailed={key === 'needs' || key === 'awaiting'}
-                    onChanged={refresh}
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {/* The closed view is shared by three lists: its "Load more" sits under the last one only. */}
-          {key === 'needs' || key === 'awaiting' || key === 'done' || key === 'returned' ? (
-            <LoadMore show={Boolean(list.next)} onClick={() => void list.loadMore()} />
-          ) : null}
-        </section>
+        <Part key={key} id={key}>
+          <section aria-labelledby={`queue-${key}`}>
+            <h3 id={`queue-${key}`} className="font-heading text-xl font-extrabold text-ink">
+              {t(`queue_${key}`)}{' '}
+              {list.loading ? null : (
+                <StatusBadge tone={QUEUE_TONE[key]} className="align-middle tabular-nums">
+                  {items.length}
+                </StatusBadge>
+              )}
+            </h3>
+            <ApiListState
+              loading={list.loading}
+              error={list.error}
+              count={items.length}
+              empty={t('emptyQueue')}
+              onRetry={() => void list.reload()}
+            />
+            {items.length > 0 ? (
+              <ul className="mt-3 grid gap-3 xl:grid-cols-2">
+                {items.map((o) => (
+                  <li key={o.code}>
+                    <RoutingCard
+                      item={o}
+                      detailed={key === 'needs' || key === 'awaiting'}
+                      onChanged={refresh}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {/* The closed view is shared by three lists: its "Load more" sits under the last one only. */}
+            {key === 'needs' || key === 'awaiting' || key === 'done' || key === 'returned' ? (
+              <LoadMore show={Boolean(list.next)} onClick={() => void list.loadMore()} />
+            ) : null}
+          </section>
+        </Part>
       ))}
     </div>
   );

@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
+import { Part, useSectionParts } from './admin-ia/sub-sections';
 import { useState, type SyntheticEvent } from 'react';
 import {
   partnerStatus,
@@ -78,26 +79,61 @@ interface Partner {
 export function AdminPartners({ actor }: { actor: string }) {
   // Each card only for the roles whose API calls allow it (shared access table, audit batch B).
   const panels = useAdminPanels('partners');
+  const shell = useTranslations('adminShell');
+  const real = AUTH_MODE === 'firebase';
+  const hasList =
+    !real || panels.includes('shops') || panels.includes('workshops') || panels.includes('mechanics');
+  // The parts of the page, declared here (spec 08 "Admin shell"): the list first (the daily work), then the rest.
+  useSectionParts(
+    [
+      ...(hasList ? [{ id: 'list', label: shell('part_list') }] : []),
+      ...(panels.includes('price_requests') ? [{ id: 'prices', label: shell('part_prices') }] : []),
+      ...(panels.includes('invites') ? [{ id: 'invites', label: shell('part_invites') }] : []),
+      ...(panels.includes('agreement') ? [{ id: 'agreement', label: shell('part_agreement') }] : []),
+      ...(real && panels.includes('workshop_changes')
+        ? [{ id: 'changes', label: shell('part_changes') }]
+        : []),
+      ...(real && panels.includes('payouts') ? [{ id: 'payouts', label: shell('part_payouts') }] : []),
+      ...(real ? [] : [{ id: 'history', label: shell('part_history') }]),
+    ],
+    hasList ? 'list' : null,
+  );
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
-      {panels.includes('invites') ? <AdminInvites /> : null}
+      {panels.includes('invites') ? (
+        <Part id="invites">
+          <AdminInvites />
+        </Part>
+      ) : null}
 
-      {panels.includes('price_requests') ? <AdminPriceRequests /> : null}
+      {panels.includes('price_requests') ? (
+        <Part id="prices">
+          <AdminPriceRequests />
+        </Part>
+      ) : null}
 
-      {panels.includes('agreement') ? <AdminAgreement /> : null}
+      {panels.includes('agreement') ? (
+        <Part id="agreement">
+          <AdminAgreement />
+        </Part>
+      ) : null}
 
-      {AUTH_MODE === 'firebase' && panels.includes('shops') ? <AdminShopsApi /> : null}
+      <Part id="list">
+        {real && panels.includes('shops') ? <AdminShopsApi /> : null}
 
-      {AUTH_MODE === 'firebase' && panels.includes('workshops') ? <AdminWorkshopsApi /> : null}
+        {real && panels.includes('workshops') ? <AdminWorkshopsApi /> : null}
 
-      {AUTH_MODE === 'firebase' && panels.includes('workshop_changes') ? <AdminWorkshopChangesApi /> : null}
+        {real && panels.includes('mechanics') ? <AdminMechanicsApi /> : null}
+      </Part>
 
-      {AUTH_MODE === 'firebase' && panels.includes('mechanics') ? <AdminMechanicsApi /> : null}
+      <Part id="changes">
+        {real && panels.includes('workshop_changes') ? <AdminWorkshopChangesApi /> : null}
+      </Part>
 
-      {AUTH_MODE === 'firebase' && panels.includes('payouts') ? <AdminPayoutEntriesApi /> : null}
+      <Part id="payouts">{real && panels.includes('payouts') ? <AdminPayoutEntriesApi /> : null}</Part>
 
-      {AUTH_MODE === 'firebase' ? null : <DemoPartnerTabs actor={actor} />}
+      {real ? null : <DemoPartnerTabs actor={actor} />}
     </section>
   );
 }
@@ -132,69 +168,73 @@ function DemoPartnerTabs({ actor }: { actor: string }) {
 
   return (
     <>
-      <div role="tablist" aria-label={t('nav_partners')} className="flex flex-wrap gap-2">
-        {PARTNER_TABS.map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            id={`partners-tab-${k}`}
-            aria-selected={tab === k}
-            aria-controls="partners-panel"
-            onClick={() => {
-              setTab(k);
-            }}
-            className={`press inline-flex min-h-11 items-center rounded-button px-5 text-sm font-bold ${
-              tab === k
-                ? 'bg-accent-soft text-accent-soft-text'
-                : 'border border-line-card text-ink hover:bg-pill'
-            }`}
-          >
-            {t(`partnersTab_${k}`)} ({lists[k].length})
-          </button>
-        ))}
-      </div>
+      <Part id="list">
+        <div role="tablist" aria-label={t('nav_partners')} className="flex flex-wrap gap-2">
+          {PARTNER_TABS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              id={`partners-tab-${k}`}
+              aria-selected={tab === k}
+              aria-controls="partners-panel"
+              onClick={() => {
+                setTab(k);
+              }}
+              className={`press inline-flex min-h-11 items-center rounded-button px-5 text-sm font-bold ${
+                tab === k
+                  ? 'bg-accent-soft text-accent-soft-text'
+                  : 'border border-line-card text-ink hover:bg-pill'
+              }`}
+            >
+              {t(`partnersTab_${k}`)} ({lists[k].length})
+            </button>
+          ))}
+        </div>
 
-      <div id="partners-panel" role="tabpanel" aria-labelledby={`partners-tab-${tab}`}>
-        {lists[tab].length === 0 ? (
-          <p className={`${adminCard} text-sm text-muted`}>{t('mechanicsEmpty')}</p>
-        ) : (
-          <ul className="space-y-3">
-            {lists[tab].map((p) => (
-              <PartnerRow key={p.slug} kind={tab} partner={p} actor={actor} />
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <section aria-labelledby="partner-history" className={adminCard}>
-        <h3 id="partner-history" className="font-heading text-lg font-extrabold text-ink">
-          {t('partnerHistory')}
-        </h3>
-        {history.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">{t('partnerHistoryEmpty')}</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-line">
-            {history
-              .slice(-10)
-              .reverse()
-              .map((c) => (
-                <li key={`${c.kind}-${c.slug}-${c.at}`} className="py-2 text-sm text-ink">
-                  <span className="font-bold">{nameOf(c.kind, c.slug)}</span> ·{' '}
-                  {/* Staff name and reason are typed by staff (user content). */}
-                  <span data-user-content>
-                    {t('partnerLastChange', {
-                      status: t(`partnerStatus_${c.status}`),
-                      by: c.by,
-                      date: formatDate(c.at, locale),
-                      reason: c.reason,
-                    })}
-                  </span>
-                </li>
+        <div id="partners-panel" role="tabpanel" aria-labelledby={`partners-tab-${tab}`}>
+          {lists[tab].length === 0 ? (
+            <p className={`${adminCard} text-sm text-muted`}>{t('mechanicsEmpty')}</p>
+          ) : (
+            <ul className="space-y-3">
+              {lists[tab].map((p) => (
+                <PartnerRow key={p.slug} kind={tab} partner={p} actor={actor} />
               ))}
-          </ul>
-        )}
-      </section>
+            </ul>
+          )}
+        </div>
+      </Part>
+
+      <Part id="history">
+        <section aria-labelledby="partner-history" className={adminCard}>
+          <h3 id="partner-history" className="font-heading text-lg font-extrabold text-ink">
+            {t('partnerHistory')}
+          </h3>
+          {history.length === 0 ? (
+            <p className="mt-2 text-sm text-muted">{t('partnerHistoryEmpty')}</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-line">
+              {history
+                .slice(-10)
+                .reverse()
+                .map((c) => (
+                  <li key={`${c.kind}-${c.slug}-${c.at}`} className="py-2 text-sm text-ink">
+                    <span className="font-bold">{nameOf(c.kind, c.slug)}</span> ·{' '}
+                    {/* Staff name and reason are typed by staff (user content). */}
+                    <span data-user-content>
+                      {t('partnerLastChange', {
+                        status: t(`partnerStatus_${c.status}`),
+                        by: c.by,
+                        date: formatDate(c.at, locale),
+                        reason: c.reason,
+                      })}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </section>
+      </Part>
     </>
   );
 }

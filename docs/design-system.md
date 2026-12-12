@@ -568,3 +568,7 @@ only; no layout shift; under `prefers-reduced-motion` the new state shows at onc
   left carries on after a pause (`lib/undo-clock.ts`). `aria-hidden`, `pointer-events: none`; Undo and Close stay
   ordinary buttons in the tab order. Error toasts have no bar (they wait to be closed). Reduced motion: no rise and no
   bar. No exit animation (the toast leaves at once, as before).
+
+## Admin shell (2026-12-13, spec 08 "Admin shell")
+
+One side tree (264 px, sticky, own scroll) with collapsible workspaces; top bar 56 px; sticky section header (title, one line, queue chips, one primary action, tab row, filter row); content cards use the admin card (16/20 px). Selection is fill (soft accent) or an underline, never a tick; text fields show focus by border colour only. Badges: warning tint for waiting work, info tint for running work, numbers tabular. Compact money (K, L, Cr) on Home. Calm mode folds paragraphs over 90 characters behind "Details". No new colour, font or radius.

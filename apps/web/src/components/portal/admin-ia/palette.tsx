@@ -4,12 +4,14 @@ import { Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import { track } from '@/lib/analytics';
 import { SETTINGS_CATEGORIES, matchesQuery } from '@/lib/admin-settings-registry';
 import type { AdminSection } from '@/lib/sections';
 import { SECTION_ICON } from '../admin-console';
-import { groupLabel, ui } from './copy';
 import { DialogSheet } from './dialog-sheet';
-import { groupOf, type IaGroup } from './trees';
+import { PALETTE_PARTS } from './section-parts';
+import { partHref } from './sub-sections';
+import { ADMIN_TREE, groupOf } from './trees';
 
 interface Entry {
   key: string;
@@ -20,48 +22,54 @@ interface Entry {
 }
 
 /**
- * Command palette (Ctrl/Cmd + K, or the search field in the top bar): jump to any admin section or any settings
- * category by typing. It only navigates; the existing header search (pages, features, single settings) keeps working
- * for the storefront. Closable with Esc, the backdrop, or choosing an entry.
+ * Command palette (Ctrl/Cmd + K, or the search field in the top bar): jump to any admin section, to a named part of a
+ * section (an order queue, price requests) or to any settings category by typing. It only navigates; the access table
+ * already limits `sections` to what this staff member may open. Closable with Esc, the backdrop, or choosing an entry.
  */
 export function Palette({
   open,
   onClose,
   sections,
-  tree,
 }: {
   open: boolean;
   onClose: () => void;
   sections: readonly AdminSection[];
-  tree: readonly IaGroup[];
 }) {
+  const s = useTranslations('adminShell');
   const t = useTranslations('portal');
-  const s = useTranslations('adminSettings');
-  const locale = useLocale();
+  const st = useTranslations('adminSettings');
+  const prefix = useLocale() === 'hi' ? '/hi' : '';
   const router = useRouter();
-  const prefix = locale === 'hi' ? '/hi' : '';
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
 
   const entries = useMemo<Entry[]>(() => {
+    const group = (sec: AdminSection) => s(`group_${groupOf(ADMIN_TREE, sec)?.id ?? 'b_home'}`);
     const pages = sections.map((sec) => ({
       key: sec,
       label: t(`nav_${sec}`),
-      hint: groupLabel(groupOf(tree, sec)?.id ?? '', locale),
-      href: `${prefix}/admin${sec === 'overview' ? '' : `/${sec}`}`,
+      hint: group(sec),
+      href: partHref(prefix, sec),
       section: sec,
+    }));
+    const parts = PALETTE_PARTS.filter((p) => sections.includes(p.section)).map((p) => ({
+      key: `${p.section}-${p.tab}`,
+      label: `${t(`nav_${p.section}`)} · ${t(p.labelKey)}`,
+      hint: group(p.section),
+      href: partHref(prefix, p.section, p.tab),
+      section: p.section,
     }));
     const settings = sections.includes('settings')
       ? SETTINGS_CATEGORIES.map((c) => ({
           key: `settings-${c.id}`,
-          label: s(`cat_${c.id}`),
-          hint: ui('settingsJump', locale),
+          label: st(`cat_${c.id}`),
+          hint: s('settingsJump'),
           href: `${prefix}/admin/settings?cat=${c.id}`,
           section: 'settings' as const,
         }))
       : [];
-    return [...pages, ...settings];
-  }, [sections, tree, t, s, locale, prefix]);
+    return [...pages, ...parts, ...settings];
+  }, [sections, s, t, st, prefix]);
 
   const shown = entries.filter((e) => matchesQuery(`${e.label} ${e.hint}`, query)).slice(0, 12);
 
@@ -74,26 +82,21 @@ export function Palette({
 
   function go(e: Entry | undefined) {
     if (!e) return;
+    track('click', { id: 'admin_palette_go', path: window.location.pathname });
     onClose();
     router.push(e.href);
   }
 
   return (
-    <DialogSheet
-      open={open}
-      onClose={onClose}
-      label={ui('search', locale)}
-      closeLabel={ui('close', locale)}
-      side="top"
-    >
+    <DialogSheet open={open} onClose={onClose} label={s('search')} closeLabel={s('close')} side="top">
       <div className="flex items-center gap-3 border-b border-line-card px-4">
         <Search aria-hidden="true" className="size-5 shrink-0 text-muted" />
         <input
           autoFocus
           role="combobox"
           aria-expanded="true"
-          aria-controls="ia-palette-list"
-          aria-activedescendant={shown[index] ? `ia-pal-${shown[index].key}` : undefined}
+          aria-controls="admin-palette-list"
+          aria-activedescendant={shown[index] ? `admin-pal-${shown[index].key}` : undefined}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -111,26 +114,24 @@ export function Palette({
               go(shown[index]);
             }
           }}
-          placeholder={ui('search', locale)}
-          aria-label={ui('search', locale)}
+          placeholder={s('search')}
+          aria-label={s('search')}
           className="min-h-14 w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-muted"
         />
       </div>
       <ul
-        id="ia-palette-list"
+        id="admin-palette-list"
         role="listbox"
-        aria-label={ui('quick', locale)}
+        aria-label={s('quick')}
         className="max-h-[50vh] overflow-y-auto p-2"
       >
-        {shown.length === 0 ? (
-          <li className="px-3 py-4 text-sm text-muted">{ui('noResults', locale)}</li>
-        ) : null}
+        {shown.length === 0 ? <li className="px-3 py-4 text-sm text-muted">{s('noResults')}</li> : null}
         {shown.map((e, i) => {
           const Icon = SECTION_ICON[e.section];
           return (
             <li
               key={e.key}
-              id={`ia-pal-${e.key}`}
+              id={`admin-pal-${e.key}`}
               role="option"
               aria-selected={i === index}
               onMouseEnter={() => {

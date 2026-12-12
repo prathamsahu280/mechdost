@@ -1,32 +1,19 @@
 import { ALL_ADMIN_SECTIONS, type AdminSection } from '@/lib/sections';
 
 /**
- * The two proposed sidebar trees (admin IA proposal 2026-12-10). Every existing section is placed exactly once in each
- * tree (checked by `admin-ia-trees.test.ts`); nothing is dropped and nothing is invented. Group ids index the copy in
- * `copy.ts` (en + hi). Section names stay the existing `portal.nav_<section>` texts.
+ * The admin side tree (spec 08 "Admin shell", founder 2026-12-13): Home and six workspaces, each a collapsible group
+ * of sections. Every section is placed exactly once (`admin-ia-trees.test.ts` pins it against `ALL_ADMIN_SECTIONS`),
+ * so a new section cannot be forgotten. Group names are `adminShell.group_<id>`; section names stay `portal.nav_<id>`.
  */
-export interface IaGroup {
-  readonly id: string;
+export type GroupId =
+  'b_home' | 'b_operate' | 'b_people' | 'b_catalogue' | 'b_storefront' | 'b_money' | 'b_system';
+
+export interface AdminGroup {
+  readonly id: GroupId;
   readonly sections: readonly AdminSection[];
 }
 
-/** Option A: a task-first Today home and the bar grouped by job. */
-export const TREE_A: readonly IaGroup[] = [
-  { id: 'today', sections: ['overview'] },
-  { id: 'a_orders', sections: ['orders', 'delivery', 'services', 'quotes'] },
-  { id: 'a_roadside', sections: ['roadside'] },
-  { id: 'a_partners', sections: ['applications', 'partners', 'ustaad'] },
-  { id: 'a_customers', sections: ['customers', 'support', 'reviews', 'garage', 'chatbot'] },
-  { id: 'a_catalogue', sections: ['catalogue', 'coupons', 'coins'] },
-  { id: 'a_money', sections: ['refunds', 'exports'] },
-  { id: 'a_content', sections: ['content', 'layout', 'notifications'] },
-  { id: 'a_analytics', sections: ['analytics'] },
-  { id: 'a_system', sections: ['settings', 'staff', 'audit', 'errors', 'usage', 'ai_cost'] },
-  { id: 'a_me', sections: ['account'] },
-];
-
-/** Option B: Home (the Command centre) and six workspaces on a top bar; each opens its own short side list. */
-export const TREE_B: readonly IaGroup[] = [
+export const ADMIN_TREE: readonly AdminGroup[] = [
   { id: 'b_home', sections: ['overview'] },
   { id: 'b_operate', sections: ['orders', 'delivery', 'services', 'roadside', 'quotes', 'support'] },
   {
@@ -39,21 +26,24 @@ export const TREE_B: readonly IaGroup[] = [
   { id: 'b_system', sections: ['settings', 'audit', 'errors', 'usage', 'account'] },
 ];
 
-export function treeSections(tree: readonly IaGroup[]): AdminSection[] {
+export function treeSections(tree: readonly AdminGroup[]): AdminSection[] {
   return tree.flatMap((g) => [...g.sections]);
 }
 
-export function groupOf(tree: readonly IaGroup[], section: AdminSection): IaGroup | undefined {
+export function groupOf(tree: readonly AdminGroup[], section: AdminSection): AdminGroup | undefined {
   return tree.find((g) => g.sections.includes(section));
 }
 
 export const EVERY_SECTION: readonly AdminSection[] = ALL_ADMIN_SECTIONS;
 
 /**
- * Settings categories grouped by area (both options): the 13 flat categories become four headings, so the list reads
- * as areas first. Category ids are the registry's.
+ * Settings categories grouped by area: the 13 flat categories become four headed areas, so the list reads as areas
+ * first. Category ids are the registry's (pinned by a test).
  */
-export const SETTINGS_AREAS: readonly { readonly id: string; readonly categories: readonly string[] }[] = [
+export const SETTINGS_AREAS: readonly {
+  readonly id: 'sell' | 'people' | 'talk' | 'platform';
+  readonly categories: readonly string[];
+}[] = [
   { id: 'sell', categories: ['store', 'orders', 'payments', 'coins', 'catalogue'] },
   { id: 'people', categories: ['partners', 'service', 'area', 'roadside'] },
   { id: 'talk', categories: ['notifications', 'support'] },

@@ -1,193 +1,116 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { track } from '@/lib/analytics';
 import type { AdminSection } from '@/lib/sections';
 
 /**
- * Sub-sections of a section (admin IA proposal 2026-12-10). Every admin page already has parts (queues, panels, forms
- * with headings) but no way to reach them but scrolling: Notifications is one 17,000 px page, Partners hides the
- * partner list below three forms. This reads the section's existing blocks from the page and offers them as one
- * consistent sub-navigation: tab-style (one part at a time, nothing removed, nothing invented) for the sections in
- * `TAB_SECTIONS`, a "jump to" list for the others. A real build passes the parts as props instead of reading the DOM.
+ * Parts of a section (spec 08 "Admin shell"): a section that has several panels declares them in code with
+ * `useSectionParts` and wraps each panel in `<Part id>`. The shell shows the declared parts as one tab row in the
+ * sticky header and as the nested list under the section in the side tree; one part shows at a time. The chosen part
+ * lives in the address (`?tab=<id>`), so a Home row, the command palette or a shared link opens the right one.
+ * Nothing is read from the page: a panel not wrapped in `Part` is simply always shown.
  */
-export interface SubItem {
+export interface PartInfo {
+  /** Stable code used in `?tab=` (never translated). */
   id: string;
   label: string;
-  /** Count in the heading ("Needs routing 3"), when it has one. */
-  count: number | null;
-  els: HTMLElement[];
+  /** Count shown on the tab ("Needs routing 3"); omit when the part has none or it is still loading. */
+  count?: number | null;
 }
 
-/** Sections whose parts are shown one at a time. */
-const TAB_SECTIONS: readonly AdminSection[] = [
-  'orders',
-  'services',
-  'partners',
-  'notifications',
-  'coins',
-  'customers',
-];
-
-/** Sections that already have their own sub-navigation (settings categories, the roadside tabs) or are a home screen. */
-const NO_SUB_NAV: readonly AdminSection[] = ['overview', 'settings', 'roadside'];
-
-const TRAILING_COUNT = /\s*\(?(\d+)\)?\s*$/;
-
-function headingOf(block: HTMLElement): HTMLElement | null {
-  return block.querySelector<HTMLElement>('h2, h3');
-}
-
-/** Blocks of the section: the children of the page after the header, descending through plain wrappers. */
-function blocksOf(root: HTMLElement): HTMLElement[] {
-  let blocks = [...root.children].slice(1) as HTMLElement[];
-  for (let i = 0; i < 3 && blocks.length === 1 && blocks[0] && !headingDirect(blocks[0]); i += 1) {
-    const only = blocks[0];
-    if (only.children.length < 2 && only.children.length !== 1) break;
-    blocks = [...only.children] as HTMLElement[];
-  }
-  return blocks;
-}
-
-function headingDirect(el: HTMLElement): boolean {
-  return [...el.children].some((c) => /^H[2-4]$/.test(c.tagName));
-}
-
-export function scanSubSections(root: HTMLElement, mainLabel: string): SubItem[] {
-  const items: SubItem[] = [];
-  const blocks = blocksOf(root);
-  for (let i = 0; i < blocks.length; i += 1) {
-    const block = blocks[i];
-    if (!block) continue;
-    if (block.getAttribute('role') === 'tablist') {
-      const panel = blocks[i + 1];
-      const label = mainLabel;
-      items.push({
-        id: `p${String(i)}`,
-        label,
-        count: null,
-        els: panel?.getAttribute('role') === 'tabpanel' ? [block, panel] : [block],
-      });
-      if (panel?.getAttribute('role') === 'tabpanel') i += 1;
-      continue;
-    }
-    const heading = headingOf(block);
-    if (heading && !block.closest('dialog')) {
-      const raw = heading.textContent.trim();
-      const m = TRAILING_COUNT.exec(raw);
-      // A heading that is only a number is not a label.
-      const label = raw.replace(TRAILING_COUNT, '').trim() || raw;
-      items.push({ id: `p${String(i)}`, label, count: m ? Number(m[1]) : null, els: [block] });
-    } else if (items.length === 0 && block.querySelector('form, ul, ol, fieldset, table')) {
-      // The page's main body without its own heading (Home layout, Site content): named like the section.
-      items.push({ id: `p${String(i)}`, label: mainLabel, count: null, els: [block] });
-    }
-  }
-  return items;
-}
-
-interface SubState {
-  items: readonly SubItem[];
+interface PartsState {
+  items: readonly PartInfo[];
   active: string | null;
-  tabMode: boolean;
   select: (id: string) => void;
+  /** Used by the section: register its parts (replaces the previous list). */
+  register: (parts: readonly PartInfo[], preferred: string | null) => void;
+  clear: () => void;
 }
 
-const SubContext = createContext<SubState>({
+const NONE: PartsState = {
   items: [],
   active: null,
-  tabMode: false,
   select: () => undefined,
-});
-export const useSubSections = () => useContext(SubContext);
+  register: () => undefined,
+  clear: () => undefined,
+};
+const PartsContext = createContext<PartsState>(NONE);
 
-/** Provides the section's parts to the header (tabs) and the rail (Option B); owns the show/hide of the parts. */
-export function SubSectionsProvider({
-  section,
-  scope,
-  children,
-}: {
-  section: AdminSection;
-  scope: RefObject<HTMLElement | null>;
-  children: ReactNode;
-}) {
-  const t = useTranslations('portal');
-  const mainLabel = t(`nav_${section}`);
-  const tabMode = TAB_SECTIONS.includes(section);
-  const [items, setItems] = useState<readonly SubItem[]>([]);
-  const [chosen, setChosen] = useState<{ section: AdminSection; id: string } | null>(null);
-  const signature = useRef('');
+export const useSubSections = () => useContext(PartsContext);
 
-  useEffect(() => {
-    const host = scope.current;
-    if (!host) return;
-    let frame = 0;
-    const scan = () => {
-      frame = 0;
-      const root = host.querySelector<HTMLElement>('[data-portal-section]');
-      if (!root) return;
-      const next = NO_SUB_NAV.includes(section) ? [] : scanSubSections(root, mainLabel);
-      const sig = next.map((i) => `${i.id}:${i.label}:${String(i.count)}`).join('|');
-      if (sig === signature.current) {
-        // New elements may have mounted inside the same blocks: refresh the element references quietly.
-        return;
-      }
-      signature.current = sig;
-      setItems(next);
-    };
-    const observer = new MutationObserver(() => {
-      if (frame === 0) frame = requestAnimationFrame(scan);
-    });
-    observer.observe(host, { childList: true, subtree: true });
-    signature.current = '';
-    setItems([]);
-    scan();
-    return () => {
-      observer.disconnect();
-      if (frame !== 0) cancelAnimationFrame(frame);
-    };
-  }, [scope, section, mainLabel]);
-
-  const own = chosen?.section === section ? chosen.id : null;
-  const firstBusy =
-    items.find((i) => (i.count ?? 0) > 0)?.id ??
-    items.find((i) => i.els[0]?.getAttribute('role') === 'tablist')?.id;
+/** Provided by the shell, once, around the side tree, the header and the section. */
+export function SubSectionsProvider({ section, children }: { section: AdminSection; children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [items, setItems] = useState<readonly PartInfo[]>([]);
+  const [preferred, setPreferred] = useState<string | null>(null);
+  const wanted = params.get('tab');
   const active =
-    items.length < 2 ? null : (items.find((i) => i.id === own)?.id ?? firstBusy ?? items[0]?.id ?? null);
+    items.length < 2
+      ? null
+      : (items.find((i) => i.id === wanted)?.id ??
+        items.find((i) => i.id === preferred)?.id ??
+        items[0]?.id ??
+        null);
 
-  // Show one part at a time (tab sections). `display: none` inline: a part with `flex` or `grid` ignores `hidden`.
-  useEffect(() => {
-    if (!tabMode || active === null) return;
-    for (const item of items) for (const el of item.els) el.style.display = item.id === active ? '' : 'none';
-    return () => {
-      for (const item of items) for (const el of item.els) el.style.display = '';
-    };
-  }, [items, active, tabMode]);
+  const register = useCallback((parts: readonly PartInfo[], pref: string | null) => {
+    setItems((prev) =>
+      prev.length === parts.length && prev.every((p, i) => same(p, parts[i])) ? prev : parts,
+    );
+    setPreferred(pref);
+  }, []);
+  const clear = useCallback(() => {
+    setItems([]);
+    setPreferred(null);
+  }, []);
 
   const select = useCallback(
     (id: string) => {
-      setChosen({ section, id });
-      if (!tabMode) {
-        const el = items.find((i) => i.id === id)?.els[0];
-        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      track('click', { id: `admin_part_${section}_${id}`, path: pathname });
+      const next = new URLSearchParams(params.toString());
+      next.set('tab', id);
+      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
     },
-    [items, section, tabMode],
+    [params, pathname, router, section],
   );
 
-  const value = useMemo<SubState>(
-    () => ({ items, active, tabMode, select }),
-    [items, active, tabMode, select],
+  const value = useMemo<PartsState>(
+    () => ({ items, active, select, register, clear }),
+    [items, active, select, register, clear],
   );
-  return <SubContext.Provider value={value}>{children}</SubContext.Provider>;
+  return <PartsContext.Provider value={value}>{children}</PartsContext.Provider>;
+}
+
+function same(a: PartInfo, b: PartInfo | undefined): boolean {
+  return a.id === b?.id && a.label === b.label && (a.count ?? null) === (b.count ?? null);
+}
+
+/**
+ * A section declares its parts. `preferred` is the part to open when the address names none (for example the first
+ * queue that has work in it); the section passes `null` to open the first.
+ */
+export function useSectionParts(parts: readonly PartInfo[], preferred: string | null = null) {
+  const { register, clear } = useContext(PartsContext);
+  const signature = parts.map((p) => `${p.id}|${p.label}|${String(p.count ?? '')}`).join(';');
+  useEffect(() => {
+    register(parts, preferred);
+    // `signature` stands for `parts`: a new array with the same content must not re-register.
+  }, [signature, preferred, register]);
+  useEffect(() => clear, [clear]);
+}
+
+/** One panel of a section. Shown when it is the active part, or when the section declared fewer than two parts. */
+export function Part({ id, children }: { id: string; children: ReactNode }) {
+  const { active } = useContext(PartsContext);
+  if (active !== null && active !== id) return null;
+  return <>{children}</>;
+}
+
+/** The address of a part: `/admin/<section>?tab=<id>` (Home rows, the palette and links use it). */
+export function partHref(prefix: string, section: AdminSection, tab?: string): string {
+  const base = `${prefix}/admin${section === 'overview' ? '' : `/${section}`}`;
+  return tab ? `${base}?tab=${tab}` : base;
 }

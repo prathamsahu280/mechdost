@@ -898,7 +898,47 @@ with the usual on/off switch, English and Hindi text and live preview (placehold
 until staff switch it on after Meta approves the template. The bell message (Messages tab) and the email (Emails tab,
 `application_approved`) are editable like the others. Spec 10 "Approval notices".
 
-## Admin IA proposal (2026-12-10, demo only, not shipped)
+## Admin shell (2026-12-13, founder: "i do like this admin portal ui design u can directly ship it")
+
+Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-11-25). Code: `apps/web/src/components/portal/admin-ia/`.
+
+- **Frame.** Top bar (logo, search/palette, theme, language, sign out); ONE side tree that always shows Home and all six workspaces
+  (Operate, Partners & people, Catalogue & offers, Storefront & messages, Money & insight, System) as collapsible groups with their waiting
+  counts, each listing its sections with badges, the current section listing its own parts; sticky, own scroll. Any section is one click in
+  the same workspace and two from another (open the group, pick the section), never via the top of the page. No top workspace bar
+  (founder: keep removed). The storefront chrome and the page title block are hidden while the admin is open (CSS, `html[data-admin-ui]`);
+  the h1 stays for screen readers. Phones: bottom bar (Home, Order routing, Support inbox, Search, More) and the same tree in a drawer;
+  every opened panel closes with X, backdrop and Esc. Selected = fill or underline, never a tick.
+- **Tree table.** `trees.ts` `ADMIN_TREE`, pinned by `admin-ia-trees.test.ts` to `ALL_ADMIN_SECTIONS` (a new section must be placed).
+  Sections the staff member may not open never show (`sectionsFor` from the shared access table; the API still refuses).
+- **Counts and badges.** One poll of `GET /v1/admin/overview` (limited to the staff member's cities and permissions; a queue the
+  person cannot read is `null` and absent), shared by the tree badges, the header chips and Home. New field `roadsideNeedDispatch`
+  (`roadside:read`, status requested or offered, city-scoped). Refunds waiting and checking, price requests, support, reviews,
+  applications, services, orders (need routing, awaiting shop, in progress) are the others. The browser demo computes the same queues from
+  its stores.
+- **Parts and `?tab=`.** A section with several panels declares them in code (`useSectionParts([{id,label,count}], preferred)`) and wraps
+  each panel in `<Part id>`. The header shows them as a tab row (under 1024 px), the tree nests them under the section; one part shows at a
+  time; the chosen part is `?tab=<id>` (Home rows, the palette and shared links use `partHref`). Built for Orders (API and demo; ids
+  needs, awaiting, done, delivered, rejected, cancelled, returned), Partners (list, prices, invites, agreement, changes, payouts, history)
+  and Notifications (customer, shop, staff, budget, history). Sections without declared parts show all their panels, as before.
+- **Home.** "Needs attention" rows (oldest first when the source knows the age, else largest), "In progress" counts, order value today
+  (compact rupees), one card per workspace with its count. An item feed (the actual orders and tickets) needs a list API per queue and is not built.
+- **Palette** (Ctrl/Cmd+K): sections, named parts (order queues, price requests) and every settings category; native dialog.
+- **Page anatomy** (shared header): title, one-line purpose, queue chips, ONE primary action in the header slot (`AdminHeaderActions`), tab
+  row, filter row. The filter row is a text filter over the rows already on the page, a result count, a removable chip with Clear all, "Show
+  all (n)" over 11 rows, Compact and Details switches (calm mode folds paragraphs over 90 characters; nothing is removed). Interim: it reads
+  the page's rows from the DOM; real per-section filters, a "More" menu for secondary actions, a "More filters" panel, a row detail
+  side panel with sticky actions, settings as small titled cards and tables to cards on phones are NOT built yet (queued below).
+- **Settings.** Category chips run across the full width, grouped by area (Selling, Partners & service, Messages & support, Platform);
+  the duplicate "Settings" title is hidden.
+- **Order cards** show the recommended shop and fold "Other shops (n)".
+- **Strings** are in `adminShell` (en + hi) and `portal`; events: client clicks `admin_part_<section>_<part>`, `admin_tree_<group>_open|close`,
+  `admin_palette_open`, `admin_palette_go` (spec 12).
+- **Left to build (queued, same shared components):** the remaining sections' declared parts (Services, Support, Roadside queue, Refunds,
+  Catalogue, Customers, Coins, Content, Layout), "More" menu, "More filters", detail side panel, settings small cards, phone stacked
+  cards and filter bottom sheet, the Home item feed (needs list endpoints).
+
+## Admin IA proposal (2026-12-10, demo only; superseded by "Admin shell" above)
 
 Two information architectures are built behind a demo switch for the founder's review: Option A (task-first Today home, side bar by job, badges)
 and Option B (six workspaces, rail with the section's parts, feed home). Shared pattern: a sticky section header (title, queue counts, the one

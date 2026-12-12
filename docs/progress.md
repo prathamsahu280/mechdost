@@ -1,3 +1,11 @@
+## 2026-12-13 - Admin shell for production (design builder, branch `worktree-agent-aff37584e903391fd`; not pushed)
+
+Founder approved revised Option B and asked to ship it after checks. Built: one side tree with all workspaces, declared parts with `?tab=`,
+live counts from `GET /v1/admin/overview` (+ `roadsideNeedDispatch`), palette, Home rows, compact rupees, strings in `adminShell` (en + hi),
+demo switch/A/sample data removed. Parts on Orders (API + demo), Partners, Notifications. NOT built (see spec 08 "Left to build"): parts for the
+other sections, More menu, More filters, detail side panel, settings small cards, phone cards/bottom sheet, Home item feed. Lead: full gates,
+hindi-coverage, state audit (admin routes with `?tab=`), JS budget (admin shell is client code), role-leak run.
+
 ## 2026-12-10 - Admin IA proposal, two options behind a demo switch (design builder, branch `worktree-agent-aff37584e903391fd`; not pushed, not for shipping)
 
 Founder: "the admin area ... organize it more and in a much better way", then "subsections need a lot of improvements as well ...

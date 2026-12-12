@@ -24,8 +24,6 @@ import {
   Handshake,
   HardHat,
   Headset,
-  Hourglass,
-  IndianRupee,
   LayoutDashboard,
   LayoutGrid,
   MessagesSquare,
@@ -39,7 +37,6 @@ import {
   Sparkles,
   Star,
   Store,
-  Tag,
   Ticket,
   Timer,
   TriangleAlert,
@@ -52,7 +49,6 @@ import {
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { useHashTarget } from '@/lib/admin-hash-target';
 import { useAutoGrow } from '@/lib/use-auto-grow';
-import { useCenterCurrent } from '@/lib/use-center-current';
 import { sectionsFor } from '@/lib/admin-nav-permissions';
 import { AdminAccessProvider, useAdminAccess, useAdminPanels } from '@/lib/use-admin-permissions';
 import { useRevealSection } from '@/lib/reveal-section';
@@ -61,10 +57,9 @@ import { restoreCoinsForOrder } from '@/demo/coins';
 import { useSession } from '@/demo/session';
 import { localizeShop, productNameFor, shopNameFor, workshopNameFor } from '@/demo/i18n/localize';
 import { findShop, rankShops } from '@/demo/shops';
-import { shopsOffSale, usePendingPriceRequests } from '@/demo/price-requests';
+import { shopsOffSale } from '@/demo/price-requests';
 import { useTickets } from '@/demo/support';
 import {
-  APPLICATION_STAGES,
   ORDER_STAGES,
   REQUEST_STAGES,
   adminConfirmDelivery,
@@ -78,7 +73,6 @@ import {
   reassignRequest,
   type DemoOrder,
   type DemoQuote,
-  type RoutingState,
 } from '@/demo/store';
 import { useApplications } from '@/demo/partner-store';
 import { moderateReview, useReviews } from '@/demo/review-store';
@@ -90,7 +84,6 @@ import type { BadgeTone } from '@/lib/admin-status-tone';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { parseRupees } from '@/lib/money-input';
 import { formatDate, formatPrice } from '@/lib/format';
-import { groupAdminSections } from '@/lib/admin-nav-groups';
 import { ADMIN_SECTIONS, type AdminSection } from '@/lib/sections';
 import { AdminCoins } from './admin-coins';
 import { AdminNotifications, type NotifyDefaults } from './admin-notifications';
@@ -101,16 +94,12 @@ import { AdminCustomers } from './admin-customers';
 import { ContentEditor, LayoutEditor, type ContentDefaults } from './admin-site';
 import { AdminSettings } from './admin-settings';
 import { PortalGuard, usePortalAccount } from './portal-guard';
-import { PortalNavLink } from './portal-nav-link';
 import { useNow } from './use-now';
 import { StatusBadge, adminCard } from './admin-ui';
-import { OverviewTile, type TileTone } from './admin-overview-tile';
 import { AdminPageHeader } from './admin-page-header';
-import { HomeA, HomeB } from './admin-ia/home';
-import { IaShell } from './admin-ia/shell';
-import { Switcher } from './admin-ia/switcher';
-import { useAdminUi } from './admin-ia/mode';
-import { ui as iaCopy } from './admin-ia/copy';
+import { AdminHome } from './admin-ia/home';
+import { Part, useSectionParts } from './admin-ia/sub-sections';
+import { AdminShell } from './admin-ia/shell';
 import { portalField, portalFieldBare, portalPrimary, portalQuiet } from './portal-styles';
 import { offerLeftParams } from '@/lib/offer-time';
 import { Applications } from './admin-applications';
@@ -412,31 +401,14 @@ export function AdminFrame({ children }: { children: ReactNode }) {
 function AdminFrameBody({ section, children }: { section: AdminSection; children: ReactNode }) {
   const access = useAdminAccess();
   const allowed = sectionsFor(ADMIN_SECTIONS, access);
-  const ui = useAdminUi();
   useEffect(() => {
-    document.documentElement.dataset.adminUi = ui;
+    document.documentElement.dataset.adminUi = 'on';
     return () => {
       delete document.documentElement.dataset.adminUi;
     };
-  }, [ui]);
-  const body =
-    access.status === 'loading' ? (
-      <div className="skeleton h-64 rounded-card" aria-hidden="true" />
-    ) : allowed.includes(section) ? (
-      children
-    ) : (
-      <NoSectionAccess />
-    );
-  if (ui !== 'off')
-    return (
-      <IaShell ui={ui} section={section} allowed={allowed}>
-        {body}
-      </IaShell>
-    );
+  }, []);
   return (
-    <div className="grid gap-6 nav:grid-cols-[220px_minmax(0,1fr)] nav:items-start">
-      <Switcher />
-      <AdminNav current={section} sections={allowed} />
+    <AdminShell section={section} allowed={allowed}>
       {access.status === 'loading' ? (
         <div className="skeleton h-64 rounded-card" aria-hidden="true" />
       ) : allowed.includes(section) ? (
@@ -444,7 +416,7 @@ function AdminFrameBody({ section, children }: { section: AdminSection; children
       ) : (
         <NoSectionAccess />
       )}
-    </div>
+    </AdminShell>
   );
 }
 
@@ -493,165 +465,10 @@ function usePrefix() {
   return useLocale() === 'hi' ? '/hi' : '';
 }
 
-/**
- * The side bar (design 2026-11-24, one scroll model for every admin section): from 1024 px it sticks under the site
- * header and scrolls itself only when it is taller than the window; the page stays the only other vertical scroller
- * (nothing inside a section scrolls in a box, and the settings categories do not stick). On phones it is a sideways
- * strip that scrolls away with the page. `data-scroll="sidebar"` marks the one allowed scroller for the UI audit.
- */
-function AdminNav({ current, sections }: { current: AdminSection; sections: readonly AdminSection[] }) {
-  const bar = useCenterCurrent<HTMLElement>(current);
-  const t = useTranslations('portal');
-  const prefix = usePrefix();
-  const groups = groupAdminSections(sections);
-  return (
-    <nav
-      ref={bar}
-      aria-label={t('navLabel')}
-      data-scroll="sidebar"
-      className="no-scrollbar -mx-[5%] overflow-x-auto px-[5%] nav:sticky nav:top-24 nav:mx-0 nav:max-h-[calc(100dvh-7rem)] nav:overflow-x-hidden nav:overflow-y-auto nav:rounded-card nav:border nav:border-line-card nav:bg-surface nav:p-2 nav:shadow-card"
-    >
-      <ul className="flex gap-2 nav:flex-col nav:gap-3">
-        {groups.map((g) => (
-          <li key={g.id} className="contents nav:block">
-            {g.heading ? (
-              <p
-                id={`admin-nav-${g.heading}`}
-                className="hidden px-3 pt-1 pb-1 text-xs font-bold text-muted nav:block"
-              >
-                {t(`navGroup_${g.heading}`)}
-              </p>
-            ) : null}
-            <ul
-              aria-labelledby={g.heading ? `admin-nav-${g.heading}` : undefined}
-              className="contents nav:flex nav:flex-col nav:gap-1"
-            >
-              {g.sections.map((s) => {
-                const Icon = SECTION_ICON[s];
-                return (
-                  <li key={s}>
-                    <PortalNavLink
-                      href={`${prefix}/admin${s === 'overview' ? '' : `/${s}`}`}
-                      aria-current={s === current ? 'page' : undefined}
-                      className={`press flex min-h-11 items-center gap-3 rounded-button px-5 text-sm font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:outline-focus nav:min-h-10 nav:rounded-button nav:px-3 nav:py-2 nav:leading-snug nav:whitespace-normal ${
-                        s === current ? 'bg-accent-soft text-accent-soft-text' : 'text-ink hover:bg-pill'
-                      }`}
-                    >
-                      <Icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.9} />
-                      {t(`nav_${s}`)}
-                    </PortalNavLink>
-                  </li>
-                );
-              })}
-            </ul>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
-/** Overview: today's tiles, or the proposed Today (A) / Command centre (B) home while a proposal is on (demo only). */
+/** Overview: the Home of the admin shell (ranked queues, counts, workspaces). */
 function OverviewSwitch() {
-  const ui = useAdminUi();
   const access = useAdminAccess();
-  const allowed = sectionsFor(ADMIN_SECTIONS, access);
-  if (ui === 'a') return <HomeA allowed={allowed} />;
-  if (ui === 'b') return <HomeB allowed={allowed} />;
-  return <Overview />;
-}
-
-function Overview() {
-  const t = useTranslations('portal');
-  const prefix = usePrefix();
-  const now = useNow();
-  const orders = useOrders();
-  const states = orders.map((o) => routingState(o, now));
-  const count = (s: RoutingState | RoutingState[]) =>
-    states.filter((x) => (Array.isArray(s) ? s.includes(x) : x === s)).length;
-  const value = orders.filter((o) => !o.rejection && !o.cancellation).reduce((n, o) => n + o.totalPaise, 0);
-  const quotes = useQuotes().filter((q) => q.status === 'open' || q.status === 'offered').length;
-  const applications = useApplications().filter(
-    (a) => !a.rejected && a.stage < APPLICATION_STAGES.length - 1,
-  ).length;
-  const reviews = useReviews().filter((r) => r.status === 'pending').length;
-  const services = useRequests().length;
-  // Waiting work that had no tile (QA 2026-11-14, U4).
-  const support = useTickets().filter((x) => x.status === 'open' || x.status === 'in_review').length;
-  const priceRequests = usePendingPriceRequests().length;
-
-  const allTiles: {
-    label: string;
-    value: string;
-    href: AdminSection;
-    /** What the number means when work is waiting; a queue with nothing in it is neutral. */
-    tone: TileTone;
-    icon: LucideIcon;
-  }[] = [
-    {
-      label: t('kpi_needsRouting'),
-      value: String(count(['needs_routing', 'expired'])),
-      href: 'orders',
-      tone: 'warning',
-      icon: Route,
-    },
-    {
-      label: t('kpi_awaitingShop'),
-      value: String(count('awaiting_shop')),
-      href: 'orders',
-      tone: 'warning',
-      icon: Hourglass,
-    },
-    {
-      // Delivered orders are done, not "confirmed" work (QA 2026-11-14, U5).
-      label: t('kpi_confirmed'),
-      value: String(
-        orders.filter((o, i) => states[i] === 'confirmed' && o.stage < ORDER_STAGES.indexOf('delivered'))
-          .length,
-      ),
-      href: 'orders',
-      tone: 'info',
-      icon: Truck,
-    },
-    { label: t('kpi_value'), value: formatPrice(value), href: 'orders', tone: 'success', icon: IndianRupee },
-    { label: t('kpi_quotes'), value: String(quotes), href: 'quotes', tone: 'info', icon: MessagesSquare },
-    { label: t('kpi_services'), value: String(services), href: 'services', tone: 'warning', icon: Wrench },
-    {
-      label: t('kpi_applications'),
-      value: String(applications),
-      href: 'applications',
-      tone: 'info',
-      icon: Handshake,
-    },
-    { label: t('kpi_reviews'), value: String(reviews), href: 'reviews', tone: 'info', icon: Star },
-    { label: t('kpi_support'), value: String(support), href: 'support', tone: 'warning', icon: Headset },
-    {
-      label: t('kpi_priceRequests'),
-      value: String(priceRequests),
-      href: 'partners',
-      tone: 'warning',
-      icon: Tag,
-    },
-  ];
-  const tiles = allTiles.filter((k) => ADMIN_SECTIONS.includes(k.href));
-
-  return (
-    <section aria-labelledby="admin-page-title">
-      <ul className="grid grid-cols-2 gap-3 tab:grid-cols-3 xl:grid-cols-4">
-        {tiles.map((tile) => (
-          <li key={tile.label}>
-            <OverviewTile
-              href={`${prefix}/admin/${tile.href}`}
-              label={tile.label}
-              value={tile.value}
-              tone={tile.value !== '0' && !tile.value.startsWith('₹0') ? tile.tone : 'neutral'}
-              icon={tile.icon}
-            />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+  return <AdminHome allowed={sectionsFor(ADMIN_SECTIONS, access)} />;
 }
 
 /** Tone per queue, in the order of the groups below (user ruling 2026-11-25). */
@@ -676,28 +493,35 @@ function OrderRouting() {
     [t('queue_rejected'), orders.filter((o) => routingState(o, now) === 'rejected')],
     [t('queue_cancelled'), orders.filter((o) => routingState(o, now) === 'cancelled')],
   ];
+  const partIds = ['needs', 'awaiting', 'done', 'delivered', 'rejected', 'cancelled'] as const;
+  useSectionParts(
+    groups.map(([title, list], i) => ({ id: partIds[i] ?? String(i), label: title, count: list.length })),
+    partIds[groups.findIndex(([, list]) => list.length > 0)] ?? null,
+  );
   return (
     <div className="space-y-8">
       {groups.map(([title, list], i) => (
-        <section key={title} aria-labelledby={`queue-${String(i)}`}>
-          <h3 id={`queue-${String(i)}`} className="font-heading text-xl font-extrabold text-ink">
-            {title}{' '}
-            <StatusBadge tone={QUEUE_TONES[i] ?? 'neutral'} className="align-middle tabular-nums">
-              {list.length}
-            </StatusBadge>
-          </h3>
-          {list.length === 0 ? (
-            <p className="mt-3 text-sm text-muted">{t('emptyQueue')}</p>
-          ) : (
-            <ul className="mt-3 grid gap-3 xl:grid-cols-2">
-              {list.map((o) => (
-                <li key={o.code}>
-                  <RoutingCard order={o} now={now} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <Part key={title} id={partIds[i] ?? String(i)}>
+          <section aria-labelledby={`queue-${String(i)}`}>
+            <h3 id={`queue-${String(i)}`} className="font-heading text-xl font-extrabold text-ink">
+              {title}{' '}
+              <StatusBadge tone={QUEUE_TONES[i] ?? 'neutral'} className="align-middle tabular-nums">
+                {list.length}
+              </StatusBadge>
+            </h3>
+            {list.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">{t('emptyQueue')}</p>
+            ) : (
+              <ul className="mt-3 grid gap-3 xl:grid-cols-2">
+                {list.map((o) => (
+                  <li key={o.code}>
+                    <RoutingCard order={o} now={now} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </Part>
       ))}
     </div>
   );
@@ -784,7 +608,7 @@ function DeliveryOverride({ order }: { order: DemoOrder }) {
 }
 
 function RoutingCard({ order, now }: { order: DemoOrder; now: number }) {
-  const iaUi = useAdminUi();
+  const shell = useTranslations('adminShell');
   const [moreShops, setMoreShops] = useState(false);
   const t = useTranslations('portal');
   const a = useTranslations('account');
@@ -951,7 +775,7 @@ function RoutingCard({ order, now }: { order: DemoOrder; now: number }) {
             <p className="mt-2 text-sm font-bold text-warning">{t('noShopCanTake')}</p>
           ) : null}
           <ul className="mt-2 space-y-2">
-            {(iaUi !== 'off' && !moreShops ? suggestions.slice(0, 1) : suggestions).map((s, i) => (
+            {(!moreShops ? suggestions.slice(0, 1) : suggestions).map((s, i) => (
               <li
                 key={s.slug}
                 className="flex flex-wrap items-center justify-between gap-2 rounded-tile border border-line-card p-3"
@@ -993,7 +817,7 @@ function RoutingCard({ order, now }: { order: DemoOrder; now: number }) {
               </li>
             ))}
           </ul>
-          {iaUi !== 'off' && !moreShops && suggestions.length > 1 ? (
+          {!moreShops && suggestions.length > 1 ? (
             <button
               type="button"
               onClick={() => {
@@ -1001,7 +825,7 @@ function RoutingCard({ order, now }: { order: DemoOrder; now: number }) {
               }}
               className="press mt-2 min-h-9 rounded-button px-2 text-sm font-bold text-accent-soft-text hover:underline"
             >
-              {iaCopy('otherShops', locale === 'hi' ? 'hi' : 'en')} ({suggestions.length - 1})
+              {shell('otherShops')} ({suggestions.length - 1})
             </button>
           ) : null}
         </div>

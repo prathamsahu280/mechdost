@@ -524,6 +524,8 @@ export interface OverviewScopes {
   prices: CityScope | null;
   /** Refunds waiting for approval and refunds that need checking (`refunds:read`). */
   refunds: CityScope | null;
+  /** Roadside requests that need dispatch (`roadside:read`). */
+  roadside: CityScope | null;
   analytics: CityScope | null;
 }
 
@@ -608,6 +610,13 @@ async function overviewIn(db: Tx, input: { now: Date; scopes: OverviewScopes }):
             and ${scopeFilter('coalesce(g.city_id, sr.city_id, rq.city_id)', scopes.refunds)}`),
       )
     : [];
+  const roadside = scopes.roadside
+    ? await count(
+        db,
+        sql`select count(*) as n from rsa_requests q
+          where q.status in ('requested', 'offered') and ${scopeFilter('q.city_id', scopes.roadside)}`,
+      )
+    : null;
   const today = istDateString(input.now);
   const day = analyticsDays({ fromDate: today, toDate: today, days: 1 });
   // A date range on order_groups: an explicit city list so `(city_id, created_at)` is used for every city too.
@@ -633,6 +642,7 @@ async function overviewIn(db: Tx, input: { now: Date; scopes: OverviewScopes }):
     priceRequestsPending: prices,
     refundsWaiting: refundCounts ? num(refundCounts.waiting) : null,
     refundsNeedChecking: refundCounts ? num(refundCounts.checking) : null,
+    roadsideNeedDispatch: roadside,
     ordersToday: todayKpis?.orders ?? null,
     gmvTodayPaise: todayKpis?.gmv ?? null,
   };

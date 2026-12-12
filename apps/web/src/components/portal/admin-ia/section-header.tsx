@@ -1,23 +1,21 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { AdminSection } from '@/lib/sections';
 import { ACTIONS_SLOT_ID, ADMIN_PAGE_TITLE_ID } from '../admin-page-header';
-import { useQueues } from './counts';
-import { ui as copy } from './copy';
-import type { AdminUi } from './mode';
 import { FilterBar } from './filter-bar';
+import { useQueues } from './queues';
 import { useSubSections } from './sub-sections';
 
 /**
- * The one section header of both options (replaces `AdminPageHeader` while a proposal is on): title, one line of
- * purpose, the waiting counts of this section as chips, the single primary action in the same slot as today, and the
- * section's parts as one tab row. Sticky under the top bar so the title, the action and the parts stay in reach on a
- * long page. Same heading id and action slot as today's header, so nothing that points at them breaks.
+ * The one section header (spec 08 "Admin shell"): title, one line of purpose, the section's waiting counts as chips,
+ * the single primary action in the header slot (`AdminHeaderActions` portals into it), the section's declared parts as
+ * one tab row, and the list filter row. Sticky under the top bar so title, action, tabs and filter stay in reach on a
+ * long page. Selected tab = fill and underline, never a tick.
  */
-export function IaSectionHeader({ section, ui }: { section: AdminSection; ui: Exclude<AdminUi, 'off'> }) {
+export function AdminSectionHeader({ section }: { section: AdminSection }) {
   const t = useTranslations('portal');
-  const locale = useLocale();
+  const s = useTranslations('adminShell');
   const { queues } = useQueues();
   const { items, active, select } = useSubSections();
   const chips = queues.filter((q) => q.section === section && q.count > 0);
@@ -33,9 +31,7 @@ export function IaSectionHeader({ section, ui }: { section: AdminSection; ui: Ex
               id={ADMIN_PAGE_TITLE_ID}
               className="font-heading text-xl leading-tight font-extrabold [overflow-wrap:anywhere] text-ink tab:text-2xl"
             >
-              {section === 'overview'
-                ? copy(ui === 'a' ? 'todayTitle' : 'commandCentre', locale)
-                : t(`nav_${section}`)}
+              {section === 'overview' ? s('homeTitle') : t(`nav_${section}`)}
             </h2>
             {chips.map((q) => (
               <span
@@ -44,7 +40,7 @@ export function IaSectionHeader({ section, ui }: { section: AdminSection; ui: Ex
                   q.kind === 'attention' ? 'bg-warning-bg text-warning' : 'bg-info-bg text-info'
                 }`}
               >
-                {q.count} {t(q.labelKey)}
+                {q.count} {q.labelKey === 'queue_roadside' ? s('queue_roadside') : t(q.labelKey)}
               </span>
             ))}
           </div>
@@ -53,7 +49,7 @@ export function IaSectionHeader({ section, ui }: { section: AdminSection; ui: Ex
         <div id={ACTIONS_SLOT_ID} className="flex flex-wrap items-center gap-2 empty:hidden" />
       </div>
       {items.length >= 2 ? (
-        <nav aria-label={copy('onThisPage', locale)} className={ui === 'b' ? 'nav:hidden' : ''}>
+        <nav aria-label={s('onThisPage')} className="nav:hidden">
           <ul className="no-scrollbar -mb-px flex gap-1 overflow-x-auto">
             {items.map((i) => (
               <li key={i.id} className="shrink-0">
@@ -70,7 +66,7 @@ export function IaSectionHeader({ section, ui }: { section: AdminSection; ui: Ex
                   }`}
                 >
                   {i.label}
-                  {i.count !== null ? (
+                  {typeof i.count === 'number' ? (
                     <span
                       className={`rounded-pill px-1.5 text-xs tabular-nums ${
                         i.count > 0 ? 'bg-warning-bg text-warning' : 'bg-pill text-muted'

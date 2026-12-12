@@ -14,8 +14,6 @@ import {
   type SettingsCategoryId,
 } from '@/lib/admin-settings-registry';
 import { PortalNavLink } from './portal-nav-link';
-import { ui as iaCopy } from './admin-ia/copy';
-import { useAdminUi } from './admin-ia/mode';
 import { SETTINGS_AREAS } from './admin-ia/trees';
 import { portalPrimary, portalQuiet } from './portal-styles';
 import { StatusBadge, adminCard } from './admin-ui';
@@ -113,7 +111,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
   const locale = useLocale();
   const prefix = locale === 'hi' ? '/hi' : '';
   const baseId = useId();
-  const iaUi = useAdminUi();
+  const shell = useTranslations('adminShell');
 
   const visible = useMemo(
     () =>
@@ -253,7 +251,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
   return (
     <section aria-labelledby={`${baseId}-title`} className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className={iaUi === 'off' ? '' : 'sr-only'}>
+        <div className="sr-only">
           <h2 id={`${baseId}-title`} className="font-heading text-xl font-extrabold text-ink">
             {props.title}
           </h2>
@@ -263,11 +261,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
       </div>
       {props.toolbar}
 
-      <div
-        className={`grid gap-4 ${
-          iaUi === 'b' ? '' : 'min-[1200px]:grid-cols-[230px_minmax(0,1fr)] min-[1200px]:items-start'
-        }`}
-      >
+      <div className="grid gap-4">
         <div className="min-w-0 space-y-3">
           <div>
             <label htmlFor={`${baseId}-search`} className="sr-only">
@@ -317,23 +311,16 @@ export function SettingsWorkbench(props: WorkbenchProps) {
           </div>
 
           <nav aria-label={t('nav_label')} className="hidden tab:block">
-            <ul
-              className={`no-scrollbar flex gap-2 overflow-x-auto pb-1 ${
-                iaUi === 'b'
-                  ? 'min-[1200px]:flex-wrap min-[1200px]:overflow-visible'
-                  : 'min-[1200px]:flex-col min-[1200px]:gap-1 min-[1200px]:overflow-visible min-[1200px]:pb-0'
-              }`}
-            >
+            <ul className="no-scrollbar flex gap-2 overflow-x-auto pb-1 min-[1200px]:flex-wrap min-[1200px]:overflow-visible">
               {visible.map((c) => (
                 <Fragment key={c.id}>
-                  {iaUi === 'a' && firstInArea(c.id, visible) ? (
+                  {firstInArea(c.id, visible) ? (
                     <li
                       aria-hidden="true"
-                      className="hidden px-3 pt-2 pb-0.5 text-xs font-bold text-muted min-[1200px]:block"
+                      className="hidden self-center px-1 text-xs font-bold text-muted min-[1200px]:block"
                     >
-                      {iaCopy(
-                        `area_${SETTINGS_AREAS.find((x) => x.categories.includes(c.id))?.id ?? ''}`,
-                        locale,
+                      {shell(
+                        `area_${SETTINGS_AREAS.find((x) => x.categories.includes(c.id))?.id ?? 'platform'}`,
                       )}
                     </li>
                   ) : null}
