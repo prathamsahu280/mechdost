@@ -449,8 +449,9 @@ export default function RecentlyViewed({
 
   if (signedInOnly && !signedIn) return null;
   // The row reserves its height while the cards load (no layout shift; the list is below the fold).
-  if (!visible && !showSwitch && !cleared && !said && shown.length >= minItems)
-    return <div aria-hidden="true" className="mt-14 h-[19.5rem] sm:h-[21rem] lg:h-[26rem]" />;
+  const loading = !visible && !cleared && !said && shown.length >= minItems;
+  const rowHeight = 'h-[19.5rem] sm:h-[21rem] lg:h-[26rem]';
+  if (loading && !showSwitch) return <div aria-hidden="true" className={`mt-14 ${rowHeight}`} />;
   // An empty list renders nothing; right after "Clear" the heading stays (focus lands there) with the status.
   if (!visible && !showSwitch && !cleared && !said) return null;
 
@@ -534,6 +535,7 @@ export default function RecentlyViewed({
       ) : null}
       {/* One row of image-first tiles in a tinted panel (founder 2026-12-13): scroll-snap, a visible themed scrollbar
           (`.recent-rail`), keyboard scrolling through the tile links, and a gentle drift (see the effect above). */}
+      {loading && showSwitch ? <div aria-hidden="true" className={`mt-5 ${rowHeight}`} /> : null}
       {visible ? (
         <div className="@container mt-5">
           <ul
