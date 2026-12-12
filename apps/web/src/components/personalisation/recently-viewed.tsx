@@ -459,7 +459,7 @@ export default function RecentlyViewed({
       aria-labelledby={`${id}-title`}
       data-reco-surface={surface}
       data-reco-algo="recent"
-      className="mt-14"
+      className="min-w-0 mt-14"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2

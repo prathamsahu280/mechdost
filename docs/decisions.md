@@ -6910,5 +6910,19 @@ a visible Pause for anything that moves, placement near the page end.
 - Tiles by container width: about **2.3** visible on a phone (the peek invites swiping), **4** from 576 px, **5** from 768 px of container
   (about 200 to 230 px wide on desktop). Larger square picture, name up to two lines, price at 16 px. Drift, Pause/Play, visible scrollbar,
   reduced motion and the 20 stored are unchanged. Reserved height recomputed (no layout shift).
-- Open: NN/g and Smashing advise against auto-advance on mobile; kept as the founder asked. Option if he wants it: drift on
-  desktop only.
+- NN/g and Smashing advise against auto-advance on mobile: resolved in the next entry (drift on desktop pointers only).
+
+## 2026-12-13 - Recently viewed: drift on desktop pointers only, final polish (founder go-ahead)
+
+Founder: "ok well this recently viewed does look better yeah u can go ahead with whatever u found on the research and u find it appropriate
+and also make sure u r following the hard rules and the skills". Applying the research (NN/g and Smashing: no auto-advance on mobile):
+
+- The drift runs only for a fine pointer that can hover (`(hover: hover) and (pointer: fine)`) and not under reduced motion. Phones and
+  tablets with touch keep the peek and the swipe (about 2.3 tiles) and show no Pause button; the Pause/Play button shows only where the
+  drift can run. Rules and tests: `apps/web/src/lib/recent-drift.ts` (`finePointer`).
+- The glide back to the start is part of the drift loop (no timer), so pause, hover, focus and reduced motion always win; a scroll or focus
+  the drift did not cause is the shopper's and restarts the 8 s quiet time.
+- Accessibility review (accessibility-lead with keyboard, aria, contrast and performance specialists): list role on the row, scroll padding
+  so the focus ring is not cut, a spoken separator between name and price, focus moves to Clear if the Pause button goes away while
+  focused, a chunk-load failure drops only this section (error guard), no redundant aria-live.
+- New client event `recently_viewed_drift_toggled { surface, on }` (spec 12); tile opens are the existing `reco_click` (algo `recent`).

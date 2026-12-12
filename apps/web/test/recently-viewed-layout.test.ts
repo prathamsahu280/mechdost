@@ -14,8 +14,11 @@ const css = read('../src/app/[locale]/globals.css');
 describe('Recently viewed row', () => {
   it('is a single scrolling row with snap and the visible scrollbar class', () => {
     expect(source).toContain('recent-rail');
-    expect(source).toContain('flex snap-x snap-mandatory');
+    expect(source).toContain('flex scroll-px-3 snap-x snap-mandatory');
     expect(source).toContain('overflow-x-auto');
+  });
+  it('lets its section shrink inside a grid column (a wide row must never widen the page: audit 2026-12-13)', () => {
+    expect(source).toContain('className="min-w-0 mt-14"');
   });
   it('has no grid of columns, so it cannot wrap into an endless list', () => {
     expect(source).not.toMatch(/grid-cols-/);
