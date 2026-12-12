@@ -4,6 +4,7 @@ import { orderAssignments, orders } from '../schema';
 import type { ActorContext } from './actor';
 import { ConflictError, mapPgError, NotFoundError, ValidationError } from './errors';
 import { queueShopOrderRoutedEmail } from './email-events';
+import { queueShopOrderRoutedWhatsApp } from './shop-notifications';
 import { queueStaffOrderNotice } from './notice-events';
 import { lockOrder, transitionOrder, type Tx } from './orders';
 
@@ -77,6 +78,12 @@ export async function offerOrderToShop(
       .returning();
     if (!assignment) throw new Error('assignment insert returned no row');
     await queueShopOrderRoutedEmail(tx, {
+      assignmentId: assignment.id,
+      shopId: args.shopId,
+      orderCode: current.code,
+      minutes: args.timeoutMinutes,
+    });
+    await queueShopOrderRoutedWhatsApp(tx, {
       assignmentId: assignment.id,
       shopId: args.shopId,
       orderCode: current.code,

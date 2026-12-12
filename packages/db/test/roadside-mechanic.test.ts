@@ -397,6 +397,55 @@ describe('the job of a mechanic', () => {
     expect((await row(code)).mechanicId).toBe(a.appId);
   });
 
+  it('WhatsApp (Q-RSA-MECH-4, gap audit 2026-12-13): the dispatcher is messaged once per request when it needs routing', async () => {
+    await setSwitch(true);
+    await syncRbacCatalogue(t());
+    const [ops] = await db
+      .insert(s.users)
+      .values({
+        firebaseUid: 'rm-ops-wa',
+        phone: '+919833399077',
+        phoneVerifiedAt: new Date(),
+        name: 'Dispatcher WA',
+        language: 'en',
+      })
+      .returning();
+    await grantRole(t(), { userId: ops!.id, role: 'ops_manager', cityId: null, grantedBy: null });
+    const waRows = () =>
+      db
+        .select()
+        .from(s.notificationOutbox)
+        .where(
+          and(
+            eq(s.notificationOutbox.channel, 'whatsapp'),
+            eq(s.notificationOutbox.templateKey, 'staff.roadside_to_route'),
+            eq(s.notificationOutbox.recipientUserId, ops!.id),
+          ),
+        );
+    // Silent until the event is switched on.
+    await live();
+    expect(await waRows()).toHaveLength(0);
+    await db.insert(s.notificationTemplates).values({
+      key: 'staff.roadside_to_route',
+      channel: 'whatsapp',
+      locale: 'en',
+      body: 'x {{1}}',
+      enabled: true,
+    });
+    const code = await live();
+    const rows = await waRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      recipient: '+919833399077',
+      locale: 'en',
+      payload: { requestCode: code },
+    });
+    // A dispatcher who switched their own staff WhatsApp alerts off is not messaged.
+    await db.update(s.users).set({ staffWaAlerts: false }).where(eq(s.users.id, ops!.id));
+    await live();
+    expect(await waRows()).toHaveLength(1);
+  });
+
   it('keeps one active offer: a workshop cannot be offered the job while a mechanic holds the offer', async () => {
     await setSwitch(true);
     const m = await addMechanic('One At A Time');

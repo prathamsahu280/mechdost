@@ -225,6 +225,44 @@ describe('finance settles an unsure refund by hand', () => {
     expect(mails.some((m) => m.templateKey === 'refund_processed')).toBe(true);
   });
 
+  it('WhatsApp (gap audit 2026-12-13): a processed order refund tells the customer once, code only, when the event is on', async () => {
+    await db.update(s.users).set({ phone: '+919812340777', language: 'en' }).where(eq(s.users.id, customer));
+    const off = await unsure();
+    await settle(off.id, off.version, { outcome: 'refunded_full', providerRefundId: 'rfnd_WaOff00001' });
+    const waRows = () =>
+      db
+        .select()
+        .from(s.notificationOutbox)
+        .where(
+          and(
+            eq(s.notificationOutbox.channel, 'whatsapp'),
+            eq(s.notificationOutbox.templateKey, 'order.refund_processed'),
+          ),
+        );
+    // Silent until staff switch the event on.
+    expect(await waRows()).toHaveLength(0);
+    await db.insert(s.notificationTemplates).values({
+      key: 'order.refund_processed',
+      channel: 'whatsapp',
+      locale: 'en',
+      body: 'x {{1}}',
+      enabled: true,
+    });
+    const on = await unsure();
+    await settle(on.id, on.version, { outcome: 'refunded_full', providerRefundId: 'rfnd_WaOn000001' });
+    const rows = await waRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      recipientUserId: customer,
+      recipient: '+919812340777',
+      locale: 'en',
+      dedupeKey: `order.refund_processed:${on.id}:whatsapp`,
+    });
+    // The customer sees the group code, never the amount.
+    expect(Object.keys(rows[0]!.payload as object)).toEqual(['orderCode']);
+    expect((rows[0]!.payload as { orderCode: string }).orderCode).toBe(on.o.placed.code);
+  });
+
   it('refunded_other_amount: records the amount Razorpay really refunded and adjusts the ledger', async () => {
     const { o, id, version } = await unsure({ reportedPaise: 500, providerRefundId: 'rfnd_other000002' });
     await expect(

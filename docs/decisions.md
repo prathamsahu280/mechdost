@@ -6935,3 +6935,16 @@ viewport matrix (1280x720, 1366x768, 1536x730, 1280x600, 360x640, 390x664, 1024x
 screen" (`max-h-[calc(100dvh-...)]`, flex column, scroll region with `min-h-0`, never a fixed inner height). No new colours,
 fonts, radii or type sizes; JS budget unchanged. Rejected: testing only the founder's one laptop size (other sizes break the
 same way); `clamp()` type (the type scale is fixed).
+
+## 2026-12-13 - WhatsApp gap audit: six more utility templates, shop order offers wired (founder; builder, branch `worktree-agent-aa7fb13a13cd93968`; not pushed)
+
+Founder (2026-12-13): "yes we can switch on the newly approved whatsapp messages and also look if we need more messages". The
+audit (spec 10 "WhatsApp gap audit") ranked every user-facing event. Decided as must-have and built (event switch default off,
+nothing submitted to Meta until the founder sees the wording): order refund processed, service refund processed, service request
+closed by staff, an accepted order cancelled (to the shop), a new service request (to the workshop), a roadside request needing
+a mechanic (to dispatchers; answers Q-RSA-MECH-4 with a utility template, request code only). Also found and fixed: the approved
+`partner_new_order` (`order.routed`) had no sender; routing an order now queues it for every active person of the shop.
+Rules kept: codes only in params, no amount or personal detail, utility wording (no promo words), the one `queueWhatsApp` gate.
+Rejected: a review ask after delivery and a coins-expiry reminder (read as marketing, about 7.5 times the price), a WhatsApp for
+things the person just did on screen. Left as nice-to-have: shop reminder at half time, staff refund-overdue and new-ticket
+alerts, workshop slot-accepted and estimate-decided, rider job withdrawn, application rejected (founder's earlier no stands).

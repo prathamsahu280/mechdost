@@ -325,6 +325,51 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'staff_alert',
     action: 'route_order',
   },
+  // Gap-audit templates (founder 2026-12-13: "look if we need more messages"; docs/specs/10-notifications.md "WhatsApp gap
+  // audit"). Codes only, no amount, no name, no free text. Event switch default off; each waits for Meta's approval per language.
+  'order.refund_processed': {
+    name: 'order_refund_processed',
+    category: 'utility',
+    params: ['orderCode'],
+    urlParam: 'orderCode',
+    audience: 'customer',
+  },
+  'service.refund_processed': {
+    name: 'service_refund_processed',
+    category: 'utility',
+    params: ['requestCode'],
+    urlParam: 'requestCode',
+    audience: 'customer',
+  },
+  // Staff closed or rejected the customer's service request: no work will happen, so the customer must hear it.
+  'service.closed': {
+    name: 'service_request_closed',
+    category: 'utility',
+    params: ['requestCode'],
+    urlParam: 'requestCode',
+    audience: 'customer',
+  },
+  // An order the shop had accepted was cancelled: do not hand it over. Partner template, order code only, static button.
+  'partner.order_cancelled': {
+    name: 'partner_order_cancelled',
+    category: 'utility',
+    params: ['orderCode'],
+    audience: 'partner',
+  },
+  // A service request now waits for the workshop to propose a time (chosen by the customer or sent by staff).
+  'partner.new_service_request': {
+    name: 'partner_new_service_request',
+    category: 'utility',
+    params: ['requestCode'],
+    audience: 'partner',
+  },
+  // A roadside request waits for the dispatcher (Q-RSA-MECH-4). A staff alert without a quick reply: it only opens the page.
+  'staff.roadside_to_route': {
+    name: 'staff_roadside_to_route',
+    category: 'utility',
+    params: ['requestCode'],
+    audience: 'staff_alert',
+  },
 } as const satisfies Record<string, WhatsAppTemplate>;
 
 /**
