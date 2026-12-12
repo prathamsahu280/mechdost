@@ -22,6 +22,10 @@ export const DEFAULT_URLS = [
   'https://mechdost.com/hi',
   'https://mechdost.com/shop',
   'https://api.mechdost.com/health',
+  // Deep checks (incident 2026-12-11..12: /health stayed green while every database route timed out).
+  'https://api.mechdost.com/ready',
+  'https://api.mechdost.com/v1/catalogue/products?limit=1',
+  'https://api.mechdost.com/v1/geo/pincode/492001',
 ];
 export const FAILS_TO_ALERT = 2;
 export const REMIND_MS = 6 * 3_600_000;
@@ -177,7 +181,7 @@ export async function send(msg, env, { fetchImpl = fetch, dryRun = false, out = 
         `Now: ${msg.value}`,
         `Suggested next step: ${msg.action}`,
         '',
-        'Sent by the MechDost uptime watchdog (GitHub Actions), which runs outside our server.',
+        'Sent by the MechDost uptime watchdog, which runs outside the app (on the server host or GitHub Actions).',
       ].join('\n');
       const res = await fetchImpl('https://api.resend.com/emails', {
         method: 'POST',

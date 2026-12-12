@@ -1,0 +1,16 @@
+# Host-level outage watchdog (incident 2026-12-11..12, docs/runbooks/monitoring.md "Host watchdog"). Runs OUTSIDE the
+# app containers and without the app database: probes the PUBLIC URLs (website, deep health, database-backed API routes)
+# and sends WhatsApp + email straight to Meta and Resend after 2 failed rounds in a row.
+[Unit]
+Description=MechDost outage watchdog (public URLs, direct WhatsApp + email)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Secrets live in a root-only file (install.sh creates it, mode 0600); never in this unit.
+EnvironmentFile=/etc/mechdost/watchdog.env
+StateDirectory=mechdost-watchdog
+ExecStart=/opt/mechdost/watchdog/run.sh
+TimeoutStartSec=120
+Nice=10

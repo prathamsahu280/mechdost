@@ -182,9 +182,9 @@ export function createSelfHealingDb(
   let current = createDb(url, poolOpts);
   let recycles = 0;
   const bind = <T extends object>(pick: () => T): T =>
-    new Proxy(function () {} as unknown as T, {
+    new Proxy((() => undefined) as unknown as T, {
       apply: (_t, _this, args: unknown[]) =>
-        Reflect.apply(pick() as unknown as () => unknown, undefined, args),
+        Reflect.apply(pick() as unknown as (...a: unknown[]) => unknown, undefined, args),
       get: (_t, prop) => {
         const target = pick();
         const v = Reflect.get(target, prop) as unknown;
@@ -209,8 +209,10 @@ export function createSelfHealingDb(
     db,
     sql,
     recycle,
-    noteFailure: guard.noteFailure,
-    noteSuccess: guard.noteSuccess,
+    noteFailure: (reason: string) => guard.noteFailure(reason),
+    noteSuccess: () => {
+      guard.noteSuccess();
+    },
     get recycles() {
       return recycles;
     },

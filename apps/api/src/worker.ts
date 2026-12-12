@@ -17,6 +17,9 @@ import { trustLineText } from '@mechdost/shared/content';
 import { defaultEmailTrustLine } from '@mechdost/shared/email-layout';
 import {
   autoCloseResolvedTickets,
+  getWhatsAppTemplateStatuses,
+  globalFlagSetting,
+  readStatusCounts,
   ping,
   runGarageReminderSweep,
   bridgeInboundWhatsApp,
@@ -99,6 +102,9 @@ import { startWorkerOps } from './ops/loops';
 import { createReadingCollector } from './ops/readings';
 import { createOpsSender } from './ops/sender';
 import { createDbHealth } from './ops/db-health';
+import { createStatusReport } from './ops/status-report';
+import { createStatusProbes, statusProbeTargets } from './ops/status-probes';
+import { opsRecipients } from './ops/runner';
 
 let config;
 try {
@@ -1232,6 +1238,27 @@ const heartbeatPool = recyclingPool(() => {
   return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
 });
 const opsSender = createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: config.email });
+// Status report (founder 2026-12-13): every few hours 08:00-22:00 IST to WhatsApp, an email summary at 22:00.
+const statusReport = createStatusReport({
+  sender: opsSender,
+  recipients: () =>
+    opsRecipients({
+      db: opsPool.db,
+      sender: opsSender,
+      env: { whatsappTo: config.opsAlerts.whatsappTo, emailTo: config.opsAlerts.emailTo },
+    }),
+  readSettings: async () => ({
+    enabled: await globalFlagSetting(db, 'ops.status_report_enabled'),
+    hours: await globalIntSetting(db, 'ops.status_report_hours'),
+  }),
+  readCounts: (from, to) => readStatusCounts(db, from, to),
+  templateApproved: async () => {
+    const statuses = await getWhatsAppTemplateStatuses(db);
+    return statuses?.templates['ops.status_report']?.en === 'approved';
+  },
+  probes: createStatusProbes(statusProbeTargets(config.webBaseUrl, config.publicApiUrl)),
+});
+const stopStatusReport = statusReport.start();
 const opsCollect = createReadingCollector({
   get db() {
     return opsPool.db;
@@ -1335,6 +1362,7 @@ function shutdown(signal: string) {
   clearTimeout(usageStart);
   clearInterval(usageTimer);
   ops.stop();
+  stopStatusReport();
   clearInterval(reminderTimer);
   clearInterval(noticeHourlyTimer);
   clearInterval(retentionTimer);

@@ -6935,3 +6935,24 @@ viewport matrix (1280x720, 1366x768, 1536x730, 1280x600, 360x640, 390x664, 1024x
 screen" (`max-h-[calc(100dvh-...)]`, flex column, scroll region with `min-h-0`, never a fixed inner height). No new colours,
 fonts, radii or type sizes; JS budget unchanged. Rejected: testing only the founder's one laptop size (other sizes break the
 same way); `clamp()` type (the type scale is fixed).
+
+## 2026-12-13 - Database pool settings are guarded; outages cannot go silent (incident 2026-12-11/12)
+
+Founder, 2026-12-12: "make sure these issues dont fucking happen again and properly save it and fix it". After ~30 h of 504s
+on every database route (`docs/runbooks/incidents/2026-12-12-db-pool-504.md`; cause: the 6 h pool lifetime of 2026-12-10):
+
+- Pool `max_lifetime` is 1 h again (this supersedes the 6 h of 2026-12-10 egress pass). The egress saving is not worth it
+  until a longer lifetime is proven with the policy below.
+- **Policy:** any change to the database pool or driver settings (`max_lifetime`, `idle_timeout`, `max`, `max_pipeline`,
+  `prepare`, `fetch_types`, TLS, pooler mode or port) needs (1) a written risk note in the commit and `deploy.md` § 8,
+  (2) a live soak of at least 2 hours watching API p95 and 5xx in System health, (3) a ready rollback (`./release.sh <previous sha>`).
+- The pool heals itself (3 failures in 60 s swap it, `db_pool_recycled`); `/ready` is the deep health check (2 s, cached 5 s)
+  and the API image health check; `release.sh` smoke-tests the new API slot and rolls back; Deploy re-checks publicly.
+- No `statement_timeout` startup parameter: the transaction pooler drops it (Supavisor issue 1272); bounded client-side.
+- Alerts must not depend on the failing thing: in-process outage watchdog (direct Meta + Resend), host systemd timer
+  `deploy/watchdog` every 2 minutes (primary external check; the GitHub schedule is best effort and ran 1 to 4 times a day).
+- Status report (founder 2026-12-13: "report to me on whatsapp every like 2 hours or so that the website is properly working
+  and how many visitors/new users signed up"): every 2 h 08:00 to 22:00 IST to `OPS_ALERT_WHATSAPP_TO`, plus an email
+  summary at 22:00 IST; admin settings `ops.status_report_enabled` (default on) and `ops.status_report_hours` (default 2).
+  WhatsApp template `ops_status_report` (utility, en + hi) is not submitted yet: until Meta approves it only the email goes.
+  Numbers only, no personal data; when the database does not answer the report says so.

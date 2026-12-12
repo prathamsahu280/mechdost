@@ -133,3 +133,26 @@ export function opsOutageMessage(
     action: c.act_outage ?? '',
   };
 }
+
+export type StatusProbe = 'web' | 'api' | 'catalogue' | 'pincode' | 'db';
+
+/** The status report's `site` words: everything fine (with the slowest probe), or which checks failed. */
+export function opsStatusSite(
+  failed: readonly StatusProbe[],
+  slowestMs: number | null,
+  locale: Locale,
+): string {
+  const c = tree(locale);
+  if (failed.length === 0)
+    return fill(c.status_ok ?? '', { ms: slowestMs === null ? '-' : String(Math.round(slowestMs)) });
+  const what = failed.map((p) => c[`status_p_${p}`] ?? p).join(', ');
+  return fill(c.status_down ?? '', { what });
+}
+
+export function opsStatusDbDown(locale: Locale): string {
+  return tree(locale).status_db_down ?? '';
+}
+
+export function opsStatusNoData(locale: Locale): string {
+  return tree(locale).status_no_data ?? '-';
+}

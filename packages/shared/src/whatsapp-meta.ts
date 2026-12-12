@@ -184,6 +184,9 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
   'ops.system_alert': {
     button: { label: { en: 'Open System health', hi: 'सिस्टम हेल्थ खोलें' }, path: '/admin/usage' },
   },
+  'ops.status_report': {
+    button: { label: { en: 'Open analytics', hi: 'एनालिटिक्स खोलें' }, path: '/admin/analytics' },
+  },
   // Staff alerts (2026-12-10): quick reply (acts) + View (opens the admin page). The View link ends in the code; the admin
   // pages ignore the query string today and open the list.
   'staff.application_new': {

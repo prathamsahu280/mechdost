@@ -897,3 +897,9 @@ Admin -> Notifications lists one new WhatsApp event, **Application approved (sho
 with the usual on/off switch, English and Hindi text and live preview (placeholders `{{1}}` kind, `{{2}}` application code). It stays off
 until staff switch it on after Meta approves the template. The bell message (Messages tab) and the email (Emails tab,
 `application_approved`) are editable like the others. Spec 10 "Approval notices".
+
+## Status report settings (2026-12-13, founder)
+
+Settings (global only, Settings page): `ops.status_report_enabled` (default on) and `ops.status_report_hours` (1 to 12, default 2).
+The worker sends the report to the System health WhatsApp numbers every N hours between 08:00 and 22:00 IST and an email
+summary at 22:00 IST (runbook `monitoring.md`). Both settings are labelled in English and Hindi like every setting.
