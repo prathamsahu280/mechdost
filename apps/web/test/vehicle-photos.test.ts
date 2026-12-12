@@ -21,6 +21,9 @@ describe('vehicle photo mapping', () => {
     expect(slugs.slice().sort()).toEqual(credited);
     const files = new Set(readdirSync(join(__dirname, '..', 'public', 'vehicles')));
     for (const s of slugs) for (const f of photoSources(s).files) expect(files.has(f), f).toBe(true);
+    // The 160 px list thumbnail (VehicleThumb small, the picture chooser) is not in photoSources: it must exist too,
+    // else every list row logs a 404 (state audit console rule, 2026-12-13).
+    for (const s of slugs) expect(files.has(`${s}-160.webp`), `${s}-160.webp`).toBe(true);
   });
 
   it('finds the photo for the catalogue make and model the picker saves', () => {
