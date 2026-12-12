@@ -505,7 +505,7 @@ export default function RecentlyViewed({
             {cards.map((c) => (
               <li
                 key={c.slug}
-                className="w-[calc((100%-1.5rem-1.5rem)/2.3)] shrink-0 snap-start @xl:w-[calc((100%-1.5rem-2.25rem)/4)] @3xl:w-[calc((100%-1.5rem-3rem)/5)]"
+                className="w-[calc((100%-1.5rem)/2.3)] shrink-0 snap-start @xl:w-[calc((100%-2.25rem)/4)] @3xl:w-[calc((100%-3rem)/5)]"
               >
                 {c.node}
               </li>
