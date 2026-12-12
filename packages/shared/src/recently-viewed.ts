@@ -7,8 +7,8 @@
 
 /** The list keeps this many products, newest first (founder 2026-12-13: "only like the last 10 or 20, no endless list"). */
 export const RECENT_MAX = 20;
-/** The row on home, product page, cart and search shows the newest this many. */
-export const RECENT_SHOW = 12;
+/** The row on home, product page, cart and search shows the newest this many (founder 2026-12-13: "a bit too many items"; NN/g: five or fewer frames, Hyva default 8). */
+export const RECENT_SHOW = 8;
 /** The home page shows the list only from this many products on (design: "home once 2+ items exist"). */
 export const RECENT_MIN_HOME = 2;
 /** The same product viewed again within this window is not written to the server again (idempotent per minute). */

@@ -21,25 +21,25 @@ export function RecentCard({ product, locale }: { product: CardView; locale: str
     <NextLink
       href={localePath(href, locale)}
       data-reco-slug={product.slug}
-      className="group flex h-full flex-col gap-1.5 rounded-tile border border-transparent bg-surface p-2 hover:border-accent focus-visible:border-accent"
+      className="group flex h-full flex-col gap-2 rounded-tile border border-transparent bg-surface p-2.5 hover:border-accent focus-visible:border-accent"
     >
       <span aria-hidden="true" className="block w-full">
         {product.photo ? (
           <ProductPhoto
             photo={{ ...product.photo, alt: '' }}
             size="thumb"
-            sizes="(min-width: 1024px) 160px, 40vw"
+            sizes="(min-width: 1024px) 240px, (min-width: 640px) 25vw, 44vw"
             fallbackKind={kind}
           />
         ) : (
           <ItemPlaceholder kind={kind} size="thumb" />
         )}
       </span>
-      <span className="line-clamp-1 text-[13px] leading-snug font-bold text-ink group-hover:underline">
+      <span className="line-clamp-2 min-h-10 text-sm leading-5 font-bold text-ink group-hover:underline">
         {product.name}
       </span>
       {price !== null ? (
-        <span className="font-heading text-sm font-extrabold text-ink">{formatPrice(price)}</span>
+        <span className="font-heading text-base font-extrabold text-ink">{formatPrice(price)}</span>
       ) : null}
     </NextLink>
   );

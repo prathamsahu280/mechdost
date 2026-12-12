@@ -31,8 +31,8 @@ describe('recently viewed list (browser copy)', () => {
     expect(RECENT_MIN_HOME).toBe(2);
   });
 
-  it('keeps at most 20, trims a longer stored list to the newest, and the row shows the newest 12', () => {
-    expect(RECENT_SHOW).toBe(12);
+  it('keeps at most 20, trims a longer stored list to the newest, and the row shows the newest 8', () => {
+    expect(RECENT_SHOW).toBe(8);
     expect(RECENT_SHOW).toBeLessThanOrEqual(RECENT_MAX);
     const stored = JSON.stringify(
       Array.from({ length: 35 }, (_, i) => ({ slug: `s-${String(i)}`, at: t0 + i })),
@@ -42,7 +42,7 @@ describe('recently viewed list (browser copy)', () => {
     expect(list[0]?.slug).toBe('s-34');
     expect(list.at(-1)?.slug).toBe('s-15');
     expect(new Set(list.map((e) => e.slug)).size).toBe(20);
-    expect(list.slice(0, RECENT_SHOW)).toHaveLength(12);
+    expect(list.slice(0, RECENT_SHOW)).toHaveLength(8);
   });
 
   it('ignores anything that is not a product slug', () => {

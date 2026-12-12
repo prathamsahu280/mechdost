@@ -421,7 +421,7 @@ export default function RecentlyViewed({
   if (signedInOnly && !signedIn) return null;
   // The row reserves its height while the cards load (no layout shift; the list is below the fold).
   if (!visible && !showSwitch && !cleared && !said && shown.length >= minItems)
-    return <div aria-hidden="true" className="mt-14 h-[18.5rem]" />;
+    return <div aria-hidden="true" className="mt-14 h-[20rem] @3xl:h-[23rem]" />;
   // An empty list renders nothing; right after "Clear" the heading stays (focus lands there) with the status.
   if (!visible && !showSwitch && !cleared && !said) return null;
 
@@ -497,16 +497,21 @@ export default function RecentlyViewed({
       {/* One row of image-first tiles in a tinted panel (founder 2026-12-13): scroll-snap, a visible themed scrollbar
           (`.recent-rail`), keyboard scrolling through the tile links, and a gentle drift (see the effect above). */}
       {visible ? (
-        <ul
-          ref={railRef}
-          className="recent-rail mt-5 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain rounded-card bg-pill p-2 pb-3"
-        >
-          {cards.map((c) => (
-            <li key={c.slug} className="w-36 shrink-0 snap-start sm:w-40">
-              {c.node}
-            </li>
-          ))}
-        </ul>
+        <div className="@container mt-5">
+          <ul
+            ref={railRef}
+            className="recent-rail flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain rounded-card bg-pill p-3 pb-4"
+          >
+            {cards.map((c) => (
+              <li
+                key={c.slug}
+                className="w-[calc((100%-1.5rem-1.5rem)/2.3)] shrink-0 snap-start @xl:w-[calc((100%-1.5rem-2.25rem)/4)] @3xl:w-[calc((100%-1.5rem-3rem)/5)]"
+              >
+                {c.node}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       {status}
     </section>
