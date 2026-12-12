@@ -377,6 +377,22 @@ The Ustaad shell has its own bottom tab bar (Home · Discover · Create (+, rais
 the layout (no reload feel); every opened sheet closable; one primary action per screen; empty states with one next
 action; Hindi default for new members (`general.default_lang`), English switch in the header.
 
+**My orders and My services (founder 2026-12-13).** The rail (from 1024 px) gains two entries after Saved, "My orders" and
+"My services" (`/ustaad/orders`, `/ustaad/services`; icons `orders`, `services`; the current one is a soft fill, never a
+tick), and under 1024 px they are the Me shortcuts and the Home "More" tiles (the five-tab dock is unchanged). Both pages
+render inside the network shell (same layout, rail, header: a client navigation, no reload feel) and reuse the account's
+list components (`components/account/record-lists.tsx`: rows with code, date, total and status, "Show more", empty state
+with one next action), so a member sees exactly what `/account/orders` and `/account/services` show; a row opens the
+existing order or request page (detail and tracking). **Order again** (delivered, cancelled or rejected orders, list and
+order page) adds the same products to the cart at today's prices (the cart holds SKU and quantity only; the checkout
+quote prices them), larger quantity wins, 20 lines / 99 each, and now also caps each quantity at what the shops can
+deliver (`availability()`, which respects `inventory.track_stock`: off means no stock cap): the answer reports `capped`
+(cut to N), `unavailable` (kept as unavailable in the cart) and `missing` (no longer sold, too many lines), then offers
+"Go to cart". Members only (staff readers do not see them); the API still scopes every order to its owner (a foreign code
+is a 404). Events: click ids `ustaad_nav_orders`, `ustaad_nav_services`; `ustaad_me_shortcut {to: orders|services}`;
+`order_reorder {items, unavailable}` (client, counts only); server `order_again` unchanged. State-audit rows
+`API-USTAAD-ORDERS`, `API-USTAAD-SERVICES`.
+
 | Route                                                      | Screen                                                                                                                                                                                                                       |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/ustaad`                                                  | Home: greeting, stories row, shortcuts (Ask, Jobs, Dukaan, Learn, My network, Area map, Saved, Pin garage, My card), "Questions waiting for you" (Ustaad) or "Your questions" (Chhotu), feed For you / Following, pin prompt |

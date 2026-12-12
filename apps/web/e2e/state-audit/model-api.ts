@@ -2472,6 +2472,44 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    code: 'API-USTAAD-ORDERS',
+    page: 'Mechanic Network My orders (/ustaad/orders), member',
+    component:
+      'One row per order with its code, date, total and status, a link to the order (detail and tracking), and "Order again" on a delivered or cancelled order; empty list with its one next action; error',
+    path: '/ustaad/orders',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'list', values: ['few', 'empty', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
+    code: 'API-USTAAD-SERVICES',
+    page: 'Mechanic Network My services (/ustaad/services), member',
+    component:
+      'One row per service request with its code, workshop and status, a link to the request; empty list with its one next action; error',
+    path: '/ustaad/services',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'list', values: ['few', 'empty', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
     code: 'API-USTAAD-MY-POSTS',
     page: 'Mechanic Network My posts (/ustaad/me/posts), member',
     component:

@@ -1,3 +1,7 @@
+## 2026-12-13 - Mechanic Network My orders / My services + reorder stock cap (builder, worktree branch; not pushed)
+
+Founder: "in the mechanic network sidebar maybe we can add my order my service ... from that he can reorder too". Routes `/ustaad/orders`, `/ustaad/services` (rail entries, Me shortcuts, Home More), shared list components `record-lists.tsx`; reorder/merge now cap at stock and report `capped`/`unavailable`; events `ustaad_nav_orders|services`, `order_reorder`; state-audit rows API-USTAAD-ORDERS/SERVICES. Spec 23 § 5, decisions 2026-12-13. Next: lead merges; run the Playwright state audit and hindi-coverage for the two new paths.
+
 ## 2026-12-11 00:55 IST - Night ship: roadside districts live, card rows + responsive fit pushed
 
 LIVE ec29f1cb: roadside switched on per district (Raipur, Durg, Dhamtari) plus extra PINs (Rajim 493885, Nawapara

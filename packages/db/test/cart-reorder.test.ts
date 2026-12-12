@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
-import { CART_MAX_LINES } from '@mechdost/shared/cart-api';
+import { CART_MAX_LINES, CART_MAX_QTY } from '@mechdost/shared/cart-api';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import { getCart, placeCodOrder, quoteCheckout, reorderCart, replaceCart, type Tx } from '../src/repo';
 import * as s from '../src/schema';
@@ -139,6 +139,66 @@ describe('order again', () => {
     expect(r.cart.lines).toHaveLength(CART_MAX_LINES);
   });
 
+  describe('stock caps (audit A-M8, founder 2026-12-13)', () => {
+    const setTracking = async (on: boolean | null) => {
+      await db.delete(s.settings).where(eq(s.settings.key, 'inventory.track_stock'));
+      if (on !== null) await db.insert(s.settings).values({ key: 'inventory.track_stock', value: on });
+    };
+    const setStock = (onHand: number) =>
+      db.execute(sql`update shop_inventory set on_hand = ${onHand}, reserved = 0, active = true, admin_blocked = false
+        where variant_id = (select id from product_variants where sku = ${OIL})`);
+    const resetStock = () => setStock(9_999);
+
+    it('cuts the quantity to what the shops can deliver when stock tracking is on, and says so', async () => {
+      const u = await user();
+      const code = await placeFor(u, 5);
+      await setTracking(true);
+      await setStock(2);
+      try {
+        const r = await reorderCart(t(), u, code, 'en');
+        expect(r.cart.lines.map((l) => [l.sku, l.qty])).toEqual([[OIL, 2]]);
+        expect(r.capped.map((c) => [c.sku, c.available])).toEqual([[OIL, 2]]);
+        expect(r.capped[0]?.name.length).toBeGreaterThan(2);
+        expect(r.unavailable).toEqual([]);
+        expect(r.added).toBe(1);
+      } finally {
+        await setTracking(null);
+        await resetStock();
+      }
+    });
+
+    it('keeps a pack no shop has as unavailable, reported by name', async () => {
+      const u = await user();
+      const code = await placeFor(u, 2);
+      await setTracking(true);
+      await setStock(0);
+      try {
+        const r = await reorderCart(t(), u, code, 'en');
+        expect(r.unavailable.map((x) => x.sku)).toEqual([OIL]);
+        expect(r.cart.lines[0]).toMatchObject({ sku: OIL, status: 'unavailable' });
+      } finally {
+        await setTracking(null);
+        await resetStock();
+      }
+    });
+
+    it('caps at the cart quantity limit and ignores stock when tracking is off', async () => {
+      const u = await user();
+      const code = await placeFor(u, 4);
+      await setTracking(false);
+      await setStock(1);
+      try {
+        const r = await reorderCart(t(), u, code, 'en');
+        expect(r.cart.lines.map((l) => [l.sku, l.qty])).toEqual([[OIL, 4]]);
+        expect(r.capped).toEqual([]);
+        expect(r.cart.lines.every((l) => l.qty <= CART_MAX_QTY)).toBe(true);
+      } finally {
+        await setTracking(null);
+        await resetStock();
+      }
+    });
+  });
+
   it("another customer's order is a 404 and an unknown code is a 404", async () => {
     const owner = await user();
     const stranger = await user();
@@ -191,7 +251,7 @@ describe('order again', () => {
     const r = await reorderCart(cdb, b, ten, 'en');
     expect(r.cart.lines).toHaveLength(10);
     expect(counted.length).toBe(forOne);
-    expect(forOne).toBeLessThanOrEqual(16);
+    expect(forOne).toBeLessThanOrEqual(17); // +1: the stock cap reads availability once
   });
 
   it('bounds the wait for a cart another request holds (lock_timeout)', async () => {

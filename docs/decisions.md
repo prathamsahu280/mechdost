@@ -6935,3 +6935,7 @@ viewport matrix (1280x720, 1366x768, 1536x730, 1280x600, 360x640, 390x664, 1024x
 screen" (`max-h-[calc(100dvh-...)]`, flex column, scroll region with `min-h-0`, never a fixed inner height). No new colours,
 fonts, radii or type sizes; JS budget unchanged. Rejected: testing only the founder's one laptop size (other sizes break the
 same way); `clamp()` type (the type scale is fixed).
+
+## 2026-12-13 Mechanic Network: My orders and My services in the shell, reorder capped by stock (founder)
+
+Founder: "in the mechanic network sidebar maybe we can add my order my service so mechanic can move swiftly between order and service page to his own order history and from that he can reorder too". Decision: two rail entries (and Me shortcuts / Home More tiles under 1024 px) open `/ustaad/orders` and `/ustaad/services` inside the network layout, reusing the account list components (moved to `components/account/record-lists.tsx`, one source for both places); no new colours, fonts or radii; no tick for the current entry (soft fill + `aria-current`). "Order again" already existed (spec 03/04, 2026-11-22); it now also caps quantities at deliverable stock and reports capped and unavailable lines (audit A-M8; the same cap applies to the guest cart merge). Not built: a price-changed list. The cart holds no price and prices are per PIN, so the sheet says prices are today's and the total is shown before paying. Order detail still opens the existing `/orders/<code>` page (its own frame), not a network copy.

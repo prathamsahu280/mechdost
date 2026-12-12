@@ -243,6 +243,8 @@ describe('order again', () => {
     );
     expect(first.added).toBe(1);
     expect(first.missing).toEqual([]);
+    expect(first.capped).toEqual([]);
+    expect(first.unavailable).toEqual([]);
     expect(first.cart.lines.map((l) => [l.sku, l.qty])).toEqual([[OIL, 2]]);
     const again = ReorderDto.parse((await call(a, 'POST', '/me/cart/reorder', { orderCode: code })).body);
     expect(again.added).toBe(0);

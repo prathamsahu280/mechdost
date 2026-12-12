@@ -244,6 +244,8 @@ const USTAAD_PAGES = [
   '/ustaad/create?story=1',
   '/ustaad/p/0193a000-0000-7000-8000-000000001001',
   '/ustaad/saved',
+  '/ustaad/orders',
+  '/ustaad/services',
   '/ustaad/tags/splendor',
   '/ustaad/u/suresh_auto',
   '/ustaad/s/aaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbb',

@@ -375,6 +375,10 @@ interface FoldResult extends MergeResult {
   dropped: ServerCart['dropped'];
   /** Lines of the request that are on sale (added, raised, or already there with enough). */
   sellable: number;
+  /** Lines cut down to what the shops can deliver now (stock is the cap, A-M8). */
+  capped: { sku: string; available: number }[];
+  /** Lines kept in the cart although no shop offers them now (shown as unavailable, as an add does). */
+  unavailable: string[];
 }
 
 /**
@@ -404,6 +408,12 @@ async function foldInto(
     wanted.map((l) => l.sku),
   );
   const dropped: ServerCart['dropped'] = [];
+  const free = await availability(
+    tx,
+    [...resolved.values()].flatMap((r) => (r.variantId && r.sellable ? [r.variantId] : [])),
+  );
+  const capped: FoldResult['capped'] = [];
+  const unavailable: string[] = [];
   let added = 0;
   let raised = 0;
   let sellable = 0;
@@ -416,11 +426,20 @@ async function foldInto(
       if (r) dropped.push({ sku: l.sku, reason: reasonOf(r) });
       continue;
     }
+    // Stock is the cap (audit A-M8): never more than the shops can deliver now; a pack nobody offers is kept and shown
+    // as unavailable (the same rule as an add), and reported.
+    const available = free.get(r.variantId) ?? 0;
+    let qty = l.qty;
+    if (available <= 0) unavailable.push(l.sku);
+    else if (qty > available) {
+      qty = available;
+      capped.push({ sku: l.sku, available });
+    }
     const have = existing.get(r.variantId);
     if (have !== undefined) {
       sellable += 1;
-      if (l.qty > have) {
-        writes.push({ cartId, variantId: r.variantId, qty: l.qty });
+      if (qty > have) {
+        writes.push({ cartId, variantId: r.variantId, qty });
         raised += 1;
       }
       continue;
@@ -429,7 +448,7 @@ async function foldInto(
       dropped.push({ sku: l.sku, reason: 'too_many_lines' });
       continue;
     }
-    writes.push({ cartId, variantId: r.variantId, qty: l.qty });
+    writes.push({ cartId, variantId: r.variantId, qty });
     total += 1;
     added += 1;
     sellable += 1;
@@ -461,6 +480,8 @@ async function foldInto(
     raised,
     dropped,
     sellable,
+    capped,
+    unavailable,
   };
 }
 
@@ -493,6 +514,10 @@ export interface ReorderResult {
   already: number;
   /** Lines not added, with the name the customer saw on the order. */
   missing: { sku: string; name: string; reason: CartDropReason }[];
+  /** Lines kept but cut down to what the shops can deliver now. */
+  capped: { sku: string; name: string; available: number }[];
+  /** Lines kept but offered by no shop now (shown as unavailable in the cart). */
+  unavailable: { sku: string; name: string }[];
 }
 
 /**
@@ -560,11 +585,14 @@ async function reorderInTx(
       reason: d.reason,
     }));
     const changed = r.added + r.raised;
+    const nameOf = (sku: string) => names.get(sku) ?? sku;
+    const capped = r.capped.map((c) => ({ sku: c.sku, name: nameOf(c.sku), available: c.available }));
+    const unavailable = r.unavailable.map((sku) => ({ sku, name: nameOf(sku) }));
     await recordServerEvent(tx, 'order_again', {
       userId,
       props: { orderId: g.id, added: changed, missing: missing.length },
     });
-    return { cart: r.cart, added: changed, already: r.sellable - changed, missing };
+    return { cart: r.cart, added: changed, already: r.sellable - changed, missing, capped, unavailable };
   });
 }
 

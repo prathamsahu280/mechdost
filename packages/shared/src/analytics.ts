@@ -1266,6 +1266,11 @@ export const CLIENT_EVENT_SCHEMAS = {
   // "Order again" pressed on the account orders list or the order page (2026-11-22); the server records the outcome
   // as `order_again` (ids and counts), so this one is the UI action only.
   order_again_clicked: z.object({ code: id, source: z.enum(['list', 'page']) }).strict(),
+  // The reorder finished (founder 2026-12-13, Mechanic Network My orders): how many products are now in the cart
+  // and how many could not be added or are unavailable. Counts only.
+  order_reorder: z
+    .object({ items: z.number().int().min(0).max(99), unavailable: z.number().int().min(0).max(99) })
+    .strict(),
   // Open Chhattisgarh (decision 2026-12-09, spec 15): a customer typed a PIN code and was told local delivery, courier
   // delivery or unavailable (the reason for the last; never the PIN itself).
   pin_checked: z
