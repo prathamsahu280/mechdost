@@ -176,7 +176,6 @@ export function NoticeCentre() {
                           : 'border border-line-card bg-surface text-ink hover:border-accent'
                       }`}
                     >
-                      {f === filter ? <span aria-hidden="true">✓</span> : null}
                       {t(FILTER_KEY[f])}
                     </Link>
                   </li>

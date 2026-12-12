@@ -1,3 +1,13 @@
+## 2026-12-13 - No ticks on selected controls (builder, branch `worktree-agent-a3f1d84e5dfd7abe6`; not pushed)
+
+Founder, on the admin delivery queue chips: "i hate this with a passion so this should be nowhere in the website" (the check on the
+selected chip; earlier, 2026-12-10, the wishlist heart). Removed every selection tick: admin delivery queue chips (also moved from
+ink-border/pill to the shared accent-soft + accent border), notification filter chips, admin COD status filter, workshop inspection
+condition buckets, Mechanic Network jobs filter chips, tyre/battery size and pack picker (corner Check), My Garage scope chip
+(`::before` tick). State stays in `aria-pressed` / `aria-current` / the radio's `checked`. New guard `apps/web/test/no-selection-tick.test.ts`;
+token pairs added to `tokens.test.ts`. Docs: design-system "Selected state (no ticks)", decision 2026-12-13. Kept ticks: done/verified/matched/
+copied/Accept meanings (list in the decision).
+
 ## 2026-12-11 00:55 IST - Night ship: roadside districts live, card rows + responsive fit pushed
 
 LIVE ec29f1cb: roadside switched on per district (Raipur, Durg, Dhamtari) plus extra PINs (Rajim 493885, Nawapara

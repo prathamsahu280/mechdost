@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   BadgeCheck,
   Briefcase,
-  Check,
   Clock,
   IndianRupee,
   MapPin,
@@ -204,7 +203,6 @@ export function JobsList({ role }: { role: JobRole | null }) {
                     : 'border border-line-card bg-surface text-ink hover:border-accent'
                 }`}
               >
-                {r === role ? <Check aria-hidden="true" className="size-4" /> : null}
                 {r ? l(`role_${r}`) : t('allRoles')}
               </Link>
             </li>

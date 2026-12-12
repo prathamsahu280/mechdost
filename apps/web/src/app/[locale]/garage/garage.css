@@ -2452,10 +2452,7 @@ html .g-search input:focus-visible {
 .g-scope .g-opt {
   flex: none;
 }
-/* Selected scope chip: a tick as well as the colour (WCAG 1.4.1). */
-.g-scope .g-opt[aria-checked='true']::before {
-  content: '✓ ';
-}
+/* Selected scope chip: lamp border + fill + heavier weight, no tick (founder 2026-12-13). */
 .g-scope .g-opt[aria-checked='true'] {
   font-weight: 800;
   border-color: var(--g-lamp);

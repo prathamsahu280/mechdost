@@ -6935,3 +6935,19 @@ viewport matrix (1280x720, 1366x768, 1536x730, 1280x600, 360x640, 390x664, 1024x
 screen" (`max-h-[calc(100dvh-...)]`, flex column, scroll region with `min-h-0`, never a fixed inner height). No new colours,
 fonts, radii or type sizes; JS budget unchanged. Rejected: testing only the founder's one laptop size (other sizes break the
 same way); `clamp()` type (the type scale is fixed).
+
+## 2026-12-13 - No tick marks on selected controls
+
+Founder, seeing the admin delivery queue tabs as outlined chips with a check on the selected one ("Coming back"): "i hate this
+with a passion so this should be nowhere in the website"; confirmed it is "The check tick on the selected chip" (same family as
+2026-12-10, the wishlist heart: "why the fuck does it show a right tick over that"). Decision: a selected, active or current control
+never carries a check glyph or `Check` icon. Selected chip = accent-soft fill + accent border + accent-soft-text (bold); segmented
+and radio filters = ink fill; condition buckets = their semantic pair plus a 1 px inset outline. The state stays announced through
+`aria-pressed` / `aria-selected` / `aria-current` / the radio's `checked`. Changed: admin delivery queue chips, notification filter
+chips, admin COD status filter, workshop inspection buckets, Ustaad jobs filter chips, size and pack picker, My Garage scope chip.
+Kept (the tick means something else): done steps (order status timeline, refund steps, partner step rail, roadside tracker, garage
+setup list, Ustaad level sheet and verification progress), approved/verified badges, "fits your vehicle" match chip, "code copied",
+"location found", message sent/read, benefit bullet lists, the Accept order / accept request actions, the opt-in Saved tick
+(`ui.save_tick_animation`, off by default) and the signed-in row. Guard: `apps/web/test/no-selection-tick.test.ts` (glyph
+allowlist per file, lucide `Check` allowlist plus a selected-condition proximity check, locale scan, CSS scan). Rejected: swapping the
+tick for a dot or underline (the fill and border already differ by at least 3:1; tokens test pins accent on surface, bg and accent-soft).
