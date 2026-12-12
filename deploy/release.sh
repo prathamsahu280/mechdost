@@ -126,6 +126,36 @@ wait_healthy() { # service
   return 1
 }
 
+# Real database-backed requests against the NEW API slot, from Caddy's network (incident 2026-12-11..12: /health was green
+# while every database route timed out; "healthy" and /ready alone are not proof). Prints the HTTP status ("" = no
+# answer) and takes more than SMOKE_MAX_SECONDS as a failure. $2 = JSON body for a POST.
+SMOKE_MAX_SECONDS=${SMOKE_MAX_SECONDS:-5}
+smoke_status() { # url [json-body]
+  local out start=$SECONDS
+  if [ -n "${2:-}" ]; then
+    out=$(docker compose exec -T caddy wget -S -O /dev/null -T "$SMOKE_MAX_SECONDS" --header 'Content-Type: application/json' --post-data "$2" "$1" 2>&1 || true)
+  else
+    out=$(docker compose exec -T caddy wget -S -O /dev/null -T "$SMOKE_MAX_SECONDS" "$1" 2>&1 || true)
+  fi
+  if [ $((SECONDS - start)) -gt "$SMOKE_MAX_SECONDS" ]; then echo "slow"; return; fi
+  printf '%s\n' "$out" | grep -oE 'HTTP/[0-9.]+ [0-9]{3}' | tail -n 1 | awk '{print $2}'
+}
+
+smoke_api() { # service  (0 = every check passed)
+  local base="http://$1:4000" bad=0 st
+  if [ "$DRY_RUN" = 1 ]; then
+    printf '+ smoke %s: GET /v1/catalogue/products?limit=1, GET /v1/geo/pincode/492001, POST /v1/auth/password (junk) within %ss\n' "$1" "$SMOKE_MAX_SECONDS"
+    return 0
+  fi
+  for sp in '/v1/catalogue/products?limit=1' '/v1/geo/pincode/492001'; do
+    st=$(smoke_status "$base$sp")
+    case "$st" in 2??) ;; *) log "smoke FAILED: GET $sp -> '${st:-no answer}'"; bad=1 ;; esac
+  done
+  st=$(smoke_status "$base/v1/auth/password" '{"junk":true}')
+  case "$st" in 4??) ;; *) log "smoke FAILED: POST /v1/auth/password -> '${st:-no answer}' (expected 4xx)"; bad=1 ;; esac
+  return $bad
+}
+
 stop_slot() { # app slot
   local app=$1 slot=$2 ids
   case "$slot" in
@@ -192,6 +222,17 @@ deploy_app() { # app
     die "$app: Caddy refused the new config; restored the old slot file, nothing changed"
   fi
   set_slot "$app" "$new"
+
+  # Post-switch smoke test (API only): real database reads and a sign-in probe on the new slot. Any 5xx or an answer
+  # slower than 5 s rolls back to the previous slot, which is still running (it is stopped only after the drain).
+  if [ "$app" = api ] && ! smoke_api "$svc"; then
+    log "$app: smoke test failed on '$new'; rolling back to '$old'"
+    [ "$DRY_RUN" = 1 ] || { [ -n "$prev" ] && printf '%s\n' "$prev" > "slots/$app.caddy"; }
+    caddy_reload || log "$app: Caddy reload failed during rollback; check by hand"
+    set_slot "$app" "$old"
+    run docker compose stop "$svc"
+    die "$app: release rolled back, '$old' keeps serving (see docs/runbooks/deploy.md § 8)"
+  fi
 
   log "$app: switched to '$new'; draining ${DRAIN_SECONDS}s, then stopping '$old'"
   run sleep "$DRAIN_SECONDS"

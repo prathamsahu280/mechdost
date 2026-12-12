@@ -119,25 +119,31 @@ import { ustaadAccessCache } from './middleware/ustaad-member';
 import type { AppDeps, AppEnv } from './types';
 import { validationHook } from './validation';
 import { apiMetrics } from './ops/api-metrics';
+import { requestWindow } from './ops/outage-watchdog';
 import { batchWebRevalidation, publicCacheInvalidate, publicCacheRead } from './middleware/public-cache';
 import { revalidateWeb } from './revalidate';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
 /** One line per request: route pattern (not the raw URL with ids/query), status, duration. No PII. */
-const requestLog = createMiddleware<AppEnv>(async (c, next) => {
-  const started = performance.now();
-  await next();
-  // System health (2026-12-02): counted in memory, flushed once a minute by a timer (ops/api-metrics.ts).
-  apiMetrics.record(c.res.status, performance.now() - started);
-  log(c.res.status >= 500 ? 'error' : 'info', 'request', {
-    requestId: c.get('requestId'),
-    method: c.req.method,
-    route: routePath(c),
-    status: c.res.status,
-    ms: Math.round(performance.now() - started),
+function requestLogFor(deps: AppDeps) {
+  return createMiddleware<AppEnv>(async (c, next) => {
+    const started = performance.now();
+    await next();
+    // System health (2026-12-02): counted in memory, flushed once a minute by a timer (ops/api-metrics.ts).
+    apiMetrics.record(c.res.status, performance.now() - started);
+    requestWindow.record(c.res.status);
+    // A request that timed out may mean a dead pool: look at the database now (rate-limited, ops/db-health.ts).
+    if (c.res.status === 504) deps.dbHealth?.suspect();
+    log(c.res.status >= 500 ? 'error' : 'info', 'request', {
+      requestId: c.get('requestId'),
+      method: c.req.method,
+      route: routePath(c),
+      status: c.res.status,
+      ms: Math.round(performance.now() - started),
+    });
   });
-});
+}
 
 /**
  * Build the API. Stateless (rule 7): per-instance caches are optional accelerators; shared state lives in
@@ -151,7 +157,7 @@ export function createApp(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
 
   app.use('*', ...securityMiddleware(deps.config));
-  app.use('*', requestLog);
+  app.use('*', requestLogFor(deps));
   app.onError(handleError);
   app.notFound(handleNotFound);
 

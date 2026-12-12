@@ -103,3 +103,33 @@ export function opsMessage(
     action: opsActionText(code, locale, resolved),
   };
 }
+
+/**
+ * The in-process outage watchdog's messages (incident 2026-12-11..12). Not a monitor code (those live in the database
+ * and die with it): fixed phrases, sent by `apps/api/src/ops/outage-watchdog.ts` straight to Meta and Resend.
+ */
+export function opsOutageMessage(
+  cause: 'errors' | 'db',
+  kind: 'alert' | 'resolve',
+  count: number,
+  locale: Locale,
+): OpsMessage {
+  const c = tree(locale);
+  const what = c[cause === 'db' ? 'outage_what_db' : 'outage_what_errors'] ?? '';
+  if (kind === 'resolve')
+    return {
+      level: opsLevelText('resolved', locale),
+      what,
+      value: c.outage_value_ok ?? '',
+      action: c.act_resolved ?? '',
+    };
+  return {
+    level: opsLevelText('critical', locale),
+    what,
+    value:
+      cause === 'db'
+        ? (c.outage_value_db ?? '')
+        : fill(c.outage_value_errors ?? '', { count: String(count) }),
+    action: c.act_outage ?? '',
+  };
+}
