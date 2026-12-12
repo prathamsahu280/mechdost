@@ -67,6 +67,16 @@ export const READ_POLICIES: readonly ReadPolicy[] = [
     defaults: LOCALE_EN,
   },
   {
+    // Area-name search (decision 2026-12-13): answers carry delivery and roadside status per PIN, so PIN, workshop and
+    // roadside writes clear it (admin/pincodes -> catalogue, workshops; admin/roadside -> roadside).
+    name: 'geo-localities',
+    path: /^\/v1\/geo\/localities$/,
+    ttlSeconds: 300,
+    tags: ['catalogue', 'workshops', 'roadside'],
+    params: ['limit', 'locale', 'q'],
+    defaults: { locale: 'en', limit: '8' },
+  },
+  {
     name: 'catalogue-product',
     path: /^\/v1\/catalogue\/products\/[^/]+$/,
     ttlSeconds: 120,

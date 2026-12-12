@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { track } from '@/lib/analytics';
+import { PinAreaInput } from './pin-area-input';
 import { acceptPlace, isDemoCityPin, pinToLookUp, placeView, type PinPlace } from '@/lib/geo/pin-place';
 
 /**
@@ -206,16 +207,12 @@ export function AddressFields({
       <div className="grid gap-4 min-[600px]:grid-cols-3">
         <div>
           {label('pincode', pincodeLabel ?? t('pincode'))}
-          <input
+          <PinAreaInput
             {...aria('pincode')}
             aria-required="true"
             value={pin}
-            onChange={(e) => {
-              change(e.currentTarget.value.replace(/\D/g, '').slice(0, 6));
-            }}
-            inputMode="numeric"
+            onPinChange={change}
             autoComplete="postal-code"
-            maxLength={6}
             className={inputClass}
           />
           {pinHint ? <div id={id('pin-hint')}>{pinHint}</div> : null}

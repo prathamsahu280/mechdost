@@ -1,0 +1,97 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { LocalityList } from '@mechdost/shared/geo-api';
+import { isAreaQuery, latinKey, localityQueryKeys } from '@mechdost/shared/locality';
+import { AREA_TEXT_MAX, moveHighlight, optionParts, readPinField } from '@/lib/geo/area-input';
+
+/** The PIN-or-area field (decision 2026-12-13): numbers behave as before, letters search by area name. */
+describe('what a keystroke means', () => {
+  it('digits stay a PIN exactly as before: non-digits dropped, six at most', () => {
+    expect(readPinField('492014', true)).toEqual({ mode: 'pin', pin: '492014' });
+    expect(readPinField('4920145678', true)).toEqual({ mode: 'pin', pin: '492014' });
+    expect(readPinField('', true)).toEqual({ mode: 'pin', pin: '' });
+    expect(readPinField('49 20', true)).toEqual({ mode: 'pin', pin: '4920' });
+  });
+
+  it('a letter makes it an area name, English or Hindi, capped at 40', () => {
+    expect(readPinField('mowa', true)).toEqual({ mode: 'area', text: 'mowa' });
+    expect(readPinField('मोवा', true)).toEqual({ mode: 'area', text: 'मोवा' });
+    expect(readPinField('a'.repeat(80), true)).toEqual({ mode: 'area', text: 'a'.repeat(AREA_TEXT_MAX) });
+  });
+
+  it('without an API (browser demo) letters are dropped as before', () => {
+    expect(readPinField('mowa492', false)).toEqual({ mode: 'pin', pin: '492' });
+  });
+
+  it('shared folding: "Mova" and "Mowa" meet; one letter is too short to search', () => {
+    expect(latinKey('Mowa')).toBe(latinKey('mova'));
+    expect(localityQueryKeys('m')).toBeNull();
+    expect(localityQueryKeys('mo')?.key).toBe('mo');
+    expect(isAreaQuery('492')).toBe(false);
+  });
+});
+
+describe('keyboard highlight', () => {
+  it('moves down and up and wraps around', () => {
+    expect(moveHighlight(-1, 'ArrowDown', 3)).toBe(0);
+    expect(moveHighlight(2, 'ArrowDown', 3)).toBe(0);
+    expect(moveHighlight(-1, 'ArrowUp', 3)).toBe(2);
+    expect(moveHighlight(0, 'ArrowUp', 3)).toBe(2);
+    expect(moveHighlight(1, 'ArrowUp', 3)).toBe(0);
+    expect(moveHighlight(0, 'ArrowDown', 0)).toBe(-1);
+  });
+});
+
+describe('how a suggestion reads', () => {
+  it('"Mowa · 492014 (Saddu)": the place is dropped when it repeats the name', () => {
+    expect(optionParts({ name: 'Mowa', pincode: '492014', place: 'Saddu' })).toEqual({
+      name: 'Mowa',
+      pin: '492014',
+      place: 'Saddu',
+    });
+    expect(optionParts({ name: 'Saddu', pincode: '492014', place: 'Saddu' }).place).toBeNull();
+    expect(optionParts({ name: 'Kota', pincode: '492013', place: null }).place).toBeNull();
+  });
+
+  it('the answer schema accepts the API shape and refuses a bad kind', () => {
+    const ok = {
+      results: [
+        {
+          id: 'x',
+          name: 'Mowa',
+          pincode: '492014',
+          place: 'Saddu',
+          district: null,
+          kind: 'alias',
+          delivery: 'local',
+          roadside: true,
+        },
+      ],
+    };
+    expect(LocalityList.safeParse(ok).success).toBe(true);
+    expect(LocalityList.safeParse({ results: [{ ...ok.results[0], kind: 'street' }] }).success).toBe(false);
+  });
+});
+
+describe('English and Hindi strings', () => {
+  const load = (l: string) =>
+    JSON.parse(
+      readFileSync(
+        fileURLToPath(new URL(`../../../packages/shared/src/i18n/${l}.json`, import.meta.url)),
+        'utf8',
+      ),
+    ) as { areaSearch: Record<string, string> };
+  it('every key exists in both languages, Hindi has Devanagari, placeholders match, no ticks', () => {
+    const en = load('en').areaSearch;
+    const hi = load('hi').areaSearch;
+    expect(Object.keys(hi).sort()).toEqual(Object.keys(en).sort());
+    for (const k of Object.keys(en)) {
+      if (k !== 'option' && k !== 'optionPlace') expect(hi[k]).toMatch(/[\u0900-\u097F]/);
+      expect([...(hi[k] ?? '').matchAll(/\{(\w+)/g)].map((m) => m[1]).sort()).toEqual(
+        [...(en[k] ?? '').matchAll(/\{(\w+)/g)].map((m) => m[1]).sort(),
+      );
+      expect(`${en[k] ?? ''}${hi[k] ?? ''}`).not.toMatch(/[✓✔☑]/);
+    }
+  });
+});

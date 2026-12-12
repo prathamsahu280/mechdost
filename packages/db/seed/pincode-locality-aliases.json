@@ -1,0 +1,24 @@
+{
+  "about": "Well-known Raipur areas people name instead of a PIN code, many with no post office of their own (founder 2026-12-13: 'do we have the pincode for mowa? or for saddu?'). Each area lists approximate centre points (builder's map knowledge, NOT surveyed); packages/db/scripts/build-pincode-localities.py finds the PIN whose polygon (raipur-pincode-areas.geojson) holds each point, or the nearest PIN centre when none does (marked via=nearest_centre). An area that spreads over two PINs lists a point in each. Hindi names are curated, not reviewed by a native speaker. Staff can correct any row later. Areas that already have a neighbourhood row from raipur-pincodes.json (Pandri, Shankar Nagar, Khamtarai, Tatibandh, Sunder Nagar, Gudhiyari) are not repeated here. Mowa: founder 2026-12-13 found it split between 492014 (south/east) and 492008 (north/west) by the PIN polygons; the two points sit in those two polygons.",
+  "aliases": [
+    {
+      "nameEn": "Mowa",
+      "nameHi": "मोवा",
+      "points": [
+        [21.27, 81.67],
+        [21.28, 81.656]
+      ]
+    },
+    { "nameEn": "Telibandha", "nameHi": "तेलीबांधा", "points": [[21.238, 81.661]] },
+    { "nameEn": "Avanti Vihar", "nameHi": "अवंति विहार", "points": [[21.233, 81.596]] },
+    { "nameEn": "Amlidih", "nameHi": "अमलीडीह", "points": [[21.225, 81.67]] },
+    { "nameEn": "Kota", "nameHi": "कोटा", "points": [[21.24, 81.604]] },
+    { "nameEn": "Bhatagaon", "nameHi": "भाटागांव", "points": [[21.223, 81.645]] },
+    { "nameEn": "Fafadih", "nameHi": "फाफाडीह", "points": [[21.256, 81.636]] },
+    { "nameEn": "Devendra Nagar", "nameHi": "देवेंद्र नगर", "points": [[21.257, 81.66]] },
+    { "nameEn": "Samta Colony", "nameHi": "समता कॉलोनी", "points": [[21.246, 81.642]] },
+    { "nameEn": "Kabir Nagar", "nameHi": "कबीर नगर", "points": [[21.285, 81.683]] },
+    { "nameEn": "Civil Lines", "nameHi": "सिविल लाइंस", "points": [[21.238, 81.648]] },
+    { "nameEn": "Lalpur", "nameHi": "लालपुर", "points": [[21.215, 81.65]] }
+  ]
+}

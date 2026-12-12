@@ -344,7 +344,8 @@ const placeRoute = createRoute({
 /** Public read: per-IP limit on top of the global one. */
 export function pincodePublicRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
-  for (const prefix of ['/cities/*', '/geo/*'])
+  // Area-name search has its own, higher limit (routes/geo-localities.ts): typing makes several calls.
+  for (const prefix of ['/cities/*', '/geo/pincode-near', '/geo/pincode-at', '/geo/pincode/*'])
     app.use(
       prefix,
       rateLimit(deps.rateLimiter, PINCODES_RATE, (c) => c.get('clientIp')),

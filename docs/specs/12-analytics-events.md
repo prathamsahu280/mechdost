@@ -684,3 +684,9 @@ shop lists the brand or category), `sell_on_order_rejected_no_shop {orderCode, r
 - **Roadside for mechanics (2026-12-10, spec 22):** every `rsa_*` server event above also carries `responderKind: workshop|mechanic`
   and `mechanicId` (for a mechanic `workshopId` is empty). New: `mechanic_rsa_profile_saved { applicationId, enabled, availableNow }`,
   `admin_mechanic_rsa_switched_off { applicationId }`; client `mechanic_rsa_offer_seen { requestCode }`. Never a location.
+
+## Area-name search events (2026-12-13)
+
+Client `locality_search {len, results}` (someone typed an area name in a PIN field: how many characters, how many suggestions
+came back; never the text) and `locality_pick {kind: post_office|neighbourhood|alias}` (a suggestion was chosen). Registered in
+`packages/shared/src/analytics.ts`. They answer "which kinds of names do customers use" and how often a search finds nothing.

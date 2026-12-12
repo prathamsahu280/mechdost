@@ -14075,5 +14075,20 @@
     "demoCity": "Raipur",
     "demoState": "Chhattisgarh",
     "found": "City and state: {place}"
+  },
+  "areaSearch": {
+    "label": "PIN code or area name",
+    "placeholder": "PIN code or area name",
+    "hint": "Type a PIN code, or the name of your area.",
+    "listLabel": "Areas that match",
+    "found": "{count, plural, one {# area found} other {# areas found}}. Use the up and down arrows, then Enter.",
+    "none": "No area found. Check the spelling or type your PIN code.",
+    "searching": "Looking for areas…",
+    "picked": "{name}, PIN code {pin}",
+    "option": "{name} · {pin}",
+    "optionPlace": "{name} · {pin} ({place})",
+    "statusCourier": "Courier delivery",
+    "statusNone": "Not served yet",
+    "failed": "We could not look up areas right now. Type your PIN code instead."
   }
 }

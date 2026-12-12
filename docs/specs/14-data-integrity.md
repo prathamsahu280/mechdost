@@ -356,3 +356,8 @@ Owner photos, security review 2026-12-09 (same migration 0156, not applied yet):
 gone), indexes `vehicle_photos_purge_due_idx` (status, updated_at where files not purged and status deleted/hidden) and
 `vehicle_photos_hidden_vehicle_idx` (vehicle, hidden_at where hidden); event kinds `hide_cleared`, `files_purged`. The
 CHECKs added to `vehicles` and `media_objects` are NOT VALID then VALIDATE, under `SET LOCAL lock_timeout = '5s'`.
+
+- `pincode_localities` (2026-12-13, migration 0160): `pincode` FK restrict to `pincodes`; unique (`pincode`, `key_en`); CHECKs on kind,
+  source, Hindi source (name and source go together), via, office type (post office iff office type set), name length, Hindi name has
+  Devanagari, rank 0-100, lat/lng together. RLS on, anon/authenticated revoked; written only by the add-only seed
+  (`pincode-localities-seed.ts`, advisory lock; `--update` skips `admin_edited`), read by `searchLocalities`.

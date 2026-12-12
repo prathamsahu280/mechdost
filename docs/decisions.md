@@ -6935,3 +6935,38 @@ viewport matrix (1280x720, 1366x768, 1536x730, 1280x600, 360x640, 390x664, 1024x
 screen" (`max-h-[calc(100dvh-...)]`, flex column, scroll region with `min-h-0`, never a fixed inner height). No new colours,
 fonts, radii or type sizes; JS budget unchanged. Rejected: testing only the founder's one laptop size (other sizes break the
 same way); `clamp()` type (the type scale is fixed).
+
+## 2026-12-13 - Customers can search by area name: the PIN field takes "Mowa" (founder; builder, not pushed)
+
+Founder, after asking "do we have the pincode for mowa? or for saddu?": "yes the customers should be able to search by area
+name". Saddu is 492014 (its own post office); Mowa has no post office, and by our PIN polygons it is split between 492014
+(south and east) and 492008 WRS Colony / Khamtarai (north and west). Customers know their area, not the PIN.
+
+- **Data (migration 0160, table `pincode_localities`, spec 15 "Area names"):** every Chhattisgarh post office name of the
+  India Post 2026 directory (4,385 head, sub and branch offices; GODL-India; the directory's own coordinates are unreliable
+  and not kept), our Raipur neighbourhoods from `raipur-pincodes.json` (35, Hindi reviewed), and 13 curated aliases of
+  well-known areas without a post office (`pincode-locality-aliases.json`, Mowa among them). One area name may lead to
+  several PINs, one row each. Add-only seed `pnpm db:seed:pincode-localities [--dry-run] [--update]`, built reproducibly by
+  `packages/db/scripts/build-pincode-localities.py`. RLS on, no grant to the Supabase roles; read only through the API.
+- **How aliases get a PIN:** each lists approximate centre points; the build finds the PIN polygon that holds each point
+  (`via = polygon`), or the nearest PIN centre when none does (`via = nearest_centre`). The points are the builder's map
+  knowledge, not surveyed: confirm on a real map before relying on a row (queue Q-LOC-1). Mowa uses two points, one in each
+  polygon, as the founder found.
+- **Hindi (rule 10):** post-office names carry a rule-based transliteration marked `transliterated` (not reviewed by a
+  person); aliases are `curated`; neighbourhoods are `official`. Queued Q-LOC-2: native review of the 4,385 names.
+- **Search:** typo tolerant by design: names are folded to a sound key (`w`=`v`, `sh`=`s`, doubled letters, `aa`/`ee`/`oo`
+  collapse, `kh gh th dh bh ph` fold; Devanagari long/short vowels and sibilants fold) and compared exact, prefix, word
+  prefix, contains, then pg_trgm similarity. "mova" finds Mowa, "Shanker" finds Shankar. Min 2 characters, max 40.
+- **API:** `GET /v1/geo/localities?q&locale&limit` (public, per-IP 90/min, READ_POLICIES `geo-localities` cached 5 min
+  and cleared by PIN, workshop and roadside writes). Each hit: name (locale), PIN, the PIN's own place name, district, kind,
+  `delivery` (from `pinDelivery`) and `roadside` (from `getRsaAvailability`).
+- **UI:** one component `PinAreaInput` (ARIA combobox, no ticks, floats over the page so nothing shifts) in the checkout,
+  account and quote address forms (shared `AddressFields`), the seller application, the workshop finder, the workshop
+  booking form and the roadside request. Digits behave exactly as before; a letter turns the field into a search. Without an
+  API (browser demo) it stays digits-only. The search code (and its Zod schema) loads on the first letter typed.
+- **Mobile keyboard:** the field no longer asks for the numeric keypad (it must allow letters); a person typing a PIN taps
+  the number row once. Cost accepted for the feature; revisit with a "123 / abc" toggle if the founder dislikes it.
+- **Analytics (spec 12):** `locality_search {len, results}` and `locality_pick {kind}`; never the typed text.
+- **Not wired yet:** the COD request panel PIN, the mechanic application and Mechanic Network join PIN fields (their PIN is
+  plain input, decision 2026-12-10), the partner application form; no admin screen for editing locality rows yet
+  (`admin_edited` is ready for it; Q-LOC-3).
