@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { AUTH_MODE } from '@/lib/auth/mode';
 import type { AdminSection } from '@/lib/sections';
 import { ACTIONS_SLOT_ID, ADMIN_PAGE_TITLE_ID } from '../admin-page-header';
 import { FilterBar } from './filter-bar';
@@ -81,7 +82,11 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
           </ul>
         </nav>
       ) : null}
-      {section === 'overview' ? null : <FilterBar toggleOnly={section === 'settings'} />}
+      {section === 'overview' ? null : (
+        <FilterBar
+          toggleOnly={section === 'settings' || (section === 'orders' && AUTH_MODE === 'firebase')}
+        />
+      )}
     </header>
   );
 }

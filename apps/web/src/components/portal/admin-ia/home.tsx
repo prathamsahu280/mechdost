@@ -24,7 +24,7 @@ export function AdminHome({ allowed }: { allowed: readonly AdminSection[] }) {
   const locale = useLocale();
   const prefix = locale === 'hi' ? '/hi' : '';
   const now = useNow();
-  const { queues, valuePaise } = useQueues();
+  const { queues, valuePaise, feed } = useQueues();
   const badges = useBadges();
   const label = (q: QueueCount) => (q.labelKey === 'queue_roadside' ? s('queue_roadside') : t(q.labelKey));
   const visible = queues.filter((q) => allowed.includes(q.section));
@@ -88,6 +88,40 @@ export function AdminHome({ allowed }: { allowed: readonly AdminSection[] }) {
           </ul>
         )}
       </div>
+
+      {feed.length > 0 ? (
+        <div>
+          <h3 className="mb-2 font-heading text-lg font-extrabold text-ink">{s('workFeed')}</h3>
+          <ul className={`${adminCard} divide-y divide-line !py-1`}>
+            {feed
+              .filter((f) => allowed.includes(f.section))
+              .slice(0, 8)
+              .map((f) => {
+                const Icon = SECTION_ICON[f.section];
+                return (
+                  <li key={`${f.section}-${f.code}`}>
+                    <Link
+                      href={partHref(prefix, f.section, f.tab)}
+                      className="press flex min-h-14 items-center gap-3 py-2 hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
+                    >
+                      <Icon aria-hidden="true" className="size-5 shrink-0 text-muted" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-bold text-ink">{f.code}</span>
+                        <span className="block truncate text-sm text-muted">
+                          {t(`nav_${f.section}`)}
+                          {f.kind ? ` · ${f.kind}` : ''}
+                          {f.amountPaise !== null ? ` · ${compactRupees(f.amountPaise)}` : ''}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-xs text-muted">{ageText(f.at, now, locale)}</span>
+                      <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-accent-button" />
+                    </Link>
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+      ) : null}
 
       {progress.length > 0 || valuePaise !== null ? (
         <div>

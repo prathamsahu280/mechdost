@@ -94,7 +94,8 @@ export function Palette({
         <input
           autoFocus
           role="combobox"
-          aria-expanded="true"
+          aria-autocomplete="list"
+          aria-expanded={shown.length > 0}
           aria-controls="admin-palette-list"
           aria-activedescendant={shown[index] ? `admin-pal-${shown[index].key}` : undefined}
           value={query}
@@ -119,13 +120,17 @@ export function Palette({
           className="min-h-14 w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-muted"
         />
       </div>
+      {shown.length === 0 ? (
+        <p role="status" className="px-5 py-4 text-sm text-muted">
+          {s('noResults')}
+        </p>
+      ) : null}
       <ul
         id="admin-palette-list"
         role="listbox"
         aria-label={s('quick')}
         className="max-h-[50vh] overflow-y-auto p-2"
       >
-        {shown.length === 0 ? <li className="px-3 py-4 text-sm text-muted">{s('noResults')}</li> : null}
         {shown.map((e, i) => {
           const Icon = SECTION_ICON[e.section];
           return (

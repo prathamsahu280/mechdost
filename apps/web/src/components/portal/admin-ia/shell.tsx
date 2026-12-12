@@ -426,7 +426,7 @@ function BottomBar({
               <PortalNavLink
                 href={partHref(prefix, x)}
                 aria-current={on ? 'page' : undefined}
-                className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-bold ${
+                className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-bold focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
                   on ? 'text-accent-soft-text' : 'text-muted'
                 }`}
               >
@@ -435,6 +435,7 @@ function BottomBar({
                 {badges[x] ? (
                   <span className="absolute top-1 right-3 rounded-pill bg-warning-bg px-1.5 text-[10px] text-warning tabular-nums">
                     {badges[x]}
+                    <span className="sr-only"> {s('waiting')}</span>
                   </span>
                 ) : null}
               </PortalNavLink>
@@ -445,7 +446,7 @@ function BottomBar({
           <button
             type="button"
             onClick={onSearch}
-            className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-muted"
+            className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-muted focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
           >
             <Search aria-hidden="true" className="size-5" />
             {s('searchShort')}
@@ -455,7 +456,7 @@ function BottomBar({
           <button
             type="button"
             onClick={onMenu}
-            className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-muted"
+            className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-muted focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
           >
             <Menu aria-hidden="true" className="size-5" />
             {s('more')}

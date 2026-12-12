@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compactRupees } from '@/components/portal/admin-ia/compact-number';
+import { settingGroup } from '@/components/portal/admin-ia/settings-cards';
 import { matchesFilter } from '@/components/portal/admin-ia/list-filter';
 
 describe('admin IA list filter', () => {
@@ -17,5 +18,11 @@ describe('admin IA list filter', () => {
     expect(compactRupees(148_000)).toBe('₹1.5K');
     expect(compactRupees(12_345_000)).toBe('₹1.2L');
     expect(compactRupees(2_500_000_000)).toBe('₹2.5Cr');
+  });
+
+  it('groups settings by the key prefix for the settings cards', () => {
+    expect(settingGroup('api-setting-orders.cod_enabled')).toBe('orders');
+    expect(settingGroup('setting-checkout.min_order_paise')).toBe('checkout');
+    expect(settingGroup('motion-header')).toBe('other');
   });
 });

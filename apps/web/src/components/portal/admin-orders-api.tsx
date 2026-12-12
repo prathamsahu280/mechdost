@@ -17,7 +17,7 @@ import {
   PERSON_CANCEL_REASONS,
 } from '@mechdost/shared/state';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { adminApi, type ResponseSchema } from '@/lib/admin-api';
 import { track } from '@/lib/analytics';
 import type { BadgeTone } from '@/lib/admin-status-tone';
@@ -34,6 +34,7 @@ import {
 import { deadlineView, istDayTime } from '@/lib/admin-shop-form';
 import { ApiError, ApiListState, LoadMore } from './api-list-state';
 import { useNow } from './use-now';
+import { ListFilterBar, rowMatches, useListFilters } from './admin-ia/list-filters';
 import { Part, useSectionParts } from './admin-ia/sub-sections';
 import { StatusBadge, adminCard } from './admin-ui';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
@@ -79,7 +80,6 @@ export function OrderRoutingApi() {
   const t = useTranslations('portal');
   const locale = useLocale();
   // Sell on order (founder 2026-12-09): a filter over the loaded queues; the API filters too (`?sellOnOrder=true`).
-  const [onlyOnOrder, setOnlyOnOrder] = useState(false);
   const page = useCallback(
     (view: View) => async (cursor: string | null) => {
       const q = new URLSearchParams({ view, locale: locale === 'hi' ? 'hi' : 'en' });
@@ -94,7 +94,16 @@ export function OrderRoutingApi() {
   const progressPage = useCallback((c: string | null) => page('in_progress')(c), [page]);
   const closedPage = useCallback((c: string | null) => page('closed')(c), [page]);
   // "Outside delivery area" filter (decision 2026-12-09): courier orders to PIN codes no city serves yet.
-  const [remoteOnly, setRemoteOnly] = useState(false);
+  const filterDefs = useMemo(
+    () => [
+      { id: 'remote', label: t('remoteFilter') },
+      { id: 'sellOnOrder', label: t('sellOnOrderFilter') },
+    ],
+    [t],
+  );
+  const filters = useListFilters('orders', filterDefs);
+  const remoteOnly = filters.state.flags.includes('remote');
+  const onlyOnOrder = filters.state.flags.includes('sellOnOrder');
   const needs = useApiList(needsPage, POLL_MS);
   const awaiting = useApiList(awaitingPage, POLL_MS);
   const progress = useApiList(progressPage);
@@ -108,8 +117,10 @@ export function OrderRoutingApi() {
     refresh,
   );
 
+  const searched = (items: RoutingQueueItemDto[]) =>
+    items.filter((i) => rowMatches(`${i.code} ${i.pincode} ${i.offer?.shop ?? ''}`, filters.state));
   const shown = (items: RoutingQueueItemDto[]) =>
-    remoteOnly ? items.filter((i) => i.remote === true) : items;
+    searched(remoteOnly ? items.filter((i) => i.remote === true) : items);
   const allGroups: { key: AdminGroup; list: ApiList<RoutingQueueItemDto>; items: RoutingQueueItemDto[] }[] = [
     { key: 'needs', list: needs, items: shown(needs.items) },
     { key: 'awaiting', list: awaiting, items: shown(awaiting.items) },
@@ -136,29 +147,15 @@ export function OrderRoutingApi() {
 
   return (
     <div className="space-y-8">
-      <label className="flex min-h-11 items-center gap-3 text-sm font-bold text-ink">
-        <input
-          type="checkbox"
-          checked={remoteOnly}
-          onChange={(e) => {
-            setRemoteOnly(e.target.checked);
-          }}
-          className="size-6 accent-[var(--color-accent-button)]"
-        />
-        {t('remoteFilter')}
-      </label>
-      <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-ink">
-        <input
-          type="checkbox"
-          checked={onlyOnOrder}
-          onChange={(e) => {
-            setOnlyOnOrder(e.target.checked);
-            track('click', { id: 'admin_orders_filter_sell_on_order', path: window.location.pathname });
-          }}
-          className="size-5 accent-[var(--color-accent)]"
-        />
-        {t('sellOnOrderFilter')}
-      </label>
+      <ListFilterBar
+        filters={filterDefs}
+        state={filters.state}
+        onQuery={filters.setQuery}
+        onToggle={filters.toggle}
+        onClear={filters.clear}
+        shown={groups.reduce((n, g) => n + g.items.length, 0)}
+        total={allGroups.reduce((n, g) => n + g.list.items.length, 0)}
+      />
       {groups.map(({ key, list, items }) => (
         <Part key={key} id={key}>
           <section aria-labelledby={`queue-${key}`}>

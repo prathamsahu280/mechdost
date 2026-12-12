@@ -1,0 +1,236 @@
+'use client';
+
+import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { track } from '@/lib/analytics';
+import { matchesFilter } from './list-filter';
+
+/**
+ * Real list filters (spec 08 "Admin shell", page anatomy part 2). A page passes the filter dimensions it really has
+ * (today: yes/no switches such as "outside the delivery area"), the first few show as chips, the rest sit in a closable
+ * "More filters" panel; the typed search matches the text the page gives each row. The state is remembered per page in
+ * localStorage (`md-admin-filters:<pageKey>`), shown as removable chips with Clear all and a result count.
+ */
+export interface FlagFilter {
+  id: string;
+  label: string;
+}
+
+export interface ListFilterState {
+  query: string;
+  flags: readonly string[];
+}
+
+const EMPTY: ListFilterState = { query: '', flags: [] };
+const VISIBLE = 3;
+
+function load(key: string, allowed: readonly string[]): ListFilterState {
+  try {
+    const raw = window.localStorage.getItem(`md-admin-filters:${key}`);
+    if (!raw) return EMPTY;
+    const v: unknown = JSON.parse(raw);
+    if (typeof v !== 'object' || v === null) return EMPTY;
+    const o = v as { query?: unknown; flags?: unknown };
+    return {
+      query: typeof o.query === 'string' ? o.query.slice(0, 80) : '',
+      flags: Array.isArray(o.flags)
+        ? o.flags.filter((f): f is string => typeof f === 'string' && allowed.includes(f))
+        : [],
+    };
+  } catch {
+    return EMPTY;
+  }
+}
+
+export function useListFilters(pageKey: string, filters: readonly FlagFilter[]) {
+  const [state, setState] = useState<ListFilterState>(EMPTY);
+  const ids = useMemo(() => filters.map((f) => f.id), [filters]);
+  const ready = useRef(false);
+  useEffect(() => {
+    setState(load(pageKey, ids));
+    ready.current = true;
+  }, [pageKey, ids]);
+  useEffect(() => {
+    if (!ready.current) return;
+    window.localStorage.setItem(`md-admin-filters:${pageKey}`, JSON.stringify(state));
+  }, [pageKey, state]);
+  const setQuery = useCallback((query: string) => {
+    setState((s) => ({ ...s, query }));
+  }, []);
+  const toggle = useCallback(
+    (id: string) => {
+      track('click', { id: `admin_filter_${pageKey}_${id}`, path: window.location.pathname });
+      setState((s) => ({
+        ...s,
+        flags: s.flags.includes(id) ? s.flags.filter((f) => f !== id) : [...s.flags, id],
+      }));
+    },
+    [pageKey],
+  );
+  const clear = useCallback(() => {
+    setState(EMPTY);
+  }, []);
+  return { state, setQuery, toggle, clear, active: state.flags.length + (state.query ? 1 : 0) };
+}
+
+/** True when the row's text matches the typed search (every word, any order). */
+export const rowMatches = (text: string, state: ListFilterState) => matchesFilter(text, state.query);
+
+export function ListFilterBar({
+  filters,
+  state,
+  onQuery,
+  onToggle,
+  onClear,
+  shown,
+  total,
+}: {
+  filters: readonly FlagFilter[];
+  state: ListFilterState;
+  onQuery: (q: string) => void;
+  onToggle: (id: string) => void;
+  onClear: () => void;
+  shown: number;
+  total: number;
+}) {
+  const s = useTranslations('adminShell');
+  const panel = useId();
+  const [open, setOpen] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const visible = filters.slice(0, VISIBLE);
+  const more = filters.slice(VISIBLE);
+  const active = filters.filter((f) => state.flags.includes(f.id));
+  const chip = (on: boolean) =>
+    `press inline-flex min-h-9 items-center rounded-pill border px-3 text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
+      on
+        ? 'border-transparent bg-accent-soft text-accent-soft-text'
+        : 'border-input-border text-ink hover:bg-pill'
+    }`;
+  return (
+    <div role="search" aria-label={s('filtersLabel')} className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="relative block min-w-0 flex-1 basis-56 tab:max-w-sm">
+          <span className="sr-only">{s('filterLabel')}</span>
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+          />
+          <input
+            ref={search}
+            type="search"
+            value={state.query}
+            onChange={(e) => {
+              onQuery(e.target.value);
+            }}
+            placeholder={s('filterPlaceholder')}
+            className="min-h-11 w-full rounded-input border border-input-border bg-surface pr-3 pl-9 text-[15px] text-ink placeholder:text-muted"
+          />
+        </label>
+        {visible.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={state.flags.includes(f.id)}
+            onClick={() => {
+              onToggle(f.id);
+            }}
+            className={chip(state.flags.includes(f.id))}
+          >
+            {f.label}
+          </button>
+        ))}
+        {more.length > 0 ? (
+          <button
+            ref={moreButton}
+            type="button"
+            aria-expanded={open}
+            aria-controls={panel}
+            onClick={() => {
+              setOpen((o) => !o);
+            }}
+            className={`${chip(false)} gap-1.5`}
+          >
+            <SlidersHorizontal aria-hidden="true" className="size-4" />
+            {s('moreFilters')}
+          </button>
+        ) : null}
+      </div>
+      {open && more.length > 0 ? (
+        <div
+          id={panel}
+          role="group"
+          aria-label={s('moreFilters')}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              setOpen(false);
+              moreButton.current?.focus();
+            }
+          }}
+          className="flex flex-wrap items-center gap-2 rounded-tile border border-line-card bg-surface p-3"
+        >
+          {more.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={state.flags.includes(f.id)}
+              onClick={() => {
+                onToggle(f.id);
+              }}
+              className={chip(state.flags.includes(f.id))}
+            >
+              {f.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              moreButton.current?.focus();
+            }}
+            className="press ml-auto min-h-11 rounded-button px-3 text-sm font-bold text-muted hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
+          >
+            {s('close')}
+          </button>
+        </div>
+      ) : null}
+      {active.length > 0 || state.query ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {active.map((f) => (
+            <span
+              key={f.id}
+              className="inline-flex min-h-9 items-center gap-1 rounded-pill bg-pill px-3 text-sm font-bold text-ink"
+            >
+              {f.label}
+              <button
+                type="button"
+                aria-label={`${s('filterRemove')}: ${f.label}`}
+                onClick={() => {
+                  onToggle(f.id);
+                  search.current?.focus();
+                }}
+                className="inline-grid size-11 place-items-center rounded-full hover:bg-surface focus-visible:outline-3 focus-visible:outline-focus"
+              >
+                <X aria-hidden="true" className="size-3.5" />
+              </button>
+            </span>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              onClear();
+              search.current?.focus();
+            }}
+            className="press min-h-11 rounded-button px-2 text-sm font-bold text-accent-soft-text underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-focus"
+          >
+            {s('clearAll')}
+          </button>
+          <span role="status" className="text-sm text-muted tabular-nums">
+            {shown === 0 ? s('noMatch') : `${s('showing')} ${String(shown)} ${s('of')} ${String(total)}`}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}

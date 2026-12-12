@@ -13,6 +13,7 @@ import {
   type SettingsCategory,
   type SettingsCategoryId,
 } from '@/lib/admin-settings-registry';
+import { SettingsCards } from './admin-ia/settings-cards';
 import { PortalNavLink } from './portal-nav-link';
 import { SETTINGS_AREAS } from './admin-ia/trees';
 import { portalPrimary, portalQuiet } from './portal-styles';
@@ -523,11 +524,10 @@ function Rows({
               </h3>
             ) : null}
             {own.length > 0 ? (
-              <ul className={`${adminCard} divide-y divide-line !py-1`}>
-                {own.map((item) => (
-                  <Row key={item.id} item={item} onChange={onChange} baseId={baseId} />
-                ))}
-              </ul>
+              <SettingsCards
+                items={own}
+                renderRow={(item) => <Row key={item.id} item={item} onChange={onChange} baseId={baseId} />}
+              />
             ) : null}
             {panels
               .filter((x) => x.category === c.id)

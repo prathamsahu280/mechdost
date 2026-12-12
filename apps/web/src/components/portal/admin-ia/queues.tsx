@@ -2,7 +2,7 @@
 
 import { useLocale } from 'next-intl';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { AdminOverview } from '@mechdost/shared/admin-analytics-api';
+import type { AdminFeed, AdminOverview } from '@mechdost/shared/admin-analytics-api';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { startPolling } from '@/lib/storefront-poll';
 import type { AdminSection } from '@/lib/sections';
@@ -43,13 +43,25 @@ export interface QueueCount {
   oldestAt: number | null;
 }
 
+/** One waiting item for the Home feed (the API's `AdminFeedDto`, flattened with its section). */
+export interface FeedEntry {
+  section: AdminSection;
+  tab?: string;
+  code: string;
+  at: number;
+  kind: string | null;
+  amountPaise: number | null;
+}
+
 export interface QueuesValue {
   queues: readonly QueueCount[];
+  /** The oldest waiting items across queues, oldest first (API builds only; the browser demo has none). */
+  feed: readonly FeedEntry[];
   /** Order value today in paise; null when the staff member has no analytics read. */
   valuePaise: number | null;
 }
 
-const EMPTY: QueuesValue = { queues: [], valuePaise: null };
+const EMPTY: QueuesValue = { queues: [], feed: [], valuePaise: null };
 const QueuesContext = createContext<QueuesValue>(EMPTY);
 
 export const useQueues = () => useContext(QueuesContext);
@@ -86,7 +98,7 @@ export function queuesFromOverview(o: AdminOverview): QueuesValue {
     row(o.applicationsPending, 'applications', 'kpi_applications', 'progress'),
     row(o.reviewsPending, 'reviews', 'kpi_reviews', 'progress'),
   ];
-  return { queues: rows.filter((r): r is QueueCount => r !== null), valuePaise: o.gmvTodayPaise };
+  return { queues: rows.filter((r): r is QueueCount => r !== null), feed: [], valuePaise: o.gmvTodayPaise };
 }
 
 function row(
@@ -100,15 +112,36 @@ function row(
   return { section, labelKey, count, kind, oldestAt: null, ...(tab ? { tab } : {}) };
 }
 
+/** The feed's queues as flat entries with the section and part they open. */
+export function feedFromApi(f: AdminFeed): FeedEntry[] {
+  const take = (items: AdminFeed['orders'], section: AdminSection, tab?: string): FeedEntry[] =>
+    (items ?? []).map((i) => ({
+      section,
+      ...(tab ? { tab } : {}),
+      code: i.code,
+      at: Date.parse(i.at),
+      kind: i.kind,
+      amountPaise: i.amountPaise,
+    }));
+  return [
+    ...take(f.orders, 'orders', 'needs'),
+    ...take(f.tickets, 'support'),
+    ...take(f.applications, 'applications'),
+    ...take(f.roadside, 'roadside'),
+    ...take(f.refunds, 'refunds'),
+  ].sort((a, b) => a.at - b.at);
+}
+
 /** Real sign-in: one poll of the overview endpoint, shared by the badges, the header chips and Home. */
 function ApiQueues({ children }: { children: ReactNode }) {
   const locale = useLocale();
   const [value, setValue] = useState<QueuesValue>(EMPTY);
   const load = useCallback(async (): Promise<boolean> => {
     const { fetchAdminOverview } = await import('@/lib/admin-analytics-api');
-    const res = await fetchAdminOverview(locale);
+    const { fetchAdminFeed } = await import('@/lib/admin-analytics-api');
+    const [res, feed] = await Promise.all([fetchAdminOverview(locale), fetchAdminFeed(locale)]);
     if (!res.ok) return false;
-    setValue(queuesFromOverview(res.data));
+    setValue({ ...queuesFromOverview(res.data), feed: feed.ok ? feedFromApi(feed.data) : [] });
     return true;
   }, [locale]);
   useEffect(() => {
@@ -185,6 +218,7 @@ function DemoQueues({ children }: { children: ReactNode }) {
         ),
         q('reviews', 'kpi_reviews', reviews.length, 'progress', null),
       ],
+      feed: [],
       valuePaise: orders.filter((o) => !o.rejection && !o.cancellation).reduce((n, o) => n + o.totalPaise, 0),
     };
   }, [toRoute, support, prices, services, awaiting, confirmed, quotes, applications, reviews, orders]);

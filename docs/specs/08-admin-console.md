@@ -934,6 +934,17 @@ Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-1
 - **Order cards** show the recommended shop and fold "Other shops (n)".
 - **Strings** are in `adminShell` (en + hi) and `portal`; events: client clicks `admin_part_<section>_<part>`, `admin_tree_<group>_open|close`,
   `admin_palette_open`, `admin_palette_go` (spec 12).
+- **Shared real components (2026-12-13, round 2):** `list-filters.tsx` (`useListFilters` + `ListFilterBar`: search, up to 3 visible chips from the
+  page's real filter dimensions, closable "More filters" group, removable chips, Clear all, result count, remembered per page in
+  `md-admin-filters:<page>`), `more-menu.tsx` (`MoreMenu`: secondary actions and row kebab, Esc, arrows, focus return), `side-panel.tsx`
+  (`SidePanel`: native dialog, own scroll, sticky action footer), `data-table.tsx` (`DataTable`: fixed column order, stacked cards under
+  760 px), `settings-cards.tsx` (`SettingsCards`: rows grouped by key prefix into titled cards of at most 6, tuning groups collapsed under
+  Advanced and opened by a change or an error). Applied: Orders on the API uses `ListFilterBar` for its two real filters (outside the
+  delivery area, sell on order) plus a search over code, PIN and offered shop; Settings uses `SettingsCards`. MoreMenu, SidePanel and
+  DataTable exist but no section uses them yet.
+- **Home feed.** `GET /v1/admin/overview/feed` (`adminQueueFeed`, `AdminFeedDto`): the oldest 5 waiting items per queue (orders needing routing,
+  tickets, applications, roadside, refunds), scoped like the counts (a queue without the permission is null; items only from the staff
+  member's cities). Home shows the 8 oldest across queues. Codes, kind code, PIN or amount only, never contact details.
 - **Left to build (queued, same shared components):** the remaining sections' declared parts (Services, Support, Roadside queue, Refunds,
   Catalogue, Customers, Coins, Content, Layout), "More" menu, "More filters", detail side panel, settings small cards, phone stacked
   cards and filter bottom sheet, the Home item feed (needs list endpoints).

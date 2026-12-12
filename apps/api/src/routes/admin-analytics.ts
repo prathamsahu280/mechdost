@@ -1,6 +1,7 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
   adminOverviewCounts,
+  adminQueueFeed,
   analyticsCities,
   analyticsDashboard,
   audienceReport,
@@ -12,7 +13,12 @@ import {
   type CityScope,
   type OverviewScopes,
 } from '@mechdost/db/repo';
-import { AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
+import {
+  AdminFeedDto,
+  AdminOverviewDto,
+  AnalyticsDashboardDto,
+  FEED_LIMIT,
+} from '@mechdost/shared/admin-analytics-api';
 import { AudienceDto, AudienceQuerySchema, type Audience } from '@mechdost/shared/admin-audience-api';
 import { GrowthDto, GrowthQuerySchema, type Growth } from '@mechdost/shared/growth-api';
 import { istDateString } from '@mechdost/shared/time';
@@ -145,6 +151,16 @@ const overviewRoute = createRoute({
   responses: { 200: json(AdminOverviewDto, 'Queue counts'), ...errorResponses },
 });
 
+const feedRoute = createRoute({
+  method: 'get',
+  path: '/admin/overview/feed',
+  tags: ['admin'],
+  summary:
+    'The oldest waiting items per queue for the admin Home (null where the staff member has no read permission)',
+  security: [{ bearerAuth: [] }],
+  responses: { 200: json(AdminFeedDto, 'Waiting items'), ...errorResponses },
+});
+
 const CACHE_HEADER = 'private, max-age=60';
 const CACHE_TTL_MS = 120_000;
 /** Growth reads only roll-up rows; five minutes keeps even "today so far" to 12 small reads an hour per range. */
@@ -157,12 +173,37 @@ function scopeOrNull(grants: readonly Grant[], permission: Permission): CityScop
   return scope.all || scope.cityIds.length > 0 ? scope : null;
 }
 
+/** The overview scopes of this staff member; refuses a person who can read none of the queues (2FA hint when withheld). */
+function overviewScopesOrThrow(auth: {
+  grants: readonly Grant[];
+  staffWithheld: readonly unknown[];
+}): OverviewScopes {
+  const { grants, staffWithheld } = auth;
+  const scopes: OverviewScopes = {
+    orders: scopeOrNull(grants, 'orders:read'),
+    service: scopeOrNull(grants, 'service:read'),
+    tickets: scopeOrNull(grants, 'tickets:read'),
+    reviews: scopeOrNull(grants, 'reviews:moderate'),
+    applications: scopeOrNull(grants, 'applications:review'),
+    prices: scopeOrNull(grants, 'prices:approve'),
+    refunds: scopeOrNull(grants, 'refunds:read'),
+    roadside: scopeOrNull(grants, 'roadside:read'),
+    analytics: scopeOrNull(grants, 'analytics:read'),
+  };
+  if (Object.values(scopes).every((sc) => sc === null)) {
+    if (staffWithheld.length > 0)
+      throw Forbidden('STAFF_2FA_REQUIRED', 'Sign in with your password and the code sent to your phone');
+    throw Forbidden();
+  }
+  return scopes;
+}
+
 export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   const dashboards = new TtlCache<AnalyticsResult>(CACHE_TTL_MS, 200);
   const growth = new TtlCache<Growth>(GROWTH_TTL_MS, 100);
   const audience = new TtlCache<Audience>(CACHE_TTL_MS, 20);
-  for (const path of ['/admin/analytics/*', '/admin/overview']) {
+  for (const path of ['/admin/analytics/*', '/admin/overview', '/admin/overview/feed']) {
     app.use(path, authenticate(deps, cache));
     app.use(
       path,
@@ -291,24 +332,12 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
       );
     })
     .openapi(overviewRoute, async (c) => {
-      const { grants, staffWithheld } = c.get('auth');
-      const scopes: OverviewScopes = {
-        orders: scopeOrNull(grants, 'orders:read'),
-        service: scopeOrNull(grants, 'service:read'),
-        tickets: scopeOrNull(grants, 'tickets:read'),
-        reviews: scopeOrNull(grants, 'reviews:moderate'),
-        applications: scopeOrNull(grants, 'applications:review'),
-        prices: scopeOrNull(grants, 'prices:approve'),
-        refunds: scopeOrNull(grants, 'refunds:read'),
-        roadside: scopeOrNull(grants, 'roadside:read'),
-        analytics: scopeOrNull(grants, 'analytics:read'),
-      };
-      if (Object.values(scopes).every((s) => s === null)) {
-        if (staffWithheld.length > 0)
-          throw Forbidden('STAFF_2FA_REQUIRED', 'Sign in with your password and the code sent to your phone');
-        throw Forbidden();
-      }
+      const scopes = overviewScopesOrThrow(c.get('auth'));
       const counts = await adminOverviewCounts(deps.db, { now: new Date(), scopes });
       return c.json(counts, 200);
+    })
+    .openapi(feedRoute, async (c) => {
+      const scopes = overviewScopesOrThrow(c.get('auth'));
+      return c.json(await adminQueueFeed(deps.db, { scopes, limit: FEED_LIMIT }), 200);
     });
 }

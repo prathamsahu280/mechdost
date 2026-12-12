@@ -40,12 +40,12 @@ export function DialogSheet({
       }}
       className={
         side === 'left'
-          ? 'm-0 h-dvh max-h-none w-[min(320px,88vw)] max-w-none overflow-y-auto rounded-r-card border-0 bg-surface p-3 text-ink shadow-float backdrop:bg-black/40'
+          ? 'm-0 h-dvh max-h-none w-[min(320px,88vw)] max-w-none overflow-y-auto rounded-r-card border-0 bg-surface p-0 text-ink shadow-float backdrop:bg-black/40'
           : 'mx-auto mt-[10vh] w-[min(640px,92vw)] max-w-none rounded-card border border-line-card bg-surface p-0 text-ink shadow-float backdrop:bg-black/40'
       }
     >
       {open ? (
-        <>
+        <div className={side === 'left' ? 'p-3' : ''}>
           {side === 'left' ? (
             <button
               type="button"
@@ -57,7 +57,7 @@ export function DialogSheet({
             </button>
           ) : null}
           {children}
-        </>
+        </div>
       ) : null}
     </dialog>
   );

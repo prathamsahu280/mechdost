@@ -4,7 +4,7 @@
  * are cached privately for a short time. The Overview queue counts follow each queue's own read permission.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
+import { AdminFeedDto, AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
 import { AudienceDto } from '@mechdost/shared/admin-audience-api';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
@@ -195,6 +195,30 @@ describe('GET /admin/overview', () => {
       gmvTodayPaise: 80000,
       applicationsPending: null,
     });
+  });
+
+  it('the Home feed lists the oldest waiting items only for queues and cities the staff member may read', async () => {
+    const agent = await person('support_agent');
+    const all = AdminFeedDto.parse(
+      await (await ctx.app.request('/v1/admin/overview/feed', { headers: agent.headers })).json(),
+    );
+    expect(all.orders).toHaveLength(3);
+    expect(all.applications).toBeNull();
+    const manager = await person('city_manager', F.raipur);
+    const city = AdminFeedDto.parse(
+      await (await ctx.app.request('/v1/admin/overview/feed', { headers: manager.headers })).json(),
+    );
+    expect(city.orders).toHaveLength(2);
+    expect(city.applications).toBeNull();
+    // Oldest first, and never more than the feed limit.
+    const times = (city.orders ?? []).map((o) => Date.parse(o.at));
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    expect((all.orders ?? []).length).toBeLessThanOrEqual(5);
+  });
+
+  it('the Home feed refuses a person with no staff read permission', async () => {
+    const res = await ctx.app.request('/v1/admin/overview/feed');
+    expect(res.status).toBe(401);
   });
 
   it('is staff only', async () => {
