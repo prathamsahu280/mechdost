@@ -30,3 +30,7 @@ after Clear. Max 10 items, newest first, device list in localStorage, account co
 
 Founder picks A, B or today's. Then: make it the only look, remove the switch and the others, add the decisions entry, update
 design-system.md and spec 17 (personalisation) copy, run the state audit rows for the chosen look.
+
+## Update 2026-12-13
+
+Founder picked B with a gentle drift, a visible scrollbar and a cap (see `docs/decisions.md` 2026-12-13). Switch, look A and the old grid removed; one row, drift rules in `lib/recent-drift.ts`, cap `RECENT_MAX` 20 / `RECENT_SHOW` 12.

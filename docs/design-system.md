@@ -568,3 +568,11 @@ only; no layout shift; under `prefers-reduced-motion` the new state shows at onc
   left carries on after a pause (`lib/undo-clock.ts`). `aria-hidden`, `pointer-events: none`; Undo and Close stay
   ordinary buttons in the tab order. Error toasts have no bar (they wait to be closed). Reduced motion: no rise and no
   bar. No exit animation (the toast leaves at once, as before).
+
+## Recently viewed row (2026-12-13, founder picked look B)
+
+One horizontal row inside a `bg-pill` `rounded-card` panel: tiles 144 px (160 px from 640) wide, `rounded-tile` white surface, picture on top, one-line
+name (13 px bold), price in the heading font. `scroll-snap-type: x mandatory`; the scrollbar is always visible (`.recent-rail`: thin, thumb
+`--color-muted` on `--color-line`). Header: title, then the Pause/Play icon button (44 px, only when the row overflows and motion is allowed),
+then Clear. The row drifts slowly while it is on screen and untouched (rules: `docs/decisions.md` 2026-12-13); reduced motion = no drift and no
+Pause button. Light and dark use tokens only.

@@ -11,7 +11,7 @@ export async function recentLabels(): Promise<RecentLabels> {
     cleared: t('cleared'),
     switch: t('switch'),
     switchHelp: t('switchHelp'),
-    prev: t('prev'),
-    next: t('next'),
+    pause: t('pause'),
+    play: t('play'),
   };
 }

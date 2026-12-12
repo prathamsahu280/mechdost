@@ -1,25 +1,36 @@
 /**
- * Source guard (state audit 2026-12-01): the "Recently viewed" strip also sits in narrow columns, so its columns must
- * follow the container (auto-fill with a minimum card width), never viewport breakpoints, which gave four cards of
- * 50 px whose links overlapped the neighbours' prices.
+ * Source guard (founder 2026-12-13): "Recently viewed" is ONE horizontal row of tiles (never a wrapping grid that
+ * grows with the list), with scroll-snap, a visible themed scrollbar, items that do not shrink, and no viewport
+ * breakpoint column counts (state audit 2026-12-01: columns by breakpoint overlapped in narrow columns).
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const source = readFileSync(
-  fileURLToPath(new URL('../src/components/personalisation/recently-viewed.tsx', import.meta.url)),
-  'utf8',
-);
+const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
+const source = read('../src/components/personalisation/recently-viewed.tsx');
+const css = read('../src/app/[locale]/globals.css');
 
-describe('Recently viewed card grid', () => {
-  it('uses container-based columns with a minimum card width', () => {
-    expect(source).toContain('grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]');
+describe('Recently viewed row', () => {
+  it('is a single scrolling row with snap and the visible scrollbar class', () => {
+    expect(source).toContain('recent-rail');
+    expect(source).toContain('flex snap-x snap-mandatory');
+    expect(source).toContain('overflow-x-auto');
   });
-  it('has no viewport-breakpoint column counts', () => {
-    expect(source).not.toMatch(/(?:min-\[\d+px\]|nav|sm|md|lg|xl):grid-cols-/);
+  it('has no grid of columns, so it cannot wrap into an endless list', () => {
+    expect(source).not.toMatch(/grid-cols-/);
   });
-  it('lets grid items shrink', () => {
-    expect(source).toMatch(/<li key=\{c\.slug\} className="min-w-0">/);
+  it('keeps tiles at a fixed width so they never shrink or overlap', () => {
+    expect(source).toMatch(/<li key=\{c\.slug\} className="w-36 shrink-0 snap-start/);
+  });
+  it('shows a themed, visible scrollbar (not hidden)', () => {
+    expect(css).toMatch(/\.recent-rail\s*\{[^}]*scrollbar-width: thin/);
+    expect(css).toMatch(/\.recent-rail::-webkit-scrollbar-thumb/);
+    expect(source).not.toContain('no-scrollbar');
+  });
+  it('has a Pause/Play control and respects reduced motion', () => {
+    expect(source).toContain('labels.pause');
+    expect(source).toContain('labels.play');
+    expect(source).toContain('prefers-reduced-motion: reduce');
   });
 });

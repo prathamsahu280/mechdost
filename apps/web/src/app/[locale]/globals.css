@@ -1101,6 +1101,22 @@ html:has([data-compare-head]) {
   letter-spacing: 0.02em;
   color: var(--color-muted);
 }
+/* "Recently viewed" row (founder 2026-12-13): a thin scrollbar that stays visible on desktop (themed), native on touch. */
+.recent-rail {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-muted) var(--color-line);
+}
+.recent-rail::-webkit-scrollbar {
+  height: 10px;
+}
+.recent-rail::-webkit-scrollbar-track {
+  background: var(--color-line);
+  border-radius: var(--radius-pill);
+}
+.recent-rail::-webkit-scrollbar-thumb {
+  background: var(--color-muted);
+  border-radius: var(--radius-pill);
+}
 .no-scrollbar {
   scrollbar-width: none;
 }

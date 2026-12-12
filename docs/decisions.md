@@ -6881,3 +6881,19 @@ and the staff WhatsApp Approve button (`channel: 'whatsapp'`) all send:
   account unless it was proved by OTP.
 - Meta: the new template must be submitted by the lead (`pnpm wa:templates --submit --yes` creates only the missing ones).
   Until Meta approves each language and staff switch the event on, no WhatsApp is queued; the bell and email work now.
+
+## 2026-12-13 - Recently viewed: one scrolling row with a gentle drift, kept to 20 (founder picked look B)
+
+Founder, on the demo looks: "for the recently viewed i like the b version but like an autoscroll or something catching the users eye
+would be better and also with a visible scroll but also we need to show only like the last 10 or 20 items ykwim we cant keep an
+endless list". Look B (tinted panel of image-first tiles) is the look; the demo switch, look A and the old row grid are removed.
+
+- **Layout:** ONE horizontal row (never a wrapping grid), scroll-snap, a visible thin scrollbar in theme tokens (`.recent-rail`; native on touch),
+  keyboard scrolling through the tile links. Tile: picture, one-line name, price. Same data, Clear, the account switch and tracking.
+- **Drift:** slow continuous drift (24 px/s) only when the row overflows; stops for hover, focus inside, touch or drag, off-screen, hidden tab,
+  and `prefers-reduced-motion`; resumes after 8 s without the shopper touching the row; at the end it rests, then glides back to the start.
+  Never moves focus. A visible Pause/Play button (en + hi) meets WCAG 2.2.2; it shows only when the row overflows and motion is allowed.
+  Rules in `apps/web/src/lib/recent-drift.ts` (tested). No live region.
+- **Cap:** `RECENT_MAX` 20 (was 10) kept per browser and per account (newest first, one entry per product; longer stored lists are trimmed on
+  read); `RECENT_SHOW` 12 shown on home, product, cart and the empty search; the account page shows all 20. Server and API use the same constant.
+- Space is reserved while the cards load (no layout shift); the list stays a lazy chunk. New keys `recent.pause` / `recent.play`.

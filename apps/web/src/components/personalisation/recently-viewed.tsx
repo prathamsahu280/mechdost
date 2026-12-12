@@ -1,18 +1,17 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import {
   RECO_ALGOS,
   RECO_SURFACES,
   type RecoAlgo,
   type RecoSurface,
 } from '@mechdost/shared/recommendation-limits';
-import type { RecentEntry } from '@mechdost/shared/recently-viewed';
+import { RECENT_SHOW, type RecentEntry } from '@mechdost/shared/recently-viewed';
 import { recentCards } from '@/app/[locale]/recent-actions';
 import { useSession } from '@/demo/session-state';
-import { SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
-import { RECENT_VARIANT_KEY, resolveRecentVariant, type RecentVariant } from '@/lib/recent-variant';
+import { DRIFT_RESUME_AFTER_MS, nextDrift, shouldDrift } from '@/lib/recent-drift';
 import type { Locale } from '@/i18n/routing';
 import { track } from '@/lib/analytics';
 import { impressionGroups } from '@/lib/reco-impressions';
@@ -32,8 +31,8 @@ export interface RecentLabels {
   cleared: string;
   switch: string;
   switchHelp: string;
-  prev: string;
-  next: string;
+  pause: string;
+  play: string;
 }
 
 export interface RecentlyViewedProps {
@@ -42,6 +41,8 @@ export interface RecentlyViewedProps {
   labels: RecentLabels;
   /** The product page's own product: recorded as viewed and left out of the list. */
   currentSlug?: string;
+  /** Show at most this many products (default: the newest `RECENT_SHOW`; the account page shows the whole list). */
+  limit?: number;
   /** Show the list only from this many products (home: 2). */
   minItems?: number;
   /** Account: the "Remember products I view on this device" switch. */
@@ -140,6 +141,7 @@ export default function RecentlyViewed({
   locale,
   labels,
   currentSlug,
+  limit = RECENT_SHOW,
   minItems = 1,
   showSwitch = false,
   signedInOnly = false,
@@ -148,11 +150,10 @@ export default function RecentlyViewed({
   const [list, setList] = useState<RecentEntry[] | null>(null);
   const [cards, setCards] = useState<{ slug: string; node: ReactNode }[]>([]);
   const [off, setOff] = useState(false);
-  // Demo-only look (`?rv=a|b|current`, remembered in this browser); null until read, so the first cards already
-  // use the right look. Production (real data) is always today's look.
-  const [look, setLook] = useState<RecentVariant | null>(null);
   const railRef = useRef<HTMLUListElement>(null);
-  const [edge, setEdge] = useState({ start: true, end: false });
+  const [overflows, setOverflows] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [reduced, setReduced] = useState(false);
   const [said, setSaid] = useState('');
   // After "Clear" the section stays (heading + status) so focus has somewhere to land.
   const [cleared, setCleared] = useState(false);
@@ -163,16 +164,6 @@ export default function RecentlyViewed({
   // Record this product page's view and read the device list; signed in (real sign-in), merge with the account's.
   useEffect(() => {
     const storage = browserStorage();
-    const query = new URLSearchParams(window.location.search).get('rv');
-    const chosen = resolveRecentVariant(SHOW_DEMO_CONTROLS, query, storage?.getItem(RECENT_VARIANT_KEY));
-    if (SHOW_DEMO_CONTROLS && query) {
-      try {
-        storage?.setItem(RECENT_VARIANT_KEY, chosen);
-      } catch {
-        /* blocked storage: the look lasts for this page */
-      }
-    }
-    setLook(chosen);
     setOff(isRecentOff(storage));
     const local = currentSlug ? rememberView(storage, currentSlug) : loadRecent(storage);
     setList(local);
@@ -192,16 +183,18 @@ export default function RecentlyViewed({
   }, [currentSlug, signedIn, locale]);
 
   // Cards for the products to show (never the page's own product).
-  const shown = (list ?? []).filter((e) => e.slug !== currentSlug).map((e) => e.slug);
+  const shown = (list ?? [])
+    .filter((e) => e.slug !== currentSlug)
+    .map((e) => e.slug)
+    .slice(0, limit);
   const key = shown.join(',');
   useEffect(() => {
     if (!key) {
       setCards([]);
       return;
     }
-    if (look === null) return;
     let live = true;
-    recentCards(locale, key.split(','), look)
+    recentCards(locale, key.split(','))
       .then((res) => {
         if (live) setCards(res);
       })
@@ -211,7 +204,7 @@ export default function RecentlyViewed({
     return () => {
       live = false;
     };
-  }, [key, locale, look]);
+  }, [key, locale]);
 
   // a11y review 2026-11-26 (live regions): after Clear, focus first (the switch on the account page, else the heading),
   // then the polite "cleared" message a moment later so the focus announcement does not swallow it; the message is
@@ -235,31 +228,157 @@ export default function RecentlyViewed({
     if (cards.length > 0) setCleared(false);
   }, [cards.length]);
 
-  // Rail look: which end buttons are usable (read from the scroll position, no layout reads while idle).
+  // The row's gentle drift (founder 2026-12-13). Rules live in `lib/recent-drift.ts`; this effect only measures the
+  // row, watches the shopper (hover, focus, touch, wheel, scroll), and moves it while every rule allows. It never
+  // moves focus, and it runs its frame loop only while the row is on screen.
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => {
+      setReduced(mq.matches);
+    };
+    sync();
+    mq.addEventListener('change', sync);
+    return () => {
+      mq.removeEventListener('change', sync);
+    };
+  }, []);
+
   useEffect(() => {
     const rail = railRef.current;
     if (!rail) return;
-    const update = () => {
-      setEdge({
-        start: rail.scrollLeft <= 4,
-        end: Math.ceil(Math.abs(rail.scrollLeft)) + rail.clientWidth >= rail.scrollWidth - 4,
-      });
+    const flags = { hovered: false, focusWithin: false, pressing: false, inView: false };
+    let lastTouch = -Infinity;
+    let lastDrive = 0;
+    let pos = rail.scrollLeft;
+    let holdUntil = 0;
+    let raf = 0;
+    let last = 0;
+    const idle = () => performance.now() - lastTouch;
+    const touch = () => {
+      lastTouch = performance.now();
+      rail.style.scrollSnapType = '';
     };
-    update();
-    rail.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
+    const measure = () => {
+      setOverflows(rail.scrollWidth > rail.clientWidth + 2);
+    };
+    const frame = (now: number) => {
+      raf = 0;
+      const dt = last === 0 ? 16 : now - last;
+      last = now;
+      const maxLeft = rail.scrollWidth - rail.clientWidth;
+      const go =
+        now >= holdUntil &&
+        shouldDrift({
+          overflows: maxLeft > 2,
+          reducedMotion: reduced,
+          paused,
+          ...flags,
+          tabVisible: !document.hidden,
+          idleMs: idle(),
+        });
+      if (go) {
+        rail.style.scrollSnapType = 'none';
+        const step = nextDrift(pos, maxLeft, dt);
+        pos = step.left;
+        lastDrive = now;
+        rail.scrollLeft = pos;
+        if (step.atEnd) {
+          // Rest at the end, then glide back to the start.
+          holdUntil = now + 2500;
+          window.setTimeout(() => {
+            lastDrive = performance.now();
+            pos = 0;
+            rail.scrollTo({ left: 0, behavior: 'smooth' });
+          }, 2500);
+        }
+      } else if (rail.style.scrollSnapType === 'none') {
+        rail.style.scrollSnapType = '';
+      }
+      if (flags.inView && !reduced && !paused) raf = requestAnimationFrame(frame);
+    };
+    const start = () => {
+      if (raf === 0 && flags.inView && !reduced && !paused) {
+        last = 0;
+        raf = requestAnimationFrame(frame);
+      }
+    };
+    const onScroll = () => {
+      // A scroll the drift did not make is the shopper's: follow it and wait before drifting again.
+      if (performance.now() - lastDrive > 80) {
+        pos = rail.scrollLeft;
+        touch();
+      }
+    };
+    const onEnter = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') flags.hovered = true;
+    };
+    const onLeave = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') {
+        flags.hovered = false;
+        touch();
+      }
+    };
+    const onDown = () => {
+      flags.pressing = true;
+      touch();
+    };
+    const onUp = () => {
+      flags.pressing = false;
+      touch();
+    };
+    const onFocusIn = () => {
+      flags.focusWithin = true;
+    };
+    const onFocusOut = (e: FocusEvent) => {
+      if (!(e.relatedTarget instanceof Node) || !rail.contains(e.relatedTarget)) {
+        flags.focusWithin = false;
+        touch();
+      }
+    };
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        flags.inView = entry?.isIntersecting ?? false;
+        if (flags.inView) start();
+      },
+      { threshold: 0.5 },
+    );
+    const ro = new ResizeObserver(() => {
+      measure();
+      start();
+    });
+    io.observe(rail);
+    ro.observe(rail);
+    measure();
+    rail.addEventListener('scroll', onScroll, { passive: true });
+    rail.addEventListener('wheel', touch, { passive: true });
+    rail.addEventListener('pointerenter', onEnter);
+    rail.addEventListener('pointerleave', onLeave);
+    rail.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    rail.addEventListener('focusin', onFocusIn);
+    rail.addEventListener('focusout', onFocusOut);
+    document.addEventListener('visibilitychange', start);
+    // Idle timer: drifting resumes by itself after the quiet time (the loop is only woken by the events above).
+    const wake = window.setInterval(start, DRIFT_RESUME_AFTER_MS / 4);
     return () => {
-      rail.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
+      cancelAnimationFrame(raf);
+      window.clearInterval(wake);
+      io.disconnect();
+      ro.disconnect();
+      rail.style.scrollSnapType = '';
+      rail.removeEventListener('scroll', onScroll);
+      rail.removeEventListener('wheel', touch);
+      rail.removeEventListener('pointerenter', onEnter);
+      rail.removeEventListener('pointerleave', onLeave);
+      rail.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      rail.removeEventListener('focusin', onFocusIn);
+      rail.removeEventListener('focusout', onFocusOut);
+      document.removeEventListener('visibilitychange', start);
     };
-  }, [cards.length, look]);
-
-  function slide(dir: 1 | -1) {
-    const rail = railRef.current;
-    if (!rail) return;
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    rail.scrollBy({ left: dir * rail.clientWidth * 0.8, behavior: calm ? 'auto' : 'smooth' });
-  }
+  }, [cards.length, reduced, paused]);
 
   useSuggestionTracking(cards.length);
 
@@ -298,17 +417,9 @@ export default function RecentlyViewed({
   );
 
   if (signedInOnly && !signedIn) return null;
-  // Looks A and B reserve their height while the cards load (no layout shift; the list is below the fold).
-  if (
-    !visible &&
-    !showSwitch &&
-    !cleared &&
-    !said &&
-    look !== null &&
-    look !== 'current' &&
-    shown.length >= minItems
-  )
-    return <div aria-hidden="true" className={`mt-14 ${look === 'a' ? 'h-[22rem]' : 'h-64'}`} />;
+  // The row reserves its height while the cards load (no layout shift; the list is below the fold).
+  if (!visible && !showSwitch && !cleared && !said && shown.length >= minItems)
+    return <div aria-hidden="true" className="mt-14 h-64" />;
   // An empty list renders nothing; right after "Clear" the heading stays (focus lands there) with the status.
   if (!visible && !showSwitch && !cleared && !said) return null;
 
@@ -330,31 +441,21 @@ export default function RecentlyViewed({
         </h2>
         {visible ? (
           <div className="flex items-center gap-2">
-            {look === 'a' ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    slide(-1);
-                  }}
-                  disabled={edge.start}
-                  aria-label={labels.prev}
-                  className="press hidden size-11 items-center justify-center rounded-pill border border-input-border bg-surface text-ink hover:bg-pill disabled:opacity-40 sm:inline-flex"
-                >
-                  <ChevronLeft aria-hidden="true" className="size-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    slide(1);
-                  }}
-                  disabled={edge.end}
-                  aria-label={labels.next}
-                  className="press hidden size-11 items-center justify-center rounded-pill border border-input-border bg-surface text-ink hover:bg-pill disabled:opacity-40 sm:inline-flex"
-                >
-                  <ChevronRight aria-hidden="true" className="size-5" />
-                </button>
-              </>
+            {overflows && !reduced ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setPaused((p) => !p);
+                }}
+                aria-label={paused ? labels.play : labels.pause}
+                className="press inline-flex size-11 items-center justify-center rounded-pill border border-input-border bg-surface text-ink hover:bg-pill"
+              >
+                {paused ? (
+                  <Play aria-hidden="true" className="size-5" />
+                ) : (
+                  <Pause aria-hidden="true" className="size-5" />
+                )}
+              </button>
             ) : null}
             <button
               type="button"
@@ -391,36 +492,15 @@ export default function RecentlyViewed({
           </p>
         </div>
       ) : null}
-      {/* Columns follow the width of the container, not the window: in a narrow column, viewport breakpoints made
-          four cards of 50 px that overlapped (audit 2026-12-01). */}
-      {visible && look === 'a' ? (
+      {/* One row of image-first tiles in a tinted panel (founder 2026-12-13): scroll-snap, a visible themed scrollbar
+          (`.recent-rail`), keyboard scrolling through the tile links, and a gentle drift (see the effect above). */}
+      {visible ? (
         <ul
           ref={railRef}
-          className="no-scrollbar mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-1"
+          className="recent-rail mt-5 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain rounded-card bg-pill p-2 pb-3"
         >
           {cards.map((c) => (
-            <li
-              key={c.slug}
-              className="w-[44%] min-w-40 shrink-0 snap-start sm:w-[30%] lg:w-[18%] lg:min-w-48"
-            >
-              {c.node}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {visible && look === 'b' ? (
-        <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,7.5rem),1fr))] gap-2 rounded-card bg-pill p-2">
-          {cards.map((c) => (
-            <li key={c.slug} className="min-w-0">
-              {c.node}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {visible && look !== 'a' && look !== 'b' ? (
-        <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
-          {cards.map((c) => (
-            <li key={c.slug} className="min-w-0">
+            <li key={c.slug} className="w-36 shrink-0 snap-start sm:w-40">
               {c.node}
             </li>
           ))}

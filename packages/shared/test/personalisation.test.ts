@@ -7,6 +7,7 @@ import {
   parseRecent,
   pushRecent,
   RECENT_MAX,
+  RECENT_SHOW,
   RECENT_MIN_HOME,
   removeRecent,
   serialiseRecent,
@@ -26,8 +27,22 @@ describe('recently viewed list (browser copy)', () => {
     for (let i = 0; i < 20; i++) list = pushRecent(list, `p-${String(i)}`, t0 + 10_000 + i);
     expect(list).toHaveLength(RECENT_MAX);
     expect(list[0]?.slug).toBe('p-19');
-    expect(RECENT_MAX).toBe(10);
+    expect(RECENT_MAX).toBe(20);
     expect(RECENT_MIN_HOME).toBe(2);
+  });
+
+  it('keeps at most 20, trims a longer stored list to the newest, and the row shows the newest 12', () => {
+    expect(RECENT_SHOW).toBe(12);
+    expect(RECENT_SHOW).toBeLessThanOrEqual(RECENT_MAX);
+    const stored = JSON.stringify(
+      Array.from({ length: 35 }, (_, i) => ({ slug: `s-${String(i)}`, at: t0 + i })),
+    );
+    const list = parseRecent(stored);
+    expect(list).toHaveLength(20);
+    expect(list[0]?.slug).toBe('s-34');
+    expect(list.at(-1)?.slug).toBe('s-15');
+    expect(new Set(list.map((e) => e.slug)).size).toBe(20);
+    expect(list.slice(0, RECENT_SHOW)).toHaveLength(12);
   });
 
   it('ignores anything that is not a product slug', () => {
