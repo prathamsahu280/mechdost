@@ -1,5 +1,6 @@
 'use client';
 
+import { Type } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type InputHTMLAttributes } from 'react';
 import type { LocalityResultDto } from '@mechdost/shared/geo-api';
@@ -42,6 +43,9 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
   const [active, setActive] = useState(-1);
   const [open, setOpen] = useState(false);
   const [announce, setAnnounce] = useState('');
+  // Numeric keypad by default (a PIN is digits); the button switches a phone to the full keyboard for an area name.
+  const [textKeys, setTextKeys] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
 
   useEffect(() => {
@@ -83,20 +87,28 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
       onPinChange(next.pin);
       return;
     }
+    setTextKeys(true);
     if (text === null) onPinChange(''); // never keep the old PIN while an area name is being typed
     setText(next.text);
+    setOpen(true);
   }
 
   function pick(hit: LocalityResultDto) {
     track('locality_pick', { kind: hit.kind });
     setText(null);
     setOpen(false);
+    setTextKeys(false);
     setAnnounce(t('picked', { name: hit.name, pin: hit.pincode }));
     onPinChange(hit.pincode);
     onAreaPick?.(hit);
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (!open && text !== null && results.length > 0 && e.key === 'ArrowDown') {
+      e.preventDefault();
+      setOpen(true); // APG: the down arrow reopens a closed list
+      return;
+    }
     if (!open || results.length === 0) {
       if (e.key === 'Escape' && text !== null) setOpen(false);
       return;
@@ -114,17 +126,35 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
     }
   }
 
-  const showList = open && text !== null && phase !== 'idle';
+  const showList = open && text !== null && phase === 'done' && results.length > 0;
+  const note =
+    open && text !== null
+      ? phase === 'loading'
+        ? t('searching')
+        : phase === 'failed'
+          ? t('failed')
+          : phase === 'done'
+            ? t('none')
+            : null
+      : null;
+  // The list opens below the field; near the bottom tab bar it would hide behind it, so bring the field to the middle once.
+  useEffect(() => {
+    if (showList) inputRef.current?.scrollIntoView({ block: 'center' });
+  }, [showList]);
   const optionId = (i: number) => `${listId}-o${String(i)}`;
   const label = (r: LocalityResultDto) => {
     const o = optionParts(r);
-    return o.place ? t('optionPlace', o) : t('option', { name: o.name, pin: o.pin });
+    return o.place
+      ? t('optionPlace', { name: o.name, pin: o.pin, place: o.place })
+      : t('option', { name: o.name, pin: o.pin });
   };
 
   return (
     <div className="relative">
       <input
         {...rest}
+        ref={inputRef}
+        style={API_MODE ? { paddingInlineEnd: 44 } : undefined}
         role="combobox"
         aria-autocomplete={API_MODE ? 'list' : undefined}
         aria-expanded={showList}
@@ -132,7 +162,7 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
         aria-activedescendant={showList && active >= 0 ? optionId(active) : undefined}
         autoComplete={text === null ? rest.autoComplete : 'off'}
         enterKeyHint={showList ? 'search' : undefined}
-        inputMode={API_MODE ? undefined : 'numeric'}
+        inputMode={API_MODE && textKeys ? 'text' : 'numeric'}
         aria-describedby={
           [rest['aria-describedby'], API_MODE ? `${listId}-hint` : ''].filter((v) => v).join(' ') || undefined
         }
@@ -155,6 +185,28 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
         className={className}
       />
       {API_MODE ? (
+        <button
+          type="button"
+          aria-pressed={textKeys}
+          aria-label={textKeys ? t('toNumber') : t('toText')}
+          title={textKeys ? t('toNumber') : t('toText')}
+          onClick={() => {
+            const next = !textKeys;
+            setTextKeys(next);
+            if (!next && text !== null) {
+              setText(null);
+              onPinChange('');
+            }
+            // The keypad only changes when the field is re-focused with the new mode.
+            inputRef.current?.blur();
+            inputRef.current?.focus();
+          }}
+          className={`absolute end-1 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-input text-muted ${textKeys ? 'bg-pill text-ink' : 'hover:bg-pill'}`}
+        >
+          <Type aria-hidden="true" size={18} />
+        </button>
+      ) : null}
+      {API_MODE ? (
         <span id={`${listId}-hint`} className="sr-only">
           {t('hint')}
         </span>
@@ -169,41 +221,34 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
           aria-label={t('listLabel')}
           className="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-auto rounded-input border border-input-border bg-surface py-1 shadow-lg"
         >
-          {phase === 'loading' ? (
-            <li role="presentation" className="px-3 py-2 text-sm text-muted">
-              {t('searching')}
+          {results.map((r, i) => (
+            <li
+              key={r.id}
+              id={optionId(i)}
+              role="option"
+              aria-selected={i === active}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pick(r);
+              }}
+              className={`flex min-h-11 cursor-pointer flex-col justify-center px-3 py-1.5 text-[15px] text-ink ${i === active ? 'bg-pill font-bold' : 'hover:bg-pill'}`}
+            >
+              <span>{label(r)}</span>
+              {r.delivery !== 'local' ? (
+                <span className="text-xs font-normal text-muted">
+                  {r.delivery === 'courier' ? t('statusCourier') : t('statusNone')}
+                </span>
+              ) : null}
             </li>
-          ) : phase === 'failed' ? (
-            <li role="presentation" className="px-3 py-2 text-sm font-bold text-warning">
-              {t('failed')}
-            </li>
-          ) : results.length === 0 ? (
-            <li role="presentation" className="px-3 py-2 text-sm text-muted">
-              {t('none')}
-            </li>
-          ) : (
-            results.map((r, i) => (
-              <li
-                key={r.id}
-                id={optionId(i)}
-                role="option"
-                aria-selected={i === active}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  pick(r);
-                }}
-                className={`flex min-h-11 cursor-pointer flex-col justify-center px-3 py-1.5 text-[15px] text-ink ${i === active ? 'bg-pill font-bold' : 'hover:bg-pill'}`}
-              >
-                <span>{label(r)}</span>
-                {r.delivery !== 'local' ? (
-                  <span className="text-xs font-normal text-muted">
-                    {r.delivery === 'courier' ? t('statusCourier') : t('statusNone')}
-                  </span>
-                ) : null}
-              </li>
-            ))
-          )}
+          ))}
         </ul>
+      ) : note ? (
+        // Searching, nothing found, or the lookup failed: a plain note under the field (not a listbox: it has no options).
+        <p
+          className={`absolute inset-x-0 top-full z-30 mt-1 rounded-input border border-input-border bg-surface px-3 py-2 text-sm shadow-lg ${phase === 'failed' ? 'font-bold text-warning' : 'text-muted'}`}
+        >
+          {note}
+        </p>
       ) : null}
     </div>
   );

@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { LocalityList } from '@mechdost/shared/geo-api';
@@ -93,5 +94,24 @@ describe('English and Hindi strings', () => {
       );
       expect(`${en[k] ?? ''}${hi[k] ?? ''}`).not.toMatch(/[✓✔☑]/);
     }
+  });
+});
+
+describe('pages that carry the PIN field also carry its strings', () => {
+  // Bug found by the API-mode build (2026-12-13): pages pick their message namespaces, and MISSING_MESSAGE areaSearch
+  // appeared on every page that has the address form. Any page listing `addressForm` must list `areaSearch` too.
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith('.tsx') ? [join(dir, e.name)] : [],
+    );
+  it('every page or layout with addressForm, finder (workshop finder) or the roadside request lists areaSearch', () => {
+    const root = fileURLToPath(new URL('../src/app', import.meta.url));
+    const missing = walk(root).filter((f) => {
+      const src = readFileSync(f, 'utf8');
+      const needs =
+        src.includes("'addressForm'") || src.includes('<RoadsideRequest') || src.includes('<WorkshopFinder');
+      return needs && !src.includes("'areaSearch'");
+    });
+    expect(missing).toEqual([]);
   });
 });

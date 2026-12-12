@@ -52,8 +52,9 @@ export async function searchLocalities(
   }>(
     await db.execute(sql`
       select l.id, l.pincode, l.name_en, l.name_hi, l.kind, pc.district,
-             coalesce(pc.locality, po.name_en) as place_en,
-             coalesce(pc.locality_hi, po.name_hi) as place_hi,
+             -- A courier (remote) PIN's own name is only its district: its main post office says more.
+             case when pc.served_mode = 'remote' then coalesce(po.name_en, pc.locality) else coalesce(pc.locality, po.name_en) end as place_en,
+             case when pc.served_mode = 'remote' then coalesce(po.name_hi, pc.locality_hi) else coalesce(pc.locality_hi, po.name_hi) end as place_hi,
              case
                when ${key} = ${keys.key} then 0
                when ${key} like ${`${likeEscape(keys.key)}%`} then 1
@@ -65,7 +66,7 @@ export async function searchLocalities(
       join pincodes pc on pc.pincode = l.pincode
       left join lateral (
         select p.name_en, p.name_hi from pincode_localities p
-        where p.pincode = l.pincode and p.kind = 'post_office'
+        where p.pincode = l.pincode and p.kind <> 'alias'
         order by p.rank, p.name_en limit 1
       ) po on true
       where ${key} like ${`${likeEscape(keys.key)}%`}

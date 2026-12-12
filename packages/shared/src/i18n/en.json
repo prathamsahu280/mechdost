@@ -14089,6 +14089,8 @@
     "optionPlace": "{name} · {pin} ({place})",
     "statusCourier": "Courier delivery",
     "statusNone": "Not served yet",
-    "failed": "We could not look up areas right now. Type your PIN code instead."
+    "failed": "We could not look up areas right now. Type your PIN code instead.",
+    "toText": "Search by area name",
+    "toNumber": "Use the number keypad"
   }
 }

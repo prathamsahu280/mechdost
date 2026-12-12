@@ -6964,8 +6964,9 @@ name". Saddu is 492014 (its own post office); Mowa has no post office, and by ou
   account and quote address forms (shared `AddressFields`), the seller application, the workshop finder, the workshop
   booking form and the roadside request. Digits behave exactly as before; a letter turns the field into a search. Without an
   API (browser demo) it stays digits-only. The search code (and its Zod schema) loads on the first letter typed.
-- **Mobile keyboard:** the field no longer asks for the numeric keypad (it must allow letters); a person typing a PIN taps
-  the number row once. Cost accepted for the feature; revisit with a "123 / abc" toggle if the founder dislikes it.
+- **Mobile keyboard (lead, 2026-12-13):** the field keeps the numeric keypad by default (`inputmode=numeric`); a small icon button
+  inside the field ("Search by area name" / "Use the number keypad", `aria-pressed`, filled when on, no tick) switches to the full
+  keyboard, and typing a letter on a hardware keyboard switches it automatically. Picking an area returns to numeric.
 - **Analytics (spec 12):** `locality_search {len, results}` and `locality_pick {kind}`; never the typed text.
 - **Not wired yet:** the COD request panel PIN, the mechanic application and Mechanic Network join PIN fields (their PIN is
   plain input, decision 2026-12-10), the partner application form; no admin screen for editing locality rows yet

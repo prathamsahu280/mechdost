@@ -4,7 +4,7 @@ Founder: "yes the customers should be able to search by area name" (after "do we
 Migration 0160 `pincode_localities` (4,433 rows: 4,385 post offices, 35 neighbourhoods, 13 alias rows), seed
 `pnpm db:seed:pincode-localities`, repo `searchLocalities`, API `GET /v1/geo/localities`, shared folding `locality.ts`, web
 `PinAreaInput` wired in AddressFields (checkout, account, quotes, seller application), workshop finder, booking form, roadside
-request. Decision 2026-12-13, specs 12/14/15, deploy runbook, CLAUDE.md. Open: Q-LOC-1..4. Lead: apply 0160, run
+request. Decision 2026-12-13, specs 12/14/15, deploy runbook, CLAUDE.md. Verified 2026-12-13 in a real browser on a local API-mode harness (checkout, roadside, workshop finder; 390 and 1440, en and hi; 28 checks per run incl. axe, no shift, keyboard) and `pin-area-search.spec.ts` 8/8; found and fixed MISSING_MESSAGE areaSearch (pages pick message namespaces). Open: Q-LOC-1..3. Lead: apply 0160, run
 `pnpm db:seed:cg-pincodes` then `pnpm db:seed:pincode-localities` on production; e2e `pin-area-search.spec.ts` needs an API-mode build.
 
 ## 2026-12-11 00:55 IST - Night ship: roadside districts live, card rows + responsive fit pushed

@@ -1464,5 +1464,4 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
   to search with, not reviewed. A Hindi speaker should skim `nameHi` for the town names people actually use.
 - **Q-LOC-3 (Decision, P3) An admin screen to add or fix area names?** Built default: none; the table has `admin_edited` ready. Say so if
   staff should add names (for example a colony a customer asked for that is missing) without a developer.
-- **Q-LOC-4 (Decision, P3) Phone keyboard on the PIN field.** Built default: the PIN field no longer asks for the numeric keypad so letters can
-  be typed. If you prefer the number keypad for PINs, we can add a small "123 / abc" switch.
+- **Q-LOC-4 (closed 2026-12-13)** Phone keyboard: numeric by default with a small keyboard-switch button in the field (built).
