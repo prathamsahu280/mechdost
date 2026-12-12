@@ -123,7 +123,10 @@ export function MechanicRoadside() {
 }
 
 /** The save result, kept by the page: the form is re-created (keyed by version) when the reload after a save lands. */
-type Notice = { ok: boolean; key: string };
+interface Notice {
+  ok: boolean;
+  key: string;
+}
 
 function ProfileForm({
   p,
