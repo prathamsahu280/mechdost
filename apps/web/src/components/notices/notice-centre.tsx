@@ -170,10 +170,10 @@ export function NoticeCentre() {
                       onClick={() => {
                         track('notifications_filter', { filter: f });
                       }}
-                      className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                      className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm whitespace-nowrap focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                         f === filter
-                          ? 'border border-accent bg-accent-soft text-accent-soft-text'
-                          : 'border border-line-card bg-surface text-ink hover:border-accent'
+                          ? 'border border-accent bg-accent-soft font-extrabold text-accent-soft-text shadow-[inset_0_0_0_1px_var(--color-accent)]'
+                          : 'border border-input-border bg-surface font-bold text-ink hover:border-accent'
                       }`}
                     >
                       {t(FILTER_KEY[f])}

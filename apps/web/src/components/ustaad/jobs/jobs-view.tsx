@@ -197,10 +197,10 @@ export function JobsList({ role }: { role: JobRole | null }) {
                 aria-current={r === role ? 'page' : undefined}
                 scroll={false}
                 data-track="ustaad_jobs_filter"
-                className={`inline-flex min-h-12 items-center gap-2 rounded-full px-5 text-[15px] font-bold whitespace-nowrap ${
+                className={`inline-flex min-h-12 items-center gap-2 rounded-full px-5 text-[15px] whitespace-nowrap ${
                   r === role
-                    ? 'border border-accent bg-accent-soft text-accent-soft-text'
-                    : 'border border-line-card bg-surface text-ink hover:border-accent'
+                    ? 'border border-accent bg-accent-soft font-extrabold text-accent-soft-text shadow-[inset_0_0_0_1px_var(--color-accent)]'
+                    : 'border border-input-border bg-surface font-bold text-ink hover:border-accent'
                 }`}
               >
                 {r ? l(`role_${r}`) : t('allRoles')}

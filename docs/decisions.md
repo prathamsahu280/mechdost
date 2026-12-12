@@ -6951,3 +6951,5 @@ setup list, Ustaad level sheet and verification progress), approved/verified bad
 (`ui.save_tick_animation`, off by default) and the signed-in row. Guard: `apps/web/test/no-selection-tick.test.ts` (glyph
 allowlist per file, lucide `Check` allowlist plus a selected-condition proximity check, locale scan, CSS scan). Rejected: swapping the
 tick for a dot or underline (the fill and border already differ by at least 3:1; tokens test pins accent on surface, bg and accent-soft).
+
+Follow-up the same day (accessibility review): the accent-soft filter chips (notification centre, Mechanic Network jobs, admin delivery queue) also carry `font-extrabold` and a 1 px inset accent ring when selected, and the unselected border is `input-border` (3:1) instead of `line-card`, so the state is not colour alone (WCAG 1.4.1) and the chip edge meets 1.4.11.

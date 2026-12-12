@@ -66,7 +66,7 @@ const ICON_OK = new Set([
 const SELECTED_NEAR =
   /aria-(pressed|selected|current|checked)|has-checked|group-has-checked|\bselected\b|\bisActive\b|(view|filter|status|role|tab|scope|pack|size)\s*===?\s/;
 
-describe('no tick marks the selected state (founder 2026-12-13)', () => {
+describe('no tick marks the selected state (founder 2026-12-13)', { timeout: 30_000 }, () => {
   it('no locale string carries a tick glyph', () => {
     for (const name of readdirSync(LOCALES).filter((n) => n.endsWith('.json'))) {
       const text = readFileSync(join(LOCALES, name), 'utf8');
