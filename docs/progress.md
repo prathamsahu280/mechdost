@@ -1,3 +1,12 @@
+## 2026-12-13 - Recently viewed final round: drift on fine pointers only, skills run, a11y fixes (design builder, same branch; not pushed)
+
+Founder go-ahead ("go ahead with whatever u found on the research ... following the hard rules and the skills"). Drift only for `(hover: hover) and (pointer: fine)`
+and not under reduced motion; Pause/Play only where it runs; event `recently_viewed_drift_toggled`. Skills invoked as skills: mechdost-advisor,
+ui-ux-pro-max, accessibility-lead (keyboard, aria, contrast, performance specialists), core-web-vitals (measure-js), web-design-guidelines,
+shadcn-component-review, website-testing, verification-before-completion. Fixed from review: glide-back inside the loop, focus resync, list role,
+scroll padding, price separator, chunk guard, focus after the Pause button goes away; from the audit: section `min-w-0` and a positioned scroller
+(hidden text widened the page). Decision 2026-12-13 (final), learnings L-RV-DEMO-1 and T-RV-1/2.
+
 ## 2026-12-13 - Recently viewed: look B as one scrolling row with drift, cap 20 (design builder, branch `worktree-agent-a23f0b8c8abed9e9e`; not pushed)
 
 Follow-up 2026-12-13: fewer, bigger tiles (2.3 / 4 / 5 by container), newest 8 shown, research-2 with fetched sources, decisions entry added.
