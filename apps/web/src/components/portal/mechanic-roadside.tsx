@@ -28,6 +28,7 @@ export function MechanicRoadside() {
   const [data, setData] = useState<RoadsideMechanicOverview | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'not_mechanic' | 'error'>('loading');
   const [msg, setMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const seen = useRef(new Set<string>());
   const load = useCallback(async () => {
     const res = await roadsideCall<RoadsideMechanicOverview>(locale, '/mechanic/roadside');
@@ -105,7 +106,13 @@ export function MechanicRoadside() {
                 ))}
               </ul>
             </div>
-            <ProfileForm key={profile.version} p={profile} onSaved={() => void load()} />
+            <ProfileForm
+              key={profile.version}
+              p={profile}
+              notice={notice}
+              onNotice={setNotice}
+              onSaved={() => void load()}
+            />
           </>
         ) : (
           <p className="text-sm">{t('mech_closed')}</p>
@@ -115,11 +122,26 @@ export function MechanicRoadside() {
   );
 }
 
-function ProfileForm({ p, onSaved }: { p: MechanicRoadsideProfile; onSaved: () => void }) {
+/** The save result, kept by the page: the form is re-created (keyed by version) when the reload after a save lands. */
+interface Notice {
+  ok: boolean;
+  key: string;
+}
+
+function ProfileForm({
+  p,
+  notice: msg,
+  onNotice: setMsg,
+  onSaved,
+}: {
+  p: MechanicRoadsideProfile;
+  notice: Notice | null;
+  onNotice: (n: Notice | null) => void;
+  onSaved: () => void;
+}) {
   const t = useTranslations('roadside');
   const locale = useLocale();
   const [s, setS] = useState(p);
-  const [msg, setMsg] = useState<{ ok: boolean; key: string } | null>(null);
   const toggle = <K extends 'vehicleTypes' | 'problemTypes'>(
     key: K,
     value: K extends 'vehicleTypes' ? VehicleType : RsaProblemType,
@@ -132,6 +154,7 @@ function ProfileForm({ p, onSaved }: { p: MechanicRoadsideProfile; onSaved: () =
   };
   const save = async (e: SyntheticEvent) => {
     e.preventDefault();
+    setMsg(null);
     const res = await roadsideCall<{ version: number }>(
       locale,
       `/mechanic/roadside/profile/${s.applicationId}`,
