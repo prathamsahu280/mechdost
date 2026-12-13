@@ -7131,3 +7131,9 @@ five seconds or less: the row's drift is an intro, not a loop.
   Tile opens stay the existing `reco_click` (algo `recent`).
 - Rules and tests: `apps/web/src/lib/recent-drift.ts`, `apps/web/test/recent-drift.test.ts`. This supersedes the Pause/Play parts of the
   2026-12-13 entries above; tile sizes (about 2.7 / 5 / 6 visible), cap 20 and newest 8 are unchanged.
+
+## 2026-12-13 — Five founder fixes (header hydration, hero, Ustaad titles, name casing, locked medals)
+
+- **Locked medals:** not-earned medals are greyed (greyscale, faded artwork, lock icon, "Not earned yet" text), superseding the "dashed, never greyed" line of the 2026-11-30 redesign. Earned medals unchanged. No ticks.
+- **Ustaad tab titles:** every `/ustaad/*` page sets its own title from `ustaad.pageTitles` ("<page> · <network name>", staff preview: page word only), via `ustaadPageMetadata`.
+- **Name casing:** a person's name is shown exactly as typed, everywhere; no CSS or helper changes its case. The mismatch ("SATYAJIT SARANGI" vs "Satyajit sarangi") came from typing the name twice (account, network join); the join form now starts from the account name. Stored data is not touched.

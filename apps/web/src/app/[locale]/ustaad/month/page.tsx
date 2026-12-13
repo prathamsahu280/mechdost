@@ -1,11 +1,11 @@
-import type { Metadata } from 'next';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { MonthView } from '@/components/ustaad/board/month-view';
 import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { ustaadPageMetadata } from '@/lib/ustaad/page-metadata';
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const generateMetadata = ustaadPageMetadata('month');
 
 /** Ustaads of the Month (founder 2026-12-08; spec 23 § 9.8): my award and answer, then past winners. */
 export default async function UstaadMonthPage() {

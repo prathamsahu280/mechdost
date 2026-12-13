@@ -139,6 +139,22 @@ export function UstaadJoinFlow({
   const [alreadyMember, setAlreadyMember] = useState(false);
   const router = useRouter();
   const home = localePath('/ustaad', locale);
+  // Founder 2026-12-13: the account said "Satyajit sarangi" and the network card "SATYAJIT SARANGI", because the name was
+  // typed again here from nothing. Nothing in the app changes a name's case (decision 2026-12-13), so the one place that
+  // asks again starts from the account's own spelling; an edited or prefilled name is never overwritten.
+  // Once per visit (a field the person clears is never refilled), clipped to the input's 60 characters, and a stale
+  // "name needed" message goes away with the fill (a11y review 2026-12-13).
+  const accountName = (session?.name.trim() ?? '').slice(0, 60);
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (accountName === '' || prefilled.current) return;
+    prefilled.current = true;
+    setDraft((d) => (d.displayName === '' ? { ...d, displayName: accountName } : d));
+    setErrors((e) => {
+      const { displayName: _cleared, ...rest } = e;
+      return rest;
+    });
+  }, [accountName]);
   useEffect(() => {
     if (!session) return;
     // An object, not a `let`: TypeScript narrows a plain flag after the first check and loses the await gap.

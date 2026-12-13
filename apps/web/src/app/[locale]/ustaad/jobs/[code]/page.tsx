@@ -1,12 +1,12 @@
-import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { JobCodeParam } from '@mechdost/shared/ustaad/dto/local';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { JobDetail } from '@/components/ustaad/jobs/jobs-view';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { ustaadPageMetadata } from '@/lib/ustaad/page-metadata';
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const generateMetadata = ustaadPageMetadata('job');
 
 interface Props {
   params: Promise<{ code: string }>;

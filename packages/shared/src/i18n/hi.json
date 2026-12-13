@@ -8479,7 +8479,6 @@
       "medalsTitle": "मेडल",
       "medalsEarned": "{total} में से {n} मिले",
       "medalEarned": "मिल गया",
-      "medalNotYet": "अभी नहीं",
       "medalProgress": "{have} / {need}",
       "metal_bronze": "कांस्य",
       "metal_silver": "चाँदी",
@@ -8533,7 +8532,8 @@
       "photoErrGeneric": "फ़ोटो सेव नहीं हुई। एक बार फिर कोशिश करो।",
       "photoErrRead": "यह तस्वीर खुल नहीं सकी। कृपया दूसरी चुनें।",
       "shortcutOrders": "मेरे ऑर्डर: दोबारा खरीदें",
-      "shortcutServices": "मेरी सर्विस: मेरे अनुरोध"
+      "shortcutServices": "मेरी सर्विस: मेरे अनुरोध",
+      "medalLocked": "अभी नहीं मिला"
     },
     "qa": {
       "title": "उस्तादों से पूछें",
@@ -11273,6 +11273,36 @@
       "hint": "आपकी सारी खरीदारी। ऑर्डर खोलकर देखें वह कहाँ है, या उसे दोबारा ऑर्डर करें।",
       "servicesTitle": "मेरी सर्विस",
       "servicesHint": "आपके वर्कशॉप सर्विस अनुरोध और हर एक की स्थिति।"
+    },
+    "pageTitles": {
+      "ask": "मदद माँगो",
+      "askNew": "सवाल पूछो",
+      "create": "आज का काम दिखाओ",
+      "area": "मेरे इलाके के मिस्त्री",
+      "discover": "खोजें",
+      "jobs": "नौकरी",
+      "jobsNew": "नौकरी डालो",
+      "job": "नौकरी",
+      "leaderboard": "टॉप उस्ताद",
+      "learn": "उस्ताद की क्लास",
+      "myLocation": "मेरा गैराज नक्शे पर",
+      "me": "मेरा कार्ड",
+      "myPosts": "मेरी पोस्ट",
+      "myReactions": "मेरी प्रतिक्रियाएँ",
+      "standing": "खाते की स्थिति",
+      "workshop": "मेरी वर्कशॉप",
+      "messages": "मैसेज",
+      "conversation": "बातचीत",
+      "month": "महीने का उस्ताद",
+      "network": "मेरा नेटवर्क",
+      "orders": "मेरे ऑर्डर",
+      "post": "पोस्ट",
+      "question": "सवाल",
+      "saved": "मेरी डायरी",
+      "services": "सेवाएँ",
+      "tag": "विषय",
+      "profile": "मिस्त्री की प्रोफ़ाइल",
+      "welcome": "स्वागत गाइड"
     }
   },
   "savings": {

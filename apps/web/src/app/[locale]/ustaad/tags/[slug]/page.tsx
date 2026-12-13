@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { TAG_SLUG_RE } from '@mechdost/shared/ustaad/dto/feed';
 import { ClientMessages } from '@/components/ui/client-messages';
@@ -6,8 +5,9 @@ import { MemberGate } from '@/components/ustaad/common';
 import { TagScreen } from '@/components/ustaad/feed/feed-screens';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
 import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
+import { ustaadPageMetadata } from '@/lib/ustaad/page-metadata';
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const generateMetadata = ustaadPageMetadata('tag');
 
 interface Props {
   params: Promise<{ slug: string }>;

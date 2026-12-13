@@ -389,8 +389,9 @@ Fixed metal colours, the same in light and dark (they are objects, like real med
 `apps/web/src/app/[locale]/ustaad/ustaad.css` and used only in the network: medal metals bronze `#8a4f22 → #f0c08e`,
 silver `#7b8796 → #ffffff`, gold `#9a6a06 → #ffe08a` (conic sheen), enamel navy `#14305a` or orange `#b8380f`;
 emblem metals steel, bronze, silver, gold and orange enamel (linear sheen). Text never sits on a metal: names, rules,
-progress and the "You" mark use theme tokens (`ink`, `muted`, `brass-text`) on the page surface. Not-yet medals and
-emblems ahead are dashed or outlined in `muted`, never greyed to invisibility. Motion (shine sweep, progress fill,
+progress and the "You" mark use theme tokens (`ink`, `muted`, `brass-text`) on the page surface. Not-yet medals (founder
+2026-12-13, replaces the dashed-outline rule) are drained to grey (`grayscale(1)`, artwork opacity 0.7, ribbon 0.35), carry a
+lock in the disc and the words "Not earned yet" at full text contrast, no tick; emblems ahead stay outlined in `muted`. Motion (shine sweep, progress fill,
 celebration rays, confetti, rise) is transform and opacity only and stops with `prefers-reduced-motion`. Decision:
 `docs/decisions.md` 2026-11-30 "Mechanic Network redesign approved".
 
@@ -625,3 +626,7 @@ name (13 px bold), price in the heading font. `scroll-snap-type: x mandatory`; t
 `--color-muted` on `--color-line`). Header: title, then Clear as a text link (no border or fill; `accent-soft-text` token, 5.4:1 on white and 4.9:1 on the page in light, 9.7:1 on the dark surface; underline on hover and focus; 44 px target) and no Pause button. On a hover-capable mouse the row drifts once, slowly, for at most 4 s
 after it first comes into view (WCAG 2.2.2 five-second exemption); hover, press, click, wheel, focus or a key (anywhere on the page) stops it for the rest of the page view
 (rules: `docs/decisions.md` 2026-12-13, no Pause button); reduced motion or a touch device = no drift (phones keep peek and swipe). Light and dark use tokens only.
+
+### Person names (2026-12-13)
+
+Names are shown exactly as typed: never `uppercase`, `capitalize` or a title-case helper on a name element (initials in avatar circles are the only upper-casing). Guard: `apps/web/test/person-name-casing.test.ts`.
