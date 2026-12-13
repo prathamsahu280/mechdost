@@ -3592,3 +3592,11 @@ empty cart (test `apps/web/test/cart-stale-quote.test.ts`).
 
 `home-range.ts` (seeded 60 s rotation, 96 pool, `available=true`), `api-source.ts` (`availableOnly`), tests in
 `apps/web/test/home-range.test.ts` and `apps/api/test/public-cache-rules.test.ts`; spec 02 + decisions updated.
+
+## 2026-12-14 - Log, code and database audit (audit agent, branch `worktree-agent-afcac00bd532d4804`; not pushed)
+
+Founder: "check all the server logs and audit the code and database". Full table and triage: `docs/qa/log-audit-2026-12-14.md`. Fixed: (1) three worker sweeps
+skip and report a list row without its key (UNDEFINED_VALUE; proof the row was foreign: empty `data_export_requests`); (2) product page drops a
+photo with a size hole instead of a 500; (3) migration `0161_advisor_search_path_and_indexes` (5 functions get a fixed search_path, duplicate
+pincodes GiST index dropped, index on `order_groups.coupon_id`). `ops_apply_failed` every 10 min is a silent idle connection on `opsPool`:
+proposal only (Q-AUDIT-2). R2 vehicle photo bucket unreachable at start: Q-AUDIT-1. Before pushing: apply 0161, confirm the 504s stop after the deploy.
