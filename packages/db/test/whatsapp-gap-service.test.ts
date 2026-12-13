@@ -218,7 +218,7 @@ describe('service.refund_processed: a service-bill refund is processed', () => {
       userId: f.customer,
       orderCode: 'SR-RPR-2026-4H2MNP',
     };
-    expect(await queueRefundProcessedWhatsApp(t(), input)).toBeUndefined();
+    await queueRefundProcessedWhatsApp(t(), input);
     expect(await sent('service.refund_processed')).toHaveLength(0);
     await switchOn('service.refund_processed');
     await queueRefundProcessedWhatsApp(t(), input);

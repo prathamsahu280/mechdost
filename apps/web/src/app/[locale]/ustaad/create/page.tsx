@@ -1,10 +1,10 @@
-import type { Metadata } from 'next';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { Composer } from '@/components/ustaad/feed/composer';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { ustaadPageMetadata } from '@/lib/ustaad/page-metadata';
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const generateMetadata = ustaadPageMetadata('create');
 
 interface Props {
   searchParams?: Promise<{ story?: string }>;

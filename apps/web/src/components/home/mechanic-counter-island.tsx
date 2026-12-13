@@ -14,7 +14,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useSession } from '@/demo/session-state';
 import { LevelEmblem } from '@/components/site/level-emblem';
 import { partnerKindsOf } from '@/lib/partner-space';
-import { mechanicModeFor, mechanicModeOn, mechanicRoadsideOn } from '@/lib/mechanic-mode';
+import { mechanicModeFor, mechanicModeOn } from '@/lib/mechanic-mode';
+import { useMechanicRoadsideOn } from '@/lib/use-mechanic-roadside';
 import { loadMechanicCounter, payRange, type MechanicCounter } from '@/lib/mechanic-counter';
 
 export interface MechanicCounterCopy {
@@ -204,6 +205,7 @@ export function MechanicCounterIsland({
   const [data, setData] = useState<MechanicCounter | null>(null);
   const wanted = mechanicModeFor(kinds, mechanicModeOn());
   const animate = useRef<boolean | null>(null);
+  const roadsideOn = useMechanicRoadsideOn();
 
   useEffect(() => {
     if (!wanted) return;
@@ -427,7 +429,7 @@ export function MechanicCounterIsland({
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-white/70" />
               </Link>
             </li>
-            {mechanicRoadsideOn() ? (
+            {roadsideOn ? (
               <li>
                 <Link href={hrefs.roadsideJobs} data-track="home_mx_roadside_jobs" className={NAV_ROW}>
                   {copy.roadsideJobs}

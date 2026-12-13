@@ -11,6 +11,9 @@ import type { Locale } from '@/i18n/routing';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
 // The ID card, meters and My choices controls of the redesign (2026-11-30).
 import '../ustaad-id.css';
+import { ustaadPageMetadata } from '@/lib/ustaad/page-metadata';
+
+export const generateMetadata = ustaadPageMetadata('me');
 
 interface Props {
   params: Promise<{ locale: Locale }>;

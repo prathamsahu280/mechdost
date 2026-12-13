@@ -7,7 +7,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { lazy, Suspense, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import type { SavedAddress } from '@mechdost/shared/account-api';
 import { partsFromSaved, splitAddressLine } from '@mechdost/shared/address-parts';
+import { SavingLine } from '@/components/savings/saving-line';
 import { track } from '@/lib/analytics';
+import { checkoutSavingsPaise, savingsBand } from '@mechdost/shared/savings';
 import { armReceipt } from '@/lib/receipt/arm';
 import { formatPrice } from '@/lib/format';
 import { MechanicPriceNote } from './mechanic-price-note';
@@ -263,6 +265,22 @@ export function CheckoutForm() {
     coinDiscountPaise: coinDiscount,
     couponDiscountPaise: couponDiscount,
   });
+  // "You save" on this order (decision 2026-12-13): the quote's printed-MRP and free-delivery saving plus the coupon
+  // and Coins picked here. Real data mode: the server's estimate only (null = admin switched "Your savings" off).
+  const savingsOn = realData ? Boolean(pricing.quote?.savingsEstimate) : true;
+  const saving = savingsOn
+    ? checkoutSavingsPaise(pricing.savings, { couponPaise: couponDiscount, coinsPaise: coinDiscount })
+    : 0;
+  const savingExcluded = pricing.savings.excludedLines;
+  useEffect(() => {
+    if (saving <= 0) return;
+    track('savings_viewed', {
+      surface: 'checkout',
+      state: 'estimate',
+      band: savingsBand(saving),
+      excluded: Math.min(savingExcluded, 99),
+    });
+  }, [saving, savingExcluded]);
   const prefix = locale === 'hi' ? '/hi' : '';
   // A press while the quote is still loading would do nothing: the button shows a pending state instead (QA 2026-11-16, bug 4).
   const checkingPrices = realData && pricing.status === 'loading';
@@ -779,6 +797,7 @@ export function CheckoutForm() {
             <dd className="font-heading text-xl font-extrabold">{formatPrice(payablePaise)}</dd>
           </div>
         </dl>
+        <SavingLine paise={saving} variant="checkout" />
         {/* The hint names the threshold the server applied to each shop's group (PIN, shop or city), so it never
             disagrees with the charge (QA 2026-11-16, bug 7). The demo has no quote and keeps the city setting. */}
         {pricing.quote ? (

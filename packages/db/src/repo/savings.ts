@@ -309,6 +309,72 @@ export async function orderSavingsForCustomer(
 }
 
 /**
+ * The total saving of each of the customer's checkouts (order list rows, decision 2026-12-13): the same figure as
+ * `orderSavingsForCustomer().totalPaise` for every group in one go (three queries, no per-order round trip). Delivered
+ * parts read the ledger (net of refunds), parts on their way their own snapshot; cancelled and rejected parts count 0.
+ * Scoped to `userId`, so a foreign group id is simply absent (rule 3). Groups with nothing saved are 0.
+ */
+export async function groupSavingsTotals(
+  db: Tx,
+  userId: string,
+  groupIds: readonly string[],
+): Promise<Map<string, number>> {
+  const out = new Map<string, number>(groupIds.map((id) => [id, 0]));
+  if (groupIds.length === 0) return out;
+  const subs = await db
+    .select({ groupId: orders.groupId, ...factColumns })
+    .from(orders)
+    .where(and(eq(orders.userId, userId), inArray(orders.groupId, [...groupIds])));
+  const live = subs.filter((o) => o.status !== 'cancelled' && o.status !== 'rejected');
+  const delivered = live.filter((o) => o.status === 'delivered').map((o) => o.id);
+  const onTheWay = live.filter((o) => o.status !== 'delivered');
+  const ledger =
+    delivered.length === 0
+      ? []
+      : await db
+          .select({ orderId: customerSavingsEntries.orderId, totalPaise: customerSavingsEntries.totalPaise })
+          .from(customerSavingsEntries)
+          .where(inArray(customerSavingsEntries.orderId, delivered));
+  const items =
+    onTheWay.length === 0
+      ? []
+      : await db
+          .select({
+            id: orderItems.id,
+            orderId: orderItems.orderId,
+            qty: orderItems.qty,
+            unitPaise: orderItems.unitPaise,
+            mrpPaise: orderItems.mrpPaise,
+          })
+          .from(orderItems)
+          .where(
+            inArray(
+              orderItems.orderId,
+              onTheWay.map((o) => o.id),
+            ),
+          );
+  const groupOf = new Map(subs.map((o) => [o.id, o.groupId]));
+  const add = (orderId: string, paise: number) => {
+    const g = groupOf.get(orderId);
+    if (g !== undefined) out.set(g, (out.get(g) ?? 0) + paise);
+  };
+  for (const r of ledger) add(r.orderId, r.totalPaise);
+  for (const o of onTheWay) {
+    const b = savingsBreakdown({
+      lines: items
+        .filter((i) => i.orderId === o.id)
+        .map((i) => ({ itemId: i.id, qty: i.qty, unitPaise: i.unitPaise, mrpPaise: i.mrpPaise })),
+      couponPaise: o.couponDiscountPaise,
+      coinsPaise: o.coinDiscountPaise,
+      deliveryWaivedPaise: o.deliveryWaivedPaise,
+    });
+    add(o.id, b.totalPaise);
+  }
+  for (const [g, v] of out) out.set(g, Math.max(0, v));
+  return out;
+}
+
+/**
  * Daily price history (design 2026-11-25, Consumer Protection E-Commerce amendment from 1 Jan 2027): per live pack and
  * live city, the printed MRP and the lowest customer price among live listings (admin city price, else the shop's;
  * MechDost never sells below what a shop is paid). One row per IST day; a second run that day writes nothing.

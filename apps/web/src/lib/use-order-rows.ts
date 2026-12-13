@@ -16,6 +16,8 @@ export interface OrderRow {
   items: number | null;
   /** `order` locale key for the status. */
   statusKey: ReturnType<typeof orderStatusKey>;
+  /** What this order saves the customer (decision 2026-12-13); 0 = no line. API mode only: the demo store has no snapshot. */
+  savingsPaise: number;
   /** Every part is delivered, cancelled or rejected: "Order again" is offered (audience entry 2026-11-22). */
   reorderable: boolean;
 }
@@ -46,6 +48,7 @@ export async function loadOrderPage(locale: string, cursor?: string): Promise<Or
         placedAt: o.placedAt,
         totalPaise: orderListTotalPaise(o),
         items: null,
+        savingsPaise: o.savingsPaise ?? 0,
         statusKey: orderStatusKey(part?.status ?? 'placed'),
         reorderable: o.orders.every((p) => p.status === 'delivered' || isClosedStatus(p.status)),
       };
@@ -84,6 +87,7 @@ export function useOrderRows(): OrderRows {
       placedAt: o.createdAt,
       totalPaise: o.totalPaise,
       items: o.lines.length,
+      savingsPaise: 0,
       statusKey: `stage_${ORDER_STAGES[o.stage] ?? 'placed'}`,
       reorderable: o.stage === ORDER_STAGES.length - 1 || Boolean(o.cancellation ?? o.rejection),
     })),

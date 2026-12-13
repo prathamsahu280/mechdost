@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
@@ -7,8 +6,9 @@ import { guardUstaadPage } from '@/lib/ustaad/page-guard';
 import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 // The ID card, meters and My choices controls of the redesign (2026-11-30).
 import '../../ustaad-id.css';
+import { ustaadPageMetadata } from '@/lib/ustaad/page-metadata';
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const generateMetadata = ustaadPageMetadata('profile');
 
 interface Props {
   params: Promise<{ handle: string }>;

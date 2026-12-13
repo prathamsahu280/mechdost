@@ -37,6 +37,8 @@ export default async function CheckoutPage() {
             'categories',
             'gstStates',
             'coupons',
+            // "You save" line in the summary (decision 2026-12-13).
+            'savings',
             // Cash on delivery on request (founder ruling 2026-11-26).
             'codRequest',
             'accountApi',

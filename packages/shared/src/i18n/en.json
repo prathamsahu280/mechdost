@@ -8479,7 +8479,6 @@
       "medalsTitle": "Medals",
       "medalsEarned": "{n} of {total} earned",
       "medalEarned": "Earned",
-      "medalNotYet": "Not yet",
       "medalProgress": "{have} / {need}",
       "metal_bronze": "Bronze",
       "metal_silver": "Silver",
@@ -8533,7 +8532,8 @@
       "photoErrGeneric": "The photo did not save. Please try once more.",
       "photoErrRead": "This picture could not be opened. Please choose another one.",
       "shortcutOrders": "My orders: buy again",
-      "shortcutServices": "My services: my requests"
+      "shortcutServices": "My services: my requests",
+      "medalLocked": "Not earned yet"
     },
     "qa": {
       "title": "Ask the Ustaads",
@@ -11273,6 +11273,36 @@
       "hint": "Everything you bought. Tap an order to see where it is, or order it again.",
       "servicesTitle": "My services",
       "servicesHint": "Your workshop service requests and where each one stands."
+    },
+    "pageTitles": {
+      "ask": "Ask for help",
+      "askNew": "Ask a question",
+      "create": "Show your work",
+      "area": "Mechanics near me",
+      "discover": "Discover",
+      "jobs": "Jobs",
+      "jobsNew": "Post a job",
+      "job": "Job",
+      "leaderboard": "Top Ustaads",
+      "learn": "Learn",
+      "myLocation": "Pin my garage",
+      "me": "My card",
+      "myPosts": "My posts",
+      "myReactions": "My reactions",
+      "standing": "Account standing",
+      "workshop": "My workshop",
+      "messages": "Messages",
+      "conversation": "Conversation",
+      "month": "Ustaad of the Month",
+      "network": "My network",
+      "orders": "My orders",
+      "post": "Post",
+      "question": "Question",
+      "saved": "Saved",
+      "services": "Services",
+      "tag": "Topic",
+      "profile": "Mechanic profile",
+      "welcome": "Welcome guide"
     }
   },
   "savings": {
@@ -11283,6 +11313,8 @@
     "order": "You saved {amount} vs the maker's printed MRP on this order",
     "orderEstimate": "You save about {amount} vs the maker's printed MRP on this order",
     "cart": "Estimated saving vs the maker's printed MRP",
+    "checkoutLine": "You save {amount} on this order",
+    "listLine": "You save {amount}",
     "comp_mrp": "Price below the printed MRP",
     "comp_coupon": "Coupon",
     "comp_coins": "MechDost Coins",

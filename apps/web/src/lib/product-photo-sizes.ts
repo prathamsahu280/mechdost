@@ -21,8 +21,8 @@ export const PHOTO_SIZES = {
   reco: '(min-width: 1024px) 240px, (min-width: 760px) 30vw, 50vw',
   /** Compare table column (max-w 13rem). */
   compare: '208px',
-  /** Recently viewed strip. */
-  recent: '64px',
+  /** Recently viewed strip: about 2.7 / 5 / 6 tiles across (founder 2026-12-13, tiles up to ~202 px). */
+  recent: '(min-width: 1024px) 210px, (min-width: 640px) 20vw, 85px',
 } as const;
 
 /**

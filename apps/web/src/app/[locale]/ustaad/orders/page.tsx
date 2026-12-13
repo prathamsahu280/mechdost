@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
@@ -6,8 +5,9 @@ import { NetworkOrders } from '@/components/ustaad/orders/network-records';
 import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 import type { Locale } from '@/i18n/routing';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { ustaadPageMetadata } from '@/lib/ustaad/page-metadata';
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const generateMetadata = ustaadPageMetadata('orders');
 
 interface Props {
   params: Promise<{ locale: Locale }>;
@@ -31,7 +31,17 @@ export default async function UstaadOrdersPage({ params }: Props) {
         <p className="text-[15px] text-muted">{t('hint')}</p>
       </header>
       <ClientMessages
-        namespaces={['ustaad.shell', 'ustaad.standing', 'ustaad.labels', 'account', 'order', 'request']}
+        namespaces={[
+          'ustaad.shell',
+          'ustaad.standing',
+          'ustaad.labels',
+          'account',
+          'order',
+          'savings',
+          'request',
+          'quote',
+          'segments',
+        ]}
       >
         <MemberGate>
           <NetworkOrders />

@@ -11,7 +11,9 @@ const worker = readFileSync(new URL('../src/worker.ts', import.meta.url), 'utf8'
 
 describe('worker pool wiring', () => {
   it('never reassigns the shared pool that long-lived parts hold', () => {
-    expect(worker).toMatch(/const \{ db, sql \} = createDb\(/);
+    // Since 2026-12-13 the shared pool is self-healing: `db`/`sql` are stable handles over a pool that recycles itself.
+    expect(worker).toMatch(/const sharedPool = createSelfHealingDb\(/);
+    expect(worker).toMatch(/const \{ db, sql \} = sharedPool;/);
     expect(worker).not.toMatch(/\(\{ db, sql \} =/);
   });
 

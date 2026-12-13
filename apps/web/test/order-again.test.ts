@@ -63,9 +63,10 @@ describe('where the button lives (budget)', () => {
     /components\/account\/order-again'|\.\/order-again'|account\/order-again/.test(readFileSync(f, 'utf8')),
   );
   const rel = (f: string) => f.slice(root.length + 1).replaceAll('\\', '/');
-  it('only the account area and the two order views import it', () => {
+  it('only the shared account lists and the two order views import it', () => {
+    // record-lists.tsx holds the account / Mechanic Network order lists (2026-12-13).
     expect(importers.map(rel).sort()).toEqual([
-      'components/account/account-area.tsx',
+      'components/account/record-lists.tsx',
       'components/commerce/order-view-api.tsx',
       'components/commerce/order-view.tsx',
     ]);

@@ -9,6 +9,7 @@ import type { CustomerRefund } from '@mechdost/shared/refunds-api';
 import { earnedCoinsOf, type CoinRewardState, type EarnedCoins } from '@mechdost/shared/coins';
 import type { Keyring } from '../crypto';
 import { customerRefundsByOrder } from './refunds';
+import { groupSavingsTotals } from './savings';
 import { decodeCursor, encodeCursor, pageSize } from './cursor';
 import {
   auditLog,
@@ -59,6 +60,11 @@ export interface MyOrderSummary {
   orders: { code: string; status: string; totalPaise: number }[];
 }
 
+/** One row of the order list: the summary plus what the order saves the customer (decision 2026-12-13; 0 = no line). */
+export interface MyOrderListRow extends MyOrderSummary {
+  savingsPaise: number;
+}
+
 /** Coins of the parts still on their way or delivered (code review 2026-11-14); null when none. */
 function liveCoins(
   subs: readonly { status: string; coinsRedeemed: number; coinDiscountPaise: number }[],
@@ -81,7 +87,7 @@ export async function listMyOrders(
   db: Tx,
   userId: string,
   page: { limit?: number; cursor?: string | null } = {},
-): Promise<{ orders: MyOrderSummary[]; nextCursor: string | null }> {
+): Promise<{ orders: MyOrderListRow[]; nextCursor: string | null }> {
   const limit = pageSize(page.limit, 20, 50);
   const after = page.cursor ? decodeCursor(page.cursor, 'timestamp') : null;
   const rows = await db
@@ -119,6 +125,11 @@ export async function listMyOrders(
       ),
     )
     .orderBy(orders.subNo);
+  const savings = await groupSavingsTotals(
+    db,
+    userId,
+    groups.map((g) => g.id),
+  );
   const summaries = groups.map((g) => ({
     code: g.code,
     placedAt: g.createdAt,
@@ -126,6 +137,7 @@ export async function listMyOrders(
     placedTotalPaise: g.totalPaise,
     paymentMethod: g.paymentMethod,
     paymentStatus: g.paymentStatus,
+    savingsPaise: savings.get(g.id) ?? 0,
     orders: subs
       .filter((s) => s.groupId === g.id)
       .map(({ code, status, totalPaise }) => ({ code, status, totalPaise })),

@@ -149,7 +149,8 @@ describe('launcher clear spot at rest (founder 2026-12-03, Q-LAUNCH-1 B)', () =>
   });
   it('phone first views keep controls out of the button lane', () => {
     expect(read('components/catalogue/shop-browser.tsx')).toContain(
-      'max-tab:justify-self-start max-tab:px-6',
+      // UI review round 2 (2026-12-13) normalised the button padding; staying out of the lane is justify-self-start.
+      'max-tab:justify-self-start',
     );
     expect(read('components/home/hero.tsx')).toContain('max-sm:mr-[60px]');
     for (const f of [

@@ -1,11 +1,11 @@
-import type { Metadata } from 'next';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { AskList } from '@/components/ustaad/qa/ask-list';
 import { parseQuestionFilter } from '@/lib/ustaad/qa-view';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { ustaadPageMetadata } from '@/lib/ustaad/page-metadata';
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const generateMetadata = ustaadPageMetadata('ask');
 
 interface Props {
   searchParams?: Promise<{ filter?: string }>;

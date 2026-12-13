@@ -207,6 +207,12 @@ export function refundNotePhrase(paidOnline: boolean, locale: PhraseLocale): str
 
 export const rupees = (paise: number): string => formatINR(paise);
 
+/** The receipt's own "You save" line (decision 2026-12-13): a line break + the line, or '' when nothing was saved. */
+export function savingLinePhrase(paise: number, locale: PhraseLocale): string {
+  if (paise <= 0) return '';
+  return locale === 'hi' ? `\nआपकी बचत: ${rupees(paise)}` : `\nYou save: ${rupees(paise)}`;
+}
+
 /** `2026-11-20` → "20 Nov 2026" / "20 नव॰ 2026" (IST calendar date, no clock time). */
 export function emailDate(isoDate: string, locale: PhraseLocale): string {
   const d = new Date(`${isoDate}T00:00:00+05:30`);

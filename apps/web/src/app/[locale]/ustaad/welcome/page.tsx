@@ -3,6 +3,9 @@ import { ClientMessages } from '@/components/ui/client-messages';
 import { TutorialCards } from '@/components/ustaad/tutorial/tutorial-cards';
 import type { Locale } from '@/i18n/routing';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { ustaadPageMetadata } from '@/lib/ustaad/page-metadata';
+
+export const generateMetadata = ustaadPageMetadata('welcome');
 
 interface Props {
   params: Promise<{ locale: Locale }>;

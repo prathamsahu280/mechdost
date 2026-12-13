@@ -63,7 +63,8 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
   {
     id: 'notifications',
     icon: Bell,
-    prefixes: ['notifications.'],
+    // ops.status_report_* (2-hourly founder report, 2026-12-13) sits with the other messages.
+    prefixes: ['notifications.', 'ops.'],
     link: { section: 'notifications' },
   },
   {

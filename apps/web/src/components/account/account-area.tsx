@@ -4,7 +4,6 @@ import { SessionEndedNotice } from '../auth/session-ended-notice';
 import {
   BadgeCheck,
   Bell,
-  ChevronRight,
   Coins,
   CreditCard,
   Heart,
@@ -57,17 +56,16 @@ import { CoinsSection } from './coins-section';
 import { useTickets } from '@/demo/support';
 import { SupportSection } from './support-section';
 import { useHydrated } from '@/demo/store';
-import { useMoreRows, type MoreRows } from '@/lib/paged-rows';
-import { loadOrderPage, useOrderRows } from '@/lib/use-order-rows';
+import { useOrderRows } from '@/lib/use-order-rows';
 import { OrdersList, QuotesList, ServicesList } from './record-lists';
-import { loadServicePage, useServiceRows } from '@/lib/use-service-rows';
-import { loadQuotePage, useQuoteRows } from '@/lib/use-quote-rows';
+import { useServiceRows } from '@/lib/use-service-rows';
+import { useQuoteRows } from '@/lib/use-quote-rows';
 import { DATA_MODE, SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { signOutEverywhere } from '@/lib/auth/sign-out';
 import { useEmailStatus } from '@/lib/auth/use-email-status';
 import { EmailPill, VerifyEmailCard } from './verify-email';
-import { formatDate, formatPrice } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { loginHref } from '@/lib/record-links';
 import { ACCOUNT_SECTIONS, type AccountSection } from '@/lib/sections';
 import { SaveTickLabel, useSaveTick } from '../ui/save-tick';
@@ -139,8 +137,6 @@ const primary =
   'press inline-flex min-h-11 items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover';
 const quiet =
   'press inline-flex min-h-11 items-center justify-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill';
-const row =
-  'flex min-h-14 items-center gap-3 rounded-tile border border-line-card bg-surface p-4 shadow-card hover:bg-pill';
 
 function usePrefix() {
   return useLocale() === 'hi' ? '/hi' : '';
