@@ -1,3 +1,11 @@
+## 2026-12-13 07:25 IST - Night ship ledger (lead): batch 1 live, roadside mechanics on, batch 2 merged here
+
+- **Live:** `f84eb587f` (pool lifetime back to 1 h, outage fix) and `874ee6c25` batch 1: no selection ticks site-wide, roadside profile "Saved." fix, deterministic clock and timing tests. CI and Deploy green; DB-backed endpoints about 0.4 s at +30 min.
+- **Production switch:** `roadside.mechanics_enabled` on for RPR (settings row plus `audit_log`, founder as actor) after the browser test reported SAFE TO SWITCH ON. `/v1/site/mechanic-mode` returns `roadside:true`.
+- **Merged on this branch, not pushed (batch 2):** Recently viewed (newest 8, bigger tiles, drift on fine pointers only) and search by area name (migration `0160_pincode_localities` with its snapshot). Before pushing: finish gates and full tests, apply 0160, run `pnpm db:seed:cg-pincodes` then `pnpm db:seed:pincode-localities` (dry run first), verify "Mowa" returns 492014 and 492008.
+- **Held for the founder:** WhatsApp gap branch (`order.routed` WhatsApp switch is already on in production, so wiring its sender starts messages to shops; six new templates need wording approval) and the outage guardrails branch (connection-pool change, ship in daytime with a watched soak of at least 2 h).
+- **Unfinished:** admin Option B production build (sections, locators and skills outstanding), Mechanic Network My orders and My services (cart DB tests and checks), UI consistency agent (still running at shutdown), per-order savings (not started).
+
 ## 2026-12-13 - No ticks on selected controls (builder, branch `worktree-agent-a3f1d84e5dfd7abe6`; not pushed)
 
 Founder, on the admin delivery queue chips: "i hate this with a passion so this should be nowhere in the website" (the check on the
