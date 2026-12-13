@@ -5,8 +5,10 @@
  * reverse the savings in proportion, telescoping so repeated partial refunds never reverse more than was saved.
  */
 import fc from 'fast-check';
+import { savingLinePhrase } from '../src/email-phrases';
 import { describe, expect, it } from 'vitest';
 import {
+  checkoutSavingsPaise,
   lineMrpSaving,
   savingsBand,
   savingsBreakdown,
@@ -244,5 +246,51 @@ describe('savingsBand (analytics, never the amount)', () => {
       'lt_2000',
       'gte_2000',
     ]);
+  });
+});
+
+describe('checkoutSavingsPaise', () => {
+  it('adds the server estimate and the coupon and Coins chosen on the checkout screen', () => {
+    expect(
+      checkoutSavingsPaise({ mrpPaise: 1_500, deliveryPaise: 4_000 }, { couponPaise: 300, coinsPaise: 200 }),
+    ).toBe(6_000);
+  });
+  it('is 0 when nothing saved, and refuses fractions or negatives', () => {
+    expect(checkoutSavingsPaise({ mrpPaise: 0, deliveryPaise: 0 }, { couponPaise: 0, coinsPaise: 0 })).toBe(
+      0,
+    );
+    expect(() =>
+      checkoutSavingsPaise({ mrpPaise: 1.5, deliveryPaise: 0 }, { couponPaise: 0, coinsPaise: 0 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      checkoutSavingsPaise({ mrpPaise: 0, deliveryPaise: 0 }, { couponPaise: -1, coinsPaise: 0 }),
+    ).toThrow(RangeError);
+  });
+});
+
+describe('the order saving, end to end in the pure function', () => {
+  it('rounds nothing (integer paise), skips a line with no MRP or MRP at or below the price, multiplies by qty', () => {
+    const b = savingsBreakdown({
+      lines: [
+        line('a', 3, 9_999, 10_000), // 3 x 1
+        line('b', 1, 500, null), // no MRP
+        line('c', 2, 700, 700), // MRP = price
+        line('d', 1, 900, 800), // MRP below price
+      ],
+      couponPaise: 0,
+      coinsPaise: 0,
+      deliveryWaivedPaise: 0,
+    });
+    expect(b.mrpPaise).toBe(3);
+    expect(b.totalPaise).toBe(3);
+    expect(b.excludedLines).toBe(1);
+  });
+});
+
+describe('the receipt email line', () => {
+  it('is empty when nothing was saved, else a line break and "You save" in the recipient language', () => {
+    expect(savingLinePhrase(0, 'en')).toBe('');
+    expect(savingLinePhrase(38_000, 'en')).toBe('\nYou save: ₹380.00');
+    expect(savingLinePhrase(38_000, 'hi')).toBe('\nआपकी बचत: ₹380.00');
   });
 });

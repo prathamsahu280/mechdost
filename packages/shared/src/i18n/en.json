@@ -11313,6 +11313,8 @@
     "order": "You saved {amount} vs the maker's printed MRP on this order",
     "orderEstimate": "You save about {amount} vs the maker's printed MRP on this order",
     "cart": "Estimated saving vs the maker's printed MRP",
+    "checkoutLine": "You save {amount} on this order",
+    "listLine": "You save {amount}",
     "comp_mrp": "Price below the printed MRP",
     "comp_coupon": "Coupon",
     "comp_coins": "MechDost Coins",

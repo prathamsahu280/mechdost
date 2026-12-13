@@ -299,6 +299,8 @@ const myOrders = createRoute({
       z.object({
         orders: z.array(
           Summary.extend({
+            /** What the order saved the customer (decision 2026-12-13); 0 when nothing or the admin switched it off. */
+            savingsPaise: z.number().int(),
             orders: z.array(z.object({ code: z.string(), status: z.string(), totalPaise: z.number().int() })),
           }),
         ),
@@ -445,9 +447,15 @@ export function checkoutRoutes(deps: AppDeps, cache: SessionCache) {
     })
     .openapi(myOrders, async (c) => {
       const page = await listMyOrders(deps.db, c.get('auth').user.id, c.req.valid('query'));
+      // Admin switch "Show Your savings" off: every surface shows nothing, the ledger keeps being written.
+      const savingsOn = await globalFlagSetting(deps.db, 'customers.savings_enabled');
       return c.json(
         {
-          orders: page.orders.map((r) => ({ ...r, placedAt: r.placedAt.toISOString() })),
+          orders: page.orders.map((r) => ({
+            ...r,
+            savingsPaise: savingsOn ? r.savingsPaise : 0,
+            placedAt: r.placedAt.toISOString(),
+          })),
           nextCursor: page.nextCursor,
         },
         200,

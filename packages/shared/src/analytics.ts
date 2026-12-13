@@ -1465,7 +1465,7 @@ export const CLIENT_EVENT_SCHEMAS = {
   // order code or the period label), plus how many lines had no printed MRP.
   savings_viewed: z
     .object({
-      surface: z.enum(['order', 'cart', 'account']),
+      surface: z.enum(['order', 'cart', 'checkout', 'account']),
       state: z.enum(['final', 'estimate', 'empty']),
       band: z.enum(['zero', 'lt_100', 'lt_500', 'lt_2000', 'gte_2000']),
       excluded: z.number().int().min(0).max(99),

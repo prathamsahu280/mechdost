@@ -6,6 +6,10 @@
 4. **Name casing:** nothing transforms names; the two spellings were typed twice. Network join now starts from the account name; rule in decisions + design-system; test `person-name-casing.test.ts`.
 5. **Locked medals:** greyed, lock icon, "Not earned yet"; design-system updated; test `ustaad-locked-medals.test.ts`.
 
+## 2026-12-13 - Per-order "You save" (builder, branch worktree-agent-a8070d1bc61e44576; not pushed)
+
+- Founder 2026-12-12 asked for a per order saving shown to customers. Cart + order page already had it (decision 2026-11-26, MRP snapshot in migration 0101), so **no new migration**. Added checkout summary tile, order list row line (API `savingsPaise`), `order_placed` email line, analytics surface `checkout`. Decision 2026-12-13, specs 03/10/12. Gates: see the builder report.
+
 ## 2026-12-13 07:25 IST - Night ship ledger (lead): batch 1 live, roadside mechanics on, batch 2 merged here
 
 - **Live:** `f84eb587f` (pool lifetime back to 1 h, outage fix) and `874ee6c25` batch 1: no selection ticks site-wide, roadside profile "Saved." fix, deterministic clock and timing tests. CI and Deploy green; DB-backed endpoints about 0.4 s at +30 min.

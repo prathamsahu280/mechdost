@@ -165,6 +165,75 @@ describe('GET /v1/me/orders/{code}/savings', () => {
   });
 });
 
+describe('GET /v1/orders (list rows, decision 2026-12-13)', () => {
+  /** A placed (on its way) sub-order whose one line snapshots MRP 12,000 against 10,000 paid, qty 2. */
+  async function placedOrder(userId: string) {
+    seq += 1;
+    const [city] = await ctx.db.select().from(s.cities).limit(1);
+    const [variant] = await ctx.db.select().from(s.productVariants).limit(1);
+    const code = `MD-RPR-2026-P${String(seq).padStart(5, '0')}`;
+    const [g] = await ctx.db
+      .insert(s.orderGroups)
+      .values({
+        code,
+        userId,
+        cityId: city!.id,
+        paymentMethod: 'cod',
+        paymentStatus: 'cod_pending',
+        subtotalPaise: 20_000,
+        totalPaise: 20_000,
+        idempotencyKey: `savings-list-idem-${code}-xxxxxxxx`,
+      })
+      .returning();
+    const [o] = await ctx.db
+      .insert(s.orders)
+      .values({
+        groupId: g!.id,
+        subNo: 1,
+        code: `${code}-1`,
+        userId,
+        cityId: city!.id,
+        status: 'placed',
+        shippingAddress: { line1: 'x' },
+        pincode: '492001',
+        subtotalPaise: 20_000,
+        totalPaise: 20_000,
+      })
+      .returning();
+    await ctx.db.insert(s.orderItems).values({
+      orderId: o!.id,
+      variantId: variant!.id,
+      title: 'Snapshot line',
+      sku: 'SNAP-1',
+      hsn: '8507',
+      gstRateBp: 1800,
+      unitPaise: 10_000,
+      mrpPaise: 12_000,
+      qty: 2,
+      taxablePaise: 16_950,
+      cgstPaise: 1_525,
+      sgstPaise: 1_525,
+      totalPaise: 20_000,
+    });
+    return code;
+  }
+  const list = async (key: string) =>
+    (await (await get(key, '/orders?limit=50')).json()) as {
+      orders: { code: string; savingsPaise: number }[];
+    };
+
+  it('shows the snapshot saving of an order on its way and the ledger saving of a delivered one, only for the owner', async () => {
+    await person('05', null);
+    await person('06', null);
+    const onTheWay = await placedOrder(ids['05']!);
+    const delivered = await deliveredOrder(ids['05']!);
+    const rows = (await list('05')).orders;
+    expect(rows.find((r) => r.code === onTheWay)?.savingsPaise).toBe(4_000);
+    expect(rows.find((r) => r.code === delivered.groupCode)?.savingsPaise).toBe(5_000);
+    expect((await list('06')).orders).toEqual([]);
+  });
+});
+
 describe('the admin switch (runs last: it leaves the switch off)', () => {
   const sku = () => fixture.products.find((p) => p.slug === 'exide-xltz4a-2w-battery')?.sku ?? '';
   const quote = async () =>
@@ -193,5 +262,13 @@ describe('the admin switch (runs last: it leaves the switch off)', () => {
       totalPaise: 0,
     });
     expect((await quote()).savingsEstimate).toBeNull();
+  });
+
+  it('off: the order list rows carry no saving either', async () => {
+    const rows = (await (await get('05', '/orders?limit=50')).json()) as {
+      orders: { savingsPaise: number }[];
+    };
+    expect(rows.orders.length).toBeGreaterThan(0);
+    expect(rows.orders.every((r) => r.savingsPaise === 0)).toBe(true);
   });
 });

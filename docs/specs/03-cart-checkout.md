@@ -259,6 +259,25 @@ Customers never see that a shop fulfils the order: checkout, cart and order page
   the demo uses the demo catalogue's MRP. No "was ₹X" strike-through, no percentage.
 - Placing an order snapshots `order_items.mrp_paise` and `orders.delivery_waived_paise` (spec 14 "Savings ledger").
 
+### Per-order "You save" on every surface (founder 2026-12-12, decision 2026-12-13)
+
+- Founder: "ok so we need to add a per order saving aswell that would show to the customers". The saving was already on
+  the cart and the order page; it now also shows on the **checkout summary**, the **order list rows** and the
+  **order-placed email**. **No migration**: `order_items.mrp_paise` (0101) already is the per-line MRP snapshot.
+- One rule, one place: `savingsBreakdown` (`packages/shared/src/savings.ts`): per line (MRP − price paid) × qty only where an
+  MRP exists and is above the price; coupon, Coins and waived delivery are separate components. Cart and checkout use the
+  server quote's `savingsEstimate`; the checkout adds the coupon and Coins picked on that screen with
+  `checkoutSavingsPaise`. Placed orders read the snapshot (order page: ledger when delivered, `groupSavingsTotals` /
+  `orderSavingsForCustomer` before), never today's prices. Old lines without an MRP snapshot count nothing.
+- **Checkout summary:** a success-tile line under the total, "You save ₹X on this order" (`savings.checkoutLine`, en + hi), hidden at ₹0
+  and when the admin switch "Show Your savings" is off (real mode: no `savingsEstimate` in the quote). Event
+  `savings_viewed {surface: 'checkout', state: 'estimate', band}`.
+- **Order list rows (`GET /v1/orders`):** each row carries `savingsPaise` (0 when none or switched off); the row shows
+  "You save ₹X" (`savings.listLine`) under its status line. Computed for the page in three queries (`groupSavingsTotals`).
+- **Receipt email (`order_placed`):** placeholder `{saving}` after the total: "\nYou save: ₹X" / "\nआपकी बचत: ₹X" or empty.
+- No new colours, no ticks, no strike-through. The cart label wording stays admin-editable (`savings.cart`); the checkout and list
+  lines are locale-file strings.
+
 ## Cash-on-delivery eligibility (founder ruling 2026-11-26)
 
 Founder: "cash on delivery would be only available on request if the admin approves it for that user or like only for
