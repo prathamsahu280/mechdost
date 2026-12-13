@@ -6,7 +6,13 @@ table with kebab, detail in the side panel with sticky footer; all handlers, ver
 layer is off for them (`hasOwnListFilters`); it stays for every other section, the Roadside settings tab and the demo Refunds/Support
 screens. Tests: `apps/web/test/admin-list-sections.test.ts` (no DOM environment in this package, so panel focus behaviour is browser-checked by
 `e2e/state-audit/admin-b2.shots.ts`). State-audit hook for the refund list updated. Docs: spec 08, design-system "Admin list pages",
-decisions 2026-12-14. Left: the other sections' filters/tables/panels, then delete the interim layer.
+decisions 2026-12-14. Review round (same day): accessibility + shadcn/web-design/ui-ux review fixed: focusable scroll region, row header cell, kebab menu placed
+with `position: fixed` (not clipped, flips up) and opened by arrow keys, unique panel title id, safe-area footer, `role=alert` on the reply error,
+named "Send offer" buttons, pressed-chip border cue, phone chips in one sideways row, Roadside vehicle type in words (en + hi). Left (moderate,
+not done): confirm before discarding a typed reply on backdrop/Esc, panel scroll lock, count string as one ICU message (Hindi order), live
+region for new thread messages, focus after removing a chip, 12 px muted labels contrast check, metadata line as a list. The reviewer read code
+only; skills run via the Skill tool by the builder: web-design-guidelines, shadcn-component-review, ui-ux-pro-max, accessibility-lead.
+Left: the other sections' filters/tables/panels, then delete the interim layer.
 
 ## 2026-12-14 - Admin shell: parts for every multi-panel section, gates green (design builder, branch `worktree-agent-aff37584e903391fd`; not pushed)
 

@@ -128,7 +128,7 @@ test.describe('admin b2 roadside (demo build)', () => {
           code: 'RSA-RPR-2026-DEMO01',
           status: 'requested',
           version: 3,
-          vehicleType: 'bike',
+          vehicleType: '2W',
           problemType: 'flat_tyre',
           pincode: '492001',
           advancePaise: 20_000,

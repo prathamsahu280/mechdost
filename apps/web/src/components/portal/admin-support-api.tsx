@@ -666,7 +666,7 @@ ${text}`
               {t('internalToggle')}
             </label>
             {errorText ? (
-              <p id={`${field}-error`} className="mt-1 text-sm font-bold text-error">
+              <p id={`${field}-error`} role="alert" className="mt-1 text-sm font-bold text-error">
                 {errorText}
               </p>
             ) : null}

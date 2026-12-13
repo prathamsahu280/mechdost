@@ -10,7 +10,7 @@ import hi from '../../../packages/shared/src/i18n/hi.json';
 import { hasOwnListFilters } from '../src/components/portal/admin-ia/list-filter';
 import { rowMatches } from '../src/components/portal/admin-ia/list-filters';
 import { RefundRows } from '../src/components/portal/admin-refunds-api';
-import { RoadsideRows, roadsideMatches } from '../src/components/portal/admin-roadside';
+import { RoadsideRows, roadsideMatches, vehicleLabel } from '../src/components/portal/admin-roadside';
 import { InboxRows, supportMatchesFlags } from '../src/components/portal/admin-support-api';
 import { REFUND_FLAGS, refundMatchesFlag } from '../src/lib/refund-views';
 import type { RoadsideQueueItem } from '../src/lib/roadside';
@@ -73,7 +73,7 @@ const stop = (over: Partial<RoadsideQueueItem>): RoadsideQueueItem => ({
   code: 'RSA-1',
   status: 'requested',
   version: 1,
-  vehicleType: 'bike',
+  vehicleType: '2W',
   problemType: null,
   pincode: '492001',
   waitingSeconds: 120,
@@ -187,6 +187,16 @@ describe('Roadside queue list', () => {
     expect(codes(['disputed'])).toEqual(['RSA-3']);
     expect(codes(['longWait'])).toEqual(['RSA-2']);
     expect(codes(['requested', 'longWait'])).toEqual([]);
+  });
+});
+
+describe('Roadside vehicle labels', () => {
+  it('shows the vehicle type in words in both languages and keeps unknown codes', () => {
+    const en2 = (k: string) => (en.roadside as Record<string, string>)[k] ?? k;
+    const hi2 = (k: string) => (hi.roadside as Record<string, string>)[k] ?? k;
+    expect(vehicleLabel(en2, '2W')).toBe('Two-wheeler');
+    expect(vehicleLabel(hi2, '4W')).toBe('चारपहिया');
+    expect(vehicleLabel(en2, 'bike')).toBe('bike');
   });
 });
 

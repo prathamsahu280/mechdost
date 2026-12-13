@@ -88,6 +88,14 @@ export function AdminRoadside() {
   );
 }
 
+/** The vehicle type's words ("Two-wheeler"); an unknown code is shown as it is. */
+export function vehicleLabel(
+  t: (key: 'vehicleType_2W' | 'vehicleType_3W' | 'vehicleType_4W') => string,
+  code: string,
+): string {
+  return code === '2W' || code === '3W' || code === '4W' ? t(`vehicleType_${code}`) : code;
+}
+
 /** The queue's real filter dimensions: where the request stands (not offered yet / offered), a questioned bill, a long wait. */
 export const ROADSIDE_FLAGS = ['requested', 'offered', 'disputed', 'longWait'] as const;
 /** A request waiting longer than this is "a long wait" (minutes). */
@@ -229,7 +237,7 @@ export function RoadsideRows({
       ),
     },
     { id: 'code', header: t('admin_colRequest'), render: (r) => r.code },
-    { id: 'vehicle', header: t('admin_colVehicle'), render: (r) => r.vehicleType },
+    { id: 'vehicle', header: t('admin_colVehicle'), render: (r) => vehicleLabel(t, r.vehicleType) },
     { id: 'pin', header: t('admin_colPin'), render: (r) => r.pincode },
     {
       id: 'problem',
@@ -353,7 +361,8 @@ function Dispatch({
       <div className="space-y-3">
         <p className="text-sm text-muted">
           {t(`status_${item.status}` as 'status_requested')}
-          {item.disputed ? ` · ${t('admin_disputed')}` : ''} · {item.vehicleType} · {item.pincode} ·{' '}
+          {item.disputed ? ` · ${t('admin_disputed')}` : ''} · {vehicleLabel(t, item.vehicleType)} ·{' '}
+          {item.pincode} ·{' '}
           {item.problemType ? t(`problem_${item.problemType}` as 'problem_unknown') : t('problem_skipped')} ·{' '}
           {t('waiting', { minutes: Math.floor(item.waitingSeconds / 60) })}
         </p>
@@ -384,6 +393,7 @@ function Dispatch({
                     type="button"
                     className={portalQuiet}
                     disabled={busy}
+                    aria-label={`${t('admin_sendOffer')}: ${locale === 'hi' && w.nameHi ? w.nameHi : w.name}`}
                     onClick={() =>
                       void run(
                         'offer',

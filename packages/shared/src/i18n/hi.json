@@ -7953,7 +7953,10 @@
     "admin_colProblem": "समस्या",
     "admin_colWaiting": "इंतज़ार",
     "admin_minutes": "{minutes} मिनट",
-    "admin_tableCaption": "भेजे जाने के इंतज़ार में रोडसाइड अनुरोध"
+    "admin_tableCaption": "भेजे जाने के इंतज़ार में रोडसाइड अनुरोध",
+    "vehicleType_2W": "दोपहिया",
+    "vehicleType_3W": "तिपहिया",
+    "vehicleType_4W": "चारपहिया"
   },
   "segments": {
     "two_wheeler": "दोपहिया",

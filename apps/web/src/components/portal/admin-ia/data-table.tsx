@@ -45,6 +45,7 @@ export function DataTable<T>({
     c.id === identity && onOpen ? (
       <button
         type="button"
+        aria-haspopup="dialog"
         onClick={() => {
           onOpen(row);
         }}
@@ -60,7 +61,10 @@ export function DataTable<T>({
     <>
       <div
         data-admin-table
-        className="hidden overflow-x-auto rounded-card border border-line-card bg-surface tab:block"
+        role="region"
+        aria-label={caption}
+        tabIndex={0}
+        className="hidden overflow-x-auto rounded-card border border-line-card bg-surface focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus tab:block"
       >
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">{caption}</caption>
@@ -81,14 +85,20 @@ export function DataTable<T>({
           <tbody className="divide-y divide-line">
             {rows.map((row) => (
               <tr key={getKey(row)}>
-                {columns.map((c) => (
-                  <td
-                    key={c.id}
-                    className={`px-4 py-3 text-ink ${c.numeric ? 'text-right tabular-nums' : ''}`}
-                  >
-                    {cell(c, row)}
-                  </td>
-                ))}
+                {columns.map((c) =>
+                  c.id === identity ? (
+                    <th key={c.id} scope="row" className="px-4 py-3 text-left font-normal text-ink">
+                      {cell(c, row)}
+                    </th>
+                  ) : (
+                    <td
+                      key={c.id}
+                      className={`px-4 py-3 text-ink ${c.numeric ? 'text-right tabular-nums' : ''}`}
+                    >
+                      {cell(c, row)}
+                    </td>
+                  ),
+                )}
                 {rowActions ? (
                   <td className="px-4 py-2 text-right">
                     <MoreMenu
@@ -120,7 +130,11 @@ export function DataTable<T>({
                 .map((c) => (
                   <div key={c.id} className="flex justify-between gap-3">
                     <dt className="text-muted">{c.header}</dt>
-                    <dd className={`text-ink ${c.numeric ? 'tabular-nums' : ''}`}>{c.render(row)}</dd>
+                    <dd
+                      className={`min-w-0 text-right break-words text-ink ${c.numeric ? 'tabular-nums' : ''}`}
+                    >
+                      {c.render(row)}
+                    </dd>
                   </div>
                 ))}
             </dl>

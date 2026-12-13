@@ -2,7 +2,7 @@
 
 import { Ellipsis } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 
 export interface MenuAction {
   id: string;
@@ -29,6 +29,9 @@ export function MoreMenu({
 }) {
   const s = useTranslations('adminShell');
   const [open, setOpen] = useState(false);
+  // The menu is placed with `position: fixed` from the button's box, so a scrolling table never clips it;
+  // it opens upward when there is no room below, and closes when the page scrolls or resizes.
+  const [place, setPlace] = useState<CSSProperties>({});
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -39,13 +42,34 @@ export function MoreMenu({
     const away = (e: MouseEvent) => {
       if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
     };
+    const dismiss = () => {
+      setOpen(false);
+    };
     document.addEventListener('mousedown', away);
+    window.addEventListener('scroll', dismiss, true);
+    window.addEventListener('resize', dismiss);
     return () => {
       document.removeEventListener('mousedown', away);
+      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('resize', dismiss);
     };
   }, [open]);
 
   if (actions.length === 0) return null;
+  const toggle = () => {
+    const box = trigger.current?.getBoundingClientRect();
+    if (box && !open) {
+      const room = window.innerHeight - box.bottom;
+      const need = actions.length * 44 + 16;
+      setPlace({
+        ...(room < need && box.top > room
+          ? { bottom: window.innerHeight - box.top + 4 }
+          : { top: box.bottom + 4 }),
+        ...(align === 'right' ? { right: window.innerWidth - box.right } : { left: box.left }),
+      });
+    }
+    setOpen((o) => !o);
+  };
   const close = () => {
     setOpen(false);
     trigger.current?.focus();
@@ -59,8 +83,12 @@ export function MoreMenu({
         aria-expanded={open}
         aria-controls={id}
         aria-label={label ?? s('moreMenu')}
-        onClick={() => {
-          setOpen((o) => !o);
+        onClick={toggle}
+        onKeyDown={(e) => {
+          if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            toggle();
+          }
         }}
         className="press inline-grid size-11 place-items-center rounded-button border border-input-border text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
       >
@@ -92,9 +120,8 @@ export function MoreMenu({
               items[(at - 1 + items.length) % items.length]?.focus();
             }
           }}
-          className={`absolute top-full z-40 mt-1 min-w-48 rounded-tile border border-line-card bg-surface p-1 shadow-float ${
-            align === 'right' ? 'right-0' : 'left-0'
-          }`}
+          style={place}
+          className="fixed z-40 min-w-48 rounded-tile border border-line-card bg-surface p-1 shadow-float"
         >
           {actions.map((a) => (
             <li key={a.id} role="none">

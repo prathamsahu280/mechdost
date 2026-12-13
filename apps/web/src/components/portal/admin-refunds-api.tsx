@@ -668,6 +668,7 @@ function RefundBody({
               }}
               autoComplete="off"
               maxLength={35}
+              aria-invalid={error === 'REFUND_REFERENCE' ? true : undefined}
               aria-describedby="refund-reference-hint"
               className={portalField}
             />

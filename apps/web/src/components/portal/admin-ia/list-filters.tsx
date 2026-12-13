@@ -103,15 +103,15 @@ export function ListFilterBar({
   const more = filters.slice(VISIBLE);
   const active = filters.filter((f) => state.flags.includes(f.id));
   const chip = (on: boolean) =>
-    `press inline-flex min-h-11 items-center rounded-pill border px-3 text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
+    `press inline-flex min-h-11 shrink-0 items-center rounded-pill border px-3 whitespace-nowrap text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
       on
-        ? 'border-transparent bg-accent-soft text-accent-soft-text'
+        ? 'border-accent-button bg-accent-soft text-accent-soft-text'
         : 'border-input-border text-ink hover:bg-pill'
     }`;
   return (
     <div role="search" aria-label={s('filtersLabel')} className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="relative block min-w-0 flex-1 basis-56 tab:max-w-sm">
+        <label className="relative block min-w-0 flex-1 basis-full tab:basis-56 tab:max-w-sm">
           <span className="sr-only">{s('filterLabel')}</span>
           <Search
             aria-hidden="true"
@@ -128,34 +128,37 @@ export function ListFilterBar({
             className="min-h-11 w-full rounded-input border border-input-border bg-surface pr-3 pl-9 text-[15px] text-ink placeholder:text-muted"
           />
         </label>
-        {visible.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            aria-pressed={state.flags.includes(f.id)}
-            onClick={() => {
-              onToggle(f.id);
-            }}
-            className={chip(state.flags.includes(f.id))}
-          >
-            {f.label}
-          </button>
-        ))}
-        {more.length > 0 ? (
-          <button
-            ref={moreButton}
-            type="button"
-            aria-expanded={open}
-            aria-controls={panel}
-            onClick={() => {
-              setOpen((o) => !o);
-            }}
-            className={`${chip(false)} gap-1.5`}
-          >
-            <SlidersHorizontal aria-hidden="true" className="size-4" />
-            {s('moreFilters')}
-          </button>
-        ) : null}
+        {/* Phones: the chips are one sideways row, so the first card stays in view (founder: minimal scrolling). */}
+        <div className="no-scrollbar -m-1 flex max-w-full min-w-0 gap-2 overflow-x-auto p-1 tab:flex-wrap tab:overflow-visible">
+          {visible.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={state.flags.includes(f.id)}
+              onClick={() => {
+                onToggle(f.id);
+              }}
+              className={chip(state.flags.includes(f.id))}
+            >
+              {f.label}
+            </button>
+          ))}
+          {more.length > 0 ? (
+            <button
+              ref={moreButton}
+              type="button"
+              aria-expanded={open}
+              aria-controls={panel}
+              onClick={() => {
+                setOpen((o) => !o);
+              }}
+              className={`${chip(false)} gap-1.5`}
+            >
+              <SlidersHorizontal aria-hidden="true" className="size-4" />
+              {s('moreFilters')}
+            </button>
+          ) : null}
+        </div>
       </div>
       {open && more.length > 0 ? (
         <div

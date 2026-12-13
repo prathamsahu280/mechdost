@@ -2,7 +2,7 @@
 
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 /**
  * Row detail in a side panel (page anatomy part 4): a native `<dialog>` docked to the right (full width on phones) with
@@ -24,6 +24,7 @@ export function SidePanel({
 }) {
   const s = useTranslations('adminShell');
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -33,7 +34,7 @@ export function SidePanel({
   return (
     <dialog
       ref={ref}
-      aria-labelledby="admin-side-panel-title"
+      aria-labelledby={titleId}
       onClose={onClose}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
@@ -43,21 +44,21 @@ export function SidePanel({
       {open ? (
         <div className="flex h-full flex-col">
           <header className="flex items-center justify-between gap-3 border-b border-line-card px-4 py-3">
-            <h2 id="admin-side-panel-title" className="font-heading text-lg font-extrabold text-ink">
+            <h2 id={titleId} className="min-w-0 font-heading text-lg font-extrabold break-words text-ink">
               {title}
             </h2>
             <button
               type="button"
               onClick={onClose}
               aria-label={s('panelClose')}
-              className="press inline-grid size-11 place-items-center rounded-button hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
+              className="press inline-grid size-11 shrink-0 place-items-center rounded-button hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
             >
               <X aria-hidden="true" className="size-5" />
             </button>
           </header>
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
           {footer ? (
-            <footer className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-line-card bg-surface p-3">
+            <footer className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-line-card bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               {footer}
             </footer>
           ) : null}

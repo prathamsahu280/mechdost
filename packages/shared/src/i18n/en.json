@@ -7953,7 +7953,10 @@
     "admin_colProblem": "Problem",
     "admin_colWaiting": "Waiting",
     "admin_minutes": "{minutes} min",
-    "admin_tableCaption": "Roadside requests waiting for dispatch"
+    "admin_tableCaption": "Roadside requests waiting for dispatch",
+    "vehicleType_2W": "Two-wheeler",
+    "vehicleType_3W": "Three-wheeler",
+    "vehicleType_4W": "Four-wheeler"
   },
   "segments": {
     "two_wheeler": "Two-wheeler",
