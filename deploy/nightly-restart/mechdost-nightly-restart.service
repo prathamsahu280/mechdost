@@ -1,0 +1,11 @@
+# Nightly fresh start of api, web (zero-downtime swap) and worker (founder 2026-12-14). See nightly-restart.sh.
+[Unit]
+Description=MechDost nightly restart (api + web blue/green, worker in place)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/opt/mechdost/nightly-restart/nightly-restart.sh
+TimeoutStartSec=900

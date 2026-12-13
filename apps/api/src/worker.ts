@@ -4,7 +4,7 @@
  * timers, and PostHog forwarding (decision 2026-11-14).
  */
 import { RSA_PAYMENT_WINDOW_MINUTES } from '@mechdost/shared/rsa';
-import { createDb, createListener, createSelfHealingDb } from '@mechdost/db';
+import { createDb, createListener } from '@mechdost/db';
 import { purgeDueVehiclePhotoFiles } from './photos/vehicle-photo-purge';
 import { r2PhotoStorage } from './photos/r2-storage';
 import { supabaseStorage } from './photos/storage';
@@ -20,7 +20,6 @@ import {
   getWhatsAppTemplateStatuses,
   globalFlagSetting,
   readStatusCounts,
-  ping,
   runGarageReminderSweep,
   bridgeInboundWhatsApp,
   emailOverrideFor,
@@ -101,7 +100,6 @@ import { runUsageCheck, usageSourcesFromConfig } from './usage/check';
 import { startWorkerOps } from './ops/loops';
 import { createReadingCollector } from './ops/readings';
 import { createOpsSender } from './ops/sender';
-import { createDbHealth } from './ops/db-health';
 import { createStatusReport } from './ops/status-report';
 import { createStatusProbes, statusProbeTargets } from './ops/status-probes';
 import { opsRecipients } from './ops/runner';
@@ -124,23 +122,10 @@ const sentry = await startSentry(config.sentry, 'worker');
 // 15:46 IST: swapping it left the relay on an ended pool, `live_relay_failed` every second). The short 30 s sweeps run
 // on their own small pool through `boundedShared`, which recycles only that pool when a run hangs on a dead connection
 // (DC-B11 root cause, `sweep-pool.ts`).
-// Self-healing since 2026-12-12: `db` / `sql` are stable handles over the current pool, so a swap is safe even for the
-// long-lived relay (the older 2026-11-28 note about never swapping applies to a bare pool, not to this handle).
-const sharedPool = createSelfHealingDb(config.databaseUrl, {
-  max: 2,
-  transactionPooler: true,
-  onRecycled: (reason) => {
-    log('warn', 'db_pool_recycled', { reason, pool: 'shared' });
-  },
-});
-const { db, sql } = sharedPool;
-createDbHealth({
-  ping: () => ping(db),
-  onFailure: (reason) => sharedPool.noteFailure(reason),
-  onSuccess: () => {
-    sharedPool.noteSuccess();
-  },
-}).start(15_000);
+// Plain shared pool again (incident 2026-12-14): the self-healing wrapper's 2 s health ping timed out whenever the two
+// connections were busy, recycled the pool 26 times in 3 h and failed every in-flight sweep. Never swap this pool
+// (2026-11-28 lesson); the short sweeps keep their own recyclable pools below.
+const { db, sql } = createDb(config.databaseUrl, { max: 2, transactionPooler: true });
 const sweepPool = recyclingPool(() => {
   const c = createDb(config.databaseUrl, { max: 2, transactionPooler: true });
   return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };

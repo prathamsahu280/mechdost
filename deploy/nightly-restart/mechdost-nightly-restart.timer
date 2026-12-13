@@ -1,0 +1,10 @@
+[Unit]
+Description=MechDost nightly restart at 02:30 IST (21:00 UTC)
+
+[Timer]
+OnCalendar=*-*-* 21:00:00 UTC
+Persistent=false
+RandomizedDelaySec=0
+
+[Install]
+WantedBy=timers.target

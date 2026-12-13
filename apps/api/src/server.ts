@@ -3,7 +3,7 @@
  * listens on PORT and shuts down gracefully on SIGTERM (Cloud Run gives 10 s).
  */
 import { serve } from '@hono/node-server';
-import { createSelfHealingDb, keepPoolWarm } from '@mechdost/db';
+import { createDb, keepPoolWarm } from '@mechdost/db';
 import { addUsageCounts, ping } from '@mechdost/db/repo';
 import { loadKeyring, type Keyring } from '@mechdost/db/crypto';
 import { createApp } from './app';
@@ -67,21 +67,14 @@ try {
 // Error reports (decision 2026-11-14): no-op without SENTRY_DSN.
 const sentry = await startSentry(config.sentry, 'api');
 
-// Self-healing pool (incident 2026-12-11..12): 3 failed health probes or timed-out requests within a minute swap in a
-// fresh pool with the same options (packages/db/src/client.ts).
-const pool = createSelfHealingDb(config.databaseUrl, {
-  max: config.databasePoolMax,
-  transactionPooler: true,
-  onRecycled: (reason) => {
-    log('warn', 'db_pool_recycled', { reason });
-  },
-});
-const { db, sql } = pool;
+// Plain pool (incident 2026-12-14): the self-healing wrapper of 2026-12-13 made uncached database requests hang ~40 min
+// after start (18 % of GETs 504 for ~2 h) while the plain pool had run 18 h without a fault. The deep health check stays
+// for detection only (/ready, the outage watchdog's alerts); it never tears down connections.
+const { db, sql } = createDb(config.databaseUrl, { max: config.databasePoolMax, transactionPooler: true });
 const dbHealth = createDbHealth({
   ping: () => ping(db),
-  onFailure: (reason) => pool.noteFailure(reason),
-  onSuccess: () => {
-    pool.noteSuccess();
+  onFailure: (reason) => {
+    log('warn', 'db_health_failed', { reason });
   },
 });
 const stopDbProbe = dbHealth.start();
@@ -309,7 +302,7 @@ function shutdown(signal: string) {
   apiOps.stop();
   server.close(() => {
     void Promise.all([flushUsage(), ai.writer.flush(), assistantRuntime.flush()])
-      .then(() => Promise.all([pool.end(5), sentry.flush()]))
+      .then(() => Promise.all([sql.end({ timeout: 5 }), sentry.flush()]))
       .finally(() => process.exit(0));
   });
   setTimeout(() => process.exit(1), 9000).unref();
