@@ -803,7 +803,7 @@ interface VariantRow {
   shop_name_hi: string | null;
 }
 
-export interface PhotoRow {
+interface PhotoRow {
   id: string;
   alt: string;
   alt_hi: string | null;
@@ -840,7 +840,7 @@ export function photoOf(ph: PhotoRow, locale: CatalogueLocale): CataloguePhoto |
   if (width === null || height === null) return null;
   return {
     path: ph.id,
-    alt: localized(ph.alt ?? '', ph.alt_hi, locale),
+    alt: localized(ph.alt, ph.alt_hi, locale),
     width,
     height,
     lqip: ph.lqip,

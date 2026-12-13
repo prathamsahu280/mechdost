@@ -5,9 +5,11 @@
  * photo with the hole is left out and reported, the page and its other photos stay.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { photoOf, type PhotoRow } from '../src/repo/catalogue';
+import { photoOf } from '../src/repo/catalogue';
 
-const row = (over: Partial<PhotoRow> = {}): PhotoRow => ({
+type ProductPhotoRow = Parameters<typeof photoOf>[0];
+
+const row = (over: Partial<ProductPhotoRow> = {}): ProductPhotoRow => ({
   id: '01a2571a-9ac6-756c-97e3-a17593b3c261',
   alt: 'Front view',
   alt_hi: null,
@@ -31,7 +33,7 @@ describe('photoOf', () => {
     ['width an object', { width: {} }],
   ])('drops a photo with a hole (%s), reports it and does not throw', (_n, over) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    expect(photoOf(row(over as Partial<PhotoRow>), 'en')).toBeNull();
+    expect(photoOf(row(over as Partial<ProductPhotoRow>), 'en')).toBeNull();
     expect(warn).toHaveBeenCalledOnce();
     expect(String(warn.mock.calls[0]?.[0])).toContain('catalogue_card_hole');
   });
