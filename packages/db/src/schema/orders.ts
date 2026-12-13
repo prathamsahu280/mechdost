@@ -130,6 +130,8 @@ export const orderGroups = pgTable(
       .where(sql`${t.quoteOfferId} is not null`),
     index().on(t.userId, t.createdAt),
     index().on(t.cityId, t.createdAt),
+    // Advisor 2026-12-14: the restrict foreign key to coupons had no covering index (delete/validate scans the table).
+    index('order_groups_coupon_idx').on(t.couponId),
   ],
 );
 
