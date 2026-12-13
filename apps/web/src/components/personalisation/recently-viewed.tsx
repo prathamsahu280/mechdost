@@ -251,19 +251,31 @@ export default function RecentlyViewed({
     if (!rail || driftDone.current || !fine || reduced) return;
     const state = { inView: false, stopped: false, startedAt: 0 };
     let pos = rail.scrollLeft;
-    let drove = 0;
     let raf = 0;
     let last = 0;
+    let cap = 0;
     const finish = () => {
       // Over for this page view: leave the row where it is and give the snap points back.
       state.stopped = true;
       driftDone.current = true;
+      window.clearTimeout(cap);
       cancelAnimationFrame(raf);
       rail.style.scrollSnapType = '';
     };
     const frame = (now: number) => {
       raf = 0;
-      if (state.startedAt === 0) state.startedAt = now;
+      // Not started yet and not (or no longer) in view: wait for the observer, do not spend the one drift.
+      if (state.startedAt === 0 && (!state.inView || document.hidden)) return;
+      // A pointer resting on the row, or focus already inside it, means the shopper is using it.
+      if (rail.matches(':hover') || rail.matches(':focus-within')) {
+        finish();
+        return;
+      }
+      if (state.startedAt === 0) {
+        state.startedAt = now;
+        // Belt and braces: whatever the frames do, the drift is gone 4 s after it started.
+        cap = window.setTimeout(finish, DRIFT_MAX_MS + 100);
+      }
       const dt = last === 0 ? 16 : now - last;
       last = now;
       const maxLeft = rail.scrollWidth - rail.clientWidth;
@@ -283,7 +295,6 @@ export default function RecentlyViewed({
       rail.style.scrollSnapType = 'none';
       const step = nextDrift(pos, maxLeft, dt);
       pos = step.left;
-      drove = now;
       rail.scrollLeft = pos;
       if (step.atEnd) {
         finish();
@@ -291,20 +302,20 @@ export default function RecentlyViewed({
       }
       raf = requestAnimationFrame(frame);
     };
-    // Any touch of the row ends the drift for good (hover, press, click, wheel, focus, key).
+    // Any touch of the row, a key anywhere on the page, or focus moving anywhere ends the drift for good.
     const onStop = (e: Event) => {
-      if (e instanceof PointerEvent && e.type === 'pointerenter' && e.pointerType !== 'mouse') return;
+      if (e instanceof PointerEvent && e.type === 'pointerenter' && e.pointerType === 'touch') return;
       finish();
     };
-    // A scroll the drift did not make is the shopper's.
+    // A scroll the drift did not make (the row is not where the drift left it) is the shopper's.
     const onScroll = () => {
-      if (state.startedAt !== 0 && performance.now() - drove > 100) finish();
+      if (state.startedAt !== 0 && Math.abs(rail.scrollLeft - pos) > 2) finish();
     };
     const io = new IntersectionObserver(
-      ([entry]) => {
-        state.inView = entry?.isIntersecting ?? false;
+      (entries) => {
+        state.inView = entries.at(-1)?.isIntersecting ?? false;
         if (state.inView && state.startedAt === 0 && raf === 0 && !state.stopped) {
-          // Wait one frame so a row that is already scrolled under the pointer reports its hover first.
+          // One frame later, so a row that scrolled under a resting pointer reports its hover first.
           raf = requestAnimationFrame(frame);
         } else if (!state.inView && state.startedAt !== 0) finish();
       },
@@ -312,15 +323,19 @@ export default function RecentlyViewed({
     );
     io.observe(rail);
     for (const type of DRIFT_STOP_EVENTS) rail.addEventListener(type, onStop, { passive: true });
+    document.addEventListener('keydown', onStop, { passive: true });
+    document.addEventListener('focusin', onStop, { passive: true });
     rail.addEventListener('scroll', onScroll, { passive: true });
-    // Safety net: whatever happens, the drift is gone after five seconds.
-    const cap = window.setTimeout(finish, DRIFT_MAX_MS + 250);
     return () => {
+      // A drift that has begun is spent: a re-run (cards merged at sign-in, a media query change) never gives a second one.
+      if (state.startedAt !== 0) driftDone.current = true;
       window.clearTimeout(cap);
       cancelAnimationFrame(raf);
       io.disconnect();
       rail.style.scrollSnapType = '';
       for (const type of DRIFT_STOP_EVENTS) rail.removeEventListener(type, onStop);
+      document.removeEventListener('keydown', onStop);
+      document.removeEventListener('focusin', onStop);
       rail.removeEventListener('scroll', onScroll);
     };
   }, [cards.length, reduced, fine]);

@@ -4,11 +4,11 @@
  *
  * WCAG 2.2.2 (Pause, Stop, Hide) exempts moving content that lasts five seconds or less, so there is no Pause button:
  * the row drifts once per page view, only on a pointer that can hover, only after at least half of it has come into
- * view, for at most `DRIFT_MAX_MS`, and any touch of the row ends it for good.
+ * view, for at most `DRIFT_MAX_MS` (4 s, inside the 5 s exemption), and any touch of the row ends it for good.
  */
 export const DRIFT_PX_PER_SECOND = 56;
-/** The drift never lasts longer than this per page view (the WCAG 2.2.2 five-second exemption). */
-export const DRIFT_MAX_MS = 5000;
+/** The drift never lasts longer than this per page view: under the five seconds of the WCAG 2.2.2 exemption, with margin. */
+export const DRIFT_MAX_MS = 4000;
 
 /** Events inside the row that end the drift immediately and for the rest of the page view. */
 export const DRIFT_STOP_EVENTS = [

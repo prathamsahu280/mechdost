@@ -6935,7 +6935,7 @@ five seconds or less: the row's drift is an intro, not a loop.
 
 - **When:** once per page view, only for a pointer that can hover (`(hover: hover) and (pointer: fine)`), only when at least half of the row
   has first scrolled into view, only when the row overflows, never under reduced motion.
-- **How long:** at most 5 s in total (`DRIFT_MAX_MS`, about 56 px/s, so roughly 1.5 tiles), then it stops for good: no loop, no glide-back,
+- **How long:** at most 4 s in total (`DRIFT_MAX_MS`, inside the 5 s exemption with margin; about 56 px/s, so under one and a half tiles; counted from the first frame of movement, kept across effect re-runs), then it stops for good: no loop, no glide-back,
   no restart after idle. Leaving the view, a hidden tab or the end of the row also end it.
 - **What stops it at once and for the rest of the page view:** hover, pointer press, touch, a click on a tile, wheel or scroll, keyboard
   focus or a key inside the row. It never moves focus.

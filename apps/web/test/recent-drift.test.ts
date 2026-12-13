@@ -33,7 +33,7 @@ describe('recently viewed intro drift rules', () => {
     expect(shouldDrift({ ...go, ...patch })).toBe(false);
   });
   it('never lasts five seconds or longer (WCAG 2.2.2 exemption), so it needs no Pause button', () => {
-    expect(DRIFT_MAX_MS).toBeLessThanOrEqual(5000);
+    expect(DRIFT_MAX_MS).toBeLessThan(5000);
     expect(shouldDrift({ ...go, elapsedMs: DRIFT_MAX_MS - 1 })).toBe(true);
     expect(shouldDrift({ ...go, elapsedMs: DRIFT_MAX_MS })).toBe(false);
     expect(shouldDrift({ ...go, elapsedMs: DRIFT_MAX_MS + 3000 })).toBe(false);
@@ -48,7 +48,7 @@ describe('recently viewed intro drift rules', () => {
   it('moves gently, caps a long frame gap, and stays inside the row for the whole drift', () => {
     expect(nextDrift(0, 500, 1000).left).toBeCloseTo(DRIFT_PX_PER_SECOND * 0.1);
     expect(nextDrift(0, 500, 16).left).toBeCloseTo((DRIFT_PX_PER_SECOND * 16) / 1000);
-    expect((DRIFT_PX_PER_SECOND * DRIFT_MAX_MS) / 1000).toBeLessThan(400);
+    expect((DRIFT_PX_PER_SECOND * DRIFT_MAX_MS) / 1000).toBeLessThan(300);
   });
   it('reports the end of the row', () => {
     expect(nextDrift(499.9, 500, 100)).toEqual({ left: 500, atEnd: true });

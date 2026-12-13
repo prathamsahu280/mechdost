@@ -48,4 +48,9 @@ describe('Recently viewed row', () => {
     expect(source).toContain('DRIFT_STOP_EVENTS');
     expect(source).toContain('prefers-reduced-motion: reduce');
   });
+  it('keeps the one drift across effect re-runs and ends it when a pointer or focus is already on the row', () => {
+    expect(source).toContain('if (state.startedAt !== 0) driftDone.current = true;');
+    expect(source).toContain("rail.matches(':hover')");
+    expect(source).toContain("rail.matches(':focus-within')");
+  });
 });
