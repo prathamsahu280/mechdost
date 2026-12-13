@@ -114,6 +114,8 @@ export function MoreMenu({
               e.preventDefault();
               items[items.length - 1]?.focus();
             } else if (e.key === 'Tab') {
+              // Focus goes back to the button first, so the browser's Tab moves on from it (not from a removed item).
+              trigger.current?.focus();
               setOpen(false);
             } else if (e.key === 'ArrowUp') {
               e.preventDefault();

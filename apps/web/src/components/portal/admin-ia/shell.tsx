@@ -378,6 +378,8 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
           <button
             type="button"
             onClick={onSearch}
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+K Meta+K"
             className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border px-3 text-sm text-muted hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus tab:min-w-64"
           >
             <Search aria-hidden="true" className="size-4 shrink-0" />

@@ -403,6 +403,7 @@ function RoutingCard({
       <>
         {can.cancel ? (
           <button
+            aria-expanded={form === 'cancel'}
             data-disclosure-trigger={`cancel-${item.code}`}
             type="button"
             onClick={() => {
@@ -415,6 +416,7 @@ function RoutingCard({
         ) : null}
         {can.reject ? (
           <button
+            aria-expanded={form === 'reject'}
             data-disclosure-trigger={`reject-${item.code}`}
             type="button"
             onClick={() => {

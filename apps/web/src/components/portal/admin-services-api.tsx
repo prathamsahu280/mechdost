@@ -357,7 +357,7 @@ function StaffCancel({
         ))}
       </select>
       {missing ? (
-        <p id={`${id}-error`} className="text-xs font-bold text-error">
+        <p id={`${id}-error`} role="alert" className="text-xs font-bold text-error">
           {t('ws_api_reasonRequired')}
         </p>
       ) : null}
@@ -511,6 +511,7 @@ function RoutingCard({
       <>
         {routable ? (
           <button
+            aria-expanded={form === 'reject'}
             data-disclosure-trigger={`reject-${r.code}`}
             type="button"
             onClick={() => {
@@ -523,6 +524,7 @@ function RoutingCard({
         ) : null}
         {canCancelNow ? (
           <button
+            aria-expanded={form === 'cancel'}
             data-disclosure-trigger={`cancel-${r.code}`}
             type="button"
             onClick={() => {
@@ -718,6 +720,7 @@ function RejectForm({
         id={`${id}-reason`}
         value={reason}
         aria-invalid={invalid === 'reason' ? true : undefined}
+        aria-describedby={invalid === 'reason' ? `${id}-invalid` : undefined}
         onChange={(e) => {
           setReason(SERVICE_REJECT_REASONS.find((x) => x === e.target.value) ?? '');
           setInvalid(null);
@@ -740,6 +743,7 @@ function RejectForm({
         rows={3}
         maxLength={500}
         aria-invalid={invalid === 'message' ? true : undefined}
+        aria-describedby={invalid === 'message' ? `${id}-invalid` : undefined}
         onChange={(e) => {
           setMessage(e.target.value);
           setInvalid(null);
@@ -747,7 +751,7 @@ function RejectForm({
         className={`${portalField} py-2`}
       />
       {invalid ? (
-        <p className="text-xs font-bold text-error">
+        <p id={`${id}-invalid`} role="alert" className="text-xs font-bold text-error">
           {invalid === 'reason' ? t('ws_api_reasonRequired') : t('ws_api_rejectMessageShort')}
         </p>
       ) : null}
