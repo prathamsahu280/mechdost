@@ -1,3 +1,11 @@
+## 2026-12-13 - Five founder fixes (debug agent, branch `worktree-agent-aadac91698764046d`; not pushed)
+
+1. **#418 hydration error:** `mechanicRoadsideOn()` read `document` while the Mechanic counter rendered (server: no row, client: "Roadside jobs" row once roadside mechanics were switched on) -> new `useMechanicRoadsideOn()` (`useSyncExternalStore`, server snapshot false); test `hydration-safe-mechanic-mode.test.ts`.
+2. **Hero:** image loads on production at 390/1440 (not reproducible as "missing"); a #418 makes React re-render the page, re-mounting the hero (blur placeholder flash). Guard test `home-hero-asset.test.ts`.
+3. **Ustaad tab titles:** `ustaadPageMetadata(key)` + `ustaad.pageTitles` (en + hi) on every `/ustaad` page; test `ustaad-page-titles.test.ts`.
+4. **Name casing:** nothing transforms names; the two spellings were typed twice. Network join now starts from the account name; rule in decisions + design-system; test `person-name-casing.test.ts`.
+5. **Locked medals:** greyed, lock icon, "Not earned yet"; design-system updated; test `ustaad-locked-medals.test.ts`.
+
 ## 2026-12-13 07:25 IST - Night ship ledger (lead): batch 1 live, roadside mechanics on, batch 2 merged here
 
 - **Live:** `f84eb587f` (pool lifetime back to 1 h, outage fix) and `874ee6c25` batch 1: no selection ticks site-wide, roadside profile "Saved." fix, deterministic clock and timing tests. CI and Deploy green; DB-backed endpoints about 0.4 s at +30 min.
