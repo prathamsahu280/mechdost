@@ -7136,3 +7136,4 @@ five seconds or less: the row's drift is an intro, not a loop.
 
 - **Locked medals:** not-earned medals are greyed (greyscale, faded artwork, lock icon, "Not earned yet" text), superseding the "dashed, never greyed" line of the 2026-11-30 redesign. Earned medals unchanged. No ticks.
 - **Ustaad tab titles:** every `/ustaad/*` page sets its own title from `ustaad.pageTitles` ("<page> · <network name>", staff preview: page word only), via `ustaadPageMetadata`.
+- **Name casing:** a person's name is shown exactly as typed, everywhere; no CSS or helper changes its case. The mismatch ("SATYAJIT SARANGI" vs "Satyajit sarangi") came from typing the name twice (account, network join); the join form now starts from the account name. Stored data is not touched.

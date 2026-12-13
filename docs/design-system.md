@@ -626,3 +626,7 @@ name (13 px bold), price in the heading font. `scroll-snap-type: x mandatory`; t
 `--color-muted` on `--color-line`). Header: title, then Clear as a text link (no border or fill; `accent-soft-text` token, 5.4:1 on white and 4.9:1 on the page in light, 9.7:1 on the dark surface; underline on hover and focus; 44 px target) and no Pause button. On a hover-capable mouse the row drifts once, slowly, for at most 4 s
 after it first comes into view (WCAG 2.2.2 five-second exemption); hover, press, click, wheel, focus or a key (anywhere on the page) stops it for the rest of the page view
 (rules: `docs/decisions.md` 2026-12-13, no Pause button); reduced motion or a touch device = no drift (phones keep peek and swipe). Light and dark use tokens only.
+
+### Person names (2026-12-13)
+
+Names are shown exactly as typed: never `uppercase`, `capitalize` or a title-case helper on a name element (initials in avatar circles are the only upper-casing). Guard: `apps/web/test/person-name-casing.test.ts`.
