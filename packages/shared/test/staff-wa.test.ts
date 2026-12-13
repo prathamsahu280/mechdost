@@ -85,6 +85,14 @@ describe('staff alert words', () => {
     expect(cleanParam('   ')).toBe('-');
   });
 
+  it('never cuts an emoji in half when it shortens a value (a lone surrogate is rejected by Postgres jsonb)', () => {
+    for (let at = 55; at <= 62; at += 1) {
+      const cut = cleanParam(`${'a'.repeat(at)}😀tail${'b'.repeat(20)}`);
+      expect(cut.length).toBeLessThanOrEqual(60);
+      expect(cut.isWellFormed()).toBe(true);
+    }
+  });
+
   it('format items, money, shop and time for staff', () => {
     expect(itemsWord('en', ['Exide battery'])).toBe('1 item: Exide battery');
     expect(itemsWord('en', ['A', 'B', 'C'])).toBe('3 items: A, B');
