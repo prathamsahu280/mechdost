@@ -21,7 +21,7 @@ function pages(dir: string): string[] {
 describe('every /ustaad page has its own tab title', () => {
   it.each(pages(DIR))('%s', (file) => {
     const src = readFileSync(file, 'utf8');
-    if (/\bredirect\(/.test(src) && !/guardUstaadPage/.test(src)) return;
+    if (/\bredirect\(/.test(src) && !src.includes('guardUstaadPage')) return;
     expect(src).not.toMatch(/export const metadata/);
     expect(src).toMatch(/export (const|async function) generateMetadata/);
     expect(src).toMatch(/ustaadPageMetadata\('\w+'\)|title:/);

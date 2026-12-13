@@ -13,7 +13,7 @@ const SRC = join(__dirname, '..', 'src');
 const files = (d: string): string[] =>
   readdirSync(d).flatMap((n) => {
     const p = join(d, n);
-    return statSync(p).isDirectory() ? files(p) : /\.tsx$/.test(n) ? [p] : [];
+    return statSync(p).isDirectory() ? files(p) : n.endsWith('.tsx') ? [p] : [];
   });
 
 describe('mechanic mode is hydration safe', () => {
