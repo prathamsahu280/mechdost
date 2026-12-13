@@ -14137,6 +14137,7 @@
     "statusNone": "Not served yet",
     "failed": "We could not look up areas right now. Type your PIN code instead.",
     "toText": "Search by area name",
-    "toNumber": "Use the number keypad"
+    "toNumber": "Use the number keypad",
+    "areaKept": "Area: {name}. You can still change the PIN code."
   }
 }

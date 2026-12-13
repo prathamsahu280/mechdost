@@ -45,6 +45,10 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
   const [announce, setAnnounce] = useState('');
   // Numeric keypad by default (a PIN is digits); the button switches a phone to the full keyboard for an area name.
   const [textKeys, setTextKeys] = useState(false);
+  // The area the customer picked stays shown under the field; editing the PIN digits afterwards keeps it (founder
+  // 2026-12-13: "if the user feels the pincode from area name is wrong they can still edit the pincode while the area
+  // name would remain the same"). Only typing a new area name replaces it.
+  const [area, setArea] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
 
@@ -88,6 +92,7 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
       return;
     }
     setTextKeys(true);
+    setArea(null);
     if (text === null) onPinChange(''); // never keep the old PIN while an area name is being typed
     setText(next.text);
     setOpen(true);
@@ -99,6 +104,7 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
     setOpen(false);
     setTextKeys(false);
     setAnnounce(t('picked', { name: hit.name, pin: hit.pincode }));
+    setArea(hit.name);
     onPinChange(hit.pincode);
     onAreaPick?.(hit);
   }
@@ -214,6 +220,11 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
       <div aria-live="polite" role="status" className="sr-only">
         {announce}
       </div>
+      {area && text === null ? (
+        <p data-pin-area className="mt-1 text-xs text-muted">
+          {t('areaKept', { name: area })}
+        </p>
+      ) : null}
       {showList ? (
         <ul
           id={listId}

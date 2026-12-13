@@ -7035,6 +7035,8 @@ name". Saddu is 492014 (its own post office); Mowa has no post office, and by ou
   plain input, decision 2026-12-10), the partner application form; no admin screen for editing locality rows yet
   (`admin_edited` is ready for it; Q-LOC-3).
 
+- **A picked area never locks the PIN (founder 2026-12-13):** "make sure the area name to pincode isnt stubborn so like if the user feels the pincode from area name is wrong they can still edit the pincode while the area name would remain the same". After a pick the area name stays under the field ("Area: Mowa. You can still change the PIN code."); editing the PIN digits keeps it, only typing a new area name replaces it. In address forms a picked area fills an empty "Street and area" line (never overwrites typed text); both stay editable. The PIN input is never read-only (test in `pin-area-input.test.ts`).
+
 ## 2026-12-13 UI review round 2: text-field focus is a border colour, floating layers are judged at the page end (founder standing rules; builder)
 
 Trigger: the founder asked "and also the ui review was it done?" and then "make sure u properly scrutinize the admin pages for the

@@ -85,6 +85,9 @@ export function AddressFields({
   const locale = useLocale();
   const [pin, setPin] = useState(initial?.pincode ?? '');
   const current = useRef(pin);
+  // A picked area name fills an empty "Street and area" line (never overwrites what the customer typed); the line and
+  // the PIN both stay editable (founder 2026-12-13).
+  const streetRef = useRef<HTMLInputElement>(null);
   const demoCity = t('demoCity');
   const demoState = t('demoState');
   const demoNames = { city: demoCity, state: demoState };
@@ -184,6 +187,7 @@ export function AddressFields({
         {label('street', t('street'))}
         <input
           {...aria('street')}
+          ref={streetRef}
           aria-required={streetRequired ? 'true' : undefined}
           defaultValue={initial?.street ?? ''}
           autoComplete="address-line2"
@@ -212,6 +216,10 @@ export function AddressFields({
             aria-required="true"
             value={pin}
             onPinChange={change}
+            onAreaPick={(hit) => {
+              const street = streetRef.current;
+              if (street?.value.trim() === '') street.value = hit.name;
+            }}
             autoComplete="postal-code"
             className={inputClass}
           />

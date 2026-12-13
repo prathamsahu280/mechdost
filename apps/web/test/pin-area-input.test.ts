@@ -115,3 +115,31 @@ describe('pages that carry the PIN field also carry its strings', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('a picked area never locks the PIN (founder 2026-12-13)', () => {
+  const src = readFileSync(
+    fileURLToPath(new URL('../src/components/ui/pin-area-input.tsx', import.meta.url)),
+    'utf8',
+  );
+  const changeFn = src.slice(src.indexOf('function change('), src.indexOf('function pick('));
+  const pinBranch = changeFn.slice(0, changeFn.indexOf("if (next.mode === 'pin')") + 200);
+
+  it('picking an area keeps its name shown under the field', () => {
+    expect(src).toContain('setArea(hit.name)');
+    expect(src).toContain("t('areaKept', { name: area })");
+  });
+
+  it('typing new PIN digits after a pick keeps the area name; only a new area name replaces it', () => {
+    const digits = pinBranch.slice(
+      pinBranch.indexOf("if (next.mode === 'pin')"),
+      pinBranch.indexOf('return;') + 7,
+    );
+    expect(digits).not.toContain('setArea');
+    expect(changeFn.slice(changeFn.indexOf('setTextKeys(true)'))).toContain('setArea(null)');
+  });
+
+  it('the PIN input itself is never read-only or disabled', () => {
+    expect(src).not.toMatch(/\breadOnly\b/);
+    expect(src).not.toMatch(/\bdisabled=/);
+  });
+});
