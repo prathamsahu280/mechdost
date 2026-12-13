@@ -30,7 +30,7 @@ describe('mechanic mode is hydration safe', () => {
   }, 60_000);
 
   it('the render hook has a server snapshot of false', () => {
-    const src = readFileSync(join(SRC, 'lib', 'mechanic-mode.ts'), 'utf8');
+    const src = readFileSync(join(SRC, 'lib', 'use-mechanic-roadside.ts'), 'utf8');
     expect(src).toMatch(/useSyncExternalStore\(noSubscription, mechanicRoadsideOn, \(\) => false\)/);
   });
 

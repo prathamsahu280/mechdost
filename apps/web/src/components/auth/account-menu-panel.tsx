@@ -31,7 +31,7 @@ import {
 } from 'react';
 import { homeFor, type DemoRole } from '@/demo/session-state';
 import { switchLocalePath, type SiteLocale } from '@/lib/locale-path';
-import { useMechanicRoadsideOn } from '@/lib/mechanic-mode';
+import { useMechanicRoadsideOn } from '@/lib/use-mechanic-roadside';
 import { ACCOUNT_SECTIONS, ADMIN_SECTIONS } from '@/lib/sections';
 import { growOrigin } from '@/lib/menu-grow';
 import { motionOn } from '@/lib/motion';
