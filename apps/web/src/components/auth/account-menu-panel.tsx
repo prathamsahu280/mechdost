@@ -31,7 +31,7 @@ import {
 } from 'react';
 import { homeFor, type DemoRole } from '@/demo/session-state';
 import { switchLocalePath, type SiteLocale } from '@/lib/locale-path';
-import { mechanicRoadsideOn } from '@/lib/mechanic-mode';
+import { useMechanicRoadsideOn } from '@/lib/mechanic-mode';
 import { ACCOUNT_SECTIONS, ADMIN_SECTIONS } from '@/lib/sections';
 import { growOrigin } from '@/lib/menu-grow';
 import { motionOn } from '@/lib/motion';
@@ -117,6 +117,7 @@ export default function AccountMenuPanel({
   const menu = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const theme = useTheme();
+  const roadsideOn = useMechanicRoadsideOn();
   const locale: SiteLocale = pathname === '/hi' || pathname.startsWith('/hi/') ? 'hi' : 'en';
   const target: SiteLocale = locale === 'hi' ? 'en' : 'hi';
   const languageHref = switchLocalePath(pathname, target);
@@ -285,7 +286,7 @@ export default function AccountMenuPanel({
             >
               {copy.mxJobs}
             </MenuLink>
-            {mechanicRoadsideOn() ? (
+            {roadsideOn ? (
               <MenuLink
                 href={`${prefix}/partner/mechanic`}
                 track="menu_roadside_jobs"
