@@ -25,7 +25,8 @@ describe('account lists: cursor pagination with "Show more" (hard rule 7)', () =
   });
 
   it('the full lists show every loaded row and a "Show more" button (no hidden 50-row cap)', () => {
-    const area = read('../src/components/account/account-area.tsx');
+    // The lists moved to record-lists.tsx (shared with the Mechanic Network My orders / My services, 2026-12-13).
+    const area = read('../src/components/account/record-lists.tsx');
     expect(area).not.toContain('limit ?? 50');
     for (const track of ['account_orders_more', 'account_services_more', 'account_quotes_more'])
       expect(area).toContain(track);
@@ -35,7 +36,7 @@ describe('account lists: cursor pagination with "Show more" (hard rule 7)', () =
 
 describe('the account lists load the next pages themselves', () => {
   it.each(['loadOrderPage', 'loadServicePage', 'loadQuotePage'])('%s', (loader) => {
-    expect(read('../src/components/account/account-area.tsx')).toContain(
+    expect(read('../src/components/account/record-lists.tsx')).toContain(
       `useMoreRows(first, locale, ${loader})`,
     );
   });

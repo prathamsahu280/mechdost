@@ -31,7 +31,16 @@ export default async function UstaadOrdersPage({ params }: Props) {
         <p className="text-[15px] text-muted">{t('hint')}</p>
       </header>
       <ClientMessages
-        namespaces={['ustaad.shell', 'ustaad.standing', 'ustaad.labels', 'account', 'order', 'request']}
+        namespaces={[
+          'ustaad.shell',
+          'ustaad.standing',
+          'ustaad.labels',
+          'account',
+          'order',
+          'request',
+          'quote',
+          'segments',
+        ]}
       >
         <MemberGate>
           <NetworkOrders />

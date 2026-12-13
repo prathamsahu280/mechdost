@@ -5,6 +5,7 @@ import { localePath } from '@/lib/locale-path';
 import { ProductPhoto } from '../catalogue/product-photo';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 import { placeholderKindFor } from '@/lib/item-placeholder';
+import { PHOTO_SIZES } from '@/lib/product-photo-sizes';
 
 /**
  * One product of "Recently viewed" (shopping personalisation phase 2; look chosen by the founder 2026-12-13): an
@@ -28,7 +29,7 @@ export function RecentCard({ product, locale }: { product: CardView; locale: str
           <ProductPhoto
             photo={{ ...product.photo, alt: '' }}
             size="thumb"
-            sizes="(min-width: 1024px) 240px, (min-width: 640px) 25vw, 44vw"
+            sizes={PHOTO_SIZES.recent}
             fallbackKind={kind}
           />
         ) : (
