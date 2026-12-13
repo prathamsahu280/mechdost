@@ -363,6 +363,14 @@ describe('Side panel wiring (guards; the behaviour is the shared SidePanel)', ()
     expect(src).toContain('<MoreMenu');
     expect(src).not.toContain('aria-expanded={open}');
   });
+  it.each(['admin-refunds-api.tsx', 'admin-orders-api.tsx', 'admin-services-api.tsx'])(
+    '%s lets Esc close an open form before the panel and returns focus to its footer button',
+    (f) => {
+      const src = read(f);
+      expect(src).toContain('onEscape={() =>');
+      expect(src).toContain('useDisclosureFocus(');
+    },
+  );
   it('keeps the panel mounted when it closes so the browser can return focus to the opener', () => {
     expect(read('admin-support-api.tsx')).toContain('last.current');
     expect(read('admin-roadside.tsx')).toContain('last.current');

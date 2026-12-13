@@ -64,7 +64,8 @@ export function WorkshopStatsView({
 
   return (
     <div className="space-y-6">
-      <ul className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))]">
+      {/* The tiles share label, bar and note rows across the row (audit rule c-row-align). */}
+      <ul className="card-rows grid gap-3 [--card-gap:0.75rem] [--card-rows:4] [grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))]">
         <Tile
           label={t('tile_requests')}
           value={n(stats.requests)}
@@ -134,7 +135,11 @@ export function WorkshopStatsView({
 
       <div className="grid gap-4 tab:grid-cols-2">
         <Section title={t('section_mode')}>
-          <div className="flex h-3 overflow-hidden rounded-pill bg-pill" aria-hidden="true">
+          <dl className="space-y-1 text-sm">
+            <Pair label={t('mode_workshop')} value={n(stats.byMode.workshop)} />
+            <Pair label={t('mode_home')} value={n(stats.byMode.home)} />
+          </dl>
+          <div className="mt-3 flex h-3 overflow-hidden rounded-pill bg-pill" aria-hidden="true">
             <div
               className="h-full bg-accent"
               style={{
@@ -142,10 +147,6 @@ export function WorkshopStatsView({
               }}
             />
           </div>
-          <dl className="mt-3 space-y-1 text-sm">
-            <Pair label={t('mode_workshop')} value={n(stats.byMode.workshop)} />
-            <Pair label={t('mode_home')} value={n(stats.byMode.home)} />
-          </dl>
         </Section>
 
         <Section title={t('section_speed')}>
@@ -287,6 +288,8 @@ function Tile({
     <li className={`${portalCard} min-w-0`}>
       {bar ? (
         <BulletBar
+          rowItem
+          {...(note ? { note } : {})}
           label={label}
           value={bar.value}
           valueText={value}
@@ -296,15 +299,15 @@ function Tile({
           noCityText=""
         />
       ) : (
-        <>
+        <div className="card-rows-item">
           <p className="text-xs font-bold text-muted">{label}</p>
           <p className="mt-1 break-words font-heading text-2xl font-extrabold tabular-nums text-ink">
             {value}
           </p>
-          {compare ? <p className="mt-1 text-xs text-muted">{compare}</p> : null}
-        </>
+          {compare ? <p className="mt-1 text-xs text-muted">{compare}</p> : <span />}
+          {note ? <p className="text-xs text-muted">{note}</p> : null}
+        </div>
       )}
-      {note ? <p className="text-xs text-muted">{note}</p> : null}
     </li>
   );
 }

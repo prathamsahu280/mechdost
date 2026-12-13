@@ -262,6 +262,8 @@ export function collectFitFacts(opts: { scope: string; cta: boolean }): FitFacts
     if (!hidden(s.overflowX) && !hidden(s.overflowY)) continue;
     if (s.textOverflow === 'ellipsis' || s.getPropertyValue('-webkit-line-clamp') !== 'none') continue;
     if (!visible(n) || exempt(n) || n.closest('.maplibregl-map, [data-sa-paint]')) continue;
+    // A box hidden on purpose by a clip (the admin hero, sr-only text) cuts its content by design.
+    if (s.clipPath.startsWith('inset(50%')) continue;
     const b = n.getBoundingClientRect();
     for (const axis of ['x', 'y'] as const) {
       if (!hidden(axis === 'x' ? s.overflowX : s.overflowY)) continue;

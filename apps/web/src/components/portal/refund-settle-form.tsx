@@ -125,7 +125,7 @@ export function RefundSettleForm({
                 onChange={() => {
                   set('outcome', o);
                 }}
-                className="size-5 accent-[var(--color-accent-button)]"
+                className="size-6 accent-[var(--color-accent-button)]"
               />
               {t(`settleOutcome_${o}`)}
             </label>

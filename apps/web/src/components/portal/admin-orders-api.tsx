@@ -41,6 +41,7 @@ import { SidePanel } from './admin-ia/side-panel';
 import { Part, useSectionParts } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
 import { StatusBadge } from './admin-ui';
+import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { offerLeftParams } from '@/lib/offer-time';
 import { useNoticeRefresh } from '../notices/use-notice-refresh';
@@ -348,6 +349,8 @@ function RoutingCard({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<'cancel' | 'reject' | null>(null);
+  // Closing a form returns focus to its footer button (the button stays on screen, so the browser does not).
+  useDisclosureFocus(form ? `${form}-${item.code}` : null);
   const can = adminActions(item.status, item.deliveryMode);
   const version = detail?.version ?? item.version;
 
@@ -426,7 +429,17 @@ function RoutingCard({
     ) : null;
 
   return (
-    <SidePanel open={open} onClose={onClose} title={item.code} footer={footer}>
+    <SidePanel
+      open={open}
+      onClose={onClose}
+      title={item.code}
+      footer={footer}
+      onEscape={() => {
+        if (form === null) return false;
+        setForm(null);
+        return true;
+      }}
+    >
       <div aria-busy={busy || undefined}>
         <p className="flex flex-wrap items-center gap-1">
           <StatusBadge tone="muted">{t(`queue_${groupOf(item.status)}`)}</StatusBadge>

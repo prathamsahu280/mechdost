@@ -33,6 +33,7 @@ import { MoreMenu, type MenuAction } from './admin-ia/more-menu';
 import { SidePanel } from './admin-ia/side-panel';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
+import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { RefundSettleForm } from './refund-settle-form';
 import { StatusBadge } from './admin-ui';
@@ -307,6 +308,8 @@ function RefundPanel({
   const [reference, setReference] = useState('');
   const [destination, setDestination] = useState<RefundDestinationInput | null>(null);
   const id = refund?.id ?? null;
+  // Closing the decline step returns focus to its opener, which is replaced while the step is open.
+  useDisclosureFocus(declining && id ? `reject-${id}` : null);
 
   // A different refund (or none) starts from a clean panel.
   useEffect(() => {
@@ -456,6 +459,11 @@ function RefundPanel({
       onClose={onClose}
       title={refund ? `${formatPrice(refund.amountPaise)} · ${t(`status_${refund.status}`)}` : t('title')}
       footer={footer}
+      onEscape={() => {
+        if (!declining) return false;
+        setDeclining(false);
+        return true;
+      }}
     >
       {refund ? (
         <RefundBody

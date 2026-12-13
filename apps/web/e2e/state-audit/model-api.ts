@@ -80,6 +80,27 @@ export const REAL_ACCOUNT_SECTIONS = [
   'profile',
 ] as const;
 
+/**
+ * Every declared part (`?tab=<id>`) of every admin section, as `<section>/<part>` (spec 08 "Admin shell": the parts a section
+ * declares with `useSectionParts`). A unit test keeps the lists the code exports equal to this one.
+ */
+export const ADMIN_PARTS = [
+  ...['needs', 'awaiting', 'done', 'delivered', 'rejected', 'cancelled', 'returned'].map(
+    (p) => `orders/${p}`,
+  ),
+  ...['waiting', 'overdue', 'in_progress', 'attention', 'closed'].map((p) => `refunds/${p}`),
+  ...['needs_routing', 'awaiting', 'active', 'closed'].map((p) => `services/${p}`),
+  ...['queue', 'settings'].map((p) => `roadside/${p}`),
+  ...['active', 'done'].map((p) => `support/${p}`),
+  ...['list', 'invites', 'prices', 'agreement', 'changes', 'payouts'].map((p) => `partners/${p}`),
+  ...['customer', 'shop', 'staff', 'budget', 'history'].map((p) => `notifications/${p}`),
+  ...['products', 'segments', 'synonyms', 'vehicles', 'reco'].map((p) => `catalogue/${p}`),
+  ...['texts', 'policies'].map((p) => `content/${p}`),
+  ...['home', 'search'].map((p) => `layout/${p}`),
+  ...['accounts', 'cod'].map((p) => `customers/${p}`),
+  ...['adjust', 'activity'].map((p) => `coins/${p}`),
+] as const;
+
 const adminPath = (s: string) => (s === 'overview' ? '/admin' : `/admin/${s}`);
 const accountPath = (s: string) => (s === 'overview' ? '/account' : `/account/${s}`);
 /** The three widths of the 2026-12-01 admin and assistant screens (phone, tablet, desktop). */
@@ -1647,6 +1668,27 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       { name: 'section', values: [...REAL_ADMIN_SECTIONS] },
       theme,
       locale,
+      { name: 'auth', values: ['admin'] },
+    ],
+    checks: ['present', 'adminhead', 'hscroll', 'console'],
+    note: `${API_NOTE} Every section is answered from its own row's mocks, as in API-NAV-ADMIN.`,
+    realApi: true,
+  },
+
+  // Item 4 of the admin-b-rest round (2026-12-14): every declared part opens from its address and passes the full rule set.
+  {
+    code: 'API-ADM-TABS',
+    page: 'Admin console, every part (?tab=), real sign-in',
+    component:
+      'Each part of each section opened from its own address: header, parts row, filter bar, table or form',
+    path: (r) => `/admin/${String(r.part).replace('/', '?tab=')}`,
+    scope: 'main',
+    strategy: 'cross',
+    params: [
+      { name: 'width', values: [390, 1366] },
+      { name: 'part', values: [...ADMIN_PARTS] },
+      { name: 'theme', values: ['light'] },
+      { name: 'locale', values: ['en'] },
       { name: 'auth', values: ['admin'] },
     ],
     checks: ['present', 'adminhead', 'hscroll', 'console'],

@@ -190,11 +190,13 @@ One rule for every portal frame with a side bar (admin console, account area):
 
 ### Admin list pages (2026-12-14)
 
-A converted admin list (Refunds, Support inbox, Roadside queue) reads top to bottom: sticky header (title, one line, count chips, ONE primary
+A converted admin list (Refunds, Support inbox, Roadside queue, Orders, Services) reads top to bottom: sticky header (title, one line, count chips, ONE primary
 button, More menu), the search and 3-4 filter chips (selected = accent-soft fill, never a tick; removable chips, Clear all, result count),
 the table (status, identity, right-aligned numbers, age, kebab last; stacked cards under 760 px), and the row's detail in the right-hand side
 panel with a sticky footer for the actions that decide the row. The primary header button only opens the first row's panel. Text fields
-keep the ink focus border; no inline expansion, no stacked modals.
+keep the ink focus border; no inline expansion, no stacked modals. A card whose detail is forms (Orders, Services) moves whole into the panel body; its
+"cancel" and "reject" buttons sit in the sticky footer and open their forms in the body, one at a time. Side-by-side cards of different content (bar tiles, tables)
+share rows through `.card-rows` with an explicit `--card-rows` (audit rule c-row-align); the admin shell's grid fills the window so the side rail ends with the page.
 
 ### Product card tools (2026-11-24, user: "the i button and heart button gets over the images")
 

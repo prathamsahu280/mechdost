@@ -42,6 +42,12 @@ export function roadsideQuietMocks(): Mock[] {
       schema: objectBody,
       reply: (): Reply => ({ body: defaultRsaSettings() satisfies RsaSettings }),
     },
+    {
+      method: 'GET',
+      path: /^\/admin\/roadside\/districts$/,
+      schema: objectBody,
+      reply: (): Reply => ({ body: { counts: {} } }),
+    },
   ];
 }
 

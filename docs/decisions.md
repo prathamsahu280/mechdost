@@ -7176,3 +7176,23 @@ Founder approved revised Option B ("ship it after checks"). The three busiest se
 interim DOM filter layer is switched off for them (`hasOwnListFilters`) and stays for the other sections until they convert. Primary header
 buttons ("Review next", "Open next", "Dispatch next") only open the first row. Roadside status chips mean "either"; all other chips AND. Spec 08
 "Admin shell" and design-system "Admin list pages" updated.
+
+## 2026-12-14 - Orders and Services (API) join the shared admin list components; audit rules c-row-align and end-rail (builder, branch `admin-b-rest`; not pushed)
+
+Founder: "i do like this admin portal ui design u can directly ship it after its done just make sure to do the checks and stuff".
+
+- **Orders and Services (API)** use `ListFilterBar`, `DataTable`, `SidePanel` and `MoreMenu` like Refunds, Support and Roadside: ONE primary header
+  button ("Route next", it only opens the first row), More = Refresh, real chips (Orders: outside delivery area, sell on order, offered
+  before, agent delivery; Services: at home, no workshop yet, waiting for the customer, two-wheeler, four-wheeler), the routing card becomes
+  the panel body, the footer holds the two ways to end the order or request (their forms open in the body). Actions, versions, permissions
+  and API calls are unchanged; `hasOwnListFilters` is true for them when signed in.
+- **Not converted this round** (left, same pattern): Partners list, Customers accounts, Catalogue products, Coins activity. Customers is a
+  server-side search form, not a list, so it needs its own design (search result table + panel) before it can use `ListFilterBar`.
+- **Interim layer** (DOM text filter, Show all, Compact, Details) therefore stays; its buttons were 36 px high (audit rule c-height) and are
+  now 44 px. Remaining users: every section not listed above, the Roadside settings tab, and the browser-demo screens.
+- **c-row-align:** side-by-side cards now share rows through `.card-rows`: Ustaad console analytics sections (`ul.card-rows` of `li > section.card-rows-item`),
+  workshop stat tiles (`BulletBar rowItem` plus a note row), and the "Where the work happens" card keeps its bar below the pairs.
+- **end-rail:** the admin shell is a flex column and its grid fills the window height (`flex-1`), so the side rail's column reaches the page
+  end on short pages; the rule was not reproduced on the audit rows at 1366x768 in this build before the change.
+- **Audit:** new row `API-ADM-TABS` opens every declared `?tab=` part (49 parts x 2 widths); shell mocks answer `/admin/overview` and `/feed`; header search
+  button name now comes from its visible text; the Ctrl K hint uses the button radius.

@@ -112,7 +112,7 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
-      <ul data-admin-table className="space-y-2 tab:hidden">
+      <ul data-admin-table aria-label={caption} className="space-y-2 tab:hidden">
         {rows.map((row) => (
           <li key={getKey(row)} className="rounded-card border border-line-card bg-surface p-3">
             <div className="flex items-start justify-between gap-2">

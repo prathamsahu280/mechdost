@@ -15,12 +15,15 @@ export function SidePanel({
   title,
   children,
   footer,
+  onEscape,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** Esc closes the innermost open step first (a form in the body): return true when it did, and the panel stays. */
+  onEscape?: () => boolean;
 }) {
   const s = useTranslations('adminShell');
   const ref = useRef<HTMLDialogElement>(null);
@@ -36,6 +39,9 @@ export function SidePanel({
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
+      onCancel={(e) => {
+        if (onEscape?.()) e.preventDefault();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}

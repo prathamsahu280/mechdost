@@ -3639,3 +3639,11 @@ empty cart (test `apps/web/test/cart-stale-quote.test.ts`).
 
 `home-range.ts` (seeded 60 s rotation, 96 pool, `available=true`), `api-source.ts` (`availableOnly`), tests in
 `apps/web/test/home-range.test.ts` and `apps/api/test/public-cache-rules.test.ts`; spec 02 + decisions updated.
+
+## 2026-12-14 - Admin shell, rest of the list sections: Orders and Services done (builder, branch `admin-b-rest`; not pushed)
+
+Orders and Services (API) converted (table, side panel, More, chips, strings en + hi, analytics ids, `hasOwnListFilters`); browser check `admin-b2`
+extended (orders, services at 1366x768 and 390x664, en and hi: 8/8 pass); component tests in `test/admin-list-sections.test.ts`; audit hooks updated for
+the panel. Audit: c-row-align fixed on Ustaad console analytics and workshop stat tiles, shell small fixes (c-height, c-radius, label-in-name), end-rail not
+reproduced and the shell made structural; new rows `API-ADM-TABS`. LEFT: Partners list, Customers accounts, Catalogue products, Coins activity; the interim
+filter layer stays until they convert. Content, Layout, Notifications are editors and keep their bodies.

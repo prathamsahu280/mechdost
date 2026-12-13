@@ -1897,6 +1897,11 @@ html[data-admin-ui] body > div:has(> footer),
 html[data-admin-ui] [data-portal-signedin] {
   display: none;
 }
+/* The hero is visually hidden in the admin shell; a button left inside it would be a focusable control nobody can see
+   (Sign out lives in the shell's menu). */
+html[data-admin-ui] [data-admin-hero] button {
+  display: none;
+}
 html[data-admin-ui] [data-admin-hero] {
   position: absolute;
   width: 1px;

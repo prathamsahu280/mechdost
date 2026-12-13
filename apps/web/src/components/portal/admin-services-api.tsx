@@ -33,6 +33,7 @@ import { formatDate } from '@/lib/format';
 import { requestIsFinished, requestStatusKey, routableWorkshops } from '@/lib/service-views';
 import { useAdminWorkshops } from './admin-workshops-api';
 import { ApiListState, LoadMore } from './api-list-state';
+import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { StatusBadge } from './admin-ui';
 import { ServiceApiError } from './service-api-error';
@@ -432,6 +433,8 @@ function RoutingCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<'reject' | 'cancel' | null>(null);
+  // Closing a form returns focus to its footer button (the button stays on screen, so the browser does not).
+  useDisclosureFocus(form ? `${form}-${r.code}` : null);
 
   useEffect(() => {
     if (!routable) return;
@@ -533,7 +536,17 @@ function RoutingCard({
       </>
     ) : null;
   return (
-    <SidePanel open={open} onClose={onClose} title={r.code} footer={footer}>
+    <SidePanel
+      open={open}
+      onClose={onClose}
+      title={r.code}
+      footer={footer}
+      onEscape={() => {
+        if (form === null) return false;
+        setForm(null);
+        return true;
+      }}
+    >
       <div aria-busy={busy || undefined}>
         <RequestHead request={r} />
         {detail?.customer?.name ? (

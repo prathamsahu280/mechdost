@@ -77,8 +77,10 @@ function ShellBody({
     setPalette(true);
   };
 
+  // A flex column whose grid fills the window height: the side rail's column then reaches the page end on short
+  // pages too (audit rule end-rail).
   return (
-    <div data-admin-shell className="-mx-[5%] min-h-dvh bg-bg pb-20 nav:pb-0">
+    <div data-admin-shell className="-mx-[5%] flex min-h-dvh flex-col bg-bg pb-20 nav:pb-0">
       <TopBar
         onMenu={() => {
           setDrawer(true);
@@ -86,7 +88,7 @@ function ShellBody({
         onSearch={openPalette}
       />
       <SubSectionsProvider section={section}>
-        <div className="mx-auto grid max-w-[1680px] gap-6 px-3 py-4 tab:px-5 tab:py-6 nav:grid-cols-[264px_minmax(0,1fr)] nav:items-start">
+        <div className="mx-auto grid w-full max-w-[1680px] flex-1 content-start gap-6 px-3 py-4 tab:px-5 tab:py-6 nav:grid-cols-[264px_minmax(0,1fr)] nav:items-start">
           <aside
             className="hidden nav:sticky nav:top-20 nav:block nav:max-h-[calc(100dvh-6rem)] nav:overflow-y-auto"
             data-scroll="sidebar"
@@ -282,6 +284,7 @@ function TreeNav({
                     return next;
                   });
                 }}
+                data-consistency-exempt="side-tree group row: a list row with a chevron, not a call-to-action button"
                 className={`press flex min-h-11 w-full items-center gap-2 rounded-button px-3 text-left text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
                   g.id === currentGroup ? 'bg-pill text-ink' : 'text-ink hover:bg-pill'
                 }`}
@@ -375,12 +378,13 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
           <button
             type="button"
             onClick={onSearch}
-            aria-label={s('search')}
             className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border px-3 text-sm text-muted hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus tab:min-w-64"
           >
             <Search aria-hidden="true" className="size-4 shrink-0" />
-            <span className="hidden tab:inline">{s('search')}</span>
-            <kbd className="ml-auto hidden rounded bg-pill px-1.5 text-xs font-bold tab:inline">Ctrl K</kbd>
+            <span className="sr-only tab:not-sr-only">{s('search')}</span>
+            <kbd className="ml-auto hidden rounded-button bg-pill px-1.5 text-xs font-bold tab:inline">
+              Ctrl K
+            </kbd>
           </button>
           <ThemeButton />
           <span className="hidden tab:inline">

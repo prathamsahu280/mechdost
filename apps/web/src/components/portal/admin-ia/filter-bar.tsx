@@ -82,7 +82,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
           </label>
           {query ? (
             <>
-              <span className="inline-flex min-h-9 items-center gap-1 rounded-pill bg-pill px-3 text-sm font-bold text-ink">
+              <span className="inline-flex min-h-11 items-center gap-1 rounded-pill bg-pill px-3 text-sm font-bold text-ink">
                 {query}
                 <button
                   type="button"
@@ -100,7 +100,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
                 onClick={() => {
                   setQuery('');
                 }}
-                className="press min-h-9 rounded-button px-2 text-sm font-bold text-accent-soft-text underline-offset-2 hover:underline"
+                className="press min-h-11 rounded-button px-2 text-sm font-bold text-accent-soft-text underline-offset-2 hover:underline"
               >
                 {s('clearAll')}
               </button>
@@ -121,7 +121,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
           onClick={() => {
             setAll(true);
           }}
-          className="press ml-auto min-h-9 rounded-button border border-input-border px-3 text-sm font-bold text-ink hover:bg-pill"
+          className="press ml-auto min-h-11 rounded-button border border-input-border px-3 text-sm font-bold text-ink hover:bg-pill"
         >
           {s('showMore')} ({counts.total - counts.shown})
         </button>
@@ -132,7 +132,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
         onClick={() => {
           setCompact(!compact);
         }}
-        className={`press inline-flex min-h-9 items-center rounded-button border px-3 text-sm font-bold ${
+        className={`press inline-flex min-h-11 items-center rounded-button border px-3 text-sm font-bold ${
           compact ? 'border-transparent bg-pill text-ink' : 'border-input-border text-muted hover:bg-pill'
         } ${!toggleOnly && !all && query === '' && counts.total > counts.shown ? '' : 'ml-auto'}`}
       >
@@ -144,7 +144,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
         onClick={() => {
           setCalm(!calm);
         }}
-        className={`press inline-flex min-h-9 items-center rounded-button border px-3 text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
+        className={`press inline-flex min-h-11 items-center rounded-button border px-3 text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
           calm ? 'border-input-border text-muted hover:bg-pill' : 'border-transparent bg-pill text-ink'
         }`}
       >
