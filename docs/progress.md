@@ -1,3 +1,15 @@
+## 2026-12-14 - Admin shell: parts for every multi-panel section, gates green (design builder, branch `worktree-agent-aff37584e903391fd`; not pushed)
+
+Merged origin/main. Declared parts (`?tab=`) now also on Roadside (queue, settings), Refunds (views), Support (active, done), Services API (views),
+Catalogue (products, segments, synonyms, vehicles, reco), Content (texts, policies), Layout (home, search), Customers (accounts, cod), Coins
+(adjust, activity), Services demo, besides Orders, Partners, Notifications. a11y items fixed (settings-card headings and Advanced state,
+scope=row, status regions, palette count, 44 px targets). Guard tests updated for the shell (side tree PortalNavLink in `admin-ia/shell.tsx`,
+admin language link allowlisted, data table scrollbar). Gates: `turbo run lint typecheck --continue` 8/8 exit 0; web vitest 435 files, 4107
+tests exit 0; db analytics + refund-followups 32 tests exit 0. Left: ListFilterBar/DataTable/SidePanel/MoreMenu on more sections (only Orders
+API uses ListFilterBar), the interim DOM text-filter layer still serves the other sections, audit rules `c-row-align` and `end-rail`
+(not re-run), state-audit/e2e locator rows per `?tab=`, skills not yet invoked: ui-ux-pro-max, shadcn-component-review,
+web-design-guidelines, core-web-vitals, website-testing.
+
 ## 2026-12-13 - Admin shell for production (design builder, branch `worktree-agent-aff37584e903391fd`; not pushed)
 
 Founder approved revised Option B and asked to ship it after checks. Built: one side tree with all workspaces, declared parts with `?tab=`,
