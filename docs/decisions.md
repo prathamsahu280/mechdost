@@ -7113,3 +7113,21 @@ alerts, workshop slot-accepted and estimate-decided, rider job withdrawn, applic
 ## 2026-12-13 Mechanic Network: My orders and My services in the shell, reorder capped by stock (founder)
 
 Founder: "in the mechanic network sidebar maybe we can add my order my service so mechanic can move swiftly between order and service page to his own order history and from that he can reorder too". Decision: two rail entries (and Me shortcuts / Home More tiles under 1024 px) open `/ustaad/orders` and `/ustaad/services` inside the network layout, reusing the account list components (moved to `components/account/record-lists.tsx`, one source for both places); no new colours, fonts or radii; no tick for the current entry (soft fill + `aria-current`). "Order again" already existed (spec 03/04, 2026-11-22); it now also caps quantities at deliverable stock and reports capped and unavailable lines (audit A-M8; the same cap applies to the guest cart merge). Not built: a price-changed list. The cart holds no price and prices are per PIN, so the sheet says prices are today's and the total is shown before paying. Order detail still opens the existing `/orders/<code>` page (its own frame), not a network copy.
+
+## 2026-12-13 - Recently viewed: no Pause button; a once-only five-second intro drift (founder)
+
+Founder: "yes we keep the auto scroll and only hovering over it would stop it or if we click on one of the items, like other sites do right".
+No Pause/Play button. To stay inside WCAG 2.2.2 (Pause, Stop, Hide) without a control we use its exemption for moving content that lasts
+five seconds or less: the row's drift is an intro, not a loop.
+
+- **When:** once per page view, only for a pointer that can hover (`(hover: hover) and (pointer: fine)`), only when at least half of the row
+  has first scrolled into view, only when the row overflows, never under reduced motion.
+- **How long:** at most 4 s in total (`DRIFT_MAX_MS`, inside the 5 s exemption with margin; about 56 px/s, so under one and a half tiles; counted from the first frame of movement, kept across effect re-runs), then it stops for good: no loop, no glide-back,
+  no restart after idle. Leaving the view, a hidden tab or the end of the row also end it.
+- **What stops it at once and for the rest of the page view:** hover, pointer press, touch, a click on a tile, wheel or scroll, keyboard
+  focus or a key inside the row. It never moves focus.
+- Founder: "maybe the clear button could be a different colour? thats how most sites have it right": Clear is now a text link in the existing `accent-soft-text` token (#bf3c12 light, #ffb38f dark; the plain accent #ea5728 is only 3.6:1 on white, so the link token is used), no border or fill, underline on hover and focus, 44 px tap target. No new colour.
+- Removed: the Pause/Play button, its strings (`recent.pause`, `recent.play`) and the event `recently_viewed_drift_toggled` (spec 12 updated).
+  Tile opens stay the existing `reco_click` (algo `recent`).
+- Rules and tests: `apps/web/src/lib/recent-drift.ts`, `apps/web/test/recent-drift.test.ts`. This supersedes the Pause/Play parts of the
+  2026-12-13 entries above; tile sizes (about 2.7 / 5 / 6 visible), cap 20 and newest 8 are unchanged.

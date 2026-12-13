@@ -230,13 +230,6 @@ describe('suggestion and recently viewed events (spec 12)', () => {
       CLIENT_EVENT_SCHEMAS.recently_viewed_cleared.safeParse({ surface: 'account', count: 3 }).success,
     ).toBe(true);
     expect(CLIENT_EVENT_SCHEMAS.recently_viewed_toggled.safeParse({ on: false }).success).toBe(true);
-    expect(
-      CLIENT_EVENT_SCHEMAS.recently_viewed_drift_toggled.safeParse({ surface: 'home', on: false }).success,
-    ).toBe(true);
-    expect(
-      CLIENT_EVENT_SCHEMAS.recently_viewed_drift_toggled.safeParse({ surface: 'home', on: true, x: 1 })
-        .success,
-    ).toBe(false);
     expect(CLIENT_EVENT_SCHEMAS.list_position_restored.safeParse({ pages: 2 }).success).toBe(true);
   });
 });

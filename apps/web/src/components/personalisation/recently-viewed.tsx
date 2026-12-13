@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Pause, Play } from 'lucide-react';
 import {
   RECO_ALGOS,
   RECO_SURFACES,
@@ -11,7 +10,7 @@ import {
 import { RECENT_SHOW, type RecentEntry } from '@mechdost/shared/recently-viewed';
 import { recentCards } from '@/app/[locale]/recent-actions';
 import { useSession } from '@/demo/session-state';
-import { DRIFT_RESUME_AFTER_MS, nextDrift, shouldDrift } from '@/lib/recent-drift';
+import { DRIFT_MAX_MS, DRIFT_STOP_EVENTS, nextDrift, shouldDrift } from '@/lib/recent-drift';
 import type { Locale } from '@/i18n/routing';
 import { track } from '@/lib/analytics';
 import { impressionGroups } from '@/lib/reco-impressions';
@@ -31,8 +30,6 @@ export interface RecentLabels {
   cleared: string;
   switch: string;
   switchHelp: string;
-  pause: string;
-  play: string;
 }
 
 export interface RecentlyViewedProps {
@@ -151,14 +148,11 @@ export default function RecentlyViewed({
   const [cards, setCards] = useState<{ slug: string; node: ReactNode }[]>([]);
   const [off, setOff] = useState(false);
   const railRef = useRef<HTMLUListElement>(null);
-  const [overflows, setOverflows] = useState(false);
-  const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
   // Auto-drift only where a mouse hovers (founder 2026-12-13, NN/g + Smashing: no auto-advance on touch); phones keep peek + swipe.
   const [fine, setFine] = useState(false);
-  const pauseRef = useRef<HTMLButtonElement>(null);
-  const clearRef = useRef<HTMLButtonElement>(null);
-  const pauseHadFocus = useRef(false);
+  // The intro drift happens once per page view (decision 2026-12-13: five seconds at most, so no Pause button).
+  const driftDone = useRef(false);
   const [said, setSaid] = useState('');
   // After "Clear" the section stays (heading + status) so focus has somewhere to land.
   const [cleared, setCleared] = useState(false);
@@ -254,162 +248,97 @@ export default function RecentlyViewed({
 
   useEffect(() => {
     const rail = railRef.current;
-    if (!rail) return;
-    const flags = { hovered: false, focusWithin: false, pressing: false, inView: false };
-    let lastTouch = -Infinity;
-    const born = performance.now();
+    if (!rail || driftDone.current || !fine || reduced) return;
+    const state = { inView: false, stopped: false, startedAt: 0 };
     let pos = rail.scrollLeft;
-    let holdUntil = 0;
-    let atEnd = false;
     let raf = 0;
     let last = 0;
-    const idle = () => performance.now() - lastTouch;
-    const touch = () => {
-      lastTouch = performance.now();
+    let cap = 0;
+    const finish = () => {
+      // Over for this page view: leave the row where it is and give the snap points back.
+      state.stopped = true;
+      driftDone.current = true;
+      window.clearTimeout(cap);
+      cancelAnimationFrame(raf);
       rail.style.scrollSnapType = '';
-    };
-    const measure = () => {
-      setOverflows(rail.scrollWidth > rail.clientWidth + 2);
     };
     const frame = (now: number) => {
       raf = 0;
+      // Not started yet and not (or no longer) in view: wait for the observer, do not spend the one drift.
+      if (state.startedAt === 0 && (!state.inView || document.hidden)) return;
+      // A pointer resting on the row, or focus already inside it, means the shopper is using it.
+      if (rail.matches(':hover') || rail.matches(':focus-within')) {
+        finish();
+        return;
+      }
+      if (state.startedAt === 0) {
+        state.startedAt = now;
+        // Belt and braces: whatever the frames do, the drift is gone 4 s after it started.
+        cap = window.setTimeout(finish, DRIFT_MAX_MS + 100);
+      }
       const dt = last === 0 ? 16 : now - last;
       last = now;
       const maxLeft = rail.scrollWidth - rail.clientWidth;
-      const go =
-        now >= holdUntil &&
-        shouldDrift({
-          overflows: maxLeft > 2,
-          reducedMotion: reduced,
-          finePointer: fine,
-          paused,
-          ...flags,
-          tabVisible: !document.hidden,
-          idleMs: idle(),
-        });
-      if (go) {
-        rail.style.scrollSnapType = 'none';
-        if (atEnd) {
-          // Rested at the end: glide back to the start (only here, so every pause rule still applies).
-          atEnd = false;
-          pos = 0;
-          holdUntil = now + 1500;
-          rail.style.scrollSnapType = '';
-          rail.scrollTo({ left: 0, behavior: 'smooth' });
-        } else {
-          const step = nextDrift(pos, maxLeft, dt);
-          pos = step.left;
-          rail.scrollLeft = pos;
-          if (step.atEnd) {
-            atEnd = true;
-            holdUntil = now + 2500;
-          }
-        }
-      } else if (rail.style.scrollSnapType === 'none') {
-        rail.style.scrollSnapType = '';
+      const go = shouldDrift({
+        overflows: maxLeft > 2,
+        reducedMotion: reduced,
+        finePointer: fine,
+        inView: state.inView,
+        tabVisible: !document.hidden,
+        stopped: state.stopped,
+        elapsedMs: now - state.startedAt,
+      });
+      if (!go) {
+        finish();
+        return;
       }
-      if (flags.inView && fine && !reduced && !paused) raf = requestAnimationFrame(frame);
-    };
-    const start = () => {
-      if (raf === 0 && flags.inView && fine && !reduced && !paused) {
-        last = 0;
-        raf = requestAnimationFrame(frame);
+      rail.style.scrollSnapType = 'none';
+      const step = nextDrift(pos, maxLeft, dt);
+      pos = step.left;
+      rail.scrollLeft = pos;
+      if (step.atEnd) {
+        finish();
+        return;
       }
+      raf = requestAnimationFrame(frame);
     };
+    // Any touch of the row, a key anywhere on the page, or focus moving anywhere ends the drift for good.
+    const onStop = (e: Event) => {
+      if (e instanceof PointerEvent && e.type === 'pointerenter' && e.pointerType === 'touch') return;
+      finish();
+    };
+    // A scroll the drift did not make (the row is not where the drift left it) is the shopper's.
     const onScroll = () => {
-      // A scroll the drift did not make is the shopper's: follow it and wait before drifting again.
-      // (The first moments are the browser settling the row on its first snap point, not the shopper.)
-      // The glide back to the start is ours too (`holdUntil`); anything else that moved the row is the shopper's.
-      if (
-        performance.now() - born > 1500 &&
-        performance.now() >= holdUntil &&
-        Math.abs(rail.scrollLeft - pos) > 2
-      ) {
-        pos = rail.scrollLeft;
-        touch();
-      }
-    };
-    const onEnter = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse') flags.hovered = true;
-    };
-    const onLeave = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse') {
-        flags.hovered = false;
-        touch();
-      }
-    };
-    const onDown = () => {
-      flags.pressing = true;
-      touch();
-    };
-    const onUp = () => {
-      flags.pressing = false;
-      touch();
-    };
-    const onFocusIn = () => {
-      flags.focusWithin = true;
-      pos = rail.scrollLeft;
-      touch();
-    };
-    const onFocusOut = (e: FocusEvent) => {
-      if (!(e.relatedTarget instanceof Node) || !rail.contains(e.relatedTarget)) {
-        flags.focusWithin = false;
-        touch();
-      }
+      if (state.startedAt !== 0 && Math.abs(rail.scrollLeft - pos) > 2) finish();
     };
     const io = new IntersectionObserver(
-      ([entry]) => {
-        flags.inView = entry?.isIntersecting ?? false;
-        if (flags.inView) start();
+      (entries) => {
+        state.inView = entries.at(-1)?.isIntersecting ?? false;
+        if (state.inView && state.startedAt === 0 && raf === 0 && !state.stopped) {
+          // One frame later, so a row that scrolled under a resting pointer reports its hover first.
+          raf = requestAnimationFrame(frame);
+        } else if (!state.inView && state.startedAt !== 0) finish();
       },
       { threshold: 0.5 },
     );
-    const ro = new ResizeObserver(() => {
-      measure();
-      start();
-    });
     io.observe(rail);
-    ro.observe(rail);
-    measure();
+    for (const type of DRIFT_STOP_EVENTS) rail.addEventListener(type, onStop, { passive: true });
+    document.addEventListener('keydown', onStop, { passive: true });
+    document.addEventListener('focusin', onStop, { passive: true });
     rail.addEventListener('scroll', onScroll, { passive: true });
-    rail.addEventListener('wheel', touch, { passive: true });
-    rail.addEventListener('pointerenter', onEnter);
-    rail.addEventListener('pointerleave', onLeave);
-    rail.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-    rail.addEventListener('focusin', onFocusIn);
-    rail.addEventListener('focusout', onFocusOut);
-    document.addEventListener('visibilitychange', start);
-    // Idle timer: drifting resumes by itself after the quiet time (the loop is only woken by the events above).
-    const wake = window.setInterval(start, DRIFT_RESUME_AFTER_MS / 4);
     return () => {
+      // A drift that has begun is spent: a re-run (cards merged at sign-in, a media query change) never gives a second one.
+      if (state.startedAt !== 0) driftDone.current = true;
+      window.clearTimeout(cap);
       cancelAnimationFrame(raf);
-      window.clearInterval(wake);
       io.disconnect();
-      ro.disconnect();
       rail.style.scrollSnapType = '';
+      for (const type of DRIFT_STOP_EVENTS) rail.removeEventListener(type, onStop);
+      document.removeEventListener('keydown', onStop);
+      document.removeEventListener('focusin', onStop);
       rail.removeEventListener('scroll', onScroll);
-      rail.removeEventListener('wheel', touch);
-      rail.removeEventListener('pointerenter', onEnter);
-      rail.removeEventListener('pointerleave', onLeave);
-      rail.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-      rail.removeEventListener('focusin', onFocusIn);
-      rail.removeEventListener('focusout', onFocusOut);
-      document.removeEventListener('visibilitychange', start);
     };
-  }, [cards.length, reduced, fine, paused]);
-
-  // The Pause/Play button exists only where the row drifts; if it goes away while it holds focus, focus moves to Clear.
-  const showPause = overflows && fine && !reduced;
-  useEffect(() => {
-    if (!showPause && pauseHadFocus.current) {
-      pauseHadFocus.current = false;
-      clearRef.current?.focus();
-    }
-  }, [showPause]);
+  }, [cards.length, reduced, fine]);
 
   useSuggestionTracking(cards.length);
 
@@ -473,36 +402,11 @@ export default function RecentlyViewed({
         </h2>
         {visible ? (
           <div className="flex items-center gap-2">
-            {showPause ? (
-              <button
-                ref={pauseRef}
-                type="button"
-                onFocus={() => {
-                  pauseHadFocus.current = true;
-                }}
-                onBlur={() => {
-                  pauseHadFocus.current = false;
-                }}
-                onClick={() => {
-                  setPaused(!paused);
-                  track('recently_viewed_drift_toggled', { surface, on: paused });
-                }}
-                aria-label={paused ? labels.play : labels.pause}
-                className="press inline-flex size-11 items-center justify-center rounded-pill border border-input-border bg-surface text-ink hover:bg-pill"
-              >
-                {paused ? (
-                  <Play aria-hidden="true" className="size-5" />
-                ) : (
-                  <Pause aria-hidden="true" className="size-5" />
-                )}
-              </button>
-            ) : null}
             <button
-              ref={clearRef}
               type="button"
               onClick={clear}
               aria-label={labels.clearName}
-              className="press inline-flex min-h-11 items-center rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill"
+              className="press inline-flex min-h-11 items-center rounded-button px-3 text-sm font-bold text-accent-soft-text underline-offset-4 hover:underline focus-visible:underline"
             >
               {labels.clear}
             </button>
@@ -534,7 +438,7 @@ export default function RecentlyViewed({
         </div>
       ) : null}
       {/* One row of image-first tiles in a tinted panel (founder 2026-12-13): scroll-snap, a visible themed scrollbar
-          (`.recent-rail`), keyboard scrolling through the tile links, and a gentle drift (see the effect above). */}
+          (`.recent-rail`), keyboard scrolling through the tile links, and a five-second intro drift (see the effect above). */}
       {loading && showSwitch ? <div aria-hidden="true" className={`mt-5 ${rowHeight}`} /> : null}
       {visible ? (
         <div className="@container mt-5">

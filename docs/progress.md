@@ -108,6 +108,12 @@ learnings (advisor + website-testing). Screenshots before/after: scratchpad `row
 were crawled in the audit states only, not screenshotted; the floating assistant button over compare prices (`covered`) and
 `sweep-overlap` notes are pre-existing and untouched.
 
+## 2026-12-13 - Recently viewed: no Pause button, once-only 4 s intro drift (design builder, same branch; not pushed)
+
+Founder: "we keep the auto scroll and only hovering over it would stop it or if we click on one of the items". Pause/Play, its strings and the event
+removed; drift is a once-per-page-view intro of at most 4 s (under the 5 s WCAG 2.2.2 exemption) on hover-capable pointers (WCAG 2.2.2 exemption), stopped for good by hover, press, click,
+wheel/scroll, focus or key. Rules `lib/recent-drift.ts` + tests. Decision 2026-12-13 (last entry), design-system and spec 12 updated.
+
 ## 2026-12-13 - Recently viewed final round: drift on fine pointers only, skills run, a11y fixes (design builder, same branch; not pushed)
 
 Founder go-ahead ("go ahead with whatever u found on the research ... following the hard rules and the skills"). Drift only for `(hover: hover) and (pointer: fine)`
