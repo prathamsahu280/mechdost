@@ -7196,3 +7196,9 @@ Founder: "i do like this admin portal ui design u can directly ship it after its
   end on short pages; the rule was not reproduced on the audit rows at 1366x768 in this build before the change.
 - **Audit:** new row `API-ADM-TABS` opens every declared `?tab=` part (49 parts x 2 widths); shell mocks answer `/admin/overview` and `/feed`; header search
   button name now comes from its visible text; the Ctrl K hint uses the button radius.
+
+## 2026-12-14 - Database pools: plain pool only; the self-healing wrapper is removed (incident)
+
+- The self-healing pool shipped 2026-12-13 made uncached database requests hang ~40 min after start (1,402 x 504 in 6 h) and recycled the worker pool 26 times, failing every sweep. Both API and worker are back on the plain `createDb` that ran 18 h without a fault; the deep health check is detect-only. Write-up: `docs/runbooks/incidents/2026-12-14-self-healing-pool-504.md`.
+- Policy: any change to how connections are created, wrapped, recycled or health-checked needs a watched soak of at least 2 h under real load before it ships (extends the 2026-12-12 pool-settings policy).
+- Founder 2026-12-14: "schedule a daily restart of all the server worker,api,web at like 2:30 am ist daily" — installed as `mechdost-nightly-restart.timer` (21:00 UTC): API and web via `release.sh` (zero downtime, smoke test, rollback), worker restarted in place. Redis is not restarted (it holds the page cache and rate limits and was healthy).
