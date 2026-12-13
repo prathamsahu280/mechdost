@@ -26,9 +26,10 @@ export const DEFAULT_URLS = [
   'https://api.mechdost.com/ready',
   'https://api.mechdost.com/v1/catalogue/products?limit=1',
   'https://api.mechdost.com/v1/geo/pincode/492001',
-  // Uncached database read (incident 2026-12-14: cached pages and /ready stayed green while every uncached read hung).
-  // `{now}` becomes a fresh number per probe so the public cache never answers it.
-  'https://api.mechdost.com/v1/site/motion?probe={now}',
+  // Uncached database read (incident 2026-12-14: cached pages and /ready stayed green while reads hung). The public cache
+  // keys area search on `q`, so a fresh `q` per probe always reaches the database (unknown params are dropped from keys,
+  // so a cache-busting `?x=` would NOT work).
+  'https://api.mechdost.com/v1/geo/localities?q=probe{now}&limit=1',
 ];
 
 /** Web pages are probed with HEAD (the page still renders, no body crosses the network; founder 2026-12-14: keep egress

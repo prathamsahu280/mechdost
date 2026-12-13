@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   cacheKey,
   DOWN_MS,
+  FLIGHT_MAX_MS,
   MAX_ENTRY_BYTES,
   MEMORY_CHECK_MS,
   PublicCache,
@@ -186,6 +187,27 @@ describe('PublicCache', () => {
     const kinds = (await Promise.all(runs)).map((r) => r.kind).sort();
     expect(load).toHaveBeenCalledTimes(1);
     expect(kinds).toEqual(['miss', 'shared', 'shared', 'shared', 'shared']);
+  });
+
+  it('INCIDENT 2026-12-13: a handler that never answers does not poison its key (waiters and later requests are not stuck behind it)', async () => {
+    vi.useFakeTimers();
+    try {
+      const cache = new PublicCache({ redis: new FakeRedis() });
+      const hung = vi.fn(() => new Promise<never>(() => undefined)); // a query on a dead connection
+      void cache.serve('k', ['catalogue'], 120, hung);
+      await vi.advanceTimersByTimeAsync(10);
+      // A waiter joins the hung run; after FLIGHT_MAX_MS it stops waiting and runs the handler itself.
+      const waiter = cache.serve('k', ['catalogue'], 120, hung);
+      await vi.advanceTimersByTimeAsync(FLIGHT_MAX_MS + 10);
+      expect((await waiter).kind).toBe('shared-miss');
+      // Once the hung run is older than the limit, a new request starts a fresh run and gets a real answer.
+      const fresh = vi.fn(() => Promise.resolve(answer('{"ok":1}')));
+      expect((await cache.serve('k', ['catalogue'], 120, fresh)).kind).toBe('miss');
+      expect(fresh).toHaveBeenCalledTimes(1);
+      expect(cache.stats().flightsAbandoned).toBeGreaterThanOrEqual(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('an uncacheable answer is not shared: waiters run the handler themselves', async () => {

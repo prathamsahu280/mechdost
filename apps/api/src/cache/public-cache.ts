@@ -55,6 +55,13 @@ export const TAG_PREFIX = 'rc:t:';
 export const MAX_ENTRY_BYTES = 512 * 1024;
 export const REDIS_TIMEOUT_MS = 250;
 export const DOWN_MS = 15_000;
+/**
+ * A run that has not answered after this long is abandoned as a flight (just under the API's 10 s request timeout):
+ * waiters stop waiting and run the handler themselves, and the next request starts a fresh run. INCIDENT 2026-12-13/14:
+ * one query on a dead database connection never returned, its flight stayed in the map for ever, and every later
+ * request for that key joined it and ended in a 504 (1,455 of them in 2 h) until the process restarted.
+ */
+export const FLIGHT_MAX_MS = 9_000;
 export const MEMORY_TTL_CAP_S = 30;
 /** Redis's own bookkeeping per key (dict entry, expiry, object headers): counted against the budget. */
 export const ENTRY_OVERHEAD_BYTES = 100;
@@ -89,6 +96,7 @@ export interface PublicCacheStats {
   overMemory: number;
   redisErrors: number;
   badEntries: number;
+  flightsAbandoned: number;
   memoryMode: boolean;
   pendingBumps: number;
 }
@@ -170,6 +178,7 @@ export class PublicCache {
     overMemory: 0,
     redisErrors: 0,
     badEntries: 0,
+    flightsAbandoned: 0,
   };
 
   constructor(opts: PublicCacheOptions) {
@@ -382,7 +391,7 @@ export class PublicCache {
     // Join a run already going for this key only if it started under the same tag versions.
     const flying = this.flights.get(key);
     if (flying && sameVersions(flying.versions, found.versions)) {
-      const answer = await flying.run.catch(() => null);
+      const answer = await this.waitFor(flying.run);
       this.counters.shared += 1;
       this.note();
       return answer ? { kind: 'shared', answer } : { kind: 'shared-miss' };
@@ -392,12 +401,39 @@ export class PublicCache {
     const run = load();
     const flight = { versions: found.versions, run };
     this.flights.set(key, flight);
+    // A run that never answers must not stay joinable for ever (FLIGHT_MAX_MS).
+    const abandon = setTimeout(() => {
+      if (this.flights.get(key) === flight) {
+        this.flights.delete(key);
+        this.counters.flightsAbandoned += 1;
+        log('warn', 'public_cache_flight_abandoned', {
+          policyKey: key.split(':')[2] ?? '',
+          afterMs: FLIGHT_MAX_MS,
+        });
+      }
+    }, FLIGHT_MAX_MS);
+    abandon.unref();
     try {
       const answer = await run;
       if (answer) await this.store(key, answer, found.versions, ttlSeconds, found.where);
     } finally {
+      clearTimeout(abandon);
       if (this.flights.get(key) === flight) this.flights.delete(key);
     }
     return { kind: 'miss' };
+  }
+
+  /** The answer of a run another request started, or null when it failed or is still going after FLIGHT_MAX_MS. */
+  private waitFor(run: Promise<CachedAnswer | null>): Promise<CachedAnswer | null> {
+    let timer: NodeJS.Timeout | undefined;
+    const limit = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        resolve(null);
+      }, FLIGHT_MAX_MS);
+      timer.unref();
+    });
+    return Promise.race([run.catch(() => null), limit]).finally(() => {
+      clearTimeout(timer);
+    });
   }
 }
