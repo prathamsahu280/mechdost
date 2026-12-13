@@ -381,7 +381,7 @@ the existing `ustaad_discover_searched { results }`. `data-track` names unchange
 
 Client (strict, `CLIENT_EVENT_SCHEMAS`): `reco_impression { surface, algo, count }` (a suggestion section half in view
 once), `reco_click { surface, algo, slug | null, position }` (a product or the fitting link opened from it),
-`recently_viewed_cleared { surface, count }`, `recently_viewed_toggled { on }` (device switch),
+`recently_viewed_cleared { surface, count }`, `recently_viewed_toggled { on }` (device switch), `recently_viewed_drift_toggled { surface, on }` (the row's Pause/Play, 2026-12-13; tile opens are the existing `reco_click` with algo `recent`),
 `list_position_restored { pages }` (Back to a product list). Surfaces: `product`, `cart`, `search_empty`, `account`,
 `home`; algorithms: `similar`, `rule`, `copurchase`, `fitting`, `recent` (`RECO_SURFACES` / `RECO_ALGOS`). Sent by the
 lazy chunk from `data-reco-surface` / `data-reco-algo` / `data-reco-slug` on the server-rendered sections. Server:

@@ -6953,3 +6953,48 @@ allowlist per file, lucide `Check` allowlist plus a selected-condition proximity
 tick for a dot or underline (the fill and border already differ by at least 3:1; tokens test pins accent on surface, bg and accent-soft).
 
 Follow-up the same day (accessibility review): the accent-soft filter chips (notification centre, Mechanic Network jobs, admin delivery queue) also carry `font-extrabold` and a 1 px inset accent ring when selected, and the unselected border is `input-border` (3:1) instead of `line-card`, so the state is not colour alone (WCAG 1.4.1) and the chip edge meets 1.4.11.
+
+## 2026-12-13 - Recently viewed: one scrolling row with a gentle drift, kept to 20 (founder picked look B)
+
+Founder, on the demo looks: "for the recently viewed i like the b version but like an autoscroll or something catching the users eye
+would be better and also with a visible scroll but also we need to show only like the last 10 or 20 items ykwim we cant keep an
+endless list". Look B (tinted panel of image-first tiles) is the look; the demo switch, look A and the old row grid are removed.
+
+- **Layout:** ONE horizontal row (never a wrapping grid), scroll-snap, a visible thin scrollbar in theme tokens (`.recent-rail`; native on touch),
+  keyboard scrolling through the tile links. Tile: picture, one-line name, price. Same data, Clear, the account switch and tracking.
+- **Drift:** slow continuous drift (24 px/s) only when the row overflows; stops for hover, focus inside, touch or drag, off-screen, hidden tab,
+  and `prefers-reduced-motion`; resumes after 8 s without the shopper touching the row; at the end it rests, then glides back to the start.
+  Never moves focus. A visible Pause/Play button (en + hi) meets WCAG 2.2.2; it shows only when the row overflows and motion is allowed.
+  Rules in `apps/web/src/lib/recent-drift.ts` (tested). No live region.
+- **Cap:** `RECENT_MAX` 20 (was 10) kept per browser and per account (newest first, one entry per product; longer stored lists are trimmed on
+  read); `RECENT_SHOW` 12 (now 8, see the next entry) shown on home, product, cart and the empty search; the account page shows all 20. Server and API use the same constant.
+- Space is reserved while the cards load (no layout shift); the list stays a lazy chunk. New keys `recent.pause` / `recent.play`.
+
+## 2026-12-13 - Recently viewed: fewer, bigger tiles; newest 8 (founder follow-up)
+
+Founder: "the recently viewed looks good but maybe we are seeing a bit too many items ... reduce the number of items that render at once
+and also increase the size a bit and also maybe look for more ui designs on the web". Research with fetched sources (links in the
+session's `recently-viewed/research-2.md`; most retailer pages could not be read as a guest, so it rests on NN/g, Smashing, Baymard via
+PageFly, the Hyva default and Shopify theme docs): five or fewer frames, a peek of the next tile, arrows or a visible scroll cue,
+a visible Pause for anything that moves, placement near the page end.
+
+- `RECENT_SHOW` 12 to **8** (home, product, cart, search); `RECENT_MAX` stays 20 and the account page shows all 20.
+- Tiles by container width: about **2.3** visible on a phone (the peek invites swiping), **4** from 576 px, **5** from 768 px of container
+  (about 200 to 230 px wide on desktop). Larger square picture, name up to two lines, price at 16 px. Drift, Pause/Play, visible scrollbar,
+  reduced motion and the 20 stored are unchanged. Reserved height recomputed (no layout shift).
+- NN/g and Smashing advise against auto-advance on mobile: resolved in the next entry (drift on desktop pointers only).
+
+## 2026-12-13 - Recently viewed: drift on desktop pointers only, final polish (founder go-ahead)
+
+Founder: "ok well this recently viewed does look better yeah u can go ahead with whatever u found on the research and u find it appropriate
+and also make sure u r following the hard rules and the skills". Applying the research (NN/g and Smashing: no auto-advance on mobile):
+
+- The drift runs only for a fine pointer that can hover (`(hover: hover) and (pointer: fine)`) and not under reduced motion. Phones and
+  tablets with touch keep the peek and the swipe (about 2.3 tiles) and show no Pause button; the Pause/Play button shows only where the
+  drift can run. Rules and tests: `apps/web/src/lib/recent-drift.ts` (`finePointer`).
+- The glide back to the start is part of the drift loop (no timer), so pause, hover, focus and reduced motion always win; a scroll or focus
+  the drift did not cause is the shopper's and restarts the 8 s quiet time.
+- Accessibility review (accessibility-lead with keyboard, aria, contrast and performance specialists): list role on the row, scroll padding
+  so the focus ring is not cut, a spoken separator between name and price, focus moves to Clear if the Pause button goes away while
+  focused, a chunk-load failure drops only this section (error guard), no redundant aria-live.
+- New client event `recently_viewed_drift_toggled { surface, on }` (spec 12); tile opens are the existing `reco_click` (algo `recent`).

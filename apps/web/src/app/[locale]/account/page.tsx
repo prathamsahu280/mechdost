@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@/i18n/routing';
 import { AccountSectionBody } from '@/components/account/account-area';
 import { publishedSavings } from '@/lib/savings-content';
+import { RECENT_MAX } from '@mechdost/shared/recently-viewed';
 import { RecentlyViewedLazy } from '@/components/personalisation/recently-viewed-lazy';
 import { recentLabels } from '@/lib/recent-labels';
 
@@ -26,7 +27,14 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
     <div className="grid min-w-0 gap-6">
       <AccountSectionBody section="overview" savingsOverride={savings['savings.account'] ?? null} />
       {/* Recently viewed with Clear and the "remember on this device" switch (personalisation phase 2); signed in only. */}
-      <RecentlyViewedLazy surface="account" locale={locale} labels={recent} showSwitch signedInOnly />
+      <RecentlyViewedLazy
+        surface="account"
+        locale={locale}
+        labels={recent}
+        showSwitch
+        signedInOnly
+        limit={RECENT_MAX}
+      />
     </div>
   );
 }

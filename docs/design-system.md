@@ -608,3 +608,11 @@ controls clear with bottom padding. Type stays on the fixed scale (no `clamp()` 
 scrolling inside it), `f-hscroll` (no sideways page scroll), `f-clip` (nothing cut by a box that cannot scroll),
 `f-sticky-cover` (no bar over a control at the end of the page), `f-above-fold-cta` (P2 note). Exempt only with
 `data-consistency-exempt="<reason>"`.
+
+## Recently viewed row (2026-12-13, founder picked look B)
+
+One horizontal row inside a `bg-pill` `rounded-card` panel: tiles sized by the row's container (about 2.3 visible on a phone, 4 from 576 px, 5 from 768 px; 200 to 230 px on desktop), 2-line name, 16 px price, `rounded-tile` white surface, picture on top, one-line
+name (13 px bold), price in the heading font. `scroll-snap-type: x mandatory`; the scrollbar is always visible (`.recent-rail`: thin, thumb
+`--color-muted` on `--color-line`). Header: title, then the Pause/Play icon button (44 px, only when the row overflows and motion is allowed),
+then Clear. The row drifts slowly while it is on screen and untouched (rules: `docs/decisions.md` 2026-12-13); reduced motion or a touch device = no drift
+and no Pause button (phones keep peek and swipe). Light and dark use tokens only.

@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, Suspense } from 'react';
+import { Component, lazy, Suspense, type ReactNode } from 'react';
 import type { RecentlyViewedProps } from './recently-viewed';
 
 /**
@@ -11,10 +11,23 @@ import type { RecentlyViewedProps } from './recently-viewed';
  */
 const List = /* @__PURE__ */ lazy(() => import('./recently-viewed'));
 
+/** A failed chunk (offline, a deploy in between) drops this optional section instead of the whole page (a11y review 2026-12-13). */
+class ChunkGuard extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 export function RecentlyViewedLazy(props: RecentlyViewedProps) {
   return (
-    <Suspense fallback={null}>
-      <List {...props} />
-    </Suspense>
+    <ChunkGuard>
+      <Suspense fallback={null}>
+        <List {...props} />
+      </Suspense>
+    </ChunkGuard>
   );
 }

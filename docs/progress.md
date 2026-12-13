@@ -54,6 +54,29 @@ learnings (advisor + website-testing). Screenshots before/after: scratchpad `row
 were crawled in the audit states only, not screenshotted; the floating assistant button over compare prices (`covered`) and
 `sweep-overlap` notes are pre-existing and untouched.
 
+## 2026-12-13 - Recently viewed final round: drift on fine pointers only, skills run, a11y fixes (design builder, same branch; not pushed)
+
+Founder go-ahead ("go ahead with whatever u found on the research ... following the hard rules and the skills"). Drift only for `(hover: hover) and (pointer: fine)`
+and not under reduced motion; Pause/Play only where it runs; event `recently_viewed_drift_toggled`. Skills invoked as skills: mechdost-advisor,
+ui-ux-pro-max, accessibility-lead (keyboard, aria, contrast, performance specialists), core-web-vitals (measure-js), web-design-guidelines,
+shadcn-component-review, website-testing, verification-before-completion. Fixed from review: glide-back inside the loop, focus resync, list role,
+scroll padding, price separator, chunk guard, focus after the Pause button goes away; from the audit: section `min-w-0` and a positioned scroller
+(hidden text widened the page). Decision 2026-12-13 (final), learnings L-RV-DEMO-1 and T-RV-1/2.
+
+## 2026-12-13 - Recently viewed: look B as one scrolling row with drift, cap 20 (design builder, branch `worktree-agent-a23f0b8c8abed9e9e`; not pushed)
+
+Follow-up 2026-12-13: fewer, bigger tiles (2.3 / 4 / 5 by container), newest 8 shown, research-2 with fetched sources, decisions entry added.
+Founder picked B + autoscroll + visible scrollbar + "last 10 or 20" cap. Switch and look A removed; one row, themed always-visible scrollbar,
+slow drift with Pause/Play (en + hi), pauses on hover/focus/touch/off-screen/reduced motion, resumes after 8 s. `RECENT_MAX` 20, `RECENT_SHOW` 12.
+Decision 2026-12-13, design-system section added. Tests: recent-drift (new), recently-viewed-layout (rewritten), shared personalisation (cap/trim).
+
+## 2026-12-10 - Recently viewed: demo looks A and B (design builder, branch `worktree-agent-a23f0b8c8abed9e9e`; not merged, not pushed)
+
+Founder: "look for designs about it on the web and improve it too". Two demo-only looks behind `?rv=a|b|current` (remembered in this
+browser, demo build only; production unchanged): A = swipeable rail of tiles with prev/next, B = image-first tiled panel. Same data,
+Clear, switch and tracking. New keys `recent.prev` / `recent.next` (en + hi). Plan: `docs/superpowers/plans/2026-12-10-recently-viewed.md`.
+Waiting for the founder's pick; no decisions entry until then. `next dev` 500s on `/` and product pages (`t.raw`, known), so the demo runs as a production build.
+
 ## 2026-12-10 - Roadside from every Chhattisgarh PIN, admin routes (builder, branch `worktree-agent-ab20c2d437bbf1939`; not pushed)
 
 Founder: "too little pin codes in roadside help" then "All of Chhattisgarh, admin routes". Settings `roadside.open_all_state` (default on)

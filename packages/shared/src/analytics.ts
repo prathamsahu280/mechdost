@@ -1061,6 +1061,8 @@ export const CLIENT_EVENT_SCHEMAS = {
     .strict(),
   // The "Remember products I view on this device" switch (Account -> Privacy).
   recently_viewed_toggled: z.object({ on: z.boolean() }).strict(),
+  // The row's Pause/Play button (2026-12-13): `on` = the drift is running after the press.
+  recently_viewed_drift_toggled: z.object({ surface: z.enum(RECO_SURFACES), on: z.boolean() }).strict(),
   // "Where you're signed in" (spec 01 § Devices, 2026-11-28): counts and enum codes only; no place, no User-Agent text.
   account_devices_viewed: z
     .object({ count: z.number().int().min(0).max(50), others: z.number().int().min(0).max(50) })
