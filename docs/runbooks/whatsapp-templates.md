@@ -124,6 +124,12 @@ Notifications event: the ops alert sender and the GitHub outage watchdog send it
 templates), then `pnpm wa:templates --status --save`. Until Meta approves it, the WhatsApp outcome is `failed` and the
 email still goes.
 
+**Added 2026-12-13 (founder: status report on WhatsApp), not yet submitted:** `ops.status_report` -> `ops_status_report`, utility,
+en + hi, audience `staff`, nine variables: `{{1}}` time (HH:00 IST), `{{2}}` website status phrase, `{{3}}` to `{{6}}` visitors, sign-ups,
+orders, roadside requests since the last report, `{{7}}` to `{{9}}` visitors, sign-ups, orders today; static button "Open analytics" ->
+`https://mechdost.com/admin/analytics`. Sent directly by the worker (`apps/api/src/ops/status-report.ts`), not an Admin ->
+Notifications event. Submit with `pnpm wa:templates --submit --yes`, then `--status --save`; until approved only the email goes.
+
 **Not added (on purpose):** the rest of the Mechanic Network (likes, Kaam ka, follows, new posts, chat: bell only; spec 23), order delivered / cancelled and refunds for orders (email and the bell cover them; WhatsApp only where the person must act), partner application status for shops and workshops (email), shop offer reminders (`partner_new_order` plus the portal timer), cold rider invites (founder ruling 2026-11-29), WhatsApp OTP (`mechdost_otp`, Q56).
 
 ## Editing existing templates (`--edit`, 2026-12-08)

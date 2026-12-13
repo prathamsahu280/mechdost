@@ -289,6 +289,41 @@ immutable). `.github/workflows/deploy-failure-alert.yml` sends the same alert wh
   after 60 days without a commit (GitHub emails the owner; re-enable under Actions). The watchdog needs Meta to have
   approved `ops_system_alert` for WhatsApp; email works at once.
 
+## Database outage guards, host watchdog and status report (2026-12-13)
+
+Incident 2026-12-11/12: 30 hours of 504s and no alert (`runbooks/incidents/2026-12-12-db-pool-504.md`). Layers, each able
+to speak when the database cannot:
+
+1. **Deep health** `GET /ready` (API): `select 1` through the request pool, 2 s limit, cached 5 s. 200 `{status:"ok",db:"ok"}` or
+   503 `{status:"unavailable",db:"timeout"|"error"}`. `/health` is liveness only. Docker's API health check uses `/ready`.
+2. **Self-healing pool:** 3 failed probes or timed-out requests in 60 s swap the pool; look for `db_pool_recycled` (with
+   `reason`) in `docker compose logs api_blue worker`. One or two blips never recycle.
+3. **In-process outage watchdog** (API process, memory only): more than 20 x 504 in 5 min, more than 30 % 5xx of at least
+   20 requests, or `/ready` failing on 2 minutes in a row sends WhatsApp + email directly (Meta, Resend), once per incident and
+   one "Resolved" message after 2 calm minutes. Log lines `outage_watchdog_notified`. Test the delivery path:
+   `pnpm ops:alert:test --dry-run` (then `--send` once).
+4. **Host watchdog (primary external check):** `deploy/watchdog` (systemd timer, every 2 minutes, outside the containers, no app
+   database) runs `ops-watchdog.mjs check` against `https://mechdost.com/`, `/hi`, `/shop`, `api.../health`, `api.../ready`,
+   the catalogue and pincode routes (+ `WATCH_EXTRA_URLS`), alerts after 2 failed rounds in a row, repeats every 6 h, sends one
+   "resolved". Install on the server once (the deploy copies the files to `/opt/mechdost/watchdog/`):
+   `sudo bash /opt/mechdost/watchdog/install.sh`, fill `/etc/mechdost/watchdog.env` (root-only, 0600; same values as the
+   GitHub secrets), then `sudo systemctl start mechdost-watchdog.service` and `journalctl -u mechdost-watchdog -n 20`
+   (prints status codes only). Dry run: `sudo -E env $(cat /etc/mechdost/watchdog.env | xargs) node /opt/mechdost/watchdog/ops-watchdog.mjs notify --what Test --dry-run`.
+5. **GitHub schedule** (the public `mechdost-uptime` repository) stays as a second layer but GitHub ran it only 1 to 4 times a
+   day: add the deep URLs to its `WATCH_EXTRA_URLS` (at least `https://api.mechdost.com/ready`).
+6. **Optional external monitor** (founder signs up, free): UptimeRobot or Better Stack, an HTTPS keyword monitor on
+   `https://api.mechdost.com/ready` with keyword `"db":"ok"`, 1 to 5 minute interval, alerts to email/WhatsApp. It is the only
+   layer that survives the whole server being down; nothing was signed up automatically.
+
+**Status report** (founder 2026-12-13): the worker sends WhatsApp every `ops.status_report_hours` (default 2) hours from 08:00
+to 22:00 IST and an email at 22:00 IST to `OPS_ALERT_WHATSAPP_TO` / `OPS_ALERT_EMAIL_TO` (+ the System health lists). Content:
+website status (all checks OK with the slowest of the database-backed probes in ms, or which failed; "database not answering"
+when the counts cannot be read), and since the last report and today so far: visitors (distinct pseudonymous page-view ids,
+staff devices left out), new sign-ups, orders, roadside requests. Numbers only. Switch: Admin, Settings, `ops.status_report_enabled`;
+interval `ops.status_report_hours`. Template `ops_status_report` (utility, en + hi, nine variables) must be submitted
+(`pnpm wa:templates --submit --yes`) and approved (`--status --save`); until then only the 22:00 email is sent and
+`status_report_whatsapp_waiting` is logged. One report per slot (in memory; a restart inside the same hour can repeat one).
+
 ## API and worker traces, and memory (2026-12-01)
 
 - The API image no longer runs with `--enable-source-maps`. Its source maps are uploaded to Sentry at image build (project `SENTRY_PROJECT_API`, release = the commit, the same value the runtime reports as `SENTRY_RELEASE`) and removed from the image. Sentry shows TypeScript file and line; `docker compose logs api` shows bundled `dist/server.mjs:LINE` frames. To read a log frame locally: build the API (`pnpm --filter @mechdost/api build`) at the same commit and open `dist/server.mjs.map`, or find the same error in Sentry. If Sentry frames are minified, the Deploy run had no `SENTRY_AUTH_TOKEN` secret or no `SENTRY_PROJECT_API` variable (the build prints "Sentry source-map upload failed" and still deploys).

@@ -75,6 +75,8 @@ const SETTING_HELP = {
   'roadside.unassigned_alert_minutes': 'help_roadside_unassigned_alert_minutes',
   'orders.remote_pincodes_enabled': 'help_orders_remote_pincodes_enabled',
   'inventory.track_stock': 'help_inventory_track_stock',
+  'ops.status_report_enabled': 'help_ops_status_report_enabled',
+  'ops.status_report_hours': 'help_ops_status_report_hours',
   'checkout.remote_shipping_paise': 'help_checkout_remote_shipping_paise',
   'checkout.remote_delivery_days_min': 'help_checkout_remote_delivery_days_min',
   'checkout.remote_delivery_days_max': 'help_checkout_remote_delivery_days_max',

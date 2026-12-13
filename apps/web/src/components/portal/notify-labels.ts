@@ -39,6 +39,7 @@ export const EVENT_LABEL = {
   'staff.order_back': 'notify_ev_staff_order_back',
   // Never listed in Admin -> Notifications (staff audience: sent directly by the ops alerts); here for the type only.
   'ops.system_alert': 'notify_ev_ops_system_alert',
+  'ops.status_report': 'notify_ev_ops_status_report',
 } as const satisfies Record<WhatsAppTemplateKey, string>;
 
 export const PROBLEM_LABEL = {

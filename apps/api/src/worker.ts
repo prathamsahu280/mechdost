@@ -4,7 +4,7 @@
  * timers, and PostHog forwarding (decision 2026-11-14).
  */
 import { RSA_PAYMENT_WINDOW_MINUTES } from '@mechdost/shared/rsa';
-import { createDb, createListener } from '@mechdost/db';
+import { createDb, createListener, createSelfHealingDb } from '@mechdost/db';
 import { purgeDueVehiclePhotoFiles } from './photos/vehicle-photo-purge';
 import { r2PhotoStorage } from './photos/r2-storage';
 import { supabaseStorage } from './photos/storage';
@@ -17,6 +17,10 @@ import { trustLineText } from '@mechdost/shared/content';
 import { defaultEmailTrustLine } from '@mechdost/shared/email-layout';
 import {
   autoCloseResolvedTickets,
+  getWhatsAppTemplateStatuses,
+  globalFlagSetting,
+  readStatusCounts,
+  ping,
   runGarageReminderSweep,
   bridgeInboundWhatsApp,
   emailOverrideFor,
@@ -97,6 +101,10 @@ import { runUsageCheck, usageSourcesFromConfig } from './usage/check';
 import { startWorkerOps } from './ops/loops';
 import { createReadingCollector } from './ops/readings';
 import { createOpsSender } from './ops/sender';
+import { createDbHealth } from './ops/db-health';
+import { createStatusReport } from './ops/status-report';
+import { createStatusProbes, statusProbeTargets } from './ops/status-probes';
+import { opsRecipients } from './ops/runner';
 
 let config;
 try {
@@ -116,7 +124,23 @@ const sentry = await startSentry(config.sentry, 'worker');
 // 15:46 IST: swapping it left the relay on an ended pool, `live_relay_failed` every second). The short 30 s sweeps run
 // on their own small pool through `boundedShared`, which recycles only that pool when a run hangs on a dead connection
 // (DC-B11 root cause, `sweep-pool.ts`).
-const { db, sql } = createDb(config.databaseUrl, { max: 2, transactionPooler: true });
+// Self-healing since 2026-12-12: `db` / `sql` are stable handles over the current pool, so a swap is safe even for the
+// long-lived relay (the older 2026-11-28 note about never swapping applies to a bare pool, not to this handle).
+const sharedPool = createSelfHealingDb(config.databaseUrl, {
+  max: 2,
+  transactionPooler: true,
+  onRecycled: (reason) => {
+    log('warn', 'db_pool_recycled', { reason, pool: 'shared' });
+  },
+});
+const { db, sql } = sharedPool;
+createDbHealth({
+  ping: () => ping(db),
+  onFailure: (reason) => sharedPool.noteFailure(reason),
+  onSuccess: () => {
+    sharedPool.noteSuccess();
+  },
+}).start(15_000);
 const sweepPool = recyclingPool(() => {
   const c = createDb(config.databaseUrl, { max: 2, transactionPooler: true });
   return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
@@ -1214,6 +1238,27 @@ const heartbeatPool = recyclingPool(() => {
   return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
 });
 const opsSender = createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: config.email });
+// Status report (founder 2026-12-13): every few hours 08:00-22:00 IST to WhatsApp, an email summary at 22:00.
+const statusReport = createStatusReport({
+  sender: opsSender,
+  recipients: () =>
+    opsRecipients({
+      db: opsPool.db,
+      sender: opsSender,
+      env: { whatsappTo: config.opsAlerts.whatsappTo, emailTo: config.opsAlerts.emailTo },
+    }),
+  readSettings: async () => ({
+    enabled: await globalFlagSetting(db, 'ops.status_report_enabled'),
+    hours: await globalIntSetting(db, 'ops.status_report_hours'),
+  }),
+  readCounts: (from, to) => readStatusCounts(db, from, to),
+  templateApproved: async () => {
+    const statuses = await getWhatsAppTemplateStatuses(db);
+    return statuses?.templates['ops.status_report']?.en === 'approved';
+  },
+  probes: createStatusProbes(statusProbeTargets(config.webBaseUrl, config.publicApiUrl)),
+});
+const stopStatusReport = statusReport.start();
 const opsCollect = createReadingCollector({
   get db() {
     return opsPool.db;
@@ -1317,6 +1362,7 @@ function shutdown(signal: string) {
   clearTimeout(usageStart);
   clearInterval(usageTimer);
   ops.stop();
+  stopStatusReport();
   clearInterval(reminderTimer);
   clearInterval(noticeHourlyTimer);
   clearInterval(retentionTimer);

@@ -3,7 +3,9 @@ import { ping } from '@mechdost/db/repo';
 import { log } from '../logger';
 import type { AppDeps, AppEnv } from '../types';
 
-const Status = z.object({ status: z.enum(['ok', 'unavailable']) }).openapi('Status');
+const Status = z
+  .object({ status: z.enum(['ok', 'unavailable']), db: z.enum(['ok', 'timeout', 'error']).optional() })
+  .openapi('Status');
 
 const health = createRoute({
   method: 'get',
@@ -17,7 +19,8 @@ const ready = createRoute({
   method: 'get',
   path: '/ready',
   tags: ['system'],
-  summary: 'Readiness — the database is reachable and the sign-in wait script passed its startup self-test',
+  summary:
+    'Deep health — the database answers through the request pool within 2 s (cached 5 s) and the sign-in wait script passed its startup self-test; 503 {db:"timeout"} otherwise',
   responses: {
     200: { description: 'Ready', content: { 'application/json': { schema: Status } } },
     503: { description: 'Not ready', content: { 'application/json': { schema: Status } } },
@@ -25,6 +28,24 @@ const ready = createRoute({
 });
 
 const READY_TIMEOUT_MS = 2000;
+
+async function directPing(deps: AppDeps): Promise<'ok' | 'timeout' | 'error'> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      ping(deps.db).then(() => 'ok' as const),
+      new Promise<'timeout'>((resolve) => {
+        timer = setTimeout(() => {
+          resolve('timeout');
+        }, READY_TIMEOUT_MS);
+      }),
+    ]);
+  } catch {
+    return 'error';
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export function systemRoutes(deps: AppDeps) {
   return new OpenAPIHono<AppEnv>()
@@ -40,19 +61,9 @@ export function systemRoutes(deps: AppDeps) {
         });
         return c.json({ status: 'unavailable' as const }, 503);
       }
-      try {
-        await Promise.race([
-          ping(deps.db),
-          new Promise((_, reject) =>
-            setTimeout(() => {
-              reject(new Error('ready timeout'));
-            }, READY_TIMEOUT_MS).unref(),
-          ),
-        ]);
-        return c.json({ status: 'ok' as const }, 200);
-      } catch (err) {
-        log('warn', 'not_ready', { requestId: c.get('requestId'), error: (err as Error).message });
-        return c.json({ status: 'unavailable' as const }, 503);
-      }
+      const state = deps.dbHealth ? await deps.dbHealth.check() : await directPing(deps);
+      if (state === 'ok') return c.json({ status: 'ok' as const, db: 'ok' as const }, 200);
+      log('warn', 'not_ready', { requestId: c.get('requestId'), error: `db_${state}` });
+      return c.json({ status: 'unavailable' as const, db: state }, 503);
     });
 }

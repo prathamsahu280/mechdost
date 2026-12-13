@@ -44,9 +44,11 @@ function pipelineOption(transactionPooler: boolean): Record<string, number> {
 /** A pooled connection closes after this many idle seconds (egress 2026-12-08: was 20 s). */
 export const POOL_IDLE_SECONDS = 600;
 /**
- * A pooled connection is replaced after this long. Back to 1 h (2026-12-13): the 6 h lifetime tried on 2026-12-10 for
- * egress left connections the pooler had silently dropped in the pool, so every database read hung until the 10 s
- * request timeout (live outage 2026-12-11/12, 504 on every route that reads the database). postgres.js adds jitter.
+ * A pooled connection is replaced after this long. INCIDENT 2026-12-11..12: a 6 h lifetime (2026-12-10, egress) kept
+ * connections that the Supabase transaction pooler had silently dropped inside the pool for hours, every query on them
+ * hung and the API answered 504 for ~30 h (docs/runbooks/incidents/2026-12-12-db-pool-504.md). Back to 1 h. Raising
+ * it again needs the written risk note, soak and rollback of the pool-settings policy (docs/runbooks/deploy.md § 8).
+ * postgres.js adds its own jitter to this.
  */
 export const POOL_MAX_LIFETIME_SECONDS = 60 * 60;
 /** `keepPoolWarm`'s default ping interval: inside the idle timeout, so warm connections are never closed. */
@@ -125,5 +127,95 @@ export function keepPoolWarm(
   timer.unref();
   return () => {
     clearInterval(timer);
+  };
+}
+
+/**
+ * Decides when the pool is dead (incident 2026-12-11..12): `limit` failures (a probe or a request that timed out)
+ * within `windowMs` call `onRecycle` once; a success clears the count, and a single blip never recycles. After a
+ * recycle it holds `cooldownMs` so a still-down database is not churned every second.
+ */
+export function createRecycleGuard(opts: {
+  onRecycle: (reason: string) => void;
+  limit?: number;
+  windowMs?: number;
+  cooldownMs?: number;
+  now?: () => number;
+}) {
+  const limit = opts.limit ?? 3;
+  const windowMs = opts.windowMs ?? 60_000;
+  const cooldownMs = opts.cooldownMs ?? 30_000;
+  const now = opts.now ?? Date.now;
+  let failures: number[] = [];
+  let lastRecycle = Number.NEGATIVE_INFINITY;
+  return {
+    noteFailure(reason: string): boolean {
+      const t = now();
+      failures = [...failures.filter((f) => t - f < windowMs), t];
+      if (failures.length < limit || t - lastRecycle < cooldownMs) return false;
+      failures = [];
+      lastRecycle = t;
+      opts.onRecycle(reason);
+      return true;
+    },
+    noteSuccess() {
+      failures = [];
+    },
+  };
+}
+
+/**
+ * `createDb` whose pool can be swapped for a fresh one with the same options (`recycle`). `db` and `sql` are stable
+ * handles that always talk to the CURRENT pool, so long-lived parts built once (the live relay, repositories) survive a
+ * swap. The old pool is ended with a short timeout and never blocks the swap. `noteFailure` / `noteSuccess` feed the
+ * guard: three failures in a minute recycle (`onRecycled(reason)` is called, log it as `db_pool_recycled`).
+ *
+ * statement_timeout is deliberately NOT set: behind the Supabase transaction pooler (Supavisor) startup parameters other
+ * than search_path are dropped and session SETs do not persist (reports: supabase/supavisor#1272), so it would be a false
+ * safety. Hung statements are bounded client-side (probe deadline, request timeout, `withStatementTimeout`'s SET LOCAL).
+ */
+export function createSelfHealingDb(
+  url: string,
+  opts: { max?: number; transactionPooler?: boolean; onRecycled?: (reason: string) => void } = {},
+) {
+  const { onRecycled, ...poolOpts } = opts;
+  let current = createDb(url, poolOpts);
+  let recycles = 0;
+  const bind = <T extends object>(pick: () => T): T =>
+    new Proxy((() => undefined) as unknown as T, {
+      apply: (_t, _this, args: unknown[]) =>
+        Reflect.apply(pick() as unknown as (...a: unknown[]) => unknown, undefined, args),
+      get: (_t, prop) => {
+        const target = pick();
+        const v = Reflect.get(target, prop) as unknown;
+        return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(target) : v;
+      },
+    });
+  const db = bind(() => current.db);
+  const sql = bind(() => current.sql);
+  function recycle(reason: string): Promise<void> {
+    const old = current;
+    current = createDb(url, poolOpts);
+    recycles += 1;
+    onRecycled?.(reason);
+    return old.sql.end({ timeout: 2 }).catch(() => undefined);
+  }
+  const guard = createRecycleGuard({
+    onRecycle: (reason) => {
+      void recycle(reason);
+    },
+  });
+  return {
+    db,
+    sql,
+    recycle,
+    noteFailure: (reason: string) => guard.noteFailure(reason),
+    noteSuccess: () => {
+      guard.noteSuccess();
+    },
+    get recycles() {
+      return recycles;
+    },
+    end: (timeout = 5) => current.sql.end({ timeout }),
   };
 }

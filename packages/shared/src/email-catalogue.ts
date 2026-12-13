@@ -1207,6 +1207,61 @@ export const EMAIL_CATALOGUE = {
     },
   }),
   /**
+   * Status report (founder 2026-12-13): numbers only, every few hours between 08:00 and 22:00 IST on WhatsApp and a daily
+   * summary at 22:00 by email. Sent directly by the ops sender (never the outbox) to OPS_ALERT_EMAIL_TO.
+   */
+  ops_status_report: def({
+    purpose: 'system',
+    category: 'transactional',
+    audience: T.staff,
+    text: [
+      'when',
+      'site',
+      'visitorsLast',
+      'signupsLast',
+      'ordersLast',
+      'roadsideLast',
+      'visitorsToday',
+      'signupsToday',
+      'ordersToday',
+    ],
+    params: [
+      'when',
+      'site',
+      'visitorsLast',
+      'signupsLast',
+      'ordersLast',
+      'roadsideLast',
+      'visitorsToday',
+      'signupsToday',
+      'ordersToday',
+    ],
+    button: () => '/admin/analytics',
+    sample: {
+      when: '22:00',
+      site: 'all checks OK',
+      visitorsLast: '120',
+      signupsLast: '4',
+      ordersLast: '3',
+      roadsideLast: '1',
+      visitorsToday: '860',
+      signupsToday: '21',
+      ordersToday: '17',
+    },
+    en: {
+      subject: 'MechDost status {when}: website {site}',
+      heading: 'Status {when}: website {site}',
+      body: 'Last period: {visitorsLast} visitors, {signupsLast} new sign-ups, {ordersLast} orders, {roadsideLast} roadside requests.\n\nToday so far: {visitorsToday} visitors, {signupsToday} sign-ups, {ordersToday} orders.\n\nNumbers only, no personal data.',
+      button: 'Open analytics',
+    },
+    hi: {
+      subject: 'MechDost स्टेटस {when}: वेबसाइट {site}',
+      heading: 'स्टेटस {when}: वेबसाइट {site}',
+      body: 'पिछली अवधि: {visitorsLast} विज़िटर, {signupsLast} नए साइन-अप, {ordersLast} ऑर्डर, {roadsideLast} रोडसाइड रिक्वेस्ट।\n\nआज अब तक: {visitorsToday} विज़िटर, {signupsToday} साइन-अप, {ordersToday} ऑर्डर।\n\nसिर्फ़ संख्याएँ, कोई निजी जानकारी नहीं।',
+      button: 'एनालिटिक्स खोलें',
+    },
+  }),
+  /**
    * System health (founder 2026-12-02): something that could stop the website, the API or messages, or a free limit at
    * its threshold; also "resolved" when an incident ends. Sent directly by the ops alert sender (not the outbox, which it
    * watches) to OPS_ALERT_EMAIL_TO and the Usage & limits addresses (else the super admins). Words come from `ops-copy`.

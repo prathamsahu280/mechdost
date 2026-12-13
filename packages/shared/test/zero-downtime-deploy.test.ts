@@ -118,6 +118,21 @@ describe.skipIf(!hasBash())('release.sh dry run', { timeout: 60_000 }, () => {
     expect(out).not.toContain('api_blue:4000/health');
   });
 
+  it('smoke-tests the new API slot (database reads + junk sign-in) after the switch and before the old slot stops', () => {
+    const out = dryRun({ [env]: 'COMPOSE_PROFILES=api\n', '.slots': 'web=blue\napi=green\n' }, {}).join('\n');
+    expect(out).toMatch(
+      /slots\/api\.caddy: to api_blue:4000[\s\S]*smoke api_blue: GET \/v1\/catalogue\/products\?limit=1, GET \/v1\/geo\/pincode\/492001, POST \/v1\/auth\/password[\s\S]*stop -t 30 api_green/,
+    );
+    // The rollback path exists in the script (restore the previous slot file, reload Caddy, stop the new slot).
+    const script = read('deploy/release.sh');
+    expect(script).toContain('rolling back to');
+    expect(script).toMatch(/smoke_api[\s\S]*caddy_reload[\s\S]*set_slot "\$app" "\$old"/);
+  });
+
+  it('the API image health check calls the deep /ready (a dead database path marks the container unhealthy)', () => {
+    expect(read('apps/api/Dockerfile')).toMatch(/HEALTHCHECK[\s\S]*:4000\/ready/);
+  });
+
   it('later release: flips to the idle slot and stops the old one after a drain', () => {
     const out = dryRun({ [env]: 'COMPOSE_PROFILES=api\n', '.slots': 'web=blue\napi=green\n' }, {}).join('\n');
     expect(out).toContain('up -d --no-deps --force-recreate api_blue');

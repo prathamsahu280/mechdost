@@ -3,8 +3,8 @@
  * listens on PORT and shuts down gracefully on SIGTERM (Cloud Run gives 10 s).
  */
 import { serve } from '@hono/node-server';
-import { createDb, keepPoolWarm } from '@mechdost/db';
-import { addUsageCounts } from '@mechdost/db/repo';
+import { createSelfHealingDb, keepPoolWarm } from '@mechdost/db';
+import { addUsageCounts, ping } from '@mechdost/db/repo';
 import { loadKeyring, type Keyring } from '@mechdost/db/crypto';
 import { createApp } from './app';
 import { r2MediaHost } from './ustaad/media/r2';
@@ -13,6 +13,8 @@ import { countingMediaHost, countingPhotoStorage, createUsageCounter } from './u
 import { apiMetrics } from './ops/api-metrics';
 import { startApiOps } from './ops/loops';
 import { createOpsSender } from './ops/sender';
+import { createDbHealth } from './ops/db-health';
+import { createOutageWatchdog, requestWindow } from './ops/outage-watchdog';
 import { createAnthropicAssistant } from './assistant/provider';
 import { createAiMeter } from './ai-usage/meter';
 import { createAssistantRuntime } from './assistant/runtime';
@@ -65,7 +67,24 @@ try {
 // Error reports (decision 2026-11-14): no-op without SENTRY_DSN.
 const sentry = await startSentry(config.sentry, 'api');
 
-const { db, sql } = createDb(config.databaseUrl, { max: config.databasePoolMax, transactionPooler: true });
+// Self-healing pool (incident 2026-12-11..12): 3 failed health probes or timed-out requests within a minute swap in a
+// fresh pool with the same options (packages/db/src/client.ts).
+const pool = createSelfHealingDb(config.databaseUrl, {
+  max: config.databasePoolMax,
+  transactionPooler: true,
+  onRecycled: (reason) => {
+    log('warn', 'db_pool_recycled', { reason });
+  },
+});
+const { db, sql } = pool;
+const dbHealth = createDbHealth({
+  ping: () => ping(db),
+  onFailure: (reason) => pool.noteFailure(reason),
+  onSuccess: () => {
+    pool.noteSuccess();
+  },
+});
+const stopDbProbe = dbHealth.start();
 // TEMPORARY QA Turnstile bypass (decision 2026-11-27): throws here (no start) on a bad window; a no-op when unset.
 const withQaBypass = qaTurnstileBypassFromEnv(process.env, db);
 /** Kept-alive connections for the sign-in path (Cloudflare, Identity Toolkit), warmed by `POST /v1/auth/warm`. */
@@ -170,6 +189,7 @@ const app = createApp({
   keyring,
   config,
   db,
+  dbHealth,
   verifier: createFirebaseVerifier(config.firebaseProjectId, config.firebaseKeyFile),
   rateLimiter,
   signInThrottle,
@@ -257,9 +277,22 @@ usageFlushTimer.unref();
 
 // System health (founder 2026-12-02): this instance's request numbers every minute, and the worker's heartbeat every
 // 5 minutes (a dead worker cannot report itself). Messages go straight to Meta and Resend (ops/sender.ts).
+const opsSender = createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: config.email });
+// Outage watchdog (incident 2026-12-11..12): memory only, sends straight to Meta and Resend, works with the database down.
+const outageWatchdog = createOutageWatchdog({
+  window: requestWindow,
+  dbState: () => dbHealth.last,
+  sender: opsSender,
+  recipients: {
+    whatsapp: config.opsAlerts.whatsappTo,
+    emails: config.opsAlerts.emailTo.map((email) => ({ email, locale: 'en' as const })),
+    whatsappLocale: 'en',
+  },
+});
+const stopOutageWatchdog = outageWatchdog.start();
 const apiOps = startApiOps({
   db,
-  sender: createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: config.email }),
+  sender: opsSender,
   env: { whatsappTo: config.opsAlerts.whatsappTo, emailTo: config.opsAlerts.emailTo },
   metrics: apiMetrics,
 });
@@ -270,11 +303,13 @@ function shutdown(signal: string) {
   stopping = true;
   log('info', 'shutdown', { signal });
   stopWarm();
+  stopDbProbe();
+  stopOutageWatchdog();
   clearInterval(usageFlushTimer);
   apiOps.stop();
   server.close(() => {
     void Promise.all([flushUsage(), ai.writer.flush(), assistantRuntime.flush()])
-      .then(() => Promise.all([sql.end({ timeout: 5 }), sentry.flush()]))
+      .then(() => Promise.all([pool.end(5), sentry.flush()]))
       .finally(() => process.exit(0));
   });
   setTimeout(() => process.exit(1), 9000).unref();

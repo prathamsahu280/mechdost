@@ -46,6 +46,15 @@ Decision 2026-12-13 (field focus = border colour; floating layers judged at the 
 screen", runbook ui-test-catalogue 9.16, website-testing learnings L-UIREVIEW-1213a-f. Next: re-run the admin sets
 (`docs/runbooks/ui-test-catalogue.md` 9.16) after the redesigned admin merges.
 
+## 2026-12-13 - DB outage guards, host watchdog, status report (builder, branch `worktree-agent-abcae76593cbf4958`; not pushed)
+
+Incident 2026-12-11/12 (30 h of 504s, nobody told). Pool lifetime back to 1 h; self-healing pool (`createSelfHealingDb`, 3 failures
+in 60 s); deep `/ready` (2 s, cached 5 s) as API image health check; `release.sh` post-switch smoke test with rollback + public smoke
+step in Deploy; in-process outage watchdog; host systemd watchdog `deploy/watchdog`; status report (2-hourly WhatsApp 08-22 IST, 22:00
+email) with settings `ops.status_report_*` and template `ops_status_report` (not submitted). Policy in decisions 2026-12-13 and
+deploy.md § 8; write-up `docs/runbooks/incidents/2026-12-12-db-pool-504.md`. Next: lead merges, installs the host watchdog, submits the
+template, adds `/ready` to the GitHub watchdog `WATCH_EXTRA_URLS`.
+
 ## 2026-12-11 00:55 IST - Night ship: roadside districts live, card rows + responsive fit pushed
 
 LIVE ec29f1cb: roadside switched on per district (Raipur, Durg, Dhamtari) plus extra PINs (Rajim 493885, Nawapara

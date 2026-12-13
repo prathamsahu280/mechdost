@@ -298,6 +298,24 @@ export const WHATSAPP_TEMPLATES = {
     params: ['level', 'what', 'value', 'action'],
     audience: 'staff',
   },
+  // Periodic status report to the founder (2026-12-13): nine numbers/words, sent directly by the ops sender (never the
+  // outbox) to OPS_ALERT_WHATSAPP_TO. Not an Admin -> Notifications event.
+  'ops.status_report': {
+    name: 'ops_status_report',
+    category: 'utility',
+    params: [
+      'when',
+      'site',
+      'visitorsLast',
+      'signupsLast',
+      'ordersLast',
+      'roadsideLast',
+      'visitorsToday',
+      'signupsToday',
+      'ordersToday',
+    ],
+    audience: 'staff',
+  },
   // Staff alerts with a one-tap action (founder 2026-12-10). Params are localized words, numbers and short names (never a
   // GSTIN, address or full phone: the phone shows its last four digits only). The quick-reply payload is a signed token
   // (`apps/api/src/notify/staff-wa-token.ts`); the View button opens the admin page.

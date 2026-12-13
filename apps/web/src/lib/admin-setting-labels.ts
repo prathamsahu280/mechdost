@@ -5,6 +5,8 @@ import type { SettingKey } from '@mechdost/shared/settings';
  * client component so the header search's admin index (`lib/admin-search-index.ts`) titles settings from the same keys.
  */
 export const SETTING_LABEL = {
+  'ops.status_report_enabled': 'api_set_ops_status_report_enabled',
+  'ops.status_report_hours': 'api_set_ops_status_report_hours',
   'checkout.cod_cap_paise': 'api_set_checkout_cod_cap_paise',
   'checkout.cod_everyone': 'api_set_checkout_cod_everyone',
   'checkout.cod_approved_customers': 'api_set_checkout_cod_approved_customers',

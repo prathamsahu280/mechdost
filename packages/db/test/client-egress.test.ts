@@ -11,8 +11,9 @@ describe('database client egress settings', () => {
     const o = sql.options as unknown as { fetch_types: boolean; idle_timeout: number; max_lifetime: number };
     expect(o.fetch_types).toBe(true);
     expect(o.idle_timeout).toBeGreaterThanOrEqual(300);
-    // 6 h (2026-12-10): reconnects re-read pg_type, the biggest row count the database returned.
-    expect(o.max_lifetime).toBe(60 * 60);
+    // 1 h: the 6 h lifetime (2026-12-10) kept dead pooler connections and caused the 2026-12-11..12 504 outage.
+    expect(o.max_lifetime).toBeLessThanOrEqual(60 * 60);
+    expect(o.max_lifetime).toBeGreaterThanOrEqual(30 * 60);
     await sql.end({ timeout: 0 });
   });
 });

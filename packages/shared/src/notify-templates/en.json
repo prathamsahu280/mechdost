@@ -50,6 +50,7 @@
     "account_notice": "Update on your MechDost Mechanic Network account after a moderation review: {{1}}. This was done under the network rules you agreed to."
   },
   "ops": {
+    "status_report": "MechDost status {{1}}: website {{2}}. Since the last report: {{3}} visitors, {{4}} new sign-ups, {{5}} orders, {{6}} roadside requests. Today so far: {{7}} visitors, {{8}} sign-ups, {{9}} orders.",
     "system_alert": "MechDost system alert ({{1}}): {{2}}. Reading: {{3}}. Suggested next step: {{4}}. Open System health in the admin console for the details."
   },
   "staff": {
