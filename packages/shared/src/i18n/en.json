@@ -8479,7 +8479,6 @@
       "medalsTitle": "Medals",
       "medalsEarned": "{n} of {total} earned",
       "medalEarned": "Earned",
-      "medalNotYet": "Not yet",
       "medalProgress": "{have} / {need}",
       "metal_bronze": "Bronze",
       "metal_silver": "Silver",
@@ -8533,7 +8532,8 @@
       "photoErrGeneric": "The photo did not save. Please try once more.",
       "photoErrRead": "This picture could not be opened. Please choose another one.",
       "shortcutOrders": "My orders: buy again",
-      "shortcutServices": "My services: my requests"
+      "shortcutServices": "My services: my requests",
+      "medalLocked": "Not earned yet"
     },
     "qa": {
       "title": "Ask the Ustaads",

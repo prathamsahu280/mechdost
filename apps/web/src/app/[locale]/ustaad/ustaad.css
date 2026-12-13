@@ -128,20 +128,33 @@
 .u-m-gold {
   background: conic-gradient(from 210deg, #9a6a06, #ffe08a, #c8901a, #fff1bf, #9a6a06);
 }
-/* Not yet: a dashed outline with the rule and progress, never greyed out (spec 23 U4). */
+/* Not earned yet (founder 2026-12-13, replaces the dashed-outline rule of U4): the same disc drained to greys, a lock in
+   the middle, and the words "Not earned yet" under it, so colour is never the only cue (WCAG 1.4.1). Text keeps full
+   contrast; only the artwork is faded. Tokens only. */
 .u-medal-locked .u-rib {
+  filter: grayscale(1);
   opacity: 0.35;
 }
 .u-medal-locked .u-disc {
-  background: transparent;
+  background: var(--color-line-card);
   box-shadow: none;
   border: 2px dashed var(--color-muted);
   color: var(--color-muted);
+  filter: grayscale(1);
+  opacity: 0.7;
 }
 .u-medal-locked .u-disc::before {
   inset: 6px;
   background: var(--color-surface-alt, var(--color-surface));
   box-shadow: none;
+}
+.u-medal-locked .u-prog > i {
+  background: var(--color-muted);
+}
+.u-medal-state {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-ink);
 }
 .u-prog {
   width: 70px;

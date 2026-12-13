@@ -8479,7 +8479,6 @@
       "medalsTitle": "मेडल",
       "medalsEarned": "{total} में से {n} मिले",
       "medalEarned": "मिल गया",
-      "medalNotYet": "अभी नहीं",
       "medalProgress": "{have} / {need}",
       "metal_bronze": "कांस्य",
       "metal_silver": "चाँदी",
@@ -8533,7 +8532,8 @@
       "photoErrGeneric": "फ़ोटो सेव नहीं हुई। एक बार फिर कोशिश करो।",
       "photoErrRead": "यह तस्वीर खुल नहीं सकी। कृपया दूसरी चुनें।",
       "shortcutOrders": "मेरे ऑर्डर: दोबारा खरीदें",
-      "shortcutServices": "मेरी सर्विस: मेरे अनुरोध"
+      "shortcutServices": "मेरी सर्विस: मेरे अनुरोध",
+      "medalLocked": "अभी नहीं मिला"
     },
     "qa": {
       "title": "उस्तादों से पूछें",

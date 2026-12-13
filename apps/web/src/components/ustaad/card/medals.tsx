@@ -39,8 +39,9 @@ const EMBLEM_ICONS: Record<EmblemKey, UstaadIconName> = {
 };
 
 /**
- * One medal: ribbon, metal rim and enamel centre (decision 2026-11-30). `metal` null = not yet (dashed outline). Level
- * badges get the orange enamel, the rest navy.
+ * One medal: ribbon, metal rim and enamel centre (decision 2026-11-30). `metal` null = not earned yet: the same disc in
+ * greys with a lock in the middle (founder 2026-12-13), so it can never pass for an earned one. Level badges get the
+ * orange enamel, the rest navy.
  */
 export function MedalDisc({
   metal,
@@ -60,7 +61,7 @@ export function MedalDisc({
     <>
       <span className="u-rib" aria-hidden="true" />
       <span className={`u-disc ${cls}${shine ? ' u-shine' : ''}`} aria-hidden="true">
-        <UstaadIcon name={icon} size={size} />
+        <UstaadIcon name={metal ? icon : 'lock'} size={size} />
       </span>
     </>
   );
@@ -130,8 +131,8 @@ export function EmblemLadder({ card, inline = false }: { card: MyCard; inline?: 
 
 /**
  * The medal case (founder 2026-11-30: "more flashy … rewarding"): held badges as metal medals (level gold, speciality
- * silver, fun bronze), not-yet ones as dashed outlines with the rule and, where the rule counts, real progress from the
- * award job's facts. Tapping a held medal plays the shine.
+ * silver, fun bronze), not-yet ones greyed out with a lock, the words "Not earned yet", the rule and, where the rule
+ * counts, real progress from the award job's facts. Tapping a held medal plays the shine.
  */
 export function MedalCase({ card }: { card: MyCard }) {
   const t = useTranslations('ustaad.card');
@@ -193,7 +194,10 @@ export function MedalCase({ card }: { card: MyCard }) {
                 </span>
                 {b.held && metal ? (
                   <span className={`u-tier u-tier-${metal}`}>{t(`metal_${metal}`)}</span>
-                ) : b.progress ? (
+                ) : (
+                  <span className="u-medal-state">{t('medalLocked')}</span>
+                )}
+                {!b.held && b.progress ? (
                   <>
                     <span className="u-prog" aria-hidden="true">
                       <i
@@ -207,9 +211,7 @@ export function MedalCase({ card }: { card: MyCard }) {
                       })}
                     </span>
                   </>
-                ) : (
-                  <span className="text-xs font-bold text-ink">{t('medalNotYet')}</span>
-                )}
+                ) : null}
                 <span className="u-medal-rule">{b.rule}</span>
               </button>
             </li>

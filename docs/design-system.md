@@ -389,8 +389,9 @@ Fixed metal colours, the same in light and dark (they are objects, like real med
 `apps/web/src/app/[locale]/ustaad/ustaad.css` and used only in the network: medal metals bronze `#8a4f22 → #f0c08e`,
 silver `#7b8796 → #ffffff`, gold `#9a6a06 → #ffe08a` (conic sheen), enamel navy `#14305a` or orange `#b8380f`;
 emblem metals steel, bronze, silver, gold and orange enamel (linear sheen). Text never sits on a metal: names, rules,
-progress and the "You" mark use theme tokens (`ink`, `muted`, `brass-text`) on the page surface. Not-yet medals and
-emblems ahead are dashed or outlined in `muted`, never greyed to invisibility. Motion (shine sweep, progress fill,
+progress and the "You" mark use theme tokens (`ink`, `muted`, `brass-text`) on the page surface. Not-yet medals (founder
+2026-12-13, replaces the dashed-outline rule) are drained to grey (`grayscale(1)`, artwork opacity 0.7, ribbon 0.35), carry a
+lock in the disc and the words "Not earned yet" at full text contrast, no tick; emblems ahead stay outlined in `muted`. Motion (shine sweep, progress fill,
 celebration rays, confetti, rise) is transform and opacity only and stops with `prefers-reduced-motion`. Decision:
 `docs/decisions.md` 2026-11-30 "Mechanic Network redesign approved".
 
