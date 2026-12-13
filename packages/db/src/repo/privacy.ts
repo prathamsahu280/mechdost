@@ -307,13 +307,20 @@ export async function buildDueDataExports(
 ): Promise<{ ready: number; failed: number }> {
   const maxBytes = Math.min(opts.maxBytes ?? EXPORT_MAX_BYTES, EXPORT_MAX_BYTES);
   const now = opts.now ?? new Date();
-  const due = rowsOf<{ id: string }>(
+  const due = rowsOf<{ id?: string }>(
     await db.execute(sql`select id from data_export_requests where status = 'requested'
       order by created_at, id limit ${opts.limit ?? 5}`),
   );
   let ready = 0;
   let failed = 0;
-  for (const { id } of due) {
+  for (const row of due) {
+    // Live 2026-12-13: the table was empty yet a row without `id` came back (UNDEFINED_VALUE in the claim below). Count
+    // it as failed and go on; nothing is written for it.
+    const id = row.id;
+    if (typeof id !== 'string') {
+      failed += 1;
+      continue;
+    }
     let failure: string | null = null;
     let owner: string | null = null;
     try {

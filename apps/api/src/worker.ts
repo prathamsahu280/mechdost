@@ -411,7 +411,11 @@ const rsaTimer = setInterval(() => {
       const unpaid = await expireUnpaidRsa(db, { olderThanMinutes: RSA_PAYMENT_WINDOW_MINUTES });
       if (unpaid.closed > 0) log('info', 'rsa_unpaid_closed', { count: unpaid.closed });
       for (const f of unpaid.failed)
-        log('error', 'rsa_unpaid_close_failed', { requestId: f.requestId, ...safeError(f.error) });
+        log('error', 'rsa_unpaid_close_failed', {
+          requestId: f.requestId,
+          rowKeys: f.rowKeys,
+          ...safeError(f.error),
+        });
     })
     .catch((err: unknown) => {
       log('error', 'rsa_sweep_failed', safeError(err));
