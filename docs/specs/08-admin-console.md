@@ -950,15 +950,17 @@ Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-1
   Send reply, Resolve, Withdraw, Cancel keep their handlers, versions, permission checks and API calls). The panel stays mounted when closed
   so Esc, X and backdrop return focus to the row. "Mine"/"Not assigned" are answered by the API (`?assignee=`), the other chips filter the
   page. Events: `admin_refund_open|review_next|refresh|load_more`, `admin_support_open|open_next|refresh`,
-  `admin_roadside_manage|dispatch_next|refresh`, `admin_filter_<page>_<chip>`. Orders keeps its card layout.
-- **Interim layer (DOM text filter, "Show all (n)", Compact, Details):** off for Refunds, Support (API) and the Roadside queue tab
-  (`hasOwnListFilters` in `admin-ia/list-filter.ts`). Still used by every other section, the Roadside settings tab, and the browser-demo
-  Refunds/Support screens; Orders (API) shows only its Compact and Details switches. It is deleted once those sections convert.
+  `admin_roadside_manage|dispatch_next|refresh`, `admin_filter_<page>_<chip>`.
+  **Orders and Services (API), 2026-12-14:** same pattern. Orders: header primary "Route next" (opens the first listed order's panel; More: Refresh), chips outside the delivery area, sell on order, offered before, agent delivery (all AND) plus a search over code, PIN and offered shop; one `DataTable` per queue part (status, order, PIN, [offered to], items and total right-aligned, placed); the order card is now the panel body (items, offer history, ranked shops with one-click routing, delivery override), the footer holds "Cancel order" and "Reject with a message" whose forms open in the body. Services: header primary "Route next" ("Open next" on the active and closed views), chips at the customer's home, no workshop yet, waiting for the customer, two-wheeler, four-wheeler; table (status, request, vehicle, workshop, PIN, preferred day); the routing card is the panel body (customer, concern, ranked workshops with reasons, fallback list), the footer holds Reject and Cancel this request. Every action, version, permission and API call is unchanged. Events: `admin_orders_open|route_next|refresh`, `admin_services_open|open_next|refresh`.
+- **Interim layer (DOM text filter, "Show all (n)", Compact, Details):** off for Refunds, Support, Orders and Services (API, real sign-in) and the
+  Roadside queue tab (`hasOwnListFilters` in `admin-ia/list-filter.ts`). Still used by every other section (Partners, Customers, Catalogue,
+  Coins, Shops, Workshops, Quotes, Applications, Reviews, Coupons and the rest), the Roadside settings tab, and the browser-demo screens. It
+  cannot be deleted yet; each section removes itself from the layer by getting its own filter bar, table and panel.
 - **Home feed.** `GET /v1/admin/overview/feed` (`adminQueueFeed`, `AdminFeedDto`): the oldest 5 waiting items per queue (orders needing routing,
   tickets, applications, roadside, refunds), scoped like the counts (a queue without the permission is null; items only from the staff
   member's cities). Home shows the 8 oldest across queues. Codes, kind code, PIN or amount only, never contact details.
-- **Left to build (queued, same shared components):** list filters, table, panel and More menu on the remaining sections (Services,
-  Catalogue, Customers, Coins, Content, Layout, Partners, Notifications), "More filters", detail side panel, settings small cards, phone stacked
+- **Left to build (queued, same shared components):** list filters, table, panel and More menu on the remaining sections (Partners list,
+  Customers accounts, Catalogue products, Coins activity; Content, Layout and Notifications are editors and keep their bodies), "More filters", detail side panel, settings small cards, phone stacked
   cards and filter bottom sheet, the Home item feed (needs list endpoints).
 
 ## Admin IA proposal (2026-12-10, demo only; superseded by "Admin shell" above)

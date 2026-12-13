@@ -1,5 +1,5 @@
 /**
- * Browser check of the converted admin list sections (Refunds, Support inbox) in the real-sign-in build with the
+ * Browser check of the converted admin list sections (Refunds, Support inbox, Orders, Services) in the real-sign-in build with the
  * audit's mocked API: 1366x768 and 390x664, English and Hindi. Per scene: no console errors, no horizontal overflow,
  * the row opens the side panel, Esc closes it and returns focus to the opener, a filter chip narrows the list.
  * Opt-in: `B2_SHOTS=<dir>`. Config: `playwright.admin-b2.config.ts`; build `.next-api` first.
@@ -15,6 +15,12 @@ const OUT = process.env.B2_SHOTS ?? '';
 const SCENES = [
   { name: 'refunds', code: 'API-ADM-REFUNDQ', pick: (c: AuditCase) => c.state.refund === 'requested' },
   { name: 'support', code: 'API-ADM-SUPPORT', pick: (c: AuditCase) => c.state.tickets === 'open-photos' },
+  { name: 'orders', code: 'API-ADM-QUEUE', pick: (c: AuditCase) => c.state.queue === 'both' },
+  {
+    name: 'services',
+    code: 'API-ADM-SVCROUTE',
+    pick: (c: AuditCase) => c.state.rank === 'ranked' && c.state.form === 'closed',
+  },
 ];
 const VIEWPORTS = [
   { name: '1366', width: 1366, height: 768 },

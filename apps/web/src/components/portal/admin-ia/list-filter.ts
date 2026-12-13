@@ -31,7 +31,7 @@ function hiddenByPanel(el: HTMLElement): boolean {
  * form page, so it keeps the Details switch. Refunds and Support use the API screens only (real sign-in).
  */
 export function hasOwnListFilters(section: string, signedIn: boolean, part: string | null): boolean {
-  if (section === 'refunds' || section === 'support') return signedIn;
+  if (['refunds', 'support', 'orders', 'services'].includes(section)) return signedIn;
   if (section === 'roadside') return part !== 'settings';
   return false;
 }

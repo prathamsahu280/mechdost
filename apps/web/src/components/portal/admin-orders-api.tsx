@@ -17,7 +17,7 @@ import {
   PERSON_CANCEL_REASONS,
 } from '@mechdost/shared/state';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { adminApi, type ResponseSchema } from '@/lib/admin-api';
 import { track } from '@/lib/analytics';
 import type { BadgeTone } from '@/lib/admin-status-tone';
@@ -34,9 +34,13 @@ import {
 import { deadlineView, istDayTime } from '@/lib/admin-shop-form';
 import { ApiError, ApiListState, LoadMore } from './api-list-state';
 import { useNow } from './use-now';
-import { ListFilterBar, rowMatches, useListFilters } from './admin-ia/list-filters';
+import { DataTable, type Column } from './admin-ia/data-table';
+import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
+import { MoreMenu } from './admin-ia/more-menu';
+import { SidePanel } from './admin-ia/side-panel';
 import { Part, useSectionParts } from './admin-ia/sub-sections';
-import { StatusBadge, adminCard } from './admin-ui';
+import { AdminHeaderActions } from './admin-page-header';
+import { StatusBadge } from './admin-ui';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { offerLeftParams } from '@/lib/offer-time';
 import { useNoticeRefresh } from '../notices/use-notice-refresh';
@@ -76,10 +80,21 @@ const QUEUE_TONE: Record<AdminGroup, BadgeTone> = {
   returned: 'warning',
 };
 
+/** The queue's real filter dimensions: courier orders outside the delivery area, sell on order, offered before, agent delivery. */
+export const ORDER_FLAGS = ['remote', 'sellOnOrder', 'retried', 'agent'] as const;
+
+/** Chips narrow further (every chosen chip must hold). */
+export function orderMatches(i: RoutingQueueItemDto, flags: readonly string[]): boolean {
+  if (flags.includes('remote') && i.remote !== true) return false;
+  if (flags.includes('sellOnOrder') && i.sellOnOrder !== true) return false;
+  if (flags.includes('retried') && i.attempts === 0) return false;
+  if (flags.includes('agent') && i.deliveryMode !== 'agent') return false;
+  return true;
+}
+
 export function OrderRoutingApi() {
   const t = useTranslations('portal');
   const locale = useLocale();
-  // Sell on order (founder 2026-12-09): a filter over the loaded queues; the API filters too (`?sellOnOrder=true`).
   const page = useCallback(
     (view: View) => async (cursor: string | null) => {
       const q = new URLSearchParams({ view, locale: locale === 'hi' ? 'hi' : 'en' });
@@ -93,21 +108,16 @@ export function OrderRoutingApi() {
   const awaitingPage = useCallback((c: string | null) => page('awaiting_shop')(c), [page]);
   const progressPage = useCallback((c: string | null) => page('in_progress')(c), [page]);
   const closedPage = useCallback((c: string | null) => page('closed')(c), [page]);
-  // "Outside delivery area" filter (decision 2026-12-09): courier orders to PIN codes no city serves yet.
-  const filterDefs = useMemo(
-    () => [
-      { id: 'remote', label: t('remoteFilter') },
-      { id: 'sellOnOrder', label: t('sellOnOrderFilter') },
-    ],
+  const filterDefs = useMemo<FlagFilter[]>(
+    () => ORDER_FLAGS.map((id) => ({ id, label: t(`orderFilter_${id}`) })),
     [t],
   );
   const filters = useListFilters('orders', filterDefs);
-  const remoteOnly = filters.state.flags.includes('remote');
-  const onlyOnOrder = filters.state.flags.includes('sellOnOrder');
   const needs = useApiList(needsPage, POLL_MS);
   const awaiting = useApiList(awaitingPage, POLL_MS);
   const progress = useApiList(progressPage);
   const closed = useApiList(closedPage);
+  const [open, setOpen] = useState<string | null>(null);
   const refresh = useCallback(async () => {
     await Promise.all([needs.reload(), awaiting.reload(), progress.reload(), closed.reload()]);
   }, [needs, awaiting, progress, closed]);
@@ -117,11 +127,13 @@ export function OrderRoutingApi() {
     refresh,
   );
 
-  const searched = (items: RoutingQueueItemDto[]) =>
-    items.filter((i) => rowMatches(`${i.code} ${i.pincode} ${i.offer?.shop ?? ''}`, filters.state));
   const shown = (items: RoutingQueueItemDto[]) =>
-    searched(remoteOnly ? items.filter((i) => i.remote === true) : items);
-  const allGroups: { key: AdminGroup; list: ApiList<RoutingQueueItemDto>; items: RoutingQueueItemDto[] }[] = [
+    items.filter(
+      (i) =>
+        orderMatches(i, filters.state.flags) &&
+        rowMatches(`${i.code} ${i.pincode} ${i.offer?.shop ?? ''}`, filters.state),
+    );
+  const groups: { key: AdminGroup; list: ApiList<RoutingQueueItemDto>; items: RoutingQueueItemDto[] }[] = [
     { key: 'needs', list: needs, items: shown(needs.items) },
     { key: 'awaiting', list: awaiting, items: shown(awaiting.items) },
     { key: 'done', list: progress, items: shown(progress.items) },
@@ -131,9 +143,12 @@ export function OrderRoutingApi() {
       items: shown(closed.items.filter((i) => closedGroup(i.status) === key)),
     })),
   ];
-  const groups = onlyOnOrder
-    ? allGroups.map((g) => ({ ...g, items: g.items.filter((i) => i.sellOnOrder === true) }))
-    : allGroups;
+  const everything = [...needs.items, ...awaiting.items, ...progress.items, ...closed.items];
+  const current = everything.find((i) => i.code === open) ?? null;
+  const openOrder = (code: string, id: string) => {
+    track('click', { id, path: window.location.pathname });
+    setOpen(code);
+  };
 
   // The queues are the section's parts (tabs); the address `?tab=<queue>` opens one, else the first with work.
   useSectionParts(
@@ -144,9 +159,34 @@ export function OrderRoutingApi() {
     })),
     groups.find((g) => g.items.length > 0)?.key ?? null,
   );
+  const first = groups[0]?.items[0];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
+      <AdminHeaderActions>
+        <button
+          type="button"
+          disabled={!first}
+          onClick={() => {
+            if (first) openOrder(first.code, 'admin_orders_route_next');
+          }}
+          className={portalPrimary}
+        >
+          {t('orders_routeNext')}
+        </button>
+        <MoreMenu
+          actions={[
+            {
+              id: 'refresh',
+              label: t('orders_refresh'),
+              onSelect: () => {
+                track('click', { id: 'admin_orders_refresh', path: window.location.pathname });
+                void refresh();
+              },
+            },
+          ]}
+        />
+      </AdminHeaderActions>
       <ListFilterBar
         filters={filterDefs}
         state={filters.state}
@@ -154,18 +194,13 @@ export function OrderRoutingApi() {
         onToggle={filters.toggle}
         onClear={filters.clear}
         shown={groups.reduce((n, g) => n + g.items.length, 0)}
-        total={allGroups.reduce((n, g) => n + g.list.items.length, 0)}
+        total={groups.reduce((n, g) => n + g.list.items.length, 0)}
       />
       {groups.map(({ key, list, items }) => (
         <Part key={key} id={key}>
-          <section aria-labelledby={`queue-${key}`}>
-            <h3 id={`queue-${key}`} className="font-heading text-xl font-extrabold text-ink">
-              {t(`queue_${key}`)}{' '}
-              {list.loading ? null : (
-                <StatusBadge tone={QUEUE_TONE[key]} className="align-middle tabular-nums">
-                  {items.length}
-                </StatusBadge>
-              )}
+          <section aria-labelledby={`queue-${key}`} className="space-y-3">
+            <h3 id={`queue-${key}`} className="sr-only">
+              {t(`queue_${key}`)}
             </h3>
             <ApiListState
               loading={list.loading}
@@ -175,17 +210,13 @@ export function OrderRoutingApi() {
               onRetry={() => void list.reload()}
             />
             {items.length > 0 ? (
-              <ul className="mt-3 grid gap-3 xl:grid-cols-2">
-                {items.map((o) => (
-                  <li key={o.code}>
-                    <RoutingCard
-                      item={o}
-                      detailed={key === 'needs' || key === 'awaiting'}
-                      onChanged={refresh}
-                    />
-                  </li>
-                ))}
-              </ul>
+              <OrderRows
+                rows={items}
+                group={key}
+                onOpen={(o) => {
+                  openOrder(o.code, 'admin_orders_open');
+                }}
+              />
             ) : null}
             {/* The closed view is shared by three lists: its "Load more" sits under the last one only. */}
             {key === 'needs' || key === 'awaiting' || key === 'done' || key === 'returned' ? (
@@ -194,17 +225,116 @@ export function OrderRoutingApi() {
           </section>
         </Part>
       ))}
+      <OrderPanel
+        item={current}
+        onClose={() => {
+          setOpen(null);
+        }}
+        onChanged={refresh}
+      />
     </div>
   );
+}
+
+/** Which queue a status belongs to (the same split as the queues above). */
+function groupOf(status: string): AdminGroup {
+  if (status === 'placed' || status === 'needs_rerouting') return 'needs';
+  if (status === 'awaiting_shop') return 'awaiting';
+  return closedGroup(status) ?? 'done';
+}
+
+/** The orders table: status, order, PIN, items and total (right-aligned), when it was placed; the kebab opens the panel. */
+export function OrderRows({
+  rows,
+  group,
+  onOpen,
+}: {
+  rows: readonly RoutingQueueItemDto[];
+  group: AdminGroup;
+  onOpen: (o: RoutingQueueItemDto) => void;
+}) {
+  const t = useTranslations('portal');
+  const s = useTranslations('adminShell');
+  const locale = useLocale();
+  const columns: Column<RoutingQueueItemDto>[] = [
+    {
+      id: 'status',
+      header: s('colStatus'),
+      render: (o) => (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <StatusBadge tone={QUEUE_TONE[group]}>{t(`queue_${group}`)}</StatusBadge>
+          {o.remote ? <StatusBadge tone="warning">{t('remoteTag')}</StatusBadge> : null}
+          {o.sellOnOrder ? <StatusBadge tone="info">{t('sellOnOrderTag')}</StatusBadge> : null}
+        </span>
+      ),
+    },
+    { id: 'code', header: t('orders_colOrder'), render: (o) => o.code },
+    { id: 'pin', header: t('orders_colPin'), render: (o) => o.pincode },
+    ...(group === 'awaiting'
+      ? [{ id: 'shop', header: t('orders_colShop'), render: (o: RoutingQueueItemDto) => o.offer?.shop ?? '' }]
+      : []),
+    { id: 'items', header: t('orders_colItems'), numeric: true, render: (o) => String(o.items) },
+    { id: 'total', header: t('orders_colTotal'), numeric: true, render: (o) => formatPrice(o.totalPaise) },
+    { id: 'placed', header: t('orders_colPlaced'), render: (o) => formatDate(o.placedAt, locale) },
+  ];
+  return (
+    <DataTable
+      caption={t('orders_tableCaption')}
+      rows={rows}
+      getKey={(o) => o.code}
+      columns={columns}
+      identity="code"
+      onOpen={onOpen}
+      rowLabel={(o) => o.code}
+      rowActions={(o) => [
+        {
+          id: 'open',
+          label: t('orders_open'),
+          onSelect: () => {
+            onOpen(o);
+          },
+        },
+      ]}
+    />
+  );
+}
+
+/** The last opened order stays mounted (closed) so the dialog's focus return still has a dialog to leave. */
+function OrderPanel({
+  item,
+  onClose,
+  onChanged,
+}: {
+  item: RoutingQueueItemDto | null;
+  onClose: () => void;
+  onChanged: () => Promise<void>;
+}) {
+  const last = useRef<RoutingQueueItemDto | null>(null);
+  if (item) last.current = item;
+  const shown = item ?? last.current;
+  return shown ? (
+    <RoutingCard
+      key={shown.code}
+      item={shown}
+      detailed={groupOf(shown.status) === 'needs' || groupOf(shown.status) === 'awaiting'}
+      open={item !== null}
+      onClose={onClose}
+      onChanged={onChanged}
+    />
+  ) : null;
 }
 
 function RoutingCard({
   item,
   detailed,
+  open,
+  onClose,
   onChanged,
 }: {
   item: RoutingQueueItemDto;
   detailed: boolean;
+  open: boolean;
+  onClose: () => void;
   onChanged: () => Promise<void>;
 }) {
   const t = useTranslations('portal');
@@ -217,6 +347,7 @@ function RoutingCard({
   const [detailError, setDetailError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState<'cancel' | 'reject' | null>(null);
   const can = adminActions(item.status, item.deliveryMode);
   const version = detail?.version ?? item.version;
 
@@ -263,185 +394,213 @@ function RoutingCard({
   const suggestions = detail ? routeSuggestions(detail.shops) : [];
   const stage = item.status;
 
+  // The footer holds the two ways to end an order; their forms open in the body (one at a time).
+  const footer =
+    can.cancel || can.reject ? (
+      <>
+        {can.cancel ? (
+          <button
+            data-disclosure-trigger={`cancel-${item.code}`}
+            type="button"
+            onClick={() => {
+              setForm(form === 'cancel' ? null : 'cancel');
+            }}
+            className={portalQuiet}
+          >
+            {t('cancelOrder')}
+          </button>
+        ) : null}
+        {can.reject ? (
+          <button
+            data-disclosure-trigger={`reject-${item.code}`}
+            type="button"
+            onClick={() => {
+              setForm(form === 'reject' ? null : 'reject');
+            }}
+            className={portalQuiet}
+          >
+            {t('reject')}
+          </button>
+        ) : null}
+      </>
+    ) : null;
+
   return (
-    <article
-      className={`${adminCard} ${can.route ? 'border-accent-button/60' : ''}`}
-      aria-busy={busy || undefined}
-    >
-      <p className="font-heading text-lg font-extrabold text-ink">
-        {item.code}
-        {item.remote ? (
-          <StatusBadge tone="warning" className="ms-2 align-middle">
-            {t('remoteTag')}
-          </StatusBadge>
-        ) : null}
-        {item.sellOnOrder ? (
-          <StatusBadge tone="info" className="ml-2 align-middle">
-            {t('sellOnOrderTag')}
-          </StatusBadge>
-        ) : null}
-      </p>
-      {item.sellOnOrder && detailed ? <p className="text-xs text-muted">{t('sellOnOrderHint')}</p> : null}
-      <p className="text-xs text-muted">
-        {formatDate(item.placedAt, locale)} ·{' '}
-        {t('orderMeta', {
-          items: a('items', { count: item.items }),
-          total: formatPrice(item.totalPaise),
-          pin: item.pincode,
-        })}
-      </p>
-      {detail ? (
-        <p className="mt-2 text-sm text-ink">
-          {detail.items.map((l) => `${l.title} × ${String(l.qty)}`).join(', ')}
+    <SidePanel open={open} onClose={onClose} title={item.code} footer={footer}>
+      <div aria-busy={busy || undefined}>
+        <p className="flex flex-wrap items-center gap-1">
+          <StatusBadge tone="muted">{t(`queue_${groupOf(item.status)}`)}</StatusBadge>
+          {item.remote ? <StatusBadge tone="warning">{t('remoteTag')}</StatusBadge> : null}
+          {item.sellOnOrder ? <StatusBadge tone="info">{t('sellOnOrderTag')}</StatusBadge> : null}
         </p>
-      ) : null}
-      {detailError ? (
-        <div className="mt-2">
-          <ApiError code={detailError} />
-        </div>
-      ) : null}
-
-      {(detail?.history ?? [])
-        .filter((h) => h.status === 'given_up')
-        .map((h) => {
-          const code = ASSIGNMENT_GIVE_UP_REASONS.find((r) => r === h.giveUpReason);
-          return (
-            <p key={`gu-${h.shop}-${h.offeredAt}`} className="mt-2 text-xs font-bold text-warning">
-              {g('adminGaveUp', { shop: h.shop, reason: code ? g(`reason_${code}`) : g('reason_other') })}
-            </p>
-          );
-        })}
-      {(detail?.history ?? [])
-        .filter((h) => h.status === 'declined' || h.status === 'expired')
-        .map((h) => (
-          <p key={`${h.shop}-${h.offeredAt}`} className="mt-2 text-xs font-bold text-warning">
-            {t('declinedBy', { shop: h.shop, reason: t(historyReasonKey(h) as 'reason_declined') })}
+        {item.sellOnOrder && detailed ? <p className="text-xs text-muted">{t('sellOnOrderHint')}</p> : null}
+        <p className="text-xs text-muted">
+          {formatDate(item.placedAt, locale)} ·{' '}
+          {t('orderMeta', {
+            items: a('items', { count: item.items }),
+            total: formatPrice(item.totalPaise),
+            pin: item.pincode,
+          })}
+        </p>
+        {detail ? (
+          <p className="mt-2 text-sm text-ink">
+            {detail.items.map((l) => `${l.title} × ${String(l.qty)}`).join(', ')}
           </p>
-        ))}
+        ) : null}
+        {detailError ? (
+          <div className="mt-2">
+            <ApiError code={detailError} />
+          </div>
+        ) : null}
 
-      {stage === 'awaiting_shop' && item.offer ? (
-        <p className="mt-3 rounded-lg bg-warning-bg p-3 text-sm font-bold text-warning">
-          <Timer aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
-          {t('offeredTo', { shop: item.offer.shop })} ·{' '}
-          {(() => {
-            // Routed while the shop was closed: the offer waits for its opening (+ grace), so show that time.
-            const d = deadlineView(item.offer.expiresAt, now);
-            return d.kind === 'minutes'
-              ? t('expiresIn', offerLeftParams(d.minutes))
-              : t('shops_api_waitsUntil', { time: istDayTime(d.at, locale) });
-          })()}
-        </p>
-      ) : null}
-      {['confirmed', 'packed', 'shipped', 'delivered'].includes(stage) ? (
-        <p className="mt-3 rounded-lg bg-success-bg p-3 text-sm font-bold text-success">
-          <CircleCheck aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
-          {ord(shopStageKey(stage))}
-        </p>
-      ) : null}
-      {stage === 'rejected' || stage === 'cancelled' ? (
-        <p className="mt-3 rounded-lg bg-pill p-3 text-sm text-muted">{t(`queue_${stage}`)}</p>
-      ) : null}
-      {['packed', 'ready_for_pickup', 'out_for_delivery', 'delivered', 'returned'].includes(stage) ? (
-        <OrderDeliveryTimeline orderCode={item.code} />
-      ) : null}
-      {can.override ? (
-        <DeliveryOverride
-          code={item.code}
-          busy={busy}
-          onSubmit={(reason) =>
-            act('deliver-override', { reason, version }, () => {
-              track('click', { id: 'admin_delivery_override', path: window.location.pathname });
-            })
-          }
-        />
-      ) : null}
-
-      {error ? (
-        <div className="mt-3">
-          <ApiError code={error} />
-        </div>
-      ) : null}
-
-      {can.route && detail ? (
-        <div className="mt-4">
-          <h3 className="text-xs font-extrabold text-muted">{t('suggestions')}</h3>
-          {suggestions.length === 0 ? (
-            <p className="mt-2 text-sm font-bold text-warning">
-              {t(NO_SHOP_KEY[routeEmptyReason(detail.shops)])}
+        {(detail?.history ?? [])
+          .filter((h) => h.status === 'given_up')
+          .map((h) => {
+            const code = ASSIGNMENT_GIVE_UP_REASONS.find((r) => r === h.giveUpReason);
+            return (
+              <p key={`gu-${h.shop}-${h.offeredAt}`} className="mt-2 text-xs font-bold text-warning">
+                {g('adminGaveUp', { shop: h.shop, reason: code ? g(`reason_${code}`) : g('reason_other') })}
+              </p>
+            );
+          })}
+        {(detail?.history ?? [])
+          .filter((h) => h.status === 'declined' || h.status === 'expired')
+          .map((h) => (
+            <p key={`${h.shop}-${h.offeredAt}`} className="mt-2 text-xs font-bold text-warning">
+              {t('declinedBy', { shop: h.shop, reason: t(historyReasonKey(h) as 'reason_declined') })}
             </p>
-          ) : null}
-          <ul className="mt-2 space-y-2">
-            {suggestions.map((s, i) => (
-              <li
-                key={s.shopId}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-tile border border-line-card p-3"
-              >
-                <span className="min-w-0 text-sm">
-                  <span className="font-bold text-ink">
-                    <Store aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
-                    {s.name}
-                  </span>
-                  {i === 0 ? (
-                    <StatusBadge tone="success" className="ml-2">
-                      {t('recommended')}
-                    </StatusBadge>
-                  ) : null}
-                  {/* Working hours (user 2026-11-14): open shops are ranked first; a closed one can still take it. */}
-                  <StatusBadge tone={s.openNow ? 'success' : 'muted'} className="ml-2">
-                    {s.openNow || !s.opensAt
-                      ? t('shops_api_openNow')
-                      : t('shops_api_closedOpens', { time: istDayTime(s.opensAt, locale) })}
-                  </StatusBadge>
-                  <ShopFacts shop={s} sellOnOrder={detail.sellOnOrder === true} />
-                </span>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    void act('route', { shopId: s.shopId, version }, () => {
-                      track('click', { id: 'admin_order_routed', path: window.location.pathname });
-                    })
-                  }
-                  data-consistency-exempt="label carries the shop name and wraps on two lines"
-                  className={i === 0 ? portalPrimary : portalQuiet}
-                >
-                  {t('routeTo', { shop: s.name })}
-                </button>
-              </li>
-            ))}
-          </ul>
-          {suggestions.some((s) => !s.openNow) ? (
-            <p className="mt-2 text-xs text-muted">{t('shops_api_closedRouteNote')}</p>
-          ) : null}
-        </div>
-      ) : null}
+          ))}
 
-      {can.cancel ? (
-        <ReasonForm
-          kind="cancel"
-          code={item.code}
-          busy={busy}
-          onSubmit={(reasonCode) =>
-            act('cancel', { reasonCode, version }, () => {
-              const code = PERSON_CANCEL_REASONS.find((r) => r === reasonCode);
-              if (code) track('order_cancel_submitted', { code: item.code, by: 'staff', reasonCode: code });
-            })
-          }
-        />
-      ) : null}
-      {can.reject ? (
-        <ReasonForm
-          kind="reject"
-          code={item.code}
-          busy={busy}
-          onSubmit={(reasonCode, message) =>
-            act('reject', { reasonCode, message, version }, () => {
-              track('click', { id: 'admin_order_rejected', path: window.location.pathname });
-            })
-          }
-        />
-      ) : null}
-    </article>
+        {stage === 'awaiting_shop' && item.offer ? (
+          <p className="mt-3 rounded-lg bg-warning-bg p-3 text-sm font-bold text-warning">
+            <Timer aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+            {t('offeredTo', { shop: item.offer.shop })} ·{' '}
+            {(() => {
+              // Routed while the shop was closed: the offer waits for its opening (+ grace), so show that time.
+              const d = deadlineView(item.offer.expiresAt, now);
+              return d.kind === 'minutes'
+                ? t('expiresIn', offerLeftParams(d.minutes))
+                : t('shops_api_waitsUntil', { time: istDayTime(d.at, locale) });
+            })()}
+          </p>
+        ) : null}
+        {['confirmed', 'packed', 'shipped', 'delivered'].includes(stage) ? (
+          <p className="mt-3 rounded-lg bg-success-bg p-3 text-sm font-bold text-success">
+            <CircleCheck aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+            {ord(shopStageKey(stage))}
+          </p>
+        ) : null}
+        {stage === 'rejected' || stage === 'cancelled' ? (
+          <p className="mt-3 rounded-lg bg-pill p-3 text-sm text-muted">{t(`queue_${stage}`)}</p>
+        ) : null}
+        {['packed', 'ready_for_pickup', 'out_for_delivery', 'delivered', 'returned'].includes(stage) ? (
+          <OrderDeliveryTimeline orderCode={item.code} />
+        ) : null}
+        {can.override ? (
+          <DeliveryOverride
+            code={item.code}
+            busy={busy}
+            onSubmit={(reason) =>
+              act('deliver-override', { reason, version }, () => {
+                track('click', { id: 'admin_delivery_override', path: window.location.pathname });
+              })
+            }
+          />
+        ) : null}
+
+        {error ? (
+          <div className="mt-3">
+            <ApiError code={error} />
+          </div>
+        ) : null}
+
+        {can.route && detail ? (
+          <div className="mt-4">
+            <h3 className="text-xs font-extrabold text-muted">{t('suggestions')}</h3>
+            {suggestions.length === 0 ? (
+              <p className="mt-2 text-sm font-bold text-warning">
+                {t(NO_SHOP_KEY[routeEmptyReason(detail.shops)])}
+              </p>
+            ) : null}
+            <ul className="mt-2 space-y-2">
+              {suggestions.map((s, i) => (
+                <li
+                  key={s.shopId}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-tile border border-line-card p-3"
+                >
+                  <span className="min-w-0 text-sm">
+                    <span className="font-bold text-ink">
+                      <Store aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+                      {s.name}
+                    </span>
+                    {i === 0 ? (
+                      <StatusBadge tone="success" className="ml-2">
+                        {t('recommended')}
+                      </StatusBadge>
+                    ) : null}
+                    {/* Working hours (user 2026-11-14): open shops are ranked first; a closed one can still take it. */}
+                    <StatusBadge tone={s.openNow ? 'success' : 'muted'} className="ml-2">
+                      {s.openNow || !s.opensAt
+                        ? t('shops_api_openNow')
+                        : t('shops_api_closedOpens', { time: istDayTime(s.opensAt, locale) })}
+                    </StatusBadge>
+                    <ShopFacts shop={s} sellOnOrder={detail.sellOnOrder === true} />
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void act('route', { shopId: s.shopId, version }, () => {
+                        track('click', { id: 'admin_order_routed', path: window.location.pathname });
+                      })
+                    }
+                    data-consistency-exempt="label carries the shop name and wraps on two lines"
+                    className={i === 0 ? portalPrimary : portalQuiet}
+                  >
+                    {t('routeTo', { shop: s.name })}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {suggestions.some((s) => !s.openNow) ? (
+              <p className="mt-2 text-xs text-muted">{t('shops_api_closedRouteNote')}</p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {can.cancel && form === 'cancel' ? (
+          <ReasonForm
+            kind="cancel"
+            code={item.code}
+            onClose={() => {
+              setForm(null);
+            }}
+            busy={busy}
+            onSubmit={(reasonCode) =>
+              act('cancel', { reasonCode, version }, () => {
+                const code = PERSON_CANCEL_REASONS.find((r) => r === reasonCode);
+                if (code) track('order_cancel_submitted', { code: item.code, by: 'staff', reasonCode: code });
+              })
+            }
+          />
+        ) : null}
+        {can.reject && form === 'reject' ? (
+          <ReasonForm
+            kind="reject"
+            code={item.code}
+            onClose={() => {
+              setForm(null);
+            }}
+            busy={busy}
+            onSubmit={(reasonCode, message) =>
+              act('reject', { reasonCode, message, version }, () => {
+                track('click', { id: 'admin_order_rejected', path: window.location.pathname });
+              })
+            }
+          />
+        ) : null}
+      </div>
+    </SidePanel>
   );
 }
 
@@ -558,17 +717,18 @@ function ReasonForm({
   kind,
   code,
   busy,
+  onClose,
   onSubmit,
 }: {
   kind: 'cancel' | 'reject';
   code: string;
   busy: boolean;
+  onClose: () => void;
   onSubmit: (reasonCode: string, message: string) => Promise<boolean>;
 }) {
   const t = useTranslations('portal');
   const a = useTranslations('account');
   const ord = useTranslations('order');
-  const [open, setOpen] = useState(false);
   const [noReason, setNoReason] = useState(false);
   const [shortNote, setShortNote] = useState(false);
   const options: (readonly [string, string])[] =
@@ -594,22 +754,8 @@ function ReasonForm({
       document.getElementById(noteId)?.focus();
       return;
     }
-    if (await onSubmit(picked, note)) setOpen(false);
+    if (await onSubmit(picked, note)) onClose();
   }
-
-  if (!open)
-    return (
-      <button
-        data-disclosure-trigger={`${kind}-${code}`}
-        type="button"
-        onClick={() => {
-          setOpen(true);
-        }}
-        className="mt-3 mr-4 inline-flex min-h-11 items-center text-sm font-bold text-muted underline-offset-4 hover:underline"
-      >
-        {kind === 'cancel' ? t('cancelOrder') : t('reject')}
-      </button>
-    );
 
   return (
     <form noValidate onSubmit={(e) => void submit(e)} className="mt-4 space-y-2">
@@ -667,14 +813,7 @@ function ReasonForm({
         <button type="submit" disabled={busy} className={portalPrimary}>
           {kind === 'cancel' ? t('cancelConfirm', { code }) : t('rejectSend')}
         </button>
-        <button
-          data-panel-cancel={`${kind}-${code}`}
-          type="button"
-          onClick={() => {
-            setOpen(false);
-          }}
-          className={portalQuiet}
-        >
+        <button data-panel-cancel={`${kind}-${code}`} type="button" onClick={onClose} className={portalQuiet}>
           {a('cancel')}
         </button>
       </div>

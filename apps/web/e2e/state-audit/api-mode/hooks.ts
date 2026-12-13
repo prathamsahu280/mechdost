@@ -698,6 +698,15 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
       await settleApi(page);
     }
   }
+  // Orders and Services list rows; the card's detail (reason lines, ranked suggestions, cancel form) is in the side panel.
+  if (c.code === 'API-ADM-QUEUE' && !['empty', 'closed-all', 'error'].includes(String(c.state.queue))) {
+    await clickIfPresent(main.locator('[data-admin-table]:visible button:visible'), notes, 'no order row');
+    await settleApi(page);
+  }
+  if (c.code === 'API-ADM-SVCROUTE') {
+    await clickIfPresent(main.locator('[data-admin-table]:visible button:visible'), notes, 'no request row');
+    await settleApi(page);
+  }
   if (c.code === 'API-ADM-SVCROUTE' && c.state.form === 'cancel') {
     const open = main.getByRole('button', { name: /cancel this request|यह अनुरोध रद्द करें/i }).first();
     if ((await open.count()) === 0) notes.push('no staff cancel button');
