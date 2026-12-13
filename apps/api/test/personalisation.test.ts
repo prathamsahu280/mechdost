@@ -15,6 +15,7 @@ import { ensureUser, grantRole } from '@mechdost/db/repo';
 import { RecommendationListDto, RecoProductListDto } from '@mechdost/shared/recommendations';
 import { RecentlyViewedDto } from '@mechdost/shared/recently-viewed-api';
 import { RECENT_WRITE_RATE } from '../src/routes/recently-viewed';
+import { RECENT_MAX } from '@mechdost/shared/recently-viewed';
 
 const fixture = JSON.parse(
   readFileSync(fileURLToPath(new URL('../../../packages/db/seed/raipur-demo.json', import.meta.url)), 'utf8'),
@@ -93,14 +94,14 @@ describe('recently viewed (phase 2)', () => {
     expect(RecentlyViewedDto.parse((await call(asha, 'GET', '/me/recently-viewed')).body).items).toEqual([]);
   });
 
-  it('refuses extra fields (no mass assignment) and more than ten views', async () => {
+  it('refuses extra fields (no mass assignment) and more views than RECENT_MAX', async () => {
     const ravi = await person('02');
     expect(
       (await call(ravi, 'POST', '/me/recently-viewed', { ...view('a-b'), userId: ravi.id })).status,
     ).toBe(400);
     const many = {
       city: 'RPR',
-      views: Array.from({ length: 11 }, (_, i) => ({
+      views: Array.from({ length: RECENT_MAX + 1 }, (_, i) => ({
         slug: `p-${String(i)}`,
         viewedAt: new Date().toISOString(),
       })),
