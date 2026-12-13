@@ -33,6 +33,7 @@ import {
   rsaRequests,
   serviceBills,
   serviceRequests,
+  users,
   webhookEvents,
 } from '../schema';
 import { cancelPendingOrderRewards } from './coins';
@@ -43,6 +44,8 @@ import { recordServerEvent } from './events';
 import { syncOrderSavingsSafely } from './savings';
 import { issueCreditNoteForRefund } from './credit-notes';
 import { queueRefundEmail } from './email-notifications';
+import { notificationChannelEnabled } from './notification-admin';
+import { queueWhatsApp } from './whatsapp-send';
 import { paiseText, queueRsaEmail, queueRsaWhatsApp } from './roadside-messages';
 import { queueRsaRefundedNotice } from './roadside-notices';
 import { queueStaffNotice, resolveNotices } from './notices';
@@ -321,6 +324,33 @@ async function notifyCustomer(
     userId: input.userId,
     orderCode,
     amount: formatINR(input.amountPaise),
+  });
+  if (input.event === 'processed') await queueRefundProcessedWhatsApp(tx, { ...input, orderCode });
+}
+
+/**
+ * "Your refund is processed" on WhatsApp (gap audit 2026-12-13): money coming back is the one thing a customer waits
+ * for after a cancel. The code only, no amount (lock-screen rule). An order refund names the order, a service-bill
+ * refund the request. Once per refund (a repeat or a replayed webhook queues nothing), through the one WhatsApp gate.
+ */
+export async function queueRefundProcessedWhatsApp(
+  tx: Tx,
+  input: { refundId: string; userId: string; orderCode: string },
+): Promise<void> {
+  const service = input.orderCode.startsWith('SR-');
+  const event = service ? 'service.refund_processed' : 'order.refund_processed';
+  if (!(await notificationChannelEnabled(tx, event, 'whatsapp'))) return;
+  const [u] = await tx
+    .select({ phone: users.phone, language: users.language, status: users.status })
+    .from(users)
+    .where(eq(users.id, input.userId))
+    .limit(1);
+  if (u?.status !== 'active' || !u.phone) return;
+  await queueWhatsApp(tx, {
+    event,
+    dedupeKey: `${event}:${input.refundId}:whatsapp`,
+    to: { userId: input.userId, phone: u.phone, locale: u.language === 'hi' ? 'hi' : 'en' },
+    payload: service ? { requestCode: input.orderCode } : { orderCode: input.orderCode },
   });
 }
 

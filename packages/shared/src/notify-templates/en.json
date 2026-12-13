@@ -4,14 +4,17 @@
     "out_for_delivery": "Your order {{1}} is out for delivery. When the parcel arrives, tap Track order below and show the delivery person the confirmation shown on the website.",
     "rejected": "We could not fulfil your order {{1}}. Any payment will go back to your original payment method within 5–7 working days.",
     "routed": "New order {{1}} for your shop. Accept or decline within {{2}} minutes in the MechDost partner portal.",
-    "delivery_failed": "We could not deliver your order {{1}} on this attempt. Tap below to see the next delivery attempt or to contact support."
+    "delivery_failed": "We could not deliver your order {{1}} on this attempt. Tap below to see the next delivery attempt or to contact support.",
+    "refund_processed": "Your refund for order {{1}} is processed. It goes back to your original payment method, and your bank can take a few days to show it. Tap below for details."
   },
   "service": {
     "estimate_sent": "The workshop has sent an estimate for your service request {{1}}. Review and approve each item before any work starts.",
     "proposed": "The workshop proposed a time and an expected cost for your service request {{1}}. Tap below to accept it or ask for another time.",
     "ready": "Your vehicle for service request {{1}} is ready at the workshop. Tap below for the bill and pickup details.",
     "workshop_cancelled": "Booking {{1}} for your workshop is cancelled. You do not need to work on this vehicle.",
-    "billed": "The final bill for your service request {{1}} is ready. Tap below to check each item and pay."
+    "billed": "The final bill for your service request {{1}} is ready. Tap below to check each item and pay.",
+    "refund_processed": "Your refund for service request {{1}} is processed. It goes back to the way you paid, and your bank can take a few days to show it. Tap below for details.",
+    "closed": "MechDost closed your service request {{1}}, so no work will be done on it. Tap below to see the reason and what happens to any payment."
   },
   "quote": {
     "offer_sent": "The final price for your bulk quote {{1}} is ready. Tap below to review and accept it.",
@@ -35,7 +38,9 @@
     "agent_application": "MechDost received your delivery agent application. Your reference is {{1}}. We will call you on this number."
   },
   "partner": {
-    "application_approved": "Your MechDost {{1}} application {{2}} is approved. Tap below to set up and start."
+    "application_approved": "Your MechDost {{1}} application {{2}} is approved. Tap below to set up and start.",
+    "order_cancelled": "Order {{1}} was cancelled. Do not hand it over, and keep the items in your stock. Open the partner portal for details.",
+    "new_service_request": "New service request {{1}} for your workshop. Open the partner portal to propose a time and an expected cost."
   },
   "garage": {
     "paper_due": "Reminder from My Vehicles: the {{1}} of one of your vehicles ends on {{2}}. Tap below to see which vehicle and the details.",
@@ -56,7 +61,8 @@
   "staff": {
     "application_new": "New {{1}} application from {{2}} (phone {{3}}), location {{4}}. GST: {{5}}. Applying with: {{6}}. Submitted {{7}}. Tap Approve to accept it here, or View to read the full details first.",
     "order_to_route": "Order {{1}} needs a shop: {{2}}, total {{3}}, {{4}}. Deliver to {{5}}. Suggested shop: {{6}}. Placed {{7}}. Tap Route to suggested shop to send it there, or View to choose another shop.",
-    "order_back": "Order {{1}} came back to you: {{2}}, total {{3}}, {{4}}. Deliver to {{5}}. {{6}} could not take it ({{7}}). Next best shop: {{8}}. Placed {{9}}. Tap Route to suggested shop to send it there, or View to choose another shop."
+    "order_back": "Order {{1}} came back to you: {{2}}, total {{3}}, {{4}}. Deliver to {{5}}. {{6}} could not take it ({{7}}). Next best shop: {{8}}. Placed {{9}}. Tap Route to suggested shop to send it there, or View to choose another shop.",
+    "roadside_to_route": "Roadside request {{1}} needs a mechanic. Open Roadside to send it to one."
   },
   "staffAlertWords": {
     "kind": {

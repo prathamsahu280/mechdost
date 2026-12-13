@@ -17,7 +17,7 @@ import {
   shopWord,
 } from '@mechdost/shared/staff-wa-words';
 import type { StaffWaActionName } from '@mechdost/shared/staff-wa';
-import { auditLog, users } from '../schema';
+import { auditLog, rsaRequests, users } from '../schema';
 import { recordServerEvent } from './events';
 import { STAFF_WITH } from './live';
 import { whatsAppEnabledFor } from './notification-admin';
@@ -398,4 +398,34 @@ export async function setStaffWaAlertsSetting(db: Tx, userId: string, enabled: b
       after: { enabled },
     });
   });
+}
+
+/**
+ * "A roadside request needs a mechanic" on WhatsApp for the dispatchers (Q-RSA-MECH-4, gap audit 2026-12-13): every active
+ * staff member who holds `roadside:dispatch` for the city, has a verified phone and has not switched their own staff alerts
+ * off. The request code only; no token or button action (it opens Admin -> Roadside). Same gates as every other message
+ * (`queueWhatsApp`); one outbox row per person and notice version, so the 45-minute re-alert (its own version) rings again
+ * and a retry of the same one does not.
+ */
+export async function queueStaffRoadsideWhatsApp(
+  tx: Tx,
+  input: { cityId: string | null; entityId: string; version: number | string },
+): Promise<number> {
+  const [rq] = await tx
+    .select({ code: rsaRequests.code })
+    .from(rsaRequests)
+    .where(eq(rsaRequests.id, input.entityId))
+    .limit(1);
+  if (!rq) return 0;
+  let queued = 0;
+  for (const person of await staffWhatsAppRecipients(tx, 'roadside:dispatch', input.cityId)) {
+    const ok = await queueWhatsApp(tx, {
+      event: 'staff.roadside_to_route',
+      dedupeKey: `staff.roadside_to_route:${input.entityId}:v${String(input.version)}:${person.id}:whatsapp`,
+      to: { userId: person.id, phone: person.phone, locale: person.locale },
+      payload: { requestCode: rq.code },
+    });
+    if (ok) queued += 1;
+  }
+  return queued;
 }

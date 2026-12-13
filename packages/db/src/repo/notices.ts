@@ -30,7 +30,7 @@ import { NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { STAFF_WITH } from './live';
 import { enqueueNotification, type Locale } from './notify';
-import { isStaffWaAlertKind, queueStaffWhatsAppAlerts } from './staff-wa-alerts';
+import { isStaffWaAlertKind, queueStaffRoadsideWhatsApp, queueStaffWhatsAppAlerts } from './staff-wa-alerts';
 import type { Tx } from './orders';
 import { globalIntSetting } from './settings-admin';
 import { rowsOf } from './sql-rows';
@@ -297,6 +297,14 @@ export async function queueStaffNotice(
   // gated by the event switch, Meta's approval and each person's own switch, one outbox row per person.
   if (isStaffWaAlertKind(input.kind))
     await queueStaffWhatsAppAlerts(tx, { kind: input.kind, cityId: input.cityId, entityId: input.entityId });
+  // A roadside request nobody holds (Q-RSA-MECH-4, gap audit 2026-12-13): the dispatcher is told on WhatsApp as well. It
+  // carries the request code only and has no action button (it opens Admin -> Roadside).
+  if (input.kind === 'staff.rsa_needs_routing')
+    await queueStaffRoadsideWhatsApp(tx, {
+      cityId: input.cityId,
+      entityId: input.entityId,
+      version: input.version,
+    });
   return written;
 }
 

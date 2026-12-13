@@ -55,6 +55,15 @@ email) with settings `ops.status_report_*` and template `ops_status_report` (not
 deploy.md § 8; write-up `docs/runbooks/incidents/2026-12-12-db-pool-504.md`. Next: lead merges, installs the host watchdog, submits the
 template, adds `/ready` to the GitHub watchdog `WATCH_EXTRA_URLS`.
 
+## 2026-12-13 - WhatsApp gap audit and six new templates (builder, branch `worktree-agent-aa7fb13a13cd93968`; not pushed)
+
+Founder: switch on the newly approved WhatsApp messages and look for more. Audit table in spec 10 "WhatsApp gap audit"; decision
+2026-12-13. Wired the approved but unsent `order.routed` (shops). Drafted and wired six must-have templates: `order_refund_processed`,
+`service_refund_processed`, `service_request_closed`, `partner_order_cancelled`, `partner_new_service_request`,
+`staff_roadside_to_route` (catalogue, en + hi bodies, Meta copy, admin labels, senders with the one gate, tests). Next for the lead:
+show the wording to the founder, then `pnpm wa:templates --submit --yes`, `--status --save`, and switch the events on. Open: nice-to-have
+list in the spec (shop half-time reminder, staff refund-overdue and ticket alerts, application rejected for applicants without email).
+
 ## 2026-12-11 00:55 IST - Night ship: roadside districts live, card rows + responsive fit pushed
 
 LIVE ec29f1cb: roadside switched on per district (Raipur, Durg, Dhamtari) plus extra PINs (Rajim 493885, Nawapara

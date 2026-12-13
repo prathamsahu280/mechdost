@@ -27,6 +27,7 @@ import {
 import { deliveryCodeFor } from './delivery';
 import { recordServerEvent } from './events';
 import { queueShopOrderCancelledEmail } from './email-events';
+import { queueShopOrderCancelledWhatsApp } from './shop-notifications';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { releaseReservation } from './inventory';
 import { localized } from './localized';
@@ -411,13 +412,16 @@ export async function cancelInTx(
     .limit(1);
   // The shop had already accepted the order (it may have packed it): tell it not to hand the parcel over (spec 05).
   // A shop that cancelled its own order knows already.
-  if (info?.shopId && SHOP_HOLDS.includes(input.order.status) && input.actor.type !== 'shop')
-    await queueShopOrderCancelledEmail(tx, {
+  if (info?.shopId && SHOP_HOLDS.includes(input.order.status) && input.actor.type !== 'shop') {
+    const cancelled = {
       orderId: input.order.id,
       shopId: info.shopId,
       orderCode: info.code,
       version: row.version,
-    });
+    };
+    await queueShopOrderCancelledEmail(tx, cancelled);
+    await queueShopOrderCancelledWhatsApp(tx, cancelled);
+  }
   if (info)
     await recordServerEvent(tx, 'order_cancelled', {
       userId: input.actor.userId ?? null,

@@ -210,6 +210,25 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
       path: '/admin/orders?order={{1}}',
     },
   },
+  'order.refund_processed': {
+    button: { label: { en: 'View order', hi: 'ऑर्डर देखें' }, path: '/orders/{{1}}' },
+  },
+  'service.refund_processed': {
+    button: { label: { en: 'View request', hi: 'रिक्वेस्ट देखें' }, path: '/service/{{1}}' },
+  },
+  'service.closed': {
+    button: { label: { en: 'See details', hi: 'ब्योरा देखें' }, path: '/service/{{1}}' },
+  },
+  // Partner and dispatcher alerts: a static button (no variable) that opens the portal page.
+  'partner.order_cancelled': {
+    button: { label: { en: 'Open portal', hi: 'पोर्टल खोलें' }, path: '/partner/shop' },
+  },
+  'partner.new_service_request': {
+    button: { label: { en: 'Open portal', hi: 'पोर्टल खोलें' }, path: '/partner/workshop' },
+  },
+  'staff.roadside_to_route': {
+    button: { label: { en: 'Open Roadside', hi: 'रोडसाइड खोलें' }, path: '/admin/roadside' },
+  },
 };
 
 const BODIES: Record<

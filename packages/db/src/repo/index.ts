@@ -99,6 +99,7 @@ export * from './home-service';
 export * from './home-settings';
 export * from './arrival-code';
 export * from './service-notifications';
+export * from './shop-notifications';
 export * from './quote-notifications';
 export * from './shops-admin';
 export * from './quotes';

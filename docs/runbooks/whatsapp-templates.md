@@ -131,6 +131,16 @@ orders, roadside requests since the last report, `{{7}}` to `{{9}}` visitors, si
 Notifications event. Submit with `pnpm wa:templates --submit --yes`, then `--status --save`; until approved only the email goes.
 
 **Not added (on purpose):** the rest of the Mechanic Network (likes, Kaam ka, follows, new posts, chat: bell only; spec 23), order delivered / cancelled and refunds for orders (email and the bell cover them; WhatsApp only where the person must act), partner application status for shops and workshops (email), shop offer reminders (`partner_new_order` plus the portal timer), cold rider invites (founder ruling 2026-11-29), WhatsApp OTP (`mechdost_otp`, Q56).
+**Added 2026-12-13 (founder: "look if we need more messages"), not yet submitted:** six utility templates, en + hi, one variable
+each (an order or request code): `order_refund_processed`, `service_refund_processed`, `service_request_closed` (customer, link
+button), `partner_order_cancelled`, `partner_new_service_request` (partner, static "Open portal" button) and `staff_roadside_to_route`
+(dispatcher alert, static "Open Roadside" button, no quick reply). Texts and the audit table: spec 10 "WhatsApp gap audit". Submit
+after the founder sees the wording: `pnpm wa:templates` (dry run), `--submit --yes` (creates only missing ones), `--status --save`,
+then switch each event on in Admin -> Notifications. Meta may recategorise `service_request_closed` or the refund ones as marketing
+if it reads "closed ... payment" as a promo; if so make a `_v2` (a category cannot be edited). The already approved `partner_new_order`
+(`order.routed`) was catalogue-only until now: it has a sender (`queueShopOrderRoutedWhatsApp`) and only needs the admin switch.
+
+**Not added (on purpose):** the rest of the Mechanic Network (likes, Kaam ka, follows, new posts, chat: bell only; spec 23), order delivered and cancelled by the customer (email and the bell cover them; WhatsApp only where the person must act; order and service refunds were added 2026-12-13), partner application status for shops and workshops (email), shop offer reminders at half time (nice-to-have, spec 10 gap audit), cold rider invites (founder ruling 2026-11-29), WhatsApp OTP (`mechdost_otp`, Q56).
 
 ## Editing existing templates (`--edit`, 2026-12-08)
 
