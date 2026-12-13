@@ -573,6 +573,6 @@ only; no layout shift; under `prefers-reduced-motion` the new state shows at onc
 
 One horizontal row inside a `bg-pill` `rounded-card` panel: tiles sized by the row's container (about 2.3 visible on a phone, 4 from 576 px, 5 from 768 px; 200 to 230 px on desktop), 2-line name, 16 px price, `rounded-tile` white surface, picture on top, one-line
 name (13 px bold), price in the heading font. `scroll-snap-type: x mandatory`; the scrollbar is always visible (`.recent-rail`: thin, thumb
-`--color-muted` on `--color-line`). Header: title, then Clear (no Pause button). On a hover-capable mouse the row drifts once, slowly, for at most 4 s
+`--color-muted` on `--color-line`). Header: title, then Clear as a text link (no border or fill; `accent-soft-text` token, 5.4:1 on white and 4.9:1 on the page in light, 9.7:1 on the dark surface; underline on hover and focus; 44 px target) and no Pause button. On a hover-capable mouse the row drifts once, slowly, for at most 4 s
 after it first comes into view (WCAG 2.2.2 five-second exemption); hover, press, click, wheel, focus or a key (anywhere on the page) stops it for the rest of the page view
 (rules: `docs/decisions.md` 2026-12-13, no Pause button); reduced motion or a touch device = no drift (phones keep peek and swipe). Light and dark use tokens only.

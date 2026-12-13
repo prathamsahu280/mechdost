@@ -6939,6 +6939,7 @@ five seconds or less: the row's drift is an intro, not a loop.
   no restart after idle. Leaving the view, a hidden tab or the end of the row also end it.
 - **What stops it at once and for the rest of the page view:** hover, pointer press, touch, a click on a tile, wheel or scroll, keyboard
   focus or a key inside the row. It never moves focus.
+- Founder: "maybe the clear button could be a different colour? thats how most sites have it right": Clear is now a text link in the existing `accent-soft-text` token (#bf3c12 light, #ffb38f dark; the plain accent #ea5728 is only 3.6:1 on white, so the link token is used), no border or fill, underline on hover and focus, 44 px tap target. No new colour.
 - Removed: the Pause/Play button, its strings (`recent.pause`, `recent.play`) and the event `recently_viewed_drift_toggled` (spec 12 updated).
   Tile opens stay the existing `reco_click` (algo `recent`).
 - Rules and tests: `apps/web/src/lib/recent-drift.ts`, `apps/web/test/recent-drift.test.ts`. This supersedes the Pause/Play parts of the

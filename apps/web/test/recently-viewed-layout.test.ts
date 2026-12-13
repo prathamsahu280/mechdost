@@ -41,6 +41,11 @@ describe('Recently viewed row', () => {
     expect(source).toContain('(hover: hover) and (pointer: fine)');
     expect(source).toContain('!fine || reduced');
   });
+  it('Clear is a text link in the accent-soft-text token (no border, no fill), with a 44 px target', () => {
+    expect(source).toContain(
+      'min-h-11 items-center rounded-button px-3 text-sm font-bold text-accent-soft-text underline-offset-4 hover:underline',
+    );
+  });
   it('has no Pause/Play control: the drift is a once-only intro of five seconds at most (WCAG 2.2.2 exemption)', () => {
     expect(source).not.toMatch(/labels\.(pause|play)/);
     expect(source).not.toContain('lucide-react');
