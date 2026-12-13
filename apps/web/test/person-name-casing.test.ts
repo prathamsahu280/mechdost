@@ -23,7 +23,8 @@ describe('person names keep the spelling they were typed in', () => {
 
   it('the join form starts the name from the account name, not from nothing', () => {
     const src = readFileSync(join(SRC, 'components', 'ustaad', 'join', 'join-flow.tsx'), 'utf8');
-    expect(src).toMatch(/session\?\.name\.trim\(\)/);
+    expect(src).toMatch(/session\?\.name\.trim\(\) \?\? ''\)\.slice\(0, 60\)/);
+    expect(src).toContain('prefilled.current');
     expect(src).toMatch(/d\.displayName === '' \? \{ \.\.\.d, displayName: accountName \}/);
     expect(emptyJoinDraft({ name: 'Satyajit sarangi' }).displayName).toBe('Satyajit sarangi');
   });

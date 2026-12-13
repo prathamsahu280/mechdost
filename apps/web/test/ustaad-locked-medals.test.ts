@@ -18,6 +18,10 @@ describe('unearned medals look locked', () => {
   it('an unearned disc shows a lock, an earned one its own icon', () => {
     expect(medals).toMatch(/name=\{metal \? icon : 'lock'\}/);
   });
+  it('a locked medal is plain content, not a button with no action', () => {
+    expect(medals).toMatch(/b\.held \? \(\s*<button/);
+    expect(medals).toContain('u-medal u-medal-locked w-full');
+  });
   it('the words "Not earned yet" show for every unearned medal and never a tick', () => {
     expect(medals).toContain("t('medalLocked')");
     expect(medals).not.toMatch(/name="check"|'check'|✓/);
