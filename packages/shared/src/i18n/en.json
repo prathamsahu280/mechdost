@@ -14247,7 +14247,16 @@
     "part_adjust": "Grant or remove coins",
     "part_activity": "Recent coin activity",
     "part_declined": "Declined by the workshop",
-    "part_allRequests": "All service requests"
+    "part_allRequests": "All service requests",
+    "part_products": "Products",
+    "part_segments": "Vehicle segments",
+    "part_synonyms": "Search words",
+    "part_vehicles": "Vehicles",
+    "part_reco": "Goes well with",
+    "part_texts": "Site texts",
+    "part_policies": "Policy pages",
+    "part_home": "Home layout",
+    "part_searchPages": "Search pages"
   },
   "areaSearch": {
     "label": "PIN code or area name",

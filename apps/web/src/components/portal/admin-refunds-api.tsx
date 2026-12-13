@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import {
   ADMIN_REFUND_VIEWS,
@@ -35,7 +36,10 @@ const click = (id: string) => {
 export function RefundQueueApi() {
   const t = useTranslations('refunds');
   const locale = useLocale();
-  const [view, setView] = useState<AdminRefundView>('waiting');
+  // The refund views are the section's declared parts (`?tab=<view>`).
+  useSectionParts(ADMIN_REFUND_VIEWS.map((v) => ({ id: v, label: t(`view_${v}`) })));
+  const part = useSubSections().active;
+  const view: AdminRefundView = ADMIN_REFUND_VIEWS.find((v) => v === part) ?? 'waiting';
   const [list, setList] = useState<List>({ kind: 'loading' });
   const [counts, setCounts] = useState<{ waiting: number; overdue: number } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -57,6 +61,11 @@ export function RefundQueueApi() {
     },
     [locale, view],
   );
+
+  useEffect(() => {
+    setSelected(null);
+    setList({ kind: 'loading' });
+  }, [view]);
 
   useEffect(() => {
     void load();
@@ -89,28 +98,6 @@ export function RefundQueueApi() {
             {t('waitingCount', { count: counts.waiting, overdue: counts.overdue })}
           </p>
         ) : null}
-        <div role="group" aria-label={t('viewsLabel')} className="mt-3 flex flex-wrap gap-2">
-          {ADMIN_REFUND_VIEWS.map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              onClick={() => {
-                click(`admin_refund_view_${v}`);
-                setView(v);
-                setSelected(null);
-                setList({ kind: 'loading' });
-              }}
-              className={`press min-h-10 rounded-button px-3 text-sm font-bold ${
-                view === v
-                  ? 'bg-accent-soft text-accent-soft-text'
-                  : 'border border-line-card text-ink hover:bg-pill'
-              }`}
-            >
-              {t(`view_${v}`)}
-            </button>
-          ))}
-        </div>
         {list.kind === 'loading' ? (
           <p role="status" className="mt-3 text-sm text-muted">
             {t('loading')}

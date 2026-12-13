@@ -14247,7 +14247,16 @@
     "part_adjust": "कॉइन जोड़ें या हटाएँ",
     "part_activity": "हाल की कॉइन गतिविधि",
     "part_declined": "वर्कशॉप ने मना किया",
-    "part_allRequests": "सभी सर्विस अनुरोध"
+    "part_allRequests": "सभी सर्विस अनुरोध",
+    "part_products": "उत्पाद",
+    "part_segments": "वाहन के प्रकार",
+    "part_synonyms": "खोज के शब्द",
+    "part_vehicles": "वाहन",
+    "part_reco": "इसके साथ अच्छा",
+    "part_texts": "साइट के टेक्स्ट",
+    "part_policies": "नीति पेज",
+    "part_home": "होम लेआउट",
+    "part_searchPages": "खोज के पेज"
   },
   "areaSearch": {
     "label": "पिन कोड या इलाके का नाम",

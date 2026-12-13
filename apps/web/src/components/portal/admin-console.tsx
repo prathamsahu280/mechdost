@@ -324,26 +324,14 @@ export function AdminConsole({
       {section === 'coins' ? <AdminCoins actor={account.name} /> : null}
       {section === 'coupons' && AUTH_MODE === 'firebase' ? <AdminCouponsApi /> : null}
       {section === 'partners' ? <AdminPartners actor={account.name} /> : null}
-      {section === 'catalogue' ? (
-        <div className="space-y-6">
-          <AdminCatalogue />
-          {AUTH_MODE === 'firebase' ? <AdminVehiclesApi /> : null}
-          {AUTH_MODE === 'firebase' ? <AdminRecoApi /> : null}
-        </div>
-      ) : null}
+      {section === 'catalogue' ? <CatalogueSection /> : null}
       {section === 'customers' ? <CustomersSection actor={account.name} /> : null}
       {section === 'content' && contentDefaults ? (
-        <div className="space-y-8">
-          <ContentEditor actor={account.name} defaults={contentDefaults} />
-          {AUTH_MODE === 'firebase' ? <PoliciesApi /> : null}
-        </div>
+        <ContentSection actor={account.name} defaults={contentDefaults} />
       ) : null}
       {section === 'layout' ? (
         AUTH_MODE === 'firebase' ? (
-          <div className="space-y-8">
-            <LayoutApi />
-            <SearchNavApi />
-          </div>
+          <LayoutSection />
         ) : (
           <LayoutEditor actor={account.name} />
         )
@@ -417,6 +405,75 @@ function AdminFrameBody({ section, children }: { section: AdminSection; children
         <NoSectionAccess />
       )}
     </AdminShell>
+  );
+}
+
+/** Catalogue: its panels are declared parts (products, vehicle segments, search words, vehicles, goes-well-with). */
+function CatalogueSection() {
+  const shell = useTranslations('adminShell');
+  const real = AUTH_MODE === 'firebase';
+  useSectionParts([
+    ...(real ? [{ id: 'products', label: shell('part_products') }] : []),
+    { id: 'segments', label: shell('part_segments') },
+    ...(real ? [{ id: 'synonyms', label: shell('part_synonyms') }] : []),
+    ...(real ? [{ id: 'vehicles', label: shell('part_vehicles') }] : []),
+    ...(real ? [{ id: 'reco', label: shell('part_reco') }] : []),
+  ]);
+  return (
+    <div className="space-y-6">
+      <AdminCatalogue />
+      {real ? (
+        <Part id="vehicles">
+          <AdminVehiclesApi />
+        </Part>
+      ) : null}
+      {real ? (
+        <Part id="reco">
+          <AdminRecoApi />
+        </Part>
+      ) : null}
+    </div>
+  );
+}
+
+/** Site content: the texts and (real sign-in) the policy pages are declared parts. */
+function ContentSection({ actor, defaults }: { actor: string; defaults: ContentDefaults }) {
+  const shell = useTranslations('adminShell');
+  const real = AUTH_MODE === 'firebase';
+  useSectionParts([
+    { id: 'texts', label: shell('part_texts') },
+    ...(real ? [{ id: 'policies', label: shell('part_policies') }] : []),
+  ]);
+  return (
+    <div className="space-y-8">
+      <Part id="texts">
+        <ContentEditor actor={actor} defaults={defaults} />
+      </Part>
+      {real ? (
+        <Part id="policies">
+          <PoliciesApi />
+        </Part>
+      ) : null}
+    </div>
+  );
+}
+
+/** Home layout (real sign-in): the home sections and the search pages are declared parts. */
+function LayoutSection() {
+  const shell = useTranslations('adminShell');
+  useSectionParts([
+    { id: 'home', label: shell('part_home') },
+    { id: 'search', label: shell('part_searchPages') },
+  ]);
+  return (
+    <div className="space-y-8">
+      <Part id="home">
+        <LayoutApi />
+      </Part>
+      <Part id="search">
+        <SearchNavApi />
+      </Part>
+    </div>
   );
 }
 

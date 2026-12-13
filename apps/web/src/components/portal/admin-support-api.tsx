@@ -2,6 +2,7 @@
 
 import { MessageCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import {
   SUPPORT_BODY_MAX,
@@ -37,7 +38,6 @@ import { StaffRefundApi } from '@/components/support/staff-refund-api';
 import { TicketThread, useTicketLabels } from '@/components/support/ticket-thread';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { StatusBadge, adminCard } from './admin-ui';
-import { AdminToolbar } from './admin-page-header';
 
 type Problem = { ns: 'support'; key: SupportErrorKey } | { ns: 'portal'; key: CommonErrorKey };
 
@@ -55,7 +55,13 @@ export function AdminSupportApi() {
   const t = useTranslations('support');
   const p = useTranslations('portal');
   const locale = useLocale();
-  const [filter, setFilter] = useState<'active' | 'done'>('active');
+  // Active and done are the section's declared parts (`?tab=active|done`).
+  useSectionParts([
+    { id: 'active', label: t('filter_active') },
+    { id: 'done', label: t('filter_done') },
+  ]);
+  const part = useSubSections().active;
+  const filter: 'active' | 'done' = part === 'done' ? 'done' : 'active';
   const [assignee, setAssignee] = useState<'all' | 'me' | 'unassigned'>('all');
   const [agents, setAgents] = useState<SupportAgentDto[]>([]);
   const [canned, setCanned] = useState<{ replies: CannedReply[]; canEdit: boolean }>({
@@ -97,24 +103,6 @@ export function AdminSupportApi() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
-      <AdminToolbar label={t('filterLabel')}>
-        {(['active', 'done'] as const).map((f) => (
-          <button
-            key={f}
-            type="button"
-            aria-pressed={filter === f}
-            onClick={() => {
-              setItems(null);
-              setFilter(f);
-            }}
-            className={`press min-h-11 rounded-button px-5 text-sm font-bold ${
-              filter === f ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'
-            }`}
-          >
-            {t(f === 'active' ? 'filter_active' : 'filter_done')}
-          </button>
-        ))}
-      </AdminToolbar>
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="inbox-assignee" className="text-xs font-bold text-muted">
           {t('assignFilterLabel')}

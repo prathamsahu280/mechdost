@@ -2,6 +2,7 @@
 
 import { Wrench } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import {
   ServiceCancelledDto,
   ServiceChangedDto,
@@ -48,7 +49,10 @@ const loc = (locale: string) => (locale === 'hi' ? 'hi' : 'en');
 export function ServiceRoutingApi() {
   const t = useTranslations('portal');
   const locale = useLocale();
-  const [view, setView] = useState<View>('needs_routing');
+  // The service request views are the section's declared parts (`?tab=<view>`).
+  useSectionParts(VIEWS.map((v) => ({ id: v, label: t(`ws_api_view_${v}`) })));
+  const part = useSubSections().active;
+  const view: View = VIEWS.find((v) => v === part) ?? 'needs_routing';
   // Whether this person holds `service:cancel` (the API says so on every page; it still enforces it on the write).
   const [canCancel, setCanCancel] = useState(false);
   const { load: workshops } = useAdminWorkshops();
@@ -67,29 +71,7 @@ export function ServiceRoutingApi() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
-      <div role="tablist" aria-label={t('ws_api_servicesTitle')} className="flex flex-wrap gap-2">
-        {VIEWS.map((v) => (
-          <button
-            key={v}
-            type="button"
-            role="tab"
-            id={`svc-tab-${v}`}
-            aria-selected={view === v}
-            aria-controls="svc-panel"
-            onClick={() => {
-              setView(v);
-            }}
-            className={`press inline-flex min-h-11 items-center rounded-button px-5 text-sm font-bold ${
-              view === v
-                ? 'bg-accent-soft text-accent-soft-text'
-                : 'border border-line-card text-ink hover:bg-pill'
-            }`}
-          >
-            {t(`ws_api_view_${v}`)}
-          </button>
-        ))}
-      </div>
-      <div id="svc-panel" role="tabpanel" aria-labelledby={`svc-tab-${view}`}>
+      <div id="svc-panel">
         <ApiListState
           loading={list.loading}
           error={list.error}

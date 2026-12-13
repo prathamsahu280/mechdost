@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import {
   RSA_CANCEL_REASONS,
   RSA_DEFAULT_ADVANCE_PAISE,
@@ -49,30 +50,17 @@ export function AdminRoadside() {
   const t = useTranslations('roadside');
   // Settings only for `roadside:settings` (super admin): the API refuses everyone else (audit batch B).
   const tabs = useAdminPanels('roadside');
-  const [picked, setTab] = useState<'queue' | 'settings'>('queue');
-  const tab = tabs.includes(picked) ? picked : (tabs[0] ?? null);
+  // The queue and the settings are the section's declared parts (`?tab=queue|settings`).
+  useSectionParts(tabs.map((k) => ({ id: k, label: t(`admin_${k}` as 'admin_queue') })));
+  const { active, select } = useSubSections();
+  const tab =
+    active !== null && tabs.some((k) => k === active) ? (active as 'queue' | 'settings') : (tabs[0] ?? null);
   // The header search opens a tab directly (`#admin-roadside-tab-settings`, founder 2026-12-06).
-  useHashTab(adminAnchor.roadsideTab, tabs, setTab);
+  useHashTab(adminAnchor.roadsideTab, tabs, select);
   const [city, setCity] = useState('');
   if (tab === null) return <div className="skeleton h-64 rounded-card" aria-hidden="true" />;
   return (
     <div className="space-y-4">
-      <div role="group" aria-label={t('adminTitle')} className="flex flex-wrap gap-2">
-        {tabs.map((k) => (
-          <button
-            key={k}
-            id={adminAnchor.roadsideTab(k)}
-            type="button"
-            aria-pressed={tab === k}
-            className={tab === k ? portalPrimary : portalQuiet}
-            onClick={() => {
-              setTab(k);
-            }}
-          >
-            {t(`admin_${k}` as 'admin_queue')}
-          </button>
-        ))}
-      </div>
       {tab === 'queue' ? (
         <Queue />
       ) : (
