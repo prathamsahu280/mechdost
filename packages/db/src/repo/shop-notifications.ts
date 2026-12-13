@@ -11,16 +11,17 @@ import { queueWhatsApp } from './whatsapp-send';
  * Only the order code (and the answer timer) travels: never the customer's name, phone or address. Every message goes
  * through `queueWhatsApp`: the event switch, Meta's approval per language and the person's own WhatsApp switch apply.
  */
-async function shopPeopleWithPhone(tx: Tx, shopId: string) {
+async function shopPeopleWithPhone(
+  tx: Tx,
+  shopId: string,
+): Promise<{ userId: string; phone: string; locale: WhatsAppLocale }[]> {
   const rows = await tx
     .selectDistinct({ userId: users.id, phone: users.phone, language: users.language })
     .from(shopUsers)
     .innerJoin(users, eq(users.id, shopUsers.userId))
     .where(and(eq(shopUsers.shopId, shopId), eq(users.status, 'active')));
   return rows.flatMap((r) =>
-    r.phone
-      ? [{ userId: r.userId, phone: r.phone, locale: (r.language === 'hi' ? 'hi' : 'en') as WhatsAppLocale }]
-      : [],
+    r.phone ? [{ userId: r.userId, phone: r.phone, locale: r.language === 'hi' ? 'hi' : 'en' }] : [],
   );
 }
 
