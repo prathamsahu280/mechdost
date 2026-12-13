@@ -58,7 +58,7 @@ export function SettingsCards<T extends CardItem>({
           const touched = chunk.some((r) => r.value !== r.saved || r.error);
           const id = `settings-card-${g}-${String(p)}`;
           return advanced ? (
-            <AdvancedCard key={id} id={id} heading={heading} touched={Boolean(touched)} label={s('advanced')}>
+            <AdvancedCard key={id} id={id} heading={heading} touched={touched} label={s('advanced')}>
               {list}
             </AdvancedCard>
           ) : (
@@ -92,15 +92,15 @@ function AdvancedCard({
   label: string;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(touched);
+  const [expanded, setExpanded] = useState(touched);
   useEffect(() => {
-    if (touched) setOpen(true);
+    if (touched) setExpanded(true);
   }, [touched]);
   return (
     <details
-      open={open}
+      open={expanded}
       onToggle={(e) => {
-        setOpen(e.currentTarget.open);
+        setExpanded(e.currentTarget.open);
       }}
       className={`${adminCard} !py-2`}
     >

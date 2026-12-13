@@ -58,7 +58,6 @@ import { useSession } from '@/demo/session';
 import { localizeShop, productNameFor, shopNameFor, workshopNameFor } from '@/demo/i18n/localize';
 import { findShop, rankShops } from '@/demo/shops';
 import { shopsOffSale } from '@/demo/price-requests';
-import { useTickets } from '@/demo/support';
 import {
   ORDER_STAGES,
   REQUEST_STAGES,
@@ -74,7 +73,6 @@ import {
   type DemoOrder,
   type DemoQuote,
 } from '@/demo/store';
-import { useApplications } from '@/demo/partner-store';
 import { moderateReview, useReviews } from '@/demo/review-store';
 import { postQuoteMessage, sendOffer, useQuotes } from '@/demo/quote-store';
 import { takesNewWork } from '@/demo/partner-status';

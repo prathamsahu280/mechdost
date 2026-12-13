@@ -72,7 +72,8 @@ describe('portal frames live in layouts', () => {
   }
 
   it('the admin and account side bars use PortalNavLink (pending cue on the clicked link)', () => {
-    expect(read(join(srcDir, 'components', 'portal', 'admin-console.tsx'))).toContain('<PortalNavLink');
+    // The admin side tree lives in the admin shell (2026-12-13).
+    expect(read(join(srcDir, 'components', 'portal', 'admin-ia', 'shell.tsx'))).toContain('<PortalNavLink');
     expect(read(join(srcDir, 'components', 'account', 'account-area.tsx'))).toContain('<PortalNavLink');
   });
 });
@@ -88,6 +89,8 @@ const EXTERNAL_HREF =
 const PLAIN_ANCHOR_FILES: Record<string, string> = {
   'components/auth/account-menu-panel.tsx':
     'the account menu language item: a full load on purpose, like the footer button (bugs 2026-11-13)',
+  'components/portal/admin-ia/shell.tsx':
+    'the admin language link: a full load on purpose, the locale proxy sets the cookie only on a document request',
   'components/site/language-switcher.tsx':
     'full load on purpose: the locale proxy sets the language cookie only on a document request (bugs 2026-11-13)',
   'components/catalogue/shop-browser.tsx': 'category chip: onClick prevents default and filters client-side',

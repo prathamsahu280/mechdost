@@ -121,7 +121,7 @@ export function Palette({
           }}
           placeholder={s('search')}
           aria-label={s('search')}
-          className="min-h-14 w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-muted"
+          className="min-h-14 w-full bg-transparent text-[15px] text-ink outline-none focus-visible:outline-0 placeholder:text-muted"
         />
       </div>
       <p role="status" className={shown.length === 0 ? 'px-5 py-4 text-sm text-muted' : 'sr-only'}>
