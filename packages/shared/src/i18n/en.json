@@ -1141,7 +1141,7 @@
     "api_placedTotal": "Order total when placed: {amount}",
     "api_payableTotal": "Still payable after rejected or cancelled parts: {amount}",
     "againCapped": "{name}: only {available} can be delivered now, so that is what went in your cart",
-    "againUnavailable": "{name}: no shop has it right now, it stays in your cart as unavailable",
+    "againUnavailable": "{name}: not available right now, it stays in your cart as unavailable",
     "againPrices": "Prices are today's prices; you see the total before you pay.",
     "againCappedTitle": "Quantity reduced",
     "againUnavailableTitle": "Not available now"
