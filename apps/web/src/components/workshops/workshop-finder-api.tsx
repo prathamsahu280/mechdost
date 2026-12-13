@@ -18,6 +18,7 @@ import { fromPaise, serviceErrorKey } from '@/lib/service-views';
 import { BookingFormApi } from './booking-form-api';
 import { HomeAddressPicker, ServiceModeSwitch, useHomeAddresses } from './home-mode-fields';
 import { lookupPincode, PincodeChoices, type PinChoice } from './pincode-choices';
+import { PinAreaInput } from '../ui/pin-area-input';
 import type { MapPoint } from './workshop-map';
 
 const WorkshopMap = lazy(() => import('./workshop-map').then((m) => ({ default: m.WorkshopMap })));
@@ -208,19 +209,17 @@ export function WorkshopFinderApi() {
             <label htmlFor="finder-pin" className="text-xs font-bold text-muted">
               {t('pinLabel')}
             </label>
-            <input
+            <PinAreaInput
               id="finder-pin"
-              inputMode="numeric"
               autoComplete="postal-code"
-              maxLength={6}
               value={pin}
               placeholder={t('pinPlaceholder')}
-              onChange={(e) => {
+              onPinChange={(next) => {
                 // Typing a PIN means "search here", not at the device location.
                 setGps(null);
                 setSelected(null);
                 setChoices([]);
-                setPin(e.target.value.replace(/\D/g, ''));
+                setPin(next);
               }}
               className="mt-1 min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-[15px] text-ink placeholder:text-muted"
             />

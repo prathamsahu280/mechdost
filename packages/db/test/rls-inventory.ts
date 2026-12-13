@@ -103,6 +103,7 @@ const NONE = [
   'payments',
   'permissions',
   'pincode_areas',
+  'pincode_localities',
   'pincode_waitlist',
   'pincodes',
   'processed_jobs',

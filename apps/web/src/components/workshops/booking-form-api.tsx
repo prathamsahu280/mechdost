@@ -16,6 +16,7 @@ import { istDate, newIdempotencyKey, rangeOf, serviceErrorKey, servicesFor } fro
 import { useSavedVehicleChips } from '@/lib/saved-vehicle-chips';
 import { trackPickCompleted, VehiclePicker } from '../vehicles/vehicle-picker';
 import { HomeAddressPicker, ServiceModeSwitch, VisitFeeLine, useHomeAddresses } from './home-mode-fields';
+import { PinAreaInput } from '../ui/pin-area-input';
 import { VehicleIcon } from '../ui/vehicle-icon';
 
 /** The API takes bookings from today up to 30 days ahead (IST). */
@@ -86,6 +87,7 @@ export function BookingFormApi({
   const formId = useId();
   const query = useSearchParams();
   const pinFromLink = query.get('pin') ?? '';
+  const [pin, setPin] = useState(initialPin ?? pinFromLink.replace(/\D/g, '').slice(0, 6));
   // The finder links here with the home choice and the address already made.
   const [mode, setMode] = useState<ServiceMode>(
     workshop?.home && query.get('mode') === 'home' ? 'home' : 'workshop',
@@ -270,13 +272,12 @@ export function BookingFormApi({
           <label htmlFor={fid('pincode')} className="text-sm font-bold text-ink">
             {t('api_pincode')}
           </label>
-          <input
+          <PinAreaInput
             {...aria('pincode')}
             name="pincode"
-            inputMode="numeric"
             autoComplete="postal-code"
-            maxLength={6}
-            defaultValue={initialPin ?? pinFromLink.replace(/\D/g, '').slice(0, 6)}
+            value={pin}
+            onPinChange={setPin}
             className={inputClass}
           />
           {err('pincode')}

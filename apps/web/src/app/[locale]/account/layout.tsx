@@ -19,6 +19,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
           'account',
           // Address in parts: house, street, landmark, PIN (founder 2026-12-06).
           'addressForm',
+          'areaSearch',
           'vehiclePicker',
           'auth',
           'cities',

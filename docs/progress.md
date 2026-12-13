@@ -14,6 +14,15 @@ copied/Accept meanings (list in the decision).
 - `apps/api/test/vehicle-photos.test.ts` signed links: tamper flips to a different character (1 in 64 no-op before), exact expiry on a fixed clock.
 - Timing budgets get CI headroom: `assistant-faq-seed`, `custom-token-local`, `whatsapp-autoreply` (linear time), `auth-signin-speed` (larger D under CI). `devices-api` "once an hour" is relative to the wall clock only: no change. Learning L-CLOCK-1213.
 
+## 2026-12-13 - Search by area name in every PIN field (builder, branch `worktree-agent-a8cffb6f2877d5efc`; not pushed)
+
+Founder: "yes the customers should be able to search by area name" (after "do we have the pincode for mowa? or for saddu?").
+Migration 0160 `pincode_localities` (4,433 rows: 4,385 post offices, 35 neighbourhoods, 13 alias rows), seed
+`pnpm db:seed:pincode-localities`, repo `searchLocalities`, API `GET /v1/geo/localities`, shared folding `locality.ts`, web
+`PinAreaInput` wired in AddressFields (checkout, account, quotes, seller application), workshop finder, booking form, roadside
+request. Decision 2026-12-13, specs 12/14/15, deploy runbook, CLAUDE.md. Verified 2026-12-13 in a real browser on a local API-mode harness (checkout, roadside, workshop finder; 390 and 1440, en and hi; 28 checks per run incl. axe, no shift, keyboard) and `pin-area-search.spec.ts` 8/8; found and fixed MISSING_MESSAGE areaSearch (pages pick message namespaces). Open: Q-LOC-1..3. Lead: apply 0160, run
+`pnpm db:seed:cg-pincodes` then `pnpm db:seed:pincode-localities` on production; e2e `pin-area-search.spec.ts` needs an API-mode build.
+
 ## 2026-12-11 00:55 IST - Night ship: roadside districts live, card rows + responsive fit pushed
 
 LIVE ec29f1cb: roadside switched on per district (Raipur, Durg, Dhamtari) plus extra PINs (Rajim 493885, Nawapara

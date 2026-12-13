@@ -17,6 +17,7 @@ import { roadsideCall, roadsideErrorKey, type RoadsideAvailability } from '@/lib
 import { newIdempotencyKey } from '@/lib/service-views';
 import { useSavedVehicleChips } from '@/lib/saved-vehicle-chips';
 import { vehiclePickText, type VehiclePick } from '@mechdost/shared/vehicle-catalogue';
+import { PinAreaInput } from '../ui/pin-area-input';
 import { trackPickCompleted, VehiclePicker } from '../vehicles/vehicle-picker';
 
 /** Line icons (decorative, `aria-hidden`; the label carries the meaning). */
@@ -258,15 +259,13 @@ export function RoadsideRequest() {
             </button>
             <label className="block text-sm font-bold text-ink">
               {t('pincode')}
-              <input
+              <PinAreaInput
                 className={field}
-                inputMode="numeric"
                 autoComplete="postal-code"
                 aria-invalid={closed ? true : undefined}
-                maxLength={6}
                 value={pincode}
-                onChange={(e) => {
-                  setPincode(e.target.value.replace(/\D/g, ''));
+                onPinChange={(pin) => {
+                  setPincode(pin);
                   setAvail(null);
                 }}
               />

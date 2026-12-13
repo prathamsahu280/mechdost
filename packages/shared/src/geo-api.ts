@@ -94,3 +94,23 @@ export const AdminPincodeAreaList = z.object({
 });
 
 export const PincodeAreaSaved = z.object({ pincode: z.string(), version: Int, areaKm2: z.number() });
+
+/**
+ * `GET /v1/geo/localities?q=mowa` (spec 15 "Area names", decision 2026-12-13): the PIN codes an area name leads to, so a
+ * customer who knows the area and not the PIN can still fill the field. `name` and `place` are in the requested language.
+ */
+export const LocalityResult = z.object({
+  id: z.string(),
+  name: z.string(),
+  pincode: z.string(),
+  /** What the PIN itself is called ("Mowa · 492014 (Saddu)"); null when it has no name of its own. */
+  place: z.string().nullable(),
+  district: z.string().nullable(),
+  kind: z.enum(['post_office', 'neighbourhood', 'alias']),
+  /** What we promise a customer at this PIN: local delivery, courier, or none. */
+  delivery: z.enum(['local', 'courier', 'unavailable']),
+  /** Roadside help can be requested from this PIN right now. */
+  roadside: z.boolean(),
+});
+export type LocalityResultDto = z.infer<typeof LocalityResult>;
+export const LocalityList = z.object({ results: z.array(LocalityResult) });

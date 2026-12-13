@@ -88,6 +88,7 @@ export * from './remote-delivery';
 export * from './remote-nearby';
 export * from './pincode-near';
 export * from './pincode-areas';
+export * from './pincode-localities';
 export * from './service-jobs';
 export * from './service-timeouts';
 export * from './workshop-slots';

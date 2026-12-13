@@ -506,6 +506,9 @@ Items decided to happen before going public; tick them off here.
      - `pnpm db:seed:pincodes` adds the missing PINs and names the five existing ones. It never deletes a PIN and never
        switches an existing one on or off, so it is safe to run again.
      - Then open Admin → Settings → Service area and switch PINs on or off there (a reason is required).
+   - **Area names** (after migration 0160): `pnpm db:seed:pincode-localities --dry-run` checks the file; `pnpm db:seed:pincode-localities`
+     adds every Chhattisgarh post office, Raipur neighbourhood and curated alias (add-only, safe to repeat; needs `pnpm db:seed:cg-pincodes`
+     first so every PIN exists). Rebuild the file with `python -I -X utf8 packages/db/scripts/build-pincode-localities.py --directory <2026 directory csv>`.
    - **PIN boundaries** (after migration 0128): `pnpm db:seed:pincode-areas --dry-run` prints the file's size;
      `pnpm db:seed:pincode-areas` adds a polygon for every PIN already in a live city (add-only, safe to repeat) and lists active PINs
      still without one; `--update` refreshes polygons nobody replaced. Run it after the PIN codes seed; without it "use my location"

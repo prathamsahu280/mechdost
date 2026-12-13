@@ -30,6 +30,7 @@ export default async function CheckoutPage() {
           namespaces={[
             'checkout',
             'addressForm',
+            'areaSearch',
             'cart',
             'catalogue',
             'quote',

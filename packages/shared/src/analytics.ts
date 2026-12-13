@@ -1276,6 +1276,12 @@ export const CLIENT_EVENT_SCHEMAS = {
       reason: z.enum(['outside_state', 'unknown', 'switched_off']).optional(),
     })
     .strict(),
+  // Area-name search in a PIN field (decision 2026-12-13): how long the typed text was and how many suggestions came back
+  // (never the text itself), and which kind of suggestion was picked.
+  locality_search: z
+    .object({ len: z.number().int().min(0).max(40), results: z.number().int().min(0).max(12) })
+    .strict(),
+  locality_pick: z.object({ kind: z.enum(['post_office', 'neighbourhood', 'alias']) }).strict(),
   // A customer in a courier PIN was told there is no workshop or roadside responder near yet (which one, never where).
   service_unavailable_nearby: z.object({ kind: z.enum(['service', 'roadside']) }).strict(),
   // Order-placed receipt (decision 2026-12-04, receipt A): shown once per order (`animated` = it printed after the
