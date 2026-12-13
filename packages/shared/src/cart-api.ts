@@ -80,5 +80,11 @@ export const ReorderDto = z.object({
   already: z.number().int().min(0),
   /** Lines that could not be added, with the name the customer saw on the order and a code for the reason. */
   missing: z.array(z.object({ sku: z.string(), name: z.string(), reason: z.enum(CART_DROP_REASONS) })),
+  /** Lines kept but cut down to what the shops can deliver now (stock is the cap, audit A-M8). */
+  capped: z
+    .array(z.object({ sku: z.string(), name: z.string(), available: z.number().int().min(1) }))
+    .default([]),
+  /** Lines kept in the cart but offered by no shop now (the cart shows them as unavailable). */
+  unavailable: z.array(z.object({ sku: z.string(), name: z.string() })).default([]),
 });
 export type Reorder = z.infer<typeof ReorderDto>;

@@ -31,7 +31,7 @@ export function isCurrentUstaadTab(pathname: string, path: string): boolean {
   return here === path || here.startsWith(`${path}/`);
 }
 
-/** Rail-only entries under the five tabs (Discover, Learn, My network, Messages, Saved). */
+/** Rail-only entries under the five tabs (Discover, Learn, My network, Messages, Saved, My orders, My services). */
 export interface UstaadRailLink {
   key: string;
   href: string;
@@ -68,7 +68,7 @@ const RAIL_ITEM =
 /** What a staff reader never gets (Q-U-STAFF1): Create and Me in the tabs; Learn (progress is a member's own), My network,
  * Messages, Saved in the rail. */
 const MEMBER_ONLY_TABS: readonly UstaadTabKey[] = ['create', 'me'];
-const MEMBER_ONLY_EXTRAS: readonly string[] = ['learn', 'network', 'messages', 'saved'];
+const MEMBER_ONLY_EXTRAS: readonly string[] = ['learn', 'network', 'messages', 'saved', 'orders', 'services'];
 
 export function UstaadNav({
   tabs: allTabs,
@@ -171,7 +171,11 @@ export function UstaadNav({
                 <Link
                   href={x.href}
                   aria-current={current ? 'page' : undefined}
-                  data-track={`ustaad_rail_${x.key}`}
+                  data-track={
+                    x.key === 'orders' || x.key === 'services'
+                      ? `ustaad_nav_${x.key}`
+                      : `ustaad_rail_${x.key}`
+                  }
                   className={`${RAIL_ITEM} ${current ? 'bg-accent-soft text-accent-soft-text' : 'text-ink hover:bg-pill'}`}
                 >
                   {x.icon}

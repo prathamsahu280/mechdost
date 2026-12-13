@@ -16,6 +16,8 @@ export type UstaadIconName =
   | 'network'
   | 'area'
   | 'saved'
+  | 'orders'
+  | 'services'
   | 'pin'
   | 'card'
   | 'bell'
@@ -201,6 +203,15 @@ const PATHS: Record<UstaadIconName, ReactNode> = {
       <path d="m9 4.5-5.5 2v13l5.5-2 6 2 5.5-2v-13l-5.5 2z" />
       <path d="M9 4.5v13M15 6.5v13" />
     </>
+  ),
+  orders: (
+    <>
+      <path d="m12 3.5 8 4v9l-8 4-8-4v-9z" />
+      <path d="m4 7.5 8 4 8-4M12 11.5v9" />
+    </>
+  ),
+  services: (
+    <path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17l3 3 5.3-5.3a4 4 0 0 0 5.2-5.2l-2.4 2.4-2.1-.6-.6-2.1z" />
   ),
   saved: <path d="M7 4.5h10a1 1 0 0 1 1 1v14l-6-3.8-6 3.8v-14a1 1 0 0 1 1-1z" />,
   pin: (

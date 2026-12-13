@@ -25,8 +25,14 @@ async function viaApi(locale: string, code: string): Promise<ReorderOutcome | nu
   if (!res.ok) return null;
   const { refreshCart } = await import('./cart-sync');
   void refreshCart(locale === 'hi' ? 'hi' : 'en');
-  const { added, already, missing } = res.data;
-  return { added, already, missing: missing.map((m) => ({ name: m.name, reason: m.reason })) };
+  const { added, already, missing, capped, unavailable } = res.data;
+  return {
+    added,
+    already,
+    missing: missing.map((m) => ({ name: m.name, reason: m.reason })),
+    capped: capped.map((c) => ({ name: c.name, available: c.available })),
+    unavailable: unavailable.map((u) => ({ name: u.name })),
+  };
 }
 
 async function viaDemo(locale: string, code: string): Promise<ReorderOutcome | null> {
@@ -44,5 +50,11 @@ async function viaDemo(locale: string, code: string): Promise<ReorderOutcome | n
     (slug) => findProduct(slug) !== undefined,
   );
   if (folded.added > 0 && !replaceCart(folded.cart)) return null;
-  return { added: folded.added, already: folded.already, missing: folded.missing };
+  return {
+    added: folded.added,
+    already: folded.already,
+    missing: folded.missing,
+    capped: [],
+    unavailable: [],
+  };
 }

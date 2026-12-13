@@ -125,6 +125,9 @@ export function MeShortcuts() {
     { to: 'learn', href: '/ustaad/learn', icon: 'learn', label: t('shortcutLearn') },
     { to: 'discover', href: '/ustaad/discover', icon: 'discover', label: t('shortcutDiscover') },
     { to: 'saved', href: '/ustaad/saved', icon: 'saved', label: t('shortcutSaved') },
+    // Founder 2026-12-13: my own orders (with "Order again") and service requests, one tap from Me.
+    { to: 'orders', href: '/ustaad/orders', icon: 'orders', label: t('shortcutOrders') },
+    { to: 'services', href: '/ustaad/services', icon: 'services', label: t('shortcutServices') },
     // Founder 2026-11-30: my own posts and the posts I liked or found kaam ka sit next to Saved.
     { to: 'my_posts', href: '/ustaad/me/posts', icon: 'doc', label: t('shortcutMyPosts') },
     { to: 'reactions', href: '/ustaad/me/reactions', icon: 'heart', label: t('shortcutReactions') },

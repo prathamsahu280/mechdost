@@ -536,7 +536,7 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
   ustaad_helped_note_seen: z.object({ band: z.enum(['1', '2-5', '6+']) }).strict(),
   /** U4 (founder Q-UI-1): Learn and Discover reached from the Me shortcuts. */
   ustaad_me_shortcut: z
-    .object({ to: z.enum(['learn', 'discover', 'saved', 'my_posts', 'reactions']) })
+    .object({ to: z.enum(['learn', 'discover', 'saved', 'orders', 'services', 'my_posts', 'reactions']) })
     .strict(),
   /** Me → My posts (founder 2026-11-30): the kind tab picked (a code; never an id or words). */
   ustaad_my_posts_filter: z.object({ kind: z.enum(MY_CONTENT_FILTERS) }).strict(),
