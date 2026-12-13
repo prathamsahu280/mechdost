@@ -5,6 +5,7 @@ import { AUTH_MODE } from '@/lib/auth/mode';
 import type { AdminSection } from '@/lib/sections';
 import { ACTIONS_SLOT_ID, ADMIN_PAGE_TITLE_ID } from '../admin-page-header';
 import { FilterBar } from './filter-bar';
+import { hasOwnListFilters } from './list-filter';
 import { useQueues } from './queues';
 import { useSubSections } from './sub-sections';
 
@@ -82,7 +83,7 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
           </ul>
         </nav>
       ) : null}
-      {section === 'overview' ? null : (
+      {section === 'overview' || hasOwnListFilters(section, AUTH_MODE === 'firebase', active) ? null : (
         <FilterBar
           toggleOnly={section === 'settings' || (section === 'orders' && AUTH_MODE === 'firebase')}
         />

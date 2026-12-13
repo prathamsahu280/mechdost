@@ -940,13 +940,25 @@ Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-1
   (`SidePanel`: native dialog, own scroll, sticky action footer), `data-table.tsx` (`DataTable`: fixed column order, stacked cards under
   760 px), `settings-cards.tsx` (`SettingsCards`: rows grouped by key prefix into titled cards of at most 6, tuning groups collapsed under
   Advanced and opened by a change or an error). Applied: Orders on the API uses `ListFilterBar` for its two real filters (outside the
-  delivery area, sell on order) plus a search over code, PIN and offered shop; Settings uses `SettingsCards`. MoreMenu, SidePanel and
-  DataTable exist but no section uses them yet.
+  delivery area, sell on order) plus a search over code, PIN and offered shop; Settings uses `SettingsCards`. **Converted sections (2026-12-14):** Refunds, Support inbox
+  (API) and Roadside queue use all four for real: header with ONE primary button ("Review next", "Open next", "Dispatch next": it only
+  opens the first listed row's panel, it never changes data) and a More menu (Refresh, Show more); `ListFilterBar` with search and 3-4 real
+  chips (Refunds: overdue, paid by hand, I can approve, asked by MechDost; Support: mine, not assigned, overdue, WhatsApp; Roadside: not
+  offered yet, offered, bill questioned, waiting over 10 min; filters AND, except Roadside's two status chips which mean "either"); a
+  `DataTable` (status, identity, money/minutes right-aligned, age, row kebab; cards under 760 px); the detail in `SidePanel` with a sticky
+  action footer, replacing in-place expansion. Money and state changes still happen only in the panel (Approve, Decline, Mark paid, Settle,
+  Send reply, Resolve, Withdraw, Cancel keep their handlers, versions, permission checks and API calls). The panel stays mounted when closed
+  so Esc, X and backdrop return focus to the row. "Mine"/"Not assigned" are answered by the API (`?assignee=`), the other chips filter the
+  page. Events: `admin_refund_open|review_next|refresh|load_more`, `admin_support_open|open_next|refresh`,
+  `admin_roadside_manage|dispatch_next|refresh`, `admin_filter_<page>_<chip>`. Orders keeps its card layout.
+- **Interim layer (DOM text filter, "Show all (n)", Compact, Details):** off for Refunds, Support (API) and the Roadside queue tab
+  (`hasOwnListFilters` in `admin-ia/list-filter.ts`). Still used by every other section, the Roadside settings tab, and the browser-demo
+  Refunds/Support screens; Orders (API) shows only its Compact and Details switches. It is deleted once those sections convert.
 - **Home feed.** `GET /v1/admin/overview/feed` (`adminQueueFeed`, `AdminFeedDto`): the oldest 5 waiting items per queue (orders needing routing,
   tickets, applications, roadside, refunds), scoped like the counts (a queue without the permission is null; items only from the staff
   member's cities). Home shows the 8 oldest across queues. Codes, kind code, PIN or amount only, never contact details.
-- **Left to build (queued, same shared components):** the remaining sections' declared parts (Services, Support, Roadside queue, Refunds,
-  Catalogue, Customers, Coins, Content, Layout), "More" menu, "More filters", detail side panel, settings small cards, phone stacked
+- **Left to build (queued, same shared components):** list filters, table, panel and More menu on the remaining sections (Services,
+  Catalogue, Customers, Coins, Content, Layout, Partners, Notifications), "More filters", detail side panel, settings small cards, phone stacked
   cards and filter bottom sheet, the Home item feed (needs list endpoints).
 
 ## Admin IA proposal (2026-12-10, demo only; superseded by "Admin shell" above)

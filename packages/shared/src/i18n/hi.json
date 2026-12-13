@@ -4413,7 +4413,15 @@
     "err_DELETION_ALREADY_CONFIRMED": "यह हटाने का अनुरोध पहले ही पक्का हो चुका है।",
     "err_FORBIDDEN_DELETION": "हटाना केवल अकाउंट एडमिनिस्ट्रेटर ही पक्का कर सकता है।",
     "kind_rsa_bill_dispute": "रोडसाइड बिल के बारे में सवाल",
-    "kind_ustaad_appeal": "उस्ताद अड्डा अपील"
+    "kind_ustaad_appeal": "उस्ताद अड्डा अपील",
+    "openNext": "अगला खोलें",
+    "refresh": "ताज़ा करें",
+    "filter_overdue": "देर से",
+    "filter_whatsapp": "WhatsApp",
+    "colTicket": "अनुरोध",
+    "colCustomer": "ग्राहक",
+    "colAbout": "किस बारे में",
+    "tableCaption": "सहायता अनुरोध"
   },
   "consent": {
     "label": "प्राइवेसी पसंद",
@@ -4644,7 +4652,17 @@
     "reason_rsa_cancelled": "रोडसाइड अनुरोध रद्द हुआ",
     "reason_rsa_overpaid": "रोडसाइड कुल राशि अग्रिम से कम",
     "source_delivery_returned": "डिलीवरी पूरी नहीं हुई",
-    "reason_delivery_returned": "डिलीवरी पूरी नहीं हो पाई"
+    "reason_delivery_returned": "डिलीवरी पूरी नहीं हो पाई",
+    "reviewNext": "अगला देखें",
+    "refresh": "ताज़ा करें",
+    "filter_overdue": "देर से",
+    "filter_manual": "हाथ से भुगतान",
+    "filter_canApprove": "मैं मंज़ूर कर सकता/सकती हूँ",
+    "filter_bySystem": "MechDost ने माँगा",
+    "sourceLabel": "कहाँ से",
+    "tableCaption": "रिफ़ंड",
+    "rowAction_review": "देखें",
+    "rowAction_open": "विवरण खोलें"
   },
   "accountApi": {
     "loadError": "यह लोड नहीं हो सका। इंटरनेट जाँचकर फिर कोशिश करें।",
@@ -7922,7 +7940,20 @@
     "admin_mechanicSwitchOff": "रोडसाइड बंद करें",
     "admin_mechanicSwitchOffReason": "कारण (इतिहास में रहेगा)",
     "admin_mechanicSwitchedOff": "इस मैकेनिक का रोडसाइड बंद कर दिया गया।",
-    "admin_closeForm": "बंद करें"
+    "admin_closeForm": "बंद करें",
+    "admin_dispatchNext": "अगला भेजें",
+    "admin_refresh": "ताज़ा करें",
+    "filter_requested": "अभी ऑफ़र नहीं हुआ",
+    "filter_offered": "ऑफ़र हो चुका",
+    "filter_disputed": "बिल पर सवाल",
+    "filter_longWait": "10 मिनट से ज़्यादा इंतज़ार",
+    "admin_colRequest": "अनुरोध",
+    "admin_colVehicle": "वाहन",
+    "admin_colPin": "पिन कोड",
+    "admin_colProblem": "समस्या",
+    "admin_colWaiting": "इंतज़ार",
+    "admin_minutes": "{minutes} मिनट",
+    "admin_tableCaption": "भेजे जाने के इंतज़ार में रोडसाइड अनुरोध"
   },
   "segments": {
     "two_wheeler": "दोपहिया",
@@ -14256,7 +14287,11 @@
     "part_texts": "साइट के टेक्स्ट",
     "part_policies": "नीति पेज",
     "part_home": "होम लेआउट",
-    "part_searchPages": "खोज के पेज"
+    "part_searchPages": "खोज के पेज",
+    "colStatus": "स्थिति",
+    "colAge": "कब माँगा",
+    "openDetails": "विवरण खोलें",
+    "refresh": "ताज़ा करें"
   },
   "areaSearch": {
     "label": "पिन कोड या इलाके का नाम",

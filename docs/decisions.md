@@ -7168,3 +7168,11 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 - **Kept:** the cart label stays "Estimated saving vs the maker's printed MRP" with the amount beside it (honest estimate, admin-editable). The new lines are locale-file strings (not
   admin-content keys); queued as a nice-to-have if the founder wants to edit them.
 - Spec: 03 "Per-order You save on every surface", 10, 12.
+
+## 2026-12-14 - Refunds, Support inbox and Roadside queue use the shared admin list components (builder, branch `admin-b-components`; not pushed)
+
+Founder approved revised Option B ("ship it after checks"). The three busiest sections now use `ListFilterBar`, `DataTable`, `SidePanel` and
+`MoreMenu`; detail moved from in-place expansion to the side panel; every action, API call, version and permission check is unchanged. The
+interim DOM filter layer is switched off for them (`hasOwnListFilters`) and stays for the other sections until they convert. Primary header
+buttons ("Review next", "Open next", "Dispatch next") only open the first row. Roadside status chips mean "either"; all other chips AND. Spec 08
+"Admin shell" and design-system "Admin list pages" updated.

@@ -4413,7 +4413,15 @@
     "err_DELETION_ALREADY_CONFIRMED": "This deletion request is already confirmed.",
     "err_FORBIDDEN_DELETION": "Only an account administrator can confirm deletions.",
     "kind_rsa_bill_dispute": "Question about a roadside bill",
-    "kind_ustaad_appeal": "Mechanic Network appeal"
+    "kind_ustaad_appeal": "Mechanic Network appeal",
+    "openNext": "Open next",
+    "refresh": "Refresh",
+    "filter_overdue": "Overdue",
+    "filter_whatsapp": "WhatsApp",
+    "colTicket": "Request",
+    "colCustomer": "Customer",
+    "colAbout": "About",
+    "tableCaption": "Support requests"
   },
   "consent": {
     "label": "Privacy choice",
@@ -4644,7 +4652,17 @@
     "reason_rsa_cancelled": "Roadside request cancelled",
     "reason_rsa_overpaid": "Roadside total below the advance",
     "source_delivery_returned": "Delivery not completed",
-    "reason_delivery_returned": "Delivery could not be completed"
+    "reason_delivery_returned": "Delivery could not be completed",
+    "reviewNext": "Review next",
+    "refresh": "Refresh",
+    "filter_overdue": "Overdue",
+    "filter_manual": "Paid by hand",
+    "filter_canApprove": "I can approve",
+    "filter_bySystem": "Asked by MechDost",
+    "sourceLabel": "From",
+    "tableCaption": "Refunds",
+    "rowAction_review": "Review",
+    "rowAction_open": "Open details"
   },
   "accountApi": {
     "loadError": "We couldn't load this. Check your connection and try again.",
@@ -7922,7 +7940,20 @@
     "admin_mechanicSwitchOff": "Switch roadside off",
     "admin_mechanicSwitchOffReason": "Reason (kept in the history)",
     "admin_mechanicSwitchedOff": "Roadside switched off for this mechanic.",
-    "admin_closeForm": "Close"
+    "admin_closeForm": "Close",
+    "admin_dispatchNext": "Dispatch next",
+    "admin_refresh": "Refresh",
+    "filter_requested": "Not offered yet",
+    "filter_offered": "Offered",
+    "filter_disputed": "Bill questioned",
+    "filter_longWait": "Waiting over 10 min",
+    "admin_colRequest": "Request",
+    "admin_colVehicle": "Vehicle",
+    "admin_colPin": "PIN code",
+    "admin_colProblem": "Problem",
+    "admin_colWaiting": "Waiting",
+    "admin_minutes": "{minutes} min",
+    "admin_tableCaption": "Roadside requests waiting for dispatch"
   },
   "segments": {
     "two_wheeler": "Two-wheeler",
@@ -14256,7 +14287,11 @@
     "part_texts": "Site texts",
     "part_policies": "Policy pages",
     "part_home": "Home layout",
-    "part_searchPages": "Search pages"
+    "part_searchPages": "Search pages",
+    "colStatus": "Status",
+    "colAge": "Asked",
+    "openDetails": "Open details",
+    "refresh": "Refresh"
   },
   "areaSearch": {
     "label": "PIN code or area name",

@@ -188,6 +188,14 @@ One rule for every portal frame with a side bar (admin console, account area):
 - **No second sticky column.** The settings category list scrolls with the page (it used to stick as well, so two tall columns were stuck side by side and read as two scroll areas). The only other sticky element is the save bar at the foot.
 - **Side bar content (admin):** sections grouped under headings Operations, Catalogue, People, Content, System (`lib/admin-nav-groups.ts`; the first group, Overview and Analytics, has no heading); one lucide line icon per section (18 px, stroke 1.9), no emoji; on phones the same list is a sideways strip with the headings hidden.
 
+### Admin list pages (2026-12-14)
+
+A converted admin list (Refunds, Support inbox, Roadside queue) reads top to bottom: sticky header (title, one line, count chips, ONE primary
+button, More menu), the search and 3-4 filter chips (selected = accent-soft fill, never a tick; removable chips, Clear all, result count),
+the table (status, identity, right-aligned numbers, age, kebab last; stacked cards under 760 px), and the row's detail in the right-hand side
+panel with a sticky footer for the actions that decide the row. The primary header button only opens the first row's panel. Text fields
+keep the ink focus border; no inline expansion, no stacked modals.
+
 ### Product card tools (2026-11-24, user: "the i button and heart button gets over the images")
 
 The round ⓘ (quick details) and ♡ (save) buttons are no longer laid over the picture. They sit at the right end of the card's category line (`data-slot="card-tools"`), 40 px, with a line border instead of a shadow, and the category text takes the rest of the row (it wraps, never truncates). The picture is clean on every card (shop grid, related products, recommendations, home range). The row is 18 px taller than the old text-only category line; it is one of the card's eight shared grid rows, so cards in a row still line up. The UI audit's `offphoto` check fails if a tool button intersects the picture.
