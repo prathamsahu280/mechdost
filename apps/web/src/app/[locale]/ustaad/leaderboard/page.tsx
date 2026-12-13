@@ -1,12 +1,12 @@
-import type { Metadata } from 'next';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { BoardView } from '@/components/ustaad/board/board-view';
 import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
 import { parseBoardFilters } from '@/lib/ustaad/board-filters';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { ustaadPageMetadata } from '@/lib/ustaad/page-metadata';
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const generateMetadata = ustaadPageMetadata('leaderboard');
 
 interface Props {
   searchParams?: Promise<{ period?: string; scope?: string; city?: string }>;

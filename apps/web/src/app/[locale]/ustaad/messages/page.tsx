@@ -1,12 +1,12 @@
-import type { Metadata } from 'next';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { NewThread } from '@/components/ustaad/messages/new-thread';
 import { ThreadList } from '@/components/ustaad/messages/thread-list';
 import { normaliseHandle, parseThreadBox } from '@/components/ustaad/messages/view';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
+import { ustaadPageMetadata } from '@/lib/ustaad/page-metadata';
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const generateMetadata = ustaadPageMetadata('messages');
 
 interface Props {
   searchParams?: Promise<{ box?: string; to?: string }>;

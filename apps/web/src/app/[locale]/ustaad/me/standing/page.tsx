@@ -1,11 +1,11 @@
-import type { Metadata } from 'next';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { MemberGate } from '@/components/ustaad/common';
 import { StandingPanel } from '@/components/ustaad/standing/standing-view';
 import { guardUstaadPage } from '@/lib/ustaad/page-guard';
 import { PageBackLink } from '@/components/ustaad/shell/page-back-link';
+import { ustaadPageMetadata } from '@/lib/ustaad/page-metadata';
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const generateMetadata = ustaadPageMetadata('standing');
 
 /**
  * My account standing (QA 2026-11-27, SIM-P19 / SIM-P24): where strike, removal, restriction, ban and appeal notices
