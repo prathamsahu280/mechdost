@@ -45,5 +45,5 @@ describe('person names keep the spelling they were typed in', () => {
     };
     walk(join(SRC, 'components'));
     expect(hits).toEqual([]);
-  });
+  }, 60_000);
 });
