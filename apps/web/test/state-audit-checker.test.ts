@@ -71,6 +71,8 @@ describe('Hindi gate ignores the visitor’s echoed search words', () => {
   it('reads the values of the audited query string', () => {
     expect(echoedWords('/shop?q=zzzz-no-match&vehicle=4W')).toEqual(['zzzz-no-match', '4W']);
     expect(echoedWords('/shop')).toEqual([]);
+    // A query typed into the search palette by the row is echoed too (2026-12-13).
+    expect(echoedWords('/', ['battery for swift', 'x'])).toEqual(['battery for swift']);
     // A handle or tag typed into the address (an unknown tag shows '#battery' back): user text (audit 2026-11-29).
     expect(echoedWords('/ustaad/tags/battery')).toEqual(['battery']);
     expect(echoedWords('/ustaad/u/somebody?tab=posts')).toEqual(['somebody', 'posts']);

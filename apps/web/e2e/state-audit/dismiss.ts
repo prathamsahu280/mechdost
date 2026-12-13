@@ -112,8 +112,8 @@ export async function dismissCheck(page: Page, scope: string): Promise<DismissFi
         .waitFor({ state: 'hidden', timeout: 1_500 })
         .then(() => true)
         .catch(() => false);
-      // Focus returns after two animation frames.
-      await page.waitForTimeout(150);
+      // Focus returns after two animation frames (about 100 ms in WebKit under load, 2026-12-13).
+      await page.waitForTimeout(500);
       focusOnOpener = await page.evaluate(
         (s) => document.activeElement?.matches(s) ?? false,
         sel('data-disclosure-trigger', key),

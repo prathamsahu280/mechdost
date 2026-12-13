@@ -54,7 +54,7 @@ describe('design A layout (Spotlight with live preview)', () => {
     expect(p).toContain('tabIndex={-1}');
   });
   it('phones: a back button and the field on top, the list only', () => {
-    expect(p).toMatch(/ArrowLeft[\s\S]{0,80}size-\[22px\]/);
+    expect(p).toMatch(/ArrowLeft[\s\S]{0,80}size-6/);
     expect(p).toMatch(/hidden w-\[320px\][^"]*nav:flex/);
   });
   it('the field and the buttons beside it share one height (paired-align: 48 px phones, 44 px from 1024 px)', () => {

@@ -46,11 +46,15 @@ describe('text fields take a neutral focus ring', () => {
   it('the global rule removes every highlight from input, textarea, select and the text roles (founder 2026-12-10)', () => {
     const at = globals.indexOf('just remove the highlighter on the input box completely');
     expect(at).toBeGreaterThan(0);
-    const rule = globals.slice(globals.lastIndexOf('html\n  :is(', at), at + 300);
+    const rule = globals.slice(globals.lastIndexOf('html\n  :is(', at), at + 800);
     for (const sel of ['input:not(', 'textarea', 'select', "[role='combobox']", "[role='searchbox']"])
       expect(rule).toContain(sel);
     expect(rule).toMatch(/:focus-visible/);
     expect(rule).toMatch(/outline: none !important/);
+  });
+
+  it('a focused text field turns its border ink, invalid or not (2026-12-13)', () => {
+    expect(globals).toMatch(/:focus-visible \{\n\s*border-color: var\(--color-focus-field\) !important;/);
   });
 
   it('the field ring is neutral ink with at least 3:1 on the field and page in both themes', () => {

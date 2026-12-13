@@ -864,6 +864,11 @@ html[data-consent-open]:has([data-compare-tray][data-prompt]) body {
 html[data-consent-open] .assistant-launcher {
   visibility: hidden;
 }
+/* An open popover (product info sheet, filters) is a layer above the page: the assistant button steps aside instead of
+   sitting under its buttons for tools that read the page behind it (axe target-size, 2026-12-13). */
+html:has([popover]:popover-open) .assistant-launcher {
+  visibility: hidden;
+}
 /* The banner is server-rendered for every visitor; shown only while the choice is open (set before first paint by
    CONSENT_INIT_SCRIPT, then by the banner itself). */
 html:not([data-consent-open]) [data-consent-banner] {
@@ -1243,6 +1248,16 @@ html[data-consent-open] [data-compare-tray]:not([data-prompt]) {
 /* While the compare tray floats, the page ends with room for it, so nothing stays hidden under it (QA U9). */
 body:has([data-compare-tray]) main {
   padding-bottom: 4.5rem;
+}
+/* ...and at the very end of the page the footer clears it too: scrolled to the bottom, the tray used to sit over the
+   footer's legal line (state audit, sweep-overlap at the page end, 2026-12-13). --tray-h is the tray's measured height. */
+body:has([data-compare-tray]) {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom) + var(--tray-h, 3.5rem) + 1rem);
+}
+@media (min-width: 1024px) {
+  body:has([data-compare-tray]) {
+    padding-bottom: calc(var(--tray-h, 3.5rem) + 1.5rem);
+  }
 }
 
 /* A side card that sticks while the page scrolls (workshop booking form, cart summary) ends above the floating
@@ -1695,9 +1710,33 @@ html
     [role='searchbox'],
     [role='textbox']
   ):focus-visible {
-  /* No highlight at all on text fields (founder 2026-12-10: "just remove the highlighter on the input box completely
-     man"), accepted against WCAG 2.2 2.4.7 for keyboard users; the caret marks the field. */
+  /* No outline or ring on text fields (founder 2026-12-10: "just remove the highlighter on the input box completely
+     man"). Focus still shows, without a highlighter: the field's own border turns ink (--color-focus-field, ink on
+     light, light ink on dark; 3:1 or better against the field and the page, WCAG 2.2 1.4.11 and 2.4.7), plus the caret.
+     An invalid field is red until it is focused (the red message below it stays). 2026-12-13: the audit rule `focus` accepts this border change. */
   outline: none !important;
+}
+html
+  :is(
+    input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [type='file'],
+      [type='color'],
+      [type='button'],
+      [type='submit'],
+      [type='reset'],
+      [type='image'],
+      [type='hidden']
+    ),
+    textarea,
+    select,
+    [role='combobox']:not(button),
+    [role='searchbox'],
+    [role='textbox']
+  ):focus-visible {
+  border-color: var(--color-focus-field) !important;
 }
 
 /* "Ask MechDost" input (founder 2026-12-03: "the orange highlighter thing is overriding the send button … we just don't

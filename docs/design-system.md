@@ -43,7 +43,7 @@ Source: `style.css`, `premium.css`, `simple.css`, `service-hub.css`, `service-wo
 - Radii: hero 24px (18 mobile); cards 14–16px; tiles 12–15px; buttons 9px; dialogs 18px; inputs 7–8px; pills 20–25px.
 - Shadows: cards `0 4px 16px #101f3405`; hover `translateY(-4px/-5px)` + `0 16px 28px #101f3410`; dialog `0 20px 80px #102a4150`; header `0 2px 16px #101f3407`.
 - Transitions 0.2s; respect `prefers-reduced-motion` (concept disables all transitions).
-- Focus ring: `3px solid #e65325`, offset 3–4px, for buttons, links, tabs, cards and check/radio labels. **Text fields are the exception (founder 2026-12-10, "the orange highlight thing thats there on the input boxes please remove it from everywhere"):** input (not check, radio, range, file, colour, buttons), textarea, select and the combobox/searchbox/textbox roles show focus as a `2px solid var(--color-focus-field)` ring at offset 0, hugging the border (one global rule in `globals.css`; token `#101f34` light, `#e8eef5` dark; 3:1 or better on field and page, pinned by `tokens.test.ts` and `field-focus-neutral.test.ts`). The assistant's pill keeps its ink border. Error state stays a red border. Do not put `focus-visible:outline-focus` on a field.
+- Focus ring: `3px solid #e65325`, offset 3–4px, for buttons, links, tabs, cards and check/radio labels. **Text fields are the exception (founder 2026-12-10, updated 2026-12-13: no outline, no ring, but the border turns ink, "the orange highlight thing thats there on the input boxes please remove it from everywhere"):** input (not check, radio, range, file, colour, buttons), textarea, select and the combobox/searchbox/textbox roles draw no outline at all; focus shows as the field's own **border colour turning `--color-focus-field`** (one global rule in `globals.css`, not on `aria-invalid` fields, which keep their red border; a field with no border of its own sits in a `data-focus-host` wrapper that changes its border or an inset bottom line on `focus-within`; token `#101f34` light, `#e8eef5` dark; 3:1 or better on field and page, pinned by `tokens.test.ts` and `field-focus-neutral.test.ts`). The assistant's pill keeps its ink border. Error state stays a red border. Do not put `focus-visible:outline-focus` on a field.
 - Focus never gets lost or hidden (2026-11-03, web-design-guidelines review): an inline disclosure whose trigger is replaced (cancel order/booking, block/lift a customer) uses `useDisclosureFocus` (`apps/web/src/lib/use-disclosure-focus.ts`): focus moves to its first field on open and back to the trigger on close; when the form closes the whole flow, focus moves to the outcome panel (`tabIndex=-1`, `role="status"`). Fixed bottom UI reserves `scroll-padding-bottom` (tab bar 76px, plus 13rem while the privacy banner is open), so a focused element is never fully hidden (WCAG 2.4.11). A reopened privacy banner returns focus to "Privacy choices".
 
 ## Layout and chrome
@@ -603,6 +603,15 @@ partner shop home) run the whole matrix; the other pages run 1366x768 and 390x66
 box whose content can outgrow it. The primary button lives in the footer or at the bottom of the scroll region, so it is
 reachable by scrolling inside the dialog. Fixed bars (header, bottom tab bar, help bubble, cookie bar) keep the page's last
 controls clear with bottom padding. Type stays on the fixed scale (no `clamp()` sizes invented).
+
+**Floating layers and the end of the page (2026-12-13).** A fixed layer (compare tray, privacy banner, "Ask MechDost" button)
+always covers something while the page scrolls under it; that is how a floating layer works, so the audit's `sweep-overlap`
+rule counts a **fixed** panel only at the last scroll position, where nothing can move clear. The page therefore ends with
+room for every floating layer: `main` and the footer clear the compare tray (`body:has([data-compare-tray])` padding,
+`--tray-h`), the privacy banner reserves `--consent-h`, the launcher keeps its 80/144 px safe zone (`page-end.ts`
+`allowedEnd` adds the tray's room). **Sticky** panels (a side menu, a map column) are counted at every position: they
+stay over their column. Exempt by design: bars (header, docks), a wide sticky strip docked under the header (compare
+table header row) and its cells, controls of another fixed layer, and visually hidden (sr-only) text.
 
 **Gates (all in `fit.ts`, unit-tested):** `f-dialog-fit` (open layer inside the window, each control visible or reachable by
 scrolling inside it), `f-hscroll` (no sideways page scroll), `f-clip` (nothing cut by a box that cannot scroll),

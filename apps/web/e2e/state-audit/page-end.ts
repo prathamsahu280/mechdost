@@ -57,6 +57,8 @@ export interface PageEndFacts {
   launcher: boolean;
   /** Height of a fixed dock at the bottom of the window (0 when none shows). */
   dock: number;
+  /** Distance from the window bottom to the top of the floating compare tray (0 when none): the page ends with room for it. */
+  tray?: number;
   consentOpen: boolean;
   rails: PageEndRail[];
   bars: PageEndBar[];
@@ -77,9 +79,10 @@ export const END_EPS = 4;
 export const SAFE_ZONE = { phone: 144, desktop: 80 } as const;
 
 /** The bottom room a page may have below its last painted box. */
-export function allowedEnd(f: Pick<PageEndFacts, 'width' | 'launcher' | 'dock'>): number {
-  if (f.launcher) return f.width < 1024 ? SAFE_ZONE.phone : SAFE_ZONE.desktop;
-  return f.dock > 0 ? f.dock + 8 : 0;
+export function allowedEnd(f: Pick<PageEndFacts, 'width' | 'launcher' | 'dock' | 'tray'>): number {
+  const tray = f.tray ?? 0;
+  if (f.launcher) return (f.width < 1024 ? SAFE_ZONE.phone : SAFE_ZONE.desktop) + tray;
+  return (f.dock > 0 ? f.dock + 8 : 0) + tray;
 }
 
 export function analysePageEnd(f: PageEndFacts): PageEndFinding[] {
@@ -237,6 +240,11 @@ export async function collectPageEndFacts(): Promise<PageEndFacts> {
     last,
     launcher: document.querySelector('.assistant-launcher') !== null,
     dock,
+    tray: (() => {
+      const t = document.querySelector('[data-compare-tray]');
+      if (!t || getComputedStyle(t).display === 'none') return 0;
+      return Math.round(vh - t.getBoundingClientRect().top);
+    })(),
     consentOpen: de.hasAttribute('data-consent-open'),
     rails,
     bars: bars.map((b) => ({

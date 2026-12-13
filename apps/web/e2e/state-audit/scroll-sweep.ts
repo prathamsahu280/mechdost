@@ -35,6 +35,8 @@ export interface SweepPanel {
   /** Viewport coordinates at the current scroll position. */
   rect: SweepRect;
   position: 'sticky' | 'fixed';
+  /** Ids of the other panels that contain this one (a sticky label cell inside a sticky header strip). */
+  within?: number[];
 }
 
 export interface SweepItem {
@@ -46,6 +48,14 @@ export interface SweepItem {
 }
 
 export interface SweepFacts {
+  /**
+   * True at the last scroll position (the page cannot scroll further). A fixed panel only counts as covering content
+   * there: while the page scrolls, content passes under a fixed layer and comes out again (the compare tray, the privacy
+   * banner, the assistant button), but at the end nothing can move clear, so what stays covered is unreachable. Absent
+   * means "count it" (the older behaviour, kept for callers that do not know). Sticky panels count at every position:
+   * they stay over the column they are in.
+   */
+  atEnd?: boolean;
   scrollY: number;
   viewport: { w: number; h: number };
   panels: SweepPanel[];
@@ -98,6 +108,14 @@ export function isEdgeBar(p: SweepPanel, vw: number, vh: number): boolean {
   return w >= vw * 0.9 || y <= 2 || y + h >= vh - 2;
 }
 
+/**
+ * A sticky strip at least half the window wide that sits within 12 px under the top edge bar, or is carried up under it
+ * when its container ends (a compare table's header row, a section tab strip): content scrolling under it is how it works, like the bar above it.
+ */
+export function isDockedStrip(p: SweepPanel, edgeBottom: number, vw: number): boolean {
+  return p.position === 'sticky' && edgeBottom > 0 && p.rect.w >= vw * 0.5 && p.rect.y <= edgeBottom + 12;
+}
+
 /** A floating round button or chip: no tall or wide content can sit under it. */
 export const isSmallFloat = (p: SweepPanel): boolean =>
   p.position === 'fixed' && p.rect.w <= 96 && p.rect.h <= 96;
@@ -109,11 +127,32 @@ export function analyseSweep(f: SweepFacts): SweepFinding[] {
   // Controls of an edge bar (the site header, a dock) are drawn above the page: a side menu that scrolls up behind
   // the header at the end of its grid does not cover the header's links (2026-12-08, Admin → My account).
   const edgeIds = new Set(f.panels.filter((p) => isEdgeBar(p, f.viewport.w, f.viewport.h)).map((p) => p.id));
+  const fixedIds = new Set(f.panels.filter((p) => p.position === 'fixed').map((p) => p.id));
+  // Lowest bottom of the full-width top bars (a header; a narrow sticky cell scrolled half out of view is not one): a wide sticky strip docked right under them (a table header row) is a bar too.
+  const edgeBottom = Math.max(
+    0,
+    ...f.panels
+      .filter((p) => edgeIds.has(p.id) && p.rect.y <= 2 && p.rect.w >= f.viewport.w * 0.9)
+      .map((p) => p.rect.y + p.rect.h),
+  );
   for (const p of f.panels) {
     if (isEdgeBar(p, f.viewport.w, f.viewport.h) || isSmallFloat(p)) continue;
+    if (p.position === 'fixed' && f.atEnd === false) continue;
+    if (isDockedStrip(p, edgeBottom, f.viewport.w)) continue;
+    // A panel inside a bar or docked strip is part of it: the strip's own cells do not cover what scrolls under it.
+    if (
+      (p.within ?? []).some((id) => {
+        const outer = f.panels.find((o) => o.id === id);
+        return outer !== undefined && (edgeIds.has(id) || isDockedStrip(outer, edgeBottom, f.viewport.w));
+      })
+    )
+      continue;
     for (const it of f.items) {
       if (it.insidePanels.includes(p.id)) continue;
       if (it.insidePanels.some((id) => edgeIds.has(id))) continue;
+      // A control or text of another fixed layer (the assistant button over a sticky map) is drawn above the page,
+      // not beneath this panel: it is not page content it could hide.
+      if (it.insidePanels.some((id) => fixedIds.has(id))) continue;
       const o = overlapPx(p.rect, it.rect);
       if (o.x <= MIN_OVERLAP_PX || o.y <= MIN_OVERLAP_PX) continue;
       const key = `${p.desc}|${it.desc}`;
@@ -182,11 +221,29 @@ export function collectSweepFacts(opts: { grids: boolean; max: number }): {
     const pos = getComputedStyle(el).position;
     if (pos !== 'sticky' && pos !== 'fixed') continue;
     if (!shown(el) || inLayer(el)) continue;
+    // The skip link is fixed only while it has focus (the focus sweep leaves it there): not a floating layer.
+    if (el.matches('a[href="#content"]')) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 8 || r.height < 8 || r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) continue;
     panelEls.push(el);
     panels.push({ id: panels.length, desc: describe(el), rect: rectOf(r), position: pos });
   }
+  for (const [i, p] of panels.entries()) {
+    const own = panelEls[i];
+    p.within = panelEls.flatMap((o, j) => (j !== i && own !== undefined && o.contains(own) ? [j] : []));
+  }
+  // Visually hidden text (sr-only: a 1 px clipped box whose text still reports its layout width) is not drawn, so it
+  // cannot be covered (2026-12-13: the finder's "4.6 ★ (94 reviews)" screen-reader spans).
+  const hidden = (el: Element): boolean => {
+    for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      const b = n.getBoundingClientRect();
+      if (s.overflow !== 'visible' && b.width <= 1 && b.height <= 1) return true;
+      if (s.getPropertyValue('clip') === 'rect(0px, 0px, 0px, 0px)' || s.clipPath === 'inset(50%)')
+        return true;
+    }
+    return false;
+  };
 
   const items: SweepItem[] = [];
   const insideOf = (el: Element): number[] =>
@@ -210,7 +267,8 @@ export function collectSweepFacts(opts: { grids: boolean; max: number }): {
     for (let n = walker.nextNode(); n && items.length < opts.max; n = walker.nextNode()) {
       const text = n.textContent;
       const el = n.parentElement;
-      if (!el || !text || text.trim() === '' || !shown(el) || inLayer(el) || decorative(el)) continue;
+      if (!el || !text || text.trim() === '' || !shown(el) || inLayer(el) || decorative(el) || hidden(el))
+        continue;
       if (pinned(el) && insideOf(el).length === 0) continue;
       const range = document.createRange();
       range.selectNodeContents(n);

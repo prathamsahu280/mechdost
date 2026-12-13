@@ -7034,3 +7034,42 @@ name". Saddu is 492014 (its own post office); Mowa has no post office, and by ou
 - **Not wired yet:** the COD request panel PIN, the mechanic application and Mechanic Network join PIN fields (their PIN is
   plain input, decision 2026-12-10), the partner application form; no admin screen for editing locality rows yet
   (`admin_edited` is ready for it; Q-LOC-3).
+
+## 2026-12-13 UI review round 2: text-field focus is a border colour, floating layers are judged at the page end (founder standing rules; builder)
+
+Trigger: the founder asked "and also the ui review was it done?" and then "make sure u properly scrutinize the admin pages for the
+ui consistency checks and other checks too". Standing rules: UI consistency is machine-checked (2026-12-01), fix findings without
+asking, text fields show no highlighter (2026-12-10: "just remove the highlighter on the input box completely man").
+
+- **Field focus (supersedes the "no highlight at all" detail of 2026-12-10 only where it left keyboard users with no sign).**
+  Text fields still draw no outline and no ring. Focus shows as the field's own border turning `--color-focus-field` (ink on light,
+  light ink on dark, 3:1 or better on field and page), one global rule in `globals.css`; an invalid field turns ink while focused
+  and is red otherwise. A field with no border of its own (home hero search, header search palette) sits in a `data-focus-host`
+  wrapper that changes its border or an inset bottom line on `focus-within`. The audit rule `focus` accepts this (it measures the
+  border colour against the resting colour, two frames after the Tab press, because reduced motion still starts a transition on the
+  next frame). No orange comes back, no outline is re-added.
+- **`sweep-overlap` semantics.** A fixed layer (compare tray, privacy banner, assistant button) always covers what scrolls under it;
+  it only counts at the last scroll position, where nothing can move clear. Sticky panels count everywhere. Exempt: bars, a wide
+  sticky strip docked under the header (compare table header row) with its cells, controls of another fixed layer, sr-only text.
+  The page ends with room for every floating layer (`body:has([data-compare-tray])` padding; page-end rule allows it). Rejected:
+  keeping the old rule (1,861 notes, nearly all content passing under a floating button) or deleting it (the sticky /account
+  menu bug is still caught).
+- **Radius and spacing from tokens** in the header search palette (gaps 12/16 px, `rounded-hero/button/input/inset`, 24 px icons,
+  48 px rows); product popover button sticks to the bottom of its sheet; search palette list is a named focusable group
+  (axe scrollable-region); hi `PUC` is `पीयूसी`; the 28 missing 160 px vehicle thumbnails exist (garage rows no longer 404).
+- **Coverage.** New row `API-ADM-ROLES` (ops manager, support agent, finance, city manager, catalogue manager over overview, orders,
+  support, refunds, catalogue, settings; 390 and 1366 px); admin shell mocks for nine calls that were unmocked (the city picker,
+  partner lists, payouts, search destinations, staff WhatsApp switch; audience and ops health answer 403) so admin rows stop failing
+  with a P0 before their checks; audit filters `STATE_AUDIT_WIDTHS/THEMES/LOCALES` for the API audit; `STATE_AUDIT_BROWSER=webkit-desktop`
+  (Desktop Safari) next to the iPhone run. Admin pages are NOT restyled in this change (the redesigned admin ships separately);
+  the admin results are a baseline for it.
+- **Results (2026-12-13).** Finding lines before to after, demo audit, production build: 1366x768 (230 rows) 696 to 0; 390x664
+  (281 rows) 434 to 0; 1440 (134 rows light and dark, en and hi) 659 to 0 (rule counts in docs/progress.md). WebKit, iPhone 390x664 (94
+  rows) and Desktop Safari 1440x900 (76 rows) over home, shop, product, cart, checkout, roadside, account and admin home: one real
+  Safari-only bug (closing a panel did not return focus to its opener: Safari does not focus a button on click, so the page's focus sat on
+  `main#content`; `panel-dismiss-runtime.ts` now treats a `tabindex=-1` container as no focus), everything else was audit timing
+  (hydration and stress rows, components that appear after hydration), fixed in the harness. Admin baseline on today's admin (real-mode
+  build, five sets, about 440 rows): 390 px light/en 87 of 87 and dark/hi 96 of 96 clean; 1440 px light/en 133 of 138 and dark/hi 119 of 123
+  with only `c-row-align` (Ustaad console, Analytics workshop cards, 24 to 73 px) and `end-rail` (AI cost); at 1366x768 `end-rail` on
+  every section (the admin side rail leaves its place at the page end on windows under ~1400 px tall because of the page-end area).
+  Left for the redesigned admin: those two rules.
