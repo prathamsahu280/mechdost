@@ -1,7 +1,13 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { DataTable, type Column } from './admin-ia/data-table';
+import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
+import { MoreMenu } from './admin-ia/more-menu';
+import { SidePanel } from './admin-ia/side-panel';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
+import { AdminHeaderActions } from './admin-page-header';
+import { StatusBadge } from './admin-ui';
 import {
   RSA_CANCEL_REASONS,
   RSA_DEFAULT_ADVANCE_PAISE,
@@ -14,7 +20,8 @@ import {
 } from '@mechdost/shared/rsa';
 import { CG_DISTRICTS } from '@mechdost/shared/rsa-area';
 import { VEHICLE_TYPES, type VehicleType } from '@mechdost/shared/vehicles';
-import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
+import { track } from '@/lib/analytics';
 import { DEMO_SUGGESTIONS, demoQueue, demoStep, useDemoRoadside } from '@/demo/roadside';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { formatPrice } from '@/lib/format';
@@ -81,6 +88,20 @@ export function AdminRoadside() {
   );
 }
 
+/** The queue's real filter dimensions: where the request stands (not offered yet / offered), a questioned bill, a long wait. */
+export const ROADSIDE_FLAGS = ['requested', 'offered', 'disputed', 'longWait'] as const;
+/** A request waiting longer than this is "a long wait" (minutes). */
+export const ROADSIDE_LONG_WAIT_MIN = 10;
+
+/** Status chips combine as "either"; the other chips narrow further. */
+export function roadsideMatches(r: RoadsideQueueItem, flags: readonly string[]): boolean {
+  const statuses = flags.filter((f) => f === 'requested' || f === 'offered');
+  if (statuses.length > 0 && !statuses.some((s) => s === r.status)) return false;
+  if (flags.includes('disputed') && !r.disputed) return false;
+  if (flags.includes('longWait') && r.waitingSeconds < ROADSIDE_LONG_WAIT_MIN * 60) return false;
+  return true;
+}
+
 function Queue() {
   const t = useTranslations('roadside');
   const locale = useLocale();
@@ -88,6 +109,11 @@ function Queue() {
   const [items, setItems] = useState<RoadsideQueueItem[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const filterDefs = useMemo<FlagFilter[]>(
+    () => ROADSIDE_FLAGS.map((id) => ({ id, label: t(`filter_${id}`) })),
+    [t],
+  );
+  const filters = useListFilters('roadside', filterDefs);
   const load = useCallback(async () => {
     if (DEMO) return;
     const res = await roadsideCall<RoadsideQueueItem[]>(locale, '/admin/roadside/queue?view=needs_dispatch');
@@ -104,60 +130,168 @@ function Queue() {
   const rows = DEMO
     ? demoQueue(demo).filter((r) => r.status === 'requested' || r.status === 'offered')
     : items;
+  const visible = rows.filter(
+    (r) =>
+      roadsideMatches(r, filters.state.flags) &&
+      rowMatches(`${r.code} ${r.pincode} ${r.vehicleType} ${r.workshopName ?? ''}`, filters.state),
+  );
+  const current = rows.find((r) => r.code === open) ?? null;
+  const manage = (code: string, id: string) => {
+    track('click', { id, path: window.location.pathname });
+    setOpen(code);
+  };
   return (
-    <section className={adminCard} aria-labelledby="rsa-queue">
-      <h2 id="rsa-queue" className="font-heading text-lg font-extrabold text-ink">
+    <section aria-labelledby="rsa-queue" className="space-y-4">
+      <h2 id="rsa-queue" className="sr-only">
         {t('admin_queue')}
       </h2>
+      <AdminHeaderActions>
+        <button
+          type="button"
+          disabled={visible.length === 0}
+          onClick={() => {
+            const first = visible[0];
+            if (first) manage(first.code, 'admin_roadside_dispatch_next');
+          }}
+          className={portalPrimary}
+        >
+          {t('admin_dispatchNext')}
+        </button>
+        <MoreMenu
+          actions={[
+            {
+              id: 'refresh',
+              label: t('admin_refresh'),
+              onSelect: () => {
+                track('click', { id: 'admin_roadside_refresh', path: window.location.pathname });
+                void load();
+              },
+            },
+          ]}
+        />
+      </AdminHeaderActions>
+      <ListFilterBar
+        filters={filterDefs}
+        state={filters.state}
+        onQuery={filters.setQuery}
+        onToggle={filters.toggle}
+        onClear={filters.clear}
+        shown={visible.length}
+        total={rows.length}
+      />
       {error ? (
-        <p role="alert" className="mt-2 text-sm font-bold text-error">
+        <p role="alert" className="text-sm font-bold text-error">
           {t(roadsideErrorKey(error) as 'err_generic')}
         </p>
       ) : null}
-      {rows.length === 0 ? <p className="mt-3 text-sm text-muted">{t('admin_queueEmpty')}</p> : null}
+      {rows.length === 0 ? <p className="text-sm text-muted">{t('admin_queueEmpty')}</p> : null}
       <p role="status" className="sr-only">
         {t('admin_queueCount', { count: rows.length })}
       </p>
-      <ul className="mt-3 space-y-3">
-        {rows.map((r) => (
-          <li key={r.code} className="rounded-card border border-line-card p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-bold">{r.code}</p>
-              <p className="text-sm text-muted">
-                {t(`status_${r.status}` as 'status_requested')}
-                {r.disputed ? ` · ${t('admin_disputed')}` : ''}
-              </p>
-            </div>
-            <p className="mt-1 text-sm text-muted">
-              {r.vehicleType} · {r.pincode} ·{' '}
-              {r.problemType ? t(`problem_${r.problemType}` as 'problem_unknown') : t('problem_skipped')} ·{' '}
-              {t('waiting', { minutes: Math.floor(r.waitingSeconds / 60) })}
-            </p>
-            {r.status === 'offered' ? (
-              <p className="mt-1 text-sm">
-                {t('offeredTo', { name: r.workshopName ?? '' })}
-                {r.responderKind === 'mechanic' ? ` (${t('admin_kindMechanic')})` : ''}
-              </p>
-            ) : null}
-            <button
-              type="button"
-              className={`${portalQuiet} mt-3`}
-              aria-expanded={open === r.code}
-              onClick={() => {
-                setOpen(open === r.code ? null : r.code);
-              }}
-            >
-              {t('admin_manage')}
-            </button>
-            {open === r.code ? <Dispatch item={r} onDone={() => void load()} /> : null}
-          </li>
-        ))}
-      </ul>
+      {visible.length > 0 ? (
+        <RoadsideRows
+          rows={visible}
+          onOpen={(r) => {
+            manage(r.code, 'admin_roadside_manage');
+          }}
+        />
+      ) : null}
+      <DispatchPanel
+        item={current}
+        onClose={() => {
+          setOpen(null);
+        }}
+        onDone={() => void load()}
+      />
     </section>
   );
 }
 
-function Dispatch({ item, onDone }: { item: RoadsideQueueItem; onDone: () => void }) {
+/** The dispatch table: status, request, vehicle, PIN, problem, minutes waiting (right-aligned); the kebab opens the panel. */
+export function RoadsideRows({
+  rows,
+  onOpen,
+}: {
+  rows: readonly RoadsideQueueItem[];
+  onOpen: (r: RoadsideQueueItem) => void;
+}) {
+  const t = useTranslations('roadside');
+  const s = useTranslations('adminShell');
+  const columns: Column<RoadsideQueueItem>[] = [
+    {
+      id: 'status',
+      header: s('colStatus'),
+      render: (r) => (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <StatusBadge code={r.status}>{t(`status_${r.status}` as 'status_requested')}</StatusBadge>
+          {r.disputed ? <StatusBadge tone="danger">{t('admin_disputed')}</StatusBadge> : null}
+        </span>
+      ),
+    },
+    { id: 'code', header: t('admin_colRequest'), render: (r) => r.code },
+    { id: 'vehicle', header: t('admin_colVehicle'), render: (r) => r.vehicleType },
+    { id: 'pin', header: t('admin_colPin'), render: (r) => r.pincode },
+    {
+      id: 'problem',
+      header: t('admin_colProblem'),
+      render: (r) =>
+        r.problemType ? t(`problem_${r.problemType}` as 'problem_unknown') : t('problem_skipped'),
+    },
+    {
+      id: 'wait',
+      header: t('admin_colWaiting'),
+      numeric: true,
+      render: (r) => t('admin_minutes', { minutes: Math.floor(r.waitingSeconds / 60) }),
+    },
+  ];
+  return (
+    <DataTable
+      caption={t('admin_tableCaption')}
+      rows={rows}
+      getKey={(r) => r.code}
+      columns={columns}
+      identity="code"
+      onOpen={onOpen}
+      rowLabel={(r) => r.code}
+      rowActions={(r) => [
+        {
+          id: 'manage',
+          label: t('admin_manage'),
+          onSelect: () => {
+            onOpen(r);
+          },
+        },
+      ]}
+    />
+  );
+}
+
+function DispatchPanel({
+  item,
+  ...rest
+}: {
+  item: RoadsideQueueItem | null;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  // The last opened request stays mounted (closed) so the dialog's focus return still has a dialog to leave.
+  const last = useRef<RoadsideQueueItem | null>(null);
+  if (item) last.current = item;
+  const shown = item ?? last.current;
+  return shown ? <Dispatch key={shown.code} item={shown} open={item !== null} {...rest} /> : null;
+}
+
+function Dispatch({
+  item,
+  open,
+  onClose,
+  onDone,
+}: {
+  item: RoadsideQueueItem;
+  open: boolean;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const t = useTranslations('roadside');
   const locale = useLocale();
   const [list, setList] = useState<RoadsideSuggestion[]>(DEMO ? [...DEMO_SUGGESTIONS] : []);
@@ -186,56 +320,88 @@ function Dispatch({ item, onDone }: { item: RoadsideQueueItem; onDone: () => voi
     setBusy(false);
     onDone();
   };
-  return (
-    <div className="mt-3 space-y-3">
-      {item.status === 'requested' ? (
-        <>
-          <h3 className="text-sm font-bold">{t('admin_suggestions')}</h3>
-          {list.length === 0 ? <p className="text-sm text-muted">{t('admin_noSuggestions')}</p> : null}
-          <ul className="space-y-2">
-            {list.map((w) => (
-              <li key={w.workshopId} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span>
-                  {locale === 'hi' && w.nameHi ? w.nameHi : w.name}
-                  {' · '}
-                  {w.kind === 'mechanic' ? t('admin_kindMechanic') : t('admin_kindWorkshop')}
-                  {w.distanceM !== null ? ` · ${(w.distanceM / 1000).toFixed(1)} ${t('km')}` : ''}
-                  {w.kind === 'mechanic' && w.pincode ? ` · ${t('admin_inPin', { pincode: w.pincode })}` : ''}
-                  {w.samePin ? ` · ${t('admin_sameArea')}` : ''}
-                  {` · ${String(Math.round(w.acceptRate * 100))}%`}
-                </span>
-                <button
-                  type="button"
-                  className={portalPrimary}
-                  disabled={busy}
-                  onClick={() =>
-                    void run(
-                      'offer',
-                      w.kind === 'mechanic'
-                        ? { mechanicId: w.workshopId, expectedVersion: item.version }
-                        : { workshopId: w.workshopId, expectedVersion: item.version },
-                      { kind: 'offer' },
-                    )
-                  }
-                >
-                  {t('admin_sendOffer')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
+  const footer = (
+    <>
+      {item.status === 'offered' ? (
         <button
           type="button"
-          className={portalQuiet}
+          className={portalPrimary}
           disabled={busy}
           onClick={() => void run('withdraw', { expectedVersion: item.version }, { kind: 'decline' })}
         >
           {t('admin_withdraw')}
         </button>
-      )}
-      <div className="flex flex-wrap items-end gap-3 border-t border-line-card pt-3">
-        <label className="text-sm font-bold">
+      ) : null}
+      <button
+        type="button"
+        className={portalQuiet}
+        disabled={busy}
+        onClick={() => {
+          void run(
+            'cancel',
+            { reasonCode: reason, expectedVersion: item.version },
+            { kind: 'cancel', reason },
+          );
+        }}
+      >
+        {t('admin_cancel')}
+      </button>
+    </>
+  );
+  return (
+    <SidePanel open={open} onClose={onClose} title={item.code} footer={footer}>
+      <div className="space-y-3">
+        <p className="text-sm text-muted">
+          {t(`status_${item.status}` as 'status_requested')}
+          {item.disputed ? ` · ${t('admin_disputed')}` : ''} · {item.vehicleType} · {item.pincode} ·{' '}
+          {item.problemType ? t(`problem_${item.problemType}` as 'problem_unknown') : t('problem_skipped')} ·{' '}
+          {t('waiting', { minutes: Math.floor(item.waitingSeconds / 60) })}
+        </p>
+        {item.status === 'offered' ? (
+          <p className="text-sm">
+            {t('offeredTo', { name: item.workshopName ?? '' })}
+            {item.responderKind === 'mechanic' ? ` (${t('admin_kindMechanic')})` : ''}
+          </p>
+        ) : (
+          <>
+            <h3 className="text-sm font-bold">{t('admin_suggestions')}</h3>
+            {list.length === 0 ? <p className="text-sm text-muted">{t('admin_noSuggestions')}</p> : null}
+            <ul className="space-y-2">
+              {list.map((w) => (
+                <li key={w.workshopId} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span>
+                    {locale === 'hi' && w.nameHi ? w.nameHi : w.name}
+                    {' · '}
+                    {w.kind === 'mechanic' ? t('admin_kindMechanic') : t('admin_kindWorkshop')}
+                    {w.distanceM !== null ? ` · ${(w.distanceM / 1000).toFixed(1)} ${t('km')}` : ''}
+                    {w.kind === 'mechanic' && w.pincode
+                      ? ` · ${t('admin_inPin', { pincode: w.pincode })}`
+                      : ''}
+                    {w.samePin ? ` · ${t('admin_sameArea')}` : ''}
+                    {` · ${String(Math.round(w.acceptRate * 100))}%`}
+                  </span>
+                  <button
+                    type="button"
+                    className={portalQuiet}
+                    disabled={busy}
+                    onClick={() =>
+                      void run(
+                        'offer',
+                        w.kind === 'mechanic'
+                          ? { mechanicId: w.workshopId, expectedVersion: item.version }
+                          : { workshopId: w.workshopId, expectedVersion: item.version },
+                        { kind: 'offer' },
+                      )
+                    }
+                  >
+                    {t('admin_sendOffer')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <label className="block border-t border-line-card pt-3 text-sm font-bold">
           {t('admin_cancelReason')}
           <select
             className={portalField}
@@ -251,28 +417,14 @@ function Dispatch({ item, onDone }: { item: RoadsideQueueItem; onDone: () => voi
             ))}
           </select>
         </label>
-        <button
-          type="button"
-          className={portalQuiet}
-          disabled={busy}
-          onClick={() => {
-            void run(
-              'cancel',
-              { reasonCode: reason, expectedVersion: item.version },
-              { kind: 'cancel', reason },
-            );
-          }}
-        >
-          {t('admin_cancel')}
-        </button>
+        <p className="text-sm text-muted">{t('admin_cancelNote')}</p>
+        {msg ? (
+          <p role="alert" className="text-sm font-bold text-error">
+            {t(msg as 'err_generic')}
+          </p>
+        ) : null}
       </div>
-      <p className="text-sm text-muted">{t('admin_cancelNote')}</p>
-      {msg ? (
-        <p role="alert" className="text-sm font-bold text-error">
-          {t(msg as 'err_generic')}
-        </p>
-      ) : null}
-    </div>
+    </SidePanel>
   );
 }
 
