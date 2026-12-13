@@ -143,7 +143,7 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   }
 
   if (c.code === 'API-ADM-REFUNDQ' && (c.state.detail === 'open' || c.state.form !== 'clean')) {
-    await main.locator('section[aria-labelledby="refund-list"] ul li button').first().click();
+    await main.locator('table tbody tr td button:visible, ul li button:visible').first().click();
     await settleApi(page);
     // An unsure refund: open the settle form, then submit it empty (errors) or fill it in (filled).
     if (c.state.refund === 'needs-reconciliation' && c.state.form !== 'clean') {
