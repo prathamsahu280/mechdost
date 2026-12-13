@@ -37,8 +37,15 @@ export const EVENT_LABEL = {
   'staff.application_new': 'notify_ev_staff_application_new',
   'staff.order_to_route': 'notify_ev_staff_order_to_route',
   'staff.order_back': 'notify_ev_staff_order_back',
+  'order.refund_processed': 'notify_ev_order_refund_processed',
+  'service.refund_processed': 'notify_ev_service_refund_processed',
+  'service.closed': 'notify_ev_service_closed',
+  'partner.order_cancelled': 'notify_ev_partner_order_cancelled',
+  'partner.new_service_request': 'notify_ev_partner_new_service_request',
+  'staff.roadside_to_route': 'notify_ev_staff_roadside_to_route',
   // Never listed in Admin -> Notifications (staff audience: sent directly by the ops alerts); here for the type only.
   'ops.system_alert': 'notify_ev_ops_system_alert',
+  'ops.status_report': 'notify_ev_ops_status_report',
 } as const satisfies Record<WhatsAppTemplateKey, string>;
 
 export const PROBLEM_LABEL = {

@@ -157,5 +157,31 @@ Founder: "we need to keep the mechdost open to all pincodes man so we can start 
 
 ## Roadside from every Chhattisgarh PIN (2026-12-10)
 
+Narrowed per district the same day (founder: "not jagdalpur, ambikapur those r too far"): the fulfilment city's roadside row
+holds `open_districts` and `extra_pincodes`; see spec 22 "Per district". `pincodes.district` is the English district name of the PIN seed
+(`pnpm db:seed:cg-districts` fills empty values).
+
 Roadside no longer needs a responder near the PIN: `roadside.open_all_state` (default on, per city) opens every active Chhattisgarh
 PIN to the fulfilment city's roadside; staff route the request there. Services and orders keep their own rules. See spec 22.
+
+## Area names (2026-12-13, migration 0160)
+
+Founder: "the customers should be able to search by area name". `pincode_localities` (PK `id` uuid v7, `pincode` FK restrict,
+`name_en`, `name_hi` + `name_hi_source` (`official` | `curated` | `transliterated` | `admin`), `kind` (`post_office` |
+`neighbourhood` | `alias`), `office_type` (HO/SO/BO, post offices only), `rank`, `source` (`india_post_2026` | `mechdost_seed` |
+`mechdost_alias` | `admin`), optional `lat`/`lng`, `via` (`polygon` | `nearest_centre`), the folded search copies `key_en`,
+`words_en`, `key_hi`, `words_hi`, `admin_edited`, `version`, timestamps). Unique (`pincode`, `key_en`); a trigram GIN index
+on `key_en`, `words_en`, `key_hi` and a prefix btree. RLS on, anon/authenticated revoked, version and updated_at triggers.
+Never deleted. Data and licences: India Post 2026 directory (GODL-India), our Raipur PIN seed, curated aliases; the build
+script and counts are in the 2026-12-13 decision.
+
+- **API:** `GET /v1/geo/localities?q=&locale=en|hi&limit=8` (min 2, max 40 characters; limit at most 12), public, 90 per
+  minute per IP, cached 5 minutes (tags catalogue, workshops, roadside). See `packages/shared/src/geo-api.ts` `LocalityList`.
+- **Folding and ranking:** `packages/shared/src/locality.ts` (`latinKey`, `devanagariKey`, `localityQueryKeys`) is the only
+  implementation; the seed, the repository and the web use it (a Python port in the build script keeps the unique key in step,
+  tested by the seed validator). Tiers: exact, starts with, a word starts with, contains, fuzzy; then closer spelling, then
+  kind (alias, neighbourhood, head office, sub office, branch office).
+- **PIN field:** every place a customer types a PIN accepts an area name (`apps/web/src/components/ui/pin-area-input.tsx`).
+  A suggestion reads "Mowa · 492014 (Saddu)"; courier or unserved PINs say so underneath. Picking fills the PIN and the usual
+  PIN lookup (city, state, delivery promise) runs as if it was typed.
+- **Load:** `pnpm db:seed:pincode-localities [--dry-run] [--update]` (add-only; `--update` skips rows an admin edited).

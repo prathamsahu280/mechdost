@@ -123,12 +123,14 @@ export default async function UstaadLayout({ children, params }: Props) {
     </p>
   );
 
-  const extras = (['discover', 'learn', 'network', 'messages', 'saved'] as const).map((key) => ({
-    key,
-    href: localePath(`/ustaad/${key}`, locale),
-    label: t(key),
-    icon: <UstaadIcon name={key === 'messages' ? 'message' : key} size={20} />,
-  }));
+  const extras = (['discover', 'learn', 'network', 'messages', 'saved', 'orders', 'services'] as const).map(
+    (key) => ({
+      key,
+      href: localePath(`/ustaad/${key}`, locale),
+      label: t(key),
+      icon: <UstaadIcon name={key === 'messages' ? 'message' : key} size={20} />,
+    }),
+  );
 
   /** One compact network header (56 px, sticky): MechDost mark (back to the store), the network's name, Messages, bell. */
   const header = (

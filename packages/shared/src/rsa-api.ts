@@ -13,6 +13,7 @@ import {
   RSA_ROUTING_MODES,
   rsaLineTotalPaise,
 } from './rsa';
+import { CG_DISTRICTS, RSA_MAX_EXTRA_PINCODES } from './rsa-area';
 import { VehiclePickIds } from './vehicle-catalogue-api';
 import { VEHICLE_TYPES, type VehicleType } from './vehicles';
 
@@ -42,6 +43,12 @@ export const RsaSettingsInput = z
     billDisputeEnabled: z.boolean(),
     problemTypes: z.array(z.enum(RSA_PROBLEM_TYPES)).min(1).max(RSA_PROBLEM_TYPES.length),
     sosPhone: PhoneIn.nullable(),
+    /** Districts switched on for roadside when the state is open (founder 2026-12-10); names from `CG_DISTRICTS`. */
+    openDistricts: z
+      .array(z.enum(CG_DISTRICTS.map((d) => d.en) as [string, ...string[]]))
+      .max(CG_DISTRICTS.length),
+    /** Single PINs switched on whatever their district (Rajim). */
+    extraPincodes: z.array(z.string().regex(PINCODE_RE)).max(RSA_MAX_EXTRA_PINCODES),
     version: z.number().int().min(0),
   })
   .strict()
@@ -61,6 +68,10 @@ export const RsaSettingsInput = z
         });
     if (new Set(s.pincodes).size !== s.pincodes.length)
       ctx.addIssue({ code: 'custom', path: ['pincodes'], message: 'duplicate pincode' });
+    if (new Set(s.openDistricts).size !== s.openDistricts.length)
+      ctx.addIssue({ code: 'custom', path: ['openDistricts'], message: 'duplicate district' });
+    if (new Set(s.extraPincodes).size !== s.extraPincodes.length)
+      ctx.addIssue({ code: 'custom', path: ['extraPincodes'], message: 'duplicate pincode' });
     if (!s.alwaysOpen && s.opensAtMinute === s.closesAtMinute)
       ctx.addIssue({ code: 'custom', path: ['closesAtMinute'], message: 'empty window' });
   });

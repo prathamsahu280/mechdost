@@ -75,6 +75,7 @@ export type Check =
   | 'dismiss'
   | 'paired'
   | 'consistency'
+  | 'rowalign'
   | 'sweep'
   | 'pageend';
 
@@ -106,6 +107,8 @@ export const CHECK_TEXT: Readonly<Record<Check, string>> = {
     'controls side by side in one row (input + prefix/suffix/button, stepper, segmented buttons, select + input) share height and top within 1 px; opt out with data-align-exempt (e2e/state-audit/consistency.ts)',
   consistency:
     'UI consistency, a gate (P1, founder 2026-12-01): control heights, type scale, token radii and colours, icon sizes, 4 px spacing rhythm, same-component look, token focus ring; opt out with data-consistency-exempt="reason" (e2e/state-audit/consistency.ts)',
+  rowalign:
+    'c-row-align (P1, founder 2026-12-10): sibling cards in one visual row start their title, body, price, action and foot at the same top within 2 px (a wrapped title must not push one card\'s text lower); fix with the shared .card-rows subgrid, exempt only with data-consistency-exempt="reason" (e2e/state-audit/consistency.ts)',
   sweep:
     'scroll sweep: scrolling the page in steps (at most 8, pages over 1.2 windows), no sticky or fixed panel covers in-flow text or a control, and a sticky grid item has its column to itself (e2e/state-audit/scroll-sweep.ts)',
   pageend:
@@ -129,6 +132,7 @@ export const BASE_CHECKS: readonly Check[] = [
   'console',
   'paired',
   'consistency',
+  'rowalign',
   'sweep',
   // Founder 2026-12-03 (/ustaad: the page scrolled on past its end and the side rail went up).
   'pageend',

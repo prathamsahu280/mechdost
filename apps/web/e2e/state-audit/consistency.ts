@@ -23,6 +23,12 @@
  *   c-component    P2  elements sharing a component marker share height, padding, radius and font
  *   c-focus        P2  focus ring equals the token ring (3px solid --color-focus, offset 3px); text fields show no outline (founder 2026-12-10)
  *
+ *   c-row-align    P1  sibling cards in one visual row (same top within 2 px, same grid/flex parent, same class) put the
+ *                       first line of their title, body, price, action and foot at the same top (within 2 px); a wrapped
+ *                       title in one card must not push its body lower than its neighbours' (founder 2026-12-10). Parts
+ *                       are marked `data-row="title|body|price|action|foot"` or detected (first h2-h6 = title, the first
+ *                       `p` after it = body). The fix is the shared `.card-rows` subgrid (globals.css), never truncation.
+ *
  * Exemptions: `data-consistency-exempt="<reason>"` on an element or an ancestor skips every c-* check inside it
  * (reason is mandatory, reviewed in the PR); `data-user-content` skips fonts and colours (user-written text);
  * `data-align-exempt` skips paired-align only.
@@ -101,6 +107,25 @@ export interface FocusFact {
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
+
+// ── Card rows (c-row-align) ─────────────────────────────────────────────────────────────────────────────────────
+
+export const ROW_PART_KINDS = ['title', 'body', 'price', 'action', 'foot'] as const;
+export type RowPartKind = (typeof ROW_PART_KINDS)[number];
+/** Cards are in one row when their tops differ by at most this; their parts must line up within the same. */
+export const ROW_TOLERANCE = 2;
+
+/** One card of a row: its first-line tops per part (only the parts it has). */
+export interface RowCardFact {
+  desc: string;
+  parts: Partial<Record<RowPartKind, number>>;
+}
+
+/** Sibling cards sharing one visual row. */
+export interface RowGroupFact {
+  parent: string;
+  cards: RowCardFact[];
+}
 
 // ── Allowed sets ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -242,6 +267,33 @@ export function pairedAlign(facts: readonly ElementFact[]): ConsistencyFinding[]
           detail: `side by side but ${dh > PAIR_TOLERANCE ? `heights ${String(r1(a.rect.h))} vs ${String(r1(b.rect.h))} px (differ by ${String(r1(dh))})` : ''}${dh > PAIR_TOLERANCE && dt > PAIR_TOLERANCE ? ', ' : ''}${dt > PAIR_TOLERANCE ? `tops ${String(r1(a.rect.y))} vs ${String(r1(b.rect.y))} px (differ by ${String(r1(dt))})` : ''}; must match within ${String(PAIR_TOLERANCE)} px, or mark data-align-exempt`,
         });
       }
+  }
+  return out;
+}
+
+/**
+ * c-row-align (founder 2026-12-10: card headings and contents "arent at the same level"): in a row of sibling cards the
+ * first line of every part that two or more cards have starts at one top (within 2 px).
+ */
+export function rowAlign(groups: readonly RowGroupFact[]): ConsistencyFinding[] {
+  const out: ConsistencyFinding[] = [];
+  for (const g of groups) {
+    for (const kind of ROW_PART_KINDS) {
+      const have = g.cards.flatMap((c) => {
+        const top = c.parts[kind];
+        return top === undefined ? [] : [{ desc: c.desc, top }];
+      });
+      if (have.length < 2) continue;
+      const lo = have.reduce((a, b) => (b.top < a.top ? b : a));
+      const hi = have.reduce((a, b) => (b.top > a.top ? b : a));
+      if (hi.top - lo.top <= ROW_TOLERANCE) continue;
+      out.push({
+        rule: 'c-row-align',
+        severity: 'P1',
+        where: `${g.parent}: ${lo.desc} <-> ${hi.desc}`,
+        detail: `${String(g.cards.length)} cards in one row, ${kind} first line tops differ by ${String(r1(hi.top - lo.top))} px (${String(r1(lo.top))} vs ${String(r1(hi.top))}); allowed ${String(ROW_TOLERANCE)} px. Give the row the shared .card-rows subgrid (title, body, action rows), or mark data-consistency-exempt="reason"`,
+      });
+    }
   }
   return out;
 }
@@ -724,4 +776,132 @@ export async function readFocusRing(): Promise<FocusFact | null> {
         )) ||
       ['combobox', 'searchbox', 'textbox'].includes(el.getAttribute('role') ?? ''),
   };
+}
+
+/**
+ * Finds rows of sibling cards inside the scope and measures the first-line top of each part. Self-contained (it is
+ * serialised into the page). Cards are li/article/section/a/button siblings (or divs that mark data-row parts) with the same
+ * tag and class under a grid/flex parent, in one row when
+ * their tops are within 2 px. Parts: `[data-row=kind]`, else the first h2-h6 (title) and the first `p` after it (body).
+ */
+export function collectRowFacts(args: { scope: string }): RowGroupFact[] {
+  const kinds = ['title', 'body', 'price', 'action', 'foot'] as const;
+  const tol = 2;
+  const describe = (el: Element): string => {
+    const label = el.textContent.replace(/\s+/g, ' ').trim().slice(0, 28);
+    const cls = typeof el.className === 'string' ? el.className.split(/\s+/).slice(0, 2).join('.') : '';
+    return `${el.tagName.toLowerCase()}${cls ? `.${cls}` : ''} "${label}"`;
+  };
+  const firstLineTop = (el: Element): number => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    for (const r of range.getClientRects()) if (r.height > 0 && r.width > 0) return r.top + window.scrollY;
+    return el.getBoundingClientRect().top + window.scrollY;
+  };
+  const visible = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && el.checkVisibility();
+  };
+  // Kinds that some card of the row marks with data-row: a card without the mark has no such part (it must not fall
+  // back to another element, a price taken for the size line).
+  const strict = new Set<string>();
+  const partOf = (card: Element, kind: (typeof kinds)[number]): Element | null => {
+    const marked = [...card.querySelectorAll(`[data-row="${kind}"]`)].find(visible);
+    if (marked) return marked;
+    if (strict.has(kind)) return null;
+    // The card's first text leaf (an icon is no text), when it is drawn as a heading (a Manrope `font-heading` span).
+    const leaves = [...card.querySelectorAll('*')].filter(
+      (e) =>
+        e.children.length === 0 &&
+        visible(e) &&
+        e.textContent.trim().length > 0 &&
+        getComputedStyle(e).position !== 'absolute',
+    );
+    const lead = leaves[0];
+    const spanTitle = lead?.classList.contains('font-heading') === true ? lead : null;
+    if (kind === 'title')
+      return [...card.querySelectorAll('h2, h3, h4, h5, h6, [role=heading]')].find(visible) ?? spanTitle;
+    if (kind === 'body') {
+      const title = partOf(card, 'title');
+      const after = (e: Element) =>
+        !title ||
+        (title !== e &&
+          !title.contains(e) &&
+          (title.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+      const ps = [...card.querySelectorAll('p')].filter((p) => visible(p) && after(p));
+      if (ps[0]) return ps[0];
+      // Else, for a span-drawn heading, the next text leaf in smaller type.
+      if (!spanTitle) return null;
+      const titleSize = parseFloat(getComputedStyle(spanTitle).fontSize);
+      return (
+        leaves.find(
+          (e) =>
+            after(e) &&
+            e.textContent.trim().length >= 12 &&
+            parseFloat(getComputedStyle(e).fontSize) < titleSize,
+        ) ?? null
+      );
+    }
+    return null;
+  };
+  const out: RowGroupFact[] = [];
+  const parents = new Set<Element>();
+  for (const root of document.querySelectorAll(args.scope)) {
+    parents.add(root);
+    for (const el of root.querySelectorAll('*')) parents.add(el);
+  }
+  for (const parent of parents) {
+    if (parent.closest('[data-consistency-exempt]') !== null || parent.closest('svg') !== null) continue;
+    const display = getComputedStyle(parent).display;
+    if (!display.includes('flex') && !display.includes('grid')) continue;
+    const kids = [...parent.children].filter(
+      (k) =>
+        visible(k) &&
+        k.closest('[data-consistency-exempt]') === null &&
+        getComputedStyle(k).position !== 'absolute',
+    );
+    if (kids.length < 2) continue;
+    const byKey = new Map<string, Element[]>();
+    for (const k of kids) {
+      const key = `${k.tagName}|${typeof k.className === 'string' ? k.className : ''}`;
+      byKey.set(key, [...(byKey.get(key) ?? []), k]);
+    }
+    for (const group of byKey.values()) {
+      // Cards are li, article, section, a or button; a bare div or dl row (form fields, key/value rows) only when it
+      // marks its own parts with data-row.
+      const same = group.filter(
+        (k) =>
+          ['LI', 'ARTICLE', 'SECTION', 'A', 'BUTTON'].includes(k.tagName) ||
+          k.querySelector('[data-row]') !== null,
+      );
+      const sorted = same
+        .map((el) => ({ el, top: el.getBoundingClientRect().top }))
+        .sort((a, b) => a.top - b.top);
+      let row: typeof sorted = [];
+      const flush = () => {
+        if (row.length >= 2) {
+          strict.clear();
+          for (const kind of kinds)
+            if (row.some(({ el }) => el.querySelector(`[data-row="${kind}"]`) !== null)) strict.add(kind);
+          const cards = row.map(({ el }) => {
+            const parts: Partial<Record<(typeof kinds)[number], number>> = {};
+            for (const kind of kinds) {
+              const part = partOf(el, kind);
+              if (part) parts[kind] = firstLineTop(part);
+            }
+            return { desc: describe(el), parts };
+          });
+          out.push({ parent: describe(parent), cards });
+        }
+        row = [];
+      };
+      for (const item of sorted) {
+        const first = row[0];
+        if (first && item.top - first.top > tol) flush();
+        row.push(item);
+      }
+      flush();
+    }
+  }
+  return out;
 }

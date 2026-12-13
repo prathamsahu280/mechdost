@@ -24,7 +24,11 @@ export default defineConfig({
     trace: 'off',
     screenshot: 'off',
     // STATE_AUDIT_BROWSER=webkit: the iPhone 13 profile on WebKit (curated rows, e2e/state-audit/webkit-rows.ts).
-    ...(process.env.STATE_AUDIT_BROWSER === 'webkit' ? devices['iPhone 13'] : devices['Desktop Chrome']),
+    ...(process.env.STATE_AUDIT_BROWSER === 'webkit'
+      ? devices['iPhone 13']
+      : process.env.STATE_AUDIT_BROWSER === 'webkit-desktop'
+        ? devices['Desktop Safari']
+        : devices['Desktop Chrome']),
   },
   projects: [{ name: 'audit' }],
   webServer: {

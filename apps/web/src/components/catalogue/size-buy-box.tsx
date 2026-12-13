@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, CheckCircle2, Clock, MessageCircle, Truck } from 'lucide-react';
+import { CheckCircle2, Clock, MessageCircle, Truck } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { track } from '@/lib/analytics';
 import { signal } from '@/lib/compare/signal';
@@ -190,7 +190,7 @@ export function SizeBuyBox({
                     <label
                       key={s.sku}
                       data-size={s.sku}
-                      className={`press group/size relative flex min-h-14 cursor-pointer flex-col justify-center rounded-button border-2 px-3 py-2 text-sm text-ink has-checked:border-accent-button has-checked:bg-accent-soft has-checked:text-accent-soft-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
+                      className={`press relative flex min-h-14 cursor-pointer flex-col justify-center rounded-button border-2 px-3 py-2 text-sm text-ink has-checked:border-accent-button has-checked:bg-accent-soft has-checked:text-accent-soft-text has-checked:shadow-[inset_0_0_0_1px_var(--color-accent-button)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
                         s.inStock && !s.priceOnRequest
                           ? 'border-input-border'
                           : 'border-dashed border-input-border text-muted'
@@ -206,11 +206,7 @@ export function SizeBuyBox({
                         }}
                         className="sr-only"
                       />
-                      <Check
-                        aria-hidden="true"
-                        className="absolute top-1.5 right-1.5 hidden size-4 group-has-checked/size:block"
-                      />
-                      <span className="pr-5 leading-snug font-bold">{s.label}</span>
+                      <span className="leading-snug font-bold">{s.label}</span>
                       {price ? (
                         <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs">
                           <span className="font-bold">{price}</span>

@@ -463,7 +463,14 @@ export interface ServerEventProps
   /** A workshop marked the balance as paid in cash (finance and ops were alerted). */
   rsa_cash_marked: { requestCode: string; workshopId: string; amountPaise: number };
   rsa_late_capture: { requestCode: string; amountPaise: number; reason: 'cancelled' | 'settled' };
-  admin_rsa_settings_saved: { cityId: string; enabled: boolean; vehicleTypes: number; pincodes: number };
+  admin_rsa_settings_saved: {
+    cityId: string;
+    enabled: boolean;
+    vehicleTypes: number;
+    pincodes: number;
+    openDistricts: number;
+    extraPincodes: number;
+  };
   workshop_rsa_opt_in_saved: { workshopId: string; enabled: boolean };
   /** An individual mechanic's roadside profile (founder 2026-12-10): on/off and availability only; never a location. */
   mechanic_rsa_profile_saved: { applicationId: string; enabled: boolean; availableNow: boolean };
@@ -1259,6 +1266,11 @@ export const CLIENT_EVENT_SCHEMAS = {
   // "Order again" pressed on the account orders list or the order page (2026-11-22); the server records the outcome
   // as `order_again` (ids and counts), so this one is the UI action only.
   order_again_clicked: z.object({ code: id, source: z.enum(['list', 'page']) }).strict(),
+  // The reorder finished (founder 2026-12-13, Mechanic Network My orders): how many products are now in the cart
+  // and how many could not be added or are unavailable. Counts only.
+  order_reorder: z
+    .object({ items: z.number().int().min(0).max(99), unavailable: z.number().int().min(0).max(99) })
+    .strict(),
   // Open Chhattisgarh (decision 2026-12-09, spec 15): a customer typed a PIN code and was told local delivery, courier
   // delivery or unavailable (the reason for the last; never the PIN itself).
   pin_checked: z
@@ -1267,6 +1279,12 @@ export const CLIENT_EVENT_SCHEMAS = {
       reason: z.enum(['outside_state', 'unknown', 'switched_off']).optional(),
     })
     .strict(),
+  // Area-name search in a PIN field (decision 2026-12-13): how long the typed text was and how many suggestions came back
+  // (never the text itself), and which kind of suggestion was picked.
+  locality_search: z
+    .object({ len: z.number().int().min(0).max(40), results: z.number().int().min(0).max(12) })
+    .strict(),
+  locality_pick: z.object({ kind: z.enum(['post_office', 'neighbourhood', 'alias']) }).strict(),
   // A customer in a courier PIN was told there is no workshop or roadside responder near yet (which one, never where).
   service_unavailable_nearby: z.object({ kind: z.enum(['service', 'roadside']) }).strict(),
   // Order-placed receipt (decision 2026-12-04, receipt A): shown once per order (`animated` = it printed after the

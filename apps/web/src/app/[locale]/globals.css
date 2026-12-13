@@ -72,6 +72,28 @@
     row-gap: 0;
   }
 
+  /* Card rows align (founder 2026-12-10: card headings and their text "arent at the same level"): the generic form of
+     `.card-grid`. A list with `.card-rows` gives each item (and the one card element inside it, `.card-rows-item`)
+     `--card-rows` rows (default 2: title, body; set 3 with a foot or action row) as a subgrid of the list's grid, so a
+     wrapped title in one card pushes the body line of every card in that row down by the same amount. Text stays
+     left-aligned and nothing is truncated. Checked by the state audit's c-row-align rule. */
+  .card-rows > li,
+  .card-rows > li > .card-rows-item {
+    display: grid;
+    grid-row: span var(--card-rows, 2);
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  /* The list's own row gap is moved to the items' bottom margin (`--card-gap`, default 1rem = gap-4): a track with no
+     content in one row of cards (no status, no trust line) would otherwise still add the list gap twice. */
+  .card-rows {
+    row-gap: 0 !important;
+    margin-bottom: calc(var(--card-gap, 1rem) * -1);
+  }
+  .card-rows > li {
+    margin-bottom: var(--card-gap, 1rem);
+  }
+
   /* An item opened from the header search (lib/admin-hash-target.ts, 2026-12-06): marked for a moment with the focus
      ring and the soft accent; a programmatic focus on a plain row draws no other ring. */
   [data-search-hit] {
@@ -842,6 +864,11 @@ html[data-consent-open]:has([data-compare-tray][data-prompt]) body {
 html[data-consent-open] .assistant-launcher {
   visibility: hidden;
 }
+/* An open popover (product info sheet, filters) is a layer above the page: the assistant button steps aside instead of
+   sitting under its buttons for tools that read the page behind it (axe target-size, 2026-12-13). */
+html:has([popover]:popover-open) .assistant-launcher {
+  visibility: hidden;
+}
 /* The banner is server-rendered for every visitor; shown only while the choice is open (set before first paint by
    CONSENT_INIT_SCRIPT, then by the banner itself). */
 html:not([data-consent-open]) [data-consent-banner] {
@@ -1087,6 +1114,20 @@ html:has([data-compare-head]) {
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   column-gap: 0.75rem;
 }
+/* Header row: name, size and price are three shared rows (card rows align, founder 2026-12-10), so a product name that
+   wraps pushes the size and price of every product down alike. */
+.compare-head-row {
+  grid-template-rows: repeat(3, auto);
+}
+.compare-head-row > .compare-col {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+.compare-head-row > .compare-label {
+  grid-row: span 3;
+}
 .compare-label {
   grid-column: 1 / -1;
   padding: 0.75rem 0 0.25rem;
@@ -1100,6 +1141,22 @@ html:has([data-compare-head]) {
   font-weight: 800;
   letter-spacing: 0.02em;
   color: var(--color-muted);
+}
+/* "Recently viewed" row (founder 2026-12-13): a thin scrollbar that stays visible on desktop (themed), native on touch. */
+.recent-rail {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-muted) var(--color-line);
+}
+.recent-rail::-webkit-scrollbar {
+  height: 10px;
+}
+.recent-rail::-webkit-scrollbar-track {
+  background: var(--color-line);
+  border-radius: var(--radius-pill);
+}
+.recent-rail::-webkit-scrollbar-thumb {
+  background: var(--color-muted);
+  border-radius: var(--radius-pill);
 }
 .no-scrollbar {
   scrollbar-width: none;
@@ -1191,6 +1248,16 @@ html[data-consent-open] [data-compare-tray]:not([data-prompt]) {
 /* While the compare tray floats, the page ends with room for it, so nothing stays hidden under it (QA U9). */
 body:has([data-compare-tray]) main {
   padding-bottom: 4.5rem;
+}
+/* ...and at the very end of the page the footer clears it too: scrolled to the bottom, the tray used to sit over the
+   footer's legal line (state audit, sweep-overlap at the page end, 2026-12-13). --tray-h is the tray's measured height. */
+body:has([data-compare-tray]) {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom) + var(--tray-h, 3.5rem) + 1rem);
+}
+@media (min-width: 1024px) {
+  body:has([data-compare-tray]) {
+    padding-bottom: calc(var(--tray-h, 3.5rem) + 1.5rem);
+  }
 }
 
 /* A side card that sticks while the page scrolls (workshop booking form, cart summary) ends above the floating
@@ -1643,9 +1710,33 @@ html
     [role='searchbox'],
     [role='textbox']
   ):focus-visible {
-  /* No highlight at all on text fields (founder 2026-12-10: "just remove the highlighter on the input box completely
-     man"), accepted against WCAG 2.2 2.4.7 for keyboard users; the caret marks the field. */
+  /* No outline or ring on text fields (founder 2026-12-10: "just remove the highlighter on the input box completely
+     man"). Focus still shows, without a highlighter: the field's own border turns ink (--color-focus-field, ink on
+     light, light ink on dark; 3:1 or better against the field and the page, WCAG 2.2 1.4.11 and 2.4.7), plus the caret.
+     An invalid field is red until it is focused (the red message below it stays). 2026-12-13: the audit rule `focus` accepts this border change. */
   outline: none !important;
+}
+html
+  :is(
+    input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [type='file'],
+      [type='color'],
+      [type='button'],
+      [type='submit'],
+      [type='reset'],
+      [type='image'],
+      [type='hidden']
+    ),
+    textarea,
+    select,
+    [role='combobox']:not(button),
+    [role='searchbox'],
+    [role='textbox']
+  ):focus-visible {
+  border-color: var(--color-focus-field) !important;
 }
 
 /* "Ask MechDost" input (founder 2026-12-03: "the orange highlighter thing is overriding the send button … we just don't

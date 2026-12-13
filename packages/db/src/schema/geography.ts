@@ -1,5 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  doublePrecision,
+  index,
+  integer,
+  pgTable,
+  smallint,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import {
   PINCODE_AREA_MAX,
   PINCODE_AREA_MIN,
@@ -9,6 +20,13 @@ import {
   PINCODE_SERVED_MODES,
   PINCODE_SOURCES,
 } from '@mechdost/shared/geo';
+import {
+  LOCALITY_HI_SOURCES,
+  LOCALITY_KINDS,
+  LOCALITY_NAME_MAX,
+  LOCALITY_SOURCES,
+  LOCALITY_VIA,
+} from '@mechdost/shared/locality';
 import {
   createdAt,
   geographyPoint,
@@ -175,6 +193,75 @@ export const pincodeAreas = pgTable(
     index().on(t.cityId),
     // Point-in-polygon and the border-distance prefilter (`geom && ST_Expand(point, …)`).
     index('pincode_areas_geom_gix').using('gist', t.geom),
+  ],
+);
+
+/**
+ * Area names that lead to a PIN code (spec 15 "Area names", founder 2026-12-13: "the customers should be able to search
+ * by area name"). Every Chhattisgarh post office (India Post 2026, GODL-India), our Raipur neighbourhoods and curated
+ * aliases of well-known areas without a post office of their own (Mowa). One area name may lead to several PINs (Mowa:
+ * 492014 and 492008), one row each. `key_*` / `words_*` are folded copies of the names (`@mechdost/shared/locality`)
+ * the search compares with; the seed and the API fold with the same code. Public read through the API only (RLS on, no
+ * grant to the Supabase roles). Rows are never deleted; `admin_edited` rows are left alone by the seed.
+ */
+export const pincodeLocalities = pgTable(
+  'pincode_localities',
+  {
+    id: id(),
+    pincode: text()
+      .notNull()
+      .references(() => pincodes.pincode, { onDelete: 'restrict' }),
+    nameEn: text().notNull(),
+    nameHi: text(),
+    nameHiSource: text(),
+    kind: text().notNull(),
+    /** HO / SO / BO for a post office, else NULL. */
+    officeType: text(),
+    /** Lower = shown first among equal matches: alias 10, neighbourhood 20, head office 30, sub office 40, branch 60. */
+    rank: smallint().notNull(),
+    source: text().notNull(),
+    /** A centre point (aliases and neighbourhoods only; India Post coordinates are unreliable and not kept). */
+    lat: doublePrecision(),
+    lng: doublePrecision(),
+    /** How an alias got its PIN. */
+    via: text(),
+    keyEn: text().notNull(),
+    wordsEn: text().notNull(),
+    keyHi: text(),
+    wordsHi: text(),
+    adminEdited: boolean().notNull().default(false),
+    version: version(),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check('pincode_localities_pin_format', sql`${t.pincode} ~ '^[1-9][0-9]{5}$'`),
+    check('pincode_localities_kind_valid', sql`${t.kind} in (${inList(LOCALITY_KINDS)})`),
+    check('pincode_localities_source_valid', sql`${t.source} in (${inList(LOCALITY_SOURCES)})`),
+    check(
+      'pincode_localities_hi_source_valid',
+      sql`(${t.nameHi} is null and ${t.nameHiSource} is null) or (${t.nameHi} is not null and ${t.nameHiSource} in (${inList(LOCALITY_HI_SOURCES)}))`,
+    ),
+    check('pincode_localities_via_valid', sql`${t.via} is null or ${t.via} in (${inList(LOCALITY_VIA)})`),
+    check(
+      'pincode_localities_office_type',
+      sql`(${t.kind} = 'post_office') = (${t.officeType} is not null) and (${t.officeType} is null or ${t.officeType} in ('HO','SO','BO'))`,
+    ),
+    check(
+      'pincode_localities_name_len',
+      sql`char_length(${t.nameEn}) between 2 and ${sql.raw(String(LOCALITY_NAME_MAX))} and (${t.nameHi} is null or char_length(${t.nameHi}) between 1 and ${sql.raw(String(LOCALITY_NAME_MAX))})`,
+    ),
+    check('pincode_localities_hi_is_devanagari', sql`${t.nameHi} is null or ${t.nameHi} ~ '[\u0900-\u097F]'`),
+    check('pincode_localities_key_present', sql`char_length(${t.keyEn}) >= 1`),
+    check('pincode_localities_rank', sql`${t.rank} between 0 and 100`),
+    check('pincode_localities_latlng_pair', sql`(${t.lat} is null) = (${t.lng} is null)`),
+    // One row per name and PIN; the same name under two PINs is two rows.
+    uniqueIndex('pincode_localities_pin_key_uq').on(t.pincode, t.keyEn),
+    index('pincode_localities_key_prefix_idx').using('btree', sql`${t.keyEn} text_pattern_ops`),
+    index('pincode_localities_key_trgm').using('gin', sql`${t.keyEn} gin_trgm_ops`),
+    index('pincode_localities_words_trgm').using('gin', sql`${t.wordsEn} gin_trgm_ops`),
+    index('pincode_localities_key_hi_trgm').using('gin', sql`${t.keyHi} gin_trgm_ops`),
   ],
 );
 

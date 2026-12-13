@@ -16,6 +16,7 @@ import {
   parseColour,
   parseTokens,
   radiusScale,
+  rowAlign,
   sameComponent,
   spacingRhythm,
   loadTokens,
@@ -312,5 +313,53 @@ describe('customer-area source guards (consistency-a)', () => {
       walk(`components/${d}`);
     }
     expect(bad).toEqual([]);
+  });
+});
+
+describe('c-row-align (founder 2026-12-10)', () => {
+  const card = (desc: string, parts: Record<string, number>) => ({ desc, parts });
+  it('flags a body pushed down by a wrapped title (the home audience row)', () => {
+    const f = rowAlign([
+      {
+        parent: 'ul.grid',
+        cards: [
+          card('a "For customers"', { title: 100, body: 128 }),
+          card('a "For mechanics & garages"', { title: 100, body: 150 }),
+        ],
+      },
+    ]);
+    expect(f).toHaveLength(1);
+    expect(f[0]).toMatchObject({ rule: 'c-row-align', severity: 'P1' });
+    expect(f[0]?.detail).toContain('body first line tops differ by 22 px');
+  });
+  it('flags titles at different tops and each part separately', () => {
+    const f = rowAlign([
+      {
+        parent: 'ul',
+        cards: [
+          card('a', { title: 100, price: 200, action: 300 }),
+          card('b', { title: 110, price: 200, action: 320 }),
+        ],
+      },
+    ]);
+    expect(f.map((x) => x.detail.split(',')[1]?.trim().split(' ')[0])).toEqual(['title', 'action']);
+  });
+  it('accepts tops within 2 px and parts only one card has', () => {
+    expect(
+      rowAlign([
+        {
+          parent: 'ul',
+          cards: [card('a', { title: 100, body: 130, action: 400 }), card('b', { title: 101.5, body: 131 })],
+        },
+      ]),
+    ).toEqual([]);
+  });
+  it('ignores a single card and rows already aligned by a subgrid', () => {
+    expect(rowAlign([{ parent: 'ul', cards: [card('a', { title: 1, body: 90 })] }])).toEqual([]);
+    expect(
+      rowAlign([
+        { parent: 'ul', cards: [card('a', { title: 100, body: 140 }), card('b', { title: 100, body: 140 })] },
+      ]),
+    ).toEqual([]);
   });
 });

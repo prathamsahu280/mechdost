@@ -43,7 +43,7 @@ import { issueArrivalCode } from './arrival-code';
 import { ConflictError, NotFoundError, pgCode, ValidationError } from './errors';
 import { queueServiceReceivedEmail, queueServiceStatusEmail } from './email-events';
 import { resolveServiceNotices } from './notice-events';
-import { queueWorkshopBookingCancelled } from './service-notifications';
+import { queueWorkshopBookingCancelled, queueWorkshopNewRequest } from './service-notifications';
 import { recordServerEvent } from './events';
 import { localized } from './localized';
 import type { Tx } from './orders';
@@ -997,6 +997,12 @@ export async function createServiceRequest(
       code: created.code,
       userId: created.userId,
       workshopId,
+    });
+    await queueWorkshopNewRequest(tx, {
+      requestId: created.id,
+      code: created.code,
+      workshopId,
+      version: moved.version,
     });
     return { code: created.code, status: moved.status, version: moved.version, replayed: false };
   });

@@ -202,7 +202,7 @@ Server (same transaction; ids, codes, counts, enums only): `admin_reco_rule_save
 
 ## Product photos, cart and wishlist events (2026-11-15)
 
-Server (same transaction as the change; ids, codes and counts only): `product_photo_added { productId, photoId, by: staff|shop, status }`, `product_photo_removed { productId, photoId }`, `product_photo_reviewed { productId, photoId, decision, reasonCode|null }`, `product_photos_reordered { productId, count }`, `cart_merged { kept, added, dropped }`, `cart_replaced { lines, dropped }` (no prices), `wishlist_changed { productId, on, count }` (only real changes). Order again (2026-11-22): server `order_again { orderId, added, missing }` (order id and counts, in the same transaction as the cart change; no names, no prices); client `order_again_clicked { code, source: list|page }` (the UI action; the public order code is not personal data; the outcome is the server event, so the two are never summed), plus the generic `data-track` click `order_again_cart` on the "Go to cart" link. Client: `wishlist_toggled { slug, on, source: card|page|account }`, `wishlist_sign_in_prompted { slug }`; photo editor and queue buttons use `click` ids `product_photo_added_staff|added_shop|reordered|removed|approved|rejected`.
+Server (same transaction as the change; ids, codes and counts only): `product_photo_added { productId, photoId, by: staff|shop, status }`, `product_photo_removed { productId, photoId }`, `product_photo_reviewed { productId, photoId, decision, reasonCode|null }`, `product_photos_reordered { productId, count }`, `cart_merged { kept, added, dropped }`, `cart_replaced { lines, dropped }` (no prices), `wishlist_changed { productId, on, count }` (only real changes). Order again (2026-11-22): server `order_again { orderId, added, missing }` (order id and counts, in the same transaction as the cart change; no names, no prices); client `order_again_clicked { code, source: list|page }` (the UI action; the public order code is not personal data; the outcome is the server event, so the two are never summed), plus the generic `data-track` click `order_again_cart` on the "Go to cart" link. Mechanic Network (2026-12-13): client `order_reorder { items, unavailable }` (counts after a reorder; items = products now in the cart, unavailable = not added or unavailable), `ustaad_me_shortcut { to: orders|services }`, generic clicks `ustaad_nav_orders`, `ustaad_nav_services` (rail). Client: `wishlist_toggled { slug, on, source: card|page|account }`, `wishlist_sign_in_prompted { slug }`; photo editor and queue buttons use `click` ids `product_photo_added_staff|added_shop|reordered|removed|approved|rejected`.
 
 - **Workshops tier 3 (2026-11-15):** server events `service_bill_pay_started` (reserved), `service_bill_paid { requestCode, workshopId, amountPaise, via: online|workshop, method }`, `service_bill_payment_failed { requestCode, amountPaise, method }`, `service_bill_late_capture { requestCode, amountPaise, reason: settled|cancelled }`, `service_cancelled_by_staff { requestCode, workshopId, fromStatus, reasonCode, refundRequested }`; `service_status_changed` carries `by: admin` for a staff cancel. Click ids: `service_bill_pay_online`, `admin_service_routed_top`, `admin_service_routed_other`, `admin_service_cancelled`. Codes, ids and paise only.
 
@@ -382,7 +382,7 @@ the existing `ustaad_discover_searched { results }`. `data-track` names unchange
 
 Client (strict, `CLIENT_EVENT_SCHEMAS`): `reco_impression { surface, algo, count }` (a suggestion section half in view
 once), `reco_click { surface, algo, slug | null, position }` (a product or the fitting link opened from it),
-`recently_viewed_cleared { surface, count }`, `recently_viewed_toggled { on }` (device switch),
+`recently_viewed_cleared { surface, count }`, `recently_viewed_toggled { on }` (device switch), (tile opens are the existing `reco_click` with algo `recent`; the row's intro drift has no control and no event, 2026-12-13),
 `list_position_restored { pages }` (Back to a product list). Surfaces: `product`, `cart`, `search_empty`, `account`,
 `home`; algorithms: `similar`, `rule`, `copurchase`, `fitting`, `recent` (`RECO_SURFACES` / `RECO_ALGOS`). Sent by the
 lazy chunk from `data-reco-surface` / `data-reco-algo` / `data-reco-slug` on the server-rendered sections. Server:
@@ -685,3 +685,9 @@ shop lists the brand or category), `sell_on_order_rejected_no_shop {orderCode, r
 - **Roadside for mechanics (2026-12-10, spec 22):** every `rsa_*` server event above also carries `responderKind: workshop|mechanic`
   and `mechanicId` (for a mechanic `workshopId` is empty). New: `mechanic_rsa_profile_saved { applicationId, enabled, availableNow }`,
   `admin_mechanic_rsa_switched_off { applicationId }`; client `mechanic_rsa_offer_seen { requestCode }`. Never a location.
+
+## Area-name search events (2026-12-13)
+
+Client `locality_search {len, results}` (someone typed an area name in a PIN field: how many characters, how many suggestions
+came back; never the text) and `locality_pick {kind: post_office|neighbourhood|alias}` (a suggestion was chosen). Registered in
+`packages/shared/src/analytics.ts`. They answer "which kinds of names do customers use" and how often a search finds nothing.

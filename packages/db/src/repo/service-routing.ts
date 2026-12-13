@@ -6,7 +6,11 @@ import type {
 } from '@mechdost/shared/state';
 import { auditLog, serviceBills, serviceEvents, serviceRequests } from '../schema';
 import { queueServiceCancelledEmail } from './email-events';
-import { queueWorkshopBookingCancelled } from './service-notifications';
+import {
+  queueServiceWhatsApp,
+  queueWorkshopBookingCancelled,
+  queueWorkshopNewRequest,
+} from './service-notifications';
 import { recordServerEvent } from './events';
 import { requestRefundForServiceBill } from './refunds';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
@@ -167,9 +171,15 @@ export async function reassignServiceRequest(
         entityId: r.id,
         after: payload,
       });
+      await queueWorkshopNewRequest(tx, {
+        requestId: r.id,
+        code: r.code,
+        workshopId: w.id,
+        version: row.version,
+      });
       return { status: 'awaiting_workshop' as const, version: row.version };
     }
-    return transitionRequest(tx, {
+    const moved = await transitionRequest(tx, {
       request: r,
       to: 'awaiting_workshop',
       expectedVersion: version,
@@ -177,6 +187,13 @@ export async function reassignServiceRequest(
       patch: { workshopId: w.id, visitingMechanic: null },
       payload,
     });
+    await queueWorkshopNewRequest(tx, {
+      requestId: r.id,
+      code: r.code,
+      workshopId: w.id,
+      version: moved.version,
+    });
+    return moved;
   });
 }
 
@@ -195,7 +212,7 @@ export async function rejectServiceRequest(
   return db.transaction(async (tx) => {
     const r = await lockRequest(tx, scoped(input.scope, input.code));
     requireStatus(r, ['needs_routing']);
-    return transitionRequest(tx, {
+    const out = await transitionRequest(tx, {
       request: r,
       to: 'rejected',
       expectedVersion: input.expectedVersion,
@@ -204,6 +221,8 @@ export async function rejectServiceRequest(
       payload: { reasonCode: input.reasonCode },
       reasonCode: input.reasonCode,
     });
+    await queueServiceWhatsApp(tx, { requestId: r.id, event: 'service.closed', requestVersion: out.version });
+    return out;
   });
 }
 
@@ -276,6 +295,7 @@ export async function cancelServiceRequestByStaff(
       reasonCode: input.reasonCode,
       refundRequested: refundId !== null,
     });
+    await queueServiceWhatsApp(tx, { requestId: r.id, event: 'service.closed', requestVersion: out.version });
     await recordServerEvent(tx, 'service_cancelled_by_staff', {
       userId: input.staffUserId,
       cityId: r.cityId,

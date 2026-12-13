@@ -237,6 +237,17 @@ workshop ... its on the mechanic wether to accept it or not". Decision 2026-12-1
 
 ## Roadside from every Chhattisgarh PIN (2026-12-10, supersedes "Roadside from courier PIN codes")
 
+### Per district (founder 2026-12-10, "Pick districts in admin")
+
+Open all of Chhattisgarh is narrowed: a remote PIN is available only when its `pincodes.district` is in the city's
+`open_districts` or the PIN is in `extra_pincodes` (both on `rsa_city_settings`, edited in Admin > Roadside > Settings with a
+checklist of the 28 districts, en+hi names and PIN counts; `GET /v1/admin/roadside/districts` gives the counts). Defaults
+Raipur, Durg, Dhamtari plus the extra PINs Rajim 493885, Nawapara Rajim 493881, Fingeshwar 493992, Sikosa 491222, Dondi 491230,
+Khamaria 491338, Mahasamund 493445. Otherwise `RSA_OUT_OF_AREA` ("Roadside help isn't available in your area yet") from
+availability and create, one rule (`rsaRemoteAreaOpen` in `packages/shared/src/rsa-area.ts`). Raipur local PINs, requests already
+created, and the setting-off behaviour are unchanged. Coverage is by 6-digit PIN: every branch office (village) under an ON PIN
+is covered; lists in docs/research/roadside-area-check.md. Tests: `packages/db/test/roadside-open-districts.test.ts`.
+
 With `roadside.open_all_state` on (default) `GET /v1/roadside/availability` returns available for any active Chhattisgarh PIN
 whose fulfilment city has roadside on, with that city's vehicle types, problem types, advance and hours (`cityCode` = fulfilment
 city). Create from such a PIN stores the request in that city (pin within 30 km of the PIN centre, else `RSA_LOCATION_OUTSIDE`)

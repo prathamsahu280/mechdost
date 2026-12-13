@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { track } from '@/lib/analytics';
+import { PinAreaInput } from './pin-area-input';
 import { acceptPlace, isDemoCityPin, pinToLookUp, placeView, type PinPlace } from '@/lib/geo/pin-place';
 
 /**
@@ -84,6 +85,9 @@ export function AddressFields({
   const locale = useLocale();
   const [pin, setPin] = useState(initial?.pincode ?? '');
   const current = useRef(pin);
+  // A picked area name fills an empty "Street and area" line (never overwrites what the customer typed); the line and
+  // the PIN both stay editable (founder 2026-12-13).
+  const streetRef = useRef<HTMLInputElement>(null);
   const demoCity = t('demoCity');
   const demoState = t('demoState');
   const demoNames = { city: demoCity, state: demoState };
@@ -183,6 +187,7 @@ export function AddressFields({
         {label('street', t('street'))}
         <input
           {...aria('street')}
+          ref={streetRef}
           aria-required={streetRequired ? 'true' : undefined}
           defaultValue={initial?.street ?? ''}
           autoComplete="address-line2"
@@ -206,16 +211,16 @@ export function AddressFields({
       <div className="grid gap-4 min-[600px]:grid-cols-3">
         <div>
           {label('pincode', pincodeLabel ?? t('pincode'))}
-          <input
+          <PinAreaInput
             {...aria('pincode')}
             aria-required="true"
             value={pin}
-            onChange={(e) => {
-              change(e.currentTarget.value.replace(/\D/g, '').slice(0, 6));
+            onPinChange={change}
+            onAreaPick={(hit) => {
+              const street = streetRef.current;
+              if (street?.value.trim() === '') street.value = hit.name;
             }}
-            inputMode="numeric"
             autoComplete="postal-code"
-            maxLength={6}
             className={inputClass}
           />
           {pinHint ? <div id={id('pin-hint')}>{pinHint}</div> : null}

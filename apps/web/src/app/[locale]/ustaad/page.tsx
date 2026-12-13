@@ -51,7 +51,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** Shortcut tiles (spec 23 § 5 Home). Each opens its workstream's screen (B–E build them). */
 type ShortcutKey =
-  'ask' | 'jobs' | 'dukaan' | 'learn' | 'discover' | 'board' | 'network' | 'area' | 'saved' | 'pin' | 'card';
+  | 'ask'
+  | 'jobs'
+  | 'dukaan'
+  | 'learn'
+  | 'discover'
+  | 'board'
+  | 'network'
+  | 'area'
+  | 'saved'
+  | 'orders'
+  | 'services'
+  | 'pin'
+  | 'card';
 /** The first four are tiles; the rest open from "More" (UI upgrade U1, design § 3.1 item 3). */
 const VISIBLE = 4;
 const SHORTCUTS: readonly { key: ShortcutKey; icon: UstaadIconName; path: string }[] = [
@@ -65,6 +77,8 @@ const SHORTCUTS: readonly { key: ShortcutKey; icon: UstaadIconName; path: string
   { key: 'network', icon: 'network', path: '/ustaad/network' },
   { key: 'area', icon: 'area', path: '/ustaad/area' },
   { key: 'saved', icon: 'saved', path: '/ustaad/saved' },
+  { key: 'orders', icon: 'orders', path: '/ustaad/orders' },
+  { key: 'services', icon: 'services', path: '/ustaad/services' },
   { key: 'pin', icon: 'pin', path: '/ustaad/me/location' },
   { key: 'card', icon: 'card', path: '/ustaad/me' },
 ];

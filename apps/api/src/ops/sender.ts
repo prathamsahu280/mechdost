@@ -27,8 +27,10 @@ export interface OpsRecipients {
 export interface OpsSendInput {
   /** For logs and the idempotency key only. */
   code: string;
-  /** One copy per language (the caller builds it with `opsMessage`). */
-  message: (locale: 'en' | 'hi') => OpsMessage;
+  /** One copy per language (the caller builds it with `opsMessage`; a status report builds its nine variables). */
+  message: (locale: 'en' | 'hi') => OpsMessage | Record<string, string>;
+  /** Which template: the system alert (default) or the periodic status report (founder 2026-12-13). */
+  template?: 'alert' | 'report';
   channels: { whatsapp: boolean; email: boolean };
   recipients: OpsRecipients;
   /** Unique per alert (Resend's idempotency key: a retry after a lost answer is not a second mail). */
@@ -54,7 +56,6 @@ export function createOpsSender(deps: {
   const emailAdapter = deps.email
     ? createEmailAdapter(deps.email, deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {})
     : null;
-  const template = WHATSAPP_TEMPLATES['ops.system_alert'];
 
   async function sendWhatsApp(input: OpsSendInput): Promise<ChannelOutcome> {
     if (!input.channels.whatsapp) return 'skipped';
@@ -62,8 +63,10 @@ export function createOpsSender(deps: {
     const numbers = input.recipients.whatsapp.flatMap((n) => toWhatsAppNumber(n) ?? []);
     if (numbers.length === 0) return 'no_recipients';
     const locale = input.recipients.whatsappLocale;
-    const m = input.message(locale);
-    const values = template.params.map((p) => m[p]);
+    const template =
+      WHATSAPP_TEMPLATES[input.template === 'report' ? 'ops.status_report' : 'ops.system_alert'];
+    const m = input.message(locale) as Record<string, string>;
+    const values = template.params.map((p) => m[p] ?? '');
     if (values.some((v) => whatsAppParamProblem(v) !== null)) {
       log('error', 'ops_alert_whatsapp_bad_param', { code: input.code });
       return 'failed';
@@ -102,9 +105,9 @@ export function createOpsSender(deps: {
         channel: 'email',
         recipientUserId: null,
         recipient: r.email,
-        templateKey: 'ops_system_alert',
+        templateKey: input.template === 'report' ? 'ops_status_report' : 'ops_system_alert',
         locale: r.locale,
-        payload: { level: m.level, what: m.what, value: m.value, action: m.action },
+        payload: { ...m },
         attempts: 1,
         claimToken: 'ops',
       };

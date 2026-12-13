@@ -14,6 +14,12 @@ export type SettingSpec = { globalOnly?: true } & (
 
 export const OPERATIONAL_SETTINGS = {
   /**
+   * Periodic status report to the founder's WhatsApp (founder 2026-12-13): website status, visitors, sign-ups, orders.
+   * Every `hours` hours between 08:00 and 22:00 IST, plus a daily email at 22:00 IST (docs/runbooks/monitoring.md).
+   */
+  'ops.status_report_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  'ops.status_report_hours': { kind: 'int', min: 1, max: 12, default: 2, globalOnly: true },
+  /**
    * Track stock per shop (founder 2026-12-09: "the stocks per shop is a no go for now"). Off: shops only list which
    * products they sell and the price; nothing runs out and nothing is reserved or deducted. On: on-hand counts, holds
    * at checkout and decrement on accept, as before. Global only.

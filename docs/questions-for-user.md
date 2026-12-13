@@ -1454,3 +1454,22 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
 - **Q-ADMIN-IA-3 (Decision, P2) Hide the storefront header inside the admin** (logo links to the site)? Both options do.
 - **Q-ADMIN-IA-4 (Decision, P2) Phone navigation:** bottom bar (A) or two chip rows (B); which four items on the bar.
 - **Q-ADMIN-IA-5 (Decision, P3) Partners opens on the list; "Invite a seller" as a header button instead of a tab?**
+- **Q-RSA-DIST-1 (Decision, P2) Check the roadside area list.** Built default: districts Raipur, Durg, Dhamtari on, plus extra PINs
+  Rajim 493885, Nawapara Rajim 493881, Fingeshwar 493992, Sikosa 491222, Dondi 491230, Khamaria 491338, Mahasamund 493445 (58 PINs,
+  516 post-office localities; table in docs/research/roadside-area-check.md). Whole Dhamtari district is on, which includes Sihawa/Nagri
+  493778 about 116 km from Raipur. Ten PINs inside the 25 km net were left out because the directory coordinates look wrong
+  (listed in that file). Tell me which to add or remove, or switch districts in Admin > Roadside > Settings. Also optional: show the
+  village names under each PIN in the admin list (data exists, not built), and fix the poor PIN centres (a customer inside a PIN can
+  be refused as "outside this PIN" when the centre is wrong).
+
+## Area names (builder, 2026-12-13)
+
+- **Q-LOC-1 (Check, P2) Do the 13 curated area names point at the right PIN?** Built default: each alias (Mowa, Telibandha, Avanti Vihar,
+  Amlidih, Kota, Bhatagaon, Fafadih, Devendra Nagar, Samta Colony, Kabir Nagar, Civil Lines, Lalpur) got its PIN from an approximate
+  centre point checked against the PIN polygon; the points are not surveyed. Mowa leads to 492014 and 492008 as you found. Look at
+  the list in `packages/db/seed/pincode-localities.json` (kind alias) and tell me any that are wrong or missing.
+- **Q-LOC-2 (Task, P3) Hindi for the 4,385 post-office names.** Built default: rule-based Devanagari (marked `transliterated`), good enough
+  to search with, not reviewed. A Hindi speaker should skim `nameHi` for the town names people actually use.
+- **Q-LOC-3 (Decision, P3) An admin screen to add or fix area names?** Built default: none; the table has `admin_edited` ready. Say so if
+  staff should add names (for example a colony a customer asked for that is missing) without a developer.
+- **Q-LOC-4 (closed 2026-12-13)** Phone keyboard: numeric by default with a small keyboard-switch button in the field (built).

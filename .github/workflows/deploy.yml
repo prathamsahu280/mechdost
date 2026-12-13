@@ -159,7 +159,10 @@ jobs:
           scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
             deploy/compose.yml deploy/Caddyfile deploy/supabase-ca-2021.crt deploy/set-env.sh deploy/release.sh deploy/bot-report.sh "$SSH_USER@$HOST:/opt/mechdost/"
           scp -r -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
-            deploy/errors "$SSH_USER@$HOST:/opt/mechdost/"
+            deploy/errors deploy/watchdog "$SSH_USER@$HOST:/opt/mechdost/"
+          # The host watchdog (deploy/watchdog, runbook monitoring.md) runs the same script as the GitHub workflow.
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            .github/scripts/ops-watchdog.mjs "$SSH_USER@$HOST:/opt/mechdost/watchdog/"
           printf '%s' "$GHCR_TOKEN" | ssh_ "docker login ghcr.io -u '$GHCR_USER' --password-stdin" >/dev/null
           # Zero-downtime release (decision 2026-12-01, docs/runbooks/deploy.md § 4): deploy/release.sh writes
           # IMAGE_TAG into .env, pulls the new images, starts the idle blue/green slot of the API and the website,
@@ -183,6 +186,21 @@ jobs:
           ssh_() { ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "$SSH_USER@$HOST" "$@"; }
           sleep 45
           ssh_ 'cd /opt/mechdost && docker compose ps --all --format "{{.Service}} {{.State}} {{.Status}}"'
+      # Incident 2026-12-11..12: /health stayed green while every database route answered 504. After the switch (release.sh
+      # already smoke-tests the new slot and rolls back), prove it from the outside: deep health and two real database
+      # reads through the public address, each within 5 s, no 5xx.
+      - name: Public smoke test (database-backed routes)
+        run: |
+          fail=0
+          for u in https://api.mechdost.com/ready 'https://api.mechdost.com/v1/catalogue/products?limit=1' https://api.mechdost.com/v1/geo/pincode/492001; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$u" || true)
+            echo "$code $u"
+            case "$code" in 2??) ;; *) fail=1 ;; esac
+          done
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X POST -H 'content-type: application/json' -d '{"junk":true}' https://api.mechdost.com/v1/auth/password || true)
+          echo "$code POST /v1/auth/password"
+          case "$code" in 4??) ;; *) fail=1 ;; esac
+          [ "$fail" = 0 ] || { echo "::error::a database-backed route failed after the deploy: roll back with ./release.sh <previous sha> (docs/runbooks/deploy.md § 8)"; exit 1; }
           bad=$(ssh_ 'cd /opt/mechdost && docker compose ps --all --format "{{.Service}} {{.State}}"' | grep -v ' running$' || true)
           if [ -n "$bad" ]; then
             echo "::error::not running after 45 s: $bad"

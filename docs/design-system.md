@@ -43,7 +43,7 @@ Source: `style.css`, `premium.css`, `simple.css`, `service-hub.css`, `service-wo
 - Radii: hero 24px (18 mobile); cards 14–16px; tiles 12–15px; buttons 9px; dialogs 18px; inputs 7–8px; pills 20–25px.
 - Shadows: cards `0 4px 16px #101f3405`; hover `translateY(-4px/-5px)` + `0 16px 28px #101f3410`; dialog `0 20px 80px #102a4150`; header `0 2px 16px #101f3407`.
 - Transitions 0.2s; respect `prefers-reduced-motion` (concept disables all transitions).
-- Focus ring: `3px solid #e65325`, offset 3–4px, for buttons, links, tabs, cards and check/radio labels. **Text fields are the exception (founder 2026-12-10, "the orange highlight thing thats there on the input boxes please remove it from everywhere"):** input (not check, radio, range, file, colour, buttons), textarea, select and the combobox/searchbox/textbox roles show focus as a `2px solid var(--color-focus-field)` ring at offset 0, hugging the border (one global rule in `globals.css`; token `#101f34` light, `#e8eef5` dark; 3:1 or better on field and page, pinned by `tokens.test.ts` and `field-focus-neutral.test.ts`). The assistant's pill keeps its ink border. Error state stays a red border. Do not put `focus-visible:outline-focus` on a field.
+- Focus ring: `3px solid #e65325`, offset 3–4px, for buttons, links, tabs, cards and check/radio labels. **Text fields are the exception (founder 2026-12-10, updated 2026-12-13: no outline, no ring, but the border turns ink, "the orange highlight thing thats there on the input boxes please remove it from everywhere"):** input (not check, radio, range, file, colour, buttons), textarea, select and the combobox/searchbox/textbox roles draw no outline at all; focus shows as the field's own **border colour turning `--color-focus-field`** (one global rule in `globals.css`, not on `aria-invalid` fields, which keep their red border; a field with no border of its own sits in a `data-focus-host` wrapper that changes its border or an inset bottom line on `focus-within`; token `#101f34` light, `#e8eef5` dark; 3:1 or better on field and page, pinned by `tokens.test.ts` and `field-focus-neutral.test.ts`). The assistant's pill keeps its ink border. Error state stays a red border. Do not put `focus-visible:outline-focus` on a field.
 - Focus never gets lost or hidden (2026-11-03, web-design-guidelines review): an inline disclosure whose trigger is replaced (cancel order/booking, block/lift a customer) uses `useDisclosureFocus` (`apps/web/src/lib/use-disclosure-focus.ts`): focus moves to its first field on open and back to the trigger on close; when the form closes the whole flow, focus moves to the outcome panel (`tabIndex=-1`, `role="status"`). Fixed bottom UI reserves `scroll-padding-bottom` (tab bar 76px, plus 13rem while the privacy banner is open), so a focused element is never fully hidden (WCAG 2.4.11). A reopened privacy banner returns focus to "Privacy choices".
 
 ## Layout and chrome
@@ -323,6 +323,7 @@ Light theme only; the dark tokens and dark rendering are unchanged (the tokens t
 - **Page and well:** `--color-bg` `#eef2f7` (was `#edf1f5`), `--color-surface-alt` `#f5f7fa` (was `#e2e8ef`). Muted on them 5.47 / 5.73, ink 14.74 / 15.44.
 - **One card treatment:** `--shadow-card` = hairline ring + layered lift (`0 0 0 1px #101f340d, 0 1px 2px #101f340f, 0 10px 28px -18px #101f3433`); hover adds the same ring. The 1 px `border-line-card` on a `.shadow-card` element takes `--card-edge` (`transparent` in light, `--color-line-card` in dark), so the width stays (no layout shift) and the shadow's hairline is the edge.
 - **Selected state:** `--color-selected-bg` / `--color-selected-fg` = accent-soft `#fff0e9` / `#bf3c12` (4.88:1) in light; dark keeps its old chip pair `#243752` / `#e8eef5`. Used by the desktop nav's current item (the white chip is gone); filter chips, account and admin nav and the dock already used accent-soft.
+- **Selected state (no ticks, founder 2026-12-13):** chips, filter pills, tabs, size/pack pickers, vehicle and scope choosers show "selected" with tokens only: accent-soft fill + `accent` border + `accent-soft-text` bold (filter chips, pickers), ink fill + surface text (segmented/radio filters), or the semantic pair with a 1 px inset outline (condition buckets). Never a check glyph, a `Check` icon or a `::before` tick. State is announced by `aria-pressed` / `aria-selected` / `aria-current` / `checked`. Contrast: `accent` against `surface`, `bg` and `accent-soft` is pinned at 3:1 in light and dark (tokens test). A tick is for done, verified, matched, copied and action buttons only; `apps/web/test/no-selection-tick.test.ts` enforces it.
 - **Chrome:** `--shadow-header` is now hairline + soft shadow; new `--shadow-tab-bar` is its mirror, used by the partner bottom bar (its grey top rule is the transparent `--card-edge` in light). The shopper dock and header chip already float on `shadow-float` (no grey rule).
 - **Image framing:** `--radius-inset` 12 px for the product card's picture (card 16, padding 12). Workshop cards have no picture, so nothing to frame.
 - **Weight:** `.font-heading.font-bold` takes `--weight-heading-bold` (800 in light, 700 in dark; Hindi stays 700, the loaded Devanagari weight). Prices were already 800.
@@ -572,3 +573,59 @@ only; no layout shift; under `prefers-reduced-motion` the new state shows at onc
 ## Admin shell (2026-12-13, spec 08 "Admin shell")
 
 One side tree (264 px, sticky, own scroll) with collapsible workspaces; top bar 56 px; sticky section header (title, one line, queue chips, one primary action, tab row, filter row); content cards use the admin card (16/20 px). Selection is fill (soft accent) or an underline, never a tick; text fields show focus by border colour only. Badges: warning tint for waiting work, info tint for running work, numbers tabular. Compact money (K, L, Cr) on Home. Calm mode folds paragraphs over 90 characters behind "Details". No new colour, font or radius.
+
+## Card rows align (2026-12-10, founder: "the headings and the contents of the cards next to each other arent at the same level")
+
+Sibling cards in one visual row start their title, body, price, action and foot at the same top (within 2 px). A title that
+wraps to two lines in one card pushes the body line of every card in that row down by the same amount; text stays
+left-aligned and a title is never truncated to make this work.
+
+- **One shared pattern:** a list gets `.card-rows` (globals.css, the generic form of `.card-grid`). Each `<li>`, and the one card
+  element inside it marked `.card-rows-item`, spans `--card-rows` rows (default 2: title, body; set 3 for a foot or action row)
+  as a CSS subgrid of the list's grid. The icon tile sits left across the rows (`row-span-2 self-start`), so it lines up with
+  the first title line. Mark the parts `data-row="title|body|price|action|foot"` (headings and the first `p` after them are
+  found without a mark). Under 1024 px, where cards stack, every card is its own row group and the rule has nothing to compare.
+- **Link affordance:** a card that is one link hovers as a whole card (`hover:border-accent`); card titles carry no underline
+  on any card (the audience band underlined only the hovered title). A title underline is only for inline text links.
+- **Machine check:** state-audit rule `c-row-align` (P1, `e2e/state-audit/consistency.ts`, check `rowalign`, on every row at
+  390/768/1440 in light and dark). Exemption only with `data-consistency-exempt="<reason>"`.
+- Applied to: home "Who are you shopping for?" and the trust strip (see decisions 2026-12-10 "Card rows align" for the full list).
+
+## Fits every screen (founder 2026-12-10, decisions "Fits every screen")
+
+The header search dialog was cut off on a 100 % zoom laptop (a fixed 520 px body inside a `max-h` box with `overflow-hidden`).
+Rule: **nothing may depend on a tall window.** Every page, dialog, sheet, menu and bar works from 360 x 640 up.
+
+**Viewport matrix** (state audit, `STATE_AUDIT_FIT=WxH`, rules in `apps/web/e2e/state-audit/fit.ts`): 390x844, 768x1024,
+1440x900 (default rows) plus 1280x720, 1366x768, 1536x730 (1920x1080 at 125 % scaling), 1280x600, 360x640, 390x664 (phone
+with toolbars or keyboard), 1024x768 and 1920x1080. Key pages (home, shop, product, cart, checkout, roadside, admin home,
+partner shop home) run the whole matrix; the other pages run 1366x768 and 390x664. Chromium plus WebKit for home and checkout.
+
+**Dialog pattern.** A dialog, sheet, palette or popover is a flex column capped with `max-h-[calc(100dvh-<chrome>)]`
+(`dvh`, not `vh`, so phone toolbars count): header and footer `shrink-0`, the body `min-h-0 flex-1 overflow-y-auto`
+(`overscroll-contain`). Never a fixed inner height (`h-[520px]`) inside a max-height box, and never `overflow-hidden` on a
+box whose content can outgrow it. The primary button lives in the footer or at the bottom of the scroll region, so it is
+reachable by scrolling inside the dialog. Fixed bars (header, bottom tab bar, help bubble, cookie bar) keep the page's last
+controls clear with bottom padding. Type stays on the fixed scale (no `clamp()` sizes invented).
+
+**Floating layers and the end of the page (2026-12-13).** A fixed layer (compare tray, privacy banner, "Ask MechDost" button)
+always covers something while the page scrolls under it; that is how a floating layer works, so the audit's `sweep-overlap`
+rule counts a **fixed** panel only at the last scroll position, where nothing can move clear. The page therefore ends with
+room for every floating layer: `main` and the footer clear the compare tray (`body:has([data-compare-tray])` padding,
+`--tray-h`), the privacy banner reserves `--consent-h`, the launcher keeps its 80/144 px safe zone (`page-end.ts`
+`allowedEnd` adds the tray's room). **Sticky** panels (a side menu, a map column) are counted at every position: they
+stay over their column. Exempt by design: bars (header, docks), a wide sticky strip docked under the header (compare
+table header row) and its cells, controls of another fixed layer, and visually hidden (sr-only) text.
+
+**Gates (all in `fit.ts`, unit-tested):** `f-dialog-fit` (open layer inside the window, each control visible or reachable by
+scrolling inside it), `f-hscroll` (no sideways page scroll), `f-clip` (nothing cut by a box that cannot scroll),
+`f-sticky-cover` (no bar over a control at the end of the page), `f-above-fold-cta` (P2 note). Exempt only with
+`data-consistency-exempt="<reason>"`.
+
+## Recently viewed row (2026-12-13, founder picked look B)
+
+One horizontal row inside a `bg-pill` `rounded-card` panel: tiles sized by the row's container (about 2.3 visible on a phone, 4 from 576 px, 5 from 768 px; 200 to 230 px on desktop), 2-line name, 16 px price, `rounded-tile` white surface, picture on top, one-line
+name (13 px bold), price in the heading font. `scroll-snap-type: x mandatory`; the scrollbar is always visible (`.recent-rail`: thin, thumb
+`--color-muted` on `--color-line`). Header: title, then Clear as a text link (no border or fill; `accent-soft-text` token, 5.4:1 on white and 4.9:1 on the page in light, 9.7:1 on the dark surface; underline on hover and focus; 44 px target) and no Pause button. On a hover-capable mouse the row drifts once, slowly, for at most 4 s
+after it first comes into view (WCAG 2.2.2 five-second exemption); hover, press, click, wheel, focus or a key (anywhere on the page) stops it for the rest of the page view
+(rules: `docs/decisions.md` 2026-12-13, no Pause button); reduced motion or a touch device = no drift (phones keep peek and swipe). Light and dark use tokens only.

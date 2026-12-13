@@ -1139,7 +1139,12 @@
     "cancelUnavailable": "This order cannot be cancelled from this page.",
     "cancelUnavailableSupport": "If you need to cancel it, contact support and we will help.",
     "api_placedTotal": "Order total when placed: {amount}",
-    "api_payableTotal": "Still payable after rejected or cancelled parts: {amount}"
+    "api_payableTotal": "Still payable after rejected or cancelled parts: {amount}",
+    "againCapped": "{name}: only {available} can be delivered now, so that is what went in your cart",
+    "againUnavailable": "{name}: not available right now, it stays in your cart as unavailable",
+    "againPrices": "Prices are today's prices; you see the total before you pay.",
+    "againCappedTitle": "Quantity reduced",
+    "againUnavailableTitle": "Not available now"
   },
   "finder": {
     "title": "Where is your vehicle?",
@@ -3164,6 +3169,7 @@
     "notify_ev_ustaad_message_request": "Mechanic Network: message requests",
     "notify_ev_ustaad_question_answered": "Mechanic Network: your question was answered",
     "notify_ev_ustaad_account_notice": "Mechanic Network: notice about your account",
+    "notify_ev_ops_status_report": "MechDost team: status report",
     "notify_ev_ops_system_alert": "MechDost team: system alert",
     "notify_audience_customer": "To customers",
     "notify_audience_partner": "To shops",
@@ -3602,6 +3608,8 @@
     "api_set_service_remote_pincodes_enabled": "Accept service requests from Chhattisgarh PIN codes outside our delivery cities when a workshop is nearby",
     "api_set_roadside_remote_pincodes_enabled": "Accept roadside requests from Chhattisgarh PIN codes outside our delivery cities when a responder is nearby",
     "api_set_orders_remote_pincodes_enabled": "Accept orders from Chhattisgarh PIN codes outside our delivery cities (courier; you route each one)",
+    "api_set_ops_status_report_enabled": "Send the status report to WhatsApp (website status, visitors, sign-ups)",
+    "api_set_ops_status_report_hours": "Hours between status reports (08:00 to 22:00 IST)",
     "api_set_inventory_track_stock": "Track stock per shop (off: shops only list the products they sell)",
     "api_set_checkout_remote_shipping_paise": "Delivery charge for courier orders outside our delivery cities",
     "api_set_checkout_remote_delivery_days_min": "Courier delivery time, fewest days",
@@ -4035,6 +4043,12 @@
     "api_set_garage_own_photo_hidden_block_days": "My Vehicles: days without a new photo after a hide",
     "notify_ev_staff_application_new": "Staff alert: new application (Approve or View)",
     "notify_ev_staff_order_to_route": "Staff alert: new order to route (Route or View)",
+    "notify_ev_order_refund_processed": "Refund for an order is processed",
+    "notify_ev_service_refund_processed": "Refund for a service request is processed",
+    "notify_ev_service_closed": "Service request closed by MechDost",
+    "notify_ev_partner_order_cancelled": "Accepted order cancelled (for the shop)",
+    "notify_ev_partner_new_service_request": "New service request for a workshop",
+    "notify_ev_staff_roadside_to_route": "Staff alert: a roadside request needs a mechanic",
     "notify_ev_staff_order_back": "Staff alert: a shop gave an order back (Route or View)",
     "notify_audience_staff_alert": "To staff",
     "notify_group_customer": "Messages to customers",
@@ -4790,7 +4804,8 @@
     "tpl_ustaad_appeal_received": "Mechanic Network: appeal received",
     "tpl_ustaad_appeal_upheld": "Mechanic Network: appeal decided, decision stays",
     "tpl_ustaad_appeal_overturned": "Mechanic Network: appeal accepted",
-    "tpl_ops_system_alert": "System alert for the MechDost team"
+    "tpl_ops_system_alert": "System alert for the MechDost team",
+    "tpl_ops_status_report": "Status report for the MechDost team"
   },
   "reco": {
     "title": "Goes well with this",
@@ -7503,6 +7518,8 @@
     "help_service_remote_pincodes_enabled": "On: a customer in such a PIN code can request a service only if a verified workshop is within the search radius. Off: refused as before.",
     "help_roadside_remote_pincodes_enabled": "On: allowed only if an opted-in workshop responder covers the pin within its own radius. Off: refused as before.",
     "help_orders_remote_pincodes_enabled": "On: checkout accepts any Chhattisgarh PIN. The order lands in your queue tagged \"Outside delivery area\". Off: such PIN codes are refused as before.",
+    "help_ops_status_report_enabled": "On (default): the owner numbers get a short WhatsApp report every few hours between 08:00 and 22:00 IST, and an email summary at 22:00. The report says if the website or database is not answering. No personal data, numbers only.",
+    "help_ops_status_report_hours": "2 = a report at 08:00, 10:00, 12:00 and so on until 22:00 IST. Recipients are the numbers in System health.",
     "help_inventory_track_stock": "Off (default): a shop only says which products it sells and at what price. Nothing runs out, and nothing is reserved or taken off a shelf when an order is placed or accepted. A shop that cannot supply declines, and you reroute or refund. On: shops keep stock counts, orders hold stock and accepting takes it off the shelf, as before. Orders already placed finish correctly either way.",
     "help_checkout_remote_shipping_paise": "Charged once per shop part on orders to Chhattisgarh PIN codes we do not cover locally. Starts at the usual shop delivery charge.",
     "help_checkout_remote_delivery_days_min": "Shown to customers as \"usually N to M days\" for courier delivery.",
@@ -7680,7 +7697,7 @@
     "gps_unavailable": "This browser cannot share a location. Type your PIN code instead.",
     "gps_denied": "We could not read your location. Type your PIN code instead.",
     "closed_RSA_NOT_AVAILABLE": "Roadside help is not available here yet. Call MechDost and we will do our best.",
-    "closed_RSA_OUT_OF_AREA": "Roadside help does not cover this area yet. Call MechDost and we will do our best.",
+    "closed_RSA_OUT_OF_AREA": "Roadside help isn't available in your area yet. Call MechDost and we will do our best.",
     "closed_RSA_NO_RESPONDER_NEARBY": "No roadside help near you yet. Call MechDost and we will do our best.",
     "closed_RSA_CLOSED": "Roadside help is closed at this hour. Call MechDost and we will do our best.",
     "callSupport": "Call MechDost",
@@ -7758,7 +7775,7 @@
     "km": "km",
     "err_generic": "Something went wrong. Please try again.",
     "err_RSA_NOT_AVAILABLE": "Roadside help is not available here yet.",
-    "err_RSA_OUT_OF_AREA": "Roadside help does not cover this area yet.",
+    "err_RSA_OUT_OF_AREA": "Roadside help isn't available in your area yet.",
     "err_RSA_NO_RESPONDER_NEARBY": "No roadside help near you yet.",
     "err_RSA_CLOSED": "Roadside help is closed at this hour.",
     "err_RSA_VEHICLE_NOT_OFFERED": "Roadside help is not offered for this vehicle type.",
@@ -7808,6 +7825,11 @@
     "set_vehicleTypes": "Vehicle types offered, with the advance for each",
     "set_advance": "Advance (rupees)",
     "set_pincodes": "PIN codes covered (separate with commas)",
+    "set_districts": "Districts where roadside help is open",
+    "set_districtsHelp": "Applies when the whole state is open. Switch a district on to take roadside requests from its PIN codes. Raipur city PIN codes stay open as listed above.",
+    "set_districtPins": "({count} PINs)",
+    "set_extraPincodes": "Extra PIN codes open whatever their district (separate with commas)",
+    "set_extraPincodesHelp": "For single towns in a district that stays off, for example Rajim 493885.",
     "set_hours": "Hours",
     "set_alwaysOpen": "Open all day, every day",
     "set_opens": "Opens",
@@ -8054,7 +8076,9 @@
       "staffMemberOnlyTitle": "This page is for members",
       "staffMemberOnlyBody": "In the staff view you read the feed, questions, jobs and profiles. Creating, saving and messages are for members only.",
       "staffMemberOnlyAction": "Go to the network home",
-      "staffCityLabel": "City"
+      "staffCityLabel": "City",
+      "orders": "My orders",
+      "services": "My services"
     },
     "home": {
       "title": "Mechanic Network home",
@@ -8111,7 +8135,9 @@
       "railJobsEmpty": "No open jobs near you right now.",
       "trendingTitle": "Trending tags",
       "trendingEmpty": "No trending tags this week yet.",
-      "sc_board": "Top Ustaads"
+      "sc_board": "Top Ustaads",
+      "sc_orders": "My orders",
+      "sc_services": "My services"
     },
     "notifications": {
       "title": "Network notifications",
@@ -8505,7 +8531,9 @@
       "photoErrBig": "This photo is too big. Please choose a smaller one.",
       "photoErrBusy": "Too many uploads right now. Please try again a little later.",
       "photoErrGeneric": "The photo did not save. Please try once more.",
-      "photoErrRead": "This picture could not be opened. Please choose another one."
+      "photoErrRead": "This picture could not be opened. Please choose another one.",
+      "shortcutOrders": "My orders: buy again",
+      "shortcutServices": "My services: my requests"
     },
     "qa": {
       "title": "Ask the Ustaads",
@@ -11239,6 +11267,12 @@
       "history_error": "The winners did not load.",
       "copy_error": "The caption was not copied. Select it and copy by hand.",
       "no_votes": "No answers this month"
+    },
+    "orders": {
+      "title": "My orders",
+      "hint": "Everything you bought. Tap an order to see where it is, or order it again.",
+      "servicesTitle": "My services",
+      "servicesHint": "Your workshop service requests and where each one stands."
     }
   },
   "savings": {
@@ -11600,6 +11634,21 @@
     "act_razorpay": "Check the webhook secret in Razorpay",
     "act_tls": "Check the Caddy logs for certificate renewal",
     "act_resolved": "No action needed",
+    "status_ok": "all checks OK, slowest {ms} ms",
+    "status_down": "NOT OK: {what}",
+    "status_db_down": "database not answering",
+    "status_p_web": "website",
+    "status_p_api": "API",
+    "status_p_catalogue": "catalogue",
+    "status_p_pincode": "PIN lookup",
+    "status_p_db": "database",
+    "status_no_data": "-",
+    "outage_what_errors": "API errors (timeouts)",
+    "outage_what_db": "Database not answering",
+    "outage_value_errors": "{count} errors in 5 min",
+    "outage_value_db": "health check failing",
+    "outage_value_ok": "answering again",
+    "act_outage": "Restart the API: docker compose restart api_blue api_green",
     "v_pct": "{value}%",
     "v_seconds": "{value} min",
     "v_days": "{value} days left",
@@ -14160,5 +14209,23 @@
     "filterRemove": "Remove filter",
     "card_other": "Other",
     "workFeed": "Waiting for you, oldest first"
+  },
+  "areaSearch": {
+    "label": "PIN code or area name",
+    "placeholder": "PIN code or area name",
+    "hint": "Type a PIN code, or the name of your area.",
+    "listLabel": "Areas that match",
+    "found": "{count, plural, one {# area found} other {# areas found}}. Use the up and down arrows, then Enter.",
+    "none": "No area found. Check the spelling or type your PIN code.",
+    "searching": "Looking for areas…",
+    "picked": "{name}, PIN code {pin}",
+    "option": "{name} · {pin}",
+    "optionPlace": "{name} · {pin} ({place})",
+    "statusCourier": "Courier delivery",
+    "statusNone": "Not served yet",
+    "failed": "We could not look up areas right now. Type your PIN code instead.",
+    "toText": "Search by area name",
+    "toNumber": "Use the number keypad",
+    "areaKept": "Area: {name}. You can still change the PIN code."
   }
 }

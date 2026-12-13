@@ -50,6 +50,7 @@ describe('custom tokens', () => {
       claims: { staff_2fa: true },
     });
     expect(network).not.toHaveBeenCalled();
-    expect(ms).toBeLessThan(200);
+    // A network round trip would be hundreds of ms and the fetch stub is never called; CI runners get 5x headroom.
+    expect(ms).toBeLessThan(process.env.CI ? 1000 : 200);
   });
 });

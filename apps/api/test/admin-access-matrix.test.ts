@@ -96,7 +96,7 @@ const PANEL_PROBES: {
   },
   roadside: {
     queue: [{ path: '/admin/roadside/queue' }],
-    settings: [{ path: '/admin/roadside/settings?city=RPR' }],
+    settings: [{ path: '/admin/roadside/settings?city=RPR' }, { path: '/admin/roadside/districts' }],
   },
   partners: {
     invites: [{ path: '/admin/partner-invites' }],

@@ -354,9 +354,8 @@ function PartRow({
                 onClick={() => {
                   onChange({ bucket: on ? null : b });
                 }}
-                className={`press inline-flex min-h-11 items-center justify-center gap-1 rounded-button border px-2 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${on ? BUCKET_STYLE[b] : BUCKET_UNSELECTED}`}
+                className={`press inline-flex min-h-11 items-center justify-center gap-1 rounded-button border px-2 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${on ? `${BUCKET_STYLE[b]} shadow-[inset_0_0_0_1px_currentColor]` : BUCKET_UNSELECTED}`}
               >
-                {on ? <span aria-hidden="true">✓</span> : null}
                 {t(`bucket_${b}`)}
               </button>
             );

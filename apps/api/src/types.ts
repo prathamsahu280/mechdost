@@ -1,4 +1,5 @@
 import type { CacheTag } from './cache/public-cache-rules';
+import type { DbHealth } from './ops/db-health';
 import type { Keyring } from '@mechdost/db/crypto';
 import type { SignInThrottle } from './auth/signin-throttle';
 import type { Tx, UserRecord } from '@mechdost/db/repo';
@@ -49,6 +50,8 @@ export interface AppDeps {
   signInThrottle: SignInThrottle;
   /** Startup self-test of the sign-in wait script on the real Redis; `/ready` is 503 until it is `ok` (absent = none). */
   signInThrottleSelfTest?: () => 'pending' | 'ok' | 'failed';
+  /** Deep database check through the request pool (ops/db-health.ts); without it /ready pings directly. */
+  dbHealth?: DbHealth;
   /** Customer assistant model (spec 18); null unless ASSISTANT_ENABLED=true and the key is set → 503, the web falls back. */
   assistant?: AssistantModel | null;
   /** The assistant tools' read-only data access; absent = the repositories (tests inject a fake). */

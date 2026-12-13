@@ -17,6 +17,145 @@ small hooks in `admin-console.tsx`, `admin-page-header.tsx`, `admin-settings-wor
 `apps/web/test/admin-ia-trees.test.ts`. Proposal text with audit, research, trees and click depth lives in the agent scratchpad
 (`admin-ia/proposal.md`). Waiting for the founder to pick; see Q-ADMIN-IA-1..5 in `docs/questions-for-user.md`.
 
+## 2026-12-13 07:25 IST - Night ship ledger (lead): batch 1 live, roadside mechanics on, batch 2 merged here
+
+- **Live:** `f84eb587f` (pool lifetime back to 1 h, outage fix) and `874ee6c25` batch 1: no selection ticks site-wide, roadside profile "Saved." fix, deterministic clock and timing tests. CI and Deploy green; DB-backed endpoints about 0.4 s at +30 min.
+- **Production switch:** `roadside.mechanics_enabled` on for RPR (settings row plus `audit_log`, founder as actor) after the browser test reported SAFE TO SWITCH ON. `/v1/site/mechanic-mode` returns `roadside:true`.
+- **Merged on this branch, not pushed (batch 2):** Recently viewed (newest 8, bigger tiles, drift on fine pointers only) and search by area name (migration `0160_pincode_localities` with its snapshot). Before pushing: finish gates and full tests, apply 0160, run `pnpm db:seed:cg-pincodes` then `pnpm db:seed:pincode-localities` (dry run first), verify "Mowa" returns 492014 and 492008.
+- **Held for the founder:** WhatsApp gap branch (`order.routed` WhatsApp switch is already on in production, so wiring its sender starts messages to shops; six new templates need wording approval) and the outage guardrails branch (connection-pool change, ship in daytime with a watched soak of at least 2 h).
+- **Unfinished:** admin Option B production build (sections, locators and skills outstanding), Mechanic Network My orders and My services (cart DB tests and checks), UI consistency agent (still running at shutdown), per-order savings (not started).
+
+## 2026-12-13 - No ticks on selected controls (builder, branch `worktree-agent-a3f1d84e5dfd7abe6`; not pushed)
+
+Founder, on the admin delivery queue chips: "i hate this with a passion so this should be nowhere in the website" (the check on the
+selected chip; earlier, 2026-12-10, the wishlist heart). Removed every selection tick: admin delivery queue chips (also moved from
+ink-border/pill to the shared accent-soft + accent border), notification filter chips, admin COD status filter, workshop inspection
+condition buckets, Mechanic Network jobs filter chips, tyre/battery size and pack picker (corner Check), My Garage scope chip
+(`::before` tick). State stays in `aria-pressed` / `aria-current` / the radio's `checked`. New guard `apps/web/test/no-selection-tick.test.ts`;
+token pairs added to `tokens.test.ts`. Docs: design-system "Selected state (no ticks)", decision 2026-12-13. Kept ticks: done/verified/matched/
+copied/Accept meanings (list in the decision).
+
+## 2026-12-13 - Flaky clock/timing tests made deterministic (builder, branch `worktree-agent-a931571548191a4ea`; not pushed)
+
+- `packages/db/test/ustaad-staff-items.test.ts` active-day test: one fixed instant (noon IST), `last_active_at` cleared; no production change (the code already uses `Asia/Kolkata`).
+- `apps/api/test/vehicle-photos.test.ts` signed links: tamper flips to a different character (1 in 64 no-op before), exact expiry on a fixed clock.
+- Timing budgets get CI headroom: `assistant-faq-seed`, `custom-token-local`, `whatsapp-autoreply` (linear time), `auth-signin-speed` (larger D under CI). `devices-api` "once an hour" is relative to the wall clock only: no change. Learning L-CLOCK-1213.
+
+## 2026-12-13 - Search by area name in every PIN field (builder, branch `worktree-agent-a8cffb6f2877d5efc`; not pushed)
+
+Founder: "yes the customers should be able to search by area name" (after "do we have the pincode for mowa? or for saddu?").
+Migration 0160 `pincode_localities` (4,433 rows: 4,385 post offices, 35 neighbourhoods, 13 alias rows), seed
+`pnpm db:seed:pincode-localities`, repo `searchLocalities`, API `GET /v1/geo/localities`, shared folding `locality.ts`, web
+`PinAreaInput` wired in AddressFields (checkout, account, quotes, seller application), workshop finder, booking form, roadside
+request. Decision 2026-12-13, specs 12/14/15, deploy runbook, CLAUDE.md. Verified 2026-12-13 in a real browser on a local API-mode harness (checkout, roadside, workshop finder; 390 and 1440, en and hi; 28 checks per run incl. axe, no shift, keyboard) and `pin-area-search.spec.ts` 8/8; found and fixed MISSING_MESSAGE areaSearch (pages pick message namespaces). Open: Q-LOC-1..3. Lead: apply 0160, run
+`pnpm db:seed:cg-pincodes` then `pnpm db:seed:pincode-localities` on production; e2e `pin-area-search.spec.ts` needs an API-mode build.
+
+## 2026-12-13 - UI review round 2 (builder, branch `worktree-agent-afd29aeba7d629832`; not pushed)
+
+Founder: "and also the ui review was it done?" and "properly scrutinize the admin pages for the ui consistency checks". Ran the state audit
+(all rules) at 1366x768 and 390x664 (deduped sample, light, en) and 1440 (134 rows, light and dark, en and hi), then fixed at the source.
+Findings by rule before to after (finding lines; final run: 1366x768 230 rows 0, 390x664 281 rows 0, 1440 121 rows 0): `sweep-overlap`
+1,230 to 0 (rule semantics fixed, page ends with room for the compare tray), `focus` 333 to 0 (field border turns ink; audit timing
+fixed), `c-radius` 97 to 0, `c-spacing` 101 to 0, `paired-align` 9 to 0, `c-icon` 9 to 0, `c-component` 3 to 0, axe 4 to 0, `hindi` 3 to 0,
+console 404s: 28 missing vehicle thumbnails added. WebKit (iPhone 390x664, Desktop Safari 1440x900) run on home, shop, product, cart,
+checkout, roadside, account, admin home: Safari-only finding fixed (panel close did not return focus to the opener); the rest were audit
+timing artefacts, fixed in the harness. Admin baseline on today's admin (about 440 rows, real-mode build, 5 sets) and the new
+`API-ADM-ROLES` row: see the lead's report; admin pages are not restyled (the redesigned admin ships separately).
+Decision 2026-12-13 (field focus = border colour; floating layers judged at the page end), design-system "Focus ring" and "Fits every
+screen", runbook ui-test-catalogue 9.16, website-testing learnings L-UIREVIEW-1213a-f. Next: re-run the admin sets
+(`docs/runbooks/ui-test-catalogue.md` 9.16) after the redesigned admin merges.
+
+## 2026-12-13 - DB outage guards, host watchdog, status report (builder, branch `worktree-agent-abcae76593cbf4958`; not pushed)
+
+Incident 2026-12-11/12 (30 h of 504s, nobody told). Pool lifetime back to 1 h; self-healing pool (`createSelfHealingDb`, 3 failures
+in 60 s); deep `/ready` (2 s, cached 5 s) as API image health check; `release.sh` post-switch smoke test with rollback + public smoke
+step in Deploy; in-process outage watchdog; host systemd watchdog `deploy/watchdog`; status report (2-hourly WhatsApp 08-22 IST, 22:00
+email) with settings `ops.status_report_*` and template `ops_status_report` (not submitted). Policy in decisions 2026-12-13 and
+deploy.md § 8; write-up `docs/runbooks/incidents/2026-12-12-db-pool-504.md`. Next: lead merges, installs the host watchdog, submits the
+template, adds `/ready` to the GitHub watchdog `WATCH_EXTRA_URLS`.
+
+## 2026-12-13 - WhatsApp gap audit and six new templates (builder, branch `worktree-agent-aa7fb13a13cd93968`; not pushed)
+
+Founder: switch on the newly approved WhatsApp messages and look for more. Audit table in spec 10 "WhatsApp gap audit"; decision
+2026-12-13. Wired the approved but unsent `order.routed` (shops). Drafted and wired six must-have templates: `order_refund_processed`,
+`service_refund_processed`, `service_request_closed`, `partner_order_cancelled`, `partner_new_service_request`,
+`staff_roadside_to_route` (catalogue, en + hi bodies, Meta copy, admin labels, senders with the one gate, tests). Next for the lead:
+show the wording to the founder, then `pnpm wa:templates --submit --yes`, `--status --save`, and switch the events on. Open: nice-to-have
+list in the spec (shop half-time reminder, staff refund-overdue and ticket alerts, application rejected for applicants without email).
+
+## 2026-12-13 - Mechanic Network My orders / My services + reorder stock cap (builder, worktree branch; not pushed)
+
+Founder: "in the mechanic network sidebar maybe we can add my order my service ... from that he can reorder too". Routes `/ustaad/orders`, `/ustaad/services` (rail entries, Me shortcuts, Home More), shared list components `record-lists.tsx`; reorder/merge now cap at stock and report `capped`/`unavailable`; events `ustaad_nav_orders|services`, `order_reorder`; state-audit rows API-USTAAD-ORDERS/SERVICES. Spec 23 § 5, decisions 2026-12-13. Next: lead merges; run the Playwright state audit and hindi-coverage for the two new paths.
+
+## 2026-12-11 00:55 IST - Night ship: roadside districts live, card rows + responsive fit pushed
+
+LIVE ec29f1cb: roadside switched on per district (Raipur, Durg, Dhamtari) plus extra PINs (Rajim 493885, Nawapara
+493881, Fingeshwar 493992, Sikosa 491222, Dondi 491230, Khamaria 491338, Mahasamund 493445); migration 0159 and the
+district backfill applied; Jagdalpur/Ambikapur out of area. Search palette fits short laptop windows. Pushed 2a4af74d:
+card rows align (shared `.card-rows` subgrid, audit rule `c-row-align`, 21 rows fixed) and fit rules (`f-dialog-fit`,
+`f-hscroll`, `f-clip`, `f-sticky-cover`, viewport matrix incl. 1366x768, 1280x600, 1536x730, 360x640). Home trust strip
+hidden in the home layout. Demos waiting for the founder: recently viewed (branch @97e85a74b) and admin IA (@772edb944).
+Flaky to fix: `ustaad-staff-items.test.ts` across IST midnight.
+
+## 2026-12-10 - Fits every screen: fit rules and viewport matrix (builder, branch `worktree-agent-aa576d7f5365b886d`; not pushed)
+
+Founder: "yeah so u gotta make the whole website responsive right" (search palette clipped on his laptop; fixed in e53ee4acb).
+New `apps/web/e2e/state-audit/fit.ts` (`f-dialog-fit`, `f-hscroll`, `f-clip`, `f-sticky-cover` P1, `f-above-fold-cta` P2; unit
+tests `test/state-audit-fit.test.ts`), run on every audit row; `STATE_AUDIT_FIT=WxH` (+ `STATE_AUDIT_FIT_ONLY=1`) runs a deduped row
+sample at any window size. Matrix result and fixes in the lead's report; assistant launcher is icon-only from 1024 to 1439 px
+(it covered content at 1366), search palette hints 13 px (scale). Docs: design-system "Fits every screen", decision 2026-12-10,
+website-testing learning L-FIT-1210. Next: lead merges; run the matrix after any new dialog or sheet.
+
+## 2026-12-10 - Roadside per district (builder, branch `worktree-agent-ad7bcee748ab17fab`; not pushed)
+
+Founder: "Bhilai durg, Rajim aur Dhamtari arang and not jagdalpur, ambikapur". Migration 0159 (`open_districts`, `extra_pincodes` on
+`rsa_city_settings`), shared `rsa-area.ts` (28 districts en+hi, defaults, the one rule), `remoteRoadsideCentre` returns `areaOpen`,
+availability + create use it, admin checklist in Roadside > Settings, `GET /admin/roadside/districts` (PIN counts),
+`pnpm db:seed:cg-districts` (dry run default). Decision 2026-12-10 "Roadside per district". Tests: roadside-open-districts (new),
+roadside-open-state, admin-access-matrix. Lead: apply migration 0159, run the district backfill (docs/runbooks/deploy.md), see
+docs/research/roadside-area-check.md. Open: Q-RSA-DIST-1.
+
+## 2026-12-10 - Card rows align: c-row-align rule + shared .card-rows subgrid (builder, branch `worktree-agent-ae0dc3674807b7015`; not pushed)
+
+Founder: "headings and the contents of the cards next to each other arent at the same level ... check all". New P1 rule `c-row-align`
+(check `rowalign`, in `BASE_CHECKS`; `STATE_AUDIT_CHECKS`, `STATE_AUDIT_WIDTHS`, `STATE_AUDIT_THEMES` env filters for a fast crawl);
+crawl of the demo site found 21 failing groups (home audiences, trust strip, route, workshops, mechanics band, categories,
+recently viewed; /mechanics, /partners, /business/*, compare header, My Garage vitals/perks/parts, account headings, /workshops
+promises); all fixed with the shared `.card-rows` subgrid (globals.css) and the audience-card underline removed (card hover only).
+Final crawl 1,712 rows 0 findings. Docs: design-system "Card rows align", decisions 2026-12-10, runbook ui-test-catalogue 9.14,
+learnings (advisor + website-testing). Screenshots before/after: scratchpad `row-align/`. Open: signed-in screens (garage, account)
+were crawled in the audit states only, not screenshotted; the floating assistant button over compare prices (`covered`) and
+`sweep-overlap` notes are pre-existing and untouched.
+
+## 2026-12-13 - Recently viewed: no Pause button, once-only 4 s intro drift (design builder, same branch; not pushed)
+
+Founder: "we keep the auto scroll and only hovering over it would stop it or if we click on one of the items". Pause/Play, its strings and the event
+removed; drift is a once-per-page-view intro of at most 4 s (under the 5 s WCAG 2.2.2 exemption) on hover-capable pointers (WCAG 2.2.2 exemption), stopped for good by hover, press, click,
+wheel/scroll, focus or key. Rules `lib/recent-drift.ts` + tests. Decision 2026-12-13 (last entry), design-system and spec 12 updated.
+
+## 2026-12-13 - Recently viewed final round: drift on fine pointers only, skills run, a11y fixes (design builder, same branch; not pushed)
+
+Founder go-ahead ("go ahead with whatever u found on the research ... following the hard rules and the skills"). Drift only for `(hover: hover) and (pointer: fine)`
+and not under reduced motion; Pause/Play only where it runs; event `recently_viewed_drift_toggled`. Skills invoked as skills: mechdost-advisor,
+ui-ux-pro-max, accessibility-lead (keyboard, aria, contrast, performance specialists), core-web-vitals (measure-js), web-design-guidelines,
+shadcn-component-review, website-testing, verification-before-completion. Fixed from review: glide-back inside the loop, focus resync, list role,
+scroll padding, price separator, chunk guard, focus after the Pause button goes away; from the audit: section `min-w-0` and a positioned scroller
+(hidden text widened the page). Decision 2026-12-13 (final), learnings L-RV-DEMO-1 and T-RV-1/2.
+
+## 2026-12-13 - Recently viewed: look B as one scrolling row with drift, cap 20 (design builder, branch `worktree-agent-a23f0b8c8abed9e9e`; not pushed)
+
+Follow-up 2026-12-13: fewer, bigger tiles (2.3 / 4 / 5 by container), newest 8 shown, research-2 with fetched sources, decisions entry added.
+Founder picked B + autoscroll + visible scrollbar + "last 10 or 20" cap. Switch and look A removed; one row, themed always-visible scrollbar,
+slow drift with Pause/Play (en + hi), pauses on hover/focus/touch/off-screen/reduced motion, resumes after 8 s. `RECENT_MAX` 20, `RECENT_SHOW` 12.
+Decision 2026-12-13, design-system section added. Tests: recent-drift (new), recently-viewed-layout (rewritten), shared personalisation (cap/trim).
+
+## 2026-12-10 - Recently viewed: demo looks A and B (design builder, branch `worktree-agent-a23f0b8c8abed9e9e`; not merged, not pushed)
+
+Founder: "look for designs about it on the web and improve it too". Two demo-only looks behind `?rv=a|b|current` (remembered in this
+browser, demo build only; production unchanged): A = swipeable rail of tiles with prev/next, B = image-first tiled panel. Same data,
+Clear, switch and tracking. New keys `recent.prev` / `recent.next` (en + hi). Plan: `docs/superpowers/plans/2026-12-10-recently-viewed.md`.
+Waiting for the founder's pick; no decisions entry until then. `next dev` 500s on `/` and product pages (`t.raw`, known), so the demo runs as a production build.
+
 ## 2026-12-10 - Roadside from every Chhattisgarh PIN, admin routes (builder, branch `worktree-agent-ab20c2d437bbf1939`; not pushed)
 
 Founder: "too little pin codes in roadside help" then "All of Chhattisgarh, admin routes". Settings `roadside.open_all_state` (default on)

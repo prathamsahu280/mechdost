@@ -957,3 +957,9 @@ primary action in the existing header slot) and one tab row of the section's own
 page today; a production build should have each section declare them and support `?tab=`), a Ctrl+K palette over sections and settings
 categories, settings categories grouped into four areas, phone patterns (A bottom bar + drawer, B two chip rows). Code in
 `apps/web/src/components/portal/admin-ia/`. Decision 2026-12-10 and Q-ADMIN-IA-1..5.
+
+## Status report settings (2026-12-13, founder)
+
+Settings (global only, Settings page): `ops.status_report_enabled` (default on) and `ops.status_report_hours` (1 to 12, default 2).
+The worker sends the report to the System health WhatsApp numbers every N hours between 08:00 and 22:00 IST and an email
+summary at 22:00 IST (runbook `monitoring.md`). Both settings are labelled in English and Hindi like every setting.

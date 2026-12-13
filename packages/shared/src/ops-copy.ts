@@ -103,3 +103,56 @@ export function opsMessage(
     action: opsActionText(code, locale, resolved),
   };
 }
+
+/**
+ * The in-process outage watchdog's messages (incident 2026-12-11..12). Not a monitor code (those live in the database
+ * and die with it): fixed phrases, sent by `apps/api/src/ops/outage-watchdog.ts` straight to Meta and Resend.
+ */
+export function opsOutageMessage(
+  cause: 'errors' | 'db',
+  kind: 'alert' | 'resolve',
+  count: number,
+  locale: Locale,
+): OpsMessage {
+  const c = tree(locale);
+  const what = c[cause === 'db' ? 'outage_what_db' : 'outage_what_errors'] ?? '';
+  if (kind === 'resolve')
+    return {
+      level: opsLevelText('resolved', locale),
+      what,
+      value: c.outage_value_ok ?? '',
+      action: c.act_resolved ?? '',
+    };
+  return {
+    level: opsLevelText('critical', locale),
+    what,
+    value:
+      cause === 'db'
+        ? (c.outage_value_db ?? '')
+        : fill(c.outage_value_errors ?? '', { count: String(count) }),
+    action: c.act_outage ?? '',
+  };
+}
+
+export type StatusProbe = 'web' | 'api' | 'catalogue' | 'pincode' | 'db';
+
+/** The status report's `site` words: everything fine (with the slowest probe), or which checks failed. */
+export function opsStatusSite(
+  failed: readonly StatusProbe[],
+  slowestMs: number | null,
+  locale: Locale,
+): string {
+  const c = tree(locale);
+  if (failed.length === 0)
+    return fill(c.status_ok ?? '', { ms: slowestMs === null ? '-' : String(Math.round(slowestMs)) });
+  const what = failed.map((p) => c[`status_p_${p}`] ?? p).join(', ');
+  return fill(c.status_down ?? '', { what });
+}
+
+export function opsStatusDbDown(locale: Locale): string {
+  return tree(locale).status_db_down ?? '';
+}
+
+export function opsStatusNoData(locale: Locale): string {
+  return tree(locale).status_no_data ?? '-';
+}

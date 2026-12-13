@@ -268,8 +268,7 @@ export function AdminCodRequests({ actor }: { actor: string }) {
                 }}
                 className="sr-only"
               />
-              {/* Not colour alone: the chosen filter also carries a tick. */}
-              {status === f ? <span aria-hidden="true">✓</span> : null}
+              {/* Selected = ink fill (no tick, founder 2026-12-13); the radio keeps the state for screen readers. */}
               {t(`status_${f}`)}
             </label>
           ))}

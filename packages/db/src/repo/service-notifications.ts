@@ -13,7 +13,12 @@ import { queueWhatsApp } from './whatsapp-send';
  * 2026-11-29): each still waits for Meta's approval of that language and the staff switch in Admin → Notifications.
  */
 export type ServiceWhatsAppEvent =
-  'service.estimate_sent' | 'service.proposed' | 'service.ready' | 'service.billed';
+  | 'service.estimate_sent'
+  | 'service.proposed'
+  | 'service.ready'
+  | 'service.billed'
+  // Staff cancelled or rejected the request (gap audit 2026-12-13): no work will happen, the customer must hear it.
+  | 'service.closed';
 
 export async function queueServiceWhatsApp(
   tx: Tx,
@@ -67,6 +72,33 @@ export async function queueWorkshopBookingCancelled(
     await queueWhatsApp(tx, {
       event: 'service.workshop_cancelled',
       dedupeKey: `service.workshop_cancelled:${input.requestId}:${p.userId}:v${String(input.version)}:whatsapp`,
+      to: { userId: p.userId, phone: p.phone, locale: p.language === 'hi' ? 'hi' : 'en' },
+      payload: { requestCode: input.code },
+    });
+  }
+}
+
+/**
+ * A service request now waits for this workshop to propose a time (the customer picked it, or staff sent it; gap audit
+ * 2026-12-13): WhatsApp `partner.new_service_request` to every active person of the workshop with a phone. Called inside
+ * the transaction of the move, once per person, workshop and request version. Only the request code goes out.
+ */
+export async function queueWorkshopNewRequest(
+  tx: Tx,
+  input: { requestId: string; code: string; workshopId: string | null; version: number },
+): Promise<void> {
+  if (!input.workshopId) return;
+  if (!(await notificationChannelEnabled(tx, 'partner.new_service_request', 'whatsapp'))) return;
+  const people = await tx
+    .selectDistinct({ userId: users.id, phone: users.phone, language: users.language, status: users.status })
+    .from(userRoles)
+    .innerJoin(users, eq(users.id, userRoles.userId))
+    .where(eq(userRoles.workshopId, input.workshopId));
+  for (const p of people) {
+    if (p.status !== 'active' || !p.phone) continue;
+    await queueWhatsApp(tx, {
+      event: 'partner.new_service_request',
+      dedupeKey: `partner.new_service_request:${input.requestId}:${p.userId}:${input.workshopId}:v${String(input.version)}:whatsapp`,
       to: { userId: p.userId, phone: p.phone, locale: p.language === 'hi' ? 'hi' : 'en' },
       payload: { requestCode: input.code },
     });

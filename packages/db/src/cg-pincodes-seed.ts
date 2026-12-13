@@ -1,4 +1,4 @@
-import { eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { DEVANAGARI_RE, inIndia, isPincode, PINCODE_AREA_MAX, PINCODE_AREA_MIN } from '@mechdost/shared/geo';
 import type { Tx } from './repo/orders';
 import * as s from './schema';
@@ -117,5 +117,71 @@ export async function upsertCgPincodes(db: Tx, f: CgPincodeFile): Promise<CgSeed
       });
     }
     return { inserted: fresh.length, existing: f.pincodes.length - fresh.length };
+  });
+}
+
+export interface CgDistrictBackfill {
+  /** PINs in the file whose `pincodes.district` was empty and is (or, on a dry run, would be) filled. */
+  filled: { pincode: string; district: string }[];
+  /** PINs in the file that already have a district (left alone, whatever it says). */
+  alreadySet: number;
+  /** PINs in the file that are not in the database at all (the seed adds them; this never does). */
+  missing: number;
+}
+
+/**
+ * Fill `pincodes.district` where it is empty, from the seed file's district of each PIN (roadside districts, founder
+ * 2026-12-10, read this column). ADD-ONLY: a district that is already set (seed or an admin edit) is never changed, no
+ * row is inserted, nothing else on the row is touched. One transaction under an advisory lock; each fill is audited.
+ */
+export async function backfillCgDistricts(
+  db: Tx,
+  f: CgPincodeFile,
+  opts: { dryRun: boolean },
+): Promise<CgDistrictBackfill> {
+  const problems = cgFileProblems(f);
+  if (problems.length > 0) throw new Error(`CG PIN code file refused: ${problems.join('; ')}`);
+  const names = new Map(f.districts.map((d) => [d.key, d.en]));
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('seed:cg-districts', 0))`);
+    const rows = await tx
+      .select({ pincode: s.pincodes.pincode, district: s.pincodes.district })
+      .from(s.pincodes)
+      .where(
+        inArray(
+          s.pincodes.pincode,
+          f.pincodes.map((p) => p.pincode),
+        ),
+      );
+    const have = new Map(rows.map((r) => [r.pincode, r.district]));
+    const out: CgDistrictBackfill = { filled: [], alreadySet: 0, missing: 0 };
+    for (const p of f.pincodes) {
+      if (!have.has(p.pincode)) out.missing += 1;
+      else if (have.get(p.pincode)) out.alreadySet += 1;
+      else {
+        const district = names.get(p.district);
+        if (district) out.filled.push({ pincode: p.pincode, district });
+      }
+    }
+    if (opts.dryRun) return out;
+    for (const x of out.filled) {
+      // The condition keeps it add-only even if an admin set the district between the read and this write.
+      const done = await tx
+        .update(s.pincodes)
+        .set({ district: x.district })
+        .where(and(eq(s.pincodes.pincode, x.pincode), isNull(s.pincodes.district)))
+        .returning({ pincode: s.pincodes.pincode });
+      if (done.length === 0) continue;
+      await tx.insert(s.auditLog).values({
+        actorUserId: null,
+        actorRole: 'system',
+        action: 'pincode.district_backfilled',
+        entity: 'pincode',
+        entityId: x.pincode,
+        before: { district: null },
+        after: { district: x.district },
+      });
+    }
+    return out;
   });
 }

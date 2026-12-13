@@ -160,6 +160,10 @@ export function baselineMocks(c: AuditCase): Mock[] {
     ...roadsideQuietMocks(),
     // The screens added 2026-11-24 → 29 (COD, delivery jobs, Ustaad notice, devices, shop strip …): quiet answers.
     ...lateQuietMocks(),
+    // The admin shell's own loads (2026-12-13 audit: unmocked calls failed ~100 admin rows with a P0): the city picker,
+    // the partner lists, payouts, the search-destinations setting, the staff WhatsApp switch. Calm answers; the
+    // analytics audience and ops health answer 403, which both panels treat as "leave it out".
+    ...adminShellQuietMocks(),
     // Vehicle picker lists, saved vehicles and the admin Vehicles panel (founder 2026-12-01): calm answers.
     ...vehicleQuietMocks(c),
   ];
@@ -170,20 +174,16 @@ export function baselineMocks(c: AuditCase): Mock[] {
  * from the first case of the row (the calm default state), so there is one source per screen. Admin bar rows get
  * the admin screens first, account bar rows the other signed-in screens first; the rest follow.
  */
+/** Rows that open every admin section (or a role's sections): each screen is answered from its section row's mocks. */
+const SECTION_PAGE_ROWS = new Set(['API-ADM-SCROLL', 'API-ADM-HEADER', 'API-ADM-ROLES']);
 let sectionCases: AuditCase[] | null = null;
 function navSectionMocks(c: AuditCase): Mock[] {
-  const scroll = c.code === 'API-ADM-SCROLL' || c.code === 'API-ADM-HEADER';
+  const scroll = SECTION_PAGE_ROWS.has(c.code);
   if (!c.code.startsWith('API-NAV-') && !scroll) return [];
   sectionCases ??= (() => {
     const seen = new Set<string>();
     return buildCases().filter((x) => {
-      if (
-        !x.realApi ||
-        x.code.startsWith('API-NAV-') ||
-        x.code === 'API-ADM-SCROLL' ||
-        x.code === 'API-ADM-HEADER' ||
-        seen.has(x.code)
-      )
+      if (!x.realApi || x.code.startsWith('API-NAV-') || SECTION_PAGE_ROWS.has(x.code) || seen.has(x.code))
         return false;
       seen.add(x.code);
       return true;
@@ -199,4 +199,32 @@ function navSectionMocks(c: AuditCase): Mock[] {
 /** Everything the mocked API answers for one case: its row's mocks first, then the baseline (first match wins). */
 export function auditMocksFor(c: AuditCase): Mock[] {
   return [...mocksFor(c), ...navSectionMocks(c), ...baselineMocks(c)];
+}
+
+/** What the admin shell and the partner pages load next to their own screen (answered quietly: nothing to show). */
+export function adminShellQuietMocks(): Mock[] {
+  const empty = (path: RegExp, body: unknown): Mock => ({
+    method: 'GET',
+    path,
+    reply: (): Reply => ({ body }),
+  });
+  const forbidden = (path: RegExp): Mock => ({
+    method: 'GET',
+    path,
+    reply: (): Reply => ({ status: 403, code: 'FORBIDDEN' }),
+  });
+  return [
+    empty(/^\/admin\/scope\/cities$/, {
+      cities: [{ code: 'RPR', name: 'Raipur', nameHi: 'रायपुर' }],
+      all: true,
+    }),
+    empty(/^\/admin\/me\/whatsapp-alerts$/, { enabled: true, hasVerifiedPhone: true }),
+    empty(/^\/admin\/mechanics$/, { mechanics: [] }),
+    empty(/^\/admin\/mechanics\/roadside$/, { profiles: {} }),
+    empty(/^\/admin\/workshop-changes$/, { changes: [] }),
+    empty(/^\/admin\/payouts\/entries$/, { entries: [], nextCursor: null, totalPaise: 0 }),
+    empty(/^\/admin\/site\/search-destinations$/, { value: null, version: null }),
+    forbidden(/^\/admin\/analytics\/audience$/),
+    forbidden(/^\/admin\/ops-health$/),
+  ];
 }

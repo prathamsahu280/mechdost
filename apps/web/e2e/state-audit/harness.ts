@@ -34,6 +34,8 @@ import {
 } from './geometry.ts';
 import {
   analyseConsistency,
+  collectRowFacts,
+  rowAlign,
   collectConsistencyFacts,
   countByRule,
   focusRing,
@@ -49,7 +51,9 @@ import {
   sweepPositions,
   type SweepFinding,
 } from './scroll-sweep.ts';
+import { analyseFit, collectFitFacts, parseFitViewport, defaultHeight } from './fit.ts';
 import { isBlockedOriginNoise } from './console-noise.ts';
+import { isWebkitRun } from './webkit-rows.ts';
 import { dismissCheck } from './dismiss.ts';
 import { filledFieldValue } from './fill-values.ts';
 import { echoedWords, withoutEcho } from './hindi-echo.ts';
@@ -262,6 +266,18 @@ export async function clickPartnersTab(scope: TabScope, tab: string): Promise<vo
 
 export async function settle(page: Page) {
   await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+  // Hydration first: a row that rewrites page text (the stress states) before React has attached would make React
+  // report a text mismatch (#418). WebKit hydrates later than Chromium, which showed it on the iPhone run (2026-12-13).
+  await page
+    .waitForFunction(
+      () => {
+        const root = document.querySelector('main') ?? document.body;
+        return Object.keys(root).some((k) => k.startsWith('__reactFiber'));
+      },
+      undefined,
+      { timeout: 5_000 },
+    )
+    .catch(() => undefined);
   await page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -512,10 +528,13 @@ export interface ApiHooks {
   prepare(page: Page, c: AuditCase): Promise<string[]>;
 }
 
-export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: ApiHooks): Promise<void> {
+export async function runCase(page: Page, base: AuditCase, info: TestInfo, api?: ApiHooks): Promise<void> {
+  // STATE_AUDIT_FIT=1366x768 runs the row at that window (fit.ts); otherwise the row's own width and the default height.
+  const fitVp = parseFitViewport(process.env.STATE_AUDIT_FIT);
+  const c: AuditCase = fitVp ? { ...base, width: fitVp.w } : base;
   const allowKnown = process.env.STATE_AUDIT_KNOWN === 'allow';
   const now = Date.now();
-  await page.setViewportSize({ width: c.width, height: c.width < 768 ? 844 : 900 });
+  await page.setViewportSize({ width: c.width, height: fitVp ? fitVp.h : defaultHeight(c.width) });
   // The saved theme is the opposite of the system one, so a lost choice shows; reduced motion measures the
   // final state of every transition (T7).
   await page.emulateMedia({ colorScheme: c.theme === 'light' ? 'dark' : 'light', reducedMotion: 'reduce' });
@@ -546,11 +565,24 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
   // API screens first open what the case names (a refund, a shop), then the shared form step fills or submits.
   const notes = api ? await api.prepare(page, c) : [];
   notes.push(...(await prepare(page, c)));
-  if (c.state.stress && c.state.stress !== 'none')
+  // A component that appears after hydration (the compare hint, the admin edit bar) can take WebKit a moment longer.
+  await page
+    .locator(c.scope)
+    .first()
+    .waitFor({ state: 'attached', timeout: 4_000 })
+    .catch(() => undefined);
+  if (c.state.stress && c.state.stress !== 'none') {
+    // Boundaries below the fold hydrate lazily and WebKit is slower at it: rewriting their text first makes React report a
+    // hydration text mismatch (#418) that is the row's own doing, not the page's (2026-12-13, iPhone run).
+    if (isWebkitRun()) await page.waitForTimeout(2_500);
     await page.evaluate(applyStress, { scope: c.scope, stress: c.state.stress, locale: c.locale });
+  }
 
   const findings: Finding[] = [];
-  const has = (k: string) => (c.checks as readonly string[]).includes(k);
+  // STATE_AUDIT_CHECKS=rowalign: run only the listed checks (a fast crawl of one rule across every row).
+  const only = (process.env.STATE_AUDIT_CHECKS ?? '').split(',').filter(Boolean);
+  const has = (k: string) =>
+    (c.checks as readonly string[]).includes(k) && (only.length === 0 || only.includes(k));
   // The privacy banner hides the compare tray below 1024 px until it is answered (decision 2026-11-14): by design.
   const trayWaits =
     c.code === 'SHOP-TRAY' &&
@@ -590,6 +622,46 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
   // Interaction cases measure while the pointer or focus holds.
   notes.push(...(await interact(page, c, local)));
 
+  const fitOnly = process.env.STATE_AUDIT_FIT_ONLY === '1';
+  // Fit layer (fit.ts): open layers inside the window, no sideways scroll, nothing cut, no bar over a control.
+  {
+    const facts = await page.evaluate(collectFitFacts, { scope: c.scope, cta: true });
+    const fit = analyseFit(facts);
+    notes.push(
+      `fit ${String(facts.viewport.w)}x${String(facts.viewport.h)}: ${String(facts.layers.length)} open layers, ${String(facts.layers.reduce((n, l) => n + l.actions.length, 0))} controls in them`,
+    );
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    const seen = new Set<string>();
+    for (const f of fit) {
+      const key = `${f.rule}|${f.where}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({ rule: f.rule, severity: f.severity, where: f.where, detail: f.detail });
+    }
+  }
+
+  if (fitOnly) {
+    // STATE_AUDIT_FIT_ONLY=1: open the layer, run the fit rules only (fast matrix runs); skip every other check.
+    for (const n of notes.filter((x) => x.startsWith('fit ')))
+      info.annotations.push({ type: 'fit', description: n });
+    const shot = info.outputPath('fit.png');
+    if (findings.some((f) => f.severity === 'P1')) await page.screenshot({ path: shot });
+    await info.attach('fit-findings', {
+      body: JSON.stringify({ id: c.id, state: describeCase(c), vp: fitVp, notes, findings }, null, 2),
+      contentType: 'application/json',
+    });
+    expect(
+      findings.filter((f) => f.severity === 'P1').length,
+      [
+        `${c.id} · ${describeCase(c)}`,
+        ...findings.map((f) => `${f.severity} ${f.rule} · ${f.where} · ${f.detail}`),
+      ].join('\n'),
+    ).toBe(0);
+    return;
+  }
+
   // Whole-component measurement.
   findings.push(
     ...(await page.evaluate(auditDom, {
@@ -616,12 +688,16 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
   // per row that `scripts/state-audit-consistency-summary.mjs` totals.
   const focusRings: FocusFact[] = [];
   const consistency: ConsistencyFinding[] = [];
-  const wantsConsistency = has('paired') || has('consistency');
+  const wantsConsistency = has('paired') || has('consistency') || has('rowalign');
   if (wantsConsistency) {
     const facts = await page.evaluate(collectConsistencyFacts, { scope: c.scope, max: 3000 });
     const all = analyseConsistency(facts, [], loadTokens(), c.theme);
     consistency.push(...all.filter((f) => (f.rule === 'paired-align' ? has('paired') : has('consistency'))));
   }
+
+  // c-row-align (founder 2026-12-10): sibling cards in one row start titles, bodies, prices and actions together.
+  if (has('rowalign'))
+    consistency.push(...rowAlign(await page.evaluate(collectRowFacts, { scope: c.scope })));
 
   if (has('sync'))
     for (const p of [
@@ -681,6 +757,18 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
     const max = Math.max(8, c.sweep);
     for (let i = 0; started && i < max; i++) {
       await page.keyboard.press('Tab');
+      // Reduced motion (set above) makes every transition 0.01 ms, but a transition still starts on the next frame: a
+      // field's border colour reads as the resting colour until then (2026-12-13), so wait two frames before measuring.
+      await page.evaluate(
+        () =>
+          new Promise<void>((r) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                r();
+              });
+            });
+          }),
+      );
       const f = await page.evaluate(focusFacts, { scope: c.scope });
       if (!f.inScope) break;
       if (has('consistency')) {
@@ -737,14 +825,13 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
       });
       const first = await page.evaluate(collectSweepFacts, { grids: true, max: 1500 });
       sweep.push(...analyseGridLeak(first.grids));
-      for (const y of positions) {
+      for (const [i, y] of positions.entries()) {
         await page.evaluate(async (to) => {
           window.scrollTo(0, to);
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         }, y);
-        sweep.push(
-          ...analyseSweep((await page.evaluate(collectSweepFacts, { grids: false, max: 1500 })).facts),
-        );
+        const at = (await page.evaluate(collectSweepFacts, { grids: false, max: 1500 })).facts;
+        sweep.push(...analyseSweep({ ...at, atEnd: i === positions.length - 1 }));
       }
       await page.evaluate(() => {
         window.scrollTo(0, 0);
@@ -776,7 +863,24 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze()
       .catch(() => null);
-    for (const v of result?.violations ?? [])
+    // axe measures target size against the page painted beneath a top-layer popover or dialog (the tab bar "covers" the
+    // popover's own button: elementFromPoint says it does not). Such a node is not a finding (2026-12-13).
+    const violations: NonNullable<typeof result>['violations'] = [];
+    for (const v of result?.violations ?? []) {
+      if (v.id !== 'target-size') {
+        violations.push(v);
+        continue;
+      }
+      const inTop = await page.evaluate(
+        (sels) =>
+          sels.map(
+            (q) => document.querySelector(q)?.closest('[popover]:popover-open, dialog[open]') !== null,
+          ),
+        v.nodes.map((n) => String(n.target[n.target.length - 1] ?? '')),
+      );
+      if (inTop.some((x) => !x)) violations.push(v);
+    }
+    for (const v of violations)
       findings.push({
         rule: `axe:${v.id}`,
         severity: v.impact === 'critical' || v.impact === 'serious' ? 'P1' : 'P2',
@@ -787,7 +891,9 @@ export async function runCase(page: Page, c: AuditCase, info: TestInfo, api?: Ap
 
   if (has('hindi') && c.locale === 'hi') {
     const text = (await page.evaluate(scopeText, { scope: c.scope })).join('\n');
-    const words = latinOffenders(withoutEcho(text, echoedWords(c.path)));
+    const words = latinOffenders(
+      withoutEcho(text, echoedWords(c.path, c.state.query ? [c.state.query] : [])),
+    );
     if (words.length > 0)
       findings.push({
         rule: 'hindi',

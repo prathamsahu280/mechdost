@@ -1,5 +1,6 @@
 import { istParts } from './time';
 import type { VehicleType } from './vehicles';
+import { RSA_DEFAULT_EXTRA_PINCODES, RSA_DEFAULT_OPEN_DISTRICTS } from './rsa-area';
 
 /**
  * Roadside assistance contracts (spec 22; design 2026-11-24). Codes, not free text (hard rule 16): the label of every
@@ -125,6 +126,10 @@ export interface RsaSettings {
   billDisputeEnabled: boolean;
   problemTypes: RsaProblemType[];
   sosPhone: string | null;
+  /** District names (`CG_DISTRICTS[].en`) switched on for roadside when the state is open (founder 2026-12-10). */
+  openDistricts: string[];
+  /** Single PINs switched on whatever their district (Rajim). */
+  extraPincodes: string[];
   version: number;
 }
 
@@ -145,6 +150,8 @@ export function defaultRsaSettings(): RsaSettings {
     billDisputeEnabled: false,
     problemTypes: [...RSA_PROBLEM_TYPES],
     sosPhone: null,
+    openDistricts: [...RSA_DEFAULT_OPEN_DISTRICTS],
+    extraPincodes: [...RSA_DEFAULT_EXTRA_PINCODES],
     version: 0,
   };
 }

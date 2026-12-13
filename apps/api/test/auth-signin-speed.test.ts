@@ -24,7 +24,9 @@ import {
   type ErrorJson,
 } from './helpers';
 
-const D = 400;
+// Each outside call costs D; the budget allows 6.5 serial calls. A larger D on shared CI runners keeps the 0.5 D
+// slack (scheduler noise) from ever reaching one more call (7 D), so the serial-call count is still what is proven.
+const D = process.env.CI ? 1000 : 400;
 const wait = <T>(v: T) =>
   new Promise<T>((resolve) => {
     setTimeout(() => {

@@ -44,7 +44,7 @@ export function CategoryTiles({
             {t('viewAll')}
           </ButtonLink>
         </div>
-        <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <ul className="card-rows mt-8 grid grid-cols-2 gap-3 [--card-gap:0.75rem] [--card-rows:3] sm:grid-cols-3 lg:grid-cols-6">
           {CATEGORY_KEYS.map((key) => {
             const slug = CATEGORY_SLUGS[key];
             return (
@@ -53,12 +53,14 @@ export function CategoryTiles({
                   href="/shop"
                   query={{ category: slug }}
                   data-track={`home_category_${slug}`}
-                  className="group press reveal flex h-full min-h-[150px] flex-col items-center justify-center gap-3 rounded-tile border border-line-card bg-surface px-3 py-4 text-center shadow-card transition duration-[var(--duration-base)] hover:-translate-y-1 hover:border-accent-soft hover:shadow-card-hover"
+                  className="card-rows-item group press reveal min-h-[150px] justify-items-center content-center rounded-tile border border-line-card bg-surface px-3 py-4 text-center shadow-card transition duration-[var(--duration-base)] hover:-translate-y-1 hover:border-accent-soft hover:shadow-card-hover"
                 >
                   <IconTile glyph={icons[key] ?? CATEGORY_KEY_KIND[key]} size="lg" />
-                  <span>
-                    <span className="block text-[15px] font-bold text-ink">{c(key)}</span>
-                    <span className="mt-1 block text-[11px] leading-snug text-muted">{hints(key)}</span>
+                  <span data-row="title" className="mt-3 block text-[15px] font-bold text-ink">
+                    {c(key)}
+                  </span>
+                  <span data-row="body" className="mt-1 block text-[11px] leading-snug text-muted">
+                    {hints(key)}
                   </span>
                 </LocalLink>
               </li>

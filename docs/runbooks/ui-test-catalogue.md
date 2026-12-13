@@ -954,6 +954,7 @@ Founder (2026-12-01, iPhone): the "+91" box on sign-up was taller than the numbe
 
 - **`paired` (P1, fails the row).** `paired-align`: for every element with a visible box, siblings under one parent that are horizontally adjacent (gap -2 to 12 px) and overlap vertically by more than half of the shorter one form a "control group" when at least one is a control (input, select, textarea, button, `[role=combobox|button]`, or a wrapper holding exactly one) and the other is a control or a visible box (border or background: prefix, suffix, addon). Equal height and equal top within 1 px, else the finding names both elements and the px difference. Absolute and fixed elements are skipped. **Exempt** a pair with `data-align-exempt` on either element (or an ancestor) only when the difference is the design, e.g. a tall textarea beside a send button anchored to its bottom; say why in a comment. New row `API-LOGIN-FLOW` (sign-in, sign-up phone step, forgot choice, forgot by phone and by email, signed out, real sign-in build) covers the screen of the founder's report.
 - **`consistency` (P2, notes only, never fails a row).** Rules `c-height` (field heights 40/44/48/56, buttons from 36 px 40/44/48/52/56), `c-font` (type scale, line height 0.95-1.8 x size), `c-radius` (the `--radius-*` tokens, 0 or fully round), `c-colour` (text, background and border equal a token colour of the active theme, tolerance 6/255; images, gradients and `data-user-content` skipped), `c-icon` (16/17/18/20/24), `c-spacing` (flex/grid gaps and card padding in multiples of 4), `c-component` (elements sharing a marker: `data-slot`, `press`, `rounded-card`, `rounded-tile`, `rounded-button`; the minority variant is reported when 60 % or more agree), `c-focus` (3 px solid `--color-focus`, offset 3 px, from the Tab sweep). Colours and radii are parsed from `packages/ui/src/tokens.css` (`parseTokens`), the single source; the scales are constants at the top of `consistency.ts` derived from this design system. Every message gives the element, the value found and the allowed set. **Exempt** with `data-consistency-exempt="<reason>"` (reason mandatory, reviewed in the PR) on the element or an ancestor; `data-user-content` skips font and colour.
+- **`rowalign` (P1, fails the row; founder 2026-12-10).** Rule `c-row-align`: sibling cards (li, article, section, a, button, or divs that carry `data-row` parts) with the same tag and class under one grid/flex parent, in one visual row (tops within 2 px), start each part they share at one top within 2 px: title, body, price, action, foot (the first line of the part's text). Parts are `data-row="title|body|price|action|foot"`, else the first h2-h6 or `[role=heading]` (title) and the first `p` after it (body), else a `font-heading` span that is the card's first text and the next smaller text. A part that some card of the row marks is never guessed on a card that lacks it. Under 1024 px cards stack (each its own row), so nothing is compared. Fix with the shared `.card-rows` subgrid (globals.css; `--card-rows` rows, `--card-gap`), never truncation; exempt only with `data-consistency-exempt="reason"`. Fast crawl of this rule alone: `STATE_AUDIT_CHECKS=rowalign STATE_AUDIT_WIDTHS=390,768,1024,1440 STATE_AUDIT_THEMES=light STATE_AUDIT_PORT=<port of a `next start` build> STATE_AUDIT_CONSISTENCY=<dir>` (the audit needs a production build; dev mode fails on precompiled messages); the findings are in the per-row consistency files.
 - **Summary.** Each row writes `consistency/<id>-<worker>.json` (counts per rule and up to 200 findings; directory = `STATE_AUDIT_CONSISTENCY`, default `test-results/consistency`). `node apps/web/scripts/state-audit-consistency-summary.mjs <dir…>` prints a table of counts per check per page plus the most frequent findings (the workflow appends it to the job summary and uploads the files). The lead hands the founder that list.
 - **WebKit (iPhone 13 profile).** `STATE_AUDIT_BROWSER=webkit` switches both audit configs (`playwright.state-audit.config.ts`, `playwright.state-audit-api.config.ts`) to `devices['iPhone 13']` and runs only the curated rows in `e2e/state-audit/webkit-rows.ts` at phone widths (<= 480): sign-in/sign-up/forgot (`API-LOGIN-FLOW`, `LOGIN-FORM`), `CHK-FORM`, `CART-`, `PDP-BUYBOX`, network feed, composer and Me (`API-USTAAD-FEED`, `API-USTAAD-POST-SHEETS`, `API-USTAAD-ME`), `ACC-MYGARAGE`, `HOME-`. `STATE_AUDIT_ONLY` overrides the list. Workflow `ui-state-audit.yml` input `browser=chromium|webkit` (default chromium): webkit installs WebKit with the same `playwright install --with-deps` step and uses 2 shards instead of 10, so a webkit run costs about 2 x (install + build + a few minutes) and the default nightly is unchanged. Not run locally (7.7 GB PC). Run: `gh workflow run ui-state-audit.yml -f mode=demo -f browser=webkit` and `-f mode=api -f browser=webkit`.
 
@@ -987,3 +988,39 @@ over content there), and no row seeded "recently viewed", so the block never ren
 - Run: `gh workflow run ui-state-audit.yml -f only=ACC- -f mode=demo` (or `-f only=ACC-OVERVIEW-FULL-`).
 
 Found by the first proof run of the sweep (run 46627695722): the "Recently viewed" strip used viewport breakpoints for its columns (`nav:grid-cols-4`), so in a narrow column the four cards were about 50 px wide and a card's link overlapped the neighbours' price and brand text (`overlap`). The strip now uses container-based columns (`repeat(auto-fill, minmax(min(100%, 15rem), 1fr))`); guard `apps/web/test/recently-viewed-layout.test.ts`.
+
+### 9.11 Fit rules and the viewport matrix (founder 2026-12-10)
+
+`apps/web/e2e/state-audit/fit.ts` adds `f-dialog-fit`, `f-hscroll`, `f-clip`, `f-sticky-cover` (P1) and `f-above-fold-cta` (P2) to every
+audit row (unit tests `test/state-audit-fit.test.ts`). `STATE_AUDIT_FIT=WxH` runs a deduped sample (light, English, one row per page, role
+and opened layer) at that window; add `STATE_AUDIT_FIT_ONLY=1` to run only the fit rules (about 2 s a row). Matrix: 1280x720, 1366x768,
+1536x730, 1280x600, 360x640, 390x664, 1024x768, 1920x1080 (key pages: all; other pages: 1366x768 and 390x664). Example:
+`STATE_AUDIT_FIT=1280x600 STATE_AUDIT_FIT_ONLY=1 STATE_AUDIT_ONLY=CHR-,HOME-,SHOP- pnpm exec playwright test -c playwright.state-audit.config.ts`.
+A build made with `next build` directly lacks the map worker: run `node scripts/copy-map-worker.mjs` first or every map row logs
+"Worker failed to load". Exempt a deliberate case with `data-consistency-exempt="<reason>"`. Rules and pattern: docs/design-system.md
+"Fits every screen".
+
+### 9.16 UI review round 2: focus, floating layers, admin rows, WebKit (founder 2026-12-13)
+
+- **Focus rule.** Text fields (input, textarea, select, combobox/searchbox/textbox) show focus as a border colour change (design system
+  "Focus ring"); `focusFacts` (`geometry.ts`) accepts a border or `[data-focus-host]` change against the resting values
+  `rememberShadows` stored (a control that already has focus, e.g. the search palette's field, is blurred and re-measured two frames
+  later). The Tab loop waits two frames before measuring: under reduced motion every transition is 0.01 ms but still starts on the
+  next frame, so a colour read straight after the key press is the resting one.
+- **Sweep rule.** `scroll-sweep.ts`: fixed panels count only at the last scroll position (`atEnd`), sticky panels everywhere; exempt
+  are bars, a wide sticky strip docked under the header and the cells inside it (`within`), controls of another fixed layer, and
+  sr-only text. `page-end.ts` adds the compare tray's room to the allowed bottom room. Unit tests `test/scroll-sweep.test.ts`,
+  `test/page-end.test.ts`.
+- **Hindi gate** removes words a row types itself (`query` row parameter) as well as the address's query string.
+- **API audit filters.** `STATE_AUDIT_WIDTHS=390,1440 STATE_AUDIT_THEMES=dark STATE_AUDIT_LOCALES=hi STATE_AUDIT_ONLY=API-ADM-,ADM-,API-NAV-ADMIN`
+  against the real-mode build (`node scripts/state-audit-api-build.mjs`, port 3101). `STATE_AUDIT_FIT=1366x768` works with them.
+  Admin sweep sets used 2026-12-13: 1440 light en, 1440 dark hi, 390 light en, 390 dark hi, fit 1366x768 (about 440 rows, 60 min with
+  3 workers). New row `API-ADM-ROLES` (`staffrole=ops_manager|support_agent|finance|city_manager|catalogue_manager`,
+  `api-mode/fixtures.ts` `meMock`). `api-mode/baseline-fixtures.ts` `adminShellQuietMocks` answers the shell's own loads; an unmocked
+  admin call is a P0 `api-mock` that fails the row before its checks mean anything, so add the mock whenever the admin shell gains a call.
+- **WebKit.** iPhone: `STATE_AUDIT_BROWSER=webkit STATE_AUDIT_FIT=390x664 STATE_AUDIT_ONLY=HOME-,SHOP-,PDP-,CART-,CHK-,RSA-,ACC-,ADM-OVERVIEW`.
+  Desktop Safari: `STATE_AUDIT_BROWSER=webkit-desktop STATE_AUDIT_FIT=1440x900` with the same prefixes (`webkit-rows.ts`). Install the
+  engine once on a machine with `pnpm exec playwright install webkit` (about 62 MB, a test tool only).
+- **Reading a run.** The list reporter prints every finding under its row; count them with
+  `sed 's/\x1b\[[0-9;]*m//g' run.log | grep -E '^\s+P[12] [a-z0-9:-]+ · ' | awk '{print $1" "$2}' | sort | uniq -c`. A `--reporter=line`
+  flag replaces the config's JSON reporter, so there is no report.json then.

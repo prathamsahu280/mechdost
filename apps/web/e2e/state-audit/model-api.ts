@@ -1654,6 +1654,33 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
 
+  // Founder 2026-12-13: "properly scrutinize the admin pages": the other staff roles see a different side bar and may be
+  // sent away from a section; every role gets the full rule set on the sections it uses most, at laptop and phone size.
+  {
+    code: 'API-ADM-ROLES',
+    page: 'Admin console, real sign-in',
+    component:
+      'Staff roles (ops manager, support agent, finance, city manager, catalogue manager): side bar and the sections each may open; all rules, 390 and 1366 px, both themes, English and Hindi',
+    path: (r) => adminPath(String(r.section)),
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [390, 1366] },
+      { name: 'section', values: ['overview', 'orders', 'support', 'refunds', 'catalogue', 'settings'] },
+      {
+        name: 'staffrole',
+        values: ['ops_manager', 'support_agent', 'finance', 'city_manager', 'catalogue_manager'],
+      },
+      theme,
+      locale,
+      { name: 'auth', values: ['admin'] },
+    ],
+    checks: [...BASE_CHECKS, 'adminhead'],
+    sweep: 6,
+    note: `${API_NOTE} Every section is answered from its own row's mocks, as in API-NAV-ADMIN; a section the role may not open shows the role's landing page.`,
+    realApi: true,
+  },
+
   // Founder 2026-12-02: a staff member whose staff session ended sees one calm card, never "Apply as a mechanic".
   {
     code: 'API-STAFF-MENU',
@@ -2464,6 +2491,44 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       ...env,
       { name: 'auth', values: ['customer'] },
       { name: 'list', values: ['items', 'empty', 'collection', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
+    code: 'API-USTAAD-ORDERS',
+    page: 'Mechanic Network My orders (/ustaad/orders), member',
+    component:
+      'One row per order with its code, date, total and status, a link to the order (detail and tracking), and "Order again" on a delivered or cancelled order; empty list with its one next action; error',
+    path: '/ustaad/orders',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'list', values: ['few', 'empty', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
+    code: 'API-USTAAD-SERVICES',
+    page: 'Mechanic Network My services (/ustaad/services), member',
+    component:
+      'One row per service request with its code, workshop and status, a link to the request; empty list with its one next action; error',
+    path: '/ustaad/services',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'list', values: ['few', 'empty', 'error'] },
       stress,
     ],
     checks: [...BASE_CHECKS, 'axe'],

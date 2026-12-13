@@ -51,7 +51,10 @@ export default async function FleetsPage() {
         lead={t('lead')}
       />
       <p className="mt-6 max-w-2xl rounded-card bg-pill p-4 text-sm font-bold text-ink">{t('note')}</p>
-      <ul aria-label={t('benefitsTitle')} className="mt-6 grid gap-4 tab:grid-cols-2 nav:grid-cols-3">
+      <ul
+        aria-label={t('benefitsTitle')}
+        className="card-rows mt-6 grid gap-4 [--card-rows:4] tab:grid-cols-2 nav:grid-cols-3"
+      >
         {FLEET_BENEFITS.map((n) => (
           <Benefit key={n} title={t(`f${n}Title`)} body={t(`f${n}Body`)} />
         ))}

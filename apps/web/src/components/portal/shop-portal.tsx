@@ -187,7 +187,10 @@ function ShopOrders({ shopSlug, tab }: { shopSlug: string; tab: ShopTab }) {
         {active.length === 0 ? (
           <p className="mt-3 text-sm text-muted">{t('noneActive')}</p>
         ) : (
-          <ul className="mt-3 grid gap-3 nav:grid-cols-2">
+          <ul
+            data-consistency-exempt="active orders show different blocks per stage (packed, out for delivery), they are not one repeated card"
+            className="mt-3 grid gap-3 nav:grid-cols-2"
+          >
             {active.map((o) => (
               <li key={o.code}>
                 <ActiveOrder order={o} shopSlug={shopSlug} />

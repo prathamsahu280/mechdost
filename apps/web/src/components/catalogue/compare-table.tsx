@@ -107,7 +107,7 @@ export function CompareTable({
             // keyboard scrolling stop 11rem short of the edge (audit 2026-11-16, CMP-TABLE at 768 px).
             className="no-scrollbar overflow-x-auto overscroll-x-contain tab:scroll-pl-44"
           >
-            <div role="row" className="compare-track compare-grid">
+            <div role="row" className="compare-track compare-grid compare-head-row">
               {/* A real header cell in every layout, so each product's cells sit under its own name for screen
                 readers; on phones it is visually hidden and out of the grid (review 2026-11-14). */}
               <div role="columnheader" className={`${labelCell} sr-only tab:not-sr-only`}>
@@ -118,6 +118,7 @@ export function CompareTable({
                   <div className="flex items-start justify-between gap-1">
                     <LocalLink
                       href={`/shop/${p.slug}`}
+                      data-row="title"
                       className="min-w-0 font-heading break-words text-[14px] leading-snug font-bold text-ink hover:underline tab:text-[15px]"
                     >
                       {productFullName(p.brand, p.name)}
@@ -130,13 +131,20 @@ export function CompareTable({
                     />
                   </div>
                   {p.sizeLabel ? (
-                    <p className="text-xs font-bold text-muted" data-slot="compare-size">
+                    <p
+                      data-row="body"
+                      className="row-start-2 text-xs font-bold text-muted"
+                      data-slot="compare-size"
+                    >
                       <span className="sr-only">{cat('size')}: </span>
                       {p.sizeLabel}
                     </p>
                   ) : null}
                   {p.price ? (
-                    <p className="flex flex-wrap items-baseline gap-x-2 font-heading text-lg font-extrabold text-ink">
+                    <p
+                      data-row="price"
+                      className="row-start-3 flex flex-wrap items-baseline gap-x-2 font-heading text-lg font-extrabold text-ink"
+                    >
                       {formatPrice(p.price.pricePaise)}
                       {isLowestPrice(i) ? (
                         <span className="rounded-lg bg-success-bg px-1.5 py-0.5 font-sans text-[11px] font-bold text-success">
@@ -145,14 +153,14 @@ export function CompareTable({
                       ) : null}
                     </p>
                   ) : (
-                    <>
+                    <div className="row-start-3">
                       {mrpOnly(p) ? (
                         <p className="text-sm font-semibold text-muted">
                           {cat(mrpOnly(p)?.key ?? 'mrp', { price: formatPrice(mrpOnly(p)?.paise ?? 0) })}
                         </p>
                       ) : null}
                       <p className="text-xs font-bold text-warning">{cat('onRequest')}</p>
-                    </>
+                    </div>
                   )}
                 </div>
               ))}

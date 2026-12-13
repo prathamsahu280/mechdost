@@ -36,9 +36,9 @@ export function ProductInfoButton({ product, scope }: { product: CardView; scope
         popover="auto"
         role="dialog"
         aria-labelledby={`${id}-title`}
-        className="m-auto w-[min(440px,calc(100vw-2rem))] rounded-dialog border border-line-card bg-surface p-0 text-ink shadow-dialog"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(440px,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-dialog border border-line-card bg-surface p-0 text-ink shadow-dialog"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line bg-surface px-5 py-4">
           <div className="min-w-0">
             <p className="text-xs font-bold text-muted uppercase">{t('infoTitle')}</p>
             <h3 id={`${id}-title`} className="mt-0.5 font-heading text-lg leading-snug font-extrabold">
@@ -99,7 +99,7 @@ export function ProductInfoButton({ product, scope }: { product: CardView; scope
             {t('fitNote')}
           </p>
         </div>
-        <div className="border-t border-line px-5 py-4">
+        <div className="sticky bottom-0 border-t border-line bg-surface px-5 py-4">
           <LocalLink
             href={`/shop/${product.slug}`}
             className="press inline-flex min-h-11 w-full items-center justify-center rounded-button bg-navy px-5 text-sm font-bold text-white hover:opacity-90"

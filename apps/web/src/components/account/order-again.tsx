@@ -32,7 +32,13 @@ export function OrderAgain({ code, source }: { code: string; source: 'list' | 'p
     track('order_again_clicked', { code, source });
     try {
       const { orderAgain } = await import('@/lib/order-again');
-      setResult((await orderAgain(locale, code)) ?? 'error');
+      const outcome = await orderAgain(locale, code);
+      setResult(outcome ?? 'error');
+      if (outcome)
+        track('order_reorder', {
+          items: outcome.added + outcome.already,
+          unavailable: outcome.missing.length + outcome.unavailable.length,
+        });
     } catch {
       setResult('error');
     } finally {
@@ -53,6 +59,7 @@ export function OrderAgain({ code, source }: { code: string; source: 'list' | 'p
         [
           headline,
           ok.already > 0 ? t('againAlready', { count: ok.already }) : '',
+          ok.capped.length > 0 || ok.unavailable.length > 0 ? t('againPrices') : '',
           ok.missing.length > 0
             ? `${t('againMissingTitle')}: ${ok.missing.map((m) => `${m.name} (${t(`againReason_${m.reason}`)})`).join(', ')}`
             : '',
@@ -106,6 +113,33 @@ export function OrderAgain({ code, source }: { code: string; source: 'list' | 'p
               </ul>
             </>
           ) : null}
+          {ok && ok.capped.length > 0 ? (
+            <>
+              <p className="mt-3 font-bold text-ink">{t('againCappedTitle')}</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-ink">
+                {ok.capped.map((c) => (
+                  <li key={c.name}>
+                    <span data-user-content>
+                      {t('againCapped', { name: c.name, available: c.available })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {ok && ok.unavailable.length > 0 ? (
+            <>
+              <p className="mt-3 font-bold text-ink">{t('againUnavailableTitle')}</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-ink">
+                {ok.unavailable.map((u) => (
+                  <li key={u.name}>
+                    <span data-user-content>{t('againUnavailable', { name: u.name })}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {ok ? <p className="mt-3 text-muted">{t('againPrices')}</p> : null}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {ok && ok.added + ok.already > 0 ? (
               <Link

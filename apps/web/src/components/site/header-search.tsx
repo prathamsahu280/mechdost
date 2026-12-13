@@ -233,7 +233,7 @@ function Highlight({ text, words }: { text: string; words: readonly string[] }):
   const parts = text.split(new RegExp(`(${words.map(escapeRe).join('|')})`, 'giu'));
   return parts.map((p, i) =>
     i % 2 === 1 ? (
-      <mark key={i} className="rounded-[3px] bg-accent-soft px-px text-accent-soft-text">
+      <mark key={i} className="rounded-none bg-accent-soft px-px text-accent-soft-text">
         {p}
       </mark>
     ) : (
@@ -683,7 +683,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     }
   }
 
-  const headerClass = 'flex items-center px-3 pt-3.5 pb-1.5 text-[12.5px] font-bold text-muted';
+  const headerClass = 'flex items-center px-3 pt-3.5 pb-1.5 text-[13px] font-bold text-muted';
 
   function optionProps(row: Row) {
     const i = indexOf.get(row.key) ?? -1;
@@ -743,7 +743,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
       <li
         key={row.key}
         {...props}
-        className={`relative flex min-h-14 cursor-pointer items-center gap-3.5 rounded-2xl px-3 py-2 text-ink transition-colors duration-150 ${
+        className={`relative flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 text-ink transition-colors duration-150 ${
           on
             ? 'bg-pill before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-full before:bg-accent'
             : ''
@@ -751,7 +751,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
       >
         {row.kind === 'product' ? (
           row.photo ? (
-            thumb(row.photo, 'size-10 rounded-[10px]', 96)
+            thumb(row.photo, 'size-10 rounded-inset', 96)
           ) : (
             <span className="block size-10 shrink-0">
               <ItemPlaceholder kind="part" size="thumb" />
@@ -795,7 +795,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
           on ? 'ring-2 ring-accent' : ''
         }`}
       >
-        <span className="grid size-11 place-items-center rounded-[14px] bg-surface text-accent nav:size-auto nav:bg-transparent nav:text-muted">
+        <span className="grid size-11 place-items-center rounded-inset bg-surface text-accent nav:size-auto nav:bg-transparent nav:text-muted">
           <Icon aria-hidden="true" className="size-[22px] nav:size-4" strokeWidth={1.9} />
         </span>
         {row.label}
@@ -818,7 +818,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
         role="group"
         aria-labelledby={headId}
         className={
-          g.layout === 'cats' ? 'grid grid-cols-3 gap-2.5 px-1 nav:flex nav:flex-wrap nav:gap-2' : undefined
+          g.layout === 'cats' ? 'grid grid-cols-3 gap-3 px-1 nav:flex nav:flex-wrap nav:gap-2' : undefined
         }
       >
         <li
@@ -847,14 +847,14 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
         onClick={() => {
           choose(indexOf.get(row.key) ?? -1);
         }}
-        className="press mt-auto inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-accent-button text-[15px] font-bold text-white hover:bg-accent-button-hover"
+        className="press mt-auto inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-button bg-accent-button text-[15px] font-bold text-white hover:bg-accent-button-hover"
       >
         {text}
         <ArrowRight aria-hidden="true" className="size-4" />
       </button>
     );
     const big = (Icon: LucideIcon) => (
-      <span className="grid size-[72px] place-items-center rounded-[22px] bg-accent-soft text-accent-soft-text">
+      <span className="grid size-[72px] place-items-center rounded-hero bg-accent-soft text-accent-soft-text">
         <Icon aria-hidden="true" className="size-[34px]" strokeWidth={1.8} />
       </span>
     );
@@ -917,7 +917,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
   const panel = (
     <div
       id={INLINE_PANEL_ID}
-      className="search-pop flex h-full w-full flex-col overflow-hidden bg-surface nav:mt-24 nav:h-auto nav:max-h-[calc(100dvh-120px)] nav:w-[min(880px,calc(100%-32px))] nav:rounded-3xl nav:shadow-dialog"
+      className="search-pop flex h-full w-full flex-col overflow-hidden bg-surface nav:mt-[min(6rem,8dvh)] nav:h-auto nav:max-h-[calc(100dvh-min(12rem,16dvh))] nav:w-[min(880px,calc(100%-32px))] nav:rounded-3xl nav:shadow-dialog"
     >
       <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 pt-[calc(env(safe-area-inset-top)+10px)] pb-3 nav:h-[76px] nav:gap-4 nav:px-6 nav:pt-0 nav:pb-0">
         <button
@@ -927,9 +927,12 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
           onClick={onClose}
           className="press grid size-12 shrink-0 place-items-center rounded-xl text-ink hover:bg-pill nav:hidden"
         >
-          <ArrowLeft aria-hidden="true" className="size-[22px]" />
+          <ArrowLeft aria-hidden="true" className="size-6" />
         </button>
-        <div className="flex h-[52px] min-w-0 flex-1 items-center gap-3 rounded-2xl bg-pill px-3.5 nav:h-auto nav:gap-4 nav:bg-transparent nav:px-0">
+        <div
+          data-focus-host
+          className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-2xl border border-transparent bg-pill px-3.5 focus-within:border-focus-field nav:h-auto nav:gap-4 nav:rounded-none nav:border-0 nav:bg-transparent nav:px-0 nav:shadow-[inset_0_-2px_0_transparent] nav:focus-within:shadow-[inset_0_-2px_0_var(--color-focus-field)]"
+        >
           <Search
             aria-hidden="true"
             className="size-5 shrink-0 text-ink nav:size-[26px] nav:text-accent"
@@ -979,8 +982,17 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
         {fresh ? copy.count.replace('{count}', String(items.length + pageMatches.length)) : ''}
       </p>
 
-      <div className="flex min-h-0 flex-1 nav:h-[520px] nav:flex-none">
-        <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[max(1rem,env(safe-area-inset-bottom))] nav:px-3 nav:pb-3.5">
+      {/* 520 px on tall screens; on a short window (a laptop at 100 % with Windows scaling, founder 2026-12-10: "this is
+          getting cutoff") the lists shrink and scroll inside the palette instead of the palette being clipped. */}
+      <div className="flex min-h-0 flex-1 nav:h-[520px] nav:flex-initial">
+        <div
+          // A list that scrolls inside the palette on a short window must be reachable from the keyboard (axe
+          // scrollable-region-focusable): a named group with one tab stop; arrows still move the active option.
+          role="group"
+          aria-label={copy.title}
+          tabIndex={0}
+          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[max(1rem,env(safe-area-inset-bottom))] nav:px-3 nav:pb-3.5"
+        >
           {!long && recent.length > 0 ? (
             <button
               type="button"
@@ -1030,9 +1042,9 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
         </div>
         <aside
           aria-hidden="true"
-          className="hidden w-[320px] shrink-0 flex-col gap-3.5 overflow-y-auto border-l border-line bg-surface-alt p-6 nav:flex"
+          className="hidden w-[320px] shrink-0 flex-col gap-4 overflow-y-auto border-l border-line bg-surface-alt p-6 nav:flex"
         >
-          <div key={previewRow?.key ?? 'none'} className="search-fade flex flex-1 flex-col gap-3.5">
+          <div key={previewRow?.key ?? 'none'} className="search-fade flex flex-1 flex-col gap-4">
             {preview(previewRow)}
           </div>
         </aside>
@@ -1040,20 +1052,22 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
 
       <div
         aria-hidden="true"
-        className="hidden h-12 shrink-0 items-center gap-5 border-t border-line px-6 text-[12.5px] text-muted nav:flex"
+        className="hidden h-12 shrink-0 items-center gap-5 border-t border-line px-6 text-[13px] text-muted nav:flex"
       >
         <span className="inline-flex items-center gap-1.5">
-          <kbd lang="en" className="rounded-md bg-pill px-1.5 py-0.5 font-sans font-bold text-ink">
+          <kbd lang="en" className="rounded-input bg-pill px-1.5 py-0.5 font-sans font-bold text-ink">
             ↑↓
           </kbd>
           {copy.hintMove}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <kbd className="rounded-md bg-pill px-1.5 py-0.5 font-sans font-bold text-ink">{copy.enterKey}</kbd>
+          <kbd className="rounded-input bg-pill px-1.5 py-0.5 font-sans font-bold text-ink">
+            {copy.enterKey}
+          </kbd>
           {copy.hintOpen}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <kbd lang="en" className="rounded-md bg-pill px-1.5 py-0.5 font-sans font-bold text-ink">
+          <kbd lang="en" className="rounded-input bg-pill px-1.5 py-0.5 font-sans font-bold text-ink">
             {copy.esc}
           </kbd>
           {copy.hintClose}

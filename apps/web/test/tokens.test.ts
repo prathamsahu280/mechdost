@@ -139,6 +139,9 @@ const NON_TEXT_PAIRS: [fg: string, bg: string][] = [
   ['focus-field', 'bg'],
   ['focus-field', 'surface'],
   ['accent', 'surface'],
+  // Selected chip: its accent border against its own accent-soft fill and the page (no tick, founder 2026-12-13)
+  ['accent', 'accent-soft'],
+  ['accent', 'bg'],
   ['input-border', 'surface'],
   ['input-border', 'bg'],
   ['star', 'surface'],

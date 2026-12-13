@@ -11,6 +11,10 @@ export interface ReorderOutcome {
   /** Lines the cart already held with at least the ordered quantity. */
   already: number;
   missing: { name: string; reason: CartDropReason }[];
+  /** Lines kept but cut down to what the shops can deliver now (audit A-M8). */
+  capped: { name: string; available: number }[];
+  /** Lines kept but offered by no shop now (the cart shows them as unavailable). */
+  unavailable: { name: string }[];
 }
 
 interface CartRow {
@@ -30,7 +34,7 @@ export function foldDemoCart(
   isSold: (slug: string) => boolean,
 ): ReorderOutcome & { cart: CartRow[] } {
   const next = cart.map((l) => ({ ...l }));
-  const out: ReorderOutcome = { added: 0, already: 0, missing: [] };
+  const out: ReorderOutcome = { added: 0, already: 0, missing: [], capped: [], unavailable: [] };
   for (const w of wanted) {
     const qty = Math.min(CART_MAX_QTY, w.qty);
     if (!isSold(w.slug)) {

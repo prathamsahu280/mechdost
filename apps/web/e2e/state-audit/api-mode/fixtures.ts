@@ -4,6 +4,7 @@
  * build (`pnpm typecheck`), and every mock carries the schema so a fixture that no longer parses fails the case
  * (and `test/state-audit-api-fixtures.test.ts`). Pure data: no Playwright import, so Vitest runs it.
  */
+import { ustaadOrdersMocks, ustaadServicesMocks } from './ustaad-records-fixtures.ts';
 import { AdminContentList, CustomerBlockList } from '@mechdost/shared/admin-config-api';
 import {
   AuditPageDto,
@@ -137,7 +138,7 @@ function meMock(): Mock {
             : c.auth === 'shop'
               ? [{ role: 'seller_owner', shopId: SHOP_ID, workshopId: null }]
               : c.auth === 'admin'
-                ? [{ role: 'ops_manager', shopId: null, workshopId: null }]
+                ? [{ role: c.state.staffrole ?? 'ops_manager', shopId: null, workshopId: null }]
                 : [{ role: 'customer', shopId: null, workshopId: null }],
       } satisfies Dto<typeof MeRoles> & Record<string, unknown>,
     }),
@@ -2032,6 +2033,10 @@ export function mocksFor(c: AuditCase): Mock[] {
       return ustaadJobsMocks();
     case 'API-USTAAD-SAVED':
       return ustaadSavedMocks();
+    case 'API-USTAAD-ORDERS':
+      return ustaadOrdersMocks();
+    case 'API-USTAAD-SERVICES':
+      return ustaadServicesMocks();
     case 'API-USTAAD-MY-POSTS':
       return ustaadMyPostsMocks();
     case 'API-USTAAD-MY-REACTIONS':

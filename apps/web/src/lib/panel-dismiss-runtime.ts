@@ -29,7 +29,10 @@ function onClick(e: MouseEvent) {
   window.requestAnimationFrame(() => {
     window.requestAnimationFrame(() => {
       const active = document.activeElement;
-      if (active && active !== document.body && active.isConnected) return;
+      // A script-focus container (`main#content`, tabindex -1) is not "something real": Safari never focuses a button on
+      // click, so the page's own focus stays on `main` and the opener would never get focus back (WebKit run 2026-12-13).
+      if (active && active !== document.body && active.isConnected && !active.matches('[tabindex="-1"]'))
+        return;
       document.querySelector<HTMLElement>(triggerSelector(key))?.focus();
     });
   });

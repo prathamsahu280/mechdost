@@ -130,7 +130,10 @@ export function ShopTodayApi() {
           onRetry={() => void active.reload()}
         />
         {active.items.length > 0 ? (
-          <ul className="mt-3 grid gap-3 nav:grid-cols-2">
+          <ul
+            data-consistency-exempt="active orders show different blocks per stage (packed, out for delivery), they are not one repeated card"
+            className="mt-3 grid gap-3 nav:grid-cols-2"
+          >
             {active.items.map((o) => (
               <li key={o.code} className="flex">
                 <ActiveOrder order={o} onChanged={refresh} onFlash={show} />

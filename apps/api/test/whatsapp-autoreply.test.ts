@@ -755,7 +755,8 @@ describe('WhatsApp reply format', () => {
     const attack = `${'a@'.repeat(25_000)}${'x.'.repeat(25_000)}`;
     const t0 = performance.now();
     const cut = neutraliseLinkable(attack);
-    expect(performance.now() - t0).toBeLessThan(50);
+    // Backtracking on this input takes seconds to forever; 50 ms locally, 500 ms on shared CI runners.
+    expect(performance.now() - t0).toBeLessThan(process.env.CI ? 500 : 50);
     expect(cut.length).toBeLessThanOrEqual(4_000);
     expect(cut).not.toMatch(/@|\.[a-z]/u);
     // Partner / admin text in cards and labels is neutralised too; only our own links stay linkable.

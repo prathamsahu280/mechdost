@@ -67,15 +67,17 @@ export async function MechanicsBand() {
               </LocalLink>
             </div>
           </div>
-          <ul className="mt-6 grid gap-4 tab:grid-cols-3 nav:mt-0">
+          <ul className="card-rows mt-6 grid gap-4 [--card-rows:3] tab:grid-cols-3 nav:mt-0">
             {BENEFITS.map(({ key, Icon }) => (
-              <li key={key} className="flex gap-3 tab:flex-col">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-text">
+              <li key={key} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-3 tab:grid-cols-1">
+                <span className="row-span-3 flex size-11 items-center justify-center self-start rounded-2xl bg-accent-soft text-accent-soft-text tab:row-span-1">
                   <Icon aria-hidden="true" className="size-5 shrink-0" />
                 </span>
-                <span className="min-w-0">
-                  <span className="block font-heading font-extrabold text-ink">{t(`${key}Title`)}</span>
-                  <span className="mt-1 block text-sm text-muted">{t(`${key}Body`)}</span>
+                <span data-row="title" className="block font-heading font-extrabold text-ink tab:mt-3">
+                  {t(`${key}Title`)}
+                </span>
+                <span data-row="body" className="mt-1 block text-sm text-muted">
+                  {t(`${key}Body`)}
                 </span>
               </li>
             ))}

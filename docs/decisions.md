@@ -6899,3 +6899,253 @@ show me too much content". Decision: Option B (revised) is THE admin. Replaced: 
 the sample-queue button are gone; sub-sections are declared by each section (`useSectionParts`, `?tab=`) instead of read from the page.
 Counts come from `GET /v1/admin/overview` (new `roadsideNeedDispatch`). Top workspace bar: removed on purpose. Unchanged: tokens, fonts, radii, the
 API as the only authority for permissions. Built now for Orders, Partners, Notifications; the rest of the anatomy is queued in spec 08.
+
+## 2026-12-10 - Roadside per district, not the whole state (builder, branch `worktree-agent-ad7bcee748ab17fab`; not pushed)
+
+Founder: "we need to mainly add these cities Bhilai durg, Rajim aur Dhamtari arang and not jagdalpur, ambikapur those r too far";
+chose "Pick districts in admin"; then "all the subpins under them and near them bro" and "like sub sub pins too".
+Decision: with `roadside.open_all_state` on, a remote Chhattisgarh PIN is open for roadside only when its district is on in the
+fulfilment city's `rsa_city_settings.open_districts` or the PIN is in `extra_pincodes` (migration 0159; typed lists on the
+existing per-city roadside row, version CAS and audit as before, because the int/boolean settings registry cannot hold lists).
+Defaults: Raipur (with Arang, Abhanpur), Durg (Bhilai, Durg, Patan, Dhamdha, Kumhari) and Dhamtari (Kurud, Magarlod); extra
+PINs Rajim 493885 and Nawapara Rajim 493881 (Gariyaband stays off: it reaches far), Fingeshwar 493992, Sikosa 491222, Dondi
+491230, Khamaria 491338 and Mahasamund 493445 (found once with a 25 km net around Bhilai, Durg, Rajim, Dhamtari and Arang,
+`RSA_NET_RADIUS_KM`; not a live rule). A closed district answers `RSA_OUT_OF_AREA` ("Roadside help isn't available in your area
+yet", en+hi) from availability and from request creation through one function (`rsaRemoteAreaOpen`); a request already created
+is never touched, and staff suggestions work on created requests. Raipur local PINs are unchanged. District comes from
+`pincodes.district` (English name from the PIN seed); `pnpm db:seed:cg-districts` fills empty ones (dry run by default, add-only).
+Cache: the admin save goes through `/v1/admin/roadside/*`, already tagged `roadside`. OSM check: Nominatim answered only the
+first requests and then blocked this machine (HTTP 629); not worked around; see docs/research/roadside-area-check.md. Alternatives:
+a new global setting key (rejected: no list kind for strings; the existing per-city roadside row fits); all of Gariyaband on
+(rejected: reaches far). Open: Q-RSA-DIST-1.
+
+## 2026-12-10 - Card rows align: rule c-row-align and the shared `.card-rows` subgrid
+
+Founder, with a screenshot of the home "Who are you shopping for?" cards and the trust row: "we need to do another ui consistency
+review aswell bc currently this looks oddly weird and also like the headings and the contents of the cards next to each other
+arent at the same level you get me right? and this is the case in multiple places so please check all".
+
+- New P1 state-audit rule `c-row-align` (check `rowalign`, in `BASE_CHECKS`, so every audited row at 390/768/1440, light and dark):
+  sibling cards in one visual row (same top within 2 px, same grid/flex parent, same tag and class) must have equal first-line tops
+  (within 2 px) for title, body, price, action and foot. Exemption only `data-consistency-exempt="<reason>"`.
+  `STATE_AUDIT_CHECKS=rowalign` runs only that check (fast crawl of one rule).
+- Fix at the source, one pattern: `.card-rows` subgrid rows (design-system.md "Card rows align"), no truncation, text left-aligned.
+- Link affordance: the whole card is the link and hovers as a card (border); no title underline on any card (the underline seen on
+  "For mechanics & garages" was the group-hover title underline on the hovered card only).
+- The home trust strip was hidden by the admin layout the same day (repeats other content); it still passes the rule if re-enabled.
+- First crawl (demo mode, production build, 768 / 1024 / 1440 light, en + hi, ~650 audit rows): 21 failing groups. Fixed with
+  `.card-rows` (or its CSS twin): home audience cards, trust strip, order route (4 stops), top workshops (demo + API), mechanics band,
+  category tiles, recently viewed rows; /mechanics, /partners, /business/fleets, /business/garages (`Benefit` is now a 4-row card);
+  compare header (name / size / price rows); My Garage vitals, perks and parts cards; account overview heading rows; /workshops
+  promise cards. Exempt with a reason: the shop portal's active orders (different blocks per stage) and the account overview
+  panels (list beside an empty state). Detection tightened after the first crawl (form-field divs and key/value rows are not
+  cards; a part some card marks is never guessed on another). Final run: 1,712 rows (390 / 768 / 1024 / 1440, light + dark,
+  en + hi), 0 findings.
+
+## 2026-12-10 Fits every screen (founder)
+
+Trigger: the header search dialog was cut off on the founder's laptop at 100 % browser zoom (fixed 520 px body inside a
+`max-h-[calc(100dvh-120px)]` box with `overflow-hidden`; the Open button and category chips were lost). Founder: "yeah so u
+gotta make the whole website responsive right". Decision: short and small windows are first-class. The state audit gets a
+viewport matrix (1280x720, 1366x768, 1536x730, 1280x600, 360x640, 390x664, 1024x768, 1920x1080 on top of 390x844, 768x1024,
+1440x900; `STATE_AUDIT_FIT=WxH`) and five gates in `apps/web/e2e/state-audit/fit.ts`: `f-dialog-fit`, `f-hscroll`, `f-clip`,
+`f-sticky-cover` (P1) and `f-above-fold-cta` (P2). Layers follow the dialog pattern in docs/design-system.md "Fits every
+screen" (`max-h-[calc(100dvh-...)]`, flex column, scroll region with `min-h-0`, never a fixed inner height). No new colours,
+fonts, radii or type sizes; JS budget unchanged. Rejected: testing only the founder's one laptop size (other sizes break the
+same way); `clamp()` type (the type scale is fixed).
+
+## 2026-12-13 - No tick marks on selected controls
+
+Founder, seeing the admin delivery queue tabs as outlined chips with a check on the selected one ("Coming back"): "i hate this
+with a passion so this should be nowhere in the website"; confirmed it is "The check tick on the selected chip" (same family as
+2026-12-10, the wishlist heart: "why the fuck does it show a right tick over that"). Decision: a selected, active or current control
+never carries a check glyph or `Check` icon. Selected chip = accent-soft fill + accent border + accent-soft-text (bold); segmented
+and radio filters = ink fill; condition buckets = their semantic pair plus a 1 px inset outline. The state stays announced through
+`aria-pressed` / `aria-selected` / `aria-current` / the radio's `checked`. Changed: admin delivery queue chips, notification filter
+chips, admin COD status filter, workshop inspection buckets, Ustaad jobs filter chips, size and pack picker, My Garage scope chip.
+Kept (the tick means something else): done steps (order status timeline, refund steps, partner step rail, roadside tracker, garage
+setup list, Ustaad level sheet and verification progress), approved/verified badges, "fits your vehicle" match chip, "code copied",
+"location found", message sent/read, benefit bullet lists, the Accept order / accept request actions, the opt-in Saved tick
+(`ui.save_tick_animation`, off by default) and the signed-in row. Guard: `apps/web/test/no-selection-tick.test.ts` (glyph
+allowlist per file, lucide `Check` allowlist plus a selected-condition proximity check, locale scan, CSS scan). Rejected: swapping the
+tick for a dot or underline (the fill and border already differ by at least 3:1; tokens test pins accent on surface, bg and accent-soft).
+
+Follow-up the same day (accessibility review): the accent-soft filter chips (notification centre, Mechanic Network jobs, admin delivery queue) also carry `font-extrabold` and a 1 px inset accent ring when selected, and the unselected border is `input-border` (3:1) instead of `line-card`, so the state is not colour alone (WCAG 1.4.1) and the chip edge meets 1.4.11.
+
+## 2026-12-13 - Recently viewed: one scrolling row with a gentle drift, kept to 20 (founder picked look B)
+
+Founder, on the demo looks: "for the recently viewed i like the b version but like an autoscroll or something catching the users eye
+would be better and also with a visible scroll but also we need to show only like the last 10 or 20 items ykwim we cant keep an
+endless list". Look B (tinted panel of image-first tiles) is the look; the demo switch, look A and the old row grid are removed.
+
+- **Layout:** ONE horizontal row (never a wrapping grid), scroll-snap, a visible thin scrollbar in theme tokens (`.recent-rail`; native on touch),
+  keyboard scrolling through the tile links. Tile: picture, one-line name, price. Same data, Clear, the account switch and tracking.
+- **Drift:** slow continuous drift (24 px/s) only when the row overflows; stops for hover, focus inside, touch or drag, off-screen, hidden tab,
+  and `prefers-reduced-motion`; resumes after 8 s without the shopper touching the row; at the end it rests, then glides back to the start.
+  Never moves focus. A visible Pause/Play button (en + hi) meets WCAG 2.2.2; it shows only when the row overflows and motion is allowed.
+  Rules in `apps/web/src/lib/recent-drift.ts` (tested). No live region.
+- **Cap:** `RECENT_MAX` 20 (was 10) kept per browser and per account (newest first, one entry per product; longer stored lists are trimmed on
+  read); `RECENT_SHOW` 12 (now 8, see the next entry) shown on home, product, cart and the empty search; the account page shows all 20. Server and API use the same constant.
+- Space is reserved while the cards load (no layout shift); the list stays a lazy chunk. New keys `recent.pause` / `recent.play`.
+
+## 2026-12-13 - Recently viewed: fewer, bigger tiles; newest 8 (founder follow-up)
+
+Founder: "the recently viewed looks good but maybe we are seeing a bit too many items ... reduce the number of items that render at once
+and also increase the size a bit and also maybe look for more ui designs on the web". Research with fetched sources (links in the
+session's `recently-viewed/research-2.md`; most retailer pages could not be read as a guest, so it rests on NN/g, Smashing, Baymard via
+PageFly, the Hyva default and Shopify theme docs): five or fewer frames, a peek of the next tile, arrows or a visible scroll cue,
+a visible Pause for anything that moves, placement near the page end.
+
+- `RECENT_SHOW` 12 to **8** (home, product, cart, search); `RECENT_MAX` stays 20 and the account page shows all 20.
+- Tiles by container width: about **2.3** visible on a phone (the peek invites swiping), **4** from 576 px, **5** from 768 px of container
+  (about 200 to 230 px wide on desktop). Larger square picture, name up to two lines, price at 16 px. Drift, Pause/Play, visible scrollbar,
+  reduced motion and the 20 stored are unchanged. Reserved height recomputed (no layout shift).
+- NN/g and Smashing advise against auto-advance on mobile: resolved in the next entry (drift on desktop pointers only).
+
+## 2026-12-13 - Recently viewed: drift on desktop pointers only, final polish (founder go-ahead)
+
+Founder: "ok well this recently viewed does look better yeah u can go ahead with whatever u found on the research and u find it appropriate
+and also make sure u r following the hard rules and the skills". Applying the research (NN/g and Smashing: no auto-advance on mobile):
+
+- The drift runs only for a fine pointer that can hover (`(hover: hover) and (pointer: fine)`) and not under reduced motion. Phones and
+  tablets with touch keep the peek and the swipe (about 2.3 tiles) and show no Pause button; the Pause/Play button shows only where the
+  drift can run. Rules and tests: `apps/web/src/lib/recent-drift.ts` (`finePointer`).
+- The glide back to the start is part of the drift loop (no timer), so pause, hover, focus and reduced motion always win; a scroll or focus
+  the drift did not cause is the shopper's and restarts the 8 s quiet time.
+- Accessibility review (accessibility-lead with keyboard, aria, contrast and performance specialists): list role on the row, scroll padding
+  so the focus ring is not cut, a spoken separator between name and price, focus moves to Clear if the Pause button goes away while
+  focused, a chunk-load failure drops only this section (error guard), no redundant aria-live.
+- New client event `recently_viewed_drift_toggled { surface, on }` (spec 12); tile opens are the existing `reco_click` (algo `recent`).
+
+## 2026-12-13 - Customers can search by area name: the PIN field takes "Mowa" (founder; builder, not pushed)
+
+Founder, after asking "do we have the pincode for mowa? or for saddu?": "yes the customers should be able to search by area
+name". Saddu is 492014 (its own post office); Mowa has no post office, and by our PIN polygons it is split between 492014
+(south and east) and 492008 WRS Colony / Khamtarai (north and west). Customers know their area, not the PIN.
+
+- **Data (migration 0160, table `pincode_localities`, spec 15 "Area names"):** every Chhattisgarh post office name of the
+  India Post 2026 directory (4,385 head, sub and branch offices; GODL-India; the directory's own coordinates are unreliable
+  and not kept), our Raipur neighbourhoods from `raipur-pincodes.json` (35, Hindi reviewed), and 13 curated aliases of
+  well-known areas without a post office (`pincode-locality-aliases.json`, Mowa among them). One area name may lead to
+  several PINs, one row each. Add-only seed `pnpm db:seed:pincode-localities [--dry-run] [--update]`, built reproducibly by
+  `packages/db/scripts/build-pincode-localities.py`. RLS on, no grant to the Supabase roles; read only through the API.
+- **How aliases get a PIN:** each lists approximate centre points; the build finds the PIN polygon that holds each point
+  (`via = polygon`), or the nearest PIN centre when none does (`via = nearest_centre`). The points are the builder's map
+  knowledge, not surveyed: confirm on a real map before relying on a row (queue Q-LOC-1). Mowa uses two points, one in each
+  polygon, as the founder found.
+- **Hindi (rule 10):** post-office names carry a rule-based transliteration marked `transliterated` (not reviewed by a
+  person); aliases are `curated`; neighbourhoods are `official`. Queued Q-LOC-2: native review of the 4,385 names.
+- **Search:** typo tolerant by design: names are folded to a sound key (`w`=`v`, `sh`=`s`, doubled letters, `aa`/`ee`/`oo`
+  collapse, `kh gh th dh bh ph` fold; Devanagari long/short vowels and sibilants fold) and compared exact, prefix, word
+  prefix, contains, then pg_trgm similarity. "mova" finds Mowa, "Shanker" finds Shankar. Min 2 characters, max 40.
+- **API:** `GET /v1/geo/localities?q&locale&limit` (public, per-IP 90/min, READ_POLICIES `geo-localities` cached 5 min
+  and cleared by PIN, workshop and roadside writes). Each hit: name (locale), PIN, the PIN's own place name, district, kind,
+  `delivery` (from `pinDelivery`) and `roadside` (from `getRsaAvailability`).
+- **UI:** one component `PinAreaInput` (ARIA combobox, no ticks, floats over the page so nothing shifts) in the checkout,
+  account and quote address forms (shared `AddressFields`), the seller application, the workshop finder, the workshop
+  booking form and the roadside request. Digits behave exactly as before; a letter turns the field into a search. Without an
+  API (browser demo) it stays digits-only. The search code (and its Zod schema) loads on the first letter typed.
+- **Mobile keyboard (lead, 2026-12-13):** the field keeps the numeric keypad by default (`inputmode=numeric`); a small icon button
+  inside the field ("Search by area name" / "Use the number keypad", `aria-pressed`, filled when on, no tick) switches to the full
+  keyboard, and typing a letter on a hardware keyboard switches it automatically. Picking an area returns to numeric.
+- **Analytics (spec 12):** `locality_search {len, results}` and `locality_pick {kind}`; never the typed text.
+- **Not wired yet:** the COD request panel PIN, the mechanic application and Mechanic Network join PIN fields (their PIN is
+  plain input, decision 2026-12-10), the partner application form; no admin screen for editing locality rows yet
+  (`admin_edited` is ready for it; Q-LOC-3).
+
+- **A picked area never locks the PIN (founder 2026-12-13):** "make sure the area name to pincode isnt stubborn so like if the user feels the pincode from area name is wrong they can still edit the pincode while the area name would remain the same". After a pick the area name stays under the field ("Area: Mowa. You can still change the PIN code."); editing the PIN digits keeps it, only typing a new area name replaces it. In address forms a picked area fills an empty "Street and area" line (never overwrites typed text); both stay editable. The PIN input is never read-only (test in `pin-area-input.test.ts`).
+
+## 2026-12-13 UI review round 2: text-field focus is a border colour, floating layers are judged at the page end (founder standing rules; builder)
+
+Trigger: the founder asked "and also the ui review was it done?" and then "make sure u properly scrutinize the admin pages for the
+ui consistency checks and other checks too". Standing rules: UI consistency is machine-checked (2026-12-01), fix findings without
+asking, text fields show no highlighter (2026-12-10: "just remove the highlighter on the input box completely man").
+
+- **Field focus (supersedes the "no highlight at all" detail of 2026-12-10 only where it left keyboard users with no sign).**
+  Text fields still draw no outline and no ring. Focus shows as the field's own border turning `--color-focus-field` (ink on light,
+  light ink on dark, 3:1 or better on field and page), one global rule in `globals.css`; an invalid field turns ink while focused
+  and is red otherwise. A field with no border of its own (home hero search, header search palette) sits in a `data-focus-host`
+  wrapper that changes its border or an inset bottom line on `focus-within`. The audit rule `focus` accepts this (it measures the
+  border colour against the resting colour, two frames after the Tab press, because reduced motion still starts a transition on the
+  next frame). No orange comes back, no outline is re-added.
+- **`sweep-overlap` semantics.** A fixed layer (compare tray, privacy banner, assistant button) always covers what scrolls under it;
+  it only counts at the last scroll position, where nothing can move clear. Sticky panels count everywhere. Exempt: bars, a wide
+  sticky strip docked under the header (compare table header row) with its cells, controls of another fixed layer, sr-only text.
+  The page ends with room for every floating layer (`body:has([data-compare-tray])` padding; page-end rule allows it). Rejected:
+  keeping the old rule (1,861 notes, nearly all content passing under a floating button) or deleting it (the sticky /account
+  menu bug is still caught).
+- **Radius and spacing from tokens** in the header search palette (gaps 12/16 px, `rounded-hero/button/input/inset`, 24 px icons,
+  48 px rows); product popover button sticks to the bottom of its sheet; search palette list is a named focusable group
+  (axe scrollable-region); hi `PUC` is `पीयूसी`; the 28 missing 160 px vehicle thumbnails exist (garage rows no longer 404).
+- **Coverage.** New row `API-ADM-ROLES` (ops manager, support agent, finance, city manager, catalogue manager over overview, orders,
+  support, refunds, catalogue, settings; 390 and 1366 px); admin shell mocks for nine calls that were unmocked (the city picker,
+  partner lists, payouts, search destinations, staff WhatsApp switch; audience and ops health answer 403) so admin rows stop failing
+  with a P0 before their checks; audit filters `STATE_AUDIT_WIDTHS/THEMES/LOCALES` for the API audit; `STATE_AUDIT_BROWSER=webkit-desktop`
+  (Desktop Safari) next to the iPhone run. Admin pages are NOT restyled in this change (the redesigned admin ships separately);
+  the admin results are a baseline for it.
+- **Results (2026-12-13).** Finding lines before to after, demo audit, production build: 1366x768 (230 rows) 696 to 0; 390x664
+  (281 rows) 434 to 0; 1440 (134 rows light and dark, en and hi) 659 to 0 (rule counts in docs/progress.md). WebKit, iPhone 390x664 (94
+  rows) and Desktop Safari 1440x900 (76 rows) over home, shop, product, cart, checkout, roadside, account and admin home: one real
+  Safari-only bug (closing a panel did not return focus to its opener: Safari does not focus a button on click, so the page's focus sat on
+  `main#content`; `panel-dismiss-runtime.ts` now treats a `tabindex=-1` container as no focus), everything else was audit timing
+  (hydration and stress rows, components that appear after hydration), fixed in the harness. Admin baseline on today's admin (real-mode
+  build, five sets, about 440 rows): 390 px light/en 87 of 87 and dark/hi 96 of 96 clean; 1440 px light/en 133 of 138 and dark/hi 119 of 123
+  with only `c-row-align` (Ustaad console, Analytics workshop cards, 24 to 73 px) and `end-rail` (AI cost); at 1366x768 `end-rail` on
+  every section (the admin side rail leaves its place at the page end on windows under ~1400 px tall because of the page-end area).
+  Left for the redesigned admin: those two rules.
+
+## 2026-12-13 - Database pool settings are guarded; outages cannot go silent (incident 2026-12-11/12)
+
+Founder, 2026-12-12: "make sure these issues dont fucking happen again and properly save it and fix it". After ~30 h of 504s
+on every database route (`docs/runbooks/incidents/2026-12-12-db-pool-504.md`; cause: the 6 h pool lifetime of 2026-12-10):
+
+- Pool `max_lifetime` is 1 h again (this supersedes the 6 h of 2026-12-10 egress pass). The egress saving is not worth it
+  until a longer lifetime is proven with the policy below.
+- **Policy:** any change to the database pool or driver settings (`max_lifetime`, `idle_timeout`, `max`, `max_pipeline`,
+  `prepare`, `fetch_types`, TLS, pooler mode or port) needs (1) a written risk note in the commit and `deploy.md` § 8,
+  (2) a live soak of at least 2 hours watching API p95 and 5xx in System health, (3) a ready rollback (`./release.sh <previous sha>`).
+- The pool heals itself (3 failures in 60 s swap it, `db_pool_recycled`); `/ready` is the deep health check (2 s, cached 5 s)
+  and the API image health check; `release.sh` smoke-tests the new API slot and rolls back; Deploy re-checks publicly.
+- No `statement_timeout` startup parameter: the transaction pooler drops it (Supavisor issue 1272); bounded client-side.
+- Alerts must not depend on the failing thing: in-process outage watchdog (direct Meta + Resend), host systemd timer
+  `deploy/watchdog` every 2 minutes (primary external check; the GitHub schedule is best effort and ran 1 to 4 times a day).
+- Status report (founder 2026-12-13: "report to me on whatsapp every like 2 hours or so that the website is properly working
+  and how many visitors/new users signed up"): every 2 h 08:00 to 22:00 IST to `OPS_ALERT_WHATSAPP_TO`, plus an email
+  summary at 22:00 IST; admin settings `ops.status_report_enabled` (default on) and `ops.status_report_hours` (default 2).
+  WhatsApp template `ops_status_report` (utility, en + hi) is not submitted yet: until Meta approves it only the email goes.
+  Numbers only, no personal data; when the database does not answer the report says so.
+
+## 2026-12-13 - WhatsApp gap audit: six more utility templates, shop order offers wired (founder; builder, branch `worktree-agent-aa7fb13a13cd93968`; not pushed)
+
+Founder (2026-12-13): "yes we can switch on the newly approved whatsapp messages and also look if we need more messages". The
+audit (spec 10 "WhatsApp gap audit") ranked every user-facing event. Decided as must-have and built (event switch default off,
+nothing submitted to Meta until the founder sees the wording): order refund processed, service refund processed, service request
+closed by staff, an accepted order cancelled (to the shop), a new service request (to the workshop), a roadside request needing
+a mechanic (to dispatchers; answers Q-RSA-MECH-4 with a utility template, request code only). Also found and fixed: the approved
+`partner_new_order` (`order.routed`) had no sender; routing an order now queues it for every active person of the shop.
+Rules kept: codes only in params, no amount or personal detail, utility wording (no promo words), the one `queueWhatsApp` gate.
+Rejected: a review ask after delivery and a coins-expiry reminder (read as marketing, about 7.5 times the price), a WhatsApp for
+things the person just did on screen. Left as nice-to-have: shop reminder at half time, staff refund-overdue and new-ticket
+alerts, workshop slot-accepted and estimate-decided, rider job withdrawn, application rejected (founder's earlier no stands).
+
+## 2026-12-13 Mechanic Network: My orders and My services in the shell, reorder capped by stock (founder)
+
+Founder: "in the mechanic network sidebar maybe we can add my order my service so mechanic can move swiftly between order and service page to his own order history and from that he can reorder too". Decision: two rail entries (and Me shortcuts / Home More tiles under 1024 px) open `/ustaad/orders` and `/ustaad/services` inside the network layout, reusing the account list components (moved to `components/account/record-lists.tsx`, one source for both places); no new colours, fonts or radii; no tick for the current entry (soft fill + `aria-current`). "Order again" already existed (spec 03/04, 2026-11-22); it now also caps quantities at deliverable stock and reports capped and unavailable lines (audit A-M8; the same cap applies to the guest cart merge). Not built: a price-changed list. The cart holds no price and prices are per PIN, so the sheet says prices are today's and the total is shown before paying. Order detail still opens the existing `/orders/<code>` page (its own frame), not a network copy.
+
+## 2026-12-13 - Recently viewed: no Pause button; a once-only five-second intro drift (founder)
+
+Founder: "yes we keep the auto scroll and only hovering over it would stop it or if we click on one of the items, like other sites do right".
+No Pause/Play button. To stay inside WCAG 2.2.2 (Pause, Stop, Hide) without a control we use its exemption for moving content that lasts
+five seconds or less: the row's drift is an intro, not a loop.
+
+- **When:** once per page view, only for a pointer that can hover (`(hover: hover) and (pointer: fine)`), only when at least half of the row
+  has first scrolled into view, only when the row overflows, never under reduced motion.
+- **How long:** at most 4 s in total (`DRIFT_MAX_MS`, inside the 5 s exemption with margin; about 56 px/s, so under one and a half tiles; counted from the first frame of movement, kept across effect re-runs), then it stops for good: no loop, no glide-back,
+  no restart after idle. Leaving the view, a hidden tab or the end of the row also end it.
+- **What stops it at once and for the rest of the page view:** hover, pointer press, touch, a click on a tile, wheel or scroll, keyboard
+  focus or a key inside the row. It never moves focus.
+- Founder: "maybe the clear button could be a different colour? thats how most sites have it right": Clear is now a text link in the existing `accent-soft-text` token (#bf3c12 light, #ffb38f dark; the plain accent #ea5728 is only 3.6:1 on white, so the link token is used), no border or fill, underline on hover and focus, 44 px tap target. No new colour.
+- Removed: the Pause/Play button, its strings (`recent.pause`, `recent.play`) and the event `recently_viewed_drift_toggled` (spec 12 updated).
+  Tile opens stay the existing `reco_click` (algo `recent`).
+- Rules and tests: `apps/web/src/lib/recent-drift.ts`, `apps/web/test/recent-drift.test.ts`. This supersedes the Pause/Play parts of the
+  2026-12-13 entries above; tile sizes (about 2.7 / 5 / 6 visible), cap 20 and newest 8 are unchanged.

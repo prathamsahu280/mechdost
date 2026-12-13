@@ -70,7 +70,7 @@ test('the Hindi request page asks for a PIN code and names the choices in Hindi'
 test('a PIN code outside the area gets a calm message and a call button', async ({ page }) => {
   await signIn(page, '9876543210', '/roadside');
   await page.getByLabel('PIN code').fill('110001');
-  await expect(page.getByText(/does not cover this area yet/)).toBeVisible();
+  await expect(page.getByText(/isn.t available in your area yet/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Call MechDost' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Review' })).toBeDisabled();
 });

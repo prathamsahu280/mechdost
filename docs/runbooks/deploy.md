@@ -447,11 +447,30 @@ interface can stay).
 | Deploy fails "`.env` is missing"                                           | § 3.5 not done                                                                                                                                                                                                                                    | Create `/opt/mechdost/.env`.                                                                                                                                                                                          |
 | Deploy fails at `ssh` / host key                                           | Deploy key not on the server, or the server was rebuilt                                                                                                                                                                                           | § 3.3 (re-run the `ssh-keyscan` line).                                                                                                                                                                                |
 | Deploy fails in `release.sh` ("not ready (/ready)")                        | The new API slot never became ready: the database is unreachable or the sign-in wait script failed its startup self-test (`signin_throttle_selftest_failed` in the log and Sentry: the Redis refused the Lua script). Visitors kept the old slot. | `docker compose logs --since 10m api_<slot> \| grep -E 'signin_throttle_selftest_failed\|not_ready'`; fix the Redis (Upstash plan, Serverless Redis HTTP version) or roll back the script change.                     |
+| Deploy rolls back in `release.sh` ("smoke test failed")                    | A database-backed route returned 5xx or took over 5 s on the new slot; the old slot kept serving. Read `docker compose logs api_<new>`; see the pool policy below                                                                                 |
 | Deploy fails in `release.sh` ("did not become healthy")                    | New container unhealthy; visitors were not affected, the old slot kept serving. `docker compose logs --tail 100 <app>_<slot>`                                                                                                                     | `docker compose logs --since 10m api` (or `web`). The API prints which production setting is missing. Roll back if needed.                                                                                            |
 | `https://mechdost.com` does not load, `http://13.207.157.3` does           | DNS not pointing here yet, or ports closed                                                                                                                                                                                                        | § 3.6 / § 3.2; then `docker compose logs caddy`.                                                                                                                                                                      |
 | Certificate errors in Caddy logs (`2.57.91.91: … no application protocol`) | Let's Encrypt still saw the old DNS answer from its cache just after the records changed (seen 2026-11-13), or an extra AAAA record, or port 80 closed                                                                                            | Check the authoritative answer (`nslookup mechdost.com hermes.dns-parking.com`). Once it is right, `docker compose restart caddy` retries at once (otherwise Caddy backs off and may try ZeroSSL, which can be slow). |
 | 502 on `api.mechdost.com`                                                  | API not enabled (`COMPOSE_PROFILES=api` missing) or crashed                                                                                                                                                                                       | § 3.5; `docker compose ps`.                                                                                                                                                                                           |
 | Site slow, server swapping                                                 | Out of memory (a release briefly runs one extra container, § 4)                                                                                                                                                                                   | `docker stats`; the instance may need 4 GB (t3.medium) when the API and worker both run.                                                                                                                              |
+
+### Database pool and driver settings (policy, 2026-12-13)
+
+Founder 2026-12-12: "make sure these issues dont fucking happen again". The 6 h pool lifetime of 2026-12-10 caused ~30 h of
+504s (`runbooks/incidents/2026-12-12-db-pool-504.md`). A change to `max_lifetime`, `idle_timeout`, `max`, `max_pipeline`,
+`prepare`, `fetch_types`, TLS or the pooler mode/port needs:
+
+1. a written **risk note** in the commit message (what could hang, what the egress or latency gain is, how it was tested);
+2. a **soak of at least 2 hours** live, watching API p95 and 5xx in Admin, System health and `/ready`, before the next change;
+3. a ready **rollback**: `./release.sh <previous sha>` (blue/green keeps the old image in GHCR), and the old value noted.
+
+What guards a deploy now: the new API slot must pass `/ready` (database answers through the request pool), then after the
+Caddy switch `release.sh` calls `/v1/catalogue/products?limit=1`, `/v1/geo/pincode/492001` and a junk `POST /v1/auth/password`
+on it (2xx, 2xx, 4xx, each within `SMOKE_MAX_SECONDS`, default 5). Any 5xx, no answer or slow answer restores the previous
+slot file, reloads Caddy, stops the new slot and fails the deploy; the old slot is still running (stopped only after the
+drain). The Deploy workflow's last step repeats the four requests against `https://api.mechdost.com`. Docker's health
+check on the API image calls `/ready` (a dead database path shows `unhealthy` in `docker compose ps`); Caddy's active check
+stays on `/health` so a short database blip does not take the whole API out of rotation.
 
 ## 9. Not covered yet (queued)
 
@@ -506,10 +525,17 @@ Items decided to happen before going public; tick them off here.
      - `pnpm db:seed:pincodes` adds the missing PINs and names the five existing ones. It never deletes a PIN and never
        switches an existing one on or off, so it is safe to run again.
      - Then open Admin → Settings → Service area and switch PINs on or off there (a reason is required).
+   - **Area names** (after migration 0160): `pnpm db:seed:pincode-localities --dry-run` checks the file; `pnpm db:seed:pincode-localities`
+     adds every Chhattisgarh post office, Raipur neighbourhood and curated alias (add-only, safe to repeat; needs `pnpm db:seed:cg-pincodes`
+     first so every PIN exists). Rebuild the file with `python -I -X utf8 packages/db/scripts/build-pincode-localities.py --directory <2026 directory csv>`.
    - **PIN boundaries** (after migration 0128): `pnpm db:seed:pincode-areas --dry-run` prints the file's size;
      `pnpm db:seed:pincode-areas` adds a polygon for every PIN already in a live city (add-only, safe to repeat) and lists active PINs
      still without one; `--update` refreshes polygons nobody replaced. Run it after the PIN codes seed; without it "use my location"
      keeps showing the nearest-PIN choices. Replace one PIN's outline in Admin → Settings → PIN areas.
+   - **Roadside districts** (migration 0159, founder 2026-12-10): `pnpm db:seed:cg-districts` (dry run) lists the PINs whose
+     `pincodes.district` is empty and the district each would get; `pnpm db:seed:cg-districts --apply` fills them. Add-only: a
+     district already set is never changed and no PIN is added. Run it after `pnpm db:migrate` and `pnpm db:seed:cg-pincodes`.
+     A PIN with no district is closed for roadside unless it is in the extra-PIN list (Admin > Roadside > Settings).
    - **Migration 0051 (shop management: free-delivery override, standing reason codes, shop hours; backfills
      `shop_users`)** is needed by the shop screens below; apply it before deploying that code.
 5. **Flip the switches:**

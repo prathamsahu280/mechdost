@@ -1,8 +1,9 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { REMOTE_STATE_CODE } from '@mechdost/shared/geo';
 import { defaultRsaSettings, rsaOpenAt, type RsaProblemType, type RsaSettings } from '@mechdost/shared/rsa';
 import type { RsaSettingsInputT } from '@mechdost/shared/rsa-api';
 import type { VehicleType } from '@mechdost/shared/vehicles';
-import { auditLog, cities, pincodes, rsaCitySettings } from '../schema';
+import { auditLog, cities, pincodes, rsaCitySettings, states } from '../schema';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
@@ -37,6 +38,8 @@ function toSettings(r: Row): RsaSettings {
     billDisputeEnabled: r.billDisputeEnabled,
     problemTypes: r.problemTypes as RsaProblemType[],
     sosPhone: r.sosPhone,
+    openDistricts: r.openDistricts,
+    extraPincodes: r.extraPincodes,
     version: r.version,
   };
 }
@@ -44,6 +47,22 @@ function toSettings(r: Row): RsaSettings {
 export async function getRsaSettings(db: Tx, cityId: string): Promise<RsaSettings> {
   const [row] = await db.select().from(rsaCitySettings).where(eq(rsaCitySettings.cityId, cityId)).limit(1);
   return row ? toSettings(row) : defaultRsaSettings();
+}
+
+/**
+ * How many active PIN codes each Chhattisgarh district holds, for the admin district checklist (founder 2026-12-10).
+ * District names are the English names of `CG_DISTRICTS`; a district with no PIN is missing (the page shows 0).
+ */
+export async function rsaDistrictPinCounts(db: Tx): Promise<Record<string, number>> {
+  const rows = await db
+    .select({ district: pincodes.district, n: sql<number>`count(*)::int` })
+    .from(pincodes)
+    .innerJoin(states, eq(states.id, pincodes.stateId))
+    .where(and(eq(pincodes.active, true), eq(states.code, REMOTE_STATE_CODE), isNotNull(pincodes.district)))
+    .groupBy(pincodes.district);
+  const out: Record<string, number> = {};
+  for (const r of rows) if (r.district) out[r.district] = r.n;
+  return out;
 }
 
 export async function saveRsaSettings(
@@ -91,6 +110,8 @@ export async function saveRsaSettings(
       billDisputeEnabled: s.billDisputeEnabled,
       problemTypes: s.problemTypes,
       sosPhone: s.sosPhone,
+      openDistricts: s.openDistricts,
+      extraPincodes: s.extraPincodes,
       updatedBy: input.staffUserId,
     };
     const before = await getRsaSettings(tx, input.cityId);
@@ -128,6 +149,8 @@ export async function saveRsaSettings(
         enabled: after.enabled,
         vehicleTypes: after.vehicleTypes.length,
         pincodes: after.pincodes.length,
+        openDistricts: after.openDistricts.length,
+        extraPincodes: after.extraPincodes.length,
       },
     });
     return after;
@@ -201,7 +224,9 @@ export async function getRsaAvailability(
     .where(and(eq(pincodes.pincode, input.pincode), eq(pincodes.active, true)))
     .limit(1);
   // A Chhattisgarh PIN no city serves yet (founder 2026-12-09): open when a responder's own radius covers its centre.
-  const remoteCentre = place?.cityId ? null : await remoteRoadsideCentre(db, input.pincode);
+  const found = place?.cityId ? null : await remoteRoadsideCentre(db, input.pincode);
+  // A district that is switched off answers like a PIN outside the area (founder 2026-12-10).
+  const remoteCentre = found?.areaOpen ? found : null;
   if (remoteCentre) {
     // Open to the whole state (founder 2026-12-10): the fulfilment city's own roadside settings decide; staff route.
     const spot = remoteCentre.openAll

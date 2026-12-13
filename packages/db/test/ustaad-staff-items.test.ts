@@ -11,7 +11,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
-import { istDateString } from '@mechdost/shared/time';
+import { istDateString, istStartOfDay } from '@mechdost/shared/time';
 import { addDays } from '@mechdost/shared/growth';
 import {
   createUstaadPost,
@@ -328,8 +328,12 @@ describe('pin and feature (founder 2026-12-02)', () => {
 
 describe('network analytics roll-up and report', () => {
   it('the active-day touch writes one row a day; the roll-up writes city rows; the report folds them', async () => {
-    const now = new Date();
-    const today = istDateString(now);
+    // Both sides come from one fixed instant: noon IST of the current IST day. Reading `new Date()` for the touches
+    // let the +120 s touch cross IST midnight (18:30 UTC) and write the next day's row (CI flake, 2026-12-10).
+    const today = istDateString(new Date());
+    const now = new Date(istStartOfDay(today).getTime() + 12 * 3_600_000);
+    // joining stamps last_active_at with the real clock; clear it so the touch is not rate-limited away.
+    await db.update(s.ustaadMembers).set({ lastActiveAt: null }).where(eq(s.ustaadMembers.id, a.memberId));
     await touchUstaadMemberActive(t(), a.userId, now);
     await touchUstaadMemberActive(t(), a.userId, new Date(now.getTime() + 120_000));
     const days = await db

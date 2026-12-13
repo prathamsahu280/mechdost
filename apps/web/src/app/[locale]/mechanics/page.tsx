@@ -72,7 +72,10 @@ export default async function MechanicsPage({ params }: Props) {
           <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.5} />
         </Link>
       ) : null}
-      <ul aria-label={t('benefitsTitle')} className="mt-10 grid gap-4 tab:grid-cols-2 nav:grid-cols-4">
+      <ul
+        aria-label={t('benefitsTitle')}
+        className="card-rows mt-10 grid gap-4 [--card-rows:4] tab:grid-cols-2 nav:grid-cols-4"
+      >
         {BENEFITS.map((b) => (
           <Benefit key={b} title={t(`${b}Title`)} body={t(`${b}Body`)} />
         ))}
