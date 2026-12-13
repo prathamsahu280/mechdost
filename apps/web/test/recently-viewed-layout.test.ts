@@ -26,10 +26,10 @@ describe('Recently viewed row', () => {
   it('has no grid of columns, so it cannot wrap into an endless list', () => {
     expect(source).not.toMatch(/grid-cols-/);
   });
-  it('sizes tiles by the container: about 2.3 on a phone (a peek invites swiping), 4, then 5, and never shrinks', () => {
-    expect(source).toContain('/2.3)] shrink-0 snap-start');
-    expect(source).toContain('@xl:w-[calc((100%-2.25rem)/4)]');
-    expect(source).toContain('@3xl:w-[calc((100%-3rem)/5)]');
+  it('sizes tiles by the container: about 2.7 on a phone (a peek invites swiping), 5, then 6 (founder 2026-12-13: a little smaller), and never shrinks', () => {
+    expect(source).toContain('/2.7)] shrink-0 snap-start');
+    expect(source).toContain('@xl:w-[calc((100%-3rem)/5)]');
+    expect(source).toContain('@3xl:w-[calc((100%-3.75rem)/6)]');
     expect(source).toContain('@container');
   });
   it('shows a themed, visible scrollbar (not hidden)', () => {

@@ -450,7 +450,7 @@ export default function RecentlyViewed({
   if (signedInOnly && !signedIn) return null;
   // The row reserves its height while the cards load (no layout shift; the list is below the fold).
   const loading = !visible && !cleared && !said && shown.length >= minItems;
-  const rowHeight = 'h-[19.5rem] sm:h-[21rem] lg:h-[26rem]';
+  const rowHeight = 'h-[18rem] sm:h-[18.5rem] lg:h-[23.25rem]';
   if (loading && !showSwitch) return <div aria-hidden="true" className={`mt-14 ${rowHeight}`} />;
   // An empty list renders nothing; right after "Clear" the heading stays (focus lands there) with the status.
   if (!visible && !showSwitch && !cleared && !said) return null;
@@ -546,7 +546,7 @@ export default function RecentlyViewed({
             {cards.map((c) => (
               <li
                 key={c.slug}
-                className="w-[calc((100%-1.5rem)/2.3)] shrink-0 snap-start @xl:w-[calc((100%-2.25rem)/4)] @3xl:w-[calc((100%-3rem)/5)]"
+                className="w-[calc((100%-1.5rem)/2.7)] shrink-0 snap-start @xl:w-[calc((100%-3rem)/5)] @3xl:w-[calc((100%-3.75rem)/6)]"
               >
                 {c.node}
               </li>
