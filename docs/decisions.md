@@ -6964,8 +6964,8 @@ asking, text fields show no highlighter (2026-12-10: "just remove the highlighte
   with a P0 before their checks; audit filters `STATE_AUDIT_WIDTHS/THEMES/LOCALES` for the API audit; `STATE_AUDIT_BROWSER=webkit-desktop`
   (Desktop Safari) next to the iPhone run. Admin pages are NOT restyled in this change (the redesigned admin ships separately);
   the admin results are a baseline for it.
-- **Results (2026-12-13).** Finding lines before to after, demo audit, production build: 1366x768 (230 rows) 698 to 0; 390x664
-  (281 rows) 466 to 0; 1440 (134 rows light and dark, en and hi) 693 to 0 (rule counts in docs/progress.md). WebKit, iPhone 390x664 (94
+- **Results (2026-12-13).** Finding lines before to after, demo audit, production build: 1366x768 (230 rows) 696 to 0; 390x664
+  (281 rows) 434 to 0; 1440 (134 rows light and dark, en and hi) 659 to 0 (rule counts in docs/progress.md). WebKit, iPhone 390x664 (94
   rows) and Desktop Safari 1440x900 (76 rows) over home, shop, product, cart, checkout, roadside, account and admin home: one real
   Safari-only bug (closing a panel did not return focus to its opener: Safari does not focus a button on click, so the page's focus sat on
   `main#content`; `panel-dismiss-runtime.ts` now treats a `tabindex=-1` container as no focus), everything else was audit timing
