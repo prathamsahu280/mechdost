@@ -426,10 +426,23 @@ function AdminFrameBody({ section, children }: { section: AdminSection; children
  */
 function CustomersSection({ actor }: { actor: string }) {
   const panels = useAdminPanels('customers');
+  const shell = useTranslations('adminShell');
+  useSectionParts([
+    ...(panels.includes('accounts') ? [{ id: 'accounts', label: shell('part_accounts') }] : []),
+    ...(panels.includes('cod') ? [{ id: 'cod', label: shell('part_cod') }] : []),
+  ]);
   return (
     <>
-      {panels.includes('accounts') ? <AdminCustomers actor={actor} /> : null}
-      {panels.includes('cod') ? <AdminCodRequests actor={actor} /> : null}
+      {panels.includes('accounts') ? (
+        <Part id="accounts">
+          <AdminCustomers actor={actor} />
+        </Part>
+      ) : null}
+      {panels.includes('cod') ? (
+        <Part id="cod">
+          <AdminCodRequests actor={actor} />
+        </Part>
+      ) : null}
     </>
   );
 }
@@ -975,102 +988,117 @@ function ServiceRouting() {
   const t = useTranslations('portal');
   const r = useTranslations('request');
   const locale = useLocale();
+  const shell = useTranslations('adminShell');
   const prefix = usePrefix();
   const all = useRequests();
   const declined = all.filter(
     (x) => !x.cancellation && x.stage === 0 && (x.declinedBy ?? []).includes(x.workshopSlug),
   );
+  useSectionParts(
+    [
+      { id: 'declined', label: shell('part_declined'), count: declined.length },
+      { id: 'all', label: shell('part_allRequests'), count: all.length },
+    ],
+    declined.length > 0 ? 'declined' : 'all',
+  );
   return (
     <div className="space-y-8">
-      <section aria-labelledby="declined-requests">
-        <h3 id="declined-requests" className="font-heading text-xl font-extrabold text-ink">
-          {t('declinedRequests')} <span className="text-muted tabular-nums">({declined.length})</span>
-        </h3>
-        {declined.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">{t('emptyQueue')}</p>
-        ) : (
-          <ul className="mt-3 grid gap-3 xl:grid-cols-2">
-            {declined.map((req) => {
-              // Paused or suspended workshops are never offered (admin control).
-              const options = DEMO_WORKSHOPS.filter(
-                (w) =>
-                  w.vehicles.includes(req.vehicleType) &&
-                  !(req.declinedBy ?? []).includes(w.slug) &&
-                  takesNewWork('workshop', w.slug),
-              ).slice(0, 3);
-              return (
-                <li key={req.code} className={`${adminCard} border-accent-button/60`}>
-                  <p className="font-heading text-lg font-extrabold text-ink">{req.code}</p>
-                  <p className="text-sm text-muted">
-                    <span data-user-content>
-                      {req.customer.name} · {req.vehicle}
-                    </span>{' '}
-                    · {r('stage_requested')}
-                  </p>
-                  <p className="mt-2 text-xs font-bold text-warning">
-                    {t('declinedBy', {
-                      shop: workshopNameFor(req.workshopSlug, req.workshopName, locale),
-                      reason: t('reason_declined'),
-                    })}
-                  </p>
-                  <ul className="mt-3 space-y-2">
-                    {options.map((w) => (
-                      <li key={w.slug}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            reassignRequest(req.code, { slug: w.slug, name: w.name });
-                          }}
-                          className={`${portalQuiet} w-full justify-between`}
-                        >
-                          <span>
-                            <Wrench aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
-                            {t('assignTo', { workshop: workshopNameFor(w.slug, w.name, locale) })}
-                          </span>
-                          <span className="text-xs text-muted">★ {w.rating.toFixed(1)}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      <Part id="declined">
+        <section aria-labelledby="declined-requests">
+          <h3 id="declined-requests" className="font-heading text-xl font-extrabold text-ink">
+            {t('declinedRequests')} <span className="text-muted tabular-nums">({declined.length})</span>
+          </h3>
+          {declined.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">{t('emptyQueue')}</p>
+          ) : (
+            <ul className="mt-3 grid gap-3 xl:grid-cols-2">
+              {declined.map((req) => {
+                // Paused or suspended workshops are never offered (admin control).
+                const options = DEMO_WORKSHOPS.filter(
+                  (w) =>
+                    w.vehicles.includes(req.vehicleType) &&
+                    !(req.declinedBy ?? []).includes(w.slug) &&
+                    takesNewWork('workshop', w.slug),
+                ).slice(0, 3);
+                return (
+                  <li key={req.code} className={`${adminCard} border-accent-button/60`}>
+                    <p className="font-heading text-lg font-extrabold text-ink">{req.code}</p>
+                    <p className="text-sm text-muted">
+                      <span data-user-content>
+                        {req.customer.name} · {req.vehicle}
+                      </span>{' '}
+                      · {r('stage_requested')}
+                    </p>
+                    <p className="mt-2 text-xs font-bold text-warning">
+                      {t('declinedBy', {
+                        shop: workshopNameFor(req.workshopSlug, req.workshopName, locale),
+                        reason: t('reason_declined'),
+                      })}
+                    </p>
+                    <ul className="mt-3 space-y-2">
+                      {options.map((w) => (
+                        <li key={w.slug}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              reassignRequest(req.code, { slug: w.slug, name: w.name });
+                            }}
+                            className={`${portalQuiet} w-full justify-between`}
+                          >
+                            <span>
+                              <Wrench aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+                              {t('assignTo', { workshop: workshopNameFor(w.slug, w.name, locale) })}
+                            </span>
+                            <span className="text-xs text-muted">★ {w.rating.toFixed(1)}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </Part>
       {/* Every request, so the section matches the Overview count (UI review 2026-11-14). */}
-      <section aria-labelledby="all-requests">
-        <h3 id="all-requests" className="font-heading text-xl font-extrabold text-ink">
-          {t('allRequests')} <span className="text-muted tabular-nums">({all.length})</span>
-        </h3>
-        {all.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">{t('emptyQueue')}</p>
-        ) : (
-          <ul className={`mt-3 divide-y divide-line-card ${adminCard}`}>
-            {all.map((req) => (
-              <li key={req.code} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
-                <div className="min-w-0">
-                  <p className="font-heading font-extrabold text-ink">{req.code}</p>
-                  <p className="text-sm text-muted">
-                    <span data-user-content>{req.customer.name}</span> ·{' '}
-                    {workshopNameFor(req.workshopSlug, req.workshopName, locale)} ·{' '}
-                    {req.cancellation
-                      ? r('cancelledTitle')
-                      : r(`stage_${REQUEST_STAGES[req.stage] ?? 'requested'}`)}
-                  </p>
-                </div>
-                <Link
-                  href={`${prefix}/service/${req.code}`}
-                  data-track="admin_open_request"
-                  className="inline-flex min-h-11 items-center text-sm font-bold text-accent-soft-text underline-offset-4 hover:underline"
+      <Part id="all">
+        <section aria-labelledby="all-requests">
+          <h3 id="all-requests" className="font-heading text-xl font-extrabold text-ink">
+            {t('allRequests')} <span className="text-muted tabular-nums">({all.length})</span>
+          </h3>
+          {all.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">{t('emptyQueue')}</p>
+          ) : (
+            <ul className={`mt-3 divide-y divide-line-card ${adminCard}`}>
+              {all.map((req) => (
+                <li
+                  key={req.code}
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3"
                 >
-                  {t('openRequest')}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                  <div className="min-w-0">
+                    <p className="font-heading font-extrabold text-ink">{req.code}</p>
+                    <p className="text-sm text-muted">
+                      <span data-user-content>{req.customer.name}</span> ·{' '}
+                      {workshopNameFor(req.workshopSlug, req.workshopName, locale)} ·{' '}
+                      {req.cancellation
+                        ? r('cancelledTitle')
+                        : r(`stage_${REQUEST_STAGES[req.stage] ?? 'requested'}`)}
+                    </p>
+                  </div>
+                  <Link
+                    href={`${prefix}/service/${req.code}`}
+                    data-track="admin_open_request"
+                    className="inline-flex min-h-11 items-center text-sm font-bold text-accent-soft-text underline-offset-4 hover:underline"
+                  >
+                    {t('openRequest')}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </Part>
     </div>
   );
 }

@@ -166,7 +166,7 @@ function PartList() {
             onClick={() => {
               select(i.id);
             }}
-            className={`press flex min-h-9 w-full items-center gap-2 rounded-button px-2 text-left text-[13px] font-bold focus-visible:outline-3 focus-visible:outline-focus ${
+            className={`press flex min-h-11 w-full items-center gap-2 rounded-button px-2 text-left text-[13px] font-bold focus-visible:outline-3 focus-visible:outline-focus ${
               i.id === active ? 'bg-pill text-ink' : 'text-muted hover:bg-pill hover:text-ink'
             }`}
           >
@@ -204,7 +204,7 @@ function SectionLink({
         href={partHref(prefix, section)}
         aria-current={on ? 'page' : undefined}
         onClick={onNavigate}
-        className={`press flex min-h-10 items-center gap-3 rounded-button px-3 py-2 text-sm leading-snug font-bold focus-visible:outline-3 focus-visible:outline-focus ${
+        className={`press flex min-h-11 items-center gap-3 rounded-button px-3 py-2 text-sm leading-snug font-bold focus-visible:outline-3 focus-visible:outline-focus ${
           on ? 'bg-accent-soft text-accent-soft-text' : 'text-ink hover:bg-pill'
         }`}
       >
@@ -250,7 +250,7 @@ function TreeNav({
               href={partHref(prefix, 'overview')}
               aria-current={current === 'overview' ? 'page' : undefined}
               onClick={onNavigate}
-              className={`press flex min-h-10 items-center gap-3 rounded-button px-3 text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
+              className={`press flex min-h-11 items-center gap-3 rounded-button px-3 text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
                 current === 'overview' ? 'bg-accent-soft text-accent-soft-text' : 'text-ink hover:bg-pill'
               }`}
             >
@@ -282,7 +282,7 @@ function TreeNav({
                     return next;
                   });
                 }}
-                className={`press flex min-h-10 w-full items-center gap-2 rounded-button px-3 text-left text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
+                className={`press flex min-h-11 w-full items-center gap-2 rounded-button px-3 text-left text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
                   g.id === currentGroup ? 'bg-pill text-ink' : 'text-ink hover:bg-pill'
                 }`}
               >

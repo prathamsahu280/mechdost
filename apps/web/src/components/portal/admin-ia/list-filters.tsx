@@ -103,7 +103,7 @@ export function ListFilterBar({
   const more = filters.slice(VISIBLE);
   const active = filters.filter((f) => state.flags.includes(f.id));
   const chip = (on: boolean) =>
-    `press inline-flex min-h-9 items-center rounded-pill border px-3 text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
+    `press inline-flex min-h-11 items-center rounded-pill border px-3 text-sm font-bold focus-visible:outline-3 focus-visible:outline-focus ${
       on
         ? 'border-transparent bg-accent-soft text-accent-soft-text'
         : 'border-input-border text-ink hover:bg-pill'
@@ -200,7 +200,7 @@ export function ListFilterBar({
           {active.map((f) => (
             <span
               key={f.id}
-              className="inline-flex min-h-9 items-center gap-1 rounded-pill bg-pill px-3 text-sm font-bold text-ink"
+              className="inline-flex min-h-11 items-center gap-1 rounded-pill bg-pill px-3 text-sm font-bold text-ink"
             >
               {f.label}
               <button
@@ -226,11 +226,18 @@ export function ListFilterBar({
           >
             {s('clearAll')}
           </button>
-          <span role="status" className="text-sm text-muted tabular-nums">
-            {shown === 0 ? s('noMatch') : `${s('showing')} ${String(shown)} ${s('of')} ${String(total)}`}
-          </span>
         </div>
       ) : null}
+      <span
+        role="status"
+        className={active.length > 0 || state.query ? 'text-sm text-muted tabular-nums' : 'sr-only'}
+      >
+        {active.length > 0 || state.query
+          ? shown === 0
+            ? s('noMatch')
+            : `${s('showing')} ${String(shown)} ${s('of')} ${String(total)}`
+          : ''}
+      </span>
     </div>
   );
 }

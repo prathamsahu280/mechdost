@@ -14208,7 +14208,14 @@
     "filtersLabel": "Filters",
     "filterRemove": "Remove filter",
     "card_other": "Other",
-    "workFeed": "Waiting for you, oldest first"
+    "workFeed": "Waiting for you, oldest first",
+    "resultsCount": "{count} results",
+    "part_accounts": "Accounts",
+    "part_cod": "Cash-on-delivery requests",
+    "part_adjust": "Grant or remove coins",
+    "part_activity": "Recent coin activity",
+    "part_declined": "Declined by the workshop",
+    "part_allRequests": "All service requests"
   },
   "areaSearch": {
     "label": "PIN code or area name",

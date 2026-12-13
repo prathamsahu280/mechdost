@@ -13,6 +13,7 @@ import { createTestDb, type TestDb } from '../src/testing';
 import * as s from '../src/schema';
 import {
   adminOverviewCounts,
+  adminQueueFeed,
   analyticsCities,
   analyticsCityFilter,
   analyticsDashboard,
@@ -643,6 +644,52 @@ describe('admin overview queues', () => {
       ordersToday: 0,
       gmvTodayPaise: 0,
     });
+  });
+});
+
+describe('admin Home feed', () => {
+  const none = {
+    orders: null,
+    service: null,
+    tickets: null,
+    reviews: null,
+    applications: null,
+    prices: null,
+    refunds: null,
+    roadside: null,
+    analytics: null,
+  };
+
+  it('lists the oldest waiting items only for the scoped queues and cities; null for the others', async () => {
+    const feed = await adminQueueFeed(t(), {
+      scopes: { ...none, orders: { all: false, cityIds: [f.raipur] }, tickets: { all: true } },
+      limit: 5,
+    });
+    // Raipur: B placed and paid (needs routing); D unpaid online and the Bhilai order are not listed.
+    expect(feed.orders).toHaveLength(1);
+    expect(feed.orders?.[0]?.code).toEqual(expect.any(String));
+    expect(feed.tickets).toEqual([]);
+    expect(feed.applications).toBeNull();
+    expect(feed.roadside).toBeNull();
+    expect(feed.refunds).toBeNull();
+  });
+
+  it('never returns more than the limit and runs every queue query for an all-cities scope', async () => {
+    const all = { all: true } as const;
+    const feed = await adminQueueFeed(t(), {
+      scopes: {
+        ...none,
+        orders: all,
+        service: all,
+        tickets: all,
+        applications: all,
+        refunds: all,
+        roadside: all,
+      },
+      limit: 1,
+    });
+    for (const q of [feed.orders, feed.tickets, feed.applications, feed.roadside, feed.refunds])
+      expect((q ?? []).length).toBeLessThanOrEqual(1);
   });
 });
 

@@ -14208,7 +14208,14 @@
     "filtersLabel": "फ़िल्टर",
     "filterRemove": "फ़िल्टर हटाएँ",
     "card_other": "अन्य",
-    "workFeed": "आपके इंतज़ार में, सबसे पुराना पहले"
+    "workFeed": "आपके इंतज़ार में, सबसे पुराना पहले",
+    "resultsCount": "{count} परिणाम",
+    "part_accounts": "खाते",
+    "part_cod": "कैश ऑन डिलीवरी अनुरोध",
+    "part_adjust": "कॉइन जोड़ें या हटाएँ",
+    "part_activity": "हाल की कॉइन गतिविधि",
+    "part_declined": "वर्कशॉप ने मना किया",
+    "part_allRequests": "सभी सर्विस अनुरोध"
   },
   "areaSearch": {
     "label": "पिन कोड या इलाके का नाम",

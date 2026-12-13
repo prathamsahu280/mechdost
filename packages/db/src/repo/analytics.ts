@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
-import type { AdminOverview, AnalyticsDashboard } from '@mechdost/shared/admin-analytics-api';
+import type { AdminFeed, AdminOverview, AnalyticsDashboard } from '@mechdost/shared/admin-analytics-api';
 import { analyticsDays, type AnalyticsRange } from '@mechdost/shared/analytics-range';
 import { istDateString } from '@mechdost/shared/time';
 import type { ServiceRequestStatus } from '@mechdost/shared/state';
@@ -648,14 +648,19 @@ async function overviewIn(db: Tx, input: { now: Date; scopes: OverviewScopes }):
   };
 }
 
-type FeedRow = { code: unknown; at: unknown; kind: unknown; amount: unknown };
+interface FeedRow {
+  code: string;
+  at: Date | string;
+  kind: string | null;
+  amount: number | string | bigint | null;
+}
 
 function feedItems(rows: readonly FeedRow[]): AdminFeed['orders'] {
   return rows.map((r) => ({
-    code: String(r.code),
-    at: r.at instanceof Date ? r.at.toISOString() : String(r.at),
-    kind: r.kind === null || r.kind === undefined ? null : String(r.kind),
-    amountPaise: r.amount === null || r.amount === undefined ? null : num(r.amount),
+    code: r.code,
+    at: r.at instanceof Date ? r.at.toISOString() : new Date(r.at).toISOString(),
+    kind: r.kind,
+    amountPaise: r.amount === null ? null : num(r.amount),
   }));
 }
 

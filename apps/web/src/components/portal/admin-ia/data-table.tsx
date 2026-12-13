@@ -48,7 +48,7 @@ export function DataTable<T>({
         onClick={() => {
           onOpen(row);
         }}
-        className="press text-left font-bold text-ink underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-focus"
+        className="press min-h-11 text-left font-bold text-ink underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-focus"
       >
         {c.render(row)}
       </button>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { adminCard } from '../admin-ui';
 
 /** Settings whose key starts with one of these are tuning knobs: their cards start collapsed ("Advanced"). */
@@ -55,29 +55,60 @@ export function SettingsCards<T extends CardItem>({
           const chunk = rows.slice(p * CARD_SIZE, (p + 1) * CARD_SIZE);
           const heading = title(g, p + 1, parts);
           const list = <ul className="divide-y divide-line">{chunk.map((r) => renderRow(r))}</ul>;
-          if (!advanced)
-            return (
-              <section key={`${g}-${String(p)}`} aria-label={heading} className={`${adminCard} !py-2`}>
-                <h4 className="pt-2 text-sm font-extrabold text-ink">{heading}</h4>
-                {list}
-              </section>
-            );
           const touched = chunk.some((r) => r.value !== r.saved || r.error);
-          return (
-            <details
-              key={`${g}-${String(p)}`}
-              open={touched || undefined}
-              className={`${adminCard} !py-2 [&_summary]:min-h-11`}
-            >
-              <summary className="flex cursor-pointer items-center justify-between gap-2 py-2 text-sm font-extrabold text-ink">
-                <span>{heading}</span>
-                <span className="text-xs font-bold text-muted">{s('advanced')}</span>
-              </summary>
+          const id = `settings-card-${g}-${String(p)}`;
+          return advanced ? (
+            <AdvancedCard key={id} id={id} heading={heading} touched={Boolean(touched)} label={s('advanced')}>
               {list}
-            </details>
+            </AdvancedCard>
+          ) : (
+            <section key={id} aria-labelledby={id} className={`${adminCard} !py-2`}>
+              <h4 id={id} className="pt-2 text-sm font-extrabold text-ink">
+                {heading}
+              </h4>
+              {list}
+            </section>
           );
         });
       })}
     </>
+  );
+}
+
+/**
+ * A collapsed group of tuning knobs. It opens by itself when a field in it changed or has an error and then stays open
+ * (state, not a controlled attribute), so a save or a validation message never closes it under the keyboard.
+ */
+function AdvancedCard({
+  id,
+  heading,
+  touched,
+  label,
+  children,
+}: {
+  id: string;
+  heading: string;
+  touched: boolean;
+  label: string;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(touched);
+  useEffect(() => {
+    if (touched) setOpen(true);
+  }, [touched]);
+  return (
+    <details
+      open={open}
+      onToggle={(e) => {
+        setOpen(e.currentTarget.open);
+      }}
+      className={`${adminCard} !py-2`}
+    >
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-sm font-extrabold text-ink">
+        <h4 id={id}>{heading}</h4>
+        <span className="text-xs font-bold text-muted">{label}</span>
+      </summary>
+      {children}
+    </details>
   );
 }

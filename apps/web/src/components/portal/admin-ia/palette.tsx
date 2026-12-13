@@ -74,6 +74,10 @@ export function Palette({
   const shown = entries.filter((e) => matchesQuery(`${e.label} ${e.hint}`, query)).slice(0, 12);
 
   useEffect(() => {
+    document.getElementById(`admin-pal-${shown[index]?.key ?? ''}`)?.scrollIntoView({ block: 'nearest' });
+  }, [index, shown]);
+
+  useEffect(() => {
     if (open) {
       setQuery('');
       setIndex(0);
@@ -120,11 +124,9 @@ export function Palette({
           className="min-h-14 w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-muted"
         />
       </div>
-      {shown.length === 0 ? (
-        <p role="status" className="px-5 py-4 text-sm text-muted">
-          {s('noResults')}
-        </p>
-      ) : null}
+      <p role="status" className={shown.length === 0 ? 'px-5 py-4 text-sm text-muted' : 'sr-only'}>
+        {shown.length === 0 ? s('noResults') : s('resultsCount', { count: shown.length })}
+      </p>
       <ul
         id="admin-palette-list"
         role="listbox"
