@@ -1,3 +1,13 @@
+## 2026-12-14 - Admin shell components for real: Refunds, Support inbox, Roadside queue (builder, branch `admin-b-components`; not pushed)
+
+Refunds (`admin-refunds-api.tsx`), Support inbox API (`admin-support-api.tsx`) and Roadside queue (`admin-roadside.tsx`) now use
+`ListFilterBar`, `DataTable`, `SidePanel` and `MoreMenu`: header with one primary button (opens the first row) plus More menu, 3-4 real chips,
+table with kebab, detail in the side panel with sticky footer; all handlers, versions and permission checks unchanged. The interim DOM filter
+layer is off for them (`hasOwnListFilters`); it stays for every other section, the Roadside settings tab and the demo Refunds/Support
+screens. Tests: `apps/web/test/admin-list-sections.test.ts` (no DOM environment in this package, so panel focus behaviour is browser-checked by
+`e2e/state-audit/admin-b2.shots.ts`). State-audit hook for the refund list updated. Docs: spec 08, design-system "Admin list pages",
+decisions 2026-12-14. Left: the other sections' filters/tables/panels, then delete the interim layer.
+
 ## 2026-12-14 - Admin shell: parts for every multi-panel section, gates green (design builder, branch `worktree-agent-aff37584e903391fd`; not pushed)
 
 Merged origin/main. Declared parts (`?tab=`) now also on Roadside (queue, settings), Refunds (views), Support (active, done), Services API (views),

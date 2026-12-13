@@ -58,7 +58,10 @@ export function DataTable<T>({
   const ident = columns.find((c) => c.id === identity);
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-card border border-line-card bg-surface tab:block">
+      <div
+        data-admin-table
+        className="hidden overflow-x-auto rounded-card border border-line-card bg-surface tab:block"
+      >
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
@@ -99,7 +102,7 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
-      <ul className="space-y-2 tab:hidden">
+      <ul data-admin-table className="space-y-2 tab:hidden">
         {rows.map((row) => (
           <li key={getKey(row)} className="rounded-card border border-line-card bg-surface p-3">
             <div className="flex items-start justify-between gap-2">
