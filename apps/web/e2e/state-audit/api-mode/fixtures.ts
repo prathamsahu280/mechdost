@@ -137,7 +137,7 @@ function meMock(): Mock {
             : c.auth === 'shop'
               ? [{ role: 'seller_owner', shopId: SHOP_ID, workshopId: null }]
               : c.auth === 'admin'
-                ? [{ role: 'ops_manager', shopId: null, workshopId: null }]
+                ? [{ role: c.state.staffrole ?? 'ops_manager', shopId: null, workshopId: null }]
                 : [{ role: 'customer', shopId: null, workshopId: null }],
       } satisfies Dto<typeof MeRoles> & Record<string, unknown>,
     }),

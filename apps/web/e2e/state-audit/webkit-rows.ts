@@ -18,12 +18,30 @@ export const WEBKIT_PREFIXES: readonly string[] = [
 ];
 
 export const WEBKIT_MAX_WIDTH = 480;
+/** Desktop Safari run (`STATE_AUDIT_BROWSER=webkit-desktop`, 2026-12-13): the key pages at laptop and desktop widths. */
+export const WEBKIT_DESKTOP_MIN_WIDTH = 1024;
+export const WEBKIT_DESKTOP_PREFIXES: readonly string[] = [
+  ...WEBKIT_PREFIXES,
+  'SHOP-',
+  'PDP-',
+  'CHK-',
+  'RSA-',
+  'ADM-OVERVIEW',
+  'CHR-HEADER',
+];
 
-export const isWebkitRun = () => process.env.STATE_AUDIT_BROWSER === 'webkit';
+export const isWebkitRun = () =>
+  process.env.STATE_AUDIT_BROWSER === 'webkit' || process.env.STATE_AUDIT_BROWSER === 'webkit-desktop';
+const isDesktopWebkit = () => process.env.STATE_AUDIT_BROWSER === 'webkit-desktop';
 
 /** Applies the WebKit curation when the run is a WebKit run and no explicit `STATE_AUDIT_ONLY` was given. */
 export function webkitKeeps(id: string, width: number, only: readonly string[]): boolean {
   if (!isWebkitRun()) return true;
+  if (isDesktopWebkit()) {
+    if (width < WEBKIT_DESKTOP_MIN_WIDTH) return false;
+    const prefixes = only.length > 0 ? only : WEBKIT_DESKTOP_PREFIXES;
+    return prefixes.some((p) => id.startsWith(p));
+  }
   if (width > WEBKIT_MAX_WIDTH) return false;
   const prefixes = only.length > 0 ? only : WEBKIT_PREFIXES;
   return prefixes.some((p) => id.startsWith(p));

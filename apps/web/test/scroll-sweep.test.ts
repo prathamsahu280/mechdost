@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   analyseGridLeak,
   analyseSweep,
+  isDockedStrip,
   isEdgeBar,
   MAX_STEPS,
   sweepPositions,
@@ -110,6 +111,80 @@ describe('analyseSweep', () => {
   it('exempts a small floating button', () => {
     const fab = menu({ rect: { x: 1180, y: 600, w: 56, h: 56 }, position: 'fixed' });
     expect(analyseSweep(facts([fab], [item({ rect: { x: 1170, y: 610, w: 100, h: 20 } })]))).toEqual([]);
+  });
+});
+
+describe('fixed layers and docked strips (2026-12-13)', () => {
+  const tray = menu({
+    desc: 'aside"Products to compare"',
+    rect: { x: 400, y: 700, w: 480, h: 64 },
+    position: 'fixed',
+  });
+  const under = item({ rect: { x: 420, y: 710, w: 200, h: 20 } });
+
+  it('lets content pass under a fixed floating panel while the page scrolls', () => {
+    expect(analyseSweep({ ...facts([tray], [under]), atEnd: false })).toEqual([]);
+  });
+
+  it('still flags a fixed panel that covers content at the end of the page (nothing can scroll clear)', () => {
+    const out = analyseSweep({ ...facts([tray], [under]), atEnd: true });
+    expect(out).toHaveLength(1);
+    expect(out[0]?.detail).toContain('fixed');
+  });
+
+  it('counts a sticky panel at every position', () => {
+    expect(analyseSweep({ ...facts([menu()], [item()]), atEnd: false })).toHaveLength(1);
+  });
+
+  it('does not count a control of another fixed layer (the assistant button over a sticky map) as page content', () => {
+    const map = menu({ desc: 'div"Map"', rect: { x: 664, y: 112, w: 634, h: 624 } });
+    const launcher = menu({
+      id: 1,
+      desc: 'button"Ask MechDost"',
+      rect: { x: 1184, y: 696, w: 158, h: 48 },
+      position: 'fixed',
+    });
+    const btn = item({
+      desc: 'button"Ask MechDost"',
+      control: true,
+      rect: { x: 1184, y: 696, w: 158, h: 48 },
+      insidePanels: [1],
+    });
+    expect(analyseSweep(facts([map, launcher], [btn]))).toEqual([]);
+  });
+
+  it("does not count the cells of a docked strip (the compare table's sticky label cell inside its header strip)", () => {
+    const header = menu({ id: 0, desc: 'header', rect: { x: 0, y: 0, w: 1280, h: 78 } });
+    const strip = menu({ id: 1, desc: 'div.strip', rect: { x: 100, y: 83, w: 1080, h: 98 } });
+    const label = menu({ id: 2, desc: 'div"Detail"', rect: { x: 100, y: 84, w: 176, h: 96 }, within: [1] });
+    expect(
+      analyseSweep(facts([header, strip, label], [item({ rect: { x: 110, y: 120, w: 80, h: 18 } })])),
+    ).toEqual([]);
+  });
+
+  it('measures the header, not a sticky cell scrolled half out of view, when finding the docked strip', () => {
+    const header = menu({ id: 0, desc: 'header', rect: { x: 0, y: 0, w: 1280, h: 78 } });
+    const strip = menu({ id: 1, desc: 'div.strip', rect: { x: 100, y: 83, w: 880, h: 114 } });
+    const cell = menu({ id: 2, desc: 'div"At a glance"', rect: { x: 100, y: -149, w: 176, h: 300 } });
+    expect(
+      analyseSweep(facts([header, strip, cell], [item({ rect: { x: 400, y: 120, w: 80, h: 18 } })])),
+    ).toEqual([]);
+  });
+
+  it('treats a wide sticky strip docked under the header (a compare table header row) as a bar', () => {
+    const header = menu({ id: 0, desc: 'header', rect: { x: 0, y: 0, w: 1280, h: 78 }, position: 'sticky' });
+    const strip = menu({
+      id: 1,
+      desc: 'div"Detail"',
+      rect: { x: 100, y: 83, w: 1080, h: 56 },
+      position: 'sticky',
+    });
+    expect(analyseSweep(facts([header, strip], [item({ rect: { x: 120, y: 100, w: 100, h: 20 } })]))).toEqual(
+      [],
+    );
+    expect(isDockedStrip(strip, 78, 1280)).toBe(true);
+    // The narrow side menu under the header is still a column, not a strip.
+    expect(isDockedStrip(menu({ rect: { x: 100, y: 83, w: 240, h: 400 } }), 78, 1280)).toBe(false);
   });
 });
 

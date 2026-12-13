@@ -99,7 +99,7 @@ export function ProductInfoButton({ product, scope }: { product: CardView; scope
             {t('fitNote')}
           </p>
         </div>
-        <div className="border-t border-line px-5 py-4">
+        <div className="sticky bottom-0 border-t border-line bg-surface px-5 py-4">
           <LocalLink
             href={`/shop/${product.slug}`}
             className="press inline-flex min-h-11 w-full items-center justify-center rounded-button bg-navy px-5 text-sm font-bold text-white hover:opacity-90"

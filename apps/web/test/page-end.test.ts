@@ -34,6 +34,8 @@ describe('page end: room below the last content', () => {
   it('allows the button safe zone where the button exists (decision 2026-12-03, Q-LAUNCH-1 B)', () => {
     expect(allowedEnd(facts({ width: 390 }))).toBe(SAFE_ZONE.phone);
     expect(allowedEnd(facts({ width: 1440 }))).toBe(SAFE_ZONE.desktop);
+    // The floating compare tray adds its own room (globals.css, body:has([data-compare-tray])).
+    expect(allowedEnd(facts({ width: 1440, tray: 80 }))).toBe(SAFE_ZONE.desktop + 80);
     expect(rules(facts({ scrollHeight: 5270, lastBottom: 5190 }))).toEqual([]);
     expect(rules(facts({ width: 390, scrollHeight: 4317, lastBottom: 4173 }))).toEqual([]);
   });

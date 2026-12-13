@@ -1196,9 +1196,25 @@ export function focusFacts(args: { scope: string }): {
   const before = el.getAttribute('data-sa-bs');
   // A field whose focus shows on its container (the assistant input's pill, [data-focus-host]) counts as visible.
   const host = el.parentElement?.closest('[data-focus-host]');
+  // Text fields draw no outline (founder 2026-12-10); their focus shows as the border turning ink (2026-12-13), on the
+  // field itself or, when the field has no border of its own, on its [data-focus-host] wrapper. Both are measured
+  // against the resting values `rememberShadows` stored.
+  const restBorder = el.getAttribute('data-sa-bc');
+  const hostStyle = host ? getComputedStyle(host) : null;
+  const borderShown = (rest: string | null, cur: CSSStyleDeclaration) =>
+    rest !== null &&
+    parseFloat(cur.borderTopWidth) + parseFloat(cur.borderBottomWidth) > 0 &&
+    (cur.borderTopColor !== rest || cur.borderBottomColor !== rest);
+  const hostShadow =
+    hostStyle !== null &&
+    hostStyle.boxShadow !== 'none' &&
+    hostStyle.boxShadow !== (host?.getAttribute('data-sa-bs') ?? null);
+  const hostBorder = hostStyle !== null && borderShown(host?.getAttribute('data-sa-bc') ?? null, hostStyle);
   const shadow =
     (cs.boxShadow !== 'none' && cs.boxShadow !== before) ||
-    (host !== null && host !== undefined && getComputedStyle(host).boxShadow !== 'none');
+    hostShadow ||
+    hostBorder ||
+    borderShown(restBorder, cs);
   const r = el.getBoundingClientRect();
   const grow = outline ? parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth) : shadow ? 2 : 0;
   const ring = { left: r.left - grow, top: r.top - grow, right: r.right + grow, bottom: r.bottom + grow };
@@ -1238,11 +1254,34 @@ export function focusFacts(args: { scope: string }): {
   };
 }
 
-/** Stores each control's resting box-shadow so a focus shadow can be told apart from a resting one. */
-export function rememberShadows(args: { scope: string }): void {
+/**
+ * Stores each control's resting box-shadow and border colour so a focus change can be told apart from a resting one.
+ * A control that already has focus (the search palette focuses its field when it opens) is blurred first, measured two
+ * frames later (every transition still takes a frame under reduced motion) and focused again.
+ */
+export async function rememberShadows(args: { scope: string }): Promise<void> {
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const held =
+    active !== null && active !== document.body && active.closest(args.scope) !== null ? active : null;
+  if (held) {
+    held.blur();
+    await new Promise<void>((r) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          r();
+        });
+      });
+    });
+  }
   for (const root of document.querySelectorAll(args.scope))
-    for (const el of root.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]'))
-      el.setAttribute('data-sa-bs', getComputedStyle(el).boxShadow);
+    for (const el of root.querySelectorAll(
+      'a[href], button, input, select, textarea, summary, [tabindex], [data-focus-host]',
+    )) {
+      const cs = getComputedStyle(el);
+      el.setAttribute('data-sa-bs', cs.boxShadow);
+      el.setAttribute('data-sa-bc', cs.borderTopColor);
+    }
+  held?.focus({ preventScroll: true });
 }
 
 /**

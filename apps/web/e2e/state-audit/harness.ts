@@ -53,6 +53,7 @@ import {
 } from './scroll-sweep.ts';
 import { analyseFit, collectFitFacts, parseFitViewport, defaultHeight } from './fit.ts';
 import { isBlockedOriginNoise } from './console-noise.ts';
+import { isWebkitRun } from './webkit-rows.ts';
 import { dismissCheck } from './dismiss.ts';
 import { filledFieldValue } from './fill-values.ts';
 import { echoedWords, withoutEcho } from './hindi-echo.ts';
@@ -265,6 +266,18 @@ export async function clickPartnersTab(scope: TabScope, tab: string): Promise<vo
 
 export async function settle(page: Page) {
   await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+  // Hydration first: a row that rewrites page text (the stress states) before React has attached would make React
+  // report a text mismatch (#418). WebKit hydrates later than Chromium, which showed it on the iPhone run (2026-12-13).
+  await page
+    .waitForFunction(
+      () => {
+        const root = document.querySelector('main') ?? document.body;
+        return Object.keys(root).some((k) => k.startsWith('__reactFiber'));
+      },
+      undefined,
+      { timeout: 5_000 },
+    )
+    .catch(() => undefined);
   await page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -552,8 +565,18 @@ export async function runCase(page: Page, base: AuditCase, info: TestInfo, api?:
   // API screens first open what the case names (a refund, a shop), then the shared form step fills or submits.
   const notes = api ? await api.prepare(page, c) : [];
   notes.push(...(await prepare(page, c)));
-  if (c.state.stress && c.state.stress !== 'none')
+  // A component that appears after hydration (the compare hint, the admin edit bar) can take WebKit a moment longer.
+  await page
+    .locator(c.scope)
+    .first()
+    .waitFor({ state: 'attached', timeout: 4_000 })
+    .catch(() => undefined);
+  if (c.state.stress && c.state.stress !== 'none') {
+    // Boundaries below the fold hydrate lazily and WebKit is slower at it: rewriting their text first makes React report a
+    // hydration text mismatch (#418) that is the row's own doing, not the page's (2026-12-13, iPhone run).
+    if (isWebkitRun()) await page.waitForTimeout(2_500);
     await page.evaluate(applyStress, { scope: c.scope, stress: c.state.stress, locale: c.locale });
+  }
 
   const findings: Finding[] = [];
   // STATE_AUDIT_CHECKS=rowalign: run only the listed checks (a fast crawl of one rule across every row).
@@ -734,6 +757,18 @@ export async function runCase(page: Page, base: AuditCase, info: TestInfo, api?:
     const max = Math.max(8, c.sweep);
     for (let i = 0; started && i < max; i++) {
       await page.keyboard.press('Tab');
+      // Reduced motion (set above) makes every transition 0.01 ms, but a transition still starts on the next frame: a
+      // field's border colour reads as the resting colour until then (2026-12-13), so wait two frames before measuring.
+      await page.evaluate(
+        () =>
+          new Promise<void>((r) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                r();
+              });
+            });
+          }),
+      );
       const f = await page.evaluate(focusFacts, { scope: c.scope });
       if (!f.inScope) break;
       if (has('consistency')) {
@@ -790,14 +825,13 @@ export async function runCase(page: Page, base: AuditCase, info: TestInfo, api?:
       });
       const first = await page.evaluate(collectSweepFacts, { grids: true, max: 1500 });
       sweep.push(...analyseGridLeak(first.grids));
-      for (const y of positions) {
+      for (const [i, y] of positions.entries()) {
         await page.evaluate(async (to) => {
           window.scrollTo(0, to);
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         }, y);
-        sweep.push(
-          ...analyseSweep((await page.evaluate(collectSweepFacts, { grids: false, max: 1500 })).facts),
-        );
+        const at = (await page.evaluate(collectSweepFacts, { grids: false, max: 1500 })).facts;
+        sweep.push(...analyseSweep({ ...at, atEnd: i === positions.length - 1 }));
       }
       await page.evaluate(() => {
         window.scrollTo(0, 0);
@@ -829,7 +863,24 @@ export async function runCase(page: Page, base: AuditCase, info: TestInfo, api?:
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze()
       .catch(() => null);
-    for (const v of result?.violations ?? [])
+    // axe measures target size against the page painted beneath a top-layer popover or dialog (the tab bar "covers" the
+    // popover's own button: elementFromPoint says it does not). Such a node is not a finding (2026-12-13).
+    const violations: NonNullable<typeof result>['violations'] = [];
+    for (const v of result?.violations ?? []) {
+      if (v.id !== 'target-size') {
+        violations.push(v);
+        continue;
+      }
+      const inTop = await page.evaluate(
+        (sels) =>
+          sels.map(
+            (q) => document.querySelector(q)?.closest('[popover]:popover-open, dialog[open]') !== null,
+          ),
+        v.nodes.map((n) => String(n.target[n.target.length - 1] ?? '')),
+      );
+      if (inTop.some((x) => !x)) violations.push(v);
+    }
+    for (const v of violations)
       findings.push({
         rule: `axe:${v.id}`,
         severity: v.impact === 'critical' || v.impact === 'serious' ? 'P1' : 'P2',
@@ -840,7 +891,9 @@ export async function runCase(page: Page, base: AuditCase, info: TestInfo, api?:
 
   if (has('hindi') && c.locale === 'hi') {
     const text = (await page.evaluate(scopeText, { scope: c.scope })).join('\n');
-    const words = latinOffenders(withoutEcho(text, echoedWords(c.path)));
+    const words = latinOffenders(
+      withoutEcho(text, echoedWords(c.path, c.state.query ? [c.state.query] : [])),
+    );
     if (words.length > 0)
       findings.push({
         rule: 'hindi',

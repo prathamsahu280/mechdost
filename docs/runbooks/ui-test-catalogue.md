@@ -999,3 +999,28 @@ and opened layer) at that window; add `STATE_AUDIT_FIT_ONLY=1` to run only the f
 A build made with `next build` directly lacks the map worker: run `node scripts/copy-map-worker.mjs` first or every map row logs
 "Worker failed to load". Exempt a deliberate case with `data-consistency-exempt="<reason>"`. Rules and pattern: docs/design-system.md
 "Fits every screen".
+
+### 9.16 UI review round 2: focus, floating layers, admin rows, WebKit (founder 2026-12-13)
+
+- **Focus rule.** Text fields (input, textarea, select, combobox/searchbox/textbox) show focus as a border colour change (design system
+  "Focus ring"); `focusFacts` (`geometry.ts`) accepts a border or `[data-focus-host]` change against the resting values
+  `rememberShadows` stored (a control that already has focus, e.g. the search palette's field, is blurred and re-measured two frames
+  later). The Tab loop waits two frames before measuring: under reduced motion every transition is 0.01 ms but still starts on the
+  next frame, so a colour read straight after the key press is the resting one.
+- **Sweep rule.** `scroll-sweep.ts`: fixed panels count only at the last scroll position (`atEnd`), sticky panels everywhere; exempt
+  are bars, a wide sticky strip docked under the header and the cells inside it (`within`), controls of another fixed layer, and
+  sr-only text. `page-end.ts` adds the compare tray's room to the allowed bottom room. Unit tests `test/scroll-sweep.test.ts`,
+  `test/page-end.test.ts`.
+- **Hindi gate** removes words a row types itself (`query` row parameter) as well as the address's query string.
+- **API audit filters.** `STATE_AUDIT_WIDTHS=390,1440 STATE_AUDIT_THEMES=dark STATE_AUDIT_LOCALES=hi STATE_AUDIT_ONLY=API-ADM-,ADM-,API-NAV-ADMIN`
+  against the real-mode build (`node scripts/state-audit-api-build.mjs`, port 3101). `STATE_AUDIT_FIT=1366x768` works with them.
+  Admin sweep sets used 2026-12-13: 1440 light en, 1440 dark hi, 390 light en, 390 dark hi, fit 1366x768 (about 440 rows, 60 min with
+  3 workers). New row `API-ADM-ROLES` (`staffrole=ops_manager|support_agent|finance|city_manager|catalogue_manager`,
+  `api-mode/fixtures.ts` `meMock`). `api-mode/baseline-fixtures.ts` `adminShellQuietMocks` answers the shell's own loads; an unmocked
+  admin call is a P0 `api-mock` that fails the row before its checks mean anything, so add the mock whenever the admin shell gains a call.
+- **WebKit.** iPhone: `STATE_AUDIT_BROWSER=webkit STATE_AUDIT_FIT=390x664 STATE_AUDIT_ONLY=HOME-,SHOP-,PDP-,CART-,CHK-,RSA-,ACC-,ADM-OVERVIEW`.
+  Desktop Safari: `STATE_AUDIT_BROWSER=webkit-desktop STATE_AUDIT_FIT=1440x900` with the same prefixes (`webkit-rows.ts`). Install the
+  engine once on a machine with `pnpm exec playwright install webkit` (about 62 MB, a test tool only).
+- **Reading a run.** The list reporter prints every finding under its row; count them with
+  `sed 's/\x1b\[[0-9;]*m//g' run.log | grep -E '^\s+P[12] [a-z0-9:-]+ · ' | awk '{print $1" "$2}' | sort | uniq -c`. A `--reporter=line`
+  flag replaces the config's JSON reporter, so there is no report.json then.

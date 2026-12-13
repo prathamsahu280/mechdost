@@ -1,3 +1,18 @@
+## 2026-12-13 - UI review round 2 (builder, branch `worktree-agent-afd29aeba7d629832`; not pushed)
+
+Founder: "and also the ui review was it done?" and "properly scrutinize the admin pages for the ui consistency checks". Ran the state audit
+(all rules) at 1366x768 and 390x664 (deduped sample, light, en) and 1440 (134 rows, light and dark, en and hi), then fixed at the source.
+Findings by rule before to after (finding lines; final run: 1366x768 230 rows 0, 390x664 281 rows 0, 1440 121 rows 0): `sweep-overlap`
+1,230 to 0 (rule semantics fixed, page ends with room for the compare tray), `focus` 333 to 0 (field border turns ink; audit timing
+fixed), `c-radius` 97 to 0, `c-spacing` 101 to 0, `paired-align` 9 to 0, `c-icon` 9 to 0, `c-component` 3 to 0, axe 4 to 0, `hindi` 3 to 0,
+console 404s: 28 missing vehicle thumbnails added. WebKit (iPhone 390x664, Desktop Safari 1440x900) run on home, shop, product, cart,
+checkout, roadside, account, admin home: Safari-only finding fixed (panel close did not return focus to the opener); the rest were audit
+timing artefacts, fixed in the harness. Admin baseline on today's admin (about 440 rows, real-mode build, 5 sets) and the new
+`API-ADM-ROLES` row: see the lead's report; admin pages are not restyled (the redesigned admin ships separately).
+Decision 2026-12-13 (field focus = border colour; floating layers judged at the page end), design-system "Focus ring" and "Fits every
+screen", runbook ui-test-catalogue 9.16, website-testing learnings L-UIREVIEW-1213a-f. Next: re-run the admin sets
+(`docs/runbooks/ui-test-catalogue.md` 9.16) after the redesigned admin merges.
+
 ## 2026-12-11 00:55 IST - Night ship: roadside districts live, card rows + responsive fit pushed
 
 LIVE ec29f1cb: roadside switched on per district (Raipur, Durg, Dhamtari) plus extra PINs (Rajim 493885, Nawapara

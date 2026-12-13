@@ -11,12 +11,14 @@ const TYPED_SEGMENT = /\/ustaad\/(?:u|tags)\/([^/?#]+)/;
  * Values of the query string of an audited path (`/hi/shop?q=zzzz&sort=price` gives `zzzz`, `price`), and a handle or
  * tag typed into the address (`/ustaad/u/somebody`, `/ustaad/tags/battery`: an unknown tag shows `#battery` back).
  */
-export function echoedWords(path: string): string[] {
+export function echoedWords(path: string, typed: readonly string[] = []): string[] {
   const at = path.indexOf('?');
   const out = new Set<string>();
-  const typed = TYPED_SEGMENT.exec(at < 0 ? path : path.slice(0, at))?.[1];
-  if (typed && typed.length >= 2) out.add(decodeURIComponent(typed));
-  if (at < 0) return [...out];
+  // Words a case types into the page itself (the search palette's `query` row parameter) are shown back too.
+  for (const t of typed) if (t.trim().length >= 2) out.add(t.trim());
+  const segment = TYPED_SEGMENT.exec(at < 0 ? path : path.slice(0, at))?.[1];
+  if (segment && segment.length >= 2) out.add(decodeURIComponent(segment));
+  if (at < 0) return [...out].sort((a, b) => b.length - a.length);
   for (const [, value] of new URLSearchParams(path.slice(at + 1))) {
     const v = value.trim();
     if (v.length >= 2) out.add(v);
