@@ -6,6 +6,7 @@ import {
   cancelReasonPhrase,
   emailDate,
   paymentMethodPhrase,
+  savingLinePhrase,
   refundNotePhrase,
   rejectReasonPhrase,
   serviceCancelReasonPhrase,
@@ -27,6 +28,8 @@ import {
   workshops,
 } from '../schema';
 import { queueEmail } from './email-notifications';
+import { groupSavingsTotals } from './savings';
+import { globalFlagSetting } from './settings-admin';
 import { queueStaffOrderPlaced } from './notice-events';
 import { localized } from './localized';
 import type { Locale } from './notify';
@@ -139,6 +142,10 @@ export async function queueOrderPlacedEmail(tx: Tx, groupId: string): Promise<vo
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
     .where(eq(orders.groupId, groupId))
     .orderBy(asc(orderItems.id));
+  // The receipt's "You save" line: the snapshot figure, nothing when the admin switched "Your savings" off.
+  const saving = (await globalFlagSetting(tx, 'customers.savings_enabled'))
+    ? ((await groupSavingsTotals(tx, group.userId, [groupId])).get(groupId) ?? 0)
+    : 0;
   await queueEmail(tx, {
     template: 'order_placed',
     entityId: groupId,
@@ -154,6 +161,7 @@ export async function queueOrderPlacedEmail(tx: Tx, groupId: string): Promise<vo
         orderCode: group.code,
         items: shown.join('\n'),
         total: rupees(group.total),
+        saving: savingLinePhrase(saving, locale),
         paymentMethod: paymentMethodPhrase(group.method, locale),
       };
     },

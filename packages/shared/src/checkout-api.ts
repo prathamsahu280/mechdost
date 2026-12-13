@@ -169,6 +169,8 @@ export type MyOrder = z.infer<typeof MyOrderDto>;
 export const MyOrdersDto = z.object({
   orders: z.array(
     Summary.loose().extend({
+      /** What the order saved the customer (decision 2026-12-13); optional so answers from an older API still parse. */
+      savingsPaise: z.number().int().optional(),
       orders: z.array(z.object({ code: z.string(), status: z.string(), totalPaise: z.number().int() })),
     }),
   ),

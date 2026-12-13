@@ -89,3 +89,14 @@ test('Hindi: the cart estimate is in Hindi with MRP kept in Latin script', async
   await expect(page.getByText('निर्माता के छपे MRP की तुलना में अनुमानित बचत')).toBeVisible();
   await expect(page.getByText('अनुमान, डिलीवरी के बाद पक्का।')).toBeVisible();
 });
+
+test('the checkout summary shows "You save ₹X on this order" under the total, in English and Hindi', async ({
+  page,
+}) => {
+  await addBattery(page);
+  await page.goto('/checkout');
+  await expect(page.getByTestId('checkout-saving')).toHaveText('You save ₹120 on this order');
+  await addBattery(page, '/hi');
+  await page.goto('/hi/checkout');
+  await expect(page.getByTestId('checkout-saving')).toContainText('इस ऑर्डर पर आपकी बचत ₹120');
+});

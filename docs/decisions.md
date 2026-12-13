@@ -7131,3 +7131,16 @@ five seconds or less: the row's drift is an intro, not a loop.
   Tile opens stay the existing `reco_click` (algo `recent`).
 - Rules and tests: `apps/web/src/lib/recent-drift.ts`, `apps/web/test/recent-drift.test.ts`. This supersedes the Pause/Play parts of the
   2026-12-13 entries above; tile sizes (about 2.7 / 5 / 6 visible), cap 20 and newest 8 are unchanged.
+
+## 2026-12-13 - Per-order "You save" on checkout, order list and receipt email (builder, branch `worktree-agent-a8070d1bc61e44576`; not pushed)
+
+Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would show to the customers".
+
+- **Already built, reused:** the cart estimate and the order page "Your savings" panel (decision 2026-11-26) and the per-line MRP snapshot
+  `order_items.mrp_paise` (migration 0101). **No new migration**, so old orders simply show their old figure or nothing; nothing is recomputed from today's prices.
+- **Added:** checkout summary tile "You save ₹X on this order" (quote estimate + coupon + Coins picked, `checkoutSavingsPaise`), a small "You save ₹X" line on
+  each order list row (`GET /v1/orders` now returns `savingsPaise`, same figure as the order page, batch query `groupSavingsTotals`), and a "You save" line in the
+  `order_placed` email. All hidden at ₹0 and under the admin switch `customers.savings_enabled`. Analytics: `savings_viewed` surface `checkout` (band only).
+- **Kept:** the cart label stays "Estimated saving vs the maker's printed MRP" with the amount beside it (honest estimate, admin-editable). The new lines are locale-file strings (not
+  admin-content keys); queued as a nice-to-have if the founder wants to edit them.
+- Spec: 03 "Per-order You save on every surface", 10, 12.

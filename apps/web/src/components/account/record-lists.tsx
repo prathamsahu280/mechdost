@@ -11,6 +11,7 @@ import { loadOrderPage, useOrderRows } from '@/lib/use-order-rows';
 import { loadQuotePage, useQuoteRows } from '@/lib/use-quote-rows';
 import { loadServicePage, useServiceRows } from '@/lib/use-service-rows';
 import { IconTile } from '../ui/icon-tile';
+import { SavingLine } from '../savings/saving-line';
 import { OrderAgain } from './order-again';
 import type { LucideIcon } from 'lucide-react';
 
@@ -147,6 +148,7 @@ export function OrdersList({ limit }: { limit?: number }) {
                 {order.items === null ? '' : `${t('items', { count: order.items })} · `}
                 {formatPrice(order.totalPaise)} · {o(order.statusKey)}
               </span>
+              <SavingLine paise={order.savingsPaise} variant="row" />
             </span>
             <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted" />
           </Link>

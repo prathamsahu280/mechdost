@@ -65,6 +65,23 @@ export function lineMrpSaving(l: Omit<SavingsLineInput, 'itemId'>): number | nul
   return Math.max(0, l.mrpPaise - l.unitPaise) * l.qty;
 }
 
+/**
+ * The checkout summary's "You save" figure: the quote's estimate (printed-MRP saving + waived delivery, both from the
+ * server) plus what the customer picked on this screen (coupon, Coins). One place for the sum; the order re-checks all
+ * four when it is placed and the order page reads the stored snapshot (decision 2026-12-13).
+ */
+export function checkoutSavingsPaise(
+  estimate: { mrpPaise: number; deliveryPaise: number },
+  chosen: { couponPaise: number; coinsPaise: number },
+): number {
+  return (
+    paise('mrpPaise', estimate.mrpPaise) +
+    paise('deliveryPaise', estimate.deliveryPaise) +
+    paise('couponPaise', chosen.couponPaise) +
+    paise('coinsPaise', chosen.coinsPaise)
+  );
+}
+
 export function savingsBreakdown(input: {
   lines: readonly SavingsLineInput[];
   couponPaise: number;

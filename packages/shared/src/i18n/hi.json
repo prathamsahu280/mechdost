@@ -11283,6 +11283,8 @@
     "order": "इस ऑर्डर पर आपने निर्माता के छपे MRP की तुलना में {amount} बचाए",
     "orderEstimate": "इस ऑर्डर पर निर्माता के छपे MRP की तुलना में लगभग {amount} की बचत",
     "cart": "निर्माता के छपे MRP की तुलना में अनुमानित बचत",
+    "checkoutLine": "इस ऑर्डर पर आपकी बचत {amount}",
+    "listLine": "आपकी बचत {amount}",
     "comp_mrp": "छपे MRP से कम दाम",
     "comp_coupon": "कूपन",
     "comp_coins": "MechDost कॉइन",

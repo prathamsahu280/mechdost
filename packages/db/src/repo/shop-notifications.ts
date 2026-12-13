@@ -17,11 +17,11 @@ async function shopPeopleWithPhone(tx: Tx, shopId: string) {
     .from(shopUsers)
     .innerJoin(users, eq(users.id, shopUsers.userId))
     .where(and(eq(shopUsers.shopId, shopId), eq(users.status, 'active')));
-  return rows.flatMap((r) =>
-    r.phone
-      ? [{ userId: r.userId, phone: r.phone, locale: (r.language === 'hi' ? 'hi' : 'en') as WhatsAppLocale }]
-      : [],
-  );
+  return rows.flatMap((r) => {
+    if (!r.phone) return [];
+    const locale: WhatsAppLocale = r.language === 'hi' ? 'hi' : 'en';
+    return [{ userId: r.userId, phone: r.phone, locale }];
+  });
 }
 
 /** An order was offered to a shop (`order.routed`, template `partner_new_order`): accept or decline within the timer. */

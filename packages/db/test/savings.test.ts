@@ -17,6 +17,7 @@ import {
   cancelOrderAsStaff,
   claimRefundDispatch,
   createStaffRefund,
+  listMyOrders,
   mySavings,
   orderSavingsForCustomer,
   placeOrder,
@@ -351,10 +352,16 @@ describe('reads', () => {
   });
 
   it('an order not yet delivered shows an estimate from its own snapshot', async () => {
-    const { order } = await paidOrder();
+    const { order, groupCode } = await paidOrder();
     const view = await orderSavingsForCustomer(t(), ravi, order.code);
     expect(view.status).toBe('estimate');
     expect(view.mrpPaise).toBeGreaterThan(0);
+    // The order list row shows the same snapshot figure, only to the owner (decision 2026-12-13).
+    const mine = (await listMyOrders(t(), ravi, { limit: 50 })).orders.find((o) => o.code === groupCode);
+    expect(mine?.savingsPaise).toBe(view.totalPaise);
+    expect((await listMyOrders(t(), bob, { limit: 50 })).orders.some((o) => o.code === groupCode)).toBe(
+      false,
+    );
   });
 
   it('a part delivered before the ledger existed (no row) is never shown as an estimate', async () => {
