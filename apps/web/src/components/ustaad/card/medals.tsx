@@ -166,6 +166,39 @@ export function MedalCase({ card }: { card: MyCard }) {
         ))}
         {order.map((b) => {
           const metal = b.held ? medalMetal(b.kind) : null;
+          const inner = (
+            <>
+              <MedalDisc
+                metal={metal}
+                icon={badgeIcon(b.icon)}
+                accent={b.kind === 'level'}
+                shine={shining === b.code}
+              />
+              <span className="u-medal-name">
+                {b.name}
+                {b.held ? <span className="sr-only">, {t('medalEarned')}</span> : null}
+              </span>
+              {b.held && metal ? (
+                <span className={`u-tier u-tier-${metal}`}>{t(`metal_${metal}`)}</span>
+              ) : (
+                <span className="u-medal-state">{t('medalLocked')}</span>
+              )}
+              {!b.held && b.progress ? (
+                <>
+                  <span className="u-prog" aria-hidden="true">
+                    <i style={{ width: `${String(progressPercent(b.progress))}%` }} />
+                  </span>
+                  <span className="text-xs font-bold tabular-nums text-ink">
+                    {t('medalProgress', {
+                      have: nf.format(b.progress.have),
+                      need: nf.format(b.progress.need),
+                    })}
+                  </span>
+                </>
+              ) : null}
+              <span className="u-medal-rule">{b.rule}</span>
+            </>
+          );
           return (
             <li key={b.code} className="min-w-0">
               {/* Earned medals are buttons (the tap plays the shine); a locked one does nothing, so it is plain content with no tab stop (a11y review 2026-12-13). The visible words are the name (WCAG 2.5.3). */}
@@ -182,68 +215,10 @@ export function MedalCase({ card }: { card: MyCard }) {
                   }}
                   className="u-medal press w-full"
                 >
-                  <MedalDisc
-                    metal={metal}
-                    icon={badgeIcon(b.icon)}
-                    accent={b.kind === 'level'}
-                    shine={shining === b.code}
-                  />
-                  <span className="u-medal-name">
-                    {b.name}
-                    {b.held ? <span className="sr-only">, {t('medalEarned')}</span> : null}
-                  </span>
-                  {b.held && metal ? (
-                    <span className={`u-tier u-tier-${metal}`}>{t(`metal_${metal}`)}</span>
-                  ) : (
-                    <span className="u-medal-state">{t('medalLocked')}</span>
-                  )}
-                  {!b.held && b.progress ? (
-                    <>
-                      <span className="u-prog" aria-hidden="true">
-                        <i style={{ width: `${String(progressPercent(b.progress))}%` }} />
-                      </span>
-                      <span className="text-xs font-bold tabular-nums text-ink">
-                        {t('medalProgress', {
-                          have: nf.format(b.progress.have),
-                          need: nf.format(b.progress.need),
-                        })}
-                      </span>
-                    </>
-                  ) : null}
-                  <span className="u-medal-rule">{b.rule}</span>
+                  {inner}
                 </button>
               ) : (
-                <div className="u-medal u-medal-locked w-full">
-                  <MedalDisc
-                    metal={metal}
-                    icon={badgeIcon(b.icon)}
-                    accent={b.kind === 'level'}
-                    shine={shining === b.code}
-                  />
-                  <span className="u-medal-name">
-                    {b.name}
-                    {b.held ? <span className="sr-only">, {t('medalEarned')}</span> : null}
-                  </span>
-                  {b.held && metal ? (
-                    <span className={`u-tier u-tier-${metal}`}>{t(`metal_${metal}`)}</span>
-                  ) : (
-                    <span className="u-medal-state">{t('medalLocked')}</span>
-                  )}
-                  {!b.held && b.progress ? (
-                    <>
-                      <span className="u-prog" aria-hidden="true">
-                        <i style={{ width: `${String(progressPercent(b.progress))}%` }} />
-                      </span>
-                      <span className="text-xs font-bold tabular-nums text-ink">
-                        {t('medalProgress', {
-                          have: nf.format(b.progress.have),
-                          need: nf.format(b.progress.need),
-                        })}
-                      </span>
-                    </>
-                  ) : null}
-                  <span className="u-medal-rule">{b.rule}</span>
-                </div>
+                <div className="u-medal u-medal-locked w-full">{inner}</div>
               )}
             </li>
           );
