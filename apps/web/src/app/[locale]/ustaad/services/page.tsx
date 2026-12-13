@@ -37,6 +37,7 @@ export default async function UstaadServicesPage({ params }: Props) {
           'ustaad.labels',
           'account',
           'order',
+          'savings',
           'request',
           'quote',
           'segments',
