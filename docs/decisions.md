@@ -6926,3 +6926,20 @@ and also make sure u r following the hard rules and the skills". Applying the re
   so the focus ring is not cut, a spoken separator between name and price, focus moves to Clear if the Pause button goes away while
   focused, a chunk-load failure drops only this section (error guard), no redundant aria-live.
 - New client event `recently_viewed_drift_toggled { surface, on }` (spec 12); tile opens are the existing `reco_click` (algo `recent`).
+
+## 2026-12-13 - Recently viewed: no Pause button; a once-only five-second intro drift (founder)
+
+Founder: "yes we keep the auto scroll and only hovering over it would stop it or if we click on one of the items, like other sites do right".
+No Pause/Play button. To stay inside WCAG 2.2.2 (Pause, Stop, Hide) without a control we use its exemption for moving content that lasts
+five seconds or less: the row's drift is an intro, not a loop.
+
+- **When:** once per page view, only for a pointer that can hover (`(hover: hover) and (pointer: fine)`), only when at least half of the row
+  has first scrolled into view, only when the row overflows, never under reduced motion.
+- **How long:** at most 5 s in total (`DRIFT_MAX_MS`, about 56 px/s, so roughly 1.5 tiles), then it stops for good: no loop, no glide-back,
+  no restart after idle. Leaving the view, a hidden tab or the end of the row also end it.
+- **What stops it at once and for the rest of the page view:** hover, pointer press, touch, a click on a tile, wheel or scroll, keyboard
+  focus or a key inside the row. It never moves focus.
+- Removed: the Pause/Play button, its strings (`recent.pause`, `recent.play`) and the event `recently_viewed_drift_toggled` (spec 12 updated).
+  Tile opens stay the existing `reco_click` (algo `recent`).
+- Rules and tests: `apps/web/src/lib/recent-drift.ts`, `apps/web/test/recent-drift.test.ts`. This supersedes the Pause/Play parts of the
+  2026-12-13 entries above; tile sizes (about 2.7 / 5 / 6 visible), cap 20 and newest 8 are unchanged.

@@ -39,11 +39,13 @@ describe('Recently viewed row', () => {
   });
   it('drifts only for a fine pointer that can hover, never on touch', () => {
     expect(source).toContain('(hover: hover) and (pointer: fine)');
-    expect(source).toContain('showPause = overflows && fine && !reduced');
+    expect(source).toContain('!fine || reduced');
   });
-  it('has a Pause/Play control and respects reduced motion', () => {
-    expect(source).toContain('labels.pause');
-    expect(source).toContain('labels.play');
+  it('has no Pause/Play control: the drift is a once-only intro of five seconds at most (WCAG 2.2.2 exemption)', () => {
+    expect(source).not.toMatch(/labels\.(pause|play)/);
+    expect(source).not.toContain('lucide-react');
+    expect(source).toContain('driftDone');
+    expect(source).toContain('DRIFT_STOP_EVENTS');
     expect(source).toContain('prefers-reduced-motion: reduce');
   });
 });
