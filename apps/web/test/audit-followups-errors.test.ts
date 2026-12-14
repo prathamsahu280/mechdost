@@ -65,3 +65,17 @@ describe('Q-AUDIT-1 item 1: Ustaad STALE_MEMBER', () => {
     both('ustaad.media.choicesStale');
   });
 });
+
+import { optInProblem } from '@/lib/roadside';
+describe('Q-AUDIT-1 item 3: roadside opt-in needs at least one vehicle and one problem type', () => {
+  const ok = { radiusKm: 10, vehicleTypes: ['2W'], problemTypes: ['unknown'] } as const;
+  it('names the empty list before anything is sent', () => {
+    expect(optInProblem(ok)).toBeNull();
+    expect(optInProblem({ ...ok, vehicleTypes: [] })).toBe('err_optInVehicles');
+    expect(optInProblem({ ...ok, problemTypes: [] })).toBe('err_optInProblems');
+    expect(optInProblem({ ...ok, radiusKm: 0 })).toBe('err_optInRadius');
+    expect(optInProblem({ ...ok, radiusKm: 51 })).toBe('err_optInRadius');
+    for (const k of ['optInVehicles', 'optInProblems', 'optInRadius', 'VALIDATION'])
+      both(`roadside.err_${k}`);
+  });
+});

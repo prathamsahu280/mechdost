@@ -198,6 +198,7 @@ const KNOWN_ERRORS = [
   'NOTHING_TO_PAY',
   'UNAVAILABLE',
   'NETWORK',
+  'VALIDATION',
 ] as const;
 
 /** The `roadside.err_*` message key of an API error code (unknown codes get the generic one). */
@@ -248,4 +249,19 @@ export function rsaStatusHintKey(
   advancePaid: boolean,
 ): `statusHint_${RsaStatus}` | 'statusHint_cancelled_unpaid' {
   return status === 'cancelled' && !advancePaid ? 'statusHint_cancelled_unpaid' : `statusHint_${status}`;
+}
+
+/**
+ * Why a workshop's roadside opt-in cannot be saved yet (the API needs 1-3 vehicle types, at least one problem type and a
+ * radius of 1-50 km; switching off is the "Take roadside jobs" switch, never an emptied list). `roadside.*` key or null.
+ */
+export function optInProblem(s: {
+  radiusKm: number;
+  vehicleTypes: readonly string[];
+  problemTypes: readonly string[];
+}): 'err_optInVehicles' | 'err_optInProblems' | 'err_optInRadius' | null {
+  if (s.vehicleTypes.length === 0) return 'err_optInVehicles';
+  if (s.problemTypes.length === 0) return 'err_optInProblems';
+  if (!Number.isInteger(s.radiusKm) || s.radiusKm < 1 || s.radiusKm > 50) return 'err_optInRadius';
+  return null;
 }
