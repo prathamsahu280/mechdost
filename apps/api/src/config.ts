@@ -22,6 +22,8 @@ const schema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     DATABASE_POOL_URL: z.string().min(1),
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
+    // A connection that has not answered a query for this long is destroyed and replaced (0 = off; incident 2026-12-13/14).
+    DATABASE_REPLY_DEADLINE_MS: z.coerce.number().int().min(0).max(600_000).default(30_000),
     CORS_ORIGINS: csv,
     FIREBASE_PROJECT_ID: z.string().default('demo-mechdost'),
     FIREBASE_AUTH_EMULATOR_HOST: z.string().optional(),
@@ -431,6 +433,7 @@ function toConfig(env: z.infer<typeof schema>) {
     port: env.PORT,
     databaseUrl: env.DATABASE_POOL_URL,
     databasePoolMax: env.DATABASE_POOL_MAX,
+    databaseReplyDeadlineMs: env.DATABASE_REPLY_DEADLINE_MS,
     corsOrigins: env.CORS_ORIGINS,
     firebaseProjectId: env.FIREBASE_PROJECT_ID,
     usingAuthEmulator: Boolean(env.FIREBASE_AUTH_EMULATOR_HOST),
