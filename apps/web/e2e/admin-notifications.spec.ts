@@ -20,36 +20,46 @@ test.describe('admin notifications', () => {
     await signInAdmin(page, '/admin/notifications');
     await expect(page.getByRole('heading', { name: 'Notifications', level: 2 })).toBeVisible();
     await expect(page.getByText('WhatsApp is off')).toBeVisible();
+    // The shared list bar shows the first templates only (calm lists, spec 08); "Show all" lists every one.
+    await page.getByRole('button', { name: /^Show all/ }).click();
 
-    const card = page.locator('form').filter({ hasText: 'Out for delivery (with the delivery code)' });
+    const card = page
+      .locator('form')
+      .filter({ has: page.getByRole('heading', { name: 'Out for delivery', exact: true }) });
     const english = card.getByLabel('English message');
-    await expect(english).toHaveValue(/\{\{1\}\}.*\{\{2\}\}/);
-    // The preview fills sample values.
-    await expect(card.getByText(/Share delivery code 4821/)).toBeVisible();
+    // The delivery code is no longer in the WhatsApp text (founder 2026-12-08): the template has one placeholder.
+    await expect(english).toHaveValue(/\{\{1\}\}/);
+    await expect(english).not.toHaveValue(/\{\{2\}\}/);
 
-    await english.fill('Your order {{1}} is on its way, code {{2}}. Get 10% off your next order!');
+    await english.fill('Your order {{1}} is on its way. Get 10% off your next order!');
     await card.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(card.getByText(/can’t mention offers, discounts or coupons/)).toBeVisible();
     await expect(english).toBeFocused();
 
-    await english.fill('Your order {{1}} is on its way.');
+    await english.fill('Your order is on its way.');
     await card.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(card.getByText('Use every placeholder: {{1}}, {{2}}.')).toBeVisible();
+    await expect(card.getByText('Use every placeholder: {{1}}.')).toBeVisible();
 
-    await english.fill('Your order {{1}} is on its way. Delivery code: {{2}}.');
+    await english.fill('Your order {{1}} is on its way.');
     await card.getByRole('switch', { name: 'Send on WhatsApp' }).check({ force: true });
     await card.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(card.getByText('Saved.')).toBeVisible();
-    await expect(page.getByText(/switched on “Out for delivery \(with the delivery code\)”/)).toBeVisible();
+    // The change history is its own part of the section (spec 08 Admin shell).
+    await page.getByRole('button', { name: 'Recent changes' }).click();
+    await expect(page.getByText(/switched on “Out for delivery/)).toBeVisible();
 
     // Survives a reload (stored in the demo store; production stores it through the API).
     await page.reload();
-    const after = page.locator('form').filter({ hasText: 'Out for delivery (with the delivery code)' });
-    await expect(after.getByLabel('English message')).toHaveValue(
-      'Your order {{1}} is on its way. Delivery code: {{2}}.',
-    );
+    // The shell reopens on the part last shown (Recent changes); go back to the templates.
+    await page.getByRole('button', { name: 'Messages to customers' }).click();
+    await page.getByRole('button', { name: /^Show all/ }).click();
+    const after = page
+      .locator('form')
+      .filter({ has: page.getByRole('heading', { name: 'Out for delivery', exact: true }) });
+    await expect(after.getByLabel('English message')).toHaveValue('Your order {{1}} is on its way.');
     await expect(after.getByRole('switch', { name: 'Send on WhatsApp' })).toBeChecked();
 
+    await page.getByRole('button', { name: 'Monthly WhatsApp budget' }).click();
     const budget = page.getByLabel('Alert admins above (₹)');
     await budget.fill('abc');
     await page.getByRole('button', { name: 'Save budget' }).click();

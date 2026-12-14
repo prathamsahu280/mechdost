@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { clickSignOut } from './helpers/sign-out';
+import { routeTo } from './helpers/route-order';
 
 const DEMO_PASSWORD = 'Raipur@2026';
 const STAFF = new Set(['9000000003']);
@@ -19,8 +21,7 @@ async function signIn(page: Page, phone: string, path = '/login', password = DEM
 }
 
 async function signOut(page: Page) {
-  await page.locator('[data-track="header_account"]').click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await clickSignOut(page);
   // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
   await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
   await page.waitForLoadState();
@@ -293,10 +294,8 @@ test.describe('order routing across roles (spec 04)', () => {
     // Admin: the order waits in "Needs routing" with ranked shop suggestions.
     await signIn(page, '9000000003');
     await expect(page).toHaveURL(/\/admin$/);
-    await page
-      .getByRole('link', { name: /Order routing/ })
-      .first()
-      .click();
+    // The home is the feed now (spec 08 Admin shell); the routing queue is a section of the Operate group.
+    await page.goto('/admin/orders');
     const card = page.locator('article').filter({ hasText: code });
     await expect(card.getByText('Recommended')).toBeVisible();
     await card.getByRole('button', { name: 'Route to Raipur Battery Point' }).click();
@@ -322,7 +321,7 @@ test.describe('order routing across roles (spec 04)', () => {
     const rerouted = page.locator('article').filter({ hasText: code });
     await expect(rerouted.getByText('Declined by Raipur Battery Point: out of stock')).toBeVisible();
     await expect(rerouted.getByRole('button', { name: 'Route to Raipur Battery Point' })).toHaveCount(0);
-    await rerouted.getByRole('button', { name: 'Route to Sharma Auto Parts' }).click();
+    await routeTo(rerouted, 'Sharma Auto Parts');
     await signOut(page);
 
     // Shop accepts within the timer.

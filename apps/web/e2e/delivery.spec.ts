@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { clickSignOut } from './helpers/sign-out';
+import { routeTo } from './helpers/route-order';
 
 /**
  * Proof of delivery (decision 2026-11-01, "like any e-commerce site"): out for delivery → the customer sees a
@@ -17,8 +19,7 @@ async function signIn(page: Page, phone: string, next: string) {
 }
 
 async function signOut(page: Page) {
-  await page.locator('[data-track="header_account"]').click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await clickSignOut(page);
   // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
   await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
   await page.waitForLoadState();
@@ -40,11 +41,7 @@ async function orderOutForDelivery(page: Page): Promise<string> {
   const code = new URL(page.url()).pathname.split('/').at(-1) ?? '';
 
   await signIn(page, '9000000003', '/admin/orders');
-  await page
-    .locator('article')
-    .filter({ hasText: code })
-    .getByRole('button', { name: 'Route to Sharma Auto Parts' })
-    .click();
+  await routeTo(page.locator('article').filter({ hasText: code }), 'Sharma Auto Parts');
   await signOut(page);
 
   await signIn(page, '9000000001', '/partner/shop');

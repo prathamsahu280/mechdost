@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { clickSignOut } from './helpers/sign-out';
+import { openOtherShops, routeTo } from './helpers/route-order';
 
 /**
  * Order lifecycle, navigated (user 2026-11-14: "a customer made an order and still navigated the website while
@@ -41,8 +43,7 @@ async function signIn(page: Page, phone: string) {
 /** Sign-out lives on the account profile and the portal pages: go there first. */
 async function signOut(page: Page, phone: string) {
   await page.goto(phone === CUSTOMER ? '/account/profile' : phone === ADMIN ? '/admin' : '/partner/shop');
-  await page.locator('[data-track="header_account"]').click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await clickSignOut(page);
   // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
   await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
   await page.waitForLoadState();
@@ -129,6 +130,7 @@ async function adminTour(page: Page, code: string, stage: Stage) {
   const override = c.getByRole('button', { name: 'Confirm delivery without the code' });
   switch (stage) {
     case 'routing':
+      await openOtherShops(c);
       await expect(route).toBeVisible();
       break;
     case 'offered':
@@ -202,9 +204,7 @@ test.describe('order lifecycle, navigated by every role', () => {
     await everyoneTours(page, code, 'routing');
 
     await asRole(page, ADMIN, '/admin/orders', async () => {
-      await card(page, code)
-        .getByRole('button', { name: `Route to ${SHOP_NAME}` })
-        .click();
+      await routeTo(card(page, code), SHOP_NAME);
       await expect(card(page, code).getByText(`Offered to ${SHOP_NAME}`, { exact: false })).toBeVisible();
     });
     await everyoneTours(page, code, 'offered');
@@ -248,7 +248,7 @@ test.describe('order lifecycle, navigated by every role', () => {
   }) => {
     const code = await placeOrder(page);
     await asRole(page, ADMIN, '/admin/orders', async () => {
-      await card(page, code).getByRole('button', { name: 'Route to Raipur Battery Point' }).click();
+      await routeTo(card(page, code), 'Raipur Battery Point');
     });
     await asRole(page, OTHER_SHOP, '/partner/shop', async () => {
       const offered = card(page, code);

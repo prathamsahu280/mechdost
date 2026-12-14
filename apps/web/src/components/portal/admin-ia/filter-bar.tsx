@@ -118,6 +118,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
       {!toggleOnly && !all && query === '' && counts.total > counts.shown ? (
         <button
           type="button"
+          data-consistency-exempt="view chips (show all, compact, details) are toggles, a different component from the page action buttons"
           onClick={() => {
             setAll(true);
           }}
@@ -128,6 +129,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
       ) : null}
       <button
         type="button"
+        data-consistency-exempt="view chips (show all, compact, details) are toggles, a different component from the page action buttons"
         aria-pressed={compact}
         onClick={() => {
           setCompact(!compact);
@@ -140,6 +142,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
       </button>
       <button
         type="button"
+        data-consistency-exempt="view chips (show all, compact, details) are toggles, a different component from the page action buttons"
         aria-pressed={!calm}
         onClick={() => {
           setCalm(!calm);

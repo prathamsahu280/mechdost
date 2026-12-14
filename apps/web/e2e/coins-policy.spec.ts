@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { clickSignOut } from './helpers/sign-out';
 
 /**
  * MechDost Coins (spec 20) and the no-returns policy (spec 05, decision 2026-11-01) in demo mode.
@@ -17,8 +18,7 @@ async function signIn(page: Page, phone: string, next: string) {
 
 async function signOut(page: Page) {
   await page.goto('/account/profile');
-  await page.locator('[data-track="header_account"]').click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await clickSignOut(page);
   // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
   await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
   await page.waitForLoadState();
@@ -67,6 +67,8 @@ test.describe('MechDost Coins (spec 20)', () => {
     await card.getByRole('button', { name: 'Reject order' }).click();
     await expect(card.getByText(/Rejected: Sorry/)).toBeVisible();
     await page.goto('/admin/coins');
+    // The activity list is its own part of Coins (spec 08 Admin shell).
+    await page.getByRole('button', { name: 'Recent coin activity' }).click();
     await expect(page.getByText(code).first()).toBeVisible();
 
     await signOut(page);

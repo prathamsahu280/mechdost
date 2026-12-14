@@ -1926,7 +1926,7 @@ html[data-admin-ui][data-ia-calm='on'] [data-ia-long] {
 html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .p-4,
 html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .p-5,
 html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .tab\:p-5 {
-  padding: 0.625rem;
+  padding: 0.75rem;
 }
 html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .mt-4 {
   margin-top: 0.5rem;

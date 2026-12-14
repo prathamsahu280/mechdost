@@ -12,6 +12,15 @@ const KEY = 'md-admin-calm';
 const EVENT = 'md-admin-calm-change';
 const LONG = 90;
 
+/**
+ * Whether calm mode may fold a paragraph away: long explanatory text only. An error message (error colour, or the text
+ * an `aria-invalid` field points to) is never folded: a refused save must say why (found by the notifications e2e).
+ */
+export function foldsInCalmMode(text: string, className: string, pointedAtByInvalidField: boolean): boolean {
+  if (pointedAtByInvalidField || /(^|\s)text-error(\s|$)/.test(className)) return false;
+  return text.trim().length > LONG;
+}
+
 function read(): boolean {
   return window.localStorage.getItem(KEY) !== 'off';
 }
@@ -49,8 +58,13 @@ export function useCalmMarks(scope: RefObject<HTMLElement | null>) {
       frame = 0;
       for (const p of host.querySelectorAll<HTMLElement>('[data-portal-section] p')) {
         if (p.closest('[data-admin-header], dialog, [role=status], [role=alert], label, button')) continue;
-        const long = p.textContent.trim().length > LONG;
+        const pointedAt =
+          p.id !== '' &&
+          host.querySelector(`[aria-invalid="true"][aria-describedby~="${CSS.escape(p.id)}"]`) !== null;
+        const long = foldsInCalmMode(p.textContent, p.className, pointedAt);
         if (long && !p.hasAttribute('data-ia-long')) p.setAttribute('data-ia-long', '');
+        // A paragraph that turned into an error after it was marked is shown again.
+        if (!long && p.hasAttribute('data-ia-long')) p.removeAttribute('data-ia-long');
       }
     };
     const observer = new MutationObserver(() => {
