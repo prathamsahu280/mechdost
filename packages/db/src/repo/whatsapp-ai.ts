@@ -34,15 +34,17 @@ export type WaRoute = 'ai' | 'ticket' | 'drop';
 export async function whatsAppAutoReplyGate(
   db: Tx,
   phone: string,
-): Promise<{ on: boolean; allowed: boolean; pauseHours: number; tickets: boolean }> {
+): Promise<{ on: boolean; allowed: boolean; pauseHours: number; tickets: boolean; photo: boolean }> {
   const on = await globalFlagSetting(db, 'whatsapp.ai_autoreply');
-  if (!on) return { on, allowed: false, pauseHours: 0, tickets: true };
+  if (!on) return { on, allowed: false, pauseHours: 0, tickets: true, photo: false };
   const list = await globalPhonesSetting(db, 'whatsapp.ai_autoreply_test_numbers');
   return {
     on,
     allowed: list.length === 0 || list.includes(phone),
     pauseHours: await globalIntSetting(db, 'whatsapp.ai_handoff_pause_hours'),
     tickets: await globalFlagSetting(db, 'whatsapp.ai_tickets'),
+    // Photo lookup (2026-12-14): a photo is read only while its admin switch is on; off = the old "please type" reply.
+    photo: await globalFlagSetting(db, 'whatsapp.ai_photo_lookup'),
   };
 }
 
@@ -81,6 +83,8 @@ export async function routeWhatsAppInbound(
     userId: string | null;
     type: string;
     text: string | null;
+    /** An image message's Meta media id and MIME type (photo lookup); null for every other type. */
+    media?: { id: string; mime: string | null } | null;
     inboundAt: Date;
     now: Date;
   },
@@ -112,7 +116,11 @@ export async function routeWhatsAppInbound(
     (await staffInThread(tx, input.phone, input.userId, new Date(input.now.getTime() - pauseMs)))
   )
     return 'ticket';
-  const kind = classifyInbound(input.type, input.text);
+  const kind = classifyInbound(input.type, input.text, {
+    enabled: gate.photo,
+    mime: input.media?.mime ?? null,
+    mediaId: input.media?.id ?? null,
+  });
   if (kind === 'ignore') return 'drop';
   const text = input.text?.trim() ?? '';
   if (kind === 'text' && wantsHumanAgent(text)) {
@@ -148,7 +156,9 @@ export async function routeWhatsAppInbound(
       userId: input.userId,
       kind,
       inboundAt: input.inboundAt,
+      // A photo stores only Meta's media id (cleared with the texts after 2 days): not the picture, not its caption.
       question: kind === 'text' ? text.slice(0, WA_QUESTION_MAX) : null,
+      mediaId: kind === 'photo' ? (input.media?.id ?? null) : null,
     })
     .onConflictDoNothing();
   return 'ai';
@@ -162,6 +172,8 @@ export interface ClaimedWaReply {
   userId: string | null;
   kind: WaAiKind;
   question: string | null;
+  /** Meta's media id of the photo to read (`kind` photo only). */
+  mediaId: string | null;
   inboundAt: Date;
   createdAt: Date;
   attempts: number;
@@ -193,6 +205,7 @@ export async function claimWhatsAppAiReply(
         userId: whatsappAiReplies.userId,
         kind: whatsappAiReplies.kind,
         question: whatsappAiReplies.question,
+        mediaId: whatsappAiReplies.mediaId,
         inboundAt: whatsappAiReplies.inboundAt,
         createdAt: whatsappAiReplies.createdAt,
         attempts: whatsappAiReplies.attempts,
@@ -241,7 +254,14 @@ export async function claimWhatsAppAiReply(
 /** Earlier answered turns of this thread since `since` (oldest first, at most `limit`), for the model's context. */
 export async function whatsAppConversation(
   db: Tx,
-  input: { threadId: string; excludeId: string; since: Date; limit?: number },
+  input: {
+    threadId: string;
+    excludeId: string;
+    since: Date;
+    limit?: number;
+    /** Sales rules look at the whole exchange: photo replies count too (their question is the caption, maybe empty). */
+    includePhotos?: boolean;
+  },
 ): Promise<{ question: string; reply: string }[]> {
   const rows = await db
     .select({ question: whatsappAiReplies.question, reply: whatsappAiReplies.reply })
@@ -249,10 +269,14 @@ export async function whatsAppConversation(
     .where(
       and(
         eq(whatsappAiReplies.threadId, input.threadId),
-        eq(whatsappAiReplies.kind, 'text'),
+        input.includePhotos
+          ? inArray(whatsappAiReplies.kind, ['text', 'photo'])
+          : eq(whatsappAiReplies.kind, 'text'),
         eq(whatsappAiReplies.status, 'sent'),
         ne(whatsappAiReplies.id, input.excludeId),
-        isNotNull(whatsappAiReplies.question),
+        input.includePhotos
+          ? or(isNotNull(whatsappAiReplies.question), eq(whatsappAiReplies.kind, 'photo'))
+          : isNotNull(whatsappAiReplies.question),
         isNotNull(whatsappAiReplies.reply),
         sql`${whatsappAiReplies.createdAt} >= ${input.since.toISOString()}::timestamptz`,
       ),
@@ -261,9 +285,37 @@ export async function whatsAppConversation(
     .limit(Math.min(Math.max(input.limit ?? 40, 1), 100));
   return rows
     .flatMap((r) =>
-      r.question !== null && r.reply !== null ? [{ question: r.question, reply: r.reply }] : [],
+      r.reply !== null && (r.question !== null || input.includePhotos)
+        ? [{ question: r.question ?? '', reply: r.reply }]
+        : [],
     )
     .reverse();
+}
+
+/**
+ * Photo lookup state of one number's thread (founder 2026-12-14): how many photos were read in the last 24 hours (the
+ * per-number daily cap counts only rows that reached the model) and whether the one-line privacy notice was already sent
+ * in this conversation. `excludeId` is the job being handled.
+ */
+export async function whatsAppPhotoState(
+  db: Tx,
+  input: { threadId: string; excludeId: string; since: Date },
+): Promise<{ readToday: number; noticeSent: boolean }> {
+  const [row] = await db
+    .select({
+      read: sql<number>`count(*) filter (where ${whatsappAiReplies.outcome} in ('photo_exact','photo_similar','photo_none','photo_not_part'))::int`,
+      sent: sql<number>`count(*) filter (where ${whatsappAiReplies.status} = 'sent')::int`,
+    })
+    .from(whatsappAiReplies)
+    .where(
+      and(
+        eq(whatsappAiReplies.threadId, input.threadId),
+        eq(whatsappAiReplies.kind, 'photo'),
+        ne(whatsappAiReplies.id, input.excludeId),
+        sql`${whatsappAiReplies.createdAt} >= ${input.since.toISOString()}::timestamptz`,
+      ),
+    );
+  return { readToday: row?.read ?? 0, noticeSent: (row?.sent ?? 0) > 0 };
 }
 
 /** True when this thread already got a "please type your question" reply since `since` (one per gap). */
@@ -292,7 +344,20 @@ export async function markWhatsAppAiSending(db: Tx, id: string): Promise<boolean
   return rows.length > 0;
 }
 
-const SENT_SOURCES = ['faq', 'answer', 'handoff', 'capped', 'media_prompt', 'handoff_ack'] as const;
+const SENT_SOURCES = [
+  'faq',
+  'answer',
+  'handoff',
+  'capped',
+  'media_prompt',
+  'handoff_ack',
+  'photo_exact',
+  'photo_similar',
+  'photo_none',
+  'photo_not_part',
+  'photo_capped',
+  'photo_unreadable',
+] as const;
 type SentSource = (typeof SENT_SOURCES)[number];
 const isSentSource = (o: WaAiOutcome): o is SentSource => (SENT_SOURCES as readonly string[]).includes(o);
 type SkipReason = Exclude<WaAiOutcome, SentSource>;
@@ -495,10 +560,11 @@ export async function purgeWhatsAppAiReplies(
   const days = await globalIntSetting(db, 'assistant.log_retention_days');
   const rowsBefore = new Date(now.getTime() - days * 86_400_000).toISOString();
   const cleared = await db.execute(sql`
-    update ${whatsappAiReplies} set question = null, reply = null
+    update ${whatsappAiReplies} set question = null, reply = null, media_id = null
     where id in (
       select id from ${whatsappAiReplies}
-      where created_at < ${textBefore}::timestamptz and (question is not null or reply is not null)
+      where created_at < ${textBefore}::timestamptz
+        and (question is not null or reply is not null or media_id is not null)
         and status in ('sent','skipped','failed')
       limit 5000)
     returning id`);

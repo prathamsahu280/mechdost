@@ -33,6 +33,8 @@ interface InboundPayload {
   type?: unknown;
   text?: unknown;
   timestamp?: unknown;
+  mediaId?: unknown;
+  mime?: unknown;
 }
 
 /**
@@ -146,6 +148,11 @@ export async function bridgeInboundWhatsApp(
             userId: user?.phoneVerifiedAt ? user.id : null,
             type: typeof payload.type === 'string' ? payload.type : 'unknown',
             text: typeof payload.text === 'string' ? payload.text : null,
+            // An image's Meta media id and MIME type (stored by the webhook; a code, never the photo).
+            media:
+              typeof payload.mediaId === 'string'
+                ? { id: payload.mediaId, mime: typeof payload.mime === 'string' ? payload.mime : null }
+                : null,
             inboundAt: Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000) : now,
             now,
           });

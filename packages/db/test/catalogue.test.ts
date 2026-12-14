@@ -7,7 +7,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createTestDb, type TestDb } from '../src/testing';
 import * as s from '../src/schema';
-import { getCatalogueProduct, listCatalogue, listCatalogueCategories, type Tx } from '../src/repo';
+import {
+  findProductsByPartNumbers,
+  getCatalogueProduct,
+  listCatalogue,
+  listCatalogueCategories,
+  type Tx,
+} from '../src/repo';
 
 let db: TestDb;
 let client: Awaited<ReturnType<typeof createTestDb>>['client'];
@@ -192,6 +198,31 @@ describe('prices', () => {
   it('"available only" keeps buyable products', async () => {
     const page = await listCatalogue(t(), { ...base, availableOnly: true });
     expect(page.items.map((i) => i.slug)).toEqual(['exide-xltz4a']);
+  });
+});
+
+describe('part-number lookup (WhatsApp photo lookup)', () => {
+  it('finds a live product by a normalised part number; unknown numbers, bad input and drafts return nothing', async () => {
+    const [hit] = await findProductsByPartNumbers(t(), { numbers: ['XLTZ4A'] });
+    expect(hit).toMatchObject({ matched: 'XLTZ4A', kind: 'mfr' });
+    const [row] = await db
+      .select({ slug: s.products.slug })
+      .from(s.products)
+      .where(eq(s.products.id, hit!.productId));
+    expect(row?.slug).toBe('exide-xltz4a');
+    expect(await findProductsByPartNumbers(t(), { numbers: ['NOPE9999'] })).toEqual([]);
+    expect(
+      await findProductsByPartNumbers(t(), { numbers: ["X'; DROP TABLE products;--", 'ab', 'xltz4a'] }),
+    ).toEqual([]);
+    const draft = await db
+      .select({ id: s.productVariants.id })
+      .from(s.productVariants)
+      .innerJoin(s.products, eq(s.products.id, s.productVariants.productId))
+      .where(eq(s.products.slug, 'draft-battery'));
+    await db
+      .insert(s.partNumbers)
+      .values({ variantId: draft[0]!.id, kind: 'oe', value: 'DRAFT-77', normalised: 'DRAFT77' });
+    expect(await findProductsByPartNumbers(t(), { numbers: ['DRAFT77'] })).toEqual([]);
   });
 });
 

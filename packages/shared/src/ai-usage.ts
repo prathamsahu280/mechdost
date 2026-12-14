@@ -9,6 +9,7 @@ import { z } from 'zod';
 export const AI_FEATURES = [
   'assistant',
   'assistant_learning',
+  'assistant_photo',
   'ustaad_correction',
   'garage_ai',
   'garage_ai_tools',

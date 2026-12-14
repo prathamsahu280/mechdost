@@ -1,5 +1,6 @@
 import {
   assistantSpendToday,
+  photoSpendToday,
   assistantUserFacts,
   globalFlagSetting,
   globalIntSetting,
@@ -111,6 +112,8 @@ export interface AssistantRuntime {
   meter: AiMeter;
   questions: BufferedWriter<QuestionRow>;
   spend: SpendGuard;
+  /** The WhatsApp photo lookup's own day of spend (`ai_usage_events` feature `assistant_photo`), separate from the text budget. */
+  photoSpend: SpendGuard;
   slots: Semaphore;
   faqs(): Promise<FaqSnapshot>;
   invalidateFaqs(): void;
@@ -138,6 +141,7 @@ export function createAssistantRuntime(
     meter,
     questions,
     spend: new SpendGuard(() => assistantSpendToday(db, new Date())),
+    photoSpend: new SpendGuard(() => photoSpendToday(db, new Date())),
     slots: new Semaphore(opts.concurrency ?? ASSISTANT_CONCURRENCY),
     faqs: () =>
       faqCache.getOrLoad('all', async () => {

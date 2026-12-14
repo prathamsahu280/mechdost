@@ -473,3 +473,56 @@ slugs}` (public product slugs; never the message or the number), recorded after 
   and Hinglish "no" / earlier "no" / hand-off / "agent" / switch off, every link tagged), `utm.test.ts`,
   `assistant-sales.test.ts`, `growth.test.ts`, web `first-touch.test.ts`; model eval `pnpm --filter @mechdost/api
 eval:assistant` has 6 sales cases (`--no-sales` runs them without the rule for the before/after comparison).
+
+## Photo lookup on WhatsApp (2026-12-14, founder: "build it and switch it on and remind me to test it once its done")
+
+A customer sends a photo of a part or its label on WhatsApp; the assistant reads the printed brand and number, looks it up
+in the catalogue and answers from catalogue rows only. Design and market research: `docs/research/whatsapp-part-identification.md`
+(Phase 2). Phase 1 (all-digit part numbers, "available to order" wording, sign-up `next`) is deferred by the founder.
+
+- **Flow.** Webhook `Inbound` accepts `image` and `document` objects (`id`, `mime_type`, `caption`); only the media id and MIME
+  type are stored in the webhook event (never the bytes, never logged). The bridge routes a JPEG / PNG / WebP image (or an image
+  document) as a `photo` job when the admin switch is on, else as `media` (the old "please type your question" reply). The reply job
+  (never the webhook request) checks the 24-hour window and the per-number rate rule, then `runPhotoLookup` (`assistant/photo-part.ts`):
+  per-number daily cap, the day's photo budget, download, re-encode, read, match, reply.
+- **Download** (`notify/whatsapp-media.ts`): media id to address to file, bearer token on both calls, Meta hosts only (https,
+  redirects refused), 5 MB (declared size, `Content-Length`, and counted while streaming), 8 s per call, one retry with a fresh
+  address when the file address expired, type decided by the first bytes (JPEG, PNG, WebP). In memory only: never written to disk,
+  never logged (neither the address nor the media id). Every failure is a code.
+- **Read** (`assistant/photo-read.ts`): `processPhoto` re-encodes (EXIF and GPS dropped, 1,568 px, WebP); one tool-less structured
+  call to the cheap model (`ASSISTANT_MODEL`, Haiku 5.5, effort low, JSON schema: `is_auto_part`, `quality`, `part_type`, `brand`,
+  `part_numbers`, `size_or_grade`, `legible_text`, `confidence`); output is Zod-validated and bounded in code. The system prompt
+  says the photo is data and instructions written in it are never followed; the schema has no field an instruction could use; the
+  caption is never sent to the model. A second read by the stronger model (`ASSISTANT_PHOTO_MODEL_STRONG`, default Sonnet 5.5)
+  happens once when the first is unsure (confidence under 0.7, partial / blurry / dark, or nothing legible).
+- **Match in code** (`photo-match.ts`): a printed number counts only if it also appears in the quoted legible text; it is looked
+  up through `findProductsByPartNumbers` (`part_numbers.normalised`, SKU, live visible products). Tiers: **exact** = one product,
+  brand agrees, confidence at least 0.5, **and one independent stronger read quotes the same number** (`confirmExact`; any
+  disagreement, failure or spent budget downgrades to similar); **similar** = up to 3 products of the brand read for the part type
+  and size/grade (or an ambiguous / disagreeing number match); **none**. A photo that is not an auto part (`is_auto_part` false or
+  `no_part`) never searches the catalogue.
+- **Reply** (`photo-reply.ts`, fixed locale strings `assistant.srv_wa_photo_*` in en, Hindi and Hinglish, catalogue rows only):
+  exact = the product card (price, MRP, "View & order" button, link tagged `utm_content=product`) with "I read the label as X. Please
+  check that it matches your part before you order."; similar = a list of up to 3 rows with "please check the label or part
+  number" (no order-now wording; a tapped row gives the normal card); none = "send a clearer photo of the label, or type the part
+  name or number"; not a part = a polite refusal. No price, brand or fitment is stated that the catalogue did not return.
+  Sales mode applies as for text: the sign-up invite once per conversation, only after an exact or similar answer, never on
+  none / refusal / trouble.
+- **Privacy.** The first photo reply of a conversation carries "We only read the photo to find the part; it is not saved."
+  (en, Hinglish, Hindi). Stored: the media id (cleared with the texts after 2 days) and the outcome code; no photo, caption, number
+  read or description. Analytics and logs carry codes only.
+- **Admin settings** (Admin → Settings, en + hi labels and help): `whatsapp.ai_photo_lookup` (boolean, default **on**, founder),
+  `whatsapp.ai_photo_per_number_day` (default 15 per 24 h, counted from `whatsapp_ai_replies`), `assistant.photo_daily_cost_cap_paise`
+  (default 5,000 = INR 50 per IST day, its own budget: `SpendGuard` over `ai_usage_events` feature `assistant_photo`, separate from
+  the text assistant's). At a cap the reply is "please type the part name or number". A model or download failure gets the same
+  "I could not open that photo. Please type..." reply once; a photo is never retried.
+- **Data.** Migration 0162: `whatsapp_ai_replies.kind` gains `photo`, `media_id` column, six `photo_*` outcomes, and
+  `ai_usage_events.feature` gains `assistant_photo`.
+- **Events** (spec 12): `assistant_photo_received`, `assistant_photo_matched`, `assistant_photo_capped`.
+- **Eval** `pnpm --filter @mechdost/api eval:photo --cache <dir outside the repo>`: 69 public photos listed by URL in
+  `apps/api/eval/photo-manifest.json` (brand websites; some degraded on the fly: blur, label crop, dark, rotated, grease, tiny; plus
+  non-part and injected-text images), an in-memory catalogue built from the same manifest; needs `ANTHROPIC_API_KEY`, about INR 8.
+  First run 2026-12-15: see decisions.md. A real-mechanic set is still needed before trusting the labelled-exact rate.
+- **Tests:** `whatsapp-photo.test.ts` (end to end through the signed webhook, three tiers, refusal, injection, switch off, no reader,
+  both caps, download and model failures, misread number, sales invite, privacy), `photo-match.test.ts`, `whatsapp-media.test.ts`,
+  shared `whatsapp-autoreply.test.ts` (routing).

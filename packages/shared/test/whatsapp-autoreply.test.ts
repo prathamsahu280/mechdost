@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   classifyInbound,
   insideServiceWindow,
+  isPhotoMessage,
   parseWaPickId,
   waPickId,
   waSenderToPhone,
@@ -89,5 +90,39 @@ describe('WhatsApp auto-reply rules (spec 18 "WhatsApp channel")', () => {
     expect(settingProblem('whatsapp.ai_handoff_pause_hours', 0)).toBeNull();
     expect(settingProblem('whatsapp.ai_handoff_pause_hours', 169)).toBe('range');
     expect(settingProblem('whatsapp.ai_tickets', false)).toBeNull();
+  });
+});
+
+describe('photo lookup routing (founder 2026-12-14; spec 18 "Photo lookup")', () => {
+  const on = (mime: string | null, mediaId: string | null = '1234567890123456') => ({
+    enabled: true,
+    mime,
+    mediaId,
+  });
+
+  it('a JPEG, PNG or WebP image goes to the photo lookup while the switch is on', () => {
+    for (const mime of ['image/jpeg', 'image/png', 'image/webp'])
+      expect(classifyInbound('image', null, on(mime))).toBe('photo');
+    expect(classifyInbound('image', 'price?', on('image/jpeg; charset=x'))).toBe('photo');
+  });
+
+  it('switch off keeps the old "please type" reply for every image', () => {
+    expect(classifyInbound('image', null, { ...on('image/jpeg'), enabled: false })).toBe('media');
+    expect(classifyInbound('image', null)).toBe('media');
+  });
+
+  it('refuses types we cannot read: gif, heic, pdf, video, missing or odd media ids', () => {
+    for (const mime of ['image/gif', 'image/heic', 'application/pdf', null])
+      expect(classifyInbound('image', null, on(mime))).toBe('media');
+    expect(classifyInbound('video', null, on('image/jpeg'))).toBe('media');
+    expect(classifyInbound('image', null, on('image/jpeg', null))).toBe('media');
+    expect(classifyInbound('image', null, on('image/jpeg', 'a/../b'))).toBe('media');
+  });
+
+  it('a document counts only when its type is a supported image', () => {
+    expect(isPhotoMessage('document', 'image/png')).toBe(true);
+    expect(isPhotoMessage('document', 'application/pdf')).toBe(false);
+    expect(classifyInbound('document', null, on('image/webp'))).toBe('photo');
+    expect(classifyInbound('document', null, on('application/pdf'))).toBe('media');
   });
 });

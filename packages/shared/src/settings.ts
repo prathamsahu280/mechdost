@@ -354,6 +354,18 @@ export const OPERATIONAL_SETTINGS = {
   // up once. Off = answers only. The wording of the sign-up line is in the locale files; extra promotion wording goes in
   // Admin → Chatbot → Notes.
   'whatsapp.ai_sales_mode': { kind: 'boolean', default: true, globalOnly: true },
+  // Photo lookup (founder 2026-12-14: "build it and switch it on"): a customer sends a photo of a part or its label and the
+  // assistant reads it, looks the number up in the catalogue and answers from catalogue rows only. Off = the old "please
+  // type" reply. Caps: photos read per number per day, and the day's photo spend for the whole site (paise; 5,000 = Rs 50).
+  'whatsapp.ai_photo_lookup': { kind: 'boolean', default: true, globalOnly: true },
+  'whatsapp.ai_photo_per_number_day': { kind: 'int', min: 0, max: 200, default: 15, globalOnly: true },
+  'assistant.photo_daily_cost_cap_paise': {
+    kind: 'int',
+    min: 0,
+    max: 10_000_000,
+    default: 5_000,
+    globalOnly: true,
+  },
   'garage_ai.daily_site_calls': { kind: 'int', min: 0, max: 100_000, default: 1_000, globalOnly: true },
   'garage_ai.asks_per_user_day': { kind: 'int', min: 0, max: 500, default: 20, globalOnly: true },
   'garage_ai.summaries_per_user_day': { kind: 'int', min: 0, max: 200, default: 10, globalOnly: true },

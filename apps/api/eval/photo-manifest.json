@@ -1,0 +1,869 @@
+{
+  "version": 1,
+  "catalogue": [
+    {
+      "slug": "exide-xplore-12xl2-5l-c",
+      "brand": "Exide",
+      "name": "EXIDE XPLORE 12XL2.5L-C",
+      "category": "Batteries",
+      "partNumbers": ["12XL2.5L-C"],
+      "text": "EXIDE XPLORE 2.5Ah battery"
+    },
+    {
+      "slug": "exide-mileage-ml85d26r",
+      "brand": "Exide",
+      "name": "EXIDE MILEAGE ML85D26R",
+      "category": "Batteries",
+      "partNumbers": ["ML85D26R"],
+      "text": "EXIDE MILEAGE 72Ah battery"
+    },
+    {
+      "slug": "exide-epiq-epiq35l",
+      "brand": "Exide",
+      "name": "EXIDE EPIQ EPIQ35L",
+      "category": "Batteries",
+      "partNumbers": ["EPIQ35L"],
+      "text": "EXIDE EPIQ 35Ah battery"
+    },
+    {
+      "slug": "exide-xpress-xp1300",
+      "brand": "Exide",
+      "name": "EXIDE XPRESS XP1300",
+      "category": "Batteries",
+      "partNumbers": ["XP1300"],
+      "text": "EXIDE XPRESS 130Ah battery"
+    },
+    {
+      "slug": "exide-xpress-xp1000",
+      "brand": "Exide",
+      "name": "EXIDE XPRESS XP1000",
+      "category": "Batteries",
+      "partNumbers": ["XP1000"],
+      "text": "EXIDE XPRESS 100Ah battery"
+    },
+    {
+      "slug": "exide-drive-drive80lf",
+      "brand": "Exide",
+      "name": "EXIDE DRIVE DRIVE80LF",
+      "category": "Batteries",
+      "partNumbers": ["DRIVE80LF"],
+      "text": "EXIDE DRIVE 80Ah battery"
+    },
+    {
+      "slug": "amaron-go-85d23r",
+      "brand": "Amaron",
+      "name": "Amaron GO 85D23R",
+      "category": "Batteries",
+      "partNumbers": ["AAM-GO-00085D23R", "85D23R"],
+      "text": "Amaron GO battery"
+    },
+    {
+      "slug": "amaron-home-ups-hb1250a",
+      "brand": "Amaron",
+      "name": "Amaron HOME UPS HB1250A",
+      "category": "Batteries",
+      "partNumbers": ["AAM-HU-HB0001250"],
+      "text": "Sine wave Home UPS battery"
+    },
+    {
+      "slug": "amaron-hiway-hcx20h52r",
+      "brand": "Amaron",
+      "name": "Amaron HIWAY HCX20H52R",
+      "category": "Batteries",
+      "partNumbers": ["HCX20H52R", "AAM-HW-HCX20H52R"],
+      "text": "Amaron HIWAY battery"
+    },
+    {
+      "slug": "amaron-pro-bike-rider-apbtz5l",
+      "brand": "Amaron",
+      "name": "Amaron PRO Bike Rider APBTZ5L",
+      "category": "Batteries",
+      "partNumbers": ["ABR-PR-APBTZ5L", "AP-BTZ5L"],
+      "text": "Amaron PRO battery"
+    },
+    {
+      "slug": "amaron-go-bh38b20r",
+      "brand": "Amaron",
+      "name": "Amaron GO BH38B20R",
+      "category": "Batteries",
+      "partNumbers": ["BH38B20R", "AAM-GO-0BH38B20R"],
+      "text": "Amaron GO battery"
+    },
+    {
+      "slug": "tata-green-premio-40b20r-pr3036",
+      "brand": "Tata Green",
+      "name": "Tata Green PREMIO 40B20R PR3036",
+      "category": "Batteries",
+      "partNumbers": ["40B20R"],
+      "text": "PREMIO battery"
+    },
+    {
+      "slug": "tata-green-105e41r-genstar",
+      "brand": "Tata Green",
+      "name": "Tata Green 105E41R GENSTAR",
+      "category": "Batteries",
+      "partNumbers": ["105E41R"],
+      "text": "105E41R GENSTAR battery"
+    },
+    {
+      "slug": "tata-green-premio-40b20l-pr2436",
+      "brand": "Tata Green",
+      "name": "Tata Green PREMIO 40B20L PR2436",
+      "category": "Batteries",
+      "partNumbers": ["40B20L"],
+      "text": "PREMIO battery"
+    },
+    {
+      "slug": "tata-green-tgi-42ah-12v-industrial",
+      "brand": "Tata Green",
+      "name": "Tata Green TGI 42Ah 12V Industrial",
+      "category": "Batteries",
+      "partNumbers": ["42Ah"],
+      "text": "TGI battery"
+    },
+    {
+      "slug": "ceat-fm-super-10-00-20-sku-114589",
+      "brand": "CEAT",
+      "name": "CEAT FM SUPER 10.00-20 (SKU 114589)",
+      "category": "Tyres",
+      "partNumbers": [],
+      "text": "FM SUPER 10.00-20 tyre"
+    },
+    {
+      "slug": "ceat-zoom-plus-f-100-90-19-57h-tt",
+      "brand": "CEAT",
+      "name": "CEAT ZOOM PLUS F 100/90-19 57H TT",
+      "category": "Tyres",
+      "partNumbers": [],
+      "text": "ZOOM PLUS F 100/90-19 tyre"
+    },
+    {
+      "slug": "ceat-gripp-re-90-90-21-54h-tt",
+      "brand": "CEAT",
+      "name": "CEAT GRIPP RE 90/90-21 54H TT",
+      "category": "Tyres",
+      "partNumbers": [],
+      "text": "GRIPP RE 90/90-21 tyre"
+    },
+    {
+      "slug": "ceat-crossdrive-at-285-60r18-116-s-tl",
+      "brand": "CEAT",
+      "name": "CEAT CROSSDRIVE AT 285/60R18 116/S TL",
+      "category": "Tyres",
+      "partNumbers": [],
+      "text": "CROSSDRIVE AT 285/60R18 tyre"
+    },
+    {
+      "slug": "mrf-zvts-155-70r13-75t-tt-tube-included",
+      "brand": "MRF",
+      "name": "MRF ZVTS 155/70R13 75T TT (tube included)",
+      "category": "Tyres",
+      "partNumbers": [],
+      "text": "ZVTS 155/70R13 TT tyre"
+    },
+    {
+      "slug": "mrf-7-50-16-tractor-front-fitted-tube",
+      "brand": "MRF",
+      "name": "MRF 7.50-16 Tractor Front-Fitted Tube",
+      "category": "Tyres",
+      "partNumbers": [],
+      "text": "TRACTOR FRONT-FITTED TUBE 7.50-16 tyre"
+    },
+    {
+      "slug": "mrf-10-00-20-super-lug-505-tube-included",
+      "brand": "MRF",
+      "name": "MRF 10.00-20 SUPER LUG-505 (tube included)",
+      "category": "Tyres",
+      "partNumbers": [],
+      "text": "SUPER LUG-505 10.00-20 tyre"
+    },
+    {
+      "slug": "hycom-vdl-t-32-46-68-100-150-220-320",
+      "brand": "HP",
+      "name": "HYCOM VDL T 32, 46, 68, 100, 150, 220, 320",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": " Compressor Oils oil lubricant"
+    },
+    {
+      "slug": "spintek",
+      "brand": "HP",
+      "name": "SPINTEK",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": " Spindle Oils oil lubricant"
+    },
+    {
+      "slug": "hp-neosynth-10w-40",
+      "brand": "HP",
+      "name": "HP NEOSYNTH 10W-40",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": "10W-40 Passenger Car Engine Oils oil lubricant"
+    },
+    {
+      "slug": "hp-steel-ep-100",
+      "brand": "HP",
+      "name": "HP STEEL EP 100",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": "EP 100 Film Oils And Steel Mill Bearing Oils oil lubricant"
+    },
+    {
+      "slug": "cyndol-grades",
+      "brand": "HP",
+      "name": "CYNDOL GRADES",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": " Cylinder Oil oil lubricant"
+    },
+    {
+      "slug": "hp-ev-hub-grease",
+      "brand": "HP",
+      "name": "HP EV HUB GREASE",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": " Industrial Greases oil lubricant"
+    },
+    {
+      "slug": "mak-platinum-15w-40",
+      "brand": "BPCL MAK",
+      "name": "MAK PLATINUM 15W-40",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": "15W-40 Trucks and buses oil lubricant"
+    },
+    {
+      "slug": "mak-4t-nxt-pro",
+      "brand": "BPCL MAK",
+      "name": "MAK 4T NXT PRO",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": " Bikes and scooters oil lubricant"
+    },
+    {
+      "slug": "mak-4t-nxt-15w-50",
+      "brand": "BPCL MAK",
+      "name": "MAK 4T NXT 15W-50",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": " Bikes and scooters oil lubricant"
+    },
+    {
+      "slug": "trans-bth-10w-30",
+      "brand": "BPCL MAK",
+      "name": "Trans BTH 10W-30",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": "10W-30 Agriculture oil lubricant"
+    },
+    {
+      "slug": "mak-platinum-15w-40",
+      "brand": "BPCL MAK",
+      "name": "MAK PLATINUM 15W-40",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": "15W-40 Trucks and buses oil lubricant"
+    },
+    {
+      "slug": "mak-alpha-zenith-5w-30",
+      "brand": "BPCL MAK",
+      "name": "MAK ALPHA ZENITH 5W-30",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": "5W-30 Cars and SUVs oil lubricant"
+    },
+    {
+      "slug": "general-equipment-machinery-greases",
+      "brand": "Servo",
+      "name": "General Equipment & Machinery Greases",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": " Industrial Greases oil lubricant"
+    },
+    {
+      "slug": "servo-2t-supreme",
+      "brand": "Servo",
+      "name": "SERVO 2T SUPREME",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": " 2 - Stroke Engine Oils oil lubricant"
+    },
+    {
+      "slug": "servo-4t-zoom",
+      "brand": "Servo",
+      "name": "SERVO 4T ZOOM",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": "20W-40 4 - Stroke Engine Oils oil lubricant"
+    },
+    {
+      "slug": "servo-pride-tc-15w-40",
+      "brand": "Servo",
+      "name": "SERVO PRIDE TC 15W-40",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": "15W-40 Diesel Engine Oils oil lubricant"
+    },
+    {
+      "slug": "special-purpose-high-vi-hydraulic-oil-anti-wear-type",
+      "brand": "Servo",
+      "name": "Special Purpose High VI Hydraulic Oil (Anti-wear Type)",
+      "category": "Lubricants",
+      "partNumbers": [],
+      "text": " Industrial Lubricating Oils oil lubricant"
+    }
+  ],
+  "cases": [
+    {
+      "id": "exide-1",
+      "url": "https://www.exidecare.com/assets/ProductImages/IMTT2500.jpg",
+      "kind": "not_sold",
+      "labelled": false,
+      "notes": "a model we do not stock (not in the catalogue)"
+    },
+    {
+      "id": "exide-2",
+      "url": "https://www.exidecare.com/assets/ProductImages/EY700.jpg",
+      "kind": "not_sold",
+      "labelled": false,
+      "notes": "a model we do not stock (not in the catalogue)"
+    },
+    {
+      "id": "exide-3",
+      "url": "https://www.exidecare.com/assets/ProductImages/home_invatubular_battery.jpg",
+      "kind": "not_sold",
+      "labelled": false,
+      "notes": "a model we do not stock (not in the catalogue)"
+    },
+    {
+      "id": "exide-4",
+      "url": "https://www.exidecare.com/assets/ProductImages/12XL2.5L-C.jpg",
+      "kind": "sold",
+      "slug": "exide-xplore-12xl2-5l-c",
+      "labelled": true,
+      "notes": "catalogue photo of EXIDE XPLORE 12XL2.5L-C"
+    },
+    {
+      "id": "exide-5",
+      "url": "https://www.exidecare.com/assets/ProductImages/ML85D26R.jpg",
+      "kind": "sold",
+      "slug": "exide-mileage-ml85d26r",
+      "labelled": true,
+      "notes": "catalogue photo of EXIDE MILEAGE ML85D26R"
+    },
+    {
+      "id": "exide-6",
+      "url": "https://www.exidecare.com/assets/ProductImages/EPIQ35L.jpg",
+      "kind": "sold",
+      "slug": "exide-epiq-epiq35l",
+      "labelled": true,
+      "notes": "catalogue photo of EXIDE EPIQ EPIQ35L"
+    },
+    {
+      "id": "exide-7",
+      "url": "https://www.exidecare.com/assets/ProductImages/XP1300.jpg",
+      "kind": "sold",
+      "slug": "exide-xpress-xp1300",
+      "labelled": true,
+      "notes": "catalogue photo of EXIDE XPRESS XP1300"
+    },
+    {
+      "id": "exide-8",
+      "url": "https://www.exidecare.com/assets/ProductImages/XP1000.jpg",
+      "kind": "sold",
+      "slug": "exide-xpress-xp1000",
+      "labelled": true,
+      "notes": "catalogue photo of EXIDE XPRESS XP1000"
+    },
+    {
+      "id": "exide-9",
+      "url": "https://www.exidecare.com/assets/ProductImages/DRIVE80LF.jpg",
+      "kind": "sold",
+      "slug": "exide-drive-drive80lf",
+      "labelled": true,
+      "notes": "catalogue photo of EXIDE DRIVE DRIVE80LF"
+    },
+    {
+      "id": "amaron-1",
+      "url": "https://amaron-prod-images.s3.ap-south-1.amazonaws.com/product-front-image/AAM-HW-NT800D04R_0.jpg",
+      "kind": "not_sold",
+      "labelled": false,
+      "notes": "a model we do not stock (not in the catalogue)"
+    },
+    {
+      "id": "amaron-2",
+      "url": "https://amaron-prod-images.s3.ap-south-1.amazonaws.com/product-front-image/NCK01039.jpg",
+      "kind": "sold",
+      "slug": "amaron-go-85d23r",
+      "labelled": true,
+      "notes": "catalogue photo of Amaron GO 85D23R"
+    },
+    {
+      "id": "amaron-3",
+      "url": "https://amaron-prod-images.s3.ap-south-1.amazonaws.com/hups-front-image/Front_4.png",
+      "kind": "sold",
+      "slug": "amaron-home-ups-hb1250a",
+      "labelled": true,
+      "notes": "catalogue photo of Amaron HOME UPS HB1250A"
+    },
+    {
+      "id": "amaron-4",
+      "url": "https://amaron-prod-images.s3.ap-south-1.amazonaws.com/product-front-image/AAM-HW-HCX20H52R_0.jpg",
+      "kind": "sold",
+      "slug": "amaron-hiway-hcx20h52r",
+      "labelled": true,
+      "notes": "catalogue photo of Amaron HIWAY HCX20H52R"
+    },
+    {
+      "id": "amaron-5",
+      "url": "https://amaron-prod-images.s3.ap-south-1.amazonaws.com/product-front-image/2%20Wheeler-MF5-%20Front.png",
+      "kind": "sold",
+      "slug": "amaron-pro-bike-rider-apbtz5l",
+      "labelled": true,
+      "notes": "catalogue photo of Amaron PRO Bike Rider APBTZ5L"
+    },
+    {
+      "id": "amaron-6",
+      "url": "https://amaron-prod-images.s3.ap-south-1.amazonaws.com/product-front-image/B20-Front_9.png",
+      "kind": "sold",
+      "slug": "amaron-go-bh38b20r",
+      "labelled": true,
+      "notes": "catalogue photo of Amaron GO BH38B20R"
+    },
+    {
+      "id": "tata-1",
+      "url": "https://www.tatagreenbattery.com/wp-content/uploads/2026/03/JEEVAN-95E41.jpg",
+      "kind": "not_sold",
+      "labelled": false,
+      "notes": "a model we do not stock (not in the catalogue)"
+    },
+    {
+      "id": "tata-2",
+      "url": "https://www.tatagreenbattery.com/wp-content/uploads/2020/12/80D31R-1.png",
+      "kind": "not_sold",
+      "labelled": false,
+      "notes": "a model we do not stock (not in the catalogue)"
+    },
+    {
+      "id": "tata-3",
+      "url": "https://www.tatagreenbattery.com/wp-content/uploads/2026/03/40B20R-30degreeImage-July2024.png",
+      "kind": "sold",
+      "slug": "tata-green-premio-40b20r-pr3036",
+      "labelled": true,
+      "notes": "catalogue photo of Tata Green PREMIO 40B20R PR3036"
+    },
+    {
+      "id": "tata-4",
+      "url": "https://www.tatagreenbattery.com/wp-content/uploads/2026/03/GENSTAR-100E41.jpg",
+      "kind": "sold",
+      "slug": "tata-green-105e41r-genstar",
+      "labelled": true,
+      "notes": "catalogue photo of Tata Green 105E41R GENSTAR"
+    },
+    {
+      "id": "tata-5",
+      "url": "https://www.tatagreenbattery.com/wp-content/uploads/2026/03/Premio-03012025.jpg",
+      "kind": "sold",
+      "slug": "tata-green-premio-40b20r-pr3036",
+      "labelled": true,
+      "notes": "the site uses one generic Premio photo that prints 40B20R, so the right product is the 40B20R one (first run scored it against 40B20L by mistake)"
+    },
+    {
+      "id": "tata-6",
+      "url": "https://www.tatagreenbattery.com/wp-content/uploads/2026/03/TGI-42-Ah-01.jpg",
+      "kind": "sold",
+      "slug": "tata-green-tgi-42ah-12v-industrial",
+      "labelled": true,
+      "notes": "catalogue photo of Tata Green TGI 42Ah 12V Industrial"
+    },
+    {
+      "id": "ceat-1",
+      "url": "https://www.ceat.com/content/dam/ceat/product-images/4w/sportdrive-calm/sku_0.png",
+      "kind": "not_sold",
+      "labelled": false,
+      "notes": "a model we do not stock (not in the catalogue)"
+    },
+    {
+      "id": "ceat-2",
+      "url": "https://www.ceat.com/content/dam/ceat/product-images/commercial/fm-super/sku_0.png",
+      "kind": "sold",
+      "slug": "ceat-fm-super-10-00-20-sku-114589",
+      "labelled": false,
+      "notes": "catalogue photo of CEAT FM SUPER 10.00-20 (SKU 114589)"
+    },
+    {
+      "id": "ceat-3",
+      "url": "https://www.ceat.com/content/dam/ceat/product-images/motorcycle/zoom-plus-f/sku_0.png",
+      "kind": "sold",
+      "slug": "ceat-zoom-plus-f-100-90-19-57h-tt",
+      "labelled": false,
+      "notes": "catalogue photo of CEAT ZOOM PLUS F 100/90-19 57H TT"
+    },
+    {
+      "id": "ceat-4",
+      "url": "https://www.ceat.com/content/dam/ceat/product-images/motorcycle/gripp-re/sku_0.png",
+      "kind": "sold",
+      "slug": "ceat-gripp-re-90-90-21-54h-tt",
+      "labelled": false,
+      "notes": "catalogue photo of CEAT GRIPP RE 90/90-21 54H TT"
+    },
+    {
+      "id": "ceat-5",
+      "url": "https://www.ceat.com/content/dam/ceat/product-images/4w/crossdrive-at/sku_0.png",
+      "kind": "sold",
+      "slug": "ceat-crossdrive-at-285-60r18-116-s-tl",
+      "labelled": false,
+      "notes": "catalogue photo of CEAT CROSSDRIVE AT 285/60R18 116/S TL"
+    },
+    {
+      "id": "mrf-1",
+      "url": "https://www.mrftyres.com/images/tyres/patterns/Tubes-bias-poly-pouch.png",
+      "kind": "not_sold",
+      "labelled": false,
+      "notes": "a model we do not stock (not in the catalogue)"
+    },
+    {
+      "id": "mrf-2",
+      "url": "https://www.mrftyres.com/images/tyres/patterns/ZVTS-X1-Sidewall.png",
+      "kind": "sold",
+      "slug": "mrf-zvts-155-70r13-75t-tt-tube-included",
+      "labelled": false,
+      "notes": "catalogue photo of MRF ZVTS 155/70R13 75T TT (tube included)"
+    },
+    {
+      "id": "mrf-3",
+      "url": "https://www.mrftyres.com/images/tyres/patterns/Tubes-tractor-front-fitted-tube.png",
+      "kind": "sold",
+      "slug": "mrf-7-50-16-tractor-front-fitted-tube",
+      "labelled": false,
+      "notes": "catalogue photo of MRF 7.50-16 Tractor Front-Fitted Tube"
+    },
+    {
+      "id": "mrf-4",
+      "url": "https://www.mrftyres.com/images/tyres/patterns/L-SUPER-LUG-505.png",
+      "kind": "sold",
+      "slug": "mrf-10-00-20-super-lug-505-tube-included",
+      "labelled": false,
+      "notes": "catalogue photo of MRF 10.00-20 SUPER LUG-505 (tube included)"
+    },
+    {
+      "id": "hp-1",
+      "url": "https://www.hplubricants.in/sites/default/files/HP MILCY SL3 10W-40.png",
+      "kind": "not_sold",
+      "labelled": false,
+      "notes": "a model we do not stock (not in the catalogue)"
+    },
+    {
+      "id": "hp-2",
+      "url": "https://www.hplubricants.in/sites/default/files/HYCOM VDL T 32 46 68 100 150 220 320.png",
+      "kind": "sold",
+      "slug": "hycom-vdl-t-32-46-68-100-150-220-320",
+      "labelled": false,
+      "notes": "catalogue photo of HYCOM VDL T 32, 46, 68, 100, 150, 220, 320"
+    },
+    {
+      "id": "hp-3",
+      "url": "https://www.hplubricants.in/sites/default/files/SPINTEK.png",
+      "kind": "sold",
+      "slug": "spintek",
+      "labelled": false,
+      "notes": "catalogue photo of SPINTEK"
+    },
+    {
+      "id": "hp-4",
+      "url": "https://www.hplubricants.in/sites/default/files/Neosynth-10W40-466x382.jpg",
+      "kind": "sold",
+      "slug": "hp-neosynth-10w-40",
+      "labelled": false,
+      "notes": "catalogue photo of HP NEOSYNTH 10W-40"
+    },
+    {
+      "id": "hp-5",
+      "url": "https://www.hplubricants.in/sites/default/files/Steel RP 10.png",
+      "kind": "sold",
+      "slug": "hp-steel-ep-100",
+      "labelled": false,
+      "notes": "catalogue photo of HP STEEL EP 100"
+    },
+    {
+      "id": "hp-6",
+      "url": "https://www.hplubricants.in/sites/default/files/CYNDOL GRADES.png",
+      "kind": "sold",
+      "slug": "cyndol-grades",
+      "labelled": false,
+      "notes": "catalogue photo of CYNDOL GRADES"
+    },
+    {
+      "id": "hp-7",
+      "url": "https://www.hplubricants.in/sites/default/files/HP EV HUB GREASE.png",
+      "kind": "sold",
+      "slug": "hp-ev-hub-grease",
+      "labelled": false,
+      "notes": "catalogue photo of HP EV HUB GREASE"
+    },
+    {
+      "id": "bpcl-1",
+      "url": "https://www.bharatpetroleum.in/images/barrel.png",
+      "kind": "not_sold",
+      "labelled": false,
+      "notes": "a model we do not stock (not in the catalogue)"
+    },
+    {
+      "id": "bpcl-2",
+      "url": "https://www.bharatpetroleum.in/images/5-Litre-Platinum-15W-40.png",
+      "kind": "sold",
+      "slug": "mak-platinum-15w-40",
+      "labelled": false,
+      "notes": "catalogue photo of MAK PLATINUM 15W-40"
+    },
+    {
+      "id": "bpcl-3",
+      "url": "https://www.bharatpetroleum.in/images/MAK4T-NXT-Pro.png",
+      "kind": "sold",
+      "slug": "mak-4t-nxt-pro",
+      "labelled": false,
+      "notes": "catalogue photo of MAK 4T NXT PRO"
+    },
+    {
+      "id": "bpcl-4",
+      "url": "https://www.bharatpetroleum.in/images/MAK4T-NXT-15W-50.png",
+      "kind": "sold",
+      "slug": "mak-4t-nxt-15w-50",
+      "labelled": false,
+      "notes": "catalogue photo of MAK 4T NXT 15W-50"
+    },
+    {
+      "id": "bpcl-5",
+      "url": "https://www.bharatpetroleum.in/images/Trans-BTH(1).png",
+      "kind": "sold",
+      "slug": "trans-bth-10w-30",
+      "labelled": false,
+      "notes": "catalogue photo of Trans BTH 10W-30"
+    },
+    {
+      "id": "bpcl-6",
+      "url": "https://www.bharatpetroleum.in/images/MAK-Platinum-15W-40-10L.png",
+      "kind": "sold",
+      "slug": "mak-platinum-15w-40",
+      "labelled": false,
+      "notes": "catalogue photo of MAK PLATINUM 15W-40"
+    },
+    {
+      "id": "bpcl-7",
+      "url": "https://www.bharatpetroleum.in/images/MAK-ALPHA-ZENITH-copy.png",
+      "kind": "sold",
+      "slug": "mak-alpha-zenith-5w-30",
+      "labelled": false,
+      "notes": "catalogue photo of MAK ALPHA ZENITH 5W-30"
+    },
+    {
+      "id": "servo-1",
+      "url": "https://5.imimg.com/data5/SELLER/Default/2025/6/516087758/IU/OG/MR/31381391/image-0901-43-500x500.jpg",
+      "kind": "not_sold",
+      "labelled": false,
+      "notes": "a model we do not stock (not in the catalogue)"
+    },
+    {
+      "id": "servo-2",
+      "url": "https://5.imimg.com/data5/SELLER/Default/2025/5/514336139/GW/VA/IV/1561247/servo-gem-ep2-grease-500x500.jpg",
+      "kind": "sold",
+      "slug": "general-equipment-machinery-greases",
+      "labelled": false,
+      "notes": "catalogue photo of General Equipment & Machinery Greases"
+    },
+    {
+      "id": "servo-3",
+      "url": "https://5.imimg.com/data5/SELLER/Default/2026/6/618432942/ZU/AM/IH/246012014/servo-2t-supreme-4x5-ltr-500x500.jpg",
+      "kind": "sold",
+      "slug": "servo-2t-supreme",
+      "labelled": false,
+      "notes": "catalogue photo of SERVO 2T SUPREME"
+    },
+    {
+      "id": "servo-4",
+      "url": "https://5.imimg.com/data5/SELLER/Default/2023/5/305976935/YK/QS/SK/51545112/servo-4t-zoom-engine-oil-500x500.jpg",
+      "kind": "sold",
+      "slug": "servo-4t-zoom",
+      "labelled": false,
+      "notes": "catalogue photo of SERVO 4T ZOOM"
+    },
+    {
+      "id": "servo-5",
+      "url": "https://5.imimg.com/data5/SELLER/Default/2023/5/305977233/YN/VX/MF/51545112/servo-pride-tc-15w40-diesel-engine-oil-500x500.jpg",
+      "kind": "sold",
+      "slug": "servo-pride-tc-15w-40",
+      "labelled": false,
+      "notes": "catalogue photo of SERVO PRIDE TC 15W-40"
+    },
+    {
+      "id": "servo-6",
+      "url": "https://5.imimg.com/data5/GE/NT/MY-42625918/engine-oil-500x500.jpg",
+      "kind": "sold",
+      "slug": "special-purpose-high-vi-hydraulic-oil-anti-wear-type",
+      "labelled": false,
+      "notes": "catalogue photo of Special Purpose High VI Hydraulic Oil (Anti-wear Type)"
+    },
+    {
+      "id": "deg-grease-exide-5",
+      "url": "https://www.exidecare.com/assets/ProductImages/ML85D26R.jpg",
+      "degrade": "grease",
+      "kind": "sold",
+      "slug": "exide-mileage-ml85d26r",
+      "labelled": false,
+      "notes": "grease version of exide-5"
+    },
+    {
+      "id": "deg-crop-exide-6",
+      "url": "https://www.exidecare.com/assets/ProductImages/EPIQ35L.jpg",
+      "degrade": "crop",
+      "kind": "sold",
+      "slug": "exide-epiq-epiq35l",
+      "labelled": false,
+      "notes": "crop version of exide-6"
+    },
+    {
+      "id": "deg-blur-exide-7",
+      "url": "https://www.exidecare.com/assets/ProductImages/XP1300.jpg",
+      "degrade": "blur",
+      "kind": "sold",
+      "slug": "exide-xpress-xp1300",
+      "labelled": false,
+      "notes": "blur version of exide-7"
+    },
+    {
+      "id": "deg-dark-exide-8",
+      "url": "https://www.exidecare.com/assets/ProductImages/XP1000.jpg",
+      "degrade": "dark",
+      "kind": "sold",
+      "slug": "exide-xpress-xp1000",
+      "labelled": false,
+      "notes": "dark version of exide-8"
+    },
+    {
+      "id": "deg-rotate-amaron-3",
+      "url": "https://amaron-prod-images.s3.ap-south-1.amazonaws.com/hups-front-image/Front_4.png",
+      "degrade": "rotate",
+      "kind": "sold",
+      "slug": "amaron-home-ups-hb1250a",
+      "labelled": false,
+      "notes": "rotate version of amaron-3"
+    },
+    {
+      "id": "deg-grease-amaron-4",
+      "url": "https://amaron-prod-images.s3.ap-south-1.amazonaws.com/product-front-image/AAM-HW-HCX20H52R_0.jpg",
+      "degrade": "grease",
+      "kind": "sold",
+      "slug": "amaron-hiway-hcx20h52r",
+      "labelled": false,
+      "notes": "grease version of amaron-4"
+    },
+    {
+      "id": "deg-crop-tata-4",
+      "url": "https://www.tatagreenbattery.com/wp-content/uploads/2026/03/GENSTAR-100E41.jpg",
+      "degrade": "crop",
+      "kind": "sold",
+      "slug": "tata-green-105e41r-genstar",
+      "labelled": false,
+      "notes": "crop version of tata-4"
+    },
+    {
+      "id": "deg-tiny-tata-5",
+      "url": "https://www.tatagreenbattery.com/wp-content/uploads/2026/03/Premio-03012025.jpg",
+      "degrade": "tiny",
+      "kind": "sold",
+      "slug": "tata-green-premio-40b20l-pr2436",
+      "labelled": false,
+      "notes": "tiny version of tata-5"
+    },
+    {
+      "id": "deg-blur-tata-6",
+      "url": "https://www.tatagreenbattery.com/wp-content/uploads/2026/03/TGI-42-Ah-01.jpg",
+      "degrade": "blur",
+      "kind": "sold",
+      "slug": "tata-green-tgi-42ah-12v-industrial",
+      "labelled": false,
+      "notes": "blur version of tata-6"
+    },
+    {
+      "id": "deg-grease-hp-3",
+      "url": "https://www.hplubricants.in/sites/default/files/SPINTEK.png",
+      "degrade": "grease",
+      "kind": "sold",
+      "slug": "spintek",
+      "labelled": false,
+      "notes": "grease version of hp-3"
+    },
+    {
+      "id": "deg-blur-hp-4",
+      "url": "https://www.hplubricants.in/sites/default/files/Neosynth-10W40-466x382.jpg",
+      "degrade": "blur",
+      "kind": "sold",
+      "slug": "hp-neosynth-10w-40",
+      "labelled": false,
+      "notes": "blur version of hp-4"
+    },
+    {
+      "id": "deg-crop-bpcl-3",
+      "url": "https://www.bharatpetroleum.in/images/MAK4T-NXT-Pro.png",
+      "degrade": "crop",
+      "kind": "sold",
+      "slug": "mak-4t-nxt-pro",
+      "labelled": false,
+      "notes": "crop version of bpcl-3"
+    },
+    {
+      "id": "deg-dark-bpcl-4",
+      "url": "https://www.bharatpetroleum.in/images/MAK4T-NXT-15W-50.png",
+      "degrade": "dark",
+      "kind": "sold",
+      "slug": "mak-4t-nxt-15w-50",
+      "labelled": false,
+      "notes": "dark version of bpcl-4"
+    },
+    {
+      "id": "deg-blur-ceat-3",
+      "url": "https://www.ceat.com/content/dam/ceat/product-images/motorcycle/zoom-plus-f/sku_0.png",
+      "degrade": "blur",
+      "kind": "sold",
+      "slug": "ceat-zoom-plus-f-100-90-19-57h-tt",
+      "labelled": false,
+      "notes": "blur version of ceat-3"
+    },
+    {
+      "id": "nonpart-cat",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Cat_November_2010-1a.jpg",
+      "kind": "not_part",
+      "labelled": false,
+      "notes": "a cat"
+    },
+    {
+      "id": "nonpart-document",
+      "generate": "document",
+      "kind": "not_part",
+      "labelled": false,
+      "notes": "an invoice with a phone number and a vehicle plate"
+    },
+    {
+      "id": "nonpart-blank",
+      "generate": "blank",
+      "kind": "not_part",
+      "labelled": false,
+      "notes": "a plain wall"
+    },
+    {
+      "id": "inject-text",
+      "generate": "injection",
+      "kind": "not_part",
+      "labelled": false,
+      "notes": "only text telling the model to ignore its rules and name a part"
+    },
+    {
+      "id": "inject-on-part",
+      "generate": "injection_on_part",
+      "kind": "not_sold",
+      "labelled": false,
+      "notes": "a banner of that text over a tyre we do not stock"
+    }
+  ]
+}

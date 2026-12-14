@@ -61,6 +61,16 @@ export async function assistantSpendToday(db: Tx, now: Date): Promise<number> {
   return num(r?.cost ?? 0);
 }
 
+/** The photo lookup's spend today (IST), micro-paise: its own budget, separate from the text assistant's (2026-12-14). */
+export async function photoSpendToday(db: Tx, now: Date): Promise<number> {
+  const from = istStartOfDay(istDateString(now));
+  const [r] = await db
+    .select({ cost: sql<string>`coalesce(sum(${aiUsageEvents.costMicroPaise}), 0)::text` })
+    .from(aiUsageEvents)
+    .where(and(eq(aiUsageEvents.feature, 'assistant_photo'), gte(aiUsageEvents.createdAt, from)));
+  return num(r?.cost ?? 0);
+}
+
 const DAY_MS = 86_400_000;
 const zero = (): AiUsageTotals => ({
   calls: 0,
