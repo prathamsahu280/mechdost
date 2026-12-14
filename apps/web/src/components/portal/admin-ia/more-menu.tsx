@@ -20,11 +20,14 @@ export interface MenuAction {
 export function MoreMenu({
   actions,
   label,
+  labelIsUserText = false,
   align = 'right',
 }: {
   actions: readonly MenuAction[];
   /** Accessible name; defaults to "More actions". */
   label?: string;
+  /** The name carries a person's own text (a customer's name): kept as written on /hi. */
+  labelIsUserText?: boolean;
   align?: 'left' | 'right';
 }) {
   const s = useTranslations('adminShell');
@@ -83,6 +86,7 @@ export function MoreMenu({
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-label={label ?? s('moreMenu')}
+        data-user-content={labelIsUserText ? true : undefined}
         onClick={toggle}
         onKeyDown={(e) => {
           if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {

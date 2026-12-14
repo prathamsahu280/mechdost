@@ -31,6 +31,7 @@ export function DataTable<T>({
   identity,
   rowActions,
   rowLabel,
+  rowLabelIsUserText = false,
   onOpen,
 }: {
   caption: string;
@@ -42,6 +43,8 @@ export function DataTable<T>({
   rowActions?: (row: T) => readonly MenuAction[];
   /** Plain text naming the row, so each kebab button has its own accessible name. */
   rowLabel?: (row: T) => string;
+  /** The row label is a person's own text (a name): the kebab button's name is kept as written on /hi. */
+  rowLabelIsUserText?: boolean;
   onOpen?: (row: T) => void;
 }) {
   const s = useTranslations('adminShell');
@@ -109,6 +112,7 @@ export function DataTable<T>({
                     <MoreMenu
                       actions={rowActions(row)}
                       label={rowLabel ? `${s('rowActions')}: ${rowLabel(row)}` : s('rowActions')}
+                      labelIsUserText={rowLabelIsUserText}
                     />
                   </td>
                 ) : null}
@@ -129,6 +133,7 @@ export function DataTable<T>({
                 <MoreMenu
                   actions={rowActions(row)}
                   label={rowLabel ? `${s('rowActions')}: ${rowLabel(row)}` : s('rowActions')}
+                  labelIsUserText={rowLabelIsUserText}
                 />
               ) : null}
             </div>

@@ -80,6 +80,7 @@ export function CustomerRows({
       identity="name"
       onOpen={onOpen}
       rowLabel={nameOf}
+      rowLabelIsUserText
       rowActions={(r) => [
         {
           id: 'open',
