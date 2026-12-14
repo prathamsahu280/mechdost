@@ -123,7 +123,6 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
           onClick={() => {
             setAll(true);
           }}
-          data-consistency-exempt="list toolbar controls are chips and text links, not action buttons"
           className="press ml-auto min-h-11 rounded-button border border-input-border px-3 text-sm font-bold text-ink hover:bg-pill"
         >
           {s('showMore')} ({counts.total - counts.shown})

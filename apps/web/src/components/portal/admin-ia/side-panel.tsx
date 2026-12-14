@@ -13,6 +13,7 @@ export function SidePanel({
   open,
   onClose,
   title,
+  titleIsUserText = false,
   children,
   footer,
   onEscape,
@@ -20,6 +21,8 @@ export function SidePanel({
   open: boolean;
   onClose: () => void;
   title: string;
+  /** The title is a person's own text (a customer's name): kept as written on /hi. */
+  titleIsUserText?: boolean;
   children: ReactNode;
   footer?: ReactNode;
   /** Esc closes the innermost open step first (a form in the body): return true when it did, and the panel stays. */
@@ -50,7 +53,11 @@ export function SidePanel({
       {open ? (
         <div className="flex h-full flex-col">
           <header className="flex items-center justify-between gap-3 border-b border-line-card px-4 py-3">
-            <h2 id={titleId} className="min-w-0 font-heading text-lg font-extrabold break-words text-ink">
+            <h2
+              id={titleId}
+              data-user-content={titleIsUserText ? true : undefined}
+              className="min-w-0 font-heading text-lg font-extrabold break-words text-ink"
+            >
               {title}
             </h2>
             <button
