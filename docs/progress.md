@@ -1,3 +1,13 @@
+## 2026-12-14 06:15 IST - Night ledger (lead): DB hang incident fixed at the root, audits done
+
+- **Incident 01:30–04:25 IST:** uncached API reads hung (1,700+ x 504) after the self-healing pool release; restart fixed it. Root cause (`docs/runbooks/incidents/2026-12-14-db-hang-root-cause.md`): a query on a silent pooler connection waits for ever, and the public-cache single flight had no limit, so one hung query poisoned its URL until restart. Not a pool-size problem.
+- **Live:** `4e4a4c742` plain pools in API and worker (detect-only health); `3353868b2` cache flights capped at 9 s; host watchdog probes pages with HEAD (about 150 MB/day to under 5 MB/day) and an uncached area-search read every 2 min; `424c24426` audit fixes (sweep row guards, product photo hole, migration 0161 applied and verified, journal-order guard test). `78b9c001e` (staff WhatsApp emoji cut) deploying.
+- **Nightly restart** installed (02:30 IST, zero-downtime swap for API and web, worker in place).
+- **Held for the founder (daytime, 2 h soak):** the per-query reply deadline (`worktree-agent-a2cfcac4e48444bcf`).
+- **Audits:** logs `docs/qa/log-audit-2026-12-14.md`, code `docs/qa/code-audit-2026-12-14.md`, database advisors (functions hardened, duplicate index dropped, coupon index added).
+- **Admin Option B:** most sections converted on local branch `admin-b-rest2`, gates green; not shipped until the full-stack Hindi and role-leak runs pass.
+- **Founder decisions queued:** Q-AUDIT-1 (private vehicle-photo bucket), Q-AUDIT-2 (ops pool keep-warm), auto-heal on detected hang, staff-preview titles.
+
 ## 2026-12-13 - Five founder fixes (debug agent, branch `worktree-agent-aadac91698764046d`; not pushed)
 
 1. **#418 hydration error:** `mechanicRoadsideOn()` read `document` while the Mechanic counter rendered (server: no row, client: "Roadside jobs" row once roadside mechanics were switched on) -> new `useMechanicRoadsideOn()` (`useSyncExternalStore`, server snapshot false); test `hydration-safe-mechanic-mode.test.ts`.
