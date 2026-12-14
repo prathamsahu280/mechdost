@@ -36,10 +36,11 @@ import { ustaadScreenText } from './screen-text';
 import { authorColumns, ustaadMediaViews } from './posts';
 import { readUstaadSettingValues } from './settings';
 import { resolveUstaadViewer, type UstaadViewer } from './viewer';
+import { withIdemReplay } from './idem';
 
 const KIND_OF_MEDIA = { image: 'photo', audio: 'voice', video: 'video' } as const;
 
-export async function createUstaadStory(
+async function createUstaadStoryOnce(
   db: Tx,
   actor: UstaadActor,
   input: CreateStory,
@@ -302,3 +303,8 @@ export async function expireUstaadStories(db: Tx, opts: { limit: number }): Prom
     return moved;
   });
 }
+
+/** createUstaadStory, safe against a concurrent call with the same idempotency key. */
+export const createUstaadStory = (
+  ...args: Parameters<typeof createUstaadStoryOnce>
+): ReturnType<typeof createUstaadStoryOnce> => withIdemReplay(() => createUstaadStoryOnce(...args));
