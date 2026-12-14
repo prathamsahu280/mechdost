@@ -43,6 +43,22 @@ describe('support API: redo under the labour promise', () => {
   });
 });
 
+describe('support API: a roadside bill question names its request (Q-AUDIT-1 item 6)', () => {
+  it('passes rsaCode through: missing is a 422, malformed a 400, a foreign well-formed code a 404', async () => {
+    const ctx = await buildApp();
+    const asha = await person(ctx, '12', null);
+    const send = (body: unknown) =>
+      ctx.app.request('/v1/support/tickets', { method: 'POST', headers: asha, body: JSON.stringify(body) });
+    const text = 'The towing line on the bill looks too high.';
+    const missing = await send({ kind: 'rsa_bill_dispute', body: text });
+    expect(missing.status).toBe(422);
+    expect(((await missing.json()) as ErrorJson).error.code).toBe('RSA_CODE_REQUIRED');
+    expect((await send({ kind: 'rsa_bill_dispute', rsaCode: 'nope', body: text })).status).toBe(400);
+    const foreign = await send({ kind: 'rsa_bill_dispute', rsaCode: 'RSA-RPR-2026-AAAAAA', body: text });
+    expect(foreign.status).toBe(404);
+  });
+});
+
 describe('support API', () => {
   it('an illegal status move is a 409 with a stable code, not a 500 (review B5)', async () => {
     const ctx = await buildApp();
