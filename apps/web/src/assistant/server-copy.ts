@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@/i18n/routing';
-import { site, whatsappLink } from '@/lib/site';
+import { contactFacts, whatsappLinkFor } from '@/lib/contact';
 import type { AssistantCopy } from './copy';
 import { localePath } from '@/lib/locale-path';
 import { QUOTES_AVAILABLE } from '@/lib/data-mode';
@@ -12,7 +12,9 @@ export async function assistantCopy(locale: Locale): Promise<AssistantCopy> {
     getTranslations({ locale, namespace: 'whatsapp' }),
   ]);
   const path = (href: string) => localePath(href, locale);
-  const phone = site.supportPhone;
+  const contact = await contactFacts();
+  const phone = contact.phone;
+  const whatsappLink = (text: string) => whatsappLinkFor(contact, text);
   return {
     locale: locale === 'hi' ? 'hi' : 'en',
     whatsapp: { label: t('go_whatsapp'), href: whatsappLink(wa('general')) },

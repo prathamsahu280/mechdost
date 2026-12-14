@@ -32,7 +32,7 @@ import type { SortKey } from '@/demo/catalogue';
 import { CATEGORY_SLUGS, SHOP_CATEGORY_KEYS, categoryFromSlug } from '@/demo/categories';
 import { track } from '@/lib/analytics';
 import { shopUrl, type ShopState } from '@/lib/catalogue/shop-state';
-import { whatsappLink } from '@/lib/site';
+import { useWhatsappLink } from '@/components/site/contact-provider';
 import { parseSegmentParam, type VehicleSegment } from '@mechdost/shared/vehicle-segments';
 import { activeDemoSegments, useDemoSegments } from '@/demo/segments';
 import { SegmentChips, type SegmentChip } from './segment-chips';
@@ -148,6 +148,7 @@ export function ShopBrowser({
   /** Shown under "nothing found" (personalisation phase 2: the lazy recently viewed list, server-passed). */
   emptyExtra?: ReactNode;
 }) {
+  const whatsappLink = useWhatsappLink();
   const c = useTranslations('catalogue');
   const cat = useTranslations('categories');
   const shop = useTranslations('pages.shop');

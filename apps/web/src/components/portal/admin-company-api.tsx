@@ -37,16 +37,23 @@ const LABEL = {
   grievanceNameHi: 'com_grievanceNameHi',
   grievanceEmail: 'com_grievanceEmail',
   grievancePhone: 'com_grievancePhone',
+  supportPhone: 'com_supportPhone',
+  supportWhatsapp: 'com_supportWhatsapp',
 } as const satisfies Record<CompanyField, string>;
 
-const GROUPS: { id: 'legal' | 'grievance'; fields: CompanyField[] }[] = [
+const GROUPS: { id: 'legal' | 'contact' | 'grievance'; fields: CompanyField[] }[] = [
   {
     id: 'legal',
     fields: ['legalName', 'legalNameHi', 'cin', 'gstin', 'registeredAddress', 'registeredAddressHi'],
   },
+  { id: 'contact', fields: ['supportPhone', 'supportWhatsapp'] },
   { id: 'grievance', fields: ['grievanceName', 'grievanceNameHi', 'grievanceEmail', 'grievancePhone'] },
 ];
-const HINT: Partial<Record<CompanyField, 'com_hint_cin' | 'com_hint_gstin' | 'com_hint_phone'>> = {
+const HINT: Partial<
+  Record<CompanyField, 'com_hint_cin' | 'com_hint_gstin' | 'com_hint_phone' | 'com_hint_support'>
+> = {
+  supportPhone: 'com_hint_support',
+  supportWhatsapp: 'com_hint_support',
   cin: 'com_hint_cin',
   gstin: 'com_hint_gstin',
   grievancePhone: 'com_hint_phone',
@@ -119,6 +126,8 @@ function CompanyForm({
     legalName: companyFacts('en').company,
     legalNameHi: companyFacts('hi').company,
     gstin: site.gstin,
+    supportPhone: site.supportPhone,
+    supportWhatsapp: site.supportPhone,
     registeredAddress: companyFacts('en').registeredAddress,
     registeredAddressHi: companyFacts('hi').registeredAddress,
   };

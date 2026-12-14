@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@/i18n/routing';
 import { companyFactsFor } from '@/lib/company-facts';
+import { contactFacts } from '@/lib/contact';
 import { site } from '@/lib/site';
 
 /**
@@ -82,14 +83,15 @@ export async function CompanyCopyright({ locale }: { locale: Locale }) {
  * so a complaint always has somewhere to go.
  */
 export async function GrievanceOfficer({ locale }: { locale: Locale }) {
-  const [c, facts] = await Promise.all([
+  const [c, facts, contact] = await Promise.all([
     getTranslations({ locale, namespace: 'siteCompany' }),
     companyFactsFor(locale),
+    contactFacts(),
   ]);
   const g = facts.grievance ?? {
     name: c('grievanceTba'),
     email: site.supportEmail,
-    phone: site.supportPhoneE164,
+    phone: contact.phoneE164,
   };
   const pending = !facts.grievance;
   return (

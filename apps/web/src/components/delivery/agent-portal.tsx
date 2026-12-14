@@ -21,7 +21,7 @@ import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
 import { groupByIstDay } from '@/lib/delivery/agent-stats-view';
 import { useRiderTabs } from './rider-tabs';
-import { site } from '@/lib/site';
+import { useContact } from '@/components/site/contact-provider';
 import { useAgentClient, useLiveReload } from '@/lib/delivery/use-delivery-client';
 import type { AgentClient, AgentJobCardView, AgentJobsView, AgentProfileView } from '@/lib/delivery/types';
 import { countdown, kmText, telNumber } from '@/lib/delivery/view';
@@ -102,6 +102,7 @@ function AgentProvider({ children }: { children: ReactNode }) {
 }
 
 function StatusStrip() {
+  const contact = useContact();
   const t = useTranslations('deliveryAgent');
   const v = useTranslations('delivery.vehicle');
   const r = useTranslations('delivery.agentStatusReason');
@@ -137,7 +138,7 @@ function StatusStrip() {
           </p>
         </div>
         <a
-          href={`tel:${telNumber(site.supportPhone)}`}
+          href={`tel:${telNumber(contact.phone)}`}
           title={t('helpLabel')}
           onClick={() => {
             track('delivery_contact_tapped', { target: 'support', action: 'call' });

@@ -20,6 +20,7 @@ import { homeSegmentTiles } from '@/lib/catalogue/home-segments';
 import { DATA_MODE } from '@/lib/data-mode';
 import { alternatesFor } from '@/lib/seo';
 import { organizationLd, websiteLd } from '@/lib/structured-data';
+import { contactFacts } from '@/lib/contact';
 import { site } from '@/lib/site';
 import { featuredCategories, visibleSections, type HomeSection } from '@mechdost/shared/site-layout';
 import { publishedLayout, publishedRoadside, publishedUstaadAccess } from '@/lib/site-config-content';
@@ -97,7 +98,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
     <>
       {/* data-launcher-compact: the round assistant button instead of the pill from 640 px; the pill rested on the audience cards at 1280-1536 px (fit rules, founder 2026-12-10; globals.css). */}
       <div data-launcher-compact hidden />
-      <JsonLd data={[organizationLd(), websiteLd(locale)]} />
+      <JsonLd data={[organizationLd((await contactFacts()).phoneE164), websiteLd(locale)]} />
       <Hero region={region} />
       {/* Mechanic mode: the Mechanic counter right under the hero (shown only to a mechanic). */}
       <MechanicCounter />

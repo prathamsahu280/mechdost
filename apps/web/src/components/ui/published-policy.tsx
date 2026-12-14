@@ -3,7 +3,7 @@ import { fillPolicyText, type PolicyDoc } from '@mechdost/shared/policy';
 import type { Locale } from '@/i18n/routing';
 import { companyFactsFor } from '@/lib/company-facts';
 import { policyDateLabel } from '@/lib/policy-view';
-import { site } from '@/lib/site';
+import { contactFacts } from '@/lib/contact';
 import { Container, PageIntro } from './page-intro';
 import { PolicySections } from './policy-sections';
 import { GrievanceOfficer } from '../site/company-legal';
@@ -26,15 +26,16 @@ export async function PublishedPolicy({
   help: string;
   track: string;
 }) {
-  const [t, facts] = await Promise.all([
+  const [t, facts, contact] = await Promise.all([
     getTranslations({ locale, namespace: 'siteCompany' }),
     companyFactsFor(locale),
+    contactFacts(),
   ]);
   const fill = (text: string) =>
     fillPolicyText(text, {
       company: facts.company,
       address: facts.registeredAddress,
-      phone: site.supportPhone,
+      phone: contact.phone,
     });
   return (
     <Container className="py-12 tab:py-16">

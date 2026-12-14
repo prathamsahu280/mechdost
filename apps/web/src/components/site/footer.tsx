@@ -2,7 +2,8 @@ import { Bike, Globe, MessageCircle, Moon, Phone, Store, Sun, UserRound, Wrench 
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { CATEGORY_SLUGS } from '@/demo/catalogue';
-import { site, whatsappLink } from '@/lib/site';
+import type { SupportContact } from '@mechdost/shared/company';
+import { whatsappLinkFor } from '@/lib/contact';
 import { LocalLink } from '../ui/local-link';
 import { CompanyCopyright, CompanyLegal } from './company-legal';
 import { ConsentChoicesButton } from './consent-banner';
@@ -46,7 +47,7 @@ const linkClass =
  * Q15) and the language and dark-mode buttons; then the policy links, privacy choices, credits and copyright.
  * Server-only apart from the two buttons. Link lists become admin-editable navigation in Phase 1 (rule 8, spec 08).
  */
-export function Footer({ roadside = false }: { roadside?: boolean }) {
+export function Footer({ roadside = false, contact }: { roadside?: boolean; contact: SupportContact }) {
   const t = useTranslations('footer');
   const consent = useTranslations('consent');
   const wa = useTranslations('whatsapp');
@@ -191,18 +192,18 @@ export function Footer({ roadside = false }: { roadside?: boolean }) {
             <p className="mt-2 text-sm leading-relaxed text-muted">{t('helpBody')}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <a
-                href={whatsappLink(wa('general'))}
+                href={whatsappLinkFor(contact, wa('general'))}
                 target="_blank"
                 rel="noopener noreferrer"
                 data-track="footer_whatsapp"
                 className="press inline-flex min-h-11 items-center gap-2 rounded-xl bg-whatsapp px-3.5 text-sm font-bold text-white hover:brightness-110"
               >
                 <MessageCircle aria-hidden="true" size={18} strokeWidth={1.9} />
-                {t('whatsapp', { phone: site.supportPhone })}
+                {t('whatsapp', { phone: contact.phone })}
                 <span className="sr-only"> ({t('whatsappNote')})</span>
               </a>
               <a
-                href={`tel:${site.supportPhoneE164}`}
+                href={`tel:${contact.phoneE164}`}
                 data-track="footer_call"
                 className="press inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface px-3.5 text-sm font-bold text-ink ring-1 ring-line hover:bg-pill"
               >

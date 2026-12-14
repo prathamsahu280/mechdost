@@ -5,6 +5,7 @@ import { ButtonLink } from '@/components/ui/button-link';
 import { Container, PageIntro } from '@/components/ui/page-intro';
 import type { Locale } from '@/i18n/routing';
 import { alternatesFor, openGraphFor } from '@/lib/seo';
+import { contactFacts } from '@/lib/contact';
 import { site } from '@/lib/site';
 import { SettingValue } from '@/components/site/site-overrides';
 import { TrustLine } from '@/components/site/trust-line';
@@ -58,6 +59,7 @@ const STEPS = [
 export default async function PartnersPage() {
   const t = await getTranslations('pages.partners');
   const region = (await getTranslations('regions'))(site.defaultRegion);
+  const contact = await contactFacts();
 
   return (
     <Container className="py-12 tab:py-16">
@@ -140,12 +142,12 @@ export default async function PartnersPage() {
           <p className="mt-6 flex flex-wrap items-center gap-x-2 text-sm text-muted">
             {t('helpLine')}
             <a
-              href={`tel:${site.supportPhoneE164}`}
+              href={`tel:${contact.phoneE164}`}
               data-track="partners_call"
               className="inline-flex min-h-11 items-center gap-2 font-bold text-ink underline-offset-4 hover:underline"
             >
               <Phone aria-hidden="true" className="size-4" />
-              {site.supportPhone}
+              {contact.phone}
             </a>
           </p>
         </section>
