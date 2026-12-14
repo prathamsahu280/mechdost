@@ -120,6 +120,14 @@ describe('locale messages', () => {
       'assistant.srv_wa_card_no_price_hinglish',
       // "See all lubricants" button for Hinglish messages (2026-12-08).
       'assistant.srv_wa_see_category_hinglish',
+      // WhatsApp photo lookup replies for Hinglish messages (founder 2026-12-14).
+      'assistant.srv_wa_photo_exact_hinglish',
+      'assistant.srv_wa_photo_similar_hinglish',
+      'assistant.srv_wa_photo_none_hinglish',
+      'assistant.srv_wa_photo_not_part_hinglish',
+      'assistant.srv_wa_photo_unreadable_hinglish',
+      'assistant.srv_wa_photo_capped_hinglish',
+      'assistant.srv_wa_photo_privacy_hinglish',
       'portal.api_set_phones_placeholder',
     ]);
     for (const [key, value] of hiLeaves) {

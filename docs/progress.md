@@ -1,3 +1,10 @@
+## 2026-12-15 - WhatsApp photo lookup built (builder, branch worktree-agent-a1dbfa526e7a40c40; not pushed)
+
+- **Built:** spec 18 "Photo lookup" (webhook image schema, media download in memory, Haiku read + Sonnet retry/confirm, code-side tiers, catalogue-only replies, en/hi/Hinglish, privacy line, caps and budget, events), migration 0162, admin settings `whatsapp.ai_photo_lookup` (on), `whatsapp.ai_photo_per_number_day` (15), `assistant.photo_daily_cost_cap_paise` (5,000), `pnpm --filter @mechdost/api eval:photo`.
+- **Deploy notes:** migration 0162 first (CHECK constraints + one nullable column on small tables). New optional env `ASSISTANT_PHOTO_MODEL_STRONG`. Needs `ANTHROPIC_API_KEY` + `ASSISTANT_ENABLED=true` on the worker (it is the same key the text assistant uses).
+- **Founder to test:** send a clear photo of an Exide/Amaron/Tata battery label to the WhatsApp number (expect a product card, "I read the label as ..."), a photo of an oil can (expect up to 3 rows to check), a blurry photo (expect "send a clearer photo"), a photo of a person or a bill (expect the polite refusal), then 16 photos from one number (expect "please type the part name or number"). Switch: Admin -> Settings -> WhatsApp assistant reads photos of parts.
+- **Next:** real mechanic photos for the eval (Q-PHOTO-6); phase 1 number fixes when the founder asks.
+
 ## 2026-12-14 afternoon - Root cause of the DB hangs fixed (v2), founder answers
 
 - **Root cause, proven on the production server:** postgres.js 3.4.9 `max_pipeline: 1` still pipelines a second query on a busy connection and the Supavisor transaction pooler sometimes never answers it (bursts of 10 on 2 connections: 4/10, 0/10, 0/10; with `max_pipeline: 0`: 10/10 every time).

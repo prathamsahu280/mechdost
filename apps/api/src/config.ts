@@ -45,6 +45,8 @@ const schema = z
     ANTHROPIC_API_KEY: z.string().min(20).optional(),
     /** Haiku (founder 2026-11-26 / 2026-12-01: cost first; research docs/research/assistant-chatbot.md). */
     ASSISTANT_MODEL: z.string().default('claude-haiku-5-5'),
+    /** The stronger model the WhatsApp photo lookup retries once with on a low-confidence read (spec 18 "Photo lookup"). */
+    ASSISTANT_PHOTO_MODEL_STRONG: z.string().trim().min(1).max(100).default('claude-sonnet-5-5'),
     /** Customer assistant chat (spec 18). Off unless `true`, even with ANTHROPIC_API_KEY set (founder 2026-11-26: off for now). */
     ASSISTANT_ENABLED: z.enum(['true', 'false']).default('false'),
     /**
@@ -573,7 +575,11 @@ function toConfig(env: z.infer<typeof schema>) {
     },
     assistant:
       env.ANTHROPIC_API_KEY && env.ASSISTANT_ENABLED === 'true'
-        ? { apiKey: env.ANTHROPIC_API_KEY, model: env.ASSISTANT_MODEL }
+        ? {
+            apiKey: env.ANTHROPIC_API_KEY,
+            model: env.ASSISTANT_MODEL,
+            photoStrongModel: env.ASSISTANT_PHOTO_MODEL_STRONG,
+          }
         : null,
     /** My Garage AI (decision 2026-11-29); null = off (flag not `true`, or no key). */
     garageAi:

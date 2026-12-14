@@ -706,5 +706,6 @@ came back; never the text) and `locality_pick {kind: post_office|neighbourhood|a
   `purchase` are not attributed (the API never sees the browser's first touch); count them from the client events or
   by the visitor's day. Pseudonymous: no PII in any prop (hard rule 16).
 - **Server events:** `assistant_signup_invited {channel: 'whatsapp'}`, `assistant_products_suggested {channel, count, slugs[]}`.
+- **WhatsApp photo lookup (2026-12-14, spec 18 "Photo lookup"):** server events `assistant_photo_received {channel, bytesBucket: lt_100k|100k_500k|gt_500k|unknown}`, `assistant_photo_matched {channel, tier: exact|similar|none, count, model: fast|strong}` (a non-part counts as `none`), `assistant_photo_capped {channel, reason: per_number_day|daily_budget}`. Codes and counts only: never the photo, its media id, the caption, the number read or the phone number. `whatsapp_ai_replied.source` and the reply log gain `photo_exact|photo_similar|photo_none|photo_not_part|photo_capped|photo_unreadable`.
 - **Admin view:** no new screen. The Growth tab's source dimension shows `whatsapp` (group) but not the medium / campaign / content split;
   a bot-only conversion card would need a new roll-up dimension (queued as Q-WA-UTM-1).

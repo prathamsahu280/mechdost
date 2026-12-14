@@ -30,6 +30,7 @@ import { RateLimitUnavailable, type RateLimiter, type RateRule } from '../rate-l
 import { answerQuestion, fixedText, mentionsSupport, type AnswerTurn } from './answer';
 import type { AssistantModel } from './provider';
 import type { AssistantRuntime } from './runtime';
+import { runPhotoLookup, type PhotoLookupDeps } from './photo-part';
 import { signupLine, withSignupLine } from './sales';
 import type { AssistantData } from './tools';
 import {
@@ -61,6 +62,11 @@ export interface WhatsAppAutoReplyDeps {
    * fired without waiting, so a slow or refused call never delays or blocks the answer. Absent in tests that do not care.
    */
   typing?: (messageId: string) => Promise<void>;
+  /**
+   * Photo lookup (founder 2026-12-14; spec 18 "Photo lookup"): downloads and reads a customer's photo of a part. Absent
+   * (no Anthropic key, or tests that do not need it) = a photo gets the old "please type" reply.
+   */
+  photo?: PhotoLookupDeps;
   /** Public site origin for links (`WEB_BASE_URL`, e.g. https://mechdost.com). */
   siteOrigin: string;
   /** Public https address of the API (`PUBLIC_API_URL`): where WhatsApp fetches a product card's photo. Null = text header. */
@@ -178,7 +184,74 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       return;
     }
 
-    if (job.kind === 'media') {
+    const key = waNumberKey(job.phone);
+    const numberAllowed = async (): Promise<boolean> => {
+      try {
+        return (await deps.limiter.hit({ ...WA_NUMBER_RATE, failClosed: true }, key)).allowed;
+      } catch (err) {
+        if (!(err instanceof RateLimitUnavailable)) throw err;
+        return false;
+      }
+    };
+
+    // A photo (switch on, reader configured): read it, match the catalogue in code, answer from catalogue rows only. Switch
+    // off or no reader: the old "please type" reply below.
+    const photoJob = job.kind === 'photo' && gate.photo && deps.photo !== undefined && job.mediaId !== null;
+    if (photoJob && deps.photo && job.mediaId !== null) {
+      if (!(await numberAllowed())) {
+        await skip('rate_limited');
+        return;
+      }
+      const photoStyle: ReplyStyle = job.language;
+      const r = await runPhotoLookup(
+        {
+          db: deps.db,
+          runtime: deps.runtime,
+          data: deps.data,
+          photo: deps.photo,
+          siteOrigin: deps.siteOrigin,
+          apiOrigin: deps.apiOrigin,
+        },
+        { id: job.id, threadId: job.threadId, userId: job.userId, mediaId: job.mediaId },
+        { style: photoStyle, locale: job.language, now },
+      );
+      step('photo_read');
+      if (r.kind === 'fixed') {
+        await send(r.body, r.outcome, { release: false, tools: 0 });
+        return;
+      }
+      let body = r.reply.body;
+      const selling = r.reply.outcome === 'photo_exact' || r.reply.outcome === 'photo_similar';
+      if (selling && (await deps.runtime.settings()).salesMode) {
+        const day = await whatsAppConversation(deps.db, {
+          threadId: job.threadId,
+          excludeId: job.id,
+          since: new Date(now.getTime() - WA_SERVICE_WINDOW_MS),
+          includePhotos: true,
+        });
+        if (
+          salesAllowed(
+            '',
+            day.map((h) => h.question),
+          )
+        ) {
+          sold.products = r.reply.slugs;
+          const line =
+            job.userId === null && !alreadyInvited(day.map((h) => h.reply))
+              ? signupLine(photoStyle, deps.siteOrigin, job.language)
+              : null;
+          const joined = line ? withSignupLine(body, line, true) : null;
+          if (joined !== null) {
+            body = joined;
+            sold.invited = true;
+          }
+        }
+      }
+      await send(body, r.reply.outcome, { release: false, tools: 0, format: r.reply.format }, r.reply.extra);
+      return;
+    }
+
+    if (job.kind === 'media' || job.kind === 'photo') {
       const since = new Date(now.getTime() - WA_MEDIA_PROMPT_GAP_MS);
       if (await mediaPromptSentSince(deps.db, job.threadId, since)) await skip('media_throttled', false);
       else await send(fixedText(style, 'srv_wa_media'), 'media_prompt', { release: false });
@@ -190,15 +263,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       await skip('error');
       return;
     }
-    const key = waNumberKey(job.phone);
-    let allowed: boolean;
-    try {
-      allowed = (await deps.limiter.hit({ ...WA_NUMBER_RATE, failClosed: true }, key)).allowed;
-    } catch (err) {
-      if (!(err instanceof RateLimitUnavailable)) throw err;
-      allowed = false;
-    }
-    if (!allowed) {
+    if (!(await numberAllowed())) {
       await skip('rate_limited');
       return;
     }
@@ -240,6 +305,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         threadId: job.threadId,
         excludeId: job.id,
         since: new Date(now.getTime() - WA_SERVICE_WINDOW_MS),
+        includePhotos: true,
       });
       sales = salesAllowed(
         question,

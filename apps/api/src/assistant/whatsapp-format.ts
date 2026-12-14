@@ -219,7 +219,14 @@ const isBareHeading = (text: string) => {
   return t === '' || (t.endsWith(':') && t.split(/\s+/u).length <= 3);
 };
 
-type WaTextKey =
+export type WaTextKey =
+  | 'photo_exact'
+  | 'photo_similar'
+  | 'photo_none'
+  | 'photo_not_part'
+  | 'photo_unreadable'
+  | 'photo_capped'
+  | 'photo_privacy'
   | 'list_button'
   | 'list_section'
   | 'view_product'
@@ -235,7 +242,7 @@ type WaTextKey =
   | 'card_pay'
   | 'card_no_price';
 /** A WhatsApp label in the style the person wrote in (`assistant.srv_wa_*`, Hinglish keys in Latin script). */
-const waText = (style: ReplyStyle, key: WaTextKey) => {
+export const waText = (style: ReplyStyle, key: WaTextKey) => {
   const k = `srv_wa_${key}` as const;
   return style === 'hinglish' ? en.assistant[`${k}_hinglish`] : (style === 'hi' ? hi : en).assistant[k];
 };

@@ -205,6 +205,9 @@ const SETTING_HELP = {
   'whatsapp.ai_handoff_pause_hours': 'help_whatsapp_ai_handoff_pause_hours',
   'whatsapp.ai_tickets': 'help_whatsapp_ai_tickets',
   'whatsapp.ai_sales_mode': 'help_whatsapp_ai_sales_mode',
+  'whatsapp.ai_photo_lookup': 'help_whatsapp_ai_photo_lookup',
+  'whatsapp.ai_photo_per_number_day': 'help_whatsapp_ai_photo_per_number_day',
+  'assistant.photo_daily_cost_cap_paise': 'help_assistant_photo_daily_cost_cap_paise',
 } as const satisfies Record<SettingKey, string>;
 
 type KnownRow = AdminSettingRowDto & { key: SettingKey };
