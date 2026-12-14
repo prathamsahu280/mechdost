@@ -236,7 +236,7 @@ export function RoadsideRows({
         </span>
       ),
     },
-    { id: 'code', header: t('admin_colRequest'), render: (r) => r.code },
+    { id: 'code', header: t('admin_colRequest'), nowrap: true, render: (r) => r.code },
     { id: 'vehicle', header: t('admin_colVehicle'), render: (r) => vehicleLabel(t, r.vehicleType) },
     { id: 'pin', header: t('admin_colPin'), render: (r) => r.pincode },
     {

@@ -19,6 +19,8 @@ export interface Column<T> {
   numeric?: boolean;
   /** A picture with no words of its own: kept in the table, left out of the stacked cards (no empty label). */
   decorative?: boolean;
+  /** A code (order, request, ticket number): never broken at its hyphens, so the open button stays one line. */
+  nowrap?: boolean;
 }
 
 export function DataTable<T>({
@@ -53,7 +55,7 @@ export function DataTable<T>({
         }}
         className="press min-h-11 text-left font-bold text-ink underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-focus"
       >
-        {c.render(row)}
+        {c.nowrap ? <span className="whitespace-nowrap">{c.render(row)}</span> : c.render(row)}
       </button>
     ) : (
       c.render(row)

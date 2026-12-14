@@ -255,7 +255,7 @@ export function RefundRows({
         </span>
       ),
     },
-    { id: 'order', header: t('order'), render: (r) => r.orderCode ?? r.groupCode },
+    { id: 'order', header: t('order'), nowrap: true, render: (r) => r.orderCode ?? r.groupCode },
     {
       id: 'amount',
       header: t('amount'),

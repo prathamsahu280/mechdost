@@ -269,7 +269,7 @@ export function OrderRows({
         </span>
       ),
     },
-    { id: 'code', header: t('orders_colOrder'), render: (o) => o.code },
+    { id: 'code', header: t('orders_colOrder'), nowrap: true, render: (o) => o.code },
     { id: 'pin', header: t('orders_colPin'), render: (o) => o.pincode },
     ...(group === 'awaiting'
       ? [{ id: 'shop', header: t('orders_colShop'), render: (o: RoutingQueueItemDto) => o.offer?.shop ?? '' }]

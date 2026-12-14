@@ -196,7 +196,7 @@ export function ServiceRows({
         </span>
       ),
     },
-    { id: 'code', header: t('svc_colRequest'), render: (r) => r.code },
+    { id: 'code', header: t('svc_colRequest'), nowrap: true, render: (r) => r.code },
     {
       id: 'vehicle',
       header: t('svc_colVehicle'),

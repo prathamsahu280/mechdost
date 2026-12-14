@@ -266,12 +266,13 @@ export function InboxRows({
     {
       id: 'ticket',
       header: t('colTicket'),
+      nowrap: true,
       render: (item) => (
         <span>
           {item.channel === 'whatsapp' ? (
             <MessageCircle aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
           ) : null}
-          <span className="whitespace-nowrap">{item.code}</span>
+          {item.code}
         </span>
       ),
     },
