@@ -260,7 +260,7 @@ export function QuoteRequestForm() {
             onEdit={(k) => {
               if (errors[k]) setErrors(({ [k]: _cleared, ...rest }) => rest);
             }}
-            landmarkMax={120}
+
             pincodeLabel={t('pincode')}
           />
         </fieldset>

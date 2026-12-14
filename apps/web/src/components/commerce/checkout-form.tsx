@@ -505,7 +505,7 @@ export function CheckoutForm() {
                   if (errors[k]) setErrors(({ [k]: _cleared, ...rest }) => rest);
                 }}
                 onPincodeChange={setTypedPin}
-                landmarkMax={120}
+
                 pinHint={<p className="mt-1 text-xs text-muted">{t('pincodeHint')}</p>}
               />
             </Suspense>

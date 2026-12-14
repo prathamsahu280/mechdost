@@ -508,7 +508,7 @@ export function QuoteRequestFormApi() {
             onPincodeChange={(pin) => {
               void rulesForPin(pin.trim());
             }}
-            landmarkMax={120}
+
             pincodeLabel={t('pincode')}
           />
         </fieldset>
