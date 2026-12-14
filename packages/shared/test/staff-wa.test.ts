@@ -89,7 +89,7 @@ describe('staff alert words', () => {
     for (let at = 55; at <= 62; at += 1) {
       const cut = cleanParam(`${'a'.repeat(at)}😀tail${'b'.repeat(20)}`);
       expect(cut.length).toBeLessThanOrEqual(60);
-      expect(cut.isWellFormed()).toBe(true);
+      expect(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(cut)).toBe(false);
     }
   });
 

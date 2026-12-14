@@ -3600,3 +3600,9 @@ skip and report a list row without its key (UNDEFINED_VALUE; proof the row was f
 photo with a size hole instead of a 500; (3) migration `0161_advisor_search_path_and_indexes` (5 functions get a fixed search_path, duplicate
 pincodes GiST index dropped, index on `order_groups.coupon_id`). `ops_apply_failed` every 10 min is a silent idle connection on `opsPool`:
 proposal only (Q-AUDIT-2). R2 vehicle photo bucket unreachable at start: Q-AUDIT-1. Before pushing: apply 0161, confirm the 504s stop after the deploy.
+
+## 2026-12-14 - Code audit of the last five days (audit agent, branch worktree-agent-a5394c713a18ec2dd; not pushed)
+
+Read WhatsApp senders and staff buttons, refunds, savings, area search, cart/reorder, admin counts, recently viewed and roadside mechanics.
+One real bug: `cleanParam` could cut an emoji in half, and the lone surrogate fails the outbox jsonb insert (and the change that queued the alert).
+Fixed with a test. Write-up: `docs/qa/code-audit-2026-12-14.md`.
