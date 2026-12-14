@@ -271,7 +271,7 @@ export function InboxRows({
           {item.channel === 'whatsapp' ? (
             <MessageCircle aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
           ) : null}
-          {item.code}
+          <span className="whitespace-nowrap">{item.code}</span>
         </span>
       ),
     },

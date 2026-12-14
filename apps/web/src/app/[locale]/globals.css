@@ -1910,6 +1910,10 @@ html[data-admin-ui] [data-admin-hero] {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* Keyboard focus scrolls a field out from under the sticky section header (the header is about 10.6rem tall on a phone). */
+html[data-admin-ui] {
+  scroll-padding-top: 11rem;
+}
 html[data-admin-ui] .admin-frame {
   max-width: none;
   padding-block: 0;
