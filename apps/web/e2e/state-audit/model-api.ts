@@ -1702,7 +1702,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-ADM-ROLES',
     page: 'Admin console, real sign-in',
     component:
-      'Staff roles (ops manager, support agent, finance, city manager, catalogue manager): side bar and the sections each may open; all rules, 390 and 1366 px, both themes, English and Hindi',
+      'Staff roles (all seven: super admin, ops manager, support agent, finance, city manager, catalogue manager, marketing): side bar and the sections each may open; all rules, 390 and 1366 px, both themes, English and Hindi',
     path: (r) => adminPath(String(r.section)),
     scope: 'main',
     strategy: 'pairwise',
@@ -1711,7 +1711,15 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       { name: 'section', values: ['overview', 'orders', 'support', 'refunds', 'catalogue', 'settings'] },
       {
         name: 'staffrole',
-        values: ['ops_manager', 'support_agent', 'finance', 'city_manager', 'catalogue_manager'],
+        values: [
+          'super_admin',
+          'ops_manager',
+          'support_agent',
+          'finance',
+          'city_manager',
+          'catalogue_manager',
+          'marketing',
+        ],
       },
       theme,
       locale,
