@@ -34,7 +34,9 @@ describe('worker pool wiring', () => {
 describe('no pipelined hangs (2026-12-07)', () => {
   const client = readFileSync(new URL('../../../packages/db/src/client.ts', import.meta.url), 'utf8');
   it('pooled connections send one query at a time', () => {
-    expect(client).toMatch(/max_pipeline: transactionPooler \? 1 : /);
+    // 0, not 1: postgres.js pipelines a second query at max_pipeline 1 and the pooler can leave it unanswered (2026-12-14).
+    expect(client).toMatch(/export const POOLER_MAX_PIPELINE = 0;/);
+    expect(client).toMatch(/max_pipeline: transactionPooler \? POOLER_MAX_PIPELINE : /);
     expect(client).toMatch(/\.\.\.pipelineOption\(opts\.transactionPooler === true\)/);
   });
   it('the WhatsApp bridge and reply loops run under a deadline', () => {
