@@ -262,7 +262,7 @@ export function WorkshopStatsView({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={portalCard}>
-      <h3 className="mb-3 font-heading text-base font-extrabold text-ink">{title}</h3>
+      <h3 className="mb-3 font-heading text-base font-extrabold text-ink tab:min-h-12">{title}</h3>
       {children}
     </section>
   );

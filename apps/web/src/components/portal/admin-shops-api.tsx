@@ -670,7 +670,7 @@ function CoverageForm({ shop, onSaved }: { shop: AdminShopDetailDto; onSaved: ()
                   onChange={(e) => {
                     update(i, { active: e.target.checked });
                   }}
-                  className="size-6 accent-[var(--color-accent-button)]"
+                  className="size-6 shrink-0 accent-[var(--color-accent-button)]"
                 />
                 {t('shops_api_covActive')}
               </label>
@@ -681,7 +681,7 @@ function CoverageForm({ shop, onSaved }: { shop: AdminShopDetailDto; onSaved: ()
                   onChange={(e) => {
                     update(i, { remove: e.target.checked });
                   }}
-                  className="size-6 accent-[var(--color-accent-button)]"
+                  className="size-6 shrink-0 accent-[var(--color-accent-button)]"
                 />
                 {t('shops_api_covRemove')}
               </label>
@@ -913,7 +913,7 @@ function OfferRow({
           onChange={(e) => {
             setActive(e.target.checked);
           }}
-          className="size-6 accent-[var(--color-accent-button)]"
+          className="size-6 shrink-0 accent-[var(--color-accent-button)]"
         />
         {t('shops_api_prodActive')}
       </label>
@@ -1051,7 +1051,7 @@ function AddOffer({
                 onChange={(e) => {
                   setActive(e.target.checked);
                 }}
-                className="size-6 accent-[var(--color-accent-button)]"
+                className="size-6 shrink-0 accent-[var(--color-accent-button)]"
               />
               {t('shops_api_prodActive')}
             </label>
