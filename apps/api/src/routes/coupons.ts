@@ -107,7 +107,10 @@ const refused = {
     ErrorSchema,
     'Changed meanwhile (STALE_COUPON, STALE_OFFER) or the code is taken (COUPON_CODE_TAKEN)',
   ),
-  422: json(ErrorSchema, 'A coupon rule failed (COUPON_RULE, COUPON_LOCKED, COUPON_SHOP)'),
+  422: json(
+    ErrorSchema,
+    'A coupon rule failed (COUPON_RULE, COUPON_LIMIT_BELOW_USED, COUPON_LOCKED, COUPON_SHOP)',
+  ),
 };
 
 const check = createRoute({

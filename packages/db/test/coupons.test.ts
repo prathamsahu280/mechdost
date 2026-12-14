@@ -634,6 +634,28 @@ describe('admin coupons (coupons:write): CRUD, pause, scope, audit', () => {
     expect(JSON.stringify(events)).toContain('admin_coupon_saved');
   });
 
+  it('a total limit below the times already used is its own error, not a vague COUPON_RULE (Q-AUDIT-1 item 6)', async () => {
+    const c = await make({ kind: 'flat', value: 1_000, usageLimitTotal: 10 });
+    await db.update(s.coupons).set({ usedCount: 3 }).where(eq(s.coupons.id, c.id));
+    await expect(
+      updateCoupon(t(), {
+        couponId: c.id,
+        expectedVersion: c.version,
+        staffUserId: staff,
+        scope: ALL,
+        coupon: couponInput({ code: c.code, kind: 'flat', value: 1_000, usageLimitTotal: 2 }),
+      }),
+    ).rejects.toMatchObject({ code: 'COUPON_LIMIT_BELOW_USED', details: { used: 3 } });
+    const ok = await updateCoupon(t(), {
+      couponId: c.id,
+      expectedVersion: c.version,
+      staffUserId: staff,
+      scope: ALL,
+      coupon: couponInput({ code: c.code, kind: 'flat', value: 1_000, usageLimitTotal: 3 }),
+    });
+    expect(ok.usageLimitTotal).toBe(3);
+  });
+
   it('a city-scoped manager sees and edits only their city; "every city" needs the all-cities grant', async () => {
     const [rpr] = await db.select().from(s.cities).where(eq(s.cities.code, 'RPR'));
     const scoped = { all: false as const, cityIds: [rpr?.id ?? ''] };

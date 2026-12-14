@@ -6911,6 +6911,7 @@
     "a_err_taken": "That code is already used by another coupon.",
     "a_err_locked": "Kind, funder and shop cannot change after the coupon has been used.",
     "a_err_rule": "That combination is not allowed. Check the amounts and dates.",
+    "a_err_limit_used": "The total limit cannot be lower than the number of times this coupon was already used.",
     "a_err_shop": "Only an approved shop in the coupon's city can fund a coupon.",
     "a_err_forbidden": "You do not have access to this.",
     "a_err_network": "Could not reach the server. Check your connection and try again.",

@@ -79,3 +79,11 @@ describe('Q-AUDIT-1 item 3: roadside opt-in needs at least one vehicle and one p
       both(`roadside.err_${k}`);
   });
 });
+
+import { adminErrorKey } from '@/lib/coupon-view';
+describe('Q-AUDIT-1 item 6: coupon limit below the used count', () => {
+  it('has its own message in both languages', () => {
+    expect(adminErrorKey('COUPON_LIMIT_BELOW_USED')).toBe('a_err_limit_used');
+    both('coupons.a_err_limit_used');
+  });
+});

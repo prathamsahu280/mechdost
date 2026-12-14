@@ -360,6 +360,12 @@ export async function updateCoupon(
         'Kind, funder and shop cannot change after the coupon was used',
         'COUPON_LOCKED',
       );
+    if (next.usageLimitTotal !== null && next.usageLimitTotal < before.usedCount)
+      throw new ValidationError(
+        'The total limit cannot be below the times the coupon was already used',
+        'COUPON_LIMIT_BELOW_USED',
+        { used: before.usedCount },
+      );
     let row: CouponRow | undefined;
     try {
       [row] = await tx
