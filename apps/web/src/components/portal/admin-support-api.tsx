@@ -271,7 +271,7 @@ export function InboxRows({
           {item.channel === 'whatsapp' ? (
             <MessageCircle aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
           ) : null}
-          {labels.kind(item.kind)} · {item.code}
+          {item.code}
         </span>
       ),
     },
@@ -288,7 +288,7 @@ export function InboxRows({
     {
       id: 'about',
       header: t('colAbout'),
-      render: (item) => item.orderCode ?? item.serviceCode ?? '-',
+      render: (item) => `${labels.kind(item.kind)} · ${item.orderCode ?? item.serviceCode ?? '-'}`,
     },
     { id: 'age', header: s('colAge'), render: (item) => formatDate(item.createdAt, locale) },
   ];
