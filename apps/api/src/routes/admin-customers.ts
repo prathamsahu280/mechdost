@@ -29,7 +29,14 @@ const BlockBody = z
   .object({
     level: z.enum(CUSTOMER_BLOCK_LEVELS),
     reasonCode: z.enum(CUSTOMER_BLOCK_REASONS),
-    note: z.string().trim().min(1).max(500).nullable().optional(),
+    /** Spaces alone are no note (stored as null) instead of a generic 400. */
+    note: z
+      .string()
+      .trim()
+      .max(500)
+      .transform((v) => (v === '' ? null : v))
+      .nullable()
+      .optional(),
     endsAt: z.iso.datetime({ offset: true }).nullable().optional(),
   })
   .strict()

@@ -193,6 +193,21 @@ describe('admin coins', () => {
     );
   });
 
+  it('a note of spaces counts as no note; a too-short note is COINS_REASON, not a generic 400 (Q-AUDIT-1 item 6)', async () => {
+    const target = await person('31', null);
+    const admin = await person('32', 'super_admin');
+    const adjust = (note: string) =>
+      ctx.app.request(`/v1/admin/coins/accounts/${target.id}/adjust`, {
+        method: 'POST',
+        headers: { ...admin.headers, 'idempotency-key': idem() },
+        body: JSON.stringify({ delta: 5, reasonCode: 'goodwill', note, version: null }),
+      });
+    const short = await adjust('ab');
+    expect(short.status).toBe(422);
+    expect(((await short.json()) as ErrorJson).error.code).toBe('COINS_REASON');
+    expect((await adjust('     ')).status).toBe(200);
+  });
+
   it('coin rules are site-wide settings (no city override); order rewards stay 0 until a guard is chosen', async () => {
     const admin = await person('21', 'super_admin');
     const save = (key: string, city: string | null, value: number) =>
