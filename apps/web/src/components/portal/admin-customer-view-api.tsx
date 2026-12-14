@@ -231,7 +231,7 @@ export function AdminCustomersApi() {
           setOpenId(null);
         }}
         title={row ? (row.name ?? t('customer_noName')) : ''}
-        titleIsUserText={row?.name != null}
+        titleIsUserText={row?.name !== null && row?.name !== undefined}
       >
         {openId ? <CustomerView key={openId} id={openId} /> : null}
       </SidePanel>
