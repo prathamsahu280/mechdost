@@ -210,7 +210,7 @@ function VerificationCard({ v, onDone }: { v: VerificationQueueItem; onDone: (me
                   onChange={() => {
                     setMode(m);
                   }}
-                  className="size-4"
+                  className="size-6"
                 />
                 {c(m === 'approve' ? 'v_approve' : 'v_reject')}
               </label>

@@ -231,7 +231,7 @@ function LayoutForm({
                           touch();
                           setHidden((h) => (e.target.checked ? h.filter((x) => x !== key) : [...h, key]));
                         }}
-                        className="size-5 accent-[var(--color-accent-button)]"
+                        className="size-6 accent-[var(--color-accent-button)]"
                       />
                       {p('layout_show')}
                       <span className="sr-only"> {name}</span>
@@ -293,7 +293,7 @@ function LayoutForm({
                         touch();
                         setFeatured((f) => (e.target.checked ? [...f, key] : f.filter((x) => x !== key)));
                       }}
-                      className="size-5 accent-[var(--color-accent-button)]"
+                      className="size-6 accent-[var(--color-accent-button)]"
                     />
                     {name}
                     <span className="sr-only">{p('categories_onHome')}</span>
@@ -349,7 +349,7 @@ function LayoutForm({
                     touch();
                     setMapDefault(value);
                   }}
-                  className="size-5 accent-[var(--color-accent-button)]"
+                  className="size-6 accent-[var(--color-accent-button)]"
                 />
                 {value === 'satellite' ? (
                   <Satellite aria-hidden="true" className="size-4 shrink-0" />
