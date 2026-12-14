@@ -1912,12 +1912,12 @@ html[data-admin-ui] [data-admin-hero] {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* Keyboard focus scrolls a field out from under the sticky section header (the header is about 10.6rem tall on a phone). */
+/* Keyboard focus scrolls a field out from under the sticky section header (the header is about 11.5rem tall on a phone). */
 html[data-admin-ui] {
-  scroll-padding-top: 11rem;
+  scroll-padding-top: 13rem;
 }
 html[data-admin-ui] [data-portal-section] :is(input, select, textarea, button, a[href]) {
-  scroll-margin-top: 11rem;
+  scroll-margin-top: 13rem;
 }
 html[data-admin-ui] .admin-frame {
   max-width: none;
