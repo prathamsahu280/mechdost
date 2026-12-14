@@ -303,7 +303,7 @@ export const PaperPatch = z
     notNeeded: z.boolean().optional(),
   })
   .strict()
-  .refine((v) => !(v.notNeeded === true && v.validUntil != null), {
+  .refine((v) => !(v.notNeeded === true && typeof v.validUntil === 'string'), {
     error: 'A paper marked not needed has no date',
     path: ['validUntil'],
   });

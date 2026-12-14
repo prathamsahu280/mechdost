@@ -110,7 +110,7 @@ function blindFirstLookup(real: TestDb, table: object): Tx {
           );
       return bind(target, prop);
     },
-  }) as unknown as Tx;
+  });
 }
 
 const key = () => `k${randomUUID().replace(/-/g, '').slice(0, 20)}`;
