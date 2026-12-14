@@ -441,18 +441,32 @@ export async function cancelUnpaidRsa(db: Tx, input: { userId: string; code: str
 export async function expireUnpaidRsa(
   db: Tx,
   input: { olderThanMinutes: number; limit?: number },
-): Promise<{ closed: number; failed: { requestId: string; error: unknown }[] }> {
-  const due = rowsOf<{ id: string }>(
+): Promise<{
+  closed: number;
+  failed: { requestId: string | null; error: unknown; rowKeys?: string[] }[];
+}> {
+  const due = rowsOf<{ id?: string }>(
     await db.execute(sql`select id from rsa_requests
       where status = 'awaiting_payment' and created_at < now() - make_interval(mins => ${input.olderThanMinutes})
       order by created_at limit ${input.limit ?? 50}`),
   );
   let closed = 0;
-  const failed: { requestId: string; error: unknown }[] = [];
+  const failed: { requestId: string | null; error: unknown; rowKeys?: string[] }[] = [];
   for (const d of due) {
+    // Live 2026-12-13 (and 12-08/09 in other sweeps): a due row came back without its id, `undefined` reached the lock
+    // query (UNDEFINED_VALUE). Report it (column names only) and go on; the next run reads it again.
+    const id = d.id;
+    if (typeof id !== 'string') {
+      failed.push({
+        requestId: null,
+        error: new Error('Due roadside row without an id'),
+        rowKeys: Object.keys(d),
+      });
+      continue;
+    }
     try {
       await db.transaction(async (tx) => {
-        const r = await lockRsa(tx, eq(rsaRequests.id, d.id));
+        const r = await lockRsa(tx, eq(rsaRequests.id, id));
         if (r.status !== 'awaiting_payment') return;
         await transitionRsa(tx, {
           request: r,
@@ -475,7 +489,7 @@ export async function expireUnpaidRsa(
       });
     } catch (error) {
       // One bad row never blocks the rest; the caller logs it and the next sweep tries it again.
-      failed.push({ requestId: d.id, error });
+      failed.push({ requestId: id, error });
     }
   }
   return { closed, failed };

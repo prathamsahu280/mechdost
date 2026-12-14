@@ -828,6 +828,26 @@ const PRIVATE_SPEC_KEYS: ReadonlySet<string> = new Set([
   'photoFlags',
 ]);
 
+/**
+ * One photo of the product page. A hole in its size (a row the driver returned without `width` or `height`: the same
+ * class as the card holes of 2026-12-08) drops that photo, reported, and never the whole page (audit 2026-12-14).
+ */
+export function photoOf(ph: PhotoRow, locale: CatalogueLocale): CataloguePhoto | null {
+  const width = numeric(ph.width);
+  const height = numeric(ph.height);
+  if (width === null) reportCardHole(ph.id, 'photo_width', ph.width);
+  if (height === null) reportCardHole(ph.id, 'photo_height', ph.height);
+  if (width === null || height === null) return null;
+  return {
+    path: ph.id,
+    alt: localized(ph.alt, ph.alt_hi, locale),
+    width,
+    height,
+    lqip: ph.lqip,
+    cdn: ph.cdn,
+  };
+}
+
 /** A live product page with each active variant's best offer for the PIN (or city). Others → 404. */
 export async function getCatalogueProduct(
   db: Tx,
@@ -927,14 +947,10 @@ export async function getCatalogueProduct(
     warranty: p.warranty,
     gstRateBp: num(p.gst_rate_bp),
     partNumbers,
-    photos: photos.map((ph) => ({
-      path: ph.id,
-      alt: localized(ph.alt, ph.alt_hi, opts.locale),
-      width: num(ph.width),
-      height: num(ph.height),
-      lqip: ph.lqip,
-      cdn: ph.cdn,
-    })),
+    photos: photos.flatMap((ph) => {
+      const photo = photoOf(ph, opts.locale);
+      return photo ? [photo] : [];
+    }),
     variants: variants.map((v) => {
       const price = numOrNull(v.price);
       const pack = netQuantityOf(v.pack_qty, v.pack_unit);

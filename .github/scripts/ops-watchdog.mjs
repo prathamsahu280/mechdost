@@ -26,7 +26,19 @@ export const DEFAULT_URLS = [
   'https://api.mechdost.com/ready',
   'https://api.mechdost.com/v1/catalogue/products?limit=1',
   'https://api.mechdost.com/v1/geo/pincode/492001',
+  // Uncached database read (incident 2026-12-14: cached pages and /ready stayed green while reads hung). The public cache
+  // keys area search on `q`, so a fresh `q` per probe always reaches the database (unknown params are dropped from keys,
+  // so a cache-busting `?x=` would NOT work).
+  'https://api.mechdost.com/v1/geo/localities?q=probe{now}&limit=1',
 ];
+
+/** Web pages are probed with HEAD (the page still renders, no body crosses the network; founder 2026-12-14: keep egress
+ * low). API URLs stay GET (small JSON). */
+export function probeRequest(url, now = Date.now()) {
+  const target = url.replace('{now}', String(now));
+  const method = new URL(target).hostname === 'mechdost.com' ? 'HEAD' : 'GET';
+  return { target, method };
+}
 export const FAILS_TO_ALERT = 2;
 export const REMIND_MS = 6 * 3_600_000;
 
@@ -104,9 +116,10 @@ export function message(kind, down) {
 
 async function probe(url, fetchImpl) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { target, method } = probeRequest(url);
     try {
-      const res = await fetchImpl(url, {
-        method: 'GET',
+      const res = await fetchImpl(target, {
+        method,
         redirect: 'follow',
         headers: { 'user-agent': 'mechdost-uptime-watchdog' },
         signal: AbortSignal.timeout(15_000),

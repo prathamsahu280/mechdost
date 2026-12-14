@@ -1494,11 +1494,15 @@ async function queueOfferEmail(tx: Tx, q: LockedQuote, offerVersion: number, val
  */
 export async function queueQuoteExpiringEmails(
   db: Tx,
-  opts: { hoursAhead?: number; limit?: number; onRowError?: (id: string, error: unknown) => void } = {},
+  opts: {
+    hoursAhead?: number;
+    limit?: number;
+    onRowError?: (id: string | null, error: unknown) => void;
+  } = {},
 ): Promise<number> {
   const hours = Math.min(Math.max(Math.floor(opts.hoursAhead ?? 24), 1), 72);
   const limit = Math.min(Math.max(opts.limit ?? 100, 1), 500);
-  const due = rowsOf<{ offer_id: string; code: string; user_id: string; valid_until: string | Date }>(
+  const due = rowsOf<{ offer_id?: string; code?: string; user_id?: string; valid_until?: string | Date }>(
     await db.execute(sql`
       select o.id as offer_id, q.code, q.user_id, o.valid_until
       from quote_offers o join quote_requests q on q.id = o.quote_id
@@ -1510,26 +1514,33 @@ export async function queueQuoteExpiringEmails(
   let queued = 0;
   // One bad offer never starves the later ones (audit 2026-12-10, B-H5).
   for (const r of due) {
+    // Live 2026-12-13: a due row came back without its columns and `undefined` reached the insert (UNDEFINED_VALUE).
+    // Report it and go on; the next sweep reads the offer again.
+    const { offer_id: offerId, code, user_id: userId, valid_until: validUntil } = r;
+    if (
+      typeof offerId !== 'string' ||
+      typeof code !== 'string' ||
+      typeof userId !== 'string' ||
+      validUntil === undefined
+    ) {
+      opts.onRowError?.(null, new Error('Expiring offer row without its columns'));
+      continue;
+    }
     try {
       const sent = await db.transaction(async (tx) => {
         // The WhatsApp reminder shares the sweep; its own dedupe key (offer id) keeps it to one per offer.
-        await queueQuoteWhatsApp(tx, {
-          userId: r.user_id,
-          quoteCode: r.code,
-          event: 'quote.expiring',
-          dedupe: r.offer_id,
-        });
+        await queueQuoteWhatsApp(tx, { userId, quoteCode: code, event: 'quote.expiring', dedupe: offerId });
         return queueEmail(tx, {
           template: 'quote_expiring',
-          entityId: r.offer_id,
+          entityId: offerId,
           version: 1,
-          userId: r.user_id,
-          payload: { quoteCode: r.code, validUntil: istDateString(new Date(r.valid_until)) },
+          userId,
+          payload: { quoteCode: code, validUntil: istDateString(new Date(validUntil)) },
         });
       });
       if (sent) queued += 1;
     } catch (error) {
-      opts.onRowError?.(r.offer_id, error);
+      opts.onRowError?.(offerId, error);
     }
   }
   return queued;

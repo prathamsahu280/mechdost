@@ -528,3 +528,18 @@ describe('admin → System health routes', () => {
     expect(JSON.stringify(read)).not.toContain(PHONE);
   });
 });
+
+describe('host watchdog probes cost little egress and include an uncached read (2026-12-14)', () => {
+  it('web pages go out as HEAD, API URLs as GET', () => {
+    expect(watchdog.probeRequest('https://mechdost.com/shop').method).toBe('HEAD');
+    expect(watchdog.probeRequest('https://api.mechdost.com/ready').method).toBe('GET');
+  });
+  it('the uncached database read gets a fresh number every probe', () => {
+    const url = watchdog.DEFAULT_URLS.find((u: string) => u.includes('{now}'));
+    expect(url).toBeDefined();
+    const a = watchdog.probeRequest(url ?? '', 1).target;
+    const b = watchdog.probeRequest(url ?? '', 2).target;
+    expect(a).not.toBe(b);
+    expect(a).not.toContain('{now}');
+  });
+});

@@ -3656,3 +3656,17 @@ extended (orders, services at 1366x768 and 390x664, en and hi: 8/8 pass); compon
 the panel. Audit: c-row-align fixed on Ustaad console analytics and workshop stat tiles, shell small fixes (c-height, c-radius, label-in-name), end-rail not
 reproduced and the shell made structural; new rows `API-ADM-TABS`. LEFT: Partners list, Customers accounts, Catalogue products, Coins activity; the interim
 filter layer stays until they convert. Content, Layout, Notifications are editors and keep their bodies.
+
+## 2026-12-14 - Log, code and database audit (audit agent, branch `worktree-agent-afcac00bd532d4804`; not pushed)
+
+Founder: "check all the server logs and audit the code and database". Full table and triage: `docs/qa/log-audit-2026-12-14.md`. Fixed: (1) three worker sweeps
+skip and report a list row without its key (UNDEFINED_VALUE; proof the row was foreign: empty `data_export_requests`); (2) product page drops a
+photo with a size hole instead of a 500; (3) migration `0161_advisor_search_path_and_indexes` (5 functions get a fixed search_path, duplicate
+pincodes GiST index dropped, index on `order_groups.coupon_id`). `ops_apply_failed` every 10 min is a silent idle connection on `opsPool`:
+proposal only (Q-AUDIT-2). R2 vehicle photo bucket unreachable at start: Q-AUDIT-1. Before pushing: apply 0161, confirm the 504s stop after the deploy.
+
+## 2026-12-14 - Code audit of the last five days (audit agent, branch worktree-agent-a5394c713a18ec2dd; not pushed)
+
+Read WhatsApp senders and staff buttons, refunds, savings, area search, cart/reorder, admin counts, recently viewed and roadside mechanics.
+One real bug: `cleanParam` could cut an emoji in half, and the lone surrogate fails the outbox jsonb insert (and the change that queued the alert).
+Fixed with a test. Write-up: `docs/qa/code-audit-2026-12-14.md`.

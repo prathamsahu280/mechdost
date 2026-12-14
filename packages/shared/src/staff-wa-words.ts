@@ -21,7 +21,10 @@ export function fillWords(text: string, vars: Vars): string {
 export function cleanParam(value: string, fallback = '-'): string {
   const one = value.replace(/\s+/g, ' ').trim();
   if (one === '') return fallback;
-  return one.length > 60 ? `${one.slice(0, 59).trimEnd()}…` : one;
+  if (one.length <= 60) return one;
+  // Never end on half an emoji: a lone surrogate is refused by Postgres jsonb (the outbox payload) and by Meta.
+  const cut = one.slice(0, 59).replace(/[\ud800-\udbff]$/, '');
+  return `${cut.trimEnd()}…`;
 }
 
 type AlertWords = (typeof en)['staffAlertWords'];

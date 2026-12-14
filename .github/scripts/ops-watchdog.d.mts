@@ -19,6 +19,7 @@ export interface WatchMessage {
 export const DEFAULT_URLS: string[];
 export const FAILS_TO_ALERT: number;
 export const REMIND_MS: number;
+export function probeRequest(url: string, now?: number): { target: string; method: 'GET' | 'HEAD' };
 export function initialState(): WatchState;
 export function parseState(text: string): WatchState;
 export function nextState(
