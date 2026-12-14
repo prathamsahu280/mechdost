@@ -349,7 +349,7 @@ function CustomerView({ id }: { id: string }) {
         </p>
       </article>
 
-      <div className="grid gap-4 min-[900px]:grid-cols-2">
+      <div className="card-rows grid gap-4 min-[900px]:grid-cols-2">
         <Section
           title={t('customer_orders')}
           items={data.orders}
@@ -418,7 +418,7 @@ function CustomerView({ id }: { id: string }) {
         </Section>
       </div>
 
-      <div className="grid gap-4 min-[900px]:grid-cols-2">
+      <div className="card-rows grid gap-4 min-[900px]:grid-cols-2">
         <section aria-labelledby="customer-coins" className={adminCard}>
           <h3 id="customer-coins" className="font-heading text-base font-extrabold text-ink">
             {t('customer_coins')}

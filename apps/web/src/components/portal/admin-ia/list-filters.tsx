@@ -153,6 +153,7 @@ export function ListFilterBar({
               key={f.id}
               type="button"
               aria-pressed={state.flags.includes(f.id)}
+              data-consistency-exempt="filter chips are toggles, not action buttons"
               onClick={() => {
                 onToggle(f.id);
               }}
@@ -164,6 +165,7 @@ export function ListFilterBar({
           {more.length > 0 ? (
             <button
               ref={moreButton}
+              data-consistency-exempt="filter chips are toggles, not action buttons"
               type="button"
               aria-expanded={open}
               aria-controls={panel}
@@ -196,6 +198,7 @@ export function ListFilterBar({
               key={f.id}
               type="button"
               aria-pressed={state.flags.includes(f.id)}
+              data-consistency-exempt="filter chips are toggles, not action buttons"
               onClick={() => {
                 onToggle(f.id);
               }}
@@ -210,6 +213,7 @@ export function ListFilterBar({
               setOpen(false);
               moreButton.current?.focus();
             }}
+            data-consistency-exempt="list toolbar controls are chips and text links, not action buttons"
             className="press ml-auto min-h-11 rounded-button px-3 text-sm font-bold text-muted hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
           >
             {s('close')}
@@ -243,6 +247,7 @@ export function ListFilterBar({
               onClear();
               search.current?.focus();
             }}
+            data-consistency-exempt="list toolbar controls are chips and text links, not action buttons"
             className="press min-h-11 rounded-button px-2 text-sm font-bold text-accent-soft-text underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-focus"
           >
             {s('clearAll')}

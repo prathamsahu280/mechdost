@@ -100,6 +100,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
                 onClick={() => {
                   setQuery('');
                 }}
+                data-consistency-exempt="list toolbar controls are chips and text links, not action buttons"
                 className="press min-h-11 rounded-button px-2 text-sm font-bold text-accent-soft-text underline-offset-2 hover:underline"
               >
                 {s('clearAll')}
@@ -122,6 +123,7 @@ export function FilterBar({ toggleOnly = false }: { toggleOnly?: boolean }) {
           onClick={() => {
             setAll(true);
           }}
+          data-consistency-exempt="list toolbar controls are chips and text links, not action buttons"
           className="press ml-auto min-h-11 rounded-button border border-input-border px-3 text-sm font-bold text-ink hover:bg-pill"
         >
           {s('showMore')} ({counts.total - counts.shown})

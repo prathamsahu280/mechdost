@@ -55,7 +55,11 @@ export function DataTable<T>({
         }}
         className="press min-h-11 text-left font-bold text-ink underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-focus"
       >
-        {c.nowrap ? <span className="whitespace-nowrap">{c.render(row)}</span> : c.render(row)}
+        {c.nowrap ? (
+          <span className="whitespace-nowrap">{c.render(row)}</span>
+        ) : (
+          <span className="line-clamp-2">{c.render(row)}</span>
+        )}
       </button>
     ) : (
       c.render(row)
