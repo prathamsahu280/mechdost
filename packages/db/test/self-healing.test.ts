@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createRecycleGuard, createSelfHealingDb, POOLER_MAX_PIPELINE } from '../src/client';
+import { createRecycleGuard, createSelfHealingDb } from '../src/client';
 
 describe('createRecycleGuard', () => {
   it('does not recycle on a single blip or on failures separated by a success', () => {
@@ -53,7 +53,7 @@ describe('createSelfHealingDb', () => {
     expect(reasons).toEqual(['test']);
     expect(h.recycles).toBe(1);
     expect(after.prepare).toBe(false);
-    expect(after.max_pipeline).toBe(POOLER_MAX_PIPELINE); // 0 since 2026-12-14 (root cause of the hangs)
+    expect(after.max_pipeline).toBe(1);
     expect(after.max_lifetime).toBe(before.max_lifetime);
     expect(after.ssl).toEqual(before.ssl);
     await h.end(0);
