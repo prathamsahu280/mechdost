@@ -278,7 +278,11 @@ export const PaperInput = z
     premiumPaise: Paise.nullish().transform((v) => v ?? null),
     notNeeded: z.boolean().default(false),
   })
-  .strict();
+  .strict()
+  .refine((v) => !(v.notNeeded && v.validUntil !== null), {
+    error: 'A paper marked not needed has no date',
+    path: ['validUntil'],
+  });
 export type PaperInput = z.infer<typeof PaperInput>;
 
 export const PaperPatch = z
@@ -290,6 +294,7 @@ export const PaperPatch = z
       .transform((v) => cleanLine(v, 200))
       .pipe(z.string().max(80))
       .nullable()
+      .transform(emptyToNull)
       .optional(),
     last4: Last4.nullable().optional(),
     insuredValuePaise: Paise.nullable().optional(),
@@ -297,7 +302,11 @@ export const PaperPatch = z
     premiumPaise: Paise.nullable().optional(),
     notNeeded: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .refine((v) => !(v.notNeeded === true && v.validUntil != null), {
+    error: 'A paper marked not needed has no date',
+    path: ['validUntil'],
+  });
 export type PaperPatch = z.infer<typeof PaperPatch>;
 
 export const PartCheckInput = z
