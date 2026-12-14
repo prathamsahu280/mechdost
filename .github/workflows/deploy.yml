@@ -159,7 +159,9 @@ jobs:
           scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
             deploy/compose.yml deploy/Caddyfile deploy/supabase-ca-2021.crt deploy/set-env.sh deploy/release.sh deploy/bot-report.sh "$SSH_USER@$HOST:/opt/mechdost/"
           scp -r -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
-            deploy/errors deploy/watchdog "$SSH_USER@$HOST:/opt/mechdost/"
+            deploy/errors deploy/watchdog deploy/nightly-restart "$SSH_USER@$HOST:/opt/mechdost/"
+          # Both are started by systemd (the watchdog's auto-heal starts the nightly restart, 2026-12-14): keep them executable.
+          ssh_ 'chmod +x /opt/mechdost/watchdog/run.sh /opt/mechdost/nightly-restart/nightly-restart.sh'
           # The host watchdog (deploy/watchdog, runbook monitoring.md) runs the same script as the GitHub workflow.
           scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
             .github/scripts/ops-watchdog.mjs "$SSH_USER@$HOST:/opt/mechdost/watchdog/"
