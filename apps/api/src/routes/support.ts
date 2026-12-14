@@ -19,7 +19,6 @@ import {
   type InboxTicketView,
   type TicketView,
 } from '@mechdost/db/repo';
-import { RSA_CODE_RE } from '@mechdost/shared/rsa-api';
 import { SERVICE_CODE_RE } from '@mechdost/shared/service-requests';
 import { TICKET_STATES } from '@mechdost/shared/state';
 import { SLA_STATES } from '@mechdost/shared/support-sla';
@@ -143,8 +142,6 @@ const NewTicket = z
       .optional(),
     /** The billed service job (SR-…) a `labour_redo` request is about; required for that kind. */
     serviceCode: z.string().regex(SERVICE_CODE_RE).nullable().optional(),
-    /** The roadside request (RSA-…) a `rsa_bill_dispute` question is about; required for that kind. */
-    rsaCode: z.string().regex(RSA_CODE_RE).nullable().optional(),
     body: z.string().min(1).max(TICKET_BODY_MAX),
   })
   .strict()
@@ -439,7 +436,6 @@ export function supportRoutes(deps: AppDeps, cache: SessionCache) {
         kind: body.kind,
         orderCode: body.orderCode ?? null,
         serviceCode: body.serviceCode ?? null,
-        rsaCode: body.rsaCode ?? null,
         body: body.body,
         defaultCityCode: deps.config.defaultCityCode,
       });

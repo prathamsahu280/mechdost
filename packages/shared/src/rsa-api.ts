@@ -25,8 +25,6 @@ const VehicleTypeEnum = z.enum(VEHICLE_TYPES);
 const PhoneIn = z.string().regex(/^\+91[6-9][0-9]{9}$/);
 
 /** The admin-editable per-city settings, as stored and as sent. `version` is the compare-and-set. */
-/** Public code of a roadside request, e.g. RSA-RPR-2026-6M4QZB. */
-export const RSA_CODE_RE = /^RSA-[A-Z]{3}-\d{4}-[0-9A-HJKMNP-TV-Z]{6}$/;
 export const RsaSettingsInput = z
   .object({
     enabled: z.boolean(),
@@ -104,7 +102,7 @@ export const CreateRsaRequestBody = z
 export type CreateRsaRequestInput = z.infer<typeof CreateRsaRequestBody>;
 
 export const RsaCodeParam = z.object({
-  code: z.string().regex(RSA_CODE_RE),
+  code: z.string().regex(/^RSA-[A-Z]{3}-\d{4}-[0-9A-HJKMNP-TV-Z]{6}$/),
 });
 
 // ── dispatch (admin) ──────────────────────────────────────────────────────────────────────────────────────────
