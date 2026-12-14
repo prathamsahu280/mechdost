@@ -4,8 +4,9 @@
  * calls Meta or Anthropic. Covers the off switch, the test allowlist, Meta's 24-hour window, the hand-off pause,
  * own-orders-only, a replayed webhook, the per-number rate cap, media, and the WhatsApp text format.
  */
+import { tagBotUrl } from '@mechdost/shared/utm';
 import { createHmac } from 'node:crypto';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from '@mechdost/db/testing';
 import { bridgeInboundWhatsApp, events, saveOperationalSetting, type Tx } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
@@ -259,6 +260,8 @@ beforeAll(async () => {
   await db.insert(s.users).values({ firebaseUid: 'fb-wa-auto-unverified', phone: '+919811100120' });
   const t = db as unknown as Tx;
   await setting(t, 'whatsapp.ai_autoreply', false);
+  // Sales mode has its own describe at the end; the other suites test the plain answers.
+  await setting(t, 'whatsapp.ai_sales_mode', false);
   await setting(t, 'whatsapp.ai_autoreply_test_numbers', []);
 }, 240_000);
 
@@ -282,7 +285,7 @@ describe('WhatsApp AI auto-reply (webhook → job → reply)', () => {
       {
         to: '+919811100102',
         body: 'Exide batteries are in the shop.',
-        extra: { label: 'See all batteries', url: `${ORIGIN}/shop?category=batteries` },
+        extra: { label: 'See all batteries', url: tagBotUrl(`${ORIGIN}/shop?category=batteries`, 'product') },
       },
     ]);
     expect(x.model.calls).toHaveLength(1);
@@ -561,7 +564,7 @@ describe('WhatsApp product list and pick (founder 2026-12-07)', () => {
     expect(x.sent[0]?.body).not.toMatch(/Exide Exide/u);
     expect(x.sent[0]?.extra).toEqual({
       label: 'View & order',
-      url: `${ORIGIN}/shop/exide-mileage-mlm42`,
+      url: tagBotUrl(`${ORIGIN}/shop/exide-mileage-mlm42`, 'product'),
       header: { image: `${API}/v1/product-photos-jpeg/6b8f0e0a-0000-4000-8000-000000000001/640` },
     });
     expect(await x.ticketsOf({ phone: '+919811100131' })).toHaveLength(0);
@@ -689,7 +692,7 @@ describe('WhatsApp product list and pick (founder 2026-12-07)', () => {
     expect(x.sent[0]?.body).not.toMatch(/https?:/u);
     expect(x.sent[0]?.extra).toEqual({
       label: 'See all lubricants',
-      url: `${ORIGIN}/shop?category=lubricants`,
+      url: tagBotUrl(`${ORIGIN}/shop?category=lubricants`, 'product'),
     });
   });
 
@@ -702,7 +705,7 @@ describe('WhatsApp product list and pick (founder 2026-12-07)', () => {
     // The same card as a tapped row, the model's sentence as its intro (founder 2026-12-09).
     expect(x.sent[0]?.extra).toMatchObject({
       label: 'View & order',
-      url: `${ORIGIN}/shop/exide-mileage-mlm42`,
+      url: tagBotUrl(`${ORIGIN}/shop/exide-mileage-mlm42`, 'product'),
     });
     expect(x.sent[0]?.body.startsWith('Yes, the Exide Mileage MLM42 fits your Swift.')).toBe(true);
     expect(x.sent[0]?.body).not.toMatch(/https?:/u);
@@ -785,7 +788,9 @@ describe('WhatsApp reply format', () => {
     expect(stripWrittenUrls('See [our shop](https://evil.example/x) or www.evil.example now.')).toBe(
       'See our shop or now.',
     );
-    expect(siteUrl(ORIGIN, '/shop/exide-35ah')).toBe('https://mechdost.com/shop/exide-35ah');
+    expect(siteUrl(ORIGIN, '/shop/exide-35ah')).toBe(
+      tagBotUrl('https://mechdost.com/shop/exide-35ah', 'product'),
+    );
     for (const bad of ['//evil.example', 'https://evil.example', '/x/../admin', '/a b'])
       expect(siteUrl(ORIGIN, bad)).toBeNull();
     const text = formatWhatsAppReply(
@@ -807,7 +812,7 @@ describe('WhatsApp reply format', () => {
       ORIGIN,
     );
     expect(text).toBe(
-      'Go to Find workshops (https://mechdost.com/workshops) for a *service*.\n\n• Exide Mileage (₹4,200): https://mechdost.com/shop/exide-mileage',
+      `Go to Find workshops (${tagBotUrl('https://mechdost.com/workshops', 'page')}) for a *service*.\n\n• Exide Mileage (₹4,200): ${tagBotUrl('https://mechdost.com/shop/exide-mileage', 'product')}`,
     );
   });
 
@@ -873,5 +878,189 @@ describe('typing indicator (founder 2026-12-08: "make the auto replies faster")'
       await x.tick();
       expect(x.sent).toHaveLength(1);
     }
+  });
+});
+
+describe('WhatsApp sales mode (founder 2026-12-14)', () => {
+  const SIGNUP = 'utm_content=signup';
+  // Events of one kind recorded since this test started (the database is shared by the suites in this file).
+  let since = new Date();
+  beforeEach(() => {
+    since = new Date();
+  });
+  const eventNames = async (x: Awaited<ReturnType<typeof setup>>, name: string) =>
+    (await x.db.select().from(events).where(eq(events.event, name)))
+      .filter((e) => e.occurredAt >= since)
+      .map((e) => e.props as Record<string, unknown>);
+  beforeAll(async () => {
+    const db = await testDb();
+    await db
+      .insert(s.users)
+      .values({ firebaseUid: 'fb-wa-sales-known', phone: '+919811100212', phoneVerifiedAt: new Date() });
+  });
+  const contextOf = (x: Awaited<ReturnType<typeof setup>>, call = 0) =>
+    JSON.stringify(x.model.calls[call]?.messages.at(-1)?.content);
+  const on = async (x: Awaited<ReturnType<typeof setup>>) => {
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await setting(x.t, 'whatsapp.ai_sales_mode', true);
+  };
+  afterEach(async () => {
+    const x = await testDb();
+    await setting(x, 'whatsapp.ai_sales_mode', false);
+  });
+
+  it('unknown number: the answer comes first, then one tagged sign-up line; the event is recorded', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100201', { text: 'which battery for my Swift?' });
+    await x.tick();
+    const body = x.sent[0]!.body;
+    expect(body.startsWith('Exide batteries are in the shop.')).toBe(true);
+    expect(body).toContain('New to MechDost? Create a free account');
+    expect(body).toContain(
+      'https://mechdost.com/login?utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_content=signup',
+    );
+    expect(body.indexOf('Exide batteries')).toBeLessThan(body.indexOf('New to MechDost'));
+    expect(await eventNames(x, 'assistant_signup_invited')).toEqual([{ channel: 'whatsapp' }]);
+    // The prompt carries the sales rule and tells the model not to invite itself.
+    expect(contextOf(x)).toContain('sales: after you answer');
+    expect(contextOf(x)).toContain('Never ask the person to sign up');
+  });
+
+  it('at most once per conversation: the second reply carries no invite', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100202', { text: 'which battery for my Swift?' });
+    await x.tick();
+    await x.deliver('919811100202', { text: 'and for my Activa?' });
+    await x.tick(new Date(Date.now() + 5_000));
+    expect(x.sent).toHaveLength(2);
+    expect(x.sent[0]!.body).toContain(SIGNUP);
+    expect(x.sent[1]!.body).not.toContain(SIGNUP);
+  });
+
+  it('a number with an account is never asked to sign up, but may be promoted to', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100212', { text: 'which battery for my Swift?' });
+    await x.tick();
+    expect(x.sent[0]!.body).not.toContain('login');
+    expect(contextOf(x)).toContain('sales: after you answer');
+    expect(await eventNames(x, 'assistant_signup_invited')).toEqual([]);
+  });
+
+  it('Hindi and Hinglish get the invite in their own language', async () => {
+    const hi = await setup();
+    await on(hi);
+    await hi.deliver('919811100203', { text: 'मेरी स्विफ्ट के लिए बैटरी कौन सी है?' });
+    await hi.tick();
+    expect(hi.sent[0]!.body).toContain('MechDost पर नए हैं?');
+    expect(hi.sent[0]!.body).toContain('/hi/login?utm_source=whatsapp');
+    const hing = await setup();
+    await on(hing);
+    await hing.deliver('919811100204', { text: 'Swift ke liye battery kaunsi leni chahiye?' });
+    await hing.tick();
+    expect(hing.sent[0]!.body).toContain('MechDost par naye hain?');
+  });
+
+  it('products suggested: tagged product links, an event with the count and slugs only', async () => {
+    const x = await setup({
+      script: [
+        { tool: 'search_products', input: { query: 'car battery', vehicle: 'Swift' } },
+        { text: 'Here are batteries for your Swift.' },
+      ],
+    });
+    x.data.hits = [
+      hit('exide-mileage-mlm42', 'Mileage MLM42', 4999),
+      hit('exide-eezy-ey34', 'Eezy EY34', 4200),
+    ];
+    await on(x);
+    await x.deliver('919811100205', { text: 'battery for Swift' });
+    await x.tick();
+    expect(await eventNames(x, 'assistant_products_suggested')).toEqual([
+      { channel: 'whatsapp', count: 2, slugs: ['exide-mileage-mlm42', 'exide-eezy-ey34'] },
+    ]);
+    expect(JSON.stringify(await eventNames(x, 'assistant_products_suggested'))).not.toMatch(/\+?91\d{10}/u);
+  });
+
+  it.each([
+    ['a complaint', 'I want a refund, this is the worst service'],
+    ['a delivery problem', 'my order is not delivered yet'],
+    ['a "no"', 'not interested, please stop'],
+    ['Hindi no', 'मुझे नहीं चाहिए'],
+    ['Hinglish no', 'mujhe nahi chahiye'],
+  ])('%s: no invite, no promotion, the prompt says sales are off', async (_n, text) => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100206', { text });
+    await x.tick();
+    expect(x.sent[0]?.body ?? '').not.toContain(SIGNUP);
+    if (x.model.calls.length > 0) {
+      expect(contextOf(x)).toContain('sales: off for this conversation');
+      expect(contextOf(x)).not.toContain('sales: after you answer');
+    }
+    expect(await eventNames(x, 'assistant_products_suggested')).toEqual([]);
+  });
+
+  it('an earlier "no" stops promotion for the rest of the conversation', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100207', { text: 'not interested' });
+    await x.tick();
+    await x.deliver('919811100207', { text: 'which battery for my Swift?' });
+    await x.tick(new Date(Date.now() + 5_000));
+    expect(x.sent.every((m) => !m.body.includes(SIGNUP))).toBe(true);
+    expect(contextOf(x, x.model.calls.length - 1)).toContain('sales: off for this conversation');
+  });
+
+  it('a hand-off answer carries no invite and no promotion', async () => {
+    const x = await setup({
+      script: [{ text: 'A person from the MechDost team will reply here. [[handoff]]' }],
+    });
+    await on(x);
+    await x.deliver('919811100208', { text: 'my payment failed twice' });
+    await x.tick();
+    expect(x.sent.every((m) => !m.body.includes(SIGNUP))).toBe(true);
+  });
+
+  it('typing "agent" goes to the ticket flow: no invite', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100209', { text: 'agent' });
+    await x.tick();
+    expect(x.sent.every((m) => !m.body.includes(SIGNUP))).toBe(true);
+  });
+
+  it('the admin switch off: answers only, no invite, no sales rule in the prompt', async () => {
+    const x = await setup();
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await setting(x.t, 'whatsapp.ai_sales_mode', false);
+    await x.deliver('919811100210', { text: 'which battery for my Swift?' });
+    await x.tick();
+    expect(x.sent[0]!.body).not.toContain(SIGNUP);
+    expect(contextOf(x)).not.toContain('sales:');
+    expect(await eventNames(x, 'assistant_signup_invited')).toEqual([]);
+  });
+
+  it('every link in a bot reply is tagged', async () => {
+    const x = await setup({
+      script: [
+        { tool: 'search_products', input: { query: 'car battery', vehicle: 'Swift' } },
+        { text: 'Yes, it fits.' },
+      ],
+    });
+    x.data.hits = [hit('exide-mileage-mlm42', 'Mileage MLM42', 4999)];
+    await on(x);
+    await x.deliver('919811100211', { text: 'battery for Swift' });
+    await x.tick();
+    const urls = [
+      ...(x.sent[0]!.body.match(/https:\/\/\S+/gu) ?? []),
+      ...((x.sent[0]!.extra as { url?: string } | undefined)?.url
+        ? [(x.sent[0]!.extra as { url: string }).url]
+        : []),
+    ];
+    expect(urls.length).toBeGreaterThan(0);
+    for (const u of urls)
+      expect(u).toContain('utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_content=');
   });
 });

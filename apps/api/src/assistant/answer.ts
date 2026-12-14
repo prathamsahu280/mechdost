@@ -62,6 +62,8 @@ export interface AnswerInput {
   partnerRoles: readonly string[];
   navRoles: readonly NavRole[];
   requestId?: string;
+  /** WhatsApp sales mode for this message (`sales.ts`): `on` = may promote, `paused` = must not, absent = off. */
+  sales?: 'on' | 'paused';
 }
 
 export type FixedKey = 'srv_handoff' | 'srv_capped' | 'srv_max_turns';
@@ -289,6 +291,7 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
       selectedCity: null,
       pincode: input.pincode,
       channel: input.channel,
+      ...(input.sales ? { sales: input.sales } : {}),
     });
     const ctx: ToolContext = {
       userId: input.userId,
@@ -382,7 +385,10 @@ catalogue already searched for this message (search_products result; call search
       model: r.model,
       channel: input.channel,
     });
-    const cards = r.cards.length > 0 ? r.cards : (pre?.cards ?? []);
+    const allCards = r.cards.length > 0 ? r.cards : (pre?.cards ?? []);
+    // Sales mode: a promotion the model searched for itself shows at most three products (founder 2026-12-14); a
+    // product question the customer asked directly keeps its full list.
+    const cards = input.sales === 'on' && productQuery === null ? allCards.slice(0, 3) : allCards;
     // Nothing found for a product question on WhatsApp: a button to the category it names ("See all lubricants"),
     // never another brand's product (founder 2026-12-08).
     const category =

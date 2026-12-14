@@ -7,9 +7,11 @@ import {
   bucketSum,
   classifyTrafficSource,
   daysOf,
+  firstTouchFromSearch,
   funnelDropOffs,
   median,
   pageSection,
+  parseFirstTouch,
   periodStart,
   ratioBp,
   stickinessBp,
@@ -195,5 +197,60 @@ describe('isLikelyBotUserAgent', () => {
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0',
     ])
       expect(isLikelyBotUserAgent(ua)).toBe(false);
+  });
+});
+
+describe('WhatsApp bot link tags (founder 2026-12-14)', () => {
+  it('the bot tags classify as the whatsapp group and keep utm_content', () => {
+    expect(
+      classifyTrafficSource({
+        search: '?utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_content=signup',
+        referrer: '',
+        selfHost: self,
+      }),
+    ).toEqual({
+      srcGroup: 'whatsapp',
+      utmSource: 'whatsapp',
+      utmMedium: 'bot',
+      utmCampaign: 'assistant',
+      utmContent: 'signup',
+    });
+  });
+
+  it('first touch: valid UTM source only, codes only, re-validated from storage', () => {
+    expect(firstTouchFromSearch('?x=1')).toBeNull();
+    expect(firstTouchFromSearch('?utm_source=9876543210')).toBeNull();
+    expect(firstTouchFromSearch('?utm_source=whatsapp&utm_medium=bot&utm_content=product')).toEqual({
+      ftSource: 'whatsapp',
+      ftMedium: 'bot',
+      ftContent: 'product',
+    });
+    expect(parseFirstTouch({ ftSource: 'whatsapp', ftMedium: 'Bad Value', at: 1 })).toEqual({
+      ftSource: 'whatsapp',
+    });
+    expect(parseFirstTouch(null)).toBeNull();
+    expect(parseFirstTouch({ ftSource: '+919876543210' })).toBeNull();
+  });
+
+  it('sign-up and order events accept the first touch and nothing else', () => {
+    expect(
+      CLIENT_EVENT_SCHEMAS.auth_signup_completed.safeParse({
+        path: '/login',
+        ftSource: 'whatsapp',
+        ftContent: 'signup',
+      }).success,
+    ).toBe(true);
+    expect(
+      CLIENT_EVENT_SCHEMAS.purchase_submitted.safeParse({
+        code: 'MD-RPR-2026-7K3QWX',
+        valuePaise: 100,
+        demo: false,
+        businessPurchase: false,
+        ftSource: 'whatsapp',
+      }).success,
+    ).toBe(true);
+    expect(CLIENT_EVENT_SCHEMAS.auth_signup_completed.safeParse({ path: '/login', phone: '1' }).success).toBe(
+      false,
+    );
   });
 });

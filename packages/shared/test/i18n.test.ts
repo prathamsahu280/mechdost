@@ -98,6 +98,7 @@ describe('locale messages', () => {
       'assistant.srv_wa_handoff_hinglish',
       'assistant.srv_wa_no_agent_hinglish',
       'assistant.srv_wa_media_hinglish',
+      'assistant.srv_wa_signup_hinglish',
       // WhatsApp product list and pick texts for Hinglish messages (2026-12-07).
       'assistant.srv_wa_list_button_hinglish',
       'assistant.srv_wa_list_section_hinglish',

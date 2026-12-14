@@ -1,3 +1,4 @@
+import { tagBotUrl } from '@mechdost/shared/utm';
 import { describe, expect, it } from 'vitest';
 import type { AssistantCard } from '@mechdost/shared/assistant';
 import { buildWhatsAppReply, productListRows } from '../src/assistant/whatsapp-format';
@@ -99,7 +100,7 @@ describe('WhatsApp reply with products', () => {
     const out = buildWhatsAppReply(answer([card('exide-a', 'Exide A')]), 'en', O);
     expect(out.kind).toBe('text');
     expect(out.preview).toBe(false);
-    expect(out.extra).toEqual({ label: 'View product', url: `${O}/shop/exide-a` });
+    expect(out.extra).toEqual({ label: 'View product', url: tagBotUrl(`${O}/shop/exide-a`, 'product') });
     expect(out.body).not.toMatch(/https?:\/\//u);
     expect(out.body).toContain('Exide A (₹4,999)');
   });
@@ -113,7 +114,7 @@ describe('WhatsApp reply with products', () => {
       style,
       O,
     );
-    expect(out.extra).toEqual({ label, url: `${O}${path}` });
+    expect(out.extra).toEqual({ label, url: tagBotUrl(`${O}${path}`, 'product') });
   });
 
   it('one product: a model-written product address never reaches the text', () => {
@@ -145,7 +146,10 @@ describe('WhatsApp reply with products', () => {
       'en',
       O,
     );
-    expect(out.extra).toEqual({ label: 'See all lubricants', url: `${O}/shop?category=lubricants` });
+    expect(out.extra).toEqual({
+      label: 'See all lubricants',
+      url: tagBotUrl(`${O}/shop?category=lubricants`, 'product'),
+    });
     expect(out.body).not.toMatch(/https?:/u);
   });
 
@@ -170,7 +174,7 @@ describe('WhatsApp reply with products', () => {
       O,
     );
     expect(out.preview).toBe(false);
-    expect(out.extra).toEqual({ label: 'Find workshops', url: `${O}/workshops` });
+    expect(out.extra).toEqual({ label: 'Find workshops', url: tagBotUrl(`${O}/workshops`, 'page') });
   });
 });
 

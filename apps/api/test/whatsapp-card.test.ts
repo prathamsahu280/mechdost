@@ -1,3 +1,4 @@
+import { tagBotUrl } from '@mechdost/shared/utm';
 import { describe, expect, it } from 'vitest';
 import type { AssistantCard } from '@mechdost/shared/assistant';
 import { formatPack } from '../src/assistant/pack';
@@ -58,7 +59,10 @@ describe('product pick card', () => {
         'Made for Honda Activa, TVS Jupiter',
       ].join('\n'),
     );
-    expect(out.button).toMatchObject({ label: 'View & order', url: `${O}/shop/hp-racer-synth-10w-30` });
+    expect(out.button).toMatchObject({
+      label: 'View & order',
+      url: tagBotUrl(`${O}/shop/hp-racer-synth-10w-30`, 'product'),
+    });
   });
 
   it('whole-rupee prices have no decimals; no MRP or MRP not above the price → no strike, no saving', () => {
@@ -113,7 +117,9 @@ describe('product pick card', () => {
     expect(out.button.label).toBe(label);
     expect(out.body).toContain(save);
     expect(out.body).toContain(mrp);
-    expect(out.button.url).toBe(`${O}${style === 'hi' ? '/hi' : ''}/shop/hp-racer-synth-10w-30`);
+    expect(out.button.url).toBe(
+      tagBotUrl(`${O}${style === 'hi' ? '/hi' : ''}/shop/hp-racer-synth-10w-30`, 'product'),
+    );
   });
 
   it('WhatsApp limits: body ≤ 1,024, button ≤ 20, header text ≤ 60, in every language', () => {
@@ -150,7 +156,10 @@ describe('the message sent to Meta', () => {
       body: { text: card.body },
       action: {
         name: 'cta_url',
-        parameters: { display_text: 'View & order', url: `${O}/shop/hp-racer-synth-10w-30` },
+        parameters: {
+          display_text: 'View & order',
+          url: tagBotUrl(`${O}/shop/hp-racer-synth-10w-30`, 'product'),
+        },
       },
     });
     const text = whatsAppMessage('b', { label: 'Open', url: O, header: { text: 'h'.repeat(90) } }) as {

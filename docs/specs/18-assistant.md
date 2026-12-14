@@ -432,3 +432,44 @@ assistant. `whatsapp.ai_handoff_pause_hours` now allows 0 (never pause). Test: `
 `GET /v1/product-photos-jpeg/{photoId}/{320|640|800|1600}` (approved photos only, flattened on white, public and
 immutable, the photo rate limit). The worker builds the link from `PUBLIC_API_URL` (e.g. `https://api.mechdost.com`);
 unset or not https = text header. Tests: `whatsapp-card.test.ts`, `product-photos.test.ts`.
+
+## Sales mode on WhatsApp (2026-12-14, founder: "open it to all customers and also make it like sale oriented so it tries to get more customers to sign up and also to promote products to them")
+
+The auto-reply is on for everyone (`whatsapp.ai_autoreply` on, empty test list). Sales mode makes it a helpful seller.
+Admin switch **`whatsapp.ai_sales_mode`** (boolean, default on, global; Admin → Settings, Hindi label and help in the
+`adminSettings` namespace). Off = plain answers, exactly as before. Extra promotion wording (a current offer the team
+wants mentioned) goes in Admin → Chatbot → Notes; the assistant has no offers tool, so it never states an offer, discount,
+coupon, stock or delivery time that no tool returned.
+
+- **Answer first, sell second.** The per-request WhatsApp context (not the cached system prompt) gets
+  `WHATSAPP_SALES_RULE` (`user-context.ts`): after answering, for a part or workshop question suggest at most three
+  products from `search_products`, add one short sentence (order on the site, or reply with the vehicle model), never an
+  invented price/discount/stock/delivery, never ask for the sign-up itself, same language as the person. A search the
+  model made for a promotion is capped to three cards (`answer.ts`); a product question the customer asked directly keeps its list.
+- **Sign-up invite (server-built, never the model).** `sales.ts` `signupLine`: one line from the locale files
+  (`assistant.srv_wa_signup`, `_hinglish`, Hindi) with the tagged `/login` link (`/hi/login` in Hindi), appended after the
+  answer. Only when the number matches no account (`job.userId === null`), at most **once per conversation** (the
+  24-hour service window: any earlier reply of the thread that carries `utm_content=signup` means it was sent), never
+  before an answer, and only if it fits the message (1,024 characters for buttons and cards, 1,500 for text).
+- **Pause rules** (`packages/shared/src/assistant-sales.ts`, tests `assistant-sales.test.ts`): promotion stops for the
+  whole conversation after a "no" or "stop" (English, Hinglish, Hindi), a complaint or anger, or an order, delivery,
+  refund, damage or money problem (any earlier customer message of the 24 hours counts). Then the context says
+  `sales: off for this conversation` and neither the invite nor the product event is added. No promotion on a
+  hand-off or cap answer, a ticket ("agent") reply, an order lookup (`my_orders`, `my_service_requests`), a tapped
+  product row, or a media prompt.
+- **WhatsApp policy.** Replies only inside the customer-started 24-hour window (unchanged gate); no new outbound
+  messages, broadcasts or templates; the invite is part of a reply to a message the customer sent.
+- **Every bot link carries UTM tags** (founder 2026-12-14: "so we can know the whatsapp bots conversion rates"):
+  `utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_content=<signup|product|faq|order|support|page>` through the one helper
+  `tagBotUrl` / `botContentForPath` (`packages/shared/src/utm.ts`), applied inside `siteUrl` (`whatsapp-format.ts`) so
+  page links, product cards, list/button links, FAQ links, order links and the sign-up link are all tagged; `page` is
+  the catch-all (workshops, roadside help). Handles existing query strings and `#hash`, idempotent, fixed codes only
+  (no phone, no user id). Cost: about 80 characters per link inside the 1,500-character reply cap.
+- **Events (spec 12):** server `assistant_signup_invited {channel}` and `assistant_products_suggested {channel, count,
+slugs}` (public product slugs; never the message or the number), recorded after the reply was sent. Web side: see
+  spec 12 "WhatsApp bot attribution".
+- **Tests:** `whatsapp-autoreply.test.ts` ("WhatsApp sales mode": unknown number invite after the answer, once per
+  conversation, registered number never invited, Hindi/Hinglish, products event, complaint / delivery / "no" / Hindi
+  and Hinglish "no" / earlier "no" / hand-off / "agent" / switch off, every link tagged), `utm.test.ts`,
+  `assistant-sales.test.ts`, `growth.test.ts`, web `first-touch.test.ts`; model eval `pnpm --filter @mechdost/api
+eval:assistant` has 6 sales cases (`--no-sales` runs them without the rule for the before/after comparison).
