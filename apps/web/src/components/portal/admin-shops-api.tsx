@@ -223,7 +223,7 @@ function ShopRow({
 }
 
 /** One shop's detail with one panel open at a time (calm UI). */
-function ShopManager({ shopId, onChanged }: { shopId: string; onChanged: () => Promise<void> }) {
+export function ShopManager({ shopId, onChanged }: { shopId: string; onChanged: () => Promise<void> }) {
   const t = useTranslations('portal');
   const locale = useLocale();
   const [detail, setDetail] = useState<AdminShopDetailDto | null>(null);
@@ -670,7 +670,7 @@ function CoverageForm({ shop, onSaved }: { shop: AdminShopDetailDto; onSaved: ()
                   onChange={(e) => {
                     update(i, { active: e.target.checked });
                   }}
-                  className="size-5 accent-[var(--color-accent-button)]"
+                  className="size-6 accent-[var(--color-accent-button)]"
                 />
                 {t('shops_api_covActive')}
               </label>
@@ -681,7 +681,7 @@ function CoverageForm({ shop, onSaved }: { shop: AdminShopDetailDto; onSaved: ()
                   onChange={(e) => {
                     update(i, { remove: e.target.checked });
                   }}
-                  className="size-5 accent-[var(--color-accent-button)]"
+                  className="size-6 accent-[var(--color-accent-button)]"
                 />
                 {t('shops_api_covRemove')}
               </label>
@@ -913,7 +913,7 @@ function OfferRow({
           onChange={(e) => {
             setActive(e.target.checked);
           }}
-          className="size-5 accent-[var(--color-accent-button)]"
+          className="size-6 accent-[var(--color-accent-button)]"
         />
         {t('shops_api_prodActive')}
       </label>
@@ -1051,7 +1051,7 @@ function AddOffer({
                 onChange={(e) => {
                   setActive(e.target.checked);
                 }}
-                className="size-5 accent-[var(--color-accent-button)]"
+                className="size-6 accent-[var(--color-accent-button)]"
               />
               {t('shops_api_prodActive')}
             </label>

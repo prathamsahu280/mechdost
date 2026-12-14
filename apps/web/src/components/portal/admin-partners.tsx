@@ -26,21 +26,11 @@ import { AdminAgreement } from './agreement-cards';
 import { AdminPriceRequests } from './admin-price-requests';
 import { StatusBadge, adminCard } from './admin-ui';
 
-/** Real sign-in: workshops are added, edited and paused on the API (Stream E, 2026-11-14). */
-const AdminWorkshopsApi = dynamic(() => import('./admin-workshops-api').then((m) => m.AdminWorkshopsApi), {
-  ssr: false,
-  loading: () => <div className="skeleton h-64 rounded-card" aria-hidden="true" />,
-});
-/** Real sign-in: shops are listed, edited, paused and given products on the API (shop management, 2026-11-14). */
-const AdminShopsApi = dynamic(() => import('./admin-shops-api').then((m) => m.AdminShopsApi), {
-  ssr: false,
-  loading: () => <div className="skeleton h-64 rounded-card" aria-hidden="true" />,
-});
 const panelLoading = () => <div className="skeleton h-40 rounded-card" aria-hidden="true" />;
-/** Real sign-in (audit batch B 2026-12-02): mechanics' standing, workshop change requests, what MechDost owes shops. */
-const AdminMechanicsApi = dynamic(() => import('./admin-partners-api').then((m) => m.AdminMechanicsApi), {
+/** Real sign-in: shops, workshops and mechanics in one list with the shared filter bar, table and side panel. */
+const AdminPartnersList = dynamic(() => import('./admin-partners-list').then((m) => m.AdminPartnersList), {
   ssr: false,
-  loading: panelLoading,
+  loading: () => <div className="skeleton h-64 rounded-card" aria-hidden="true" />,
 });
 const AdminWorkshopChangesApi = dynamic(
   () => import('./admin-partners-api').then((m) => m.AdminWorkshopChangesApi),
@@ -119,13 +109,7 @@ export function AdminPartners({ actor }: { actor: string }) {
         </Part>
       ) : null}
 
-      <Part id="list">
-        {real && panels.includes('shops') ? <AdminShopsApi /> : null}
-
-        {real && panels.includes('workshops') ? <AdminWorkshopsApi /> : null}
-
-        {real && panels.includes('mechanics') ? <AdminMechanicsApi /> : null}
-      </Part>
+      <Part id="list">{real && hasList ? <AdminPartnersList /> : null}</Part>
 
       <Part id="changes">
         {real && panels.includes('workshop_changes') ? <AdminWorkshopChangesApi /> : null}

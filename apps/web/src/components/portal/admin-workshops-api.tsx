@@ -137,7 +137,7 @@ export function AdminWorkshopsApi() {
   );
 }
 
-function WorkshopRow({
+export function WorkshopRow({
   workshop: w,
   onEdit,
   onChanged,
@@ -460,7 +460,7 @@ const FIELD_ERROR_API: Record<string, string> = {
 };
 
 /** Add (original null) or edit a workshop with its menu. */
-function WorkshopEditor({
+export function WorkshopEditor({
   original,
   onSaved,
   onCancel,
