@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
+import { guardedSocketFactory } from './guarded-socket';
 import * as schema from './schema';
 
 export type Schema = typeof schema;
@@ -54,7 +55,34 @@ export const POOL_MAX_LIFETIME_SECONDS = 60 * 60;
 /** `keepPoolWarm`'s default ping interval: inside the idle timeout, so warm connections are never closed. */
 export const KEEP_WARM_EVERY_MS = 240_000;
 
-export function createDb(url: string, opts: { max?: number; transactionPooler?: boolean } = {}) {
+/**
+ * Client-side reply deadline for connections behind the transaction pooler (incident 2026-12-13/14, guarded-socket.ts,
+ * docs/runbooks/incidents/2026-12-14-db-hang-root-cause.md): a connection whose server stops answering a query is
+ * destroyed after this long instead of hanging the query for ~15 minutes or for ever; the pool opens a fresh one. An idle
+ * connection is never touched. Above the server-side `statement_timeout` (120 s), so a slow but alive query is never cut;
+ * the API passes a shorter one (`DATABASE_REPLY_DEADLINE_MS`, its requests end at 10 s anyway). 0 turns it off.
+ */
+export const DEFAULT_REPLY_DEADLINE_MS = 130_000;
+
+let replyTimeoutListener: ((deadlineMs: number) => void) | undefined;
+/** One place for the process to log every reply-deadline hit, whichever pool it came from (call once at start-up). */
+export function onDbReplyTimeout(listener: (deadlineMs: number) => void): void {
+  replyTimeoutListener = listener;
+}
+
+export function createDb(
+  url: string,
+  opts: {
+    max?: number;
+    transactionPooler?: boolean;
+    /** Reply deadline in ms; default DEFAULT_REPLY_DEADLINE_MS behind the transaction pooler, off otherwise. */
+    queryDeadlineMs?: number;
+    /** The reply deadline destroyed a silent connection (log it); defaults to the `onDbReplyTimeout` listener. */
+    onReplyTimeout?: (deadlineMs: number) => void;
+  } = {},
+) {
+  const tls = tlsFor(url);
+  const deadlineMs = opts.queryDeadlineMs ?? (opts.transactionPooler ? DEFAULT_REPLY_DEADLINE_MS : 0);
   const sql = postgres(url, {
     max: opts.max ?? 10,
     prepare: opts.transactionPooler ? false : true,
@@ -65,7 +93,21 @@ export function createDb(url: string, opts: { max?: number; transactionPooler?: 
     idle_timeout: POOL_IDLE_SECONDS,
     max_lifetime: POOL_MAX_LIFETIME_SECONDS,
     connect_timeout: 10,
-    ssl: tlsFor(url),
+    // With the deadline the TLS upgrade happens in the socket factory (postgres.js would wrap the socket in a TLS socket
+    // the guard cannot watch); same certificate checks as `tlsFor`.
+    ...(deadlineMs > 0
+      ? {
+          ssl: false,
+          socket: guardedSocketFactory({
+            tls,
+            deadlineMs,
+            connectTimeoutMs: 10_000,
+            onTimeout: (ms) => {
+              (opts.onReplyTimeout ?? replyTimeoutListener)?.(ms);
+            },
+          }),
+        }
+      : { ssl: tls }),
     connection: { application_name: 'mechdost-api', TimeZone: 'UTC' },
   });
   const db = drizzle(sql, { schema, casing: 'snake_case' });
