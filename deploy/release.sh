@@ -28,13 +28,6 @@ cd "$STACK_DIR"
 log() { printf '[release] %s\n' "$*"; }
 die() { printf '[release] ERROR: %s\n' "$*" >&2; exit 1; }
 
-# One release at a time (2026-12-14): a deploy, the nightly restart and the watchdog's auto-heal all call this script, and
-# two swaps at once could switch Caddy to a slot the other one is stopping. The second one waits (up to 15 min).
-if [ "$DRY_RUN" != 1 ] && command -v flock >/dev/null 2>&1; then
-  exec 9>"$STACK_DIR/.release.lock"
-  flock -w 900 9 || die "another release is still running after 15 minutes"
-fi
-
 # Run (or, in a dry run, only print) a command that changes something.
 run() {
   if [ "$DRY_RUN" = 1 ]; then printf '+ %s\n' "$*"; else "$@"; fi

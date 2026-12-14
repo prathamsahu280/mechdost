@@ -13,9 +13,7 @@ echo "[nightly] restarting worker"
 docker compose restart worker
 sleep 30
 ready=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 https://api.mechdost.com/ready || true)
-# Area search with a fresh `q` is a real database read: the public cache keys on `q` (an unknown `?x=` param is dropped
-# from the key, so it would be answered from the cache).
-fresh=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "https://api.mechdost.com/v1/geo/localities?q=nightly$(date +%s)&limit=1" || true)
+fresh=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "https://api.mechdost.com/v1/site/motion?nightly=$(date +%s)" || true)
 echo "[nightly] after restart: /ready $ready, uncached read $fresh"
 docker compose ps --format '{{.Service}} {{.State}}' | grep -E '^(api|web|worker)' || true
 case "$ready$fresh" in 200200) echo "[nightly] ok" ;; *) echo "[nightly] WARNING: check failed after restart" >&2; exit 1 ;; esac

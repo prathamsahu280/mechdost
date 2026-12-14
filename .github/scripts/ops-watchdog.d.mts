@@ -4,8 +4,6 @@ export interface WatchState {
   alerted: boolean;
   lastAlertAt: number | null;
   down: string[];
-  heals: number;
-  lastHealAt: number | null;
 }
 export interface ProbeResult {
   url: string;
@@ -21,10 +19,6 @@ export interface WatchMessage {
 export const DEFAULT_URLS: string[];
 export const FAILS_TO_ALERT: number;
 export const REMIND_MS: number;
-export const HEAL_EVERY_MS: number;
-export const HEALS_PER_INCIDENT: number;
-export const HEAL_REQUEST_FILE: string;
-export function shouldHeal(state: WatchState, now: number): boolean;
 export function probeRequest(url: string, now?: number): { target: string; method: 'GET' | 'HEAD' };
 export function initialState(): WatchState;
 export function parseState(text: string): WatchState;
@@ -35,10 +29,7 @@ export function nextState(
 ): { state: WatchState; send: null | 'down' | 'reminder' | 'up' };
 export function maskPhone(n: string): string;
 export function list(v: string | undefined): string[];
-export function message(
-  kind: 'down' | 'down-heal' | 'heal' | 'reminder' | 'up',
-  down: string[],
-): WatchMessage;
+export function message(kind: 'down' | 'reminder' | 'up', down: string[]): WatchMessage;
 export function send(
   msg: WatchMessage,
   env: Record<string, string | undefined>,

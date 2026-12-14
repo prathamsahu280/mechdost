@@ -296,17 +296,8 @@ to speak when the database cannot:
 
 1. **Deep health** `GET /ready` (API): `select 1` through the request pool, 2 s limit, cached 5 s. 200 `{status:"ok",db:"ok"}` or
    503 `{status:"unavailable",db:"timeout"|"error"}`. `/health` is liveness only. Docker's API health check uses `/ready`.
-2. **Reply deadline (2026-12-14; the self-healing pool was removed the same day):** every connection behind the transaction
-   pooler destroys itself when a query gets no byte back in time (API `DATABASE_REPLY_DEADLINE_MS`, default 30 s; worker
-   130 s, above the 120 s `statement_timeout`); the pool opens a fresh one. Look for `db_reply_timeout` in
-   `docker compose logs api_blue api_green worker`: a few a day is the silent-connection bug being caught; dozens an hour
-   means the database or network is sick. Off switch for the API: `DATABASE_REPLY_DEADLINE_MS=0` in `.env` + `./release.sh
-<tag>`; full rollback: `./release.sh <previous sha>`. The worker's ops connection is kept warm (`select 1` every 4 min).
-   **Auto-heal (founder 2026-12-14):** the host watchdog (below) asks for a restart after 2 failed rounds (~4 min); `run.sh`
-   starts `mechdost-nightly-restart.service` (API + web blue/green swap with smoke test and rollback, worker restart). At most
-   once per 30 min and twice per incident, then alerts only; the WhatsApp/email says "Restarting … automatically". Off:
-   `WATCHDOG_AUTO_HEAL=0` in `/etc/mechdost/watchdog.env`. `release.sh` holds a lock, so a heal, the nightly restart and a
-   deploy never swap at the same time. History: `journalctl -u mechdost-watchdog -u mechdost-nightly-restart`.
+2. **Self-healing pool:** 3 failed probes or timed-out requests in 60 s swap the pool; look for `db_pool_recycled` (with
+   `reason`) in `docker compose logs api_blue worker`. One or two blips never recycle.
 3. **In-process outage watchdog** (API process, memory only): more than 20 x 504 in 5 min, more than 30 % 5xx of at least
    20 requests, or `/ready` failing on 2 minutes in a row sends WhatsApp + email directly (Meta, Resend), once per incident and
    one "Resolved" message after 2 calm minutes. Log lines `outage_watchdog_notified`. Test the delivery path:

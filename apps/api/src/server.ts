@@ -3,7 +3,7 @@
  * listens on PORT and shuts down gracefully on SIGTERM (Cloud Run gives 10 s).
  */
 import { serve } from '@hono/node-server';
-import { createDb, keepPoolWarm, onDbReplyTimeout } from '@mechdost/db';
+import { createDb, keepPoolWarm } from '@mechdost/db';
 import { addUsageCounts, ping } from '@mechdost/db/repo';
 import { loadKeyring, type Keyring } from '@mechdost/db/crypto';
 import { createApp } from './app';
@@ -70,16 +70,7 @@ const sentry = await startSentry(config.sentry, 'api');
 // Plain pool (incident 2026-12-14): the self-healing wrapper of 2026-12-13 made uncached database requests hang ~40 min
 // after start (18 % of GETs 504 for ~2 h) while the plain pool had run 18 h without a fault. The deep health check stays
 // for detection only (/ready, the outage watchdog's alerts); it never tears down connections.
-// Reply deadline (incident 2026-12-13/14): a query on a connection that went silent fails after
-// DATABASE_REPLY_DEADLINE_MS and the pool opens a fresh connection, instead of hanging for ever.
-onDbReplyTimeout((afterMs) => {
-  log('warn', 'db_reply_timeout', { afterMs });
-});
-const { db, sql } = createDb(config.databaseUrl, {
-  max: config.databasePoolMax,
-  transactionPooler: true,
-  queryDeadlineMs: config.databaseReplyDeadlineMs,
-});
+const { db, sql } = createDb(config.databaseUrl, { max: config.databasePoolMax, transactionPooler: true });
 const dbHealth = createDbHealth({
   ping: () => ping(db),
   onFailure: (reason) => {

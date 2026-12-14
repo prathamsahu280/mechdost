@@ -1469,6 +1469,6 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
 - **Q-AUDIT-1 (Task, P2) Owner vehicle photo bucket.** The API logs `vehicle_photo_bucket_failed` at every start: the private R2 bucket for
   My Vehicles owner photos does not answer the HEAD check (log audit 2026-12-14). Built default: nothing changes, owner photos stay
   unavailable. Create the bucket and check the `R2_*` keys for it (never created by code, decision 2026-12-08).
-- **Q-AUDIT-2 (ANSWERED 2026-12-14: founder "yes we can do 3 too"; shipped with the reply deadline, watched soak) Worker ops pool keep-warm.** `ops_apply_failed` repeats every 10 minutes (silent idle connection, evidence in
+- **Q-AUDIT-2 (Decision, P2) Worker ops pool keep-warm.** `ops_apply_failed` repeats every 10 minutes (silent idle connection, evidence in
   `docs/qa/log-audit-2026-12-14.md`). Built default: no pool change (pool-settings policy). Proposed: keep `opsPool` warm every
   240 s or idle it out under 240 s; say yes and it goes through the soak and rollback note first.
