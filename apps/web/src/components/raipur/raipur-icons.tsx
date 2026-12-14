@@ -7,10 +7,11 @@ const BASE = {
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
   'aria-hidden': true,
+  className: 'shrink-0',
   focusable: false,
 } as const;
 
-export function WhatsappIcon({ size = 22 }: { size?: number }) {
+export function WhatsappIcon({ size = 20 }: { size?: number }) {
   return (
     <svg {...BASE} width={size} height={size}>
       <path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z" />

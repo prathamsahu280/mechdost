@@ -27,11 +27,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const BTN =
-  'press inline-flex items-center justify-center gap-2.5 rounded-button text-center font-bold transition-colors duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'press inline-flex items-center justify-center gap-3 rounded-button text-center font-bold transition-colors duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
 const BTN_WA = `${BTN} min-h-14 bg-whatsapp px-6 text-[18px] text-white hover:brightness-110`;
 const BTN_LINE = `${BTN} min-h-12 border-[1.5px] border-white/40 px-6 text-[17px] font-semibold text-white hover:bg-white/10`;
 const WRAP = 'mx-auto w-full max-w-[1120px] px-5';
-const CARD = 'rounded-card border border-line-card bg-surface p-5 shadow-card';
+const CARD = 'rounded-card border border-line-card bg-surface shadow-card';
 
 /** The support number as the founder's page prints it: five digits, a space, five digits. */
 function spacedPhone(): string {
@@ -71,10 +71,12 @@ function ProductCard({
     blue: 'bg-tone-blue-bg text-tone-blue',
   }[tone];
   return (
-    <li className={`${CARD} flex items-center gap-4 p-[22px]`}>
-      <span className={`grid size-14 shrink-0 place-items-center rounded-[14px] ${toneClass}`}>{icon}</span>
+    <li className={`${CARD} flex items-start gap-4 p-6`}>
+      <span className={`grid size-14 shrink-0 place-items-center rounded-tile ${toneClass}`}>{icon}</span>
       <div className="min-w-0">
-        <h3 className="font-heading text-[20px] leading-snug font-bold text-ink">{title}</h3>
+        <h3 className="font-heading text-[20px] leading-snug font-bold text-ink min-[861px]:min-h-[2.75em]">
+          {title}
+        </h3>
         <p className="mt-0.5 text-[15px] text-muted">{body}</p>
       </div>
     </li>
@@ -129,7 +131,7 @@ export default async function RaipurPage({ params }: Props) {
               </PilotLink>
             </div>
           </div>
-          <div className="rounded-[20px] bg-accent-button p-6 text-white tab:p-7">
+          <div className="rounded-hero bg-accent-button p-6 text-white tab:p-7">
             <p className="font-heading text-[30px] leading-[1.1] font-extrabold min-[861px]:text-[40px]">
               {t('offerBig')}
             </p>
@@ -162,7 +164,7 @@ export default async function RaipurPage({ params }: Props) {
       <Section id="raipur-how" title={t('howTitle')}>
         <ol className="grid gap-4 min-[861px]:grid-cols-3">
           {(['step1', 'step2', 'step3'] as const).map((key, i) => (
-            <li key={key} className={`${CARD} p-[22px]`}>
+            <li key={key} className={`${CARD} p-6`}>
               <span
                 aria-hidden="true"
                 className="mb-3 grid size-10 place-items-center rounded-full bg-navy text-[19px] font-extrabold text-white"
@@ -176,9 +178,9 @@ export default async function RaipurPage({ params }: Props) {
       </Section>
 
       <Section id="raipur-why" title={t('whyTitle')}>
-        <ul className="grid grid-cols-2 gap-3.5 min-[861px]:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-4 min-[861px]:grid-cols-4">
           {(['why1', 'why2', 'why3', 'why4'] as const).map((key) => (
-            <li key={key} className={`${CARD} p-[18px] text-[17px] leading-snug font-semibold text-ink`}>
+            <li key={key} className={`${CARD} p-5 text-[17px] leading-snug font-semibold text-ink`}>
               {t(key)}
             </li>
           ))}
@@ -187,7 +189,7 @@ export default async function RaipurPage({ params }: Props) {
 
       <section aria-labelledby="raipur-adda" className="pt-12">
         <div className={WRAP}>
-          <div className="grid items-center gap-6 rounded-[22px] bg-navy p-6 text-white tab:p-8 min-[861px]:grid-cols-[1.5fr_1fr]">
+          <div className="grid items-center gap-6 rounded-hero bg-navy p-6 text-white tab:p-8 min-[861px]:grid-cols-[1.5fr_1fr]">
             <div>
               <p className="text-base font-bold text-accent-light">{t('addaEyebrow')}</p>
               <h2
