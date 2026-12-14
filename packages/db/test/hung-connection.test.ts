@@ -138,6 +138,23 @@ describe('one query at a time per connection behind the pooler', () => {
     await Promise.all(Array.from({ length: 10 }, () => sql`select 1`));
     expect(s.maxInFlight()).toBe(1);
   });
+  it('transactions still work, with parallel queries inside and several at once (UNSAFE_TRANSACTION, 2026-12-14)', async () => {
+    const s = await server({ answerDelayMs: 10 });
+    const { sql } = createDb(url(s), { max: 2, transactionPooler: true });
+    ends.push(() => sql.end({ timeout: 0 }));
+    await sql`select 1`;
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        sql.begin(async (tx) => {
+          const r = await Promise.all([tx`select 1`, tx`select 2`, tx`select 3`]);
+          return r.length;
+        }),
+      ),
+    );
+    expect(results).toEqual([3, 3, 3, 3, 3]);
+    await Promise.all(Array.from({ length: 6 }, () => sql`select 1`));
+    expect(s.maxInFlight()).toBe(1);
+  });
   it('BASELINE: max_pipeline 1 (the old setting) does pipeline a second query', async () => {
     const s = await server({ answerDelayMs: 30 });
     const sql = postgres(url(s), {

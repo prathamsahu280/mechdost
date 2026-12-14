@@ -81,6 +81,10 @@ export async function startFakePg(
     let buf = Buffer.alloc(0);
     let phase: 'start' | 'ready' = 'start';
     let inFlight = 0;
+    // The statement of the latest Parse and the transaction state, so BEGIN / COMMIT / ROLLBACK answer like Postgres
+    // (command tag and ReadyForQuery status): postgres.js checks both (UNSAFE_TRANSACTION, reserved release).
+    let statement = '';
+    let inTx = false;
     let stream: net.Socket = raw;
     const onData = (chunk: Buffer) => {
       buf = Buffer.concat([buf, chunk]);
@@ -121,10 +125,43 @@ export async function startFakePg(
         const type = String.fromCharCode(buf[0] ?? 0);
         const len = buf.readInt32BE(1);
         if (buf.length < len + 1) return;
+        const chunkBody = buf.subarray(5, len + 1);
         buf = buf.subarray(len + 1);
         if (type === 'X') {
           stream.end();
           return;
+        }
+        if (type === 'Q') {
+          // Simple query (postgres.js sends `begin` this way): CommandComplete + ReadyForQuery, no parse/bind steps.
+          const text = chunkBody
+            .toString('utf8', 0, Math.max(0, chunkBody.indexOf(0)))
+            .trim()
+            .toLowerCase();
+          const first = text.split(/\s+/)[0] ?? '';
+          if (first === 'begin') inTx = true;
+          if (first === 'commit' || first === 'rollback') inTx = false;
+          const simpleTag =
+            first === 'begin'
+              ? 'BEGIN'
+              : first === 'commit'
+                ? 'COMMIT'
+                : first === 'rollback'
+                  ? 'ROLLBACK'
+                  : 'SELECT 0';
+          queries += 1;
+          stream.write(
+            Buffer.concat([msg('C', Buffer.from(`${simpleTag}\0`)), msg('Z', Buffer.from(inTx ? 'T' : 'I'))]),
+          );
+          continue;
+        }
+        if (type === 'P') {
+          const body = chunkBody;
+          const nameEnd = body.indexOf(0);
+          const sqlEnd = body.indexOf(0, nameEnd + 1);
+          statement = body
+            .toString('utf8', nameEnd + 1, sqlEnd)
+            .trim()
+            .toLowerCase();
         }
         if (type !== 'S') continue; // act on Sync: the end of one query
         queries += 1;
@@ -134,6 +171,18 @@ export async function startFakePg(
         }
         inFlight += 1;
         maxInFlight = Math.max(maxInFlight, inFlight);
+        const word = statement.split(/\s+/)[0] ?? '';
+        const tag =
+          word === 'begin'
+            ? 'BEGIN'
+            : word === 'commit'
+              ? 'COMMIT'
+              : word === 'rollback'
+                ? 'ROLLBACK'
+                : 'SELECT 0';
+        if (word === 'begin') inTx = true;
+        if (word === 'commit' || word === 'rollback') inTx = false;
+        const status = inTx ? 'T' : 'I';
         const answer = () => {
           inFlight -= 1;
           stream.write(
@@ -141,8 +190,8 @@ export async function startFakePg(
               msg('1'),
               msg('2'),
               msg('n'),
-              msg('C', Buffer.from('SELECT 0\0')),
-              msg('Z', Buffer.from('I')),
+              msg('C', Buffer.from(`${tag}\0`)),
+              msg('Z', Buffer.from(status)),
             ]),
           );
         };

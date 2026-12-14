@@ -1,0 +1,72 @@
+diff --git a/cf/src/connection.js b/cf/src/connection.js
+index 8e79170aeb13efe8c3c77ccede0cd3a115b5e1b5..c4748bb4985d46319c2808c9b5d3d1dee27f2a5c 100644
+--- a/cf/src/connection.js
++++ b/cf/src/connection.js
+@@ -172,11 +172,17 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+         : (query = q, query.active = true)
+ 
+       build(q)
+-      return write(toBuffer(q))
++      // MechDost patch (2026-12-14): run onexecute every time. `sql.begin` reserves the connection in it, and upstream
++      // skipped it whenever `sent.length < max_pipeline` was false, so max_pipeline 0 made every transaction fail with
++      // UNSAFE_TRANSACTION. max_pipeline 0 is needed behind the Supavisor transaction pooler (a pipelined query can go
++      // unanswered). Same result as upstream whenever upstream reached onexecute.
++      const written = write(toBuffer(q))
++      const executed = !q.options.onexecute || q.options.onexecute(connection)
++      return written
+         && !q.describeFirst
+         && !q.cursorFn
+         && sent.length < max_pipeline
+-        && (!q.options.onexecute || q.options.onexecute(connection))
++        && executed
+     } catch (error) {
+       sent.length === 0 && write(Sync)
+       errored(error)
+diff --git a/cjs/src/connection.js b/cjs/src/connection.js
+index 07f6716702ac888215c86ad6e0071aaf55ae519c..44bcc1b72ec5f358b5a0c8586fd11f6f2473eda3 100644
+--- a/cjs/src/connection.js
++++ b/cjs/src/connection.js
+@@ -170,11 +170,17 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+         : (query = q, query.active = true)
+ 
+       build(q)
+-      return write(toBuffer(q))
++      // MechDost patch (2026-12-14): run onexecute every time. `sql.begin` reserves the connection in it, and upstream
++      // skipped it whenever `sent.length < max_pipeline` was false, so max_pipeline 0 made every transaction fail with
++      // UNSAFE_TRANSACTION. max_pipeline 0 is needed behind the Supavisor transaction pooler (a pipelined query can go
++      // unanswered). Same result as upstream whenever upstream reached onexecute.
++      const written = write(toBuffer(q))
++      const executed = !q.options.onexecute || q.options.onexecute(connection)
++      return written
+         && !q.describeFirst
+         && !q.cursorFn
+         && sent.length < max_pipeline
+-        && (!q.options.onexecute || q.options.onexecute(connection))
++        && executed
+     } catch (error) {
+       sent.length === 0 && write(Sync)
+       errored(error)
+diff --git a/src/connection.js b/src/connection.js
+index 1b1cccde43b4570d5d071d6ffaab2669b3c2065a..7b5f9b960ed1085aefc9232c2a96b89ce9f200c3 100644
+--- a/src/connection.js
++++ b/src/connection.js
+@@ -170,11 +170,17 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+         : (query = q, query.active = true)
+ 
+       build(q)
+-      return write(toBuffer(q))
++      // MechDost patch (2026-12-14): run onexecute every time. `sql.begin` reserves the connection in it, and upstream
++      // skipped it whenever `sent.length < max_pipeline` was false, so max_pipeline 0 made every transaction fail with
++      // UNSAFE_TRANSACTION. max_pipeline 0 is needed behind the Supavisor transaction pooler (a pipelined query can go
++      // unanswered). Same result as upstream whenever upstream reached onexecute.
++      const written = write(toBuffer(q))
++      const executed = !q.options.onexecute || q.options.onexecute(connection)
++      return written
+         && !q.describeFirst
+         && !q.cursorFn
+         && sent.length < max_pipeline
+-        && (!q.options.onexecute || q.options.onexecute(connection))
++        && executed
+     } catch (error) {
+       sent.length === 0 && write(Sync)
+       errored(error)

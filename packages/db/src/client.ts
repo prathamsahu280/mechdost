@@ -41,6 +41,9 @@ export function tlsFor(url: string, env: Record<string, string | undefined> = pr
  * pipelined query: on the server, bursts of 10 queries on a 2-connection pool hung 4/10, then 10/10, 10/10 with
  * `max_pipeline: 1`, and passed 10/10 every time with 0. With 0 a busy connection never takes another query; extra
  * queries wait in the pool's queue until a connection is free. `max_pipeline` is missing from postgres.js' types.
+ * Needs the postgres.js patch in `patches/postgres@3.4.9.patch`: upstream only runs `sql.begin`'s connection reservation
+ * when pipelining is allowed, so with 0 every transaction failed with UNSAFE_TRANSACTION (server trial 2026-12-14).
+ * Re-check that patch before any postgres.js upgrade (3.4.11 still has the same code).
  */
 export const POOLER_MAX_PIPELINE = 0;
 function pipelineOption(transactionPooler: boolean): Record<string, number> {
