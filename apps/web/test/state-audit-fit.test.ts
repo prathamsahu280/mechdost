@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { analyseFit, parseFitViewport, type FitFacts } from '../e2e/state-audit/fit.ts';
 
@@ -87,5 +88,12 @@ describe('parseFitViewport', () => {
     expect(parseFitViewport('1366x768')).toEqual({ w: 1366, h: 768 });
     expect(parseFitViewport('big')).toBeNull();
     expect(parseFitViewport(undefined)).toBeNull();
+  });
+});
+
+describe('collectFitFacts visibility (guard; it runs in the browser)', () => {
+  it('ignores the body of a closed <details>: it keeps a layout box but is not painted (f-sticky-cover false positive)', () => {
+    const src = readFileSync(new URL('../e2e/state-audit/fit.ts', import.meta.url), 'utf8');
+    expect(src).toContain("el.closest('details:not([open])')");
   });
 });

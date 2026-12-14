@@ -81,7 +81,7 @@ export function MoreMenu({
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-controls={id}
+        aria-controls={open ? id : undefined}
         aria-label={label ?? s('moreMenu')}
         onClick={toggle}
         onKeyDown={(e) => {

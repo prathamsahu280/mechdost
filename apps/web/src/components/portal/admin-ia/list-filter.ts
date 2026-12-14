@@ -28,10 +28,16 @@ function hiddenByPanel(el: HTMLElement): boolean {
 /**
  * Sections that carry their own real filter bar, table and side panel (spec 08 "Admin shell"): the interim DOM
  * text-filter row (search, "Show all", Compact, Details) is not rendered for them. Roadside's Settings tab is still a
- * form page, so it keeps the Details switch. Refunds and Support use the API screens only (real sign-in).
+ * form page, so it keeps the Details switch. Refunds and Support use the API screens only (real sign-in). A section with
+ * several parts (`?tab=`) drops the layer only on the part that carries the list; with fewer than two parts the part is
+ * `null` and the list is the page.
  */
 export function hasOwnListFilters(section: string, signedIn: boolean, part: string | null): boolean {
   if (['refunds', 'support', 'orders', 'services'].includes(section)) return signedIn;
   if (section === 'roadside') return part !== 'settings';
+  if (section === 'partners') return signedIn && (part === null || part === 'list');
+  if (section === 'catalogue') return signedIn && (part === null || part === 'products');
+  if (section === 'coins') return signedIn;
+  if (section === 'customers') return signedIn && (part === null || part === 'accounts');
   return false;
 }

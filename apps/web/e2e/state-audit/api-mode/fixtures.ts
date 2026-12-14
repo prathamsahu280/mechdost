@@ -15,6 +15,7 @@ import {
 import { AdminErrors } from '@mechdost/shared/admin-errors-api';
 import { EXPORT_DATASETS, ExportOptionsDto, ExportTicketDto } from '@mechdost/shared/exports';
 import { AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
+import { AdminProductList } from '@mechdost/shared/admin-catalogue';
 import { AdminCoinActivityDto } from '@mechdost/shared/coins-api';
 import { QuoteDetailDto, QuotePageDto, QuoteReadDto } from '@mechdost/shared/quote-api';
 import { AdminReviewsDto } from '@mechdost/shared/reviews-api';
@@ -1245,6 +1246,89 @@ function coinsMocks(): Mock[] {
   ];
 }
 
+/** The catalogue product table (2026-12-14): a few products with and without a photo, a price, Hindi and a live status. */
+function adminProductsMocks(c: AuditCase): Mock[] {
+  const base = {
+    version: 1,
+    specSummary: null,
+    specSummaryHi: null,
+    compatibility: null,
+    compatibilityHi: null,
+    description: null,
+    descriptionHi: null,
+    highlights: [],
+    highlightsHi: [],
+    vehicleTypes: [],
+    segments: [],
+    rejectionReason: null,
+  };
+  const rows = [
+    {
+      slug: 'exide-xltz4a',
+      brand: 'Exide',
+      category: 'batteries',
+      name: 'XLTZ4A 12V 3Ah',
+      nameHi: 'XLTZ4A 12V 3Ah',
+      status: 'live',
+      missingHindi: [],
+      sku: 'EXI-XLTZ4A',
+      mrpFromPaise: 129_900,
+      photo: {
+        path: '0194f0c0-0000-7000-8000-000000000a01',
+        alt: 'Battery',
+        width: 800,
+        height: 800,
+        lqip: null,
+        cdn: null,
+      },
+    },
+    {
+      slug: 'mrf-zvtv-90-90-17',
+      brand: 'MRF',
+      category: 'tyres',
+      name: long(c) ? loc(c) : 'ZVTV 90/90-17',
+      nameHi: null,
+      status: 'draft',
+      missingHindi: ['name'],
+      sku: 'MRF-ZVTV-9090',
+      mrpFromPaise: null,
+      photo: null,
+    },
+    {
+      slug: 'castrol-activ-4t',
+      brand: 'Castrol',
+      category: 'lubricants',
+      name: 'Activ 4T 20W-40 900 ml',
+      nameHi: 'एक्टिव 4T 20W-40 900 ml',
+      status: 'live',
+      missingHindi: [],
+      sku: 'CAS-ACT4T-900',
+      mrpFromPaise: 38_500,
+      photo: null,
+    },
+    {
+      slug: 'bosch-wiper',
+      brand: 'Bosch',
+      category: 'accessories',
+      name: 'Wiper blade 16 in',
+      nameHi: 'वाइपर ब्लेड 16 in',
+      status: 'archived',
+      missingHindi: [],
+      sku: null,
+      mrpFromPaise: 24_900,
+      photo: null,
+    },
+  ].map((r) => ({ ...base, ...r }));
+  return [
+    {
+      method: 'GET',
+      path: /^\/admin\/catalogue\/products$/,
+      schema: AdminProductList,
+      reply: (): Reply => ({ body: { items: rows, next: null } satisfies Dto<typeof AdminProductList> }),
+    },
+  ];
+}
+
 function couponsMocks(c0: AuditCase): Mock[] {
   const coupon = (c: AuditCase, i: number, over: Record<string, unknown> = {}) => ({
     id: uuid(800 + i),
@@ -1965,7 +2049,7 @@ export function mocksFor(c: AuditCase): Mock[] {
       return [meMock(), ...wishlistMocks(c)];
     case 'API-ADM-PHOTOS':
       // The catalogue page also shows the recommendation rules under the queue.
-      return [meMock(), ...photoQueueMocks(c), ...adminRecoMocks(c)];
+      return [meMock(), ...photoQueueMocks(c), ...adminProductsMocks(c), ...adminRecoMocks(c)];
     case 'API-ADM-COUPONS':
       return couponsMocks(c);
     case 'API-ADM-REVIEWS':

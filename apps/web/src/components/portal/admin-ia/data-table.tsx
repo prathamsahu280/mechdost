@@ -17,6 +17,8 @@ export interface Column<T> {
   render: (row: T) => ReactNode;
   /** Numbers and money: right-aligned and tabular. */
   numeric?: boolean;
+  /** A picture with no words of its own: kept in the table, left out of the stacked cards (no empty label). */
+  decorative?: boolean;
 }
 
 export function DataTable<T>({
@@ -115,7 +117,10 @@ export function DataTable<T>({
       <ul role="list" data-admin-table aria-label={caption} className="space-y-2 tab:hidden">
         {rows.map((row) => (
           <li key={getKey(row)} className="rounded-card border border-line-card bg-surface p-3">
-            <div className="flex items-start justify-between gap-2">
+            <div
+              data-consistency-exempt="the name wraps, so the row is as high as its text"
+              className="flex items-start justify-between gap-2"
+            >
               <div className="min-w-0 font-bold text-ink">{ident ? cell(ident, row) : null}</div>
               {rowActions ? (
                 <MoreMenu
@@ -126,7 +131,7 @@ export function DataTable<T>({
             </div>
             <dl className="mt-2 grid gap-1 text-sm">
               {columns
-                .filter((c) => c.id !== identity)
+                .filter((c) => c.id !== identity && c.decorative !== true)
                 .map((c) => (
                   <div key={c.id} className="flex justify-between gap-3">
                     <dt className="text-muted">{c.header}</dt>

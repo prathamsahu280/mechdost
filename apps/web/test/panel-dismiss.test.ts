@@ -154,6 +154,14 @@ describe('the review forms', () => {
  * list below with the reason it is already closeable (a dialog primitive, or a toggle that is its own close).
  */
 const EXEMPT: Record<string, string> = {
+  'components/portal/admin-catalogue-list.tsx':
+    'the row opens the shared SidePanel (native modal <dialog>: Escape, its X, the backdrop; focus returns to the opener)',
+  'components/portal/admin-coins-api.tsx':
+    'the row opens the shared SidePanel (native modal <dialog>: Escape, its X, the backdrop; focus returns to the opener)',
+  'components/portal/admin-customer-view-api.tsx':
+    'the row opens the shared SidePanel (native modal <dialog>: Escape, its X, the backdrop; focus returns to the opener)',
+  'components/portal/admin-partners-list.tsx':
+    'the row opens the shared SidePanel (native modal <dialog>: Escape, its X, the backdrop; focus returns to the opener)',
   'components/site/consent-banner.tsx': 'banner with own Escape handler and a dismiss button',
   'components/site/search-trigger.tsx':
     'header search palette: modal dialog with a close button, Escape, a tap on the dimmed page and focus return (header-search.tsx)',

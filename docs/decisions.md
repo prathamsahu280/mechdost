@@ -7202,3 +7202,29 @@ Founder: "i do like this admin portal ui design u can directly ship it after its
 - The self-healing pool shipped 2026-12-13 made uncached database requests hang ~40 min after start (1,402 x 504 in 6 h) and recycled the worker pool 26 times, failing every sweep. Both API and worker are back on the plain `createDb` that ran 18 h without a fault; the deep health check is detect-only. Write-up: `docs/runbooks/incidents/2026-12-14-self-healing-pool-504.md`.
 - Policy: any change to how connections are created, wrapped, recycled or health-checked needs a watched soak of at least 2 h under real load before it ships (extends the 2026-12-12 pool-settings policy).
 - Founder 2026-12-14: "schedule a daily restart of all the server worker,api,web at like 2:30 am ist daily" — installed as `mechdost-nightly-restart.timer` (21:00 UTC): API and web via `release.sh` (zero downtime, smoke test, rollback), worker restarted in place. Redis is not restarted (it holds the page cache and rate limits and was healthy).
+
+## 2026-12-14 - Partners, Catalogue, Coins and Customers on the shared admin list components; headers checked (builder, branch `admin-b-rest2`; not pushed)
+
+Founder: "i do like this admin portal ui design u can directly ship it after its done just make sure to do the checks and stuff".
+
+- **Same pattern, four more sections (real sign-in):** `ListFilterBar` + `DataTable` + `SidePanel` + header primary + More menu. Partners list is one table
+  for shops, workshops and mechanics (the three old stacked lists are no longer mounted; their detail cards open unchanged in the panel). Catalogue
+  products show a 48 px photo, SKU, category and MRP from; the panel is a summary whose one action opens the existing full editor. Coins activity has
+  credit/debit, ledger-kind and date chips and a ledger-entry panel. Customers keeps the server search but it is now the filter bar's search box
+  (debounced 450 ms, from 3 characters, newest answer wins, not stored in the filter memory because it can be a phone number); results in the table,
+  the customer in the panel. Every action, version, permission and API call is unchanged.
+- **One API extension, no new permission:** `GET /admin/catalogue/products` returns `sku`, `mrpFromPaise` and the cover `photo` per row and accepts
+  `category` and `missingPhoto` (repo `listAdminProducts`, one extra indexed query per page of at most 100 ids). Tested in `packages/db` and `apps/api`
+  (including the marketing role getting 403). Customers needed no API change, so no new role-leak test; the existing ones cover the unchanged route.
+- **Interpretations recorded:** "in stock / not for sale" is the product's live status (stock is per shop offer, not a product property); the Partners
+  "delivery" kind is not in this table (delivery agents have their own section); a Partners city chip is queued because shop and workshop rows carry only the
+  city id (the API must send the city code). Both are in spec 08 "Left to build".
+- **Interim DOM filter layer:** off for these four (and the ones before). It cannot be deleted: Quotes, Applications, Reviews, Coupons, Delivery, Staff,
+  Audit, Garage, Ustaad, Errors, Usage, Exports, the other Partners parts, the Roadside Settings tab and every browser-demo screen still use it. Remaining
+  users are listed in spec 08.
+- **Content, Layout, Notifications:** headers are the shared one (title, one-line purpose in `adminHeader_*`, declared parts as tabs, no header action of
+  their own); editor bodies untouched; a test pins the purpose lines (en + hi) and that no editor adds a page title or a second header action.
+- **`f-sticky-cover` on Layout → Search pages at 390 px (the open P1):** not a missing bottom padding (the shell already reserves 80 px under the last
+  control). The "covered" input sat inside a closed `<details>` (a destination's keyword box): its body keeps a layout box (`content-visibility: hidden`) but is
+  not painted, and the audit counted it. The audit's `visible()` (`e2e/state-audit/fit.ts`) now ignores the body of a closed `<details>`; a guard test pins it.
+  `API-ADM-TABS` at 390 px: 44 of 44 pass (was 43 of 44).

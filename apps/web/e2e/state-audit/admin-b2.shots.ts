@@ -12,7 +12,16 @@ import { apiHooks } from './api-mode/hooks.ts';
 import { localised, seedFor, settle } from './harness.ts';
 
 const OUT = process.env.B2_SHOTS ?? '';
-const SCENES = [
+interface Scene {
+  name: string;
+  code: string;
+  pick: (c: AuditCase) => boolean;
+  /** No filter chips (Customers searches the server): skip the chip step. */
+  noChips?: boolean;
+  /** Runs after the page settled and before the checks (types the search). */
+  before?: (page: Page) => Promise<void>;
+}
+const SCENES: Scene[] = [
   { name: 'refunds', code: 'API-ADM-REFUNDQ', pick: (c: AuditCase) => c.state.refund === 'requested' },
   { name: 'support', code: 'API-ADM-SUPPORT', pick: (c: AuditCase) => c.state.tickets === 'open-photos' },
   { name: 'orders', code: 'API-ADM-QUEUE', pick: (c: AuditCase) => c.state.queue === 'both' },
@@ -20,6 +29,25 @@ const SCENES = [
     name: 'services',
     code: 'API-ADM-SVCROUTE',
     pick: (c: AuditCase) => c.state.rank === 'ranked' && c.state.form === 'closed',
+  },
+  {
+    name: 'partners',
+    code: 'API-ADM-SHOPS',
+    pick: (c: AuditCase) =>
+      c.state.shops === 'many' && c.state.panel === 'closed' && c.state.form === 'clean',
+  },
+  { name: 'catalogue', code: 'API-ADM-PHOTOS', pick: (c: AuditCase) => c.state.queue === 'items' },
+  { name: 'coins', code: 'API-ADM-COINS', pick: (c: AuditCase) => c.state.coins === 'few' },
+  {
+    name: 'customers',
+    code: 'API-ADM-CUSTOMERS',
+    pick: (c: AuditCase) => c.state.customers === 'results' && c.state.form === 'clean',
+    noChips: true,
+    before: async (page: Page) => {
+      await page.locator('#customer-q').fill('asha verma');
+      await page.waitForTimeout(900);
+      await page.locator('[data-admin-table]:visible').first().waitFor({ timeout: 10_000 });
+    },
   },
 ];
 const VIEWPORTS = [
@@ -70,6 +98,7 @@ test.describe('admin b2 browser check', () => {
               path: join(OUT, `${scene.name}-${vp.name}-${locale}-${n}.png`),
               animations: 'disabled',
             });
+          if (scene.before) await scene.before(page);
           await shot('list');
           const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -77,18 +106,22 @@ test.describe('admin b2 browser check', () => {
           expect(overflow, 'horizontal overflow').toBeLessThanOrEqual(0);
 
           // Chip narrows (or at least toggles) and Clear all resets.
-          const chip = page.locator('[role=search] button[aria-pressed]').first();
-          await chip.click();
-          await expect(chip).toHaveAttribute('aria-pressed', 'true');
-          await shot('chip');
-          await page
-            .locator('[role=search] button', { hasText: /Clear all|सब हटाएँ|सभी हटाएँ/ })
-            .first()
-            .click();
-          await expect(chip).toHaveAttribute('aria-pressed', 'false');
+          if (!scene.noChips) {
+            const chip = page.locator('[role=search] button[aria-pressed]').first();
+            await chip.click();
+            await expect(chip).toHaveAttribute('aria-pressed', 'true');
+            await shot('chip');
+            await page
+              .locator('[role=search] button', { hasText: /Clear all|सब हटाएँ|सभी हटाएँ/ })
+              .first()
+              .click();
+            await expect(chip).toHaveAttribute('aria-pressed', 'false');
+          }
 
           // Panel: open from the row, Esc closes, focus returns to the opener.
-          const opener = page.locator('[data-admin-table]:visible button:visible').first();
+          const opener = page
+            .locator('[data-admin-table]:visible button[aria-haspopup=dialog]:visible')
+            .first();
           await opener.click();
           const dialog = page.locator('dialog[open]');
           await expect(dialog).toBeVisible();

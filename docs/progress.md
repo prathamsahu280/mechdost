@@ -1,3 +1,12 @@
+## 2026-12-14 - Admin list sections: Partners, Catalogue products, Coins activity, Customers accounts (builder, branch `admin-b-rest2`; not pushed)
+
+Founder: "i do like this admin portal ui design u can directly ship it after its done just make sure to do the checks and stuff".
+Merged origin/main into `admin-b-rest` (DB pool hotfix files taken from main; decisions.md unioned). Four sections moved to `ListFilterBar` + `DataTable` +
+`SidePanel` + header primary + More menu (spec 08 "Admin shell", decisions 2026-12-14). One additive API change: `GET /admin/catalogue/products` returns
+`sku`, `mrpFromPaise`, `photo` and takes `category`, `missingPhoto` (db + api tests). Customers: no API change. Headers of Content, Layout and Notifications checked
+(shared header, pinned by a test). Interim DOM filter layer cannot be deleted yet (remaining users in spec 08). Accessibility specialists (keyboard-navigator,
+tables-data-specialist, aria-specialist) run; fixes applied (see the report). Left: the same pattern on Quotes, Applications, Reviews, Coupons, Delivery, Staff, Audit and the other Partners parts; a Partners city chip needs the API to send the city code.
+
 ## 2026-12-14 - Admin shell components for real: Refunds, Support inbox, Roadside queue (builder, branch `admin-b-components`; not pushed)
 
 Refunds (`admin-refunds-api.tsx`), Support inbox API (`admin-support-api.tsx`) and Roadside queue (`admin-roadside.tsx`) now use

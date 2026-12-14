@@ -952,16 +952,49 @@ Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-1
   page. Events: `admin_refund_open|review_next|refresh|load_more`, `admin_support_open|open_next|refresh`,
   `admin_roadside_manage|dispatch_next|refresh`, `admin_filter_<page>_<chip>`.
   **Orders and Services (API), 2026-12-14:** same pattern. Orders: header primary "Route next" (opens the first listed order's panel; More: Refresh), chips outside the delivery area, sell on order, offered before, agent delivery (all AND) plus a search over code, PIN and offered shop; one `DataTable` per queue part (status, order, PIN, [offered to], items and total right-aligned, placed); the order card is now the panel body (items, offer history, ranked shops with one-click routing, delivery override), the footer holds "Cancel order" and "Reject with a message" whose forms open in the body. Services: header primary "Route next" ("Open next" on the active and closed views), chips at the customer's home, no workshop yet, waiting for the customer, two-wheeler, four-wheeler; table (status, request, vehicle, workshop, PIN, preferred day); the routing card is the panel body (customer, concern, ranked workshops with reasons, fallback list), the footer holds Reject and Cancel this request. Every action, version, permission and API call is unchanged. Events: `admin_orders_open|route_next|refresh`, `admin_services_open|open_next|refresh`.
-- **Interim layer (DOM text filter, "Show all (n)", Compact, Details):** off for Refunds, Support, Orders and Services (API, real sign-in) and the
-  Roadside queue tab (`hasOwnListFilters` in `admin-ia/list-filter.ts`). Still used by every other section (Partners, Customers, Catalogue,
-  Coins, Shops, Workshops, Quotes, Applications, Reviews, Coupons and the rest), the Roadside settings tab, and the browser-demo screens. It
-  cannot be deleted yet; each section removes itself from the layer by getting its own filter bar, table and panel.
+  **Partners, Catalogue, Coins and Customers (API), 2026-12-14:** same pattern again.
+  - **Partners → list** (`admin-partners-list.tsx`): ONE table for shops, workshops and mechanics (status, name, kind, place, PIN); header
+    primary "Add workshop" (opens the create form in the panel), More: "Open first waiting", Refresh; chips Shops / Workshops / Mechanics
+    (kinds combine as either), Waiting for approval, Paused or suspended (statuses combine as either), plus search over name, place, PIN, code.
+    The row opens the kind's existing detail card unchanged in the panel (shop: profile, coverage, products, standing, warnings, members and
+    "Activate now" in the footer; workshop: card with edit, standing, access; mechanic: card with standing, history, roadside switch). The
+    old three stacked lists (`AdminShopsApi`, `AdminWorkshopsApi`, `AdminMechanicsApi`) are no longer mounted. Delivery agents have their own
+    section; a city chip needs the API to send the city code with each partner row (shops and workshops only carry the city id) and is queued.
+  - **Catalogue → products** (`admin-catalogue-list.tsx`): header primary "Add product", More: Import CSV, Refresh; chips Missing Hindi, No MRP
+    and No photo (asked of the API: `missingHindi`, `missingMrp`, `missingPhoto`), For sale / Not for sale (status live or not), Price set, and
+    one chip per category and the eight most common brands in the loaded rows; the Brands and ranges view still opens this list scoped to one
+    brand or range. Table: select box (bulk bar unchanged), photo (48 px, `next/image` through the shop loader with `PHOTO_SIZES.thumb`),
+    status, product, SKU, category, MRP from (right-aligned). The panel is a summary (photo, status, SKU, category, price) whose one action
+    opens the existing full editor (texts, specs, sizes, photos, prices). `GET /admin/catalogue/products` now also returns `sku` (first active
+    pack), `mrpFromPaise` (lowest active MRP) and `photo` (cover, same rule as the shop cards) and accepts `category` and `missingPhoto`.
+    Stock is per shop offer, not a product property, so "in stock" is not a product chip: "For sale" means the product is live.
+  - **Coins → activity** (`admin-coins-api.tsx`): header primary "Look up a customer" (focuses the account box above), More: Refresh; chips Coins
+    added, Coins taken, the five ledger kinds (earned, used, returned, expired, staff change; either) and Today / Last 7 / Last 30 days (the
+    shortest wins) over the loaded entries (50 per page, "Load more"); table of kind, what happened, customer (last 8 characters), signed coins
+    (right-aligned), date; the panel shows the ledger entry (amount, date, order, expiry, customer id, the staff note) and its one action opens that
+    customer's account (balance and adjust form) in the page. Account lookup and the adjust form are unchanged.
+  - **Customers → accounts** (`admin-customer-view-api.tsx`): the shared search box is the server search (id `customer-q`), debounced 450 ms, from
+    3 typed characters, newest answer wins, never kept in the filter memory (a phone number is not stored). Results in the table (name,
+    masked contact, joined); the customer opens in the panel (profile, orders, requests, tickets, refunds, coins, consents, blocks with block and
+    lift, unmasking audit as before). Header primary "Search" focuses the box; More: Clear search. No API change: the route, its `customers:read`
+    permission, the all-cities requirement and the masking are untouched, so the role-leak tests stand.
+  - **Content, Layout and Notifications** keep their editor bodies; their header is the shared one (title, one-line purpose in `adminHeader_*`,
+    the declared parts as tabs, no header action of their own), pinned by a test.
+  - **Phone layout:** the admin shell reserves the bottom bar's height plus the safe area under the last control (`f-sticky-cover`, below).
+    Events: `admin_partners_open|add_workshop|review_next|refresh`, `admin_catalogue_open|edit|refresh`, `admin_coins_open|refresh`,
+    `admin_customer_search` (unchanged), `admin_filter_<page>_<chip>`.
+- **Interim layer (DOM text filter, "Show all (n)", Compact, Details):** off (`hasOwnListFilters`, `admin-ia/list-filter.ts`) for Refunds, Support, Orders,
+  Services, Partners list, Catalogue products, Coins and Customers accounts (real sign-in), and the Roadside queue tab. It is still rendered by the
+  remaining list sections (Shops/Workshops are gone from Partners, but Quotes, Applications, Reviews, Coupons, Delivery, Staff, Audit, Garage,
+  Ustaad, Errors, Usage, Exports and the other Partners parts: price requests, invites, agreement, changes, payouts), by the Roadside
+  Settings tab, and by every browser-demo screen (the demo's lists are other components). It cannot be deleted yet; each remaining section
+  leaves the layer by getting its own filter bar, table and panel.
 - **Home feed.** `GET /v1/admin/overview/feed` (`adminQueueFeed`, `AdminFeedDto`): the oldest 5 waiting items per queue (orders needing routing,
   tickets, applications, roadside, refunds), scoped like the counts (a queue without the permission is null; items only from the staff
   member's cities). Home shows the 8 oldest across queues. Codes, kind code, PIN or amount only, never contact details.
-- **Left to build (queued, same shared components):** list filters, table, panel and More menu on the remaining sections (Partners list,
-  Customers accounts, Catalogue products, Coins activity; Content, Layout and Notifications are editors and keep their bodies), "More filters", detail side panel, settings small cards, phone stacked
-  cards and filter bottom sheet, the Home item feed (needs list endpoints).
+- **Left to build (queued, same shared components):** the same list pattern on Quotes, Applications, Reviews, Coupons, Delivery, Staff, Audit and the
+  Partners parts (price requests, invites, changes, payouts); a city chip for Partners (the API must send the city code); "More filters" as a bottom
+  sheet on phones; settings as small cards; the Home item feed (needs list endpoints). When these are done the interim layer can be deleted.
 
 ## Admin IA proposal (2026-12-10, demo only; superseded by "Admin shell" above)
 

@@ -85,6 +85,11 @@ export function ListFilterBar({
   onClear,
   shown,
   total,
+  searchId,
+  searchLabel,
+  searchPlaceholder,
+  describedBy,
+  hideCount = false,
 }: {
   filters: readonly FlagFilter[];
   state: ListFilterState;
@@ -93,6 +98,14 @@ export function ListFilterBar({
   onClear: () => void;
   shown: number;
   total: number;
+  /** A section whose search asks the server (Customers) names its own box; the default filters the loaded rows. */
+  searchId?: string;
+  searchLabel?: string;
+  searchPlaceholder?: string;
+  /** Ids of help or error text tied to the search box (aria-describedby). */
+  describedBy?: string;
+  /** The page announces its own result text (a server search): the bar keeps no count of its own. */
+  hideCount?: boolean;
 }) {
   const s = useTranslations('adminShell');
   const panel = useId();
@@ -112,19 +125,24 @@ export function ListFilterBar({
     <div role="search" aria-label={s('filtersLabel')} className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative block min-w-0 flex-1 basis-full tab:basis-56 tab:max-w-sm">
-          <span className="sr-only">{s('filterLabel')}</span>
+          <span className="sr-only">{searchLabel ?? s('filterLabel')}</span>
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
           />
           <input
             ref={search}
+            id={searchId}
+            name="q"
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby={describedBy}
             type="search"
             value={state.query}
             onChange={(e) => {
               onQuery(e.target.value);
             }}
-            placeholder={s('filterPlaceholder')}
+            placeholder={searchPlaceholder ?? s('filterPlaceholder')}
             className="min-h-11 w-full rounded-input border border-input-border bg-surface pr-3 pl-9 text-[15px] text-ink placeholder:text-muted"
           />
         </label>
@@ -231,16 +249,18 @@ export function ListFilterBar({
           </button>
         </div>
       ) : null}
-      <span
-        role="status"
-        className={active.length > 0 || state.query ? 'text-sm text-muted tabular-nums' : 'sr-only'}
-      >
-        {active.length > 0 || state.query
-          ? shown === 0
-            ? s('noMatch')
-            : `${s('showing')} ${String(shown)} ${s('of')} ${String(total)}`
-          : ''}
-      </span>
+      {hideCount ? null : (
+        <span
+          role="status"
+          className={active.length > 0 || state.query ? 'text-sm text-muted tabular-nums' : 'sr-only'}
+        >
+          {active.length > 0 || state.query
+            ? shown === 0
+              ? s('noMatch')
+              : `${s('showing')} ${String(shown)} ${s('of')} ${String(total)}`
+            : ''}
+        </span>
+      )}
     </div>
   );
 }

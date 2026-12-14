@@ -199,7 +199,11 @@ export function collectFitFacts(opts: { scope: string; cta: boolean }): FitFacts
     if (s.display === 'none' || s.visibility === 'hidden' || (!fading && Number(s.opacity) === 0))
       return false;
     const b = el.getBoundingClientRect();
-    return b.width > 0 && b.height > 0 && el.closest('[aria-hidden="true"], [inert]') === null;
+    if (b.width <= 0 || b.height <= 0 || el.closest('[aria-hidden="true"], [inert]') !== null) return false;
+    // The body of a closed <details> keeps a layout box (content-visibility: hidden) but is not painted, so no bar
+    // can cover it and nobody can reach it: only its <summary> counts (f-sticky-cover false positive, 2026-12-14).
+    const closed = el.closest('details:not([open])');
+    return closed === null || el.closest('summary') !== null;
   };
   const isFixed = (el: Element): boolean => {
     if (el.tagName === 'DIALOG' && (el as HTMLDialogElement).open) return true;

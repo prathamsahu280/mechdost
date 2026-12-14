@@ -5,6 +5,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { RoutingQueueItem, type RoutingQueueItemDto } from '@mechdost/shared/order-views';
 import { AdminRefundDto, type AdminRefund } from '@mechdost/shared/refunds-api';
+import { AdminProductListItem, type AdminProductListItemDto } from '@mechdost/shared/admin-catalogue';
+import type { AdminCoinActivityView } from '@mechdost/shared/coins-api';
+import type { CustomerSearchDto } from '@mechdost/shared/admin-people-api';
 import { ServiceRequestSummaryDto, type ServiceRequestSummary } from '@mechdost/shared/service-api';
 import { SupportInboxItem, type SupportInboxItemDto } from '@mechdost/shared/support-api';
 import en from '../../../packages/shared/src/i18n/en.json';
@@ -16,6 +19,25 @@ import { RefundRows } from '../src/components/portal/admin-refunds-api';
 import { SERVICE_FLAGS, ServiceRows, serviceMatches } from '../src/components/portal/admin-services-api';
 import { RoadsideRows, roadsideMatches, vehicleLabel } from '../src/components/portal/admin-roadside';
 import { InboxRows, supportMatchesFlags } from '../src/components/portal/admin-support-api';
+import {
+  PARTNER_FLAGS,
+  PartnerRows,
+  partnerMatches,
+  type PartnerListRow,
+} from '../src/components/portal/admin-partners-list';
+import {
+  PRODUCT_FLAGS,
+  ProductRows,
+  productMatches,
+  topBrands,
+} from '../src/components/portal/admin-catalogue-list';
+import { CoinRows, COIN_FLAGS, coinMatches } from '../src/components/portal/admin-coins-api';
+import {
+  CUSTOMER_SEARCH_MIN,
+  CustomerRows,
+  customerSearchReady,
+} from '../src/components/portal/admin-customer-view-api';
+import { ListFilterBar } from '../src/components/portal/admin-ia/list-filters';
 import { REFUND_FLAGS, refundMatchesFlag } from '../src/lib/refund-views';
 import type { RoadsideQueueItem } from '../src/lib/roadside';
 
@@ -328,6 +350,289 @@ describe('Roadside vehicle labels', () => {
   });
 });
 
+describe('Partners list', () => {
+  const rows: PartnerListRow[] = [
+    {
+      key: 'shop:s1',
+      kind: 'shop',
+      id: 's1',
+      name: 'Shankar Auto Hub',
+      place: 'Shankar Nagar',
+      pincode: '492007',
+      status: 'approved',
+    },
+    {
+      key: 'shop:s2',
+      kind: 'shop',
+      id: 's2',
+      name: 'New Parts',
+      place: 'Pandri',
+      pincode: '492004',
+      status: 'pending',
+    },
+    {
+      key: 'workshop:w1',
+      kind: 'workshop',
+      id: 'w1',
+      name: 'Raipur Garage',
+      place: 'Telibandha',
+      pincode: '492006',
+      status: 'paused',
+    },
+    {
+      key: 'mechanic:MCH-1',
+      kind: 'mechanic',
+      id: 'MCH-1',
+      name: 'Ramesh',
+      place: '',
+      pincode: '492001',
+      status: 'suspended',
+    },
+  ];
+  const keys = (f: string[]) => rows.filter((r) => partnerMatches(r, f)).map((r) => r.id);
+  it('renders a row and a named kebab per partner with the kind and status in words', () => {
+    const html = render(createElement(PartnerRows, { rows, onOpen: () => undefined }));
+    expect(html).toContain('<table');
+    for (const r of rows) {
+      expect(html).toContain(r.name);
+      expect(html).toContain(`Row actions: ${r.name}`);
+    }
+    expect(html).toContain('Workshop');
+    expect(html).toContain('Suspended');
+  });
+  it('renders in Hindi', () => {
+    const html = render(createElement(PartnerRows, { rows, onOpen: () => undefined }), 'hi');
+    expect(html).toContain(hi.portal.partners_tableCaption);
+    expect(html).toContain(hi.portal.partnersKind_workshop);
+  });
+  it('kind chips combine as either, status chips as either, and the two groups narrow each other', () => {
+    expect(keys([])).toEqual(['s1', 's2', 'w1', 'MCH-1']);
+    expect(keys(['kind_shop'])).toEqual(['s1', 's2']);
+    expect(keys(['kind_shop', 'kind_mechanic'])).toEqual(['s1', 's2', 'MCH-1']);
+    expect(keys(['pending'])).toEqual(['s2']);
+    expect(keys(['paused'])).toEqual(['w1', 'MCH-1']);
+    expect(keys(['kind_shop', 'paused'])).toEqual([]);
+  });
+  it('has a label in both languages for every filter', () => {
+    for (const f of PARTNER_FLAGS) {
+      expect(en.portal[`partnersFilter_${f}`]).toBeTruthy();
+      expect(hi.portal[`partnersFilter_${f}`]).toBeTruthy();
+    }
+  });
+});
+
+describe('Catalogue products list', () => {
+  const prod = (over: Partial<AdminProductListItemDto>): AdminProductListItemDto =>
+    AdminProductListItem.parse({
+      slug: 'p',
+      status: 'live',
+      version: 1,
+      brand: 'Exide',
+      category: 'batteries',
+      name: 'Battery',
+      nameHi: null,
+      specSummary: null,
+      specSummaryHi: null,
+      compatibility: null,
+      compatibilityHi: null,
+      description: null,
+      descriptionHi: null,
+      highlights: [],
+      highlightsHi: [],
+      vehicleTypes: [],
+      segments: [],
+      rejectionReason: null,
+      missingHindi: [],
+      sku: 'EXI-1',
+      mrpFromPaise: 150_000,
+      photo: { path: 'abc', alt: 'x', width: 10, height: 10, lqip: null, cdn: null },
+      ...over,
+    });
+  const rows = [
+    prod({ slug: 'a', name: 'Alpha', brand: 'Exide', category: 'batteries' }),
+    prod({
+      slug: 'b',
+      name: 'Beta',
+      brand: 'MRF',
+      category: 'tyres',
+      status: 'draft',
+      mrpFromPaise: null,
+      photo: null,
+    }),
+    prod({ slug: 'c', name: 'Gamma', brand: 'MRF', category: 'tyres', sku: null }),
+  ];
+  const slugs = (f: string[]) => rows.filter((r) => productMatches(r, f)).map((r) => r.slug);
+  it('renders a row per product with the photo, SKU and price right-aligned, and a named kebab', () => {
+    const html = render(
+      createElement(ProductRows, {
+        rows,
+        selected: new Set<string>(),
+        onToggle: () => undefined,
+        onOpen: () => undefined,
+      }),
+    );
+    expect(html).toContain('<table');
+    for (const r of rows) {
+      expect(html).toContain(r.name);
+      expect(html).toContain(`Row actions: ${r.brand} ${r.name}`);
+    }
+    expect(html).toContain('EXI-1');
+    expect(html).toContain('₹1,500');
+    expect(html).toContain('<img');
+    expect(html).toContain('text-right tabular-nums');
+  });
+  it('renders in Hindi', () => {
+    const html = render(
+      createElement(ProductRows, {
+        rows,
+        selected: new Set<string>(),
+        onToggle: () => undefined,
+        onOpen: () => undefined,
+      }),
+      'hi',
+    );
+    expect(html).toContain(hi.portal.cat_status_draft);
+    expect(html).toContain(hi.portal.cat_tableCaption);
+  });
+  it('narrows with status, price, category and brand chips (the same group is "either")', () => {
+    expect(slugs([])).toEqual(['a', 'b', 'c']);
+    expect(slugs(['live'])).toEqual(['a', 'c']);
+    expect(slugs(['notLive'])).toEqual(['b']);
+    expect(slugs(['priced'])).toEqual(['a', 'c']);
+    expect(slugs(['cat:tyres'])).toEqual(['b', 'c']);
+    expect(slugs(['cat:tyres', 'cat:batteries'])).toEqual(['a', 'b', 'c']);
+    expect(slugs(['cat:tyres', 'live'])).toEqual(['c']);
+    expect(slugs(['brand:Exide'])).toEqual(['a']);
+  });
+  it('offers the most common brands first', () => {
+    expect(topBrands(rows, 1)).toEqual(['MRF']);
+  });
+  it('has a label in both languages for every fixed filter', () => {
+    for (const f of PRODUCT_FLAGS) {
+      expect(en.portal[`catFilter_${f}`]).toBeTruthy();
+      expect(hi.portal[`catFilter_${f}`]).toBeTruthy();
+    }
+  });
+});
+
+describe('Coins activity list', () => {
+  type Entry = AdminCoinActivityView['entries'][number];
+  const NOW = Date.parse('2026-12-14T06:00:00.000Z');
+  const entry = (over: Partial<Entry>): Entry => ({
+    id: 'e',
+    delta: 10,
+    kind: 'earn',
+    reasonCode: 'order',
+    note: null,
+    orderCode: 'MD-RPR-2026-AAAAAA',
+    createdAt: '2026-12-14T05:00:00.000Z',
+    expiresAt: null,
+    userId: '0194f0c0-0000-7000-8000-000000000001',
+    ...over,
+  });
+  const rows = [
+    entry({ id: 'a' }),
+    entry({ id: 'b', delta: -40, kind: 'redeem', createdAt: '2026-12-10T05:00:00.000Z' }),
+    entry({
+      id: 'c',
+      delta: -5,
+      kind: 'adjust',
+      reasonCode: 'goodwill',
+      note: 'Typed note',
+      createdAt: '2026-11-01T05:00:00.000Z',
+    }),
+  ];
+  const ids = (f: string[]) => rows.filter((r) => coinMatches(r, f, NOW)).map((r) => r.id);
+  it('renders a row per entry with the signed amount right-aligned and a named kebab', () => {
+    const html = render(createElement(CoinRows, { rows, onOpen: () => undefined }));
+    expect(html).toContain('<table');
+    expect(html).toContain('+10');
+    expect(html).toContain('−40');
+    expect(html).toContain('text-right tabular-nums');
+    expect(html).toContain('Row actions:');
+  });
+  it('renders in Hindi', () => {
+    const html = render(createElement(CoinRows, { rows, onOpen: () => undefined }), 'hi');
+    expect(html).toContain(hi.portal.coins_tableCaption);
+  });
+  it('narrows by credit or debit, by kind and by date', () => {
+    expect(ids([])).toEqual(['a', 'b', 'c']);
+    expect(ids(['credit'])).toEqual(['a']);
+    expect(ids(['debit'])).toEqual(['b', 'c']);
+    expect(ids(['kind_redeem', 'kind_adjust'])).toEqual(['b', 'c']);
+    expect(ids(['kind_redeem', 'debit'])).toEqual(['b']);
+    expect(ids(['today'])).toEqual(['a']);
+    expect(ids(['week'])).toEqual(['a', 'b']);
+    expect(ids(['month'])).toEqual(['a', 'b']);
+  });
+  it('has a label in both languages for every filter', () => {
+    for (const f of COIN_FLAGS) {
+      expect(en.portal[`coinsFilter_${f}`]).toBeTruthy();
+      expect(hi.portal[`coinsFilter_${f}`]).toBeTruthy();
+    }
+  });
+});
+
+describe('Customers search list', () => {
+  const rows: CustomerSearchDto['results'] = [
+    {
+      id: '0194f0c0-0000-7000-8000-000000000001',
+      name: 'Asha Verma',
+      phoneMasked: '******4321',
+      emailMasked: 'a***@example.com',
+      status: 'active',
+      createdAt: '2026-11-02T05:00:00.000Z',
+    },
+    {
+      id: '0194f0c0-0000-7000-8000-000000000002',
+      name: null,
+      phoneMasked: null,
+      emailMasked: null,
+      status: 'deactivated',
+      createdAt: '2026-11-03T05:00:00.000Z',
+    },
+  ];
+  it('renders a row and a named kebab per customer with only masked contact details', () => {
+    const html = render(createElement(CustomerRows, { rows, onOpen: () => undefined }));
+    expect(html).toContain('<table');
+    expect(html).toContain('Asha Verma');
+    expect(html).toContain('Row actions: Asha Verma');
+    expect(html).toContain('******4321');
+    expect(html).not.toMatch(/\d{10}/);
+  });
+  it('renders in Hindi', () => {
+    const html = render(createElement(CustomerRows, { rows, onOpen: () => undefined }), 'hi');
+    expect(html).toContain(hi.adminPeople.customer_tableCaption);
+    expect(html).toContain(hi.adminPeople.customer_noName);
+  });
+  it('searches the server only for a typed text of enough characters', () => {
+    expect(CUSTOMER_SEARCH_MIN).toBe(3);
+    expect(customerSearchReady('as')).toBe(false);
+    expect(customerSearchReady('  as  ')).toBe(false);
+    expect(customerSearchReady('asha')).toBe(true);
+    expect(customerSearchReady('9876543210')).toBe(true);
+  });
+  it('the shared search box can carry its own label, placeholder and id', () => {
+    const html = render(
+      createElement(ListFilterBar, {
+        filters: [],
+        state: { query: '', flags: [] },
+        onQuery: () => undefined,
+        onToggle: () => undefined,
+        onClear: () => undefined,
+        shown: 0,
+        total: 0,
+        searchId: 'customer-q',
+        searchLabel: 'Find a customer',
+        searchPlaceholder: 'Phone, email, code or name',
+      }),
+    );
+    expect(html).toContain('id="customer-q"');
+    expect(html).toContain('Find a customer');
+    expect(html).toContain('placeholder="Phone, email, code or name"');
+  });
+});
+
 describe('Interim filter layer', () => {
   it('is off for the converted sections and stays for the rest', () => {
     expect(hasOwnListFilters('refunds', true, 'waiting')).toBe(true);
@@ -335,12 +640,24 @@ describe('Interim filter layer', () => {
     expect(hasOwnListFilters('orders', true, 'needs')).toBe(true);
     expect(hasOwnListFilters('services', true, 'active')).toBe(true);
     expect(hasOwnListFilters('roadside', false, 'queue')).toBe(true);
+    expect(hasOwnListFilters('partners', true, 'list')).toBe(true);
+    expect(hasOwnListFilters('coins', true, null)).toBe(true);
+    expect(hasOwnListFilters('customers', true, 'accounts')).toBe(true);
+    expect(hasOwnListFilters('customers', true, 'cod')).toBe(false);
+    expect(hasOwnListFilters('customers', true, null)).toBe(true);
+    expect(hasOwnListFilters('customers', false, 'accounts')).toBe(false);
+    expect(hasOwnListFilters('coins', false, null)).toBe(false);
+    expect(hasOwnListFilters('catalogue', true, 'products')).toBe(true);
+    expect(hasOwnListFilters('catalogue', true, 'segments')).toBe(false);
+    expect(hasOwnListFilters('catalogue', false, 'products')).toBe(false);
+    expect(hasOwnListFilters('partners', true, 'prices')).toBe(false);
+    expect(hasOwnListFilters('partners', false, 'list')).toBe(false);
     expect(hasOwnListFilters('roadside', true, 'settings')).toBe(false);
     // The browser demo's refund and support screens are other components and keep it.
     expect(hasOwnListFilters('refunds', false, null)).toBe(false);
     expect(hasOwnListFilters('support', false, null)).toBe(false);
     expect(hasOwnListFilters('orders', false, null)).toBe(false);
-    for (const s of ['customers', 'catalogue', 'partners', 'content']) {
+    for (const s of ['content', 'layout']) {
       expect(hasOwnListFilters(s, true, null)).toBe(false);
     }
   });
@@ -377,5 +694,37 @@ describe('Side panel wiring (guards; the behaviour is the shared SidePanel)', ()
     expect(read('admin-orders-api.tsx')).toContain('last.current');
     expect(read('admin-services-api.tsx')).toContain('last.current');
     expect(read('admin-refunds-api.tsx')).toMatch(/<RefundPanel\s+refund=\{current\}/);
+  });
+});
+
+describe('Editor section headers (Content, Layout, Notifications)', () => {
+  const read = (f: string) => readFileSync(new URL(`../src/components/portal/${f}`, import.meta.url), 'utf8');
+  it.each(['content', 'layout', 'notifications'] as const)(
+    '%s has a one-line purpose in both languages under the shared title',
+    (section) => {
+      const enLine = en.portal[`adminHeader_${section}`];
+      const hiLine = hi.portal[`adminHeader_${section}`];
+      expect(enLine.length).toBeGreaterThan(10);
+      expect(enLine.length).toBeLessThanOrEqual(110);
+      expect(hiLine.length).toBeGreaterThan(10);
+      expect(enLine).not.toContain('\n');
+    },
+  );
+  it('keeps the editors free of a second page title and at most one header action each', () => {
+    for (const f of [
+      'admin-layout-api.tsx',
+      'admin-notifications-api.tsx',
+      'admin-notifications.tsx',
+      'admin-content-api.tsx',
+    ]) {
+      let src: string;
+      try {
+        src = read(f);
+      } catch {
+        continue;
+      }
+      expect(src, f).not.toMatch(/<h1\b/);
+      expect((src.match(/<AdminHeaderActions>/g) ?? []).length, f).toBeLessThanOrEqual(1);
+    }
   });
 });

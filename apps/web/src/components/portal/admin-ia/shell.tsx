@@ -380,7 +380,7 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
             onClick={onSearch}
             aria-haspopup="dialog"
             aria-keyshortcuts="Control+K Meta+K"
-            className="press inline-flex min-h-11 items-center gap-2 rounded-button border border-input-border px-3 text-sm text-muted hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus tab:min-w-64"
+            className="press inline-flex min-h-11 items-center gap-2 rounded-input border border-input-border px-3 text-sm text-muted hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus tab:min-w-64"
           >
             <Search aria-hidden="true" className="size-4 shrink-0" />
             <span className="sr-only tab:not-sr-only">{s('search')}</span>
@@ -432,7 +432,7 @@ function BottomBar({
               <PortalNavLink
                 href={partHref(prefix, x)}
                 aria-current={on ? 'page' : undefined}
-                className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-bold focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
+                className={`relative flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-bold focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
                   on ? 'text-accent-soft-text' : 'text-muted'
                 }`}
               >
@@ -452,7 +452,7 @@ function BottomBar({
           <button
             type="button"
             onClick={onSearch}
-            className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-muted focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+            className="flex min-h-14 w-full flex-col items-center justify-center gap-1 text-[11px] font-bold text-muted focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
           >
             <Search aria-hidden="true" className="size-5" />
             {s('searchShort')}
@@ -462,7 +462,7 @@ function BottomBar({
           <button
             type="button"
             onClick={onMenu}
-            className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-muted focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+            className="flex min-h-14 w-full flex-col items-center justify-center gap-1 text-[11px] font-bold text-muted focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
           >
             <Menu aria-hidden="true" className="size-5" />
             {s('more')}
