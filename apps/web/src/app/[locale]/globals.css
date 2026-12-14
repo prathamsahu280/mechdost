@@ -78,6 +78,7 @@
      wrapped title in one card pushes the body line of every card in that row down by the same amount. Text stays
      left-aligned and nothing is truncated. Checked by the state audit's c-row-align rule. */
   .card-rows > li,
+  .card-rows > section,
   .card-rows > li > .card-rows-item {
     display: grid;
     grid-row: span var(--card-rows, 2);
@@ -90,7 +91,8 @@
     row-gap: 0 !important;
     margin-bottom: calc(var(--card-gap, 1rem) * -1);
   }
-  .card-rows > li {
+  .card-rows > li,
+  .card-rows > section {
     margin-bottom: var(--card-gap, 1rem);
   }
 

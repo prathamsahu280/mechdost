@@ -603,7 +603,7 @@ function OfferBuilder({ quote, onChanged }: { quote: QuoteDetail; onChanged: () 
             onChange={(e) => {
               setConfirmLow(e.target.checked);
             }}
-            className="mt-0.5 size-5 accent-[var(--color-accent-button)]"
+            className="mt-0.5 size-6 shrink-0 accent-[var(--color-accent-button)]"
           />
           {q('api_admin_confirmLow')}
         </label>

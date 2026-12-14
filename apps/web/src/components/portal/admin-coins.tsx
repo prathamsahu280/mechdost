@@ -111,7 +111,7 @@ function DemoCoins({ actor }: { actor: string }) {
                       name="direction"
                       value={d}
                       defaultChecked={d === 'add'}
-                      className="size-5 accent-[var(--color-accent-button)]"
+                      className="size-6 shrink-0 accent-[var(--color-accent-button)]"
                     />
                     {t(`coinsDirection_${d}`)}
                   </label>

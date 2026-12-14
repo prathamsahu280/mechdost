@@ -133,7 +133,7 @@ export function WorkshopStatsView({
         </ol>
       </Section>
 
-      <div className="grid gap-4 tab:grid-cols-2">
+      <div className="card-rows grid gap-4 tab:grid-cols-2">
         <Section title={t('section_mode')}>
           <dl className="space-y-1 text-sm">
             <Pair label={t('mode_workshop')} value={n(stats.byMode.workshop)} />
@@ -158,7 +158,7 @@ export function WorkshopStatsView({
         </Section>
       </div>
 
-      <div className="grid gap-4 tab:grid-cols-2">
+      <div className="card-rows grid gap-4 tab:grid-cols-2">
         <Section title={t('section_estimates')}>
           <dl className="space-y-1 text-sm">
             <Pair
@@ -262,8 +262,8 @@ export function WorkshopStatsView({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={portalCard}>
-      <h3 className="mb-3 font-heading text-base font-extrabold text-ink tab:min-h-12">{title}</h3>
-      {children}
+      <h3 className="mb-3 font-heading text-base font-extrabold text-ink">{title}</h3>
+      <div>{children}</div>
     </section>
   );
 }
