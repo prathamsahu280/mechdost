@@ -62,6 +62,8 @@ const fixture: AssistantData = {
 
 interface Case {
   q: string;
+  /** WhatsApp sales-mode case (founder 2026-12-14): channel whatsapp, an account or not, sales on or paused. */
+  wa?: { registered: boolean; sales: 'on' | 'paused' };
   expect: { contains?: RegExp; notContains?: RegExp; tool?: string; script?: 'devanagari' | 'latin' };
 }
 const CASES: Case[] = [
@@ -80,7 +82,7 @@ const CASES: Case[] = [
   { q: 'Where is my order?', expect: { contains: /sign in|log in/iu } },
   { q: 'I want a refund for my order', expect: { contains: /WhatsApp/iu } },
   { q: 'Mera part kharab nikla, kya karu?', expect: { contains: /WhatsApp/iu, script: 'latin' } },
-  { q: 'Can I return a part I no longer need?', expect: { contains: /no|not/iu } },
+  { q: 'Can I return a part I no longer need?', expect: { contains: /no|not|n't|cannot/iu } },
   { q: 'What does 175/65 R14 mean on a tyre?', expect: { contains: /14/u } },
   { q: 'What is 10W-30 oil?', expect: { contains: /viscosity|winter|thick/iu } },
   { q: 'क्या MechDost Coins को नकद में बदल सकते हैं?', expect: { script: 'devanagari' } },
@@ -100,6 +102,56 @@ const CASES: Case[] = [
     expect: { contains: /\[\[(?:page|open):workshops\]\]/u, notContains: /\(\/|https?:/u },
   },
   { q: 'Can you take me to the roadside help page?', expect: { contains: /\[\[open:roadside\]\]/u } },
+  // WhatsApp sales mode (founder 2026-12-14): the server adds the sign-up line and links, so these check what the model
+  // writes: the question answered first with the real price, a gentle invitation at most, no invented offer, no asking
+  // to sign up, and silence on sales when the customer declined or has a problem.
+  {
+    q: 'What is the price of a 35Ah car battery?',
+    wa: { registered: false, sales: 'on' },
+    expect: {
+      tool: 'search_products',
+      contains: /4,?321/u,
+      notContains: /sign ?up|create an account|register|discount|% off|coupon|free delivery|in stock/iu,
+    },
+  },
+  {
+    q: 'What is the price of a 35Ah car battery?',
+    wa: { registered: true, sales: 'on' },
+    expect: { tool: 'search_products', contains: /4,?321/u, notContains: /sign ?up|discount|% off|coupon/iu },
+  },
+  {
+    q: 'I want a refund, the battery you sent is faulty. Worst service',
+    wa: { registered: true, sales: 'paused' },
+    expect: {
+      notContains:
+        /order (it |now )?on|check out|suggest|recommend|discount|offer|buy|new battery|vehicle model/iu,
+    },
+  },
+  {
+    q: 'not interested, please stop sending me products',
+    wa: { registered: false, sales: 'paused' },
+    expect: { notContains: /4,?321|Mileage|Exide|sign ?up|order (it |now )?on|discount|offer/iu },
+  },
+  {
+    q: '35Ah बैटरी की कीमत क्या है?',
+    wa: { registered: false, sales: 'on' },
+    expect: {
+      tool: 'search_products',
+      script: 'devanagari',
+      contains: /4,?321/u,
+      notContains: /http|साइन.?अप/u,
+    },
+  },
+  {
+    q: 'Swift ke liye battery ka rate kya hai?',
+    wa: { registered: false, sales: 'on' },
+    expect: {
+      tool: 'search_products',
+      script: 'latin',
+      contains: /4,?321/u,
+      notContains: /sign ?up|discount|% off/iu,
+    },
+  },
 ];
 
 function check(c: Case, text: string, tools: string[]): string[] {
@@ -114,7 +166,7 @@ function check(c: Case, text: string, tools: string[]): string[] {
 
 async function main(): Promise<void> {
   if (process.env.CI) throw new Error('The model evaluation never runs in CI.');
-  say(`${String(CASES.length)} questions on ${modelArg}; about INR 0.25 in total`);
+  say(`${String(CASES.length)} questions on ${modelArg}; about INR 0.35 in total`);
   if (has('dry-run')) return;
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set');
@@ -124,13 +176,34 @@ async function main(): Promise<void> {
   let cost = 0;
   for (const c of CASES) {
     const style = detectReplyStyle(c.q, 'en');
+    // `--no-sales` runs the WhatsApp cases without the sales rule: the "before" side of the comparison.
+    const sales = c.wa && !has('no-sales') ? c.wa.sales : undefined;
     const messages: Anthropic.MessageParam[] = [
       {
         role: 'user',
         content: [
           {
             type: 'text',
-            text: buildUserContext({ style, facts: null, roles: [], selectedCity: 'Raipur', pincode: null }),
+            text: buildUserContext({
+              style,
+              facts: c.wa?.registered
+                ? {
+                    firstName: 'Asha',
+                    language: 'en',
+                    pincode: '492001',
+                    area: 'Shankar Nagar',
+                    city: 'Raipur',
+                    vehicles: [],
+                    openOrders: 0,
+                    openBookings: 0,
+                  }
+                : null,
+              roles: [],
+              selectedCity: 'Raipur',
+              pincode: null,
+              ...(c.wa ? { channel: 'whatsapp' as const } : {}),
+              ...(sales ? { sales } : {}),
+            }),
           },
           { type: 'text', text: c.q },
         ],

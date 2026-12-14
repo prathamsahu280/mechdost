@@ -690,3 +690,21 @@ shop lists the brand or category), `sell_on_order_rejected_no_shop {orderCode, r
 Client `locality_search {len, results}` (someone typed an area name in a PIN field: how many characters, how many suggestions
 came back; never the text) and `locality_pick {kind: post_office|neighbourhood|alias}` (a suggestion was chosen). Registered in
 `packages/shared/src/analytics.ts`. They answer "which kinds of names do customers use" and how often a search finds nothing.
+
+## WhatsApp bot attribution (2026-12-14, founder: "so we can know the whatsapp bots conversion rates")
+
+- **UTM convention for the bot's links:** `utm_source=whatsapp`, `utm_medium=bot`, `utm_campaign=assistant`,
+  `utm_content=signup|product|faq|order|support|page` (`tagBotUrl`, `packages/shared/src/utm.ts`; spec 18 "Sales mode").
+  Codes only; never a phone number or user id.
+- **Landing:** the existing traffic-source capture (`classifyTrafficSource`) already puts `srcGroup: whatsapp` and the UTM codes on the first
+  `page_view` of a tab session; `utmContent` is new (`page_view.utmContent`). Admin → Analytics → Growth already breaks sessions, visitors and funnels down by source group, so bot visits show as `whatsapp`.
+- **First touch (consented visitors only):** `apps/web/src/lib/first-touch.ts` keeps the first campaign's UTM codes for 30 days in
+  device storage, only after the visitor allowed analytics (held in memory before that), deleted when consent is withdrawn
+  (`forgetVisitor`). It is attached as `ftSource`, `ftMedium`, `ftCampaign`, `ftContent` (optional, UTM codes) to the client
+  events `auth_signup_completed` and `purchase_submitted`, so bot link visit → sign-up → order is one query on `events`
+  (and in PostHog) by `ftSource = whatsapp AND ftMedium = bot`. The authoritative server events `auth_signup_completed` and
+  `purchase` are not attributed (the API never sees the browser's first touch); count them from the client events or
+  by the visitor's day. Pseudonymous: no PII in any prop (hard rule 16).
+- **Server events:** `assistant_signup_invited {channel: 'whatsapp'}`, `assistant_products_suggested {channel, count, slugs[]}`.
+- **Admin view:** no new screen. The Growth tab's source dimension shows `whatsapp` (group) but not the medium / campaign / content split;
+  a bot-only conversion card would need a new roll-up dimension (queued as Q-WA-UTM-1).

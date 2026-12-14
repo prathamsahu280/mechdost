@@ -1,6 +1,7 @@
 import {
   assistantSpendToday,
   assistantUserFacts,
+  globalFlagSetting,
   globalIntSetting,
   insertQuestions,
   listActiveFaqs,
@@ -28,6 +29,8 @@ export interface AssistantSettings {
   dailyMessages: number;
   userDailyMessages: number;
   maxTurns: number;
+  /** `whatsapp.ai_sales_mode` (founder 2026-12-14): product suggestions and the sign-up invite on WhatsApp. */
+  salesMode: boolean;
 }
 
 export interface FaqSnapshot {
@@ -153,6 +156,7 @@ export function createAssistantRuntime(
         dailyMessages: await globalIntSetting(db, 'assistant.daily_messages'),
         userDailyMessages: await globalIntSetting(db, 'assistant.user_daily_messages'),
         maxTurns: await globalIntSetting(db, 'assistant.max_turns'),
+        salesMode: await globalFlagSetting(db, 'whatsapp.ai_sales_mode'),
       })),
     userFacts: (userId) => facts.getOrLoad(userId, () => assistantUserFacts(db, userId)),
     flush: async () => {

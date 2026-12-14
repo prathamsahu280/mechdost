@@ -350,6 +350,10 @@ export const OPERATIONAL_SETTINGS = {
   // Off (founder 2026-12-07): no WhatsApp support tickets; the assistant answers every message and, when it cannot
   // help, gives the support phone number instead of promising a reply in the chat.
   'whatsapp.ai_tickets': { kind: 'boolean', default: true, globalOnly: true },
+  // Sales mode (founder 2026-12-14): after answering, the assistant suggests products and invites unknown numbers to sign
+  // up once. Off = answers only. The wording of the sign-up line is in the locale files; extra promotion wording goes in
+  // Admin → Chatbot → Notes.
+  'whatsapp.ai_sales_mode': { kind: 'boolean', default: true, globalOnly: true },
   'garage_ai.daily_site_calls': { kind: 'int', min: 0, max: 100_000, default: 1_000, globalOnly: true },
   'garage_ai.asks_per_user_day': { kind: 'int', min: 0, max: 500, default: 20, globalOnly: true },
   'garage_ai.summaries_per_user_day': { kind: 'int', min: 0, max: 200, default: 10, globalOnly: true },

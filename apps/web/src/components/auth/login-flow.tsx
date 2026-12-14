@@ -54,6 +54,7 @@ import { waitMessage, waitRemaining } from '@/lib/auth/signin-wait';
 import { shake } from '@/lib/shake';
 import { PasswordField, authInput, authInputBase } from './password-field';
 import { SessionEndedNotice } from './session-ended-notice';
+import { firstTouchProps } from '@/lib/first-touch';
 import { IconTile, type IconGlyph } from '../ui/icon-tile';
 import type { IconTone } from '@/lib/icon-tones';
 
@@ -415,7 +416,7 @@ export function LoginFlow() {
     track('click', { id: event, path: window.location.pathname });
     // Growth analytics (2026-12-01): sign-in and sign-up success, by method and kind of account; never who.
     const path = window.location.pathname;
-    if (event === 'sign_up') track('auth_signup_completed', { path });
+    if (event === 'sign_up') track('auth_signup_completed', { path, ...firstTouchProps() });
     else if (event.startsWith('login_') || event === 'password_reset_phone') {
       track('auth_signin_completed', {
         method:
@@ -1098,7 +1099,7 @@ export function LoginFlow() {
       if (uid) writeWelcome(browserStore(), { uid, now: Date.now() });
       setCreated({ account: adoptRealAccount({ ...saved, name }), email });
       track('click', { id: 'sign_up', path: window.location.pathname });
-      track('auth_signup_completed', { path: window.location.pathname });
+      track('auth_signup_completed', { path: window.location.pathname, ...firstTouchProps() });
       goTo('signup-done');
       return undefined;
     });

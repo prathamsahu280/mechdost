@@ -3625,3 +3625,7 @@ proposal only (Q-AUDIT-2). R2 vehicle photo bucket unreachable at start: Q-AUDIT
 Read WhatsApp senders and staff buttons, refunds, savings, area search, cart/reorder, admin counts, recently viewed and roadside mechanics.
 One real bug: `cleanParam` could cut an emoji in half, and the lone surrogate fails the outbox jsonb insert (and the change that queued the alert).
 Fixed with a test. Write-up: `docs/qa/code-audit-2026-12-14.md`.
+
+## 2026-12-14 - WhatsApp assistant sales mode + UTM tags (builder; branch worktree-agent-a4f7920af49335f06; not pushed)
+
+- Sales mode (`whatsapp.ai_sales_mode`, default on): sign-up invite once per conversation for unknown numbers, product suggestions after the answer, pause rules (no / complaint / order problem / hand-off), server events. Every bot link tagged with UTM through `packages/shared/src/utm.ts`; web first-touch capture on sign-up and order events. Eval: 6 sales cases added. Specs 18 and 12, decisions, questions Q-WA-SALES-1 and Q-WA-UTM-1 updated. Needs the lead's merge and a deploy; no migration.

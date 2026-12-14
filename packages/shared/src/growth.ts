@@ -19,6 +19,8 @@ export interface TrafficSource {
   utmSource?: string;
   utmMedium?: string;
   utmCampaign?: string;
+  /** Which link inside a campaign (the WhatsApp bot: signup|product|faq|order|support|page). */
+  utmContent?: string;
   refHost?: string;
 }
 
@@ -47,6 +49,7 @@ export function classifyTrafficSource(input: {
   const utmSource = utm(params.get('utm_source'));
   const utmMedium = utm(params.get('utm_medium'));
   const utmCampaign = utm(params.get('utm_campaign'));
+  const utmContent = utm(params.get('utm_content'));
   let refHost: string | undefined;
   try {
     const h = input.referrer ? new URL(input.referrer).hostname.toLowerCase().replace(/^www\./u, '') : '';
@@ -69,6 +72,7 @@ export function classifyTrafficSource(input: {
       utmSource,
       ...(utmMedium ? { utmMedium } : {}),
       ...(utmCampaign ? { utmCampaign } : {}),
+      ...(utmContent ? { utmContent } : {}),
       ...(refHost ? { refHost } : {}),
     };
   }
@@ -324,4 +328,49 @@ export function median(values: readonly number[]): number | null {
   const s = [...values].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
   return s.length % 2 === 1 ? (s[mid] ?? null) : Math.round(((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2);
+}
+
+// ── First touch (browser, consented visitors only): the campaign that first brought the visitor ─────────────────────
+
+/** The UTM codes of a visitor's first campaign visit, as sent on sign-up and order events (`ft` prefix). */
+export interface FirstTouch {
+  ftSource: string;
+  ftMedium?: string;
+  ftCampaign?: string;
+  ftContent?: string;
+}
+
+/** A first touch from a landing URL's query string: only when it carries a valid `utm_source`, else null. */
+export function firstTouchFromSearch(search: string): FirstTouch | null {
+  const params = new URLSearchParams(search);
+  const ftSource = utm(params.get('utm_source'));
+  if (!ftSource) return null;
+  const ftMedium = utm(params.get('utm_medium'));
+  const ftCampaign = utm(params.get('utm_campaign'));
+  const ftContent = utm(params.get('utm_content'));
+  return {
+    ftSource,
+    ...(ftMedium ? { ftMedium } : {}),
+    ...(ftCampaign ? { ftCampaign } : {}),
+    ...(ftContent ? { ftContent } : {}),
+  };
+}
+
+/** Re-validates a stored first touch (storage can be edited by the visitor): a clean object or null. */
+export function parseFirstTouch(raw: unknown): FirstTouch | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const code = (v: unknown) =>
+    typeof v === 'string' && UTM_CODE.test(v) && !/\d{7,}/u.test(v) ? v : undefined;
+  const ftSource = code(r.ftSource);
+  if (!ftSource) return null;
+  const ftMedium = code(r.ftMedium);
+  const ftCampaign = code(r.ftCampaign);
+  const ftContent = code(r.ftContent);
+  return {
+    ftSource,
+    ...(ftMedium ? { ftMedium } : {}),
+    ...(ftCampaign ? { ftCampaign } : {}),
+    ...(ftContent ? { ftContent } : {}),
+  };
 }

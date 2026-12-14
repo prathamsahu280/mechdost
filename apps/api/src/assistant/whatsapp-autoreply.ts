@@ -3,6 +3,7 @@ import {
   claimWhatsAppAiReply,
   finishWhatsAppAiReply,
   markWhatsAppAiSending,
+  recordServerEvent,
   mediaPromptSentSince,
   recoverStaleWhatsAppAiReplies,
   whatsAppAiRepliesDue,
@@ -13,8 +14,10 @@ import {
   type Tx,
 } from '@mechdost/db/repo';
 import { detectReplyStyle, type ReplyStyle } from '@mechdost/shared/assistant';
+import { alreadyInvited, salesAllowed } from '@mechdost/shared/assistant-sales';
 import {
   WA_CONVERSATION_MS,
+  WA_SERVICE_WINDOW_MS,
   WA_MEDIA_PROMPT_GAP_MS,
   insideServiceWindow,
   parseWaPickId,
@@ -27,6 +30,7 @@ import { RateLimitUnavailable, type RateLimiter, type RateRule } from '../rate-l
 import { answerQuestion, fixedText, mentionsSupport, type AnswerTurn } from './answer';
 import type { AssistantModel } from './provider';
 import type { AssistantRuntime } from './runtime';
+import { signupLine, withSignupLine } from './sales';
 import type { AssistantData } from './tools';
 import {
   buildWhatsAppReply,
@@ -106,6 +110,22 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
   const skip = (outcome: WaAiOutcome, release = handBack) =>
     finish({ status: 'skipped', outcome, release, style });
 
+  // Sales mode (founder 2026-12-14): what this reply carried, recorded as server events once it is sent.
+  const sold = { invited: false, products: [] as string[] };
+  const recordSales = async () => {
+    try {
+      if (sold.invited)
+        await recordServerEvent(deps.db, 'assistant_signup_invited', { props: { channel: 'whatsapp' } });
+      if (sold.products.length > 0)
+        await recordServerEvent(deps.db, 'assistant_products_suggested', {
+          userId: job.userId,
+          props: { channel: 'whatsapp', count: sold.products.length, slugs: sold.products.slice(0, 10) },
+        });
+    } catch (err) {
+      log('warn', 'assistant_sales_event_failed', { jobId: job.id, ...safeError(err) });
+    }
+  };
+
   const send = async (
     body: string,
     outcome: WaAiOutcome,
@@ -119,6 +139,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       const { providerId } = await deps.send(job.phone, body, interactive, preview);
       step('sent');
       await finish({ status: 'sent', outcome, reply: body, providerId, style, ...extra });
+      await recordSales();
     } catch (err) {
       // Never retried: Meta may have delivered it. A person answers instead.
       const code = err instanceof ChannelError ? err.code : 'send_error';
@@ -210,6 +231,25 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       ]),
       { role: 'user', text: question },
     ];
+    // Sales mode: the whole 24-hour conversation decides whether promotion is allowed (one "no" or a complaint ends it)
+    // and whether the sign-up invite went already; only a number with no account is ever invited.
+    let sales: 'on' | 'paused' | undefined;
+    let invite: string | null = null;
+    if ((await deps.runtime.settings()).salesMode) {
+      const day = await whatsAppConversation(deps.db, {
+        threadId: job.threadId,
+        excludeId: job.id,
+        since: new Date(now.getTime() - WA_SERVICE_WINDOW_MS),
+      });
+      sales = salesAllowed(
+        question,
+        day.map((h) => h.question),
+      )
+        ? 'on'
+        : 'paused';
+      if (sales === 'on' && job.userId === null && !alreadyInvited(day.map((h) => h.reply)))
+        invite = signupLine(style, deps.siteOrigin, style === 'hi' ? 'hi' : job.language);
+    }
     const r = await answerQuestion(
       { model: deps.model, runtime: deps.runtime, data: deps.data, limiter: deps.limiter },
       {
@@ -223,6 +263,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         partnerRoles: [],
         navRoles: job.userId ? ['customer'] : [],
         requestId: job.id,
+        ...(sales ? { sales } : {}),
       },
     );
     if (r.handoff) {
@@ -252,6 +293,18 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     // 2+ products → a list message; one product → its link preview card; else a page as a tappable button
     // (founder 2026-12-07). WhatsApp cannot show two of these in one message.
     const out = buildWhatsAppReply(r, style, deps.siteOrigin);
+    // The invite and the product suggestion only follow a real answer (hand-offs returned above): never a cap, order lookup or paused sales.
+    const selling = sales === 'on' && (r.kind === 'answer' || r.kind === 'faq');
+    const orderLookup = r.tools.some((t) => t === 'my_orders' || t === 'my_service_requests');
+    const addInvite = (body: string, interactive: boolean): string => {
+      if (!selling || orderLookup || !invite) return body;
+      const joined = withSignupLine(body, invite, interactive);
+      if (joined === null) return body;
+      sold.invited = true;
+      return joined;
+    };
+    if (selling && !orderLookup)
+      sold.products = productListRows(r.cards).flatMap((row) => parseWaPickId(row.id) ?? []);
     // Exactly one product: the same photo card as a tapped list row, with the model's sentence as its intro
     // (founder 2026-12-09). No detail (gone, hidden) keeps the plain "View product" button.
     const only = productListRows(r.cards);
@@ -263,11 +316,16 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         photoUrl: waPhotoUrl(detail.photoId, deps.apiOrigin),
         intro: r.reply,
       });
-      await send(card.body, 'answer', { release: false, tools: r.tools.length, format: 'pick' }, card.button);
+      await send(
+        addInvite(card.body, true),
+        'answer',
+        { release: false, tools: r.tools.length, format: 'pick' },
+        card.button,
+      );
       return;
     }
     await send(
-      out.body,
+      addInvite(out.body, out.extra !== undefined),
       r.kind === 'faq' ? 'faq' : 'answer',
       { release: false, tools: r.tools.length, format: out.kind },
       out.extra,

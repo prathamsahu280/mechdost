@@ -1,3 +1,4 @@
+import { tagBotUrl } from '@mechdost/shared/utm';
 import { describe, expect, it } from 'vitest';
 import { formatWhatsAppReply, pickWhatsAppButton } from '../src/assistant/whatsapp-format';
 import { createWhatsAppTextSender } from '../src/notify/whatsapp';
@@ -45,7 +46,7 @@ describe('WhatsApp link button', () => {
     expect(pickWhatsAppButton(r, O)).toEqual({
       href: '/roadside',
       label: 'Open Roadside help',
-      url: `${O}/roadside`,
+      url: tagBotUrl(`${O}/roadside`, 'page'),
     });
   });
 
@@ -53,7 +54,7 @@ describe('WhatsApp link button', () => {
     expect(pickWhatsAppButton(answer([link({})]), O)).toEqual({
       href: '/workshops',
       label: 'Find workshops',
-      url: `${O}/workshops`,
+      url: tagBotUrl(`${O}/workshops`, 'page'),
     });
   });
 
@@ -75,7 +76,7 @@ describe('WhatsApp link button', () => {
       cards: [],
       faqLink: null,
     };
-    expect(formatWhatsAppReply(r, O)).toContain(`Find workshops (${O}/workshops)`);
+    expect(formatWhatsAppReply(r, O)).toContain(`Find workshops (${tagBotUrl(`${O}/workshops`, 'page')})`);
     const withButton = formatWhatsAppReply(r, O, '/workshops');
     expect(withButton).not.toContain(`${O}/workshops`);
     expect(withButton).toContain('Find workshops and share');
@@ -133,7 +134,7 @@ describe('FAQ answers (founder 2026-12-07: "how do I book a workshop" came witho
     expect(pickWhatsAppButton(faq, O)).toEqual({
       href: '/workshops',
       label: 'Find workshops',
-      url: `${O}/workshops`,
+      url: tagBotUrl(`${O}/workshops`, 'faq'),
     });
   });
   it('and is not repeated as an address line', () => {

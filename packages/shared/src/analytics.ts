@@ -611,6 +611,12 @@ export interface ServerEventProps
   refund_requested_after_close: { refundId: string; paymentId: string; amountPaise: number };
   /** A credit note was issued for a processed refund of an invoiced order. */
   credit_note_issued: { refundId: string; creditNoteNumber: string; totalPaise: number };
+  /**
+   * WhatsApp assistant sales mode (founder 2026-12-14, spec 18): recorded after the reply was sent. Counts and product
+   * slugs only (the public product identifier), never the message, the phone number or the invite text.
+   */
+  assistant_signup_invited: { channel: 'whatsapp' };
+  assistant_products_suggested: { channel: 'whatsapp'; count: number; slugs: string[] };
   /** "Sign out of all devices" (founder 2026-11-28): the person ended every session of their own account. No props. */
   account_signed_out_all: Record<string, never>;
   /** Change password (founder 2026-11-29): whether the person also signed out their other devices. No password data. */
@@ -840,6 +846,13 @@ const id = z
   .refine((v) => !/\d{7,}/u.test(v), 'looks like a phone number');
 const path = ANALYTICS_PATH;
 const utmCode = z.string().regex(UTM_CODE);
+/** First campaign visit of a consented visitor (WhatsApp bot conversion, founder 2026-12-14): UTM codes only. */
+const FIRST_TOUCH_SHAPE = {
+  ftSource: utmCode.optional(),
+  ftMedium: utmCode.optional(),
+  ftCampaign: utmCode.optional(),
+  ftContent: utmCode.optional(),
+};
 
 /** A stage duration in whole milliseconds (capped at 10 minutes). */
 const AUTH_MS = z.number().int().min(0).max(600_000);
@@ -864,6 +877,7 @@ export const CLIENT_EVENT_SCHEMAS = {
       utmSource: utmCode.optional(),
       utmMedium: utmCode.optional(),
       utmCampaign: utmCode.optional(),
+      utmContent: utmCode.optional(),
       refHost: z.string().regex(HOST).optional(),
       // Engaged seconds of the page view before this one in the tab (no extra event for in-site navigation).
       prevSection: z.enum(PAGE_SECTIONS).optional(),
@@ -885,7 +899,7 @@ export const CLIENT_EVENT_SCHEMAS = {
     .object({ kind: z.enum(['signup', 'reset', 'staff']), resend: z.boolean(), path })
     .strict(),
   auth_code_verified: z.object({ kind: z.enum(['signup', 'reset', 'staff']), path }).strict(),
-  auth_signup_completed: z.object({ path }).strict(),
+  auth_signup_completed: z.object({ path, ...FIRST_TOUCH_SHAPE }).strict(),
   auth_signin_completed: z
     .object({
       method: z.enum(['password', 'staff_code', 'phone_reset']),
@@ -1142,6 +1156,7 @@ export const CLIENT_EVENT_SCHEMAS = {
       valuePaise: z.number().int().min(0),
       demo: z.boolean(),
       businessPurchase: z.boolean(),
+      ...FIRST_TOUCH_SHAPE,
     })
     .strict(),
   booking_started: z.object({ workshop: id }).strict(),

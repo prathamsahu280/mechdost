@@ -7,6 +7,7 @@ import { track } from '@/lib/analytics';
 import type * as EngagementModule from '@/lib/engagement';
 import { rememberErrorCopy } from '@/lib/error-copy';
 import { startErrorReporting } from '@/lib/error-reporting';
+import { rememberFirstTouch } from '@/lib/first-touch';
 import { stripLocale, type SiteLocale } from '@/lib/locale-path';
 
 // One engagement timer per tab (growth analytics, 2026-12-01): visible seconds per page view, no extra request. Loaded
@@ -38,6 +39,7 @@ export function AnalyticsListener({ locale }: { locale: SiteLocale }) {
     // tab session carries its traffic source; every view carries the previous page's engaged seconds.
     const path = stripLocale(pathname);
     // Never dropped: a quick next navigation still records this view (its own effect queues behind it).
+    rememberFirstTouch();
     void loadEngagement().then((m) => {
       track('page_view', { path, locale, ...m.sessionSource(), ...(engagement?.pageView(path) ?? {}) });
     });

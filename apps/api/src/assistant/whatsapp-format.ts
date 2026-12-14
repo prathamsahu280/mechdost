@@ -12,6 +12,7 @@ import {
   clipWaText,
   waPickId,
 } from '@mechdost/shared/whatsapp-autoreply';
+import { botContentForPath, tagBotUrl, type BotUtmContent } from '@mechdost/shared/utm';
 import type { WhatsAppLinkButton, WhatsAppListMessage, WhatsAppListRow } from '../notify/whatsapp';
 import type { AnswerResult } from './answer';
 import { categoryLabel, productListBody } from './list-body';
@@ -94,10 +95,14 @@ const plain = (text: string) => neutraliseLinkable(toWhatsAppMarks(text));
 /** A strict site path; the only query allowed is a shop category (`/shop?category=lubricants`, 2026-12-08). */
 const SITE_PATH = /^\/(?!\/)[A-Za-z0-9/_.-]{0,200}(?:\?category=[a-z0-9-]{1,40})?$/u;
 
-/** `https://mechdost.com/path` for a strict site path, else null (never a model-written or foreign address). */
-export function siteUrl(origin: string, path: string): string | null {
+/**
+ * `https://mechdost.com/path?utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_content=…` for a strict site
+ * path, else null (never a model-written or foreign address). Every link the bot sends is built here, so every one is
+ * tagged (founder 2026-12-14, `@mechdost/shared/utm`); `content` defaults from the path, an FAQ answer's link says `faq`.
+ */
+export function siteUrl(origin: string, path: string, content?: BotUtmContent): string | null {
   if (!SITE_PATH.test(path) || path.includes('..')) return null;
-  return `${origin.replace(/\/+$/u, '')}${path}`;
+  return tagBotUrl(`${origin.replace(/\/+$/u, '')}${path}`, content ?? botContentForPath(path));
 }
 
 /** Markdown the model may still write → WhatsApp formatting. */
@@ -122,10 +127,16 @@ export function pickWhatsAppButton(
   origin: string,
 ): { href: string; label: string; url: string } | null {
   // A saved FAQ answer's own link is a candidate too (founder 2026-12-07: "how do I book a workshop" had no button).
-  const faq = r.faqLink ? [{ href: r.faqLink.href, label: r.faqLink.label, action: null, open: false }] : [];
-  const ordered = [...r.links.filter((l) => l.open), ...r.links.filter((l) => !l.open), ...faq];
+  const faq = r.faqLink
+    ? [{ href: r.faqLink.href, label: r.faqLink.label, action: null, open: false, faq: true }]
+    : [];
+  const ordered = [
+    ...r.links.filter((l) => l.open),
+    ...r.links.filter((l) => !l.open),
+    ...faq,
+  ] as ((typeof r.links)[number] & { faq?: boolean })[];
   for (const l of ordered) {
-    const url = siteUrl(origin, l.href);
+    const url = siteUrl(origin, l.href, l.faq ? 'faq' : undefined);
     if (!url) continue;
     const label = [l.action, l.label]
       .map((t) => (t ? plain(t).trim() : ''))
@@ -191,7 +202,7 @@ export function formatWhatsAppReply(
     if (url) extra.push(`• ${title}${subtitle ? ` (${subtitle})` : ''}: ${url}`);
   }
   if (r.faqLink && r.faqLink.href !== buttonHref) {
-    const url = siteUrl(origin, r.faqLink.href);
+    const url = siteUrl(origin, r.faqLink.href, 'faq');
     if (url) extra.push(`${plain(r.faqLink.label).trim()}: ${url}`);
   }
   const body = [text.trim(), ...(extra.length ? ['', ...extra] : [])].join('\n');
@@ -433,7 +444,7 @@ export function formatWhatsAppPick(
     body: clipWaText(lines.join('\n'), WA_INTERACTIVE_BODY_MAX),
     button: {
       label: clipWaText(waText(style, 'card_view'), WA_BUTTON_LABEL_MAX),
-      url: siteUrl(origin, path) ?? `${origin}/shop`,
+      url: siteUrl(origin, path) ?? tagBotUrl(`${origin.replace(/\/+$/u, '')}/shop`, 'product'),
       header: photo ? { image: photo } : { text: clipWaText(name, WA_HEADER_TEXT_MAX) },
     },
   };

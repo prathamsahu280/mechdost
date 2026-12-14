@@ -1,4 +1,5 @@
 import { redactPath } from '@mechdost/shared/analytics-path';
+import { forgetFirstTouch } from './first-touch';
 import { analyticsAllowed, CONSENT_KEY, CONSENT_VERSION, onConsentChange } from './consent';
 
 /**
@@ -81,6 +82,7 @@ function wire() {
 
 function forgetVisitor() {
   outbox.length = 0;
+  forgetFirstTouch();
   try {
     window.localStorage.removeItem(VISITOR_KEY);
     window.sessionStorage.removeItem(VISITOR_KEY);
