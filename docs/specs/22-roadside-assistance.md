@@ -255,3 +255,7 @@ and, with no workshop in its own radius, rings `staff.rsa_needs_routing`. Staff 
 city when none is in radius (mechanics when `roadside.mechanics_enabled`). Decline/timeout/no responder: back to staff, cancel
 refunds the advance. Worker sweep `alertUnassignedRsa` re-alerts staff after `roadside.unassigned_alert_minutes` (default 45), once
 per request version, never cancels. With the setting off the 2026-12-09 rule applies. Tests: `packages/db/test/roadside-open-state.test.ts`.
+
+### 2026-12-15 (Q-AUDIT-1 item 3)
+
+Switching roadside off is the "Take roadside jobs" switch; the opt-in always needs at least one vehicle type (1-3), one problem type and a radius of 1-50 km (API 400). The workshop form names the missing list (`roadside.err_optInVehicles`, `err_optInProblems`, `err_optInRadius`) before sending.

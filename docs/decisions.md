@@ -7181,3 +7181,10 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 - Founder 2026-12-14: "open it to all customers and also make it like sale oriented so it tries to get more customers to sign up and also to promote products to them" and "we will add utm links from the whatsapp atleast, so basically the users that come from the whatsapp bot messages, so we can know the whatsapp bots conversion rates".
 - Decided: the auto-reply stays on for everyone; admin switch `whatsapp.ai_sales_mode` (default on) adds product suggestions (max three, real catalogue names and prices) and one server-built sign-up invite per conversation for numbers with no account. The question is always answered first; sales stop after a "no", a complaint, an order/money problem, a hand-off or ticket; no outbound marketing, no templates (24-hour window unchanged); no invented offers, prices, stock or delivery promises.
 - Every link the bot sends carries `utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_content=<signup|product|faq|order|support|page>` through one shared helper; the web keeps a consented, 30-day first touch and attaches it to the client sign-up and order events. Own analytics events `assistant_signup_invited`, `assistant_products_suggested`. Admin editing of the invite wording is not built (no text setting type); the wording is in the locale files and extra promotion facts go through Admin → Chatbot → Notes (queued as Q-WA-SALES-1). Spec 18 "Sales mode", spec 12 "WhatsApp bot attribution".
+
+## 2026-12-15 - Audit follow-ups (Q-AUDIT-1)
+
+- Support phone and WhatsApp number are admin settings in Company details (hard rule 8); the built-in numbers in `lib/site.ts` are only defaults. WhatsApp follows the phone when not set.
+- A roadside bill question opens only through `POST /roadside/requests/:code/dispute` (ownership + city switch); the generic ticket route refuses the kind (422 USE_ROADSIDE_DISPUTE).
+- Idempotent Ustaad creates replay once on the idem unique index instead of answering 409.
+- Ustaad upload route limit is a flood guard (300/day) above the admin setting; the setting is enforced by the repository counters.

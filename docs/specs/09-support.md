@@ -178,3 +178,8 @@ creates the ticket through `createSupportTicket` (same daily limit, first-reply 
 it to the Ustaad report; the support form never offers it (`INTERNAL_TICKET_KINDS` in `packages/db`, filtered out of
 the Account → Support picker). Staff answer it in the inbox like any ticket and decide the appeal itself in Admin →
 Ustaad → Appeals.
+
+### 2026-12-15 (Q-AUDIT-1 item 6)
+
+- A deletion request without a note opens with a system first message (`DELETION_DEFAULT_NOTE`, en + hi by the customer's language), so the thread is never empty.
+- A roadside bill question (`rsa_bill_dispute`) opens only through `POST /v1/roadside/requests/{code}/dispute` (ownership, `billDisputeEnabled` per city, one open per bill); `POST /v1/support/tickets` refuses that kind with 422 `USE_ROADSIDE_DISPUTE`.

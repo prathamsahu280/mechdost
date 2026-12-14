@@ -903,3 +903,7 @@ until staff switch it on after Meta approves the template. The bell message (Mes
 Settings (global only, Settings page): `ops.status_report_enabled` (default on) and `ops.status_report_hours` (1 to 12, default 2).
 The worker sends the report to the System health WhatsApp numbers every N hours between 08:00 and 22:00 IST and an email
 summary at 22:00 IST (runbook `monitoring.md`). Both settings are labelled in English and Hindi like every setting.
+
+### Support phone and WhatsApp number (2026-12-15, Q-AUDIT-1 item 7)
+
+Company details (Admin -> Settings) has a third group, "Support phone and WhatsApp": `supportPhone` and `supportWhatsapp` (Indian mobile, 10 digits or +91, cleaned to 10 digits; empty keeps the built-in number in `lib/site.ts`; WhatsApp follows the phone when empty). Public `GET /v1/company` returns them with the other filled fields; `contactFor` (`packages/shared/src/company.ts`) derives the shown number, `tel:` and `wa.me` forms. The locale layout passes them to client components through `ContactProvider` (`useContact`, `useWhatsappLink`); Server Components call `contactFacts()`. Not yet moved: the API's assistant answers and the email footer still print the built-in number.
