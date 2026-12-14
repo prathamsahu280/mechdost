@@ -59,16 +59,11 @@ export interface FakePg {
   /** Swallow only the next `n` queries, then behave again. */
   hangNext: (n: number) => void;
   connections: () => number;
-  /** Most queries ever waiting for their answer on ONE connection (2+ means postgres.js pipelined; 2026-12-14). */
-  maxInFlight: () => number;
   close: () => Promise<void>;
 }
 
-export async function startFakePg(
-  opts: { tls?: { key: string; cert: string }; answerDelayMs?: number } = {},
-): Promise<FakePg> {
+export async function startFakePg(opts: { tls?: { key: string; cert: string } } = {}): Promise<FakePg> {
   let queries = 0;
-  let maxInFlight = 0;
   let connections = 0;
   let hangRemaining = 0;
   let hangForever = false;
@@ -80,7 +75,6 @@ export async function startFakePg(
     connections += 1;
     let buf = Buffer.alloc(0);
     let phase: 'start' | 'ready' = 'start';
-    let inFlight = 0;
     let stream: net.Socket = raw;
     const onData = (chunk: Buffer) => {
       buf = Buffer.concat([buf, chunk]);
@@ -132,23 +126,15 @@ export async function startFakePg(
           if (hangRemaining > 0) hangRemaining -= 1;
           continue; // swallow: no answer, socket stays open
         }
-        inFlight += 1;
-        maxInFlight = Math.max(maxInFlight, inFlight);
-        const answer = () => {
-          inFlight -= 1;
-          stream.write(
-            Buffer.concat([
-              msg('1'),
-              msg('2'),
-              msg('n'),
-              msg('C', Buffer.from('SELECT 0\0')),
-              msg('Z', Buffer.from('I')),
-            ]),
-          );
-        };
-        // A slow server (answerDelayMs) leaves time for a client to pipeline a second query; answers stay in order.
-        if (opts.answerDelayMs) setTimeout(answer, opts.answerDelayMs * inFlight);
-        else answer();
+        stream.write(
+          Buffer.concat([
+            msg('1'),
+            msg('2'),
+            msg('n'),
+            msg('C', Buffer.from('SELECT 0\0')),
+            msg('Z', Buffer.from('I')),
+          ]),
+        );
       }
     };
     raw.on('data', onData);
@@ -159,7 +145,6 @@ export async function startFakePg(
     port,
     queries: () => queries,
     connections: () => connections,
-    maxInFlight: () => maxInFlight,
     hangAll: () => {
       hangForever = true;
     },

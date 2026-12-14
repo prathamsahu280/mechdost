@@ -34,17 +34,12 @@ export function tlsFor(url: string, env: Record<string, string | undefined> = pr
  * (prepare: false is required there) and the *session* pooler (5432) for migrations.
  */
 /**
- * TRULY one query at a time per connection behind the transaction pooler: `max_pipeline: 0` (ROOT CAUSE of the 2026-12-07,
- * 2026-12-11/12 and 2026-12-13/14 hangs, proven on the production server 2026-12-14). In postgres.js 3.4.9
- * `max_pipeline: 1` still sends a SECOND query down a busy connection (`execute` returns `sent.length < max_pipeline`
- * with the first query not counted in `sent`), and the Supavisor transaction pooler sometimes never answers that
- * pipelined query: on the server, bursts of 10 queries on a 2-connection pool hung 4/10, then 10/10, 10/10 with
- * `max_pipeline: 1`, and passed 10/10 every time with 0. With 0 a busy connection never takes another query; extra
- * queries wait in the pool's queue until a connection is free. `max_pipeline` is missing from postgres.js' types.
+ * One query at a time per connection behind the transaction pooler (live 2026-12-07): a query that fails while another
+ * is pipelined on the same postgres.js connection can leave it waiting forever, so every later query on it hangs (the
+ * worker jam after the WhatsApp deploy). `max_pipeline` is a postgres.js option missing from its type definitions.
  */
-export const POOLER_MAX_PIPELINE = 0;
 function pipelineOption(transactionPooler: boolean): Record<string, number> {
-  return { max_pipeline: transactionPooler ? POOLER_MAX_PIPELINE : 100 };
+  return { max_pipeline: transactionPooler ? 1 : 100 };
 }
 
 /** A pooled connection closes after this many idle seconds (egress 2026-12-08: was 20 s). */

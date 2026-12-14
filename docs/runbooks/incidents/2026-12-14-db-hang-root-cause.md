@@ -114,20 +114,3 @@ An uncached database GET probe in the host watchdog (`deploy/watchdog`): every 2
 reaches the handler (for example `/v1/geo/pincode/492001?_=<random>` through a path that bypasses the cache, or a signed-in
 route) and alert when it is not 200 within 3 s. The existing probes only hit cached or non-database URLs, which is why a
 poisoned key was invisible. Add `db_reply_timeout` count > 5 in 5 min to the in-process outage watchdog.
-
-## Update 2026-12-14 afternoon: the actual root cause (pipelining), proven on the server
-
-The "silent connection" above was real but incomplete. A read-only trial in a throwaway container on the production server
-showed WHY connections go quiet: postgres.js 3.4.9 with `max_pipeline: 1` still pipelines a second query onto a busy
-connection (`execute()` returns `sent.length < max_pipeline` while the running query is not in `sent`), and the Supavisor
-transaction pooler sometimes never answers that pipelined query. Bursts of 10 queries on a 2-connection pool:
-
-| setting                                   | burst 1 | burst 2 | burst 3 |
-| ----------------------------------------- | ------- | ------- | ------- |
-| `max_pipeline: 1` (live since 2026-12-07) | 4/10    | 0/10    | 0/10    |
-| `max_pipeline: 0`                         | 10/10   | 10/10   | 10/10   |
-
-Any burst larger than a pool's free connections could jam it, which fits every incident: the worker's 1-2 connection pools
-(2026-12-07), the API under load (2026-12-11/12) and the cache flights (2026-12-13/14). Fix: `POOLER_MAX_PIPELINE = 0` in
-`packages/db/src/client.ts`, plus the reply deadline as a backstop (with one query per connection it covers every case: a
-35 s query was cut at 30.0 s and the pool recovered in 97 ms on the server).

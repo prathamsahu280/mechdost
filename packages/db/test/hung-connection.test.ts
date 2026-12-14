@@ -123,32 +123,3 @@ describe('a connection that stops answering', () => {
     await expect(sql`select 1`).rejects.toBeDefined();
   });
 });
-
-/**
- * ROOT CAUSE 2026-12-14 (proven on the production server): postgres.js `max_pipeline: 1` still sends a second query down a
- * busy connection, and the Supavisor transaction pooler sometimes never answers it. Behind the pooler a connection must
- * carry ONE query at a time: a burst larger than the pool waits in the pool's queue instead.
- */
-describe('one query at a time per connection behind the pooler', () => {
-  it('a burst of 10 on a 2-connection pool never puts 2 queries on one connection', async () => {
-    const s = await server({ answerDelayMs: 30 });
-    const { sql } = createDb(url(s), { max: 2, transactionPooler: true });
-    ends.push(() => sql.end({ timeout: 0 }));
-    await sql`select 1`;
-    await Promise.all(Array.from({ length: 10 }, () => sql`select 1`));
-    expect(s.maxInFlight()).toBe(1);
-  });
-  it('BASELINE: max_pipeline 1 (the old setting) does pipeline a second query', async () => {
-    const s = await server({ answerDelayMs: 30 });
-    const sql = postgres(url(s), {
-      max: 2,
-      prepare: false,
-      ssl: false,
-      max_pipeline: 1,
-    } as Parameters<typeof postgres>[1]);
-    ends.push(() => sql.end({ timeout: 0 }));
-    await sql`select 1`;
-    await Promise.all(Array.from({ length: 10 }, () => sql`select 1`));
-    expect(s.maxInFlight()).toBeGreaterThanOrEqual(2);
-  });
-});
