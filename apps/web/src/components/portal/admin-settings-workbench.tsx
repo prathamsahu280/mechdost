@@ -612,7 +612,10 @@ function Row({
             className="min-h-11 w-full scroll-mb-32 rounded-input border border-input-border bg-surface px-3 tabular-nums text-[15px] font-bold text-ink aria-[invalid=true]:border-error tab:w-72"
           />
         ) : (
-          <div className="flex min-h-11 w-fit items-center gap-2 rounded-input border border-input-border bg-surface px-3 has-[[aria-invalid=true]]:border-error">
+          <div
+            data-focus-host
+            className="flex min-h-11 w-fit items-center gap-2 rounded-input border border-input-border bg-surface px-3 has-[[aria-invalid=true]]:border-error has-[input:focus-visible]:border-[var(--color-focus-field)]"
+          >
             {item.prefix ? (
               <span aria-hidden="true" className="text-sm font-bold text-muted">
                 {item.prefix}
