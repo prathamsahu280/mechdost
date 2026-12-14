@@ -311,7 +311,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
             </select>
           </div>
 
-          <nav aria-label={t('nav_label')} className="hidden tab:block">
+          <nav aria-label={t('nav_label')} className="hidden max-w-full min-w-0 tab:block">
             <ul className="no-scrollbar flex gap-2 overflow-x-auto pb-1 min-[1200px]:flex-wrap min-[1200px]:overflow-visible">
               {visible.map((c) => (
                 <Fragment key={c.id}>
