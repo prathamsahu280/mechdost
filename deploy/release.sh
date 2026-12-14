@@ -190,7 +190,10 @@ deploy_app() { # app
   log "$app: live slot '$old', starting '$new' with tag ${TAG:0:12}"
 
   set_env "$tagvar" "$TAG"
-  run docker compose pull --quiet "$svc"
+  # Pull only when the image is not on the server yet (2026-12-14): the nightly restart and the watchdog's auto-heal
+  # re-release the tag that is already running, without the registry login a deploy does; an always-pull failed with
+  # "unauthorized" at 02:30 and left the slot unchanged. A deploy's new tag is missing, so it is still pulled.
+  run docker compose pull --quiet --policy missing "$svc"
   run docker compose up -d --no-deps --force-recreate "$svc"
 
   if ! wait_healthy "$svc"; then
