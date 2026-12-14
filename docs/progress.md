@@ -1,3 +1,12 @@
+## 2026-12-14 afternoon - Root cause of the DB hangs fixed (v2), founder answers
+
+- **Root cause, proven on the production server:** postgres.js 3.4.9 `max_pipeline: 1` still pipelines a second query on a busy connection and the Supavisor transaction pooler sometimes never answers it (bursts of 10 on 2 connections: 4/10, 0/10, 0/10; with `max_pipeline: 0`: 10/10 every time).
+- **v1 (366df2d60) cancelled before deploy and reverted (e1b2e1764):** `max_pipeline: 0` broke every transaction (`UNSAFE_TRANSACTION`), found by the advisor-driven server trial of transactions.
+- **v2 (branch `fix/db-v2`):** `patches/postgres@3.4.9.patch` makes `sql.begin` reserve its connection with `max_pipeline: 0`; reply deadline (API 30 s, worker 130 s); warm ops connection; watchdog auto-heal; release lock; deploy copies the nightly-restart scripts. Server trial 4 with the patched driver: bursts, 5 parallel transactions with parallel queries, savepoints, reports, reserve, cursors, error rollback, 35 s query cut at 30.0 s, recovery: all pass; idle gaps running.
+- **Founder answers:** delivery code stays off WhatsApp; WhatsApp AI open to all (already) + sales mode + UTM links on bot links (builder agent); all WhatsApp notifications verified on (82 events en+hi, 99 approved templates); ship admin Option B and the DB fix once all checks pass; other open items later (`docs/open-items-2026-12-14.md`).
+- **Next:** push v2 → CI → deploy → 2 h watched soak; admin Option B ship after its full-stack checks; sales-mode branch review.
+- **Lesson:** run mechdost-advisor + website-testing + the FULL test suites of touched packages before pushing (a skipped db suite and a skipped transaction trial each cost a round today); connection trials only on the server.
+
 ## 2026-12-14 06:15 IST - Night ledger (lead): DB hang incident fixed at the root, audits done
 
 - **Incident 01:30–04:25 IST:** uncached API reads hung (1,700+ x 504) after the self-healing pool release; restart fixed it. Root cause (`docs/runbooks/incidents/2026-12-14-db-hang-root-cause.md`): a query on a silent pooler connection waits for ever, and the public-cache single flight had no limit, so one hung query poisoned its URL until restart. Not a pool-size problem.
