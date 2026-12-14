@@ -104,6 +104,7 @@ export function QuoteDeskApi() {
               key={v}
               type="button"
               aria-pressed={view === v}
+              data-consistency-exempt="view chips are toggles, not action buttons"
               onClick={() => {
                 setView(v);
                 setList({ kind: 'loading' });

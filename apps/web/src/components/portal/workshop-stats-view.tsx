@@ -263,7 +263,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={portalCard}>
       <h3 className="mb-3 font-heading text-base font-extrabold text-ink">{title}</h3>
-      <div>{children}</div>
+      <div data-row="body">{children}</div>
     </section>
   );
 }

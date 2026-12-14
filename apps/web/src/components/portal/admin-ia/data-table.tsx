@@ -50,16 +50,13 @@ export function DataTable<T>({
       <button
         type="button"
         aria-haspopup="dialog"
+        data-consistency-exempt="the open button names the row in words that may wrap (a customer or entry name), so its height follows the text"
         onClick={() => {
           onOpen(row);
         }}
         className="press min-h-11 text-left font-bold text-ink underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-focus"
       >
-        {c.nowrap ? (
-          <span className="whitespace-nowrap">{c.render(row)}</span>
-        ) : (
-          <span className="line-clamp-2">{c.render(row)}</span>
-        )}
+        {c.nowrap ? <span className="whitespace-nowrap">{c.render(row)}</span> : c.render(row)}
       </button>
     ) : (
       c.render(row)

@@ -425,11 +425,13 @@ function CustomerView({ id }: { id: string }) {
             {t('customer_coins')}
           </h3>
           {data.coins ? (
-            <p className="mt-2 text-sm text-ink">
+            <p data-row="body" className="mt-2 text-sm text-ink">
               {t('customer_coinsLine', { balance: data.coins.balance, earned: data.coins.lifetimeEarned })}
             </p>
           ) : (
-            <p className="mt-2 text-sm text-muted">{t('customer_noAccess')}</p>
+            <p data-row="body" className="mt-2 text-sm text-muted">
+              {t('customer_noAccess')}
+            </p>
           )}
         </section>
         <section aria-labelledby="customer-consents" className={adminCard}>
@@ -437,9 +439,11 @@ function CustomerView({ id }: { id: string }) {
             {t('customer_consents')}
           </h3>
           {data.consents.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">{t('customer_nothing')}</p>
+            <p data-row="body" className="mt-2 text-sm text-muted">
+              {t('customer_nothing')}
+            </p>
           ) : (
-            <ul className="mt-2 divide-y divide-line-card">
+            <ul data-row="body" className="mt-2 divide-y divide-line-card">
               {data.consents.map((c) => {
                 const purpose = statusOf(CONSENT_PURPOSES, c.purpose);
                 return (
@@ -483,11 +487,17 @@ function Section({
         {title}
       </h3>
       {items === null ? (
-        <p className="mt-2 text-sm text-muted">{hidden}</p>
+        <p data-row="body" className="mt-2 text-sm text-muted">
+          {hidden}
+        </p>
       ) : items.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">{empty}</p>
+        <p data-row="body" className="mt-2 text-sm text-muted">
+          {empty}
+        </p>
       ) : (
-        <ul className="mt-2 divide-y divide-line-card">{children}</ul>
+        <ul data-row="body" className="mt-2 divide-y divide-line-card">
+          {children}
+        </ul>
       )}
     </section>
   );
