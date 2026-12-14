@@ -1,6 +1,6 @@
 import { ChevronDown, MessageCircle } from 'lucide-react';
-import { useTranslations } from 'next-intl';
-import { whatsappLink } from '@/lib/site';
+import { getTranslations } from 'next-intl/server';
+import { contactFacts, whatsappLinkFor } from '@/lib/contact';
 import { Container, Eyebrow } from '../ui/page-intro';
 
 const ITEMS = [1, 2, 3, 4, 5, 6] as const;
@@ -12,9 +12,12 @@ const CLAIM_DAYS = 7;
  * structured data for search. Copy lives in the locale files now; admin-editable via content blocks in Phase 1
  * (spec 08).
  */
-export function Faq() {
-  const t = useTranslations('home.faq');
-  const wa = useTranslations('whatsapp');
+export async function Faq() {
+  const [t, wa, contact] = await Promise.all([
+    getTranslations('home.faq'),
+    getTranslations('whatsapp'),
+    contactFacts(),
+  ]);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -36,7 +39,7 @@ export function Faq() {
             {t('title')}
           </h2>
           <a
-            href={whatsappLink(wa('general'))}
+            href={whatsappLinkFor(contact, wa('general'))}
             target="_blank"
             rel="noopener noreferrer"
             data-track="home_faq_whatsapp"

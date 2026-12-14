@@ -11,7 +11,7 @@ import {
   type RatingReason,
   type Result,
 } from '@/lib/delivery/types';
-import { site } from '@/lib/site';
+import { useContact } from '@/components/site/contact-provider';
 import { telNumber } from '@/lib/delivery/view';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { useStatusLine } from './status-line';
@@ -29,6 +29,7 @@ export function CustomerDeliveryCard({
   /** Saves a rating; null where rating is not possible. */
   rate: ((stars: number, reasons: RatingReason[], note?: string) => Promise<Result<null>>) | null;
 }) {
+  const contact = useContact();
   const t = useTranslations('deliveryCustomer');
   const s = useTranslations('delivery.customerStage');
   const v = useTranslations('delivery.vehicle');
@@ -73,7 +74,7 @@ export function CustomerDeliveryCard({
       ) : null}
       {view.stage !== 'delivered' ? (
         <a
-          href={`tel:${telNumber(site.supportPhone)}`}
+          href={`tel:${telNumber(contact.phone)}`}
           className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-ink underline underline-offset-4"
         >
           {t('callSupport')}

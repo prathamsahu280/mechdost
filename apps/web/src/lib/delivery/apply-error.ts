@@ -12,3 +12,12 @@ export function agentApplyErrorKey(
   if (code === 'VALIDATION' || code === 'INVALID_INPUT') return 'errCheckFields';
   return 'errSend';
 }
+
+/** Cities where MechDost takes delivery-agent applications (spec 15: city-scoped; Raipur first). */
+export const AGENT_CITIES = ['RPR'] as const;
+export type AgentCity = (typeof AGENT_CITIES)[number];
+
+/** The chosen city, or null when none was chosen: the form asks instead of silently assuming Raipur. */
+export function agentCityFrom(value: string): AgentCity | null {
+  return AGENT_CITIES.find((c) => c === value) ?? null;
+}

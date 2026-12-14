@@ -56,6 +56,7 @@ import {
   type UstaadStaffViewer,
   type UstaadViewer,
 } from './viewer';
+import { isIdemViolation, withIdemReplay } from './idem';
 
 /** Who is acting: the signed-in user and their member row (the API guard read it fresh). */
 export interface UstaadActor {
@@ -133,7 +134,7 @@ function inputOf(x: { voiceMediaId?: string | undefined }): 'voice' | 'text' {
 }
 
 /** Ask (idempotent on `idemKey`). Refuses `USTAAD_REGION` (state-wide while off), `USTAAD_MEDIA_INVALID`. */
-export async function askUstaadQuestion(
+async function askUstaadQuestionOnce(
   db: Tx,
   actor: UstaadActor,
   input: AskQuestion,
@@ -177,29 +178,36 @@ export async function askUstaadQuestion(
     let row: { id: string; code: string; status: string } | undefined;
     for (let attempt = 0; attempt < 3 && !row; attempt += 1) {
       try {
-        [row] = await tx
-          .insert(ustaadQuestions)
-          .values({
-            code: ustaadPublicCode('UQ', city.code),
-            askerId: me.id,
-            cityId: me.cityId,
-            reach: input.reach,
-            segmentCode: input.segmentCode ?? null,
-            workCode: input.workCode ?? null,
-            vehicleModelId: input.vehicleModelId ?? null,
-            title: input.title ?? VOICE_ONLY_TITLE,
-            body: input.body ?? null,
-            bodyOriginal: ustaadStoredOriginal(input.bodyOriginal, input.correction),
-            correction: input.correction,
-            voiceMediaId: input.voiceMediaId ?? null,
-            safetyTag: input.safetyTag ?? (input.segmentCode === 'ev' ? 'ev_hv' : null),
-            hideGarage: input.hideGarage,
-            idemKey: input.idemKey,
-          })
-          .returning({ id: ustaadQuestions.id, code: ustaadQuestions.code, status: ustaadQuestions.status });
+        // A savepoint: a failed insert would otherwise abort the whole transaction and the retry would fail (25P02).
+        [row] = await tx.transaction((sp) =>
+          sp
+            .insert(ustaadQuestions)
+            .values({
+              code: ustaadPublicCode('UQ', city.code),
+              askerId: me.id,
+              cityId: me.cityId,
+              reach: input.reach,
+              segmentCode: input.segmentCode ?? null,
+              workCode: input.workCode ?? null,
+              vehicleModelId: input.vehicleModelId ?? null,
+              title: input.title ?? VOICE_ONLY_TITLE,
+              body: input.body ?? null,
+              bodyOriginal: ustaadStoredOriginal(input.bodyOriginal, input.correction),
+              correction: input.correction,
+              voiceMediaId: input.voiceMediaId ?? null,
+              safetyTag: input.safetyTag ?? (input.segmentCode === 'ev' ? 'ev_hv' : null),
+              hideGarage: input.hideGarage,
+              idemKey: input.idemKey,
+            })
+            .returning({
+              id: ustaadQuestions.id,
+              code: ustaadQuestions.code,
+              status: ustaadQuestions.status,
+            }),
+        );
       } catch (err) {
         // A code collision retries with a new code; anything else (incl. a same-key race) is rethrown.
-        if (pgCode(err) !== '23505' || attempt === 2) throw err;
+        if (pgCode(err) !== '23505' || isIdemViolation(err) || attempt === 2) throw err;
       }
     }
     if (!row) throw new ConflictError('Could not create the question');
@@ -274,7 +282,7 @@ async function visibleQuestion(tx: Tx, viewer: QaViewer, code: string) {
  * `qa.apprentice_can_answer` is off: founder 2026-12-08, Karigar answers after verification; or a restricted member), `USTAAD_QUESTION_CLOSED`, `USTAAD_MEDIA_INVALID`. A pending Ustaad's answer is stored with
  * `counts_for_levels = false` and earns no Izzat until verification flips it (workstream B back-fills).
  */
-export async function answerUstaadQuestion(
+async function answerUstaadQuestionOnce(
   db: Tx,
   actor: UstaadActor,
   code: string,
@@ -915,3 +923,13 @@ export async function listUstaadMemberBestAnswers(
     nextCursor: rows.length > page.limit && last ? encodeCursor(last.at, last.answerId) : null,
   };
 }
+
+/** askUstaadQuestion, safe against a concurrent call with the same idempotency key. */
+export const askUstaadQuestion = (
+  ...args: Parameters<typeof askUstaadQuestionOnce>
+): ReturnType<typeof askUstaadQuestionOnce> => withIdemReplay(() => askUstaadQuestionOnce(...args));
+
+/** answerUstaadQuestion, safe against a concurrent call with the same idempotency key. */
+export const answerUstaadQuestion = (
+  ...args: Parameters<typeof answerUstaadQuestionOnce>
+): ReturnType<typeof answerUstaadQuestionOnce> => withIdemReplay(() => answerUstaadQuestionOnce(...args));

@@ -14,6 +14,7 @@ import {
   requestAccountDeletion,
   type Tx,
 } from '../src/repo';
+import { DELETION_DEFAULT_NOTE } from '@mechdost/shared/support-defaults';
 import * as s from '../src/schema';
 import { createTestDb, type TestDb } from '../src/testing';
 import { addWorkshop, seedServiceFixture, type Fixture } from './service-fixture';
@@ -82,6 +83,20 @@ afterAll(async () => {
 });
 
 describe('requesting deletion', () => {
+  it('a request with no note still opens the ticket with a first message, in the customer language (Q-AUDIT-1 item 6)', async () => {
+    const en = await customer();
+    const hi = await customer('Deepa');
+    await db.update(s.users).set({ language: 'hi' }).where(eq(s.users.id, hi));
+    const e = await requestAccountDeletion(t(), { userId: en, defaultCityCode: 'RPR', note: '   ' });
+    const h = await requestAccountDeletion(t(), { userId: hi, defaultCityCode: 'RPR', note: null });
+    const eMsgs = (await getMyTicket(t(), en, e.code)).messages;
+    const hMsgs = (await getMyTicket(t(), hi, h.code)).messages;
+    expect(eMsgs).toHaveLength(1);
+    expect(eMsgs[0]?.body).toBe(DELETION_DEFAULT_NOTE.en);
+    expect(hMsgs[0]?.body).toBe(DELETION_DEFAULT_NOTE.hi);
+    expect(DELETION_DEFAULT_NOTE.hi).not.toBe(DELETION_DEFAULT_NOTE.en);
+  });
+
   it('opens one deletion ticket, marks the account, audits, and asking again returns the same one', async () => {
     const user = await customer();
     await orderFor(user, 'cancelled');

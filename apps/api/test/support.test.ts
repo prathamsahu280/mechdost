@@ -43,6 +43,24 @@ describe('support API: redo under the labour promise', () => {
   });
 });
 
+describe('support API: roadside bill questions have one door (Q-AUDIT-1 item 6, security review)', () => {
+  it('the generic ticket route refuses rsa_bill_dispute, even with a code, so the per-city switch cannot be bypassed', async () => {
+    const ctx = await buildApp();
+    const asha = await person(ctx, '12', null);
+    const send = (body: unknown) =>
+      ctx.app.request('/v1/support/tickets', { method: 'POST', headers: asha, body: JSON.stringify(body) });
+    const text = 'The towing line on the bill looks too high.';
+    const res = await send({ kind: 'rsa_bill_dispute', body: text });
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as ErrorJson).error.code).toBe('USE_ROADSIDE_DISPUTE');
+    // a code cannot be smuggled in either: the body is strict
+    expect(
+      (await send({ kind: 'rsa_bill_dispute', body: text, rsaCode: 'RSA-RPR-2026-AAAAAA' })).status,
+    ).toBe(400);
+    // the dispute switch, ownership (foreign code is 404) and the happy path live in roadside.test.ts (/roadside/requests/:code/dispute)
+  });
+});
+
 describe('support API', () => {
   it('an illegal status move is a 409 with a stable code, not a 500 (review B5)', async () => {
     const ctx = await buildApp();

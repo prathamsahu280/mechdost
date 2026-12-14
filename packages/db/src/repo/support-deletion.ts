@@ -17,6 +17,7 @@ import { queueTicketEmail } from './email-events';
 import { recordServerEvent } from './events';
 import { queueStaffNotice } from './notices';
 import type { Tx } from './orders';
+import { DELETION_DEFAULT_NOTE } from '@mechdost/shared/support-defaults';
 import { cleanBody, RESOLVE_MS, type TicketScope } from './support';
 import { firstReplyDueAt } from './support-sla';
 
@@ -74,7 +75,7 @@ export async function requestAccountDeletion(
   return db.transaction(async (tx) => {
     // One request at a time per customer: the user row is the lock (the partial unique index is the backstop).
     const [user] = await tx
-      .select({ id: users.id, requestedAt: users.deletionRequestedAt })
+      .select({ id: users.id, requestedAt: users.deletionRequestedAt, language: users.language })
       .from(users)
       .where(and(eq(users.id, input.userId), isNull(users.deletedAt)))
       .limit(1)
@@ -111,14 +112,14 @@ export async function requestAccountDeletion(
       })
       .returning({ id: supportTickets.id, code: supportTickets.code });
     if (!ticket) throw new Error('ticket insert returned nothing');
-    if (note)
-      await tx.insert(ticketMessages).values({
-        ticketId: ticket.id,
-        authorUserId: input.userId,
-        authorRole: 'customer',
-        body: note,
-        channel: 'web',
-      });
+    // No note: the thread still starts with a line saying what was asked, in the customer's language.
+    await tx.insert(ticketMessages).values({
+      ticketId: ticket.id,
+      authorUserId: note ? input.userId : null,
+      authorRole: note ? 'customer' : 'system',
+      body: note ?? DELETION_DEFAULT_NOTE[user.language === 'hi' ? 'hi' : 'en'],
+      channel: 'web',
+    });
     await tx.update(users).set({ deletionRequestedAt: now }).where(eq(users.id, input.userId));
     await tx.insert(auditLog).values({
       actorUserId: input.userId,

@@ -8,7 +8,7 @@ import { preparePhoto } from '@/lib/delivery/photo';
 import { telNumber } from '@/lib/delivery/view';
 import { useAutoSubmitCode } from '@/lib/auth/use-auto-submit-code';
 import { track } from '@/lib/analytics';
-import { site } from '@/lib/site';
+import { useContact } from '@/components/site/contact-provider';
 import { portalField, portalPrimary, portalQuiet } from '@/components/portal/portal-styles';
 import type { PhotoPurpose, Result } from '@/lib/delivery/types';
 export { useStatusLine } from './status-line';
@@ -32,9 +32,10 @@ export function BigCode({ code, className = '' }: { code: string; className?: st
 
 /** A large call-support link, next to every "call MechDost support" message (a11y review COG-004). */
 export function CallSupport({ label }: { label: string }) {
+  const contact = useContact();
   return (
     <a
-      href={`tel:${telNumber(site.supportPhone)}`}
+      href={`tel:${telNumber(contact.phone)}`}
       onClick={() => {
         track('delivery_contact_tapped', { target: 'support', action: 'call' });
       }}

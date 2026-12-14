@@ -18,8 +18,11 @@ export const USTAAD_RATE_RULES = {
   attestPerIp: { name: 'ustaad_attest_ip', limit: 10, windowSeconds: H },
   workshopAttest: { name: 'ustaad_workshop_attest', limit: 60, windowSeconds: 600 },
   // Media (A)
-  mediaUploads: { name: 'ustaad_media_uploads', limit: 40, windowSeconds: DAY },
-  mediaVideos: { name: 'ustaad_media_videos', limit: 3, windowSeconds: DAY },
+  /**
+   * A flood guard, not the member's cap: `ustaad.media.uploads_per_day` (admin 1–200) and `videos_per_day` are enforced as
+   * conditional counters in `declareUstaadMedia`. This sits above the setting's maximum so the admin value always wins.
+   */
+  mediaUploads: { name: 'ustaad_media_uploads', limit: 300, windowSeconds: DAY },
   mediaReadsPerIp: { name: 'ustaad_media_reads_ip', limit: 600, windowSeconds: 60 },
   // Feed and posts (D)
   posts: { name: 'ustaad_posts', limit: 20, windowSeconds: DAY },

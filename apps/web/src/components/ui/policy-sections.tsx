@@ -1,6 +1,8 @@
+'use client';
+
 import { Phone } from 'lucide-react';
 import type { PolicyIcon } from '@mechdost/shared/policy';
-import { site } from '@/lib/site';
+import { useContact } from '@/components/site/contact-provider';
 import { IconTile } from './icon-tile';
 import { POLICY_ICON } from './policy-icon';
 
@@ -12,7 +14,7 @@ export interface PolicySectionItem {
 
 /**
  * The body of every policy page (privacy, returns, delivery, workshop bookings): one card per section with a
- * line icon on a soft tile (decisions 2026-12-02 "No emoji as icons"), then the support number and the "last updated" line. Server-only; the copy arrives
+ * line icon on a soft tile (decisions 2026-12-02 "No emoji as icons"), then the support number and the "last updated" line. Reads the admin's support number from the layout context; the copy arrives
  * translated. When the storefront reads the content API, the same sections come from `GET /v1/content/policies`.
  */
 export function PolicySections({
@@ -27,6 +29,7 @@ export function PolicySections({
   /** Analytics id of the call link (`data-track`). */
   track: string;
 }) {
+  const contact = useContact();
   return (
     <>
       <ul className="mt-10 grid max-w-4xl gap-4">
@@ -46,12 +49,12 @@ export function PolicySections({
       <p className="mt-8 flex max-w-4xl flex-wrap items-center gap-x-2 text-sm text-muted">
         {help}
         <a
-          href={`tel:${site.supportPhoneE164}`}
+          href={`tel:${contact.phoneE164}`}
           data-track={track}
           className="inline-flex min-h-11 items-center gap-2 font-bold text-ink underline-offset-4 hover:underline"
         >
           <Phone aria-hidden="true" className="size-4" />
-          {site.supportPhone}
+          {contact.phone}
         </a>
       </p>
       <p className="mt-2 max-w-4xl text-xs text-muted">{updated}</p>

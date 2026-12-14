@@ -46,7 +46,8 @@ import { alternatesFor, metaDescription, openGraphFor } from '@/lib/seo';
 import { breadcrumbLd, productLd } from '@/lib/structured-data';
 import { JsonLd } from '@/components/site/json-ld';
 import { localePath } from '@/lib/locale-path';
-import { site, whatsappLink } from '@/lib/site';
+import { contactFacts, whatsappLinkFor } from '@/lib/contact';
+import { site } from '@/lib/site';
 import { productFullName } from '@/lib/product-name';
 
 /** Real sign-in and real data: the saved vehicle can preselect the size that fits it. */
@@ -142,7 +143,7 @@ export default async function ProductPage({ params }: Props) {
   if (!data) notFound();
   const { product, related, similar, reviews } = data;
 
-  const [recent, t, c, r, footer, cmp, w, nav, cartNs] = await Promise.all([
+  const [recent, t, c, r, footer, cmp, w, nav, cartNs, contact] = await Promise.all([
     recentLabels(),
     getTranslations('catalogue'),
     getTranslations('categories'),
@@ -152,6 +153,7 @@ export default async function ProductPage({ params }: Props) {
     getTranslations('storefront'),
     getTranslations('nav'),
     getTranslations('cart'),
+    contactFacts(),
   ]);
   const galleryPhotos = product.photos?.length ? product.photos : product.photo ? [product.photo] : [];
   const categoryName = product.category.name ?? (product.category.key ? c(product.category.key) : null);
@@ -194,7 +196,8 @@ export default async function ProductPage({ params }: Props) {
         outOfStock: t('sizeOutOfStock'),
         delivery: (days) => t('delivery', { days }),
         deliveryOnOrder: (min, max) => t('deliveryOnOrder', { min, max }),
-        askHref: (label) => whatsappLink(t('askAboutMessage', { product: `${fullName} (${label})` })),
+        askHref: (label) =>
+          whatsappLinkFor(contact, t('askAboutMessage', { product: `${fullName} (${label})` })),
       })
     : [];
   const sizeLabels: SizeBuyBoxLabels = {
@@ -497,7 +500,8 @@ export default async function ProductPage({ params }: Props) {
                     />
                   ) : (
                     <a
-                      href={whatsappLink(
+                      href={whatsappLinkFor(
+                        contact,
                         t('askAboutMessage', { product: productFullName(product.brand, product.name) }),
                       )}
                       target="_blank"

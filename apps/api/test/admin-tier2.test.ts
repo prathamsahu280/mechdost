@@ -283,6 +283,26 @@ describe('company details API', () => {
     );
   });
 
+  it('the support phone and WhatsApp number are saved, normalised and read publicly; a bad number is refused (Q-AUDIT-1 item 7)', async () => {
+    const admin = await person('27', 'super_admin', null);
+    const current = (await (await call('GET', admin, '/v1/admin/company')).json()) as {
+      version: number | null;
+    };
+    const bad = await call('PUT', admin, '/v1/admin/company', {
+      details: { supportPhone: '12345' },
+      version: current.version,
+    });
+    expect(bad.status).toBe(422);
+    expect(((await bad.json()) as ErrorJson).error.details).toMatchObject({ field: 'supportPhone' });
+    const saved = await call('PUT', admin, '/v1/admin/company', {
+      details: { supportPhone: '+91 98765-43210', supportWhatsapp: '9123456789' },
+      version: current.version,
+    });
+    expect(saved.status).toBe(200);
+    const pub = (await (await ctx.app.request('/v1/company')).json()) as { company: Record<string, string> };
+    expect(pub.company).toMatchObject({ supportPhone: '9876543210', supportWhatsapp: '9123456789' });
+  });
+
   it('role leaks: ops manager reads but cannot save; marketing and support cannot read; a city grant is not enough', async () => {
     const ops = await person('08', 'ops_manager', null);
     const marketing = await person('09', 'marketing', null);

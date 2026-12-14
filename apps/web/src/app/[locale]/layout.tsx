@@ -38,6 +38,8 @@ import {
   publishedSearchNav,
 } from '@/lib/site-config-content';
 import { site } from '@/lib/site';
+import { contactFacts } from '@/lib/contact';
+import { ContactProvider } from '@/components/site/contact-provider';
 import { SITE_LAYOUT_SCRIPT } from '@/lib/site-layout';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import './globals.css';
@@ -234,6 +236,7 @@ export default async function LocaleLayout({
   const consent = await getTranslations('consent');
   const compare = await getTranslations('compare');
   const errorCopy = (await getMessages()).errorPage;
+  const contact = await contactFacts();
 
   return (
     // suppressHydrationWarning: the pre-paint script may set data-theme before React hydrates.
@@ -271,9 +274,9 @@ export default async function LocaleLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(errorCopy).replace(/</g, '\\u003c') }}
         />
         <main id="content" tabIndex={-1} className="outline-none">
-          {children}
+          <ContactProvider contact={contact}>{children}</ContactProvider>
         </main>
-        <Footer roadside={roadside.enabled} />
+        <Footer roadside={roadside.enabled} contact={contact} />
         <MobileTabBar label={tabs('label')} items={tabItems} />
         {/*
           The compare tray floats on every page once something is picked (user 2026-11-13). Mounted here, outside

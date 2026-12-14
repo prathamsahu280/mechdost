@@ -1,5 +1,6 @@
 'use client';
 
+import { LANDMARK_MAX } from '@mechdost/shared/account';
 import { SessionEndedNotice } from '../auth/session-ended-notice';
 import {
   BadgeCheck,
@@ -594,7 +595,7 @@ function Addresses({ account }: { account: DemoAccount }) {
       label: text('label').slice(0, 30),
       // The browser demo keeps one line: "house, street" (decision 2026-12-06).
       line1: composeAddressLine(text('house'), text('street')).slice(0, 200),
-      landmark: text('landmark').slice(0, 100),
+      landmark: text('landmark').slice(0, LANDMARK_MAX),
       pincode: text('pincode'),
     });
     if (!ok) {

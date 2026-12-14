@@ -7190,3 +7190,10 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 - No sticky bottom WhatsApp bar: three fixed elements already share the phone bottom (tab bar, assistant button, compare tray).
 - Copy in `raipur` + `seo.raipur*` locale keys; admin editing deferred (Q-RAIPUR-1, default: locale files). Events `raipur_*` in `packages/shared/src/raipur-events.ts`.
 - Copy flags queued, text unchanged: "100% असली पार्ट्स" (Q110 legal review of "genuine"), the Rs 100 offer is applied by hand on WhatsApp orders (no coupon), Castrol and SKF are named although the live catalogue import covers Exide, Amaron, Tata Green, CEAT, MRF, Apollo, HP, BPCL, Servo only (Castrol and SKF exist in the demo seed), "20 साल का डिस्ट्रीब्यूशन अनुभव" is the founder's claim to confirm.
+
+## 2026-12-15 - Audit follow-ups (Q-AUDIT-1)
+
+- Support phone and WhatsApp number are admin settings in Company details (hard rule 8); the built-in numbers in `lib/site.ts` are only defaults. WhatsApp follows the phone when not set.
+- A roadside bill question opens only through `POST /roadside/requests/:code/dispute` (ownership + city switch); the generic ticket route refuses the kind (422 USE_ROADSIDE_DISPUTE).
+- Idempotent Ustaad creates replay once on the idem unique index instead of answering 409.
+- Ustaad upload route limit is a flood guard (300/day) above the admin setting; the setting is enforced by the repository counters.

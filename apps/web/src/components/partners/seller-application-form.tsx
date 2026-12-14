@@ -371,7 +371,6 @@ export function SellerApplicationForm({
           onEdit={(k) => {
             if (k !== 'landmark' && errors[k]) setErrors(({ [k]: _cleared, ...rest }) => rest);
           }}
-          landmarkMax={120}
         />
       </fieldset>
 

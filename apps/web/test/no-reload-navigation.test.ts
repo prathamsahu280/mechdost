@@ -82,7 +82,7 @@ describe('portal frames live in layouts', () => {
  * external links) or opened in a new tab (a document load there does not replace the page the user is on).
  */
 const EXTERNAL_HREF =
-  /href=(?:"(?:tel:|mailto:|https?:|#)|\{`(?:tel:|mailto:|https?:|data:|#)|\{(?:whatsappLink|directionsHref|productPhotoLoader|photoSrc)\()/;
+  /href=(?:"(?:tel:|mailto:|https?:|#)|\{`(?:tel:|mailto:|https?:|data:|#)|\{(?:whatsappLink|whatsappLinkFor|directionsHref|productPhotoLoader|photoSrc)\()/;
 
 /** Files whose plain anchor is deliberate, with the reason (anything else must be a next/link `Link`). */
 const PLAIN_ANCHOR_FILES: Record<string, string> = {

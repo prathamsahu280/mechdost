@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { track } from '@/lib/analytics';
 import { tabFocusPlan } from '@/lib/partner-kit';
-import { site } from '@/lib/site';
+import { useContact } from '@/components/site/contact-provider';
 import { PartnerTabs, useCurrentTab, type PartnerTab } from './partner-tabs';
 
 /** A link click counts as the cause of the next route change for this long (short, so Back later never steals focus). */
@@ -208,6 +208,7 @@ export function PartnerStrip({
   meta?: ReactNode;
   children?: ReactNode;
 }) {
+  const contact = useContact();
   const t = useTranslations('partnerKit');
   return (
     <section
@@ -240,7 +241,7 @@ export function PartnerStrip({
           ) : null}
         </div>
         <a
-          href={`tel:${site.supportPhoneE164}`}
+          href={`tel:${contact.phoneE164}`}
           aria-label={t('help_label')}
           onClick={() => {
             track('click', { id: `partner_${portal}_help`, path: window.location.pathname });

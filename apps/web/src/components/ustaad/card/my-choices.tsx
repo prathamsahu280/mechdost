@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useRef, useState } from 'react';
 import type { Choices, ChoicesView } from '@mechdost/shared/ustaad/dto/members';
 import { ThemeRow } from '@/components/site/theme-switch';
+import { choicesSaveErrorKey } from '@/lib/ustaad/choices-error';
 import { ustaadClient } from '@/lib/ustaad/client';
 import { correctionModeChoices } from '@/lib/ustaad/voice-consent';
 import { card, LoadingBlock, useUstaad } from '../common';
@@ -33,7 +34,11 @@ export function MyChoices() {
     const r = await (await ustaadClient(locale)).saveChoices({ ...body, expectedVersion: view.version });
     busy.current = false;
     if (!r.ok) {
-      setStatus(t('voiceConsentFailed'));
+      setStatus(t(choicesSaveErrorKey(r.code)));
+      if (r.code === 'STALE_MEMBER') {
+        const fresh = await (await ustaadClient(locale)).choices();
+        if (fresh.ok) set(fresh.data);
+      }
       return;
     }
     set(r.data);

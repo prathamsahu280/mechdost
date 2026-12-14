@@ -26,7 +26,7 @@ export function rupeesText(paise: number): string {
 }
 
 /** The operator: name, logo, support line and registered office (the same facts as the footer). */
-export function organizationLd(): Json {
+export function organizationLd(supportPhoneE164: string = site.supportPhoneE164): Json {
   return {
     '@context': CONTEXT,
     '@type': 'Organization',
@@ -37,7 +37,7 @@ export function organizationLd(): Json {
     logo: absoluteUrl('/brand/icons/icon-512.png'),
     contactPoint: {
       '@type': 'ContactPoint',
-      telephone: site.supportPhoneE164,
+      telephone: supportPhoneE164,
       contactType: 'customer support',
       areaServed: 'IN',
       availableLanguage: ['English', 'Hindi'],

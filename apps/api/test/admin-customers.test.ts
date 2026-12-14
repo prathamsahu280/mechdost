@@ -36,6 +36,17 @@ beforeAll(async () => {
 });
 
 describe('admin customer blocks', () => {
+  it('a block note of spaces counts as no note instead of a generic 400 (Q-AUDIT-1 item 6)', async () => {
+    const admin = await person('41', 'super_admin');
+    const customer = await person('42', null);
+    const res = await ctx.app.request(`/v1/admin/customers/${customer.id}/blocks`, {
+      method: 'POST',
+      headers: admin.headers,
+      body: JSON.stringify({ level: 'cod_only', reasonCode: 'payment_fraud', note: '    ' }),
+    });
+    expect(res.status).toBe(201);
+  });
+
   it('needs customers:block; a full block locks the account out; lifting needs the version', async () => {
     const admin = await person('01', 'super_admin');
     const agent = await person('02', 'support_agent');

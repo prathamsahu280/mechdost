@@ -86,6 +86,7 @@
     "./vehicle-segments-api": "./src/vehicle-segments-api.ts",
     "./rsa": "./src/rsa.ts",
     "./rsa-api": "./src/rsa-api.ts",
+    "./support-defaults": "./src/support-defaults.ts",
     "./search": "./src/search/index.ts",
     "./search-api": "./src/search-api.ts",
     "./roadside-intent": "./src/search/roadside-intent.ts",

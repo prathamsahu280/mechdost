@@ -284,6 +284,7 @@ export type AdminErrorKey =
   | 'a_err_taken'
   | 'a_err_locked'
   | 'a_err_rule'
+  | 'a_err_limit_used'
   | 'a_err_shop'
   | 'a_err_category'
   | 'a_err_forbidden'
@@ -297,6 +298,8 @@ export function adminErrorKey(code: string): AdminErrorKey {
       return 'a_err_taken';
     case 'COUPON_LOCKED':
       return 'a_err_locked';
+    case 'COUPON_LIMIT_BELOW_USED':
+      return 'a_err_limit_used';
     case 'COUPON_RULE':
     case 'VALIDATION':
     case 'HTTP_422':

@@ -49,6 +49,7 @@ import {
   type UstaadStaffViewer,
 } from './viewer';
 import { readUstaadSettingValues } from './settings';
+import { withIdemReplay } from './idem';
 
 type JobRole = (typeof JOB_ROLES)[number];
 type JobRow = typeof ustaadJobs.$inferSelect;
@@ -397,7 +398,7 @@ function viewOf(
   };
 }
 
-export async function postUstaadJob(
+async function postUstaadJobOnce(
   db: Tx,
   actor: UstaadJobActor,
   input: PostUstaadJobInput,
@@ -1000,3 +1001,8 @@ export async function expireUstaadJobs(db: Tx, now = new Date(), batch = 100): P
   }
   return n;
 }
+
+/** postUstaadJob, safe against a concurrent call with the same idempotency key. */
+export const postUstaadJob = (
+  ...args: Parameters<typeof postUstaadJobOnce>
+): ReturnType<typeof postUstaadJobOnce> => withIdemReplay(() => postUstaadJobOnce(...args));

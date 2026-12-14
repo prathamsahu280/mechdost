@@ -170,7 +170,8 @@ const adjust = createRoute({
                 .max(100_000)
                 .refine((d) => d !== 0, 'Not zero'),
               reasonCode: z.enum(COIN_ADJUST_REASONS),
-              note: z.string().trim().min(3).max(200).nullable().optional(),
+              /** Length is judged by the repository (COINS_REASON, 422); spaces alone are no note. */
+              note: z.string().max(1000).nullable().optional(),
               /** The account version the screen showed (null = no coins yet). */
               version: VersionInt.nullable(),
             })

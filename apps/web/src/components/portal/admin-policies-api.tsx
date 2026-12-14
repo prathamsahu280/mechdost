@@ -28,7 +28,8 @@ import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { track } from '@/lib/analytics';
 import { formatDate } from '@/lib/format';
 import { builtInPolicy, POLICY_PATH } from '@/lib/policy-view';
-import { companyFacts, site } from '@/lib/site';
+import { companyFacts } from '@/lib/site';
+import { useContact } from '@/components/site/contact-provider';
 import { PolicySections } from '../ui/policy-sections';
 import { LoadState } from './admin-site-api';
 import { CityPicker, useScopeCities } from './admin-city-picker';
@@ -222,6 +223,7 @@ function PolicyEditor({
   entry: AdminContentEntryDto | undefined;
   onChanged: () => Promise<void>;
 }) {
+  const contact = useContact();
   const t = useTranslations('adminTier2');
   const locale = useLocale();
   const uid = useId();
@@ -375,7 +377,7 @@ function PolicyEditor({
     fillPolicyText(text, {
       company: facts.company,
       address: facts.registeredAddress,
-      phone: site.supportPhone,
+      phone: contact.phone,
     });
   const sectionCount = form.sections.length;
 

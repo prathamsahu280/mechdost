@@ -60,6 +60,7 @@ import {
   type ResolvedUstaadViewer,
   type UstaadViewer,
 } from './viewer';
+import { withIdemReplay } from './idem';
 
 const TYPE_SETTING = {
   voice: 'ustaad.posts.types.voice',
@@ -179,7 +180,7 @@ const clipMeta = (v: string | null | undefined, max: number): string | null => {
  * `USTAAD_LINKS_LOCKED`, `USTAAD_LINK_BLOCKED`, `USTAAD_MEDIA_INVALID` / `_LIMIT` / `_TOO_LONG`,
  * `USTAAD_TAG_UNKNOWN` / `_LIMIT`, `USTAAD_CONTENT_BLOCKED`.
  */
-export async function createUstaadPost(
+async function createUstaadPostOnce(
   db: Tx,
   actor: UstaadActor,
   input: CreatePost,
@@ -729,3 +730,8 @@ export async function ustaadPostDetail(db: Tx, viewer: UstaadViewer, postId: str
   }
   return view;
 }
+
+/** createUstaadPost, safe against a concurrent call with the same idempotency key. */
+export const createUstaadPost = (
+  ...args: Parameters<typeof createUstaadPostOnce>
+): ReturnType<typeof createUstaadPostOnce> => withIdemReplay(() => createUstaadPostOnce(...args));

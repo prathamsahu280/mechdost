@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { usePartnerStatus, type PartnerKind } from '@/demo/partner-status';
 import { formatDate } from '@/lib/format';
-import { site } from '@/lib/site';
+import { useContact } from '@/components/site/contact-provider';
 import { portalCard } from './portal-styles';
 
 /**
@@ -21,6 +21,7 @@ export function PartnerGate({
   slug: string;
   children: ReactNode;
 }) {
+  const contact = useContact();
   const t = useTranslations('portal');
   const locale = useLocale();
   const { status, change } = usePartnerStatus(kind, slug);
@@ -39,10 +40,10 @@ export function PartnerGate({
           </p>
         ) : null}
         <a
-          href={`tel:${site.supportPhoneE164}`}
+          href={`tel:${contact.phoneE164}`}
           className="mt-4 inline-flex min-h-11 items-center font-bold text-accent-soft-text underline-offset-4 hover:underline"
         >
-          {t('callSupport', { phone: site.supportPhone })}
+          {t('callSupport', { phone: contact.phone })}
         </a>
       </section>
     );
