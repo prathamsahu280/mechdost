@@ -59,6 +59,25 @@ small hooks in `admin-console.tsx`, `admin-page-header.tsx`, `admin-settings-wor
 `apps/web/test/admin-ia-trees.test.ts`. Proposal text with audit, research, trees and click depth lives in the agent scratchpad
 (`admin-ia/proposal.md`). Waiting for the founder to pick; see Q-ADMIN-IA-1..5 in `docs/questions-for-user.md`.
 
+## 2026-12-14 afternoon - Root cause of the DB hangs fixed (v2), founder answers
+
+- **Root cause, proven on the production server:** postgres.js 3.4.9 `max_pipeline: 1` still pipelines a second query on a busy connection and the Supavisor transaction pooler sometimes never answers it (bursts of 10 on 2 connections: 4/10, 0/10, 0/10; with `max_pipeline: 0`: 10/10 every time).
+- **v1 (366df2d60) cancelled before deploy and reverted (e1b2e1764):** `max_pipeline: 0` broke every transaction (`UNSAFE_TRANSACTION`), found by the advisor-driven server trial of transactions.
+- **v2 (branch `fix/db-v2`):** `patches/postgres@3.4.9.patch` makes `sql.begin` reserve its connection with `max_pipeline: 0`; reply deadline (API 30 s, worker 130 s); warm ops connection; watchdog auto-heal; release lock; deploy copies the nightly-restart scripts. Server trial 4 with the patched driver: bursts, 5 parallel transactions with parallel queries, savepoints, reports, reserve, cursors, error rollback, 35 s query cut at 30.0 s, recovery: all pass; idle gaps running.
+- **Founder answers:** delivery code stays off WhatsApp; WhatsApp AI open to all (already) + sales mode + UTM links on bot links (builder agent); all WhatsApp notifications verified on (82 events en+hi, 99 approved templates); ship admin Option B and the DB fix once all checks pass; other open items later (`docs/open-items-2026-12-14.md`).
+- **Next:** push v2 → CI → deploy → 2 h watched soak; admin Option B ship after its full-stack checks; sales-mode branch review.
+- **Lesson:** run mechdost-advisor + website-testing + the FULL test suites of touched packages before pushing (a skipped db suite and a skipped transaction trial each cost a round today); connection trials only on the server.
+
+## 2026-12-14 06:15 IST - Night ledger (lead): DB hang incident fixed at the root, audits done
+
+- **Incident 01:30–04:25 IST:** uncached API reads hung (1,700+ x 504) after the self-healing pool release; restart fixed it. Root cause (`docs/runbooks/incidents/2026-12-14-db-hang-root-cause.md`): a query on a silent pooler connection waits for ever, and the public-cache single flight had no limit, so one hung query poisoned its URL until restart. Not a pool-size problem.
+- **Live:** `4e4a4c742` plain pools in API and worker (detect-only health); `3353868b2` cache flights capped at 9 s; host watchdog probes pages with HEAD (about 150 MB/day to under 5 MB/day) and an uncached area-search read every 2 min; `424c24426` audit fixes (sweep row guards, product photo hole, migration 0161 applied and verified, journal-order guard test). `78b9c001e` (staff WhatsApp emoji cut) deploying.
+- **Nightly restart** installed (02:30 IST, zero-downtime swap for API and web, worker in place).
+- **Held for the founder (daytime, 2 h soak):** the per-query reply deadline (`worktree-agent-a2cfcac4e48444bcf`).
+- **Audits:** logs `docs/qa/log-audit-2026-12-14.md`, code `docs/qa/code-audit-2026-12-14.md`, database advisors (functions hardened, duplicate index dropped, coupon index added).
+- **Admin Option B:** most sections converted on local branch `admin-b-rest2`, gates green; not shipped until the full-stack Hindi and role-leak runs pass.
+- **Founder decisions queued:** Q-AUDIT-1 (private vehicle-photo bucket), Q-AUDIT-2 (ops pool keep-warm), auto-heal on detected hang, staff-preview titles.
+
 ## 2026-12-13 - Five founder fixes (debug agent, branch `worktree-agent-aadac91698764046d`; not pushed)
 
 1. **#418 hydration error:** `mechanicRoadsideOn()` read `document` while the Mechanic counter rendered (server: no row, client: "Roadside jobs" row once roadside mechanics were switched on) -> new `useMechanicRoadsideOn()` (`useSyncExternalStore`, server snapshot false); test `hydration-safe-mechanic-mode.test.ts`.
@@ -3675,3 +3694,7 @@ proposal only (Q-AUDIT-2). R2 vehicle photo bucket unreachable at start: Q-AUDIT
 Read WhatsApp senders and staff buttons, refunds, savings, area search, cart/reorder, admin counts, recently viewed and roadside mechanics.
 One real bug: `cleanParam` could cut an emoji in half, and the lone surrogate fails the outbox jsonb insert (and the change that queued the alert).
 Fixed with a test. Write-up: `docs/qa/code-audit-2026-12-14.md`.
+
+## 2026-12-14 - WhatsApp assistant sales mode + UTM tags (builder; branch worktree-agent-a4f7920af49335f06; not pushed)
+
+- Sales mode (`whatsapp.ai_sales_mode`, default on): sign-up invite once per conversation for unknown numbers, product suggestions after the answer, pause rules (no / complaint / order problem / hand-off), server events. Every bot link tagged with UTM through `packages/shared/src/utm.ts`; web first-touch capture on sign-up and order events. Eval: 6 sales cases added. Specs 18 and 12, decisions, questions Q-WA-SALES-1 and Q-WA-UTM-1 updated. Needs the lead's merge and a deploy; no migration.

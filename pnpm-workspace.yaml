@@ -23,3 +23,5 @@ allowBuilds:
   '@sentry/cli': false
 strictDepBuilds: false
 engineStrict: true
+patchedDependencies:
+  postgres@3.4.9: patches/postgres@3.4.9.patch

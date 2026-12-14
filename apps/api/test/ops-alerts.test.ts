@@ -403,6 +403,67 @@ describe('outage watchdog (GitHub Actions)', () => {
   });
 });
 
+describe('host watchdog auto-heal (founder 2026-12-14)', () => {
+  const bad = [
+    { url: 'https://api.mechdost.com/v1/geo/localities?q=probe1&limit=1', ok: false, status: 504 },
+  ];
+  const ok = [{ url: 'https://mechdost.com/', ok: true, status: 200 }];
+  const MIN = 60_000;
+  it('heals after 2 failed rounds, again 30 min later, then never more in that incident; resets when all pass', () => {
+    let st = watchdog.initialState();
+    const heals: number[] = [];
+    // Rounds every 2 min for 2 hours, then recovery, then a new incident 3 hours later.
+    const rounds: [typeof bad | typeof ok, number][] = [];
+    for (let m = 0; m <= 120; m += 2) rounds.push([bad, m]);
+    rounds.push([ok, 122], [bad, 300], [bad, 302]);
+    for (const [results, at] of rounds) {
+      st = watchdog.nextState(st, [...results], at * MIN).state;
+      if (watchdog.shouldHeal(st, at * MIN)) {
+        st.heals += 1;
+        st.lastHealAt = at * MIN;
+        heals.push(at);
+      }
+    }
+    expect(heals).toEqual([2, 32, 302]);
+  });
+  it('never heals inside 30 min of the last heal, even in a new incident', () => {
+    let st: watchdog.WatchState = { ...watchdog.initialState(), lastHealAt: 0 };
+    st = watchdog.nextState(st, [...bad], 10 * MIN).state;
+    st = watchdog.nextState(st, [...bad], 12 * MIN).state;
+    expect(watchdog.shouldHeal(st, 12 * MIN)).toBe(false);
+    expect(watchdog.shouldHeal(st, 30 * MIN)).toBe(true);
+  });
+  it('only the host heals (WATCHDOG_AUTO_HEAL=1): the GitHub workflow never asks for a restart', async () => {
+    const { mkdtempSync, readFileSync, existsSync } = await import('node:fs');
+    const path = await import('node:path');
+    const os = await import('node:os');
+    const join = (...parts: string[]) => path.join(...parts);
+    const failing = (() => Promise.resolve(new Response('', { status: 504 }))) as unknown as typeof fetch;
+    for (const heal of ['1', undefined]) {
+      const dir = mkdtempSync(join(os.tmpdir(), 'wd-'));
+      const state = join(dir, 'state.json');
+      const out: string[] = [];
+      for (let i = 0; i < 2; i++)
+        await watchdog.main(['check', '--state', state], heal ? { WATCHDOG_AUTO_HEAL: heal } : {}, {
+          fetchImpl: failing,
+          out: (l: string) => out.push(l),
+        });
+      expect(existsSync(join(dir, watchdog.HEAL_REQUEST_FILE))).toBe(heal === '1');
+      expect(watchdog.parseState(readFileSync(state, 'utf8')).heals).toBe(heal === '1' ? 1 : 0);
+    }
+  });
+  it('heal messages follow Meta variable rules', () => {
+    for (const kind of ['down-heal', 'heal'] as const) {
+      const m = watchdog.message(kind, ['https://api.mechdost.com/ready']);
+      for (const v of [m.level, m.what, m.value, m.action]) {
+        expect(v.length).toBeLessThanOrEqual(60);
+        expect(v).not.toMatch(/\n/);
+      }
+      expect(m.action).toMatch(/automatically/);
+    }
+  });
+});
+
 describe('config', () => {
   it('reads the recipient lists, drops invalid entries instead of failing, and WhatsApp needs only id + token', () => {
     const base = { DATABASE_POOL_URL: 'postgres://x' };

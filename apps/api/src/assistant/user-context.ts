@@ -27,6 +27,17 @@ const PARTNER_ROLES: Readonly<Record<string, string>> = {
 export const WHATSAPP_CHANNEL_RULE =
   "channel: WhatsApp chat on MechDost's support number. Plain text, at most 60 words, no markdown and no web addresses (the app adds page links). The person is already talking to MechDost here: never give the MechDost phone number and never tell them to contact support or WhatsApp. Ask at most one short question, and search as soon as a product type and vehicle are named (model year is optional). Never hand off because no exact match was found: name the closest products you found of the brand they asked for, never another brand (MechDost checks fitment before dispatch); with none, say so and the app adds the category button. Hand off only when the person asks for a person, or for an order, payment or refund problem you cannot solve: then say in one short sentence that a person from the MechDost team will reply in this chat, and end with [[handoff]].";
 
+/**
+ * The sales rule (founder 2026-12-14), WhatsApp only, per request like the channel rule. The server adds the sign-up
+ * line and the links itself; the model only answers and may add one short invitation.
+ */
+export const WHATSAPP_SALES_RULE =
+  'sales: after you answer the question (always first), you may help the person buy. When it is about a part or a workshop service, suggest at most three relevant products from search_products (search once if the catalogue was not already searched); the app shows their real names, prices and links, so add at most one short sentence inviting them to order on the site or to reply with their vehicle model. Never mention a price, discount, offer, coupon, stock or delivery time unless a tool result returned it. Never ask the person to sign up (the app adds that). Same language as the person.';
+
+/** Sales are off for this conversation: the person said no, or is upset, or it is an order or money problem. */
+export const WHATSAPP_SALES_PAUSED =
+  'sales: off for this conversation (the person declined or has a problem). Answer only what they asked; do not suggest, promote or invite anything.';
+
 export function partnerRoles(grants: readonly Grant[]): string[] {
   const out: string[] = [];
   for (const g of grants) {
@@ -72,10 +83,14 @@ export function buildUserContext(input: {
   pincode: string | null;
   /** WhatsApp (2026-12-06): channel rules ride here, never in the cached system prompt. */
   channel?: 'web' | 'whatsapp';
+  /** WhatsApp sales mode: `on` = may promote after answering, `paused` = must not; absent = no sales lines. */
+  sales?: 'on' | 'paused';
 }): string {
   const lines = [`reply style: ${input.style}`];
   const f = input.facts;
   if (input.channel === 'whatsapp') lines.push(WHATSAPP_CHANNEL_RULE);
+  if (input.channel === 'whatsapp' && input.sales)
+    lines.push(input.sales === 'on' ? WHATSAPP_SALES_RULE : WHATSAPP_SALES_PAUSED);
   if (!f) {
     lines.push(
       input.channel === 'whatsapp'

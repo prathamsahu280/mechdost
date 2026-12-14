@@ -34,7 +34,9 @@ describe('worker pool wiring', () => {
 describe('no pipelined hangs (2026-12-07)', () => {
   const client = readFileSync(new URL('../../../packages/db/src/client.ts', import.meta.url), 'utf8');
   it('pooled connections send one query at a time', () => {
-    expect(client).toMatch(/max_pipeline: transactionPooler \? 1 : /);
+    // 0, not 1: postgres.js pipelines a second query at max_pipeline 1 and the pooler can leave it unanswered (2026-12-14).
+    expect(client).toMatch(/export const POOLER_MAX_PIPELINE = 0;/);
+    expect(client).toMatch(/max_pipeline: transactionPooler \? POOLER_MAX_PIPELINE : /);
     expect(client).toMatch(/\.\.\.pipelineOption\(opts\.transactionPooler === true\)/);
   });
   it('the WhatsApp bridge and reply loops run under a deadline', () => {
@@ -72,5 +74,34 @@ describe('ops heartbeat on its own connection (2026-12-07)', () => {
     expect(worker).toMatch(/const heartbeatPool = recyclingPool\(/);
     expect(worker).toMatch(/heartbeatDb: \(\) => heartbeatPool\.db/);
     expect(worker).toMatch(/onHeartbeatFailed: \(\) => heartbeatPool\.recycle\(\)/);
+  });
+});
+
+/**
+ * Incident 2026-12-13/14 (docs/runbooks/incidents/2026-12-14-db-hang-root-cause.md): a query on a pooled connection that
+ * went silent waited for ever. Every pool behind the transaction pooler now has a client-side reply deadline, both
+ * processes log its hits, and the ops connection is kept warm so it is never idle long enough to be dropped (Q-AUDIT-2).
+ */
+describe('reply deadline and warm ops connection (2026-12-14)', () => {
+  const client = readFileSync(new URL('../../../packages/db/src/client.ts', import.meta.url), 'utf8');
+  const server = readFileSync(new URL('../src/server.ts', import.meta.url), 'utf8');
+  it('createDb guards transaction-pooler connections by default, above the 120 s statement_timeout', () => {
+    expect(client).toMatch(/export const DEFAULT_REPLY_DEADLINE_MS = 130_000;/);
+    expect(client).toMatch(
+      /opts\.queryDeadlineMs \?\? \(opts\.transactionPooler \? DEFAULT_REPLY_DEADLINE_MS : 0\)/,
+    );
+    expect(client).toMatch(/socket: guardedSocketFactory\(/);
+  });
+  it('the API passes its own deadline from config and both processes log hits', () => {
+    expect(server).toMatch(/queryDeadlineMs: config\.databaseReplyDeadlineMs/);
+    expect(server).toMatch(/log\('warn', 'db_reply_timeout'/);
+    expect(worker).toMatch(/log\('warn', 'db_reply_timeout'/);
+  });
+  it('the ops connection is kept warm, follows a recycle, and stops on shutdown', () => {
+    expect(worker).toMatch(/opsSql = c\.sql;/);
+    expect(worker).toMatch(
+      /const stopOpsWarm = keepPoolWarm\(\(\) => \(opsSql \? opsSql`select 1` : Promise\.resolve\(\)\), \{ connections: 1 \}\);/,
+    );
+    expect(worker).toMatch(/stopOpsWarm\(\);/);
   });
 });

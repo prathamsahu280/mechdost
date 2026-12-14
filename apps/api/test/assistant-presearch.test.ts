@@ -31,7 +31,7 @@ describe('pre-search wiring', () => {
   it('runs the search tool before the model on WhatsApp product questions, bounded, and keeps its cards', () => {
     expect(answer).toMatch(/whatsapp && looksLikeProductQuery\(last\) \? productSearchWords\(last\)/);
     expect(answer).toMatch(/withDeadline\(2_500, 'assistant_presearch'/);
-    expect(answer).toMatch(/cards = r\.cards\.length > 0 \? r\.cards : \(pre\?\.cards \?\? \[\]\)/);
+    expect(answer).toMatch(/allCards = r\.cards\.length > 0 \? r\.cards : \(pre\?\.cards \?\? \[\]\)/);
   });
   it('a cut-off answer with found products is the product list, never a hand-off (live 2026-12-07)', () => {
     expect(answer).toMatch(/pre\.cards\.length > 0 && r\.outcome !== 'refused'/);

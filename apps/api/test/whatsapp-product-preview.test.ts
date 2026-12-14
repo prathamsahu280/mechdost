@@ -1,3 +1,4 @@
+import { tagBotUrl } from '@mechdost/shared/utm';
 import { describe, expect, it } from 'vitest';
 import { formatWhatsAppReply, productPreviewHref } from '../src/assistant/whatsapp-format';
 import { productCardTitle } from '../src/assistant/tools';
@@ -34,7 +35,7 @@ describe('product link preview', () => {
     expect(productPreviewHref(r)).toBe('/shop/exide-xplore-xltz4a');
     const body = formatWhatsAppReply(r, O, undefined, { previewHref: '/shop/exide-xplore-xltz4a' });
     const first = /https:\/\/\S+/u.exec(body)?.[0];
-    expect(first).toBe(`${O}/shop/exide-xplore-xltz4a`);
+    expect(first).toBe(tagBotUrl(`${O}/shop/exide-xplore-xltz4a`, 'product'));
   });
   it('no product card, no preview', () => {
     expect(productPreviewHref({ ...r, cards: [] })).toBeNull();

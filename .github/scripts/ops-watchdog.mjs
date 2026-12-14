@@ -14,7 +14,7 @@
  * No dependencies (Node 24 built-ins only).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_URLS = [
@@ -41,11 +41,28 @@ export function probeRequest(url, now = Date.now()) {
 }
 export const FAILS_TO_ALERT = 2;
 export const REMIND_MS = 6 * 3_600_000;
+/**
+ * Auto-heal (founder 2026-12-14, after the 01:30-04:43 IST outage that waited for a person): after FAILS_TO_ALERT failed
+ * rounds the host restarts the stack the way the nightly restart does (API + web blue/green swap with smoke test and
+ * rollback, worker in place). At most once per HEAL_EVERY_MS and HEALS_PER_INCIDENT times until every check passes
+ * again, so a real database or network outage never turns into a restart loop.
+ */
+export const HEAL_EVERY_MS = 30 * 60_000;
+export const HEALS_PER_INCIDENT = 2;
+/** Written next to the state file; run.sh (on the host) sees it and starts mechdost-nightly-restart.service. */
+export const HEAL_REQUEST_FILE = 'heal-requested';
 
-/** @typedef {{ failStreak: number, alerted: boolean, lastAlertAt: number | null, down: string[] }} WatchState */
+/** @typedef {{ failStreak: number, alerted: boolean, lastAlertAt: number | null, down: string[], heals: number, lastHealAt: number | null }} WatchState */
 
 /** @returns {WatchState} */
-export const initialState = () => ({ failStreak: 0, alerted: false, lastAlertAt: null, down: [] });
+export const initialState = () => ({
+  failStreak: 0,
+  alerted: false,
+  lastAlertAt: null,
+  down: [],
+  heals: 0,
+  lastHealAt: null,
+});
 
 /** @returns {WatchState} */
 export function parseState(text) {
@@ -56,6 +73,8 @@ export function parseState(text) {
       alerted: s.alerted === true,
       lastAlertAt: typeof s.lastAlertAt === 'number' ? s.lastAlertAt : null,
       down: Array.isArray(s.down) ? s.down.filter((u) => typeof u === 'string').slice(0, 20) : [],
+      heals: Number.isInteger(s.heals) && s.heals >= 0 ? s.heals : 0,
+      lastHealAt: typeof s.lastHealAt === 'number' ? s.lastHealAt : null,
     };
   } catch {
     return initialState();
@@ -73,14 +92,29 @@ export function nextState(prev, results, now) {
   const down = results.filter((r) => !r.ok).map((r) => r.url);
   if (down.length === 0) {
     const send = prev.alerted ? 'up' : null;
-    return { state: { failStreak: 0, alerted: false, lastAlertAt: prev.lastAlertAt, down: [] }, send };
+    return {
+      state: { ...prev, failStreak: 0, alerted: false, down: [], heals: 0 },
+      send,
+    };
   }
   const failStreak = prev.failStreak + 1;
   if (!prev.alerted && failStreak >= FAILS_TO_ALERT)
-    return { state: { failStreak, alerted: true, lastAlertAt: now, down }, send: 'down' };
+    return { state: { ...prev, failStreak, alerted: true, lastAlertAt: now, down }, send: 'down' };
   if (prev.alerted && prev.lastAlertAt !== null && now - prev.lastAlertAt >= REMIND_MS)
-    return { state: { failStreak, alerted: true, lastAlertAt: now, down }, send: 'reminder' };
+    return { state: { ...prev, failStreak, alerted: true, lastAlertAt: now, down }, send: 'reminder' };
   return { state: { ...prev, failStreak, down }, send: null };
+}
+
+/**
+ * Whether this round asks the host for an automatic restart (pure). Only while checks are failing for FAILS_TO_ALERT
+ * rounds or more, at most HEALS_PER_INCIDENT times per incident and never within HEAL_EVERY_MS of the last one.
+ * @param {WatchState} state the state AFTER nextState
+ * @param {number} now
+ */
+export function shouldHeal(state, now) {
+  if (state.down.length === 0 || state.failStreak < FAILS_TO_ALERT) return false;
+  if (state.heals >= HEALS_PER_INCIDENT) return false;
+  return state.lastHealAt === null || now - state.lastHealAt >= HEAL_EVERY_MS;
 }
 
 /** "+919876500001" → "+91•••••0001": the only form a number ever takes in a log line. */
@@ -106,11 +140,21 @@ export function message(kind, down) {
       value: 'all checks answer',
       action: 'No action needed',
     };
+  if (kind === 'heal')
+    return {
+      level: 'Critical',
+      what,
+      value: 'still down 30 min after the auto-restart',
+      action: 'Restarting again automatically (last try)',
+    };
   return {
     level: 'Critical',
     what,
     value: kind === 'reminder' ? 'still down after 6 hours' : 'down for 2 checks in a row',
-    action: 'Check the server: docker compose ps',
+    action:
+      kind === 'down-heal'
+        ? 'Restarting API, web and worker automatically'
+        : 'Check the server: docker compose ps',
   };
 }
 
@@ -251,9 +295,23 @@ export async function main(argv, env, { fetchImpl = fetch, out = console.log } =
   const urls = [...DEFAULT_URLS, ...list(env.WATCH_EXTRA_URLS).filter((u) => u.startsWith('https://'))];
   const results = await Promise.all(urls.map((u) => probe(u, fetchImpl)));
   for (const r of results) out(`${r.ok ? 'ok  ' : 'FAIL'} ${r.status} ${r.url}`);
-  const { state, send: kind } = nextState(prev, results, Date.now());
+  const now = Date.now();
+  const next = nextState(prev, results, now);
+  const { state } = next;
+  /** @type {null | 'down' | 'down-heal' | 'heal' | 'reminder' | 'up'} */
+  let kind = next.send;
+  // Only the host watchdog heals (run.sh sets WATCHDOG_AUTO_HEAL=1; `=0` in /etc/mechdost/watchdog.env turns it off). The
+  // GitHub uptime workflow runs this same script and must never claim a restart it cannot do.
+  if (env.WATCHDOG_AUTO_HEAL === '1' && shouldHeal(state, now)) {
+    state.heals += 1;
+    state.lastHealAt = now;
+    // run.sh (host side) starts the restart unit when it finds this file; never in a dry run.
+    if (!dryRun) writeFileSync(join(dirname(file), HEAL_REQUEST_FILE), String(now));
+    out(`auto-heal requested (${state.heals}/${HEALS_PER_INCIDENT})`);
+    kind = kind === 'down' ? 'down-heal' : 'heal';
+  }
   writeFileSync(file, JSON.stringify(state));
-  out(`failStreak=${state.failStreak} alerted=${state.alerted}`);
+  out(`failStreak=${state.failStreak} alerted=${state.alerted} heals=${state.heals}`);
   if (!kind) return 0;
   const r = await send(message(kind, state.down.length > 0 ? state.down : prev.down), env, {
     fetchImpl,

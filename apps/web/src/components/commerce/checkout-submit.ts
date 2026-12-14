@@ -19,6 +19,7 @@ import { clearCart, type CartLine } from '@/demo/cart-store';
 import type { AppliedCoupon } from '@/lib/coupon-api';
 import type { useCartPricing } from '@/lib/use-cart-pricing';
 import type { AddressFieldKey } from '../ui/address-fields';
+import { firstTouchProps } from '@/lib/first-touch';
 
 export type Field = 'name' | 'phone' | AddressFieldKey | 'gstin' | 'businessName' | 'consent';
 
@@ -175,6 +176,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
         valuePaise: res.data.totalPaise,
         demo: false,
         businessPurchase: business !== null,
+        ...firstTouchProps(),
       });
       clearCart();
       attemptKey.current = null;
@@ -376,6 +378,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
           valuePaise: order.totalPaise,
           demo: true,
           businessPurchase: business !== null,
+          ...firstTouchProps(),
         });
         router.push(`${prefix}/orders/${order.code}?new=1`);
       },

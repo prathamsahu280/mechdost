@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  postgres@3.4.9: 0d6e9fb8fa1ff0ee76169db68d1e91291991d66595accae329bd99ec3b797769
+
 importers:
 
   .:
@@ -189,10 +192,10 @@ importers:
         version: link:../shared
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(@electric-sql/pglite@0.6.0)(@opentelemetry/api@1.10.0)(@upstash/redis@1.41.1)(postgres@3.4.9)
+        version: 0.45.4(@electric-sql/pglite@0.6.0)(@opentelemetry/api@1.10.0)(@upstash/redis@1.41.1)(postgres@3.4.9(patch_hash=0d6e9fb8fa1ff0ee76169db68d1e91291991d66595accae329bd99ec3b797769))
       postgres:
         specifier: ^3.4.9
-        version: 3.4.9
+        version: 3.4.9(patch_hash=0d6e9fb8fa1ff0ee76169db68d1e91291991d66595accae329bd99ec3b797769)
       uuid:
         specifier: ^14.0.0
         version: 14.0.3
@@ -5194,12 +5197,12 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.15
 
-  drizzle-orm@0.45.4(@electric-sql/pglite@0.6.0)(@opentelemetry/api@1.10.0)(@upstash/redis@1.41.1)(postgres@3.4.9):
+  drizzle-orm@0.45.4(@electric-sql/pglite@0.6.0)(@opentelemetry/api@1.10.0)(@upstash/redis@1.41.1)(postgres@3.4.9(patch_hash=0d6e9fb8fa1ff0ee76169db68d1e91291991d66595accae329bd99ec3b797769)):
     optionalDependencies:
       '@electric-sql/pglite': 0.6.0
       '@opentelemetry/api': 1.10.0
       '@upstash/redis': 1.41.1
-      postgres: 3.4.9
+      postgres: 3.4.9(patch_hash=0d6e9fb8fa1ff0ee76169db68d1e91291991d66595accae329bd99ec3b797769)
 
   duplexify@4.1.3:
     dependencies:
@@ -6137,7 +6140,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
-  postgres@3.4.9: {}
+  postgres@3.4.9(patch_hash=0d6e9fb8fa1ff0ee76169db68d1e91291991d66595accae329bd99ec3b797769): {}
 
   potpack@2.1.0: {}
 

@@ -4,7 +4,7 @@
  * timers, and PostHog forwarding (decision 2026-11-14).
  */
 import { RSA_PAYMENT_WINDOW_MINUTES } from '@mechdost/shared/rsa';
-import { createDb, createListener } from '@mechdost/db';
+import { createDb, createListener, keepPoolWarm, onDbReplyTimeout } from '@mechdost/db';
 import { purgeDueVehiclePhotoFiles } from './photos/vehicle-photo-purge';
 import { r2PhotoStorage } from './photos/r2-storage';
 import { supabaseStorage } from './photos/storage';
@@ -125,6 +125,12 @@ const sentry = await startSentry(config.sentry, 'worker');
 // Plain shared pool again (incident 2026-12-14): the self-healing wrapper's 2 s health ping timed out whenever the two
 // connections were busy, recycled the pool 26 times in 3 h and failed every in-flight sweep. Never swap this pool
 // (2026-11-28 lesson); the short sweeps keep their own recyclable pools below.
+// Every worker pool behind the transaction pooler has the reply deadline (DEFAULT_REPLY_DEADLINE_MS, 130 s, above the
+// 120 s statement_timeout; incident 2026-12-13/14): a query on a connection that went silent fails and the pool replaces
+// the connection, instead of the job hanging for ever.
+onDbReplyTimeout((afterMs) => {
+  log('warn', 'db_reply_timeout', { afterMs });
+});
 const { db, sql } = createDb(config.databaseUrl, { max: 2, transactionPooler: true });
 const sweepPool = recyclingPool(() => {
   const c = createDb(config.databaseUrl, { max: 2, transactionPooler: true });
@@ -1216,10 +1222,16 @@ usageTimer.unref();
 // System health and ops alerts (founder 2026-12-02; runbook monitoring.md "Ops alerts"): a heartbeat every minute and
 // one round every 5 minutes on its own one-connection pool (swapped for a fresh one when the database probe fails, so a
 // dead pooled connection cannot silence the alarm). Messages go straight to Meta and Resend, never through the outbox.
+let opsSql: ReturnType<typeof createDb>['sql'] | undefined;
 const opsPool = recyclingPool(() => {
   const c = createDb(config.databaseUrl, { max: 1, transactionPooler: true });
+  opsSql = c.sql;
   return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
 });
+// Keep the ops connection warm (founder 2026-12-14, Q-AUDIT-2): it sat idle between rounds long enough for the pooler to
+// drop it silently, so every second round failed with PhaseTimeoutError. A `select 1` every 4 minutes (KEEP_WARM_EVERY_MS,
+// the API pool's own keep-warm) keeps it in use; it follows the current pool after a recycle.
+const stopOpsWarm = keepPoolWarm(() => (opsSql ? opsSql`select 1` : Promise.resolve()), { connections: 1 });
 // The heartbeat has its own connection (live 2026-12-07: it queued behind the round's readings on `opsPool`, timed out,
 // and the swap that followed killed the round mid-way).
 const heartbeatPool = recyclingPool(() => {
@@ -1352,6 +1364,7 @@ function shutdown(signal: string) {
   clearInterval(usageTimer);
   ops.stop();
   stopStatusReport();
+  stopOpsWarm();
   clearInterval(reminderTimer);
   clearInterval(noticeHourlyTimer);
   clearInterval(retentionTimer);
