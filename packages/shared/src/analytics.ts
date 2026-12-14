@@ -17,6 +17,7 @@ import type { DeliveryServerEventProps } from './delivery/analytics';
 import type { GarageServerEventProps } from './garage/analytics';
 import { DELIVERY_CLIENT_EVENT_SCHEMAS } from './delivery/client-events';
 import { PARTNER_CLIENT_EVENT_SCHEMAS } from './partner-client-events';
+import { RAIPUR_CLIENT_EVENT_SCHEMAS } from './raipur-events';
 
 /**
  * Server-side analytics events (spec 12; hard rules 9 and 16). Emitted by the API inside the same transaction
@@ -867,6 +868,8 @@ export const CLIENT_EVENT_SCHEMAS = {
   ...DELIVERY_CLIENT_EVENT_SCHEMAS,
   // Partner portals' shared kit (design 2026-11-27), kept in its own file.
   ...PARTNER_CLIENT_EVENT_SCHEMAS,
+  // Raipur mechanic pilot landing page (decision 2026-12-14), kept in its own file.
+  ...RAIPUR_CLIENT_EVENT_SCHEMAS,
   // Traffic source fields (growth analytics, 2026-12-01) ride only on the first page view of a tab session: a group,
   // UTM codes and the referrer host — never the full referrer URL or query string.
   page_view: z

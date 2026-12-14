@@ -57,7 +57,16 @@ const OUR_BRANDS = [
 /** Product brands come straight from the catalogue's `brand` field, plus model names used in product names. */
 const PRODUCT_BRANDS = [...new Set(DEMO_PRODUCTS.map((p) => p.brand))];
 // Endurace (Apollo) and Xpress HD (Exide): model names of the heavy-vehicle demo products.
-const PRODUCT_MODELS = ['Activ', 'Actibond', 'Advance', 'Racer4', 'Endurace', 'Xpress'] as const;
+// Tata Green: the battery brand named on the Raipur pilot page (/raipur, 2026-12-14).
+const PRODUCT_MODELS = [
+  'Activ',
+  'Actibond',
+  'Advance',
+  'Racer4',
+  'Endurace',
+  'Xpress',
+  'Tata Green',
+] as const;
 
 /** Vehicle makes and models (compatibility lines, vehicle placeholders, the demo garage). */
 const VEHICLE_MODELS = [

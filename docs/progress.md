@@ -1,3 +1,8 @@
+## 2026-12-14 night - Raipur mechanic pilot page /raipur (builder, branch worktree-agent-ac49e32be5d5fe335; not pushed)
+
+- Founder's static Hindi `index.html` rebuilt as `apps/web/src/app/[locale]/raipur/page.tsx` (English `/raipur`, Hindi `/hi/raipur`), on the site's tokens and fonts, light and dark, responsive; direct link only (not in nav, footer, tab bar or sitemap), indexable with canonical + hreflang. Language switch English | हिंदी at the top of the hero and again at the foot (scroll position kept via sessionStorage). Copy: locale namespace `raipur` + `seo.raipur*`. Events `raipur_*` (`packages/shared/src/raipur-events.ts`). No sticky WhatsApp bar (decision 2026-12-14). Spec 19 section, spec 12 entry, decision, state-audit row `RAIPUR-PAGE` (checklist regenerated, chunk D), hindi-coverage crawl entry, Playwright `e2e/raipur-page.spec.ts`, unit `test/raipur-page.test.ts`.
+- Queued: Q-RAIPUR-1..5 (admin editing, "100% genuine" Q110, the Rs 100 offer has no coupon, Castrol/SKF in catalogue, "20 years" claim and the Ustaad access setting).
+
 ## 2026-12-14 afternoon - Root cause of the DB hangs fixed (v2), founder answers
 
 - **Root cause, proven on the production server:** postgres.js 3.4.9 `max_pipeline: 1` still pipelines a second query on a busy connection and the Supavisor transaction pooler sometimes never answers it (bursts of 10 on 2 connections: 4/10, 0/10, 0/10; with `max_pipeline: 0`: 10/10 every time).

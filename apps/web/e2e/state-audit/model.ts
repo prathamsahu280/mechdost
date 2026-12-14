@@ -1690,6 +1690,19 @@ export const COMPONENTS: readonly ComponentDef[] = [
     sweep: 10,
   },
   {
+    // The Raipur mechanic pilot page (founder 2026-12-14), reached by direct link only: hero with the language switch, offer card,
+    // three product cards, three steps, four tiles, the Ustaad Adda card and the closing WhatsApp button.
+    code: 'RAIPUR-PAGE',
+    page: 'Raipur pilot (/raipur)',
+    component:
+      'Mechanic pilot landing (hero, language switch, offer, cards, steps, tiles, Adda card, closing button)',
+    path: '/raipur',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [...env, authOutIn],
+    sweep: 10,
+  },
+  {
     // The public way into the Mechanic Network (founder 2026-11-30): five benefits plus who can join, an honest
     // status (opening soon / open now) and one primary action chosen for the visitor (apply, sign in, or open).
     code: 'BIZ-MECHANICS',

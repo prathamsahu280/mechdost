@@ -708,3 +708,5 @@ came back; never the text) and `locality_pick {kind: post_office|neighbourhood|a
 - **Server events:** `assistant_signup_invited {channel: 'whatsapp'}`, `assistant_products_suggested {channel, count, slugs[]}`.
 - **Admin view:** no new screen. The Growth tab's source dimension shows `whatsapp` (group) but not the medium / campaign / content split;
   a bot-only conversion card would need a new roll-up dimension (queued as Q-WA-UTM-1).
+
+- **Raipur mechanic pilot page (2026-12-14, spec 19):** client events (`packages/shared/src/raipur-events.ts`, codes only, no phone number, no message text): `raipur_pilot_viewed { locale: en|hi }` (once per load), `raipur_whatsapp_clicked { position: hero|final }`, `raipur_call_clicked {}`, `raipur_adda_clicked {}`. The page's English | हिंदी switch reuses the `click` ids `language_en` and `language_hi`. The first-touch UTM capture already runs site-wide, so a campaign link such as `/raipur?utm_source=whatsapp` is attributed without extra code.

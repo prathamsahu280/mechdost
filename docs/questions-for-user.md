@@ -1475,3 +1475,11 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
 
 - **Q-WA-SALES-1 (Decision, P2) Edit the sign-up and promotion wording in the admin?** Built default: the invite line is in the locale files (English, Hinglish, Hindi) and extra promotion facts go in Admin → Chatbot → Notes; the only admin switch is `whatsapp.ai_sales_mode`. A text setting type for the invite line would need a small registry extension; say so if staff should edit it.
 - **Q-WA-UTM-1 (Decision, P3) A bot conversion card in Admin → Analytics?** Built default: none (no new screen). Bot visits already show as source group `whatsapp` in Growth; sign-ups and orders carry `ftSource/ftMedium/ftContent` on the client events, so PostHog or a SQL query gives bot link click → sign-up → order. Say so if you want it as a card (needs a roll-up dimension).
+
+## Raipur pilot page (builder, 2026-12-14)
+
+- **Q-RAIPUR-1 (Decision, P3) Make the /raipur copy and offer editable in Admin > Content?** Built default: the text is in the locale files (`raipur`), changing it needs a release.
+- **Q-RAIPUR-2 (Check, P1) "100% असली पार्ट्स" / "100% genuine parts".** Used as you wrote it. Q110 (legal review of the word "genuine") is still open. Built default: shown as written; say if it should read "genuine" without the percentage until the review is done.
+- **Q-RAIPUR-3 (Task, P1) The Rs 100 first-order offer has no coupon.** The page promises it; built default: your team applies it by hand when the WhatsApp order is confirmed. Tell me if a coupon code should be created so it works in the cart too.
+- **Q-RAIPUR-4 (Check, P2) Are Castrol and SKF in the live catalogue?** The page names them. The importers cover Exide, Amaron, Tata Green, CEAT, MRF, Apollo, HP, BPCL and Servo; Castrol and SKF exist only in the demo seed (checked in the repo, not the live database). Built default: names stay as written.
+- **Q-RAIPUR-5 (Check, P2) "20 साल का डिस्ट्रीब्यूशन अनुभव" / "20 years of distribution experience".** Your claim; confirm it is accurate and may be published. Also: the Ustaad Adda button opens `/ustaad`, which shows the blurred preview until `ustaad.access` is `open` (Admin setting): check the setting before sharing the link.
