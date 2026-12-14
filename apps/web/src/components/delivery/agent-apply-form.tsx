@@ -11,10 +11,10 @@ import { LocalLink } from '@/components/ui/local-link';
 import { portalField } from '@/components/portal/portal-styles';
 import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
-import { agentApplyErrorKey } from '@/lib/delivery/apply-error';
+import { AGENT_CITIES, agentApplyErrorKey, agentCityFrom } from '@/lib/delivery/apply-error';
 
-type Field = 'name' | 'email' | 'vehicle' | 'consent';
-const ORDER: readonly Field[] = ['name', 'email', 'vehicle', 'consent'];
+type Field = 'name' | 'email' | 'city' | 'vehicle' | 'consent';
+const ORDER: readonly Field[] = ['name', 'email', 'city', 'vehicle', 'consent'];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** What the success screen says: the reference, or "we will call" when the number's application belongs to another account (DC-F1). */
 interface Outcome {
@@ -35,8 +35,6 @@ const Mine: ResponseSchema<{ code: string | null }> = {
       : { success: false },
 };
 const REAL = AUTH_MODE === 'firebase';
-/** Cities where MechDost takes delivery-agent applications (spec 15: city-scoped; Raipur first). */
-const CITIES = ['RPR'] as const;
 
 /**
  * "Apply as a delivery agent" (spec 24, Lead's call 10; founder 2026-11-29 "Ask them to sign in to apply"): signed in
@@ -65,17 +63,18 @@ export function AgentApplyForm() {
       return typeof x === 'string' ? x.trim() : '';
     };
     const vehicle = AGENT_VEHICLE_TYPES.find((x) => x === get('vehicle'));
-    const cityCode = CITIES.find((c) => c === get('city')) ?? 'RPR';
+    const cityCode = agentCityFrom(get('city'));
     const next: Partial<Record<Field, string>> = {};
     if (get('name').length < 2) next.name = t('errName');
     const email = get('email').toLowerCase();
     if (email && !EMAIL.test(email)) next.email = t('errEmail');
+    if (!cityCode) next.city = t('errCity');
     if (!vehicle) next.vehicle = t('errVehicle');
     if (data.get('consent') !== 'on') next.consent = t('errConsent');
     setErrors(next);
     setFormError(null);
     const first = ORDER.find((f) => next[f]);
-    if (first || !vehicle) {
+    if (first || !vehicle || !cityCode) {
       document.getElementById(`agent-apply-${first ?? 'vehicle'}`)?.focus();
       return;
     }
@@ -252,13 +251,23 @@ export function AgentApplyForm() {
           <label htmlFor="agent-apply-city" className="text-sm font-bold text-ink">
             {t('city')}
           </label>
-          <select id="agent-apply-city" name="city" defaultValue="RPR" className={`${portalField} block`}>
-            {CITIES.map((c) => (
+          <select
+            id="agent-apply-city"
+            name="city"
+            defaultValue=""
+            className={`${portalField} block`}
+            {...aria('city')}
+          >
+            <option value="" disabled>
+              {t('chooseCity')}
+            </option>
+            {AGENT_CITIES.map((c) => (
               <option key={c} value={c}>
                 {t(`city_${c}`)}
               </option>
             ))}
           </select>
+          {err('city')}
         </div>
       </div>
       <fieldset id="agent-apply-vehicle" tabIndex={-1} {...groupAria}>
