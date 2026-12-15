@@ -214,6 +214,8 @@ async function noSideways(page: Page) {
       .filter((el) => {
         if (el.getBoundingClientRect().right <= limit + 0.5) return false;
         // Inside a strip that scrolls on its own (the account section bar) is not the page growing sideways.
+        // Fixed bars (the phone tab bar) never make the page scroll sideways.
+        if (getComputedStyle(el).position === 'fixed') return false;
         for (let p = el.parentElement; p; p = p.parentElement) {
           const x = getComputedStyle(p).overflowX;
           if (x === 'auto' || x === 'scroll' || x === 'hidden' || x === 'clip') return false;
@@ -317,16 +319,29 @@ test.describe('shop and product page heart', () => {
     await expect(page).toHaveURL(/\/login\?next=/);
   });
 
-  test('reduced motion: the state changes, nothing animates', async ({ page }) => {
-    const server = new Server([]);
-    await boot(page, server, { reduced: true });
-    await page.goto('/shop');
-    const target = hearts(page).first();
-    await target.click();
-    await expect(target).toHaveAttribute('aria-pressed', 'true');
-    await expect(target.locator('.wl-ring')).toHaveCount(0);
-    expect(await target.locator('svg').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
-  });
+  for (const reduced of [true, false])
+    test(`a press before the list has loaded holds, reduced motion ${String(reduced)}`, async ({ page }) => {
+      const server = new Server([]);
+      const seen: string[] = [];
+      page.on('console', (m) => seen.push(`${m.type()}: ${m.text().slice(0, 160)}`));
+      page.on('pageerror', (e) => seen.push(`pageerror: ${e.message.slice(0, 160)}`));
+      page.on('request', (r) => {
+        if (r.url().includes('/me/wishlist')) seen.push(`${r.method()} ${r.url().replace(/^.*\/v1/, '')}`);
+      });
+      await boot(page, server, { reduced });
+      await page.goto('/shop');
+      const target = hearts(page).first();
+      await target.click();
+      try {
+        await expect(target).toHaveAttribute('aria-pressed', 'true');
+      } catch (e) {
+        throw new Error(`${String(e)}\nserver log: ${server.log.join(', ')}\nbrowser: ${seen.join(' | ')}`);
+      }
+      if (reduced) {
+        await expect(target.locator('.wl-ring')).toHaveCount(0);
+        expect(await target.locator('svg').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+      }
+    });
 });
 
 test.describe('wishlist page', () => {

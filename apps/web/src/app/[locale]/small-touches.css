@@ -218,6 +218,8 @@
 .wl-slot {
   display: grid;
   grid-template-rows: 1fr;
+  /* One column that never grows past the list: a long product name wraps instead of widening the page (390 px). */
+  grid-template-columns: minmax(0, 1fr);
 }
 .wl-slot > div {
   min-height: 0;
