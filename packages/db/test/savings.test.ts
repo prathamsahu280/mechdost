@@ -387,11 +387,16 @@ describe('daily price history', () => {
     const first = await recordDailyPrices(t(), '2026-11-26');
     expect(first).toBeGreaterThan(0);
     expect(await recordDailyPrices(t(), '2026-11-26')).toBe(0);
-    const [variant] = await db.select().from(s.productVariants).where(eq(s.productVariants.sku, BATTERY));
+    // Only what a customer can pay is recorded (2026-12-16): the battery's demo stock is spent by the earlier cases, so
+    // look at whatever pack was recorded.
     const [row] = await db
       .select()
       .from(s.variantPriceDaily)
-      .where(and(eq(s.variantPriceDaily.variantId, variant!.id), eq(s.variantPriceDaily.day, '2026-11-26')));
+      .where(eq(s.variantPriceDaily.day, '2026-11-26'));
+    const [variant] = await db
+      .select()
+      .from(s.productVariants)
+      .where(eq(s.productVariants.id, row!.variantId));
     expect(row).toMatchObject({ mrpPaise: variant!.mrpPaise });
     expect(row!.offers).toBeGreaterThan(0);
     expect(row!.minPricePaise).toBeGreaterThan(0);

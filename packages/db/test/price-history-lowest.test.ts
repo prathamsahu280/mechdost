@@ -252,11 +252,11 @@ describe('the hourly run skips idle work', () => {
     expect(first.ran).toBe(true);
     const idle = await recordDailyPricesIfChanged(t(), today, state);
     expect(idle).toEqual({ ran: false, rows: 0 });
-    await sellAt('PL-NORMAL', 5000);
-    await db.execute(sql`update shop_inventory set version = version + 1 where selling_paise = 5000`);
+    await sellAt('PL-NORMAL', 500);
+    await db.execute(sql`update shop_inventory set version = version + 1 where selling_paise = 500`);
     const after = await recordDailyPricesIfChanged(t(), today, state);
     expect(after.ran).toBe(true);
-    expect((await rowOf('PL-NORMAL', today))?.minPricePaise).toBe(5000);
+    expect((await rowOf('PL-NORMAL', today))?.minPricePaise).toBe(500);
   });
   it('a new day always runs', async () => {
     const state: { fingerprint: string | null } = { fingerprint: null };
