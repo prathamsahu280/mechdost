@@ -205,6 +205,8 @@ const SETTING_HELP = {
   'whatsapp.ai_handoff_pause_hours': 'help_whatsapp_ai_handoff_pause_hours',
   'whatsapp.ai_tickets': 'help_whatsapp_ai_tickets',
   'whatsapp.ai_sales_mode': 'help_whatsapp_ai_sales_mode',
+  'whatsapp.ai_signup_invites_max': 'help_whatsapp_ai_signup_invites_max',
+  'delivery.one_day_pincodes': 'help_delivery_one_day_pincodes',
   'whatsapp.ai_photo_lookup': 'help_whatsapp_ai_photo_lookup',
   'whatsapp.ai_photo_per_number_day': 'help_whatsapp_ai_photo_per_number_day',
   'assistant.photo_daily_cost_cap_paise': 'help_assistant_photo_daily_cost_cap_paise',
@@ -342,7 +344,7 @@ export function SettingsApi() {
   }
 
   function unitWord(unit: ReturnType<typeof settingUnit>): string | undefined {
-    if (unit === 'rupees' || unit === 'switch' || unit === 'phones') return undefined;
+    if (unit === 'rupees' || unit === 'switch' || unit === 'phones' || unit === 'pincodes') return undefined;
     const key = UNIT_LABEL_KEY[unit];
     return key === null ? undefined : t(key);
   }
@@ -374,21 +376,29 @@ export function SettingsApi() {
           ? t('coins_api_err_guard')
           : unit === 'phones'
             ? t('api_set_phones_err')
-            : bounds
-              ? t('settings_err', { min: num(bounds[0]), max: num(bounds[1]) })
-              : t('site_invalid');
+            : unit === 'pincodes'
+              ? t('api_set_pincodes_err')
+              : bounds
+                ? t('settings_err', { min: num(bounds[0]), max: num(bounds[1]) })
+                : t('site_invalid');
     return {
       id: `api-setting-${key}`,
       category: categoryOfKey(key),
       label: t(SETTING_LABEL[key]),
       help: a(SETTING_HELP[key]),
-      kind: unit === 'switch' ? 'switch' : unit === 'phones' ? 'phones' : 'number',
+      kind: unit === 'switch' ? 'switch' : unit === 'phones' || unit === 'pincodes' ? 'phones' : 'number',
       prefix: unit === 'rupees' ? '₹' : undefined,
       unit: unitWord(unit),
       value,
       saved,
       placeholder:
-        unit === 'phones' ? t('api_set_phones_placeholder') : isNullable(key) ? t('api_set_none') : undefined,
+        unit === 'phones'
+          ? t('api_set_phones_placeholder')
+          : unit === 'pincodes'
+            ? t('api_set_pincodes_placeholder')
+            : isNullable(key)
+              ? t('api_set_none')
+              : undefined,
       hint,
       error,
       badges: city

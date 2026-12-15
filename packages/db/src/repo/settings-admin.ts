@@ -105,6 +105,20 @@ export async function globalPhonesSetting(db: Tx, key: SettingKey): Promise<stri
   return [...spec.default];
 }
 
+/** A whole-site PIN code list (`kind: 'pincodes'`): the admin's global value when valid, else the registry default. */
+export async function globalPincodesSetting(db: Tx, key: SettingKey): Promise<string[]> {
+  const spec = OPERATIONAL_SETTINGS[key];
+  if (spec.kind !== 'pincodes') return [];
+  const [row] = await db
+    .select({ value: settings.value })
+    .from(settings)
+    .where(and(eq(settings.key, key), isNull(settings.cityId)))
+    .limit(1);
+  if (row && settingProblem(key, row.value) === null && Array.isArray(row.value))
+    return row.value.filter((v): v is string => typeof v === 'string');
+  return [...spec.default];
+}
+
 /** Phone numbers never go into the audit log in full (rule 16): `+91•••••3210`. */
 const auditValue = (key: SettingKey, value: unknown): unknown =>
   OPERATIONAL_SETTINGS[key].kind === 'phones' && Array.isArray(value)

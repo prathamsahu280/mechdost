@@ -122,6 +122,7 @@ const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   'checkout.remote_cod_enabled': 'payments',
   'checkout.online_payment_minutes': 'payments',
   'quotes.cod_cap_paise': 'payments',
+  'delivery.one_day_pincodes': 'payments',
 };
 
 /** The category a setting key belongs to (`other` when nothing claims it, so no setting is ever hidden). */
