@@ -27,7 +27,7 @@ import {
   type ProductHit,
   type ToolContext,
 } from './tools';
-import { asksDelivery, deliveryReply, guardPinList, pincodeIn, type DeliveryKind } from './delivery';
+import { asksDelivery, deliveryReply, pincodeIn, type DeliveryKind } from './delivery';
 import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
 import { partNumberCandidates } from './part-numbers';
 import {
@@ -117,6 +117,9 @@ export interface AnswerResult {
     attempt: 1 | 2;
     nearShown: boolean;
     link: WebsiteLink;
+    /** For the fixed fallback of the last outgoing check (`outgoing.ts`); never sent anywhere. */
+    guess: PartGuess | null;
+    savedVehicle: string | null;
   };
   /** Set when the reply is the fixed delivery answer (`delivery.ts`): which one. The sign-up invite's reason follows it. */
   delivery?: DeliveryKind;
@@ -402,21 +405,25 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     let miss: Miss | null = null;
     if (productQuery !== null && !(pre && pre.cards.length > 0)) {
       const guess = guessPartKind(last);
+      const hint = categoryHintOf(productQuery);
       const second = isSecondMiss(input.turns);
       const [near, link] = await Promise.all([
         second
           ? Promise.resolve<ProductHit[]>([])
           : withDeadline(2_500, 'assistant_near', () =>
-              nearMatches(deps.data, ctx, productQuery, guess),
+              nearMatches(deps.data, ctx, productQuery, guess, hint),
             ).catch((): ProductHit[] => []),
-        websiteLink(deps.data, ctx, { query: productQuery, guess }).catch((): WebsiteLink => ({
-          path: '/shop',
-          kind: 'shop',
-        })),
+        websiteLink(deps.data, ctx, { query: productQuery, guess, categoryHint: hint }).catch(
+          (): WebsiteLink => ({
+            path: '/shop',
+            kind: 'shop',
+          }),
+        ),
       ]);
       const v = facts?.vehicles[0];
       miss = {
         guess,
+        hint,
         second,
         near,
         link,
@@ -517,7 +524,6 @@ catalogue already searched for this message (search_products result; call search
             )
           : null;
     // Whatever the model wrote, the admin's 1-day PIN list is never printed (founder 2026-12-15).
-    const oneDayPins = (await runtime.settings()).oneDayPincodes;
     const found = r.cards.length > 0 || (pre?.cards.length ?? 0) > 0;
     const missed = miss !== null && !found && !marked && r.outcome !== 'refused';
     const missInput = {
@@ -528,7 +534,7 @@ catalogue already searched for this message (search_products result; call search
     const reply = missed
       ? guardUnmatchedReply(page?.text ?? '', style, missInput)
       : page
-        ? guardPinList(page.text, style, oneDayPins, last)
+        ? page.text
         : fixedText(style, 'srv_handoff');
     const names = [...namesIn(last), facts?.firstName];
     const id = uuidv7();
@@ -602,6 +608,7 @@ catalogue already searched for this message (search_products result; call search
 /** What the missed-part plan holds while the reply is made. */
 interface Miss {
   guess: PartGuess | null;
+  hint: PartGuess['category'] | null;
   second: boolean;
   near: ProductHit[];
   link: WebsiteLink;
@@ -612,10 +619,12 @@ interface Miss {
 function unmatchedOf(last: string, miss: Miss, attempt: 1 | 2): NonNullable<AnswerResult['unmatched']> {
   return {
     kind: miss.guess || partNumberCandidates(last).numbers.length > 0 ? 'number' : 'name',
-    category: miss.guess?.category ?? 'none',
+    category: miss.guess?.category ?? miss.hint ?? 'none',
     attempt,
     nearShown: miss.near.length > 0,
     link: miss.link,
+    guess: miss.guess,
+    savedVehicle: miss.saved,
   };
 }
 
@@ -661,4 +670,12 @@ export function productQueryOf(last: string, turns: readonly AnswerTurn[]): stri
       ? earlier.text.slice(0, 80)
       : productSearchWords(earlier.text) || earlier.text.slice(0, 80);
   return `${base} ${last}`.slice(0, 120);
+}
+
+/** The shop category a message's own words point to (bearing, tyre, oil, battery), when it is one we guess for. */
+function categoryHintOf(query: string): PartGuess['category'] | null {
+  const slug = categoryOfSearch(normaliseSpoken(query));
+  return slug === 'bearings' || slug === 'lubricants' || slug === 'tyres' || slug === 'batteries'
+    ? slug
+    : null;
 }

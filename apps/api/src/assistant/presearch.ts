@@ -1,3 +1,4 @@
+import { normaliseSpoken } from './part-kind';
 import { partNumberCandidates } from './part-numbers';
 
 /**
@@ -56,6 +57,7 @@ const PRODUCT_WORDS = [
   'tata green',
   'servo',
   'castrol',
+  'mobil',
   'hp',
   'bpcl',
   'mak',
@@ -109,5 +111,5 @@ const WORD = new RegExp(
 
 /** A product word, or a part number or SKU written anywhere in the message ("6203", "bhai EXD-123 ka rate?"). */
 export function looksLikeProductQuery(text: string): boolean {
-  return WORD.test(text.slice(0, 300)) || partNumberCandidates(text).numbers.length > 0;
+  return WORD.test(normaliseSpoken(text.slice(0, 300))) || partNumberCandidates(text).numbers.length > 0;
 }

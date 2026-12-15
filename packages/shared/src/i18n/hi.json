@@ -668,6 +668,8 @@
     "srv_wa_photo_similar_hinglish": "Exact part number match nahi mila, lekin ye milte-julte hain. Order se pehle label ya part number zaroor check karein.",
     "srv_wa_photo_none": "फ़ोटो से यह पार्ट मुझे अभी नहीं मिला। पार्ट का नाम या नंबर लिखें, या गाड़ी और मॉडल बताइए।",
     "srv_wa_photo_none_hinglish": "Photo se ye exact part abhi mujhe nahi mila. Part ka naam ya number type karein, ya gaadi aur model bataiye.",
+    "srv_wa_guard_empty": "यह रहा जो मुझे मिला।",
+    "srv_wa_guard_empty_hinglish": "Ye mujhe mila.",
     "srv_wa_photo_not_part": "यह ऑटो पार्ट नहीं लग रहा। कृपया पार्ट या उसके लेबल की फ़ोटो भेजें, या पार्ट का नाम या नंबर टाइप करें।",
     "srv_wa_photo_not_part_hinglish": "Ye auto part nahi lag raha. Part ya uske label ki photo bhejein, ya part ka naam ya number type karein.",
     "srv_wa_photo_unreadable": "मैं वह फ़ोटो खोल नहीं पाया। कृपया पार्ट का नाम या नंबर टाइप करें।",

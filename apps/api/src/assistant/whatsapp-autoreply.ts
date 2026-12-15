@@ -34,6 +34,7 @@ import type { AssistantModel } from './provider';
 import type { AssistantRuntime } from './runtime';
 import { runPhotoLookup, type PhotoLookupDeps } from './photo-part';
 import { asksDelivery } from './delivery';
+import { finalizeOutgoing, type OutgoingContext } from './outgoing';
 import { hadMissLine, taggedWebsiteUrl, unmatchedAgentLine, unmatchedLinkLine } from './unmatched';
 import { signupLine, signupReason, withSignupLine, type SignupReason } from './sales';
 import type { AssistantData } from './tools';
@@ -148,14 +149,31 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     }
   };
 
+  // What the last outgoing check needs (`outgoing.ts`); filled in as the reply is built.
+  const outgoing: Pick<OutgoingContext, 'customerText' | 'hasProducts' | 'unmatched'> = {
+    customerText: job.question ?? '',
+    hasProducts: false,
+    unmatched: null,
+  };
   const send = async (
-    body: string,
+    rawBody: string,
     outcome: WaAiOutcome,
     extra: Pick<Parameters<typeof finishWhatsAppAiReply>[1], 'pause' | 'release' | 'tools' | 'format'>,
     interactive?: WhatsAppLinkButton | WhatsAppListMessage,
     preview?: boolean,
   ) => {
     step('answered');
+    // The one place every message passes last: no PIN list, no stock claim, no denial of a missed part, no invite to a
+    // registered customer (review 2026-12-15).
+    const checked = finalizeOutgoing(rawBody, {
+      style,
+      oneDayPins: (await deps.runtime.settings()).oneDayPincodes,
+      registered: userId !== null,
+      ...outgoing,
+    });
+    const body = checked.text;
+    if (checked.fixes.length > 0)
+      log('info', 'assistant_outgoing_fixed', { jobId: job.id, fixes: checked.fixes });
     if (!(await markWhatsAppAiSending(deps.db, job.id))) return;
     try {
       const { providerId } = await deps.send(job.phone, body, interactive, preview);
@@ -368,6 +386,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       since: new Date(now.getTime() - WA_CONVERSATION_MS),
     });
     step('history');
+    outgoing.customerText = [question, ...history.map((h) => h.question)].join('\n');
     const turns: AnswerTurn[] = [
       ...history.flatMap((h): AnswerTurn[] => [
         // An earlier tapped row is shown to the model as the product's words, not our row code.
@@ -445,8 +464,10 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     let out = buildWhatsAppReply(r, style, deps.siteOrigin);
     // A part nobody could match (founder 2026-12-15): the reply, then the website link (its search has results), then the
     // sign-up line when it may go, with that same page as its `next`. A second miss: the link and the way to a person.
+    outgoing.hasProducts = productListRows(r.cards).length > 0 || r.cards.length > 0;
     if (r.unmatched) {
       const u = r.unmatched;
+      outgoing.unmatched = { guess: u.guess, nearShown: u.nearShown, savedVehicle: u.savedVehicle };
       const locale = style === 'hi' ? 'hi' : job.language;
       const lines = [unmatchedLinkLine(style, taggedWebsiteUrl(deps.siteOrigin, locale, u.link))];
       let invited = false;

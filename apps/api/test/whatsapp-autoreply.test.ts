@@ -10,6 +10,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from '@mechdost/db/testing';
 import { bridgeInboundWhatsApp, events, saveOperationalSetting, type Tx } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
+import { claimsPart, flatDenial } from '../src/assistant/unmatched';
+import { setLogSink } from '../src/logger';
 import { createAssistantRuntime } from '../src/assistant/runtime';
 import type { AssistantModel, ModelReply } from '../src/assistant/provider';
 import type { AssistantData } from '../src/assistant/tools';
@@ -1355,5 +1357,338 @@ describe('registered or not, delivery answers and the invite plan (founder 2026-
     await x.tick();
     expect(x.data.searchCalls.length + x.model.calls.length).toBeGreaterThan(0);
     expect(x.model.calls[0]!.system).toContain('never say "in stock"');
+  });
+});
+
+describe('a part nobody could match (founder 2026-12-15: try, then register and search on the website)', () => {
+  const on = async (x: Awaited<ReturnType<typeof setup>>) => {
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await setting(x.t, 'whatsapp.ai_sales_mode', true);
+  };
+  let since = new Date();
+  beforeEach(() => {
+    since = new Date();
+  });
+  afterEach(async () => {
+    const x = await testDb();
+    await setting(x as unknown as Tx, 'whatsapp.ai_sales_mode', false);
+    await setting(x as unknown as Tx, 'whatsapp.ai_signup_invites_max', 3);
+  });
+  const unmatchedEvents = async (x: Awaited<ReturnType<typeof setup>>) =>
+    (await x.db.select().from(events).where(eq(events.event, 'assistant_part_unmatched')))
+      .filter((e) => e.occurredAt >= since)
+      .map((e) => e.props as Record<string, unknown>);
+  const noDenial = (body: string) => {
+    expect(flatDenial(body)).toBe(false);
+    expect(claimsPart(body)).toBe(false);
+    expect(body).not.toMatch(/not in our catalogue|we don't have|nahi hai/iu);
+  };
+  // Registered (verified phone, no saved vehicle) and not registered, per case.
+  const REG = '919811100299';
+  beforeAll(async () => {
+    const db = await testDb();
+    await db
+      .insert(s.users)
+      .values({ firebaseUid: 'fb-wa-unmatched-member', phone: `+${REG}`, phoneVerifiedAt: new Date() });
+  });
+  let guestN = 0;
+  const guest = (_n: number) => `9198111005${String((guestN += 1)).padStart(2, '0')}`;
+
+  it.each([
+    ['an unknown all-digit number', 'is bearing 6999 available?', 'bearings'],
+    ['an unknown OE-style number', 'I need part no 04465-0K290', 'none'],
+    ['garbled text', 'brk padd moblil 4t', 'none'],
+    ['a bearing code with a suffix', 'need 6205-2RS bearing', 'bearings'],
+  ])(
+    '%s: not a denial, one question, a link that opens a page with results; guest invited, member not',
+    async (_n, text, category) => {
+      const g = await setup({ script: [{ text: 'Is it for a car or a bike? Let me know the model.' }] });
+      await on(g);
+      await g.deliver(guest(1 + (text.length % 40)), { text });
+      await g.tick();
+      const body = g.sent[0]!.body;
+      noDenial(body);
+      expect(body).toContain('More options on the website');
+      expect(body).toContain('utm_content=product');
+      // The invite returns to that very page.
+      expect(body).toContain('utm_content=signup');
+      expect(body).toMatch(/login\?next=%2Fshop/u);
+      const evs = await unmatchedEvents(g);
+      expect(evs.at(-1)).toMatchObject({ channel: 'whatsapp', category, attempt: 1, nearShown: false });
+      const m = await setup({ script: [{ text: 'Is it for a car or a bike? Let me know the model.' }] });
+      await on(m);
+      await m.deliver(REG, { text });
+      await m.tick();
+      const mb = m.sent[0]!.body;
+      noDenial(mb);
+      expect(mb).toContain('More options on the website');
+      expect(mb).not.toContain('utm_content=signup');
+    },
+  );
+
+  it('the link never opens an empty search: no results for the number and the category → the whole shop', async () => {
+    const x = await setup({ script: [{ text: 'Which vehicle is it for?' }] });
+    await on(x);
+    await x.deliver(guest(60), { text: 'bearing 6999' });
+    await x.tick();
+    // The fake catalogue is empty: neither /shop?q= nor the category has results.
+    expect(x.sent[0]!.body).toContain('https://mechdost.com/shop?utm_source');
+    expect(x.sent[0]!.body).not.toContain('shop?q=');
+    expect(x.sent[0]!.body).not.toContain('category=');
+  });
+
+  it('when the number finds products on the site the link searches it; the invite returns there', async () => {
+    const x = await setup({ script: [{ text: 'Which vehicle is it for?' }] });
+    x.data.searchProducts = (q: { query: string }) => {
+      x.data.searchCalls.push(q.query);
+      return Promise.resolve(
+        q.query === '6999' || q.query === 'bearing' ? [hit('skf-6204', 'SKF 6204 bearing', 190, 'SKF')] : [],
+      );
+    };
+    await on(x);
+    await x.deliver(guest(61), { text: 'bearing 6999' });
+    await x.tick();
+    const body = x.sent[0]!.body;
+    expect(body).toContain('/shop?q=6999&utm_source=whatsapp');
+    expect(body).toContain('login?next=%2Fshop%3Fq%3D6999');
+    expect(await unmatchedEvents(x)).toEqual([
+      { channel: 'whatsapp', kind: 'number', category: 'bearings', attempt: 1, nearShown: true },
+    ]);
+  });
+
+  it('close products are offered as "may fit", never as a match', async () => {
+    const x = await setup({
+      script: [{ text: 'These may fit, please check them. Which vehicle is it for?' }],
+    });
+    x.data.searchProducts = (q: { query: string }) =>
+      Promise.resolve(
+        q.query === 'bearing'
+          ? [hit('skf-6204', 'SKF 6204 bearing', 190, 'SKF'), hit('skf-6205', 'SKF 6205 bearing', 210, 'SKF')]
+          : [],
+      );
+    await on(x);
+    await x.deliver(guest(62), { text: '6203-2RS' });
+    await x.tick();
+    const sent = x.sent[0]!;
+    expect(sent.body).toContain('may fit');
+    expect(JSON.stringify(sent.extra)).toContain('skf-6204');
+    noDenial(sent.body);
+  });
+
+  it('the second miss on the same part: no more questions, the website and the way to a person', async () => {
+    const x = await setup({ script: [{ text: 'Where is it fitted? Let me know.' }] });
+    await on(x);
+    const who = guest(63);
+    await x.deliver(who, { text: 'I need bearing 6999' });
+    await x.tick();
+    await x.deliver(who, { text: 'please help with 6999' });
+    await x.tick(new Date(Date.now() + 5_000));
+    const second = x.sent[1]!.body;
+    expect(x.model.calls).toHaveLength(1);
+    expect(second).toContain("I still couldn't find it here");
+    expect(second).toContain('More options on the website');
+    expect(second.replace(/https?:\/\/\S+/gu, '')).not.toMatch(/\?/u);
+    expect(second).not.toContain('utm_content=signup');
+    expect(second).toMatch(/agent|call MechDost/u);
+    noDenial(second);
+    expect((await unmatchedEvents(x)).map((e) => e.attempt)).toEqual([1, 2]);
+  });
+
+  it('a direct "do you have it?" gets the honest answer and the steps, never "yes" or "no"', async () => {
+    const x = await setup({ script: [{ text: 'Yes, we have it in stock!' }] });
+    await on(x);
+    await x.deliver(guest(64), { text: 'do you have bearing 6999?' });
+    await x.tick();
+    const body = x.sent[0]!.body;
+    noDenial(body);
+    expect(body).toContain("couldn't find that exact one yet");
+    expect(body).toMatch(/\?/u);
+  });
+
+  it('a follow-up resolves against the earlier part: "aur iska rate?" searches the earlier number', async () => {
+    const x = await setup({ script: [{ text: 'Which vehicle is it for?' }] });
+    await on(x);
+    const who = guest(65);
+    await x.deliver(who, { text: 'bearing 6203 chahiye' });
+    await x.tick();
+    x.data.searchCalls.length = 0;
+    await x.deliver(who, { text: 'aur iska rate?' });
+    await x.tick(new Date(Date.now() + 5_000));
+    expect(x.data.searchCalls.some((q) => q.includes('6203'))).toBe(true);
+  });
+
+  it.each([
+    ['a phone number', 'bearing chahiye, call me on 98765 43210'],
+    ['a registration', 'bearing for CG 04 AB 1234'],
+    ['a Latin name and an email', 'Rahul Sharma rahul.sharma@gmail.com bearing 6999'],
+    ['a Devanagari name', 'राहुल शर्मा को 6999 बेयरिंग चाहिए'],
+    ['an Aadhaar-style number', 'bearing 1234 5678 9012 6999'],
+    ['a GSTIN', 'GST 22AAAAA0000A1Z5 bearing'],
+  ])('privacy: %s never reaches an event, a log line or the website link', async (_n, text) => {
+    const lines: string[] = [];
+    setLogSink((l) => lines.push(l));
+    try {
+      const x = await setup({ script: [{ text: 'Which vehicle is it for?' }] });
+      await on(x);
+      await x.deliver(guest(70 + (text.length % 20)), { text });
+      await x.tick();
+      const secrets = [
+        '98765',
+        '43210',
+        'CG 04',
+        'CG04',
+        'Rahul',
+        'Sharma',
+        'rahul',
+        'gmail',
+        'राहुल',
+        'शर्मा',
+        '1234 5678',
+        '22AAAAA',
+        'AAAAA0000',
+      ];
+      const evs = JSON.stringify(await unmatchedEvents(x));
+      const links = [...x.sent[0]!.body.matchAll(/https:\/\/\S+/gu)].map((m) => m[0]).join(' ');
+      for (const secret of secrets) {
+        expect(evs).not.toContain(secret);
+        expect(links).not.toContain(secret);
+        expect(lines.join('\n')).not.toContain(secret);
+      }
+      const allEvents = JSON.stringify(
+        (await x.db.select().from(events)).filter((e) => e.occurredAt >= since).map((e) => e.props),
+      );
+      for (const secret of secrets) expect(allEvents).not.toContain(secret);
+      // The event holds exactly the five codes.
+      for (const e of await unmatchedEvents(x))
+        expect(Object.keys(e).sort()).toEqual(['attempt', 'category', 'channel', 'kind', 'nearShown']);
+    } finally {
+      setLogSink((l) => process.stdout.write(`${l}\n`));
+    }
+  });
+});
+
+describe('the last outgoing check on every path (review 2026-12-15): the 1-day PIN list is never printed', () => {
+  beforeAll(async () => {
+    const db = await testDb();
+    await db
+      .insert(s.users)
+      .values({ firebaseUid: 'fb-wa-outgoing-member', phone: '+919811100298', phoneVerifiedAt: new Date() });
+  });
+  const PINS = ['492001', '492004', '492006', '492007', '492099'];
+  const LIST = 'We deliver in 1 day to 492001, 492004, 492006, 492007 and 492099.';
+  const none = (body: string) => {
+    const flat = body.replace(/\D/gu, ' ');
+    for (const pin of PINS) expect(flat).not.toContain(pin);
+  };
+  let n = 0;
+  const phone = () => `9198111004${String(10 + (n += 1))}`;
+  const on = async (x: Awaited<ReturnType<typeof setup>>) => {
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await setting(x.t, 'whatsapp.ai_sales_mode', true);
+  };
+  afterEach(async () => {
+    const x = await testDb();
+    await setting(x, 'whatsapp.ai_sales_mode', false);
+  });
+
+  it('a missed part: the model lists the PINs and ends with a question', async () => {
+    const x = await setup({ script: [{ text: `${LIST} Which vehicle is it for?` }] });
+    await on(x);
+    await x.deliver(phone(), { text: 'is bearing 6999 available?' });
+    await x.tick();
+    none(x.sent[0]!.body);
+    expect(x.sent[0]!.body).toContain('Which vehicle is it for?');
+    expect(x.sent[0]!.body).toContain('More options on the website');
+  });
+
+  it('a normal answer with products found: only the sentence with the list goes', async () => {
+    const x = await setup({ script: [{ text: `These may suit you. ${LIST} Tell me the vehicle model.` }] });
+    x.data.hits = [hit('bosch-brake-pad', 'Bosch brake pad set', 650, 'Bosch')];
+    await on(x);
+    await x.deliver(phone(), { text: 'brake pad for Swift' });
+    await x.tick();
+    none(x.sent[0]!.body);
+    expect(x.sent[0]!.body).toContain('Tell me the vehicle model.');
+  });
+
+  it('one product card and a list of products: the intro goes through the same check', async () => {
+    const one = await setup({ script: [{ text: `Here it is. ${LIST}` }] });
+    one.data.hits = [hit('exide-mileage-mlm42', 'Mileage MLM42', 4999)];
+    await on(one);
+    await one.deliver(phone(), { text: 'exide battery for swift' });
+    await one.tick();
+    none(one.sent[0]!.body);
+    expect(one.sent[0]!.body).toContain('Mileage MLM42');
+    const many = await setup({ script: [{ text: `Here are batteries. ${LIST}` }] });
+    many.data.hits = [hit('a-1', 'Mileage MLM42', 4999), hit('a-2', 'Eezy EY34', 4200)];
+    await on(many);
+    await many.deliver(phone(), { text: 'exide battery for swift' });
+    await many.tick();
+    none(many.sent[0]!.body);
+    expect(JSON.stringify(many.sent[0]!.extra)).toContain('a-1');
+  });
+
+  it('a hand-off reply and an FAQ answer', async () => {
+    const h = await setup({
+      script: [{ text: `${LIST} A person from the MechDost team will reply here. [[handoff]]` }],
+    });
+    await on(h);
+    await h.deliver(phone(), { text: 'my payment failed twice' });
+    await h.tick();
+    none(h.sent[0]!.body);
+    const f = await setup();
+    await on(f);
+    f.runtime.faqs = () =>
+      Promise.resolve({
+        system: 'x',
+        faqs: [
+          {
+            id: 'faq-pins',
+            kind: 'faq',
+            question: { en: ['where is shipping to'], hi: [], hinglish: [] },
+            answer: { en: `Shipping areas: ${LIST}`, hi: '', hinglish: '' },
+            link: null,
+          } as never,
+        ],
+      });
+    await f.deliver(phone(), { text: 'where is shipping to' });
+    await f.tick();
+    none(f.sent[0]!.body);
+  });
+
+  it('written with spaces, as a range or in Devanagari digits', async () => {
+    for (const written of [
+      'Delivery 4 9 2 0 0 1, 49 20 04 and 492 006 in 1 day. Which vehicle is it for?',
+      'Delivery 492001 to 492099 in 1 day. Which vehicle is it for?',
+      'डिलीवरी ४९२००१, ४९२००४, ४९२००६ पर। Which vehicle is it for?',
+    ]) {
+      const x = await setup({ script: [{ text: written }] });
+      await on(x);
+      await x.deliver(phone(), { text: 'is bearing 6999 available?' });
+      await x.tick();
+      none(x.sent[0]!.body);
+      expect(x.sent[0]!.body.trim().length).toBeGreaterThan(20);
+    }
+  });
+
+  it("the customer's own PIN may be repeated, and a delivery question answers for it", async () => {
+    const x = await setup();
+    await on(x);
+    const p = phone();
+    await x.deliver(p, { text: 'do you deliver to 492001?' });
+    await x.tick();
+    expect(x.sent[0]!.body).toContain('492001');
+    for (const other of PINS.filter((q) => q !== '492001')) expect(x.sent[0]!.body).not.toContain(other);
+  });
+
+  it('a registered customer is never invited, even if the model writes it', async () => {
+    const x = await setup({
+      script: [{ text: 'Please register on the website first. Which vehicle is it for?' }],
+    });
+    await on(x);
+    await x.deliver('919811100298', { text: 'is bearing 6999 available?' });
+    await x.tick();
+    expect(x.sent[0]!.body).not.toMatch(/register on the website first/iu);
+    expect(x.sent[0]!.body).not.toContain('utm_content=signup');
   });
 });

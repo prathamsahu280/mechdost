@@ -56,7 +56,10 @@ export function guessPartKind(text: string): PartGuess | null {
 const SPOKEN: readonly (readonly [RegExp, string])[] = [
   [/\b(?:eksaid|exaid|eksayd|ekside|exside)\b/giu, 'exide'],
   [/\b(?:betri|battry|bettery|battary|baatri|batri|bateri)\b/giu, 'battery'],
-  [/\b(?:breakpad|brekpad|break pad|brek pad|brake-pad)\b/giu, 'brake pad'],
+  [
+    /\b(?:breakpad|brekpad|break pad|brek pad|brake-pad|brk\s?pad+s?|brek\s?pad+s?|brake\s?padd+s?)\b/giu,
+    'brake pad',
+  ],
   [/\b(?:moblil|mobill|mobl)\b/giu, 'mobil'],
   [/\b(?:clach|klach|cluch)\b/giu, 'clutch'],
   [/\b(?:baring|bering|bearin)\b/giu, 'bearing'],

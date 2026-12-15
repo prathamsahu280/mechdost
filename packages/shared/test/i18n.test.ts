@@ -101,6 +101,7 @@ describe('locale messages', () => {
       'assistant.srv_wa_media_hinglish',
       'assistant.srv_wa_signup_hinglish',
       'assistant.srv_wa_delivery_ask_plain_hinglish',
+      'assistant.srv_wa_guard_empty_hinglish',
       'assistant.srv_wa_unmatched_miss_hinglish',
       'assistant.srv_wa_unmatched_near_hinglish',
       'assistant.srv_wa_unmatched_guess_bearing_hinglish',

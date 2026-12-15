@@ -26,7 +26,11 @@ const CATEGORY_WORD: Record<PartGuess['category'], string> = {
 const CATEGORY_SLUGS = new Set<string>(Object.keys(CATEGORY_WORD));
 
 /** Looser searches, most specific first: the number without its prefix or suffix, the part type alone, the brand alone. */
-export function nearQueries(query: string, guess: PartGuess | null): string[] {
+export function nearQueries(
+  query: string,
+  guess: PartGuess | null,
+  categoryHint: PartGuess['category'] | null = null,
+): string[] {
   const out: string[] = [];
   const spoken = normaliseSpoken(query);
   if (spoken !== query) out.push(spoken);
@@ -38,7 +42,8 @@ export function nearQueries(query: string, guess: PartGuess | null): string[] {
     }
   }
   const brand = namedBrands(spoken)[0];
-  const type = guess ? CATEGORY_WORD[guess.category] : null;
+  const category = guess?.category ?? categoryHint;
+  const type = category ? CATEGORY_WORD[category] : null;
   if (type) out.push(type);
   if (brand && type) out.push(`${brand} ${type}`);
   else if (brand) out.push(brand);
@@ -51,10 +56,11 @@ export async function nearMatches(
   ctx: ToolContext,
   query: string,
   guess: PartGuess | null,
+  categoryHint: PartGuess['category'] | null = null,
 ): Promise<ProductHit[]> {
   const seen = new Set<string>();
   const out: ProductHit[] = [];
-  for (const q of nearQueries(query, guess)) {
+  for (const q of nearQueries(query, guess, categoryHint)) {
     const hits = await data
       .searchProducts({ query: q, vehicle: null, locale: ctx.locale, pincode: ctx.pincode })
       .catch((): ProductHit[] => []);
@@ -82,7 +88,7 @@ export interface WebsiteLink {
 export async function websiteLink(
   data: AssistantData,
   ctx: ToolContext,
-  input: { query: string; guess: PartGuess | null; categoryHint?: string | null },
+  input: { query: string; guess: PartGuess | null; categoryHint?: PartGuess['category'] | null },
 ): Promise<WebsiteLink> {
   const has = async (q: string) =>
     (

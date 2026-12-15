@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest';
+import { finalizeOutgoing, pinsIn, type OutgoingContext } from '../src/assistant/outgoing';
+import { guessPartKind } from '../src/assistant/part-kind';
+
+const PINS = ['492001', '492004', '492006', '492007', '492099'];
+const ctx = (over: Partial<OutgoingContext> = {}): OutgoingContext => ({
+  style: 'en',
+  oneDayPins: PINS,
+  customerText: 'do you have bearing 6999?',
+  registered: false,
+  hasProducts: false,
+  unmatched: { guess: null, nearShown: false, savedVehicle: null },
+  ...over,
+});
+const none = (text: string) => {
+  for (const p of PINS) expect(pinsIn(text)).not.toContain(p);
+};
+
+describe('PIN list: written any way, never printed', () => {
+  it.each([
+    [
+      'plain list',
+      'We deliver in 1 day to 492001, 492004, 492006, 492007 and 492099. Which vehicle is it for?',
+    ],
+    ['with spaces inside', 'Delivery in 1 day: 4 9 2 0 0 1, 49 20 04 and 492 006. Which vehicle?'],
+    ['dashed', 'PINs 492-001, 492-004, 492-006 get 1 day. Which vehicle?'],
+    ['a range', 'All of 492001 to 492099 get 1 day. Which vehicle?'],
+    ['a dashed range', 'Delivery 492001-492099 in 1 day. Which vehicle?'],
+    ['a Hindi range', '492001 से 492099 तक 1 दिन में। किस गाड़ी के लिए?'],
+    ['Devanagari digits', '१ दिन में ४९२००१, ४९२००४ और ४९२००६ पर। किस गाड़ी के लिए?'],
+    ['on separate lines', 'Delivery in 1 day:\n492001\n492004\n492006\nWhich vehicle?'],
+  ])('%s', (_n, text) => {
+    const out = finalizeOutgoing(text, ctx({ customerText: 'do you deliver?' }));
+    none(out.text);
+    expect(out.text.trim()).not.toBe('');
+    expect(out.fixes).toContain('pin_list');
+  });
+
+  it("the customer's own PIN may be repeated back", () => {
+    const text = 'Yes, we deliver to 492001 in 1 day for parts our shop has listed.';
+    const out = finalizeOutgoing(text, ctx({ customerText: 'mera pin 492001 hai' }));
+    expect(out.text).toBe(text);
+    expect(out.fixes).toEqual([]);
+  });
+  it("the customer's own PIN in Devanagari digits is also theirs", () => {
+    const text = '492001 mein 1 din mein delivery hoti hai.';
+    expect(finalizeOutgoing(text, ctx({ style: 'hinglish', customerText: 'मेरा पिन ४९२००१' })).fixes).toEqual(
+      [],
+    );
+  });
+  it('two of the customer own PINs are fine, a third from the list is one PIN only', () => {
+    const text = '492001 and 492004 both get 1 day.';
+    expect(finalizeOutgoing(text, ctx({ customerText: '492001 or 492004?' })).fixes).toEqual([]);
+  });
+  it('keeps the rest of the reply: only the sentence with the list goes', () => {
+    const out = finalizeOutgoing(
+      'These may fit. We deliver in 1 day to 492001, 492004, 492006. Which vehicle is it for?',
+      ctx({ hasProducts: true, unmatched: null }),
+    );
+    expect(out.text).toBe('These may fit. Which vehicle is it for?');
+  });
+});
+
+describe('no stock claim, no denial, no claim of having an unmatched part', () => {
+  it.each([
+    ["We don't have bearing 6999. Which vehicle is it for?"],
+    ['It is not in our catalogue.'],
+    ['Yes, we have it in stock! Which vehicle?'],
+    ['We can get it for you.'],
+  ])('unmatched: "%s" never goes out', (text) => {
+    const out = finalizeOutgoing(text, ctx());
+    expect(out.text).toContain("couldn't find that exact one yet");
+    expect(out.text).toMatch(/\?/u);
+    expect(out.text).not.toMatch(/we don't have|in stock|not in our catalogue|we can get/iu);
+  });
+  it('a stock claim is dropped even when products were found', () => {
+    const out = finalizeOutgoing(
+      'The Exide battery is in stock. It fits your Swift.',
+      ctx({ hasProducts: true, unmatched: null }),
+    );
+    expect(out.text).toBe('It fits your Swift.');
+  });
+  it('a reply that is only a stock claim becomes a short neutral line, never empty', () => {
+    const out = finalizeOutgoing('In stock.', ctx({ hasProducts: true, unmatched: null }));
+    expect(out.text).toBe('Here is what I found.');
+  });
+});
+
+describe('no invite to a registered customer', () => {
+  it.each([
+    'Register free on the website to order this part. Which vehicle?',
+    'You can sign up on the website to see all options.',
+    'अपना खाता बनाने के लिए वेबसाइट पर रजिस्टर करें। किस गाड़ी के लिए?',
+  ])('"%s" is dropped for a registered customer', (text) => {
+    const out = finalizeOutgoing(text, ctx({ registered: true, hasProducts: true, unmatched: null }));
+    expect(out.text).not.toMatch(/register|sign up|रजिस्टर/iu);
+    expect(out.fixes).toContain('invite');
+  });
+  it('a sign-up link line is a bug for a registered customer and is removed', () => {
+    const out = finalizeOutgoing(
+      'Which vehicle is it for?\n\nRegister free to search: https://mechdost.com/login?next=%2Fshop&utm_content=signup',
+      ctx({ registered: true, hasProducts: true, unmatched: null }),
+    );
+    expect(out.text).toBe('Which vehicle is it for?');
+  });
+  it('a guest keeps the invite', () => {
+    const t = 'Which vehicle?\n\nRegister free to search: https://mechdost.com/login?utm_content=signup';
+    expect(finalizeOutgoing(t, ctx({ hasProducts: true, unmatched: null })).text).toBe(t);
+  });
+});
+
+describe('a guard never leaves an empty, cut-off or ungrammatical reply, in all three languages', () => {
+  it.each(['en', 'hi', 'hinglish'] as const)('%s', (style) => {
+    const bad = ['We deliver to 492001, 492004, 492006, 492007, 492099.', 'In stock.', '', '   '];
+    // A denial only breaks a rule about a part nobody matched.
+    const badUnmatched = [...bad, "We don't have it."];
+    for (const text of badUnmatched)
+      for (const unmatched of [
+        ...(bad.includes(text) ? [null] : []),
+        { guess: guessPartKind('6203'), nearShown: true, savedVehicle: null },
+        { guess: null, nearShown: false, savedVehicle: 'Honda Activa' },
+      ]) {
+        const out = finalizeOutgoing(
+          text,
+          ctx({ style, hasProducts: unmatched === null, unmatched, customerText: 'x' }),
+        );
+        expect(out.text.trim().length).toBeGreaterThan(8);
+        expect(/[.?!।]$/u.test(out.text.trim())).toBe(true);
+        none(out.text);
+        if (style === 'hi') expect(/[ऀ-ॿ]/u.test(out.text)).toBe(true);
+        if (style === 'hinglish') expect(/[ऀ-ॿ]/u.test(out.text)).toBe(false);
+      }
+  });
+});
+
+describe('every outgoing WhatsApp message goes through the one function', () => {
+  it('the autoreply has one place that sends, and it finalizes first', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../src/assistant/whatsapp-autoreply.ts', import.meta.url), 'utf8');
+    expect(src.match(/deps\.send\(/gu)).toHaveLength(1);
+    expect(src).toMatch(/finalizeOutgoing\(rawBody,/u);
+    const web = readFileSync(new URL('../src/routes/assistant.ts', import.meta.url), 'utf8');
+    expect(web).toMatch(/finalizeOutgoing\(r\.reply,/u);
+  });
+});
