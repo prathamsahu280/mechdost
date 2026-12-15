@@ -639,3 +639,10 @@ Classes in `small-touches.css`, admin switch `catalogue.wishlist_heart_animation
 empties and shrinks), then the row leaves after 200 ms (`grid-template-rows` 1fr → 0fr 260 ms, opacity 200 ms, 28 px slide); Undo reverses it with a
 pop and no wait; the empty page's heart `wl-beat` 900 ms once after the card fades in (220 ms, 280 ms delay). The Undo bar is the shared
 `UndoToast` (20 s). No tick anywhere; selection is colour only.
+
+### Undo message position (2026-12-16, founder screenshot)
+
+The shared Undo message (`undo-toast.tsx`: notifications, wishlist) is centred, 80 px above the bottom on phones (clear of the tab bars) and
+**24 px from the bottom from `nav` (1024 px)**, where the tab bars go; it never covers the help button (right) at those widths. A class must never
+touch `${` in a template (Tailwind does not see it as a word and never generates it: `lg:bottom-6${...}` was lost on the live site); put a space
+before the `${`. Guard: `test/tailwind-class-before-expression.test.ts`; position: `e2e/wishlist-heart-api.spec.ts` ("the Undo message sits at the bottom", 390, 1024, 1277x632, 1440).
