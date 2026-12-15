@@ -86,7 +86,9 @@ for (const size of SIZES)
           ).toEqual([]);
         });
 
-        test('the heart and the history panel do not disturb each other or the page', async ({ page }) => {
+        test('the history panel closes cleanly beside the heart, and the heart leads a signed-out visitor to sign in', async ({
+          page,
+        }) => {
           await page.goto(`/${locale}/shop/${SLUGS.shown}`);
           const h = heart(page, T.save).first();
           await expect(h).toBeVisible({ timeout: 10_000 });
@@ -97,12 +99,12 @@ for (const size of SIZES)
           await page.keyboard.press('Escape');
           await expect(page.getByRole('dialog')).toBeHidden();
           await expect(link).toBeFocused();
-          const before = await link.boundingBox();
+          // Signed out, the heart sends the visitor to sign in (the wishlist is an account's): the page itself is steady until then.
+          const box = await link.boundingBox();
+          await h.hover();
+          expect((await link.boundingBox())?.y).toBe(box?.y);
           await h.click();
-          // Signed out, the heart answers with a notice (no sign-in here): give it a moment, then the row must not have moved.
-          await page.waitForTimeout(800);
-          expect((await link.boundingBox())?.y).toBe(before?.y);
-          await noSidewaysScroll(page);
+          await expect(page).toHaveURL(/\/login/);
         });
       });
 
