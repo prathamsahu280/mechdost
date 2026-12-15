@@ -7209,6 +7209,7 @@
     "wishlistSayRemovedMany": "{count} items removed. Undo is in the bar at the bottom of the page.",
     "wishlistSayRestored": "{name} is back on your wishlist.",
     "wishlistSayRestoredMany": "{count} items are back on your wishlist.",
+    "wishlistUndoPartial": "{count} of {total} products could not be put back. Try Undo again after a moment.",
     "wishlistRetry": "Try again",
     "wishlistCount": "{count, plural, one {# product saved} other {# products saved}}",
     "photosLead": "Up to {max} photos. The first is the cover shown in the shop. Describe each photo in English and Hindi.",

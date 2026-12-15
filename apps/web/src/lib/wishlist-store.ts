@@ -170,15 +170,20 @@ export async function ensureWishlist(locale: string): Promise<void> {
   acct.loading = authed(locale, `/me/wishlist?${query(locale)}`, WishlistDto, { expectUid: acct.uid }).then(
     (res) => {
       if (!isCurrent(acct)) return;
-      acct.ready = true;
       if (acct.stamp !== seen) {
         // A press was made while this was on its way: the answer may be older than it. Keep what the person did and
         // read the list again at the next refresh.
+        acct.ready = true;
         acct.version = -1;
         void refreshWishlist(locale);
+      } else if (res.ok) {
+        acct.ready = true;
+        acct.slugs = withPending(acct, slugsOf(res.data));
+        acct.version = res.data.version;
       } else {
-        acct.slugs = withPending(acct, res.ok ? slugsOf(res.data) : new Set());
-        acct.version = res.ok ? res.data.version : -1;
+        // A failed first read is not an empty list: the hearts stay "not known yet" and the next refresh asks again.
+        acct.loading = null;
+        return;
       }
       publish();
     },
@@ -198,9 +203,11 @@ export async function refreshWishlist(locale: string): Promise<boolean> {
     return hasList(acct);
   }
   const seen = acct.stamp;
+  // `since` only with a known version (the API refuses a negative one): otherwise the full list is asked for.
+  const since = acct.version >= 0 ? `&since=${String(acct.version)}` : '';
   const res = await authed(
     locale,
-    `/me/wishlist?${query(locale)}&since=${String(acct.version)}`,
+    `/me/wishlist?${query(locale)}${since}`,
     WishlistDto.or(WishlistUnchangedDto),
     { expectUid: acct.uid },
   );
@@ -273,6 +280,15 @@ export async function setWishlisted(
   return (await press(locale, slug, on, addedAt, forUid)).code;
 }
 
+/** `setWishlisted` with the API's `Retry-After` (for Undo of many products, which waits out a 429). */
+export const setWishlistedDetailed = (
+  locale: string,
+  slug: string,
+  on: boolean,
+  addedAt?: string,
+  forUid?: string,
+) => press(locale, slug, on, addedAt, forUid);
+
 /**
  * The heart's press: the product goes on the list if it is not there and off if it is, decided at the moment the
  * account is known (two quick presses before the first list read still flip on, then off). `applied` is called with the
@@ -282,8 +298,15 @@ export function toggleWishlisted(
   locale: string,
   slug: string,
   applied?: (on: boolean) => void,
-): Promise<{ code: string | null; on: boolean }> {
+): Promise<PressResult> {
   return press(locale, slug, 'toggle', undefined, undefined, applied);
+}
+
+interface PressResult {
+  code: string | null;
+  on: boolean;
+  /** From a 429's Retry-After. */
+  retryAfterSeconds?: number;
 }
 
 async function press(
@@ -293,7 +316,7 @@ async function press(
   addedAt?: string,
   forUid?: string,
   applied?: (on: boolean) => void,
-): Promise<{ code: string | null; on: boolean }> {
+): Promise<PressResult> {
   // A heart pressed before the list was read waits for the account to be known; with nobody signed in it is refused.
   const acct = account ?? (await currentAccount(locale));
   if (!acct) return { code: 'AUTH_REQUIRED', on: want === true };
@@ -344,5 +367,9 @@ async function press(
     acct.version = -1;
     publish();
   }
-  return { code: res.code, on };
+  return {
+    code: res.code,
+    on,
+    ...(res.retryAfterSeconds === undefined ? {} : { retryAfterSeconds: res.retryAfterSeconds }),
+  };
 }

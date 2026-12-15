@@ -12,8 +12,15 @@ import { IMG_FALLBACK_ATTR } from '@/lib/picture-frame';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 import { motionOn } from '@/lib/motion';
 import { UndoToast } from '../notices/undo-toast';
-import { fetchWishlist, setWishlisted, STALE_SESSION, useWishlistState } from '@/lib/wishlist-store';
+import {
+  fetchWishlist,
+  setWishlisted,
+  setWishlistedDetailed,
+  STALE_SESSION,
+  useWishlistState,
+} from '@/lib/wishlist-store';
 import { useSession } from '@/demo/session-state';
+import { restoreMany } from '@/lib/wishlist-restore';
 import { productFullName } from '@/lib/product-name';
 
 type Item = Wishlist['items'][number];
@@ -191,17 +198,28 @@ function WishlistList() {
         : t('wishlistSayRestoredMany', { count: mine.length }),
     );
     focusOn({ kind: 'heart', slug: first.slug });
-    const results = await Promise.all(mine.map((m) => setWishlisted(locale, m.slug, true, m.addedAt, owner)));
-    if (results.includes(STALE_SESSION)) return;
-    const failed = mine.filter((_, i) => results[i] !== null);
-    mine.forEach((m, i) => {
-      if (results[i] === null) track('wishlist_undo', { slug: m.slug, source: 'account' });
-    });
+    // A few at a time, waiting out a 429 (a whole list can be up to 100): every row should come back.
+    const codes = new Map<string, string>();
+    const failed = await restoreMany(
+      mine,
+      async (m) => {
+        const answer = await setWishlistedDetailed(locale, m.slug, true, m.addedAt, owner);
+        if (answer.code === null) track('wishlist_undo', { slug: m.slug, source: 'account' });
+        else codes.set(m.slug, answer.code);
+        return answer;
+      },
+      { concurrency: 4 },
+    );
     if (failed.length > 0) {
-      // Not put back (the list is full, or the network failed): say so; the rows leave again.
-      const full = results.includes('WISHLIST_FULL');
-      setProblem(full ? t('wishlistFull', { max: 100 }) : t('wishlistFailed'));
-      setSay(full ? t('wishlistFull', { max: 100 }) : t('wishlistFailed'));
+      // Not put back (the list is full, or the network failed): say how many; the rows leave again.
+      const full = [...codes.values()].includes('WISHLIST_FULL');
+      const text = full
+        ? t('wishlistFull', { max: 100 })
+        : failed.length === mine.length
+          ? t('wishlistFailed')
+          : t('wishlistUndoPartial', { count: failed.length, total: mine.length });
+      setProblem(text);
+      setSay(text);
       void reload();
     }
   }

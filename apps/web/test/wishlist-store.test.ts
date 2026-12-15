@@ -189,6 +189,58 @@ describe('wishlist store writes', () => {
     expect(s.__stateForTest().slugs.has('oil')).toBe(true);
   });
 
+  it('a refresh with an unknown version asks for the full list, never since=-1 (review finding A)', async () => {
+    const s = await loaded('oil');
+    // a failed press leaves the version unknown ...
+    const press = s.setWishlisted('en', 'filter', true);
+    await settle();
+    calls.at(-1)!.resolve({ ok: false, status: 500, code: 'HTTP_500' });
+    await press;
+    expect(s.__stateForTest().version).toBe(-1);
+    const refresh = s.refreshWishlist('en');
+    await settle();
+    expect(calls.at(-1)!.path).not.toMatch(/since=/);
+    calls.at(-1)!.resolve(listOf(5, 'oil'));
+    expect(await refresh).toBe(true);
+    expect(s.__stateForTest()).toMatchObject({ version: 5 });
+    // ... and so does a count mismatch (another device changed the list too)
+    const other = s.setWishlisted('en', 'filter', true);
+    await settle();
+    calls.at(-1)!.resolve(ok('filter', true, 9));
+    await other;
+    expect(s.__stateForTest().version).toBe(-1);
+    const again = s.refreshWishlist('en');
+    await settle();
+    expect(calls.at(-1)!.path).not.toMatch(/since=/);
+    calls.at(-1)!.resolve(listOf(6, 'oil', 'filter'));
+    await again;
+    expect(s.__stateForTest()).toMatchObject({ version: 6 });
+    // with a known version the cheap form is used
+    const cheap = s.refreshWishlist('en');
+    await settle();
+    expect(calls.at(-1)!.path).toMatch(/since=6/);
+    calls.at(-1)!.resolve({ ok: true, data: { unchanged: true, version: 6 } });
+    await cheap;
+  });
+
+  it('a failed first load is not a ready, empty list, and the next refresh reads it again (review finding A)', async () => {
+    const s = await import('../src/lib/wishlist-store');
+    const load = s.ensureWishlist('en');
+    await settle();
+    calls.shift()!.resolve({ ok: false, status: 500, code: 'HTTP_500' });
+    await load;
+    expect(s.__stateForTest()).toMatchObject({ ready: false });
+    const refresh = s.refreshWishlist('en');
+    await settle();
+    const retry = calls.at(-1)!;
+    expect(retry.method).toBe('GET');
+    expect(retry.path).not.toMatch(/since=/);
+    retry.resolve(listOf(2, 'oil'));
+    expect(await refresh).toBe(true);
+    expect(s.__stateForTest()).toMatchObject({ ready: true, version: 2 });
+    expect(s.__stateForTest().slugs.has('oil')).toBe(true);
+  });
+
   it('two toggles before the account is known flip the heart on, then off (found by the browser run)', async () => {
     const s = await import('../src/lib/wishlist-store');
     const seen: boolean[] = [];
