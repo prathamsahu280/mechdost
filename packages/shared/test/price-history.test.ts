@@ -13,10 +13,10 @@ describe('lowest price in the last 30 days', () => {
   const dropped = (ago: number) => (ago > 5 ? 100000 : 90000);
 
   it('is true with 30 full days, a higher day, and today the lowest', () => {
-    expect(isLowestIn30Days(run(30, dropped), TODAY, 90000)).toBe(true);
+    expect(isLowestIn30Days(run(30, dropped), TODAY, 90000, null)).toBe(true);
   });
   it('is false with only 29 days of records', () => {
-    expect(isLowestIn30Days(run(29, dropped), TODAY, 90000)).toBe(false);
+    expect(isLowestIn30Days(run(29, dropped), TODAY, 90000, null)).toBe(false);
   });
   it('is false when the price never changed (equal prices)', () => {
     expect(
@@ -24,6 +24,7 @@ describe('lowest price in the last 30 days', () => {
         run(30, () => 90000),
         TODAY,
         90000,
+        null,
       ),
     ).toBe(false);
   });
@@ -33,6 +34,7 @@ describe('lowest price in the last 30 days', () => {
         run(30, (ago) => (ago === 12 ? 80000 : 100000)),
         TODAY,
         90000,
+        null,
       ),
     ).toBe(false);
   });
@@ -42,6 +44,7 @@ describe('lowest price in the last 30 days', () => {
         run(30, () => 90000),
         TODAY,
         95000,
+        null,
       ),
     ).toBe(false);
   });
@@ -51,12 +54,13 @@ describe('lowest price in the last 30 days', () => {
         run(30, (ago) => (ago > 20 ? 100000 : 90000)),
         TODAY,
         90000,
+        null,
       ),
     ).toBe(true);
   });
   it('never counts a gap, even one the chart bridges (the claim needs a real record for each of the 30 days)', () => {
     const records = run(30, (ago) => (ago > 10 ? 100000 : 90000), [18, 17]);
-    expect(isLowestIn30Days(records, TODAY, 90000)).toBe(false);
+    expect(isLowestIn30Days(records, TODAY, 90000, null)).toBe(false);
     // Drawing still bridges equal prices on both sides of a gap.
     expect(buildPriceHistory(records, TODAY, 90000, 30).points.every((p) => p.pricePaise !== null)).toBe(
       true,
@@ -69,6 +73,7 @@ describe('lowest price in the last 30 days', () => {
         run(30, (ago) => (ago > 11 ? 100000 : 90000), [11]),
         TODAY,
         90000,
+        null,
       ),
     ).toBe(false);
   });
@@ -78,11 +83,12 @@ describe('lowest price in the last 30 days', () => {
         run(30, (ago) => (ago > 5 ? 100000 : 90000), [1]),
         TODAY,
         90000,
+        null,
       ),
     ).toBe(false);
   });
   it('is false for a gap at the very start of the window', () => {
-    expect(isLowestIn30Days(run(30, dropped, [30]), TODAY, 90000)).toBe(false);
+    expect(isLowestIn30Days(run(30, dropped, [30]), TODAY, 90000, null)).toBe(false);
   });
   it("is false when today's own recorded low is below the live price (it sold at 90 this morning, 100 now)", () => {
     const records = run(30, () => 100000);
@@ -94,20 +100,20 @@ describe('lowest price in the last 30 days', () => {
     expect(isLowestIn30Days(dropped, TODAY, 100000, 99000)).toBe(false);
   });
   it('is false with no records (city without data)', () => {
-    expect(isLowestIn30Days([], TODAY, 90000)).toBe(false);
+    expect(isLowestIn30Days([], TODAY, 90000, null)).toBe(false);
   });
   it('is false with no live price', () => {
-    expect(isLowestIn30Days(run(30, dropped), TODAY, null)).toBe(false);
+    expect(isLowestIn30Days(run(30, dropped), TODAY, null, null)).toBe(false);
   });
   it('follows the IST day, not the UTC day, at midnight', () => {
     // 2026-12-14 20:00 UTC is 01:30 on 2026-12-15 in India.
     const today = istDateString(new Date('2026-12-14T20:00:00Z'));
     expect(today).toBe('2026-12-15');
-    expect(isLowestIn30Days(run(30, dropped), today, 90000)).toBe(true);
+    expect(isLowestIn30Days(run(30, dropped), today, 90000, null)).toBe(true);
     const before = istDateString(new Date('2026-12-14T18:00:00Z'));
     expect(before).toBe('2026-12-14');
     // The same records are one day short for the earlier day, so the window loses its oldest day of cover.
-    expect(isLowestIn30Days(run(30, dropped), before, 90000)).toBe(false);
+    expect(isLowestIn30Days(run(30, dropped), before, 90000, null)).toBe(false);
   });
 });
 

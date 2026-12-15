@@ -474,7 +474,11 @@ function reportRecordingFailure(stage: 'in_transaction' | 'after_commit', count:
  * short LOCAL `lock_timeout` (restored afterwards), so a lock wait, a deadlock or any other error undoes only the
  * recording. Returns false when it failed (and logged); `priceRecording` then retries once after the commit.
  */
-export async function recordPricesSafely(tx: Tx, variantIds: readonly string[]): Promise<boolean> {
+export async function recordPricesSafely(
+  tx: Tx,
+  variantIds: readonly string[],
+  stage: 'in_transaction' | 'after_commit' = 'in_transaction',
+): Promise<boolean> {
   if (variantIds.length === 0) return true;
   try {
     const [prev] = rowsOf<{ v: string }>(await tx.execute(sql`select current_setting('lock_timeout') as v`));
@@ -485,7 +489,7 @@ export async function recordPricesSafely(tx: Tx, variantIds: readonly string[]):
     await tx.execute(sql`select set_config('lock_timeout', ${prev?.v ?? '0'}, true)`);
     return true;
   } catch (err) {
-    reportRecordingFailure('in_transaction', variantIds.length, err);
+    reportRecordingFailure(stage, variantIds.length, err);
     try {
       // A failed savepoint is rolled back with its SET LOCAL; this only restores the value if the error came earlier.
       await tx.execute(sql`select set_config('lock_timeout', '0', true)`);
@@ -498,8 +502,8 @@ export async function recordPricesSafely(tx: Tx, variantIds: readonly string[]):
 
 /**
  * Per-save helper for the writers: `record(tx, ids)` inside the transaction (never throws), `retryAfterCommit(db)`
- * once the transaction is over. A failed recording is tried one more time with the packs that were saved, in its own
- * transaction. What remains if that fails too: the pack's row for today keeps the first reading until the next
+ * once the transaction is over. A failed recording is tried one more time with the packs that were saved, in a
+ * savepoint of its own (so it is safe even when the caller's `db` is itself a transaction). What remains if that fails too: the pack's row for today keeps the first reading until the next
  * hourly run or the next price write lowers it, so a dip in that window can be missing and the page's "lowest price"
  * line would be shown when it should not be. Logged both times (`price_history_record_failed`).
  */
@@ -513,11 +517,9 @@ export function priceRecording() {
       if (failed.size === 0) return;
       const ids = [...failed];
       failed.clear();
-      try {
-        await recordPricesFor(db, ids);
-      } catch (err) {
-        reportRecordingFailure('after_commit', ids.length, err);
-      }
+      // Same savepoint and local lock_timeout as the first try, so when the caller handed over a transaction (its own
+      // `db` is that transaction) a second failure still cannot undo the save (review B2). Never throws; logs itself.
+      await recordPricesSafely(db, ids, 'after_commit');
     },
   };
 }

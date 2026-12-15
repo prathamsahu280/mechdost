@@ -149,6 +149,29 @@ describe('a recording failure never fails a save', () => {
     expect(lines.some((l) => l.includes('"stage":"after_commit"'))).toBe(true);
   });
 
+  it("inside a caller's transaction the retry cannot undo the save either (recorder fails twice)", async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await boom(true);
+    await db.transaction(async (tx) => {
+      await setAdminPrice(tx as unknown as Tx, {
+        sku: 'PS-D',
+        cityCode: 'RPR',
+        pincode: null,
+        pricePaise: 91000,
+        expectedVersion: 1,
+        staffUserId: staff,
+      });
+    });
+    expect(
+      (
+        await db
+          .select()
+          .from(s.adminPrices)
+          .where(eq(s.adminPrices.variantId, await variantId('PS-D')))
+      )[0]?.sellingPaise,
+    ).toBe(91000);
+  });
+
   it('a failed recording is retried once after the commit with the price that was saved', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await client.exec(`
