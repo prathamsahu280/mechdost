@@ -50,6 +50,18 @@ const SCENES: Scene[] = [
     name: 'settings',
     base: find('API-ADM-SETTINGS', (c) => c.state.edit === 'clean'),
     path: '/admin/settings?cat=payments',
+    act: async (page, shot) => {
+      const field = page.locator('[id="api-setting-delivery.one_day_pincodes"]');
+      await field.scrollIntoViewIfNeeded();
+      await field.evaluate((el) => {
+        el.scrollIntoView({ block: 'center' });
+      });
+      await settle(page);
+      await shot('pin-list');
+      await page.getByRole('searchbox').fill('1-day delivery');
+      await settle(page);
+      await shot('search-1-day');
+    },
   },
   {
     name: 'palette',
