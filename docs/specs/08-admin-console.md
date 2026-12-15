@@ -907,3 +907,7 @@ summary at 22:00 IST (runbook `monitoring.md`). Both settings are labelled in En
 ### Support phone and WhatsApp number (2026-12-15, Q-AUDIT-1 item 7)
 
 Company details (Admin -> Settings) has a third group, "Support phone and WhatsApp": `supportPhone` and `supportWhatsapp` (Indian mobile, 10 digits or +91, cleaned to 10 digits; empty keeps the built-in number in `lib/site.ts`; WhatsApp follows the phone when empty). Public `GET /v1/company` returns them with the other filled fields; `contactFor` (`packages/shared/src/company.ts`) derives the shown number, `tel:` and `wa.me` forms. The locale layout passes them to client components through `ContactProvider` (`useContact`, `useWhatsappLink`); Server Components call `contactFacts()`. Not yet moved: the API's assistant answers and the email footer still print the built-in number.
+
+## Price history switch (2026-12-15, founder)
+
+Settings, Catalogue: `catalogue.price_history_enabled` (global, default on; en + hi label "Shop: price history on product pages" and help). Off hides the "Price history" link, its panel and the "Lowest price in the last 30 days" line everywhere (the public read answers no days); recording continues so history is complete when it is switched back on. See spec 02 "Price history on product pages".

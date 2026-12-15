@@ -3663,3 +3663,9 @@ Fixed with a test. Write-up: `docs/qa/code-audit-2026-12-14.md`.
 ## 2026-12-14 - WhatsApp assistant sales mode + UTM tags (builder; branch worktree-agent-a4f7920af49335f06; not pushed)
 
 - Sales mode (`whatsapp.ai_sales_mode`, default on): sign-up invite once per conversation for unknown numbers, product suggestions after the answer, pause rules (no / complaint / order problem / hand-off), server events. Every bot link tagged with UTM through `packages/shared/src/utm.ts`; web first-touch capture on sign-up and order events. Eval: 6 sales cases added. Specs 18 and 12, decisions, questions Q-WA-SALES-1 and Q-WA-UTM-1 updated. Needs the lead's merge and a deploy; no migration.
+
+## 2026-12-15 - Price history on product pages (builder, branch worktree-agent-a3654037f85734893; not pushed)
+
+- **Built:** version A of the approved design with the lowest-price line. Recorder also records sell-on-order packs (shared rule with the catalogue, cart); public read `GET /v1/catalogue/products/{slug}/price-history`; pure shared logic `packages/shared/src/price-history.ts`; island link + lazy panel + SVG stepped chart; admin switch `catalogue.price_history_enabled`; events `price_history_opened`, `price_history_range_changed`; strings en + hi; state-audit row `API-PDP-PRICE-HISTORY`; Playwright spec on the API-mode build.
+- **Not run:** production query plan and row counts (Supabase unreachable from the builder: "Database is possibly not accessible"); estimates in spec 02. Not pushed, no production data touched.
+- **Queued:** Q-PRICEHIST-1 (record the day's lowest).
