@@ -15,9 +15,11 @@ const F: Record<string, string> = {};
 let n = 0;
 
 async function person(
-  role: 'super_admin' | 'support_agent' | 'city_manager' | null,
+  role: 'super_admin' | 'support_agent' | 'city_manager' | 'seller_owner' | 'workshop_owner' | null,
   cityId: string | null = null,
   verified = true,
+  scope: { shopId?: string; workshopId?: string } = {},
+  staff2fa = true,
 ) {
   n += 1;
   const id = String(n).padStart(2, '0');
@@ -27,6 +29,7 @@ async function person(
     phone,
     email: `an-${id}@example.com`,
     emailVerified: verified,
+    staff2fa,
   });
   const user = await ensureUser(ctx.db, {
     firebaseUid: `an-${id}`,
@@ -34,7 +37,7 @@ async function person(
     email: `an-${id}@example.com`,
     emailVerified: verified,
   });
-  if (role) await grantRole(ctx.db, { userId: user.id, role, cityId, grantedBy: null });
+  if (role) await grantRole(ctx.db, { userId: user.id, role, cityId, grantedBy: null, ...scope });
   return { id: user.id, headers: bearer(token) };
 }
 
@@ -96,6 +99,36 @@ beforeAll(async () => {
     .returning();
   F.raipur = raipur!.id;
   F.bhilai = bhilai!.id;
+  await ctx.db.insert(s.pincodes).values({ pincode: '492001', stateId: state!.id, cityId: raipur!.id });
+  const [shop] = await ctx.db
+    .insert(s.shops)
+    .values({
+      name: 'Feed Shop',
+      phone: '+919811166666',
+      addressLine: 'Pandri',
+      pincode: '492001',
+      cityId: raipur!.id,
+      stateId: state!.id,
+      location: { lng: 81.641, lat: 21.227 },
+      status: 'approved',
+    })
+    .returning();
+  F.shop = shop!.id;
+  const [workshop] = await ctx.db
+    .insert(s.workshops)
+    .values({
+      cityId: raipur!.id,
+      slug: 'feed-garage',
+      name: 'Feed Garage',
+      addressLine: 'Pandri',
+      area: 'Pandri',
+      pincode: '492001',
+      location: { lng: 81.64, lat: 21.23 },
+      vehicleTypes: ['2W'],
+      hours: { open: '09:00', close: '20:00', days: [0, 1, 2, 3, 4, 5, 6] },
+    })
+    .returning();
+  F.workshop = workshop!.id;
   const buyer = await person(null);
   // Two orders today (IST) in Raipur, one in Bhilai.
   const now = new Date().toISOString();
@@ -219,6 +252,36 @@ describe('GET /admin/overview', () => {
   it('the Home feed refuses a person with no staff read permission', async () => {
     const res = await ctx.app.request('/v1/admin/overview/feed');
     expect(res.status).toBe(401);
+  });
+
+  it.each([
+    ['a customer', null],
+    ['a shop owner', 'seller_owner'],
+    ['a workshop owner', 'workshop_owner'],
+  ] as const)('the Home feed refuses %s (403)', async (_who, role) => {
+    const who = await person(
+      role,
+      null,
+      true,
+      role === 'seller_owner'
+        ? { shopId: F.shop }
+        : role === 'workshop_owner'
+          ? { workshopId: F.workshop }
+          : {},
+    );
+    const res = await ctx.app.request('/v1/admin/overview/feed', { headers: who.headers });
+    expect(res.status).toBe(403);
+  });
+
+  it('the Home feed refuses staff whose second step is withheld (staff powers off), and an unverified one', async () => {
+    const withheld = await person('super_admin', null, true, {}, false);
+    expect((await ctx.app.request('/v1/admin/overview/feed', { headers: withheld.headers })).status).toBe(
+      403,
+    );
+    const unverified = await person('super_admin', null, false);
+    const res = await ctx.app.request('/v1/admin/overview/feed', { headers: unverified.headers });
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as ErrorJson).error.code).toBe('VERIFICATION_REQUIRED');
   });
 
   it('is staff only', async () => {
