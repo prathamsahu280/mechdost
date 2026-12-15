@@ -1,6 +1,7 @@
 import type { WhatsAppLocale, WhatsAppTemplateKey } from '@mechdost/shared/whatsapp';
 import { whatsAppEnabledFor, whatsAppUpdatesOn } from './notification-admin';
 import { enqueueNotification } from './notify';
+import { NumberIndexKeyMissing } from './optout-key';
 import { numberOptedOut } from './whatsapp-optout';
 import type { Tx } from './orders';
 
@@ -37,8 +38,17 @@ export async function queueWhatsApp(
   if (!(await whatsAppEnabledFor(tx, input.event, to.locale))) return false;
   if (to.userId !== null && to.supportThread !== true && !(await whatsAppUpdatesOn(tx, to.userId)))
     return false;
-  // A number with no account that said "STOP NOTIFICATIONS" (kept as a digest only): same rule, nothing queued.
-  if (to.userId === null && (await numberOptedOut(tx, to.phone))) return false;
+  // The number's own opt-out list as well as the account switch (a STOP NOTIFICATIONS from before the account had this number,
+  // or from a number that moved). A reply the person asked for on a support thread is a service message and is not checked.
+  // With no index key the check cannot be made: fail closed (the missing key is reported once a minute as a code).
+  if (to.supportThread !== true) {
+    try {
+      if (await numberOptedOut(tx, to.phone)) return false;
+    } catch (err) {
+      if (err instanceof NumberIndexKeyMissing) return false;
+      throw err;
+    }
+  }
   return enqueueNotification(tx, {
     dedupeKey: input.dedupeKey,
     channel: 'whatsapp',

@@ -7,8 +7,9 @@
  */
 import { createHmac, randomUUID } from 'node:crypto';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { eq, sql } from '@mechdost/db/testing';
+import { eq, sql, TEST_KEYRING } from '@mechdost/db/testing';
 import {
+  configureNumberIndex,
   ensureUser,
   queueWhatsApp,
   saveWhatsAppTemplateStatuses,
@@ -69,8 +70,8 @@ const patch = (p: { headers: Record<string, string> }, body: unknown) =>
     body: JSON.stringify(body),
   });
 
-async function say(from: string, text: string, id = `wamid.OPT${String((wamid += 1))}`) {
-  const body = JSON.stringify({
+function batch(messages: { id: string; from: string; text: string }[]) {
+  return JSON.stringify({
     object: 'whatsapp_business_account',
     entry: [
       {
@@ -78,27 +79,30 @@ async function say(from: string, text: string, id = `wamid.OPT${String((wamid +=
           {
             field: 'messages',
             value: {
-              messages: [
-                {
-                  id,
-                  from,
-                  timestamp: String(Math.floor(Date.now() / 1000)),
-                  type: 'text',
-                  text: { body: text },
-                },
-              ],
+              messages: messages.map((m) => ({
+                id: m.id,
+                from: m.from,
+                timestamp: String(Math.floor(Date.now() / 1000)),
+                type: 'text',
+                text: { body: m.text },
+              })),
             },
           },
         ],
       },
     ],
   });
-  const res = await ctx.app.request('/webhooks/whatsapp', {
+}
+
+const deliver = (body: string) =>
+  ctx.app.request('/webhooks/whatsapp', {
     method: 'POST',
     body,
     headers: { 'content-type': 'application/json', 'x-hub-signature-256': sign(body) },
   });
-  expect(res.status).toBe(200);
+
+async function say(from: string, text: string, id = `wamid.OPT${String((wamid += 1))}`) {
+  expect((await deliver(batch([{ id, from, text }]))).status).toBe(200);
   return id;
 }
 
@@ -272,6 +276,40 @@ describe('a message queued before the person opted out is not sent', () => {
   });
 });
 
+describe('no index key at send time', () => {
+  it('the dispatcher holds the row (retry later) instead of sending or dropping it', async () => {
+    const p = await person();
+    await queueWhatsApp(t(), {
+      event: 'quote.message',
+      dedupeKey: `quote.message:${randomUUID()}:whatsapp`,
+      to: { userId: p.id, phone: p.phone, locale: 'en' },
+      payload: { quoteCode: 'Q-2' },
+    });
+    configureNumberIndex(null, () => undefined);
+    const sent: string[] = [];
+    try {
+      const r = await dispatchOnce(t(), [
+        {
+          channel: 'whatsapp',
+          send: (row) => {
+            sent.push(row.templateKey);
+            return Promise.resolve({ providerId: 'x' });
+          },
+        },
+      ]);
+      expect(sent).toEqual([]);
+      expect(r.retried).toBe(1);
+    } finally {
+      configureNumberIndex(TEST_KEYRING);
+    }
+    const [row] = await ctx.db
+      .select()
+      .from(s.notificationOutbox)
+      .where(eq(s.notificationOutbox.recipientUserId, p.id));
+    expect(row).toMatchObject({ status: 'pending', lastError: 'optout_key_missing' });
+  });
+});
+
 describe('sign-up after opting out with no account', () => {
   it('starts with the switch off and gets no welcome', async () => {
     for (const locale of ['en', 'hi'] as const)
@@ -303,5 +341,49 @@ describe('sign-up after opting out with no account', () => {
       .from(s.notificationOutbox)
       .where(eq(s.notificationOutbox.templateKey, 'account.welcome'));
     expect(welcomes).toHaveLength(0);
+  });
+});
+
+describe('a failed opt-out is never lost', () => {
+  it('the state change fails once: Meta gets a 5xx, the redelivery turns it off exactly once, the rest of the batch is not handled twice', async () => {
+    const from = '919844400888';
+    const other = { id: 'wamid.OPTBATCH2', from: '919844400889', text: 'do you have Exide batteries' };
+    const body = batch([{ id: 'wamid.OPTBATCH1', from, text: 'stop notifications' }, other]);
+    // A number with no account needs the index key; without it the change cannot be stored and must be retried.
+    configureNumberIndex(null, () => undefined);
+    try {
+      const first = await deliver(body);
+      expect(first.status).toBe(500);
+    } finally {
+      configureNumberIndex(TEST_KEYRING);
+    }
+    expect(await ctx.db.select().from(s.whatsappOptouts)).toHaveLength(0);
+    const ev = () =>
+      ctx.db
+        .select()
+        .from(s.webhookEvents)
+        .where(sql`id in ('wa:wamid.OPTBATCH1','wa:wamid.OPTBATCH2')`);
+    // Nothing of the failed opt-out was recorded (it rolls back with the change); the ordinary message was, once.
+    expect((await ev()).map((e) => e.id)).toEqual(['wa:wamid.OPTBATCH2']);
+    expect(graph).toHaveLength(0);
+
+    expect((await deliver(body)).status).toBe(200);
+    expect(await ctx.db.select().from(s.whatsappOptouts)).toHaveLength(1);
+    expect(graph).toHaveLength(1);
+    expect((await ev()).map((e) => e.id).sort()).toEqual(['wa:wamid.OPTBATCH1', 'wa:wamid.OPTBATCH2']);
+
+    // A third delivery changes nothing and sends nothing.
+    expect((await deliver(body)).status).toBe(200);
+    expect(await ctx.db.select().from(s.whatsappOptouts)).toHaveLength(1);
+    expect(graph).toHaveLength(1);
+    expect(await ev()).toHaveLength(2);
+  });
+
+  it('a failed confirmation reply stays best effort: the choice is saved and Meta gets a 200', async () => {
+    const p = await person();
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('graph down')));
+    const id = `wamid.OPTNOREPLY${String((wamid += 1))}`;
+    expect((await deliver(batch([{ id, from: p.from, text: 'stop notifications' }]))).status).toBe(200);
+    expect((await prefs(p)).whatsappUpdates).toBe(false);
   });
 });

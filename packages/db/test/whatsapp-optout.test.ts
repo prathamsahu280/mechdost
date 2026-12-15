@@ -4,14 +4,16 @@
  * a number with no account keeps only a digest; a sign-up with that verified number starts switched off; the welcome goes once,
  * only when Meta approved it as utility and its admin switch is on.
  */
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import {
   applyWhatsAppOptMessage,
   ensureUser,
   getNoticePreferences,
-  hashOptOutPhone,
+  NumberIndexKeyMissing,
+  numberIndex,
+  configureNumberIndex,
   maskWhatsAppNumber,
   numberOptedOut,
   queueWhatsApp,
@@ -22,7 +24,7 @@ import {
   type Tx,
 } from '../src/repo';
 import * as s from '../src/schema';
-import { createTestDb, type TestDb } from '../src/testing';
+import { createTestDb, TEST_KEYRING, type TestDb } from '../src/testing';
 
 let db: TestDb;
 let client: Awaited<ReturnType<typeof createTestDb>>['client'];
@@ -177,7 +179,10 @@ describe('a number with no account', () => {
     expect(r).toEqual({ scope: 'number', on: false, changed: true });
     const rows = await db.select().from(s.whatsappOptouts);
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.phoneHash).toBe(hashOptOutPhone(phone));
+    expect(rows[0]?.numberIndex).toBe(numberIndex(phone));
+    // A keyed index (43 base64url characters), not an unkeyed SHA-256 of the number that could be reversed offline.
+    expect(rows[0]?.numberIndex).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(rows[0]?.numberIndex).not.toBe(createHash('sha256').update(phone.slice(1)).digest('hex'));
     expect(JSON.stringify(rows)).not.toContain('9720099001');
     expect(await numberOptedOut(t(), phone)).toBe(true);
     expect(await send({ userId: null, phone, locale: 'en' })).toBe(false);
@@ -260,7 +265,7 @@ describe('sign-up and the welcome message', () => {
     await applyWhatsAppOptMessage(t(), { phone, message: 'stop_notifications' });
     const u = await signUp(phone);
     expect((await getNoticePreferences(t(), u.id)).whatsappUpdates).toBe(false);
-    expect(await numberOptedOut(t(), phone)).toBe(false);
+    expect(await numberOptedOut(t(), phone)).toBe(true);
     expect(await welcomes()).toHaveLength(0);
     const e = (await events('notification_preference_changed', u.id)).rows.map((r) => r.props);
     expect(e.at(-1)).toEqual({ channel: 'whatsapp', enabled: false, source: 'signup' });
@@ -403,5 +408,128 @@ describe('maskWhatsAppNumber', () => {
   it('shows the country code and the last three digits only', () => {
     expect(maskWhatsAppNumber('+919876543210')).toBe('+91 ••••• ••210');
     expect(maskWhatsAppNumber('+919876543210')).not.toContain('9876');
+  });
+});
+
+describe('every path that gives an account a number, and the number as the last guard', () => {
+  const idOf = (firebaseUid: string, phone: string | null) => ({
+    firebaseUid,
+    phone,
+    email: null,
+    emailVerified: false,
+  });
+
+  it('an existing account that gets its verified number AFTER the number opted out starts switched off', async () => {
+    const phone = '+919740022001';
+    await applyWhatsAppOptMessage(t(), { phone, message: 'stop_notifications' });
+    const [a] = await db.insert(s.users).values({ firebaseUid: 'fb-late-phone', phone: null }).returning();
+    await ensureUser(t(), idOf('fb-late-phone', phone));
+    expect((await getNoticePreferences(t(), a!.id)).whatsappUpdates).toBe(false);
+  });
+
+  it('an existing account that changes to a number that opted out is switched off; an unverified match too', async () => {
+    const mine = '+919740022002';
+    const theirs = '+919740022003';
+    const [a] = await db
+      .insert(s.users)
+      .values({ firebaseUid: 'fb-change-phone', phone: mine, phoneVerifiedAt: new Date() })
+      .returning();
+    await applyWhatsAppOptMessage(t(), { phone: theirs, message: 'stop_notifications' });
+    expect((await getNoticePreferences(t(), a!.id)).whatsappUpdates).toBe(true);
+    await ensureUser(t(), idOf('fb-change-phone', theirs));
+    expect((await getNoticePreferences(t(), a!.id)).whatsappUpdates).toBe(false);
+  });
+
+  it("a number that moves to another account: the number's stop follows the number; the new holder can switch on", async () => {
+    const phone = '+919740022004';
+    const first = await ensureUser(t(), idOf('fb-mover-a', phone));
+    await applyWhatsAppOptMessage(t(), { phone, message: 'stop_notifications' });
+    expect((await getNoticePreferences(t(), first.id)).whatsappUpdates).toBe(false);
+    // The first account gives the number up, and a second account takes it.
+    await db.execute(sql`update users set phone = null, phone_verified_at = null where id = ${first.id}`);
+    const second = await ensureUser(t(), idOf('fb-mover-b', phone));
+    expect((await getNoticePreferences(t(), second.id)).whatsappUpdates).toBe(false);
+    expect(await send({ userId: second.id, phone, locale: 'en' })).toBe(false);
+    // The new holder switches on in Account: both records are cleared and messages flow.
+    await setNoticePreferences(t(), second.id, { whatsappUpdates: true }, 'v1');
+    expect(await numberOptedOut(t(), phone)).toBe(false);
+    expect(await send({ userId: second.id, phone, locale: 'en' })).toBe(true);
+  });
+
+  it('queueWhatsApp and the send-time check read the number as well as the account (either record alone blocks)', async () => {
+    const p = await person();
+    // Only the number's entry: account preference row absent (on).
+    await applyWhatsAppOptMessage(t(), { phone: '+919740022005', message: 'stop_notifications' });
+    await db.execute(sql`update users set phone = '+919740022005' where id = ${p.userId}`);
+    expect(await send({ userId: p.userId, phone: '+919740022005', locale: 'en' })).toBe(false);
+    expect(
+      await whatsAppRowStillWanted(t(), {
+        recipientUserId: p.userId,
+        recipient: '+919740022005',
+        payload: {},
+      }),
+    ).toBe(false);
+    // Only the account preference.
+    const q = await person();
+    await db
+      .insert(s.notificationPreferences)
+      .values({ userId: q.userId, channel: 'whatsapp', category: 'transactional', enabled: false });
+    expect(await send({ userId: q.userId, phone: q.phone, locale: 'en' })).toBe(false);
+    expect(
+      await whatsAppRowStillWanted(t(), { recipientUserId: q.userId, recipient: q.phone, payload: {} }),
+    ).toBe(false);
+  });
+
+  it('"start notifications" from a number with both records clears both, and from a stale single record too', async () => {
+    const p = await person();
+    await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications' });
+    expect(await numberOptedOut(t(), p.phone)).toBe(true);
+    expect((await prefRow(p.userId))?.enabled).toBe(false);
+    await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'start_notifications' });
+    expect(await numberOptedOut(t(), p.phone)).toBe(false);
+    expect((await prefRow(p.userId))?.enabled).toBe(true);
+    // A stale entry with the preference already on is cleared by START too (the reply says it is on, so it must be).
+    await db.insert(s.whatsappOptouts).values({ numberIndex: numberIndex(p.phone) });
+    const r = await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'start_notifications' });
+    expect(r.on).toBe(true);
+    expect(await numberOptedOut(t(), p.phone)).toBe(false);
+    expect(await send({ userId: p.userId, phone: p.phone, locale: 'en' })).toBe(true);
+  });
+
+  it('the website switch writes and clears the number entry with the preference', async () => {
+    const p = await person();
+    await setNoticePreferences(t(), p.userId, { whatsappUpdates: false }, 'v1');
+    expect(await numberOptedOut(t(), p.phone)).toBe(true);
+    await setNoticePreferences(t(), p.userId, { whatsappUpdates: true }, 'v1');
+    expect(await numberOptedOut(t(), p.phone)).toBe(false);
+  });
+
+  it('with no index key it fails closed: nothing is queued except a support reply, and a number-only stop cannot be recorded', async () => {
+    const p = await person();
+    await enable('ticket.replied');
+    configureNumberIndex(null, () => undefined);
+    try {
+      expect(await send({ userId: p.userId, phone: p.phone, locale: 'en' })).toBe(false);
+      expect(await send({ userId: null, phone: '+919740022006', locale: 'en' })).toBe(false);
+      expect(
+        await queueWhatsApp(t(), {
+          event: 'ticket.replied',
+          dedupeKey: `ticket.replied:${randomUUID()}:whatsapp`,
+          to: { userId: p.userId, phone: p.phone, locale: 'en', supportThread: true },
+          payload: { ticketCode: 'REQ-9' },
+        }),
+      ).toBe(true);
+      await expect(
+        applyWhatsAppOptMessage(t(), { phone: '+919740022007', message: 'stop_notifications' }),
+      ).rejects.toBeInstanceOf(NumberIndexKeyMissing);
+      await expect(
+        whatsAppRowStillWanted(t(), { recipientUserId: null, recipient: '+919740022008', payload: {} }),
+      ).rejects.toBeInstanceOf(NumberIndexKeyMissing);
+      // The account switch itself still works without the key.
+      await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications' });
+      expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(false);
+    } finally {
+      configureNumberIndex(TEST_KEYRING);
+    }
   });
 });

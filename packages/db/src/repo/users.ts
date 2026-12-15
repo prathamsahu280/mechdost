@@ -127,6 +127,8 @@ export async function ensureUser(db: Tx, id: VerifiedIdentity): Promise<UserReco
       // SR-2 (spec 23): a changed phone or email on a Pakka+ Ustaad member pauses perks and job posting.
       const change = credentialChange(existing, id);
       if (change) await freezeUstaadPerksAfterCredentialChange(tx, row.id, change);
+      // An existing account that gets or changes its verified number: an opt-out of that number made earlier still applies.
+      if (patch.phone !== undefined && id.phone !== null) await adoptNumberOptOut(tx, row.id, id.phone);
       // The sign-up token rarely carries a verified address: when one is verified within days of sign-up, the welcome email
       // can go (once; its own switch, default off). An old account verifying an address later gets nothing.
       if (patch.emailVerifiedAt !== undefined && patch.emailVerifiedAt !== null)

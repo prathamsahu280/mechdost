@@ -2213,8 +2213,6 @@
   "portal": {
     "notify_ev_account_welcome": "Welcome message (new account)",
     "api_set_notifications_welcome_email": "Welcome email to new accounts",
-    "help_notifications_welcome_email": "On: a new account with a verified email address gets one welcome email, once. Off (the starting state): none is sent. The WhatsApp welcome has its own switch under Notifications.",
-    "tpl_account_welcome": "Welcome to MechDost",
     "close": "Close",
     "cancel": "Cancel",
     "shops_api_title": "Shops",
@@ -4727,6 +4725,7 @@
     "pickVehicleNew": "A different vehicle"
   },
   "adminEmails": {
+    "tpl_account_welcome": "Welcome to MechDost",
     "title": "Emails",
     "intro": "The emails MechDost sends for orders, payments, service requests, support and partners. Change the wording in each language; the layout, sender and footer stay fixed.",
     "tabs_label": "Notification channels",
@@ -7504,6 +7503,7 @@
     "newLinkReset": "Get a new reset link"
   },
   "adminSettings": {
+    "help_notifications_welcome_email": "On: a new account with a verified email address gets one welcome email, once. Off (the starting state): none is sent. The WhatsApp welcome has its own switch under Notifications.",
     "search_label": "Search settings",
     "search_placeholder": "Name or description…",
     "search_none": "No settings match “<q>{query}</q>”. Try another word.",

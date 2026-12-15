@@ -2213,8 +2213,6 @@
   "portal": {
     "notify_ev_account_welcome": "स्वागत संदेश (नया खाता)",
     "api_set_notifications_welcome_email": "नए खातों को स्वागत ईमेल",
-    "help_notifications_welcome_email": "चालू: सत्यापित ईमेल वाले नए खाते को एक बार स्वागत ईमेल मिलता है। बंद (शुरुआती स्थिति): कोई नहीं भेजा जाता। WhatsApp स्वागत संदेश का अपना स्विच सूचनाएँ में है।",
-    "tpl_account_welcome": "MechDost में स्वागत है",
     "close": "बंद करें",
     "cancel": "रद्द करें",
     "shops_api_title": "दुकानें",
@@ -4727,6 +4725,7 @@
     "pickVehicleNew": "दूसरा वाहन"
   },
   "adminEmails": {
+    "tpl_account_welcome": "MechDost में स्वागत है",
     "title": "ईमेल",
     "intro": "ऑर्डर, पेमेंट, सर्विस अनुरोध, सहायता और पार्टनर के लिए MechDost जो ईमेल भेजता है। हर भाषा में शब्द बदले जा सकते हैं; लेआउट, भेजने वाला पता और फ़ुटर तय रहते हैं।",
     "tabs_label": "सूचना के माध्यम",
@@ -7504,6 +7503,7 @@
     "newLinkReset": "नया रीसेट लिंक पाएँ"
   },
   "adminSettings": {
+    "help_notifications_welcome_email": "चालू: सत्यापित ईमेल वाले नए खाते को एक बार स्वागत ईमेल मिलता है। बंद (शुरुआती स्थिति): कोई नहीं भेजा जाता। WhatsApp स्वागत संदेश का अपना स्विच सूचनाएँ में है।",
     "search_label": "सेटिंग खोजें",
     "search_placeholder": "नाम या विवरण…",
     "search_none": "“<q>{query}</q>” से कोई सेटिंग नहीं मिली। कोई और शब्द आज़माएँ।",

@@ -49079,8 +49079,8 @@
       "name": "whatsapp_optouts",
       "schema": "",
       "columns": {
-        "phone_hash": {
-          "name": "phone_hash",
+        "number_index": {
+          "name": "number_index",
           "type": "text",
           "primaryKey": true,
           "notNull": true
@@ -49099,9 +49099,9 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "whatsapp_optouts_hash_valid": {
-          "name": "whatsapp_optouts_hash_valid",
-          "value": "\"whatsapp_optouts\".\"phone_hash\" ~ '^[0-9a-f]{64}$'"
+        "whatsapp_optouts_index_valid": {
+          "name": "whatsapp_optouts_index_valid",
+          "value": "\"whatsapp_optouts\".\"number_index\" ~ '^[A-Za-z0-9_-]{43}$'"
         }
       },
       "isRLSEnabled": false

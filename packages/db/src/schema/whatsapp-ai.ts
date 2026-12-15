@@ -100,18 +100,27 @@ export const whatsappAiReplies = pgTable(
 );
 
 /**
- * A WhatsApp number with no account that replied "STOP NOTIFICATIONS" (founder 2026-12-15, migration 0163). Only a
- * SHA-256 digest of the number is kept (never the number, no name, no text), so a message to a number with no account
- * (a rider invite) can be skipped, and a person who signs up later with that verified number starts with the switch
- * off. A person with an account never lands here: their choice is the `notification_preferences` row (channel
- * `whatsapp`, category `transactional`), the same value the website switch reads and writes. Deleted when the number
- * says "START NOTIFICATIONS" or moves into the account's preference at sign-up. RLS deny-all (worker and API only).
+ * WhatsApp numbers that replied "STOP NOTIFICATIONS" (founder 2026-12-15, migration 0163). Only a KEYED index of the number is
+ * kept (HMAC with the data index key, `repo/optout-key.ts`; never the number, no name, no text; an unkeyed hash of an Indian
+ * mobile number could be reversed by trying every number). Written and cleared together with an account's
+ * `notification_preferences` row (channel `whatsapp`, category `transactional`) for its own verified number, and alone for
+ * a number with no account. `queueWhatsApp` and the dispatcher check it as well as the account preference; an account that
+ * gets this number starts with the switch off. Deleted when the number says "START NOTIFICATIONS" or the account switches
+ * on. RLS deny-all (worker and API only).
  */
 export const whatsappOptouts = pgTable(
   'whatsapp_optouts',
   {
-    phoneHash: text().primaryKey(),
+    /** Keyed index of the number (`blindIndex(digits, keyring, 'whatsapp_optout')`, base64url): never the number itself. */
+    numberIndex: text().primaryKey(),
     createdAt: createdAt(),
   },
-  (t) => [check('whatsapp_optouts_hash_valid', sql`${t.phoneHash} ~ '^[0-9a-f]{64}$'`)],
+  (t) => [
+    check(
+      'whatsapp_optouts_index_valid',
+      sql`${t.numberIndex} ~ '^[A-Za-z0-9_-]{43},
+);
+`,
+    ),
+  ],
 );

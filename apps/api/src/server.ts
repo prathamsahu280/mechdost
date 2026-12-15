@@ -6,6 +6,7 @@ import { serve } from '@hono/node-server';
 import { createDb, keepPoolWarm, onDbReplyTimeout } from '@mechdost/db';
 import { addUsageCounts, ping } from '@mechdost/db/repo';
 import { loadKeyring, type Keyring } from '@mechdost/db/crypto';
+import { configureNumberIndex } from '@mechdost/db/repo';
 import { createApp } from './app';
 import { r2MediaHost } from './ustaad/media/r2';
 import { supabaseMediaHost } from './ustaad/media/supabase';
@@ -115,6 +116,10 @@ bumpAllAtStart(publicCache);
 let keyring: Keyring | null = null;
 try {
   keyring = loadKeyring(process.env);
+  // The WhatsApp opt-out list is indexed with this keyring; without it non-service WhatsApp messages are not queued.
+  configureNumberIndex(keyring, (code) => {
+    log('warn', code);
+  });
 } catch (err) {
   if (config.env === 'production') {
     log('error', 'keyring_missing', safeError(err));

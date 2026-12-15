@@ -20,10 +20,20 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { postgis } from '@electric-sql/pglite-postgis';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { loadKeyring } from './crypto';
+import { configureNumberIndex } from './repo/optout-key';
 import * as schema from './schema';
 
 export const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url));
 export const TEMPLATE_ENV = 'MECHDOST_PGLITE_TEMPLATE';
+
+const b64 = (c: string) => Buffer.alloc(32, c).toString('base64');
+/** A fixed keyring for tests only (never a real key). */
+export const TEST_KEYRING = loadKeyring({
+  DATA_ENCRYPTION_KEYS: `test:${b64('a')}`,
+  DATA_ENCRYPTION_KEY_ID: 'test',
+  DATA_INDEX_KEY: b64('b'),
+});
 
 const extensions = { postgis, citext, pg_trgm, btree_gist };
 
@@ -112,6 +122,9 @@ export async function buildTestDbTemplate(): Promise<string> {
  * eligibility suites do).
  */
 export async function createTestDb(opts: { codDefaults?: boolean; stockDefaults?: boolean } = {}) {
+  // The opt-out index key (WhatsApp STOP NOTIFICATIONS) is set for every test database; a test of the missing-key behaviour
+  // clears it with `configureNumberIndex(null)`.
+  configureNumberIndex(TEST_KEYRING);
   const template = process.env[TEMPLATE_ENV];
   let handle: ReturnType<typeof wrap>;
   if (template && existsSync(template)) {

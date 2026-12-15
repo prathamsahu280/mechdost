@@ -7,6 +7,7 @@ import {
   openPayload,
   recordServerEvent,
   renewOutboxClaim,
+  NumberIndexKeyMissing,
   whatsAppRowStillWanted,
   type Channel,
   type OutboxRow,
@@ -156,9 +157,22 @@ export async function dispatchOnce(
     }
     // WhatsApp: the person may have said "STOP NOTIFICATIONS" (or switched it off in Account) after this row was queued.
     // Re-checked right before the Meta call; a support-thread reply they asked for is never silenced.
-    if (row.channel === 'whatsapp' && !(await step('wanted', (tx) => whatsAppRowStillWanted(tx, row)))) {
-      if (await step('record', (tx) => markOutboxFailed(tx, row, 'recipient_opted_out'))) result.skipped += 1;
-      continue;
+    if (row.channel === 'whatsapp') {
+      let wanted: boolean;
+      try {
+        wanted = await step('wanted', (tx) => whatsAppRowStillWanted(tx, row));
+      } catch (err) {
+        if (!(err instanceof NumberIndexKeyMissing)) throw err;
+        // No index key: the opt-out list cannot be read, so the message is held (fail closed), not sent and not lost.
+        await step('record', (tx) => markOutboxRetry(tx, row, { error: err.code, delaySeconds: 300 }));
+        result.retried += 1;
+        continue;
+      }
+      if (!wanted) {
+        if (await step('record', (tx) => markOutboxFailed(tx, row, 'recipient_opted_out')))
+          result.skipped += 1;
+        continue;
+      }
     }
     let open: OutboxRow;
     try {

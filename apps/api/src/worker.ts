@@ -16,6 +16,7 @@ import { grievanceContactLine } from '@mechdost/shared/company';
 import { trustLineText } from '@mechdost/shared/content';
 import { defaultEmailTrustLine } from '@mechdost/shared/email-layout';
 import {
+  configureNumberIndex,
   autoCloseResolvedTickets,
   getWhatsAppTemplateStatuses,
   globalFlagSetting,
@@ -222,6 +223,9 @@ let keyring: Keyring | null = null;
 if (adapters.length > 0) {
   try {
     keyring = loadKeyring(process.env);
+    configureNumberIndex(keyring, (code) => {
+      log('warn', code);
+    });
   } catch (err) {
     log('error', 'worker_keyring_missing', safeError(err));
     process.exit(1);
