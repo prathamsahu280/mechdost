@@ -514,10 +514,10 @@ test.describe('the Undo message sits at the bottom', () => {
   /**
    * Founder 2026-12-16 (screenshot): on computers the message floated about 80 px above the bottom, over the cards (the
    * `lg:bottom-6` class never reached the stylesheet). From 1024 px it is 24 px from the bottom and centred; on phones it
-   * clears the tab bar (80 px). Measured after the rise has finished, for the notification toast and the wishlist's.
+   * clears the tab bar and the help button (144 px). Measured after the rise has finished, for the notification toast and the wishlist's.
    */
   const SIZES = [
-    { width: 390, height: 844, gap: 80 },
+    { width: 390, height: 844, gap: 144 },
     { width: 1024, height: 768, gap: 24 },
     { width: 1277, height: 632, gap: 24 },
     { width: 1440, height: 900, gap: 24 },
@@ -549,8 +549,7 @@ test.describe('the Undo message sits at the bottom', () => {
       const box = await toastBox(page);
       expect(Math.abs(box.gap - size.gap)).toBeLessThanOrEqual(1.5);
       expect(Math.abs(box.centre)).toBeLessThanOrEqual(1.5);
-      // Phones: the message sits above the tab bar and may pass over the help button for its 20 s; computers: never.
-      if (size.width >= 1024) expect(box.overlapsHelp).toBe(false);
+      expect(box.overlapsHelp).toBe(false);
       await shot(page, `undo-bar-${String(size.width)}`);
     });
 
@@ -570,8 +569,7 @@ test.describe('the Undo message sits at the bottom', () => {
       const box = await toastBox(page);
       expect(Math.abs(box.gap - size.gap)).toBeLessThanOrEqual(1.5);
       expect(Math.abs(box.centre)).toBeLessThanOrEqual(1.5);
-      // Phones: the message sits above the tab bar and may pass over the help button for its 20 s; computers: never.
-      if (size.width >= 1024) expect(box.overlapsHelp).toBe(false);
+      expect(box.overlapsHelp).toBe(false);
       await shot(page, `undo-notice-${String(size.width)}`);
     });
   }
