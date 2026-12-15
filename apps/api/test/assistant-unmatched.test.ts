@@ -8,6 +8,7 @@ import {
   isSecondMiss,
   nearMatches,
   nearQueries,
+  specSearchContext,
   sameAsk,
   taggedWebsiteUrl,
   unmatchedContext,
@@ -274,5 +275,31 @@ describe('the context block for the model', () => {
     expect(c).toContain('a guess');
     expect(c).toContain('never ask again');
     expect(c).toContain('may fit');
+  });
+});
+
+describe('an oil grade, tyre size or battery size is a spec to search, then one question', () => {
+  const none = { vehicle: null, position: null, engine: null, brand: null, pin: null, part: null };
+  it('oil: show the oils found, ask petrol, diesel or bike', () => {
+    const c = specSearchContext(guessPartKind('10W-30'), none, null);
+    expect(c).toContain('oil grade');
+    expect(c).toContain('Show the products found');
+    expect(c).toContain('petrol, diesel or bike');
+  });
+  it('asks nothing when the thread already said it', () => {
+    expect(specSearchContext(guessPartKind('10W-30'), { ...none, engine: 'bike' }, null)).toContain(
+      'Ask NO question',
+    );
+    expect(
+      specSearchContext(guessPartKind('185/65 R15'), { ...none, vehicle: 'Maruti Swift' }, null),
+    ).toContain('Ask NO question');
+  });
+  it('tyre and battery ask the vehicle', () => {
+    expect(specSearchContext(guessPartKind('185/65 R15'), none, null)).toContain('which vehicle and model');
+    expect(specSearchContext(guessPartKind('40B20L'), none, null)).toContain('which vehicle and model');
+  });
+  it('nothing for a code that is not a spec', () => {
+    expect(specSearchContext(guessPartKind('6203'), none, null)).toBeNull();
+    expect(specSearchContext(null, none, null)).toBeNull();
   });
 });

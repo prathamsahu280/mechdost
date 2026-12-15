@@ -143,3 +143,60 @@ describe('every outgoing WhatsApp message goes through the one function', () => 
     expect(web).toMatch(/finalizeOutgoing\(r\.reply,/u);
   });
 });
+
+describe('"1 day" is only promised where a PIN is known to be in the list (founder 2026-12-15, review)', () => {
+  const guest = (text: string, over: Partial<OutgoingContext> = {}) =>
+    finalizeOutgoing(
+      text,
+      ctx({ hasProducts: true, unmatched: null, customerText: 'battery for swift', ...over }),
+    );
+  it.each([
+    [
+      'The Exide battery is ₹4,321, available to order with 1 day delivery. Which model?',
+      'The Exide battery is ₹4,321, available to order with 1 day delivery in selected Raipur PIN codes. Which model?',
+    ],
+    ['Delivery in 1 day.', 'Delivery in 1 day in selected Raipur PIN codes.'],
+    ['It reaches you in about 1 day.', 'It reaches you in about 1 day in selected Raipur PIN codes.'],
+    ['Order now for one-day delivery.', 'Order now for one-day delivery in selected Raipur PIN codes.'],
+  ])('en, no PIN known: "%s"', (text, expected) => {
+    const out = guest(text);
+    expect(out.text).toBe(expected);
+    expect(out.fixes).toContain('one_day');
+  });
+  it('hinglish and Hindi say it in words too', () => {
+    expect(
+      guest('Ye order ke liye available hai, delivery 1 din mein hogi.', { style: 'hinglish' }).text,
+    ).toBe('Ye order ke liye available hai, delivery 1 din mein hogi (chune hue Raipur PIN code mein).');
+    expect(guest('डिलीवरी 1 दिन में होगी।', { style: 'hi' }).text).toContain('(चुने हुए रायपुर पिन कोड में)');
+  });
+  it('leaves it alone once the customer gave a PIN, or the account has a saved one', () => {
+    const text = 'Available to order with 1 day delivery.';
+    expect(guest(text, { customerText: 'pin 492001, battery' }).text).toBe(text);
+    expect(guest(text, { savedPin: '492001' }).text).toBe(text);
+  });
+  it('is idempotent and never touches other day counts or the PIN words themselves', () => {
+    const words = 'Delivery in 1 day in selected Raipur PIN codes.';
+    expect(guest(words).text).toBe(words);
+    expect(guest(words).fixes).toEqual([]);
+    expect(guest('Delivery usually in 2-4 days.').text).toBe('Delivery usually in 2-4 days.');
+    expect(guest('A 1 day warranty claim window.').text).toBe('A 1 day warranty claim window.');
+  });
+});
+
+describe('prices always in Indian format with the rupee sign', () => {
+  const price = (text: string) => finalizeOutgoing(text, ctx({ hasProducts: true, unmatched: null })).text;
+  it.each([
+    ['It is Rs 4321.', 'It is ₹4,321.'],
+    ['Price: Rs. 12500.50 only', 'Price: ₹12,500.50 only'],
+    ['MRP ₹4999, now ₹4321', 'MRP ₹4,999, now ₹4,321'],
+    ['INR 100000 total', '₹1,00,000 total'],
+    ['rs 450', '₹450'],
+    ['₹1,00,000 and ₹4,321', '₹1,00,000 and ₹4,321'],
+  ])('"%s"', (text, expected) => {
+    expect(price(text)).toBe(expected);
+  });
+  it('never touches a web address or a code', () => {
+    const t = 'More: https://mechdost.com/shop?q=Rs4321 and part RS4321.';
+    expect(price(t)).toBe(t);
+  });
+});

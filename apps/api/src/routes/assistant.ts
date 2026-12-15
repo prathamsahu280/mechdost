@@ -124,6 +124,7 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
         oneDayPins: (await runtime.settings()).oneDayPincodes,
         customerText: body.messages.map((m) => m.text).join('\n'),
         registered: userId !== null,
+        savedPin: body.pincode ?? null,
         hasProducts: r.cards.length > 0,
         unmatched: null,
       }).text;

@@ -10,10 +10,11 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from '@mechdost/db/testing';
 import { bridgeInboundWhatsApp, events, saveOperationalSetting, type Tx } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
+import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { claimsPart, flatDenial } from '../src/assistant/unmatched';
 import { setLogSink } from '../src/logger';
 import { createAssistantRuntime } from '../src/assistant/runtime';
-import type { AssistantModel, ModelReply } from '../src/assistant/provider';
+import { AssistantUnavailableError, type AssistantModel, type ModelReply } from '../src/assistant/provider';
 import type { AssistantData } from '../src/assistant/tools';
 import type { AiMeter } from '../src/ai-usage/meter';
 import { runWhatsAppAutoReplies, WA_NUMBER_RATE } from '../src/assistant/whatsapp-autoreply';
@@ -35,7 +36,11 @@ const WA_ENV = {
 const ORIGIN = 'https://mechdost.com';
 const API = 'https://api.mechdost.com';
 
-type Step = { text: string } | { tool: string; input?: Record<string, unknown> } | { cutOff: string };
+type Step =
+  | { text: string }
+  | { tool: string; input?: Record<string, unknown> }
+  | { cutOff: string }
+  | { unavailable: true };
 class FakeModel implements AssistantModel {
   readonly model = 'claude-haiku-5-5';
   readonly calls: Parameters<AssistantModel['create']>[0][] = [];
@@ -43,6 +48,7 @@ class FakeModel implements AssistantModel {
   create(p: Parameters<AssistantModel['create']>[0]): Promise<ModelReply> {
     this.calls.push(p);
     const step = this.script[Math.min(this.calls.length - 1, this.script.length - 1)] ?? { text: 'ok' };
+    if ('unavailable' in step) return Promise.reject(new AssistantUnavailableError('provider_error', 529));
     const usage = {
       input_tokens: 600,
       output_tokens: 80,
@@ -90,6 +96,10 @@ const hit = (slug: string, name: string, priceRupees: number | null, brand = 'Ex
 });
 
 class FakeData implements AssistantData {
+  vehicles: VehicleIndexItem[] = [];
+  vehicleIndex() {
+    return Promise.resolve(this.vehicles);
+  }
   readonly orderCalls: string[] = [];
   readonly detailCalls: string[] = [];
   hits: ReturnType<typeof hit>[] = [];
@@ -1691,4 +1701,149 @@ describe('the last outgoing check on every path (review 2026-12-15): the 1-day P
     expect(x.sent[0]!.body).not.toMatch(/register on the website first/iu);
     expect(x.sent[0]!.body).not.toContain('utm_content=signup');
   });
+});
+
+describe('review round 2 (founder 2026-12-15): thread facts, language, 1 day, prices, upset customers', () => {
+  const on = async (x: Awaited<ReturnType<typeof setup>>) => {
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await setting(x.t, 'whatsapp.ai_sales_mode', true);
+  };
+  afterEach(async () => {
+    await setting(await testDb(), 'whatsapp.ai_sales_mode', false);
+  });
+  let n = 0;
+  const phone = () => `9198111006${String(10 + (n += 1))}`;
+  const splendor = (): VehicleIndexItem => ({
+    id: 'hero-splendor',
+    slug: 'hero-splendor-2w',
+    makeId: 'hero',
+    make: 'Hero',
+    makeHi: null,
+    makeAliases: [],
+    name: 'Splendor',
+    nameHi: null,
+    aliases: [],
+    type: '2W',
+    body: 'motorcycle',
+    fuels: ['petrol'],
+    yearFrom: 2010,
+    yearTo: null,
+    yearsApprox: false,
+    discontinued: false,
+    popular: true,
+    sort: 1,
+  });
+
+  it('conversation 1: "front wheel of my Splendor" is never answered with "Which vehicle and model is it for?"', async () => {
+    const x = await setup({
+      script: [{ text: 'Where is it fitted? Let me know.' }, { text: 'Not in the catalogue.' }],
+    });
+    x.data.vehicles = [splendor()];
+    await on(x);
+    const who = phone();
+    await x.deliver(who, { text: 'need bearing 6309-2RS' });
+    await x.tick();
+    await x.deliver(who, { text: 'it is for the front wheel of my Splendor' });
+    await x.tick(new Date(Date.now() + 5_000));
+    const second = x.sent[1]!.body;
+    expect(second).not.toMatch(/which vehicle|vehicle and model/iu);
+    expect(second).toContain("couldn't find that exact one yet");
+    expect(second).toContain('More options on the website');
+    // The context the model got says what is known and that nothing is missing.
+    const ctx = JSON.stringify(x.model.calls.at(-1)?.messages.at(-1)?.content);
+    expect(ctx).toContain('vehicle Hero Splendor');
+    expect(ctx).toContain('fitted at the wheel');
+    expect(ctx).toContain('Ask NO question');
+  });
+
+  it('a provider that is unavailable on a missed part gives the miss flow words, not the hand-off', async () => {
+    const x = await setup({ script: [{ unavailable: true }] });
+    await on(x);
+    await x.deliver(phone(), { text: 'need bearing 6309-2RS' });
+    await x.tick();
+    const body = x.sent[0]!.body;
+    expect(body).toContain("couldn't find that exact one yet");
+    expect(body).toContain('More options on the website');
+    expect(body).not.toMatch(/solve|support|7978776551/u);
+    expect(
+      await x.db.select().from(s.whatsappAiReplies).where(eq(s.whatsappAiReplies.status, 'sent')),
+    ).not.toHaveLength(0);
+  });
+
+  it.each([
+    ['eksaid betri 35ah ka rate', /Poora catalogue|Website par|order|rate|₹|mila/iu],
+    ['6203 ka rate', /./u],
+  ])(
+    'Hinglish with a code ("%s") is answered in Hinglish, judged on the words as written',
+    async (text, anything) => {
+      const x = await setup({ script: [{ text: 'Which vehicle and model is it for?' }] });
+      await on(x);
+      await x.deliver(phone(), { text });
+      await x.tick();
+      const body = x.sent[0]!.body;
+      expect(body).toMatch(anything);
+      expect(body).toMatch(/Website par aur options|Ye exact wala abhi mujhe nahi mila|nahi mila|mila/u);
+      expect(body).not.toMatch(/More options on the website/u);
+    },
+  );
+
+  it('with no PIN known a model text that says "1 day delivery" says it for the selected Raipur PIN codes', async () => {
+    const x = await setup({
+      script: [{ text: 'The Exide Mileage is Rs 4321 with 1 day delivery. Which car model is it for?' }],
+    });
+    x.data.hits = [hit('exide-mileage-mlm42', 'Mileage MLM42', 4321)];
+    await on(x);
+    await x.deliver(phone(), { text: 'exide battery for swift' });
+    await x.tick();
+    const body = x.sent[0]!.body;
+    expect(body).toContain('₹4,321');
+    expect(body).not.toMatch(/Rs 4321/u);
+    expect(body).toContain('1 day delivery in selected Raipur PIN codes');
+  });
+
+  it('with a PIN given by the customer the offer time is left as the model says', async () => {
+    const x = await setup({
+      script: [{ text: 'It is available to order with 1 day delivery. Which car model is it for?' }],
+    });
+    x.data.hits = [hit('exide-mileage-mlm42', 'Mileage MLM42', 4321)];
+    await on(x);
+    await x.deliver(phone(), { text: 'exide battery for swift, my pin is 492001' });
+    await x.tick();
+    expect(x.sent[0]!.body).toContain('with 1 day delivery.');
+    expect(x.sent[0]!.body).not.toContain('selected Raipur');
+  });
+
+  it.each([
+    'paisa wapas karo',
+    'product kharab nikla',
+    'please replace this faulty one',
+    'tuta hua aaya',
+    'galat part bheja',
+    'पैसे वापस करो',
+    'खराब निकला',
+  ])('an upset customer ("%s") gets no pitch and no invite', async (text) => {
+    const x = await setup();
+    await on(x);
+    await x.deliver(phone(), { text });
+    await x.tick();
+    expect(x.sent.every((m) => !m.body.includes('utm_content=signup'))).toBe(true);
+    if (x.model.calls.length > 0)
+      expect(JSON.stringify(x.model.calls[0]?.messages.at(-1)?.content)).toContain(
+        'sales: off for this conversation',
+      );
+  });
+
+  it.each(['brake pad kharab ho gaya, naya chahiye', 'replace karna hai, rate?', 'broken mirror ka price'])(
+    'a buyer ("%s") is still pitched to',
+    async (text) => {
+      const x = await setup();
+      await on(x);
+      await x.deliver(phone(), { text });
+      await x.tick();
+      if (x.model.calls.length > 0)
+        expect(JSON.stringify(x.model.calls[0]?.messages.at(-1)?.content)).toContain(
+          'sales: after you answer',
+        );
+    },
+  );
 });

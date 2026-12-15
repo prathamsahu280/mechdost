@@ -290,3 +290,24 @@ export function isSecondMiss(turns: readonly { role: 'user' | 'assistant'; text:
   }
   return false;
 }
+
+/**
+ * For an oil grade, a tyre size or a battery size that the catalogue search DID answer: the products are shown, then the one
+ * question that narrows them (oil: petrol, diesel or bike; tyre and battery: the vehicle), nothing already known. Null for any
+ * other kind of code.
+ */
+export function specSearchContext(
+  guess: PartGuess | null,
+  facts: ThreadFacts,
+  savedVehicle: string | null,
+): string | null {
+  if (!guess || guess.kind === 'bearing') return null;
+  const name = { oil_grade: 'an oil grade', tyre_size: 'a tyre size', battery: 'a battery model code' }[
+    guess.kind
+  ];
+  const key = nextQuestion(guess, facts, savedVehicle);
+  const ask = key
+    ? `Ask exactly ONE question after them: ${key === 'oil' ? 'petrol, diesel or bike' : key === 'saved' ? 'whether it is for the saved vehicle' : 'which vehicle and model it is for'}.`
+    : 'Ask NO question: nothing useful is missing.';
+  return `spec search: the customer typed ${name} (${guess.code}), a spec the catalogue search matched. Show the products found as they are; never say "not found". ${ask}`;
+}

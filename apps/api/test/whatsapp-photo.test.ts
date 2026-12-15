@@ -365,6 +365,20 @@ describe('photo lookup on WhatsApp', () => {
     await setting(x.t, 'whatsapp.ai_sales_mode', false);
   });
 
+  it('the photo reply goes through the last outgoing check: a product text that prints the 1-day PIN list is cut', async () => {
+    const x = await setup();
+    // A catalogue name that carries the five PIN codes (as a partner could type one): the card line is cut, the card is not empty.
+    x.data.byNumber = [
+      hit('exide-mileage-mlm42', 'Exide', 'Mileage MLM42 deliver 492001, 492004, 492006, 492007, 492099'),
+    ];
+    await x.deliver(x.phone());
+    await x.tick();
+    const body = x.sent[0]!.body;
+    for (const pin of ['492001', '492004', '492006', '492007', '492099']) expect(body).not.toContain(pin);
+    expect(body.trim().length).toBeGreaterThan(20);
+    expect(body).toContain('₹');
+  });
+
   it('a photo that is not an auto part gets a polite refusal and never searches the catalogue', async () => {
     const x = await setup({
       reads: [

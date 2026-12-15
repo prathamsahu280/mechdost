@@ -22,6 +22,8 @@ export interface OutgoingContext {
   /** Everything the customer wrote in this conversation window (the PINs they gave are theirs to see repeated). */
   customerText: string;
   registered: boolean;
+  /** The PIN of the customer's saved address (registered numbers): then "1 day" may be the offer's own time. */
+  savedPin?: string | null;
   /** The reply carries real products (cards or a list), so a "found" line is true. */
   hasProducts: boolean;
   /** Set when the message is about a part nobody matched: the codes the fixed fallback needs. */
@@ -74,11 +76,52 @@ const t = (style: ReplyStyle, key: 'srv_wa_guard_empty'): string =>
 
 const splitSentences = (line: string): string[] => line.split(/(?<=[.!?।])\s+/u);
 
-export function finalizeOutgoing(
-  text: string,
-  ctx: OutgoingContext,
-): { text: string; fixes: ('pin_list' | 'denial' | 'stock' | 'invite' | 'empty')[] } {
-  const fixes = new Set<'pin_list' | 'denial' | 'stock' | 'invite' | 'empty'>();
+export type OutgoingFix = 'pin_list' | 'denial' | 'stock' | 'invite' | 'empty' | 'one_day' | 'price';
+
+const IN_WORDS = {
+  en: ' in selected Raipur PIN codes',
+  hinglish: ' (chune hue Raipur PIN code mein)',
+  hi: ' (चुने हुए रायपुर पिन कोड में)',
+} as const;
+const WORDS_MARK = /selected Raipur PIN|chune hue Raipur|चुने हुए रायपुर/iu;
+
+/**
+ * With no PIN known, a 1-day promise is only true in the selected Raipur PIN codes: the sentence says so in words. Only a
+ * sentence about delivery is touched; one that already says it is left as it is.
+ */
+function qualifyOneDay(sentence: string): string {
+  if (WORDS_MARK.test(sentence)) return sentence;
+  let out = sentence;
+  if (/deliver|ship|reach|arriv/iu.test(out))
+    out = out.replace(
+      /\b(?:(?:in|within)\s+)?(?:about\s+)?(?:1|one)[- ]day\b(?:\s+delivery)?/giu,
+      (m) => `${m}${IN_WORDS.en}`,
+    );
+  if (/delivery|pahunch|aayega|milegi|hogi/iu.test(out) && !WORDS_MARK.test(out))
+    out = out.replace(
+      /\b1\s+din(?:\s+(?:mein|me|ki))?(?:\s+(?:delivery|hogi|hoga))?(?=[\s.,!?]|$)/giu,
+      (m) => `${m}${IN_WORDS.hinglish}`,
+    );
+  if (/डिलीवरी|पहुँच|पहुंच/u.test(out) && !WORDS_MARK.test(out))
+    out = out.replace(
+      /(?<![\d०-९])1\s+दिन(?:\s+(?:में|की))?(?:\s+(?:डिलीवरी|होगी))?/gu,
+      (m) => `${m}${IN_WORDS.hi}`,
+    );
+  return out;
+}
+
+const RUPEE = /(?:₹\s?|\bRs(?:\.\s*|\s+)|\bINR\s+)(\d+(?:,\d{2,3})*)(\.\d{1,2})?/giu;
+/** Prices in the Indian format with the rupee sign: ₹4,321, ₹1,00,000. */
+function indianPrices(sentence: string): string {
+  return sentence.replace(RUPEE, (m, whole: string, frac: string | undefined) => {
+    const n = Number(whole.replaceAll(',', ''));
+    return Number.isSafeInteger(n) ? `₹${n.toLocaleString('en-IN')}${frac ?? ''}` : m;
+  });
+}
+
+export function finalizeOutgoing(text: string, ctx: OutgoingContext): { text: string; fixes: OutgoingFix[] } {
+  const fixes = new Set<OutgoingFix>();
+  const pinKnown = pinsIn(ctx.customerText).length > 0 || Boolean(ctx.savedPin);
   const listed = listedPins(text, ctx.oneDayPins, ctx.customerText);
   const mine = new Set(pinsIn(ctx.customerText));
   const drop = (sentence: string, hasLink: boolean): boolean => {
@@ -116,9 +159,17 @@ export function finalizeOutgoing(
       }
       continue;
     }
+    // Prices first, on the whole line ("Rs. 450" holds a full stop), then each sentence is checked and said.
+    const priced = indianPrices(line);
+    if (priced !== line) fixes.add('price');
     kept.push(
-      splitSentences(line)
+      splitSentences(priced)
         .filter((s) => s.trim() === '' || !drop(s, false))
+        .map((s) => {
+          const said = pinKnown ? s : qualifyOneDay(s);
+          if (said !== s) fixes.add('one_day');
+          return said;
+        })
         .join(' '),
     );
   }

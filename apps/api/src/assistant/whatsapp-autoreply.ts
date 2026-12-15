@@ -14,7 +14,7 @@ import {
   type ClaimedWaReply,
   type Tx,
 } from '@mechdost/db/repo';
-import { detectReplyStyle, type ReplyStyle } from '@mechdost/shared/assistant';
+import { detectReplyStyle, detectThreadStyle, type ReplyStyle } from '@mechdost/shared/assistant';
 import type { ServerEventProps } from '@mechdost/shared/analytics';
 import { inviteTurn, salesAllowed } from '@mechdost/shared/assistant-sales';
 import {
@@ -113,7 +113,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
   step('claimed');
   // A tapped product row ("p:<slug>", founder 2026-12-07) carries no words: its reply follows the account language.
   const pickSlug = job.kind === 'text' ? parseWaPickId(job.question?.trim() ?? '') : null;
-  const style: ReplyStyle = pickSlug ? job.language : detectReplyStyle(job.question ?? '', job.language);
+  let style: ReplyStyle = pickSlug ? job.language : detectReplyStyle(job.question ?? '', job.language);
   // The "agent" message is already in a ticket: never hand it over a second time.
   let handBack = job.kind !== 'handoff_ack';
   const finish = (x: Omit<Parameters<typeof finishWhatsAppAiReply>[1], 'id' | 'now'>) =>
@@ -150,7 +150,8 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
   };
 
   // What the last outgoing check needs (`outgoing.ts`); filled in as the reply is built.
-  const outgoing: Pick<OutgoingContext, 'customerText' | 'hasProducts' | 'unmatched'> = {
+  const outgoing: Pick<OutgoingContext, 'customerText' | 'hasProducts' | 'unmatched' | 'savedPin'> = {
+    savedPin: null,
     customerText: job.question ?? '',
     hasProducts: false,
     unmatched: null,
@@ -219,6 +220,9 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     }
 
     userId = await whatsAppRegisteredUserId(deps.db, job.phone);
+    // The customer's own saved PIN (registered numbers only): product cards then show the offer's days for it, and a "1 day"
+    // may be said without the selected-PIN words.
+    outgoing.savedPin = userId ? ((await deps.runtime.userFacts(userId)).pincode ?? null) : null;
     const key = waNumberKey(job.phone);
     const numberAllowed = async (): Promise<boolean> => {
       try {
@@ -361,7 +365,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
 
     // The customer's own saved PIN (registered numbers only): product cards then show the offer's days for it.
     const settings = await deps.runtime.settings();
-    const knownPin = userId ? ((await deps.runtime.userFacts(userId)).pincode ?? null) : null;
+    const knownPin = outgoing.savedPin ?? null;
     if (pickSlug) {
       // Only our own row id reaches here (checked by the webhook and again now); the product is read by slug, never
       // by the model. Gone or hidden → the normal answer path with the product's words.
@@ -386,6 +390,13 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       since: new Date(now.getTime() - WA_CONVERSATION_MS),
     });
     step('history');
+    // The thread decides the language of a short message that has no signal of its own ("6203", "Swift").
+    if (!pickSlug)
+      style = detectThreadStyle(
+        question,
+        history.map((h) => h.question),
+        job.language,
+      );
     outgoing.customerText = [question, ...history.map((h) => h.question)].join('\n');
     const turns: AnswerTurn[] = [
       ...history.flatMap((h): AnswerTurn[] => [

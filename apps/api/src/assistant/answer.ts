@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { uuidv7 } from '@mechdost/db/repo';
 import {
-  detectReplyStyle,
+  detectThreadStyle,
   matchFaq,
   needsLiveData,
   type AssistantCard,
@@ -34,11 +34,11 @@ import { partNumberCandidates } from './part-numbers';
 import {
   admitsMiss,
   unmatchedFallback,
-  claimsPart,
   flatDenial,
   guardUnmatchedReply,
   isSecondMiss,
   nearMatches,
+  specSearchContext,
   unmatchedContext,
   unmatchedSecond,
   websiteLink,
@@ -221,7 +221,15 @@ export function stripWrittenUrls(text: string): string {
 export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Promise<AnswerResult> {
   const { model, runtime } = deps;
   const last = input.turns.at(-1)?.text ?? '';
-  const style = detectReplyStyle(last, input.locale);
+  // The language of the customer's own words in this thread, read before any spelling fix (review 2026-12-15).
+  const style = detectThreadStyle(
+    last,
+    input.turns
+      .slice(0, -1)
+      .filter((m) => m.role === 'user')
+      .map((m) => m.text),
+    input.locale,
+  );
   const whatsapp = input.channel === 'whatsapp';
   const path = (href: string) => (input.locale === 'hi' ? `/hi${href}` : href);
   const base = {
@@ -484,6 +492,15 @@ ${unmatchedContext({
         ? `
 catalogue already searched for this message (search_products result; call search_products only for a different query). The app shows these products to the person as a list or a link card: answer in at most two short sentences and do not list the products yourself: ${pre.content}`
         : '';
+    // An oil grade, tyre size or battery size the search answered: show the products, then one question (never "not found").
+    const specLine =
+      pre && pre.cards.length > 0
+        ? specSearchContext(
+            threadGuess(),
+            threadFacts(userTexts, vehicleItems),
+            facts?.vehicles[0] ? `${facts.vehicles[0].make} ${facts.vehicles[0].model}`.slice(0, 40) : null,
+          )
+        : null;
     const recent = input.turns.slice(-MODEL_TURNS);
     const turns = recent.slice(
       Math.max(
@@ -496,7 +513,7 @@ catalogue already searched for this message (search_products result; call search
         ? {
             role: 'user',
             content: [
-              { type: 'text', text: context + preBlock + missBlock },
+              { type: 'text', text: context + preBlock + missBlock + (specLine ? `\n${specLine}` : '') },
               { type: 'text', text: t.text },
             ],
           }
@@ -545,7 +562,7 @@ catalogue already searched for this message (search_products result; call search
       productQuery !== null &&
       !marked &&
       r.outcome === 'answer' &&
-      (flatDenial(answerText) || claimsPart(answerText) || admitsMiss(answerText));
+      (flatDenial(answerText) || admitsMiss(answerText));
     if (miss === null && denies) {
       const guess = threadGuess();
       miss = {
