@@ -629,6 +629,11 @@ attempt: 1|2, nearShown}` holds codes only (spec 12).
 - **More upset phrases** are trouble: money back, not happy, disappointed, bad service, ghatiya, nahi pahuncha, late delivery, consumer court, police and the Hindi forms.
 - **A cut-off reply** is trimmed to its last whole sentence on every path (`finalizeOutgoing`); `fitShopSearch` has a length guard (a huge query goes to the shop at once).
 
+- **No promise of a follow-up (2026-12-16, lead).** Nobody calls back, checks and tells, or matches a part by hand, so `finalizeOutgoing` cuts any sentence that says
+  so ("our team can help you match it", "we'll check and tell you", "hum pata karke batayenge", "हमारी टीम संपर्क करेगी") on every path; only a real hand-off
+  (`teamReply`: a person replies in this chat) may say a person will reply. "Type agent" and "call us on …" are offers, not promises.
+- **Catalogue codes with ten digits in a row** (tyre SKUs such as `APOLLO-AMP-928-405-70-20-TL`, 42 live SKUs) still resolve: they are looked up as written by `confirmedCodes` before any stripping.
+
 ## Photo lookup on WhatsApp (2026-12-14, founder: "build it and switch it on and remind me to test it once its done")
 
 A customer sends a photo of a part or its label on WhatsApp; the assistant reads the printed brand and number, looks it up

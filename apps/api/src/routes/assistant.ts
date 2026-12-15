@@ -126,6 +126,7 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
         registered: userId !== null,
         savedPin: body.pincode ?? null,
         pinReplacement: r.pinReplacement ?? null,
+        teamReply: r.handoff,
         onOrder: r.onOrder ?? false,
         hasProducts: r.cards.length > 0,
         unmatched: null,

@@ -161,3 +161,37 @@ describe('personal-id shapes are checked against the catalogue before they are s
     expect(calls).toEqual([]);
   });
 });
+
+describe('live catalogue SKUs with ten digits in a row once separators are removed still resolve (lead 2026-12-16)', () => {
+  const skus = [
+    'APOLLO-AMP-928-405-70-20-TL',
+    'MRF-ZVTV-185-65-15-TL',
+    'CEAT-SECURADRIVE-175-65-14-TL',
+    'APOLLO-ALNAC-215-60-16-TL',
+  ];
+  const bySku = (known: string) => {
+    const calls: { skus: string[] }[] = [];
+    const data = {
+      searchProducts: () => Promise.resolve([]),
+      matchPartNumbers: (q: { skus: string[] }) => {
+        calls.push({ skus: q.skus });
+        return Promise.resolve(q.skus.includes(known) ? [hit({ slug: 'tyre-1', name: known })] : []);
+      },
+    } as unknown as AssistantData;
+    return { data, calls };
+  };
+  it.each(skus)('%s is looked up as written and found', async (sku) => {
+    const { data, calls } = bySku(sku);
+    // Ten digits in a row (once separators go) look like a phone number: those go through `confirmedCodes`; the others
+    // resolve through the normal part-number path. Both end in the same exact lookup.
+    if (/(?:\d-?){10}/u.test(sku)) expect((await confirmedCodes(data, sku, ctx)).length).toBe(1);
+    const r = await run(data, `tyre ${sku} rate?`);
+    expect(r.cards).toHaveLength(1);
+    expect(r.exact).toBe(true);
+    expect(calls.every((c) => c.skus.length <= 3)).toBe(true);
+  });
+  it('lower case and a trailing full stop still resolve', async () => {
+    const { data } = bySku('APOLLO-AMP-928-405-70-20-TL');
+    expect((await confirmedCodes(data, 'apollo-amp-928-405-70-20-tl.', ctx)).length).toBe(1);
+  });
+});

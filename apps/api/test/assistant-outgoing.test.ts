@@ -320,3 +320,64 @@ describe('a reply that stops mid-sentence is cut to its last full sentence, on e
     );
   });
 });
+
+describe('no promise of a follow-up that nobody keeps (lead 2026-12-16, conversation 12)', () => {
+  const run = (text: string, over: Partial<OutgoingContext> = {}) =>
+    finalizeOutgoing(
+      text,
+      ctx({ hasProducts: true, unmatched: null, customerText: 'part for my swift', ...over }),
+    );
+  it.each([
+    'Please browse the site for Swift parts, and our team can help you match it.',
+    "We'll check and tell you.",
+    'We will check and let you know.',
+    'Someone will call you back soon.',
+    'Our team will contact you shortly.',
+    'A person will get back to you.',
+    'We will call you with the price.',
+    'We will look into it and update you.',
+    'Hum pata karke batayenge.',
+    'Hum check karke bata denge.',
+    'Hamari team aapko call karegi.',
+    'Team aapse sampark karegi.',
+    'Hum aapko wapas call karenge.',
+    'हम पता करके बताएँगे।',
+    'हमारी टीम आपसे संपर्क करेगी।',
+    'हम आपको वापस कॉल करेंगे।',
+    'हमारी टीम मिलान करने में मदद करेगी।',
+  ])('"%s" is cut', (text) => {
+    const out = run(`Useful sentence one. ${text} Useful sentence two.`);
+    expect(out.text).toBe('Useful sentence one. Useful sentence two.');
+    expect(out.fixes).toContain('follow_up');
+  });
+  it('the unmatched flow keeps its honest words and link', () => {
+    const t =
+      'I could not find that exact one yet. Please browse the site for Maruti Swift parts, and our team can help you match it.\n\nMore options on the website: https://mechdost.com/shop';
+    const out = finalizeOutgoing(
+      t,
+      ctx({ unmatched: { guess: null, nearShown: false, savedVehicle: null } }),
+    );
+    expect(out.text).toBe(
+      'I could not find that exact one yet.\n\nMore options on the website: https://mechdost.com/shop',
+    );
+    expect(out.text).not.toMatch(/team/iu);
+  });
+  it('a real hand-off (a person replies in this chat) is allowed', () => {
+    const t = 'A person from the MechDost team will reply here.';
+    expect(run(t, { teamReply: true }).text).toBe(t);
+    expect(run('हमारी टीम का कोई व्यक्ति यहीं जवाब देगा।', { teamReply: true, style: 'hi' }).fixes).toEqual([]);
+  });
+  it('typing "agent" or calling is an offer, not a promise, and stays', () => {
+    for (const t of [
+      'Or type "agent" to talk to a person.',
+      'For help, call MechDost on 7978776551.',
+      'Please call us on 7978776551.',
+    ])
+      expect(run(t).text).toBe(t);
+  });
+  it('a sentence that is only a promise leaves a short neutral line, never an empty reply', () => {
+    const out = run('Our team will contact you shortly.');
+    expect(out.text.trim().length).toBeGreaterThan(8);
+    expect(out.text).not.toMatch(/team will/iu);
+  });
+});

@@ -22,6 +22,8 @@ export interface OutgoingContext {
   /** Everything the customer wrote in this conversation window (the PINs they gave are theirs to see repeated). */
   customerText: string;
   registered: boolean;
+  /** A real hand-off (a person replies in this chat, a ticket exists): the one place "a person will reply" is true. */
+  teamReply?: boolean;
   /** The PIN's real answer (`deliveryReply`) when the customer's PIN is outside the 1-day list or the product is one we order in. */
   pinReplacement?: string | null;
   /** A product shown or named is one we order in (sell on order): 1 day is never true for it. */
@@ -81,7 +83,7 @@ const t = (style: ReplyStyle, key: 'srv_wa_guard_empty'): string =>
 const splitSentences = (line: string): string[] => line.split(/(?<=[.!?।])\s+/u);
 
 export type OutgoingFix =
-  'pin_list' | 'denial' | 'stock' | 'invite' | 'empty' | 'one_day' | 'price' | 'cut_off';
+  'follow_up' | 'pin_list' | 'denial' | 'stock' | 'invite' | 'empty' | 'one_day' | 'price' | 'cut_off';
 
 const IN_WORDS = {
   en: ' in selected Raipur PIN codes',
@@ -89,6 +91,22 @@ const IN_WORDS = {
   hi: ' (चुने हुए रायपुर पिन कोड में)',
 } as const;
 const WORDS_MARK = /selected Raipur PIN|chune hue Raipur|चुने हुए रायपुर/iu;
+
+/**
+ * A promise of a follow-up that nobody keeps (lead 2026-12-16, conversation 12: "our team can help you match it"). Nobody calls
+ * back, checks and tells, or matches a part by hand, so no reply may say so; only a real hand-off (`teamReply`) may say a person
+ * replies here. Offers the customer acts on themselves ("type agent", "call us on …") are not promises.
+ */
+const FOLLOW_UP: readonly RegExp[] = [
+  /\b(?:our|the|a|an)\s+(?:\w+\s+)?(?:team|person|staff|agent|expert|someone|executive)\b[^.?!]{0,50}\b(?:can|will|shall|would|may|is going to)\s+(?:help|assist|contact|call|reach|get back|reply|respond|check|look|follow|arrange|find|match|guide)/iu,
+  /\b(?:someone|somebody)\s+(?:will|can|shall)\b/iu,
+  /\bwe(?:'ll|\s+will|\s+shall|\s+can)\s+(?:check|look|find out|find|call|contact|get back|let you know|tell you|update|inform|arrange|reach out|follow up|ring|match|help you match|source)\b/iu,
+  /\b(?:get|call|ring)\s+(?:you\s+)?back\b|\blet you know\b|\bwill\s+(?:call|contact|reach out to|update|inform|message)\s+you\b/iu,
+  /\b(?:hum|ham|hamari\s+team|hamara\s+team|team|koi)\b[^.?!]{0,50}\b(?:batayenge|batayege|batayegi|bata\s+denge|bata\s+degi|call\s+kar(?:enge|egi)|sampark\s+kar(?:enge|egi)|contact\s+kar(?:enge|egi)|madad\s+kar(?:enge|egi)|jawab\s+(?:denge|degi)|dhoondh\s+(?:denge|degi)|arrange\s+kar(?:enge|egi))/iu,
+  /\bwapas\s+call\b|\bpata\s+karke\s+bata/iu,
+  /(?:हम|हमारी\s+टीम|टीम|कोई)[^।?!]{0,50}(?:बताएँगे|बताएंगे|बता\s+देंगे|संपर्क\s+करेगी|संपर्क\s+करेंगे|कॉल\s+करेंगे|कॉल\s+करेगी|मदद\s+करेगी|मदद\s+करेंगे|जवाब\s+देंगे|ढूँढ\s+देंगे|ढूंढ\s+देंगे)/u,
+  /वापस\s+कॉल|पता\s+करके\s+बता/u,
+];
 
 const NOT_ABOUT_DELIVERY =
   /refund|replac|return|claim|support|reply|replies|respond|answer|warranty|cancel|rifund|वापस|बदल|वारंटी/iu;
@@ -187,6 +205,10 @@ export function finalizeOutgoing(text: string, ctx: OutgoingContext): { text: st
     }
     if (hasLink)
       return ctx.registered && sentence.includes('utm_content=signup') ? (fixes.add('invite'), true) : false;
+    if (!ctx.teamReply && FOLLOW_UP.some((re) => re.test(sentence))) {
+      fixes.add('follow_up');
+      return true;
+    }
     if (STOCK.test(sentence)) {
       fixes.add('stock');
       // About a part nobody matched, "in stock" claims we have it.

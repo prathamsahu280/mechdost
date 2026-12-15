@@ -175,6 +175,8 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       style,
       oneDayPins: (await deps.runtime.settings()).oneDayPincodes,
       registered: userId !== null,
+      // Only a real hand-off may say that a person replies in this chat.
+      teamReply: outcome === 'handoff' || outcome === 'handoff_ack',
       ...outgoing,
     });
     const body = checked.text;
