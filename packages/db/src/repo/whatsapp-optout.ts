@@ -103,7 +103,7 @@ async function partnerIdentity(
   tx: Tx,
   userId: string,
   kinds: readonly WhatsAppLossKind[],
-): Promise<PartnerIdentity | null> {
+): Promise<PartnerIdentity> {
   const grants = await loadGrants(tx, userId);
   const shopIds = grants.flatMap((g) => (g.shopId ? [g.shopId] : []));
   const workshopIds = grants.flatMap((g) => (g.workshopId ? [g.workshopId] : []));

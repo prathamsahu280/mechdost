@@ -13,12 +13,7 @@ import type { WhatsAppLossKind } from '@mechdost/shared/whatsapp-loss';
 import type { OptMessage } from '@mechdost/shared/whatsapp-optout';
 import { createHash } from 'node:crypto';
 import { log, safeError } from '../logger';
-import {
-  MemoryRateLimiter,
-  RateLimitUnavailable,
-  type RateLimiter,
-  type RateRule,
-} from '../rate-limit/limiter';
+import { MemoryRateLimiter, type RateLimiter, type RateRule } from '../rate-limit/limiter';
 import type { WhatsAppTextSender } from './whatsapp';
 
 /**
