@@ -293,6 +293,21 @@ function offerLateral(place: CataloguePlace, variants: SQL, soo: SellOnOrderSett
   ) o on true`;
 }
 
+/**
+ * The customer price of one pack for the whole city right now (the "From" price of listings, no PIN): the same offer
+ * rule as the catalogue (`offerLateral`), so price history's "today" is exactly what the page shows. null = no price.
+ */
+export async function cityPackPrice(db: Tx, cityId: string, variantId: string): Promise<number | null> {
+  const soo = await sellOnOrderSettings(db, cityId);
+  const place: CataloguePlace = { cityId, cityCode: '', pincode: null, pincodeKnown: null };
+  const [row] = rowsOf<{ price: unknown }>(
+    await db.execute(sql`
+      select o.price from (select 1) one
+      ${offerLateral(place, sql`v.id = ${variantId}::uuid`, soo)}`),
+  );
+  return row?.price === null || row?.price === undefined ? null : num(row.price);
+}
+
 /** Upper-case alphanumerics, as stored in `part_numbers.normalised`. */
 export function normalisePartNumber(q: string): string {
   return q.toUpperCase().replace(/[^A-Z0-9]/g, '');

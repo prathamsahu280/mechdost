@@ -288,6 +288,11 @@ export const OPERATIONAL_SETTINGS = {
   'catalogue.sell_on_order_days_min': { kind: 'int', min: 1, max: 30, default: 2 },
   'catalogue.sell_on_order_days_max': { kind: 'int', min: 1, max: 60, default: 4 },
   /*
+   * Price history on product pages (founder 2026-12-15): the "Price history" link, its panel and the "Lowest price in the last
+   * 30 days" line. Off: the public price-history read answers no days, so no link and no line show anywhere.
+   */
+  'catalogue.price_history_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  /*
    * Add-to-cart flight (founder 2026-12-04, small touch 1B; a motion switch in `motion-switches.ts`, kept under
    * Catalogue by its prefix): on the first add from a product card or the product page, a small copy of the product
    * photo arcs into the header cart, which squashes as it lands. Off: the button turns into the stepper at once.

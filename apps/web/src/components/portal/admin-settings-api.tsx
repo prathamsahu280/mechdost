@@ -176,6 +176,7 @@ const SETTING_HELP = {
   'catalogue.sell_on_order_enabled': 'help_catalogue_sell_on_order_enabled',
   'catalogue.sell_on_order_days_min': 'help_catalogue_sell_on_order_days_min',
   'catalogue.sell_on_order_days_max': 'help_catalogue_sell_on_order_days_max',
+  'catalogue.price_history_enabled': 'help_catalogue_price_history_enabled',
   'cart.count_animation': 'help_cart_count_animation',
   'ui.save_tick_animation': 'help_ui_save_tick_animation',
   'garage.vehicle_added_animation': 'help_garage_vehicle_added_animation',
