@@ -92,7 +92,7 @@ describe('signupLink keeps its destination when the search is long (security rev
     expect(next).not.toBeNull();
     expect(next).toMatch(/^\/shop\?q=[A-Za-z0-9%._-]{1,80}$/u);
     expect(decodeURIComponent(next ?? '')).toBe(
-      '/shop?q=exide amaron bearing clutch brake pad belt gasket horn',
+      '/shop?q=exide amaron bearing clutch brake pad belt gasket horn shocker',
     );
   });
   it('the same in Hindi keeps /hi', () => {
