@@ -335,7 +335,12 @@ test.describe('shop and product page heart', () => {
       try {
         await expect(target).toHaveAttribute('aria-pressed', 'true');
       } catch (e) {
-        throw new Error(`${String(e)}\nserver log: ${server.log.join(', ')}\nbrowser: ${seen.join(' | ')}`);
+        throw new Error(
+          `${String(e)}
+server log: ${server.log.join(', ')}
+browser: ${seen.join(' | ')}`,
+          { cause: e },
+        );
       }
       if (reduced) {
         await expect(target.locator('.wl-ring')).toHaveCount(0);
