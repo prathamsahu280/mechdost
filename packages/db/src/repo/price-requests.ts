@@ -17,6 +17,7 @@ import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
 import type { CityScope } from './routing';
+import { recordPricesFor } from './savings';
 import { rowsOf } from './sql-rows';
 
 /**
@@ -198,6 +199,8 @@ export async function decidePriceRequest(
         .set({ active: false, adminBlocked: true, blockedReasonCode: input.reasonCode ?? 'other' })
         .where(eq(shopInventory.id, inv.id));
     }
+    // An approved price (or a listing put on or taken off sale) changes what customers pay: on the record, same transaction.
+    await recordPricesFor(tx, [req.variantId]);
     const done = await tx
       .update(shopPriceRequests)
       .set({

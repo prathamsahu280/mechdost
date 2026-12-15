@@ -1100,6 +1100,13 @@
       "when": 1798600000000,
       "tag": "0162_whatsapp_photo_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1798800000000,
+      "tag": "0164_price_history_day_lowest",
+      "breakpoints": true
     }
   ]
 }

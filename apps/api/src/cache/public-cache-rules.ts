@@ -85,6 +85,15 @@ export const READ_POLICIES: readonly ReadPolicy[] = [
     defaults: LOCALE_EN,
   },
   {
+    // Price history (founder 2026-12-15): day and price of one pack; today's point is the live price, so the answer
+    // follows stock and price writes within the same tag as the product page.
+    name: 'catalogue-price-history',
+    path: /^\/v1\/catalogue\/products\/[^/]+\/price-history$/,
+    ttlSeconds: 120,
+    tags: ['catalogue'],
+    params: ['city', 'sku'],
+  },
+  {
     name: 'catalogue-categories',
     path: /^\/v1\/catalogue\/categories$/,
     ttlSeconds: 300,

@@ -6,6 +6,7 @@ import {
   CATALOGUE_QUERY_MAX,
   CATALOGUE_SORTS,
   getCatalogueProduct,
+  getPackPriceHistory,
   listCatalogue,
   listCatalogueCategories,
   listPublicSegments,
@@ -21,6 +22,11 @@ import {
 } from '@mechdost/shared/catalogue';
 import { BusyError, createLimiter, HEAVY_READS_MAX, HEAVY_READS_MAX_WAIT_MS } from '../concurrency-limit';
 import { ApiError } from '../errors';
+import {
+  PriceHistoryQuerySchema,
+  PriceHistorySchema,
+  PriceHistorySlugSchema,
+} from '@mechdost/shared/price-history-api';
 import { rateLimit } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
@@ -128,10 +134,30 @@ const product = createRoute({
   responses: { 200: json(Product, 'Product'), 404: json(ErrorSchema, 'Not found'), ...errorResponses },
 });
 
+const priceHistory = createRoute({
+  method: 'get',
+  path: '/catalogue/products/{slug}/price-history',
+  tags: ['catalogue'],
+  summary: 'Price history of one pack in a city: recorded days (at most 90) and today at the live price',
+  request: {
+    params: z.object({ slug: PriceHistorySlugSchema.openapi({ param: { name: 'slug', in: 'path' } }) }),
+    query: PriceHistoryQuerySchema,
+  },
+  responses: {
+    200: json(PriceHistorySchema.openapi('PriceHistory'), 'Days and prices; no days = nothing to show'),
+    404: json(ErrorSchema, 'Not found'),
+    ...errorResponses,
+  },
+});
+
 export function catalogueRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use(
     '/catalogue/products',
+    rateLimit(deps.rateLimiter, CATALOGUE_RATE, (c) => c.get('clientIp')),
+  );
+  app.use(
+    '/catalogue/products/:slug/price-history',
     rateLimit(deps.rateLimiter, CATALOGUE_RATE, (c) => c.get('clientIp')),
   );
   const city = (code: string | undefined) => code ?? deps.config.defaultCityCode;
@@ -211,6 +237,16 @@ export function catalogueRoutes(deps: AppDeps) {
         },
         200,
       );
+    })
+    .openapi(priceHistory, async (c) => {
+      const query = c.req.valid('query');
+      const history = await getPackPriceHistory(deps.db, {
+        slug: c.req.valid('param').slug,
+        sku: query.sku,
+        cityCode: city(query.city),
+      });
+      c.header('Cache-Control', LIST_CACHE);
+      return c.json(history, 200);
     })
     .openapi(product, async (c) => {
       const query = c.req.valid('query');

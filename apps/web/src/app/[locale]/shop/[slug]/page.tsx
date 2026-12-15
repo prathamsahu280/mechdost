@@ -4,6 +4,10 @@ import { notFound } from 'next/navigation';
 import { cache, Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { AddToCartButton, type AddToCartLabels } from '@/components/catalogue/add-to-cart-button';
+import { PriceHistoryLink } from '@/components/catalogue/price-history-link';
+import { CITY } from '@/lib/catalogue/api-source';
+import { fetchPriceHistory } from '@/lib/catalogue/price-history-source';
+import { priceHistoryLabels } from '@/lib/catalogue/price-history-labels';
 import { SizeBuyBox, type SizeBuyBoxLabels } from '@/components/catalogue/size-buy-box';
 import { sizeOptions } from '@/lib/catalogue/size-options';
 import { SellerNote } from '@/components/commerce/seller-note';
@@ -143,18 +147,35 @@ export default async function ProductPage({ params }: Props) {
   if (!data) notFound();
   const { product, related, similar, reviews } = data;
 
-  const [recent, t, c, r, footer, cmp, w, nav, cartNs, contact] = await Promise.all([
-    recentLabels(),
-    getTranslations('catalogue'),
-    getTranslations('categories'),
-    getTranslations('reviews'),
-    getTranslations('footer'),
-    getTranslations('compare'),
-    getTranslations('storefront'),
-    getTranslations('nav'),
-    getTranslations('cart'),
-    contactFacts(),
-  ]);
+  // Price history (founder 2026-12-15): the default size's records, only when there is a price to compare. A failed or
+  // slow read leaves the link out; it never breaks the page.
+  const historySku = product.defaultSku ?? product.variants[0]?.sku ?? product.sku ?? '';
+  const historyOn = DATA_MODE === 'api' && historySku !== '' && product.price !== null;
+  const [recent, t, c, r, footer, cmp, w, nav, cartNs, contact, historyInitial, historyLabels] =
+    await Promise.all([
+      recentLabels(),
+      getTranslations('catalogue'),
+      getTranslations('categories'),
+      getTranslations('reviews'),
+      getTranslations('footer'),
+      getTranslations('compare'),
+      getTranslations('storefront'),
+      getTranslations('nav'),
+      getTranslations('cart'),
+      contactFacts(),
+      historyOn
+        ? fetchPriceHistory(product.slug, historySku)
+        : Promise.resolve({ kind: 'ok', data: null } as const),
+      historyOn ? priceHistoryLabels() : Promise.resolve(null),
+    ]);
+  const history =
+    historyLabels && (historyInitial.kind === 'failed' || (historyInitial.data?.days.length ?? 0) > 0)
+      ? {
+          initial: historyInitial.kind === 'failed' ? undefined : historyInitial.data,
+          city: CITY,
+          labels: historyLabels,
+        }
+      : undefined;
   const galleryPhotos = product.photos?.length ? product.photos : product.photo ? [product.photo] : [];
   const categoryName = product.category.name ?? (product.category.key ? c(product.category.key) : null);
   const placeholderKind = placeholderKindFor(product.category);
@@ -395,6 +416,7 @@ export default async function ProductPage({ params }: Props) {
               canFit={SIZE_FIT}
               locale={locale}
               showSellerNote
+              history={history}
               trust={
                 <TrustLine
                   placement="product"
@@ -428,6 +450,19 @@ export default async function ProductPage({ params }: Props) {
                   ) : null}
                   <UnitPrice pricePaise={price.pricePaise} pack={product.pack} className="mt-1 text-sm" />
                   <p className="mt-1 text-xs text-muted">{t('inclusive')}</p>
+                  {history ? (
+                    <PriceHistoryLink
+                      slug={product.slug}
+                      sku={historySku}
+                      initialSku={historySku}
+                      initial={history.initial}
+                      city={history.city}
+                      displayedPaise={price.pricePaise}
+                      reserve={false}
+                      locale={locale}
+                      labels={history.labels}
+                    />
+                  ) : null}
                 </>
               ) : mrp ? (
                 <p className="mt-5 font-heading text-2xl font-extrabold text-ink">

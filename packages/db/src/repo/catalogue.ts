@@ -21,7 +21,7 @@ import { firstPhotoLateral, photoCdnStem } from './first-photo-sql';
 import { buildSearchSql, parseCatalogueQuery, sizeMatchCondition } from './search-sql';
 import type { Tx } from './orders';
 import { findRemotePlace } from './remote-delivery';
-import { sellOnOrderSettings, type SellOnOrderSettings } from './sell-on-order';
+import { onOrderPackOk, sellOnOrderSettings, type SellOnOrderSettings } from './sell-on-order';
 import { num, numOrNull, rowsOf } from './sql-rows';
 
 /**
@@ -257,8 +257,7 @@ function onOrderSelect(place: CataloguePlace, variants: SQL, soo: SellOnOrderSet
       null::text as shop_name, null::text as shop_name_hi
     from product_variants v
     ${adminPriceJoins(sql`v.id`, place.cityId, place.pincode)}
-    where ${variants} and v.status = 'active' and (v.mrp_paise is not null or v.mrp_exempt_bulk) and a.price is null
-      and ${price} is not null and (v.mrp_paise is null or ${price} <= v.mrp_paise)
+    where ${variants} and ${onOrderPackOk(price)} and a.price is null
     order by ${price}, v.sku
     limit 1`;
 }
@@ -294,6 +293,21 @@ function offerLateral(place: CataloguePlace, variants: SQL, soo: SellOnOrderSett
     left join lateral (${shopOfferSelect(place, variants)}) a on true
     ${onOrder ? sql`left join lateral (${onOrderSelect(place, variants, soo)}) b on true` : sql``}
   ) o on true`;
+}
+
+/**
+ * The customer price of one pack for the whole city right now (the "From" price of listings, no PIN): the same offer
+ * rule as the catalogue (`offerLateral`), so price history's "today" is exactly what the page shows. null = no price.
+ */
+export async function cityPackPrice(db: Tx, cityId: string, variantId: string): Promise<number | null> {
+  const soo = await sellOnOrderSettings(db, cityId);
+  const place: CataloguePlace = { cityId, cityCode: '', pincode: null, pincodeKnown: null };
+  const [row] = rowsOf<{ price: unknown }>(
+    await db.execute(sql`
+      select o.price from (select 1) one
+      ${offerLateral(place, sql`v.id = ${variantId}::uuid`, soo)}`),
+  );
+  return row?.price === null || row?.price === undefined ? null : num(row.price);
 }
 
 /** Upper-case alphanumerics, as stored in `part_numbers.normalised`. */

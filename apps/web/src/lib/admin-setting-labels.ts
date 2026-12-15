@@ -124,6 +124,7 @@ export const SETTING_LABEL = {
   'catalogue.sell_on_order_enabled': 'api_set_catalogue_sell_on_order_enabled',
   'catalogue.sell_on_order_days_min': 'api_set_catalogue_sell_on_order_days_min',
   'catalogue.sell_on_order_days_max': 'api_set_catalogue_sell_on_order_days_max',
+  'catalogue.price_history_enabled': 'api_set_catalogue_price_history_enabled',
   'cart.count_animation': 'api_set_cart_count_animation',
   'ui.save_tick_animation': 'api_set_ui_save_tick_animation',
   'garage.vehicle_added_animation': 'api_set_garage_vehicle_added_animation',

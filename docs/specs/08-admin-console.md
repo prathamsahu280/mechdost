@@ -916,3 +916,7 @@ Company details (Admin -> Settings) has a third group, "Support phone and WhatsA
   PIN; it never prints the list.
 - **Most sign-up invites per conversation** (`whatsapp.ai_signup_invites_max`, 0-10, default 3, global; 0 = never invite).
   Replaces the fixed "once per conversation".
+
+## Price history switch (2026-12-15, founder)
+
+Settings, Catalogue: `catalogue.price_history_enabled` (global, default on; en + hi label "Shop: price history on product pages" and help). Off hides the "Price history" link, its panel and the "Lowest price in the last 30 days" line everywhere (the public read answers no days); recording continues so history is complete when it is switched back on. See spec 02 "Price history on product pages".

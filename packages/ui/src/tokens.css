@@ -20,6 +20,8 @@
   --color-accent-button: #d2461a;
   --color-accent-button-hover: #b93d16;
   --color-accent-light: #ff8b59;
+  /* Chart series line (price history, 2026-12-15): the accent button colour in light, the light accent in dark (both ≥3:1 on the surface). */
+  --color-series: #d2461a;
   --color-accent-pale: #ffb99c;
   --color-accent-soft: #fff0e9;
   --color-accent-soft-text: #bf3c12;
@@ -309,6 +311,7 @@
   --weight-heading-bold: 700;
   --color-chip: #243752;
   --color-cart: #d2461a;
+  --color-series: #ff8b59;
   --color-cart-badge: #ffffff;
   --color-cart-badge-text: #b93d16;
   --shadow-float: 0 12px 34px -12px #00000099, 0 2px 6px #0000004d, 0 0 0 1px #ffffff0f;
@@ -409,6 +412,7 @@
     --weight-heading-bold: 700;
     --color-chip: #243752;
     --color-cart: #d2461a;
+    --color-series: #ff8b59;
     --color-cart-badge: #ffffff;
     --color-cart-badge-text: #b93d16;
     --shadow-float: 0 12px 34px -12px #00000099, 0 2px 6px #0000004d, 0 0 0 1px #ffffff0f;
