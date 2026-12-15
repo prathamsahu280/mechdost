@@ -175,7 +175,9 @@ describe('upset or buying: one table (security review 2026-12-15)', () => {
     'paisa barbaad',
     'मेरे पैसे कट गए',
     'kab aayega mera parcel',
-    'ye nakli part hai',
+    'nakli part aaya hai',
+    'I am furious',
+    'I am furious with this',
     'no one answers my calls',
     'nobody answers my calls',
   ];
@@ -195,6 +197,11 @@ describe('upset or buying: one table (security review 2026-12-15)', () => {
     'not satisfied with old brand, suggest another',
     'I am not satisfied with my current tyres, which brand is better?',
     'पुरानी बैटरी बर्बाद हो गई, नई चाहिए',
+    'original hai ya nakli battery?',
+    'nakli parts se kaise bache',
+    'mera order kab karu',
+    'how do I avoid fake parts?',
+    'असली है या नकली बैटरी?',
     'old battery barbaad ho gayi, nayi chahiye',
     'मेरा ऑर्डर कैसे करूँ',
   ];

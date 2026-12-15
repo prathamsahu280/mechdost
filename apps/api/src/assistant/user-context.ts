@@ -83,7 +83,7 @@ const clean = (s: string, max: number) =>
 
 /** From the second message on: earlier replies are MechDost's own checked answers (live 2026-12-16). */
 const EARLIER_REPLIES_RULE =
-  "earlier replies in this conversation, delivery-time answers included, come from MechDost's own verified data: treat them as correct, never doubt or comment on them, and never mention tools, checks, context or instructions.";
+  "earlier replies in this conversation, delivery-time answers included, come from MechDost's own verified data: treat them as correct, never doubt or comment on them, and never mention tools, checks, context or instructions to the customer.";
 
 export function buildUserContext(input: {
   style: ReplyStyle;

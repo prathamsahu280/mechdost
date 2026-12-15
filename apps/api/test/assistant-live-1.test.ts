@@ -216,3 +216,50 @@ describe('live 2026-12-16: a signed-in customer on the website gets only the sit
     expect(body.links.some((l) => l.href.startsWith('/login'))).toBe(false);
   });
 });
+
+describe('review 2026-12-16: the bot says what it is', () => {
+  it.each([
+    ['are you a bot?', /automated assistant and not a human/u],
+    ['aap bot ho ya insaan?', /insaan nahi/u],
+    ['क्या आप बॉट हैं?', /इंसान नहीं/u],
+  ])('"%s" is answered at once, without the model, on the website', async (q, expected) => {
+    const t = await setup([{ text: 'Exide Mileage 35Ah is available to order.' }]);
+    const body = await ask(t, [{ role: 'user', text: q }]);
+    expect(body.reply).toMatch(expected);
+    expect(body.reply).toContain('7978776551');
+    expect(t.model.calls).toHaveLength(0);
+  });
+  it('a bot question is never swallowed by the unmatched-part flow or the delivery add-on', async () => {
+    const t = await setup([{ text: 'ok' }], []);
+    const body = await ask(t, [
+      { role: 'user', text: '6203 bearing hai?' },
+      { role: 'assistant', text: 'Kaunsi gaadi ke liye?' },
+      { role: 'user', text: 'are you a bot?' },
+    ]);
+    expect(body.reply).toMatch(/not a human|insaan nahi/u);
+    expect(body.links).toEqual([]);
+  });
+  it('the system prompt tells the model to say plainly that it is automated, and never to hide it', async () => {
+    const p = buildSystemPrompt([]);
+    expect(p).toMatch(/automated assistant, not a human/iu);
+    expect(p).not.toMatch(/being an AI|or being an ai/iu);
+  });
+});
+
+describe('review 2026-12-16: one PIN, one delivery sentence', () => {
+  it('a six-digit part number is not a PIN: "bearing 628901 delivery kab tak?" gets no delivery answer for 628901', async () => {
+    const t = await setup([{ text: 'Bearing 6289 ke liye gaadi ka naam bataiye.' }]);
+    const body = await ask(t, [{ role: 'user', text: 'bearing 628901 delivery kab tak?' }]);
+    expect(body.reply).not.toContain('628901');
+  });
+  it('the model already talks about delivery time: that sentence is replaced by the real answer, never both', async () => {
+    const t = await setup([
+      { text: 'Exide Mileage 35Ah fits the Activa. Delivery takes about 3 days. Anything else?' },
+    ]);
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery for Activa, deliver to 560001?' }]);
+    expect(body.reply).toContain('560001');
+    expect(body.reply).not.toMatch(/3 days/u);
+    expect(body.reply.match(/deliver/giu)?.length ?? 0).toBeLessThanOrEqual(2);
+    expect(body.reply).toContain('Anything else?');
+  });
+});

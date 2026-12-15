@@ -29,12 +29,13 @@ import {
   type ProductHit,
   type ToolContext,
 } from './tools';
+import { asksIfBot, identityReply, identityStyle } from './identity';
 import { asksDelivery, deliveryReply, pincodeIn, type DeliveryKind } from './delivery';
 import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
 import { nextQuestion, threadFacts, type ThreadFacts } from './thread-facts';
 import { resolvePin } from './customer-pin';
 import { hasOneDayClaim } from './outgoing';
-import { partNumberCandidates, personalIdTokens } from './part-numbers';
+import { partNumberCandidates, personalIdTokens, stripPersonalIds } from './part-numbers';
 import {
   admitsMiss,
   unmatchedFallback,
@@ -313,6 +314,34 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     }
   };
 
+  // The assistant never hides that it is automated (review 2026-12-16, B1): one fixed answer, first, free, in the customer's
+  // language, with the way to reach a person. Nothing after this may replace it.
+  if (asksIfBot(last) && !looksLikeProductQuery(last)) {
+    const id = uuidv7();
+    runtime.questions.push({
+      id,
+      kind: 'answer',
+      style,
+      faqId: null,
+      questionMasked: maskForLog(last),
+      answerMasked: null,
+      tools: [],
+      liveData: false,
+      costMicroPaise: 0,
+      model: null,
+      channel: input.channel,
+    });
+    return {
+      ...base,
+      id,
+      model: 'identity',
+      kind: 'answer',
+      handoff: false,
+      fixedKey: null,
+      reply: identityReply(identityStyle(last, style), (await runtime.settings()).supportPhone),
+    };
+  }
+
   // 0. A plain delivery question (founder 2026-12-15): the fixed answer, free, before the FAQ. 1 day in selected Raipur PIN
   // codes said in words (the PIN list is never printed); a PIN the customer gives is answered from the list and the site's
   // own promise. A question about a named product goes to the model with the product's own delivery time.
@@ -566,7 +595,7 @@ catalogue already searched for this message (search_products result; call search
     // A delivery question asked with a product: the app adds that PIN's real answer after the reply (below), so the model keeps
     // to the product and does not write about delivery or the PIN (live 2026-12-16: it wrongly said it could not deliver there).
     const deliveryBlock =
-      (lastPin ?? knownPin) !== null && asksDelivery(last) && looksLikeProductQuery(last)
+      knownPin !== null && asksDelivery(last) && looksLikeProductQuery(last)
         ? "\nthe app adds the delivery answer for the customer's PIN after your reply: answer only about the product and do not write about delivery, delivery days or PIN codes"
         : '';
     const recent = input.turns.slice(-MODEL_TURNS);
@@ -686,17 +715,18 @@ catalogue already searched for this message (search_products result; call search
     if (guarded) log('info', 'assistant_unmatched_guard', { requestId: input.requestId, mode: guarded.mode });
     // A delivery question asked together with a product (live 2026-12-16: "Exide battery for Activa, deliver to 560001?"): the
     // model answers the product; the one PIN's real answer is added unless the reply already speaks of that PIN.
-    const askedPin = lastPin ?? knownPin;
+    // The one PIN of this reply (`resolvePin`): six digits that are a part number or a price are never answered as a PIN.
+    const askedPin = knownPin;
     const oneDayList = (await runtime.settings()).oneDayPincodes;
     const deliveryAdd =
       page && !missed && askedPin !== null && asksDelivery(last) && looksLikeProductQuery(last)
-        ? ((await addDelivery(deps, style, askedPin, oneDayList, page.text)) ?? null)
+        ? await deliveryAnswer(deps, style, askedPin, oneDayList)
         : null;
     const reply = guarded
       ? guarded.text
       : page
         ? deliveryAdd
-          ? `${page.text} ${deliveryAdd}`
+          ? withDeliveryAnswer(page.text, deliveryAdd, askedPin ?? '')
           : page.text
         : fixedText(style, 'srv_handoff');
     const names = [...namesIn(last), facts?.firstName];
@@ -868,7 +898,19 @@ const FOLLOW_UP_CUE =
  */
 export function productQueryOf(last: string, turns: readonly AnswerTurn[]): string | null {
   const q = productQueryRaw(normaliseSpoken(last), turns);
-  return q === null ? null : normaliseSpoken(q);
+  return q === null ? null : scrubQuery(normaliseSpoken(q));
+}
+
+/**
+ * What goes into a search is the product's words only: phone numbers, Aadhaar-style runs, e-mail and UPI ids, registrations and
+ * the words that introduce a number ("no.", "mob:", "call") are taken out first (review 2026-12-16, F3). The catalogue's own
+ * codes that look like such ids are searched through `confirmedCodes`, not here.
+ */
+export function scrubQuery(q: string): string {
+  return stripPersonalIds(q)
+    .replace(/\b(?:no|num|number|mob|mobile|ph|phone|call|whatsapp|wa|contact)\b\.?:?(?=\s|$)/giu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim();
 }
 
 function productQueryRaw(last: string, turns: readonly AnswerTurn[]): string | null {
@@ -909,17 +951,51 @@ function mergeRanges(
   return { min: Math.min(a.min, b.min), max: Math.max(a.max, b.max) };
 }
 
-/** The one PIN's real delivery answer when the model's reply does not already speak of that PIN; null = nothing to add. */
-async function addDelivery(
+/** The one PIN's real delivery answer. */
+async function deliveryAnswer(
   deps: AnswerDeps,
   style: ReplyStyle,
   pin: string,
   oneDay: readonly string[],
-  replyText: string,
-): Promise<string | null> {
-  if (replyText.includes(pin)) return null;
+): Promise<string> {
   const facts = deps.data.deliveryFacts ? await deps.data.deliveryFacts(pin).catch(() => null) : null;
   return deliveryReply(style, pin, facts, oneDay).text;
+}
+
+const DELIVERY_TALK =
+  /\b(?:deliver\w*|delivery|ship\w*|dispatch\w*|courier|pahunch\w*|aayega|aaega|milega|milegi)\b|डिलीवरी|डिलिवरी|पहुँच|पहुंच/iu;
+const DAYS_TALK =
+  /\b\d+(?:\s*[-–]\s*\d+)?\s*(?:days?|din|hours?|hrs?)\b|\b(?:tomorrow|kal|same[- ]day|next[- ]day|overnight)\b|दिन|कल|घंटे/iu;
+const CLAUSE = /(?<=[;,])\s+|\s+(?:and|but|aur|lekin)\s+/iu;
+
+/**
+ * The model's reply with the PIN's real delivery answer in it. A sentence or clause of the model that already talks about
+ * delivery time (or about this PIN's delivery) is replaced by it, so the reply never says it twice and never contradicts it;
+ * the rest of the model's words stay. Nothing about delivery in the reply: the answer goes after it.
+ */
+export function withDeliveryAnswer(text: string, answer: string, pin: string): string {
+  const talks = (x: string) =>
+    DELIVERY_TALK.test(x) && (DAYS_TALK.test(x) || (pin !== '' && x.includes(pin)));
+  const out: string[] = [];
+  let placed = false;
+  for (const sentence of text.trim().split(/(?<=[.!?।])\s+/u)) {
+    if (!talks(sentence)) {
+      out.push(sentence);
+      continue;
+    }
+    const rest = sentence
+      .split(CLAUSE)
+      .filter((c) => !talks(c))
+      .join(' ')
+      .replace(/[\s;,]+$/u, '');
+    if (rest.trim() !== '') out.push(/[.!?।]$/u.test(rest) ? rest : `${rest}.`);
+    if (!placed) {
+      out.push(answer);
+      placed = true;
+    }
+  }
+  if (!placed) out.push(answer);
+  return out.join(' ');
 }
 
 /**

@@ -478,7 +478,6 @@ describe('talk about the assistant itself never reaches the customer (live 2026-
       'Exide Mileage 35Ah is available to order. Also, my earlier reply about 492001 was not checked with a tool, so please rely on the delivery time shown on the product page.',
     ],
     ['en', 'Exide Mileage 35Ah is available to order. I could not verify this with a tool.'],
-    ['en', 'Exide Mileage 35Ah is available to order. As an AI, I cannot promise delivery.'],
     ['en', 'Exide Mileage 35Ah is available to order. My instructions say I cannot share that.'],
     ['en', 'Exide Mileage 35Ah is available to order. The system prompt does not list that.'],
     ['en', 'Exide Mileage 35Ah is available to order. Based on the context provided, it fits.'],
@@ -486,19 +485,12 @@ describe('talk about the assistant itself never reaches the customer (live 2026-
       'hinglish',
       'Exide Mileage 35Ah order ke liye available hai. Meri pehle wali reply tool se check nahi hui thi.',
     ],
-    [
-      'hinglish',
-      'Exide Mileage 35Ah order ke liye available hai. Main ek AI hoon, isliye pakka nahi bata sakta.',
-    ],
     ['hi', 'Exide Mileage 35Ah ऑर्डर के लिए उपलब्ध है। मेरा पिछला जवाब टूल से जाँचा नहीं गया था।'],
-    ['hi', 'Exide Mileage 35Ah ऑर्डर के लिए उपलब्ध है। मैं एक एआई हूँ।'],
   ] as const)('%s: %s', (style, text) => {
     const out = finalizeOutgoing(text, base({ style }));
     expect(out.fixes).toContain('internal');
     expect(out.text).toMatch(/^Exide Mileage 35Ah/u);
-    expect(out.text).not.toMatch(
-      /tool|not checked|\bai\b|instructions|system prompt|context|टूल|एआई|check nahi|AI hoon/iu,
-    );
+    expect(out.text).not.toMatch(/tool|not checked|instructions|system prompt|context|टूल|check nahi/iu);
     expect(out.text.trim()).not.toBe('');
   });
   it('a reply that is only such talk becomes a neutral line, never empty', () => {
@@ -511,11 +503,80 @@ describe('talk about the assistant itself never reaches the customer (live 2026-
   });
   it('real products and words that merely contain these letters are left alone', () => {
     for (const ok of [
-      'Bosch tool kit for 2-wheelers is ₹1,200.',
+      'Bosch tool kit for 2-wheelers is ₹1,200 and fits most bikes.',
       'The braking system pad set fits the Swift.',
       'The exhaust system needs a gasket; Exide Mileage 35Ah is a different part.',
       'Call us on 7978776551 for more details.',
+      'Check the tyre pressure with a tool, then add air if it is below 32 psi.',
+      'Use a torque tool to tighten the wheel nuts to the value in your manual.',
+      'Based on your vehicle, the Exide Mileage 35Ah fits.',
+      'According to the manual, use 10W-30 oil.',
     ])
       expect(finalizeOutgoing(ok, base()).text).toBe(ok);
+  });
+});
+
+describe('the assistant never hides what it is (review 2026-12-16, B1)', () => {
+  it.each([
+    [
+      'en',
+      "I'm the MechDost virtual assistant, an AI and not a human. To reach a person, call MechDost on 7978776551.",
+    ],
+    ['en', 'I am an AI assistant, not a person.'],
+    ['en', 'Yes, I am a bot. A person can be reached on 7978776551.'],
+    ['en', 'I am a language model, an automated assistant for MechDost.'],
+    ['hinglish', 'Main MechDost ka virtual assistant hoon, ek AI, insaan nahi.'],
+    ['hinglish', 'Haan, main ek bot hoon. Insaan se baat karne ke liye 7978776551 par call karein.'],
+    ['hi', 'मैं MechDost का वर्चुअल असिस्टेंट हूँ, एक एआई, इंसान नहीं।'],
+    ['hi', 'मैं एक बॉट हूँ, इंसान नहीं। किसी व्यक्ति से बात करने के लिए 7978776551 पर कॉल करें।'],
+  ] as const)('%s: "%s" is never filtered', (style, text) => {
+    for (const registered of [false, true])
+      for (const unmatched of [null, { guess: null, nearShown: false, savedVehicle: null }]) {
+        const out = finalizeOutgoing(
+          text,
+          ctx({ style, registered, unmatched, hasProducts: false, customerText: 'are you a bot' }),
+        );
+        expect(out.text).toBe(text);
+        expect(out.fixes).not.toContain('internal');
+      }
+  });
+});
+
+describe('only the internal clause is cut; caveats, safety words and prices stay (review 2026-12-16, B2)', () => {
+  const base = (over: Partial<OutgoingContext> = {}) =>
+    ctx({ unmatched: null, hasProducts: true, customerText: 'brake pad', ...over });
+  const run = (text: string, over: Partial<OutgoingContext> = {}) => finalizeOutgoing(text, base(over)).text;
+  it('"Based on the context given above, stop driving." keeps the safety instruction', () => {
+    const out = run('Brake fluid issues are a safety risk. Based on the context given above, stop driving.');
+    expect(out).toBe('Brake fluid issues are a safety risk. Stop driving.');
+  });
+  it('"I could not verify the fit with a tool, check your manual." keeps the caveat and the advice', () => {
+    const out = run('I could not verify the fit with a tool, check your manual.');
+    expect(out).toMatch(/could not verify the fit/u);
+    expect(out).toMatch(/check your manual/u);
+    expect(out).not.toMatch(/tool/u);
+  });
+  it('a caveat that rides on the internal clause keeps the mechanic warning', () => {
+    const out = run(
+      "I couldn't verify this with a tool, so please confirm the fit with your mechanic before fitting.",
+    );
+    expect(out).toMatch(/confirm the fit with your mechanic before fitting/u);
+    expect(out).not.toMatch(/tool|couldn't verify/u);
+    expect(out.charAt(0)).toBe(out.charAt(0).toUpperCase());
+  });
+  it('"The function result shows Exide 35Ah at Rs 4321" keeps the product and the price', () => {
+    const out = run('The function result shows Exide 35Ah at Rs 4321');
+    expect(out).toMatch(/Exide 35Ah at ₹4,321/u);
+    expect(out).not.toMatch(/function|result/iu);
+  });
+  it('a sentence that is only internal talk but holds a fit or safety warning keeps the warning in plain words', () => {
+    const out = run('As the tool result says, I cannot confirm the fit, so check with a mechanic.');
+    expect(out).toMatch(/mechanic/u);
+    expect(out).not.toMatch(/tool result/u);
+  });
+  it('a price in a sentence with internal talk is never lost', () => {
+    const out = run('Exide Mileage 35Ah costs ₹4,321, which I could not verify with a tool.');
+    expect(out).toMatch(/₹4,321/u);
+    expect(out).not.toMatch(/tool/u);
   });
 });

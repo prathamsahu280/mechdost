@@ -76,28 +76,93 @@ function listedPins(text: string, oneDay: readonly string[], customerText: strin
 }
 
 /**
- * Talk about the assistant itself (live 2026-12-16: "my earlier reply about 492001 was not checked with a tool"): a customer
- * never reads about tools, checks, context, instructions, the system prompt, an earlier reply being unverified, or "as an AI".
- * Phrase-level, so a product ("tool kit") or a part ("braking system") is never cut.
+ * Talk about how the assistant works (live 2026-12-16: "my earlier reply about 492001 was not checked with a tool"): a customer
+ * never reads about tools, checks, context, instructions, the system prompt or an earlier reply being unverified. Phrase-level, so
+ * a product ("tool kit"), a part ("braking system") or normal advice ("check the pressure with a tool") is never touched.
+ * It says nothing about being an AI or a bot: the assistant never hides what it is (review 2026-12-16, B1; `identity.ts`).
  */
 const INTERNAL: readonly RegExp[] = [
-  /\b(?:my|our|the)\s+(?:earlier|previous|last|first|above)\s+(?:reply|replies|answer|message|response)\b[^.?!]{0,70}\b(?:not|n't|unverified|unchecked|wrong|incorrect|mistake)\b/iu,
+  /\b(?:my|our|the)\s+(?:earlier|previous|last|first|above)\s+(?:reply|replies|answer|message|response)\b[^.?!,;]{0,70}\b(?:not|n't|unverified|unchecked|wrong|incorrect|mistake)\b/iu,
   /\b(?:not|never|wasn'?t|isn'?t|couldn'?t|could not|cannot|can'?t|unable to)\s+(?:be\s+|been\s+)?(?:checked|verified|confirmed|validated|looked up)\s+(?:with|by|using|through|via)\s+(?:a|an|the|my)\s+(?:tool|system|function|lookup|database)\b/iu,
-  /\b(?:without|didn'?t|did not|could not|couldn'?t|can'?t|cannot|unable to)\s+(?:use|using|call|calling|run|running|verify|verifying|check|checking)\s+(?:a|an|the|any|my)\s+tools?\b/iu,
+  /\b(?:without|didn'?t|did not|could not|couldn'?t|can'?t|cannot|unable to)\s+(?:use|using|call|calling|run|running)\s+(?:a|an|the|any|my)\s+tools?\b/iu,
   /\b(?:tool|function)\s+(?:call|calls|result|results|output|response)s?\b/iu,
-  /\b(?:verif|check|confirm)\w*\b[^.?!]{0,30}\bwith\s+(?:a|an|the|my)\s+tools?\b/iu,
-  /\bas an ai\b|\bi(?:'m| am)\s+an?\s+(?:ai|a\.i\.|artificial|language model|llm|bot)\b|\blanguage model\b/iu,
-  /\b(?:system|developer|hidden)\s+(?:prompt|message|instructions?)\b|\bmy\s+(?:instructions|guidelines|rules|training)\b/iu,
+  /\b(?:system|developer|hidden)\s+(?:prompt|message|instructions?)\b|\bmy\s+(?:instructions|guidelines)\b/iu,
   /\b(?:the\s+)?context\s+(?:provided|given|above|says|shows|block)\b|\b(?:provided|given)\s+context\b/iu,
   // Hinglish
-  /\b(?:meri|mera|mere)\s+(?:pehle|pichhl\w+|pichle|earlier)\s+(?:wali\s+|wala\s+)?(?:reply|jawab|jawaab|message|answer)\b[^.?!]{0,70}\b(?:check|verify|verified|galat)\b/iu,
-  /\btool\s+(?:se|ke\s+through|ke\s+zariye|use|call)\b[^.?!]{0,40}\b(?:nahi|nhi|na)\b|\b(?:nahi|nhi)\b[^.?!]{0,40}\btool\s+(?:se|use)\b/iu,
-  /\bmain?\s+ek\s+(?:ai|bot|language model)\b|\b(?:ai|bot)\s+(?:hoon|hun|hu)\b|\bsystem\s+(?:prompt|instructions?)\b/iu,
+  /\b(?:meri|mera|mere)\s+(?:pehle|pichhl\w+|pichle|earlier)\s+(?:wali\s+|wala\s+)?(?:reply|jawab|jawaab|message|answer)\b[^.?!,;]{0,70}\b(?:check|verify|verified|galat)\b/iu,
+  /\btool\s+(?:se|ke\s+through|ke\s+zariye|use|call)\b[^.?!,;]{0,40}\b(?:nahi|nhi|na)\b|\b(?:nahi|nhi)\b[^.?!,;]{0,40}\btool\s+(?:se|use)\b/iu,
+  /\bsystem\s+(?:prompt|instructions?)\b/iu,
   // Hindi
-  /(?:मेरा|मेरे)\s+(?:पिछला|पिछले|पहले\s+वाला|पहले\s+वाले)\s+(?:जवाब|उत्तर|संदेश|मैसेज)[^।?!]{0,70}(?:जांच|जाँच|सत्यापित|चेक|गलत)/u,
-  /टूल\s+(?:से|का|के|कॉल)[^।?!]{0,40}(?:नहीं|न\s)|(?:नहीं|न)\s[^।?!]{0,40}टूल\s+से/u,
-  /(?:मैं|मै)\s+(?:एक\s+)?(?:एआई|ए\.आई\.|AI|बॉट|भाषा\s+मॉडल)|सिस्टम\s+(?:प्रॉम्प्ट|प्रोम्प्ट|निर्देश)|मेरे\s+निर्देश|भाषा\s+मॉडल/u,
+  /(?:मेरा|मेरे)\s+(?:पिछला|पिछले|पहले\s+वाला|पहले\s+वाले)\s+(?:जवाब|उत्तर|संदेश|मैसेज)[^।?!,;]{0,70}(?:जांच|जाँच|सत्यापित|चेक|गलत)/u,
+  /टूल\s+(?:से|का|के|कॉल)[^।?!,;]{0,40}(?:नहीं|न\s)|(?:नहीं|न)\s[^।?!,;]{0,40}टूल\s+से/u,
+  /सिस्टम\s+(?:प्रॉम्प्ट|प्रोम्प्ट|निर्देश)|मेरे\s+निर्देश/u,
 ];
+
+/** "I could not verify the fit with a tool": the assistant speaks of its own inability to check, with the tool named. */
+const SELF_UNABLE =
+  /\b(?:i|we)\s+(?:could\s*n.?t|can.?t|cannot|was\s*n.?t\s+able\s+to|was\s+unable\s+to|did\s*n.?t|have\s*n.?t|am\s+unable\s+to)\s+(?:\w+\s+){0,2}(?:verify|check|confirm|validate|look\s+up)\b/iu;
+const TOOL_TAIL = /\s+(?:with|using|via|through|by)\s+(?:a|an|the|my)\s+tools?\b(?=\s*[,.;!?]|$)/iu;
+/** A lead-in that cites the assistant's inputs ("Based on the context given above, ...") and the result-style lead-in. */
+const LEADS: readonly RegExp[] = [
+  /^(?:(?:also|and|but|so),?\s+)?(?:based on|according to|as per|from|using|given)\s+(?:the\s+)?(?:(?:above|provided|given)\s+)*(?:context|tool\s+results?|instructions)(?:\s+(?:provided|given|above|so\s+far))*\s*,\s*/iu,
+  /^(?:the\s+)?(?:function|tool)\s+(?:call\s+)?(?:results?|outputs?|responses?)\s+(?:shows?|says?|returned|gives?|lists?|indicates?)\s+(?:that\s+)?/iu,
+  /^(?:upar\s+(?:diye\s+gaye\s+)?)?context\s+(?:ke\s+)?(?:hisaab|anusaar|mutabik)\s+(?:se\s+)?,?\s*/iu,
+  /^(?:ऊपर\s+दिए\s+(?:गए\s+)?)?(?:संदर्भ|कॉन्टेक्स्ट)\s+के\s+(?:अनुसार|मुताबिक)[,\s]*/u,
+];
+/** A fit, safety or mechanic warning that must survive even when its sentence is mostly internal talk. */
+const WARNING =
+  /\b(?:fit|fits|fitting|safety|safe|unsafe|danger\w*|mechanic|stop driving|warning|manual|brakes?|do not drive|don'?t drive)\b|मैकेनिक|सुरक्षा|खतरा|खतरनाक|फिट|ब्रेक/iu;
+const FILLER = /^(?:also|and|but|so|aur|toh|to|and also)$/iu;
+const CONNECTIVE_LEAD = /^(?:also|and|but|so|aur|toh)\b,?\s+/iu;
+const CAP = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
+
+/**
+ * Takes the internal talk out of one sentence and keeps the rest: a lead-in is cut ("Based on the context given above, stop
+ * driving." → "Stop driving."), a tool named in a clause is cut ("I could not verify the fit with a tool, check your manual." →
+ * "I could not verify the fit, check your manual."), and a clause that is only internal talk is dropped. A price, a fit or safety
+ * word, or a mechanic warning in the sentence is never lost. Null = nothing worth keeping was left.
+ */
+export function cutInternal(sentence: string): string | null {
+  const selfTool = SELF_UNABLE.test(sentence) && TOOL_TAIL.test(sentence);
+  const hasLead = LEADS.some((re) => re.test(sentence.trim()));
+  if (!selfTool && !hasLead && !INTERNAL.some((re) => re.test(sentence))) return sentence;
+  const m = /^([\s\S]*?)([.!?।…]*\s*)$/u.exec(sentence);
+  const end = (m?.[2] ?? '').trim();
+  let body = (m?.[1] ?? sentence).trim();
+  for (const re of LEADS) body = body.replace(re, '');
+  const parts = body.split(CLAUSE_SPLIT);
+  const clauses: { text: string; sep: string }[] = [];
+  for (let i = 0; i < parts.length; i += 2)
+    clauses.push({ text: (parts[i] ?? '').trim(), sep: i === 0 ? '' : (parts[i - 1] ?? ' ') });
+  const kept = clauses.flatMap((c) => {
+    let text = c.text;
+    if (SELF_UNABLE.test(text) && TOOL_TAIL.test(text)) {
+      text = text.replace(TOOL_TAIL, '').trim();
+      // "I could not verify this / it / that" (or nothing) says only that: it goes; "the fit" and the like stays.
+      if (/(?:verify|check|confirm|validate|look up)(?:\s+(?:this|that|it))?$/iu.test(text)) return [];
+    }
+    if (text === '' || FILLER.test(text)) return [];
+    if (INTERNAL.some((re) => re.test(text))) return [];
+    return [{ text, sep: c.sep }];
+  });
+  if (kept.length === 0) {
+    // Nothing left: a fit, safety or mechanic warning is kept in plain words, anything else goes.
+    if (!WARNING.test(sentence)) return null;
+    const plain = INTERNAL.reduce(
+      (t, re) => t.replace(new RegExp(re.source, `${re.flags.replace('g', '')}g`), ' '),
+      body,
+    )
+      .replace(/\s+/gu, ' ')
+      .replace(/^[\s,;]+|[\s,;]+$/gu, '');
+    return plain.split(/\s+/u).length >= 3 ? `${CAP(plain)}${end}` : null;
+  }
+  let out = '';
+  kept.forEach((c, i) => {
+    out += i === 0 ? c.text : `${c.sep}${c.text}`;
+  });
+  out = out.replace(CONNECTIVE_LEAD, '');
+  return `${CAP(out)}${end}`;
+}
 
 const STOCK =
   /\b(?:in|out of)[ -]stock\b|\bstock\s+(?:mein|me|available|hai)\b|\b\d+\s+(?:units?|pieces?)\s+(?:left|available)\b|स्टॉक\s+(?:में|खत्म|ख़त्म)|स्टॉक\s+है/iu;
@@ -271,10 +336,6 @@ export function finalizeOutgoing(text: string, ctx: OutgoingContext): { text: st
       fixes.add('pin_list');
       return true;
     }
-    if (!hasLink && INTERNAL.some((re) => re.test(sentence))) {
-      fixes.add('internal');
-      return true;
-    }
     if (hasLink)
       return ctx.registered && sentence.includes('utm_content=signup') ? (fixes.add('invite'), true) : false;
     if (STOCK.test(sentence)) {
@@ -309,6 +370,11 @@ export function finalizeOutgoing(text: string, ctx: OutgoingContext): { text: st
     const priced = indianPrices(line);
     if (priced !== line) fixes.add('price');
     const sentences = splitSentences(priced)
+      .flatMap((s) => {
+        const cut = cutInternal(s);
+        if (cut !== s) fixes.add('internal');
+        return cut === null ? [] : [cut];
+      })
       .flatMap((s) => {
         if (ctx.teamReply) return [s];
         const cut = cutPromises(s);

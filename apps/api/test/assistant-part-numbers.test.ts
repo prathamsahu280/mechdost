@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { partNumberCandidates, personalIdTokens, stripPersonalIds } from '../src/assistant/part-numbers';
+import { productQueryOf } from '../src/assistant/answer';
 
 const nums = (t: string) => partNumberCandidates(t).numbers;
 
@@ -174,5 +175,22 @@ describe('codes that look like a personal id are offered to the catalogue first 
     expect(
       personalIdTokens('ABCDE1234F ABCDE1235F ABCDE1236F ABCDE1237F ABCDE1238F').length,
     ).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('the search query never carries a phone or personal number (review 2026-12-16, F3)', () => {
+  it.each([
+    'bearing 6203 mera no.9876543210',
+    'bearing 6203 call 9876-5432-10',
+    'bearing 6203 ph 98765 43210',
+    'bearing 6203 +91 98765 43210',
+    'bearing 6203 whatsapp 919876543210',
+    'bearing 6203 mob:9876543210 please',
+    'bearing 6203 my aadhaar 1234 5678 9012',
+    'bearing 6203 rahul@gmail.com',
+  ])('"%s"', (text) => {
+    const q = productQueryOf(text, []) ?? '';
+    expect(q).toMatch(/6203/u);
+    expect(q).not.toMatch(/\d{4}[\s-]?\d{2,}[\s-]?\d{2,}|\d{10}|@|98765|9876/u);
   });
 });
