@@ -448,3 +448,36 @@ export async function recordDailyPrices(
 export function recordPricesFor(db: Tx, variantIds: readonly string[]): Promise<number> {
   return recordDailyPrices(db, istDateString(new Date()), variantIds);
 }
+
+/**
+ * One cheap read that changes whenever something a customer price depends on changes: listings (latest edit and count),
+ * admin prices, shops, packs, settings, and how many shops are busy right now (a busy window ending is not an edit).
+ */
+async function priceInputsFingerprint(db: Tx): Promise<string> {
+  const [row] = rowsOf<{ fp: string }>(
+    await db.execute(sql`
+      select concat_ws('|',
+        (select max(updated_at) from shop_inventory), (select count(*) from shop_inventory),
+        (select max(updated_at) from admin_prices), (select count(*) from admin_prices),
+        (select max(updated_at) from shops),
+        (select count(*) from shops where busy and (busy_until is null or busy_until > now())),
+        (select max(updated_at) from product_variants), (select max(updated_at) from settings)) as fp`),
+  );
+  return row?.fp ?? '';
+}
+
+/**
+ * The worker's hourly run: skipped when no price input changed since this process last recorded the same IST day
+ * (`state` is the caller's memory; a new day or a restart always runs). Idle hours cost one indexed read.
+ */
+export async function recordDailyPricesIfChanged(
+  db: Tx,
+  day: string,
+  state: { fingerprint: string | null },
+): Promise<{ ran: boolean; rows: number }> {
+  const fingerprint = `${day}|${await priceInputsFingerprint(db)}`;
+  if (state.fingerprint === fingerprint) return { ran: false, rows: 0 };
+  const rows = await recordDailyPrices(db, day);
+  state.fingerprint = fingerprint;
+  return { ran: true, rows };
+}

@@ -7,8 +7,8 @@
  * - A missing day is unknown, not a price. A gap is bridged only when the price is the same on both sides of it;
  *   otherwise the line breaks.
  * - Today's point is the live price (never the morning's record).
- * - The "lowest in 30 days" line is true only with records for all 30 days before today (a bridged gap counts, an
- *   unknown gap does not), some day higher than today, and today the lowest. Otherwise no line.
+ * - The "lowest in 30 days" line is true only with a real record for each of the 30 days before today (no gap counts,
+ *   bridged or not), some day higher than today, and today the lowest. Otherwise no line.
  * - Days are IST calendar days (`YYYY-MM-DD`); money is integer paise.
  */
 
@@ -76,8 +76,9 @@ function fill(records: readonly PriceRecord[], today: string, todayPaise: number
 }
 
 /**
- * "Lowest price in the last 30 days": true only when all 30 days before `today` are known (recorded or bridged), at
- * least one was higher than today's live price, and none was lower. `todayPaise` null (no live price) = false.
+ * "Lowest price in the last 30 days": true only when each of the 30 days before `today` has a REAL record (a bridged gap
+ * is for drawing the chart, never for this claim), at least one was higher than today's live price, and none was lower.
+ * `todayPaise` null (no live price) = false.
  */
 export function isLowestIn30Days(
   records: readonly PriceRecord[],
@@ -85,11 +86,11 @@ export function isLowestIn30Days(
   todayPaise: number | null,
 ): boolean {
   if (todayPaise === null) return false;
-  const filled = new Map(fill(records, today, todayPaise).map((p) => [p.day, p.pricePaise]));
+  const recorded = new Map(records.map((r) => [r.day, r.pricePaise]));
   let higher = false;
   for (let ago = 1; ago <= PRICE_HISTORY_LINE_DAYS; ago++) {
-    const p = filled.get(addDays(today, -ago));
-    if (p === null || p === undefined) return false;
+    const p = recorded.get(addDays(today, -ago));
+    if (p === undefined) return false;
     if (p < todayPaise) return false;
     if (p > todayPaise) higher = true;
   }

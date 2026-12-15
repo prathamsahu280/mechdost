@@ -74,7 +74,12 @@ export function serverReply(method: string, pathname: string, query: URLSearchPa
     const sku = query.get('sku') ?? '';
     if (slug === AUDIT_SIZES_SLUG) {
       const size = AUDIT_SIZES.find((s) => s.sku === sku);
-      return size ? { status: 200, body: auditHistory(size.shape, size.pricePaise) } : notFound('NOT_FOUND');
+      return size
+        ? {
+            status: 200,
+            body: auditHistory(size.shape, size.pricePaise + (size.historyLiveOffsetPaise ?? 0)),
+          }
+        : notFound('NOT_FOUND');
     }
     const i = auditIndex(slug);
     return i === null || sku !== `AUDIT-${String(i + 1)}`

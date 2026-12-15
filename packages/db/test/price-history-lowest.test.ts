@@ -15,6 +15,7 @@ import {
   cityPackPrice,
   forgetSellOnOrderSettings,
   recordDailyPrices,
+  recordDailyPricesIfChanged,
   saveShopOffer,
   setAdminPrice,
   type Tx,
@@ -241,5 +242,25 @@ describe("a day's lowest price", () => {
     await sellAt('PL-NORMAL', 1000);
     await recordDailyPrices(t(), yesterday);
     expect((await rowOf('PL-NORMAL', yesterday))?.minPricePaise).toBe(first);
+  });
+});
+
+describe('the hourly run skips idle work', () => {
+  it('runs when the price inputs changed, skips when nothing did, runs again after a change', async () => {
+    const state: { fingerprint: string | null } = { fingerprint: null };
+    const first = await recordDailyPricesIfChanged(t(), today, state);
+    expect(first.ran).toBe(true);
+    const idle = await recordDailyPricesIfChanged(t(), today, state);
+    expect(idle).toEqual({ ran: false, rows: 0 });
+    await sellAt('PL-NORMAL', 5000);
+    await db.execute(sql`update shop_inventory set version = version + 1 where selling_paise = 5000`);
+    const after = await recordDailyPricesIfChanged(t(), today, state);
+    expect(after.ran).toBe(true);
+    expect((await rowOf('PL-NORMAL', today))?.minPricePaise).toBe(5000);
+  });
+  it('a new day always runs', async () => {
+    const state: { fingerprint: string | null } = { fingerprint: null };
+    await recordDailyPricesIfChanged(t(), today, state);
+    expect((await recordDailyPricesIfChanged(t(), addDays(today, 1), state)).ran).toBe(true);
   });
 });

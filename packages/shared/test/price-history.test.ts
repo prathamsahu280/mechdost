@@ -54,14 +54,13 @@ describe('lowest price in the last 30 days', () => {
       ),
     ).toBe(true);
   });
-  it('counts a gap bridged by equal prices on both sides', () => {
-    expect(
-      isLowestIn30Days(
-        run(30, (ago) => (ago > 10 ? 100000 : 90000), [18, 17]),
-        TODAY,
-        90000,
-      ),
-    ).toBe(true);
+  it('never counts a gap, even one the chart bridges (the claim needs a real record for each of the 30 days)', () => {
+    const records = run(30, (ago) => (ago > 10 ? 100000 : 90000), [18, 17]);
+    expect(isLowestIn30Days(records, TODAY, 90000)).toBe(false);
+    // Drawing still bridges equal prices on both sides of a gap.
+    expect(buildPriceHistory(records, TODAY, 90000, 30).points.every((p) => p.pricePaise !== null)).toBe(
+      true,
+    );
   });
   it('does not count a gap between different prices as known', () => {
     // 100000 until 11 days ago, 90000 after: the missing days 12 and 11 straddle the drop.
@@ -73,14 +72,14 @@ describe('lowest price in the last 30 days', () => {
       ),
     ).toBe(false);
   });
-  it('a missing day right before today is bridged to the live price when equal', () => {
+  it('a missing day right before today is not a record either', () => {
     expect(
       isLowestIn30Days(
         run(30, (ago) => (ago > 5 ? 100000 : 90000), [1]),
         TODAY,
         90000,
       ),
-    ).toBe(true);
+    ).toBe(false);
   });
   it('is false for a gap at the very start of the window', () => {
     expect(isLowestIn30Days(run(30, dropped, [30]), TODAY, 90000)).toBe(false);

@@ -36,6 +36,7 @@ export function sizeOptions(variants: readonly VariantView[], text: SizeText): S
       label: v.label,
       inStock: v.inStock,
       priceOnRequest: v.priceOnRequest,
+      pricePaise: hasPrice ? v.pricePaise : null,
       priceText: hasPrice && v.pricePaise !== null ? text.price(v.pricePaise) : null,
       mrpText: hasPrice && v.mrpPaise !== null && off ? text.mrp(v.mrpPaise) : null,
       saveText: off ? text.save(off) : null,

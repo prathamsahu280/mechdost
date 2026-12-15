@@ -20,6 +20,8 @@ export interface SizeOption {
   label: string;
   inStock: boolean;
   priceOnRequest: boolean;
+  /** The price shown for this size, integer paise (price history must equal it to show its line); null when none. */
+  pricePaise: number | null;
   /** "₹4,200" when a verified shop offers this size now, else null. */
   priceText: string | null;
   mrpText: string | null;
@@ -98,7 +100,9 @@ export function SizeBuyBox({
   extras: ReactNode;
   showSellerNote: boolean;
   /** Price history (founder 2026-12-15): the default size's answer from the server and the texts; absent = no link. */
-  history?: { initial: PriceHistoryResponse | null; labels: PriceHistoryLabels } | undefined;
+  history?:
+    | { initial: PriceHistoryResponse | null | undefined; city: string; labels: PriceHistoryLabels }
+    | undefined;
 }) {
   const [sku, setSku] = useState(defaultSku);
   const [fit, setFit] = useState<{ sku: string; vehicle: string } | null>(null);
@@ -257,6 +261,8 @@ export function SizeBuyBox({
               slug={slug}
               sku={current.sku}
               initialSku={defaultSku}
+              city={history.city}
+              displayedPaise={current.pricePaise}
               initial={history.initial}
               reserve
               locale={locale}

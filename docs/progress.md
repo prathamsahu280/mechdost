@@ -3669,3 +3669,8 @@ Fixed with a test. Write-up: `docs/qa/code-audit-2026-12-14.md`.
 - **Built:** version A of the approved design with the lowest-price line. Recorder also records sell-on-order packs (shared rule with the catalogue, cart); public read `GET /v1/catalogue/products/{slug}/price-history`; pure shared logic `packages/shared/src/price-history.ts`; island link + lazy panel + SVG stepped chart; admin switch `catalogue.price_history_enabled`; events `price_history_opened`, `price_history_range_changed`; strings en + hi; state-audit row `API-PDP-PRICE-HISTORY`; Playwright spec on the API-mode build.
 - **Not run:** production query plan and row counts (Supabase unreachable from the builder: "Database is possibly not accessible"); estimates in spec 02. Not pushed, no production data touched.
 - **Queued:** Q-PRICEHIST-1 (record the day's lowest).
+
+## 2026-12-16 - Price history review fixes (builder, same branch; not pushed)
+
+- **Done** (test first): one buyable predicate (table test); the day's lowest price (migration 0164, `when` 1798800000000, recorder upsert lowers only, writers record in their transaction, hourly run skipped when idle); the 30-day line needs 30 real records and equals the displayed price; the page's city; a slow or failed server read loads later in the browser; saving the switch drops its cache (test). Docs corrected: no sell-on-order pack has a customer price in production, 749 rows a day.
+- **Next:** all gates on the final head; second review.

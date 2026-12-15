@@ -31,6 +31,8 @@ export function PriceHistoryLink({
   sku,
   initialSku,
   initial,
+  city,
+  displayedPaise,
   reserve,
   locale,
   labels,
@@ -38,21 +40,28 @@ export function PriceHistoryLink({
   slug: string;
   sku: string;
   initialSku: string;
-  initial: PriceHistoryResponse | null;
+  /** The default size's answer; `undefined` = the server could not load it in time: the browser asks again. */
+  initial: PriceHistoryResponse | null | undefined;
+  /** The page's city (the same one the server asked for). */
+  city: string;
+  /** The price shown on the page for this size, paise: the line appears only if the history's live price equals it. */
+  displayedPaise: number | null;
   reserve: boolean;
   locale: string;
   labels: PriceHistoryLabels;
 }) {
-  const [bySku, setBySku] = useState<Record<string, PriceHistoryResponse | null>>({ [initialSku]: initial });
+  const [bySku, setBySku] = useState<Record<string, PriceHistoryResponse | null>>(
+    initial === undefined ? {} : { [initialSku]: initial },
+  );
   const [Panel, setPanel] = useState<Panel | null>(null);
   const [open, setOpen] = useState(false);
-  const asked = useRef(new Set<string>([initialSku]));
+  const asked = useRef(new Set<string>(initial === undefined ? [] : [initialSku]));
 
   useEffect(() => {
     if (asked.current.has(sku)) return;
     asked.current.add(sku);
     const ctl = new AbortController();
-    void fetchPriceHistoryClient(slug, sku, ctl.signal).then((data) => {
+    void fetchPriceHistoryClient(slug, sku, city, ctl.signal).then((data) => {
       if (!ctl.signal.aborted) setBySku((prev) => ({ ...prev, [sku]: data }));
     });
     // A quick switch of size keeps the answers already asked for; an aborted one is asked for again next time.
@@ -60,16 +69,18 @@ export function PriceHistoryLink({
       ctl.abort();
       asked.current.delete(sku);
     };
-  }, [slug, sku]);
+  }, [slug, sku, city]);
 
   const answer = bySku[sku] ?? null;
   const data = useMemo(() => parts(answer), [answer]);
   const lowest = useMemo(
-    () => data !== null && isLowestIn30Days(data.records, data.today, data.live),
-    [data],
+    () =>
+      data !== null && displayedPaise === data.live && isLowestIn30Days(data.records, data.today, data.live),
+    [data, displayedPaise],
   );
 
-  if (!data) return reserve ? <div className="min-h-11" aria-hidden="true" /> : null;
+  // A size still loading (or the server's answer is being fetched again) keeps its 44 px row: nothing moves.
+  if (!data) return reserve || initial === undefined ? <div className="min-h-11" aria-hidden="true" /> : null;
 
   // A plain import() on the first tap (no loadable runtime ships with the page: JS budget).
   const openPanel = () => {

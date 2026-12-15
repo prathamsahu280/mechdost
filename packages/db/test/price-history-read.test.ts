@@ -9,7 +9,7 @@ import { eq, sql } from 'drizzle-orm';
 import { istDateString } from '@mechdost/shared/time';
 import { addDays } from '@mechdost/shared/price-history';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
-import { forgetPriceHistorySettings, getPackPriceHistory, type Tx } from '../src/repo';
+import { getPackPriceHistory, saveOperationalSetting, type Tx } from '../src/repo';
 import * as s from '../src/schema';
 import { createTestDb, type TestDb } from '../src/testing';
 
@@ -95,12 +95,24 @@ describe('getPackPriceHistory', () => {
     expect((await read({ cityCode: 'BPL' })).days).toEqual([]);
   });
 
-  it('the admin switch off answers no days', async () => {
-    await db.insert(s.settings).values({ key: 'catalogue.price_history_enabled', value: false });
-    forgetPriceHistorySettings();
+  it('saving the switch in the admin takes effect at once (the 30 s cache is dropped), with no manual reset', async () => {
+    const staff = (await db.insert(s.users).values({ firebaseUid: 'fb-ph-switch' }).returning())[0]!.id;
+    expect((await read()).days.length).toBeGreaterThan(0); // warms the cache with "on"
+    const saved = await saveOperationalSetting(t(), {
+      key: 'catalogue.price_history_enabled',
+      cityId: null,
+      value: false,
+      expectedVersion: null,
+      staffUserId: staff,
+    });
     expect((await read()).days).toEqual([]);
-    await db.delete(s.settings).where(eq(s.settings.key, 'catalogue.price_history_enabled'));
-    forgetPriceHistorySettings();
+    await saveOperationalSetting(t(), {
+      key: 'catalogue.price_history_enabled',
+      cityId: null,
+      value: true,
+      expectedVersion: saved.version,
+      staffUserId: staff,
+    });
     expect((await read()).days.length).toBeGreaterThan(0);
   });
 });

@@ -52,8 +52,24 @@ export function auditHistory(
 
 /** A product with three sizes for the "follows the chosen size" rows: the first drops, the second never changed, the third has no records. */
 export const AUDIT_SIZES_SLUG = 'audit-sizes';
-export const AUDIT_SIZES = [
+export const AUDIT_SIZES: readonly {
+  sku: string;
+  label: string;
+  pricePaise: number;
+  mrpPaise: number;
+  shape: HistoryShape;
+  historyLiveOffsetPaise?: number;
+}[] = [
   { sku: 'AUDIT-S1', label: '500 ml', pricePaise: 49_900, mrpPaise: 59_900, shape: 'drop' as const },
   { sku: 'AUDIT-S2', label: '900 ml', pricePaise: 84_900, mrpPaise: 99_900, shape: 'same' as const },
   { sku: 'AUDIT-S3', label: '1 L', pricePaise: 94_900, mrpPaise: 109_900, shape: 'none' as const },
+  // The history's live price differs from the price on the page (a price changed between two caches): no lowest line.
+  {
+    sku: 'AUDIT-S4',
+    label: '2 L',
+    pricePaise: 149_900,
+    mrpPaise: 169_900,
+    shape: 'drop',
+    historyLiveOffsetPaise: 500,
+  },
 ];

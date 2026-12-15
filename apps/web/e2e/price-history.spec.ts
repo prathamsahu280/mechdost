@@ -166,6 +166,15 @@ test.describe('behaviour (computer, English)', () => {
     expect(Math.abs((await top()) - y0)).toBeLessThan(1);
   });
 
+  test('a size whose history price differs from the price on the page shows the link but no lowest line', async ({
+    page,
+  }) => {
+    await page.goto('/en/shop/audit-sizes');
+    await page.getByRole('radio', { name: /2 L/ }).check({ force: true });
+    await expect(page.getByRole('button', { name: 'Price history' })).toBeVisible();
+    await expect(page.getByText('Lowest price in the last 30 days')).toHaveCount(0);
+  });
+
   test('the panel code is not on the page until the link is tapped', async ({ page }) => {
     const chunks: string[] = [];
     page.on('request', (r) => {

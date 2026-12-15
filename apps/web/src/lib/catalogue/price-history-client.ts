@@ -26,11 +26,12 @@ export function readPriceHistory(raw: unknown): PriceHistoryResponse | null {
 export async function fetchPriceHistoryClient(
   slug: string,
   sku: string,
+  city: string,
   signal: AbortSignal,
 ): Promise<PriceHistoryResponse | null> {
   if (!API) return null;
   try {
-    const url = `${API}/v1/catalogue/products/${encodeURIComponent(slug)}/price-history?sku=${encodeURIComponent(sku)}&city=RPR`;
+    const url = `${API}/v1/catalogue/products/${encodeURIComponent(slug)}/price-history?sku=${encodeURIComponent(sku)}&city=${encodeURIComponent(city)}`;
     const res = await fetch(url, { signal });
     return res.ok ? readPriceHistory(await res.json()) : null;
   } catch {
