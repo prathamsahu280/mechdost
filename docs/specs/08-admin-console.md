@@ -1023,3 +1023,7 @@ Company details (Admin -> Settings) has a third group, "Support phone and WhatsA
   PIN; it never prints the list.
 - **Most sign-up invites per conversation** (`whatsapp.ai_signup_invites_max`, 0-10, default 3, global; 0 = never invite).
   Replaces the fixed "once per conversation".
+
+## Admin Home in real sign-in (2026-12-16)
+
+Home is one component (`admin-ia/home.tsx`) in both modes. Real sign-in reads `GET /v1/admin/overview` and `/overview/feed` through `ApiQueues` (`admin-ia/queues.tsx`, state in `queues-state.ts`: `loading`, `ok`, `failed`, plus `stale` and `feedFailed`). Home never says "all clear" unless the value loaded and the role reads at least one attention queue (`homeMode`). Audit rows `API-ADM-HOME` cover loading, empty, busy, failed, feed failed and the seven roles at 390, 768, 1024 and 1366 px, both themes and languages. Tests: `admin-ia-home-state.test.ts`, `admin-real-design-guard.test.ts`.

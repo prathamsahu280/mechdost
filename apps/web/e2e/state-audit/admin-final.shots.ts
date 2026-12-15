@@ -23,12 +23,22 @@ interface Scene {
   hindi?: boolean;
   act?: (page: Page, shot: (n: string) => Promise<unknown>) => Promise<void>;
 }
+const homeCase = (home: string, staffrole: string): AuditCase | undefined => {
+  const base = cases.find((c) => c.code === 'API-ADM-HOME' && c.realApi);
+  return base ? { ...base, state: { ...base.state, home, staffrole } } : undefined;
+};
+const HOME_SCENES: Scene[] = [
+  { name: 'home-busy', base: homeCase('busy', 'super_admin'), hindi: true },
+  { name: 'home-empty', base: homeCase('empty', 'super_admin') },
+  { name: 'home-failed', base: homeCase('failed', 'super_admin') },
+  { name: 'home-feedfailed', base: homeCase('feedfailed', 'super_admin') },
+  { name: 'home-loading', base: homeCase('loading', 'super_admin') },
+  { name: 'home-support', base: homeCase('busy', 'support_agent') },
+  { name: 'home-finance', base: homeCase('busy', 'finance') },
+  { name: 'home-noqueues', base: homeCase('busy', 'catalogue_manager') },
+];
 const SCENES: Scene[] = [
-  {
-    name: 'home',
-    base: find('API-ADM-ROLES', (c) => c.state.section === 'overview' && c.state.staffrole === 'super_admin'),
-    hindi: true,
-  },
+  ...HOME_SCENES,
   {
     name: 'orders',
     base: find('API-ADM-QUEUE', (c) => c.state.queue === 'both'),
