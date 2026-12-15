@@ -130,6 +130,29 @@ async function boot(page: Page, server: Server, opts: Boot = {}): Promise<void> 
       }
       return json({ slug, on: method === 'PUT', count: who.items.length, version: who.version });
     }
+    // The notification bell (for the Undo message position check): one notice, removable.
+    if (path === '/me/notifications' && method === 'GET')
+      return json({
+        notices: [
+          {
+            id: '00000000-0000-4000-8000-0000000000a1',
+            kind: null,
+            category: 'orders',
+            priority: 'info',
+            title: 'Audit notice',
+            body: 'Something happened.',
+            link: null,
+            read: false,
+            resolved: false,
+            createdAt: new Date(NOW).toISOString(),
+          },
+        ],
+        nextCursor: null,
+        unread: 1,
+      });
+    if (path === '/me/notifications/unread-count') return json({ unread: 1 });
+    if (/^\/me\/notifications\/[^/]+$/.test(path) && method === 'DELETE')
+      return json({ dismissed: true, undoToken: '2026-12-16 01:00:00+00', unread: 0 });
     return err(501, 'NOT_MOCKED');
   });
   const accountId =
@@ -465,6 +488,71 @@ test.describe('another person signs in on the same browser', () => {
     expect(server.items).toHaveLength(3);
     await other.close();
   });
+});
+
+test.describe('the Undo message sits at the bottom', () => {
+  /**
+   * Founder 2026-12-16 (screenshot): on computers the message floated about 80 px above the bottom, over the cards (the
+   * `lg:bottom-6` class never reached the stylesheet). From 1024 px it is 24 px from the bottom and centred; on phones it
+   * clears the tab bar (80 px). Measured after the rise has finished, for the notification toast and the wishlist's.
+   */
+  const SIZES = [
+    { width: 390, height: 844, gap: 80 },
+    { width: 1024, height: 768, gap: 24 },
+    { width: 1277, height: 632, gap: 24 },
+    { width: 1440, height: 900, gap: 24 },
+  ];
+  const toastBox = async (page: Page) => {
+    const toast = page.locator('div.fixed').filter({ has: page.getByRole('button', { name: 'Undo' }) });
+    await expect(toast).toBeVisible();
+    await page.waitForTimeout(900); // the rise (260 ms) is over
+    return toast.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const help = document.querySelector('.assistant-launcher')?.getBoundingClientRect();
+      return {
+        gap: window.innerHeight - r.bottom,
+        centre: (r.left + r.right) / 2 - window.innerWidth / 2,
+        overlapsHelp: help
+          ? !(r.right < help.left || r.left > help.right || r.bottom < help.top || r.top > help.bottom)
+          : false,
+      };
+    });
+  };
+
+  for (const size of SIZES) {
+    test(`wishlist, ${String(size.width)}x${String(size.height)}`, async ({ page }, info) => {
+      test.skip(info.project.name === 'mobile', 'sizes are set here');
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await boot(page, new Server([item(0, 30), item(1, 20)]));
+      await page.goto('/account/wishlist');
+      await page.locator('[data-wl-heart="audit-product-1"]').click();
+      const box = await toastBox(page);
+      expect(Math.abs(box.gap - size.gap)).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(box.centre)).toBeLessThanOrEqual(1.5);
+      expect(box.overlapsHelp).toBe(false);
+      await shot(page, `undo-bar-${String(size.width)}`);
+    });
+
+    test(`notification in the admin, ${String(size.width)}x${String(size.height)}`, async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name === 'mobile', 'sizes are set here');
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await boot(page, new Server([]), { role: 'ops_manager' });
+      await page.goto('/admin');
+      await page
+        .getByRole('button', { name: /^Notifications/ })
+        .first()
+        .click();
+      await page.getByRole('button', { name: 'Remove notification: Audit notice' }).click();
+      await expect(page.getByText('Notification removed', { exact: true }).first()).toBeVisible();
+      const box = await toastBox(page);
+      expect(Math.abs(box.gap - size.gap)).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(box.centre)).toBeLessThanOrEqual(1.5);
+      expect(box.overlapsHelp).toBe(false);
+      await shot(page, `undo-notice-${String(size.width)}`);
+    });
+  }
 });
 
 test.describe('staff and partner accounts', () => {
