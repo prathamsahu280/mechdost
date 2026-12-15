@@ -110,7 +110,10 @@ function phoneLike(raw: string): boolean {
     .replace(PHONE_WORDS, '')
     .replace(/[^a-z]/gu, '');
   const digits = raw.replace(/\?.*$/u, '').replace(/\D/gu, '');
-  return letters === '' && (/^(?:91)?[6-9]\d{9}$/u.test(digits) || /^\d{12}$/u.test(digits));
+  return (
+    letters === '' &&
+    (/^(?:91)?[6-9]\d{9}$/u.test(digits) || /^\d{12}$/u.test(raw.replace(/\D*$|^\D*/gu, '')))
+  );
 }
 
 /**

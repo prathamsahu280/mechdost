@@ -60,7 +60,7 @@ export function identityOnly(text: string): boolean {
     .slice(0, 200)
     .normalize('NFKC')
     .toLowerCase()
-    .split(/[^\p{L}\p{N}']+/u)
+    .split(/[^\p{L}\p{M}\p{N}']+/u)
     .filter((w) => w !== '');
   return words.filter((w) => !FILLER_WORDS.has(w)).length === 0;
 }
