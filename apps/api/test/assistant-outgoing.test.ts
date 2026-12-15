@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { finalizeOutgoing, pinsIn, type OutgoingContext } from '../src/assistant/outgoing';
+import { stripWrittenUrls } from '../src/assistant/answer';
+import { customerPinOf, finalizeOutgoing, pinsIn, type OutgoingContext } from '../src/assistant/outgoing';
 import { guessPartKind } from '../src/assistant/part-kind';
 
 const PINS = ['492001', '492004', '492006', '492007', '492099'];
@@ -8,6 +9,7 @@ const ctx = (over: Partial<OutgoingContext> = {}): OutgoingContext => ({
   oneDayPins: PINS,
   customerText: 'do you have bearing 6999?',
   registered: false,
+  pin: null,
   hasProducts: false,
   unmatched: { guess: null, nearShown: false, savedVehicle: null },
   ...over,
@@ -38,15 +40,15 @@ describe('PIN list: written any way, never printed', () => {
 
   it("the customer's own PIN may be repeated back", () => {
     const text = 'Yes, we deliver to 492001 in 1 day for parts our shop has listed.';
-    const out = finalizeOutgoing(text, ctx({ customerText: 'mera pin 492001 hai' }));
+    const out = finalizeOutgoing(text, ctx({ customerText: 'mera pin 492001 hai', pin: '492001' }));
     expect(out.text).toBe(text);
     expect(out.fixes).toEqual([]);
   });
   it("the customer's own PIN in Devanagari digits is also theirs", () => {
     const text = '492001 mein 1 din mein delivery hoti hai.';
-    expect(finalizeOutgoing(text, ctx({ style: 'hinglish', customerText: 'मेरा पिन ४९२००१' })).fixes).toEqual(
-      [],
-    );
+    expect(
+      finalizeOutgoing(text, ctx({ style: 'hinglish', customerText: 'मेरा पिन ४९२००१', pin: '492001' })).fixes,
+    ).toEqual([]);
   });
   it('two of the customer own PINs are fine, a third from the list is one PIN only', () => {
     const text = '492001 and 492004 both get 1 day.';
@@ -171,8 +173,7 @@ describe('"1 day" is only promised where a PIN is known to be in the list (found
   });
   it('leaves it alone once the customer gave a PIN, or the account has a saved one', () => {
     const text = 'Available to order with 1 day delivery.';
-    expect(guest(text, { customerText: 'pin 492001, battery' }).text).toBe(text);
-    expect(guest(text, { savedPin: '492001' }).text).toBe(text);
+    expect(guest(text, { pin: '492001' }).text).toBe(text);
   });
   it('is idempotent and never touches other day counts or the PIN words themselves', () => {
     const words = 'Delivery in 1 day in selected Raipur PIN codes.';
@@ -211,36 +212,29 @@ describe("the 1-day promise needs the customer's real PIN in the list and a shop
   const outside =
     'We deliver to 492010. The time depends on the part: the product page shows the exact days before you order.';
 
-  it('a number that is not a PIN does not make the PIN known', () => {
-    expect(run(claim, { customerText: 'bearing part number 620300' }).text).toContain(
-      'in selected Raipur PIN codes',
-    );
-    expect(run(claim, { customerText: 'bearing 620300' }).text).toContain('in selected Raipur PIN codes');
-    expect(run(claim, { customerText: '620300' }).text).toContain('1 day delivery');
+  it('no PIN known: the claim is said for the selected PIN codes', () => {
+    expect(run(claim, { pin: null }).text).toContain('in selected Raipur PIN codes');
   });
   it('a PIN in the list and a shop product: the model words stand', () => {
-    expect(run(claim, { customerText: 'my pin 492001' }).text).toBe(claim);
-    expect(run(claim, { customerText: 'my pin is 492001' }).text).toBe(claim);
-    expect(run(claim, { customerText: 'mera pincode hai 492001' }).text).toBe(claim);
-    expect(run(claim, { customerText: 'पिन कोड 492001' }).text).toBe(claim);
-    expect(run(claim, { savedPin: '492004' }).text).toBe(claim);
+    expect(run(claim, { pin: '492001' }).text).toBe(claim);
+    expect(run(claim, { pin: '492004' }).text).toBe(claim);
   });
   it('a PIN outside the list: the claim is replaced by that PIN real answer', () => {
-    const r = run(`Great. ${claim} Which model?`, { customerText: 'pin 492010', pinReplacement: outside });
+    const r = run(`Great. ${claim} Which model?`, { pin: '492010', pinReplacement: outside });
     expect(r.text).toBe(`Great. ${outside} Which model?`);
     expect(r.fixes).toContain('one_day');
-    expect(run(claim, { savedPin: '492010', pinReplacement: outside }).text).toBe(outside);
+    expect(run(claim, { pin: '492010', pinReplacement: outside }).text).toBe(outside);
   });
   it('a PIN in the list but a product we order in: replaced too', () => {
     const r = run(claim, {
-      customerText: 'pin 492001',
-      onOrder: true,
+      pin: '492001',
+      onOrder: { min: 2, max: 4 },
       pinReplacement: 'Yes, 1 day for listed parts; other parts 2-4 days.',
     });
     expect(r.text).toBe('Yes, 1 day for listed parts; other parts 2-4 days.');
   });
   it('without a replacement the claim is qualified, never left bare', () => {
-    expect(run(claim, { customerText: 'pin 492010' }).text).toContain('in selected Raipur PIN codes');
+    expect(run(claim, { pin: '492010' }).text).toContain('in selected Raipur PIN codes');
   });
   it.each([
     ['en', 'Delivery is next day.', 'next day'],
@@ -285,42 +279,6 @@ describe('prices are reformatted only when clearly one price', () => {
   });
 });
 
-describe('a reply that stops mid-sentence is cut to its last full sentence, on every path', () => {
-  it('prose that stops: the last whole sentence stays', () => {
-    const t =
-      'I could not find that exact one yet, so I cannot confirm it for your Swift. You can browse the full range on the website for Swift parts, and the part can be checked there by vehicle. All products';
-    expect(finalizeOutgoing(t, ctx({ hasProducts: true, unmatched: null })).text).toBe(
-      'I could not find that exact one yet, so I cannot confirm it for your Swift. You can browse the full range on the website for Swift parts, and the part can be checked there by vehicle.',
-    );
-  });
-  it('keeps the link lines after it', () => {
-    const t =
-      'Which vehicle and model is it for? The parts may fit your Swift and you can check the details on the product page and all\n\nMore options: https://mechdost.com/shop';
-    const out = finalizeOutgoing(t, ctx({ hasProducts: true, unmatched: null })).text;
-    expect(out).toBe('Which vehicle and model is it for?\n\nMore options: https://mechdost.com/shop');
-  });
-  it.each([
-    '*Exide Mileage 35Ah*',
-    '🚚 Delivery in about 2 days',
-    'Price ₹4,321',
-    'Hello Asha',
-    '₹385 · 1 L · 10W-30',
-  ])('a short or card line is never cut: %s', (t) => {
-    expect(finalizeOutgoing(t, ctx({ hasProducts: true, unmatched: null })).text).toBe(t);
-  });
-  it('a single cut-off sentence with no whole sentence before it is kept as it is', () => {
-    const t = 'The Exide Mileage 35Ah battery is a good fit for your Swift petrol and the';
-    expect(finalizeOutgoing(t, ctx({ hasProducts: true, unmatched: null })).text).toBe(t);
-  });
-  it('Hindi: cut at the last purna viram', () => {
-    const t =
-      'यह पार्ट अभी हमारे पास नहीं मिला। आप वेबसाइट पर पूरा कैटलॉग देख सकते हैं और अपनी गाड़ी के हिसाब से खोज सकते हैं और फिर';
-    expect(finalizeOutgoing(t, ctx({ style: 'hi', hasProducts: true, unmatched: null })).text).toBe(
-      'यह पार्ट अभी हमारे पास नहीं मिला।',
-    );
-  });
-});
-
 describe('no promise of a follow-up that nobody keeps (lead 2026-12-16, conversation 12)', () => {
   const run = (text: string, over: Partial<OutgoingContext> = {}) =>
     finalizeOutgoing(
@@ -328,7 +286,6 @@ describe('no promise of a follow-up that nobody keeps (lead 2026-12-16, conversa
       ctx({ hasProducts: true, unmatched: null, customerText: 'part for my swift', ...over }),
     );
   it.each([
-    'Please browse the site for Swift parts, and our team can help you match it.',
     "We'll check and tell you.",
     'We will check and let you know.',
     'Someone will call you back soon.',
@@ -350,6 +307,12 @@ describe('no promise of a follow-up that nobody keeps (lead 2026-12-16, conversa
     expect(out.text).toBe('Useful sentence one. Useful sentence two.');
     expect(out.fixes).toContain('follow_up');
   });
+  it('only the promise clause of a sentence goes; the useful clause stays', () => {
+    const out = run(
+      'Useful one. Please browse the site for Swift parts, and our team can help you match it. Useful two.',
+    ).text;
+    expect(out).toBe('Useful one. Please browse the site for Swift parts. Useful two.');
+  });
   it('the unmatched flow keeps its honest words and link', () => {
     const t =
       'I could not find that exact one yet. Please browse the site for Maruti Swift parts, and our team can help you match it.\n\nMore options on the website: https://mechdost.com/shop';
@@ -358,7 +321,7 @@ describe('no promise of a follow-up that nobody keeps (lead 2026-12-16, conversa
       ctx({ unmatched: { guess: null, nearShown: false, savedVehicle: null } }),
     );
     expect(out.text).toBe(
-      'I could not find that exact one yet.\n\nMore options on the website: https://mechdost.com/shop',
+      'I could not find that exact one yet. Please browse the site for Maruti Swift parts.\n\nMore options on the website: https://mechdost.com/shop',
     );
     expect(out.text).not.toMatch(/team/iu);
   });
@@ -379,5 +342,113 @@ describe('no promise of a follow-up that nobody keeps (lead 2026-12-16, conversa
     const out = run('Our team will contact you shortly.');
     expect(out.text.trim().length).toBeGreaterThan(8);
     expect(out.text).not.toMatch(/team will/iu);
+  });
+});
+
+describe('the PIN is worked out once, newest message first (review of 7dc949726)', () => {
+  it('the newest PIN wins, in either order', () => {
+    expect(customerPinOf(['my pin 492001', 'actually my pin is 492010'])).toBe('492010');
+    expect(customerPinOf(['pin 492010', 'pin 492001'])).toBe('492001');
+    expect(customerPinOf(['492001', 'exide battery', 'ok'])).toBe('492001');
+  });
+  it('a part number is not a PIN, a message that is only a PIN is', () => {
+    expect(customerPinOf(['bearing part number 620300'])).toBeNull();
+    expect(customerPinOf(['bearing 620300'])).toBeNull();
+    expect(customerPinOf(['620300'])).toBe('620300');
+    expect(customerPinOf(['पिन कोड ४९२००१'])).toBe('492001');
+    expect(customerPinOf(['mera pincode hai 492001'])).toBe('492001');
+    expect(customerPinOf([])).toBeNull();
+  });
+  it('the words after "pin" cost no time (bounded pattern)', () => {
+    const t0 = performance.now();
+    customerPinOf([`pin${' '.repeat(40_000)}x`, `pin ${'a'.repeat(40_000)}`, `pincode${': '.repeat(5000)}`]);
+    expect(performance.now() - t0).toBeLessThan(50);
+  });
+});
+
+describe('a product we order in: its real days, not "1 day in selected PIN codes" (review of 7dc949726)', () => {
+  const run = (text: string, over: Partial<OutgoingContext> = {}) =>
+    finalizeOutgoing(text, ctx({ hasProducts: true, unmatched: null, onOrder: { min: 2, max: 4 }, ...over }));
+  it.each([
+    ['en', 'It is available to order with 1 day delivery.', 'Delivery usually in 2-4 days.'],
+    ['hinglish', 'Delivery 1 din mein hogi.', 'Delivery aam taur par 2-4 din mein.'],
+    ['hi', 'डिलीवरी 1 दिन में होगी।', 'डिलीवरी आमतौर पर 2-4 दिन में।'],
+  ] as const)('%s, no PIN known', (style, claim, expected) => {
+    const r = run(`Price ₹650. ${claim}`, { style });
+    expect(r.text).toBe(`Price ₹650. ${expected}`);
+    expect(r.text).not.toMatch(/selected Raipur|chune hue|चुने हुए/u);
+  });
+  it('a known PIN answer still wins when there is one', () => {
+    expect(
+      run('Delivery in 1 day.', {
+        pin: '492001',
+        pinReplacement: 'Yes, 1 day for listed parts; others 2-4 days.',
+      }).text,
+    ).toBe('Yes, 1 day for listed parts; others 2-4 days.');
+  });
+});
+
+describe('only the promise clause goes, never a price, phone number, link or safety text (review of 7dc949726)', () => {
+  const run = (text: string, over: Partial<OutgoingContext> = {}) =>
+    finalizeOutgoing(text, ctx({ hasProducts: true, unmatched: null, ...over }));
+  it.each([
+    ['Brake pad costs ₹450 and our team will call you.', 'Brake pad costs ₹450.'],
+    ['Brake pad costs ₹450, and our team will call you back.', 'Brake pad costs ₹450.'],
+    ['Do not drive with failing brakes, our team can check them.', 'Do not drive with failing brakes.'],
+    ['Our team will contact you shortly, and the price is ₹450.', 'The price is ₹450.'],
+    ['The price is ₹450; we will check and let you know.', 'The price is ₹450.'],
+    ['Call 7978776551 or our team will call you back.', 'Call 7978776551.'],
+    ['The part is ₹450. Someone will contact you.', 'The part is ₹450.'],
+    ['Brake pad ₹450 hai aur hamari team aapko call karegi.', 'Brake pad ₹450 hai.'],
+    ['ब्रेक पैड ₹450 का है और टीम आपको बताएगी।', 'ब्रेक पैड ₹450 का है।'],
+    ['टीम आपको बताएगा।', ''],
+  ])('"%s"', (text, expected) => {
+    const out = run(text).text;
+    if (expected === '') expect(out.trim().length).toBeGreaterThan(8);
+    else expect(out).toContain(expected.replace(/\.$/u, ''));
+    expect(out).not.toMatch(/team will|will call|will contact|let you know|call karegi|बताएगी|बताएगा/iu);
+  });
+  it('keeps every price, phone number and link that was not part of the promise', () => {
+    const t =
+      'Brake pad costs ₹450 and our team will call you. Call 7978776551 for more.\n\nMore: https://mechdost.com/shop';
+    const out = run(t).text;
+    for (const keep of ['₹450', '7978776551', 'https://mechdost.com/shop']) expect(out).toContain(keep);
+    expect(out).not.toMatch(/team will call/u);
+  });
+  it.each([
+    'You can call back on 7978776551.',
+    'Please call back on 7978776551 if it does not start.',
+    'Someone can fit it at a workshop near you.',
+    'A mechanic can fit it at a workshop.',
+    'Our team is available from 9 to 6.',
+    'Call us on 7978776551.',
+  ])('not promises, untouched: %s', (t) => {
+    expect(run(t).text).toBe(t);
+  });
+  it('with no products and nothing left it never says "Here is what I found."', () => {
+    const out = finalizeOutgoing(
+      'Our team will contact you shortly.',
+      ctx({ hasProducts: false, unmatched: null }),
+    );
+    expect(out.text).not.toBe('Here is what I found.');
+    expect(out.text.trim().length).toBeGreaterThan(8);
+  });
+});
+
+describe('an address the model wrote leaves no dangling sentence (the real cause of conversation 12)', () => {
+  it('the address goes out with the word that introduced it; the sentence stays whole', () => {
+    expect(stripWrittenUrls('Use the shop. All products are listed on www.mechdost.com/shop for you.')).toBe(
+      'Use the shop. All products are listed for you.',
+    );
+    expect(stripWrittenUrls('Browse the parts on https://mechdost.com/shop today. Which model is it?')).toBe(
+      'Browse the parts today. Which model is it?',
+    );
+  });
+  it('a markdown link keeps its words; text without an address is unchanged', () => {
+    expect(stripWrittenUrls('See [the shop](https://mechdost.com/shop) for more.')).toBe(
+      'See the shop for more.',
+    );
+    const plain = 'Exide Industries Ltd. makes the battery; price is approx. ₹4,321 for the pair.';
+    expect(stripWrittenUrls(plain)).toBe(plain);
   });
 });

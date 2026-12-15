@@ -634,6 +634,30 @@ attempt: 1|2, nearShown}` holds codes only (spec 12).
   (`teamReply`: a person replies in this chat) may say a person will reply. "Type agent" and "call us on …" are offers, not promises.
 - **Catalogue codes with ten digits in a row** (tyre SKUs such as `APOLLO-AMP-928-405-70-20-TL`, 42 live SKUs) still resolve: they are looked up as written by `confirmedCodes` before any stripping.
 
+### Review round 4 (2026-12-16, final review of 7dc949726)
+
+- **The PIN is worked out once.** `customerPinOf(messages)` (messages oldest first) takes the newest message that holds a PIN (after the word
+  PIN, or a message that is only a PIN; never another six-digit number), else the saved PIN. The WhatsApp job and the website route compute it
+  once and pass the same value to the answer (`pinReplacement`) and to `finalizeOutgoing` (`pin`); nothing re-derives it from joined text.
+  A corrected PIN therefore replaces the old one. The pattern after "pin" is bounded (no backtracking on long input).
+- **No more cut-off trimming.** The rule that trimmed a reply to its "last whole sentence" broke normal text (abbreviations such as "Ltd."
+  and "approx.", prices) and is gone. Length cut-offs are already trimmed by the engine (`trimToSentence`, only for `max_tokens`). The real cause
+  of the cut-off in conversation 12 was a written web address: `stripWrittenUrls` removed the address and left "All products". It now removes
+  the address with the one word that introduced it ("listed on www.x.com for you" becomes "listed for you") and drops a sentence with fewer than
+  three words left.
+- **A product we order in, no PIN known:** the claim is replaced by its real days ("Delivery usually in 2-4 days."), never "1 day in selected
+  PIN codes". The tool reports the range (`onOrder {min, max}`), the engine merges it.
+- **Follow-up promises: only the promise clause goes** (`cutPromises`: comma, semicolon, dash, and, or, but, aur, और boundaries), so a price,
+  phone number, link or safety text in the same sentence stays. "Call back on 7978776551" and "someone can fit it at a workshop" are not promises.
+  Hindi singular forms (टीम आपको बताएगी / बताएगा). With no products and nothing left the reply asks for the part and vehicle, never "Here is what I found."
+- **More upset phrases** (very upset, waste of money, fed up, never buying again, bad experience, poor service, awful, horrible, disappointing,
+  legal action, lawyer, "nahi aya", "delivery nahi hui", "late ho gaya", gussa, चोर, परेशान). Trouble in any of the customer's last three messages
+  keeps the fixed delivery answer away (a support matter, not a delivery-time question).
+- **After a code match** only the matched token goes to the search, not the whole message.
+- **Safety net:** `assistant-normal-replies.test.ts` holds 150+ normal replies (English, Hindi, Hinglish, abbreviations, prices, lists, links,
+  phone numbers, no final full stop) that must pass `finalizeOutgoing` unchanged, and a property test: prices, phone numbers and links outside a
+  removed promise stay. A rule that cannot meet it is simplified or removed.
+
 ## Photo lookup on WhatsApp (2026-12-14, founder: "build it and switch it on and remind me to test it once its done")
 
 A customer sends a photo of a part or its label on WhatsApp; the assistant reads the printed brand and number, looks it up
