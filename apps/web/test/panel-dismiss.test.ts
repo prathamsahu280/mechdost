@@ -177,6 +177,8 @@ const EXEMPT: Record<string, string> = {
     'the open state drives the area-name combobox listbox (WAI-ARIA combobox: Escape and leaving the field close it, focus never leaves the input)',
   'components/vehicles/vehicle-picker.tsx':
     'setOpen drives the combobox listbox (WAI-ARIA combobox: Escape and leaving the field close it, focus never leaves the input); "Other" swaps the field, with a "Choose from the list instead" button back',
+  'components/catalogue/price-history-link.tsx':
+    'opens the lazy price-history panel (catalogue/price-history-panel.tsx): a native modal <dialog> with a Close button, Escape, a tap outside and focus return to the link',
   'components/account/account-payments.tsx':
     'opens the lazy CodRequestPanel (commerce/cod-request-panel.tsx), whose Close button carries data-panel-cancel="cod-request"; the opener here carries data-disclosure-trigger',
 };

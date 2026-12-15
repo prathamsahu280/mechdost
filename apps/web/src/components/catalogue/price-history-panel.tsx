@@ -115,7 +115,7 @@ export default function PriceHistoryPanel({
           aria-label={labels.close}
           className="press -mr-2 grid size-11 place-items-center rounded-button text-ink"
         >
-          <X aria-hidden="true" className="size-5" />
+          <X aria-hidden="true" className="size-5 shrink-0" />
         </button>
       </div>
       <p className="mt-1.5 font-semibold" data-testid="price-history-sentence">
