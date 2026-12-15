@@ -29,7 +29,7 @@ import {
   type ProductHit,
   type ToolContext,
 } from './tools';
-import { asksIfBot, identityReply, identityStyle } from './identity';
+import { asksIfBot, identityOnly, identityReply, identityStyle } from './identity';
 import { asksDelivery, deliveryReply, pincodeIn, type DeliveryKind } from './delivery';
 import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
 import { nextQuestion, threadFacts, type ThreadFacts } from './thread-facts';
@@ -263,7 +263,20 @@ export function stripWrittenUrls(text: string): string {
     .trim();
 }
 
+/**
+ * The assistant never hides that it is automated: when the customer asks, the honest line comes first. A message that is only
+ * that question gets the fixed answer; a message with an order problem, a product or any other request gets the line first and
+ * then the normal answer or hand-off, never one instead of the other (review 2026-12-16).
+ */
 export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Promise<AnswerResult> {
+  const r = await answerCore(deps, input);
+  const last = input.turns.at(-1)?.text ?? '';
+  if (!asksIfBot(last) || identityOnly(last) || r.model === 'identity') return r;
+  const phone = (await deps.runtime.settings()).supportPhone;
+  return { ...r, reply: `${identityReply(identityStyle(last, r.style), phone)}\n\n${r.reply}` };
+}
+
+async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerResult> {
   const { model, runtime } = deps;
   const last = input.turns.at(-1)?.text ?? '';
   // The language of the customer's own words in this thread, read before any spelling fix (review 2026-12-15).
@@ -316,7 +329,7 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
 
   // The assistant never hides that it is automated (review 2026-12-16, B1): one fixed answer, first, free, in the customer's
   // language, with the way to reach a person. Nothing after this may replace it.
-  if (asksIfBot(last) && !looksLikeProductQuery(last)) {
+  if (asksIfBot(last) && identityOnly(last)) {
     const id = uuidv7();
     runtime.questions.push({
       id,
@@ -594,6 +607,10 @@ catalogue already searched for this message (search_products result; call search
         : null;
     // A delivery question asked with a product: the app adds that PIN's real answer after the reply (below), so the model keeps
     // to the product and does not write about delivery or the PIN (live 2026-12-16: it wrongly said it could not deliver there).
+    // The app puts the honest "I am MechDost's automated assistant" line before the answer: the model answers the rest.
+    const identityBlock = asksIfBot(last)
+      ? "\nthe app already tells the customer you are MechDost's automated assistant, not a human, before your reply: do not repeat it, answer the rest of the message"
+      : '';
     const deliveryBlock =
       knownPin !== null && asksDelivery(last) && looksLikeProductQuery(last)
         ? "\nthe app adds the delivery answer for the customer's PIN after your reply: answer only about the product and do not write about delivery, delivery days or PIN codes"
@@ -612,7 +629,13 @@ catalogue already searched for this message (search_products result; call search
             content: [
               {
                 type: 'text',
-                text: context + preBlock + missBlock + (specLine ? `\n${specLine}` : '') + deliveryBlock,
+                text:
+                  context +
+                  preBlock +
+                  missBlock +
+                  (specLine ? `\n${specLine}` : '') +
+                  deliveryBlock +
+                  identityBlock,
               },
               { type: 'text', text: t.text },
             ],
@@ -907,8 +930,9 @@ export function productQueryOf(last: string, turns: readonly AnswerTurn[]): stri
  * codes that look like such ids are searched through `confirmedCodes`, not here.
  */
 export function scrubQuery(q: string): string {
-  return stripPersonalIds(q)
-    .replace(/\b(?:no|num|number|mob|mobile|ph|phone|call|whatsapp|wa|contact)\b\.?:?(?=\s|$)/giu, ' ')
+  return stripPersonalIds(
+    q.replace(/\b(?:no|num|number|mob|mobile|ph|phone|call|whatsapp|wa|contact)\b\.?:?\s*(?=[+\d])/giu, ' '),
+  )
     .replace(/\s+/gu, ' ')
     .trim();
 }
@@ -963,15 +987,20 @@ async function deliveryAnswer(
 }
 
 const DELIVERY_TALK =
-  /\b(?:deliver\w*|delivery|ship\w*|dispatch\w*|courier|pahunch\w*|aayega|aaega|milega|milegi)\b|डिलीवरी|डिलिवरी|पहुँच|पहुंच/iu;
+  /\b(?:deliver\w*|delivery|arriv\w*|ship\w*|dispatch\w*|courier|pahunch\w*|aayega|aayegi|aaega|milega|milegi)\b|डिलीवरी|डिलिवरी|पहुँच|पहुंच/iu;
 const DAYS_TALK =
   /\b\d+(?:\s*[-–]\s*\d+)?\s*(?:days?|din|hours?|hrs?)\b|\b(?:tomorrow|kal|same[- ]day|next[- ]day|overnight)\b|दिन|कल|घंटे/iu;
 const CLAUSE = /(?<=[;,])\s+|\s+(?:and|but|aur|lekin)\s+/iu;
+const PRICE = /(?:₹|\brs\.?|\binr)\s?\d/iu;
+/** The words that say how or when it comes, up to the end of the clause: "delivered in 2 days", "arrives in 3 days", "aayega 2 din mein". */
+const DELIVERY_PHRASE =
+  /\s*(?:(?:and|aur)\s+)?\b(?:(?:is|are|will\s+be|gets?|hogi|hoga|hoti)\s+)?(?:delivered|delivery|arrives?|arriving|ships?|shipped|dispatch\w*|pahunch\w*|aayega|aayegi|aaega|milega|milegi)\b[^.!?;,।]*/iu;
 
 /**
- * The model's reply with the PIN's real delivery answer in it. A sentence or clause of the model that already talks about
- * delivery time (or about this PIN's delivery) is replaced by it, so the reply never says it twice and never contradicts it;
- * the rest of the model's words stay. Nothing about delivery in the reply: the answer goes after it.
+ * The model's reply with the PIN's real delivery answer in it. A sentence or clause of the model that already talks about delivery
+ * time (or about this PIN's delivery) is replaced by it, so the reply never says it twice and never contradicts it; the rest of the
+ * model's words stay, and a clause with a price keeps its price (only the delivery phrase is cut). Nothing about delivery in the
+ * reply: the answer goes after it.
  */
 export function withDeliveryAnswer(text: string, answer: string, pin: string): string {
   const talks = (x: string) =>
@@ -985,7 +1014,12 @@ export function withDeliveryAnswer(text: string, answer: string, pin: string): s
     }
     const rest = sentence
       .split(CLAUSE)
-      .filter((c) => !talks(c))
+      .flatMap((c) => {
+        if (!talks(c)) return [c];
+        // A price is never lost: only the delivery phrase goes.
+        const cut = PRICE.test(c) ? c.replace(DELIVERY_PHRASE, '').trim() : '';
+        return PRICE.test(cut) ? [cut] : [];
+      })
       .join(' ')
       .replace(/[\s;,]+$/u, '');
     if (rest.trim() !== '') out.push(/[.!?।]$/u.test(rest) ? rest : `${rest}.`);

@@ -4,7 +4,7 @@
  * same on WhatsApp and the website, and no other rule may remove or replace it.
  */
 import { describe, expect, it } from 'vitest';
-import { asksIfBot, identityReply } from '../src/assistant/identity';
+import { asksIfBot, identityOnly, identityReply } from '../src/assistant/identity';
 import { finalizeOutgoing } from '../src/assistant/outgoing';
 
 const YES = [
@@ -64,6 +64,19 @@ const NO = [
   'kaun si battery lagegi',
   'बैटरी कौन सी लगेगी',
   'insaan ka naam nahi pata, battery chahiye',
+  'is this real?',
+  'is this a real product',
+  'is that a real offer',
+  'are you a real workshop',
+  'is it a computer part',
+  'is this an automatic?',
+  'is this automatic or manual gearbox oil',
+  'ye machine kaisi hai?',
+  'ye machine kaisi lagegi',
+  'kya main kisi insaan se baat kar sakta hu',
+  'क्या मैं किसी इंसान से बात कर सकता हूँ',
+  'is this program free',
+  'is this AI-tested',
 ];
 
 describe('asksIfBot', () => {
@@ -109,5 +122,29 @@ describe('identityReply', () => {
           expect(out.text).toBe(text);
           expect(out.fixes).toEqual([]);
         }
+  });
+});
+
+describe('identityOnly: the question is all there is (review 2026-12-16)', () => {
+  it.each([
+    'are you a bot?',
+    'are you a bot or a person?',
+    'aap bot ho ya insaan?',
+    'क्या आप बॉट हैं?',
+    'bhai are you a bot',
+    'who is this?',
+  ])('"%s" is only the identity question', (q) => {
+    expect(asksIfBot(q)).toBe(true);
+    expect(identityOnly(q)).toBe(true);
+  });
+  it.each([
+    "are you a bot? my order hasn't arrived",
+    'are you a bot or a person? I want a refund',
+    'are you a bot? which battery for my Swift',
+    'क्या आप बॉट हैं? मेरा ऑर्डर नहीं आया',
+    'aap bot ho? mera order abhi tak nahi aaya',
+  ])('"%s" has more in it', (q) => {
+    expect(asksIfBot(q)).toBe(true);
+    expect(identityOnly(q)).toBe(false);
   });
 });

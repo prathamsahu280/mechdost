@@ -104,7 +104,9 @@ const SELF_UNABLE =
 const TOOL_TAIL = /\s+(?:with|using|via|through|by)\s+(?:a|an|the|my)\s+tools?\b(?=\s*[,.;!?]|$)/iu;
 /** A lead-in that cites the assistant's inputs ("Based on the context given above, ...") and the result-style lead-in. */
 const LEADS: readonly RegExp[] = [
-  /^(?:(?:also|and|but|so),?\s+)?(?:based on|according to|as per|from|using|given)\s+(?:the\s+)?(?:(?:above|provided|given)\s+)*(?:context|tool\s+results?|instructions)(?:\s+(?:provided|given|above|so\s+far))*\s*,\s*/iu,
+  /^(?:(?:also|and|but|so),?\s+)?(?:based on|according to|as per|from|using|given)\s+(?:the\s+)?(?:(?:above|provided|given)\s+)*(?:context|tool\s+results?|instructions)(?:\s+(?:provided|given|above|so\s+far))*\s*,?\s*(?=\S)/iu,
+  /^(?:main\s+)?(?:system\s+prompt|context|instructions)\s+ke\s+(?:hisaab|anusaar|mutabik)\s+se\s*,?\s*/iu,
+  /^(?:मैं\s+)?(?:सिस्टम\s+प्रॉम्प्ट|संदर्भ)\s+के\s+(?:अनुसार|मुताबिक)[,\s]*/u,
   /^(?:the\s+)?(?:function|tool)\s+(?:call\s+)?(?:results?|outputs?|responses?)\s+(?:shows?|says?|returned|gives?|lists?|indicates?)\s+(?:that\s+)?/iu,
   /^(?:upar\s+(?:diye\s+gaye\s+)?)?context\s+(?:ke\s+)?(?:hisaab|anusaar|mutabik)\s+(?:se\s+)?,?\s*/iu,
   /^(?:ऊपर\s+दिए\s+(?:गए\s+)?)?(?:संदर्भ|कॉन्टेक्स्ट)\s+के\s+(?:अनुसार|मुताबिक)[,\s]*/u,
@@ -114,6 +116,12 @@ const WARNING =
   /\b(?:fit|fits|fitting|safety|safe|unsafe|danger\w*|mechanic|stop driving|warning|manual|brakes?|do not drive|don'?t drive)\b|मैकेनिक|सुरक्षा|खतरा|खतरनाक|फिट|ब्रेक/iu;
 const FILLER = /^(?:also|and|but|so|aur|toh|to|and also)$/iu;
 const CONNECTIVE_LEAD = /^(?:also|and|but|so|aur|toh)\b,?\s+/iu;
+const PRICE_IN = /(?:₹|\brs\.?|\binr)\s?\d/iu;
+/** The text with every internal phrase taken out (a clause with a price keeps what is left). */
+const stripInternal = (text: string): string =>
+  INTERNAL.reduce((t, re) => t.replace(new RegExp(re.source, `${re.flags.replace('g', '')}g`), ' '), text)
+    .replace(/\s+/gu, ' ')
+    .trim();
 const CAP = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 /**
@@ -142,17 +150,20 @@ export function cutInternal(sentence: string): string | null {
       if (/(?:verify|check|confirm|validate|look up)(?:\s+(?:this|that|it))?$/iu.test(text)) return [];
     }
     if (text === '' || FILLER.test(text)) return [];
-    if (INTERNAL.some((re) => re.test(text))) return [];
+    if (INTERNAL.some((re) => re.test(text))) {
+      // A clause with a price is never lost: only the internal phrase goes.
+      if (!PRICE_IN.test(text)) return [];
+      text = stripInternal(text);
+      if (!PRICE_IN.test(text)) return [];
+    }
     return [{ text, sep: c.sep }];
   });
   if (kept.length === 0) {
     // Nothing left: a fit, safety or mechanic warning is kept in plain words, anything else goes.
     if (!WARNING.test(sentence)) return null;
-    const plain = INTERNAL.reduce(
-      (t, re) => t.replace(new RegExp(re.source, `${re.flags.replace('g', '')}g`), ' '),
-      body,
-    )
-      .replace(/\s+/gu, ' ')
+    const plain = stripInternal(body)
+      .replace(/^(?:based on|according to|as per|from|using|given)\s+(?:the\s+)?(?:above\s+)?/iu, '')
+      .replace(/\bthe\s+above\s+(?=the\b)/giu, '')
       .replace(/^[\s,;]+|[\s,;]+$/gu, '');
     return plain.split(/\s+/u).length >= 3 ? `${CAP(plain)}${end}` : null;
   }

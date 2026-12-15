@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { partNumberCandidates, personalIdTokens, stripPersonalIds } from '../src/assistant/part-numbers';
-import { productQueryOf } from '../src/assistant/answer';
+import { productQueryOf, scrubQuery, withDeliveryAnswer } from '../src/assistant/answer';
 
 const nums = (t: string) => partNumberCandidates(t).numbers;
 
@@ -192,5 +192,37 @@ describe('the search query never carries a phone or personal number (review 2026
     const q = productQueryOf(text, []) ?? '';
     expect(q).toMatch(/6203/u);
     expect(q).not.toMatch(/\d{4}[\s-]?\d{2,}[\s-]?\d{2,}|\d{10}|@|98765|9876/u);
+  });
+});
+
+describe('personal numbers with their introducing words are never offered (review 2026-12-16)', () => {
+  it.each(['no.9876543210', 'num:9876543210', '9876-5432-10', 'mob.9876543210', 'ph:98765-43210'])(
+    '"%s"',
+    (text) => {
+      expect(personalIdTokens(text)).toEqual([]);
+    },
+  );
+  it('words like "contact" stay when no number follows: "contact cleaner" is still searchable', () => {
+    expect(scrubQuery('contact cleaner')).toBe('contact cleaner');
+    expect(scrubQuery('bearing 6203 contact 9876543210')).not.toMatch(/9876|contact/u);
+  });
+});
+
+describe('the delivery answer replaces only the delivery phrase, never a price (review 2026-12-16, F2)', () => {
+  const answer = 'We deliver to 560001 by courier.';
+  it.each([
+    ['Exide 35Ah Rs 4321 delivered in 2 days.', /Rs 4321/u, /2 days/u],
+    ['Exide 35Ah ₹4,321 arrives in 3 days, and it fits the Swift.', /₹4,321.*fits the Swift/u, /3 days/u],
+    ['Exide 35Ah Rs 4321 aayega 2 din mein.', /Rs 4321/u, /2 din/u],
+  ])('%s', (text, keeps, drops) => {
+    const out = withDeliveryAnswer(text, answer, '560001');
+    expect(out).toMatch(keeps);
+    expect(out).not.toMatch(drops);
+    expect(out).toContain(answer);
+  });
+  it('a delivery sentence with no price is replaced whole', () => {
+    expect(
+      withDeliveryAnswer('Fits the Activa. It arrives in 2 days. Anything else?', answer, '560001'),
+    ).toBe(`Fits the Activa. ${answer} Anything else?`);
   });
 });

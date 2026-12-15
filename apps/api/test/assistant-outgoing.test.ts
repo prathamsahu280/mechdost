@@ -574,6 +574,25 @@ describe('only the internal clause is cut; caveats, safety words and prices stay
     expect(out).toMatch(/mechanic/u);
     expect(out).not.toMatch(/tool result/u);
   });
+  it('"Based on the context given above the brake is unsafe." is a clean sentence', () => {
+    expect(run('Based on the context given above the brake is unsafe.')).toBe('The brake is unsafe.');
+  });
+  it('a Hinglish clause that cites the system prompt keeps its price', () => {
+    const out = run('Main system prompt ke hisaab se Rs 4321 hai, aur ye 35Ah ki battery hai.', {
+      style: 'hinglish',
+    });
+    expect(out).toMatch(/₹4,321/u);
+    expect(out).toMatch(/35Ah ki battery hai/u);
+    expect(out).not.toMatch(/system prompt|hisaab/iu);
+  });
+  it('a clause with internal talk and a price keeps the price', () => {
+    const out = run(
+      'The tool result says the Exide Mileage 35Ah is ₹4,321, check the fit with your mechanic.',
+    );
+    expect(out).toMatch(/₹4,321/u);
+    expect(out).toMatch(/mechanic/u);
+    expect(out).not.toMatch(/tool result/u);
+  });
   it('a price in a sentence with internal talk is never lost', () => {
     const out = run('Exide Mileage 35Ah costs ₹4,321, which I could not verify with a tool.');
     expect(out).toMatch(/₹4,321/u);

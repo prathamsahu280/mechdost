@@ -103,8 +103,15 @@ const PURE_PHONE = /^(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}$/u;
  * A phone number or an Aadhaar-style run in any form is never a lookup: 12 digits in a row, a country-code phone, a phone with
  * a scheme (`tel:`, `wa.me/`, `whatsapp`) or with letters glued to it ("ph9876543210"). Review 2026-12-16.
  */
-const PHONE_LIKE =
-  /^(?:https?:\/\/)?(?:tel:|wa\.me\/|whatsapp|mob(?:ile)?:?|ph(?:one)?:?|call:?|contact:?)?\+?(?:91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?:\?.*)?$|^\d{12}$/iu;
+const PHONE_WORDS = /https?|tel|wa\.me|whatsapp|mobile|mob|phone|ph|call|contact|number|num|no|text|hi/gu;
+function phoneLike(raw: string): boolean {
+  const letters = raw
+    .toLowerCase()
+    .replace(PHONE_WORDS, '')
+    .replace(/[^a-z]/gu, '');
+  const digits = raw.replace(/\?.*$/u, '').replace(/\D/gu, '');
+  return letters === '' && (/^(?:91)?[6-9]\d{9}$/u.test(digits) || /^\d{12}$/u.test(digits));
+}
 
 /**
  * Tokens of the message that look like a personal id (a PAN, an IFSC, a long digit run, grouped digits) and would be stripped,
@@ -121,7 +128,7 @@ export function personalIdTokens(text: string): string[] {
       token.length > 40 ||
       token.includes('@') ||
       PURE_PHONE.test(token) ||
-      PHONE_LIKE.test(raw)
+      phoneLike(raw)
     )
       continue;
     if (stripPersonalIds(token).trim() !== token) out.push(token);

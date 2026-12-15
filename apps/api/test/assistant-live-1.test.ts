@@ -9,7 +9,7 @@ import type { AssistantModel, ModelReply } from '../src/assistant/provider';
 import type { AssistantData } from '../src/assistant/tools';
 import type { AiMeter } from '../src/ai-usage/meter';
 import { buildSystemPrompt } from '../src/assistant/knowledge';
-import { ensureUser } from '@mechdost/db/repo';
+import { ensureUser, getCompany, saveCompany } from '@mechdost/db/repo';
 import { bearer, buildApp, testDb } from './helpers';
 
 type Step = { text: string } | { tool: string; input?: unknown };
@@ -98,6 +98,7 @@ async function setup(script: Step[], hits: (typeof BATTERY)[] = [BATTERY]) {
 }
 interface Answer {
   reply: string;
+  handoff: boolean;
   kind: string;
   cards: { href: string }[];
   links: { id: string; href: string; label: string }[];
@@ -246,6 +247,29 @@ describe('review 2026-12-16: the bot says what it is', () => {
   });
 });
 
+describe('review 2026-12-16: the identity line comes first, the real answer follows', () => {
+  it.each(["are you a bot? my order hasn't arrived", 'are you a bot or a person? I want a refund'])(
+    '"%s": the honest line, then the normal trouble and hand-off handling',
+    async (q) => {
+      const t = await setup([{ text: 'I am sorry about that. Contact support on WhatsApp: 7978776551.' }]);
+      const body = await ask(t, [{ role: 'user', text: q }]);
+      expect(body.reply).toMatch(
+        /^I'm the MechDost virtual assistant, an automated assistant and not a human\./u,
+      );
+      expect(body.reply).toMatch(/Contact support on WhatsApp/u);
+      expect(body.handoff).toBe(true);
+      expect(t.model.calls).toHaveLength(1);
+    },
+  );
+  it('a real question next to it is answered after the identity line', async () => {
+    const t = await setup([{ text: 'Exide Mileage 35Ah fits the Swift and is available to order.' }]);
+    const body = await ask(t, [{ role: 'user', text: 'are you a bot? which battery for my Swift' }]);
+    expect(body.reply).toMatch(/^I'm the MechDost virtual assistant/u);
+    expect(body.reply).toContain('Exide Mileage 35Ah fits the Swift');
+    expect(body.cards.length).toBeGreaterThan(0);
+  });
+});
+
 describe('review 2026-12-16: one PIN, one delivery sentence', () => {
   it('a six-digit part number is not a PIN: "bearing 628901 delivery kab tak?" gets no delivery answer for 628901', async () => {
     const t = await setup([{ text: 'Bearing 6289 ke liye gaadi ka naam bataiye.' }]);
@@ -261,5 +285,38 @@ describe('review 2026-12-16: one PIN, one delivery sentence', () => {
     expect(body.reply).not.toMatch(/3 days/u);
     expect(body.reply.match(/deliver/giu)?.length ?? 0).toBeLessThanOrEqual(2);
     expect(body.reply).toContain('Anything else?');
+  });
+});
+
+describe('review 2026-12-16: the support phone edited in the admin settings is the one in the identity reply', () => {
+  it('shows the phone from the company details, and the built-in one when none is set', async () => {
+    const db = await testDb();
+    const staff = await ensureUser(db, {
+      firebaseUid: 'live1-staff',
+      phone: '+919844444444',
+      email: null,
+      emailVerified: false,
+    });
+    const before = await getCompany(db);
+    await saveCompany(db, {
+      details: { supportPhone: '9999911111' },
+      expectedVersion: before.version,
+      staffUserId: staff.id,
+    });
+    try {
+      const t = await setup([{ text: 'ok' }]);
+      const body = await ask(t, [{ role: 'user', text: 'are you a bot?' }]);
+      expect(body.reply).toContain('9999911111');
+      expect(body.reply).not.toContain('7978776551');
+    } finally {
+      const now = await getCompany(db);
+      await saveCompany(db, {
+        details: { supportPhone: '' },
+        expectedVersion: now.version,
+        staffUserId: staff.id,
+      });
+    }
+    const t2 = await setup([{ text: 'ok' }]);
+    expect((await ask(t2, [{ role: 'user', text: 'are you a bot?' }])).reply).toContain('7978776551');
   });
 });
