@@ -1,4 +1,4 @@
-import { scoreIndexItem, type VehicleIndexItem } from '@mechdost/shared/vehicle-index';
+import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { pincodeIn } from './delivery';
 import { normaliseSpoken, type PartGuess } from './part-kind';
 import { partNumberCandidates } from './part-numbers';
@@ -113,10 +113,41 @@ const tokens = (text: string): string[] =>
     .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter((w) => w !== '');
 
-/** The catalogue model the text names ("Hero Splendor"), or null. Exact model or alias matches only (score 100). */
+/** At most this many of the latest customer messages are read, and this many characters of each (a sender cannot stall the worker). */
+const MAX_TEXTS = 8;
+const MAX_CHARS = 200;
+const MAX_TOKENS = 40;
+
+const phraseOf = (text: string): string => tokens(text).join(' ');
+
+/**
+ * One lookup per vehicle index (built once, cached on the array the data layer caches): every spelling of a model (name, Hindi
+ * name, aliases, with and without its make) to its label "Hero Splendor". Exact matches only; the first model of a spelling wins
+ * (the index is already ordered popular first).
+ */
+const LOOKUPS = new WeakMap<readonly VehicleIndexItem[], Map<string, string>>();
+function lookupOf(items: readonly VehicleIndexItem[]): Map<string, string> {
+  let map = LOOKUPS.get(items);
+  if (map) return map;
+  map = new Map();
+  for (const item of items) {
+    const label = `${item.make} ${item.name}`;
+    const makes = [item.make, item.makeHi ?? '', ...item.makeAliases];
+    for (const model of [item.name, item.nameHi ?? '', ...item.aliases]) {
+      const m = phraseOf(model);
+      if (m === '') continue;
+      for (const phrase of [m, ...makes.map((k) => phraseOf(`${k} ${model}`))])
+        if (!map.has(phrase)) map.set(phrase, label);
+    }
+  }
+  LOOKUPS.set(items, map);
+  return map;
+}
+
+/** The catalogue model the text names ("Hero Splendor"), or null. Exact model or alias matches only. */
 export function findVehicle(items: readonly VehicleIndexItem[], text: string): string | null {
-  const words = tokens(text.slice(0, 300));
-  let best: { label: string; len: number } | null = null;
+  const lookup = lookupOf(items);
+  const words = tokens(text.slice(0, MAX_CHARS)).slice(0, MAX_TOKENS);
   for (let size = 3; size >= 1; size -= 1) {
     for (let i = 0; i + size <= words.length; i += 1) {
       const window = words.slice(i, i + size);
@@ -125,21 +156,11 @@ export function findVehicle(items: readonly VehicleIndexItem[], text: string): s
       // One short plain word ("ace", "city") is a chat word more often than a model; it needs its make beside it.
       if (size === 1 && q.length < 4 && !/\d/u.test(q) && !/[ऀ-ॿ]/u.test(q)) continue;
       if (size > 1 && NOT_VEHICLE.has(window[0] ?? '') && NOT_VEHICLE.has(window.at(-1) ?? '')) continue;
-      let top: VehicleIndexItem | null = null;
-      let topScore = 0;
-      for (const item of items) {
-        const score = scoreIndexItem(item, q);
-        if (score > topScore) {
-          top = item;
-          topScore = score;
-        }
-      }
-      if (top && topScore >= 100 && (!best || size > best.len))
-        best = { label: `${top.make} ${top.name}`, len: size };
+      const label = lookup.get(q);
+      if (label) return label;
     }
-    if (best) break;
   }
-  return best?.label ?? null;
+  return null;
 }
 
 const POSITIONS: readonly [NonNullable<ThreadFacts['position']>, RegExp][] = [
@@ -156,7 +177,8 @@ const ENGINES: readonly [NonNullable<ThreadFacts['engine']>, RegExp][] = [
   ['bike', /\b(?:bike|scooter|scooty|motorcycle|2w|two[- ]wheeler)\b|बाइक|स्कूटर|स्कूटी/iu],
 ];
 
-export function threadFacts(userTexts: readonly string[], items: readonly VehicleIndexItem[]): ThreadFacts {
+export function threadFacts(allTexts: readonly string[], items: readonly VehicleIndexItem[]): ThreadFacts {
+  const userTexts = allTexts.slice(-MAX_TEXTS).map((t) => t.slice(0, MAX_CHARS));
   const all = userTexts.join('\n');
   const spoken = normaliseSpoken(all);
   let vehicle: string | null = null;

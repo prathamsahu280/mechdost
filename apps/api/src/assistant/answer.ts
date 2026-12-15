@@ -421,8 +421,18 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     // model, never a flat denial. A second miss on the same part skips the model: the website and the way to a person.
     const userTexts = input.turns.filter((m) => m.role === 'user').map((m) => m.text);
     const vehicleItems = await (deps.data.vehicleIndex?.() ?? Promise.resolve([])).catch(() => []);
+    // The thread's facts and part guess are worked out once per message, from a bounded number of recent texts.
+    let threadMemo: ThreadFacts | null = null;
+    const getThread = (): ThreadFacts => (threadMemo ??= threadFacts(userTexts, vehicleItems));
+    let guessMemo: { value: PartGuess | null } | null = null;
     const threadGuess = (): PartGuess | null =>
-      userTexts.map((t) => guessPartKind(t)).findLast((g) => g !== null) ?? null;
+      (guessMemo ??= {
+        value:
+          userTexts
+            .slice(-8)
+            .map((t) => guessPartKind(t.slice(0, 200)))
+            .findLast((g) => g !== null) ?? null,
+      }).value;
     if (productQuery !== null && !(pre && pre.cards.length > 0)) {
       const guess = threadGuess();
       const hint = categoryHintOf(productQuery);
@@ -448,7 +458,7 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
         near,
         link,
         saved: v ? `${v.make} ${v.model}`.slice(0, 40) : null,
-        facts: threadFacts(userTexts, vehicleItems),
+        facts: getThread(),
       };
     }
     if (miss?.second) {
@@ -497,7 +507,7 @@ catalogue already searched for this message (search_products result; call search
       pre && pre.cards.length > 0
         ? specSearchContext(
             threadGuess(),
-            threadFacts(userTexts, vehicleItems),
+            getThread(),
             facts?.vehicles[0] ? `${facts.vehicles[0].make} ${facts.vehicles[0].model}`.slice(0, 40) : null,
           )
         : null;
@@ -591,7 +601,7 @@ catalogue already searched for this message (search_products result; call search
         saved: facts?.vehicles[0]
           ? `${facts.vehicles[0].make} ${facts.vehicles[0].model}`.slice(0, 40)
           : null,
-        facts: threadFacts(userTexts, vehicleItems),
+        facts: getThread(),
       };
     }
     const missed = miss !== null && (!found || denies || nearOnly) && !marked && r.outcome !== 'refused';
