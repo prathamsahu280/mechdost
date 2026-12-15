@@ -44,7 +44,7 @@ import {
   websiteLink,
   type WebsiteLink,
 } from './unmatched';
-import { looksLikeProductQuery, productWordsIn } from './presearch';
+import { looksLikeProductQuery } from './presearch';
 import { categoryOfSearch, namedBrands, productSearchWords } from './search-words';
 import { productListBody } from './list-body';
 import { withDeadline } from '../notify/deadline';
