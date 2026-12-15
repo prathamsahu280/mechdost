@@ -8,6 +8,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { CONSENT_NOTICE_VERSION } from '@mechdost/shared/privacy';
 import { auditProductName } from './state-audit/api-mode/audit-products.ts';
 import { AUDIT_API_ORIGIN, mockFirebase, persistedUser } from './state-audit/api-mode/session.ts';
 
@@ -165,7 +166,11 @@ async function boot(page: Page, server: Server, opts: Boot = {}): Promise<void> 
     },
     {
       'mechdost-theme': theme,
-      'mechdost-consent': JSON.stringify({ v: 1, essential: true, analytics: false, marketing: false }),
+      'mechdost-consent': JSON.stringify({
+        analytics: false,
+        version: CONSENT_NOTICE_VERSION,
+        at: '2026-11-01T00:00:00.000Z',
+      }),
       ...(role
         ? {
             'mechdost-demo-session': JSON.stringify([{ accountId, signedInAt: new Date(NOW).toISOString() }]),
