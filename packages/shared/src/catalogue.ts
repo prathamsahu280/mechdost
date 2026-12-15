@@ -36,6 +36,11 @@ export const CatalogueOfferSchema = z.object({
   kind: z.enum(['shop', 'on_order']).optional(),
   leadDaysMin: z.number().int().nullable().optional(),
   leadDaysMax: z.number().int().nullable().optional(),
+  /**
+   * The city's own name (in the reader's language) when this shop offer is 1 day in the admin's selected PIN codes, else null.
+   * The API decides; the PIN codes themselves are never sent. Absent from an older API = not marked.
+   */
+  oneDayCity: z.string().nullable().optional(),
 });
 
 export const CataloguePhotoSchema = z.object({

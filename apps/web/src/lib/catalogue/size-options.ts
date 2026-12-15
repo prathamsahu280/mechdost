@@ -1,7 +1,14 @@
 import { unitPrice } from '@mechdost/shared/product-attributes';
 import type { SizeOption } from '@/components/catalogue/size-buy-box';
 import { discountPercent } from '@/lib/format';
-import type { VariantView } from './view';
+import { deliveryLine, type DeliveryLine, type VariantView } from './view';
+
+function deliveryWords(line: DeliveryLine, text: SizeText): string | null {
+  if (line === null) return null;
+  if (line.kind === 'on_order') return text.deliveryOnOrder(line.min, line.max);
+  if (line.kind === 'one_day') return text.deliveryOneDay(line.city);
+  return text.delivery(line.days);
+}
 
 /** The translators and formatters the page hands in (the picker itself ships no i18n runtime). */
 export interface SizeText {
@@ -16,6 +23,8 @@ export interface SizeText {
   onRequest: string;
   outOfStock: string;
   delivery: (days: number) => string;
+  /** "Delivery in 1 day in selected {city} PIN codes": the API marked the offer (founder 2026-12-15). */
+  deliveryOneDay: (city: string) => string;
   /** Sell on order (2026-12-09): "Ships after confirmation, usually N-M days". */
   deliveryOnOrder: (min: number, max: number) => string;
   askHref: (label: string) => string;
@@ -43,13 +52,7 @@ export function sizeOptions(variants: readonly VariantView[], text: SizeText): S
       unitText: unit ? text.unit(unit.per, unit.paise) : null,
       mrpOnlyText: !hasPrice && v.mrpPaise !== null && v.mrpPaise > 0 ? text.mrpOnly(v.mrpPaise) : null,
       availabilityText: hasPrice ? text.inStock : v.priceOnRequest ? text.onRequest : text.outOfStock,
-      deliveryText: !hasPrice
-        ? null
-        : v.onOrder
-          ? text.deliveryOnOrder(v.onOrder.minDays, v.onOrder.maxDays)
-          : v.leadDays !== null
-            ? text.delivery(v.leadDays)
-            : null,
+      deliveryText: hasPrice ? deliveryWords(deliveryLine(v), text) : null,
       onOrder: hasPrice && v.onOrder !== undefined && v.onOrder !== null,
       askHref: text.askHref(v.label),
     };

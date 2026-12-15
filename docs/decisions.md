@@ -7263,3 +7263,7 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 ## 2026-12-16 - Assistant review round 4 (final review of 7dc949726)
 
 - The customer's PIN is computed once per reply (newest message wins) and passed to both the answer and the last outgoing check. The "trim to the last whole sentence" rule is removed (it broke normal text); the cut-off seen in conversation 12 was a written web address, now removed with its introducing word. A product we order in says its real days when no PIN is known. A follow-up promise is cut at the clause, never taking a price, phone number or safety text with it. More upset phrases, and trouble in any of the last three messages, keep sales and the fixed delivery answer away. A 150-reply corpus and a property test guard the output rules.
+
+## 2026-12-16 - "1 day" on the product page
+
+The product page, info button and size picker say "Delivery in 1 day in selected {city} PIN codes" only when the API marks the offer (`oneDayCity`: admin list not empty and a shop's real lead time for those PINs is 1 day). The web never hard-codes days or the city; PIN codes are never shown. "across Chhattisgarh" removed from the delivery string. Spec 02.
