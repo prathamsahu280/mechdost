@@ -245,13 +245,27 @@ export interface ToolOutcome {
   cards: AssistantCard[];
   /** Live data was read (prices, stock, the person's orders): this answer is never learned as a fixed FAQ. */
   liveData: boolean;
-  /** `search_products` only: a product shown is one we order in (sell on order), for which 1 day is never true. */
-  onOrder?: boolean;
+  /** `search_products` only: the range of days of the products shown that we order in (sell on order); 1 day is never true for them. */
+  onOrder?: { min: number; max: number } | null;
   /** `search_products` only: the products came from the exact part number or SKU lookup, not from words. */
   exact?: boolean;
 }
 
 /** "1 day", "2 days" or "2-4 days" for a hit's delivery, or null when the offer carries none. */
+/** The days range of the products among `hits` that we order in, or null. */
+export function onOrderRange(
+  hits: readonly Pick<ProductHit, 'deliveryKind' | 'leadDaysMin' | 'leadDaysMax'>[],
+): { min: number; max: number } | null {
+  const ranges = hits.flatMap((h) =>
+    h.deliveryKind === 'on_order' && typeof h.leadDaysMin === 'number' && typeof h.leadDaysMax === 'number'
+      ? [{ min: h.leadDaysMin, max: h.leadDaysMax }]
+      : [],
+  );
+  return ranges.length === 0
+    ? null
+    : { min: Math.min(...ranges.map((r) => r.min)), max: Math.max(...ranges.map((r) => r.max)) };
+}
+
 export function deliveryText(
   h: Pick<ProductHit, 'deliveryKind' | 'leadDays' | 'leadDaysMin' | 'leadDaysMax'>,
 ) {
@@ -358,7 +372,7 @@ export async function runTool(
         })),
         liveData: true,
         exact: exact.length > 0,
-        onOrder: hits.some((h) => h.deliveryKind === 'on_order'),
+        onOrder: onOrderRange(hits),
       };
     }
     case 'find_workshops': {

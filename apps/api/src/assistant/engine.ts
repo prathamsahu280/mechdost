@@ -37,8 +37,8 @@ export interface EngineResult {
   liveData: boolean;
   /** A search answered from the exact part number or SKU lookup. */
   exact: boolean;
-  /** A product shown is one we order in (sell on order). */
-  onOrder: boolean;
+  /** The days range of a product shown that we order in (sell on order), else null. */
+  onOrder: { min: number; max: number } | null;
   costMicroPaise: number;
 }
 
@@ -64,7 +64,7 @@ export async function runAssistant(
   const cards: AssistantCard[] = [];
   let liveData = false;
   let exact = false;
-  let onOrder = false;
+  let onOrder: { min: number; max: number } | null = null;
   let cost = 0;
   let lastModel = model.model;
   for (let round = 0; ; round++) {
@@ -109,7 +109,10 @@ export async function runAssistant(
           cards.push(...r.cards);
           liveData ||= r.liveData;
           exact ||= r.exact ?? false;
-          onOrder ||= r.onOrder ?? false;
+          if (r.onOrder)
+            onOrder = onOrder
+              ? { min: Math.min(onOrder.min, r.onOrder.min), max: Math.max(onOrder.max, r.onOrder.max) }
+              : r.onOrder;
           return { type: 'tool_result' as const, tool_use_id: call.id, content: r.content };
         } catch {
           return {

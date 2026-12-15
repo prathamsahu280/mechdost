@@ -8,6 +8,7 @@ import {
   type AssistantTool,
   type ReplyStyle,
 } from '@mechdost/shared/assistant';
+import { hasTrouble } from '@mechdost/shared/assistant-sales';
 import { resolvePageLinks, wantsToOpenPage, type AssistantPageLink } from '@mechdost/shared/assistant-pages';
 import { EMAIL_SUPPORT_PHONE } from '@mechdost/shared/email-layout';
 import en from '@mechdost/shared/i18n/en.json';
@@ -31,8 +32,8 @@ import {
 import { asksDelivery, deliveryReply, pincodeIn, type DeliveryKind } from './delivery';
 import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
 import { nextQuestion, threadFacts, type ThreadFacts } from './thread-facts';
-import { customerPin, hasOneDayClaim } from './outgoing';
-import { partNumberCandidates } from './part-numbers';
+import { customerPinOf, hasOneDayClaim } from './outgoing';
+import { partNumberCandidates, personalIdTokens } from './part-numbers';
 import {
   admitsMiss,
   unmatchedFallback,
@@ -88,6 +89,8 @@ export interface AnswerInput {
   partnerRoles: readonly string[];
   navRoles: readonly NavRole[];
   requestId?: string;
+  /** The customer's PIN worked out once by the caller (the thread's newest, else the saved one); null = none known. */
+  pin?: string | null;
   /** WhatsApp sales mode for this message (`sales.ts`): `on` = may promote, `paused` = must not, absent = off. */
   sales?: 'on' | 'paused';
 }
@@ -131,7 +134,9 @@ export interface AnswerResult {
     guardMode: 'kept' | 'trimmed' | 'asked' | 'replaced';
   };
   /** A product shown is one we order in (sell on order). */
-  onOrder?: boolean;
+  onOrder?: { min: number; max: number } | null;
+  /** The customer's PIN, worked out once (the caller's value, else the thread's newest, else the saved one). */
+  pin?: string | null;
   /** The customer's PIN real delivery answer, when a "1 day" in the words must give way to it. */
   pinReplacement?: string | null;
   /** Set when the reply is the fixed delivery answer (`delivery.ts`): which one. The sign-up invite's reason follows it. */
@@ -214,11 +219,43 @@ const HANDOFF_MARK = /\s*\[\[\s*handoff\s*\]\]\s*/iu;
  * e-mail addresses plain (`neutraliseLinkable`, security review 2026-12-07): on WhatsApp they become tappable links,
  * and only server-built links to our own pages may be sent (prompt-injection safety).
  */
+/**
+ * A written web address goes out of its sentence whole, with the one word that introduced it ("listed on www.x.com for you" →
+ * "listed for you"): removing the address alone left a dangling fragment ("All products", the real cause of the cut-off
+ * conversation 12). A sentence with fewer than three words left is dropped.
+ */
+const INTRO_WORD = /^(?:on|at|from|via|visit|see|check|open|to|in|par|pe|se|पर|में|से)$/iu;
+function withoutAddresses(line: string): string {
+  return line
+    .split(/(?<=[.!?।])\s+/u)
+    .flatMap((sentence) => {
+      if (!/:\/\/|www\./iu.test(sentence.normalize('NFKC'))) return [sentence];
+      const end = /[.!?।]+$/u.exec(sentence.trimEnd())?.[0] ?? '';
+      const words = sentence
+        .replace(/[.!?।]+$/u, '')
+        .split(/\s+/u)
+        .filter((w) => w !== '');
+      const kept: string[] = [];
+      for (const w of words) {
+        if (/:\/\/|www\./iu.test(w.normalize('NFKC'))) {
+          if (INTRO_WORD.test(kept.at(-1) ?? '')) kept.pop();
+          continue;
+        }
+        kept.push(w);
+      }
+      return kept.length >= 3 ? [`${kept.join(' ')}${end || '.'}`] : [];
+    })
+    .join(' ');
+}
+
 export function stripWrittenUrls(text: string): string {
   // Markdown marks go first: a backtick or `**` must not join a host back together after the check.
-  return neutraliseLinkable(
-    toWhatsAppMarks(text.slice(0, NEUTRALISE_MAX)).replace(/\[([^\]\n]{1,200})\]\([^)\s]{0,500}\)/gu, '$1'),
-  )
+  const marked = toWhatsAppMarks(text.slice(0, NEUTRALISE_MAX))
+    .replace(/\[([^\]\n]{1,200})\]\([^)\s]{0,500}\)/gu, '$1')
+    .split('\n')
+    .map(withoutAddresses)
+    .join('\n');
+  return neutraliseLinkable(marked)
     .replace(/[ \t]{2,}/gu, ' ')
     .replace(/\s+([.,!?।])/gu, '$1')
     .trim();
@@ -284,7 +321,9 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     lastPin !== null &&
     last.replace(lastPin, '').trim().length <= 24 &&
     userTurnsSoFar.slice(-2).some((m) => asksDelivery(m.text));
-  if ((asksDelivery(last) || answersPinAsk) && !looksLikeProductQuery(last)) {
+  // Trouble in any of the customer's last three messages (a late or lost order) is a support matter, not a delivery-time question.
+  const recentTrouble = [last, ...userTurnsSoFar.slice(-2).map((m) => m.text)].some((t) => hasTrouble(t));
+  if ((asksDelivery(last) || answersPinAsk) && !looksLikeProductQuery(last) && !recentTrouble) {
     const known = input.userId ? await runtime.userFacts(input.userId) : null;
     const pin =
       lastPin ??
@@ -418,11 +457,8 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     // A part number or SKU in the message goes to the search as written (it is matched exactly first).
     const initialQuery = whatsapp ? productQueryOf(last, input.turns) : null;
     // A code that looks like a personal id ("EXIDE1234A", a grouped tyre code) is a part when the catalogue knows it.
-    const confirmed =
-      whatsapp &&
-      initialQuery === null &&
-      (await confirmedCodes(deps.data, last, ctx).catch(() => [])).length > 0;
-    const productQuery = confirmed ? last.slice(0, 120) : initialQuery;
+    const confirmed = whatsapp && (await confirmedCodes(deps.data, last, ctx).catch(() => [])).length > 0;
+    const productQuery = confirmed ? personalIdTokens(last).join(' ') : initialQuery;
     const pre = productQuery
       ? await withDeadline(2_500, 'assistant_presearch', () =>
           runTool(deps.data, 'search_products', { query: productQuery }, ctx),
@@ -663,8 +699,9 @@ catalogue already searched for this message (search_products result; call search
         : null;
     // The customer's own PIN (or saved one) outside the 1-day list, or a product we order in: a "1 day" in the words is replaced by
     // that PIN's real answer by the last outgoing check.
-    const onOrder = r.onOrder || (pre?.onOrder ?? false);
-    const knownPin = customerPin(userTexts.join('\n')) ?? facts?.pincode ?? input.pincode ?? null;
+    const onOrder = mergeRanges(r.onOrder, pre?.onOrder ?? null);
+    // The customer's PIN is worked out once: the caller's value, else the newest message that holds one, else the saved one.
+    const knownPin = input.pin ?? customerPinOf(userTexts) ?? facts?.pincode ?? input.pincode ?? null;
     const oneDayList = (await runtime.settings()).oneDayPincodes;
     const pinReplacement =
       knownPin !== null &&
@@ -683,6 +720,7 @@ catalogue already searched for this message (search_products result; call search
       id,
       model: r.model,
       onOrder,
+      pin: knownPin,
       pinReplacement,
       kind: page || missed ? 'answer' : 'handoff',
       // On WhatsApp a support mention inside a real answer is not a hand-off (live 2026-12-07: it paused the AI on
@@ -831,4 +869,14 @@ function categoryHintOf(query: string): PartGuess['category'] | null {
   return slug === 'bearings' || slug === 'lubricants' || slug === 'tyres' || slug === 'batteries'
     ? slug
     : null;
+}
+
+/** The union of two days ranges of products we order in (null = none). */
+function mergeRanges(
+  a: { min: number; max: number } | null | undefined,
+  b: { min: number; max: number } | null,
+): { min: number; max: number } | null {
+  if (!a) return b;
+  if (!b) return a;
+  return { min: Math.min(a.min, b.min), max: Math.max(a.max, b.max) };
 }
