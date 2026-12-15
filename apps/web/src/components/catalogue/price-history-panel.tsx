@@ -260,7 +260,7 @@ function Chart({
           date: k === n - 1 ? labels.today : date(point.day),
         })
     : '';
-  const hasPrice = point?.pricePaise != null;
+  const hasPrice = point?.pricePaise !== null && point?.pricePaise !== undefined;
 
   const fromPointer = (clientX: number) => {
     const el = box.current;

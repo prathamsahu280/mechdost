@@ -60,16 +60,16 @@ function fill(records: readonly PriceRecord[], today: string, todayPaise: number
   }
   let i = 0;
   while (i < out.length) {
-    if (out[i]!.pricePaise !== null) {
+    if (out[i]?.pricePaise !== null) {
       i += 1;
       continue;
     }
     let j = i;
-    while (j < out.length && out[j]!.pricePaise === null) j += 1;
+    while (j < out.length && out[j]?.pricePaise === null) j += 1;
     const before = out[i - 1]?.pricePaise ?? null;
     const after = out[j]?.pricePaise ?? null;
     if (before !== null && before === after)
-      for (let k = i; k < j; k++) out[k] = { day: out[k]!.day, pricePaise: before };
+      for (let k = i; k < j; k++) out[k] = { day: addDays(first, k), pricePaise: before };
     i = j;
   }
   return out;
@@ -196,7 +196,7 @@ export function buildPriceHistory(
   const sentence: PriceSentence =
     low === high
       ? span < PRICE_HISTORY_LINE_DAYS
-        ? { kind: 'since', day: filled[0]!.day }
+        ? { kind: 'since', day: filled[0]?.day ?? today }
         : { kind: 'flat', days }
       : todayPaise === low
         ? { kind: 'lowest', days }

@@ -7,7 +7,7 @@ import * as s from '@mechdost/db/schema';
 import { addDays } from '@mechdost/shared/price-history';
 import { istDateString } from '@mechdost/shared/time';
 import { eq } from '@mechdost/db/testing';
-import { buildApp, type ErrorJson } from './helpers';
+import { buildApp } from './helpers';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
 let ids = { variant: '', city: '' };

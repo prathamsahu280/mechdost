@@ -62,16 +62,20 @@ export function chartGeometry(points: readonly PricePoint[], box: ChartBox): Cha
   const runs: ChartRun[] = [];
   let i = 0;
   while (i < points.length) {
-    if (points[i]!.pricePaise === null) {
+    const first = points[i]?.pricePaise ?? null;
+    if (first === null) {
       i += 1;
       continue;
     }
     const start = i;
-    let line = `M${r(x(i))} ${r(y(points[i]!.pricePaise!))}`;
-    let prev = points[i]!.pricePaise!;
+    let line = `M${r(x(i))} ${r(y(first))}`;
+    let prev = first;
     i += 1;
-    while (i < points.length && points[i]!.pricePaise !== null) {
-      const p = points[i]!.pricePaise!;
+    for (
+      let p = points[i]?.pricePaise ?? null;
+      i < points.length && p !== null;
+      p = points[i]?.pricePaise ?? null
+    ) {
       if (p !== prev) line += `H${r(x(i))}V${r(y(p))}`;
       prev = p;
       i += 1;
@@ -83,7 +87,7 @@ export function chartGeometry(points: readonly PricePoint[], box: ChartBox): Cha
       area: `${line}V${r(y(lo))}H${r(x(start))}Z`,
       single: end === start,
       x0: x(start),
-      y0: y(points[start]!.pricePaise!),
+      y0: y(first),
     });
   }
   return { runs, ticks, x, y, plot: { left: PAD.left, right, top: PAD.top, bottom } };

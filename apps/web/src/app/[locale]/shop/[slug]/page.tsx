@@ -149,8 +149,7 @@ export default async function ProductPage({ params }: Props) {
   // Price history (founder 2026-12-15): the default size's records, only when there is a price to compare. A failed or
   // slow read leaves the link out; it never breaks the page.
   const historySku = product.defaultSku ?? product.variants[0]?.sku ?? product.sku ?? '';
-  const historyOn =
-    DATA_MODE === 'api' && historySku !== '' && product.price !== null && product.price !== undefined;
+  const historyOn = DATA_MODE === 'api' && historySku !== '' && product.price !== null;
   const [recent, t, c, r, footer, cmp, w, nav, cartNs, contact, historyInitial, historyLabels] =
     await Promise.all([
       recentLabels(),

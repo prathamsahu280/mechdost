@@ -66,12 +66,17 @@ export function PriceHistoryLink({
     };
   }, [slug, sku]);
 
-  const data = parts(bySku[sku] ?? null);
+  const answer = bySku[sku] ?? null;
+  const data = useMemo(() => parts(answer), [answer]);
   const view = useMemo(
-    () => (data?.live == null ? null : buildPriceHistory(data.records, data.today, data.live, 30)),
+    () =>
+      data?.live === null || data?.live === undefined
+        ? null
+        : buildPriceHistory(data.records, data.today, data.live, 30),
     [data],
   );
-  const lowest = data?.live != null && isLowestIn30Days(data.records, data.today, data.live);
+  const lowest =
+    data?.live !== null && data?.live !== undefined && isLowestIn30Days(data.records, data.today, data.live);
 
   if (!data || !view?.available) return reserve ? <div className="min-h-11" aria-hidden="true" /> : null;
 
@@ -108,7 +113,9 @@ export function PriceHistoryLink({
           live={data.live ?? 0}
           locale={locale}
           labels={labels}
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            setOpen(false);
+          }}
         />
       ) : null}
     </div>
