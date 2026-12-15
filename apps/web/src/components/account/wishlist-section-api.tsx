@@ -269,7 +269,7 @@ function WishlistList() {
           {visible.length > 0 ? (
             <p className="text-sm font-bold text-ink">{t('wishlistCount', { count: visible.length })}</p>
           ) : null}
-          <ul ref={listRef} className="max-w-2xl">
+          <ul ref={listRef} className="max-w-2xl overflow-x-clip">
             {rows.map((i) => {
               const gone = isGone(i.slug);
               const name = productFullName(i.brand, i.name);

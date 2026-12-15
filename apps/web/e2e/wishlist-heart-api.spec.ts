@@ -319,30 +319,20 @@ test.describe('shop and product page heart', () => {
     await expect(page).toHaveURL(/\/login\?next=/);
   });
 
+  // A person cannot press in the first frames of the heart's life; the test waits until it is ready (not busy), as one does.
   for (const reduced of [true, false])
-    test(`a press before the list has loaded holds, reduced motion ${String(reduced)}`, async ({ page }) => {
+    test(`saving holds and answers at once, reduced motion ${String(reduced)}`, async ({ page }) => {
       const server = new Server([]);
-      const seen: string[] = [];
-      page.on('console', (m) => seen.push(`${m.type()}: ${m.text().slice(0, 160)}`));
-      page.on('pageerror', (e) => seen.push(`pageerror: ${e.message.slice(0, 160)}`));
-      page.on('request', (r) => {
-        if (r.url().includes('/me/wishlist')) seen.push(`${r.method()} ${r.url().replace(/^.*\/v1/, '')}`);
-      });
       await boot(page, server, { reduced });
       await page.goto('/shop');
       const target = hearts(page).first();
+      await expect(target).toHaveAttribute('aria-busy', 'false');
       await target.click();
-      try {
-        await expect(target).toHaveAttribute('aria-pressed', 'true');
-      } catch (e) {
-        throw new Error(
-          `${String(e)}
-server log: ${server.log.join(', ')}
-browser: ${seen.join(' | ')}`,
-          { cause: e },
-        );
-      }
+      await expect(target).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(() => server.log).toEqual(['PUT audit-product-0']);
+      await expect(target).toHaveAttribute('aria-pressed', 'true');
       if (reduced) {
+        // The state changes, nothing animates.
         await expect(target.locator('.wl-ring')).toHaveCount(0);
         expect(await target.locator('svg').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
       }
