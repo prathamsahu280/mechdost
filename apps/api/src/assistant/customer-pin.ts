@@ -25,33 +25,33 @@ const OTHER_NUMBER =
 /** Words left beside a lone PIN ("560001 raipur hai"). */
 const SHORT = 24;
 
-/** The PIN one message holds; `unsure` = six digits that could be a PIN or something else; null = none. */
-function pinInMessage(message: string): string | 'unsure' | null {
+/** What one message says about the PIN: `pin` null = six digits that could be a PIN or something else. Null = nothing. */
+type PinReading = { pin: string | null } | null;
+function pinInMessage(message: string): PinReading {
   const t = ascii(message.slice(0, 300));
   const named = [...t.matchAll(AFTER_PIN_WORD)].map((m) => `${m[1] ?? ''}${m[2] ?? ''}`).at(-1);
   const digits = [...t.matchAll(SIX_DIGITS)].map((m) => m[0]);
   // "560001 and 492001 both": two places, not one PIN.
-  if (new Set(named ? [named, ...digits] : digits).size > 1) return 'unsure';
-  if (named) return named;
+  if (new Set(named ? [named, ...digits] : digits).size > 1) return { pin: null };
+  if (named) return { pin: named };
   const pin = digits.at(-1);
   if (pin === undefined) return null;
   const place = PLACE.test(t) || USED_AS_PLACE.test(t);
-  if (OTHER_NUMBER.test(t)) return place ? 'unsure' : null;
-  return place || t.replace(pin, '').trim().length <= SHORT ? pin : 'unsure';
+  if (OTHER_NUMBER.test(t)) return place ? { pin: null } : null;
+  return { pin: place || t.replace(pin, '').trim().length <= SHORT ? pin : null };
 }
 
-function newestPin(messages: readonly string[]): string | 'unsure' | null {
+function newestPin(messages: readonly string[]): PinReading {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
-    const pin = pinInMessage(messages[i] ?? '');
-    if (pin !== null) return pin;
+    const reading = pinInMessage(messages[i] ?? '');
+    if (reading !== null) return reading;
   }
   return null;
 }
 
 /** The PIN the customer wrote, from their messages in order (oldest first): the newest wins; null when none or unsure. */
 export function customerPinOf(messages: readonly string[]): string | null {
-  const pin = newestPin(messages);
-  return pin === 'unsure' ? null : pin;
+  return newestPin(messages)?.pin ?? null;
 }
 
 /**
@@ -62,7 +62,7 @@ export function resolvePin(
   messages: readonly string[],
   ...fallbacks: readonly (string | null | undefined)[]
 ): string | null {
-  const pin = newestPin(messages);
-  if (pin === 'unsure') return null;
-  return pin ?? fallbacks.find((f) => typeof f === 'string' && f !== '') ?? null;
+  const reading = newestPin(messages);
+  if (reading !== null) return reading.pin;
+  return fallbacks.find((f) => typeof f === 'string' && f !== '') ?? null;
 }
