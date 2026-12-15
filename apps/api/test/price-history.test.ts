@@ -78,7 +78,7 @@ describe('price history API', () => {
   it('answers no days while nothing is recorded', async () => {
     const res = await ctx.app.request(URL_OK);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ today, days: [] });
+    expect(await res.json()).toEqual({ today, todayLowPaise: null, days: [] });
   });
 
   it('returns day and price only, today last with the live price, cacheable', async () => {
@@ -95,7 +95,12 @@ describe('price history API', () => {
     const res = await ctx.app.request(URL_OK);
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toContain('public');
-    const body = (await res.json()) as { today: string; days: Record<string, unknown>[] };
+    const body = (await res.json()) as {
+      today: string;
+      todayLowPaise: number | null;
+      days: Record<string, unknown>[];
+    };
+    expect(body.todayLowPaise).toBeNull();
     expect(body.days).toEqual([
       { day: addDays(today, -3), pricePaise: 107000 },
       { day: addDays(today, -2), pricePaise: 108000 },

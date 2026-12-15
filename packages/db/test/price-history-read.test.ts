@@ -51,7 +51,7 @@ afterAll(async () => {
 
 describe('getPackPriceHistory', () => {
   it('no records: no days (no link on the page)', async () => {
-    expect((await read()).days).toEqual([]);
+    expect(await read()).toEqual({ today, todayLowPaise: null, days: [] });
   });
 
   it('returns the recorded days oldest first, then today with the live price; day and price only', async () => {
@@ -64,6 +64,16 @@ describe('getPackPriceHistory', () => {
     expect(last.day).toBe(today);
     expect(last.pricePaise).toBeGreaterThan(0);
     for (const d of h.days) expect(Object.keys(d).sort()).toEqual(['day', 'pricePaise']);
+  });
+
+  it("returns today's own recorded low (null when none), separate from the live price", async () => {
+    expect((await read()).todayLowPaise).toBeNull();
+    await record(0, 30000);
+    const h = await read();
+    expect(h.todayLowPaise).toBe(30000);
+    expect(h.days.at(-1)?.day).toBe(today); // the chart's last point stays the live price
+    expect(h.days.at(-1)?.pricePaise).not.toBe(30000);
+    expect(h.days.filter((d) => d.day === today)).toHaveLength(1);
   });
 
   it('today is the current live price, not the morning record', async () => {

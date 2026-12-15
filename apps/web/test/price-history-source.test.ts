@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchPriceHistory } from '../src/lib/catalogue/price-history-source';
 
-const body = { today: '2026-12-16', days: [{ day: '2026-12-16', pricePaise: 90000 }] };
+const body = { today: '2026-12-16', todayLowPaise: null, days: [{ day: '2026-12-16', pricePaise: 90000 }] };
 
 describe('fetchPriceHistory (server): a slow or failed history never breaks the page', () => {
   beforeEach(() => {

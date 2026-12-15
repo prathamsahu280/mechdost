@@ -84,6 +84,15 @@ describe('lowest price in the last 30 days', () => {
   it('is false for a gap at the very start of the window', () => {
     expect(isLowestIn30Days(run(30, dropped, [30]), TODAY, 90000)).toBe(false);
   });
+  it("is false when today's own recorded low is below the live price (it sold at 90 this morning, 100 now)", () => {
+    const records = run(30, () => 100000);
+    expect(isLowestIn30Days(records, TODAY, 100000, 90000)).toBe(false);
+    // ... but with a higher day somewhere the line is only blocked by today's low:
+    const dropped = run(30, (ago) => (ago > 5 ? 110000 : 100000));
+    expect(isLowestIn30Days(dropped, TODAY, 100000, null)).toBe(true);
+    expect(isLowestIn30Days(dropped, TODAY, 100000, 100000)).toBe(true);
+    expect(isLowestIn30Days(dropped, TODAY, 100000, 99000)).toBe(false);
+  });
   it('is false with no records (city without data)', () => {
     expect(isLowestIn30Days([], TODAY, 90000)).toBe(false);
   });

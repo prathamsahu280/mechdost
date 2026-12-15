@@ -51,24 +51,28 @@ export async function getPackPriceHistory(
       where p.slug = ${input.slug} and v.sku = ${input.sku} and v.status = 'active' and ${productVisible('p')}`),
   );
   if (!pack) throw new NotFoundError('Product not found');
-  if (!(await priceHistoryEnabled(db))) return { today, days: [] };
+  if (!(await priceHistoryEnabled(db))) return { today, todayLowPaise: null, days: [] };
   const [records, live] = await Promise.all([
     db
       .execute(
         sql`
       select day::text as day, min_price_paise from variant_price_daily
       where variant_id = ${pack.id}::uuid and city_id = ${cityId}::uuid and min_price_paise is not null
-        and day >= ${addDays(today, -PRICE_HISTORY_MAX_DAYS)}::date and day < ${today}::date
+        and day >= ${addDays(today, -PRICE_HISTORY_MAX_DAYS)}::date and day <= ${today}::date
       order by day`,
       )
       .then((r) => rowsOf<{ day: string; min_price_paise: unknown }>(r)),
     cityPackPrice(db, cityId, pack.id),
   ]);
-  if (records.length === 0 || live === null) return { today, days: [] };
+  const past = records.filter((r) => r.day < today);
+  const todays = records.find((r) => r.day === today);
+  if (past.length === 0 || live === null) return { today, todayLowPaise: null, days: [] };
   return {
     today,
+    // Today's own record may be lower than the live price (a dip this morning): the page's "lowest" line needs it.
+    todayLowPaise: todays ? num(todays.min_price_paise) : null,
     days: [
-      ...records.map((r) => ({ day: r.day, pricePaise: num(r.min_price_paise) })),
+      ...past.map((r) => ({ day: r.day, pricePaise: num(r.min_price_paise) })),
       { day: today, pricePaise: live },
     ],
   };

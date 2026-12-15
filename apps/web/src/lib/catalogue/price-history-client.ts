@@ -9,8 +9,10 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
  */
 export function readPriceHistory(raw: unknown): PriceHistoryResponse | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const { today, days } = raw as { today?: unknown; days?: unknown };
+  const { today, days, todayLowPaise } = raw as { today?: unknown; days?: unknown; todayLowPaise?: unknown };
   if (typeof today !== 'string' || !DAY.test(today) || !Array.isArray(days) || days.length > 91) return null;
+  const low = todayLowPaise ?? null;
+  if (low !== null && (typeof low !== 'number' || !Number.isSafeInteger(low) || low < 0)) return null;
   const out: PriceHistoryResponse['days'] = [];
   for (const d of days as unknown[]) {
     if (typeof d !== 'object' || d === null) return null;
@@ -19,7 +21,7 @@ export function readPriceHistory(raw: unknown): PriceHistoryResponse | null {
     if (typeof pricePaise !== 'number' || !Number.isSafeInteger(pricePaise) || pricePaise < 0) return null;
     out.push({ day, pricePaise });
   }
-  return { today, days: out };
+  return { today, todayLowPaise: low, days: out };
 }
 
 /** The price history of another size, from the browser (public read); `null` on any failure (the link stays hidden). */

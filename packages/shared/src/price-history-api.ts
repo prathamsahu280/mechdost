@@ -18,6 +18,11 @@ export const PriceHistoryDaySchema = z.object({
 export const PriceHistorySchema = z.object({
   /** Today in India (`YYYY-MM-DD`): the server's day, so a phone with a wrong clock cannot move the 30 days. */
   today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /**
+   * The lowest price recorded for TODAY so far (it may be below the live price: it sold at 90 this morning, 100 now);
+   * null = no record today. The "lowest price in the last 30 days" line needs it to be null or at least the live price.
+   */
+  todayLowPaise: z.number().int().min(0).nullable(),
   days: z.array(PriceHistoryDaySchema).max(PRICE_HISTORY_MAX_DAYS + 1),
 });
 

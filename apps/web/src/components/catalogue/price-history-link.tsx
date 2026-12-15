@@ -12,11 +12,16 @@ type Panel = ComponentType<PriceHistoryPanelProps>;
 /** Splits the API answer into the recorded days and today's live price. */
 function parts(
   data: PriceHistoryResponse | null,
-): { records: PriceRecord[]; live: number; today: string } | null {
+): { records: PriceRecord[]; live: number; todayLow: number | null; today: string } | null {
   if (!data || data.days.length === 0) return null;
   const live = data.days.find((d) => d.day === data.today)?.pricePaise;
   if (live === undefined) return null;
-  return { records: data.days.filter((d) => d.day < data.today), live, today: data.today };
+  return {
+    records: data.days.filter((d) => d.day < data.today),
+    live,
+    todayLow: data.todayLowPaise,
+    today: data.today,
+  };
 }
 
 /**
@@ -78,12 +83,36 @@ export function PriceHistoryLink({
   const data = useMemo(() => parts(answer), [answer]);
   const lowest = useMemo(
     () =>
-      data !== null && displayedPaise === data.live && isLowestIn30Days(data.records, data.today, data.live),
+      data !== null &&
+      displayedPaise === data.live &&
+      isLowestIn30Days(data.records, data.today, data.live, data.todayLow),
     [data, displayedPaise],
   );
 
+  // The server could not answer in time and the browser's retry found nothing (single-size page): the reserved row is
+  // not needed any more. It goes only once it is off screen, so nothing already in view moves (review 2026-12-16, F5).
+  const settledEmpty = initial === undefined && !reserve && sku in bySku && data === null;
+  const [collapsed, setCollapsed] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!settledEmpty || !el) return;
+    const watch = new IntersectionObserver(([entry]) => {
+      if (entry && !entry.isIntersecting) setCollapsed(true);
+    });
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+    };
+  }, [settledEmpty]);
+
   // A size still loading (or the server's answer is being fetched again) keeps its 44 px row: nothing moves.
-  if (!data) return reserve || initial === undefined ? <div className="min-h-11" aria-hidden="true" /> : null;
+  if (!data) {
+    if (settledEmpty && collapsed) return null;
+    return reserve || initial === undefined ? (
+      <div ref={rowRef} className="min-h-11" aria-hidden="true" />
+    ) : null;
+  }
 
   // A plain import() on the first tap (no loadable runtime ships with the page: JS budget).
   const openPanel = () => {

@@ -17,7 +17,7 @@ import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
 import type { CityScope } from './routing';
-import { recordPricesFor } from './savings';
+import { priceRecording } from './savings';
 import { rowsOf } from './sql-rows';
 
 /**
@@ -139,7 +139,8 @@ export async function decidePriceRequest(
     !(PRICE_REJECT_REASONS as readonly string[]).includes(input.reasonCode ?? '')
   )
     throw new ValidationError('Choose a reason', 'REASON_CODE');
-  return db.transaction(async (tx) => {
+  const recording = priceRecording();
+  const decided = await db.transaction(async (tx) => {
     const [r] = await tx
       .select({ req: shopPriceRequests, cityId: shops.cityId, sku: productVariants.sku })
       .from(shopPriceRequests)
@@ -199,8 +200,9 @@ export async function decidePriceRequest(
         .set({ active: false, adminBlocked: true, blockedReasonCode: input.reasonCode ?? 'other' })
         .where(eq(shopInventory.id, inv.id));
     }
-    // An approved price (or a listing put on or taken off sale) changes what customers pay: on the record, same transaction.
-    await recordPricesFor(tx, [req.variantId]);
+    // An approved price (or a listing put on or taken off sale) changes what customers pay: on the record, same
+    // transaction; a failure of the recording never undoes the decision (review 2026-12-16).
+    await recording.record(tx, [req.variantId]);
     const done = await tx
       .update(shopPriceRequests)
       .set({
@@ -240,6 +242,8 @@ export async function decidePriceRequest(
     await maybeGoLive(tx, req.shopId, input.staffUserId);
     return { status: input.decision };
   });
+  await recording.retryAfterCommit(db);
+  return decided;
 }
 
 /** The price queue for staff (oldest waiting first) or one shop's own requests (newest first). */

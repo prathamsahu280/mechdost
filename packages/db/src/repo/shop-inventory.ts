@@ -6,7 +6,7 @@ import { recordServerEvent } from './events';
 import { localized } from './localized';
 import type { Tx } from './orders';
 import { maybeGoLive } from './price-requests';
-import { recordPricesFor } from './savings';
+import { priceRecording } from './savings';
 import type { CatalogueLocale } from './catalogue';
 
 /**
@@ -120,9 +120,15 @@ export async function saveShopOffer(
     actorRole: 'shop' | 'staff';
     /** False = a new offer does not run the one-time pending → approved check (bulk listing, 2026-12-09). Default true. */
     goLive?: boolean;
+    /**
+     * False = the caller records today's lowest price once for all its rows afterwards, with the returned `variantId`s
+     * (bulk list, CSV: fewer lock rounds, one sorted statement). Default true.
+     */
+    recordPrices?: boolean;
   },
-): Promise<{ version: number }> {
-  return db.transaction(async (tx) => {
+): Promise<{ version: number; variantId: string; priceRelevant: boolean }> {
+  const recording = priceRecording();
+  const saved = await db.transaction(async (tx) => {
     const [variant] = await tx
       .select({
         id: productVariants.id,
@@ -166,8 +172,8 @@ export async function saveShopOffer(
         await audit(tx, input, row.id, null, { ...input.changes });
         // A pending shop goes live with its first product on sale (and a PIN), e.g. when staff add stock.
         if (input.goLive !== false) await maybeGoLive(tx, input.shopId, input.actorUserId, input.actorRole);
-        await recordPricesFor(tx, [variant.id]);
-        return { version: row.version };
+        if (input.recordPrices !== false) await recording.record(tx, [variant.id]);
+        return { version: row.version, variantId: variant.id, priceRelevant: true };
       } catch (err) {
         if (pgCode(err) === '23505')
           throw new ConflictError('This shop already offers this SKU', 'ALREADY_LISTED');
@@ -214,10 +220,15 @@ export async function saveShopOffer(
       Object.keys(set).map((k) => [k, current[k as keyof typeof current] ?? null]),
     );
     await audit(tx, input, current.id, before, set);
-    // Price, stock or on/off can change what a customer pays: today's lowest goes on the record (founder 2026-12-15).
-    await recordPricesFor(tx, [variant.id]);
-    return { version: row.version };
+    // Only price, stock, on/off and the block can change what a customer pays; a lead-time edit records nothing.
+    const priceRelevant = ['sellingPaise', 'onHand', 'active', 'adminBlocked'].some(
+      (k) => k in set && set[k] !== current[k as keyof typeof current],
+    );
+    if (priceRelevant && input.recordPrices !== false) await recording.record(tx, [variant.id]);
+    return { version: row.version, variantId: variant.id, priceRelevant };
   });
+  await recording.retryAfterCommit(db);
+  return saved;
 }
 
 async function audit(
