@@ -220,11 +220,16 @@ const adapters: ChannelAdapter[] = [
 ];
 // Encrypted payload fields (delivery codes, invite tokens) need the data keyring; a channel without it must not start.
 let keyring: Keyring | null = null;
+// Until a keyring is loaded the opt-out index has no key: WhatsApp messages are then not queued, and that is reported as an error
+// (Sentry) at most once a minute, never silently. In production a missing key stops this process below.
+configureNumberIndex(null, (code) => {
+  log('error', code);
+});
 if (adapters.length > 0) {
   try {
     keyring = loadKeyring(process.env);
     configureNumberIndex(keyring, (code) => {
-      log('warn', code);
+      log('error', code);
     });
   } catch (err) {
     log('error', 'worker_keyring_missing', safeError(err));

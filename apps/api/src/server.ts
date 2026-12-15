@@ -114,11 +114,16 @@ bumpAllAtStart(publicCache);
 // Data keyring (spec 13): delivery codes are encrypted. Required in production; without it in development the
 // delivery-code steps answer 503 and everything else works.
 let keyring: Keyring | null = null;
+// Until a keyring is loaded the opt-out index has no key: WhatsApp messages are then not queued, and that is reported as an error
+// (Sentry) at most once a minute, never silently. In production a missing key stops this process below.
+configureNumberIndex(null, (code) => {
+  log('error', code);
+});
 try {
   keyring = loadKeyring(process.env);
   // The WhatsApp opt-out list is indexed with this keyring; without it non-service WhatsApp messages are not queued.
   configureNumberIndex(keyring, (code) => {
-    log('warn', code);
+    log('error', code);
   });
 } catch (err) {
   if (config.env === 'production') {
