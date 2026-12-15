@@ -311,6 +311,8 @@ export const OPERATIONAL_SETTINGS = {
    * "Saved" for 2 s after a successful save. Off: the plain buttons as before.
    */
   'ui.save_tick_animation': { kind: 'boolean', default: false, globalOnly: true },
+  /* The wishlist heart's pop, ring and slide-away. Off: the heart changes at once and the item leaves without motion. */
+  'catalogue.wishlist_heart_animation': { kind: 'boolean', default: true, globalOnly: true },
   /* Small touches 4C: the "Vehicle added" moment in the My Garage Add sheet. Off: parked in the bay at once. */
   'garage.vehicle_added_animation': { kind: 'boolean', default: true, globalOnly: true },
   /* Small touches 7C: Undo toasts rise in with a thin bar for the Undo time left. Off: the still toasts as before. */

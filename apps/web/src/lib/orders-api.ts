@@ -1,4 +1,4 @@
-import { isTransientFailure, missingToken, needsFreshToken } from './auth/token-outcome';
+import { isTransientFailure, missingToken, needsFreshToken, tokenUid } from './auth/token-outcome';
 import {
   CancelledDto,
   CheckoutQuoteDto,
@@ -138,15 +138,27 @@ export async function authed<T>(
     method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: unknown;
     headers?: Record<string, string>;
+    /**
+     * The account this request must be made as. The token that is sent is checked: if it names another account (or
+     * cannot be read) nothing is sent and the answer is `STALE_SESSION`. For writes that were queued while a shared
+     * device may have changed person (wishlist, security review 2026-12-15).
+     */
+    expectUid?: string;
   } = {},
 ): Promise<ApiResult<T>> {
+  const { expectUid, ...rest } = init;
+  const wrong = (bearer: string) => expectUid !== undefined && tokenUid(bearer) !== expectUid;
+  const stale: ApiResult<T> = { ok: false, status: 0, code: 'STALE_SESSION' };
   const first = await token(locale);
   if (!first) return { ok: false, ...missingToken() };
+  if (wrong(first)) return stale;
+  init = rest;
   const res = await call(path, schema, { ...init, bearer: first });
   if (res.ok) return res;
   // An expired token or changed verification facts: a fresh token is the fix, never a sign-in (bug 2026-11-29).
   if (needsFreshToken(res.status, res.code)) {
     const fresh = await token(locale, true);
+    if (fresh && wrong(fresh)) return stale;
     return fresh ? call(path, schema, { ...init, bearer: fresh }) : res;
   }
   // A read that hit an offline blink or a gateway timeout is tried once more before the person sees an error.

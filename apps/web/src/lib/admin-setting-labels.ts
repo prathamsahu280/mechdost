@@ -128,6 +128,7 @@ export const SETTING_LABEL = {
   'cart.count_animation': 'api_set_cart_count_animation',
   'ui.save_tick_animation': 'api_set_ui_save_tick_animation',
   'garage.vehicle_added_animation': 'api_set_garage_vehicle_added_animation',
+  'catalogue.wishlist_heart_animation': 'api_set_catalogue_wishlist_heart_animation',
   'ui.undo_toast_timer_bar': 'api_set_ui_undo_toast_timer_bar',
   'garage_ai.paper_read_enabled': 'api_set_garage_ai_paper_read_enabled',
   'garage_ai.summary_enabled': 'api_set_garage_ai_summary_enabled',

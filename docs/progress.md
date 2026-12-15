@@ -23,6 +23,15 @@
 - **Fix 1 (feed tabs):** code written (home-tabs.tsx, useSocial hold/keep, PostList lastSeen, spacer, rail cap, staff-reader cookie). Playwright `ustaad-feed-tabs.shots.ts` failed first on the baseline build (skeleton, scroll 5770 to 92, rail 10 to 80 at 1440x700). Last run after the fix: skeletons 0, rail stable; scroll still jumped because `releaseFeedHeight` let go too early; fixed in code, NOT yet rebuilt or re-run. Left: rebuild `.next-api`, run all 5 sizes, lint, full web vitest, hindi-coverage, JS budget, learnings files, the staff-menu e2e. My network tabs and Top Ustaads filters (server links) still wipe: not fixed.
 - **Fix 2 (egress):** cause from code: web container health check GET `/` every 5 s + watchdog probes of `/`, `/hi`, `/shop` rebuilt the home page each minute, each rebuild refetching the 96-product pool (2 pages x language) with `revalidate: 60`. Done: `/api/health`, `CATALOGUE_REVALIDATE_S=600`, worker busy-ended sweep, `pnpm ops:purge-cache`, tests, spec 16 and 23, decision. Left: api suites (caching, ops), lint, CLAUDE.md command line, monitoring runbook line.
 
+## 2026-12-15 - Wishlist heart, pop with ring + heart instead of the bin (builder, branch worktree-agent-a656da2a6adf8cf1d; not pushed)
+
+- **Shop/product heart:** pop + one ring after the person's own save only, instant, rolls back with the notice, fast presses ordered per product; admin switch `catalogue.wishlist_heart_animation`.
+- **Wishlist page:** filled heart replaces the bin; row slides away, "Removed"/"N items removed" bar with Undo (20 s, paused on hover/focus); delete is immediate, Undo = `PUT ?addedAt=` original date (API + db change), focus handled, empty heart beats once.
+- **Staff/partner accounts:** `/account/wishlist` in the account frame, menu link "Saved items"; other sections stay closed.
+- **Security (3 review findings):** store = one object per uid, one send function with `expectUid` checked against the token sent, page keyed by session and uid-tagged list; spec 13.
+- **Docs:** specs 02, 08, 12, 13, design-system, decisions, both learnings, state-audit row API-WISHLIST (+ regenerated checklist).
+- **Paused here (2026-12-15):** NOT yet run: the Playwright spec `e2e/wishlist-heart-api.spec.ts` (needs `node apps/web/scripts/state-audit-api-build.mjs` to finish; its TypeScript step was starved on a loaded PC and was stopped), full web vitest, turbo lint/typecheck, hindi-coverage, CI JS budget, prettier check over the diff. Next: build `.next-api`, then `pnpm exec playwright test -c playwright.wishlist.config.ts` in apps/web (needs free port 4100 for the server mock).
+
 ## 2026-12-15 night - Raipur page, audit fixes, WhatsApp photo lookup live; nightly restart fixed
 
 - **Live (verified each: images, /ready, 0 5xx, no worker failures, 0 postgres errors):**

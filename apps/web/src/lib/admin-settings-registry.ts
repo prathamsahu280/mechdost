@@ -103,6 +103,7 @@ const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   'workshops.verified_since_chip': 'service',
   // The cart count bump (2026-12-05, motion switch `cartCountBump`) sits with the add-to-cart flight.
   'cart.count_animation': 'catalogue',
+  'catalogue.wishlist_heart_animation': 'catalogue',
   'checkout.cod_cap_paise': 'payments',
   'checkout.cod_everyone': 'payments',
   'checkout.cod_approved_customers': 'payments',

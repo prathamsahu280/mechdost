@@ -1311,14 +1311,16 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-WISHLIST',
     page: 'Account → Wishlist, real sign-in',
     component:
-      'Saved products (with a photo, without one = the part placeholder, a broken photo = the same placeholder; long names), empty state with one next step, failed load with retry, a full list (100)',
+      'Saved products (with a photo, without one = the part placeholder, a broken photo = the same placeholder; long names), the filled heart that replaces the bin, the "Removed" bar with Undo after a removal (one row slid away), empty state with one next step, failed load with retry, a full list (100); a shop or staff account sees the same page without the customer sections',
     path: '/account/wishlist',
     scope: 'main',
     strategy: 'pairwise',
     params: [
       ...env,
-      { name: 'auth', values: ['customer'] },
+      { name: 'auth', values: ['customer', 'shop', 'admin'] },
       { name: 'list', values: ['items', 'empty', 'error', 'full'] },
+      // `removed`: the first heart is pressed, so the row has slid away and the Undo bar is open (2026-12-15).
+      { name: 'bar', values: ['none', 'removed'] },
       // Placeholders 2026-12-02: items alternate photo / no photo; broken = every photo refused (falls back).
       { name: 'picture', values: ['ok', 'broken'] },
       stress,
