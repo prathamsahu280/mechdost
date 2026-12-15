@@ -163,12 +163,20 @@ export async function ensureWishlist(locale: string): Promise<void> {
   const acct = await currentAccount(locale);
   if (!acct) return;
   if (acct.loading) return acct.loading;
+  const seen = acct.presses;
   acct.loading = authed(locale, `/me/wishlist?${query(locale)}`, WishlistDto, { expectUid: acct.uid }).then(
     (res) => {
       if (!isCurrent(acct)) return;
       acct.ready = true;
-      acct.slugs = withPending(acct, res.ok ? slugsOf(res.data) : new Set());
-      acct.version = res.ok ? res.data.version : -1;
+      if (acct.presses !== seen) {
+        // A press was made while this was on its way: the answer may be older than it. Keep what the person did and
+        // read the list again at the next refresh.
+        acct.version = -1;
+        void refreshWishlist(locale);
+      } else {
+        acct.slugs = withPending(acct, res.ok ? slugsOf(res.data) : new Set());
+        acct.version = res.ok ? res.data.version : -1;
+      }
       publish();
     },
   );
@@ -186,6 +194,7 @@ export async function refreshWishlist(locale: string): Promise<boolean> {
     await ensureWishlist(locale);
     return hasList(acct);
   }
+  const seen = acct.presses;
   const res = await authed(
     locale,
     `/me/wishlist?${query(locale)}&since=${String(acct.version)}`,
@@ -194,6 +203,11 @@ export async function refreshWishlist(locale: string): Promise<boolean> {
   );
   if (!res.ok) return false;
   if (!isCurrent(acct) || 'unchanged' in res.data) return true;
+  // A press was made while this was on its way: this answer may be older than it, the next refresh reads again.
+  if (acct.presses !== seen) {
+    acct.version = -1;
+    return true;
+  }
   acct.slugs = withPending(acct, slugsOf(res.data));
   acct.version = res.data.version;
   publish();
@@ -206,12 +220,15 @@ export async function fetchWishlist(
 ): Promise<{ ok: true; data: Wishlist; uid: string } | { ok: false; code: string }> {
   const acct = await currentAccount(locale);
   if (!acct) return { ok: false, code: 'AUTH_REQUIRED' };
+  const seen = acct.presses;
   const res = await authed(locale, `/me/wishlist?${query(locale)}`, WishlistDto, { expectUid: acct.uid });
   if (!res.ok) return { ok: false, code: res.code };
   if (!isCurrent(acct)) return { ok: false, code: STALE_SESSION };
   acct.ready = true;
-  acct.slugs = withPending(acct, slugsOf(res.data));
-  acct.version = res.data.version;
+  if (acct.presses === seen) {
+    acct.slugs = withPending(acct, slugsOf(res.data));
+    acct.version = res.data.version;
+  } else acct.version = -1;
   publish();
   return { ok: true, data: res.data, uid: acct.uid };
 }

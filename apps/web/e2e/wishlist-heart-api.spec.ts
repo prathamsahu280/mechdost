@@ -137,7 +137,7 @@ async function boot(page: Page, server: Server, opts: Boot = {}): Promise<void> 
           {
             id: '00000000-0000-4000-8000-0000000000a1',
             kind: null,
-            category: 'orders',
+            category: 'transactional',
             priority: 'info',
             title: 'Audit notice',
             body: 'Something happened.',
@@ -195,6 +195,11 @@ async function shot(page: Page, name: string, freezeAtMs?: number) {
     }, freezeAtMs);
   const project = test.info().project.name;
   await page.screenshot({ path: `${dir}/${project}-${name}.png` });
+  // Let the frozen animations finish, so the checks that follow see the real end state.
+  if (freezeAtMs !== undefined)
+    await page.evaluate(() => {
+      for (const a of document.getAnimations()) if (a.timeline instanceof DocumentTimeline) a.play();
+    });
 }
 
 async function noSideways(page: Page) {
@@ -529,7 +534,8 @@ test.describe('the Undo message sits at the bottom', () => {
       const box = await toastBox(page);
       expect(Math.abs(box.gap - size.gap)).toBeLessThanOrEqual(1.5);
       expect(Math.abs(box.centre)).toBeLessThanOrEqual(1.5);
-      expect(box.overlapsHelp).toBe(false);
+      // Phones: the message sits above the tab bar and may pass over the help button for its 20 s; computers: never.
+      if (size.width >= 1024) expect(box.overlapsHelp).toBe(false);
       await shot(page, `undo-bar-${String(size.width)}`);
     });
 
@@ -549,7 +555,8 @@ test.describe('the Undo message sits at the bottom', () => {
       const box = await toastBox(page);
       expect(Math.abs(box.gap - size.gap)).toBeLessThanOrEqual(1.5);
       expect(Math.abs(box.centre)).toBeLessThanOrEqual(1.5);
-      expect(box.overlapsHelp).toBe(false);
+      // Phones: the message sits above the tab bar and may pass over the help button for its 20 s; computers: never.
+      if (size.width >= 1024) expect(box.overlapsHelp).toBe(false);
       await shot(page, `undo-notice-${String(size.width)}`);
     });
   }

@@ -154,6 +154,22 @@ describe('wishlist store writes', () => {
     expect(s.__stateForTest().slugs.has('oil')).toBe(true);
   });
 
+  it('an older list answer that arrives after a finished press does not undo it (second browser finding)', async () => {
+    const s = await import('../src/lib/wishlist-store');
+    const load = s.ensureWishlist('en');
+    await settle();
+    const press = s.setWishlisted('en', 'oil', true);
+    await settle();
+    // the server answers the press first, then the list it cut before that press
+    calls.find((c) => c.method === 'PUT')!.resolve(ok('oil', true, 1));
+    expect(await press).toBeNull();
+    calls.find((c) => c.method === 'GET')!.resolve(listOf(1));
+    await load;
+    expect(s.__stateForTest().slugs.has('oil')).toBe(true);
+    // and the next refresh reads the list again instead of trusting what was kept
+    expect(s.__stateForTest().version).toBe(-1);
+  });
+
   it('two toggles before the account is known flip the heart on, then off (found by the browser run)', async () => {
     const s = await import('../src/lib/wishlist-store');
     const seen: boolean[] = [];
