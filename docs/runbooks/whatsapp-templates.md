@@ -242,3 +242,7 @@ Submitted by the lead as UTILITY (en + hi, static button "Add your vehicle" / "à
 ## Plain welcome `account_ready` (2026-12-16)
 
 Submitted by the lead as UTILITY (en + hi, name only, no button), pending. Catalogue entry `account.ready`; texts in `notify-templates` `account.ready`. Same rules as `account_welcome`: default off, switched on in Admin -> Notifications after a test, sent only after Meta approval, and only while its saved category is utility (or the person gave marketing consent). A new customer gets one welcome: `account.welcome` when allowed, else `account.ready`. `wa-enable-all` skips both.
+
+## Rotating `DATA_INDEX_KEY` voids number opt-outs (2026-12-16)
+
+The WhatsApp opt-out list (`whatsapp_optouts`) stores a keyed index of each number made with `DATA_INDEX_KEY`. Rotating that key makes every stored index unreadable: opt-outs of numbers WITHOUT an account stop matching (people could be messaged again after they said stop). Accounts keep their own switch (`notification_preferences`), which does not depend on the key. Before rotating, re-index: export the numbers is impossible (only digests are kept), so either do not rotate this key, or accept that and ask those people to send "stop notifications" again. Missing key at start: the API and worker exit in production, and an ops alert is sent if it is ever missing at runtime (WhatsApp updates are then not queued).

@@ -156,6 +156,8 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'staff.shop_timed_out': 'urgent',
   'staff.shop_gave_up': 'urgent',
   'staff.order_sla_breach': 'urgent',
+  // A partner switched their WhatsApp updates off (2026-12-16, Q-OPTOUT-1): they will not get new work there.
+  'staff.partner_whatsapp_off': 'action',
   'staff.refund_overdue': 'urgent',
   'staff.refund_alert': 'urgent',
   'staff.new_application': 'action',

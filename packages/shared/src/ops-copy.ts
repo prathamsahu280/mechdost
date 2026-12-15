@@ -134,6 +134,17 @@ export function opsOutageMessage(
   };
 }
 
+/** The opt-out index key is missing: WhatsApp updates are not being queued (fixed phrases; review 2026-12-16). */
+export function opsOptOutKeyMessage(locale: Locale): OpsMessage {
+  const c = tree(locale);
+  return {
+    level: opsLevelText('critical', locale),
+    what: c.optout_key_what ?? '',
+    value: c.optout_key_value ?? '',
+    action: c.optout_key_action ?? '',
+  };
+}
+
 export type StatusProbe = 'web' | 'api' | 'catalogue' | 'pincode' | 'db';
 
 /** The status report's `site` words: everything fine (with the slowest probe), or which checks failed. */

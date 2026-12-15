@@ -12,7 +12,11 @@
     "ready": "Hi {{1}}, your MechDost account is ready. You will get your order and booking updates here."
   },
   "accountWords": {
-    "welcomeName": "there"
+    "welcomeName": "there",
+    "who_shop": "A shop",
+    "who_workshop": "A workshop",
+    "who_rider": "A delivery rider",
+    "who_mechanic": "A mechanic"
   },
   "service": {
     "estimate_sent": "The workshop has sent an estimate for your service request {{1}}. Review and approve each item before any work starts.",

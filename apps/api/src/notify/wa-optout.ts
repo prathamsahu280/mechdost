@@ -9,6 +9,7 @@ import {
 import { detectReplyStyle, type ReplyStyle } from '@mechdost/shared/assistant';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
+import type { WhatsAppLossKind } from '@mechdost/shared/whatsapp-loss';
 import type { OptMessage } from '@mechdost/shared/whatsapp-optout';
 import { log, safeError } from '../logger';
 import type { WhatsAppTextSender } from './whatsapp';
@@ -37,6 +38,21 @@ export function optReplyText(style: ReplyStyle, key: ReplyKey): string {
   const words = en.waNotices as Record<string, string>;
   if (style === 'hi') return (hi.waNotices as Record<string, string>)[key] ?? words[key] ?? '';
   return (style === 'hinglish' ? words[`${key}_hinglish`] : words[key]) ?? '';
+}
+
+/**
+ * After a stop, a shop, workshop, rider, mechanic or staff member is told what ELSE goes quiet (review 2026-12-16, Q-OPTOUT-1): one
+ * switch silences every WhatsApp message to the account, work messages included. Same language rules as the replies.
+ */
+export function alsoLoseText(style: ReplyStyle, kinds: readonly WhatsAppLossKind[]): string {
+  if (kinds.length === 0) return '';
+  const words = en.waNotices as Record<string, string>;
+  const pick = (key: string): string =>
+    style === 'hi'
+      ? ((hi.waNotices as Record<string, string>)[key] ?? words[key] ?? '')
+      : (words[style === 'hinglish' ? `${key}_hinglish` : key] ?? '');
+  const list = kinds.map((k) => pick(`lose_${k}`)).join(', ');
+  return pick('alsoLose').replace('{list}', list);
 }
 
 function keyFor(message: OptMessage, result: OptResult): ReplyKey {
@@ -71,7 +87,8 @@ export async function handleOptMessage(
   if (!result) return 'duplicate';
   if (result.stale) return 'stale';
   const style = detectReplyStyle(m.text, 'en');
-  const reply = optReplyText(style, keyFor(m.message, result));
+  const also = m.message === 'stop_notifications' ? alsoLoseText(style, result.lossKinds) : '';
+  const reply = [optReplyText(style, keyFor(m.message, result)), also].filter((x) => x !== '').join(' ');
   let providerId: string | null = null;
   try {
     providerId = (await deps.send(phone, reply)).providerId;

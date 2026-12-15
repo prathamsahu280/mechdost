@@ -345,7 +345,11 @@ export async function whatsAppUsage(
       sent: sql<number>`count(*) filter (where ${notificationOutbox.status} = 'sent')`.mapWith(Number),
       delivered: sql<number>`count(${notificationOutbox.deliveredAt})`.mapWith(Number),
       read: sql<number>`count(${notificationOutbox.readAt})`.mapWith(Number),
-      failed: sql<number>`count(*) filter (where ${notificationOutbox.status} = 'failed')`.mapWith(Number),
+      // Rows skipped because the person opted out are not delivery failures.
+      failed:
+        sql<number>`count(*) filter (where ${notificationOutbox.status} = 'failed' and coalesce(${notificationOutbox.lastError}, '') <> 'recipient_opted_out')`.mapWith(
+          Number,
+        ),
     })
     .from(notificationOutbox)
     .where(base);

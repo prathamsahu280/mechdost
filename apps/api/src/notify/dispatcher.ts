@@ -7,6 +7,7 @@ import {
   openPayload,
   recordServerEvent,
   renewOutboxClaim,
+  isWelcomeEvent,
   NumberIndexKeyMissing,
   welcomeStillAllowed,
   whatsAppRowStillWanted,
@@ -169,7 +170,9 @@ export async function dispatchOnce(
         result.retried += 1;
         continue;
       }
-      if (wanted) wanted = await step('wanted_welcome', (tx) => welcomeStillAllowed(tx, row));
+      // Only a welcome needs the category re-check; every other row costs no extra transaction here.
+      if (wanted && isWelcomeEvent(row.templateKey))
+        wanted = await step('wanted_welcome', (tx) => welcomeStillAllowed(tx, row));
       if (!wanted) {
         if (await step('record', (tx) => markOutboxFailed(tx, row, 'recipient_opted_out')))
           result.skipped += 1;

@@ -10,6 +10,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { eq, sql, TEST_KEYRING } from '@mechdost/db/testing';
 import {
   configureNumberIndex,
+  grantRole,
   ensureUser,
   queueWhatsApp,
   saveWhatsAppTemplateStatuses,
@@ -19,7 +20,9 @@ import {
 import * as s from '@mechdost/db/schema';
 import { NoticePreferencesViewDto } from '@mechdost/shared/notice-api';
 import { dispatchOnce } from '../src/notify/dispatcher';
-import { optReplyText } from '../src/notify/wa-optout';
+import { alsoLoseText, optReplyText } from '../src/notify/wa-optout';
+import { createOptOutKeyAlert, OPTOUT_KEY_ALERT_GAP_MS } from '../src/ops/optout-key-alert';
+import { whatsAppParamProblem } from '@mechdost/shared/whatsapp';
 import { bearer, buildApp } from './helpers';
 
 const SECRET = 'app-secret-0123456789abcdef';
@@ -440,5 +443,81 @@ describe('a redelivered older message cannot undo a newer choice', () => {
     await say(p.from, 'start notifications', undefined, sec(0) + 3600);
     expect((await prefs(p)).whatsappUpdates).toBe(true);
     expect(graph).toHaveLength(1);
+  });
+});
+
+describe('partners and staff are told what else goes quiet, and staff are told a partner went quiet', () => {
+  it('a rider who sends "stop notifications" gets the sentence in English, Hindi and Hinglish; the ops managers get an in-app notice', async () => {
+    const manager = await person();
+    await grantRole(ctx.db, { userId: manager.id, role: 'ops_manager', grantedBy: null });
+    const p = await person();
+    await grantRole(ctx.db, { userId: p.id, role: 'delivery_agent', grantedBy: null });
+    await say(p.from, 'stop notifications');
+    expect(graph[0]?.body).toBe(`${optReplyText('en', 'stopped')} ${alsoLoseText('en', ['rider'])}`);
+    expect(graph[0]?.body).toContain('delivery offers and job messages');
+    await say(p.from, 'start notifications');
+    expect(graph[1]?.body).toBe(optReplyText('en', 'started'));
+    await say(p.from, 'नोटिफिकेशन बंद करो');
+    expect(graph[2]?.body).toBe(`${optReplyText('hi', 'stopped')} ${alsoLoseText('hi', ['rider'])}`);
+    expect(graph[2]?.body).toContain('डिलीवरी ऑफ़र');
+    await say(p.from, 'notifications chalu karo');
+    await say(p.from, 'notifications band karo');
+    expect(graph[4]?.body).toContain('delivery offers aur job ke messages');
+    // The staff notice (once per switch-off) names the kind of partner, never a number.
+    const rows = (
+      await ctx.db.select().from(s.notifications).where(eq(s.notifications.userId, manager.id))
+    ).filter((n) => n.kind === 'staff.partner_whatsapp_off');
+    expect(rows).toHaveLength(2);
+    expect(JSON.stringify(rows)).not.toContain(p.phone.slice(3));
+  });
+
+  it('a plain customer gets no extra sentence and no staff notice', async () => {
+    const p = await person();
+    await say(p.from, 'stop notifications');
+    expect(graph[0]?.body).toBe(optReplyText('en', 'stopped'));
+  });
+
+  it('the website switch writes one audit row without the number, in one transaction', async () => {
+    const p = await person();
+    expect((await patch(p, { whatsappUpdates: false })).status).toBe(200);
+    const rows = await ctx.db
+      .select()
+      .from(s.auditLog)
+      .where(sql`entity_id = ${p.id} and action = 'notification_preference.whatsapp_changed'`);
+    expect(rows).toHaveLength(1);
+    expect(JSON.stringify(rows)).not.toContain(p.phone.slice(3));
+    expect(rows[0]?.after).toEqual({ enabled: false, source: 'account' });
+  });
+});
+
+describe('the opt-out key alert', () => {
+  it('sends one fixed-phrase alert an hour, in both languages, that fits a WhatsApp template', async () => {
+    const sent: { code: string; en: Record<string, string>; hi: Record<string, string> }[] = [];
+    let clock = 1_000_000;
+    const report = createOptOutKeyAlert({
+      sender: {
+        send: (input) => {
+          sent.push({
+            code: input.code,
+            en: input.message('en') as Record<string, string>,
+            hi: input.message('hi') as Record<string, string>,
+          });
+          return Promise.resolve({ whatsapp: 'sent', email: 'sent' });
+        },
+      },
+      recipients: { whatsapp: [], emails: [], whatsappLocale: 'en' },
+      now: () => clock,
+    });
+    report('optout_key_missing');
+    report('optout_key_missing');
+    clock += OPTOUT_KEY_ALERT_GAP_MS - 1;
+    report('optout_key_missing');
+    expect(sent).toHaveLength(1);
+    clock += 2;
+    report('optout_key_missing');
+    expect(sent).toHaveLength(2);
+    for (const m of [sent[0]!.en, sent[0]!.hi])
+      for (const v of Object.values(m)) expect(whatsAppParamProblem(v)).toBeNull();
+    expect(sent[0]!.en.action).toContain('DATA_INDEX_KEY');
   });
 });

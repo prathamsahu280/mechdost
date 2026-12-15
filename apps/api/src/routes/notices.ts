@@ -247,7 +247,9 @@ export function noticeRoutes(deps: AppDeps, cache: SessionCache) {
     })
     .openapi(getPrefsRoute, async (c) => c.json(await prefsView(user(c)), 200))
     .openapi(patchPrefsRoute, async (c) => {
-      await setNoticePreferences(deps.db, user(c), c.req.valid('json'), MARKETING_NOTICE_VERSION);
+      // One transaction: the preference, its number entry, the consent row, the audit row and any staff notice commit together.
+      const change = c.req.valid('json');
+      await deps.db.transaction((tx) => setNoticePreferences(tx, user(c), change, MARKETING_NOTICE_VERSION));
       return c.json(await prefsView(user(c)), 200);
     });
 }

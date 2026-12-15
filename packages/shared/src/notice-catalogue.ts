@@ -447,6 +447,13 @@ export const NOTICE_CATALOGUE = {
     text: ['orderCode'],
     link: at('/admin/orders'),
   }),
+  'staff.partner_whatsapp_off': def({
+    category: T,
+    entity: 'account',
+    audience: 'staff',
+    text: ['who'],
+    link: at('/admin/orders'),
+  }),
   'staff.order_sla_breach': def({
     category: T,
     entity: 'order',

@@ -9,6 +9,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import {
   adoptNumberOptOut,
+  grantRole,
+  isWelcomeEvent,
+  opsOutboxFailedLastHour,
+  whatsAppUsage,
   applyWhatsAppOptMessage,
   ensureUser,
   getNoticePreferences,
@@ -1050,4 +1054,58 @@ describe('each welcome is judged by ITS OWN live category (the two templates in 
       expect(rows.map((r) => r.templateKey)).toEqual(allowed ? [event] : []);
     },
   );
+});
+
+describe('skipped opt-out rows are not delivery failures; only welcomes get the extra send-time check', () => {
+  it('opsOutboxFailedLastHour and the usage failed count leave out recipient_opted_out', async () => {
+    const p = await person();
+    await db.execute(sql`delete from notification_outbox`);
+    const base = {
+      channel: 'whatsapp',
+      recipientUserId: p.userId,
+      recipient: p.phone,
+      templateKey: 'quote.message',
+      locale: 'en',
+      payload: {},
+      status: 'failed',
+    } as const;
+    await db.insert(s.notificationOutbox).values([
+      { ...base, dedupeKey: `skip:${randomUUID()}`, lastError: 'recipient_opted_out' },
+      { ...base, dedupeKey: `real:${randomUUID()}`, lastError: 'meta_131026' },
+    ]);
+    expect(await opsOutboxFailedLastHour(t(), new Date())).toBe(1);
+    expect((await whatsAppUsage(t(), { since: new Date(Date.now() - 3_600_000) })).failed).toBe(1);
+  });
+
+  it('isWelcomeEvent names exactly the two welcomes', () => {
+    expect(isWelcomeEvent('account.welcome')).toBe(true);
+    expect(isWelcomeEvent('account.ready')).toBe(true);
+    expect(isWelcomeEvent('order.confirmed')).toBe(false);
+  });
+
+  it('a staff member with orders:route gets one notice when a rider switches off on the website; the audit row has no number', async () => {
+    const mgr = await person();
+    await grantRole(t(), { userId: mgr.userId, role: 'ops_manager', grantedBy: null });
+    const rider = await person();
+    await grantRole(t(), { userId: rider.userId, role: 'delivery_agent', grantedBy: null });
+    await setNoticePreferences(t(), rider.userId, { whatsappUpdates: false }, 'v1');
+    const got = (
+      await db.select().from(s.notifications).where(eq(s.notifications.userId, mgr.userId))
+    ).filter((n) => n.kind === 'staff.partner_whatsapp_off');
+    expect(got.length).toBeGreaterThanOrEqual(1);
+    const audit = await db
+      .select()
+      .from(s.auditLog)
+      .where(sql`entity_id = ${rider.userId} and action = 'notification_preference.whatsapp_changed'`);
+    expect(audit).toHaveLength(1);
+    expect(JSON.stringify(audit)).not.toContain(rider.phone.slice(3));
+    // A customer switching off tells no one.
+    const cust = await person();
+    const before = (await db.select().from(s.notifications).where(eq(s.notifications.userId, mgr.userId)))
+      .length;
+    await setNoticePreferences(t(), cust.userId, { whatsappUpdates: false }, 'v1');
+    expect(
+      (await db.select().from(s.notifications).where(eq(s.notifications.userId, mgr.userId))).length,
+    ).toBe(before);
+  });
 });

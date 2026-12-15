@@ -17,12 +17,32 @@ type Status = 'idle' | 'saving' | 'saved' | 'error';
  * push (the bell itself always shows them), and, for customers only, "Offers and promotions", which records or
  * withdraws the marketing consent (DPDP, notice version). Saves on each change.
  */
+/** The work messages a non-customer role also loses when WhatsApp updates go off (spec 10, Q-OPTOUT-1). */
+const LOSS_KINDS: Record<string, readonly ('shop' | 'workshop' | 'rider' | 'mechanic' | 'staff')[]> = {
+  shop: ['shop'],
+  workshop: ['workshop'],
+  delivery_agent: ['rider'],
+  mechanic: ['mechanic'],
+  admin: ['staff'],
+};
+
+const LOSS_LABEL = {
+  shop: 'prefsLose_shop',
+  workshop: 'prefsLose_workshop',
+  rider: 'prefsLose_rider',
+  mechanic: 'prefsLose_mechanic',
+  staff: 'prefsLose_staff',
+} as const;
+
 export function NoticeSettings({ role }: { role: string }) {
   const t = useTranslations('bell');
   const locale = useLocale();
   const [prefs, setPrefs] = useState<NoticePreferences | null>(null);
   const [number, setNumber] = useState<string | null>(null);
   const saving = useRef(false);
+  const [confirming, setConfirming] = useState(false);
+  const keepOnRef = useRef<HTMLButtonElement>(null);
+  const lossKinds = LOSS_KINDS[role] ?? [];
   const [failed, setFailed] = useState(false);
   const [status, setStatus] = useState<Status>('idle');
   const introId = useId();
@@ -30,6 +50,10 @@ export function NoticeSettings({ role }: { role: string }) {
   const partnerEvents = (role === 'customer' || role === 'admin' ? [] : whatsAppEventsFor('partner')).filter(
     (k): k is keyof typeof WA_EVENT_LABEL => k in WA_EVENT_LABEL,
   );
+
+  useEffect(() => {
+    if (confirming) keepOnRef.current?.focus();
+  }, [confirming]);
 
   const load = useCallback(async () => {
     const res = await fetchNoticePreferences(locale);
@@ -120,7 +144,11 @@ export function NoticeSettings({ role }: { role: string }) {
                   checked={prefs.whatsappUpdates}
                   disabled={number === null}
                   aria-describedby={waHelpId}
-                  onChange={(e) => void change({ whatsappUpdates: e.target.checked })}
+                  onChange={(e) => {
+                    // A shop, workshop, rider, mechanic or staff member also loses their work messages: say so before saving.
+                    if (!e.target.checked && lossKinds.length > 0) setConfirming(true);
+                    else void change({ whatsappUpdates: e.target.checked });
+                  }}
                 />
                 <span>
                   <span className="block text-sm font-bold text-ink">{t('prefsWhatsapp')}</span>
@@ -129,6 +157,36 @@ export function NoticeSettings({ role }: { role: string }) {
                   </span>
                 </span>
               </label>
+              {confirming ? (
+                <div
+                  role="alert"
+                  className="ml-8 space-y-2 rounded-card border border-line-card p-3 text-[13px] text-ink"
+                >
+                  <p>{t('prefsWhatsappWarn', { list: lossKinds.map((k) => t(LOSS_LABEL[k])).join(', ') })}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      ref={keepOnRef}
+                      type="button"
+                      className="press inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
+                      onClick={() => {
+                        setConfirming(false);
+                      }}
+                    >
+                      {t('prefsWhatsappKeepOn')}
+                    </button>
+                    <button
+                      type="button"
+                      className="inline-flex min-h-11 items-center rounded-button border border-line-card px-5 text-sm font-bold text-ink"
+                      onClick={() => {
+                        setConfirming(false);
+                        void change({ whatsappUpdates: false });
+                      }}
+                    >
+                      {t('prefsWhatsappTurnOff')}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
               {partnerEvents.length > 0 ? (
                 <div className="ml-8 text-[13px] text-muted">
                   <p>{t('prefsWhatsappPartnerIntro')}</p>

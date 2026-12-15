@@ -118,12 +118,5 @@ export const whatsappOptouts = pgTable(
     decidedAt: ts().notNull(),
     createdAt: createdAt(),
   },
-  (t) => [
-    check(
-      'whatsapp_optouts_index_valid',
-      sql`${t.numberIndex} ~ '^[A-Za-z0-9_-]{43},
-);
-`,
-    ),
-  ],
+  (t) => [check('whatsapp_optouts_index_valid', sql`${t.numberIndex} ~ '^[A-Za-z0-9_-]{43}$'`)],
 );

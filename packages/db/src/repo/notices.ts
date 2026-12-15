@@ -242,6 +242,8 @@ const STAFF_PERMISSION = {
   'staff.shop_timed_out': 'orders:route',
   'staff.shop_gave_up': 'orders:route',
   'staff.order_sla_breach': 'orders:route',
+  // A partner turned WhatsApp updates off: the people who route orders must know new work will not reach them there.
+  'staff.partner_whatsapp_off': 'orders:route',
   'staff.refund_overdue': 'refunds:approve',
   'staff.refund_alert': 'refunds:approve',
   'staff.new_application': 'applications:review',

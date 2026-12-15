@@ -3,6 +3,13 @@ import type { OptMessage } from '@mechdost/shared/whatsapp-optout';
 import type { ReplyStyle } from '@mechdost/shared/assistant';
 import { WA_QUESTION_MAX, WA_REPLY_MAX } from '@mechdost/shared/whatsapp-autoreply';
 import {
+  hasPartnerKind,
+  lossWho,
+  whatsappLossKinds,
+  type WhatsAppLossKind,
+} from '@mechdost/shared/whatsapp-loss';
+import {
+  auditLog,
   notificationPreferences,
   users,
   whatsappAiReplies,
@@ -11,6 +18,8 @@ import {
 } from '../schema';
 import { recordServerEvent } from './events';
 import { whatsAppUpdatesOn } from './notification-admin';
+import { queueStaffNotice } from './notices';
+import { loadGrants } from './rbac';
 import { NumberIndexKeyMissing, numberIndex } from './optout-key';
 import type { Tx } from './orders';
 import { globalFlagSetting } from './settings-admin';
@@ -110,12 +119,13 @@ export async function setWhatsAppUpdates(
   on: boolean,
   source: OptSource,
   at: Date = new Date(),
-): Promise<{ changed: boolean; stale: boolean }> {
+): Promise<{ changed: boolean; stale: boolean; lossKinds: WhatsAppLossKind[] }> {
   // Serialise one person's choices (two taps, a tap and a WhatsApp message): keeps `before` honest for the event.
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`wa-pref:${userId}`}, 0))`);
   const before = await whatsAppUpdatesOn(tx, userId);
   const when = cappedAt(at);
-  if (!(await applyPreferenceChoice(tx, userId, on, when))) return { changed: false, stale: true };
+  if (!(await applyPreferenceChoice(tx, userId, on, when)))
+    return { changed: false, stale: true, lossKinds: [] };
   const [u] = await tx
     .select({ phone: users.phone, verified: users.phoneVerifiedAt })
     .from(users)
@@ -129,12 +139,33 @@ export async function setWhatsAppUpdates(
     }
   }
   const changed = before !== on;
-  if (changed)
+  // What else they lose: a shop, workshop, rider, mechanic or staff member also stops their work messages (Q-OPTOUT-1).
+  const lossKinds = on ? [] : whatsappLossKinds(await loadGrants(tx, userId));
+  if (changed) {
     await recordServerEvent(tx, 'notification_preference_changed', {
       userId,
       props: { channel: 'whatsapp', enabled: on, source },
     });
-  return { changed, stale: false };
+    // Audit: who, what and through which door; never the number.
+    await tx.insert(auditLog).values({
+      actorUserId: userId,
+      actorRole: 'customer',
+      action: 'notification_preference.whatsapp_changed',
+      entity: 'user',
+      entityId: userId,
+      after: { enabled: on, source },
+    });
+    // Staff learn that a partner switched WhatsApp off, so new orders and jobs are not missed.
+    if (!on && hasPartnerKind(lossKinds))
+      await queueStaffNotice(tx, {
+        kind: 'staff.partner_whatsapp_off',
+        cityId: null,
+        entityId: userId,
+        version: Date.now(),
+        params: (locale) => ({ who: lossWho(lossKinds, locale) }),
+      });
+  }
+  return { changed, stale: false, lossKinds };
 }
 
 /**
@@ -194,6 +225,8 @@ export interface OptResult {
   changed: boolean;
   /** A newer choice already existed: nothing changed, and no confirmation is sent (it would be false). */
   stale: boolean;
+  /** After a stop: the work messages this account also loses (shop, workshop, rider, mechanic, staff); the reply names them. */
+  lossKinds: WhatsAppLossKind[];
 }
 
 /**
@@ -217,23 +250,24 @@ export async function applyWhatsAppOptMessage(
   if (user?.verified) {
     if (input.message === 'bare_stop') {
       const on = (await whatsAppUpdatesOn(tx, user.id)) && !(await numberOptedOut(tx, input.phone));
-      return { scope: 'account', on, changed: false, stale: false };
+      return { scope: 'account', on, changed: false, stale: false, lossKinds: [] };
     }
     const want = input.message === 'start_notifications';
-    const { changed, stale } = await setWhatsAppUpdates(tx, user.id, want, 'whatsapp', at);
+    const { changed, stale, lossKinds } = await setWhatsAppUpdates(tx, user.id, want, 'whatsapp', at);
     const on = stale ? await whatsAppUpdatesOn(tx, user.id) : want;
-    return { scope: 'account', on, changed, stale };
+    return { scope: 'account', on, changed, stale, lossKinds };
   }
   const wasOff = await numberOptedOut(tx, input.phone);
-  if (input.message === 'bare_stop') return { scope: 'number', on: !wasOff, changed: false, stale: false };
+  if (input.message === 'bare_stop')
+    return { scope: 'number', on: !wasOff, changed: false, stale: false, lossKinds: [] };
   const off = input.message === 'stop_notifications';
   const applied = await applyNumberChoice(tx, input.phone, off, cappedAt(at));
-  if (!applied) return { scope: 'number', on: !wasOff, changed: false, stale: true };
+  if (!applied) return { scope: 'number', on: !wasOff, changed: false, stale: true, lossKinds: [] };
   if (wasOff !== off)
     await recordServerEvent(tx, 'notification_preference_changed', {
       props: { channel: 'whatsapp', enabled: !off, source: 'whatsapp' },
     });
-  return { scope: 'number', on: !off, changed: wasOff !== off, stale: false };
+  return { scope: 'number', on: !off, changed: wasOff !== off, stale: false, lossKinds: [] };
 }
 
 /**

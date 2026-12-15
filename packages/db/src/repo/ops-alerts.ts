@@ -422,12 +422,14 @@ export async function opsOutboxOldestSeconds(
   return Math.max(0, Math.round((now.getTime() - new Date(r.oldest).getTime()) / 1000));
 }
 
-/** Notifications created in the last hour that failed for good (index outbox_failed_created_idx). */
+/** Notifications created in the last hour that failed for good (index outbox_failed_created_idx), not counting rows skipped because the person opted out. */
 export async function opsOutboxFailedLastHour(db: Tx, now: Date): Promise<number> {
   const [r] = rowsOf<{ n: number | string }>(
     await db.execute(sql`
       select count(*) as n from notification_outbox
-      where status = 'failed' and created_at >= ${new Date(now.getTime() - 3_600_000).toISOString()}::timestamptz`),
+      where status = 'failed' and created_at >= ${new Date(now.getTime() - 3_600_000).toISOString()}::timestamptz
+        -- A person who opted out is not a delivery failure (WhatsApp updates switch, 2026-12-16).
+        and coalesce(last_error, '') <> 'recipient_opted_out'`),
   );
   return Number(r?.n ?? 0);
 }

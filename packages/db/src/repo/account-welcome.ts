@@ -32,6 +32,9 @@ export const READY_EVENT = 'account.ready' as const;
 /** In order of preference; a new account gets at most one, under one dedupe key. */
 const WELCOME_EVENTS = [WELCOME_EVENT, READY_EVENT] as const;
 
+/** Is this outbox template one of the welcome messages? (The dispatcher re-checks only those at send time.) */
+export const isWelcomeEvent = (templateKey: string): boolean => WELCOME_EVENTS.some((e) => e === templateKey);
+
 /** The welcome email may follow a late email verification only this long after sign-up (a new account, not an old one). */
 export const WELCOME_EMAIL_WINDOW_DAYS = 7;
 

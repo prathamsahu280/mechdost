@@ -5022,6 +5022,10 @@
     "loadError": "इंतज़ार की सूची लोड नहीं हो सकी।"
   },
   "notify": {
+    "staff_partner_whatsapp_off": {
+      "title": "एक पार्टनर ने WhatsApp बंद किया",
+      "body": "{who} ने WhatsApp अपडेट बंद कर दिए, इसलिए नए ऑर्डर और जॉब के संदेश उन्हें वहाँ नहीं पहुँचेंगे। देखें कि उन्हें ऐप में काम दिख रहा है।"
+    },
     "order_placed": {
       "title": "ऑर्डर हो गया",
       "body": "{orderCode} हो गया है। हम आपके लिए इसकी पुष्टि कर रहे हैं।"
@@ -5526,6 +5530,18 @@
     "group_member": "उस्ताद अड्डा के मिस्त्रियों को"
   },
   "waNotices": {
+    "alsoLose": "आपको {list} भी नहीं मिलेंगे।",
+    "alsoLose_hinglish": "Aapko {list} bhi nahi milenge.",
+    "lose_shop": "आपकी दुकान के नए ऑर्डर के संदेश",
+    "lose_shop_hinglish": "aapki dukaan ke naye order ke messages",
+    "lose_workshop": "आपकी वर्कशॉप की नई बुकिंग के संदेश",
+    "lose_workshop_hinglish": "aapki workshop ki nayi booking ke messages",
+    "lose_rider": "डिलीवरी ऑफ़र और जॉब के संदेश",
+    "lose_rider_hinglish": "delivery offers aur job ke messages",
+    "lose_mechanic": "रोडसाइड और मैकेनिक नेटवर्क के संदेश",
+    "lose_mechanic_hinglish": "roadside aur Mechanic Network ke messages",
+    "lose_staff": "टीम के अलर्ट (नए आवेदन, रूट करने के ऑर्डर)",
+    "lose_staff_hinglish": "team alerts (nayi applications, route karne wale orders)",
     "stopped": "ठीक है। अब MechDost आपको ऑर्डर, बुकिंग और सपोर्ट के WhatsApp अपडेट नहीं भेजेगा। सब कुछ आपके अकाउंट में दिखता रहेगा। इन्हें फिर चालू करने के लिए \"नोटिफिकेशन चालू करो\" लिखकर भेजें, या अकाउंट > नोटिफिकेशन में चालू करें।",
     "started": "ठीक है। आपके ऑर्डर, बुकिंग और सपोर्ट के WhatsApp अपडेट चालू हैं। इन्हें रोकने के लिए \"नोटिफिकेशन बंद करो\" लिखकर भेजें, या अकाउंट > नोटिफिकेशन में बंद करें।",
     "bare": "हम आपको सिर्फ़ आपके ऑर्डर, बुकिंग और सपोर्ट के बारे में संदेश भेजते हैं। ये अपडेट रोकने के लिए \"नोटिफिकेशन बंद करो\" लिखकर भेजें। अकाउंट > नोटिफिकेशन में भी बंद कर सकते हैं।",
@@ -5536,6 +5552,14 @@
     "alreadyOff_hinglish": "WhatsApp updates pehle se band hain. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein."
   },
   "bell": {
+    "prefsWhatsappWarn": "इसे बंद करने पर {list} भी बंद हो जाएँगे। नया काम आपको WhatsApp पर नहीं दिखेगा।",
+    "prefsWhatsappTurnOff": "फिर भी बंद करें",
+    "prefsWhatsappKeepOn": "चालू रखें",
+    "prefsLose_shop": "आपकी दुकान के नए ऑर्डर के संदेश",
+    "prefsLose_workshop": "आपकी वर्कशॉप की नई बुकिंग के संदेश",
+    "prefsLose_rider": "डिलीवरी ऑफ़र और जॉब के संदेश",
+    "prefsLose_mechanic": "रोडसाइड और मैकेनिक नेटवर्क के संदेश",
+    "prefsLose_staff": "टीम के अलर्ट (नए आवेदन, रूट करने के ऑर्डर)",
     "waEvent_delivery_agent_invite": "डिलीवरी एजेंट बनने का न्योता",
     "waEvent_rsa_offer": "नया रोडसाइड काम का प्रस्ताव",
     "waEvent_order_routed": "दुकान के लिए नया ऑर्डर",
@@ -5550,7 +5574,7 @@
     "prefsWhatsappNoNumber": "WhatsApp पर अपडेट पाने के लिए अपने अकाउंट में मोबाइल नंबर जोड़ें और सत्यापित करें।",
     "prefsWhatsappNote": "आप WhatsApp पर जो संदेश भेजते हैं उनके जवाब, और वहाँ माँगे गए सपोर्ट के जवाब फिर भी आपको मिलते रहेंगे।",
     "prefsWhatsappPartnerIntro": "बंद करने पर WhatsApp पर ये संदेश नहीं मिलेंगे:",
-    "prefsWhatsappStaff": "टीम के अलर्ट (नए आवेदन, रूट करने के ऑर्डर) का अपना अलग स्विच है।",
+    "prefsWhatsappStaff": "यह स्विच WhatsApp पर टीम के अलर्ट (नए आवेदन, रूट करने के ऑर्डर) भी बंद कर देता है; उनका अपना स्विच सिर्फ़ वही बंद करता है।",
     "prefsWhatsappLoading": "आपकी WhatsApp सेटिंग लोड हो रही है",
     "label": "सूचनाएँ",
     "labelUnread": "सूचनाएँ, {count} नई",
@@ -11746,6 +11770,9 @@
     "default_recipients": "कन्फ़र्म ईमेल वाले सभी सुपर एडमिन"
   },
   "opsHealth": {
+    "optout_key_what": "WhatsApp ऑप्ट-आउट कुंजी गायब",
+    "optout_key_value": "अपडेट रुके हुए",
+    "optout_key_action": "DATA_INDEX_KEY सेट करें और API व वर्कर दोबारा चालू करें",
     "title": "सिस्टम हेल्थ",
     "intro": "वह सब कुछ जो वेबसाइट, API या संदेशों को रोक सकता है। गंभीर समस्याएँ WhatsApp और ईमेल पर जाती हैं; चेतावनियाँ ईमेल और घंटी पर।",
     "worker_seen": "वर्कर आख़िरी बार {time} पर दिखा",
