@@ -1100,6 +1100,13 @@
       "when": 1798600000000,
       "tag": "0162_whatsapp_photo_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1798700000000,
+      "tag": "0163_whatsapp_optouts",
+      "breakpoints": true
     }
   ]
 }

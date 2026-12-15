@@ -1892,6 +1892,7 @@
     "api_admin_noShop": "No shop has the full quantity · most in one shop: {stock}"
   },
   "auth": {
+    "whatsappNote": "We send order updates on WhatsApp. Reply STOP NOTIFICATIONS to stop them, or turn them off in Account any time.",
     "recaptchaNotice": "This site is protected by reCAPTCHA and the Google <privacy>Privacy Policy</privacy> and <terms>Terms of Service</terms> apply.",
     "title": "Sign in to MechDost",
     "signupPageTitle": "Join MechDost",
@@ -2210,6 +2211,10 @@
     "stat_garage": "Vehicles"
   },
   "portal": {
+    "notify_ev_account_welcome": "Welcome message (new account)",
+    "api_set_notifications_welcome_email": "Welcome email to new accounts",
+    "help_notifications_welcome_email": "On: a new account with a verified email address gets one welcome email, once. Off (the starting state): none is sent. The WhatsApp welcome has its own switch under Notifications.",
+    "tpl_account_welcome": "Welcome to MechDost",
     "close": "Close",
     "cancel": "Cancel",
     "shops_api_title": "Shops",
@@ -5452,7 +5457,24 @@
     "problem_long": "That text is too long (title 80, message 240 characters).",
     "group_member": "To mechanics in the Mechanic Network"
   },
+  "waNotices": {
+    "stopped": "Done. MechDost will not send you WhatsApp updates about orders, bookings and support any more. You will still see everything in your account. To switch them back on, reply START NOTIFICATIONS or turn them on in Account > Notifications.",
+    "stopped_hinglish": "Done. Ab MechDost aapko orders, bookings aur support ke WhatsApp updates nahi bhejega. Sab kuch aapke account mein dikhta rahega. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein.",
+    "started": "Done. WhatsApp updates about your orders, bookings and support are on. To stop them, reply STOP NOTIFICATIONS or turn them off in Account > Notifications.",
+    "started_hinglish": "Done. Aapke orders, bookings aur support ke WhatsApp updates chalu hain. Inhe rokne ke liye STOP NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein band karein.",
+    "bare": "We only message you about your orders, bookings and support. To stop these updates, reply STOP NOTIFICATIONS. You can also turn them off in Account > Notifications.",
+    "bare_hinglish": "Hum aapko sirf aapke orders, bookings aur support ke baare mein message karte hain. Ye updates rokne ke liye STOP NOTIFICATIONS likhkar bhejein. Account > Notifications mein bhi band kar sakte hain.",
+    "alreadyOff": "WhatsApp updates are already off. To switch them back on, reply START NOTIFICATIONS or turn them on in Account > Notifications.",
+    "alreadyOff_hinglish": "WhatsApp updates pehle se band hain. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein."
+  },
   "bell": {
+    "prefsWhatsapp": "WhatsApp updates",
+    "prefsWhatsappHelp": "Order, booking and support messages on WhatsApp, sent to {number}. You can also reply STOP NOTIFICATIONS on WhatsApp to turn them off.",
+    "prefsWhatsappNoNumber": "Add and verify a mobile number in your account to get updates on WhatsApp.",
+    "prefsWhatsappNote": "Replies to messages you send us on WhatsApp, and support replies you asked for there, still reach you.",
+    "prefsWhatsappPartnerIntro": "Turned off, you will not get these on WhatsApp:",
+    "prefsWhatsappStaff": "Alerts for the team (new applications, orders to route) have their own switch.",
+    "prefsWhatsappLoading": "Loading your WhatsApp setting",
     "label": "Notifications",
     "labelUnread": "Notifications, {count} unread",
     "liveOne": "1 new notification",

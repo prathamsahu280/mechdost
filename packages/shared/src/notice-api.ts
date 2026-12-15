@@ -269,6 +269,11 @@ export const NoticePreferencesDto = z
     pushTransactional: z.boolean(),
     /** Offers and promotions: needs the marketing consent, which this switch grants or withdraws. */
     promotions: z.boolean(),
+    /**
+     * WhatsApp updates (orders, bookings, support; spec 10, 2026-12-15). One stored value (`notification_preferences`, channel
+     * `whatsapp`, category `transactional`) that this switch and the WhatsApp message "STOP NOTIFICATIONS" both read and write.
+     */
+    whatsappUpdates: z.boolean(),
   })
   .strict();
 export type NoticePreferences = z.infer<typeof NoticePreferencesDto>;
@@ -279,6 +284,8 @@ export const NoticePreferencesPatchDto = NoticePreferencesDto.partial()
 /** What the preferences screen needs: the choices plus how long "Not now" hides the push card. */
 export const NoticePreferencesViewDto = NoticePreferencesDto.extend({
   promptSnoozeDays: z.number().int().min(1).max(90),
+  /** The number WhatsApp updates go to, masked (`+91 ••••• ••210`); null when the account has no verified number. */
+  whatsappNumberMasked: z.string().max(40).nullable(),
 }).strict();
 export type NoticePreferencesView = z.infer<typeof NoticePreferencesViewDto>;
 

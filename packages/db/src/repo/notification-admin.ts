@@ -15,6 +15,7 @@ import {
 import {
   WhatsAppStatusSetting,
   whatsAppTemplateApproved,
+  type WhatsAppTemplateCategories,
   type WhatsAppTemplateStatuses,
 } from '@mechdost/shared/whatsapp-meta';
 import {
@@ -233,10 +234,12 @@ export async function saveWhatsAppTemplateStatuses(
   db: Tx,
   templates: WhatsAppTemplateStatuses,
   now: Date = new Date(),
+  categories?: WhatsAppTemplateCategories,
 ): Promise<void> {
   const value: WhatsAppStatusSetting = {
     syncedAt: now.toISOString(),
     templates,
+    ...(categories ? { categories } : {}),
   };
   await db.transaction(async (tx) => {
     const before = await getGlobalSetting(tx, WHATSAPP_TEMPLATE_STATUS_KEY);

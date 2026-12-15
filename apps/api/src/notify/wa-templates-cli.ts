@@ -5,7 +5,9 @@ import {
   metaTemplateProblems,
   missingTemplates,
   parseMetaTemplateList,
+  categoriesByKey,
   statusesByKey,
+  type WhatsAppTemplateCategories,
   type MetaTemplateRow,
   type WhatsAppTemplateStatuses,
 } from '@mechdost/shared/whatsapp-meta';
@@ -24,7 +26,10 @@ export interface CliDeps {
   out: (line: string) => void;
   sleep: (ms: number) => Promise<void>;
   /** Writes the catalogue statuses to the database (`--status --save`). */
-  saveStatuses?: (statuses: WhatsAppTemplateStatuses) => Promise<void>;
+  saveStatuses?: (
+    statuses: WhatsAppTemplateStatuses,
+    categories: WhatsAppTemplateCategories,
+  ) => Promise<void>;
 }
 
 const Env = z.object({
@@ -240,7 +245,7 @@ export async function runWaTemplates(
         say('--save needs DATABASE_URL.');
         return 2;
       }
-      await deps.saveStatuses(statusesByKey(rows));
+      await deps.saveStatuses(statusesByKey(rows), categoriesByKey(rows));
       say('Statuses saved: Admin → Notifications shows them and the worker sends only approved templates.');
     }
     return 0;

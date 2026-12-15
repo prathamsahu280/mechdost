@@ -7,6 +7,7 @@ import {
   openPayload,
   recordServerEvent,
   renewOutboxClaim,
+  whatsAppRowStillWanted,
   type Channel,
   type OutboxRow,
   withStatementTimeout,
@@ -151,6 +152,12 @@ export async function dispatchOnce(
     if (!adapter) continue;
     if (!(await step('renew', (tx) => renewOutboxClaim(tx, row)))) {
       result.skipped += 1;
+      continue;
+    }
+    // WhatsApp: the person may have said "STOP NOTIFICATIONS" (or switched it off in Account) after this row was queued.
+    // Re-checked right before the Meta call; a support-thread reply they asked for is never silenced.
+    if (row.channel === 'whatsapp' && !(await step('wanted', (tx) => whatsAppRowStillWanted(tx, row)))) {
+      if (await step('record', (tx) => markOutboxFailed(tx, row, 'recipient_opted_out'))) result.skipped += 1;
       continue;
     }
     let open: OutboxRow;

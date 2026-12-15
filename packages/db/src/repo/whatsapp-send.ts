@@ -1,6 +1,7 @@
 import type { WhatsAppLocale, WhatsAppTemplateKey } from '@mechdost/shared/whatsapp';
 import { whatsAppEnabledFor, whatsAppUpdatesOn } from './notification-admin';
 import { enqueueNotification } from './notify';
+import { numberOptedOut } from './whatsapp-optout';
 import type { Tx } from './orders';
 
 /**
@@ -36,6 +37,8 @@ export async function queueWhatsApp(
   if (!(await whatsAppEnabledFor(tx, input.event, to.locale))) return false;
   if (to.userId !== null && to.supportThread !== true && !(await whatsAppUpdatesOn(tx, to.userId)))
     return false;
+  // A number with no account that said "STOP NOTIFICATIONS" (kept as a digest only): same rule, nothing queued.
+  if (to.userId === null && (await numberOptedOut(tx, to.phone))) return false;
   return enqueueNotification(tx, {
     dedupeKey: input.dedupeKey,
     channel: 'whatsapp',
@@ -43,6 +46,7 @@ export async function queueWhatsApp(
     recipient: to.phone,
     templateKey: input.event,
     locale: to.locale,
-    payload: input.payload,
+    // The marker lets the dispatcher keep a support-thread reply while it re-checks the switch just before sending.
+    payload: to.supportThread === true ? { ...input.payload, supportThread: 1 } : input.payload,
   });
 }

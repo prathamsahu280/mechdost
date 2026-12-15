@@ -1,8 +1,10 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { NoticePreferences } from '@mechdost/shared/notice-api';
+import { whatsAppEventsFor } from '@mechdost/shared/whatsapp';
+import { EVENT_LABEL } from '@/components/portal/notify-labels';
 import { fetchNoticePreferences, saveNoticePreferences } from '@/lib/notices-api';
 import { PushDevice } from './push-card';
 
@@ -18,32 +20,58 @@ type Status = 'idle' | 'saving' | 'saved' | 'error';
 export function NoticeSettings({ role }: { role: string }) {
   const t = useTranslations('bell');
   const locale = useLocale();
+  const portal = useTranslations('portal');
   const [prefs, setPrefs] = useState<NoticePreferences | null>(null);
+  const [number, setNumber] = useState<string | null>(null);
+  const saving = useRef(false);
   const [failed, setFailed] = useState(false);
   const [status, setStatus] = useState<Status>('idle');
   const introId = useId();
+  const waHelpId = useId();
+  const partnerEvents = role === 'customer' || role === 'admin' ? [] : whatsAppEventsFor('partner');
+
+  const load = useCallback(async () => {
+    const res = await fetchNoticePreferences(locale);
+    if (saving.current) return;
+    if (res.ok) {
+      setPrefs({
+        pushTransactional: res.data.pushTransactional,
+        promotions: res.data.promotions,
+        whatsappUpdates: res.data.whatsappUpdates,
+      });
+      setNumber(res.data.whatsappNumberMasked);
+    } else setFailed(true);
+  }, [locale]);
 
   useEffect(() => {
-    let alive = true;
-    void fetchNoticePreferences(locale).then((res) => {
-      if (!alive) return;
-      if (res.ok)
-        setPrefs({ pushTransactional: res.data.pushTransactional, promotions: res.data.promotions });
-      else setFailed(true);
-    });
-    return () => {
-      alive = false;
+    void load();
+    // The choice can change on WhatsApp ("stop notifications") while this screen stays open: read it again whenever the
+    // tab comes back, so the switch never shows an old value and a tap cannot undo a newer choice unseen.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
     };
-  }, [locale]);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [load]);
 
   async function change(next: Partial<NoticePreferences>) {
     if (!prefs) return;
     const before = prefs;
     setPrefs({ ...prefs, ...next });
     setStatus('saving');
+    saving.current = true;
+    // Only the changed field is sent, so a stale screen can never write back an old value of another choice.
     const res = await saveNoticePreferences(locale, next);
+    saving.current = false;
     if (res.ok) {
-      setPrefs({ pushTransactional: res.data.pushTransactional, promotions: res.data.promotions });
+      setPrefs({
+        pushTransactional: res.data.pushTransactional,
+        promotions: res.data.promotions,
+        whatsappUpdates: res.data.whatsappUpdates,
+      });
+      setNumber(res.data.whatsappNumberMasked);
       setStatus('saved');
     } else {
       setPrefs(before);
@@ -83,6 +111,38 @@ export function NoticeSettings({ role }: { role: string }) {
                 <span className="block text-[13px] text-muted">{t('prefsTransactionalHelp')}</span>
               </span>
             </label>
+            <div className="space-y-2">
+              <label className="flex min-h-11 items-start gap-3">
+                <input
+                  type="checkbox"
+                  className={box}
+                  checked={prefs.whatsappUpdates}
+                  disabled={number === null}
+                  aria-describedby={waHelpId}
+                  onChange={(e) => void change({ whatsappUpdates: e.target.checked })}
+                />
+                <span>
+                  <span className="block text-sm font-bold text-ink">{t('prefsWhatsapp')}</span>
+                  <span id={waHelpId} className="block text-[13px] text-muted">
+                    {number === null ? t('prefsWhatsappNoNumber') : t('prefsWhatsappHelp', { number })}
+                  </span>
+                </span>
+              </label>
+              {partnerEvents.length > 0 ? (
+                <div className="ml-8 text-[13px] text-muted">
+                  <p>{t('prefsWhatsappPartnerIntro')}</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                    {partnerEvents.map((k) => (
+                      <li key={k}>{portal(EVENT_LABEL[k])}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {role === 'admin' ? (
+                <p className="ml-8 text-[13px] text-muted">{t('prefsWhatsappStaff')}</p>
+              ) : null}
+              <p className="ml-8 text-[13px] text-muted">{t('prefsWhatsappNote')}</p>
+            </div>
             {role === 'customer' ? (
               <label className="flex min-h-11 items-start gap-3">
                 <input

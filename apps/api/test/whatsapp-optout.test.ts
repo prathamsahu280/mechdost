@@ -1,0 +1,307 @@
+/**
+ * "STOP NOTIFICATIONS" / "START NOTIFICATIONS" on WhatsApp and the Account switch share one stored value (founder
+ * 2026-12-15; spec 10): through the real signed webhook and the real `/v1/me/notification-preferences` route. A fake Graph
+ * API (`fetch`) catches the one reply; nothing reaches Meta. Also: a bare STOP only explains, replays change and send
+ * nothing, ordinary sentences are not commands, a queued message is dropped at send time, and a number with no account
+ * that opted out signs up switched off with no welcome.
+ */
+import { createHmac, randomUUID } from 'node:crypto';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { eq, sql } from '@mechdost/db/testing';
+import {
+  ensureUser,
+  queueWhatsApp,
+  saveWhatsAppTemplateStatuses,
+  updateProfile,
+  type Tx,
+} from '@mechdost/db/repo';
+import * as s from '@mechdost/db/schema';
+import { NoticePreferencesViewDto } from '@mechdost/shared/notice-api';
+import { dispatchOnce } from '../src/notify/dispatcher';
+import { optReplyText } from '../src/notify/wa-optout';
+import { bearer, buildApp } from './helpers';
+
+const SECRET = 'app-secret-0123456789abcdef';
+const WA_ENV = {
+  WHATSAPP_ENABLED: 'on',
+  WHATSAPP_PHONE_NUMBER_ID: '123456789012345',
+  WHATSAPP_ACCESS_TOKEN: 'EAAG-test-token-123456',
+  WHATSAPP_APP_SECRET: SECRET,
+  WHATSAPP_VERIFY_TOKEN: 'verify-token-0123456789',
+};
+const sign = (body: string) => `sha256=${createHmac('sha256', SECRET).update(body).digest('hex')}`;
+
+let ctx: Awaited<ReturnType<typeof buildApp>>;
+const t = () => ctx.db as unknown as Tx;
+let n = 0;
+let wamid = 0;
+const graph: { to: string; body: string }[] = [];
+const realFetch = globalThis.fetch;
+
+async function person() {
+  n += 1;
+  const suffix = String(10_000 + n);
+  const identity = {
+    firebaseUid: `optout-api-${suffix}`,
+    phone: `+9198444${suffix}`,
+    email: `optout-api-${suffix}@example.com`,
+    emailVerified: true,
+  };
+  const token = ctx.verifier.add(`token-optout-api-${suffix}`, identity);
+  const user = await ensureUser(ctx.db, identity);
+  return {
+    id: user.id,
+    phone: identity.phone,
+    from: identity.phone.slice(1),
+    headers: { ...bearer(token), 'content-type': 'application/json' },
+  };
+}
+
+const prefs = async (p: { headers: Record<string, string> }) => {
+  const res = await ctx.app.request('/v1/me/notification-preferences', { headers: p.headers });
+  expect(res.status).toBe(200);
+  return NoticePreferencesViewDto.parse(await res.json());
+};
+const patch = (p: { headers: Record<string, string> }, body: unknown) =>
+  ctx.app.request('/v1/me/notification-preferences', {
+    method: 'PATCH',
+    headers: p.headers,
+    body: JSON.stringify(body),
+  });
+
+async function say(from: string, text: string, id = `wamid.OPT${String((wamid += 1))}`) {
+  const body = JSON.stringify({
+    object: 'whatsapp_business_account',
+    entry: [
+      {
+        changes: [
+          {
+            field: 'messages',
+            value: {
+              messages: [
+                {
+                  id,
+                  from,
+                  timestamp: String(Math.floor(Date.now() / 1000)),
+                  type: 'text',
+                  text: { body: text },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  });
+  const res = await ctx.app.request('/webhooks/whatsapp', {
+    method: 'POST',
+    body,
+    headers: { 'content-type': 'application/json', 'x-hub-signature-256': sign(body) },
+  });
+  expect(res.status).toBe(200);
+  return id;
+}
+
+const pendingMessages = async (from: string) =>
+  await ctx.db
+    .select()
+    .from(s.webhookEvents)
+    .where(sql`provider = 'whatsapp' and type = 'message' and payload->>'from' = ${from}`);
+
+beforeAll(async () => {
+  ctx = await buildApp({ env: WA_ENV });
+  for (const locale of ['en', 'hi'] as const)
+    await ctx.db
+      .insert(s.notificationTemplates)
+      .values({ key: 'quote.message', channel: 'whatsapp', locale, body: 'x {{1}}', enabled: true })
+      .onConflictDoNothing();
+});
+beforeEach(async () => {
+  graph.length = 0;
+  await ctx.db.execute(sql`delete from notification_outbox`);
+  await ctx.db.execute(sql`delete from whatsapp_optouts`);
+  vi.stubGlobal('fetch', (url: string | URL | Request, init?: RequestInit) => {
+    if (String(url).includes('graph.facebook.com')) {
+      const sent = JSON.parse(String(init?.body)) as { to: string; text: { body: string } };
+      graph.push({ to: sent.to, body: sent.text.body });
+      return Promise.resolve(
+        new Response(JSON.stringify({ messages: [{ id: `wamid.OUT${String(graph.length)}` }] })),
+      );
+    }
+    return realFetch(url, init);
+  });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('the Account switch and the WhatsApp phrases are one value', () => {
+  it('"stop notifications" turns the website switch off; "start notifications" turns it on; the website switch then follows queueWhatsApp', async () => {
+    const p = await person();
+    const first = await prefs(p);
+    expect(first.whatsappUpdates).toBe(true);
+    expect(first.whatsappNumberMasked).toMatch(/^\+91 ••••• ••\d{3}$/);
+    expect(first.whatsappNumberMasked).not.toContain(p.phone.slice(3, 8));
+
+    await say(p.from, 'STOP NOTIFICATIONS');
+    expect((await prefs(p)).whatsappUpdates).toBe(false);
+    expect(graph).toEqual([{ to: p.from, body: optReplyText('en', 'stopped') }]);
+    expect(graph[0]?.body).toContain('START NOTIFICATIONS');
+    expect(await pendingMessages(p.from)).toHaveLength(0);
+
+    await say(p.from, 'start notifications');
+    expect((await prefs(p)).whatsappUpdates).toBe(true);
+    expect(graph[1]?.body).toBe(optReplyText('en', 'started'));
+    expect(graph[1]?.body).toContain('STOP NOTIFICATIONS');
+
+    // The website switch writes the same value and queueWhatsApp follows it; a later "stop notifications" still works.
+    expect((await patch(p, { whatsappUpdates: false })).status).toBe(200);
+    const ask = () =>
+      queueWhatsApp(t(), {
+        event: 'quote.message',
+        dedupeKey: `quote.message:${randomUUID()}:whatsapp`,
+        to: { userId: p.id, phone: p.phone, locale: 'en' },
+        payload: { quoteCode: 'Q-1' },
+      });
+    expect(await ask()).toBe(false);
+    expect((await patch(p, { whatsappUpdates: true })).status).toBe(200);
+    expect(await ask()).toBe(true);
+    await say(p.from, 'Stop notifications please!');
+    expect((await prefs(p)).whatsappUpdates).toBe(false);
+    expect(await ask()).toBe(false);
+  });
+
+  it('answers in the language the person wrote in (English, Hindi, Hinglish)', async () => {
+    const p = await person();
+    await say(p.from, 'नोटिफिकेशन बंद करो');
+    expect(graph[0]?.body).toBe(optReplyText('hi', 'stopped'));
+    expect(graph[0]?.body).toMatch(/[ऀ-ॿ]/u);
+    await say(p.from, 'notifications chalu karo');
+    expect(graph[1]?.body).toBe(optReplyText('hinglish', 'started'));
+    expect(graph[1]?.body).toContain('Aapke');
+    await say(p.from, 'notifications band karo');
+    expect(graph[2]?.body).toBe(optReplyText('hinglish', 'stopped'));
+    expect((await prefs(p)).whatsappUpdates).toBe(false);
+  });
+
+  it('a stale screen cannot undo a newer choice: a save sends only its own field', async () => {
+    const p = await person();
+    await say(p.from, 'stop notifications');
+    // A screen that still shows the old state saves only the promotions switch: the WhatsApp choice is untouched.
+    expect((await patch(p, { pushTransactional: true })).status).toBe(200);
+    expect((await prefs(p)).whatsappUpdates).toBe(false);
+  });
+
+  it('a replayed webhook delivery changes nothing and sends nothing a second time', async () => {
+    const p = await person();
+    const id = await say(p.from, 'stop notifications');
+    await patch(p, { whatsappUpdates: true });
+    await say(p.from, 'stop notifications', id);
+    expect(graph).toHaveLength(1);
+    expect((await prefs(p)).whatsappUpdates).toBe(true);
+  });
+});
+
+describe('a lone STOP and ordinary sentences', () => {
+  it('a bare STOP changes nothing and explains once how to stop; it is not stored as a message for the assistant', async () => {
+    const p = await person();
+    for (const word of ['STOP', 'unsubscribe', 'band karo', 'बंद करो']) await say(p.from, word);
+    expect((await prefs(p)).whatsappUpdates).toBe(true);
+    expect(graph).toHaveLength(4);
+    expect(graph[0]?.body).toBe(optReplyText('en', 'bare'));
+    expect(graph[0]?.body).toContain('STOP NOTIFICATIONS');
+    expect(graph[2]?.body).toBe(optReplyText('hinglish', 'bare'));
+    expect(graph[3]?.body).toBe(optReplyText('hi', 'bare'));
+    expect(await pendingMessages(p.from)).toHaveLength(0);
+  });
+
+  it.each([
+    'stop, galat part bheja',
+    'engine band ho gaya',
+    'horn band karo',
+    'light chalu nahi ho rahi',
+    'start',
+  ])('"%s" is an ordinary message for the bridge, with no reply from this switch', async (text) => {
+    const p = await person();
+    await say(p.from, text);
+    expect(graph).toHaveLength(0);
+    expect((await prefs(p)).whatsappUpdates).toBe(true);
+    expect((await pendingMessages(p.from)).map((e) => (e.payload as { text?: string }).text)).toEqual([text]);
+  });
+
+  it('a number with no account is remembered as a digest, and "start notifications" clears it', async () => {
+    const from = '919844400555';
+    await say(from, 'stop notifications');
+    const rows = await ctx.db.select().from(s.whatsappOptouts);
+    expect(rows).toHaveLength(1);
+    expect(JSON.stringify(rows)).not.toContain('9844400555');
+    await say(from, 'start notifications');
+    expect(await ctx.db.select().from(s.whatsappOptouts)).toHaveLength(0);
+  });
+});
+
+describe('a message queued before the person opted out is not sent', () => {
+  it('the dispatcher re-checks the switch right before the Meta call', async () => {
+    const p = await person();
+    expect(
+      await queueWhatsApp(t(), {
+        event: 'quote.message',
+        dedupeKey: `quote.message:${randomUUID()}:whatsapp`,
+        to: { userId: p.id, phone: p.phone, locale: 'en' },
+        payload: { quoteCode: 'Q-1' },
+      }),
+    ).toBe(true);
+    await say(p.from, 'stop notifications');
+    const sent: string[] = [];
+    const r = await dispatchOnce(t(), [
+      {
+        channel: 'whatsapp',
+        send: (row) => {
+          sent.push(row.templateKey);
+          return Promise.resolve({ providerId: 'x' });
+        },
+      },
+    ]);
+    expect(sent).toEqual([]);
+    expect(r.skipped).toBe(1);
+    const [row] = await ctx.db
+      .select()
+      .from(s.notificationOutbox)
+      .where(eq(s.notificationOutbox.recipientUserId, p.id));
+    expect(row).toMatchObject({ status: 'failed', lastError: 'recipient_opted_out' });
+  });
+});
+
+describe('sign-up after opting out with no account', () => {
+  it('starts with the switch off and gets no welcome', async () => {
+    for (const locale of ['en', 'hi'] as const)
+      await ctx.db
+        .insert(s.notificationTemplates)
+        .values({ key: 'account.welcome', channel: 'whatsapp', locale, body: 'x {{1}}', enabled: true })
+        .onConflictDoNothing();
+    await saveWhatsAppTemplateStatuses(
+      t(),
+      { 'account.welcome': { en: 'approved', hi: 'approved' } },
+      new Date(),
+      { 'account.welcome': { en: 'utility', hi: 'utility' } },
+    );
+    const phone = '+919844400777';
+    await say(phone.slice(1), 'stop notifications');
+    const identity = { firebaseUid: 'optout-late-signup', phone, email: null, emailVerified: false };
+    const token = ctx.verifier.add('token-optout-late-signup-1', identity);
+    const user = await ensureUser(ctx.db, identity);
+    const headers = { ...bearer(token), 'content-type': 'application/json' };
+    const [row] = await ctx.db.select().from(s.users).where(eq(s.users.id, user.id));
+    await updateProfile(t(), {
+      userId: user.id,
+      expectedVersion: row?.version ?? 1,
+      patch: { name: 'Late Joiner' },
+    });
+    expect((await prefs({ headers })).whatsappUpdates).toBe(false);
+    const welcomes = await ctx.db
+      .select()
+      .from(s.notificationOutbox)
+      .where(eq(s.notificationOutbox.templateKey, 'account.welcome'));
+    expect(welcomes).toHaveLength(0);
+  });
+});

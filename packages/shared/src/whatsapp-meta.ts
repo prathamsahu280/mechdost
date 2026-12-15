@@ -111,6 +111,13 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
   'order.confirmed': {
     button: { label: { en: 'Track order', hi: 'ऑर्डर ट्रैक करें' }, path: '/orders/{{1}}' },
   },
+  // Welcome (2026-12-15): a static button; the UTM marks are part of the fixed URL.
+  'account.welcome': {
+    button: {
+      label: { en: 'Add your vehicle', hi: 'अपनी गाड़ी जोड़ें' },
+      path: '/garage?utm_source=whatsapp&utm_medium=notification&utm_campaign=welcome',
+    },
+  },
   'order.out_for_delivery': {
     button: { label: { en: 'Track order', hi: 'ऑर्डर ट्रैक करें' }, path: '/orders/{{1}}' },
   },
@@ -234,6 +241,7 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
 const BODIES: Record<
   WhatsAppLocale,
   {
+    account: Record<string, string>;
     order: Record<string, string>;
     service: Record<string, string>;
     ticket: Record<string, string>;
@@ -255,6 +263,7 @@ const BODIES: Record<
 export function whatsAppBodyText(key: WhatsAppTemplateKey, locale: WhatsAppLocale): string {
   const [group, event] = key.split('.') as [
     (
+      | 'account'
       | 'order'
       | 'service'
       | 'ticket'
@@ -419,10 +428,32 @@ export function statusesByKey(
   return out;
 }
 
+export type WhatsAppTemplateCategories = Partial<
+  Record<WhatsAppTemplateKey, Partial<Record<WhatsAppLocale, string>>>
+>;
+
+/** Meta's category per catalogue key and language (lower case: utility, marketing, authentication). */
+export function categoriesByKey(
+  rows: readonly (Pick<MetaTemplateRow, 'name' | 'language'> & { category?: string })[],
+): WhatsAppTemplateCategories {
+  const out: Record<string, Partial<Record<WhatsAppLocale, string>>> = {};
+  const keyByName = new Map<string, WhatsAppTemplateKey>(
+    (Object.keys(WHATSAPP_TEMPLATES) as WhatsAppTemplateKey[]).map((k) => [WHATSAPP_TEMPLATES[k].name, k]),
+  );
+  for (const r of rows) {
+    const key = keyByName.get(r.name);
+    if (!key || (r.language !== 'en' && r.language !== 'hi') || !r.category) continue;
+    (out[key] ??= {})[r.language] = r.category.toLowerCase();
+  }
+  return out;
+}
+
 /** Stored shape of `notifications.whatsapp_template_status` (written by `pnpm wa:templates --status --save`). */
 export const WhatsAppStatusSetting = z.object({
   syncedAt: z.string(),
   templates: z.record(z.string(), z.record(z.string(), z.string())),
+  /** Meta's category per template and language, saved since 2026-12-15; absent in older syncs. */
+  categories: z.record(z.string(), z.record(z.string(), z.string())).optional(),
 });
 export type WhatsAppStatusSetting = z.infer<typeof WhatsAppStatusSetting>;
 
@@ -439,4 +470,16 @@ export function whatsAppTemplateApproved(
   if (!isWhatsAppTemplateKey(key)) return false;
   const byKey = statuses as Readonly<Record<string, Readonly<Partial<Record<string, string>>> | undefined>>;
   return byKey[key]?.[locale] === 'approved';
+}
+
+/**
+ * The category Meta gave a template in one language, as last synced: `null` when never synced or not saved (older sync).
+ * A caller that must not send a MARKETING message without consent treats `null` as unknown and fails closed.
+ */
+export function whatsAppTemplateCategory(
+  categories: Readonly<Record<string, Readonly<Partial<Record<string, string>>>>> | null | undefined,
+  key: string,
+  locale: WhatsAppLocale,
+): string | null {
+  return categories?.[key]?.[locale] ?? null;
 }

@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { recordDeliveryReceipt, recordWebhookEvent, wakeWhatsAppBridge } from '@mechdost/db/repo';
 import { parseWaPickId } from '@mechdost/shared/whatsapp-autoreply';
 import { log, safeError } from '../logger';
+import { classifyOptMessage } from '@mechdost/shared/whatsapp-optout';
+import { handleOptMessage } from '../notify/wa-optout';
 import { STAFF_BUTTON_PREFIX, handleStaffButton } from '../notify/staff-wa-button';
 import { createWhatsAppTextSender } from '../notify/whatsapp';
 import type { AppDeps, AppEnv } from '../types';
@@ -217,6 +219,18 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
               // An approval opens a shop or workshop and a route moves stock: clear those public answers.
               if (result === 'done') c.set('cacheWriteTags', ['catalogue', 'workshops']);
             }
+            continue;
+          }
+          // "STOP NOTIFICATIONS" / "START NOTIFICATIONS" (and a lone STOP, which only explains): handled here, before the support
+          // bridge and the assistant, so it costs no model call and never becomes a ticket (spec 10).
+          const opt = m.type === 'text' && m.text ? classifyOptMessage(m.text.body) : null;
+          if (opt && m.text) {
+            await handleOptMessage(
+              { db: deps.db, send: createWhatsAppTextSender(cfg) },
+              { id: m.id, from: m.from, text: m.text.body, timestamp: m.timestamp, message: opt },
+            ).catch((error: unknown) => {
+              log('error', 'wa_optout_failed', { requestId: c.get('requestId'), ...safeError(error) });
+            });
             continue;
           }
           await recordWebhookEvent(deps.db, {

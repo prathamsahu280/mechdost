@@ -1,0 +1,407 @@
+/**
+ * The WhatsApp updates switch and the welcome message (founder 2026-12-15; spec 10). One stored value (the
+ * `notification_preferences` row) is read and written by the website switch and by the WhatsApp message "STOP NOTIFICATIONS";
+ * a number with no account keeps only a digest; a sign-up with that verified number starts switched off; the welcome goes once,
+ * only when Meta approved it as utility and its admin switch is on.
+ */
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { and, eq, sql } from 'drizzle-orm';
+import {
+  applyWhatsAppOptMessage,
+  ensureUser,
+  getNoticePreferences,
+  hashOptOutPhone,
+  maskWhatsAppNumber,
+  numberOptedOut,
+  queueWhatsApp,
+  saveWhatsAppTemplateStatuses,
+  setNoticePreferences,
+  updateProfile,
+  whatsAppRowStillWanted,
+  type Tx,
+} from '../src/repo';
+import * as s from '../src/schema';
+import { createTestDb, type TestDb } from '../src/testing';
+
+let db: TestDb;
+let client: Awaited<ReturnType<typeof createTestDb>>['client'];
+const t = () => db as unknown as Tx;
+let n = 0;
+
+async function person(opts: { verified?: boolean } = {}) {
+  n += 1;
+  const phone = `+9197200${String(10_000 + n)}`;
+  const [u] = await db
+    .insert(s.users)
+    .values({
+      firebaseUid: `fb-opt-${randomUUID()}`,
+      phone,
+      phoneVerifiedAt: opts.verified === false ? null : new Date(),
+    })
+    .returning();
+  return { userId: u!.id, phone };
+}
+
+const enable = (key: string, locale: 'en' | 'hi' = 'en') =>
+  db
+    .insert(s.notificationTemplates)
+    .values({ key, channel: 'whatsapp', locale, body: 'x {{1}}', enabled: true })
+    .onConflictDoNothing();
+
+const queued = (key: string) =>
+  db
+    .select()
+    .from(s.notificationOutbox)
+    .where(and(eq(s.notificationOutbox.channel, 'whatsapp'), eq(s.notificationOutbox.templateKey, key)));
+
+const events = (name: string, userId?: string) =>
+  db.execute(
+    userId
+      ? sql`select props from events where event = ${name} and user_id = ${userId} order by occurred_at`
+      : sql`select props from events where event = ${name} order by occurred_at`,
+  ) as unknown as Promise<{ rows: { props: Record<string, unknown> }[] }>;
+
+const prefRow = async (userId: string) =>
+  (
+    await db
+      .select()
+      .from(s.notificationPreferences)
+      .where(
+        and(
+          eq(s.notificationPreferences.userId, userId),
+          eq(s.notificationPreferences.channel, 'whatsapp'),
+          eq(s.notificationPreferences.category, 'transactional'),
+        ),
+      )
+  )[0];
+
+const send = (to: Parameters<typeof queueWhatsApp>[1]['to']) =>
+  queueWhatsApp(t(), {
+    event: 'quote.message',
+    dedupeKey: `quote.message:${randomUUID()}:whatsapp`,
+    to,
+    payload: { quoteCode: 'Q-1' },
+  });
+
+beforeAll(async () => {
+  ({ db, client } = await createTestDb());
+  await enable('quote.message');
+});
+afterAll(async () => {
+  await client.close();
+});
+beforeEach(async () => {
+  await db.execute(sql`delete from notification_outbox`);
+  await db.execute(sql`delete from whatsapp_optouts`);
+  await db.execute(
+    sql`delete from settings where key in ('notifications.whatsapp_template_status','notifications.welcome_email')`,
+  );
+});
+
+describe('one stored value for the website switch and the WhatsApp phrases', () => {
+  it('"stop notifications" from a verified number turns the account switch off; queueWhatsApp follows; "start" turns it on', async () => {
+    const p = await person();
+    expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(true);
+    expect(await send({ userId: p.userId, phone: p.phone, locale: 'en' })).toBe(true);
+
+    const off = await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications' });
+    expect(off).toEqual({ scope: 'account', on: false, changed: true });
+    expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(false);
+    expect((await prefRow(p.userId))?.enabled).toBe(false);
+    expect(await send({ userId: p.userId, phone: p.phone, locale: 'en' })).toBe(false);
+
+    const on = await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'start_notifications' });
+    expect(on).toEqual({ scope: 'account', on: true, changed: true });
+    expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(true);
+    expect(await send({ userId: p.userId, phone: p.phone, locale: 'en' })).toBe(true);
+  });
+
+  it('switching on in the website then "stop notifications" still works, and no second flag exists', async () => {
+    const p = await person();
+    await setNoticePreferences(t(), p.userId, { whatsappUpdates: false }, 'v1');
+    expect(await send({ userId: p.userId, phone: p.phone, locale: 'en' })).toBe(false);
+    await setNoticePreferences(t(), p.userId, { whatsappUpdates: true }, 'v1');
+    expect(await send({ userId: p.userId, phone: p.phone, locale: 'en' })).toBe(true);
+    await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications' });
+    expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(false);
+    const rows = await db
+      .select()
+      .from(s.notificationPreferences)
+      .where(
+        and(
+          eq(s.notificationPreferences.userId, p.userId),
+          eq(s.notificationPreferences.channel, 'whatsapp'),
+        ),
+      );
+    expect(rows).toHaveLength(1);
+  });
+
+  it('is idempotent: a repeat changes nothing and writes one event per real change', async () => {
+    const p = await person();
+    await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications' });
+    const again = await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications' });
+    expect(again).toEqual({ scope: 'account', on: false, changed: false });
+    await setNoticePreferences(t(), p.userId, { whatsappUpdates: true }, 'v1');
+    const e = (await events('notification_preference_changed', p.userId)).rows.map((r) => r.props);
+    expect(e).toEqual([
+      { channel: 'whatsapp', enabled: false, source: 'whatsapp' },
+      { channel: 'whatsapp', enabled: true, source: 'account' },
+    ]);
+  });
+
+  it('a bare stop word changes nothing and reports the state', async () => {
+    const p = await person();
+    expect(await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'bare_stop' })).toEqual({
+      scope: 'account',
+      on: true,
+      changed: false,
+    });
+    expect(await prefRow(p.userId)).toBeUndefined();
+    await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications' });
+    expect((await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'bare_stop' })).on).toBe(false);
+  });
+
+  it('only the verified account of the sending number: an unverified phone never touches an account', async () => {
+    const p = await person({ verified: false });
+    const r = await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications' });
+    expect(r.scope).toBe('number');
+    expect(await prefRow(p.userId)).toBeUndefined();
+  });
+});
+
+describe('a number with no account', () => {
+  const phone = '+919720099001';
+  it('keeps only a digest; queueWhatsApp skips it; start clears it', async () => {
+    const r = await applyWhatsAppOptMessage(t(), { phone, message: 'stop_notifications' });
+    expect(r).toEqual({ scope: 'number', on: false, changed: true });
+    const rows = await db.select().from(s.whatsappOptouts);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.phoneHash).toBe(hashOptOutPhone(phone));
+    expect(JSON.stringify(rows)).not.toContain('9720099001');
+    expect(await numberOptedOut(t(), phone)).toBe(true);
+    expect(await send({ userId: null, phone, locale: 'en' })).toBe(false);
+    await applyWhatsAppOptMessage(t(), { phone, message: 'start_notifications' });
+    expect(await numberOptedOut(t(), phone)).toBe(false);
+    expect(await send({ userId: null, phone, locale: 'en' })).toBe(true);
+  });
+});
+
+describe('a message already queued when the person opts out is not sent', () => {
+  it('the send-time check follows the preference, the digest list, and spares a support-thread reply', async () => {
+    const p = await person();
+    await enable('ticket.replied');
+    expect(await send({ userId: p.userId, phone: p.phone, locale: 'en' })).toBe(true);
+    await queueWhatsApp(t(), {
+      event: 'ticket.replied',
+      dedupeKey: `ticket.replied:${randomUUID()}:whatsapp`,
+      to: { userId: p.userId, phone: p.phone, locale: 'en', supportThread: true },
+      payload: { ticketCode: 'REQ-1' },
+    });
+    const rows = await db
+      .select()
+      .from(s.notificationOutbox)
+      .where(eq(s.notificationOutbox.recipientUserId, p.userId));
+    const pick = (key: string) => rows.find((r) => r.templateKey === key)!;
+    const as = (r: (typeof rows)[number]) => ({
+      recipientUserId: r.recipientUserId,
+      recipient: r.recipient,
+      payload: r.payload as Record<string, unknown>,
+    });
+    expect(await whatsAppRowStillWanted(t(), as(pick('quote.message')))).toBe(true);
+    await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications' });
+    expect(await whatsAppRowStillWanted(t(), as(pick('quote.message')))).toBe(false);
+    expect(await whatsAppRowStillWanted(t(), as(pick('ticket.replied')))).toBe(true);
+    // No account: the digest list.
+    const row = { recipientUserId: null, recipient: '+919720099002', payload: {} };
+    expect(await whatsAppRowStillWanted(t(), row)).toBe(true);
+    await applyWhatsAppOptMessage(t(), { phone: '+919720099002', message: 'stop_notifications' });
+    expect(await whatsAppRowStillWanted(t(), row)).toBe(false);
+  });
+});
+
+describe('sign-up and the welcome message', () => {
+  const identity = (phone: string, email: string | null = null, verified = false) => ({
+    firebaseUid: `fb-new-${randomUUID()}`,
+    phone,
+    email,
+    emailVerified: verified,
+  });
+  const statuses = (category: string | null) =>
+    saveWhatsAppTemplateStatuses(
+      t(),
+      {
+        'account.welcome': { en: 'approved', hi: 'approved' },
+        'quote.message': { en: 'approved', hi: 'approved' },
+      },
+      new Date(),
+      category === null ? undefined : { 'account.welcome': { en: category, hi: category } },
+    );
+  const welcomes = () => queued('account.welcome');
+  const signUp = async (phone: string, name = 'Ravi Sahu', opts: { language?: 'en' | 'hi' } = {}) => {
+    const u = await ensureUser(t(), identity(phone));
+    if (opts.language) await db.update(s.users).set({ language: opts.language }).where(eq(s.users.id, u.id));
+    const fresh = (await db.select().from(s.users).where(eq(s.users.id, u.id)))[0]!;
+    await updateProfile(t(), { userId: u.id, expectedVersion: fresh.version, patch: { name } });
+    return u;
+  };
+
+  beforeAll(async () => {
+    await enable('account.welcome', 'en');
+    await enable('account.welcome', 'hi');
+  });
+  beforeEach(async () => {
+    await db.execute(sql`delete from notification_outbox`);
+    await statuses('utility');
+  });
+
+  it('a number that said "stop notifications" with no account signs up with the switch OFF and gets no welcome', async () => {
+    const phone = '+919730011001';
+    await applyWhatsAppOptMessage(t(), { phone, message: 'stop_notifications' });
+    const u = await signUp(phone);
+    expect((await getNoticePreferences(t(), u.id)).whatsappUpdates).toBe(false);
+    expect(await numberOptedOut(t(), phone)).toBe(false);
+    expect(await welcomes()).toHaveLength(0);
+    const e = (await events('notification_preference_changed', u.id)).rows.map((r) => r.props);
+    expect(e.at(-1)).toEqual({ channel: 'whatsapp', enabled: false, source: 'signup' });
+  });
+
+  it('queues one welcome at the end of sign-up with the first name, once ever', async () => {
+    const u = await signUp('+919730011002', 'Ravi Sahu');
+    const rows = await welcomes();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ recipientUserId: u.id, locale: 'en' });
+    expect(rows[0]?.payload).toMatchObject({ name: 'Ravi' });
+    expect(rows[0]?.dedupeKey).toBe(`account.welcome:${u.id}:whatsapp`);
+    // A second sign-in and a later name change never send it again.
+    await ensureUser(t(), {
+      ...identity('+919730011002'),
+      firebaseUid: (await db.select().from(s.users).where(eq(s.users.id, u.id)))[0]!.firebaseUid,
+    });
+    const fresh = (await db.select().from(s.users).where(eq(s.users.id, u.id)))[0]!;
+    await updateProfile(t(), { userId: u.id, expectedVersion: fresh.version, patch: { name: 'Ravi K' } });
+    expect(await welcomes()).toHaveLength(1);
+    expect((await events('account_welcome_queued', u.id)).rows.map((r) => r.props)).toEqual([
+      { channel: 'whatsapp' },
+    ]);
+  });
+
+  it('uses a neutral word that reads naturally when there is no usable name, in Hindi too', async () => {
+    const u = await ensureUser(t(), identity('+919730011003'));
+    await db.update(s.users).set({ language: 'hi' }).where(eq(s.users.id, u.id));
+    const fresh = (await db.select().from(s.users).where(eq(s.users.id, u.id)))[0]!;
+    await updateProfile(t(), { userId: u.id, expectedVersion: fresh.version, patch: { name: '  ' } });
+    const rows = await welcomes();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.locale).toBe('hi');
+    expect(rows[0]?.payload).toMatchObject({ name: 'जी' });
+  });
+
+  it('never for an existing account (it already has a name) or one made long ago', async () => {
+    const old = await person();
+    await db.update(s.users).set({ name: 'Already Named' }).where(eq(s.users.id, old.userId));
+    const [row] = await db.select().from(s.users).where(eq(s.users.id, old.userId));
+    await updateProfile(t(), {
+      userId: old.userId,
+      expectedVersion: row!.version,
+      patch: { name: 'Old Hand' },
+    });
+    expect(await welcomes()).toHaveLength(0);
+    const u = await ensureUser(t(), identity('+919730011004'));
+    await db.execute(sql`update users set created_at = now() - interval '3 days' where id = ${u.id}`);
+    const fresh = (await db.select().from(s.users).where(eq(s.users.id, u.id)))[0]!;
+    await updateProfile(t(), { userId: u.id, expectedVersion: fresh.version, patch: { name: 'Late Name' } });
+    expect(await welcomes()).toHaveLength(0);
+  });
+
+  it('nothing for someone who only verified the phone and left (no name saved)', async () => {
+    await ensureUser(t(), identity('+919730011005'));
+    expect(await welcomes()).toHaveLength(0);
+  });
+
+  it('is off by default: no enabled event, no welcome', async () => {
+    await db.execute(sql`update notification_templates set enabled = false where key = 'account.welcome'`);
+    await signUp('+919730011006');
+    expect(await welcomes()).toHaveLength(0);
+    await db.execute(sql`update notification_templates set enabled = true where key = 'account.welcome'`);
+  });
+
+  it('fails closed when Meta recategorised it to MARKETING, or the category was never saved', async () => {
+    await statuses('marketing');
+    await signUp('+919730011007');
+    expect(await welcomes()).toHaveLength(0);
+    await statuses(null);
+    await signUp('+919730011008');
+    expect(await welcomes()).toHaveLength(0);
+    // With the person's marketing consent a marketing message is allowed (a brand-new account has none).
+    await statuses('marketing');
+    const u = await ensureUser(t(), identity('+919730011009'));
+    await db.insert(s.consents).values({
+      userId: u.id,
+      purpose: 'marketing',
+      granted: true,
+      noticeVersion: 'v',
+      source: 'account_privacy',
+    });
+    const fresh = (await db.select().from(s.users).where(eq(s.users.id, u.id)))[0]!;
+    await updateProfile(t(), { userId: u.id, expectedVersion: fresh.version, patch: { name: 'Asha' } });
+    expect(await welcomes()).toHaveLength(1);
+  });
+
+  it("waits for Meta approval in the person's language", async () => {
+    await saveWhatsAppTemplateStatuses(
+      t(),
+      { 'account.welcome': { en: 'pending', hi: 'approved' } },
+      new Date(),
+      {
+        'account.welcome': { en: 'utility', hi: 'utility' },
+      },
+    );
+    await signUp('+919730011010');
+    expect(await welcomes()).toHaveLength(0);
+  });
+
+  it('the welcome email: own switch (default off), verified address only, once', async () => {
+    const emailRows = () =>
+      db.select().from(s.notificationOutbox).where(eq(s.notificationOutbox.templateKey, 'account_welcome'));
+    // Switch off: no email even for a verified address.
+    const a = await ensureUser(t(), identity('+919730011011', 'a@example.com', true));
+    let fresh = (await db.select().from(s.users).where(eq(s.users.id, a.id)))[0]!;
+    await updateProfile(t(), { userId: a.id, expectedVersion: fresh.version, patch: { name: 'Aman' } });
+    expect(await emailRows()).toHaveLength(0);
+    // Switch on: a verified address gets one, an unverified one none.
+    await db.insert(s.settings).values({ key: 'notifications.welcome_email', value: true });
+    const b = await ensureUser(t(), identity('+919730011012', 'b@example.com', true));
+    fresh = (await db.select().from(s.users).where(eq(s.users.id, b.id)))[0]!;
+    await updateProfile(t(), { userId: b.id, expectedVersion: fresh.version, patch: { name: 'Bina' } });
+    const c = await ensureUser(t(), identity('+919730011013', 'c@example.com', false));
+    fresh = (await db.select().from(s.users).where(eq(s.users.id, c.id)))[0]!;
+    await updateProfile(t(), { userId: c.id, expectedVersion: fresh.version, patch: { name: 'Chitra' } });
+    let rows = await emailRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ recipientUserId: b.id, recipient: 'b@example.com' });
+    // The address verified a day later (the usual order): the email follows, once.
+    await ensureUser(t(), {
+      firebaseUid: (await db.select().from(s.users).where(eq(s.users.id, c.id)))[0]!.firebaseUid,
+      phone: null,
+      email: 'c@example.com',
+      emailVerified: true,
+    });
+    rows = await emailRows();
+    expect(rows.map((r) => r.recipientUserId).sort()).toEqual([b.id, c.id].sort());
+    await ensureUser(t(), {
+      firebaseUid: (await db.select().from(s.users).where(eq(s.users.id, c.id)))[0]!.firebaseUid,
+      phone: null,
+      email: 'c@example.com',
+      emailVerified: true,
+    });
+    expect(await emailRows()).toHaveLength(2);
+  });
+});
+
+describe('maskWhatsAppNumber', () => {
+  it('shows the country code and the last three digits only', () => {
+    expect(maskWhatsAppNumber('+919876543210')).toBe('+91 ••••• ••210');
+    expect(maskWhatsAppNumber('+919876543210')).not.toContain('9876');
+  });
+});

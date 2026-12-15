@@ -7,6 +7,12 @@
     "delivery_failed": "We could not deliver your order {{1}} on this attempt. Tap below to see the next delivery attempt or to contact support.",
     "refund_processed": "Your refund for order {{1}} is processed. It goes back to your original payment method, and your bank can take a few days to show it. Tap below for details."
   },
+  "account": {
+    "welcome": "Hi {{1}}, your MechDost account is ready. You can now order parts, book a workshop and track everything in one place. Need a part? Reply here with its name, number or a photo."
+  },
+  "accountWords": {
+    "welcomeName": "there"
+  },
   "service": {
     "estimate_sent": "The workshop has sent an estimate for your service request {{1}}. Review and approve each item before any work starts.",
     "proposed": "The workshop proposed a time and an expected cost for your service request {{1}}. Tap below to accept it or ask for another time.",

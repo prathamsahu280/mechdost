@@ -5,6 +5,7 @@ import {
   getNoticePreferences,
   globalIntSetting,
   listNotices,
+  maskedWhatsAppNumber,
   markNoticesRead,
   registerPushDevice,
   restoreNotices,
@@ -156,7 +157,8 @@ const patchPrefsRoute = createRoute({
   method: 'patch',
   path: '/me/notification-preferences',
   tags,
-  summary: 'Change your notification choices (promotions record or withdraw your marketing consent)',
+  summary:
+    'Change your notification choices (promotions record or withdraw your marketing consent; WhatsApp updates switch the same value as the WhatsApp message STOP NOTIFICATIONS)',
   security,
   request: body(NoticePreferencesPatchDto),
   responses: { 200: json(NoticePreferencesViewDto, 'Saved'), ...errorResponses },
@@ -209,6 +211,7 @@ export function noticeRoutes(deps: AppDeps, cache: SessionCache) {
   const prefsView = async (userId: string) => ({
     ...(await getNoticePreferences(deps.db, userId)),
     promptSnoozeDays: await globalIntSetting(deps.db, 'notifications.push_prompt_snooze_days'),
+    whatsappNumberMasked: await maskedWhatsAppNumber(deps.db, userId),
   });
 
   return app

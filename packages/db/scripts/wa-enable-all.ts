@@ -25,6 +25,9 @@ const LOCALES = ['en', 'hi'] as const;
 // text, so the admin screen shows what is really sent under the `_v2` template names.
 const REWORDED = new Set(['ustaad.message_request', 'ustaad.question_answered', 'ustaad.account_notice']);
 
+// Never switched on by this script: the lead turns the welcome on after a test (founder 2026-12-15, default off).
+const LEFT_OFF = new Set(['account.welcome']);
+
 type Tree = Record<string, unknown>;
 const tpl = (locale: string): Tree =>
   JSON.parse(
@@ -47,6 +50,7 @@ try {
   const trees = { en: tpl('en'), hi: tpl('hi') };
   const done: string[] = [];
   for (const key of Object.keys(WHATSAPP_TEMPLATES)) {
+    if (LEFT_OFF.has(key)) continue;
     for (const locale of LOCALES) {
       const row = existing.find((r) => r.key === key && r.channel === 'whatsapp' && r.locale === locale);
       const fresh = at(trees[locale], key);

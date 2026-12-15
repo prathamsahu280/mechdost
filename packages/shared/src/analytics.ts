@@ -518,6 +518,18 @@ export interface ServerEventProps
   push_failed: { code: string };
   /** The person turned promotions on or off (marketing consent, DPDP). */
   marketing_consent_changed: { granted: boolean; noticeVersion: string };
+  /**
+   * The person switched a notification channel on or off (spec 10, 2026-12-15): codes only. `source` = the Account screen,
+   * a WhatsApp message ("STOP NOTIFICATIONS" / "START NOTIFICATIONS"), or a WhatsApp opt-out that was waiting for the
+   * account (a number with no account that signed up later).
+   */
+  notification_preference_changed: {
+    channel: 'whatsapp';
+    enabled: boolean;
+    source: 'account' | 'whatsapp' | 'signup';
+  };
+  /** The welcome message was queued for a new account (spec 10): which channel; once per account. */
+  account_welcome_queued: { channel: 'whatsapp' | 'email' };
   coins_adjusted: { customerId: string; delta: number; reasonCode: string };
   /** Coupons (spec 03, 2026-11-15): ids, codes (enum) and paise only; the code a customer typed is never recorded. */
   coupon_redeemed: {

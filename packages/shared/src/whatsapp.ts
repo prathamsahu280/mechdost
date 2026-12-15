@@ -388,6 +388,18 @@ export const WHATSAPP_TEMPLATES = {
     params: ['requestCode'],
     audience: 'staff_alert',
   },
+  /**
+   * Welcome to a new account (founder 2026-12-15, submitted to Meta as utility). One param: the first name, or a neutral word
+   * when there is none. A static button (Add your vehicle) with UTM marks. Queued once per account in the sign-up
+   * transaction; sent only after Meta approves it as UTILITY (a MARKETING recategorisation needs the marketing consent), and
+   * only while its admin event switch is on (default off).
+   */
+  'account.welcome': {
+    name: 'account_welcome',
+    category: 'utility',
+    params: ['name'],
+    audience: 'customer',
+  },
 } as const satisfies Record<string, WhatsAppTemplate>;
 
 /**
@@ -480,4 +492,16 @@ export function classifyWhatsAppError(code: number | undefined, httpStatus: numb
   if (code !== undefined && RETRY.has(code)) return 'retry';
   if (httpStatus === 429 || httpStatus >= 500) return 'retry';
   return 'permanent';
+}
+
+/**
+ * The WhatsApp events a person's "WhatsApp updates" switch silences, by who they are (the Account -> Notifications text lists
+ * them for partners). `partner` = shops, workshops, riders and mechanics; customers see a plain description instead. Team alerts
+ * (`staff_alert`) and MechDost's own ops messages (`staff`) are never listed: staff alerts have their own switch
+ * (`users.staff_wa_alerts`), and ops messages are not a person's setting.
+ */
+export function whatsAppEventsFor(audience: 'customer' | 'partner'): WhatsAppTemplateKey[] {
+  return (Object.keys(WHATSAPP_TEMPLATES) as WhatsAppTemplateKey[]).filter(
+    (k) => WHATSAPP_TEMPLATES[k].audience === audience,
+  );
 }

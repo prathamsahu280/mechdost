@@ -1892,6 +1892,7 @@
     "api_admin_noShop": "किसी दुकान के पास पूरी मात्रा नहीं · एक दुकान में सबसे ज़्यादा: {stock}"
   },
   "auth": {
+    "whatsappNote": "ऑर्डर के अपडेट हम WhatsApp पर भेजते हैं। इन्हें रोकने के लिए \"नोटिफिकेशन बंद करो\" लिखकर भेजें, या कभी भी अकाउंट में बंद करें।",
     "recaptchaNotice": "यह साइट reCAPTCHA से सुरक्षित है, और Google की <privacy>गोपनीयता नीति</privacy> और <terms>सेवा की शर्तें</terms> लागू होती हैं।",
     "title": "MechDost में साइन इन करें",
     "signupPageTitle": "MechDost से जुड़ें",
@@ -2210,6 +2211,10 @@
     "stat_garage": "वाहन"
   },
   "portal": {
+    "notify_ev_account_welcome": "स्वागत संदेश (नया खाता)",
+    "api_set_notifications_welcome_email": "नए खातों को स्वागत ईमेल",
+    "help_notifications_welcome_email": "चालू: सत्यापित ईमेल वाले नए खाते को एक बार स्वागत ईमेल मिलता है। बंद (शुरुआती स्थिति): कोई नहीं भेजा जाता। WhatsApp स्वागत संदेश का अपना स्विच सूचनाएँ में है।",
+    "tpl_account_welcome": "MechDost में स्वागत है",
     "close": "बंद करें",
     "cancel": "रद्द करें",
     "shops_api_title": "दुकानें",
@@ -5452,7 +5457,24 @@
     "problem_long": "टेक्स्ट बहुत लंबा है (शीर्षक 80, संदेश 240 अक्षर)।",
     "group_member": "उस्ताद अड्डा के मिस्त्रियों को"
   },
+  "waNotices": {
+    "stopped": "ठीक है। अब MechDost आपको ऑर्डर, बुकिंग और सपोर्ट के WhatsApp अपडेट नहीं भेजेगा। सब कुछ आपके अकाउंट में दिखता रहेगा। इन्हें फिर चालू करने के लिए \"नोटिफिकेशन चालू करो\" लिखकर भेजें, या अकाउंट > नोटिफिकेशन में चालू करें।",
+    "stopped_hinglish": "Done. Ab MechDost aapko orders, bookings aur support ke WhatsApp updates nahi bhejega. Sab kuch aapke account mein dikhta rahega. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein.",
+    "started": "ठीक है। आपके ऑर्डर, बुकिंग और सपोर्ट के WhatsApp अपडेट चालू हैं। इन्हें रोकने के लिए \"नोटिफिकेशन बंद करो\" लिखकर भेजें, या अकाउंट > नोटिफिकेशन में बंद करें।",
+    "started_hinglish": "Done. Aapke orders, bookings aur support ke WhatsApp updates chalu hain. Inhe rokne ke liye STOP NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein band karein.",
+    "bare": "हम आपको सिर्फ़ आपके ऑर्डर, बुकिंग और सपोर्ट के बारे में संदेश भेजते हैं। ये अपडेट रोकने के लिए \"नोटिफिकेशन बंद करो\" लिखकर भेजें। अकाउंट > नोटिफिकेशन में भी बंद कर सकते हैं।",
+    "bare_hinglish": "Hum aapko sirf aapke orders, bookings aur support ke baare mein message karte hain. Ye updates rokne ke liye STOP NOTIFICATIONS likhkar bhejein. Account > Notifications mein bhi band kar sakte hain.",
+    "alreadyOff": "WhatsApp अपडेट पहले से बंद हैं। इन्हें फिर चालू करने के लिए \"नोटिफिकेशन चालू करो\" लिखकर भेजें, या अकाउंट > नोटिफिकेशन में चालू करें।",
+    "alreadyOff_hinglish": "WhatsApp updates pehle se band hain. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein."
+  },
   "bell": {
+    "prefsWhatsapp": "WhatsApp अपडेट",
+    "prefsWhatsappHelp": "ऑर्डर, बुकिंग और सपोर्ट के संदेश WhatsApp पर, {number} पर भेजे जाते हैं। WhatsApp पर \"नोटिफिकेशन बंद करो\" लिखकर भी इन्हें बंद कर सकते हैं।",
+    "prefsWhatsappNoNumber": "WhatsApp पर अपडेट पाने के लिए अपने अकाउंट में मोबाइल नंबर जोड़ें और सत्यापित करें।",
+    "prefsWhatsappNote": "आप WhatsApp पर जो संदेश भेजते हैं उनके जवाब, और वहाँ माँगे गए सपोर्ट के जवाब फिर भी आपको मिलते रहेंगे।",
+    "prefsWhatsappPartnerIntro": "बंद करने पर WhatsApp पर ये संदेश नहीं मिलेंगे:",
+    "prefsWhatsappStaff": "टीम के अलर्ट (नए आवेदन, रूट करने के ऑर्डर) का अपना अलग स्विच है।",
+    "prefsWhatsappLoading": "आपकी WhatsApp सेटिंग लोड हो रही है",
     "label": "सूचनाएँ",
     "labelUnread": "सूचनाएँ, {count} नई",
     "liveOne": "1 नई सूचना",

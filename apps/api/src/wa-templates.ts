@@ -14,7 +14,12 @@ const deps: CliDeps = {
   fetchImpl: fetch,
   out: (line) => process.stdout.write(`${line}\n`),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-  ...(handle ? { saveStatuses: (statuses) => saveWhatsAppTemplateStatuses(handle.db, statuses) } : {}),
+  ...(handle
+    ? {
+        saveStatuses: (statuses, categories) =>
+          saveWhatsAppTemplateStatuses(handle.db, statuses, new Date(), categories),
+      }
+    : {}),
 };
 
 try {

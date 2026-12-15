@@ -98,3 +98,20 @@ export const whatsappAiReplies = pgTable(
     ),
   ],
 );
+
+/**
+ * A WhatsApp number with no account that replied "STOP NOTIFICATIONS" (founder 2026-12-15, migration 0163). Only a
+ * SHA-256 digest of the number is kept (never the number, no name, no text), so a message to a number with no account
+ * (a rider invite) can be skipped, and a person who signs up later with that verified number starts with the switch
+ * off. A person with an account never lands here: their choice is the `notification_preferences` row (channel
+ * `whatsapp`, category `transactional`), the same value the website switch reads and writes. Deleted when the number
+ * says "START NOTIFICATIONS" or moves into the account's preference at sign-up. RLS deny-all (worker and API only).
+ */
+export const whatsappOptouts = pgTable(
+  'whatsapp_optouts',
+  {
+    phoneHash: text().primaryKey(),
+    createdAt: createdAt(),
+  },
+  (t) => [check('whatsapp_optouts_hash_valid', sql`${t.phoneHash} ~ '^[0-9a-f]{64}$'`)],
+);

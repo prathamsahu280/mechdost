@@ -11,12 +11,15 @@
 const DECLINE =
   /\b(not interested|no thanks?|no thank you|stop (it|this|messag\w*|send\w*|promot\w*|selling)|dont (want|need|send)|don'?t (want|need|send)|leave me alone|unsubscribe|nahi chahiye|nahin chahiye|nahi chahie|zaroorat nahi|zarurat nahi|jarurat nahi|interested nahi|mat bhejo|band karo|bas karo|rehne do|rahne do)\b|नहीं चाहिए|नही चाहिए|ज़रूरत नहीं|जरूरत नहीं|दिलचस्पी नहीं|बंद करो|मत भेजो|रहने दो|बस करो/iu;
 
+/** A lone "stop": no promotion either (the opt-out switch itself needs the words "stop notifications", `whatsapp-optout`). */
+const BARE_STOP = /^\s*stopp?\W*$/iu;
+
 /** A complaint, anger or an order / delivery / money problem: a support matter, never a sales moment. */
 const TROUBLE =
   /\b(refund\w*|complain\w*|angry|worst|terrible|useless|fraud\w*|scam\w*|cheat\w*|pathetic|disgusting|harass\w*|not (yet )?(delivered|received|arrived)|didn'?t (get|receive)|did not (get|receive)|still waiting|delay(ed)?|damaged?|broken|faulty|defective|wrong (part|item|product|size)|cancel\w*|replace\w*|where is my|my order|my booking|order status|shikayat|bakwas|bekar|dhokha|dhoka|galat|kharab|toota|wapas|mera order|meri booking|abhi tak (nahi|nhi)|nahi mila|nahi aaya)\b|शिकायत|रिफंड|रिफ़ंड|धोखा|बकवास|बेकार|खराब|ख़राब|गलत|टूटा|पैसे वापस|नाराज़|नाराज|देरी|मेरा ऑर्डर|नहीं मिला|नहीं आया|कैंसल/iu;
 
 /** The customer said no, or asked to stop. */
-export const declinesSales = (text: string): boolean => DECLINE.test(text);
+export const declinesSales = (text: string): boolean => DECLINE.test(text) || BARE_STOP.test(text);
 
 /** The customer is complaining, upset, or asking about an order or money problem. */
 export const hasTrouble = (text: string): boolean => TROUBLE.test(text);
