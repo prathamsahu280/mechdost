@@ -134,7 +134,7 @@ export function serverReply(method: string, pathname: string, query: URLSearchPa
           // The 1-day line (decision 2026-12-15): the offer is deliverable the next day in selected PINs of this city.
           variants: base.variants.map((v) => ({
             ...v,
-            offer: v.offer ? { ...v.offer, oneDayCity: 'Raipur' } : v.offer,
+            offer: v.offer ? { ...v.offer, oneDayCity: locale === 'hi' ? 'रायपुर' : 'Raipur' } : v.offer,
           })),
         }),
       };

@@ -99,8 +99,8 @@ for (const size of SIZES)
           await expect(link).toBeFocused();
           const before = await link.boundingBox();
           await h.click();
-          await expect(page.locator('button[aria-pressed="true"]').first()).toBeVisible();
-          // The row of the link did not move when the heart changed (signed out, the heart answers with a notice).
+          // Signed out, the heart answers with a notice (no sign-in here): give it a moment, then the row must not have moved.
+          await page.waitForTimeout(800);
           expect((await link.boundingBox())?.y).toBe(before?.y);
           await noSidewaysScroll(page);
         });

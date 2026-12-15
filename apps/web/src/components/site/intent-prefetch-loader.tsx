@@ -15,13 +15,8 @@ export function IntentPrefetchLoader() {
         setListener(() => m.IntentPrefetch);
       });
     };
-    if ('requestIdleCallback' in window) {
-      const id = window.requestIdleCallback(load, { timeout: 4000 });
-      return () => {
-        window.cancelIdleCallback(id);
-      };
-    }
-    const id = window.setTimeout(load, 2000);
+    // A short wait after hydration (the idle callback is missing in Safari); nothing here is needed sooner.
+    const id = window.setTimeout(load, 1500);
     return () => {
       window.clearTimeout(id);
     };
