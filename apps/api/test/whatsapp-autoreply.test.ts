@@ -1222,6 +1222,26 @@ describe('registered or not, delivery answers and the invite plan (founder 2026-
     expect(y.data.deliveryCalls).toContain('492010');
   });
 
+  it('product cards are searched with the one PIN of the thread, never with a part number (final review 2026-12-16)', async () => {
+    const x = await setup({ script: [{ text: 'Here it is.' }, { text: 'Here it is.' }] });
+    const pins: unknown[] = [];
+    x.data.searchProducts = ((q: { query: string; pincode?: string | null }) => {
+      pins.push(q.pincode ?? null);
+      return Promise.resolve([hit('exide-mileage', 'Exide Mileage 35Ah battery', 4321, 'Exide')]);
+    }) as typeof x.data.searchProducts;
+    await on(x);
+    await x.deliver('919811100271', { text: 'do you deliver to 560001?' });
+    await x.tick();
+    await x.deliver('919811100271', { text: 'exide battery for Activa' });
+    await x.tick(later(1));
+    expect(pins.length).toBeGreaterThan(0);
+    expect(new Set(pins)).toEqual(new Set(['560001']));
+    pins.length = 0;
+    await x.deliver('919811100272', { text: 'exide battery part number 620300' });
+    await x.tick(later(2));
+    expect(pins).not.toContain('620300');
+  });
+
   it('a delivery question about a named product goes to the model with the product delivery rule, not the fixed answer', async () => {
     const x = await setup({ script: [{ text: 'It comes in 2 days.' }] });
     await on(x);

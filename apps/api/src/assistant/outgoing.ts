@@ -112,13 +112,19 @@ const WORDS_MARK = /selected Raipur PIN|chune hue Raipur|चुने हुए 
 const FOLLOW_UP: readonly RegExp[] = [
   /\b(?:our|the|a|an)\s+(?:\w+\s+)?(?:team|person|staff|agent|expert|executive)\b[^.?!]{0,50}\b(?:can|will|shall|would|may|is going to)\s+(?:help|assist|contact|call|reach|get back|reply|respond|check|look|follow|arrange|find|match|guide)/iu,
   /\b(?:someone|somebody)\s+(?:will|shall)\s+(?:call|contact|reach|get back|reply|respond|check|look|follow|arrange|find|help|assist|update|inform|message|ring)/iu,
-  /\bwe(?:'ll|\s+will|\s+shall|\s+can)\s+(?:check|look|find out|find|call|contact|get back|let you know|tell you|update|inform|arrange|reach out|follow up|ring|match|help you match|source)\b/iu,
+  /\bwe(?:'ll|\s+will|\s+shall)\s+(?:check|look|find out|find|call|contact|get back|let you know|tell you|update|inform|arrange|reach out|follow up|ring|match|help you match|source)\b/iu,
   /\b(?:get|call|ring)\s+you\s+back\b|\bget back to you\b|\blet you know\b|\bwill\s+(?:call|contact|reach out to|update|inform|message)\s+you\b/iu,
   /\b(?:hum|ham|hamari\s+team|hamara\s+team|team|koi)\b[^.?!]{0,50}\b(?:batayenge|batayege|batayegi|bata\s+denge|bata\s+degi|call\s+kar(?:enge|egi)|sampark\s+kar(?:enge|egi)|contact\s+kar(?:enge|egi)|madad\s+kar(?:enge|egi)|jawab\s+(?:denge|degi)|dhoondh\s+(?:denge|degi)|arrange\s+kar(?:enge|egi))/iu,
   /\bwapas\s+call\s+kar(?:enge|egi)|\bpata\s+karke\s+bata/iu,
   /(?:हम|हमारी\s+टीम|टीम|कोई)[^।?!]{0,50}(?:बताएँगे|बताएंगे|बताएगी|बताएगा|बता\s+देंगे|संपर्क\s+करेगी|संपर्क\s+करेगा|संपर्क\s+करेंगे|कॉल\s+करेंगे|कॉल\s+करेगी|कॉल\s+करेगा|मदद\s+करेगी|मदद\s+करेगा|मदद\s+करेंगे|जवाब\s+देंगे|ढूँढ\s+देंगे|ढूंढ\s+देंगे)/u,
   /वापस\s+कॉल\s+करेंगे|पता\s+करके\s+बता/u,
 ];
+
+/** `Type "agent"`: the keyword that brings a person. */
+const HAND_OFF_WORD =
+  /\b(?:type|reply|write|send|likh\w*|bhej\w*|type kar\w*)\b[^.?!]{0,12}\bagent\b|\bagent\b["'”]?\s+(?:likh|type|bhej|लिख|टाइप|भेज)/iu;
+/** A connective or comma left at the end of what is kept. */
+const DANGLING = /(?:\s*[,;]|\s+(?:and|or|but|aur|और))+\s*$/iu;
 
 /** Clause boundaries inside a sentence (a comma, a semicolon, a dash, "and", "or", "but", "aur", "और"). */
 const CLAUSE_SPLIT =
@@ -129,6 +135,8 @@ const CLAUSE_SPLIT =
  * text or link in the rest of the sentence. Null = nothing was left; the sentence itself is returned when it holds no promise.
  */
 function cutPromises(sentence: string): string | null {
+  // The real hand-off: typing "agent" opens a ticket and a person answers in this chat.
+  if (HAND_OFF_WORD.test(sentence) && !/\b(?:call|ring|phone|visit)\b|कॉल/iu.test(sentence)) return sentence;
   if (!FOLLOW_UP.some((re) => re.test(sentence))) return sentence;
   const m = /^([\s\S]*?)([.!?।…]*\s*)$/u.exec(sentence);
   const body = m?.[1] ?? sentence;
@@ -155,7 +163,10 @@ function cutPromises(sentence: string): string | null {
   if (kept === 0 || (words < 3 && !/\d/u.test(out))) {
     const at = Math.min(...FOLLOW_UP.map((re) => re.exec(sentence)?.index ?? Infinity));
     const before = Number.isFinite(at) ? sentence.slice(0, at).trim() : '';
-    return before !== '' && (/\d/u.test(before) || before.split(/\s+/u).length >= 3) ? before : null;
+    // "Send us the photo and" → "Send us the photo.": no dangling connective, and the sentence keeps its end.
+    const clean = before.replace(DANGLING, '').trim();
+    if (clean === '' || !(/\d/u.test(clean) || clean.split(/\s+/u).length >= 3)) return null;
+    return clean === before ? before : `${clean}${end.trim() === '' ? '.' : end.trimEnd()}`;
   }
   out = out.trim();
   if (firstDropped) out = out.charAt(0).toUpperCase() + out.slice(1);
@@ -169,9 +180,9 @@ const DELIVERY_HINGLISH = /delivery|pahunch|aayega|aaega|milegi|mil jayegi|ho ja
 const DELIVERY_HI = /डिलीवरी|पहुँच|पहुंच|मिलेगा|मिलेगी|होगी/u;
 /** The words that promise "next day" in English, Hinglish and Hindi (Devanagari digits too). */
 const PROMISE_EN =
-  /\b(?:(?:in|within|by)\s+)?(?:about\s+)?(?:(?:1|one)[- ]day|(?:next|same)[- ]day|(?:24|twenty[- ]four)\s+hours?|tomorrow)\b(?:\s+delivery)?/giu;
+  /\b(?:(?:in|within|by)\s+)?(?:about\s+)?(?:(?:a|1|one)[- ](?:working\s+)?day|(?:next|same)[- ]day|(?:24|twenty[- ]four)\s*(?:hours?|hrs?)|tomorrow|overnight)\b(?:\s+delivery)?/giu;
 const PROMISE_HINGLISH =
-  /\b(?:(?:1|ek)\s+din\b(?:\s+(?:mein|me|ki))?(?:\s+(?:delivery|hogi|hoga))?|kal\s+tak|agle\s+din|ek\s+din\s+mein)(?=[\s.,!?]|$)/giu;
+  /\b(?:(?:1|ek)\s+din\b(?:\s+(?:mein|me|ki))?(?:\s+(?:delivery|hogi|hoga))?|kal\s+(?:tak|hi)|kal(?=\s+(?:mil|pahunch|aa))|agle\s+din|ek\s+din\s+mein)(?=[\s.,!?]|$)/giu;
 const PROMISE_HI =
   /(?<![\d०-९])(?:(?:1|१|एक)\s+दिन(?:\s+(?:में|की))?(?:\s+(?:डिलीवरी|होगी))?|अगले\s+दिन|कल\s+तक|(?:24|२४)\s+घंटे)/gu;
 
@@ -203,30 +214,6 @@ function qualifyOneDay(sentence: string): string {
   if (DELIVERY_HI.test(out) && !WORDS_MARK.test(out))
     out = out.replace(PROMISE_HI, (m) => `${m}${IN_WORDS.hi}`);
   return out;
-}
-
-/** The PIN written in one message: after the word PIN (a few filler characters at most), or the whole message being a PIN. */
-function pinInMessage(message: string): string | null {
-  const t = ascii(message.slice(0, 300));
-  let pin: string | null = null;
-  for (const m of t.matchAll(
-    /(?:pin\s?code|pincode|\bpin\b|पिन\s?कोड|पिनकोड|पिन)[\s:=-]{0,4}(?:(?:is|hai|number|no\.?|नंबर|है)[\s:=-]{1,4})?([1-9]\d{5})(?!\d)/giu,
-  ))
-    pin = m[1] ?? pin;
-  const only = /^\s*([1-9]\d{5})\s*$/u.exec(t);
-  return only?.[1] ?? pin;
-}
-
-/**
- * The PIN the customer really gave, worked out ONCE from the customer's messages in order (oldest first): the newest message
- * that holds a PIN wins, so a corrected PIN replaces the old one. A part number such as 620300 is not a PIN.
- */
-export function customerPinOf(messages: readonly string[]): string | null {
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    const pin = pinInMessage(messages[i] ?? '');
-    if (pin) return pin;
-  }
-  return null;
 }
 
 const RUPEE =

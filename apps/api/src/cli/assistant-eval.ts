@@ -20,7 +20,8 @@ import { buildUserContext } from '../assistant/user-context';
 import { detectReplyStyle } from '@mechdost/shared/assistant';
 import { pricingOnlyMeter } from '../ai-usage/meter';
 import { answerQuestion, type AnswerTurn } from '../assistant/answer';
-import { customerPinOf, finalizeOutgoing } from '../assistant/outgoing';
+import { resolvePin } from '../assistant/customer-pin';
+import { finalizeOutgoing } from '../assistant/outgoing';
 import { Semaphore, type AssistantRuntime } from '../assistant/runtime';
 import { signupLine } from '../assistant/sales';
 import {
@@ -582,8 +583,10 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
           .map((t) => t.text)
           .join('\n'),
         registered: c.registered,
-        pin:
-          customerPinOf(turns.filter((t) => t.role === 'user').map((t) => t.text)) ?? facts?.pincode ?? null,
+        pin: resolvePin(
+          turns.filter((t) => t.role === 'user').map((t) => t.text),
+          facts?.pincode,
+        ),
         hasProducts: r.cards.length > 0,
         unmatched: r.unmatched
           ? {

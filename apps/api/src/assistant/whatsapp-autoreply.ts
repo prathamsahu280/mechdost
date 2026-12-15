@@ -34,7 +34,8 @@ import type { AssistantModel } from './provider';
 import type { AssistantRuntime } from './runtime';
 import { runPhotoLookup, type PhotoLookupDeps } from './photo-part';
 import { asksDelivery } from './delivery';
-import { customerPinOf, finalizeOutgoing, type OutgoingContext } from './outgoing';
+import { resolvePin } from './customer-pin';
+import { finalizeOutgoing, type OutgoingContext } from './outgoing';
 import { hadMissLine, taggedWebsiteUrl, unmatchedAgentLine, unmatchedLinkLine } from './unmatched';
 import { signupLine, signupReason, withSignupLine, type SignupReason } from './sales';
 import type { AssistantData } from './tools';
@@ -410,7 +411,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     outgoing.customerText = [...history.map((h) => h.question), question].join('\n');
     // The customer's PIN, worked out ONCE for this reply (the thread's newest, else the saved one): the answer and the last
     // outgoing check both use this value, nothing re-derives it from joined text.
-    outgoing.pin = customerPinOf([...history.map((h) => h.question), question]) ?? saved.pin;
+    outgoing.pin = resolvePin([...history.map((h) => h.question), question], saved.pin);
     const turns: AnswerTurn[] = [
       ...history.flatMap((h): AnswerTurn[] => [
         // An earlier tapped row is shown to the model as the product's words, not our row code.

@@ -32,7 +32,8 @@ import {
 import { asksDelivery, deliveryReply, pincodeIn, type DeliveryKind } from './delivery';
 import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
 import { nextQuestion, threadFacts, type ThreadFacts } from './thread-facts';
-import { customerPinOf, hasOneDayClaim } from './outgoing';
+import { resolvePin } from './customer-pin';
+import { hasOneDayClaim } from './outgoing';
 import { partNumberCandidates, personalIdTokens } from './part-numbers';
 import {
   admitsMiss,
@@ -325,15 +326,11 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
   const recentTrouble = [last, ...userTurnsSoFar.slice(-2).map((m) => m.text)].some((t) => hasTrouble(t));
   if ((asksDelivery(last) || answersPinAsk) && !looksLikeProductQuery(last) && !recentTrouble) {
     const known = input.userId ? await runtime.userFacts(input.userId) : null;
-    const pin =
-      lastPin ??
-      [...userTurnsSoFar]
-        .reverse()
-        .map((m) => pincodeIn(m.text))
-        .find((p) => p !== null) ??
-      input.pincode ??
-      known?.pincode ??
-      null;
+    const pin = answersPinAsk
+      ? lastPin
+      : input.pin !== undefined
+        ? input.pin
+        : resolvePin([...userTurnsSoFar.map((m) => m.text), last], input.pincode, known?.pincode);
     const oneDay = (await runtime.settings()).oneDayPincodes;
     const facts =
       pin !== null && deps.data.deliveryFacts ? await deps.data.deliveryFacts(pin).catch(() => null) : null;
@@ -432,6 +429,11 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     // 3. The model. Context block after the cached system prompt (never in it, never logged).
     const facts = input.userId ? await runtime.userFacts(input.userId) : null;
     input.onStep?.('facts');
+    // The customer's PIN, worked out once for this answer: the caller's value, else the newest one written, else the saved one.
+    const knownPin =
+      input.pin !== undefined
+        ? input.pin
+        : resolvePin([...userTurnsSoFar.map((m) => m.text), last], facts?.pincode, input.pincode);
     const context = buildUserContext({
       style,
       facts,
@@ -446,8 +448,8 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     const ctx: ToolContext = {
       userId: input.userId,
       locale: input.locale,
-      // A PIN the customer wrote wins, so a product's delivery time is the one for that PIN.
-      pincode: lastPin ?? input.pincode ?? facts?.pincode ?? null,
+      // A product's delivery time on the card is the one for that same PIN.
+      pincode: knownPin,
       path,
     };
     // A product question on WhatsApp gets its catalogue search now, so the model answers in one round instead of two
@@ -700,8 +702,6 @@ catalogue already searched for this message (search_products result; call search
     // The customer's own PIN (or saved one) outside the 1-day list, or a product we order in: a "1 day" in the words is replaced by
     // that PIN's real answer by the last outgoing check.
     const onOrder = mergeRanges(r.onOrder, pre?.onOrder ?? null);
-    // The customer's PIN is worked out once: the caller's value, else the newest message that holds one, else the saved one.
-    const knownPin = input.pin ?? customerPinOf(userTexts) ?? facts?.pincode ?? input.pincode ?? null;
     const oneDayList = (await runtime.settings()).oneDayPincodes;
     const pinReplacement =
       knownPin !== null &&

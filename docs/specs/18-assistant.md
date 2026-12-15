@@ -710,3 +710,10 @@ in the catalogue and answers from catalogue rows only. Design and market researc
 - **Tests:** `whatsapp-photo.test.ts` (end to end through the signed webhook, three tiers, refusal, injection, switch off, no reader,
   both caps, download and model failures, misread number, sales invite, privacy), `photo-match.test.ts`, `whatsapp-media.test.ts`,
   shared `whatsapp-autoreply.test.ts` (routing).
+
+### One PIN rule (2026-12-16, final review)
+
+- The customer's PIN is worked out by `resolvePin` (`apps/api/src/assistant/customer-pin.ts`) on every path: the fixed delivery answer, the model answer, the last outgoing check, WhatsApp and the website. The newest PIN the customer wrote wins (after the word PIN, alone, or used as a place: "deliver to 560001", "560 001 par"), then the saved one, then the one chosen on the site.
+- Six digits that could be a part or order number leave the PIN unknown. Unknown means "1 day in selected Raipur PIN codes" in words, never a plain "1 day" and never the saved PIN.
+- Removing a promised follow-up never leaves a dangling "and" or comma, and the hand-off sentence ("Type "agent" and a person will reply here") is kept whole unless it promises a phone call.
+- A late or lost order ("order kahan hai", "डिलीवरी नहीं हुई", "I paid but nothing came") is trouble: no fixed delivery answer, no sales line, no invite.

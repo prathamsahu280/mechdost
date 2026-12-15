@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stripWrittenUrls } from '../src/assistant/answer';
-import { customerPinOf, finalizeOutgoing, pinsIn, type OutgoingContext } from '../src/assistant/outgoing';
+import { customerPinOf } from '../src/assistant/customer-pin';
+import { finalizeOutgoing, pinsIn, type OutgoingContext } from '../src/assistant/outgoing';
 import { guessPartKind } from '../src/assistant/part-kind';
 
 const PINS = ['492001', '492004', '492006', '492007', '492099'];
