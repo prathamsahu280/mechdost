@@ -12,6 +12,8 @@ const SRC = join(__dirname, '..', 'src');
 
 /** Tables keep a visible scrollbar on purpose. */
 const TABLES = new Set([
+  // The admin data table keeps its scrollbar so a wide table shows that it scrolls (2026-12-13).
+  'components/portal/admin-ia/data-table.tsx',
   // Recently viewed keeps its scrollbar visible on purpose (founder 2026-12-13: "with a visible scroll").
   'components/personalisation/recently-viewed.tsx',
   'components/catalogue/compare-table.tsx',

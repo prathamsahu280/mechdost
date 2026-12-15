@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { clickSignOut } from './helpers/sign-out';
 
 /**
  * Cash on delivery only on request (founder ruling 2026-11-26; spec 03 § Cash-on-delivery eligibility), browser demo:
@@ -22,8 +23,7 @@ async function signIn(page: Page, phone: string) {
 }
 
 async function signOut(page: Page) {
-  await page.locator('[data-track="header_account"]').click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await clickSignOut(page);
   await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
   await page.waitForLoadState();
 }
@@ -42,6 +42,8 @@ test('everyone off: a normal customer asks, an admin approves, cash on delivery 
   test.setTimeout(150_000);
   await signIn(page, ADMIN);
   await page.goto('/admin/customers');
+  // The requests are their own part of Customers (spec 08 Admin shell).
+  await page.getByRole('button', { name: 'Cash-on-delivery requests' }).click();
   const card = page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: 'Cash-on-delivery requests' }) });
@@ -84,6 +86,8 @@ test('everyone off: a normal customer asks, an admin approves, cash on delivery 
 
   await signIn(page, ADMIN);
   await page.goto('/admin/customers');
+  // The requests are their own part of Customers (spec 08 Admin shell).
+  await page.getByRole('button', { name: 'Cash-on-delivery requests' }).click();
   const request = page.locator('li').filter({ hasText: 'Ravi Sahu' }).filter({ hasText: 'I do not use UPI' });
   await expect(request).toBeVisible();
   await request.getByRole('button', { name: 'Approve' }).click();

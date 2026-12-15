@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { clickSignOut } from './helpers/sign-out';
+import { routeTo } from './helpers/route-order';
 
 /**
  * Cancellations (spec 05, same rules as the API): the customer cancels until the shop packs, with a reason code;
@@ -20,8 +22,7 @@ async function signIn(page: Page, phone: string, path = '/login') {
 /** Sign out from the user's own area (order pages have no sign-out button). */
 async function signOut(page: Page, from: '/admin' | '/partner/shop' | null = null) {
   if (from) await page.goto(from);
-  await page.locator('[data-track="header_account"]').click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await clickSignOut(page);
   // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
   await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
   await page.waitForLoadState();
@@ -55,6 +56,7 @@ test('by default the customer cancels through support (Q25); the admin can allow
 
   // The admin turns self-cancel on; orders placed afterwards carry the rule.
   await signIn(page, ADMIN, '/login?next=%2Fadmin%2Fsettings');
+  await page.goto('/admin/settings?cat=orders');
   const rule = page.getByLabel('Customers may cancel their own order until the shop confirms it');
   await expect(rule).not.toBeChecked();
   // The settings workbench (no per-rule save any more): the switch's input is visually hidden under its drawn track.
@@ -107,11 +109,7 @@ test('once packed only MechDost can cancel; the shop then stops seeing it', asyn
   test.setTimeout(120_000);
   const code = await placeOrder(page);
   await signIn(page, ADMIN, '/login?next=%2Fadmin%2Forders');
-  await page
-    .locator('article')
-    .filter({ hasText: code })
-    .getByRole('button', { name: 'Route to Sharma Auto Parts' })
-    .click();
+  await routeTo(page.locator('article').filter({ hasText: code }), 'Sharma Auto Parts');
   await signOut(page);
   await signIn(page, '9000000001'); // Sharma Auto Parts
   await page

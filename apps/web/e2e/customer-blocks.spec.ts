@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { clickSignOut } from './helpers/sign-out';
 
 /**
  * Customer blocks (spec 08, same rules as the API): an admin blocks a customer with a reason; checkout refuses
@@ -57,8 +58,7 @@ test('block → checkout refused → lift → order goes through; full block ref
   await expect(row.getByText(/Can browse and ask support, cannot order/)).toBeVisible();
 
   // Signed out, typing the blocked customer's number still hits the block.
-  await page.locator('[data-track="header_account"]').click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await clickSignOut(page);
   // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
   await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
   await page.waitForLoadState();
@@ -89,8 +89,7 @@ test('block → checkout refused → lift → order goes through; full block ref
   await ravi.getByLabel('Block', { exact: true }).selectOption('full');
   await ravi.getByRole('button', { name: 'Block Ravi Sahu' }).click();
   await expect(ravi.getByText('No sign-in', { exact: true })).toBeVisible();
-  await page.locator('[data-track="header_account"]').click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await clickSignOut(page);
   // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
   await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
   await page.waitForLoadState();

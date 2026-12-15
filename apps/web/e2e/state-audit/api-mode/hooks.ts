@@ -143,7 +143,7 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   }
 
   if (c.code === 'API-ADM-REFUNDQ' && (c.state.detail === 'open' || c.state.form !== 'clean')) {
-    await main.locator('section[aria-labelledby="refund-list"] ul li button').first().click();
+    await main.locator('[data-admin-table]:visible button:visible').first().click();
     await settleApi(page);
     // An unsure refund: open the settle form, then submit it empty (errors) or fill it in (filled).
     if (c.state.refund === 'needs-reconciliation' && c.state.form !== 'clean') {
@@ -254,17 +254,18 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   }
 
   if (c.code === 'API-ADM-SHOPS' && c.state.panel && c.state.panel !== 'closed') {
-    const manage = main.locator('article button[aria-expanded]').first();
+    // The list is the shared table; the first shop's name opens its side panel (spec 08 "Admin shell").
+    const manage = main.locator('[data-admin-table]:visible button[aria-haspopup="dialog"]:visible').first();
     if ((await manage.count()) === 0) notes.push('no shop to open');
     else {
       await manage.click();
-      await main
-        .locator('[role="tab"]')
+      await page
+        .locator('dialog[open] [role="tab"]')
         .first()
         .waitFor({ timeout: 5_000 })
         .catch(() => notes.push('shop detail did not load'));
       await clickIfPresent(
-        main.locator(`[role="tab"][id$="-tab-${c.state.panel}"]`),
+        page.locator(`dialog[open] [role="tab"][id$="-tab-${c.state.panel}"]`),
         notes,
         'panel tab not found',
       );
@@ -313,11 +314,12 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   }
 
   if (c.code === 'API-ADM-CUSTOMERS') {
+    // The search is the shared filter bar's box: typing asks the server after a short pause (no submit button).
     await main.locator('#customer-q').fill('asha verma');
-    await main.locator('form[role="search"] button[type="submit"]').click();
+    await page.waitForTimeout(700);
     await settleApi(page);
     if (c.state.form === 'open') {
-      const open = main.locator('ul li button[aria-expanded]').first();
+      const open = main.locator('[data-admin-table]:visible button[aria-haspopup="dialog"]:visible').first();
       if ((await open.count()) === 0) notes.push('no result to open');
       else {
         await open.click();
@@ -465,7 +467,7 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await settleApi(page);
   }
   if (c.code === 'API-ADM-SUPPORT' || c.code === 'API-ADM-SUPPORT-TOOLS') {
-    await main.locator('section[aria-labelledby="admin-page-title"] ul li button').first().click();
+    await main.locator('[data-admin-table]:visible button:visible').first().click();
     await settleApi(page);
   }
 
@@ -697,6 +699,15 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
       await pay.click();
       await settleApi(page);
     }
+  }
+  // Orders and Services list rows; the card's detail (reason lines, ranked suggestions, cancel form) is in the side panel.
+  if (c.code === 'API-ADM-QUEUE' && !['empty', 'closed-all', 'error'].includes(String(c.state.queue))) {
+    await clickIfPresent(main.locator('[data-admin-table]:visible button:visible'), notes, 'no order row');
+    await settleApi(page);
+  }
+  if (c.code === 'API-ADM-SVCROUTE') {
+    await clickIfPresent(main.locator('[data-admin-table]:visible button:visible'), notes, 'no request row');
+    await settleApi(page);
   }
   if (c.code === 'API-ADM-SVCROUTE' && c.state.form === 'cancel') {
     const open = main.getByRole('button', { name: /cancel this request|यह अनुरोध रद्द करें/i }).first();

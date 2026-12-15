@@ -69,6 +69,7 @@ export function AdminApplicationProducts({ lines }: { lines: readonly Line[] }) 
           onClick={() => {
             setAll(!all);
           }}
+          data-consistency-exempt="show-all links are text links, not action buttons"
           className="mt-2 min-h-11 rounded-button px-2 text-sm font-bold text-accent-soft-text underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {all ? t('appProductsShowLess') : t('appProductsShowAll', { count: lines.length })}

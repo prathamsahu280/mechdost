@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { clickSignOut } from './helpers/sign-out';
 
 /**
  * Support requests (spec 09): the only route for faulty/damaged/wrong parts under the no-returns policy (spec 05).
@@ -19,8 +20,7 @@ async function signIn(page: Page, phone: string, next: string) {
 /** Customers sign out from Account → Profile; staff from the portal header. */
 async function signOut(page: Page, from: 'account' | 'portal') {
   if (from === 'account') await page.goto('/account/profile');
-  await page.locator('[data-track="header_account"]').click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await clickSignOut(page);
   // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
   await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
   await page.waitForLoadState();

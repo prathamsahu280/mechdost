@@ -304,7 +304,7 @@ function MapDefaultEditor({ actor }: { actor: string }) {
                   setMode(value);
                   setStatus('idle');
                 }}
-                className="size-5 accent-[var(--color-accent-button)]"
+                className="size-6 shrink-0 accent-[var(--color-accent-button)]"
               />
               {value === 'satellite' ? (
                 <Satellite aria-hidden="true" className="size-4 shrink-0" />
@@ -407,7 +407,7 @@ function SectionsEditor({ actor }: { actor: string }) {
                         setStatus('idle');
                         setHidden((h) => (e.target.checked ? h.filter((x) => x !== key) : [...h, key]));
                       }}
-                      className="size-5 accent-[var(--color-accent-button)]"
+                      className="size-6 shrink-0 accent-[var(--color-accent-button)]"
                     />
                     {t('layout_show')}
                     <span className="sr-only"> {name}</span>
@@ -524,7 +524,7 @@ function CategoriesEditor({ actor }: { actor: string }) {
                       setStatus('idle');
                       setFeatured((f) => (e.target.checked ? [...f, key] : f.filter((x) => x !== key)));
                     }}
-                    className="size-5 accent-[var(--color-accent-button)]"
+                    className="size-6 shrink-0 accent-[var(--color-accent-button)]"
                   />
                   {name}
                   <span className="sr-only">{t('categories_onHome')}</span>

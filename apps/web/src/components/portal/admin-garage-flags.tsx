@@ -249,7 +249,7 @@ function FlagDecision({
               onChange={() => {
                 setAction(a);
               }}
-              className="size-5 accent-[var(--color-accent-button)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="size-6 shrink-0 accent-[var(--color-accent-button)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             />
             {t(a === 'keep' ? 'action_keep' : 'action_void')}
           </label>

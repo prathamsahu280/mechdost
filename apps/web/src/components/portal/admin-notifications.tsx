@@ -3,6 +3,7 @@
 import { BellOff } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
+import { Part, useSectionParts } from './admin-ia/sub-sections';
 import { useId, useState, type SyntheticEvent } from 'react';
 import { WHATSAPP_TEMPLATES, type WhatsAppTemplateKey } from '@mechdost/shared/whatsapp';
 import {
@@ -63,6 +64,15 @@ export function AdminNotifications({ actor, defaults }: { actor: string; default
 function DemoNotifications({ actor, defaults }: { actor: string; defaults: NotifyDefaults }) {
   const t = useTranslations('portal');
   const config = useNotifyConfig();
+  const groups = EVENT_GROUPS.filter((g) =>
+    WHATSAPP_EVENTS.some((e) => groupOfAudience(WHATSAPP_TEMPLATES[e].audience) === g.id),
+  );
+  // Parts declared here (spec 08 "Admin shell"): one per audience group, the budget and the history.
+  useSectionParts([
+    ...groups.map((g) => ({ id: g.id, label: t(g.title) })),
+    { id: 'budget', label: t('notify_budget_title') },
+    { id: 'history', label: t('notify_history') },
+  ]);
   return (
     <section aria-labelledby="admin-page-title" className="space-y-5">
       <div
@@ -81,46 +91,52 @@ function DemoNotifications({ actor, defaults }: { actor: string; defaults: Notif
         );
         if (events.length === 0) return null;
         return (
-          <section key={g.id} aria-labelledby={`notify-group-${g.id}`} className="space-y-3">
-            <h2 id={`notify-group-${g.id}`} className="font-heading text-lg font-extrabold text-ink">
-              {t(g.title)}
-            </h2>
-            <p className="max-w-prose text-sm text-muted">{t(g.help)}</p>
-            <ul className="grid gap-4">
-              {events.map((event) => (
-                <li key={event}>
-                  <EventCard
-                    event={event}
-                    actor={actor}
-                    defaults={defaults[event]}
-                    enabled={config.events[event]?.enabled ?? false}
-                    body={config.events[event]?.body ?? {}}
-                    version={config.events[event]?.version ?? 0}
-                  />
+          <Part key={g.id} id={g.id}>
+            <section aria-labelledby={`notify-group-${g.id}`} className="space-y-3">
+              <h2 id={`notify-group-${g.id}`} className="font-heading text-lg font-extrabold text-ink">
+                {t(g.title)}
+              </h2>
+              <p className="max-w-prose text-sm text-muted">{t(g.help)}</p>
+              <ul className="grid gap-4">
+                {events.map((event) => (
+                  <li key={event}>
+                    <EventCard
+                      event={event}
+                      actor={actor}
+                      defaults={defaults[event]}
+                      enabled={config.events[event]?.enabled ?? false}
+                      body={config.events[event]?.body ?? {}}
+                      version={config.events[event]?.version ?? 0}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </Part>
+        );
+      })}
+      <Part id="budget">
+        <BudgetCard actor={actor} budgetPaise={config.budgetPaise} version={config.budgetVersion} />
+      </Part>
+      <Part id="history">
+        <div className={adminCard}>
+          <h3 className="font-heading text-base font-extrabold text-ink">{t('notify_history')}</h3>
+          {config.history.length === 0 ? (
+            <p className="mt-2 text-sm text-muted">{t('notify_history_empty')}</p>
+          ) : (
+            <ul className="mt-2 space-y-1 text-sm text-ink">
+              {config.history.slice(0, 8).map((h) => (
+                <li key={`${h.at}-${h.target}`}>
+                  {t(CHANGE_LABEL[h.change], {
+                    actor: h.actor,
+                    target: isEvent(h.target) ? t(EVENT_LABEL[h.target]) : h.target,
+                  })}
                 </li>
               ))}
             </ul>
-          </section>
-        );
-      })}
-      <BudgetCard actor={actor} budgetPaise={config.budgetPaise} version={config.budgetVersion} />
-      <div className={adminCard}>
-        <h3 className="font-heading text-base font-extrabold text-ink">{t('notify_history')}</h3>
-        {config.history.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">{t('notify_history_empty')}</p>
-        ) : (
-          <ul className="mt-2 space-y-1 text-sm text-ink">
-            {config.history.slice(0, 8).map((h) => (
-              <li key={`${h.at}-${h.target}`}>
-                {t(CHANGE_LABEL[h.change], {
-                  actor: h.actor,
-                  target: isEvent(h.target) ? t(EVENT_LABEL[h.target]) : h.target,
-                })}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+          )}
+        </div>
+      </Part>
     </section>
   );
 }

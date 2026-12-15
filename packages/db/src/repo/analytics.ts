@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
-import type { AdminOverview, AnalyticsDashboard } from '@mechdost/shared/admin-analytics-api';
+import type { AdminFeed, AdminOverview, AnalyticsDashboard } from '@mechdost/shared/admin-analytics-api';
 import { analyticsDays, type AnalyticsRange } from '@mechdost/shared/analytics-range';
 import { istDateString } from '@mechdost/shared/time';
 import type { ServiceRequestStatus } from '@mechdost/shared/state';
@@ -524,6 +524,8 @@ export interface OverviewScopes {
   prices: CityScope | null;
   /** Refunds waiting for approval and refunds that need checking (`refunds:read`). */
   refunds: CityScope | null;
+  /** Roadside requests that need dispatch (`roadside:read`). */
+  roadside: CityScope | null;
   analytics: CityScope | null;
 }
 
@@ -608,6 +610,13 @@ async function overviewIn(db: Tx, input: { now: Date; scopes: OverviewScopes }):
             and ${scopeFilter('coalesce(g.city_id, sr.city_id, rq.city_id)', scopes.refunds)}`),
       )
     : [];
+  const roadside = scopes.roadside
+    ? await count(
+        db,
+        sql`select count(*) as n from rsa_requests q
+          where q.status in ('requested', 'offered') and ${scopeFilter('q.city_id', scopes.roadside)}`,
+      )
+    : null;
   const today = istDateString(input.now);
   const day = analyticsDays({ fromDate: today, toDate: today, days: 1 });
   // A date range on order_groups: an explicit city list so `(city_id, created_at)` is used for every city too.
@@ -633,7 +642,78 @@ async function overviewIn(db: Tx, input: { now: Date; scopes: OverviewScopes }):
     priceRequestsPending: prices,
     refundsWaiting: refundCounts ? num(refundCounts.waiting) : null,
     refundsNeedChecking: refundCounts ? num(refundCounts.checking) : null,
+    roadsideNeedDispatch: roadside,
     ordersToday: todayKpis?.orders ?? null,
     gmvTodayPaise: todayKpis?.gmv ?? null,
+  };
+}
+
+interface FeedRow {
+  code: string;
+  at: Date | string;
+  kind: string | null;
+  amount: number | string | bigint | null;
+}
+
+function feedItems(rows: readonly FeedRow[]): AdminFeed['orders'] {
+  return rows.map((r) => ({
+    code: r.code,
+    at: r.at instanceof Date ? r.at.toISOString() : new Date(r.at).toISOString(),
+    kind: r.kind,
+    amountPaise: r.amount === null ? null : num(r.amount),
+  }));
+}
+
+/**
+ * The oldest `limit` waiting items per queue for the admin Home (real sign-in). Each query reuses the index and the
+ * city filter of its queue count (`adminOverviewCounts`); a queue without a scope is null, so a staff member never gets
+ * an item of a queue or a city they cannot read.
+ */
+export async function adminQueueFeed(
+  db: Tx,
+  input: { scopes: OverviewScopes; limit: number; timeoutMs?: number },
+): Promise<AdminFeed> {
+  return readOnlyReport(db, (tx) => feedIn(tx, input), input.timeoutMs);
+}
+
+async function feedIn(db: Tx, input: { scopes: OverviewScopes; limit: number }): Promise<AdminFeed> {
+  const { scopes, limit } = input;
+  const run = async (query: SQL) => feedItems(rowsOf<FeedRow>(await db.execute(query)));
+  return {
+    orders: scopes.orders
+      ? await run(sql`select o.code as code, o.placed_at as at, o.pincode as kind, o.total_paise as amount
+          from orders o
+          where o.status in ('placed', 'needs_rerouting') and ${scopeFilter('o.city_id', scopes.orders)}
+            and exists (select 1 from order_groups g where g.id = o.group_id and ${isOrder('g')})
+          order by o.placed_at asc limit ${limit}`)
+      : null,
+    tickets: scopes.tickets
+      ? await run(sql`select t.code as code, t.created_at as at, t.kind as kind, null as amount
+          from support_tickets t
+          where t.status in ('open', 'in_review') and ${scopeFilter('t.city_id', scopes.tickets)}
+          order by t.created_at asc limit ${limit}`)
+      : null,
+    applications: scopes.applications?.all
+      ? await run(sql`select a.code as code, a.created_at as at, a.kind as kind, null as amount
+          from partner_applications a where a.status in ('new', 'in_review')
+          order by a.created_at asc limit ${limit}`)
+      : null,
+    roadside: scopes.roadside
+      ? await run(sql`select q.code as code, q.created_at as at, null as kind, null as amount
+          from rsa_requests q
+          where q.status in ('requested', 'offered') and ${scopeFilter('q.city_id', scopes.roadside)}
+          order by q.created_at asc limit ${limit}`)
+      : null,
+    refunds: scopes.refunds
+      ? await run(sql`select r.id::text as code, r.created_at as at, null as kind, r.amount_paise as amount
+          from refunds r
+          left join order_groups g on g.id = r.group_id
+          left join service_bills sb on sb.id = r.bill_id
+          left join service_requests sr on sr.id = sb.request_id
+          left join rsa_requests rq on rq.id = r.rsa_request_id
+          where r.status = 'requested'
+            and ${scopeFilter('coalesce(g.city_id, sr.city_id, rq.city_id)', scopes.refunds)}
+          order by r.created_at asc limit ${limit}`)
+      : null,
   };
 }

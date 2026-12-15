@@ -675,7 +675,10 @@ function SettingRow({
             ))}
           </select>
         ) : (
-          <div className="flex min-h-11 w-fit items-center gap-2 rounded-input border border-input-border bg-surface px-3 has-[[aria-invalid=true]]:border-error">
+          <div
+            data-focus-host
+            className="flex min-h-11 w-fit items-center gap-2 rounded-input border border-input-border bg-surface px-3 has-[[aria-invalid=true]]:border-error has-[input:focus-visible]:border-[var(--color-focus-field)]"
+          >
             <input
               id={id}
               inputMode="numeric"

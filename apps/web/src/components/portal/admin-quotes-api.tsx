@@ -104,6 +104,7 @@ export function QuoteDeskApi() {
               key={v}
               type="button"
               aria-pressed={view === v}
+              data-consistency-exempt="view chips are toggles, not action buttons"
               onClick={() => {
                 setView(v);
                 setList({ kind: 'loading' });
@@ -603,7 +604,7 @@ function OfferBuilder({ quote, onChanged }: { quote: QuoteDetail; onChanged: () 
             onChange={(e) => {
               setConfirmLow(e.target.checked);
             }}
-            className="mt-0.5 size-5 accent-[var(--color-accent-button)]"
+            className="mt-0.5 size-6 shrink-0 accent-[var(--color-accent-button)]"
           />
           {q('api_admin_confirmLow')}
         </label>

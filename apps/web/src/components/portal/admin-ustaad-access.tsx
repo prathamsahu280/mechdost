@@ -104,7 +104,7 @@ export function AdminUstaadAccess() {
                 onChange={() => {
                   setChoice(mode);
                 }}
-                className="mt-1 size-5 accent-[var(--color-accent-button)]"
+                className="mt-1 size-6 shrink-0 accent-[var(--color-accent-button)]"
               />
               <span>
                 <span className="block text-sm font-bold text-ink">{t(`mode_${mode}`)}</span>

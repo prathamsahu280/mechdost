@@ -18,6 +18,8 @@ export function BulletBar({
   max,
   noCityText,
   hint,
+  rowItem = false,
+  note,
 }: {
   label: string;
   value: number;
@@ -27,16 +29,19 @@ export function BulletBar({
   max?: number;
   noCityText?: string;
   hint?: string;
+  /** In a `.card-rows` list: the bar's rows (label and value, bar, city line, note) are the list's shared rows. */
+  rowItem?: boolean;
+  note?: string;
 }) {
   const t = useTranslations('partnerKit');
   const g = bulletGeometry(value, city, max);
   return (
-    <div className="grid gap-2">
+    <div className={rowItem ? 'card-rows-item gap-2' : 'grid gap-2'}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="text-sm font-bold text-ink">{label}</span>
         <span className="font-heading text-lg font-extrabold text-ink tabular-nums">{valueText}</span>
       </div>
-      <div aria-hidden="true" className="relative h-3 rounded-pill bg-pill">
+      <div aria-hidden="true" className={`relative h-3 rounded-pill bg-pill ${rowItem ? 'mt-2' : ''}`}>
         <div className="h-full rounded-pill bg-accent-button" style={{ width: `${g.valuePct}%` }} />
         {g.cityPct !== null ? (
           <span
@@ -45,12 +50,13 @@ export function BulletBar({
           />
         ) : null}
       </div>
-      <p className="text-xs text-muted">
+      <p className={`text-xs text-muted ${rowItem ? 'mt-2' : ''}`}>
         {g.cityPct !== null && cityText
           ? t('city_middle', { value: cityText })
           : (noCityText ?? t('no_city'))}
         {hint ? ` · ${hint}` : ''}
       </p>
+      {rowItem ? note ? <p className="text-xs text-muted">{note}</p> : <span /> : null}
     </div>
   );
 }

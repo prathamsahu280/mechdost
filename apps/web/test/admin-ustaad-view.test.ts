@@ -13,7 +13,7 @@ import {
   USTAAD_SETTING_KEYS,
   type UstaadSettingSpec,
 } from '@mechdost/shared/ustaad/settings';
-import { ADMIN_NAV_GROUPS } from '../src/lib/admin-nav-groups';
+import { ADMIN_TREE } from '../src/components/portal/admin-ia/trees';
 import {
   ACCESS_KEY,
   USTAAD_ADMIN_SECTIONS,
@@ -232,9 +232,9 @@ describe('save', () => {
 });
 
 describe('admin frame', () => {
-  it('has the ustaad section in a group of its own, real sign-in only', () => {
+  it('has the ustaad section in the Partners & people workspace, real sign-in only', () => {
     expect(ALL_ADMIN_SECTIONS).toContain('ustaad');
-    expect(ADMIN_NAV_GROUPS.find((g) => g.id === 'ustaad')?.sections).toEqual(['ustaad']);
+    expect(ADMIN_TREE.find((g) => g.id === 'b_people')?.sections).toContain('ustaad');
     expect(read('lib/sections.ts')).toMatch(/REAL_SIGN_IN_ONLY[\s\S]*'ustaad'/);
   });
 

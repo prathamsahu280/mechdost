@@ -328,7 +328,7 @@ function LangEditor({
         <input
           type="checkbox"
           checked={enabled}
-          className="size-5 accent-[var(--color-accent-button)]"
+          className="size-6 shrink-0 accent-[var(--color-accent-button)]"
           onChange={(e) => {
             setEnabled(e.target.checked);
             setStatus('idle');

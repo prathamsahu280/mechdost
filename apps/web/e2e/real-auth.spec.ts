@@ -8,6 +8,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { clickSignOut } from './helpers/sign-out';
 
 const EMULATOR = 'http://127.0.0.1:9099';
 /** Real mode chains several network calls (Firebase, Cloudflare, the API) per step. */
@@ -62,8 +63,7 @@ async function codesSoFar(request: APIRequestContext, e164: string) {
 async function signOut(page: Page) {
   // Customers sign out from the Profile section.
   await page.goto('/account/profile');
-  await page.locator('[data-track="header_account"]').click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await clickSignOut(page);
   // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
   await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
   await page.waitForLoadState();

@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import type { AdminOverview } from '@mechdost/shared/admin-analytics-api';
+import { homeMode, INITIAL_QUEUES, nextQueuesState } from '../src/components/portal/admin-ia/queues-state';
+import { queuesFromOverview } from '../src/components/portal/admin-ia/queues';
+
+/**
+ * The admin Home must never say "all clear" because nothing has loaded (or the request failed). Real sign-in: the
+ * value has a state (loading, ok, failed); a failed refresh keeps the last numbers; a failed feed leaves the rows.
+ */
+const overview = (over: Partial<AdminOverview> = {}): AdminOverview => ({
+  ordersNeedRouting: 3,
+  ordersAwaitingShop: 2,
+  ordersInProgress: 9,
+  ordersToday: 12,
+  gmvTodayPaise: 4_589_900,
+  servicesNeedRouting: 1,
+  roadsideNeedDispatch: 0,
+  ticketsOpen: 4,
+  reviewsPending: 5,
+  applicationsPending: 2,
+  priceRequestsPending: 1,
+  refundsWaiting: 3,
+  refundsNeedChecking: 1,
+  ...over,
+});
+
+describe('queue state', () => {
+  it('starts loading, with no rows', () => {
+    expect(INITIAL_QUEUES.status).toBe('loading');
+    expect(INITIAL_QUEUES.queues).toEqual([]);
+  });
+
+  it('a first-load failure is failed, never ok and empty', () => {
+    const s = nextQueuesState(INITIAL_QUEUES, { overview: null, feed: [] });
+    expect(s.status).toBe('failed');
+    expect(s.stale).toBe(false);
+  });
+
+  it('a successful load is ok with its rows and value', () => {
+    const s = nextQueuesState(INITIAL_QUEUES, { overview: overview(), feed: [] });
+    expect(s.status).toBe('ok');
+    expect(s.queues.length).toBeGreaterThan(5);
+    expect(s.valuePaise).toBe(4_589_900);
+    expect(s.feedFailed).toBe(false);
+  });
+
+  it('a failed refresh keeps the last numbers and marks them stale', () => {
+    const ok = nextQueuesState(INITIAL_QUEUES, { overview: overview(), feed: [] });
+    const s = nextQueuesState(ok, { overview: null, feed: [] });
+    expect(s.status).toBe('ok');
+    expect(s.stale).toBe(true);
+    expect(s.queues).toEqual(ok.queues);
+    expect(nextQueuesState(s, { overview: overview(), feed: [] }).stale).toBe(false);
+  });
+
+  it('a failed feed keeps the rows and says so', () => {
+    const s = nextQueuesState(INITIAL_QUEUES, { overview: overview(), feed: null });
+    expect(s.status).toBe('ok');
+    expect(s.feedFailed).toBe(true);
+    expect(s.feed).toEqual([]);
+  });
+});
+
+describe('what the Home shows', () => {
+  const ok = (o: Partial<AdminOverview>) =>
+    nextQueuesState(INITIAL_QUEUES, { overview: overview(o), feed: [] });
+  const all = [
+    'orders',
+    'services',
+    'support',
+    'refunds',
+    'partners',
+    'roadside',
+    'applications',
+    'reviews',
+    'analytics',
+  ] as const;
+
+  it('loading and failed are never "all clear"', () => {
+    expect(homeMode(INITIAL_QUEUES, all)).toBe('loading');
+    expect(homeMode(nextQueuesState(INITIAL_QUEUES, { overview: null, feed: [] }), all)).toBe('failed');
+  });
+
+  it('all clear only when the load worked, the role has queues, and all attention counts are zero', () => {
+    const zero = ok({
+      ordersNeedRouting: 0,
+      roadsideNeedDispatch: 0,
+      servicesNeedRouting: 0,
+      ticketsOpen: 0,
+      priceRequestsPending: 0,
+      refundsWaiting: 0,
+      refundsNeedChecking: 0,
+    });
+    expect(homeMode(zero, all)).toBe('all-clear');
+    expect(homeMode(ok({}), all)).toBe('rows');
+  });
+
+  it('a role that reads no queue gets its workspaces, not "all clear" and not a zero', () => {
+    const none = nextQueuesState(INITIAL_QUEUES, {
+      overview: overview({
+        ordersNeedRouting: null,
+        ordersAwaitingShop: null,
+        ordersInProgress: null,
+        ordersToday: null,
+        gmvTodayPaise: null,
+        servicesNeedRouting: null,
+        roadsideNeedDispatch: null,
+        ticketsOpen: null,
+        reviewsPending: null,
+        applicationsPending: null,
+        priceRequestsPending: null,
+        refundsWaiting: null,
+        refundsNeedChecking: null,
+      }),
+      feed: [],
+    });
+    expect(none.queues).toEqual([]);
+    expect(homeMode(none, all)).toBe('no-queues');
+  });
+
+  it('a queue the role may not open never counts for it (the section is not allowed)', () => {
+    const s = ok({});
+    expect(homeMode(s, ['support'])).toBe('rows');
+    expect(homeMode(s, ['coins'])).toBe('no-queues');
+  });
+});
+
+describe('nothing the old Overview tiles showed is lost', () => {
+  it('every old tile has a Home row from the same field', () => {
+    const labels = queuesFromOverview(overview()).queues.map((q) => q.labelKey);
+    for (const key of [
+      'kpi_needsRouting',
+      'kpi_awaitingShop',
+      'analytics_api_inProgress',
+      'analytics_api_servicesToRoute',
+      'kpi_support',
+      'kpi_reviews',
+      'kpi_applications',
+      'kpi_priceRequests',
+      'kpi_refundsWaiting',
+      'kpi_refundsChecking',
+      'analytics_api_today_orders',
+      'queue_roadside',
+    ])
+      expect(labels, key).toContain(key);
+    expect(queuesFromOverview(overview()).valuePaise).toBe(4_589_900);
+  });
+
+  it('a field the role cannot read is absent, not zero', () => {
+    const labels = queuesFromOverview(overview({ ordersToday: null, ticketsOpen: null })).queues.map(
+      (q) => q.labelKey,
+    );
+    expect(labels).not.toContain('analytics_api_today_orders');
+    expect(labels).not.toContain('kpi_support');
+  });
+});

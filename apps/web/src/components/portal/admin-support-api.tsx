@@ -2,7 +2,20 @@
 
 import { MessageCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
+import { DataTable, type Column } from './admin-ia/data-table';
+import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
+import { MoreMenu } from './admin-ia/more-menu';
+import { SidePanel } from './admin-ia/side-panel';
+import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
 import {
   SUPPORT_BODY_MAX,
   SupportInbox,
@@ -27,7 +40,6 @@ import { formatDate } from '@/lib/format';
 import {
   bodyError,
   inboxSla,
-  isActive,
   supportErrorKey,
   threadFromApi,
   type SupportErrorKey,
@@ -35,9 +47,9 @@ import {
 import { CannedRepliesEditor } from './admin-canned-replies-api';
 import { StaffRefundApi } from '@/components/support/staff-refund-api';
 import { TicketThread, useTicketLabels } from '@/components/support/ticket-thread';
+import { AdminHeaderActions } from './admin-page-header';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { StatusBadge, adminCard } from './admin-ui';
-import { AdminToolbar } from './admin-page-header';
 
 type Problem = { ns: 'support'; key: SupportErrorKey } | { ns: 'portal'; key: CommonErrorKey };
 
@@ -55,8 +67,30 @@ export function AdminSupportApi() {
   const t = useTranslations('support');
   const p = useTranslations('portal');
   const locale = useLocale();
-  const [filter, setFilter] = useState<'active' | 'done'>('active');
-  const [assignee, setAssignee] = useState<'all' | 'me' | 'unassigned'>('all');
+  // Active and done are the section's declared parts (`?tab=active|done`).
+  useSectionParts([
+    { id: 'active', label: t('filter_active') },
+    { id: 'done', label: t('filter_done') },
+  ]);
+  const part = useSubSections().active;
+  const filter: 'active' | 'done' = part === 'done' ? 'done' : 'active';
+  const filterDefs = useMemo<FlagFilter[]>(
+    () => [
+      { id: 'mine', label: t('assignFilter_me') },
+      { id: 'unassigned', label: t('assignFilter_unassigned') },
+      { id: 'overdue', label: t('filter_overdue') },
+      { id: 'whatsapp', label: t('filter_whatsapp') },
+    ],
+    [t],
+  );
+  const filters = useListFilters('support', filterDefs);
+  const flags = filters.state.flags;
+  // "Mine" and "Not assigned" are answered by the API (the viewer's id is not known here); the rest filter the page.
+  const assignee: 'all' | 'me' | 'unassigned' = flags.includes('mine')
+    ? 'me'
+    : flags.includes('unassigned')
+      ? 'unassigned'
+      : 'all';
   const [agents, setAgents] = useState<SupportAgentDto[]>([]);
   const [canned, setCanned] = useState<{ replies: CannedReply[]; canEdit: boolean }>({
     replies: [],
@@ -95,46 +129,56 @@ export function AdminSupportApi() {
     void loadCanned();
   }, [locale, loadCanned]);
 
+  const visible = (items ?? []).filter(
+    (i) =>
+      supportMatchesFlags(i, flags) &&
+      rowMatches(
+        `${i.code} ${i.customerName ?? ''} ${i.orderCode ?? ''} ${i.serviceCode ?? ''}`,
+        filters.state,
+      ),
+  );
+  const current = (items ?? []).find((i) => i.code === openCode) ?? null;
+  const openTicket = (code: string, id: string) => {
+    track('click', { id, path: window.location.pathname });
+    setOpenCode(code);
+  };
+
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
-      <AdminToolbar label={t('filterLabel')}>
-        {(['active', 'done'] as const).map((f) => (
-          <button
-            key={f}
-            type="button"
-            aria-pressed={filter === f}
-            onClick={() => {
-              setItems(null);
-              setFilter(f);
-            }}
-            className={`press min-h-11 rounded-button px-5 text-sm font-bold ${
-              filter === f ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'
-            }`}
-          >
-            {t(f === 'active' ? 'filter_active' : 'filter_done')}
-          </button>
-        ))}
-      </AdminToolbar>
-      <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="inbox-assignee" className="text-xs font-bold text-muted">
-          {t('assignFilterLabel')}
-        </label>
-        <select
-          id="inbox-assignee"
-          value={assignee}
-          onChange={(e) => {
-            setItems(null);
-            setAssignee(e.target.value as 'all' | 'me' | 'unassigned');
+      <AdminHeaderActions>
+        <button
+          type="button"
+          disabled={visible.length === 0}
+          onClick={() => {
+            const first = visible[0];
+            if (first) openTicket(first.code, 'admin_support_open_next');
           }}
-          className={`${portalField} w-auto min-w-40`}
+          className={portalPrimary}
         >
-          {(['all', 'me', 'unassigned'] as const).map((a) => (
-            <option key={a} value={a}>
-              {t(`assignFilter_${a}`)}
-            </option>
-          ))}
-        </select>
-      </div>
+          {t('openNext')}
+        </button>
+        <MoreMenu
+          actions={[
+            {
+              id: 'refresh',
+              label: t('refresh'),
+              onSelect: () => {
+                track('click', { id: 'admin_support_refresh', path: window.location.pathname });
+                void load();
+              },
+            },
+          ]}
+        />
+      </AdminHeaderActions>
+      <ListFilterBar
+        filters={filterDefs}
+        state={filters.state}
+        onQuery={filters.setQuery}
+        onToggle={filters.toggle}
+        onClear={filters.clear}
+        shown={visible.length}
+        total={items?.length ?? 0}
+      />
       {canned.canEdit ? <CannedRepliesEditor replies={canned.replies} onChanged={loadCanned} /> : null}
       {error ? (
         <div role="alert" className={`${adminCard} space-y-3`}>
@@ -158,41 +202,154 @@ export function AdminSupportApi() {
         <p className="rounded-card border border-line-card bg-surface p-5 text-sm text-muted">
           {t('inboxEmpty')}
         </p>
-      ) : (
-        <ul className="space-y-3">
-          {items.map((item) => (
-            <li key={item.code}>
-              <InboxTicket
-                item={item}
-                agents={agents}
-                canned={canned.replies}
-                open={openCode === item.code}
-                onToggle={() => {
-                  setOpenCode(openCode === item.code ? null : item.code);
-                }}
-                onChanged={load}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      ) : visible.length > 0 ? (
+        <InboxRows
+          rows={visible}
+          onOpen={(i) => {
+            openTicket(i.code, 'admin_support_open');
+          }}
+        />
+      ) : null}
+      <TicketPanel
+        item={current}
+        agents={agents}
+        canned={canned.replies}
+        onClose={() => {
+          setOpenCode(null);
+        }}
+        onChanged={load}
+      />
     </section>
   );
 }
 
-function InboxTicket({
+/** True when the ticket has every property the active filter chips name (assignee is answered by the API). */
+export function supportMatchesFlags(item: SupportInboxItemDto, flags: readonly string[]): boolean {
+  return flags.every((f) => {
+    if (f === 'overdue') return inboxSla(item) !== 'ok';
+    if (f === 'whatsapp') return item.channel === 'whatsapp';
+    if (f === 'unassigned') return item.assignee === null;
+    return true;
+  });
+}
+
+/** The inbox table: status and deadline, the request, the customer, what it is about, when it came in. */
+export function InboxRows({
+  rows,
+  onOpen,
+}: {
+  rows: readonly SupportInboxItemDto[];
+  onOpen: (item: SupportInboxItemDto) => void;
+}) {
+  const t = useTranslations('support');
+  const s = useTranslations('adminShell');
+  const locale = useLocale();
+  const labels = useTicketLabels();
+  const columns: Column<SupportInboxItemDto>[] = [
+    {
+      id: 'status',
+      header: s('colStatus'),
+      render: (item) => {
+        const sla = inboxSla(item);
+        return (
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <StatusBadge tone="neutral">{labels.status(item.status)}</StatusBadge>
+            {sla === 'ok' ? null : (
+              <StatusBadge tone="danger">
+                {t(sla === 'ack_overdue' ? 'overdueAck' : 'overdueResolve')}
+              </StatusBadge>
+            )}
+          </span>
+        );
+      },
+    },
+    {
+      id: 'ticket',
+      header: t('colTicket'),
+      nowrap: true,
+      render: (item) => (
+        <span>
+          {item.channel === 'whatsapp' ? (
+            <MessageCircle aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+          ) : null}
+          {item.code}
+        </span>
+      ),
+    },
+    {
+      id: 'customer',
+      header: t('colCustomer'),
+      render: (item) => (
+        <span data-user-content>
+          {item.customerName ?? t('customerUnknown')}
+          {item.isGuest ? <span className="ms-2 text-xs text-muted">({t('guestTag')})</span> : null}
+        </span>
+      ),
+    },
+    {
+      id: 'about',
+      header: t('colAbout'),
+      render: (item) => `${labels.kind(item.kind)} · ${item.orderCode ?? item.serviceCode ?? '-'}`,
+    },
+    { id: 'age', header: s('colAge'), render: (item) => formatDate(item.createdAt, locale) },
+  ];
+  return (
+    <DataTable
+      caption={t('tableCaption')}
+      rows={rows}
+      getKey={(i) => i.code}
+      columns={columns}
+      identity="ticket"
+      onOpen={onOpen}
+      rowLabel={(i) => i.code}
+      rowActions={(i) => [
+        {
+          id: 'open',
+          label: s('openDetails'),
+          onSelect: () => {
+            onOpen(i);
+          },
+        },
+      ]}
+    />
+  );
+}
+
+/**
+ * One request in the side panel: its conversation, assignee, deletion confirmation and the staff reply form. The panel
+ * stays mounted so Esc, the X and the backdrop return focus to the row that opened it; the sticky footer carries the
+ * reply, resolve and "waiting for the customer" actions.
+ */
+function TicketPanel({
   item,
+  ...rest
+}: {
+  item: SupportInboxItemDto | null;
+  agents: readonly SupportAgentDto[];
+  canned: readonly CannedReply[];
+  onClose: () => void;
+  onChanged: () => Promise<void>;
+}) {
+  // The last opened request stays mounted (closed) so the dialog's focus return still has a dialog to leave.
+  const last = useRef<SupportInboxItemDto | null>(null);
+  if (item) last.current = item;
+  const shown = item ?? last.current;
+  return shown ? <TicketSession key={shown.code} item={shown} open={item !== null} {...rest} /> : null;
+}
+
+function TicketSession({
+  item,
+  open,
   agents,
   canned,
-  open,
-  onToggle,
+  onClose,
   onChanged,
 }: {
   item: SupportInboxItemDto;
+  open: boolean;
   agents: readonly SupportAgentDto[];
   canned: readonly CannedReply[];
-  open: boolean;
-  onToggle: () => void;
+  onClose: () => void;
   onChanged: () => Promise<void>;
 }) {
   const t = useTranslations('support');
@@ -206,7 +363,6 @@ function InboxTicket({
   const [internal, setInternal] = useState(false);
   const [error, setError] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
-  const sla = inboxSla(item);
   const field = `inbox-${item.code}`;
 
   const loadThread = useCallback(async () => {
@@ -339,234 +495,185 @@ ${text}`
       : p(error.key)
     : null;
 
+  const footer: ReactNode =
+    status === 'closed' || ticket === null ? null : (
+      <>
+        <button type="submit" form={`${field}-form`} disabled={busy} className={portalPrimary}>
+          {t('sendStaff')}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          className={portalQuiet}
+          onClick={() => {
+            void move(status === 'resolved' ? 'in_review' : 'resolved');
+          }}
+        >
+          {t(status === 'resolved' ? 'reopen' : 'resolve')}
+        </button>
+        {status === 'open' || status === 'in_review' ? (
+          <button
+            type="button"
+            disabled={busy}
+            className={portalQuiet}
+            onClick={() => {
+              void move('awaiting_customer');
+            }}
+          >
+            {t('waitingMove')}
+          </button>
+        ) : null}
+      </>
+    );
+
   return (
-    <article className={adminCard}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={`${field}-body`}
-        data-disclosure-trigger={`ticket-${item.code}`}
-        onClick={onToggle}
-        className="flex min-h-11 w-full flex-wrap items-baseline justify-between gap-2 text-left"
-      >
-        <span>
-          <span className="block font-heading text-base font-extrabold text-ink">
-            {item.channel === 'whatsapp' ? (
-              <MessageCircle aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
-            ) : null}
-            {labels.kind(item.kind)} · {item.code}
-          </span>
-          <span className="mt-0.5 block text-sm text-ink" data-user-content>
-            {item.customerName ?? t('customerUnknown')}
-            {item.isGuest ? <span className="ms-2 text-xs text-muted">({t('guestTag')})</span> : null}
-            {item.assignee ? (
-              <span className="ms-2 text-xs text-muted">
-                · {t('assignedTo', { name: item.assignee.name ?? '' })}
-              </span>
-            ) : null}
-          </span>
-          <span className="mt-0.5 block text-xs text-muted">
-            {[
-              item.channel === 'whatsapp' ? t('viaWhatsApp') : null,
-              item.orderCode ? t('orderRef', { code: item.orderCode }) : null,
-              item.serviceCode ? t('serviceRef', { code: item.serviceCode }) : null,
-              formatDate(item.createdAt, locale),
-            ]
-              .filter((part): part is string => part !== null)
-              .join(' · ')}
-          </span>
-        </span>
-        <span className="flex flex-wrap gap-2">
-          {sla === 'ok' ? (
-            item.sla === 'met' && isActive(item.status) ? (
-              <StatusBadge tone="neutral">{t('slaMet')}</StatusBadge>
-            ) : item.acknowledged || !isActive(item.status) ? null : (
-              <StatusBadge tone="neutral">
-                {t('dueAck', { date: formatDate(item.slaAckDue, locale) })}
-              </StatusBadge>
-            )
-          ) : (
-            <span className="rounded-pill bg-error px-3 py-1 text-xs font-bold text-white">
-              {t(sla === 'ack_overdue' ? 'overdueAck' : 'overdueResolve')}
-            </span>
-          )}
-          <StatusBadge tone="neutral">{labels.status(status)}</StatusBadge>
-        </span>
-      </button>
-      {open ? (
-        <div id={`${field}-body`} data-panel-for={`ticket-${item.code}`} className="mt-4 space-y-3">
-          <div className="flex justify-end">
-            <button
-              type="button"
-              data-panel-cancel={`ticket-${item.code}`}
-              onClick={onToggle}
-              className={portalQuiet}
-            >
-              {p('close')}
-            </button>
-          </div>
-          {loadError ? (
-            <p role="alert" className="text-sm font-bold text-error">
-              {p(loadError)}
-            </p>
-          ) : ticket === null ? (
-            <p role="status" className="text-sm text-muted">
-              {p('api_common_loading')}
-            </p>
-          ) : (
-            <>
-              {ticket.issueCode ? (
-                <p className="text-xs font-bold text-muted">
-                  {tt('issueBadge', { issue: tt(`issue_${ticket.issueCode}`) })}
-                </p>
-              ) : null}
-              <p className="text-sm text-ink" data-user-content>
-                {t('customerLine', { name: ticket.staff.customerName ?? t('customerUnknown') })}
-                {ticket.staff.customerPhoneMasked ? ` · ${ticket.staff.customerPhoneMasked}` : ''}
+    <SidePanel
+      open={open}
+      onClose={onClose}
+      title={`${labels.kind(item.kind)} · ${item.code}`}
+      footer={footer}
+    >
+      <div id={`${field}-body`} className="space-y-3">
+        <p className="text-sm text-ink" data-user-content>
+          {item.customerName ?? t('customerUnknown')}
+          {item.isGuest ? <span className="ms-2 text-xs text-muted">({t('guestTag')})</span> : null}
+          {item.channel === 'whatsapp' ? (
+            <span className="ms-2 text-xs text-muted">· {t('viaWhatsApp')}</span>
+          ) : null}
+        </p>
+        {loadError ? (
+          <p role="alert" className="text-sm font-bold text-error">
+            {p(loadError)}
+          </p>
+        ) : ticket === null ? (
+          <p role="status" className="text-sm text-muted">
+            {p('api_common_loading')}
+          </p>
+        ) : (
+          <>
+            {ticket.issueCode ? (
+              <p className="text-xs font-bold text-muted">
+                {tt('issueBadge', { issue: tt(`issue_${ticket.issueCode}`) })}
               </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <label htmlFor={`${field}-assignee`} className="text-xs font-bold text-muted">
-                  {t('assigneeLabel')}
+            ) : null}
+            <p className="text-sm text-ink" data-user-content>
+              {t('customerLine', { name: ticket.staff.customerName ?? t('customerUnknown') })}
+              {ticket.staff.customerPhoneMasked ? ` · ${ticket.staff.customerPhoneMasked}` : ''}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor={`${field}-assignee`} className="text-xs font-bold text-muted">
+                {t('assigneeLabel')}
+              </label>
+              <select
+                id={`${field}-assignee`}
+                disabled={busy || status === 'closed'}
+                value={ticket.staff.assignee?.id ?? ''}
+                onChange={(e) => {
+                  void assign(e.target.value === '' ? null : e.target.value);
+                }}
+                className={`${portalField} w-auto min-w-48`}
+              >
+                <option value="">{t('assigneeNone')}</option>
+                {agents.map((a) => (
+                  <option key={a.id} value={a.id} data-user-content>
+                    {a.name ?? a.id}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {ticket.kind === 'deletion_request' ? (
+              <div className="space-y-2 rounded-lg bg-private-bg p-3 text-sm text-private">
+                <p>{t('deletionConfirmHelp')}</p>
+                {ticket.staff.deletionConfirmedAt ? (
+                  <p className="font-bold">
+                    {t('deletionConfirmedAt', { date: formatDate(ticket.staff.deletionConfirmedAt, locale) })}
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy || status === 'closed'}
+                    className={portalQuiet}
+                    onClick={() => {
+                      void confirmDeletion();
+                    }}
+                  >
+                    {t('deletionConfirmBtn')}
+                  </button>
+                )}
+              </div>
+            ) : null}
+            <TicketThread ticket={threadFromApi(ticket)} viewer="staff" />
+            <StaffRefundApi code={ticket.code} refund={ticket.refund} onDone={refresh} />
+          </>
+        )}
+        {status === 'closed' || ticket === null ? null : (
+          <form
+            id={`${field}-form`}
+            onSubmit={(e) => {
+              void onSubmit(e);
+            }}
+            noValidate
+          >
+            <label htmlFor={field} className="text-xs font-bold text-muted">
+              {t('staffReplyLabel')}
+            </label>
+            {canned.length > 0 ? (
+              <div className="mb-2">
+                <label htmlFor={`${field}-canned`} className="text-xs font-bold text-muted">
+                  {t('cannedLabel')}
                 </label>
                 <select
-                  id={`${field}-assignee`}
-                  disabled={busy || status === 'closed'}
-                  value={ticket.staff.assignee?.id ?? ''}
+                  id={`${field}-canned`}
+                  value=""
                   onChange={(e) => {
-                    void assign(e.target.value === '' ? null : e.target.value);
+                    insertCanned(e.target.value);
                   }}
-                  className={`${portalField} w-auto min-w-48`}
+                  className={portalField}
                 >
-                  <option value="">{t('assigneeNone')}</option>
-                  {agents.map((a) => (
-                    <option key={a.id} value={a.id} data-user-content>
-                      {a.name ?? a.id}
+                  <option value="">{t('cannedNone')}</option>
+                  {canned.map((r) => (
+                    <option key={r.key} value={r.key}>
+                      {locale === 'hi' ? r.titleHi : r.titleEn}
                     </option>
                   ))}
                 </select>
+                <p className="mt-1 text-xs text-muted">{t('cannedHint')}</p>
               </div>
-              {ticket.kind === 'deletion_request' ? (
-                <div className="space-y-2 rounded-lg bg-private-bg p-3 text-sm text-private">
-                  <p>{t('deletionConfirmHelp')}</p>
-                  {ticket.staff.deletionConfirmedAt ? (
-                    <p className="font-bold">
-                      {t('deletionConfirmedAt', {
-                        date: formatDate(ticket.staff.deletionConfirmedAt, locale),
-                      })}
-                    </p>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busy || status === 'closed'}
-                      className={portalQuiet}
-                      onClick={() => {
-                        void confirmDeletion();
-                      }}
-                    >
-                      {t('deletionConfirmBtn')}
-                    </button>
-                  )}
-                </div>
-              ) : null}
-              <TicketThread ticket={threadFromApi(ticket)} viewer="staff" />
-              <StaffRefundApi code={ticket.code} refund={ticket.refund} onDone={refresh} />
-            </>
-          )}
-          {status === 'closed' || ticket === null ? null : (
-            <form
-              onSubmit={(e) => {
-                void onSubmit(e);
+            ) : null}
+            <textarea
+              id={field}
+              rows={3}
+              maxLength={SUPPORT_BODY_MAX}
+              value={reply}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${field}-error` : undefined}
+              onChange={(e) => {
+                setReply(e.target.value);
               }}
-              noValidate
-            >
-              <label htmlFor={field} className="text-xs font-bold text-muted">
-                {t('staffReplyLabel')}
-              </label>
-              {canned.length > 0 ? (
-                <div className="mb-2">
-                  <label htmlFor={`${field}-canned`} className="text-xs font-bold text-muted">
-                    {t('cannedLabel')}
-                  </label>
-                  <select
-                    id={`${field}-canned`}
-                    value=""
-                    onChange={(e) => {
-                      insertCanned(e.target.value);
-                    }}
-                    className={portalField}
-                  >
-                    <option value="">{t('cannedNone')}</option>
-                    {canned.map((r) => (
-                      <option key={r.key} value={r.key}>
-                        {locale === 'hi' ? r.titleHi : r.titleEn}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="mt-1 text-xs text-muted">{t('cannedHint')}</p>
-                </div>
-              ) : null}
-              <textarea
-                id={field}
-                rows={3}
-                maxLength={SUPPORT_BODY_MAX}
-                value={reply}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? `${field}-error` : undefined}
+              className={`${portalField} py-2`}
+            />
+            {item.channel === 'whatsapp' && !internal ? (
+              <p className="mt-1 text-xs text-muted">{t('whatsAppNote')}</p>
+            ) : null}
+            <label className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={internal}
                 onChange={(e) => {
-                  setReply(e.target.value);
+                  setInternal(e.target.checked);
                 }}
-                className={`${portalField} py-2`}
+                className="size-6 shrink-0 accent-[var(--color-accent-button)]"
               />
-              {item.channel === 'whatsapp' && !internal ? (
-                <p className="mt-1 text-xs text-muted">{t('whatsAppNote')}</p>
-              ) : null}
-              <label className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-ink">
-                <input
-                  type="checkbox"
-                  checked={internal}
-                  onChange={(e) => {
-                    setInternal(e.target.checked);
-                  }}
-                  className="size-5 accent-[var(--color-accent-button)]"
-                />
-                {t('internalToggle')}
-              </label>
-              {errorText ? (
-                <p id={`${field}-error`} className="mt-1 text-sm font-bold text-error">
-                  {errorText}
-                </p>
-              ) : null}
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button type="submit" disabled={busy} className={portalPrimary}>
-                  {t('sendStaff')}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  className={portalQuiet}
-                  onClick={() => {
-                    void move(status === 'resolved' ? 'in_review' : 'resolved');
-                  }}
-                >
-                  {t(status === 'resolved' ? 'reopen' : 'resolve')}
-                </button>
-                {status === 'open' || status === 'in_review' ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    className={portalQuiet}
-                    onClick={() => {
-                      void move('awaiting_customer');
-                    }}
-                  >
-                    {t('waitingMove')}
-                  </button>
-                ) : null}
-              </div>
-            </form>
-          )}
-        </div>
-      ) : null}
-    </article>
+              {t('internalToggle')}
+            </label>
+            {errorText ? (
+              <p id={`${field}-error`} role="alert" className="mt-1 text-sm font-bold text-error">
+                {errorText}
+              </p>
+            ) : null}
+          </form>
+        )}
+      </div>
+    </SidePanel>
   );
 }

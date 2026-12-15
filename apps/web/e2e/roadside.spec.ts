@@ -38,7 +38,11 @@ test('a customer asks for roadside help and follows it to the bill', async ({ pa
   // Admin sends it to the nearest workshop.
   await page.goto('/login');
   await signIn(page, '9000000003', '/admin/roadside', true);
-  await page.getByRole('button', { name: 'Manage' }).click();
+  // The queue is a table (spec 08 Admin shell): the request code opens its side panel with the dispatch choices.
+  await page
+    .getByRole('button', { name: /^RSA-RPR-/ })
+    .first()
+    .click();
   await page.getByRole('button', { name: 'Send offer' }).first().click();
 
   // The workshop accepts, enters the customer's code, starts and bills.

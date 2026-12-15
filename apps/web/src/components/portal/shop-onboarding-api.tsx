@@ -393,7 +393,7 @@ function AgreementCard({ shopId }: { shopId: string }) {
                 setTicked(e.target.checked);
                 setMissing(false);
               }}
-              className="mt-0.5 size-5 accent-[var(--color-accent-button)]"
+              className="mt-0.5 size-6 shrink-0 accent-[var(--color-accent-button)]"
             />
             <span>{t('agreementConsent')}</span>
           </label>

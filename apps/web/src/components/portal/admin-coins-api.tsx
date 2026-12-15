@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import {
   AdminCoinAccountDto,
   AdminCoinActivityDto,
@@ -18,7 +18,13 @@ import { adjustDeltaFrom, coinEntryLabel, coinErrorKey, type CoinErrorKey } from
 import { customerIdFrom } from '@/lib/customer-blocks-view';
 import { formatDate } from '@/lib/format';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
-import { adminCard } from './admin-ui';
+import { EmptyState, StatusBadge, adminCard } from './admin-ui';
+import { LoadMore } from './api-list-state';
+import { AdminHeaderActions } from './admin-page-header';
+import { DataTable, type Column } from './admin-ia/data-table';
+import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
+import { MoreMenu } from './admin-ia/more-menu';
+import { SidePanel } from './admin-ia/side-panel';
 
 type ErrorText = CoinErrorKey | CommonErrorKey | 'coins_api_err_reason';
 const errorOf = (code: string): ErrorText => coinErrorKey(code) ?? commonErrorKey(code);
@@ -94,7 +100,7 @@ export function AdminCoinsApi() {
   );
 }
 
-function EntryRow({ e, extra }: { e: CoinEntryView; extra?: ReactNode }) {
+function EntryRow({ e }: { e: CoinEntryView }) {
   const t = useTranslations('portal');
   const locale = useLocale();
   const label = coinEntryLabel(e);
@@ -110,7 +116,6 @@ function EntryRow({ e, extra }: { e: CoinEntryView; extra?: ReactNode }) {
           </span>
         ) : null}
         <span className="block text-xs text-muted">{formatDate(e.createdAt, locale)}</span>
-        {extra}
       </span>
       <span
         className={`shrink-0 font-heading font-extrabold tabular-nums ${e.delta > 0 ? 'text-success' : 'text-ink'}`}
@@ -133,6 +138,12 @@ function CoinAccount({ userId }: { userId: string }) {
   // One key per attempt: a retry after a lost answer applies once; a new attempt gets a new key.
   const attempt = useRef<string | null>(null);
   const idBase = `api-coins-${userId}`;
+  const card = useRef<HTMLElement>(null);
+  const loaded = acct !== null;
+  // The account opens above the activity list: move the reader to it (and to the top of it) once it has loaded.
+  useEffect(() => {
+    if (loaded) card.current?.focus();
+  }, [loaded]);
 
   const load = useCallback(async () => {
     const res = await adminApi(locale, `/admin/coins/accounts/${userId}`, AdminCoinAccountDto);
@@ -229,7 +240,12 @@ function CoinAccount({ userId }: { userId: string }) {
     error?.field === field ? { 'aria-invalid': true, 'aria-describedby': `${idBase}-error` } : {};
 
   return (
-    <article className={adminCard} aria-labelledby={`${idBase}-title`}>
+    <article
+      ref={card}
+      tabIndex={-1}
+      className={`${adminCard} focus-visible:outline-3 focus-visible:outline-focus`}
+      aria-labelledby={`${idBase}-title`}
+    >
       <p
         id={`${idBase}-title`}
         className="font-heading text-base font-extrabold break-all text-ink"
@@ -340,65 +356,271 @@ function CoinAccount({ userId }: { userId: string }) {
   );
 }
 
+/** Flags of the activity list: credit or debit, the ledger kind (reason code) and how recent. */
+export const COIN_FLAGS = [
+  'credit',
+  'debit',
+  'kind_earn',
+  'kind_redeem',
+  'kind_restore',
+  'kind_expire',
+  'kind_adjust',
+  'today',
+  'week',
+  'month',
+] as const;
+const KIND_FLAGS = COIN_FLAGS.filter((f) => f.startsWith('kind_'));
+const DAYS: Record<'today' | 'week' | 'month', number> = { today: 1, week: 7, month: 30 };
+const DAY_MS = 86_400_000;
+
+type ActivityEntry = AdminCoinActivityView['entries'][number];
+
+/** Kind chips combine as "either"; credit/debit and the date window narrow further (the shortest window wins). */
+export function coinMatches(e: ActivityEntry, flags: readonly string[], now: number): boolean {
+  if (flags.includes('credit') && e.delta <= 0) return false;
+  if (flags.includes('debit') && e.delta >= 0) return false;
+  const kinds = KIND_FLAGS.filter((f) => flags.includes(f));
+  if (kinds.length > 0 && !kinds.includes(`kind_${e.kind}` as (typeof KIND_FLAGS)[number])) return false;
+  const windows = (['today', 'week', 'month'] as const).filter((f) => flags.includes(f));
+  if (windows.length > 0) {
+    const days = Math.min(...windows.map((w) => DAYS[w]));
+    if (now - Date.parse(e.createdAt) > days * DAY_MS) return false;
+  }
+  return true;
+}
+
+const entryText = (t: ReturnType<typeof useTranslations<'portal'>>, e: CoinEntryView): string => {
+  const label = coinEntryLabel(e);
+  return t(label.key, { code: label.code, reason: label.reason ? t(label.reason) : '' });
+};
+
+/** The activity table: credit or debit, what happened, customer, signed coins (right-aligned), when. */
+export function CoinRows({
+  rows,
+  onOpen,
+}: {
+  rows: readonly ActivityEntry[];
+  onOpen: (e: ActivityEntry) => void;
+}) {
+  const t = useTranslations('portal');
+  const s = useTranslations('adminShell');
+  const locale = useLocale();
+  const columns: Column<ActivityEntry>[] = [
+    {
+      id: 'status',
+      header: s('colStatus'),
+      render: (e) => (
+        <StatusBadge tone={e.delta > 0 ? 'success' : 'muted'} className="whitespace-nowrap">
+          {e.delta > 0 ? t('coinsFilter_credit') : t('coinsFilter_debit')}
+        </StatusBadge>
+      ),
+    },
+    { id: 'entry', header: t('coins_colEntry'), render: (e) => entryText(t, e) },
+    {
+      id: 'customer',
+      header: t('coins_colCustomer'),
+      render: (e) => <span lang="en">{e.userId.slice(-8)}</span>,
+    },
+    {
+      id: 'coins',
+      header: t('coins_colCoins'),
+      numeric: true,
+      render: (e) => `${e.delta > 0 ? '+' : '−'}${String(Math.abs(e.delta))}`,
+    },
+    { id: 'when', header: t('coins_colWhen'), render: (e) => formatDate(e.createdAt, locale) },
+  ];
+  return (
+    <DataTable
+      caption={t('coins_tableCaption')}
+      rows={rows}
+      getKey={(e) => e.id}
+      columns={columns}
+      identity="entry"
+      onOpen={onOpen}
+      rowLabel={(e) => entryText(t, e)}
+      rowActions={(e) => [
+        {
+          id: 'open',
+          label: t('coins_open'),
+          onSelect: () => {
+            onOpen(e);
+          },
+        },
+      ]}
+    />
+  );
+}
+
 function Activity({ onOpen }: { onOpen: (userId: string) => void }) {
   const t = useTranslations('portal');
   const locale = useLocale();
-  const [page, setPage] = useState<AdminCoinActivityView | null>(null);
+  const [entries, setEntries] = useState<ActivityEntry[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<ErrorText | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const last = useRef<ActivityEntry | null>(null);
+  const filterDefs = useMemo<FlagFilter[]>(
+    () => COIN_FLAGS.map((id) => ({ id, label: t(`coinsFilter_${id}`) })),
+    [t],
+  );
+  const filters = useListFilters('coins', filterDefs);
 
-  const load = useCallback(async () => {
-    const res = await adminApi(locale, '/admin/coins/activity?limit=20', AdminCoinActivityDto);
-    if (!res.ok) {
-      setLoadError(errorOf(res.code));
-      return;
-    }
-    setLoadError(null);
-    setPage(res.data);
-  }, [locale]);
-
+  const load = useCallback(
+    async (cursor: string | null) => {
+      const q = new URLSearchParams({ limit: '50' });
+      if (cursor) q.set('cursor', cursor);
+      const res = await adminApi(locale, `/admin/coins/activity?${q.toString()}`, AdminCoinActivityDto);
+      if (!res.ok) {
+        setLoadError(errorOf(res.code));
+        return;
+      }
+      setLoadError(null);
+      setEntries((prev) => (cursor && prev ? [...prev, ...res.data.entries] : res.data.entries));
+      setNext(res.data.nextCursor);
+    },
+    [locale],
+  );
   useEffect(() => {
-    void load();
+    void load(null);
   }, [load]);
 
+  const now = Date.now();
+  const all = entries ?? [];
+  const shown = all.filter(
+    (e) =>
+      coinMatches(e, filters.state.flags, now) &&
+      rowMatches(
+        `${entryText(t, e)} ${e.note ?? ''} ${e.orderCode ?? ''} ${e.userId} ${String(e.delta)}`,
+        filters.state,
+      ),
+  );
+  const current = all.find((e) => e.id === open) ?? null;
+  if (current) last.current = current;
+  const row = current ?? last.current;
+
   return (
-    <section aria-labelledby="coins-activity-title" className={adminCard}>
+    <section aria-labelledby="coins-activity-title" className="space-y-3">
+      <AdminHeaderActions>
+        <button
+          type="button"
+          onClick={() => {
+            document.getElementById('api-coins-id')?.focus();
+          }}
+          className={portalPrimary}
+        >
+          {t('coins_lookup')}
+        </button>
+        <MoreMenu
+          actions={[
+            {
+              id: 'refresh',
+              label: t('coins_refresh'),
+              onSelect: () => {
+                track('click', { id: 'admin_coins_refresh', path: window.location.pathname });
+                void load(null);
+              },
+            },
+          ]}
+        />
+      </AdminHeaderActions>
       <h3 id="coins-activity-title" className="font-heading text-lg font-extrabold text-ink">
         {t('coinsActivity')}
       </h3>
+      <ListFilterBar
+        filters={filterDefs}
+        state={filters.state}
+        onQuery={filters.setQuery}
+        onToggle={filters.toggle}
+        onClear={filters.clear}
+        shown={shown.length}
+        total={all.length}
+        searchPlaceholder={t('coins_searchPlaceholder')}
+      />
       {loadError ? (
-        <div role="alert" className="mt-2 space-y-2">
+        <div role="alert" className="space-y-2">
           <p className="text-sm font-bold text-error">{t(loadError)}</p>
-          <button type="button" className={portalQuiet} onClick={() => void load()}>
+          <button type="button" className={portalQuiet} onClick={() => void load(null)}>
             {t('api_common_retry')}
           </button>
         </div>
-      ) : !page ? (
-        <p role="status" className="mt-2 text-sm text-muted">
+      ) : entries === null ? (
+        <p role="status" className="text-sm text-muted">
           {t('api_common_loading')}
         </p>
-      ) : page.entries.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">{t('coinsActivityEmpty')}</p>
+      ) : shown.length === 0 ? (
+        <EmptyState title={all.length === 0 ? t('coinsActivityEmpty') : t('coins_noMatch')} />
       ) : (
-        <ul className="mt-2 divide-y divide-line">
-          {page.entries.map((e) => (
-            <EntryRow
-              key={e.id}
-              e={e}
-              extra={
-                <button
-                  type="button"
-                  onClick={() => {
-                    onOpen(e.userId);
-                  }}
-                  className="mt-1 min-h-6 text-xs font-bold text-accent-soft-text underline underline-offset-2"
-                >
-                  {t('coins_api_open_customer')}
-                </button>
-              }
-            />
-          ))}
-        </ul>
+        <CoinRows
+          rows={shown}
+          onOpen={(e) => {
+            track('click', { id: 'admin_coins_open', path: window.location.pathname });
+            setOpen(e.id);
+          }}
+        />
       )}
+      <LoadMore show={Boolean(next)} onClick={() => void load(next)} />
+
+      <SidePanel
+        open={current !== null}
+        onClose={() => {
+          setOpen(null);
+        }}
+        title={row ? entryText(t, row) : ''}
+        footer={
+          row ? (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(null);
+                onOpen(row.userId);
+              }}
+              className={portalPrimary}
+            >
+              {t('coins_api_open_customer')}
+            </button>
+          ) : undefined
+        }
+      >
+        {row ? (
+          <div className="space-y-3">
+            <p className="font-heading text-3xl font-extrabold text-ink tabular-nums">
+              {row.delta > 0 ? '+' : '−'}
+              {Math.abs(row.delta)} <span className="text-base font-bold text-muted">{t('coins_unit')}</span>
+            </p>
+            <dl className="grid gap-2 text-sm">
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted">{t('coins_colWhen')}</dt>
+                <dd className="text-ink">{formatDate(row.createdAt, locale)}</dd>
+              </div>
+              {row.orderCode ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">{t('coins_colOrder')}</dt>
+                  <dd className="text-ink" lang="en">
+                    {row.orderCode}
+                  </dd>
+                </div>
+              ) : null}
+              {row.expiresAt ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">{t('coins_colExpires')}</dt>
+                  <dd className="text-ink">{formatDate(row.expiresAt, locale)}</dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted">{t('coins_colCustomer')}</dt>
+                <dd className="text-ink break-all" lang="en">
+                  {row.userId}
+                </dd>
+              </div>
+            </dl>
+            {row.note ? (
+              <p data-user-content className="rounded-tile bg-pill p-3 text-sm text-ink">
+                {row.note}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </SidePanel>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useId, useState, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { CustomerSearchDto, CustomerViewDto } from '@mechdost/shared/admin-people-api';
 import { fetchCustomer, searchCustomers } from '@/lib/admin-people-api';
 import {
@@ -19,147 +19,222 @@ import { formatPrice } from '@/lib/format';
 import { ORDER_STATES, SERVICE_REQUEST_STATES } from '@mechdost/shared/state';
 import { CustomerBlocks } from './admin-customers-api';
 import { StatusBadge, adminCard } from './admin-ui';
-import { portalField, portalPrimary, portalQuiet } from './portal-styles';
+import { portalPrimary, portalQuiet } from './portal-styles';
+import { AdminHeaderActions } from './admin-page-header';
+import { DataTable, type Column } from './admin-ia/data-table';
+import { ListFilterBar } from './admin-ia/list-filters';
+import { MoreMenu } from './admin-ia/more-menu';
+import { SidePanel } from './admin-ia/side-panel';
 
-const text = (v: FormDataEntryValue | null) => (typeof v === 'string' ? v : '');
+/** Fewer typed characters than this are not sent: the search is rate-limited and a short prefix matches too much. */
+export const CUSTOMER_SEARCH_MIN = 3;
+/** Typing pauses this long before the server is asked. */
+const SEARCH_DEBOUNCE_MS = 450;
+export const customerSearchReady = (q: string) => q.trim().length >= CUSTOMER_SEARCH_MIN;
+
+type CustomerHit = CustomerSearchDto['results'][number];
+
+/** The results table: name, masked contact, joined date; the name and the kebab open the customer's side panel. */
+export function CustomerRows({
+  rows,
+  onOpen,
+}: {
+  rows: readonly CustomerHit[];
+  onOpen: (r: CustomerHit) => void;
+}) {
+  const t = useTranslations('adminPeople');
+  const s = useTranslations('adminShell');
+  const locale = useLocale();
+  const nameOf = (r: CustomerHit) => r.name ?? t('customer_noName');
+  const columns: Column<CustomerHit>[] = [
+    {
+      id: 'status',
+      header: s('colStatus'),
+      render: (r) => {
+        const k = statusOf(USER_STATUSES, r.status);
+        return (
+          <StatusBadge tone={k === 'active' ? 'success' : 'warning'} className="whitespace-nowrap">
+            {k ? t(`ustatus_${k}`) : r.status}
+          </StatusBadge>
+        );
+      },
+    },
+    { id: 'name', header: t('customer_colName'), render: (r) => <span data-user-content>{nameOf(r)}</span> },
+    {
+      id: 'contact',
+      header: t('customer_colContact'),
+      render: (r) => (
+        <span lang="en">
+          {[r.phoneMasked, r.emailMasked].filter((v) => v !== null && v !== '').join(' · ')}
+        </span>
+      ),
+    },
+    { id: 'since', header: t('customer_colSince'), render: (r) => formatDateTimeIst(r.createdAt, locale) },
+  ];
+  return (
+    <DataTable
+      caption={t('customer_tableCaption')}
+      rows={rows}
+      getKey={(r) => r.id}
+      columns={columns}
+      identity="name"
+      onOpen={onOpen}
+      rowLabel={nameOf}
+      rowLabelIsUserText
+      rowActions={(r) => [
+        {
+          id: 'open',
+          label: t('customer_open'),
+          onSelect: () => {
+            onOpen(r);
+          },
+        },
+      ]}
+    />
+  );
+}
 
 /**
  * Admin → Customers on the API (real sign-in builds; design 2026-11-15, specs 08/13): find a customer by phone (10
  * digits), email, order / request / ticket code or the start of a name, open one, and see their profile, orders,
- * service requests, tickets, refunds, coins, consents and blocks. Phone and email are masked (last 4 digits) unless
- * the role holds `customers:read_pii`; an unmasked view is recorded in the audit log and the screen says so.
+ * service requests, tickets, refunds, coins, consents and blocks. The search is the shared filter bar's search box,
+ * debounced and answered by the server (never filtered in the browser, never remembered: a phone number is not
+ * stored in the page's filter memory). Results sit in the shared table; the customer opens in the side panel.
+ * Phone and email are masked (last 4 digits) unless the role holds `customers:read_pii`; an unmasked view is
+ * recorded in the audit log and the screen says so.
  */
 export function AdminCustomersApi() {
   const t = useTranslations('adminPeople');
   const tc = useTranslations('portal');
   const locale = useLocale();
+  const [query, setQuery] = useState('');
   const [result, setResult] = useState<CustomerSearchDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const last = useRef<CustomerHit | null>(null);
+  // Newest question wins: a slow answer to an older text never replaces a newer one.
+  const seq = useRef(0);
 
-  async function onSearch(e: SyntheticEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const q = text(new FormData(e.currentTarget).get('q')).trim();
-    setBusy(true);
-    const res = await searchCustomers(locale, q);
-    setBusy(false);
-    if (!res.ok) {
+  useEffect(() => {
+    const q = query.trim();
+    if (!customerSearchReady(q)) {
+      seq.current += 1;
       setResult(null);
-      setError(res.code);
-      document.getElementById('customer-q')?.focus();
+      setError(null);
+      setBusy(false);
       return;
     }
-    setError(null);
-    setResult(res.data);
-    setOpenId(null);
-    track('admin_customer_search', { kind: res.data.kind, results: res.data.results.length });
-  }
+    const mine = ++seq.current;
+    const timer = window.setTimeout(() => {
+      setBusy(true);
+      void searchCustomers(locale, q).then((res) => {
+        if (mine !== seq.current) return;
+        setBusy(false);
+        if (!res.ok) {
+          setResult(null);
+          setError(res.code);
+          return;
+        }
+        setError(null);
+        setResult(res.data);
+        track('admin_customer_search', { kind: res.data.kind, results: res.data.results.length });
+      });
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [query, locale]);
 
   const own = error ? peopleErrorKey(error) : null;
+  const hits = result?.results ?? [];
+  const current = hits.find((r) => r.id === openId) ?? null;
+  if (current) last.current = current;
+  const row = current ?? last.current;
+  const typed = query.trim();
+
   return (
-    <section aria-labelledby="customers-title" className="space-y-4">
-      <div>
-        <h2 id="customers-title" className="font-heading text-xl font-extrabold text-ink">
-          {tc('nav_customers')}
-        </h2>
-        <p className="mt-1 max-w-2xl text-sm text-muted">{t('customer_lead')}</p>
-      </div>
-      <form
-        onSubmit={(e) => {
-          void onSearch(e);
+    <section aria-labelledby="admin-page-title" className="space-y-4">
+      <AdminHeaderActions>
+        <button
+          type="button"
+          onClick={() => {
+            document.getElementById('customer-q')?.focus();
+          }}
+          className={portalPrimary}
+        >
+          {t('customer_search')}
+        </button>
+        <MoreMenu
+          actions={
+            query
+              ? [
+                  {
+                    id: 'clear',
+                    label: t('customer_clear'),
+                    onSelect: () => {
+                      setQuery('');
+                      document.getElementById('customer-q')?.focus();
+                    },
+                  },
+                ]
+              : []
+          }
+        />
+      </AdminHeaderActions>
+      <ListFilterBar
+        filters={[]}
+        state={{ query, flags: [] }}
+        onQuery={setQuery}
+        onToggle={() => undefined}
+        onClear={() => {
+          setQuery('');
         }}
-        role="search"
-        className={adminCard}
-        noValidate
-      >
-        <label htmlFor="customer-q" className="text-sm font-bold text-ink">
-          {t('customer_searchLabel')}
-        </label>
-        <p id="customer-q-help" className="text-xs text-muted">
-          {t('customer_searchHelp')}
+        shown={hits.length}
+        total={hits.length}
+        searchId="customer-q"
+        searchLabel={t('customer_searchLabel')}
+        searchPlaceholder={t('customer_searchPlaceholder')}
+        describedBy={`customer-q-help${error ? ' customer-q-error' : ''}`}
+        hideCount
+      />
+      <p id="customer-q-help" className="text-xs text-muted">
+        {t('customer_searchHelp')}
+      </p>
+      {error ? (
+        <p id="customer-q-error" role="alert" className="text-sm font-bold text-error">
+          {own ? t(own) : tc(commonErrorKey(error))}
         </p>
-        <div className="mt-1 flex flex-wrap items-end gap-2">
-          <input
-            id="customer-q"
-            name="q"
-            type="search"
-            autoComplete="off"
-            spellCheck={false}
-            maxLength={100}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={`customer-q-help${error ? ' customer-q-error' : ''}`}
-            className={`${portalField} max-w-md`}
-          />
-          <button type="submit" disabled={busy} className={portalPrimary}>
-            {t('customer_search')}
-          </button>
-        </div>
-        {error ? (
-          <p id="customer-q-error" role="alert" className="mt-1 text-sm font-bold text-error">
-            {own ? t(own) : tc(commonErrorKey(error))}
-          </p>
-        ) : null}
-      </form>
-
-      {result ? (
-        <div className="space-y-3">
-          <p role="status" className="text-sm text-muted">
-            {result.results.length === 0
+      ) : null}
+      <p role="status" className="min-h-5 text-sm text-muted">
+        {busy
+          ? tc('api_common_loading')
+          : result
+            ? hits.length === 0
               ? t('customer_none')
-              : t('customer_found', { count: result.results.length })}
-          </p>
-          <ul className="space-y-2">
-            {result.results.map((r) => (
-              <li key={r.id} className={`${adminCard} flex flex-wrap items-center justify-between gap-3`}>
-                <div className="min-w-0">
-                  <p className="font-heading text-base font-extrabold break-words text-ink">
-                    <span data-user-content>{r.name ?? t('customer_noName')}</span>
-                  </p>
-                  <p className="text-xs text-muted" lang="en">
-                    {r.phoneMasked ?? ''} {r.emailMasked ? `· ${r.emailMasked}` : ''}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {t('customer_since', { date: formatDateTimeIst(r.createdAt, locale) })}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className={portalQuiet}
-                  aria-expanded={openId === r.id}
-                  data-disclosure-trigger={`customer-${r.id}`}
-                  onClick={() => {
-                    setOpenId(r.id);
-                  }}
-                >
-                  {t('customer_open')}
-                  <span className="sr-only" data-user-content>
-                    {` ${r.name ?? ''}`}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+              : t('customer_found', { count: hits.length })
+            : typed.length > 0
+              ? t('customer_typeMore', { count: CUSTOMER_SEARCH_MIN })
+              : ''}
+      </p>
+      {hits.length > 0 ? (
+        <CustomerRows
+          rows={hits}
+          onOpen={(r) => {
+            setOpenId(r.id);
+          }}
+        />
       ) : null}
-
-      {openId ? (
-        <div data-panel-for={`customer-${openId}`} className="space-y-3">
-          <div className="flex justify-end">
-            <button
-              type="button"
-              data-panel-cancel={`customer-${openId}`}
-              onClick={() => {
-                setOpenId(null);
-              }}
-              className={portalQuiet}
-            >
-              {tc('close')}
-            </button>
-          </div>
-          <CustomerView key={openId} id={openId} />
-        </div>
-      ) : null}
+      <SidePanel
+        open={current !== null}
+        onClose={() => {
+          setOpenId(null);
+        }}
+        title={row ? (row.name ?? t('customer_noName')) : ''}
+        titleIsUserText={row?.name !== null && row?.name !== undefined}
+      >
+        {openId ? <CustomerView key={openId} id={openId} /> : null}
+      </SidePanel>
     </section>
   );
 }
@@ -276,7 +351,7 @@ function CustomerView({ id }: { id: string }) {
         </p>
       </article>
 
-      <div className="grid gap-4 min-[900px]:grid-cols-2">
+      <div className="card-rows grid gap-4 min-[900px]:grid-cols-2">
         <Section
           title={t('customer_orders')}
           items={data.orders}
@@ -345,17 +420,19 @@ function CustomerView({ id }: { id: string }) {
         </Section>
       </div>
 
-      <div className="grid gap-4 min-[900px]:grid-cols-2">
+      <div className="card-rows grid gap-4 min-[900px]:grid-cols-2">
         <section aria-labelledby="customer-coins" className={adminCard}>
           <h3 id="customer-coins" className="font-heading text-base font-extrabold text-ink">
             {t('customer_coins')}
           </h3>
           {data.coins ? (
-            <p className="mt-2 text-sm text-ink">
+            <p data-row="body" className="mt-2 text-sm text-ink">
               {t('customer_coinsLine', { balance: data.coins.balance, earned: data.coins.lifetimeEarned })}
             </p>
           ) : (
-            <p className="mt-2 text-sm text-muted">{t('customer_noAccess')}</p>
+            <p data-row="body" className="mt-2 text-sm text-muted">
+              {t('customer_noAccess')}
+            </p>
           )}
         </section>
         <section aria-labelledby="customer-consents" className={adminCard}>
@@ -363,9 +440,11 @@ function CustomerView({ id }: { id: string }) {
             {t('customer_consents')}
           </h3>
           {data.consents.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">{t('customer_nothing')}</p>
+            <p data-row="body" className="mt-2 text-sm text-muted">
+              {t('customer_nothing')}
+            </p>
           ) : (
-            <ul className="mt-2 divide-y divide-line-card">
+            <ul data-row="body" className="mt-2 divide-y divide-line-card">
               {data.consents.map((c) => {
                 const purpose = statusOf(CONSENT_PURPOSES, c.purpose);
                 return (
@@ -409,11 +488,17 @@ function Section({
         {title}
       </h3>
       {items === null ? (
-        <p className="mt-2 text-sm text-muted">{hidden}</p>
+        <p data-row="body" className="mt-2 text-sm text-muted">
+          {hidden}
+        </p>
       ) : items.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">{empty}</p>
+        <p data-row="body" className="mt-2 text-sm text-muted">
+          {empty}
+        </p>
       ) : (
-        <ul className="mt-2 divide-y divide-line-card">{children}</ul>
+        <ul data-row="body" className="mt-2 divide-y divide-line-card">
+          {children}
+        </ul>
       )}
     </section>
   );

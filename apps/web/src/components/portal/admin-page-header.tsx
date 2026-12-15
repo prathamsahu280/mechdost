@@ -1,13 +1,13 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { AdminSection } from '@/lib/sections';
+import { AdminSectionHeader } from './admin-ia/section-header';
 
 /** Id of the heading every admin section's landmark points at (`aria-labelledby`). */
 export const ADMIN_PAGE_TITLE_ID = 'admin-page-title';
-const ACTIONS_SLOT_ID = 'admin-header-actions';
+export const ACTIONS_SLOT_ID = 'admin-header-actions';
 
 /**
  * The one header every admin section starts with (design 2026-11-25, admin round 2): the section's name (the same
@@ -16,21 +16,7 @@ const ACTIONS_SLOT_ID = 'admin-header-actions';
  * search go below it in `AdminToolbar`. Long Hindi words wrap inside the header instead of pushing the action away.
  */
 export function AdminPageHeader({ section }: { section: AdminSection }) {
-  const t = useTranslations('portal');
-  return (
-    <header data-admin-header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-      <div className="min-w-0 flex-1 basis-64">
-        <h2
-          id={ADMIN_PAGE_TITLE_ID}
-          className="font-heading text-xl leading-tight font-extrabold [overflow-wrap:anywhere] text-ink tab:text-2xl"
-        >
-          {t(`nav_${section}`)}
-        </h2>
-        <p className="mt-1 max-w-2xl text-sm text-muted">{t(`adminHeader_${section}`)}</p>
-      </div>
-      <div id={ACTIONS_SLOT_ID} className="flex flex-wrap items-center gap-2 empty:hidden" />
-    </header>
-  );
+  return <AdminSectionHeader section={section} />;
 }
 
 /**
