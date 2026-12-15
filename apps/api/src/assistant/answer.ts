@@ -32,7 +32,8 @@ import {
 import { asksDelivery, deliveryReply, pincodeIn, type DeliveryKind } from './delivery';
 import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
 import { nextQuestion, threadFacts, type ThreadFacts } from './thread-facts';
-import { customerPinOf, hasOneDayClaim } from './outgoing';
+import { resolvePin } from './customer-pin';
+import { hasOneDayClaim } from './outgoing';
 import { partNumberCandidates, personalIdTokens } from './part-numbers';
 import {
   admitsMiss,
@@ -325,15 +326,11 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
   const recentTrouble = [last, ...userTurnsSoFar.slice(-2).map((m) => m.text)].some((t) => hasTrouble(t));
   if ((asksDelivery(last) || answersPinAsk) && !looksLikeProductQuery(last) && !recentTrouble) {
     const known = input.userId ? await runtime.userFacts(input.userId) : null;
-    const pin =
-      lastPin ??
-      [...userTurnsSoFar]
-        .reverse()
-        .map((m) => pincodeIn(m.text))
-        .find((p) => p !== null) ??
-      input.pincode ??
-      known?.pincode ??
-      null;
+    const pin = answersPinAsk
+      ? lastPin
+      : input.pin !== undefined
+        ? input.pin
+        : resolvePin([...userTurnsSoFar.map((m) => m.text), last], input.pincode, known?.pincode);
     const oneDay = (await runtime.settings()).oneDayPincodes;
     const facts =
       pin !== null && deps.data.deliveryFacts ? await deps.data.deliveryFacts(pin).catch(() => null) : null;
@@ -701,7 +698,8 @@ catalogue already searched for this message (search_products result; call search
     // that PIN's real answer by the last outgoing check.
     const onOrder = mergeRanges(r.onOrder, pre?.onOrder ?? null);
     // The customer's PIN is worked out once: the caller's value, else the newest message that holds one, else the saved one.
-    const knownPin = input.pin ?? customerPinOf(userTexts) ?? facts?.pincode ?? input.pincode ?? null;
+    const knownPin =
+      input.pin !== undefined ? input.pin : resolvePin(userTexts, facts?.pincode, input.pincode);
     const oneDayList = (await runtime.settings()).oneDayPincodes;
     const pinReplacement =
       knownPin !== null &&

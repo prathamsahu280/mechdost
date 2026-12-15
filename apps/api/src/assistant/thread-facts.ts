@@ -1,5 +1,5 @@
 import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
-import { pincodeIn } from './delivery';
+import { customerPinOf } from './customer-pin';
 import { normaliseSpoken, type PartGuess } from './part-kind';
 import { partNumberCandidates } from './part-numbers';
 import { productWordsIn } from './presearch';
@@ -189,7 +189,7 @@ export function threadFacts(allTexts: readonly string[], items: readonly Vehicle
     position: POSITIONS.find(([, re]) => re.test(all))?.[0] ?? null,
     engine: ENGINES.find(([, re]) => re.test(all))?.[0] ?? null,
     brand: namedBrands(spoken)[0] ?? null,
-    pin: userTexts.map((t) => pincodeIn(t)).findLast((p) => p !== null) ?? null,
+    pin: customerPinOf(userTexts),
     part,
   };
 }
