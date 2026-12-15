@@ -77,6 +77,12 @@ for (const size of SIZES)
           await page.waitForTimeout(1_200);
           await noSidewaysScroll(page);
           expect(await shifts(page)).toBeLessThan(0.02);
+          // Pictures for a human to look at (BUNDLE_SHOTS = a folder outside the repo); nothing is written when it is not set.
+          if (process.env.BUNDLE_SHOTS)
+            await page.screenshot({
+              path: `${process.env.BUNDLE_SHOTS}/product-${size.name}-${locale}-${scheme}.png`,
+              fullPage: true,
+            });
           if (locale === 'hi')
             for (const line of [T.lowest, T.oneDay])
               expect(await page.getByText(line).first().innerText()).not.toMatch(/[A-Za-z]{3,}/);
