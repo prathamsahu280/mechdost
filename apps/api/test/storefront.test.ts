@@ -297,6 +297,13 @@ describe('wishlist', () => {
     expect(WishlistDto.parse((await call(b, 'GET', '/me/wishlist')).body).items).toEqual([]);
   });
 
+  it('refuses since=-1 (the browser must ask for the full list instead, review finding A 2026-12-16)', async () => {
+    const a = await person('33');
+    expect((await call(a, 'GET', '/me/wishlist?since=-1')).status).toBe(400);
+    expect((await call(a, 'GET', '/me/wishlist?since=0')).status).toBe(200);
+    expect((await call(a, 'GET', '/me/wishlist')).status).toBe(200);
+  });
+
   it('Undo: an add that carries the saved date puts the product back in its place (2026-12-15)', async () => {
     const a = await person('30');
     for (const slug of [slugs[0], slugs[1], slugs[2]]) await call(a, 'PUT', `/me/wishlist/${slug}`);
