@@ -170,6 +170,25 @@ describe('wishlist store writes', () => {
     expect(s.__stateForTest().version).toBe(-1);
   });
 
+  it('a list read that started while a press was on its way never undoes it, whatever answers first (third finding)', async () => {
+    const s = await import('../src/lib/wishlist-store');
+    const load = s.ensureWishlist('en');
+    await settle();
+    const press = s.setWishlisted('en', 'oil', true);
+    await settle();
+    // the first read answers late; the store reads again (the press is still on its way) ...
+    calls.find((c) => c.method === 'GET')!.resolve(listOf(1));
+    await load;
+    await settle();
+    const second = calls.filter((c) => c.method === 'GET').at(-1)!;
+    // ... then the press is answered, and only then the second read, which the server cut before the press
+    calls.find((c) => c.method === 'PUT')!.resolve(ok('oil', true, 1));
+    expect(await press).toBeNull();
+    second.resolve(listOf(1));
+    await settle();
+    expect(s.__stateForTest().slugs.has('oil')).toBe(true);
+  });
+
   it('two toggles before the account is known flip the heart on, then off (found by the browser run)', async () => {
     const s = await import('../src/lib/wishlist-store');
     const seen: boolean[] = [];

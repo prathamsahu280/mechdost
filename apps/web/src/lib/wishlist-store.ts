@@ -34,6 +34,8 @@ interface Account {
   readonly lastPress: Map<string, { n: number; on: boolean }>;
   readonly inFlight: Map<string, Promise<unknown>>;
   presses: number;
+  /** Moves on every press applied and every write answered: a list read that saw it move may be older than the change. */
+  stamp: number;
 }
 
 /** What screens see. `uid` is null with nobody signed in; the same object until something changes. */
@@ -89,6 +91,7 @@ function bind(uid: string | null): Account | null {
           lastPress: new Map(),
           inFlight: new Map(),
           presses: 0,
+          stamp: 0,
         };
   publish();
   return account;
@@ -163,12 +166,12 @@ export async function ensureWishlist(locale: string): Promise<void> {
   const acct = await currentAccount(locale);
   if (!acct) return;
   if (acct.loading) return acct.loading;
-  const seen = acct.presses;
+  const seen = acct.stamp;
   acct.loading = authed(locale, `/me/wishlist?${query(locale)}`, WishlistDto, { expectUid: acct.uid }).then(
     (res) => {
       if (!isCurrent(acct)) return;
       acct.ready = true;
-      if (acct.presses !== seen) {
+      if (acct.stamp !== seen) {
         // A press was made while this was on its way: the answer may be older than it. Keep what the person did and
         // read the list again at the next refresh.
         acct.version = -1;
@@ -194,7 +197,7 @@ export async function refreshWishlist(locale: string): Promise<boolean> {
     await ensureWishlist(locale);
     return hasList(acct);
   }
-  const seen = acct.presses;
+  const seen = acct.stamp;
   const res = await authed(
     locale,
     `/me/wishlist?${query(locale)}&since=${String(acct.version)}`,
@@ -204,7 +207,7 @@ export async function refreshWishlist(locale: string): Promise<boolean> {
   if (!res.ok) return false;
   if (!isCurrent(acct) || 'unchanged' in res.data) return true;
   // A press was made while this was on its way: this answer may be older than it, the next refresh reads again.
-  if (acct.presses !== seen) {
+  if (acct.stamp !== seen) {
     acct.version = -1;
     return true;
   }
@@ -220,12 +223,12 @@ export async function fetchWishlist(
 ): Promise<{ ok: true; data: Wishlist; uid: string } | { ok: false; code: string }> {
   const acct = await currentAccount(locale);
   if (!acct) return { ok: false, code: 'AUTH_REQUIRED' };
-  const seen = acct.presses;
+  const seen = acct.stamp;
   const res = await authed(locale, `/me/wishlist?${query(locale)}`, WishlistDto, { expectUid: acct.uid });
   if (!res.ok) return { ok: false, code: res.code };
   if (!isCurrent(acct)) return { ok: false, code: STALE_SESSION };
   acct.ready = true;
-  if (acct.presses === seen) {
+  if (acct.stamp === seen) {
     acct.slugs = withPending(acct, slugsOf(res.data));
     acct.version = res.data.version;
   } else acct.version = -1;
@@ -304,6 +307,7 @@ async function press(
   else next.delete(slug);
   acct.slugs = next;
   acct.ready = true;
+  acct.stamp += 1;
   publish();
   applied?.(on);
   const earlier = acct.inFlight.get(slug) ?? Promise.resolve();
@@ -313,6 +317,7 @@ async function press(
     run.catch(() => undefined),
   );
   const res = await run;
+  acct.stamp += 1;
   if (acct.lastPress.get(slug)?.n === mine) {
     acct.lastPress.delete(slug);
     acct.inFlight.delete(slug);
