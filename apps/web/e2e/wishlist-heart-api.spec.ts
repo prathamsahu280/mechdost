@@ -34,6 +34,14 @@ const item = (i: number, minutesAgo: number): Item => ({
   addedAt: new Date(NOW - minutesAgo * 60_000).toISOString(),
 });
 
+/** The account named inside the bearer token the page sent. */
+function bearerUid(header: string | undefined): string {
+  const part = header?.split(' ')[1]?.split('.')[1];
+  if (!part) return '';
+  const json = JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as { user_id?: string };
+  return json.user_id ?? '';
+}
+
 /** A stateful stand-in for the wishlist endpoints; `log` is what the browser sent, in order. */
 class Server {
   items: Item[];
@@ -43,6 +51,8 @@ class Server {
   putFails: { status: number; code: string } | null = null;
   deleteFails: { status: number; code: string } | null = null;
   delayMs = 0;
+  /** Other accounts' lists, by uid: the answer follows the account inside the bearer token. */
+  accounts: Record<string, Server> = {};
   constructor(items: Item[]) {
     this.items = items;
   }
@@ -68,6 +78,7 @@ async function boot(page: Page, server: Server, opts: Boot = {}): Promise<void> 
   await page.route(`${AUDIT_API_ORIGIN}/**`, async (route: Route) => {
     const req = route.request();
     const method = req.method();
+    const who = server.accounts[bearerUid(req.headers().authorization)] ?? server;
     if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const url = new URL(req.url());
     const path = url.pathname.replace(/^\/v1/, '');
@@ -94,30 +105,30 @@ async function boot(page: Page, server: Server, opts: Boot = {}): Promise<void> 
       return json({ lines: [], dropped: [], capped: [], version: 0 });
     if (path === '/me/wishlist' && method === 'GET') {
       const since = url.searchParams.get('since');
-      return since !== null && Number(since) === server.version
-        ? json({ unchanged: true, version: server.version })
-        : json(server.list());
+      return since !== null && Number(since) === who.version
+        ? json({ unchanged: true, version: who.version })
+        : json(who.list());
     }
     const change = /^\/me\/wishlist\/([^/]+)$/.exec(path);
     if (change && (method === 'PUT' || method === 'DELETE')) {
       const slug = decodeURIComponent(change[1] ?? '');
-      server.log.push(`${method} ${slug}`);
-      if (server.delayMs) await new Promise((r) => setTimeout(r, server.delayMs));
-      const fail = method === 'PUT' ? server.putFails : server.deleteFails;
+      who.log.push(`${method} ${slug}`);
+      if (who.delayMs) await new Promise((r) => setTimeout(r, who.delayMs));
+      const fail = method === 'PUT' ? who.putFails : who.deleteFails;
       if (fail) return err(fail.status, fail.code);
       if (method === 'PUT') {
         const at = url.searchParams.get('addedAt');
-        server.puts.push(at ?? '');
-        if (!server.items.some((i) => i.slug === slug)) {
+        who.puts.push(at ?? '');
+        if (!who.items.some((i) => i.slug === slug)) {
           const n = Number(slug.replace('audit-product-', ''));
-          server.items.push({ ...item(n, 0), addedAt: at ?? new Date().toISOString() });
-          server.version += 1;
+          who.items.push({ ...item(n, 0), addedAt: at ?? new Date().toISOString() });
+          who.version += 1;
         }
-      } else if (server.items.some((i) => i.slug === slug)) {
-        server.items = server.items.filter((i) => i.slug !== slug);
-        server.version += 1;
+      } else if (who.items.some((i) => i.slug === slug)) {
+        who.items = who.items.filter((i) => i.slug !== slug);
+        who.version += 1;
       }
-      return json({ slug, on: method === 'PUT', count: server.items.length, version: server.version });
+      return json({ slug, on: method === 'PUT', count: who.items.length, version: who.version });
     }
     return err(501, 'NOT_MOCKED');
   });
@@ -144,6 +155,21 @@ async function boot(page: Page, server: Server, opts: Boot = {}): Promise<void> 
 
 const hearts = (page: Page) => page.locator('[data-slot="card-tools"] button[aria-pressed]');
 const savedLabel = /^Remove .* from your wishlist$/;
+
+/** Pictures for a human to look at (WL_SHOTS = a folder outside the repo); nothing is written when it is not set. */
+async function shot(page: Page, name: string, freezeAtMs?: number) {
+  const dir = process.env.WL_SHOTS;
+  if (!dir) return;
+  if (freezeAtMs !== undefined)
+    await page.evaluate((t) => {
+      for (const a of document.getAnimations()) {
+        a.pause();
+        a.currentTime = t;
+      }
+    }, freezeAtMs);
+  const project = test.info().project.name;
+  await page.screenshot({ path: `${dir}/${project}-${name}.png` });
+}
 
 async function noSideways(page: Page) {
   const wide = await page.evaluate(
@@ -180,6 +206,7 @@ test.describe('shop and product page heart', () => {
     server.delayMs = 1_200; // the server is slow: the heart must not wait for it
     await target.click();
     await expect(target).toHaveAttribute('aria-pressed', 'true', { timeout: 400 });
+    await shot(page, 'shop-pop-ring-mid', 140);
     const ring = target.locator('.wl-ring');
     await expect(ring).toHaveCount(1);
     expect(await ring.evaluate((el) => getComputedStyle(el).animationName)).toBe('wl-ring');
@@ -260,8 +287,12 @@ test.describe('wishlist page', () => {
     const middle = server.items.find((i) => i.slug === 'audit-product-1')!;
     const middleHeart = page.locator('[data-wl-heart="audit-product-1"]');
     await expect(middleHeart).toHaveAccessibleName(/^Remove /);
+    await shot(page, 'wishlist-before');
     await middleHeart.click();
+    await shot(page, 'wishlist-remove-mid', 330);
     await expect(page.locator('li[data-gone]')).toHaveCount(1);
+    await page.waitForTimeout(900);
+    await shot(page, 'wishlist-removed-bar');
     await expect(page.getByText('Removed', { exact: true })).toBeVisible();
     await expect(page.getByText('2 products saved')).toBeVisible();
     expect(server.log).toEqual(['DELETE audit-product-1']);
@@ -272,6 +303,7 @@ test.describe('wishlist page', () => {
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(page.locator('li[data-gone]')).toHaveCount(0);
     await expect(page.getByText('3 products saved')).toBeVisible();
+    await shot(page, 'wishlist-undone');
     await expect(page.locator('[data-wl-heart="audit-product-1"]')).toBeFocused();
     expect(server.puts).toEqual([middle.addedAt]);
     // Same place, same saved date, after the server round trip too.
@@ -290,6 +322,7 @@ test.describe('wishlist page', () => {
     await expect(page.getByText('3 items removed')).toBeVisible();
     await expect(page.getByText('Nothing saved yet')).toBeVisible();
     await expect(page.locator('.wl-beat')).toHaveCount(1);
+    await shot(page, 'wishlist-empty-beat');
     await expect(page.getByRole('link', { name: 'Browse the shop' })).toBeFocused();
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(page.getByText('3 products saved')).toBeVisible();
@@ -344,6 +377,68 @@ test.describe('wishlist page', () => {
         await noSideways(page);
         await axe(page);
       });
+});
+
+test.describe('another person signs in on the same browser', () => {
+  /**
+   * Account A is on the wishlist page; a second tab signs in as B (same browser storage, so this tab gets the storage
+   * events a real second tab would send). After the moment this tab hears about it, not one frame may show A's
+   * products, and A's heart must change nothing for B.
+   */
+  test('A’s list is never drawn after B signs in from another tab', async ({ page, context }) => {
+    const server = new Server([item(0, 30), item(1, 20), item(2, 10)]);
+    const forB = new Server([item(5, 5)]);
+    server.accounts['audit-customer-b'] = forB;
+    await boot(page, server);
+    await page.goto('/account/wishlist');
+    await expect(page.locator('main section ul > li')).toHaveCount(3);
+    const aName = auditProductName(0, 'en');
+    await page.evaluate((name) => {
+      const w = window as unknown as { __seenA: number; __heard: boolean };
+      w.__seenA = 0;
+      w.__heard = false;
+      window.addEventListener('storage', () => {
+        w.__heard = true;
+      });
+      const look = () => {
+        if (w.__heard && document.body.innerText.includes(name)) w.__seenA += 1;
+      };
+      new MutationObserver(look).observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      });
+      const loop = () => {
+        look();
+        requestAnimationFrame(loop);
+      };
+      loop();
+    }, aName);
+
+    // The second tab: B's Firebase user and site session replace A's in the shared storage.
+    const other = await context.newPage();
+    await other.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort());
+    await mockFirebase(other, 'audit-customer-b', PHONE, NOW);
+    await other.goto('/robots.txt');
+    await other.evaluate(
+      (seed) => {
+        for (const [k, v] of Object.entries(seed)) window.localStorage.setItem(k, v);
+      },
+      {
+        ...persistedUser('audit-customer-b', PHONE, NOW),
+        'mechdost-demo-session': JSON.stringify([
+          { accountId: 'demo-customer-b', signedInAt: new Date(NOW).toISOString() },
+        ]),
+      },
+    );
+    await page.waitForTimeout(1_500);
+    const seen = await page.evaluate(() => (window as unknown as { __seenA: number }).__seenA);
+    expect(seen).toBe(0);
+    // Nothing was sent to B's account by this tab, and A's list on the server is untouched.
+    expect(forB.log).toEqual([]);
+    expect(server.items).toHaveLength(3);
+    await other.close();
+  });
 });
 
 test.describe('staff and partner accounts', () => {
