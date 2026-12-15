@@ -38,6 +38,13 @@ export const WHATSAPP_SALES_RULE =
 export const WHATSAPP_SALES_PAUSED =
   'sales: off for this conversation (the person declined or has a problem). Answer only what they asked; do not suggest, promote or invite anything.';
 
+/**
+ * A registered customer (founder 2026-12-15: "if they are then it should treat them like that"): use their account through
+ * the tools, link straight to the product, cart or orders, and never ask them to register or sign up.
+ */
+export const WHATSAPP_REGISTERED_RULE =
+  'customer is REGISTERED: treat them as a returning MechDost customer. Use their orders, bookings and saved vehicles through the tools when it helps, link straight to the product, cart or orders, and never ask them to register, sign up or create an account.';
+
 export function partnerRoles(grants: readonly Grant[]): string[] {
   const out: string[] = [];
   for (const g of grants) {
@@ -85,6 +92,10 @@ export function buildUserContext(input: {
   channel?: 'web' | 'whatsapp';
   /** WhatsApp sales mode: `on` = may promote after answering, `paused` = must not; absent = no sales lines. */
   sales?: 'on' | 'paused';
+  /** The person has a MechDost account (signed in, or a WhatsApp number that matches one): kept for the whole conversation. */
+  registered?: boolean;
+  /** The first message of the conversation: the only one that greets by first name. */
+  firstMessage?: boolean;
 }): string {
   const lines = [`reply style: ${input.style}`];
   const f = input.facts;
@@ -94,10 +105,17 @@ export function buildUserContext(input: {
   if (!f) {
     lines.push(
       input.channel === 'whatsapp'
-        ? 'customer: WhatsApp number not linked to a MechDost account (my_orders and my_service_requests return nothing; for order questions ask them to sign in on the website or type "agent")'
+        ? 'customer: NOT REGISTERED (WhatsApp number not linked to a MechDost account; my_orders and my_service_requests return nothing; for order questions say they can register on the website to see and track orders, or type "agent"). Never say whether any other number is registered.'
         : 'customer: guest (not signed in; my_orders and my_service_requests need sign-in)',
     );
   } else {
+    if (input.channel === 'whatsapp')
+      lines.push(
+        WHATSAPP_REGISTERED_RULE +
+          (input.firstMessage && f.firstName
+            ? ' Greet them once by first name in this reply.'
+            : ' Do not greet by name.'),
+      );
     lines.push(
       `customer: ${input.channel === 'whatsapp' ? 'account matched by WhatsApp number' : 'signed in'}${f.firstName ? `, first name ${clean(f.firstName, 30)}` : ''}`,
     );

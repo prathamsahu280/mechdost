@@ -916,18 +916,21 @@ describe('WhatsApp sales mode (founder 2026-12-14)', () => {
     await x.tick();
     const body = x.sent[0]!.body;
     expect(body.startsWith('Exide batteries are in the shop.')).toBe(true);
-    expect(body).toContain('New to MechDost? Create a free account');
+    // A reason that fits the moment (2026-12-15): this was about a part, so "to order this part", back to the shop.
+    expect(body).toContain('Register free on the website to order this part');
     expect(body).toContain(
-      'https://mechdost.com/login?utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_content=signup',
+      'https://mechdost.com/login?next=%2Fshop&utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_content=signup',
     );
-    expect(body.indexOf('Exide batteries')).toBeLessThan(body.indexOf('New to MechDost'));
-    expect(await eventNames(x, 'assistant_signup_invited')).toEqual([{ channel: 'whatsapp' }]);
+    expect(body.indexOf('Exide batteries')).toBeLessThan(body.indexOf('Register free'));
+    expect(await eventNames(x, 'assistant_signup_invited')).toEqual([
+      { channel: 'whatsapp', reason: 'order', attempt: 1 },
+    ]);
     // The prompt carries the sales rule and tells the model not to invite itself.
     expect(contextOf(x)).toContain('sales: after you answer');
     expect(contextOf(x)).toContain('Never ask the person to sign up');
   });
 
-  it('at most once per conversation: the second reply carries no invite', async () => {
+  it('never in two replies in a row: the second reply carries no invite', async () => {
     const x = await setup();
     await on(x);
     await x.deliver('919811100202', { text: 'which battery for my Swift?' });
@@ -954,13 +957,13 @@ describe('WhatsApp sales mode (founder 2026-12-14)', () => {
     await on(hi);
     await hi.deliver('919811100203', { text: 'मेरी स्विफ्ट के लिए बैटरी कौन सी है?' });
     await hi.tick();
-    expect(hi.sent[0]!.body).toContain('MechDost पर नए हैं?');
-    expect(hi.sent[0]!.body).toContain('/hi/login?utm_source=whatsapp');
+    expect(hi.sent[0]!.body).toContain('इस पार्ट को ऑर्डर करने के लिए वेबसाइट पर मुफ़्त रजिस्टर करें');
+    expect(hi.sent[0]!.body).toContain('/hi/login?next=%2Fhi%2Fshop&utm_source=whatsapp');
     const hing = await setup();
     await on(hing);
     await hing.deliver('919811100204', { text: 'Swift ke liye battery kaunsi leni chahiye?' });
     await hing.tick();
-    expect(hing.sent[0]!.body).toContain('MechDost par naye hain?');
+    expect(hing.sent[0]!.body).toContain('Is part ko order karne ke liye website par free register karein');
   });
 
   it('products suggested: tagged product links, an event with the count and slugs only', async () => {

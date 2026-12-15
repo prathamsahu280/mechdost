@@ -619,6 +619,8 @@
     "srv_wa_card_delivery_range": "🚚 Delivery usually in {min}-{max} days",
     "srv_wa_card_delivery_selected": "🚚 1-day delivery in selected Raipur PIN codes; enter your PIN on the page",
     "srv_wa_delivery_ask_hinglish": "Hum chune hue Raipur PIN code mein, hamari dukaan ke listed parts ki delivery 1 din mein karte hain; baaki parts mein thoda zyada time lagta hai, aur product page par sahi time dikhta hai. Apna PIN code bhejiye, main confirm kar deta hoon.",
+    "srv_wa_delivery_ask_plain": "Send me your PIN code and I will tell you the delivery time for it.",
+    "srv_wa_delivery_ask_plain_hinglish": "Apna PIN code bhejiye, main uska delivery time bata deta hoon.",
     "srv_wa_delivery_pin_one_day_hinglish": "Haan, {pin} par hamari dukaan ke listed parts 1 din mein pahunchte hain. Baaki parts mein {min}-{max} din lagte hain; product page par sahi time dikhta hai.",
     "srv_wa_delivery_pin_local_hinglish": "{pin} par delivery hoti hai. Time part par depend karta hai: order se pehle product page par sahi din dikh jaate hain.",
     "srv_wa_delivery_pin_courier_hinglish": "{pin} par courier se {min}-{max} din mein delivery hoti hai. Delivery charge checkout par dikhta hai.",

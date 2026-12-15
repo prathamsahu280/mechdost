@@ -58,7 +58,8 @@ describe('part words and part numbers (founder 2026-12-15, Phase 1 A1-A2)', () =
 describe('pre-search wiring', () => {
   const answer = readFileSync(new URL('../src/assistant/answer.ts', import.meta.url), 'utf8');
   it('runs the search tool before the model on WhatsApp product questions, bounded, and keeps its cards', () => {
-    expect(answer).toMatch(/whatsapp && looksLikeProductQuery\(last\) \? productSearchWords\(last\)/);
+    expect(answer).toMatch(/whatsapp && looksLikeProductQuery\(last\)/);
+    expect(answer).toMatch(/productSearchWords\(last\) \|\| last\.slice\(0, 120\)/);
     expect(answer).toMatch(/withDeadline\(2_500, 'assistant_presearch'/);
     expect(answer).toMatch(/allCards = r\.cards\.length > 0 \? r\.cards : \(pre\?\.cards \?\? \[\]\)/);
   });

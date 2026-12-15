@@ -20,6 +20,8 @@ import { maskForLog, namesIn } from './mask';
 import { AssistantUnavailableError, type AssistantModel } from './provider';
 import { paiseToMicro, type AssistantRuntime } from './runtime';
 import { runTool, type AssistantData, type ToolContext } from './tools';
+import { asksDelivery, deliveryReply, guardPinList, pincodeIn, type DeliveryKind } from './delivery';
+import { partNumberCandidates } from './part-numbers';
 import { looksLikeProductQuery } from './presearch';
 import { categoryOfSearch, namedBrands, productSearchWords } from './search-words';
 import { productListBody } from './list-body';
@@ -87,6 +89,8 @@ export interface AnswerResult {
   /** WhatsApp product list (2026-12-09): the brand slug and shop category the message named, for the list's words. */
   listBrand?: string | null;
   listCategory?: string | null;
+  /** Set when the reply is the fixed delivery answer (`delivery.ts`): which one. The sign-up invite's reason follows it. */
+  delivery?: DeliveryKind;
 }
 
 export interface AnswerDeps {
@@ -218,6 +222,56 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     }
   };
 
+  // 0. A plain delivery question (founder 2026-12-15): the fixed answer, free, before the FAQ. 1 day in selected Raipur PIN
+  // codes said in words (the PIN list is never printed); a PIN the customer gives is answered from the list and the site's
+  // own promise. A question about a named product goes to the model with the product's own delivery time.
+  const userTurnsSoFar = input.turns.slice(0, -1).filter((m) => m.role === 'user');
+  const lastPin = pincodeIn(last);
+  const answersPinAsk =
+    lastPin !== null &&
+    last.replace(lastPin, '').trim().length <= 24 &&
+    userTurnsSoFar.slice(-2).some((m) => asksDelivery(m.text));
+  if ((asksDelivery(last) || answersPinAsk) && !looksLikeProductQuery(last)) {
+    const known = input.userId ? await runtime.userFacts(input.userId) : null;
+    const pin =
+      lastPin ??
+      [...userTurnsSoFar]
+        .reverse()
+        .map((m) => pincodeIn(m.text))
+        .find((p) => p !== null) ??
+      input.pincode ??
+      known?.pincode ??
+      null;
+    const oneDay = (await runtime.settings()).oneDayPincodes;
+    const facts =
+      pin !== null && deps.data.deliveryFacts ? await deps.data.deliveryFacts(pin).catch(() => null) : null;
+    const d = deliveryReply(style, pin, facts, oneDay);
+    const id = uuidv7();
+    runtime.questions.push({
+      id,
+      kind: 'answer',
+      style,
+      faqId: null,
+      questionMasked: maskForLog(last),
+      answerMasked: null,
+      tools: [],
+      liveData: true,
+      costMicroPaise: 0,
+      model: null,
+      channel: input.channel,
+    });
+    return {
+      ...base,
+      id,
+      model: 'delivery',
+      kind: 'answer',
+      handoff: false,
+      fixedKey: null,
+      reply: d.text,
+      delivery: d.kind,
+    };
+  }
+
   // 1. Free answer from the FAQ (in memory; never for live-data questions).
   const snap = await runtime.faqs();
   const hit = matchFaq(last, snap.faqs);
@@ -292,19 +346,27 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
       pincode: input.pincode,
       channel: input.channel,
       ...(input.sales ? { sales: input.sales } : {}),
+      registered: input.userId !== null,
+      firstMessage: userTurns === 1,
     });
     const ctx: ToolContext = {
       userId: input.userId,
       locale: input.locale,
-      pincode: input.pincode ?? facts?.pincode ?? null,
+      // A PIN the customer wrote wins, so a product's delivery time is the one for that PIN.
+      pincode: lastPin ?? input.pincode ?? facts?.pincode ?? null,
       path,
     };
     // A product question on WhatsApp gets its catalogue search now, so the model answers in one round instead of two
     // (founder 2026-12-07: ~7 s). Bounded: a slow or failed search just leaves the model to search itself.
     // The query is the message's product words, not the whole sentence (founder 2026-12-08: "just tell me how i can
     // get hp lubricants" matched nothing, because the catalogue search needs every word).
+    // A part number or SKU in the message goes to the search as written (it is matched exactly first).
     const productQuery =
-      whatsapp && looksLikeProductQuery(last) ? productSearchWords(last) || last.slice(0, 120) : null;
+      whatsapp && looksLikeProductQuery(last)
+        ? partNumberCandidates(last).numbers.length > 0
+          ? last.slice(0, 120)
+          : productSearchWords(last) || last.slice(0, 120)
+        : null;
     const pre = productQuery
       ? await withDeadline(2_500, 'assistant_presearch', () =>
           runTool(deps.data, 'search_products', { query: productQuery }, ctx),
@@ -369,7 +431,9 @@ catalogue already searched for this message (search_products result; call search
               }),
             )
           : null;
-    const reply = page ? page.text : fixedText(style, 'srv_handoff');
+    // Whatever the model wrote, the admin's 1-day PIN list is never printed (founder 2026-12-15).
+    const oneDayPins = (await runtime.settings()).oneDayPincodes;
+    const reply = page ? guardPinList(page.text, style, oneDayPins, last) : fixedText(style, 'srv_handoff');
     const names = [...namesIn(last), facts?.firstName];
     const id = uuidv7();
     runtime.questions.push({

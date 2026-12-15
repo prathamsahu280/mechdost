@@ -1,5 +1,6 @@
 import {
   NotFoundError,
+  assistantDeliveryFacts,
   findNearbyWorkshops,
   findProductsByPartNumbers,
   getCatalogueProduct,
@@ -168,9 +169,10 @@ export function createAssistantData(db: Tx, cityCode: string): AssistantData {
         };
       return builtInPolicyText(topic, locale);
     },
-    async productDetail(slug, locale) {
+    deliveryFacts: (pincode) => assistantDeliveryFacts(db, { cityCode, pincode }),
+    async productDetail(slug, locale, pincode) {
       try {
-        const p = await getCatalogueProduct(db, slug, { cityCode, locale });
+        const p = await getCatalogueProduct(db, slug, { cityCode, locale, ...(pincode ? { pincode } : {}) });
         // The cheapest live offer carries the price, MRP, pack and lead time of the same pack.
         const offered = p.variants
           .flatMap((v) => (v.offer ? [{ v, offer: v.offer }] : []))
@@ -185,6 +187,9 @@ export function createAssistantData(db: Tx, cityCode: string): AssistantData {
           spec: p.specSummary,
           photoId: p.photos[0]?.path ?? null,
           leadDays: offered?.offer.leadDays ?? null,
+          deliveryKind: offered?.offer.kind ?? null,
+          leadDaysMin: offered?.offer.leadDaysMin ?? null,
+          leadDaysMax: offered?.offer.leadDaysMax ?? null,
           madeFor: p.compatibility?.trim() ? p.compatibility.trim() : null,
           locale,
         };

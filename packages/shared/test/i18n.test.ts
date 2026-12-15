@@ -100,6 +100,7 @@ describe('locale messages', () => {
       'assistant.srv_wa_no_agent_hinglish',
       'assistant.srv_wa_media_hinglish',
       'assistant.srv_wa_signup_hinglish',
+      'assistant.srv_wa_delivery_ask_plain_hinglish',
       'assistant.srv_wa_delivery_ask_hinglish',
       'assistant.srv_wa_delivery_pin_one_day_hinglish',
       'assistant.srv_wa_delivery_pin_local_hinglish',

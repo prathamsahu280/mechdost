@@ -618,6 +618,8 @@
     "srv_wa_card_delivery_range": "🚚 डिलीवरी आमतौर पर {min}-{max} दिन में",
     "srv_wa_card_delivery_selected": "🚚 चुने हुए रायपुर पिन कोड में 1 दिन में डिलीवरी; पेज पर अपना पिन डालें",
     "srv_wa_delivery_ask_hinglish": "Hum chune hue Raipur PIN code mein, hamari dukaan ke listed parts ki delivery 1 din mein karte hain; baaki parts mein thoda zyada time lagta hai, aur product page par sahi time dikhta hai. Apna PIN code bhejiye, main confirm kar deta hoon.",
+    "srv_wa_delivery_ask_plain": "अपना पिन कोड भेजिए, मैं उसका डिलीवरी समय बता दूँगा।",
+    "srv_wa_delivery_ask_plain_hinglish": "Apna PIN code bhejiye, main uska delivery time bata deta hoon.",
     "srv_wa_delivery_pin_one_day_hinglish": "Haan, {pin} par hamari dukaan ke listed parts 1 din mein pahunchte hain. Baaki parts mein {min}-{max} din lagte hain; product page par sahi time dikhta hai.",
     "srv_wa_delivery_pin_local_hinglish": "{pin} par delivery hoti hai. Time part par depend karta hai: order se pehle product page par sahi din dikh jaate hain.",
     "srv_wa_delivery_pin_courier_hinglish": "{pin} par courier se {min}-{max} din mein delivery hoti hai. Delivery charge checkout par dikhta hai.",

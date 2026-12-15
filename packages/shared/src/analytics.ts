@@ -615,8 +615,14 @@ export interface ServerEventProps
   /**
    * WhatsApp assistant sales mode (founder 2026-12-14, spec 18): recorded after the reply was sent. Counts and product
    * slugs only (the public product identifier), never the message, the phone number or the invite text.
+   * 2026-12-15 (registered or not): the invite carries its `reason` (what the moment was: ordering a part, delivery,
+   * tracking, or a general invite) and its `attempt` number in the 24-hour conversation (1 to the admin maximum).
    */
-  assistant_signup_invited: { channel: 'whatsapp' };
+  assistant_signup_invited: {
+    channel: 'whatsapp';
+    reason: 'order' | 'delivery' | 'track' | 'general';
+    attempt: number;
+  };
   assistant_products_suggested: { channel: 'whatsapp'; count: number; slugs: string[] };
   /**
    * WhatsApp photo lookup (founder 2026-12-14; spec 18 "Photo lookup"). Codes and counts only: never the photo, its media

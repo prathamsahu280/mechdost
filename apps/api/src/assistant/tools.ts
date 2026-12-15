@@ -1,4 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import type { AssistantDeliveryFacts } from '@mechdost/db/repo';
 import type { AssistantCard, AssistantTool } from '@mechdost/shared/assistant';
 import { partNumberCandidates } from './part-numbers';
 import { hitBrandSlug, namedBrands } from './search-words';
@@ -162,6 +163,10 @@ export interface AssistantProductDetail {
   photoId?: string | null;
   /** Days to deliver for the offer; null when unknown. */
   leadDays?: number | null;
+  /** `shop` (a real shop offer) or `on_order` (sell on order: usually `leadDaysMin`-`leadDaysMax` days). */
+  deliveryKind?: 'shop' | 'on_order' | null;
+  leadDaysMin?: number | null;
+  leadDaysMax?: number | null;
   /** The catalogue's vehicle list ("Maruti Swift, Hyundai i20 and 12 more"), localised; null when unknown. */
   madeFor: string | null;
   locale: 'en' | 'hi';
@@ -191,8 +196,17 @@ export interface AssistantData {
     locale: 'en' | 'hi';
     pincode: string | null;
   }): Promise<ProductHit[]>;
+  /**
+   * What the site promises delivery to one PIN code (local city, courier window or not served) and the sell-on-order days
+   * range (spec 18 "Delivery answers"). Absent in tests that do not need it.
+   */
+  deliveryFacts?(pincode: string): Promise<AssistantDeliveryFacts>;
   /** A live product by slug, or null (gone, hidden, unknown). Used for WhatsApp list picks, never by the model. */
-  productDetail?(slug: string, locale: 'en' | 'hi'): Promise<AssistantProductDetail | null>;
+  productDetail?(
+    slug: string,
+    locale: 'en' | 'hi',
+    pincode?: string | null,
+  ): Promise<AssistantProductDetail | null>;
 }
 
 export interface ToolContext {
