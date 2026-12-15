@@ -49,6 +49,7 @@ describe('locale messages', () => {
       'ustaad.media.sizeMb', // MB: a unit (hard rule 10)
       'ustaad.media.voiceElapsed', // "{elapsed} / {total}": two clock times, no words (voice player 2026-11-28)
       'announcement.brand',
+      'raipur.langEn', // the English language name on the Raipur page's switch, written in English and marked lang="en"
       'language.other',
       'language.otherName',
       'chrome.searchEsc', // the Esc key's label, as printed on the keyboard
@@ -120,7 +121,16 @@ describe('locale messages', () => {
       'assistant.srv_wa_card_no_price_hinglish',
       // "See all lubricants" button for Hinglish messages (2026-12-08).
       'assistant.srv_wa_see_category_hinglish',
+      // WhatsApp photo lookup replies for Hinglish messages (founder 2026-12-14).
+      'assistant.srv_wa_photo_exact_hinglish',
+      'assistant.srv_wa_photo_similar_hinglish',
+      'assistant.srv_wa_photo_none_hinglish',
+      'assistant.srv_wa_photo_not_part_hinglish',
+      'assistant.srv_wa_photo_unreadable_hinglish',
+      'assistant.srv_wa_photo_capped_hinglish',
+      'assistant.srv_wa_photo_privacy_hinglish',
       'portal.api_set_phones_placeholder',
+      'raipur.waText', // the founder's Hinglish WhatsApp draft: sent as typed text in the wa.me link, never shown on the page
     ]);
     for (const [key, value] of hiLeaves) {
       if (allowedLatin.has(key)) continue;

@@ -192,6 +192,8 @@ describe('ruling B: coverage copy says Chhattisgarh', () => {
       ['hi', hi, /रायपुर/],
     ] as const) {
       for (const [key, text] of leaves(tree)) {
+        // The Raipur pilot page is about Raipur by definition (founder 2026-12-14): its copy and its two SEO lines.
+        if (key.startsWith('raipur.') || key.startsWith('seo.raipur')) continue;
         if (!CUSTOMER_PREFIXES.some((p) => key.startsWith(p)) || allowed.has(key)) continue;
         expect(text, `${loc}:${key}`).not.toMatch(re);
       }

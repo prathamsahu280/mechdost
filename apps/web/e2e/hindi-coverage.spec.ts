@@ -168,6 +168,7 @@ const PUBLIC_PAGES = [
   '/partners',
   '/mechanics',
   // For business (2026-11-22); the old trade application URL redirects to /hi/quotes/new (decisions 2026-12-06).
+  '/raipur', // the Raipur mechanic pilot page, reached by direct link only (2026-12-14)
   '/business/garages',
   '/business/fleets',
   '/business/apply?kind=trade',

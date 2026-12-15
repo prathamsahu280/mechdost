@@ -63,6 +63,29 @@ small hooks in `admin-console.tsx`, `admin-page-header.tsx`, `admin-settings-wor
 `apps/web/test/admin-ia-trees.test.ts`. Proposal text with audit, research, trees and click depth lives in the agent scratchpad
 (`admin-ia/proposal.md`). Waiting for the founder to pick; see Q-ADMIN-IA-1..5 in `docs/questions-for-user.md`.
 
+## 2026-12-14 night - Raipur mechanic pilot page /raipur (builder, branch worktree-agent-ac49e32be5d5fe335; not pushed)
+
+- Founder's static Hindi `index.html` rebuilt as `apps/web/src/app/[locale]/raipur/page.tsx` (English `/raipur`, Hindi `/hi/raipur`), on the site's tokens and fonts, light and dark, responsive; direct link only (not in nav, footer, tab bar or sitemap), indexable with canonical + hreflang. Language switch English | हिंदी at the top of the hero and again at the foot (scroll position kept via sessionStorage). Copy: locale namespace `raipur` + `seo.raipur*`. Events `raipur_*` (`packages/shared/src/raipur-events.ts`). No sticky WhatsApp bar (decision 2026-12-14). Spec 19 section, spec 12 entry, decision, state-audit row `RAIPUR-PAGE` (checklist regenerated, chunk D), hindi-coverage crawl entry, Playwright `e2e/raipur-page.spec.ts`, unit `test/raipur-page.test.ts`.
+- Queued: Q-RAIPUR-1..5 (admin editing, "100% genuine" Q110, the Rs 100 offer has no coupon, Castrol/SKF in catalogue, "20 years" claim and the Ustaad access setting).
+
+## 2026-12-15 - Q-AUDIT-1 builder items 1-7 (branch worktree-agent-a6a856b932b216d2a; not pushed)
+
+- **1 Errors:** `commonErrorKey` maps RETRY, UNIQUE_VIOLATION, INVITE__, STATUS_TRANSITION (+ STALE__ incl. STALE_MEMBER); shop portal `apiErrorKey` maps EMPTY_PATCH, LEAD_DAYS_INVALID, OWNER_ONLY, REASON_CODE, SHOP_NOT_ACTIVE and aliases STALE_VERSION/STALE_REQUEST/STATUS_TRANSITION (the mechanic form, PRICE_*, STOCK_INVALID etc. were already mapped); Ustaad choices save says STALE_MEMBER and reloads; delivery agent city is a required choice (`agentCityFrom`, no silent RPR). Test `apps/web/test/audit-followups-errors.test.ts`.
+- **2 Idempotency race:** `withIdemReplay` (`packages/db/src/repo/ustaad/idem.ts`) re-runs a create once when the per-author idem unique index fires, so the loser returns the winner's row; wraps posts, stories, comments, questions, answers, jobs. The question code retry now uses a savepoint (it was broken: 25P02). Test `ustaad-idem-race.test.ts`.
+- **3 Roadside opt-in:** API already required 1+ vehicle and problem type (tested); the form now names the empty list before sending (`optInProblem`), en/hi.
+- **4 PaperPatch:** empty issuer clears it; date with not-needed refused in zod (patch and create); a date on a not-needed paper makes it needed. Tests `garage-paper-dto.test.ts`, `garage.test.ts`.
+- **5 Media cap:** the daily caps are the conditional counters (`uploads_per_day`, `videos_per_day`); the route rule is a 300/day flood guard above the setting max 200; unused `mediaVideos` removed.
+- **6 Low:** one landmark limit (120, shared constant); spaces-only coin and block notes are no note, short coin note is COINS_REASON; coupon limit below used is COUPON_LIMIT_BELOW_USED (en/hi); deletion request without a note opens with a default system line (en/hi, user language); `rsa_bill_dispute` is refused on the generic ticket route (USE_ROADSIDE_DISPUTE) so the per-city switch and ownership checks in `openRsaBillDispute` cannot be bypassed (security review).
+- **7 Support contact:** `supportPhone` and `supportWhatsapp` are Company details fields (admin form group, en/hi); `contactFor` falls back to the built-in numbers; layout `ContactProvider` + `useContact` for client components, `contactFacts()` for server ones. Follow-up: the API assistant answers and email footer still use the built-in number.
+- **Lesson:** an audit list ages: three of the seven "hidden code" items were already fixed; read the code before writing the test.
+
+## 2026-12-15 - WhatsApp photo lookup built (builder, branch worktree-agent-a1dbfa526e7a40c40; not pushed)
+
+- **Built:** spec 18 "Photo lookup" (webhook image schema, media download in memory, Haiku read + Sonnet retry/confirm, code-side tiers, catalogue-only replies, en/hi/Hinglish, privacy line, caps and budget, events), migration 0162, admin settings `whatsapp.ai_photo_lookup` (on), `whatsapp.ai_photo_per_number_day` (15), `assistant.photo_daily_cost_cap_paise` (5,000), `pnpm --filter @mechdost/api eval:photo`.
+- **Deploy notes:** migration 0162 first (CHECK constraints + one nullable column on small tables). New optional env `ASSISTANT_PHOTO_MODEL_STRONG`. Needs `ANTHROPIC_API_KEY` + `ASSISTANT_ENABLED=true` on the worker (it is the same key the text assistant uses).
+- **Founder to test:** send a clear photo of an Exide/Amaron/Tata battery label to the WhatsApp number (expect a product card, "I read the label as ..."), a photo of an oil can (expect up to 3 rows to check), a blurry photo (expect "send a clearer photo"), a photo of a person or a bill (expect the polite refusal), then 16 photos from one number (expect "please type the part name or number"). Switch: Admin -> Settings -> WhatsApp assistant reads photos of parts.
+- **Next:** real mechanic photos for the eval (Q-PHOTO-6); phase 1 number fixes when the founder asks.
+
 ## 2026-12-14 afternoon - Root cause of the DB hangs fixed (v2), founder answers
 
 - **Root cause, proven on the production server:** postgres.js 3.4.9 `max_pipeline: 1` still pipelines a second query on a busy connection and the Supavisor transaction pooler sometimes never answers it (bursts of 10 on 2 connections: 4/10, 0/10, 0/10; with `max_pipeline: 0`: 10/10 every time).

@@ -1,6 +1,7 @@
 import {
   NotFoundError,
   findNearbyWorkshops,
+  findProductsByPartNumbers,
   getCatalogueProduct,
   getPublishedPolicy,
   listCatalogue,
@@ -14,7 +15,7 @@ import hi from '@mechdost/shared/i18n/hi.json';
 import type { PolicyKey } from '@mechdost/shared/policy';
 import { formatPack } from './pack';
 import { namedBrands, searchSteps } from './search-words';
-import type { AssistantData, PolicyTopic } from './tools';
+import type { AssistantData, PolicyTopic, ProductHit } from './tools';
 
 const rupees = (paise: number | null | undefined) =>
   typeof paise === 'number' ? Math.round(paise / 100) : null;
@@ -52,6 +53,25 @@ export function builtInPolicyText(topic: PolicyTopic, locale: 'en' | 'hi') {
   return sections.length > 0 ? { title, sections } : null;
 }
 
+type CatalogueItem = Awaited<ReturnType<typeof listCatalogue>>['items'][number];
+
+/** One catalogue row as the assistant sees it (names, price in whole rupees, pack, slug); read-only. */
+function toHit(p: CatalogueItem): ProductHit {
+  return {
+    name: p.name,
+    brand: p.brand.name,
+    brandSlug: p.brand.slug,
+    category: p.category.name,
+    priceRupees: rupees(p.offer?.pricePaise ?? null),
+    mrpRupees: rupees(p.offer?.mrpPaise ?? p.mrpFromPaise),
+    orderableNow: p.offer !== null,
+    fitsVehicleTypes: p.vehicleTypes,
+    spec: p.specSummary,
+    pack: formatPack(p.offer?.netQuantity ?? null),
+    slug: p.slug,
+  };
+}
+
 /**
  * The tools' data access over the existing repositories (catalogue search, nearby workshops, the caller's own orders
  * and bookings through the same user-scoped queries the account pages use, published policies). Bounded: 5 rows each.
@@ -76,21 +96,17 @@ export function createAssistantData(db: Tx, cityCode: string): AssistantData {
         const items =
           brands.length > 0 ? page.items.filter((p) => brands.includes(p.brand.slug)) : page.items;
         if (items.length === 0) continue;
-        return items.map((p) => ({
-          name: p.name,
-          brand: p.brand.name,
-          brandSlug: p.brand.slug,
-          category: p.category.name,
-          priceRupees: rupees(p.offer?.pricePaise ?? null),
-          mrpRupees: rupees(p.offer?.mrpPaise ?? p.mrpFromPaise),
-          orderableNow: p.offer !== null,
-          fitsVehicleTypes: p.vehicleTypes,
-          spec: p.specSummary,
-          pack: formatPack(p.offer?.netQuantity ?? null),
-          slug: p.slug,
-        }));
+        return items.map(toHit);
       }
       return [];
+    },
+    // Photo lookup (2026-12-14): products carrying a printed part number or SKU, read by the exact number, never by words.
+    async matchPartNumbers({ numbers, skus, locale, pincode }) {
+      const found = await findProductsByPartNumbers(db, { numbers, skus });
+      const ids = [...new Set(found.map((f) => f.productId))].slice(0, 5);
+      if (ids.length === 0) return [];
+      const page = await listCatalogue(db, { cityCode, pincode, productIds: ids, limit: 5, locale });
+      return page.items.map(toHit);
     },
     async findWorkshops({ pincode, service, locale }) {
       const { workshops } = await findNearbyWorkshops(db, { at: { pincode }, radiusKm: 15, locale });

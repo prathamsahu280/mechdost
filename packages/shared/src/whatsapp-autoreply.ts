@@ -30,15 +30,41 @@ export const WA_MEDIA_TYPES: ReadonlySet<string> = new Set([
   'contacts',
 ]);
 
-export type WaInboundKind = 'text' | 'media' | 'ignore';
+export type WaInboundKind = 'text' | 'media' | 'photo' | 'ignore';
+
+/** Photo lookup (founder 2026-12-14; spec 18 "Photo lookup"): what Meta can deliver and what we accept. */
+export const WA_PHOTO_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+/** Meta's own limit for WhatsApp images; checked again on the bytes we download. */
+export const WA_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+/** Longest Meta media id we accept and store (they are numeric strings of about 16 digits). */
+export const WA_MEDIA_ID_RE = /^[A-Za-z0-9_-]{1,128}$/u;
+
+/** True for a photo we may read: an `image` message, or a `document` whose MIME type is a supported image type. */
+export function isPhotoMessage(type: string, mime: string | null | undefined): boolean {
+  const m = (mime ?? '').toLowerCase().split(';')[0]?.trim() ?? '';
+  const ok = (WA_PHOTO_MIMES as readonly string[]).includes(m);
+  return type === 'image' ? ok : type === 'document' && ok;
+}
 
 /**
- * Text with words → the assistant; a media type → the "please type" reply; anything else (reactions…) → nothing.
- * A tapped list row (`interactive`) carries the row id or title as its text (stored by the webhook) and counts as text.
+ * Text with words → the assistant; a photo (switch on) → the photo lookup; any other media type (or a photo with the
+ * switch off) → the "please type" reply; anything else (reactions…) → nothing. A tapped list row (`interactive`)
+ * carries the row id or title as its text (stored by the webhook) and counts as text.
  */
-export function classifyInbound(type: string, text: string | null): WaInboundKind {
+export function classifyInbound(
+  type: string,
+  text: string | null,
+  photo?: { enabled: boolean; mime: string | null; mediaId: string | null },
+): WaInboundKind {
   if (type === 'text' || type === 'interactive')
     return text !== null && text.trim() !== '' ? 'text' : 'ignore';
+  if (
+    photo?.enabled &&
+    photo.mediaId !== null &&
+    WA_MEDIA_ID_RE.test(photo.mediaId) &&
+    isPhotoMessage(type, photo.mime)
+  )
+    return 'photo';
   return WA_MEDIA_TYPES.has(type) ? 'media' : 'ignore';
 }
 
@@ -107,6 +133,13 @@ export const WA_AI_OUTCOMES = [
   'capped',
   'media_prompt',
   'handoff_ack',
+  // Photo lookup (2026-12-14): what the photo reply said
+  'photo_exact',
+  'photo_similar',
+  'photo_none',
+  'photo_not_part',
+  'photo_capped',
+  'photo_unreadable',
   // Not sent
   'switch_off',
   'window_closed',
@@ -120,7 +153,7 @@ export type WaAiOutcome = (typeof WA_AI_OUTCOMES)[number];
 export const WA_AI_STATUSES = ['pending', 'working', 'sending', 'sent', 'skipped', 'failed'] as const;
 export type WaAiStatus = (typeof WA_AI_STATUSES)[number];
 
-export const WA_AI_KINDS = ['text', 'media', 'handoff_ack'] as const;
+export const WA_AI_KINDS = ['text', 'media', 'photo', 'handoff_ack'] as const;
 export type WaAiKind = (typeof WA_AI_KINDS)[number];
 
 /** Why auto-replies stopped for a thread (`whatsapp_ai_threads.pause_reason`). */

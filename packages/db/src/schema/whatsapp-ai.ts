@@ -56,6 +56,11 @@ export const whatsappAiReplies = pgTable(
     /** Meta's timestamp of the inbound message: the 24-hour window counts from here. */
     inboundAt: ts().notNull(),
     question: text(),
+    /**
+     * Photo lookup (2026-12-14): Meta's id of the photo to read (a code, not the photo; Meta keeps it 7 days). Cleared with
+     * the texts after 2 days. The photo itself is never stored.
+     */
+    mediaId: text(),
     style: text(),
     status: text().notNull().default('pending'),
     outcome: text(),
@@ -87,5 +92,9 @@ export const whatsappAiReplies = pgTable(
       sql`(${t.question} is null or char_length(${t.question}) <= 4096) and (${t.reply} is null or char_length(${t.reply}) <= 4096)`,
     ),
     check('whatsapp_ai_replies_attempts_valid', sql`${t.attempts} >= 0`),
+    check(
+      'whatsapp_ai_replies_media_id_valid',
+      sql`${t.mediaId} is null or ${t.mediaId} ~ '^[A-Za-z0-9_-]{1,128}$'`,
+    ),
   ],
 );

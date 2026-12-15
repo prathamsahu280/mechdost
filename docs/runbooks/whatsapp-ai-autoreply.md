@@ -62,3 +62,7 @@ re-checked and handed to the support inbox). Every message then becomes a ticket
 - Table `whatsapp_ai_replies` (status / outcome codes) shows each message's fate; texts are cleared after 2 days.
 - Nothing happens at all: check the switch, the test list, that both `WHATSAPP_ENABLED=on` and `ASSISTANT_ENABLED=true`
   on the worker, and that Meta delivers (`webhook_events` rows with provider `whatsapp`, type `message`).
+
+## Photo lookup (2026-12-14)
+
+A photo of a part or label is read and matched to the catalogue (spec 18 "Photo lookup"). Switch: Admin -> Settings -> "WhatsApp assistant reads photos of parts" (`whatsapp.ai_photo_lookup`, default on); off = the old "please type your question" reply. Caps: `whatsapp.ai_photo_per_number_day` (15) and `assistant.photo_daily_cost_cap_paise` (5,000 = INR 50 a day; the spend shows in Admin -> AI usage & cost as "Photo reading (WhatsApp)"). Needs the worker to have `ANTHROPIC_API_KEY` and `ASSISTANT_ENABLED=true`; `ASSISTANT_PHOTO_MODEL_STRONG` is optional. Troubleshooting: a customer who gets "I could not open that photo" had a download failure (Meta media expired, over 5 MB, not JPEG/PNG/WebP) or a model failure; the worker log lines `assistant_photo_unreadable` / `assistant_photo_read_failed` carry a code, never the photo or its id. Eval before changing models: `pnpm --filter @mechdost/api eval:photo --cache <dir outside the repo>` (about INR 8, never in CI).

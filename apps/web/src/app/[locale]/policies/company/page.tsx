@@ -7,7 +7,7 @@ import type { Locale } from '@/i18n/routing';
 import { alternatesFor } from '@/lib/seo';
 import { GrievanceOfficer } from '@/components/site/company-legal';
 import { companyFactsFor } from '@/lib/company-facts';
-import { site, whatsappLink } from '@/lib/site';
+import { contactFacts, whatsappLinkFor } from '@/lib/contact';
 
 interface Props {
   params: Promise<{ locale: Locale }>;
@@ -33,6 +33,7 @@ export default async function CompanyPage({ params }: Props) {
   const t = await getTranslations('policies.company');
   const wa = await getTranslations('whatsapp');
   const own = await companyFactsFor(locale);
+  const contact = await contactFacts();
   const siteCompany = await getTranslations('siteCompany');
   const facts = [
     { label: t('companyLabel'), value: own.company },
@@ -56,15 +57,15 @@ export default async function CompanyPage({ params }: Props) {
             <dt className="text-xs font-bold tracking-wide text-muted uppercase">{t('phoneLabel')}</dt>
             <dd className="mt-1 flex flex-wrap gap-x-4">
               <a
-                href={`tel:${site.supportPhoneE164}`}
+                href={`tel:${contact.phoneE164}`}
                 data-track="policy_company_call"
                 className="inline-flex min-h-11 items-center gap-2 font-heading font-bold text-ink underline-offset-4 hover:underline"
               >
                 <Phone aria-hidden="true" className="size-4" />
-                {site.supportPhone}
+                {contact.phone}
               </a>
               <a
-                href={whatsappLink(wa('general'))}
+                href={whatsappLinkFor(contact, wa('general'))}
                 data-track="policy_company_whatsapp"
                 className="inline-flex min-h-11 items-center gap-2 font-heading font-bold text-ink underline-offset-4 hover:underline"
               >

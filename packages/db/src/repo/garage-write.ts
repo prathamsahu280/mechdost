@@ -410,7 +410,11 @@ export async function updatePaper(
     .transaction(async (tx) => {
       await ownedVehicle(tx, userId, vehicleId);
       const set: Partial<typeof vehiclePapers.$inferInsert> = {};
-      if (patch.validUntil !== undefined) set.validUntil = patch.validUntil;
+      if (patch.validUntil !== undefined) {
+        set.validUntil = patch.validUntil;
+        // A date means the paper is needed (the CHECK allows a date only when it is not marked not needed).
+        if (patch.validUntil !== null && patch.notNeeded === undefined) set.notNeeded = false;
+      }
       if (patch.issuer !== undefined) set.issuer = patch.issuer;
       if (patch.last4 !== undefined) set.last4 = patch.last4;
       if (patch.insuredValuePaise !== undefined) set.insuredValuePaise = patch.insuredValuePaise;

@@ -18,6 +18,8 @@ export const COMPANY_FIELDS = [
   'grievanceNameHi',
   'grievanceEmail',
   'grievancePhone',
+  'supportPhone',
+  'supportWhatsapp',
 ] as const;
 export type CompanyField = (typeof COMPANY_FIELDS)[number];
 /** Every field, '' = not filled. */
@@ -34,6 +36,8 @@ export const EMPTY_COMPANY: CompanyDetails = {
   grievanceNameHi: '',
   grievanceEmail: '',
   grievancePhone: '',
+  supportPhone: '',
+  supportWhatsapp: '',
 };
 
 export const COMPANY_MAX: Record<CompanyField, number> = {
@@ -47,6 +51,8 @@ export const COMPANY_MAX: Record<CompanyField, number> = {
   grievanceNameHi: 120,
   grievanceEmail: 120,
   grievancePhone: 16,
+  supportPhone: 16,
+  supportWhatsapp: 16,
 };
 
 /** CIN: listing status, 5-digit industry code, state, year, ownership type, 6-digit registration number. */
@@ -54,12 +60,19 @@ const CIN = /^[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}$/;
 const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const EMAIL = /^[^\s@<>]{1,64}@[^\s@<>]{1,63}\.[^\s@<>]{2,24}$/;
 const PHONE = /^\+?\d{10,13}$/;
+/** An Indian mobile number: 10 digits starting 6-9, with an optional 91 / +91 in front. */
+const IN_MOBILE = /^(?:\+?91)?[6-9]\d{9}$/;
 
 export type CompanyProblem = 'format';
 
 /** One field cleaned to its stored form ('' allowed), or null when the text does not fit its format. */
 export function cleanCompanyField(field: CompanyField, raw: string): string | null {
-  const squeezed = field === 'cin' || field === 'gstin' || field === 'grievancePhone';
+  const squeezed =
+    field === 'cin' ||
+    field === 'gstin' ||
+    field === 'grievancePhone' ||
+    field === 'supportPhone' ||
+    field === 'supportWhatsapp';
   let text = cleanLine(squeezed ? raw.replace(/[\s-]/g, '') : raw, COMPANY_MAX[field]);
   if (text === '') return '';
   if (field === 'cin' || field === 'gstin') text = text.toUpperCase();
@@ -68,6 +81,8 @@ export function cleanCompanyField(field: CompanyField, raw: string): string | nu
   if (field === 'gstin') return GSTIN.test(text) ? text : null;
   if (field === 'grievanceEmail') return EMAIL.test(text) ? text : null;
   if (field === 'grievancePhone') return PHONE.test(text) ? text : null;
+  if (field === 'supportPhone' || field === 'supportWhatsapp')
+    return IN_MOBILE.test(text) ? text.slice(-10) : null;
   return text;
 }
 
@@ -133,4 +148,24 @@ export function companyFor(
 export function grievanceContactLine(details: CompanyDetails): string | null {
   const parts = [details.grievanceName, details.grievanceEmail, details.grievancePhone].filter(Boolean);
   return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+/** The support line in the forms pages need: what is shown, the tel: number and the wa.me number. */
+export interface SupportContact {
+  /** 10 digits, as shown. */
+  phone: string;
+  phoneE164: string;
+  /** Digits with the country code, for `https://wa.me/<number>`. */
+  whatsapp: string;
+}
+
+/** The support phone and WhatsApp number: the admin's where filled, else `fallback` (the built-in numbers). WhatsApp follows the phone unless set. */
+export function contactFor(details: CompanyDetails, fallback: SupportContact): SupportContact {
+  const phone = details.supportPhone || fallback.phone;
+  const whatsappNational = details.supportWhatsapp || details.supportPhone;
+  return {
+    phone,
+    phoneE164: details.supportPhone ? `+91${phone}` : fallback.phoneE164,
+    whatsapp: whatsappNational ? `91${whatsappNational}` : fallback.whatsapp,
+  };
 }

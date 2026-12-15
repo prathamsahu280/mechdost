@@ -16,6 +16,7 @@ import { AUTH_MODE } from '@/lib/auth/mode';
 import { formatPrice } from '@/lib/format';
 import {
   roadsideCall,
+  optInProblem,
   roadsideErrorKey,
   type RoadsideJob,
   type RoadsideOffer,
@@ -374,6 +375,11 @@ function OptIn({ o, onSaved }: { o: RoadsideOptIn; onSaved: () => void }) {
   };
   const save = async (e: SyntheticEvent) => {
     e.preventDefault();
+    const problem = optInProblem(s);
+    if (problem) {
+      setMsg({ ok: false, key: problem });
+      return;
+    }
     const res = await roadsideCall<{ version: number }>(locale, `/workshop/roadside/opt-in/${s.workshopId}`, {
       method: 'PUT',
       body: {

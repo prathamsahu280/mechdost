@@ -10,6 +10,10 @@ export type CommonErrorKey =
   | 'api_common_err_forbidden'
   | 'api_common_err_rate'
   | 'api_common_err_stale'
+  | 'api_common_err_duplicate'
+  | 'api_common_err_invite_open'
+  | 'api_common_err_invite_closed'
+  | 'api_common_err_status'
   | 'api_common_err_not_found'
   | 'api_common_err_network'
   | 'api_common_err_generic';
@@ -28,6 +32,15 @@ const BY_CODE: Record<string, CommonErrorKey> = {
   STALE: 'api_common_err_stale',
   STALE_CONTENT: 'api_common_err_stale',
   STALE_SETTING: 'api_common_err_stale',
+  RETRY: 'api_common_err_stale',
+  UNIQUE_VIOLATION: 'api_common_err_duplicate',
+  STATUS_TRANSITION: 'api_common_err_status',
+  INVITE_OPEN: 'api_common_err_invite_open',
+  INVITE_USED: 'api_common_err_invite_closed',
+  INVITE_EXPIRED: 'api_common_err_invite_closed',
+  INVITE_REVOKED: 'api_common_err_invite_closed',
+  INVITE_CLOSED: 'api_common_err_invite_closed',
+  INVITE_NOT_OPEN: 'api_common_err_invite_closed',
   NOT_FOUND: 'api_common_err_not_found',
   HTTP_404: 'api_common_err_not_found',
   // The token was refreshed and the call repeated already; what is left is a hiccup, never "sign in again".

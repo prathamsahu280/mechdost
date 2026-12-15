@@ -36,11 +36,12 @@ import { publishUstaadComment } from './publish';
 import { ustaadScreenText, ustaadStoredOriginal } from './screen-text';
 import { authorColumns } from './posts';
 import { readUstaadSettingValues } from './settings';
+import { withIdemReplay } from './idem';
 
 const inputOf = (_c: CommentInput, mediaKind: string | null): 'voice' | 'photo' | 'text' =>
   mediaKind === 'audio' ? 'voice' : mediaKind === 'image' ? 'photo' : 'text';
 
-export async function commentOnUstaadPost(
+async function commentOnUstaadPostOnce(
   db: Tx,
   actor: UstaadActor,
   postId: string,
@@ -287,3 +288,8 @@ export async function deleteUstaadComment(
     return { status: 'hidden_author' };
   });
 }
+
+/** commentOnUstaadPost, safe against a concurrent call with the same idempotency key. */
+export const commentOnUstaadPost = (
+  ...args: Parameters<typeof commentOnUstaadPostOnce>
+): ReturnType<typeof commentOnUstaadPostOnce> => withIdemReplay(() => commentOnUstaadPostOnce(...args));

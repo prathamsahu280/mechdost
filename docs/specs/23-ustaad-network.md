@@ -3599,3 +3599,8 @@ composer media limits from settings (Q-ADM-B5).
 `ustaadRegionFor` resolves the PIN with the same rule as mechanic applications (row city active or not, else RPR for
 490-497, else refused); the reach-city switches and `ustaad.general.all_state` then decide. Delivery `active` no longer
 blocks a join (founder: the PIN is just an input for mechanics).
+
+### 2026-12-15 (Q-AUDIT-1 items 2 and 5)
+
+- **Same-key race:** creating a post, story, comment, question, answer or job with an idempotency key that a concurrent call just used returns the first call's row (`withIdemReplay` re-runs the transaction once when `ustaad_*_idem_uq` fires), never 409 `UNIQUE_VIOLATION`. The question public-code retry runs in a savepoint.
+- **Upload caps:** `ustaad.media.uploads_per_day` (1-200) and `videos_per_day` are enforced by the repository's conditional counters; the route's `mediaUploads` rate rule (300/day) is only a flood guard above the setting's maximum. The unused `mediaVideos` rule is removed.

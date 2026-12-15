@@ -236,6 +236,27 @@ describe('papers', () => {
     expect(row).toMatchObject({ issuer: 'ICICI Lombard', deletedAt: null });
   });
 
+  it('giving a date to a paper marked not needed makes it needed again, not a CHECK_VIOLATION (Q-AUDIT-1 item 4)', async () => {
+    const v = await myVehicle();
+    const p = await createPaper(
+      t(),
+      f.customer,
+      v.id,
+      paperInput({ kind: 'fitness', validUntil: null, notNeeded: true }),
+      TODAY,
+    );
+    await updatePaper(
+      t(),
+      f.customer,
+      v.id,
+      p.id,
+      { version: p.version, validUntil: addDays(TODAY, 90) },
+      TODAY,
+    );
+    const g = await getGarage(t(), f.customer, v.id, TODAY);
+    expect(g.papers.find((x) => x.kind === 'fitness')).toMatchObject({ status: 'good', notNeeded: false });
+  });
+
   it('a paper marked not needed has no date and scores as not needed', async () => {
     const v = await myVehicle();
     await expect(

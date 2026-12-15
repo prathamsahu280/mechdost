@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
+import { LANDMARK_MAX } from '@mechdost/shared/account';
 import { track } from '@/lib/analytics';
 import { PinAreaInput } from './pin-area-input';
 import { acceptPlace, isDemoCityPin, pinToLookUp, placeView, type PinPlace } from '@/lib/geo/pin-place';
@@ -57,7 +58,7 @@ export function AddressFields({
   errors = {},
   onEdit,
   onPincodeChange,
-  landmarkMax = 100,
+  landmarkMax = LANDMARK_MAX,
   pinHint,
   pinExtra,
   handle,

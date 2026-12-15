@@ -83,7 +83,7 @@ describe('portal frames live in layouts', () => {
  * external links) or opened in a new tab (a document load there does not replace the page the user is on).
  */
 const EXTERNAL_HREF =
-  /href=(?:"(?:tel:|mailto:|https?:|#)|\{`(?:tel:|mailto:|https?:|data:|#)|\{(?:whatsappLink|directionsHref|productPhotoLoader|photoSrc)\()/;
+  /href=(?:"(?:tel:|mailto:|https?:|#)|\{`(?:tel:|mailto:|https?:|data:|#)|\{(?:whatsappLink|whatsappLinkFor|directionsHref|productPhotoLoader|photoSrc)\()/;
 
 /** Files whose plain anchor is deliberate, with the reason (anything else must be a next/link `Link`). */
 const PLAIN_ANCHOR_FILES: Record<string, string> = {
@@ -93,6 +93,8 @@ const PLAIN_ANCHOR_FILES: Record<string, string> = {
     'the admin language link: a full load on purpose, the locale proxy sets the cookie only on a document request',
   'components/site/language-switcher.tsx':
     'full load on purpose: the locale proxy sets the language cookie only on a document request (bugs 2026-11-13)',
+  'components/raipur/raipur-client.tsx':
+    'the Raipur page: WhatsApp / phone links and the language switch (a full load on purpose, like the footer switch)',
   'components/catalogue/shop-browser.tsx': 'category chip: onClick prevents default and filters client-side',
   'components/ui/button-link.tsx': 'ExternalButtonLink: WhatsApp / phone',
   'components/portal/shop-empty.tsx': 'in-page `#id` anchor on the same screen (portal paths use LocalLink)',
@@ -129,6 +131,7 @@ describe('no full document load for internal moves', () => {
       const rel = relative(srcDir, file).split('\\').join('/');
       if (
         rel === 'components/site/language-switcher.tsx' ||
+        rel === 'components/raipur/raipur-client.tsx' ||
         rel === 'components/auth/account-menu-panel.tsx' ||
         rel === 'lib/auth/sign-out.ts'
       )

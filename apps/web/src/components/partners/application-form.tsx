@@ -10,7 +10,7 @@ import { VEHICLE_LABEL_KEY } from '@mechdost/shared/vehicles';
 import { WORKSHOP_APPLICANT_ROLES, isWorkshopApplicantRole } from '@mechdost/shared/partner-codes';
 import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
-import { site } from '@/lib/site';
+import { useContact } from '@/components/site/contact-provider';
 import { workshopApplyViaSupport, workshopSupportLinks } from '@/lib/workshop-apply';
 
 type Field =
@@ -37,8 +37,9 @@ export function ApplicationForm({ kind }: { kind: PartnerKind }) {
 
 /** Real mode, workshop: apply through MechDost support (WhatsApp or a call) until the API application ships. */
 function WorkshopSupportHandoff() {
+  const contact = useContact();
   const t = useTranslations('apply');
-  const links = workshopSupportLinks(t('garageSupportDraft'));
+  const links = workshopSupportLinks(t('garageSupportDraft'), contact);
   const path = () => window.location.pathname;
   const link = 'inline-flex min-h-11 items-center justify-center rounded-input px-5 text-[15px] font-bold';
   return (
@@ -60,7 +61,7 @@ function WorkshopSupportHandoff() {
           {t('garageSupportWhatsapp')}
         </a>
         <a
-          href={`tel:${site.supportPhoneE164}`}
+          href={`tel:${contact.phoneE164}`}
           onClick={() => {
             track('click', { id: 'partner_application_garage_call', path: path() });
           }}

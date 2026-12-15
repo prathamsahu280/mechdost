@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { LocalLink } from '@/components/ui/local-link';
 import { portalQuiet } from './portal-styles';
-import { site } from '@/lib/site';
+import { useContact } from '@/components/site/contact-provider';
 
 /** An empty list with one next action (assessment 2026-11-15, item 6): a sentence and one link to where to go next. */
 export function EmptyWithAction({
@@ -38,6 +38,7 @@ export function EmptyWithAction({
  * it. Says what happens next and gives the support phone and the support page.
  */
 export function DeliveryLocked() {
+  const contact = useContact();
   const t = useTranslations('shopTier1');
   const prefix = useLocale() === 'hi' ? '/hi' : '';
   return (
@@ -45,8 +46,8 @@ export function DeliveryLocked() {
       <p className="font-extrabold">{t('lockedTitle')}</p>
       <p className="mt-1">{t('lockedBody')}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <a href={`tel:${site.supportPhoneE164}`} className={portalQuiet}>
-          {t('lockedCall', { phone: site.supportPhone })}
+        <a href={`tel:${contact.phoneE164}`} className={portalQuiet}>
+          {t('lockedCall', { phone: contact.phone })}
         </a>
         <Link href={`${prefix}/support`} className={portalQuiet}>
           {t('lockedMessage')}

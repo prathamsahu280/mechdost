@@ -17,6 +17,7 @@ import type { DeliveryServerEventProps } from './delivery/analytics';
 import type { GarageServerEventProps } from './garage/analytics';
 import { DELIVERY_CLIENT_EVENT_SCHEMAS } from './delivery/client-events';
 import { PARTNER_CLIENT_EVENT_SCHEMAS } from './partner-client-events';
+import { RAIPUR_CLIENT_EVENT_SCHEMAS } from './raipur-events';
 
 /**
  * Server-side analytics events (spec 12; hard rules 9 and 16). Emitted by the API inside the same transaction
@@ -617,6 +618,21 @@ export interface ServerEventProps
    */
   assistant_signup_invited: { channel: 'whatsapp' };
   assistant_products_suggested: { channel: 'whatsapp'; count: number; slugs: string[] };
+  /**
+   * WhatsApp photo lookup (founder 2026-12-14; spec 18 "Photo lookup"). Codes and counts only: never the photo, its media
+   * id or address, the caption, the number read from it or the phone number. `bytesBucket` = the downloaded size.
+   */
+  assistant_photo_received: {
+    channel: 'whatsapp';
+    bytesBucket: 'lt_100k' | '100k_500k' | 'gt_500k' | 'unknown';
+  };
+  assistant_photo_matched: {
+    channel: 'whatsapp';
+    tier: 'exact' | 'similar' | 'none';
+    count: number;
+    model: 'fast' | 'strong';
+  };
+  assistant_photo_capped: { channel: 'whatsapp'; reason: 'per_number_day' | 'daily_budget' };
   /** "Sign out of all devices" (founder 2026-11-28): the person ended every session of their own account. No props. */
   account_signed_out_all: Record<string, never>;
   /** Change password (founder 2026-11-29): whether the person also signed out their other devices. No password data. */
@@ -804,7 +820,19 @@ export interface ServerEventProps
    *  "please type" reply to media, the acknowledgement of "agent"); `tools` = how many tools the model used;
    *  `kind` = what was sent (2026-12-07): text (with or without a link button), a product `list`, a tapped product `pick`. */
   whatsapp_ai_replied: {
-    source: 'faq' | 'answer' | 'handoff' | 'capped' | 'media_prompt' | 'handoff_ack';
+    source:
+      | 'faq'
+      | 'answer'
+      | 'handoff'
+      | 'capped'
+      | 'media_prompt'
+      | 'handoff_ack'
+      | 'photo_exact'
+      | 'photo_similar'
+      | 'photo_none'
+      | 'photo_not_part'
+      | 'photo_capped'
+      | 'photo_unreadable';
     style: 'en' | 'hi' | 'hinglish';
     known: boolean;
     tools: number;
@@ -867,6 +895,8 @@ export const CLIENT_EVENT_SCHEMAS = {
   ...DELIVERY_CLIENT_EVENT_SCHEMAS,
   // Partner portals' shared kit (design 2026-11-27), kept in its own file.
   ...PARTNER_CLIENT_EVENT_SCHEMAS,
+  // Raipur mechanic pilot landing page (decision 2026-12-14), kept in its own file.
+  ...RAIPUR_CLIENT_EVENT_SCHEMAS,
   // Traffic source fields (growth analytics, 2026-12-01) ride only on the first page view of a tab session: a group,
   // UTM codes and the referrer host — never the full referrer URL or query string.
   page_view: z

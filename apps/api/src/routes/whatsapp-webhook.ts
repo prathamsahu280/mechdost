@@ -31,6 +31,23 @@ const Inbound = z.object({
   timestamp: z.string().regex(/^\d{9,11}$/),
   type: z.string().max(30),
   text: z.object({ body: z.string().max(4096) }).optional(),
+  // A photo (founder 2026-12-14, spec 18 "Photo lookup"): only Meta's media id, MIME type and caption are kept; the bytes
+  // are fetched later by the reply job (never inside this request) and never stored.
+  image: z
+    .object({
+      id: z.string().min(1).max(256),
+      mime_type: z.string().max(100).optional(),
+      caption: z.string().max(4096).optional(),
+    })
+    .optional(),
+  // "Send as document" delivers the original file; accepted only when its MIME type is a supported image type.
+  document: z
+    .object({
+      id: z.string().min(1).max(256),
+      mime_type: z.string().max(100).optional(),
+      caption: z.string().max(4096).optional(),
+    })
+    .optional(),
   // A tapped quick-reply button of a template (a staff alert's Approve / Route; founder 2026-12-10).
   button: z
     .object({ payload: z.string().max(512).optional(), text: z.string().max(256).optional() })
@@ -47,12 +64,20 @@ const Inbound = z.object({
     .optional(),
 });
 
+/** The media id and MIME type of an image (or image document) message; null for every other type. */
+export function inboundMedia(m: z.infer<typeof Inbound>): { mediaId: string; mime: string | null } | null {
+  const media = m.type === 'image' ? m.image : m.type === 'document' ? m.document : undefined;
+  return media ? { mediaId: media.id, mime: media.mime_type ?? null } : null;
+}
+
 /**
  * The text stored for an inbound message. A tapped list row: only its id when it is our own `p:<slug>` code (the reply
  * job answers with that product); any other id is never stored, and the row title then counts as typed text.
  */
 export function inboundText(m: z.infer<typeof Inbound>): string | null {
   if (m.text) return m.text.body;
+  const caption = (m.image ?? m.document)?.caption?.trim();
+  if (caption) return caption.slice(0, 500);
   const pick = m.interactive?.list_reply;
   if (!pick) return null;
   if (pick.id !== undefined && parseWaPickId(pick.id) !== null) return pick.id;
@@ -199,7 +224,13 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             provider: 'whatsapp',
             type: 'message',
             status: 'received',
-            payload: { from: m.from, type: m.type, timestamp: m.timestamp, text: inboundText(m) },
+            payload: {
+              from: m.from,
+              type: m.type,
+              timestamp: m.timestamp,
+              text: inboundText(m),
+              ...inboundMedia(m),
+            },
           });
           woken = true;
         }

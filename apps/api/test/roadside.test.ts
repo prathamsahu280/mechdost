@@ -382,6 +382,19 @@ describe('dispatch, the job and the bill', () => {
       version: 0,
     });
     expect(optIn.status, JSON.stringify(optIn.body)).toBe(200);
+    // Q-AUDIT-1 item 3: emptied lists are refused even with the switch off; switching off keeps the lists.
+    for (const lists of [{ vehicleTypes: [] }, { problemTypes: [] }]) {
+      const empty = await call(owner, 'PUT', `/workshop/roadside/opt-in/${workshopId}`, {
+        enabled: false,
+        radiusKm: 10,
+        vehicleTypes: ['2W'],
+        problemTypes: ['unknown'],
+        towing: false,
+        version: 1,
+        ...lists,
+      });
+      expect(empty.status, JSON.stringify(empty.body)).toBe(400);
+    }
     // A customer or another workshop's staff cannot use the workshop screens.
     expect((await call(customer, 'GET', '/workshop/roadside')).status).toBe(403);
     expect(

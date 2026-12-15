@@ -133,3 +133,33 @@ business name/type/GSTIN on the quote: Q-TRADE-1). Guards: `apps/web/test/busine
 **Address in parts (2026-12-06).** The request form uses the shared address block (spec 01): house, street and area,
 landmark, "Delivery PIN code" with City and State from the PIN. `address.line1` is sent as `"house, street"` (no DTO
 change, minimum 5 still holds), the landmark keeps its own field.
+
+## Raipur mechanic pilot page (2026-12-14)
+
+Founder: "It is a complete landing page for our Raipur mechanic pilot. Please upload it so it opens at www.mechdost.com/raipur ...
+keep it out of the main menu for now; we will share the link directly ... should work in hindi and english both and also be responsive".
+
+- **Route:** `apps/web/src/app/[locale]/raipur/page.tsx` (Server Component). English at `/raipur`, Hindi at `/hi/raipur`.
+  Direct link only: not in the header nav, footer lists, bottom tab bar or sitemap (`STATIC_PATHS`), but indexable, with a
+  title, description, canonical and hreflang pair (`seo.raipurTitle` / `seo.raipurDescription`). The page sits inside the
+  site's normal header and footer.
+- **Sections (founder's order):** navy hero (Raipur pilot pill, language switch, eyebrow, h1, lead, "Order on WhatsApp", "Call"),
+  orange offer card (Rs 100 off a first order of Rs 2,000 or more, next-day delivery, GST bill, UPI), "What you get" (batteries,
+  oil, bearings), "How to order" (3 steps), "Why MechDost" (4 tiles), the Ustaad Adda card (links to `/{locale}/ustaad`), the final
+  WhatsApp button and the footer note. Same hierarchy, built from the site's tokens and fonts (navy, accent-button, whatsapp,
+  tone-green/amber/blue icon tiles); no new colours. Light and dark; hero grid stacks under 861 px, the "why" tiles are 2 columns on
+  phones; buttons are at least 44 px high (hero WhatsApp 56 px).
+- **Language switch (on the page, top of the hero and again at the foot, so a scrolled reader reaches one):** two segments English | हिंदी; the current one is filled (colour only, no
+  tick). The other opens the same page in that language and keeps the scroll position (saved in `sessionStorage`, restored on
+  arrival). It is a full document load on purpose, like the footer switch (the locale proxy updates the language cookie only on a
+  document request, bugs 2026-11-13).
+- **Copy:** locale files, namespace `raipur` (en + hi). Hindi is the founder's exact text; English written fresh; the prefilled
+  WhatsApp message is per language (Hindi keeps the founder's Hinglish line). Phone and WhatsApp numbers come from `lib/site.ts`.
+- **No sticky bottom WhatsApp bar** (ruled out): on phones the tab bar, the assistant button and the compare tray already sit at the bottom; a
+  fourth fixed element breaks the calm-UI rule. The hero has the button at the top and the page ends with the same button.
+- **Events (spec 12):** `raipur_pilot_viewed`, `raipur_whatsapp_clicked { position: hero|final }`, `raipur_call_clicked`,
+  `raipur_adda_clicked`; the language switch reuses the `click` ids `language_en` / `language_hi`.
+- **Tests:** `apps/web/test/raipur-page.test.ts` (copy parity, reachability, source rules, events); Playwright
+  `e2e/raipur-page.spec.ts` (390 and 1440, light and dark, both languages, switch, touch targets, axe); `/raipur` added to the
+  hindi-coverage crawl; state-audit rows `RAIPUR-PAGE`.
+- **Open items:** `docs/questions-for-user.md` Q-RAIPUR-1 .. Q-RAIPUR-5.

@@ -1,3 +1,4 @@
+import { LANDMARK_MAX } from '@mechdost/shared/account';
 import { VersionInt } from '@mechdost/shared/version';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import {
@@ -145,7 +146,7 @@ const PlaceBody = z
         // House / flat no. alone ("42"): the street comes in line2 (decision 2026-12-06 "Address in parts").
         line1: Text(1, 200),
         line2: Text(1, 200).nullable().optional(),
-        landmark: Text(1, 120).nullable().optional(),
+        landmark: Text(1, LANDMARK_MAX).nullable().optional(),
         pincode: Pincode,
       })
       .strict(),

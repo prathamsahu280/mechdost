@@ -28,7 +28,7 @@ import { SupportAttachment, SupportRefundInfo } from '@mechdost/shared/support-t
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { Grant, Permission } from '@mechdost/shared/rbac';
-import { Forbidden } from '../errors';
+import { ApiError, Forbidden } from '../errors';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
 import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
 import type { AppDeps, AppEnv } from '../types';
@@ -431,6 +431,9 @@ export function supportRoutes(deps: AppDeps, cache: SessionCache) {
   return app
     .openapi(createTicket, async (c) => {
       const body = c.req.valid('json');
+      // One door for roadside bill questions: `POST /roadside/requests/:code/dispute` checks ownership and the city's switch.
+      if (body.kind === 'rsa_bill_dispute')
+        throw new ApiError(422, 'USE_ROADSIDE_DISPUTE', 'Question a roadside bill from the roadside request');
       const created = await createSupportTicket(deps.db, {
         userId: c.get('auth').user.id,
         kind: body.kind,

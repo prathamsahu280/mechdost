@@ -79,7 +79,9 @@ import { runAssistantLearning } from './assistant/learning';
 import { createAnthropicAssistant } from './assistant/provider';
 import { createAssistantData } from './assistant/data';
 import { createAssistantRuntime } from './assistant/runtime';
+import { createPartPhotoReader } from './assistant/photo-read';
 import { runWhatsAppAutoReplies } from './assistant/whatsapp-autoreply';
+import { createWhatsAppPhotoDownloader } from './notify/whatsapp-media';
 import { createWhatsAppTextSender, createWhatsAppTypingIndicator } from './notify/whatsapp';
 import { MemoryRateLimiter } from './rate-limit/limiter';
 import { RedisRestRateLimiter } from './rate-limit/redis-rest';
@@ -971,6 +973,16 @@ const waAutoReply =
           : new MemoryRateLimiter(),
         send: createWhatsAppTextSender(config.whatsapp),
         typing: createWhatsAppTypingIndicator(config.whatsapp),
+        // Photo lookup (founder 2026-12-14): the media download and the cheap-then-strong read, metered as `assistant_photo`.
+        photo: {
+          download: createWhatsAppPhotoDownloader(config.whatsapp),
+          read: createPartPhotoReader({
+            apiKey: config.assistant?.apiKey ?? '',
+            fastModel: config.assistant?.model ?? '',
+            strongModel: config.assistant?.photoStrongModel ?? '',
+            meter: assistantAi.meter,
+          }),
+        },
         siteOrigin: config.webBaseUrl,
         apiOrigin: config.publicApiUrl,
       }

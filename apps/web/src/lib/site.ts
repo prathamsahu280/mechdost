@@ -1,6 +1,6 @@
 /**
- * Contact and company facts used across the shell. Moves to the admin-editable `settings` table with the CMS
- * (hard rule 8, docs/specs/08). GSTIN and registered address confirmed by the user 2026-11-01 (inbox Q15); CIN and
+ * Built-in contact and company facts (the defaults). The support phone and WhatsApp number are admin settings now
+ * (Company details, `lib/contact.ts`); these values apply until the admin fills them. GSTIN and registered address confirmed by the user 2026-11-01 (inbox Q15); CIN and
  * grievance officer name still to come (Q15b).
  */
 export const site = {
@@ -30,7 +30,10 @@ export function companyFacts(locale: string): { company: string; registeredAddre
   return locale === 'hi' ? COMPANY_HI : { company: site.company, registeredAddress: site.registeredAddress };
 }
 
-/** wa.me deep link with a drafted message; WhatsApp shows the draft and the user decides to send. */
-export function whatsappLink(text: string): string {
-  return `https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent(text)}`;
+/**
+ * wa.me deep link with a drafted message; WhatsApp shows the draft and the user decides to send. Pages show the admin's
+ * number (`lib/contact.ts`, `useWhatsappLink`); this built-in one is only the fallback for code with no page context.
+ */
+export function whatsappLink(text: string, number: string = site.whatsappNumber): string {
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }

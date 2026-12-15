@@ -172,6 +172,16 @@ export interface AssistantData {
     topic: PolicyTopic,
     locale: 'en' | 'hi',
   ): Promise<{ title: string; sections: { heading: string; body: string }[] } | null>;
+  /**
+   * Live products carrying one of these printed part numbers (normalised: upper-case letters and digits) or SKUs. Used by
+   * the WhatsApp photo lookup, never by the model; absent in tests that do not need it.
+   */
+  matchPartNumbers?(q: {
+    numbers: string[];
+    skus: string[];
+    locale: 'en' | 'hi';
+    pincode: string | null;
+  }): Promise<ProductHit[]>;
   /** A live product by slug, or null (gone, hidden, unknown). Used for WhatsApp list picks, never by the model. */
   productDetail?(slug: string, locale: 'en' | 'hi'): Promise<AssistantProductDetail | null>;
 }

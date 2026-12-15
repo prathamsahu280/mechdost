@@ -7253,3 +7253,32 @@ Founder: "i do like this admin portal ui design u can directly ship it after its
 - Founder 2026-12-14: "open it to all customers and also make it like sale oriented so it tries to get more customers to sign up and also to promote products to them" and "we will add utm links from the whatsapp atleast, so basically the users that come from the whatsapp bot messages, so we can know the whatsapp bots conversion rates".
 - Decided: the auto-reply stays on for everyone; admin switch `whatsapp.ai_sales_mode` (default on) adds product suggestions (max three, real catalogue names and prices) and one server-built sign-up invite per conversation for numbers with no account. The question is always answered first; sales stop after a "no", a complaint, an order/money problem, a hand-off or ticket; no outbound marketing, no templates (24-hour window unchanged); no invented offers, prices, stock or delivery promises.
 - Every link the bot sends carries `utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_content=<signup|product|faq|order|support|page>` through one shared helper; the web keeps a consented, 30-day first touch and attaches it to the client sign-up and order events. Own analytics events `assistant_signup_invited`, `assistant_products_suggested`. Admin editing of the invite wording is not built (no text setting type); the wording is in the locale files and extra promotion facts go through Admin → Chatbot → Notes (queued as Q-WA-SALES-1). Spec 18 "Sales mode", spec 12 "WhatsApp bot attribution".
+
+## 2026-12-14 - Raipur mechanic pilot page at /raipur (founder)
+
+- Founder: upload his landing page so it opens at `www.mechdost.com/raipur`, out of the main menu, shared by direct link, in Hindi and English, responsive, small UI improvements allowed.
+- Decided: Server Component route `[locale]/raipur` (English `/raipur`, Hindi `/hi/raipur`), inside the normal site header and footer. Not in the header, footer, tab bar or sitemap; indexable with canonical + hreflang. The switch English | हिंदी is on the page (full load like the footer switch, scroll kept in `sessionStorage`).
+- Built from existing tokens (navy, `accent-button` for the offer card so white text keeps AA in both themes, `whatsapp`, `tone-*` icon tiles, `hero-copy`). **No new colour, font or radius.** The founder's Mukta font and raw hexes are not used (Manrope, DM Sans and Noto Sans Devanagari already cover Hindi).
+- No sticky bottom WhatsApp bar: three fixed elements already share the phone bottom (tab bar, assistant button, compare tray).
+- Copy in `raipur` + `seo.raipur*` locale keys; admin editing deferred (Q-RAIPUR-1, default: locale files). Events `raipur_*` in `packages/shared/src/raipur-events.ts`.
+- Copy flags queued, text unchanged: "100% असली पार्ट्स" (Q110 legal review of "genuine"), the Rs 100 offer is applied by hand on WhatsApp orders (no coupon), Castrol and SKF are named although the live catalogue import covers Exide, Amaron, Tata Green, CEAT, MRF, Apollo, HP, BPCL, Servo only (Castrol and SKF exist in the demo seed), "20 साल का डिस्ट्रीब्यूशन अनुभव" is the founder's claim to confirm.
+
+## 2026-12-15 - Audit follow-ups (Q-AUDIT-1)
+
+- Support phone and WhatsApp number are admin settings in Company details (hard rule 8); the built-in numbers in `lib/site.ts` are only defaults. WhatsApp follows the phone when not set.
+- A roadside bill question opens only through `POST /roadside/requests/:code/dispute` (ownership + city switch); the generic ticket route refuses the kind (422 USE_ROADSIDE_DISPUTE).
+- Idempotent Ustaad creates replay once on the idem unique index instead of answering 409.
+- Ustaad upload route limit is a flood guard (300/day) above the admin setting; the setting is enforced by the repository counters.
+
+## 2026-12-14 - WhatsApp photo lookup built and switched on (founder)
+
+- Founder 2026-12-14: "build it and switch it on and remind me to test it once its done" and, for the test set, "we can maybe test from photos on the web". Phase 1 of `docs/research/whatsapp-part-identification.md` (all-digit part numbers, availability wording, sign-up `next`) is deferred.
+- Decided: a customer photo of a part or label is read by Haiku 5.5 (Sonnet 5.5 once when unsure), matched in code against the catalogue by printed number, and answered from catalogue rows only in three tiers (exact card, up to 3 similar rows "please check the label", ask for a clearer photo). A non-part gets a refusal and no search. Admin switch `whatsapp.ai_photo_lookup` defaults **on** (the research proposed off until an eval passed; the founder overrode, so all guardrails stay on): 15 photos per number per day, INR 50 per day photo budget (own `ai_usage_events` feature `assistant_photo`), privacy line on the first photo reply, nothing stored but the media id and outcome codes.
+- Added beyond the research: an **exact needs two agreeing reads** (cheap then stronger model quote the same number; else "similar"). Cost: about INR 0.7 more per exact photo. It was added after the first eval run scored a wrong-exact that turned out to be a wrong ground-truth label (the brand site reuses one Premio photo printing 40B20R), so the eval has not yet shown a real misread; kept because a wrong part cannot be returned. Remove it only if real mechanic photos show no one-letter misreads.
+- The caption is never sent to the model or stored (smaller injection surface); extracted text is not stored (the research suggested keeping masked fields).
+- Eval 2026-12-15 (69 public web photos, INR 8.0, in-memory catalogue): see progress.md. Limits: web catalogue shots are clean product images, many without a printed model number, so exact rates are low and not a proxy for greasy workshop photos; a real-mechanic set is still the gate for trusting the numbers (Q-PHOTO-6).
+
+## 2026-12-15 - release.sh pulls only missing images (nightly restart failed)
+
+- The first nightly restart (02:30 IST) failed: `release.sh` always ran `docker compose pull`, and the registry login a deploy makes has expired by night ("unauthorized"). The live slot was never touched (site stayed up), but the swap did not happen, and the watchdog's auto-heal (which starts the same unit) would have failed the same way.
+- Fix: `docker compose pull --quiet --policy missing` (Compose v5): the image already on the server is used; a deploy's new tag is still pulled after its login. Proven on the server: missing-policy pull of the running tags → "Skipped, already present", exit 0; plain pull → unauthorized.
