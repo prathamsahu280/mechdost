@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
-import { BatteryIcon, BearingIcon, OilIcon, PhoneIcon, WhatsappIcon } from '@/components/raipur/raipur-icons';
+import { PhoneIcon, WhatsappIcon } from '@/components/raipur/raipur-icons';
+import { KindTile, type SpriteKind } from '@/components/ui/kind-tile';
 import { PilotLink, RaipurLanguageSwitch, RaipurPageEffects } from '@/components/raipur/raipur-client';
 import type { Locale } from '@/i18n/routing';
 import { localePath } from '@/lib/locale-path';
@@ -54,25 +55,11 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-function ProductCard({
-  icon,
-  tone,
-  title,
-  body,
-}: {
-  icon: ReactNode;
-  tone: 'green' | 'amber' | 'blue';
-  title: string;
-  body: string;
-}) {
-  const toneClass = {
-    green: 'bg-tone-green-bg text-tone-green',
-    amber: 'bg-tone-amber-bg text-tone-amber',
-    blue: 'bg-tone-blue-bg text-tone-blue',
-  }[tone];
+/** One product group, with the same category drawing as the home tiles and the shop (founder 2026-12-15). */
+function ProductCard({ kind, title, body }: { kind: SpriteKind; title: string; body: string }) {
   return (
     <li className={`${CARD} flex items-start gap-4 p-6`}>
-      <span className={`grid size-14 shrink-0 place-items-center rounded-tile ${toneClass}`}>{icon}</span>
+      <KindTile kind={kind} size="lg" />
       <div className="min-w-0">
         <h3 className="font-heading text-[20px] leading-snug font-bold text-ink min-[861px]:min-h-[2.75em]">
           {title}
@@ -150,14 +137,9 @@ export default async function RaipurPage({ params }: Props) {
 
       <Section id="raipur-what" title={t('whatTitle')}>
         <ul className="grid gap-4 min-[861px]:grid-cols-3">
-          <ProductCard
-            icon={<BatteryIcon />}
-            tone="green"
-            title={t('batteryTitle')}
-            body={t('batteryBody')}
-          />
-          <ProductCard icon={<OilIcon />} tone="amber" title={t('oilTitle')} body={t('oilBody')} />
-          <ProductCard icon={<BearingIcon />} tone="blue" title={t('bearingTitle')} body={t('bearingBody')} />
+          <ProductCard kind="battery" title={t('batteryTitle')} body={t('batteryBody')} />
+          <ProductCard kind="lubricant" title={t('oilTitle')} body={t('oilBody')} />
+          <ProductCard kind="bearing" title={t('bearingTitle')} body={t('bearingBody')} />
         </ul>
       </Section>
 
