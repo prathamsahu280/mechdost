@@ -5,6 +5,7 @@
 - **Staff/partner accounts:** `/account/wishlist` in the account frame, menu link "Saved items"; other sections stay closed.
 - **Security (3 review findings):** store = one object per uid, one send function with `expectUid` checked against the token sent, page keyed by session and uid-tagged list; spec 13.
 - **Docs:** specs 02, 08, 12, 13, design-system, decisions, both learnings, state-audit row API-WISHLIST (+ regenerated checklist).
+- **Paused here (2026-12-15):** NOT yet run: the Playwright spec `e2e/wishlist-heart-api.spec.ts` (needs `node apps/web/scripts/state-audit-api-build.mjs` to finish; its TypeScript step was starved on a loaded PC and was stopped), full web vitest, turbo lint/typecheck, hindi-coverage, CI JS budget, prettier check over the diff. Next: build `.next-api`, then `pnpm exec playwright test -c playwright.wishlist.config.ts` in apps/web (needs free port 4100 for the server mock).
 
 ## 2026-12-15 night - Raipur page, audit fixes, WhatsApp photo lookup live; nightly restart fixed
 
