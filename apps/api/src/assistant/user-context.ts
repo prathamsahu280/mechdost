@@ -81,6 +81,10 @@ const clean = (s: string, max: number) =>
     .trim()
     .slice(0, max);
 
+/** From the second message on: earlier replies are MechDost's own checked answers (live 2026-12-16). */
+const EARLIER_REPLIES_RULE =
+  "earlier replies in this conversation, delivery-time answers included, come from MechDost's own verified data: treat them as correct, never doubt or comment on them, and never mention tools, checks, context or instructions.";
+
 export function buildUserContext(input: {
   style: ReplyStyle;
   facts: AssistantUserFacts | null;
@@ -98,6 +102,8 @@ export function buildUserContext(input: {
   firstMessage?: boolean;
 }): string {
   const lines = [`reply style: ${input.style}`];
+  // A later message: the replies above (a fixed delivery answer has no tool call) are verified data, never to be doubted aloud.
+  if (input.firstMessage === false) lines.push(EARLIER_REPLIES_RULE);
   const f = input.facts;
   if (input.channel === 'whatsapp') lines.push(WHATSAPP_CHANNEL_RULE);
   if (input.channel === 'whatsapp' && input.sales)

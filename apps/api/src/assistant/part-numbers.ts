@@ -100,6 +100,13 @@ export function partNumberCandidates(text: string): PartCandidates {
 const PURE_PHONE = /^(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}$/u;
 
 /**
+ * A phone number or an Aadhaar-style run in any form is never a lookup: 12 digits in a row, a country-code phone, a phone with
+ * a scheme (`tel:`, `wa.me/`, `whatsapp`) or with letters glued to it ("ph9876543210"). Review 2026-12-16.
+ */
+const PHONE_LIKE =
+  /^(?:https?:\/\/)?(?:tel:|wa\.me\/|whatsapp|mob(?:ile)?:?|ph(?:one)?:?|call:?|contact:?)?\+?(?:91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?:\?.*)?$|^\d{12}$/iu;
+
+/**
  * Tokens of the message that look like a personal id (a PAN, an IFSC, a long digit run, grouped digits) and would be stripped,
  * but may be a real catalogue code ("EXIDE1234A", "TATA0GREEN1", "EXD1234567890", the tyre code "928-405-70-20"). They are
  * offered to the catalogue's exact lookup first (`confirmedCodes`); what the catalogue does not know stays stripped. A phone
@@ -109,7 +116,14 @@ export function personalIdTokens(text: string): string[] {
   const out: string[] = [];
   for (const raw of toAscii(text.slice(0, 300)).split(/\s+/u)) {
     const token = raw.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/gu, '');
-    if (token.length < 5 || token.length > 40 || token.includes('@') || PURE_PHONE.test(token)) continue;
+    if (
+      token.length < 5 ||
+      token.length > 40 ||
+      token.includes('@') ||
+      PURE_PHONE.test(token) ||
+      PHONE_LIKE.test(raw)
+    )
+      continue;
     if (stripPersonalIds(token).trim() !== token) out.push(token);
     if (out.length >= 3) break;
   }

@@ -7263,3 +7263,7 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 ## 2026-12-16 - Assistant review round 4 (final review of 7dc949726)
 
 - The customer's PIN is computed once per reply (newest message wins) and passed to both the answer and the last outgoing check. The "trim to the last whole sentence" rule is removed (it broke normal text); the cut-off seen in conversation 12 was a written web address, now removed with its introducing word. A product we order in says its real days when no PIN is known. A follow-up promise is cut at the clause, never taking a price, phone number or safety text with it. More upset phrases, and trouble in any of the last three messages, keep sales and the fixed delivery answer away. A 150-reply corpus and a property test guard the output rules.
+
+## 2026-12-16 - Assistant live findings (website chat)
+
+Earlier replies are verified data and the assistant never talks about tools or checks (prompt + context line + outgoing check). A delivery question asked with a product still gets the PIN's real answer. The website chat uses the same unmatched-part flow as WhatsApp, with links as `links`. Spec 18.

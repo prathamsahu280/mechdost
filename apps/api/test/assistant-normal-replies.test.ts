@@ -19,6 +19,13 @@ const base: OutgoingContext = {
 };
 
 const HANDWRITTEN: string[] = [
+  // Words the talk-about-the-assistant check must not touch (live 2026-12-16).
+  'Bosch tool kit for 2-wheelers is ₹1,200 and fits most bikes.',
+  'The braking system pad set fits the Swift; fitting takes about an hour.',
+  'The system you describe sounds like the exhaust system, which needs a gasket.',
+  'Tum tool kit ke saath wheel spanner bhi le sakte ho, ₹450 mein.',
+  'ब्रेक सिस्टम के लिए यह पैड सेट Swift पर फिट होता है।',
+  'Our delivery partner will bring it to your door; show the 4-digit code when it arrives.',
   // Abbreviations and full stops inside a sentence.
   'Exide Industries Ltd. makes this battery, and it comes with a warranty from the maker.',
   'The price is approx. 4321 rupees for the pair, MRP ₹4,999.',

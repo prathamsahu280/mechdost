@@ -1,3 +1,8 @@
+## 2026-12-16 - Assistant live findings (builder, branch fix/assistant-live-1 from origin/main; not pushed)
+
+- Internal-talk guard (prompt, context line, `internal` outgoing fix), PIN answer with a product, website unmatched-part flow, personal-id and trouble follow-ups. Spec 18 "Live findings 2026-12-16", decisions entry. Tests: `assistant-live-1.test.ts`, outgoing, part-numbers, sales; both evals extended.
+- `wip/one-day-product-page` merged with origin/main; browser pass (en/hi, light/dark, 390/1440, axe, overflow), hindi-coverage and the JS budget (product page 177.5 KB gz) run.
+
 ## 2026-12-15 - WhatsApp Phase 1 part numbers, delivery answers, registered or not (builder, branch worktree-agent-adffd9f47ab1de37d; not pushed)
 
 - **Built:** spec 18 "Part numbers, delivery answers and registered or not". Part numbers and SKUs in sentences (`part-numbers.ts`), Hinglish part words, exact lookup first in `search_products`, "available to order" wording, delivery kind and days on every hit; admin settings `delivery.one_day_pincodes` (new `pincodes` kind) and `whatsapp.ai_signup_invites_max`; fixed delivery answers in en/hi/Hinglish that never print the PIN list; card delivery line from the offer; registered-or-not context re-read per reply, invite plan (max N, never twice in a row, reason, `next` to the product); `assistant_signup_invited {reason, attempt}`; 43 eval cases.

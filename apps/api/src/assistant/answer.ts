@@ -457,9 +457,11 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     // The query is the message's product words, not the whole sentence (founder 2026-12-08: "just tell me how i can
     // get hp lubricants" matched nothing, because the catalogue search needs every word).
     // A part number or SKU in the message goes to the search as written (it is matched exactly first).
-    const initialQuery = whatsapp ? productQueryOf(last, input.turns) : null;
+    // The website chat gets the same search and the same unmatched-part flow (live 2026-12-16: "6203 bearing hai?" was answered
+    // "nahi mila" there).
+    const initialQuery = productQueryOf(last, input.turns);
     // A code that looks like a personal id ("EXIDE1234A", a grouped tyre code) is a part when the catalogue knows it.
-    const confirmed = whatsapp && (await confirmedCodes(deps.data, last, ctx).catch(() => [])).length > 0;
+    const confirmed = (await confirmedCodes(deps.data, last, ctx).catch(() => [])).length > 0;
     const productQuery = confirmed ? personalIdTokens(last).join(' ') : initialQuery;
     const pre = productQuery
       ? await withDeadline(2_500, 'assistant_presearch', () =>
@@ -561,6 +563,12 @@ catalogue already searched for this message (search_products result; call search
             facts?.vehicles[0] ? `${facts.vehicles[0].make} ${facts.vehicles[0].model}`.slice(0, 40) : null,
           )
         : null;
+    // A delivery question asked with a product: the app adds that PIN's real answer after the reply (below), so the model keeps
+    // to the product and does not write about delivery or the PIN (live 2026-12-16: it wrongly said it could not deliver there).
+    const deliveryBlock =
+      (lastPin ?? knownPin) !== null && asksDelivery(last) && looksLikeProductQuery(last)
+        ? "\nthe app adds the delivery answer for the customer's PIN after your reply: answer only about the product and do not write about delivery, delivery days or PIN codes"
+        : '';
     const recent = input.turns.slice(-MODEL_TURNS);
     const turns = recent.slice(
       Math.max(
@@ -573,7 +581,10 @@ catalogue already searched for this message (search_products result; call search
         ? {
             role: 'user',
             content: [
-              { type: 'text', text: context + preBlock + missBlock + (specLine ? `\n${specLine}` : '') },
+              {
+                type: 'text',
+                text: context + preBlock + missBlock + (specLine ? `\n${specLine}` : '') + deliveryBlock,
+              },
               { type: 'text', text: t.text },
             ],
           }
@@ -673,7 +684,21 @@ catalogue already searched for this message (search_products result; call search
     };
     const guarded = missed ? guardUnmatchedReply(page?.text ?? '', style, missInput) : null;
     if (guarded) log('info', 'assistant_unmatched_guard', { requestId: input.requestId, mode: guarded.mode });
-    const reply = guarded ? guarded.text : page ? page.text : fixedText(style, 'srv_handoff');
+    // A delivery question asked together with a product (live 2026-12-16: "Exide battery for Activa, deliver to 560001?"): the
+    // model answers the product; the one PIN's real answer is added unless the reply already speaks of that PIN.
+    const askedPin = lastPin ?? knownPin;
+    const oneDayList = (await runtime.settings()).oneDayPincodes;
+    const deliveryAdd =
+      page && !missed && askedPin !== null && asksDelivery(last) && looksLikeProductQuery(last)
+        ? ((await addDelivery(deps, style, askedPin, oneDayList, page.text)) ?? null)
+        : null;
+    const reply = guarded
+      ? guarded.text
+      : page
+        ? deliveryAdd
+          ? `${page.text} ${deliveryAdd}`
+          : page.text
+        : fixedText(style, 'srv_handoff');
     const names = [...namesIn(last), facts?.firstName];
     const id = uuidv7();
     runtime.questions.push({
@@ -702,7 +727,6 @@ catalogue already searched for this message (search_products result; call search
     // The customer's own PIN (or saved one) outside the 1-day list, or a product we order in: a "1 day" in the words is replaced by
     // that PIN's real answer by the last outgoing check.
     const onOrder = mergeRanges(r.onOrder, pre?.onOrder ?? null);
-    const oneDayList = (await runtime.settings()).oneDayPincodes;
     const pinReplacement =
       knownPin !== null &&
       (!oneDayList.includes(knownPin) || onOrder) &&
@@ -730,7 +754,11 @@ catalogue already searched for this message (search_products result; call search
       tools: r.tools,
       // The model answered from the pre-search without calling the tool: those results are the reply's products.
       cards,
-      links: [...(category ? [category] : []), ...(page?.links ?? [])],
+      links: [
+        ...(category ? [category] : []),
+        ...(page?.links ?? []),
+        ...(missed && miss && !whatsapp ? webMissLinks(miss.link, style, path, input.userId === null) : []),
+      ],
       reply,
       ...(missed && miss
         ? {
@@ -879,4 +907,52 @@ function mergeRanges(
   if (!a) return b;
   if (!b) return a;
   return { min: Math.min(a.min, b.min), max: Math.max(a.max, b.max) };
+}
+
+/** The one PIN's real delivery answer when the model's reply does not already speak of that PIN; null = nothing to add. */
+async function addDelivery(
+  deps: AnswerDeps,
+  style: ReplyStyle,
+  pin: string,
+  oneDay: readonly string[],
+  replyText: string,
+): Promise<string | null> {
+  if (replyText.includes(pin)) return null;
+  const facts = deps.data.deliveryFacts ? await deps.data.deliveryFacts(pin).catch(() => null) : null;
+  return deliveryReply(style, pin, facts, oneDay).text;
+}
+
+/**
+ * The website chat's side of the unmatched-part flow (the WhatsApp reply carries these as text lines): a link to the shop
+ * search that has results, and for a guest a sign-up link that returns to that same page. Labels from the locale files.
+ */
+function webMissLinks(
+  link: WebsiteLink,
+  style: ReplyStyle,
+  path: (href: string) => string,
+  guest: boolean,
+): AnswerResult['links'] {
+  const label = (key: 'srv_web_unmatched_link' | 'srv_web_signup_search'): string =>
+    style === 'hinglish' ? en.assistant[`${key}_hinglish`] : (style === 'hi' ? hi : en).assistant[key];
+  const target = path(link.path);
+  const site = {
+    id: 'unmatched_site',
+    href: target,
+    label: label('srv_web_unmatched_link'),
+    start: null,
+    open: true,
+    action: label('srv_web_unmatched_link'),
+  };
+  if (!guest) return [site];
+  return [
+    site,
+    {
+      id: 'unmatched_signup',
+      href: `${path('/login')}?next=${encodeURIComponent(target)}`,
+      label: label('srv_web_signup_search'),
+      start: null,
+      open: true,
+      action: label('srv_web_signup_search'),
+    },
+  ];
 }

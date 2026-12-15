@@ -151,6 +151,25 @@ describe('codes that look like a personal id are offered to the catalogue first 
     expect(personalIdTokens('rahul1234@okaxis')).toEqual([]);
     expect(personalIdTokens('hello there')).toEqual([]);
   });
+  it.each([
+    '123456789012',
+    '1234 5678 9012',
+    '9198 7654 3210',
+    'tel:+919876543210',
+    'tel:9876543210',
+    'wa.me/919876543210',
+    'https://wa.me/919876543210?text=hi',
+    'ph9876543210',
+    'mob:98765-43210',
+    'WhatsApp919876543210',
+  ])(
+    'a phone or an Aadhaar-style run "%s" is never offered, never a part number (review 2026-12-16)',
+    (text) => {
+      expect(personalIdTokens(text)).toEqual([]);
+      expect(partNumberCandidates(text).numbers).toEqual([]);
+      expect(stripPersonalIds(text)).not.toMatch(/\d{4}/u);
+    },
+  );
   it('at most three tokens, so a message cannot make many lookups', () => {
     expect(
       personalIdTokens('ABCDE1234F ABCDE1235F ABCDE1236F ABCDE1237F ABCDE1238F').length,

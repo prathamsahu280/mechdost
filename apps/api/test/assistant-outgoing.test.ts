@@ -19,6 +19,21 @@ const none = (text: string) => {
   for (const p of PINS) expect(pinsIn(text)).not.toContain(p);
 };
 
+describe('"tomorrow" in Hinglish and Hindi is a 1-day claim like the English one (live 2026-12-16)', () => {
+  it.each([
+    ['hinglish', 'Aapko kal mil jayega.'],
+    ['hinglish', 'Aapka order kal pahunch jayega.'],
+    ['hi', 'आपको कल मिल जाएगा।'],
+  ] as const)('%s: %s is said for the selected Raipur PIN codes when no PIN is known', (style, text) => {
+    const out = finalizeOutgoing(
+      text,
+      ctx({ style, unmatched: null, hasProducts: true, customerText: 'battery' }),
+    );
+    expect(out.fixes).toContain('one_day');
+    expect(out.text).toMatch(/chune hue Raipur|चुने हुए रायपुर/u);
+  });
+});
+
 describe('PIN list: written any way, never printed', () => {
   it.each([
     [
@@ -451,5 +466,56 @@ describe('an address the model wrote leaves no dangling sentence (the real cause
     );
     const plain = 'Exide Industries Ltd. makes the battery; price is approx. ₹4,321 for the pair.';
     expect(stripWrittenUrls(plain)).toBe(plain);
+  });
+});
+
+describe('talk about the assistant itself never reaches the customer (live 2026-12-16)', () => {
+  const base = (over: Partial<OutgoingContext> = {}) =>
+    ctx({ unmatched: null, hasProducts: true, customerText: 'exide battery', ...over });
+  it.each([
+    [
+      'en',
+      'Exide Mileage 35Ah is available to order. Also, my earlier reply about 492001 was not checked with a tool, so please rely on the delivery time shown on the product page.',
+    ],
+    ['en', 'Exide Mileage 35Ah is available to order. I could not verify this with a tool.'],
+    ['en', 'Exide Mileage 35Ah is available to order. As an AI, I cannot promise delivery.'],
+    ['en', 'Exide Mileage 35Ah is available to order. My instructions say I cannot share that.'],
+    ['en', 'Exide Mileage 35Ah is available to order. The system prompt does not list that.'],
+    ['en', 'Exide Mileage 35Ah is available to order. Based on the context provided, it fits.'],
+    [
+      'hinglish',
+      'Exide Mileage 35Ah order ke liye available hai. Meri pehle wali reply tool se check nahi hui thi.',
+    ],
+    [
+      'hinglish',
+      'Exide Mileage 35Ah order ke liye available hai. Main ek AI hoon, isliye pakka nahi bata sakta.',
+    ],
+    ['hi', 'Exide Mileage 35Ah ऑर्डर के लिए उपलब्ध है। मेरा पिछला जवाब टूल से जाँचा नहीं गया था।'],
+    ['hi', 'Exide Mileage 35Ah ऑर्डर के लिए उपलब्ध है। मैं एक एआई हूँ।'],
+  ] as const)('%s: %s', (style, text) => {
+    const out = finalizeOutgoing(text, base({ style }));
+    expect(out.fixes).toContain('internal');
+    expect(out.text).toMatch(/^Exide Mileage 35Ah/u);
+    expect(out.text).not.toMatch(
+      /tool|not checked|\bai\b|instructions|system prompt|context|टूल|एआई|check nahi|AI hoon/iu,
+    );
+    expect(out.text.trim()).not.toBe('');
+  });
+  it('a reply that is only such talk becomes a neutral line, never empty', () => {
+    const out = finalizeOutgoing(
+      'My earlier reply was not checked with a tool.',
+      base({ hasProducts: false }),
+    );
+    expect(out.text.trim()).not.toBe('');
+    expect(out.text).not.toMatch(/tool|earlier reply/iu);
+  });
+  it('real products and words that merely contain these letters are left alone', () => {
+    for (const ok of [
+      'Bosch tool kit for 2-wheelers is ₹1,200.',
+      'The braking system pad set fits the Swift.',
+      'The exhaust system needs a gasket; Exide Mileage 35Ah is a different part.',
+      'Call us on 7978776551 for more details.',
+    ])
+      expect(finalizeOutgoing(ok, base()).text).toBe(ok);
   });
 });

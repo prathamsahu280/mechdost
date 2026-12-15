@@ -75,6 +75,30 @@ function listedPins(text: string, oneDay: readonly string[], customerText: strin
   return unique.length >= 2 ? unique : [];
 }
 
+/**
+ * Talk about the assistant itself (live 2026-12-16: "my earlier reply about 492001 was not checked with a tool"): a customer
+ * never reads about tools, checks, context, instructions, the system prompt, an earlier reply being unverified, or "as an AI".
+ * Phrase-level, so a product ("tool kit") or a part ("braking system") is never cut.
+ */
+const INTERNAL: readonly RegExp[] = [
+  /\b(?:my|our|the)\s+(?:earlier|previous|last|first|above)\s+(?:reply|replies|answer|message|response)\b[^.?!]{0,70}\b(?:not|n't|unverified|unchecked|wrong|incorrect|mistake)\b/iu,
+  /\b(?:not|never|wasn'?t|isn'?t|couldn'?t|could not|cannot|can'?t|unable to)\s+(?:be\s+|been\s+)?(?:checked|verified|confirmed|validated|looked up)\s+(?:with|by|using|through|via)\s+(?:a|an|the|my)\s+(?:tool|system|function|lookup|database)\b/iu,
+  /\b(?:without|didn'?t|did not|could not|couldn'?t|can'?t|cannot|unable to)\s+(?:use|using|call|calling|run|running|verify|verifying|check|checking)\s+(?:a|an|the|any|my)\s+tools?\b/iu,
+  /\b(?:tool|function)\s+(?:call|calls|result|results|output|response)s?\b/iu,
+  /\b(?:verif|check|confirm)\w*\b[^.?!]{0,30}\bwith\s+(?:a|an|the|my)\s+tools?\b/iu,
+  /\bas an ai\b|\bi(?:'m| am)\s+an?\s+(?:ai|a\.i\.|artificial|language model|llm|bot)\b|\blanguage model\b/iu,
+  /\b(?:system|developer|hidden)\s+(?:prompt|message|instructions?)\b|\bmy\s+(?:instructions|guidelines|rules|training)\b/iu,
+  /\b(?:the\s+)?context\s+(?:provided|given|above|says|shows|block)\b|\b(?:provided|given)\s+context\b/iu,
+  // Hinglish
+  /\b(?:meri|mera|mere)\s+(?:pehle|pichhl\w+|pichle|earlier)\s+(?:wali\s+|wala\s+)?(?:reply|jawab|jawaab|message|answer)\b[^.?!]{0,70}\b(?:check|verify|verified|galat)\b/iu,
+  /\btool\s+(?:se|ke\s+through|ke\s+zariye|use|call)\b[^.?!]{0,40}\b(?:nahi|nhi|na)\b|\b(?:nahi|nhi)\b[^.?!]{0,40}\btool\s+(?:se|use)\b/iu,
+  /\bmain?\s+ek\s+(?:ai|bot|language model)\b|\b(?:ai|bot)\s+(?:hoon|hun|hu)\b|\bsystem\s+(?:prompt|instructions?)\b/iu,
+  // Hindi
+  /(?:मेरा|मेरे)\s+(?:पिछला|पिछले|पहले\s+वाला|पहले\s+वाले)\s+(?:जवाब|उत्तर|संदेश|मैसेज)[^।?!]{0,70}(?:जांच|जाँच|सत्यापित|चेक|गलत)/u,
+  /टूल\s+(?:से|का|के|कॉल)[^।?!]{0,40}(?:नहीं|न\s)|(?:नहीं|न)\s[^।?!]{0,40}टूल\s+से/u,
+  /(?:मैं|मै)\s+(?:एक\s+)?(?:एआई|ए\.आई\.|AI|बॉट|भाषा\s+मॉडल)|सिस्टम\s+(?:प्रॉम्प्ट|प्रोम्प्ट|निर्देश)|मेरे\s+निर्देश|भाषा\s+मॉडल/u,
+];
+
 const STOCK =
   /\b(?:in|out of)[ -]stock\b|\bstock\s+(?:mein|me|available|hai)\b|\b\d+\s+(?:units?|pieces?)\s+(?:left|available)\b|स्टॉक\s+(?:में|खत्म|ख़त्म)|स्टॉक\s+है/iu;
 const INVITE =
@@ -95,7 +119,7 @@ function onOrderSentence(style: ReplyStyle, min: number, max: number): string {
 const splitSentences = (line: string): string[] => line.split(/(?<=[.!?।])\s+/u);
 
 export type OutgoingFix =
-  'follow_up' | 'pin_list' | 'denial' | 'stock' | 'invite' | 'empty' | 'one_day' | 'price';
+  'follow_up' | 'pin_list' | 'denial' | 'stock' | 'invite' | 'empty' | 'one_day' | 'price' | 'internal';
 
 const IN_WORDS = {
   en: ' in selected Raipur PIN codes',
@@ -176,15 +200,16 @@ function cutPromises(sentence: string): string | null {
 const NOT_ABOUT_DELIVERY =
   /refund|replac|return|claim|support|reply|replies|respond|answer|warranty|cancel|rifund|वापस|बदल|वारंटी/iu;
 const DELIVERY_EN = /deliver|ship|reach|arriv|dispatch/iu;
-const DELIVERY_HINGLISH = /delivery|pahunch|aayega|aaega|milegi|mil jayegi|ho jayegi|hogi|hoga/iu;
-const DELIVERY_HI = /डिलीवरी|पहुँच|पहुंच|मिलेगा|मिलेगी|होगी/u;
+const DELIVERY_HINGLISH =
+  /delivery|pahunch|aayega|aaega|milegi|milega|mil\s+ja(?:a)?yeg[ai]|ho\s+ja(?:a)?yeg[ai]|hogi|hoga/iu;
+const DELIVERY_HI = /डिलीवरी|पहुँच|पहुंच|मिलेगा|मिलेगी|मिल\s+जाएगा|मिल\s+जाएगी|होगी/u;
 /** The words that promise "next day" in English, Hinglish and Hindi (Devanagari digits too). */
 const PROMISE_EN =
   /\b(?:(?:in|within|by)\s+)?(?:about\s+)?(?:(?:a|1|one)[- ](?:working\s+)?day|(?:next|same)[- ]day|(?:24|twenty[- ]four)\s*(?:hours?|hrs?)|tomorrow|overnight)\b(?:\s+delivery)?/giu;
 const PROMISE_HINGLISH =
-  /\b(?:(?:1|ek)\s+din\b(?:\s+(?:mein|me|ki))?(?:\s+(?:delivery|hogi|hoga))?|kal\s+(?:tak|hi)|kal(?=\s+(?:mil|pahunch|aa))|agle\s+din|ek\s+din\s+mein)(?=[\s.,!?]|$)/giu;
+  /\b(?:(?:1|ek)\s+din\b(?:\s+(?:mein|me|ki))?(?:\s+(?:delivery|hogi|hoga))?|kal\s+(?:tak|hi)|kal(?=\s+(?:mil|pahunch|aa|ho))|agle\s+din|ek\s+din\s+mein)(?=[\s.,!?]|$)/giu;
 const PROMISE_HI =
-  /(?<![\d०-९])(?:(?:1|१|एक)\s+दिन(?:\s+(?:में|की))?(?:\s+(?:डिलीवरी|होगी))?|अगले\s+दिन|कल\s+तक|(?:24|२४)\s+घंटे)/gu;
+  /(?<![\d०-९])(?:(?:1|१|एक)\s+दिन(?:\s+(?:में|की))?(?:\s+(?:डिलीवरी|होगी))?|अगले\s+दिन|कल\s+तक|कल(?=\s+(?:मिल|पहुँच|पहुंच|आ|हो))|(?:24|२४)\s+घंटे)/gu;
 
 /** The sentence promises delivery in a day (about delivery, not a refund or a reply time). */
 function oneDayClaim(sentence: string): boolean {
@@ -244,6 +269,10 @@ export function finalizeOutgoing(text: string, ctx: OutgoingContext): { text: st
   const drop = (sentence: string, hasLink: boolean): boolean => {
     if (listed.length > 0 && pinsIn(sentence).some((p) => listed.includes(p) && !mine.has(p))) {
       fixes.add('pin_list');
+      return true;
+    }
+    if (!hasLink && INTERNAL.some((re) => re.test(sentence))) {
+      fixes.add('internal');
       return true;
     }
     if (hasLink)
