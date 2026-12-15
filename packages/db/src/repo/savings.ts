@@ -16,6 +16,7 @@ import {
   refunds,
 } from '../schema';
 import { NotFoundError } from './errors';
+import { onOrderPackOk, sellOnOrderEnabledSql } from './sell-on-order';
 import type { Tx } from './orders';
 import { num, rowsOf } from './sql-rows';
 
@@ -378,22 +379,40 @@ export async function groupSavingsTotals(
  * Daily price history (design 2026-11-25, Consumer Protection E-Commerce amendment from 1 Jan 2027): per live pack and
  * live city, the printed MRP and the lowest customer price among live listings (admin city price, else the shop's;
  * MechDost never sells below what a shop is paid). One row per IST day; a second run that day writes nothing.
+ *
+ * Founder 2026-12-15: sell-on-order packs are recorded too, with the price a customer really sees: the admin city
+ * price of an active pack, never above its MRP, while the admin switch is on for that city (the catalogue's own rule,
+ * `onOrderPackOk` and `sellOnOrderEnabledSql`), `offers` 0. A pack a shop lists keeps its shop row, so the two sets
+ * never overlap. A pack with no customer price gets no row. Still one statement.
  */
 export async function recordDailyPrices(db: Tx, day: string): Promise<number> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new RangeError(`Invalid day: ${day}`);
   const rows = rowsOf<{ variant_id: string }>(
     await db.execute(sql`
+      with shop_rows as (
+        select v.id as variant_id, s.city_id, v.mrp_paise,
+          min(coalesce(ap.selling_paise, si.selling_paise)) as price, count(*)::int as offers
+        from shop_inventory si
+        join product_variants v on v.id = si.variant_id and v.status = 'active'
+        join shops s on s.id = si.shop_id and s.status = 'approved'
+        join cities c on c.id = s.city_id and c.status = 'live'
+        left join admin_prices ap on ap.variant_id = v.id and ap.city_id = s.city_id and ap.pincode is null
+        where si.active and not si.admin_blocked
+          and si.selling_paise <= coalesce(ap.selling_paise, si.selling_paise)
+        group by v.id, s.city_id, v.mrp_paise
+      ), on_order_rows as (
+        select v.id as variant_id, ap.city_id, v.mrp_paise, ap.selling_paise as price, 0 as offers
+        from admin_prices ap
+        join product_variants v on v.id = ap.variant_id
+        join cities c on c.id = ap.city_id and c.status = 'live'
+        where ap.pincode is null and ${onOrderPackOk(sql`ap.selling_paise`)}
+          and ${sellOnOrderEnabledSql(sql`ap.city_id`)}
+          and not exists (select 1 from shop_rows sr where sr.variant_id = v.id and sr.city_id = ap.city_id)
+      )
       insert into variant_price_daily (day, variant_id, city_id, mrp_paise, min_price_paise, offers)
-      select ${day}::date, v.id, s.city_id, v.mrp_paise,
-        min(coalesce(ap.selling_paise, si.selling_paise)), count(*)::int
-      from shop_inventory si
-      join product_variants v on v.id = si.variant_id and v.status = 'active'
-      join shops s on s.id = si.shop_id and s.status = 'approved'
-      join cities c on c.id = s.city_id and c.status = 'live'
-      left join admin_prices ap on ap.variant_id = v.id and ap.city_id = s.city_id and ap.pincode is null
-      where si.active and not si.admin_blocked
-        and si.selling_paise <= coalesce(ap.selling_paise, si.selling_paise)
-      group by v.id, s.city_id, v.mrp_paise
+      select ${day}::date, variant_id, city_id, mrp_paise, price, offers from shop_rows
+      union all
+      select ${day}::date, variant_id, city_id, mrp_paise, price, offers from on_order_rows
       on conflict do nothing
       returning variant_id`),
   );

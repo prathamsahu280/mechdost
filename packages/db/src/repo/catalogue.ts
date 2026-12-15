@@ -21,7 +21,7 @@ import { firstPhotoLateral, photoCdnStem } from './first-photo-sql';
 import { buildSearchSql, parseCatalogueQuery, sizeMatchCondition } from './search-sql';
 import type { Tx } from './orders';
 import { findRemotePlace } from './remote-delivery';
-import { sellOnOrderSettings, type SellOnOrderSettings } from './sell-on-order';
+import { onOrderPackOk, sellOnOrderSettings, type SellOnOrderSettings } from './sell-on-order';
 import { num, numOrNull, rowsOf } from './sql-rows';
 
 /**
@@ -255,8 +255,7 @@ function onOrderSelect(place: CataloguePlace, variants: SQL, soo: SellOnOrderSet
       null::text as shop_name, null::text as shop_name_hi
     from product_variants v
     ${adminPriceJoins(sql`v.id`, place.cityId, place.pincode)}
-    where ${variants} and v.status = 'active' and (v.mrp_paise is not null or v.mrp_exempt_bulk) and a.price is null
-      and ${price} is not null and (v.mrp_paise is null or ${price} <= v.mrp_paise)
+    where ${variants} and ${onOrderPackOk(price)} and a.price is null
     order by ${price}, v.sku
     limit 1`;
 }

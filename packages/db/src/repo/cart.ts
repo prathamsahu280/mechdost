@@ -7,7 +7,6 @@ import {
   type CartLineInput,
   type ServerCart,
 } from '@mechdost/shared/cart-api';
-import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { auditLog, cartItems, carts, orderGroups, orderItems, orders, users } from '../schema';
 import { uuidv7 } from '../schema/_common';
 import { ConflictError, NotFoundError, pgCode, ValidationError } from './errors';
@@ -16,8 +15,7 @@ import { recordServerEvent } from './events';
 import { localized } from './localized';
 import type { Tx } from './orders';
 import { rowsOf } from './sql-rows';
-
-const SELL_ON_ORDER_DEFAULT = OPERATIONAL_SETTINGS['catalogue.sell_on_order_enabled'].default;
+import { sellOnOrderEnabledSql } from './sell-on-order';
 
 /**
  * The signed-in customer's server cart (spec 03 "Server cart", design 2026-11-15 item 3). Every function takes the
@@ -98,11 +96,7 @@ async function availability(tx: Tx, variantIds: readonly string[]): Promise<Map<
         (v.status = 'active' and (v.mrp_paise is not null or v.mrp_exempt_bulk) and exists (
           select 1 from admin_prices ap
           where ap.variant_id = v.id and ap.pincode is null and (v.mrp_paise is null or ap.selling_paise <= v.mrp_paise)
-            and coalesce(
-              (select st.value from settings st where st.key = 'catalogue.sell_on_order_enabled' and st.city_id = ap.city_id),
-              (select st.value from settings st where st.key = 'catalogue.sell_on_order_enabled' and st.city_id is null),
-              to_jsonb(${SELL_ON_ORDER_DEFAULT}::boolean)
-            ) = 'true'::jsonb)) as on_order
+            and ${sellOnOrderEnabledSql(sql`ap.city_id`)})) as on_order
       from product_variants v
       where v.id in (select (jsonb_array_elements_text(${JSON.stringify(variantIds)}::jsonb))::uuid)`),
   );
