@@ -138,8 +138,12 @@ beforeEach(async () => {
   await ctx.db.execute(sql`delete from notification_outbox`);
   await ctx.db.execute(sql`delete from whatsapp_optouts`);
   vi.stubGlobal('fetch', (url: string | URL | Request, init?: RequestInit) => {
-    if (String(url).includes('graph.facebook.com')) {
-      const sent = JSON.parse(String(init?.body)) as { to: string; text: { body: string } };
+    const href = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+    if (href.includes('graph.facebook.com')) {
+      const sent = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as {
+        to: string;
+        text: { body: string };
+      };
       graph.push({ to: sent.to, body: sent.text.body });
       return Promise.resolve(
         new Response(JSON.stringify({ messages: [{ id: `wamid.OUT${String(graph.length)}` }] })),

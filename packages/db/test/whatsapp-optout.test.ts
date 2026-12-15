@@ -808,11 +808,11 @@ describe('the welcome is a MARKETING message when Meta says so (live category, a
 });
 
 describe('at most one welcome: the fuller account.welcome, else the plain account.ready', () => {
-  type Cfg = {
+  interface Cfg {
     welcome: 'off' | 'utility' | 'marketing' | 'pending';
     ready: 'off' | 'utility' | 'marketing' | 'pending';
     consent: boolean;
-  };
+  }
   let seq = 0;
 
   async function configure(c: Cfg) {
