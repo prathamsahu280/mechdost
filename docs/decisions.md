@@ -7242,3 +7242,7 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 ## 2026-12-15 - Assistant review round 3 (second independent review)
 
 - The vehicle lookup is a cached index with bounded input (a sender cannot stall the worker). A "1 day" claim needs the customer's real PIN in the admin list and a shop-listed product, else it is replaced by that PIN's real answer or said for the selected PIN codes (more phrasings, Devanagari digits). Prices are rewritten only when clearly one price. Codes that look like a personal id are checked against the catalogue first. More upset phrases are trouble. A reply that stops mid-sentence is trimmed to its last whole sentence.
+
+## 2026-12-16 - Assistant review round 4 (final review of 7dc949726)
+
+- The customer's PIN is computed once per reply (newest message wins) and passed to both the answer and the last outgoing check. The "trim to the last whole sentence" rule is removed (it broke normal text); the cut-off seen in conversation 12 was a written web address, now removed with its introducing word. A product we order in says its real days when no PIN is known. A follow-up promise is cut at the clause, never taking a price, phone number or safety text with it. More upset phrases, and trouble in any of the last three messages, keep sales and the fixed delivery answer away. A 150-reply corpus and a property test guard the output rules.

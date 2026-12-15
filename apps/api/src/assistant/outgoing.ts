@@ -26,10 +26,13 @@ export interface OutgoingContext {
   teamReply?: boolean;
   /** The PIN's real answer (`deliveryReply`) when the customer's PIN is outside the 1-day list or the product is one we order in. */
   pinReplacement?: string | null;
-  /** A product shown or named is one we order in (sell on order): 1 day is never true for it. */
-  onOrder?: boolean;
-  /** The PIN of the customer's saved address (registered numbers): then "1 day" may be the offer's own time. */
-  savedPin?: string | null;
+  /** A product shown is one we order in (sell on order): its real days; 1 day is never true for it. */
+  onOrder?: { min: number; max: number } | null;
+  /**
+   * The customer's PIN, worked out ONCE by the caller (`customerPinOf` on the thread, newest message first, else the saved
+   * address PIN). Nothing here re-derives it from joined text.
+   */
+  pin: string | null;
   /** The reply carries real products (cards or a list), so a "found" line is true. */
   hasProducts: boolean;
   /** Set when the message is about a part nobody matched: the codes the fixed fallback needs. */
@@ -77,13 +80,22 @@ const STOCK =
 const INVITE =
   /\b(?:register\w*|sign[ -]?up|create\s+(?:a\s+|an\s+|your\s+)?(?:free\s+)?account|account\s+banakar)\b|रजिस्टर|साइन[ -]?अप|खाता\s+बना/iu;
 
-const t = (style: ReplyStyle, key: 'srv_wa_guard_empty'): string =>
-  style === 'hinglish' ? en.assistant.srv_wa_guard_empty_hinglish : (style === 'hi' ? hi : en).assistant[key];
+const t = (style: ReplyStyle, key: 'srv_wa_guard_empty' | 'srv_wa_guard_ask'): string =>
+  style === 'hinglish' ? en.assistant[`${key}_hinglish`] : (style === 'hi' ? hi : en).assistant[key];
+
+/** "Delivery usually in 2-4 days." in the customer's language (the real range of a product we order in). */
+function onOrderSentence(style: ReplyStyle, min: number, max: number): string {
+  const text =
+    style === 'hinglish'
+      ? en.assistant.srv_wa_delivery_on_order_hinglish
+      : (style === 'hi' ? hi : en).assistant.srv_wa_delivery_on_order;
+  return text.replace('{days}', min === max ? String(min) : `${String(min)}-${String(max)}`);
+}
 
 const splitSentences = (line: string): string[] => line.split(/(?<=[.!?।])\s+/u);
 
 export type OutgoingFix =
-  'follow_up' | 'pin_list' | 'denial' | 'stock' | 'invite' | 'empty' | 'one_day' | 'price' | 'cut_off';
+  'follow_up' | 'pin_list' | 'denial' | 'stock' | 'invite' | 'empty' | 'one_day' | 'price';
 
 const IN_WORDS = {
   en: ' in selected Raipur PIN codes',
@@ -98,15 +110,57 @@ const WORDS_MARK = /selected Raipur PIN|chune hue Raipur|चुने हुए 
  * replies here. Offers the customer acts on themselves ("type agent", "call us on …") are not promises.
  */
 const FOLLOW_UP: readonly RegExp[] = [
-  /\b(?:our|the|a|an)\s+(?:\w+\s+)?(?:team|person|staff|agent|expert|someone|executive)\b[^.?!]{0,50}\b(?:can|will|shall|would|may|is going to)\s+(?:help|assist|contact|call|reach|get back|reply|respond|check|look|follow|arrange|find|match|guide)/iu,
-  /\b(?:someone|somebody)\s+(?:will|can|shall)\b/iu,
+  /\b(?:our|the|a|an)\s+(?:\w+\s+)?(?:team|person|staff|agent|expert|executive)\b[^.?!]{0,50}\b(?:can|will|shall|would|may|is going to)\s+(?:help|assist|contact|call|reach|get back|reply|respond|check|look|follow|arrange|find|match|guide)/iu,
+  /\b(?:someone|somebody)\s+(?:will|shall)\s+(?:call|contact|reach|get back|reply|respond|check|look|follow|arrange|find|help|assist|update|inform|message|ring)/iu,
   /\bwe(?:'ll|\s+will|\s+shall|\s+can)\s+(?:check|look|find out|find|call|contact|get back|let you know|tell you|update|inform|arrange|reach out|follow up|ring|match|help you match|source)\b/iu,
-  /\b(?:get|call|ring)\s+(?:you\s+)?back\b|\blet you know\b|\bwill\s+(?:call|contact|reach out to|update|inform|message)\s+you\b/iu,
+  /\b(?:get|call|ring)\s+you\s+back\b|\bget back to you\b|\blet you know\b|\bwill\s+(?:call|contact|reach out to|update|inform|message)\s+you\b/iu,
   /\b(?:hum|ham|hamari\s+team|hamara\s+team|team|koi)\b[^.?!]{0,50}\b(?:batayenge|batayege|batayegi|bata\s+denge|bata\s+degi|call\s+kar(?:enge|egi)|sampark\s+kar(?:enge|egi)|contact\s+kar(?:enge|egi)|madad\s+kar(?:enge|egi)|jawab\s+(?:denge|degi)|dhoondh\s+(?:denge|degi)|arrange\s+kar(?:enge|egi))/iu,
-  /\bwapas\s+call\b|\bpata\s+karke\s+bata/iu,
-  /(?:हम|हमारी\s+टीम|टीम|कोई)[^।?!]{0,50}(?:बताएँगे|बताएंगे|बता\s+देंगे|संपर्क\s+करेगी|संपर्क\s+करेंगे|कॉल\s+करेंगे|कॉल\s+करेगी|मदद\s+करेगी|मदद\s+करेंगे|जवाब\s+देंगे|ढूँढ\s+देंगे|ढूंढ\s+देंगे)/u,
-  /वापस\s+कॉल|पता\s+करके\s+बता/u,
+  /\bwapas\s+call\s+kar(?:enge|egi)|\bpata\s+karke\s+bata/iu,
+  /(?:हम|हमारी\s+टीम|टीम|कोई)[^।?!]{0,50}(?:बताएँगे|बताएंगे|बताएगी|बताएगा|बता\s+देंगे|संपर्क\s+करेगी|संपर्क\s+करेगा|संपर्क\s+करेंगे|कॉल\s+करेंगे|कॉल\s+करेगी|कॉल\s+करेगा|मदद\s+करेगी|मदद\s+करेगा|मदद\s+करेंगे|जवाब\s+देंगे|ढूँढ\s+देंगे|ढूंढ\s+देंगे)/u,
+  /वापस\s+कॉल\s+करेंगे|पता\s+करके\s+बता/u,
 ];
+
+/** Clause boundaries inside a sentence (a comma, a semicolon, a dash, "and", "or", "but", "aur", "और"). */
+const CLAUSE_SPLIT =
+  /(\s*,\s+(?:and\s+|aur\s+|और\s+|or\s+|but\s+)?|\s*;\s*|\s+(?:and|aur|और|or|but)\s+|\s+[—–]\s+)/iu;
+
+/**
+ * Removes only the clause that promises a follow-up ("... and our team will call you"), keeping the price, phone number, safety
+ * text or link in the rest of the sentence. Null = nothing was left; the sentence itself is returned when it holds no promise.
+ */
+function cutPromises(sentence: string): string | null {
+  if (!FOLLOW_UP.some((re) => re.test(sentence))) return sentence;
+  const m = /^([\s\S]*?)([.!?।…]*\s*)$/u.exec(sentence);
+  const body = m?.[1] ?? sentence;
+  const end = m?.[2] ?? '';
+  const parts = body.split(CLAUSE_SPLIT);
+  let out = '';
+  let kept = 0;
+  let firstDropped = false;
+  for (let i = 0; i < parts.length; i += 2) {
+    const clause = parts[i] ?? '';
+    if (FOLLOW_UP.some((re) => re.test(clause))) {
+      if (i === 0) firstDropped = true;
+      continue;
+    }
+    out += kept === 0 ? clause : `${parts[i - 1] ?? ' '}${clause}`;
+    kept += 1;
+  }
+  // Too little left to stand on its own ("tell you" after "we'll check and"): the whole sentence was the promise. A cut at the
+  // start of the promise in a sentence of one clause keeps what came before it ("• Tata Green ₹3,980 Our team will call you").
+  const words = out
+    .trim()
+    .split(/\s+/u)
+    .filter((w) => w !== '').length;
+  if (kept === 0 || (words < 3 && !/\d/u.test(out))) {
+    const at = Math.min(...FOLLOW_UP.map((re) => re.exec(sentence)?.index ?? Infinity));
+    const before = Number.isFinite(at) ? sentence.slice(0, at).trim() : '';
+    return before !== '' && (/\d/u.test(before) || before.split(/\s+/u).length >= 3) ? before : null;
+  }
+  out = out.trim();
+  if (firstDropped) out = out.charAt(0).toUpperCase() + out.slice(1);
+  return `${out}${end.trim() === '' ? end : end.trimEnd()}`;
+}
 
 const NOT_ABOUT_DELIVERY =
   /refund|replac|return|claim|support|reply|replies|respond|answer|warranty|cancel|rifund|वापस|बदल|वारंटी/iu;
@@ -151,19 +205,28 @@ function qualifyOneDay(sentence: string): string {
   return out;
 }
 
-/** The PIN the customer really gave: after the word PIN, or a message that is only a PIN; never any other six-digit number. */
-export function customerPin(text: string): string | null {
-  const t = ascii(text);
+/** The PIN written in one message: after the word PIN (a few filler characters at most), or the whole message being a PIN. */
+function pinInMessage(message: string): string | null {
+  const t = ascii(message.slice(0, 300));
   let pin: string | null = null;
   for (const m of t.matchAll(
-    /(?:pin\s?code|pincode|\bpin\b|पिन\s?कोड|पिनकोड|पिन)(?:\s+(?:is|hai|number|no\.?|नंबर|है))?\s*[:-]?\s*([1-9]\d{5})(?!\d)/giu,
+    /(?:pin\s?code|pincode|\bpin\b|पिन\s?कोड|पिनकोड|पिन)[\s:=-]{0,4}(?:(?:is|hai|number|no\.?|नंबर|है)[\s:=-]{1,4})?([1-9]\d{5})(?!\d)/giu,
   ))
     pin = m[1] ?? pin;
-  for (const line of t.split('\n')) {
-    const only = /^\s*([1-9]\d{5})\s*$/u.exec(line);
-    if (only) pin = only[1] ?? pin;
+  const only = /^\s*([1-9]\d{5})\s*$/u.exec(t);
+  return only?.[1] ?? pin;
+}
+
+/**
+ * The PIN the customer really gave, worked out ONCE from the customer's messages in order (oldest first): the newest message
+ * that holds a PIN wins, so a corrected PIN replaces the old one. A part number such as 620300 is not a PIN.
+ */
+export function customerPinOf(messages: readonly string[]): string | null {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const pin = pinInMessage(messages[i] ?? '');
+    if (pin) return pin;
   }
-  return pin;
+  return null;
 }
 
 const RUPEE =
@@ -183,19 +246,12 @@ function indianPrices(sentence: string): string {
   });
 }
 
-/** A prose line that stops mid-sentence is cut to its last whole sentence (never a card line or a short one). */
-function trimCutOff(line: string): string {
-  const t = line.trimEnd();
-  if (t.length < 60 || !/[\p{L}\p{M}]$/u.test(t)) return line;
-  const m = /^([\s\S]*[.!?।])\s+[^.!?।]*$/u.exec(t);
-  return m?.[1] ?? line;
-}
-
 export function finalizeOutgoing(text: string, ctx: OutgoingContext): { text: string; fixes: OutgoingFix[] } {
   const fixes = new Set<OutgoingFix>();
-  const pin = customerPin(ctx.customerText) ?? ctx.savedPin ?? null;
+  const pin = ctx.pin;
   const inList = pin !== null && ctx.oneDayPins.includes(pin);
   let replacementUsed = false;
+  let rangeUsed = false;
   const listed = listedPins(text, ctx.oneDayPins, ctx.customerText);
   const mine = new Set(pinsIn(ctx.customerText));
   const drop = (sentence: string, hasLink: boolean): boolean => {
@@ -205,10 +261,6 @@ export function finalizeOutgoing(text: string, ctx: OutgoingContext): { text: st
     }
     if (hasLink)
       return ctx.registered && sentence.includes('utm_content=signup') ? (fixes.add('invite'), true) : false;
-    if (!ctx.teamReply && FOLLOW_UP.some((re) => re.test(sentence))) {
-      fixes.add('follow_up');
-      return true;
-    }
     if (STOCK.test(sentence)) {
       fixes.add('stock');
       // About a part nobody matched, "in stock" claims we have it.
@@ -241,6 +293,12 @@ export function finalizeOutgoing(text: string, ctx: OutgoingContext): { text: st
     const priced = indianPrices(line);
     if (priced !== line) fixes.add('price');
     const sentences = splitSentences(priced)
+      .flatMap((s) => {
+        if (ctx.teamReply) return [s];
+        const cut = cutPromises(s);
+        if (cut !== s) fixes.add('follow_up');
+        return cut === null ? [] : [cut];
+      })
       .filter((s) => s.trim() === '' || !drop(s, false))
       .flatMap((s) => {
         if (!oneDayClaim(s) || WORDS_MARK.test(s)) return [s];
@@ -253,12 +311,16 @@ export function finalizeOutgoing(text: string, ctx: OutgoingContext): { text: st
           replacementUsed = true;
           return [ctx.pinReplacement];
         }
+        if (ctx.onOrder) {
+          // A product we order in: its real days, once.
+          if (rangeUsed) return [];
+          rangeUsed = true;
+          return [onOrderSentence(ctx.style, ctx.onOrder.min, ctx.onOrder.max)];
+        }
         return [qualifyOneDay(s)];
       })
       .join(' ');
-    const trimmed = trimCutOff(sentences);
-    if (trimmed !== sentences) fixes.add('cut_off');
-    kept.push(trimmed);
+    kept.push(sentences);
   }
   const tidy = (parts: string[]) =>
     parts
@@ -279,7 +341,7 @@ export function finalizeOutgoing(text: string, ctx: OutgoingContext): { text: st
         ? t(ctx.style, 'srv_wa_guard_empty')
         : fixes.has('pin_list')
           ? deliveryReply(ctx.style, null, null, ctx.oneDayPins).text
-          : t(ctx.style, 'srv_wa_guard_empty');
+          : t(ctx.style, 'srv_wa_guard_ask');
     out = tidy([base, '', ...links]);
   }
   return { text: out, fixes: [...fixes] };

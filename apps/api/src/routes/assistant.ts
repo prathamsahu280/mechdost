@@ -2,7 +2,7 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { recordFeedback } from '@mechdost/db/repo';
 import { AssistantAnswerDto, AssistantAskDto } from '@mechdost/shared/assistant';
 import { answerQuestion } from '../assistant/answer';
-import { finalizeOutgoing } from '../assistant/outgoing';
+import { customerPinOf, finalizeOutgoing } from '../assistant/outgoing';
 import { createAssistantData } from '../assistant/data';
 import type { AssistantRuntime } from '../assistant/runtime';
 import { navRoles, partnerRoles } from '../assistant/user-context';
@@ -124,10 +124,13 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
         oneDayPins: (await runtime.settings()).oneDayPincodes,
         customerText: body.messages.map((m) => m.text).join('\n'),
         registered: userId !== null,
-        savedPin: body.pincode ?? null,
+        pin:
+          customerPinOf(body.messages.filter((m) => m.role === 'user').map((m) => m.text)) ??
+          body.pincode ??
+          null,
         pinReplacement: r.pinReplacement ?? null,
         teamReply: r.handoff,
-        onOrder: r.onOrder ?? false,
+        onOrder: r.onOrder ?? null,
         hasProducts: r.cards.length > 0,
         unmatched: null,
       }).text;

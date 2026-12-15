@@ -1921,3 +1921,86 @@ describe('a code that only a different product answers is shown as "may fit", ne
     expect(JSON.stringify(x.sent[0]!.extra ?? '') + x.sent[0]!.body).not.toContain('some-part');
   });
 });
+
+describe('review of 7dc949726: the PIN is worked out once, a product we order in, recent trouble', () => {
+  const on = async (x: Awaited<ReturnType<typeof setup>>) => {
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await setting(x.t, 'whatsapp.ai_sales_mode', true);
+  };
+  afterEach(async () => {
+    await setting(await testDb(), 'whatsapp.ai_sales_mode', false);
+  });
+  let n = 0;
+  const phone = () => `9198111008${String(10 + (n += 1))}`;
+  const CLAIM = { text: 'It is available to order with 1 day delivery. Which car model is it for?' };
+
+  it('BLOCKER: a corrected PIN replaces the old one (newest message wins), so no false "1 day" goes out', async () => {
+    const x = await setup({ script: [{ text: 'Which car model is it for?' }, CLAIM] });
+    x.data.hits = [hit('exide-mileage-mlm42', 'Mileage MLM42', 4321)];
+    await on(x);
+    const who = phone();
+    await x.deliver(who, { text: 'exide battery for swift, my pin is 492001' });
+    await x.tick();
+    await x.deliver(who, { text: 'sorry, my pin is 492010, exide battery for swift' });
+    await x.tick(new Date(Date.now() + 5_000));
+    const body = x.sent[1]!.body;
+    expect(body).toContain('We deliver to 492010');
+    expect(body).not.toContain('1 day delivery');
+    expect(x.data.deliveryCalls).toContain('492010');
+  });
+
+  it('and the other way round: the new PIN is in the list, so the claim stands', async () => {
+    const x = await setup({ script: [{ text: 'Which car model is it for?' }, CLAIM] });
+    x.data.hits = [hit('exide-mileage-mlm42', 'Mileage MLM42', 4321)];
+    await on(x);
+    const who = phone();
+    await x.deliver(who, { text: 'exide battery for swift, my pin is 492010' });
+    await x.tick();
+    await x.deliver(who, { text: 'sorry, my pin is 492001, exide battery for swift' });
+    await x.tick(new Date(Date.now() + 5_000));
+    expect(x.sent[1]!.body).toContain('with 1 day delivery.');
+    expect(x.sent[1]!.body).not.toContain('selected Raipur');
+  });
+
+  it('a product we order in, no PIN known: its real 2-4 days, not "1 day in selected PIN codes"', async () => {
+    const x = await setup({ script: [CLAIM] });
+    x.data.hits = [
+      {
+        ...hit('bosch-pad', 'Bosch brake pad set', 650),
+        deliveryKind: 'on_order',
+        leadDays: null,
+        leadDaysMin: 2,
+        leadDaysMax: 4,
+      },
+    ];
+    await on(x);
+    await x.deliver(phone(), { text: 'bosch brake pad for swift' });
+    await x.tick();
+    const body = x.sent[0]!.body;
+    expect(body).toContain('Delivery usually in 2-4 days.');
+    expect(body).not.toMatch(/1 day|selected Raipur/u);
+  });
+
+  it('trouble in the last three messages: a later delivery question is not answered with the fixed 1-day line, and no invite', async () => {
+    const x = await setup();
+    await on(x);
+    const who = phone();
+    await x.deliver(who, { text: 'my order is delayed, this is bad service' });
+    await x.tick();
+    await x.deliver(who, { text: 'kitne din mein aayega?' });
+    await x.tick(new Date(Date.now() + 5_000));
+    for (const m of x.sent) {
+      expect(m.body).not.toContain('chune hue Raipur');
+      expect(m.body).not.toContain('utm_content=signup');
+    }
+  });
+
+  it('after a code match only the matched token goes to the search, not the whole message', async () => {
+    const x = await setup({ script: [{ text: 'Here it is. Which vehicle is it for?' }] });
+    x.data.byCode['APOLLOAMP9284057020TL'] = hit('mrf-928-405', 'MRF 928-405-70-20', 5200);
+    await on(x);
+    await x.deliver(phone(), { text: 'bhai please send price of APOLLO-AMP-928-405-70-20-TL tyre quickly' });
+    await x.tick();
+    expect(x.data.searchCalls.every((q) => !/bhai|please|quickly/iu.test(q))).toBe(true);
+  });
+});

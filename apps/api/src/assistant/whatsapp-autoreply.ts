@@ -34,7 +34,7 @@ import type { AssistantModel } from './provider';
 import type { AssistantRuntime } from './runtime';
 import { runPhotoLookup, type PhotoLookupDeps } from './photo-part';
 import { asksDelivery } from './delivery';
-import { finalizeOutgoing, type OutgoingContext } from './outgoing';
+import { customerPinOf, finalizeOutgoing, type OutgoingContext } from './outgoing';
 import { hadMissLine, taggedWebsiteUrl, unmatchedAgentLine, unmatchedLinkLine } from './unmatched';
 import { signupLine, signupReason, withSignupLine, type SignupReason } from './sales';
 import type { AssistantData } from './tools';
@@ -150,13 +150,14 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
   };
 
   // What the last outgoing check needs (`outgoing.ts`); filled in as the reply is built.
+  let savedPin: string | null = null;
   const outgoing: Pick<
     OutgoingContext,
-    'customerText' | 'hasProducts' | 'unmatched' | 'savedPin' | 'pinReplacement' | 'onOrder'
+    'customerText' | 'hasProducts' | 'unmatched' | 'pin' | 'pinReplacement' | 'onOrder'
   > = {
-    savedPin: null,
+    pin: null,
     pinReplacement: null,
-    onOrder: false,
+    onOrder: null,
     customerText: job.question ?? '',
     hasProducts: false,
     unmatched: null,
@@ -229,7 +230,8 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     userId = await whatsAppRegisteredUserId(deps.db, job.phone);
     // The customer's own saved PIN (registered numbers only): product cards then show the offer's days for it, and a "1 day"
     // may be said without the selected-PIN words.
-    outgoing.savedPin = userId ? ((await deps.runtime.userFacts(userId)).pincode ?? null) : null;
+    savedPin = userId ? ((await deps.runtime.userFacts(userId)).pincode ?? null) : null;
+    outgoing.pin = savedPin;
     const key = waNumberKey(job.phone);
     const numberAllowed = async (): Promise<boolean> => {
       try {
@@ -372,7 +374,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
 
     // The customer's own saved PIN (registered numbers only): product cards then show the offer's days for it.
     const settings = await deps.runtime.settings();
-    const knownPin = outgoing.savedPin ?? null;
+    const knownPin = savedPin;
     if (pickSlug) {
       // Only our own row id reaches here (checked by the webhook and again now); the product is read by slug, never
       // by the model. Gone or hidden → the normal answer path with the product's words.
@@ -404,7 +406,10 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         history.map((h) => h.question),
         job.language,
       );
-    outgoing.customerText = [question, ...history.map((h) => h.question)].join('\n');
+    outgoing.customerText = [...history.map((h) => h.question), question].join('\n');
+    // The customer's PIN, worked out ONCE for this reply (the thread's newest, else the saved one): the answer and the last
+    // outgoing check both use this value, nothing re-derives it from joined text.
+    outgoing.pin = customerPinOf([...history.map((h) => h.question), question]) ?? savedPin;
     const turns: AnswerTurn[] = [
       ...history.flatMap((h): AnswerTurn[] => [
         // An earlier tapped row is shown to the model as the product's words, not our row code.
@@ -446,6 +451,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         locale: style === 'hi' ? 'hi' : job.language,
         pincode: null,
         userId,
+        pin: outgoing.pin,
         dailyKey: userId ?? key,
         partnerRoles: [],
         navRoles: userId ? ['customer'] : [],
@@ -483,7 +489,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     // A part nobody could match (founder 2026-12-15): the reply, then the website link (its search has results), then the
     // sign-up line when it may go, with that same page as its `next`. A second miss: the link and the way to a person.
     outgoing.pinReplacement = r.pinReplacement ?? null;
-    outgoing.onOrder = r.onOrder ?? false;
+    outgoing.onOrder = r.onOrder ?? null;
     outgoing.hasProducts = productListRows(r.cards).length > 0 || r.cards.length > 0;
     if (r.unmatched) {
       const u = r.unmatched;
