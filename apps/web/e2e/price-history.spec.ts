@@ -149,13 +149,17 @@ test.describe('behaviour (computer, English)', () => {
     page,
   }) => {
     await page.goto('/en/shop/audit-sizes');
-    const add = page.getByRole('button', { name: /add to cart/i }).first();
     await expect(page.getByRole('button', { name: 'Price history' })).toBeVisible();
     await expect(page.getByText('Lowest price in the last 30 days')).toBeVisible();
-    const top = () => add.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-    const y0 = await top();
+    // The footprint of the link row (the element right after "Price includes GST") is the same 44 px whether it holds
+    // the link and the line, the link alone, or nothing but the reserved space. Other differences between sizes
+    // (their own price, save and delivery lines) are not the link's doing.
+    const row = page.getByText('Price includes GST').locator('xpath=following-sibling::*[1]');
+    const rowHeight = () => row.evaluate((el) => el.getBoundingClientRect().height);
+    expect(await rowHeight()).toBe(44);
     await page.getByRole('radio', { name: /900 ml/ }).check({ force: true });
     await expect(page.getByText('Lowest price in the last 30 days')).toHaveCount(0);
+    expect(await rowHeight()).toBe(44);
     await page.getByRole('button', { name: 'Price history' }).click();
     await expect(page.getByRole('dialog').getByTestId('price-history-sentence')).toHaveText(
       'Same price for the last 30 days',
@@ -163,7 +167,7 @@ test.describe('behaviour (computer, English)', () => {
     await page.keyboard.press('Escape');
     await page.getByRole('radio', { name: /1 L/ }).check({ force: true });
     await expect(page.getByRole('button', { name: 'Price history' })).toHaveCount(0);
-    expect(Math.abs((await top()) - y0)).toBeLessThan(1);
+    expect(await rowHeight()).toBe(44);
   });
 
   test('a size whose history price differs from the price on the page shows the link but no lowest line', async ({
