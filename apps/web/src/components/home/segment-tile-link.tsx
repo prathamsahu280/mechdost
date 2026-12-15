@@ -1,7 +1,6 @@
 'use client';
 
 import NextLink from 'next/link';
-import { INTENT } from '@/lib/intent-link';
 import type { ReactNode } from 'react';
 import type { VehicleSegment } from '@mechdost/shared/vehicle-segments';
 import { track } from '@/lib/analytics';
@@ -21,7 +20,8 @@ export function SegmentTileLink({
 }) {
   return (
     <NextLink
-      {...INTENT}
+      prefetch={false}
+      data-prefetch="intent"
       href={href}
       className={className}
       onClick={() => {

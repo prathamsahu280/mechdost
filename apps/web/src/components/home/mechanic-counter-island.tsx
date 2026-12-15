@@ -10,7 +10,6 @@ import {
   Star,
 } from 'lucide-react';
 import Link from 'next/link';
-import { INTENT } from '@/lib/intent-link';
 import { useEffect, useRef, useState } from 'react';
 import { useSession } from '@/demo/session-state';
 import { LevelEmblem } from '@/components/site/level-emblem';
@@ -249,7 +248,8 @@ export function MechanicCounterIsland({
           </div>
         </div>
         <Link
-          {...INTENT}
+          prefetch={false}
+          data-prefetch="intent"
           href={hrefs.network}
           data-track="home_mx_join"
           className={`${PRIMARY} max-tab:w-full`}
@@ -325,7 +325,8 @@ export function MechanicCounterIsland({
                       </span>
                     ) : null}
                     <Link
-                      {...INTENT}
+                      prefetch={false}
+                      data-prefetch="intent"
                       href={hrefs.leaderboard}
                       data-track="home_mx_leaderboard"
                       className={LINK}
@@ -344,7 +345,8 @@ export function MechanicCounterIsland({
           </div>
         </div>
         <Link
-          {...INTENT}
+          prefetch={false}
+          data-prefetch="intent"
           href={hrefs.network}
           data-track="home_mx_open_network"
           className={`${PRIMARY} max-tab:w-full`}
@@ -371,7 +373,8 @@ export function MechanicCounterIsland({
               {member.jobs.items.map((j) => (
                 <li key={j.code} className="min-w-0">
                   <Link
-                    {...INTENT}
+                    prefetch={false}
+                    data-prefetch="intent"
                     href={`${hrefs.jobs}/${encodeURIComponent(j.code)}`}
                     data-track="home_mx_job"
                     className={ROW_LINK}
@@ -393,7 +396,13 @@ export function MechanicCounterIsland({
               ))}
             </ul>
           )}
-          <Link {...INTENT} href={hrefs.jobs} data-track="home_mx_jobs_all" className={MORE_LINK}>
+          <Link
+            prefetch={false}
+            data-prefetch="intent"
+            href={hrefs.jobs}
+            data-track="home_mx_jobs_all"
+            className={MORE_LINK}
+          >
             {copy.jobsAll}
             <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
           </Link>
@@ -420,7 +429,13 @@ export function MechanicCounterIsland({
               })}
             </p>
           )}
-          <Link {...INTENT} href={hrefs.ask} data-track="home_mx_questions" className={MORE_LINK}>
+          <Link
+            prefetch={false}
+            data-prefetch="intent"
+            href={hrefs.ask}
+            data-track="home_mx_questions"
+            className={MORE_LINK}
+          >
             {copy.questionsOpen}
             <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
           </Link>
@@ -435,13 +450,25 @@ export function MechanicCounterIsland({
           </h3>
           <ul className="mt-2 grid gap-0.5">
             <li>
-              <Link {...INTENT} href={hrefs.shop} data-track="home_mx_shop" className={NAV_ROW}>
+              <Link
+                prefetch={false}
+                data-prefetch="intent"
+                href={hrefs.shop}
+                data-track="home_mx_shop"
+                className={NAV_ROW}
+              >
                 {copy.partsShop}
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-white/70" />
               </Link>
             </li>
             <li>
-              <Link {...INTENT} href={hrefs.orders} data-track="home_mx_orders" className={NAV_ROW}>
+              <Link
+                prefetch={false}
+                data-prefetch="intent"
+                href={hrefs.orders}
+                data-track="home_mx_orders"
+                className={NAV_ROW}
+              >
                 {copy.partsOrders}
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-white/70" />
               </Link>
@@ -449,7 +476,8 @@ export function MechanicCounterIsland({
             {roadsideOn ? (
               <li>
                 <Link
-                  {...INTENT}
+                  prefetch={false}
+                  data-prefetch="intent"
                   href={hrefs.roadsideJobs}
                   data-track="home_mx_roadside_jobs"
                   className={NAV_ROW}
@@ -461,7 +489,13 @@ export function MechanicCounterIsland({
             ) : null}
             {hrefs.bulk ? (
               <li>
-                <Link {...INTENT} href={hrefs.bulk} data-track="home_mx_bulk" className={NAV_ROW}>
+                <Link
+                  prefetch={false}
+                  data-prefetch="intent"
+                  href={hrefs.bulk}
+                  data-track="home_mx_bulk"
+                  className={NAV_ROW}
+                >
                   {copy.partsBulk}
                   <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-white/70" />
                 </Link>

@@ -25,6 +25,12 @@ export function writeSignedInHint(on: boolean): void {
  */
 export const USTAAD_READER_HINT = 'md-ustaad-reader';
 
+/** Drops the guess (every sign-in and sign-out): one short line, so the code that runs on every page stays small. */
+export function clearUstaadReaderHint(): void {
+  if (typeof document !== 'undefined')
+    document.cookie = `${USTAAD_READER_HINT}=; path=/; max-age=0; samesite=lax; secure`;
+}
+
 export function writeUstaadReaderHint(on: boolean): void {
   if (typeof document === 'undefined') return;
   document.cookie = on

@@ -27,7 +27,7 @@ describe('links prefetch on intent', () => {
       'components/home/segment-tile-link.tsx',
       'components/catalogue/compare-tray.tsx',
     ])
-      expect(read(f), f).toContain('{...INTENT}');
+      expect(read(f), f).toContain('data-prefetch="intent"');
     expect(read('app/[locale]/layout.tsx')).toContain('<IntentPrefetchLoader />');
   });
 
