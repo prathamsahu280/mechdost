@@ -316,6 +316,55 @@ describe('photo lookup on WhatsApp', () => {
     expect(x.reads.map((r) => r.tier)).toEqual(['fast', 'strong']);
   });
 
+  const unreadable = {
+    ...clearRead,
+    brand: null,
+    partNumbers: [],
+    legibleText: ['XY'],
+    quality: 'partial' as const,
+    confidence: 0.4,
+  };
+
+  it('an unmatched photo: never a bare "no"; a guest gets the website link and an invite; a member only the link', async () => {
+    const g = await setup({ reads: [unreadable] });
+    await setting(g.t, 'whatsapp.ai_sales_mode', true);
+    await g.deliver(g.phone());
+    await g.tick();
+    const body = g.sent[0]!.body;
+    expect(body).toContain("I couldn't find that exact part from the photo yet");
+    expect(body).not.toMatch(/could not match|not in our catalogue|we don't have/iu);
+    expect(body).toContain('More options on the website: https://mechdost.com/shop?utm_source=whatsapp');
+    expect(body).toContain('Register free to search the whole catalogue');
+    expect(body).toContain('login?next=%2Fshop');
+    const ev = JSON.stringify(await g.db.select().from(events));
+    expect(ev).toContain('assistant_part_unmatched');
+    const member = g.phone();
+    await g.db
+      .insert(s.users)
+      .values({ firebaseUid: `fb-photo-member-${member}`, phone: `+${member}`, phoneVerifiedAt: new Date() });
+    await g.deliver(member);
+    await g.tick();
+    const mb = g.sent[1]!.body;
+    expect(mb).toContain('More options on the website');
+    expect(mb).not.toContain('utm_content=signup');
+    await setting(g.t, 'whatsapp.ai_sales_mode', false);
+  });
+
+  it('a second unmatched photo in the conversation: the website and the way to a person, no invite, no loop', async () => {
+    const x = await setup({ reads: [unreadable] });
+    await setting(x.t, 'whatsapp.ai_sales_mode', true);
+    const from = x.phone();
+    await x.deliver(from);
+    await x.tick();
+    await x.deliver(from);
+    await x.tick(new Date(Date.now() + 5_000));
+    const second = x.sent[1]!.body;
+    expect(second).toContain('More options on the website');
+    expect(second).toMatch(/agent|call MechDost/u);
+    expect(second).not.toContain('utm_content=signup');
+    await setting(x.t, 'whatsapp.ai_sales_mode', false);
+  });
+
   it('a photo that is not an auto part gets a polite refusal and never searches the catalogue', async () => {
     const x = await setup({
       reads: [

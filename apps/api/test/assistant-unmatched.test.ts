@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { guessPartKind } from '../src/assistant/part-kind';
 import {
+  admitsMiss,
   claimsPart,
   flatDenial,
   guardUnmatchedReply,
@@ -76,6 +77,45 @@ describe('the honesty check on the words of a missed part', () => {
       expect(flatDenial(out)).toBe(false);
       expect(claimsPart(out)).toBe(false);
     }
+  });
+});
+
+describe('a model reply that admits the miss in its own words', () => {
+  it.each([
+    "I couldn't find 6309-2RS in our catalogue.",
+    'This number is not in the MechDost catalogue.',
+    '12N7 battery mere search mein nahi mili.',
+    'Ye exact part abhi catalogue mein nahi mila.',
+    'यह पार्ट हमारे कैटलॉग में नहीं है।',
+  ])('"%s" is a flat denial', (t) => {
+    expect(flatDenial(t)).toBe(true);
+  });
+  it('admitsMiss sees "could not find" in three languages but not a found product', () => {
+    expect(admitsMiss("I couldn't find an exact 40B20L.")).toBe(true);
+    expect(admitsMiss('Abhi ye exact wala nahi mila.')).toBe(true);
+    expect(admitsMiss('The closest Exide match I found is the Mileage 35Ah.')).toBe(true);
+    expect(admitsMiss('यह मुझे अभी नहीं मिला।')).toBe(true);
+    expect(admitsMiss('The Exide Mileage 35Ah is Rs 4,321 and available to order.')).toBe(false);
+  });
+  it('only the denying sentence goes: the useful rest and the question stay', () => {
+    const out = guardUnmatchedReply(
+      "I couldn't find 6309-2RS in our catalogue. The closest is SKF 6204, but it is a different size, so please check it fits. Which model year is your Splendor?",
+      'en',
+      { guess: null, nearShown: true, savedVehicle: null },
+    );
+    expect(out).toBe(
+      "I couldn't find that exact one yet. The closest is SKF 6204, but it is a different size, so please check it fits. Which model year is your Splendor?",
+    );
+  });
+  it('Hinglish keeps its own words around the dropped sentence', () => {
+    const out = guardUnmatchedReply(
+      'Hi Asha, 12N7 battery mere search mein nahi mili. Kya aap Activa ke liye dhoondh rahe hain?',
+      'hinglish',
+      { guess: null, nearShown: false, savedVehicle: 'Honda Activa' },
+    );
+    expect(out).toContain('Ye exact wala abhi mujhe nahi mila.');
+    expect(out).toContain('Kya aap Activa ke liye dhoondh rahe hain?');
+    expect(out).not.toContain('search mein nahi');
   });
 });
 

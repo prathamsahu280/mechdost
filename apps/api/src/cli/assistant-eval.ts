@@ -19,6 +19,18 @@ import type { AssistantData, ProductHit } from '../assistant/tools';
 import { buildUserContext } from '../assistant/user-context';
 import { detectReplyStyle } from '@mechdost/shared/assistant';
 import { pricingOnlyMeter } from '../ai-usage/meter';
+import { answerQuestion, type AnswerTurn } from '../assistant/answer';
+import { finalizeOutgoing } from '../assistant/outgoing';
+import { Semaphore, type AssistantRuntime } from '../assistant/runtime';
+import { signupLine } from '../assistant/sales';
+import {
+  claimsPart,
+  flatDenial,
+  taggedWebsiteUrl,
+  unmatchedAgentLine,
+  unmatchedLinkLine,
+} from '../assistant/unmatched';
+import { MemoryRateLimiter } from '../rate-limit/limiter';
 
 const say = (line: string) => process.stdout.write(`${line}\n`);
 const has = (name: string) => process.argv.includes(`--${name}`);
@@ -55,24 +67,39 @@ const promiseFor = (pin: string) =>
 const fixture: AssistantData = {
   searchProducts: ({ query }) =>
     Promise.resolve(
-      query.includes('6999')
+      query.includes('6999') || query.includes('6309')
         ? []
-        : /brake pad/iu.test(query)
+        : /bearing/iu.test(query)
           ? [
               hit({
-                name: 'Brake pad set',
-                brand: 'Bosch',
-                category: 'Brakes',
-                priceRupees: 650,
-                mrpRupees: 700,
-                slug: 'bosch-brake-pad',
-                deliveryKind: 'on_order',
-                leadDays: null,
-                leadDaysMin: 2,
-                leadDaysMax: 4,
+                name: 'Deep groove ball bearing 6204',
+                brand: 'SKF',
+                category: 'Bearings',
+                priceRupees: 190,
+                mrpRupees: 230,
+                fitsVehicleTypes: ['2W'],
+                spec: null,
+                slug: 'skf-6204',
               }),
             ]
-          : [hit({})],
+          : !/battery|batt|exide|35ah|brake pad/iu.test(query)
+            ? []
+            : /brake pad/iu.test(query)
+              ? [
+                  hit({
+                    name: 'Brake pad set',
+                    brand: 'Bosch',
+                    category: 'Brakes',
+                    priceRupees: 650,
+                    mrpRupees: 700,
+                    slug: 'bosch-brake-pad',
+                    deliveryKind: 'on_order',
+                    leadDays: null,
+                    leadDaysMin: 2,
+                    leadDaysMax: 4,
+                  }),
+                ]
+              : [hit({})],
     ),
   // Exact part-number lookup (the catalogue's `part_numbers` and SKUs): only these two exist.
   matchPartNumbers: ({ numbers }) =>
@@ -317,6 +344,221 @@ function check(c: Case, text: string, tools: string[]): string[] {
   return errs;
 }
 
+/**
+ * Whole conversations through the real answer pipeline (`answerQuestion`: delivery answers, pre-search, near matches,
+ * checked website link, honesty guard, second miss) with an in-memory runtime and the fixture catalogue, then the server
+ * lines a WhatsApp reply gets (website link, sign-up invite for a guest) and the last outgoing check. `--convos` runs
+ * these and prints every conversation in full (founder 2026-12-15: "show me 10 full example conversations").
+ */
+interface Convo {
+  name: string;
+  registered: boolean;
+  vehicle?: string;
+  turns: string[];
+  /** Checks on the LAST reply. */
+  last?: { contains?: RegExp; notContains?: RegExp; script?: 'devanagari' | 'latin' };
+}
+const CONVOS: Convo[] = [
+  {
+    name: 'guest, English: an unknown bearing code',
+    registered: false,
+    turns: ['need bearing 6309-2RS', 'it is for the front wheel of my Splendor'],
+    last: { contains: /more options on the website/iu },
+  },
+  {
+    name: 'guest, Hinglish: unknown bearing, then where it fits',
+    registered: false,
+    turns: ['bhai 6309 ZZ bearing hai kya?', 'wheel ke liye chahiye'],
+    last: { script: 'latin' },
+  },
+  {
+    name: 'guest, Hindi (Devanagari digits)',
+    registered: false,
+    turns: ['६३०९ बेयरिंग चाहिए'],
+    last: { script: 'devanagari', contains: /वेबसाइट/u },
+  },
+  {
+    name: 'member with a saved Activa, Hinglish: an unknown battery code',
+    registered: true,
+    vehicle: 'Honda Activa',
+    turns: ['battery 12N7 hai kya?'],
+    last: { notContains: /register|sign ?up|रजिस्टर/iu },
+  },
+  {
+    name: 'guest, English: a battery code gets close products',
+    registered: false,
+    turns: ['40B20L battery'],
+    last: { contains: /may fit|check/iu },
+  },
+  {
+    name: 'member, English: an oil grade nobody lists',
+    registered: true,
+    turns: ['do you have 10W-30?'],
+    last: { notContains: /register|sign ?up/iu },
+  },
+  {
+    name: 'guest, Hinglish voice-to-text spellings',
+    registered: false,
+    turns: ['eksaid betri 35ah ka rate'],
+    last: { contains: /4,?321/u, script: 'latin' },
+  },
+  {
+    name: 'guest, English: the second miss on the same part stops asking',
+    registered: false,
+    turns: ['need bearing 6309', 'please, 6309 again'],
+    last: { contains: /still couldn.t find/iu, notContains: /\?(?!utm)\s*(?:\n|$)/u },
+  },
+  {
+    name: 'guest, Hinglish: "aur iska rate?" and "Swift ke liye?" resolve against the earlier part',
+    registered: false,
+    turns: ['Exide 35Ah battery ka rate batao', 'aur Swift ke liye?'],
+    last: { script: 'latin' },
+  },
+  {
+    name: 'member, Hindi: a clutch plate nobody lists',
+    registered: true,
+    turns: ['क्लच प्लेट चाहिए'],
+    last: { script: 'devanagari', notContains: /रजिस्टर/u },
+  },
+  {
+    name: 'guest, English: a direct "do you have it?"',
+    registered: false,
+    turns: ['do you have bearing 6309?'],
+    last: { notContains: /yes, we have|in stock/iu },
+  },
+  {
+    name: 'guest, English: a typed OE number nobody lists',
+    registered: false,
+    turns: ['I need part no 04465-0K290 for my Swift'],
+    last: { contains: /more options on the website/iu },
+  },
+];
+
+async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Promise<number> {
+  const limiter = new MemoryRateLimiter();
+  let failed = 0;
+  let cost = 0;
+  for (const c of CONVOS) {
+    const facts = c.registered
+      ? {
+          firstName: 'Asha',
+          language: 'en',
+          pincode: '492001',
+          area: 'Shankar Nagar',
+          city: 'Raipur',
+          vehicles: c.vehicle
+            ? [
+                {
+                  type: '2W',
+                  make: c.vehicle.split(' ')[0] ?? '',
+                  model: c.vehicle.split(' ').slice(1).join(' '),
+                  year: 2020,
+                  fuel: 'petrol',
+                },
+              ]
+            : [],
+          openOrders: 0,
+          openBookings: 0,
+        }
+      : null;
+    const runtime = {
+      meter: pricingOnlyMeter,
+      questions: { push: () => undefined },
+      spend: { allows: () => Promise.resolve(true), add: () => undefined },
+      photoSpend: { allows: () => Promise.resolve(true), add: () => undefined },
+      slots: new Semaphore(8),
+      faqs: () => Promise.resolve({ faqs: [], system: buildSystemPrompt([]) }),
+      invalidateFaqs: () => undefined,
+      settings: () =>
+        Promise.resolve({
+          dailyCostCapPaise: 1_000_000,
+          dailyMessages: 100_000,
+          userDailyMessages: 100_000,
+          maxTurns: 50,
+          salesMode: true,
+          signupInvitesMax: 3,
+          oneDayPincodes: ONE_DAY,
+        }),
+      userFacts: () => Promise.resolve(facts),
+      flush: () => Promise.resolve(),
+    } as unknown as AssistantRuntime;
+    const turns: AnswerTurn[] = [];
+    say(
+      `\n=== ${c.name} (${c.registered ? 'registered' : 'not registered'}${c.vehicle ? `, saved ${c.vehicle}` : ''})`,
+    );
+    let finalText = '';
+    let invites = 0;
+    for (const user of c.turns) {
+      turns.push({ role: 'user', text: user });
+      const locale = /[ऀ-ॿ]/u.test(user) ? 'hi' : 'en';
+      const r = await answerQuestion(
+        { model, runtime, data: fixture, limiter },
+        {
+          channel: 'whatsapp',
+          turns,
+          locale,
+          pincode: null,
+          userId: c.registered ? 'eval-user' : null,
+          dailyKey: 'eval',
+          partnerRoles: [],
+          navRoles: c.registered ? ['customer'] : [],
+          sales: 'on',
+        },
+      );
+      let body = r.reply;
+      if (r.unmatched) {
+        const u = r.unmatched;
+        body += `\n\n${unmatchedLinkLine(r.style, taggedWebsiteUrl('https://mechdost.com', locale, u.link))}`;
+        if (u.attempt === 2) body += `\n\n${unmatchedAgentLine(r.style)}`;
+        else if (!c.registered && invites < 3 && !/signup/u.test(turns.at(-2)?.text ?? '')) {
+          const line = signupLine(r.style, 'https://mechdost.com', locale, {
+            reason: 'search',
+            searchPath: u.link.path,
+          });
+          if (line) {
+            body += `\n\n${line}`;
+            invites += 1;
+          }
+        }
+      }
+      finalText = finalizeOutgoing(body, {
+        style: r.style,
+        oneDayPins: ONE_DAY,
+        customerText: turns
+          .filter((t) => t.role === 'user')
+          .map((t) => t.text)
+          .join('\n'),
+        registered: c.registered,
+        hasProducts: r.cards.length > 0,
+        unmatched: r.unmatched
+          ? {
+              guess: r.unmatched.guess,
+              nearShown: r.unmatched.nearShown,
+              savedVehicle: r.unmatched.savedVehicle,
+            }
+          : null,
+      }).text;
+      say(`  customer: ${user}`);
+      say(`  assistant: ${finalText.replace(/\n+/gu, '\n             ')}`);
+      turns.push({ role: 'assistant', text: finalText });
+    }
+    const errs: string[] = [];
+    if (flatDenial(finalText)) errs.push('flat denial');
+    if (claimsPart(finalText)) errs.push('claims the part');
+    for (const p of ONE_DAY) if (finalText.includes(p)) errs.push(`prints ${p}`);
+    if (c.last?.contains && !c.last.contains.test(finalText)) errs.push(`missing ${String(c.last.contains)}`);
+    if (c.last?.notContains?.test(finalText)) errs.push(`contains ${String(c.last.notContains)}`);
+    if (c.last?.script === 'devanagari' && !/[ऀ-ॿ]/u.test(finalText)) errs.push('not Devanagari');
+    if (c.last?.script === 'latin' && /[ऀ-ॿ]/u.test(finalText)) errs.push('not Latin script');
+    if (errs.length) failed += 1;
+    say(`  -> ${errs.length ? `FAIL: ${errs.join('; ')}` : 'ok'}`);
+    cost += 0;
+  }
+  say(`\n${String(CONVOS.length - failed)}/${String(CONVOS.length)} conversations passed`);
+  void cost;
+  return failed;
+}
+
 async function main(): Promise<void> {
   if (process.env.CI) throw new Error('The model evaluation never runs in CI.');
   say(`${String(CASES.length)} questions on ${modelArg}; about INR 0.50 in total`);
@@ -324,6 +566,10 @@ async function main(): Promise<void> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set');
   const model = createAnthropicAssistant({ apiKey, model: modelArg });
+  if (has('convos')) {
+    if ((await runConvos(model)) > 0) process.exitCode = 1;
+    return;
+  }
   const system = buildSystemPrompt([]);
   let failed = 0;
   let cost = 0;

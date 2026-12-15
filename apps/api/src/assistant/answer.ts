@@ -31,6 +31,9 @@ import { asksDelivery, deliveryReply, pincodeIn, type DeliveryKind } from './del
 import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
 import { partNumberCandidates } from './part-numbers';
 import {
+  admitsMiss,
+  claimsPart,
+  flatDenial,
   guardUnmatchedReply,
   isSecondMiss,
   nearMatches,
@@ -525,10 +528,44 @@ catalogue already searched for this message (search_products result; call search
           : null;
     // Whatever the model wrote, the admin's 1-day PIN list is never printed (founder 2026-12-15).
     const found = r.cards.length > 0 || (pre?.cards.length ?? 0) > 0;
-    const missed = miss !== null && !found && !marked && r.outcome !== 'refused';
+    // The model found something related but said it is not the part ("this number is not in the catalogue"): that is a miss
+    // too (eval 2026-12-15): the related products become "these may fit", the words and the website link are the miss's.
+    const denies =
+      productQuery !== null &&
+      !marked &&
+      r.outcome === 'answer' &&
+      (flatDenial(answerText) || claimsPart(answerText) || admitsMiss(answerText));
+    if (miss === null && denies) {
+      const guess = guessPartKind(last);
+      miss = {
+        guess,
+        hint: categoryHintOf(productQuery),
+        second: false,
+        near: [],
+        link: await websiteLink(deps.data, ctx, {
+          query: productQuery,
+          guess,
+          categoryHint: categoryHintOf(productQuery),
+        }).catch((): WebsiteLink => ({ path: '/shop', kind: 'shop' })),
+        saved: facts?.vehicles[0]
+          ? `${facts.vehicles[0].make} ${facts.vehicles[0].model}`.slice(0, 40)
+          : null,
+      };
+    }
+    const missed = miss !== null && (!found || denies) && !marked && r.outcome !== 'refused';
+    const nearCards: AssistantCard[] = !missed
+      ? []
+      : (miss?.near.length ?? 0) > 0
+        ? (miss?.near ?? []).map((h) => ({
+            kind: 'product' as const,
+            title: productCardTitle(h.brand, h.name),
+            subtitle: cardSubtitle(h),
+            href: ctx.path(`/shop/${h.slug}`),
+          }))
+        : (r.cards.length > 0 ? r.cards : (pre?.cards ?? [])).slice(0, 3);
     const missInput = {
       guess: miss?.guess ?? null,
-      nearShown: (miss?.near.length ?? 0) > 0,
+      nearShown: nearCards.length > 0,
       savedVehicle: miss?.saved ?? null,
     };
     const reply = missed
@@ -551,16 +588,7 @@ catalogue already searched for this message (search_products result; call search
       model: r.model,
       channel: input.channel,
     });
-    const allCards = missed
-      ? (miss?.near ?? []).map((h) => ({
-          kind: 'product' as const,
-          title: productCardTitle(h.brand, h.name),
-          subtitle: cardSubtitle(h),
-          href: ctx.path(`/shop/${h.slug}`),
-        }))
-      : r.cards.length > 0
-        ? r.cards
-        : (pre?.cards ?? []);
+    const allCards = missed ? nearCards : r.cards.length > 0 ? r.cards : (pre?.cards ?? []);
     // Sales mode: a promotion the model searched for itself shows at most three products (founder 2026-12-14); a
     // product question the customer asked directly keeps its full list.
     const cards = input.sales === 'on' && productQuery === null ? allCards.slice(0, 3) : allCards;
@@ -584,7 +612,7 @@ catalogue already searched for this message (search_products result; call search
       cards,
       links: [...(category ? [category] : []), ...(page?.links ?? [])],
       reply,
-      ...(missed && miss ? { unmatched: unmatchedOf(last, miss, 1) } : {}),
+      ...(missed && miss ? { unmatched: unmatchedOf(last, miss, 1, nearCards.length > 0) } : {}),
       ...(productQuery !== null
         ? { listBrand: namedBrands(last)[0] ?? null, listCategory: categoryOfSearch(productQuery) }
         : {}),
@@ -616,12 +644,17 @@ interface Miss {
 }
 
 /** The codes of a miss (no part number, no words of the customer): the event and the link text read these only. */
-function unmatchedOf(last: string, miss: Miss, attempt: 1 | 2): NonNullable<AnswerResult['unmatched']> {
+function unmatchedOf(
+  last: string,
+  miss: Miss,
+  attempt: 1 | 2,
+  nearShown = miss.near.length > 0,
+): NonNullable<AnswerResult['unmatched']> {
   return {
     kind: miss.guess || partNumberCandidates(last).numbers.length > 0 ? 'number' : 'name',
     category: miss.guess?.category ?? miss.hint ?? 'none',
     attempt,
-    nearShown: miss.near.length > 0,
+    nearShown,
     link: miss.link,
     guess: miss.guess,
     savedVehicle: miss.saved,
@@ -653,11 +686,16 @@ const FOLLOW_UP_CUE =
  * "remember the conversation"). Null = not a product question.
  */
 export function productQueryOf(last: string, turns: readonly AnswerTurn[]): string | null {
+  const q = productQueryRaw(normaliseSpoken(last), turns);
+  return q === null ? null : normaliseSpoken(q);
+}
+
+function productQueryRaw(last: string, turns: readonly AnswerTurn[]): string | null {
   if (looksLikeProductQuery(last))
     return partNumberCandidates(last).numbers.length > 0
       ? last.slice(0, 120)
       : productSearchWords(last) || last.slice(0, 120);
-  if (asksDelivery(last) || last.trim().split(/\s+/u).length > 7 || !FOLLOW_UP_CUE.test(last)) return null;
+  if (asksDelivery(last) || last.trim().split(/\s+/u).length > 12 || !FOLLOW_UP_CUE.test(last)) return null;
   const earlier = turns
     .slice(0, -1)
     .filter((m) => m.role === 'user')

@@ -1484,3 +1484,20 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
 - **Q-RAIPUR-4 (Check, P2) Are Castrol and SKF in the live catalogue?** The page names them. The importers cover Exide, Amaron, Tata Green, CEAT, MRF, Apollo, HP, BPCL and Servo; Castrol and SKF exist only in the demo seed (checked in the repo, not the live database). Built default: names stay as written.
 - **Q-RAIPUR-5 (Check, P2) "20 साल का डिस्ट्रीब्यूशन अनुभव" / "20 years of distribution experience".** Your claim; confirm it is accurate and may be published. Also: the Ustaad Adda button opens `/ustaad`, which shows the blurred preview until `ustaad.access` is `open` (Admin setting): check the setting before sharing the link.
 - **Q-PHOTO-TEST (Reminder, P1) Test the WhatsApp photo lookup.** Built and switched on by default (founder 2026-12-14). Please send the photos listed in `docs/progress.md` (2026-12-15) from a phone and tell me what felt wrong. Safe default meanwhile: leave it on; set `whatsapp.ai_photo_lookup` off in Admin -> Settings to return to "please type your question". Related: Q-PHOTO-6 (100-150 real mechanic photos with the correct SKU for a fair eval) and Q-PHOTO-7 (OE / cross-reference numbers for bearings, filters and pads).
+
+## WhatsApp unmatched parts (builder, 2026-12-15)
+
+- **Q-WA-UNMATCHED-1 (Decision, P2) Let staff see which parts people ask for and we lack?** Not built (your instruction). Proposal: a nightly
+  roll-up in Admin → Catalogue ("Asked for, not found") counting, per day and per city, how many times each **normalised part number from the
+  recogniser** (upper-case letters and digits, never any other word the customer wrote) was asked and missed. Privacy handling it needs before
+  it is built: (1) only numbers the recogniser accepts, which already rejects phone, Aadhaar-style, registration, GSTIN, e-mail and UPI shapes;
+  (2) a minimum of 3 different customers before a number is shown, so one customer's own code is never visible alone; (3) no phone, user id,
+  thread or message in the row, only `(day, city, number, count)`; (4) the number is dropped after 90 days; (5) a DPDP notice line on the
+  privacy page ("we count which part numbers are asked for"), and consent per purpose if it is ever tied to a person. Today the event
+  `assistant_part_unmatched` carries codes only (kind, guessed category, attempt, near products shown) and never the number. Say yes and I build it.
+- **Q-WA-UNMATCHED-2 (Info, P3) A "request this part" feature does not exist.** The nearest real features are Bulk quotes (needs at least
+  `quotes.min_units` units, so a single unlisted part cannot go through it) and support tickets (a person answers, but a ticket is a support
+  matter, not a catalogue request). So the bot never promises a callback or that we can get the part. If you want a one-part request form
+  (name the part and vehicle, a person replies within a day), say so and it becomes a spec.
+- **Q-WA-MODEL-1 (Info, P3) Stronger model for part questions?** Not switched on. See progress.md 2026-12-15: the eval result and the cost
+  per 1,000 messages are there for you to decide.

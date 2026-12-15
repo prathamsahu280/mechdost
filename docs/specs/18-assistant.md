@@ -548,6 +548,48 @@ is written; nothing is invented. A part-number sheet import is still a later ste
   `signin-landing`, `admin-api-views`. Model eval `eval:assistant`: 43 cases (part numbers, delivery in three languages, PIN in
   and out of the list, on-order delivery, registered vs unregistered, registering mid-conversation, decline, complaint).
 
+### A part nobody could match (2026-12-15, founder: "not instantly deny but rather try and workaround it and get the customer to register and then search on the website"; "make it smart")
+
+Replaces "If it isn't in the catalogue, say so plainly" (A3). When a typed number, part name or photo finds no exact match the reply is
+never a bare "we don't have it" or "not in our catalogue", and never says or implies we have the part, can get it or will call back.
+
+1. **Try first, in code** (`unmatched.ts`). `nearQueries` / `nearMatches`: the number without its prefix or suffix ("6203-2RS" to
+   "6203"), spoken spellings fixed (`normaliseSpoken`: "eksaid betri" to "exide battery", "breakpad", "moblil"), the part type alone, the
+   brand alone (a named brand never shows another brand's product). Up to 3 close products are shown as "these may fit, please check",
+   never as a match. If the model found related products but said the part itself is not there, those become the near matches.
+2. **Guess the kind of part, and say it is a guess** (`part-kind.ts`, one typed list with tests): 60xx/62xx/63xx with 2RS, ZZ, Z, C3 suffixes
+   = ball bearing; 10W-30, 20W-40 = oil grade; 90/90-17, 185/65 R15 = tyre size; 40B20L, 55D23L, DIN55, XLTZ5, ETZ4, NS40 = battery code.
+   The model is told the guess and that it must never state fitment, interchange or a vehicle for a number.
+3. **One narrowing question** (bearing: where it is fitted; oil: petrol, diesel or bike and the pack; tyre or battery: vehicle and model;
+   with a saved vehicle: "Is it for your Honda Activa?"), never something already said in the conversation: the model reads the thread and
+   is given the codes remembered from it (`rememberedOf`). Follow-ups resolve against the earlier part ("aur iska rate?", "Swift ke
+   liye?", `productQueryOf`).
+4. **A way forward on the website.** `websiteLink` checks that the page has results: `/shop?q=<part number or catalogue words only>`,
+   else `/shop?category=<guessed category>`, else `/shop`; tagged `utm_content=product`, no tag about the part. Not registered: one more line
+   invites sign-up with a reason that fits ("Register free to search the whole catalogue on the website", reason `search`) and `next` = that
+   same page; skipped when the invite maximum is used, after a "no", or on a second miss. Registered: the link only, no invite, the saved vehicle used.
+5. **Second miss on the same part: no loop.** Compared in memory from the thread (`isSecondMiss`: an earlier reply carried the "More options
+   on the website" line and the customer message before it asks for the same thing): no model call, no question, the website link and
+   the way to a person (`type "agent"` when tickets are on, the call-us line when off).
+6. **Photos.** An unmatched photo gets the same: "I couldn't find that exact part from the photo yet. Please type the part name or number,
+   or tell me the vehicle and model", the website link, the invite for a guest, and the second-miss rule.
+7. **Honesty is enforced in code** (`guardUnmatchedReply`, then the last check below): flat denial or a claim of having the part is replaced
+   by the fixed sentence in the customer's language. Asked directly "do you have it?" the answer is "I couldn't find that exact one yet", then the steps.
+8. **Privacy (security review 2026-12-15).** Nothing made from the customer's own words goes into an event, a log line, a stored field or the
+   website link. The recogniser rejects phone numbers (any grouping, +91, 0), 12-digit Aadhaar-style numbers, vehicle registrations
+   (CG04AB1234, "CG 04 AB 1234", BH series), GSTINs, e-mails and UPI ids before anything else. The search in the link is only a recognised
+   part number or the catalogue's own product words. Where a part number appears at all: the model prompt (as the customer wrote it,
+   already in the message), the reply text and link the customer receives, and in-memory second-miss detection. Not in `utm_*` tags,
+   events, logs or any new column. The event `assistant_part_unmatched {channel, kind: number|name|photo, category: bearings|lubricants|tyres|batteries|none,
+attempt: 1|2, nearShown}` holds codes only (spec 12).
+9. **The last outgoing check** (`outgoing.ts` `finalizeOutgoing`) is the one place every message passes last: WhatsApp `send` (normal
+   answer, missed part, product card and list text, photo reply, FAQ, sign-up line, delivery answer, hand-off) and the website chat reply.
+   It removes the sentences that print the admin's 1-day PIN list (any writing: spaces, dashes, ranges, Devanagari digits; the one PIN the
+   customer wrote may be repeated), claim stock, deny or claim an unmatched part, or invite a registered customer; an empty result is
+   replaced by a short fixed sentence in the same language. Tests: `assistant-outgoing.test.ts` plus one end-to-end test per path in `whatsapp-autoreply.test.ts`.
+10. **Eval.** `pnpm --filter @mechdost/api eval:assistant` (43 single questions) and `... eval:assistant --convos` (12 whole conversations through the real
+    answer pipeline with the fixture catalogue, printed in full).
+
 ## Photo lookup on WhatsApp (2026-12-14, founder: "build it and switch it on and remind me to test it once its done")
 
 A customer sends a photo of a part or its label on WhatsApp; the assistant reads the printed brand and number, looks it up

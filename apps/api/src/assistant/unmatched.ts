@@ -5,7 +5,7 @@ import { tagBotUrl } from '@mechdost/shared/utm';
 import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
 import { partNumberCandidates } from './part-numbers';
 import { productWordsIn } from './presearch';
-import { namedBrands } from './search-words';
+import { hitBrandSlug, namedBrands } from './search-words';
 import type { AssistantData, ProductHit, ToolContext } from './tools';
 
 /**
@@ -64,7 +64,9 @@ export async function nearMatches(
     const hits = await data
       .searchProducts({ query: q, vehicle: null, locale: ctx.locale, pincode: ctx.pincode })
       .catch((): ProductHit[] => []);
-    for (const h of hits) {
+    // A brand the customer named: only its products ever count as close (founder 2026-12-08).
+    const brands = namedBrands(normaliseSpoken(query));
+    for (const h of brands.length > 0 ? hits.filter((x) => brands.includes(hitBrandSlug(x) ?? '')) : hits) {
       if (seen.has(h.slug)) continue;
       seen.add(h.slug);
       out.push(h);
@@ -157,7 +159,7 @@ export const unmatchedLinkLine = (style: ReplyStyle, url: string): string =>
   t(style, 'srv_wa_unmatched_link').replace('{link}', url);
 
 const FLAT_DENIAL =
-  /\b(?:we|i)\s+(?:do\s*not|don'?t|dont)\s+have\b|\bnot\s+(?:in|available\s+in)\s+(?:our\s+)?(?:catalogue|catalog|stock|store|range)\b|\bout\s+of\s+stock\b|\bnot\s+available\b|\bno\s+such\s+(?:part|product)\b|\bnot\s+found\b|\bhamare\s+(?:paas|catalogue)\s+nahi\b|\bnahi\s+(?:hai|milega|milta)\b|नहीं\s+है|उपलब्ध\s+नहीं|नहीं\s+मिलेगा/iu;
+  /(?:could\s*n.?t|can.?t|cannot|could\s+not|did\s*n.?t)\s+find\b[^.?!]{0,70}\b(?:in|from)\s+(?:our|the)\s+(?:mechdost\s+)?(?:catalogue|catalog|range|store)\b|\bnot\s+(?:in|found\s+in)\s+(?:our|the)\s+(?:mechdost\s+)?(?:catalogue|catalog|stock|store|range)\b|(?:search|catalogue|catalog)\s+(?:mein|me)\s+nahi\b|कैटलॉग\s+में\s+नहीं|\b(?:we|i)\s+(?:do\s*not|don'?t|dont)\s+have\b|\bnot\s+(?:in|available\s+in)\s+(?:our\s+)?(?:catalogue|catalog|stock|store|range)\b|\bout\s+of\s+stock\b|\bnot\s+available\b|\bno\s+such\s+(?:part|product)\b|\bnot\s+found\b|\bhamare\s+(?:paas|catalogue)\s+nahi\b|\bnahi\s+(?:hai|milega|milta)\b|नहीं\s+है|उपलब्ध\s+नहीं|नहीं\s+मिलेगा/iu;
 const CLAIMS_PART =
   /\bwe\s+(?:do\s+)?have\s+(?:it|that|this|the)\b|\bit(?:\s+is|'s)\s+available\b|\bin\s+stock\b|\bwe\s+can\s+(?:get|arrange|order|source)\b|\bwill\s+(?:call|get\s+back|arrange)\b|\bhamare\s+paas\s+hai\b|\bmil\s+jayega\b|हमारे\s+पास\s+है|मिल\s+जाएगा|कॉल\s+करेंगे/iu;
 
@@ -177,11 +179,19 @@ export function guardUnmatchedReply(
   style: ReplyStyle,
   input: { guess: PartGuess | null; nearShown: boolean; savedVehicle: string | null },
 ): string {
-  const asks = /[?？]/u.test(text) || ASKS.test(text);
-  return text.trim() === '' || flatDenial(text) || claimsPart(text) || !asks
-    ? unmatchedFallback(style, input)
-    : text;
+  const sentences = text.trim() === '' ? [] : text.trim().split(/(?<=[.!?।])\s+/u);
+  const bad = (x: string) => flatDenial(x) || claimsPart(x);
+  const kept = sentences.filter((x) => !bad(x));
+  const asks = /[?？]/u.test(kept.join(' ')) || ASKS.test(kept.join(' '));
+  if (kept.length === 0 || !asks) return unmatchedFallback(style, input);
+  // Only the denying or claiming sentence goes; the honest first line takes its place and the useful rest stays.
+  return kept.length === sentences.length ? text : [t(style, 'srv_wa_unmatched_miss'), ...kept].join(' ');
 }
+
+/** The model's own words admit the miss ("I could not find ..."): the reply is a missed part even if related products were found. */
+const ADMITS_MISS =
+  /\b(?:could\s*n.?t|can.?t|cannot|could\s+not|did\s*n.?t|not\s+able\s+to)\s+find\b|\bnot\s+found\b|\b(?:closest|nearest)\s+(?:\w+\s+)?(?:match|one|option)\b|\bnahi\s+mil|नहीं\s+मिल/iu;
+export const admitsMiss = (text: string): boolean => ADMITS_MISS.test(text);
 
 /** The per-request context block that tells the model how to word a missed part (never in the cached prompt). */
 export function unmatchedContext(input: {
