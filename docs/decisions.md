@@ -7282,3 +7282,9 @@ Founder: "i do like this admin portal ui design u can directly ship it after its
 
 - The first nightly restart (02:30 IST) failed: `release.sh` always ran `docker compose pull`, and the registry login a deploy makes has expired by night ("unauthorized"). The live slot was never touched (site stayed up), but the swap did not happen, and the watchdog's auto-heal (which starts the same unit) would have failed the same way.
 - Fix: `docker compose pull --quiet --policy missing` (Compose v5): the image already on the server is used; a deploy's new tag is still pulled after its login. Proven on the server: missing-policy pull of the running tags → "Skipped, already present", exit 0; plain pull → unauthorized.
+
+## 2026-12-15 - Admin Option B: what the default view shows (release check)
+
+- The Services section opens on the part that needs attention (requests the workshop declined, with the count in the side tree and the header); every request is one tap away in "All service requests" (the 2026-11-14 UI review rule that the section lists every request stands: it is the part, not a default filter that hides it). Nothing that needs a decision is hidden: declined requests, requests to route and roadside dispatch show first. The demo `state-matrix` and the U4 test follow this (open the part; the home feed shows a row only when something waits, so the test seeds one pending price change).
+- A side-bar click in the admin starts the new section at the top of the page (the section header is sticky under the top bar), so the no-reload test asserts that the frame survives and the new section title is in view instead of a kept scroll offset.
+- Number fields in Settings and in the Ustaad settings show keyboard focus on their frame (border turns ink); native checkboxes and radios in the admin are 24 px.
