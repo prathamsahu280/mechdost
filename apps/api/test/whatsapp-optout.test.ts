@@ -63,12 +63,24 @@ const prefs = async (p: { headers: Record<string, string> }) => {
   expect(res.status).toBe(200);
   return NoticePreferencesViewDto.parse(await res.json());
 };
-const patch = (p: { headers: Record<string, string> }, body: unknown) =>
-  ctx.app.request('/v1/me/notification-preferences', {
+/**
+ * Choices are ordered by time (whole seconds when a Meta time is involved), and a Meta message made in the same second as an
+ * earlier choice is a tie (off wins). Real chats are seconds apart; the tests wait for the next second between steps.
+ */
+let lastSecond = 0;
+async function nextSecond() {
+  while (Math.floor(Date.now() / 1000) <= lastSecond) await new Promise((r) => setTimeout(r, 40));
+  lastSecond = Math.floor(Date.now() / 1000);
+}
+
+const patch = async (p: { headers: Record<string, string> }, body: unknown) => {
+  await nextSecond();
+  return ctx.app.request('/v1/me/notification-preferences', {
     method: 'PATCH',
     headers: p.headers,
     body: JSON.stringify(body),
   });
+};
 
 function batch(messages: { id: string; from: string; text: string; at?: number }[]) {
   return JSON.stringify({
@@ -102,6 +114,7 @@ const deliver = (body: string) =>
   });
 
 async function say(from: string, text: string, id = `wamid.OPT${String((wamid += 1))}`, at?: number) {
+  if (at === undefined) await nextSecond();
   expect((await deliver(batch([{ id, from, text, ...(at === undefined ? {} : { at }) }]))).status).toBe(200);
   return id;
 }
