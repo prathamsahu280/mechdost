@@ -17,7 +17,7 @@ import { IMG_FALLBACK_SCRIPT } from '@/lib/item-placeholder';
 import { Footer } from '@/components/site/footer';
 import { AnnouncementBar, Header } from '@/components/site/header';
 import { MobileTabBar } from '@/components/site/mobile-tab-bar';
-import { IntentPrefetch } from '@/components/site/intent-prefetch';
+import { IntentPrefetchLoader } from '@/components/site/intent-prefetch-loader';
 import { navIcon } from '@/components/site/nav-icons';
 import type { NavItem } from '@/components/site/nav-links';
 import { routing } from '@/i18n/routing';
@@ -279,7 +279,7 @@ export default async function LocaleLayout({
         </main>
         <Footer roadside={roadside.enabled} contact={contact} />
         <MobileTabBar label={tabs('label')} items={tabItems} />
-        <IntentPrefetch />
+        <IntentPrefetchLoader />
         {/*
           The compare tray floats on every page once something is picked (user 2026-11-13). Mounted here, outside
           the animated page wrapper, so no transform can pin it to the end of the page; renders nothing when empty.

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { feedTabOf } from '@/lib/ustaad/home-tab';
+import { bindSocialOwner } from '@/lib/ustaad/social-owner';
 import {
-  bindSocialOwner,
   FEED_KEY_PREFIX,
   forgetSocial,
   forgetSocialFeeds,

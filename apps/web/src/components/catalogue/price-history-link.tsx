@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { isLowestIn30Days, type PriceRecord } from '@mechdost/shared/price-history';
 import type { PriceHistoryResponse } from '@mechdost/shared/price-history-api';
 import type { PriceHistoryPanelProps } from './price-history-panel';
-import { fetchPriceHistoryClient } from '@/lib/catalogue/price-history-client';
 import type { PriceHistoryLabels } from '@/lib/catalogue/price-history-labels';
 
 /** The panel (dialog, chart, list) is a separate chunk: it downloads on the first tap, never with the page. */
@@ -61,9 +60,13 @@ export function PriceHistoryLink({
     if (asked.current.has(sku)) return;
     asked.current.add(sku);
     const ctl = new AbortController();
-    void fetchPriceHistoryClient(slug, sku, city, ctl.signal).then((data) => {
-      if (!ctl.signal.aborted) setBySku((prev) => ({ ...prev, [sku]: data }));
-    });
+    // The browser's own read (another size, or the server could not answer in time) is a separate chunk: the default
+    // size's answer comes with the page and needs none of it.
+    void import('@/lib/catalogue/price-history-client')
+      .then((m) => m.fetchPriceHistoryClient(slug, sku, city, ctl.signal))
+      .then((data) => {
+        if (!ctl.signal.aborted) setBySku((prev) => ({ ...prev, [sku]: data }));
+      });
     // A quick switch of size keeps the answers already asked for; an aborted one is asked for again next time.
     return () => {
       ctl.abort();

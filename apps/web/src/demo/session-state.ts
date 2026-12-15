@@ -8,7 +8,7 @@ import { customerAllowed } from './customer-blocks';
 import type { PasswordHash } from './passwords';
 import { demoStorage } from './cart-store';
 import { syncSignedInHint } from '@/lib/signed-in-hint';
-import { bindSocialOwner } from '@/lib/ustaad/social-cache';
+import { bindSocialOwner } from '@/lib/ustaad/social-owner';
 import { partnerKindsOf, syncPartnerHint, type PartnerKind } from '@/lib/partner-space';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 

@@ -7,6 +7,8 @@
  * Each entry is one stable `{ state: 'ok', data }` object, so a screen that reads it on every render gets the same
  * reference until the answer changes (effects keyed on it do not loop).
  */
+import { onSocialOwnerChange, socialOwner } from './social-owner';
+
 interface Remembered {
   state: 'ok';
   data: unknown;
@@ -14,23 +16,18 @@ interface Remembered {
 const last = new Map<string, Remembered>();
 
 /**
- * Whose answers these are (the signed-in account's id, null when signed out). Every entry is kept under it, and the
- * moment the account changes (another sign-in in this tab, or in another tab and noticed here) everything remembered is
- * dropped, so one account never sees another's lists on its first paint.
+ * Whose answers these are lives in `social-owner.ts` (bound by the session on every page). Every entry belongs to the
+ * bound account: the moment it changes everything remembered is dropped, so one account never sees another's lists.
  */
-let owner: string | null = null;
-
-export function bindSocialOwner(accountId: string | null): void {
-  if (accountId === owner) return;
-  owner = accountId;
+onSocialOwnerChange(() => {
   last.clear();
-}
+});
 
 const slot = (locale: string, key: string) => `${locale}:${key}`;
 
 export function rememberSocial(locale: string, key: string, data: unknown): void {
   // Signed out: nothing is kept (there is no one to keep it for).
-  if (owner === null) return;
+  if (socialOwner() === null) return;
   last.set(slot(locale, key), { state: 'ok', data });
 }
 

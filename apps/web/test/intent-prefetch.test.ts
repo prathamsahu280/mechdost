@@ -28,7 +28,7 @@ describe('links prefetch on intent', () => {
       'components/catalogue/compare-tray.tsx',
     ])
       expect(read(f), f).toContain('{...INTENT}');
-    expect(read('app/[locale]/layout.tsx')).toContain('<IntentPrefetch />');
+    expect(read('app/[locale]/layout.tsx')).toContain('<IntentPrefetchLoader />');
   });
 
   it('the listener prefetches same-origin paths once, never with data saver on', () => {
