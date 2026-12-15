@@ -174,9 +174,9 @@ const AdminAnalyticsApi = dynamic(() => import('./admin-analytics-api').then((m)
   ssr: false,
   loading: () => <div className="skeleton h-96 rounded-card" aria-hidden="true" />,
 });
-const AdminOverviewApi = dynamic(() => import('./admin-overview-api').then((m) => m.AdminOverviewApi), {
+/** Real sign-in: the "turn on notifications" card above Home (loaded only there). */
+const PushPromptSlot = dynamic(() => import('../notices/push-prompt-slot').then((m) => m.PushPromptSlot), {
   ssr: false,
-  loading: () => <div className="skeleton h-48 rounded-card" aria-hidden="true" />,
 });
 
 /** Real sign-in: the finance refund queue (spec 05, decision 2026-11-15); demo builds never load it. */
@@ -308,7 +308,12 @@ export function AdminConsole({
   return (
     <div data-portal-section className="min-w-0 scroll-mt-28 space-y-5">
       <AdminPageHeader section={section} />
-      {section === 'overview' ? AUTH_MODE === 'firebase' ? <AdminOverviewApi /> : <OverviewSwitch /> : null}
+      {section === 'overview' ? (
+        <>
+          {AUTH_MODE === 'firebase' ? <PushPromptSlot /> : null}
+          <OverviewSwitch />
+        </>
+      ) : null}
       {section === 'analytics' && AUTH_MODE === 'firebase' ? <AdminAnalyticsApi /> : null}
       {section === 'refunds' && AUTH_MODE === 'firebase' ? <RefundQueueApi /> : null}
       {section === 'orders' ? AUTH_MODE === 'firebase' ? <OrderRoutingApi /> : <OrderRouting /> : null}

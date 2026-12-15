@@ -1698,6 +1698,41 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
 
   // Founder 2026-12-13: "properly scrutinize the admin pages": the other staff roles see a different side bar and may be
   // sent away from a section; every role gets the full rule set on the sections it uses most, at laptop and phone size.
+  // Release check 2026-12-15: the approved Home in real sign-in (it had been the old count tiles): loading, all clear, busy,
+  // a failed first load (never "all clear"), a failed feed (the rows stay), and every staff role's own queues.
+  {
+    code: 'API-ADM-HOME',
+    page: 'Admin Home, real sign-in',
+    component:
+      'Home: ranked waiting rows, work feed, in progress and workspaces; states loading, empty, busy, failed, feed failed; all seven staff roles; 390, 768, 1024 and 1366 px, both themes, English and Hindi',
+    path: () => '/admin',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [390, 768, 1024, 1366] },
+      { name: 'home', values: ['loading', 'empty', 'busy', 'failed', 'feedfailed'] },
+      {
+        name: 'staffrole',
+        values: [
+          'super_admin',
+          'ops_manager',
+          'support_agent',
+          'finance',
+          'city_manager',
+          'catalogue_manager',
+          'marketing',
+        ],
+      },
+      theme,
+      locale,
+      { name: 'auth', values: ['admin'] },
+    ],
+    checks: [...BASE_CHECKS, 'adminhead'],
+    sweep: 6,
+    note: `${API_NOTE} Overview and feed are answered per role (a queue the role cannot read is null); \`loading\` holds both answers back.`,
+    realApi: true,
+  },
+
   {
     code: 'API-ADM-ROLES',
     page: 'Admin console, real sign-in',

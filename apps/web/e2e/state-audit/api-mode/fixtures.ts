@@ -14,7 +14,7 @@ import {
 } from '@mechdost/shared/admin-people-api';
 import { AdminErrors } from '@mechdost/shared/admin-errors-api';
 import { EXPORT_DATASETS, ExportOptionsDto, ExportTicketDto } from '@mechdost/shared/exports';
-import { AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
+import { AdminFeedDto, AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
 import { AdminProductList } from '@mechdost/shared/admin-catalogue';
 import { AdminCoinActivityDto } from '@mechdost/shared/coins-api';
 import { QuoteDetailDto, QuotePageDto, QuoteReadDto } from '@mechdost/shared/quote-api';
@@ -1053,6 +1053,139 @@ function errorsMocks(): Mock[] {
   ];
 }
 
+// ── Admin Home (spec 08 "Admin shell"): the ranked waiting rows, the work feed and the in-progress counts ──────────
+
+type Overview = Dto<typeof AdminOverviewDto>;
+const NO_QUEUES: Overview = {
+  ordersNeedRouting: null,
+  ordersAwaitingShop: null,
+  ordersInProgress: null,
+  servicesNeedRouting: null,
+  ticketsOpen: null,
+  reviewsPending: null,
+  applicationsPending: null,
+  priceRequestsPending: null,
+  refundsWaiting: null,
+  refundsNeedChecking: null,
+  roadsideNeedDispatch: null,
+  ordersToday: null,
+  gmvTodayPaise: null,
+};
+const BUSY: Overview = {
+  ordersNeedRouting: 3,
+  ordersAwaitingShop: 2,
+  ordersInProgress: 9,
+  servicesNeedRouting: 1,
+  ticketsOpen: 4,
+  reviewsPending: 5,
+  applicationsPending: 2,
+  priceRequestsPending: 1,
+  refundsWaiting: 3,
+  refundsNeedChecking: 1,
+  roadsideNeedDispatch: 2,
+  ordersToday: 12,
+  gmvTodayPaise: 4_589_900,
+};
+/** What each staff role may read: a queue it cannot read is null (the API sends null, Home shows nothing for it). */
+const ROLE_QUEUES: Record<string, readonly (keyof Overview)[]> = {
+  super_admin: Object.keys(BUSY) as (keyof Overview)[],
+  ops_manager: Object.keys(BUSY) as (keyof Overview)[],
+  support_agent: ['ticketsOpen'],
+  finance: ['refundsWaiting', 'refundsNeedChecking', 'ordersToday', 'gmvTodayPaise'],
+  city_manager: [
+    'ordersNeedRouting',
+    'ordersAwaitingShop',
+    'ordersInProgress',
+    'servicesNeedRouting',
+    'ticketsOpen',
+    'roadsideNeedDispatch',
+  ],
+  catalogue_manager: [],
+  marketing: ['ordersToday', 'gmvTodayPaise'],
+};
+
+function homeOverview(c: AuditCase): Overview {
+  const keep = ROLE_QUEUES[c.state.staffrole ?? 'super_admin'] ?? [];
+  const base: Overview = c.state.home === 'empty' ? { ...BUSY, ...zeroed() } : BUSY;
+  const out: Overview = { ...NO_QUEUES };
+  for (const k of keep) (out as Record<string, number | null>)[k] = base[k];
+  return out;
+}
+function zeroed(): Partial<Overview> {
+  return {
+    ordersNeedRouting: 0,
+    ordersAwaitingShop: 0,
+    ordersInProgress: 0,
+    servicesNeedRouting: 0,
+    ticketsOpen: 0,
+    reviewsPending: 0,
+    applicationsPending: 0,
+    priceRequestsPending: 0,
+    refundsWaiting: 0,
+    refundsNeedChecking: 0,
+    roadsideNeedDispatch: 0,
+    ordersToday: 0,
+    gmvTodayPaise: 0,
+  };
+}
+
+function homeMocks(): Mock[] {
+  const item = (i: number, code: string, kind: string | null, amount: number | null) => ({
+    code: `${code}-${String(100 + i)}`,
+    at: new Date(NOW - (i + 1) * 3_600_000).toISOString(),
+    kind,
+    amountPaise: amount,
+  });
+  return [
+    meMock(),
+    {
+      method: 'GET',
+      path: /^\/admin\/overview$/,
+      schema: AdminOverviewDto,
+      reply: ({ c }): Reply => {
+        if (c.state.home === 'loading') return { body: BUSY, delayMs: 60_000 };
+        if (c.state.home === 'failed') return { status: 503, code: 'UNAVAILABLE' };
+        return { body: homeOverview(c) };
+      },
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/overview\/feed$/,
+      schema: AdminFeedDto,
+      reply: ({ c }): Reply => {
+        if (c.state.home === 'loading')
+          return {
+            body: { orders: null, tickets: null, applications: null, roadside: null, refunds: null },
+            delayMs: 60_000,
+          };
+        if (c.state.home === 'failed' || c.state.home === 'feedfailed')
+          return { status: 503, code: 'UNAVAILABLE' };
+        const mine = homeOverview(c);
+        const some = (n: number | null, code: string, kind: string | null, amount: number | null) =>
+          n === null || n === 0
+            ? n === null
+              ? null
+              : []
+            : [item(0, code, kind, amount), item(1, code, kind, amount)];
+        return {
+          body: {
+            orders: some(mine.ordersNeedRouting, 'MD-RPR-2026-HND', 'cod', 289_900),
+            tickets: some(mine.ticketsOpen, 'REQ-RPR-2026-HND', 'faulty_part', null),
+            applications: some(mine.applicationsPending, 'PA-RPR-2026-HND', 'shop', null),
+            roadside: some(mine.roadsideNeedDispatch, 'RSA-RPR-2026-HND', 'battery', null),
+            refunds: some(mine.refundsWaiting, 'RF-HND', null, 489_900),
+          } satisfies Dto<typeof AdminFeedDto>,
+        };
+      },
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/analytics\/audience$/,
+      reply: (): Reply => ({ status: 403, code: 'ALL_CITIES_REQUIRED' }),
+    },
+  ];
+}
+
 // ── Admin: analytics, coins, reviews, bulk quotes ─────────────────────────────────────────────────────────────
 
 function analyticsMocks(): Mock[] {
@@ -1985,6 +2118,8 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-STAFF-ADMIN':
       // Only `GET /me` is answered: the guard must hold every other admin call back (founder 2026-12-02).
       return [meMock()];
+    case 'API-ADM-HOME':
+      return homeMocks();
     case 'API-ADM-REFUNDQ':
       return [meMock(), ...refundMocks()];
     case 'API-ORD-REFUNDLINE':

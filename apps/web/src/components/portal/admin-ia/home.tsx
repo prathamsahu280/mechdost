@@ -1,16 +1,48 @@
 'use client';
 
-import { ArrowRight, Inbox } from 'lucide-react';
+import { ArrowRight, Inbox, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import { useEffect, useState } from 'react';
+import type { Audience } from '@mechdost/shared/admin-audience-api';
+import { panelsFor } from '@/lib/admin-nav-permissions';
+import { track } from '@/lib/analytics';
+import { AUTH_MODE } from '@/lib/auth/mode';
 import type { AdminSection } from '@/lib/sections';
+import { useAdminAccess } from '@/lib/use-admin-permissions';
 import { SECTION_ICON } from '../admin-console';
 import { adminCard } from '../admin-ui';
+import { portalPrimary } from '../portal-styles';
 import { useNow } from '../use-now';
 import { compactRupees } from './compact-number';
-import { ageText, useBadges, useQueues, type QueueCount } from './queues';
+import { ageText, useBadges, useQueues, useQueuesRetry, type QueueCount } from './queues';
+import { homeMode } from './queues-state';
 import { partHref } from './sub-sections';
 import { ADMIN_TREE } from './trees';
+
+/**
+ * Today's visitors, sign-ins and new accounts (founder 2026-12-03), real sign-in only and only for staff whose analytics
+ * grant covers every city (the shared access table decides; nobody else fires a 403). Read once per page open.
+ */
+function useAudienceToday(locale: string): Audience | null {
+  const access = useAdminAccess();
+  const enabled = AUTH_MODE === 'firebase' && panelsFor('analytics', access).includes('audience');
+  const [audience, setAudience] = useState<Audience | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    void import('@/lib/admin-analytics-api')
+      .then(({ fetchAudience }) => fetchAudience(locale, 'today'))
+      .then((res) => {
+        if (live && res.ok) setAudience(res.data);
+      });
+    track('admin_audience_view', { range: 'today', from: 'overview' });
+    return () => {
+      live = false;
+    };
+  }, [locale, enabled]);
+  return audience;
+}
 
 /**
  * Admin Home (spec 08 "Admin shell"): what needs a person now as ranked rows (oldest first when the source knows the
@@ -24,7 +56,11 @@ export function AdminHome({ allowed }: { allowed: readonly AdminSection[] }) {
   const locale = useLocale();
   const prefix = locale === 'hi' ? '/hi' : '';
   const now = useNow();
-  const { queues, valuePaise, feed } = useQueues();
+  const state = useQueues();
+  const { queues, valuePaise, feed } = state;
+  const retry = useQueuesRetry();
+  const mode = homeMode(state, allowed);
+  const audience = useAudienceToday(locale);
   const badges = useBadges();
   const label = (q: QueueCount) => (q.labelKey === 'queue_roadside' ? s('queue_roadside') : t(q.labelKey));
   const visible = queues.filter((q) => allowed.includes(q.section));
@@ -37,7 +73,34 @@ export function AdminHome({ allowed }: { allowed: readonly AdminSection[] }) {
     <section aria-labelledby="admin-page-title" className="space-y-6 pt-4">
       <div>
         <h3 className="mb-2 font-heading text-lg font-extrabold text-ink">{s('needsAttention')}</h3>
-        {attention.length === 0 ? (
+        {state.stale ? (
+          <p role="status" className="mb-2 text-sm font-bold text-warning">
+            {s('homeStale')}
+          </p>
+        ) : null}
+        {mode === 'loading' ? (
+          <div role="status" className="space-y-2">
+            <span className="sr-only">{s('homeLoading')}</span>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="skeleton h-16 rounded-card" aria-hidden="true" />
+            ))}
+          </div>
+        ) : mode === 'failed' ? (
+          <div role="alert" className={`${adminCard} space-y-3`}>
+            <p className="flex items-start gap-2 text-sm font-bold text-error">
+              <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+              {s('homeLoadFailed')}
+            </p>
+            <button type="button" className={portalPrimary} onClick={retry}>
+              {s('homeRetry')}
+            </button>
+          </div>
+        ) : mode === 'no-queues' ? (
+          <div className={`${adminCard} space-y-1`}>
+            <p className="font-bold text-ink">{s('noQueuesTitle')}</p>
+            <p className="text-sm text-muted">{s('noQueuesBody')}</p>
+          </div>
+        ) : mode === 'all-clear' ? (
           <div className={`${adminCard} flex flex-wrap items-center gap-4`}>
             <span className="grid size-11 place-items-center rounded-tile bg-success-bg text-success">
               <Inbox aria-hidden="true" className="size-6" />
@@ -89,6 +152,12 @@ export function AdminHome({ allowed }: { allowed: readonly AdminSection[] }) {
         )}
       </div>
 
+      {state.feedFailed && state.status === 'ok' ? (
+        <p role="status" className="text-sm text-muted">
+          {s('homeFeedFailed')}
+        </p>
+      ) : null}
+
       {feed.length > 0 ? (
         <div>
           <h3 className="mb-2 font-heading text-lg font-extrabold text-ink">{s('workFeed')}</h3>
@@ -123,7 +192,7 @@ export function AdminHome({ allowed }: { allowed: readonly AdminSection[] }) {
         </div>
       ) : null}
 
-      {progress.length > 0 || valuePaise !== null ? (
+      {progress.length > 0 || valuePaise !== null || audience !== null ? (
         <div>
           <h3 className="mb-2 font-heading text-lg font-extrabold text-ink">{s('inProgress')}</h3>
           <ul className="grid grid-cols-2 gap-3 tab:grid-cols-3 xl:grid-cols-5">
@@ -140,7 +209,7 @@ export function AdminHome({ allowed }: { allowed: readonly AdminSection[] }) {
                 </Link>
               </li>
             ))}
-            {valuePaise !== null && allowed.includes('orders') ? (
+            {valuePaise !== null && (allowed.includes('orders') || allowed.includes('analytics')) ? (
               <li>
                 <Link
                   href={partHref(prefix, allowed.includes('analytics') ? 'analytics' : 'orders')}
@@ -153,6 +222,27 @@ export function AdminHome({ allowed }: { allowed: readonly AdminSection[] }) {
                 </Link>
               </li>
             ) : null}
+            {audience
+              ? (
+                  [
+                    ['analytics_api_aud_today_visitors', audience.totals.visitors],
+                    ['analytics_api_aud_today_sign_ins', audience.totals.signIns],
+                    ['analytics_api_aud_today_sign_ups', audience.totals.signUps],
+                  ] as const
+                ).map(([key, n]) => (
+                  <li key={key}>
+                    <Link
+                      href={partHref(prefix, 'analytics')}
+                      className={`${adminCard} press block h-full hover:shadow-card-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus`}
+                    >
+                      <span className="block font-heading text-2xl font-extrabold text-ink tabular-nums">
+                        {n}
+                      </span>
+                      <span className="block text-sm text-muted">{t(key)}</span>
+                    </Link>
+                  </li>
+                ))
+              : null}
           </ul>
         </div>
       ) : null}
