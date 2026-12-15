@@ -5,6 +5,7 @@ import { productLd } from '../src/lib/structured-data';
 import {
   apiCard,
   apiProduct,
+  CATALOGUE_REVALIDATE_S,
   fetchCatalogueCategories,
   fetchCataloguePage,
   fetchCatalogueProduct,
@@ -110,13 +111,37 @@ describe('catalogue API source (plan 2026-11-10 task 3)', () => {
     expect(result.items[0]?.slug).toBe(card.slug);
   });
 
+  it('a busy API (503 with Retry-After) is asked once more, inside the the page own time limit', async () => {
+    vi.useFakeTimers();
+    try {
+      const busy = () =>
+        new Response('{"error":{"code":"BUSY"}}', { status: 503, headers: { 'retry-after': '1' } });
+      fetchMock.mockResolvedValueOnce(busy()).mockResolvedValueOnce(json(page([card])));
+      const pending = fetchCataloguePage({ locale: 'en' });
+      await vi.advanceTimersByTimeAsync(1_100);
+      const result = await pending;
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(result.items).toHaveLength(1);
+
+      // A Retry-After that does not fit in the 3 s limit is not waited for: the page gets the error as before.
+      fetchMock.mockClear();
+      fetchMock.mockResolvedValue(new Response('{}', { status: 503, headers: { 'retry-after': '30' } }));
+      const second = fetchCataloguePage({ locale: 'en' }).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(2_100);
+      expect(await second).toBeInstanceOf(Error);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('passes revalidate and the catalogue tag', async () => {
     fetchMock.mockResolvedValue(json(page([])));
     await fetchCataloguePage({ locale: 'en' });
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit & {
       next?: { revalidate: number; tags: string[] };
     };
-    expect(init.next).toEqual({ revalidate: 60, tags: ['catalogue'] });
+    expect(init.next).toEqual({ revalidate: CATALOGUE_REVALIDATE_S, tags: ['catalogue'] });
     expect(init.signal).toBeInstanceOf(AbortSignal);
 
     fetchMock.mockResolvedValue(json(product));
@@ -124,7 +149,10 @@ describe('catalogue API source (plan 2026-11-10 task 3)', () => {
     const productInit = fetchMock.mock.calls[1]?.[1] as RequestInit & {
       next?: { revalidate: number; tags: string[] };
     };
-    expect(productInit.next).toEqual({ revalidate: 60, tags: ['catalogue', `product:${card.slug}`] });
+    expect(productInit.next).toEqual({
+      revalidate: CATALOGUE_REVALIDATE_S,
+      tags: ['catalogue', `product:${card.slug}`],
+    });
   });
 
   it('404 → null', async () => {

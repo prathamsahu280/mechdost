@@ -18,10 +18,18 @@ import type { Loaded } from '../common';
 export function useSocial<T>(
   fn: (c: SocialClient) => Promise<ApiResult<T>>,
   key: string,
-  /** `keep`: start from the last answer this tab saw and refresh quietly (no skeleton flash on coming back). */
-  opts: { keep?: boolean } = {},
+  /**
+   * `keep`: start from the last answer this key saw and refresh quietly (no skeleton flash on coming back).
+   * `hold`: when the key changes and nothing is remembered for the new one, keep showing the previous answer (flagged
+   * `pending`) until the new one is ready, instead of wiping to a skeleton (Home's For you / Following, 2026-12-15).
+   */
+  opts: { keep?: boolean; hold?: boolean } = {},
 ): {
   loaded: Loaded<T>;
+  /** The key `loaded` belongs to: the screen remounts its body when it changes, so no frame mixes two lists. */
+  shownKey: string;
+  /** True while a held answer of the previous key is on screen and the new key's answer is on its way. */
+  pending: boolean;
   reload: () => void;
   refresh: () => void;
   sample: boolean;
@@ -29,29 +37,57 @@ export function useSocial<T>(
 } {
   const locale = useLocale();
   const keep = opts.keep === true;
-  const [loaded, setLoaded] = useState<Loaded<T>>(() =>
+  const hold = opts.hold === true;
+  // The latest answer and the key it was asked for: a late answer of an old key can never land on a new one.
+  const [answer, setAnswer] = useState<{ key: string; loaded: Loaded<T> }>(() => ({
+    key,
     // The remembered value is what this same hook stored for this key, so it has this hook's type.
-    keep ? (initialSocial(locale, key) as Loaded<T>) : { state: 'loading' },
-  );
+    loaded: keep ? (initialSocial(locale, key) as Loaded<T>) : { state: 'loading' },
+  }));
   const [sample, setSample] = useState(false);
   const [tick, setTick] = useState(0);
+  const remembered = keep ? (initialSocial(locale, key) as Loaded<T>) : null;
+  let loaded: Loaded<T> = { state: 'loading' };
+  let shownKey = key;
+  let pending = false;
+  if (answer.key === key) loaded = answer.loaded;
+  else if (remembered?.state === 'ok') loaded = remembered;
+  else if (hold && answer.loaded.state === 'ok') {
+    loaded = answer.loaded;
+    shownKey = answer.key;
+    pending = true;
+  }
   const silent = useRef(keep && initialSocial(locale, key).state === 'ok');
+  const asked = useRef<string | null>(null);
+  const showing = useRef(false);
+  showing.current = loaded.state === 'ok';
   const run = useRef(fn);
   run.current = fn;
   useEffect(() => {
     let live = true;
-    if (!silent.current) setLoaded({ state: 'loading' });
+    const changed = asked.current !== key;
+    asked.current = key;
+    // Quiet: something good is on screen for this key (remembered, or held from the last one): no skeleton.
+    const quiet = silent.current || (changed && showing.current);
+    const cached = keep && initialSocial(locale, key).state === 'ok';
     silent.current = false;
+    if (!quiet) setAnswer({ key, loaded: { state: 'loading' } });
     socialClient(locale)
       .then(async (c) => {
         const r = await run.current(c);
         if (!live) return;
         setSample(c.sample);
         if (r.ok && keep) rememberSocial(locale, key, r.data);
-        setLoaded(r.ok ? { state: 'ok', data: r.data } : { state: 'error', status: r.status, code: r.code });
+        // A quiet refresh that fails keeps what is on screen when it was a remembered answer; a held list's failure shows.
+        if (!r.ok && cached && quiet) return;
+        setAnswer({
+          key,
+          loaded: r.ok ? { state: 'ok', data: r.data } : { state: 'error', status: r.status, code: r.code },
+        });
       })
       .catch(() => {
-        if (live) setLoaded({ state: 'error', status: 0, code: 'NETWORK' });
+        if (live && !(cached && quiet))
+          setAnswer({ key, loaded: { state: 'error', status: 0, code: 'NETWORK' } });
       });
     return () => {
       live = false;
@@ -67,11 +103,11 @@ export function useSocial<T>(
   const set = useCallback(
     (data: T) => {
       if (keep) rememberSocial(locale, key, data);
-      setLoaded({ state: 'ok', data });
+      setAnswer({ key, loaded: { state: 'ok', data } });
     },
     [keep, locale, key],
   );
-  return { loaded, reload, refresh, sample, set };
+  return { loaded, shownKey, pending, reload, refresh, sample, set };
 }
 
 /** The social client for event handlers (likes, sends): one per locale, loaded on demand. */

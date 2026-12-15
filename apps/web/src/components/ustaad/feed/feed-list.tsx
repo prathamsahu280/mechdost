@@ -19,9 +19,11 @@ import {
 } from '@/lib/ustaad/list-removal';
 import { FRESH_POLL_MS, recallScroll, rememberScroll, shouldPollFresh } from '@/lib/ustaad/home-feed';
 import { HOME_REFRESH_EVENT } from '@/lib/ustaad/home-live';
+import { FEED_KEY_PREFIX, forgetSocialFeeds } from '@/lib/ustaad/social-cache';
+import { releaseFeedHeight, useHomeTab } from '@/lib/ustaad/home-tab';
 import type { ApiResult } from '@/lib/orders-api';
 import type { SocialClient } from '@/lib/ustaad/social-client';
-import { btnPrimary, btnQuiet, card, LoadFailed, LoadingBlock, SampleNote } from '../common';
+import { btnPrimary, btnQuiet, card, LoadFailed, LoadingBlock, SampleNote, type Loaded } from '../common';
 import { UstaadIcon } from '../shell/icons';
 import { PostCard, type PostGone } from './post-card';
 import { useSocial, useSocialAction, useSocialError } from './social-common';
@@ -107,17 +109,23 @@ export interface ListPage {
  * tag page and a profile. Removing a card (hide, mute, block, delete) drops it — and, for mute and block, every other
  * card by the same member — and says so in the live region. On Home's For you tab an expired snapshot (410) starts
  * the list again from the top without an error.
+ *
+ * `lastSeen` (Home's tabs, founder 2026-12-15): a key seen before in this visit shows its last answer at once and
+ * refreshes behind it; a first visit keeps the previous list on screen (dimmed, `aria-busy`, not clickable) until the
+ * new one is ready. Never a skeleton in between. `refreshToken`: a change reloads the list quietly (pull to refresh,
+ * "See new posts"), keeping the old cards until the new ones arrive.
  */
 export function PostList({
   load,
   listKey,
-  empty,
-  promo = false,
-  first = false,
-  reactionList,
+  lastSeen = false,
+  refreshToken = 0,
+  ...rest
 }: {
   load: (c: SocialClient, cursor: string | null) => Promise<ApiResult<ListPage>>;
   listKey: string;
+  lastSeen?: boolean;
+  refreshToken?: number;
   empty: React.ReactNode;
   promo?: boolean;
   first?: boolean;
@@ -127,12 +135,61 @@ export function PostList({
    */
   reactionList?: MyReactionType;
 }) {
+  const labels = useTranslations('ustaad.labels');
+  const { loaded, shownKey, pending, reload, refresh, sample } = useSocial((c) => load(c, null), listKey, {
+    keep: lastSeen,
+    hold: lastSeen,
+  });
+  const lastToken = useRef(refreshToken);
+  useEffect(() => {
+    if (lastToken.current === refreshToken) return;
+    lastToken.current = refreshToken;
+    refresh();
+  }, [refreshToken, refresh]);
+  return (
+    <div
+      aria-busy={pending ? 'true' : undefined}
+      inert={pending}
+      className={
+        pending ? 'opacity-60 transition-opacity duration-150 motion-reduce:transition-none' : undefined
+      }
+    >
+      {/* Mounted before the text arrives, so the wait is announced (learning L-B2). */}
+      <p role="status" className="sr-only">
+        {pending ? labels('loading') : ''}
+      </p>
+      <PostListBody key={shownKey} load={load} loaded={loaded} reload={reload} sample={sample} {...rest} />
+    </div>
+  );
+}
+
+function PostListBody({
+  load,
+  loaded,
+  reload,
+  sample,
+  empty,
+  promo = false,
+  first = false,
+  reactionList,
+}: {
+  load: (c: SocialClient, cursor: string | null) => Promise<ApiResult<ListPage>>;
+  loaded: Loaded<ListPage>;
+  reload: () => void;
+  sample: boolean;
+  empty: React.ReactNode;
+  promo?: boolean;
+  first?: boolean;
+  reactionList?: MyReactionType;
+}) {
   const t = useTranslations('ustaad.feed');
   const client = useSocialAction();
   const errorText = useSocialError('feed');
-  const { loaded, reload, sample } = useSocial((c) => load(c, null), listKey);
-  const [items, setItems] = useState<PostView[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
+  // The body is keyed by the list it shows, so its first render already has that list's cards (no frame of another).
+  const [items, setItems] = useState<PostView[]>(() => (loaded.state === 'ok' ? loaded.data.items : []));
+  const [cursor, setCursor] = useState<string | null>(() =>
+    loaded.state === 'ok' ? loaded.data.nextCursor : null,
+  );
   const [more, setMore] = useState(false);
   const [status, setStatus] = useState('');
   const [ad, setAd] = useState<ServedPromotion | null>(null);
@@ -278,6 +335,8 @@ export function PostList({
   }
 
   function gone(id: string, why: PostGone, authorId: string) {
+    // A remembered tab shows at once: it must not bring back what was just removed, muted or blocked.
+    forgetSocialFeeds();
     setItems((xs) =>
       xs.filter((p) => p.id !== id && !((why === 'muted' || why === 'blocked') && p.author.id === authorId)),
     );
@@ -393,8 +452,13 @@ function FirstPostInvite() {
   );
 }
 
-/** Home's feed with its two tabs (links, so Back and shared links keep the tab). */
-export function HomeFeed({ tab }: { tab: FeedTab }) {
+/**
+ * Home's feed for the tab the address names (`HomeTabs` switches it in place; Back and shared links keep the tab). Both
+ * tabs share one list: a tab seen before shows its last answer at once, a first visit keeps the old list until the
+ * new one is ready (`PostList lastSeen`), and nothing around the list moves.
+ */
+export function HomeFeed() {
+  const tab = useHomeTab();
   const t = useTranslations('ustaad.feed');
   const locale = useLocale();
   const viewed = useRef<string | null>(null);
@@ -417,6 +481,13 @@ export function HomeFeed({ tab }: { tab: FeedTab }) {
     );
   const fresh = useFreshPosts(tab);
   useTabScrollMemory(tab);
+  useEffect(() => {
+    // The page was kept as tall as the old list for the switch; let go once that moves nothing.
+    window.addEventListener('scroll', releaseFeedHeight, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', releaseFeedHeight);
+    };
+  }, []);
   const list = useRef<HTMLDivElement>(null);
   return (
     <>
@@ -428,10 +499,11 @@ export function HomeFeed({ tab }: { tab: FeedTab }) {
           list.current?.focus({ preventScroll: true });
         }}
       />
-      <div ref={list} tabIndex={-1} className="outline-none">
+      <div ref={list} tabIndex={-1} className="outline-none" data-feed-list="">
         <PostList
-          key={fresh.generation}
-          listKey={`feed-${tab}-${String(fresh.generation)}`}
+          listKey={`${FEED_KEY_PREFIX}${tab}`}
+          lastSeen
+          refreshToken={fresh.generation}
           load={(c, cursor) => c.feed(tab, cursor)}
           empty={empty}
           promo={tab === 'for_you'}

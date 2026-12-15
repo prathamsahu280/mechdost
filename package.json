@@ -36,6 +36,7 @@
     "wa:templates": "pnpm --filter @mechdost/api wa:templates",
     "usage:check": "pnpm --filter @mechdost/api usage:check",
     "ops:alert:test": "pnpm --filter @mechdost/api ops:alert:test",
+    "ops:purge-cache": "pnpm --filter @mechdost/api ops:purge-cache",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm format:check && turbo run typecheck lint test --concurrency=1",

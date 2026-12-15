@@ -19,6 +19,8 @@ import {
   CATALOGUE_SLUG_RE,
   CatalogueProductSchema,
 } from '@mechdost/shared/catalogue';
+import { BusyError, createLimiter, HEAVY_READS_MAX, HEAVY_READS_MAX_WAIT_MS } from '../concurrency-limit';
+import { ApiError } from '../errors';
 import { rateLimit } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
@@ -133,6 +135,10 @@ export function catalogueRoutes(deps: AppDeps) {
     rateLimit(deps.rateLimiter, CATALOGUE_RATE, (c) => c.get('clientIp')),
   );
   const city = (code: string | undefined) => code ?? deps.config.defaultCityCode;
+  // Different list requests (filters, sort, cursor) each take a database connection: at most a few at once, so the rest of
+  // the API and `/ready` always find one (incident 2026-12-15, spec 16 "Idle catalogue reads").
+  const heavy =
+    deps.heavyReads ?? createLimiter({ max: HEAVY_READS_MAX, maxWaitMs: HEAVY_READS_MAX_WAIT_MS });
   const place = ({
     cityCode,
     pincode,
@@ -173,20 +179,28 @@ export function catalogueRoutes(deps: AppDeps) {
     })
     .openapi(products, async (c) => {
       const query = c.req.valid('query');
-      const page = await listCatalogue(deps.db, {
-        cityCode: city(query.city),
-        pincode: query.pincode ?? null,
-        category: query.category ?? null,
-        brand: query.brand ?? null,
-        vehicleType: query.vehicle ?? null,
-        segments: query.segment ?? null,
-        q: query.q ?? null,
-        sort: query.sort ?? null,
-        availableOnly: query.available === 'true',
-        cursor: query.cursor ?? null,
-        limit: query.limit,
-        locale: query.locale,
-      });
+      const page = await heavy
+        .run(() =>
+          listCatalogue(deps.db, {
+            cityCode: city(query.city),
+            pincode: query.pincode ?? null,
+            category: query.category ?? null,
+            brand: query.brand ?? null,
+            vehicleType: query.vehicle ?? null,
+            segments: query.segment ?? null,
+            q: query.q ?? null,
+            sort: query.sort ?? null,
+            availableOnly: query.available === 'true',
+            cursor: query.cursor ?? null,
+            limit: query.limit,
+            locale: query.locale,
+          }),
+        )
+        .catch((err: unknown) => {
+          if (err instanceof BusyError)
+            throw new ApiError(503, 'BUSY', 'Busy right now, please try again in a moment', undefined, 2);
+          throw err;
+        });
       c.header('Cache-Control', LIST_CACHE);
       return c.json(
         {

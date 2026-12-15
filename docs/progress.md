@@ -7,6 +7,17 @@
 - **Model eval, real Haiku 5.5:** 43 single questions 42/43 on the last run (the one miss is the model not searching for a vehicle-less "brake pad delivery" question, which production's pre-search covers); 12 whole conversations 10 to 11 of 12 per run: failures were provider "unavailable" hand-offs in two runs (transient) and the model presenting a closest product as "closest match" (now routed through the missed-part flow). A stronger model was not tried and is not switched on (Q-WA-MODEL-1).
 - **Founder to settle:** whether on-order products in the five PINs should also say 1 day (today the bot says their 2-4 days).
 
+## 2026-12-16 - Home feed tabs, idle catalogue reads, burst of list reads (builder branch worktree-agent-a81f40b415ba15773; not pushed)
+
+- **Done and verified:** Home For you / Following, My network tabs and Top Ustaads filters swap in place (Playwright `ustaad-feed-tabs.shots.ts`, 32 tests incl. staff menu and prefetch, all green at 390/768/1024x700/1440x700/1918); root cause of the staff menu flipping was the local refusal of `GET /ustaad/me`; `md-ustaad-reader` cookie (spec 23 § 5.1); idle catalogue reads (spec 16); intent prefetch and the heavy-read limit (spec 16 "Burst of list reads"). Gates: turbo lint + typecheck exit 0; web vitest 4144 pass + 3 fixed and re-run; api suites 74 pass + heavy-reads; hindi-coverage 10 pass; ustaad-shell pass; JS budget exit 0 (checkout 178.4 KB gz).
+- **Not green, not mine to verify:** `e2e/ustaad-ce.spec.ts` and `e2e/ustaad-d.spec.ts` fail 18 tests in the demo build (copy drift such as "Saved posts" vs "Saved", Q&A fixture text); they are not in CI and were not compared with the base commit.
+- **Open:** EXPLAIN ANALYZE of the list query (production database not reachable through the Supabase tool; proposal in spec 16), query rewrite and index check are proposals only, no migration.
+
+## 2026-12-15 - earlier notes of this task
+
+- **Fix 1 (feed tabs):** code written (home-tabs.tsx, useSocial hold/keep, PostList lastSeen, spacer, rail cap, staff-reader cookie). Playwright `ustaad-feed-tabs.shots.ts` failed first on the baseline build (skeleton, scroll 5770 to 92, rail 10 to 80 at 1440x700). Last run after the fix: skeletons 0, rail stable; scroll still jumped because `releaseFeedHeight` let go too early; fixed in code, NOT yet rebuilt or re-run. Left: rebuild `.next-api`, run all 5 sizes, lint, full web vitest, hindi-coverage, JS budget, learnings files, the staff-menu e2e. My network tabs and Top Ustaads filters (server links) still wipe: not fixed.
+- **Fix 2 (egress):** cause from code: web container health check GET `/` every 5 s + watchdog probes of `/`, `/hi`, `/shop` rebuilt the home page each minute, each rebuild refetching the 96-product pool (2 pages x language) with `revalidate: 60`. Done: `/api/health`, `CATALOGUE_REVALIDATE_S=600`, worker busy-ended sweep, `pnpm ops:purge-cache`, tests, spec 16 and 23, decision. Left: api suites (caching, ops), lint, CLAUDE.md command line, monitoring runbook line.
+
 ## 2026-12-15 night - Raipur page, audit fixes, WhatsApp photo lookup live; nightly restart fixed
 
 - **Live (verified each: images, /ready, 0 5xx, no worker failures, 0 postgres errors):**

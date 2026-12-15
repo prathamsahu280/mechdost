@@ -27,6 +27,20 @@ import type { PROMOTION_HIDE_REASONS, PROMOTION_SERVED_SLOTS } from '@mechdost/s
 import type { UstaadConnectionStatus, UstaadThreadStatus } from '@mechdost/shared/state';
 import { AUTH_MODE } from '../auth/mode';
 import type { ApiResult } from '../orders-api';
+import { clearingLists } from './social-cache';
+
+/** Writes that change what a remembered feed or list holds (see `clearingLists`). */
+const LIST_WRITES = [
+  'block',
+  'mute',
+  'deletePost',
+  'follow',
+  'followTag',
+  'report',
+  'createPost',
+  'editContent',
+  'deleteComment',
+] as const;
 
 /**
  * One seam for the Ustaad feed and social screens (workstream D web, spec 23 § 5): feed, posts, comments, stories,
@@ -152,8 +166,8 @@ export function socialClient(locale: string): Promise<SocialClient> {
   if (!c) {
     c =
       AUTH_MODE === 'firebase'
-        ? import('./social-api').then((m) => m.apiSocialClient(locale))
-        : import('@/demo/ustaad-social').then((m) => m.demoSocialClient());
+        ? import('./social-api').then((m) => clearingLists(m.apiSocialClient(locale), LIST_WRITES))
+        : import('@/demo/ustaad-social').then((m) => clearingLists(m.demoSocialClient(), LIST_WRITES));
     cache.set(locale, c);
     // A failed chunk load is not cached: the next screen (or Try again) loads it afresh.
     void c.catch(() => cache.delete(locale));

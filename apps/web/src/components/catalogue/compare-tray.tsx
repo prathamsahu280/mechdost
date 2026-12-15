@@ -2,6 +2,7 @@
 
 import { isPortalPath } from '@/lib/portal-path';
 import NextLink from 'next/link';
+import { INTENT } from '@/lib/intent-link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
@@ -188,6 +189,7 @@ export function CompareTray({
           className="pointer-events-auto flex max-w-[calc(100vw-6rem)] items-center gap-1 rounded-pill border border-line-card bg-surface p-1 shadow-dialog nav:max-w-full"
         >
           <NextLink
+            {...INTENT}
             ref={link}
             href={prefix + compareHref(list.slugs)}
             data-track="compare_tray_open"

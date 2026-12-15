@@ -10,6 +10,7 @@ import {
   Star,
 } from 'lucide-react';
 import Link from 'next/link';
+import { INTENT } from '@/lib/intent-link';
 import { useEffect, useRef, useState } from 'react';
 import { useSession } from '@/demo/session-state';
 import { LevelEmblem } from '@/components/site/level-emblem';
@@ -247,7 +248,12 @@ export function MechanicCounterIsland({
             <p className="mt-1 max-w-xl text-sm text-white/80">{copy.joinBody}</p>
           </div>
         </div>
-        <Link href={hrefs.network} data-track="home_mx_join" className={`${PRIMARY} max-tab:w-full`}>
+        <Link
+          {...INTENT}
+          href={hrefs.network}
+          data-track="home_mx_join"
+          className={`${PRIMARY} max-tab:w-full`}
+        >
           <span>{copy.joinCta}</span>
           <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.5} />
         </Link>
@@ -318,7 +324,12 @@ export function MechanicCounterIsland({
                         {fill(copy.rank, { rank: nf.format(member.rank) })}
                       </span>
                     ) : null}
-                    <Link href={hrefs.leaderboard} data-track="home_mx_leaderboard" className={LINK}>
+                    <Link
+                      {...INTENT}
+                      href={hrefs.leaderboard}
+                      data-track="home_mx_leaderboard"
+                      className={LINK}
+                    >
                       {copy.leaderboard}
                     </Link>
                   </p>
@@ -332,7 +343,12 @@ export function MechanicCounterIsland({
             </div>
           </div>
         </div>
-        <Link href={hrefs.network} data-track="home_mx_open_network" className={`${PRIMARY} max-tab:w-full`}>
+        <Link
+          {...INTENT}
+          href={hrefs.network}
+          data-track="home_mx_open_network"
+          className={`${PRIMARY} max-tab:w-full`}
+        >
           <span>{copy.open}</span>
           <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.5} />
         </Link>
@@ -355,6 +371,7 @@ export function MechanicCounterIsland({
               {member.jobs.items.map((j) => (
                 <li key={j.code} className="min-w-0">
                   <Link
+                    {...INTENT}
                     href={`${hrefs.jobs}/${encodeURIComponent(j.code)}`}
                     data-track="home_mx_job"
                     className={ROW_LINK}
@@ -376,7 +393,7 @@ export function MechanicCounterIsland({
               ))}
             </ul>
           )}
-          <Link href={hrefs.jobs} data-track="home_mx_jobs_all" className={MORE_LINK}>
+          <Link {...INTENT} href={hrefs.jobs} data-track="home_mx_jobs_all" className={MORE_LINK}>
             {copy.jobsAll}
             <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
           </Link>
@@ -403,7 +420,7 @@ export function MechanicCounterIsland({
               })}
             </p>
           )}
-          <Link href={hrefs.ask} data-track="home_mx_questions" className={MORE_LINK}>
+          <Link {...INTENT} href={hrefs.ask} data-track="home_mx_questions" className={MORE_LINK}>
             {copy.questionsOpen}
             <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
           </Link>
@@ -418,20 +435,25 @@ export function MechanicCounterIsland({
           </h3>
           <ul className="mt-2 grid gap-0.5">
             <li>
-              <Link href={hrefs.shop} data-track="home_mx_shop" className={NAV_ROW}>
+              <Link {...INTENT} href={hrefs.shop} data-track="home_mx_shop" className={NAV_ROW}>
                 {copy.partsShop}
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-white/70" />
               </Link>
             </li>
             <li>
-              <Link href={hrefs.orders} data-track="home_mx_orders" className={NAV_ROW}>
+              <Link {...INTENT} href={hrefs.orders} data-track="home_mx_orders" className={NAV_ROW}>
                 {copy.partsOrders}
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-white/70" />
               </Link>
             </li>
             {roadsideOn ? (
               <li>
-                <Link href={hrefs.roadsideJobs} data-track="home_mx_roadside_jobs" className={NAV_ROW}>
+                <Link
+                  {...INTENT}
+                  href={hrefs.roadsideJobs}
+                  data-track="home_mx_roadside_jobs"
+                  className={NAV_ROW}
+                >
                   {copy.roadsideJobs}
                   <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-white/70" />
                 </Link>
@@ -439,7 +461,7 @@ export function MechanicCounterIsland({
             ) : null}
             {hrefs.bulk ? (
               <li>
-                <Link href={hrefs.bulk} data-track="home_mx_bulk" className={NAV_ROW}>
+                <Link {...INTENT} href={hrefs.bulk} data-track="home_mx_bulk" className={NAV_ROW}>
                   {copy.partsBulk}
                   <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-white/70" />
                 </Link>

@@ -3,12 +3,16 @@
 import { Check, MessageCircle, Search, UserMinus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { localePath } from '@/lib/locale-path';
+import { FEED_LIST_ATTR } from '@/lib/ustaad/home-tab';
+import { NETWORK_KEY_PREFIX } from '@/lib/ustaad/social-cache';
 import type { ConnectionView, MemberCard } from '@/lib/ustaad/messages-api';
 import { LoadFailed, LoadingBlock, SampleNote, btnPrimary, btnQuiet } from '../common';
 import {
   Avatar,
+  ListReadyProvider,
   LiveNote,
   MemberLine,
   MoreButton,
@@ -20,7 +24,7 @@ import {
   usePaged,
   useSocial,
 } from '../messages/shared';
-import { NETWORK_TABS, type NetworkTab } from '../messages/view';
+import { NETWORK_TABS, parseNetworkTab, type NetworkTab } from '../messages/view';
 
 const small = 'min-h-12 px-3.5 text-[14px]';
 const h2Class =
@@ -34,9 +38,20 @@ const h2Class =
  * buttons carry the member's name for screen readers, and when an action removes the row, focus goes to the list's
  * heading (accessibility review 2026-11-26).
  */
-export function NetworkView({ tab }: { tab: NetworkTab }) {
+export function NetworkView() {
   const t = useTranslations('ustaad.network');
+  const labels = useTranslations('ustaad.labels');
   const locale = useLocale();
+  // The tab comes from the address; the tabs push it themselves (`TabLinks soft`), so the page is not asked for again.
+  const wanted = parseNetworkTab(useSearchParams().get('tab') ?? undefined);
+  // The tab on screen. A new tab's list loads out of sight and takes over when it has something to show; the old list
+  // stays (dimmed, not clickable) until then, so there is no skeleton and nothing below the tabs jumps.
+  const [shown, setShown] = useState<NetworkTab>(wanted);
+  const ready = useCallback(() => {
+    setShown(wanted);
+  }, [wanted]);
+  const pending = shown !== wanted;
+  const bodies = pending ? [shown, wanted] : [wanted];
   return (
     <div className="mx-auto grid max-w-2xl gap-5">
       <header className="grid gap-1">
@@ -48,13 +63,45 @@ export function NetworkView({ tab }: { tab: NetworkTab }) {
       <TabLinks
         label={t('tabsLabel')}
         tabs={NETWORK_TABS}
-        current={tab}
+        current={wanted}
+        soft
         hrefFor={(k) =>
           localePath(k === 'followers' ? '/ustaad/network' : `/ustaad/network?tab=${k}`, locale)
         }
         textFor={(k) => t(`tab_${k}`)}
         track="ustaad_network_tab"
       />
+      <div {...{ [FEED_LIST_ATTR]: '' }} className="grid gap-5">
+        {/* Mounted before the text arrives, so the wait is announced (learning L-B2). */}
+        <p role="status" className="sr-only">
+          {pending ? labels('loading') : ''}
+        </p>
+        {bodies.map((k) => (
+          <div
+            key={k}
+            inert={k !== wanted}
+            aria-busy={pending && k === shown ? 'true' : undefined}
+            // `hidden` as a class: a `grid` class would override the attribute and show the loading tab under the old one.
+            className={
+              k !== shown
+                ? 'hidden'
+                : `grid gap-5 ${pending ? 'opacity-60 transition-opacity duration-150 motion-reduce:transition-none' : ''}`
+            }
+          >
+            <ListReadyProvider value={k === wanted ? ready : null}>
+              <NetworkBody tab={k} />
+            </ListReadyProvider>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function NetworkBody({ tab }: { tab: NetworkTab }) {
+  const t = useTranslations('ustaad.network');
+  return (
+    <>
       {tab === 'followers' || tab === 'following' ? <FollowList kind={tab} /> : null}
       {tab === 'connections' ? <ConnectionList box="connected" title={t('tab_connections')} hidden /> : null}
       {tab === 'requests' ? (
@@ -67,7 +114,7 @@ export function NetworkView({ tab }: { tab: NetworkTab }) {
         </>
       ) : null}
       {tab === 'blocked' ? <BlockedList /> : null}
-    </div>
+    </>
   );
 }
 
@@ -156,7 +203,9 @@ function FollowList({ kind }: { kind: 'followers' | 'following' }) {
   const t = useTranslations('ustaad.network');
   const errorText = useDmErrorText();
   const name = useMemberName();
-  const list = usePaged((c, cursor) => c.follows(kind, cursor), kind);
+  const list = usePaged((c, cursor) => c.follows(kind, cursor), `${NETWORK_KEY_PREFIX}follows-${kind}`, {
+    keep: true,
+  });
   const { act, busy, error } = useAct();
   const { loaded, items, next, loadMore, reload, sample, refresh, moreError } = list;
   const [note, setNote] = useState<string | null>(null);
@@ -231,7 +280,13 @@ function ConnectionList({
   const t = useTranslations('ustaad.network');
   const errorText = useDmErrorText();
   const name = useMemberName();
-  const list = usePaged((c, cursor) => c.connections(box, cursor), box);
+  const list = usePaged(
+    (c, cursor) => c.connections(box, cursor),
+    `${NETWORK_KEY_PREFIX}connections-${box}`,
+    {
+      keep: true,
+    },
+  );
   const { act, busy, error } = useAct();
   const { loaded, items, next, loadMore, reload, sample, refresh, moreError } = list;
   const [note, setNote] = useState<string | null>(null);
@@ -314,7 +369,9 @@ function BlockedList() {
   const t = useTranslations('ustaad.network');
   const errorText = useDmErrorText();
   const name = useMemberName();
-  const { loaded, reload, refresh, sample } = useSocial((c) => c.blocks(), 'blocks');
+  const { loaded, reload, refresh, sample } = useSocial((c) => c.blocks(), `${NETWORK_KEY_PREFIX}blocks`, {
+    keep: true,
+  });
   const { act, busy, error } = useAct();
   const [note, setNote] = useState<string | null>(null);
   const blockedHeading = useRef<HTMLHeadingElement>(null);

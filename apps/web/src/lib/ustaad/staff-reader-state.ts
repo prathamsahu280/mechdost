@@ -7,11 +7,19 @@
  * real gate (403 `USTAAD_STAFF_READ_ONLY`). A multi-city staff reader also picks the city of the city lists (Jobs, Top
  * posts, Discover tags; Q-U-STAFF2), kept for the tab in sessionStorage.
  */
-import { useSyncExternalStore } from 'react';
+import { createContext, createElement, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import { track } from '@/lib/analytics';
+import { writeUstaadReaderHint } from '@/lib/signed-in-hint';
 
 const CITY_KEY = 'mechdost-ustaad-staff-city';
+/**
+ * "This browser's account is a staff reader" as a cookie the server can read (founder 2026-12-15: the menu showed
+ * Create and Me for a moment, then shrank to the staff menu, differently on each page). `GET /ustaad/me` is the truth;
+ * the cookie only lets the first paint match it. It carries no identity and is never an access check (the API is).
+ */
 let reader = false;
+/** True once `GET /ustaad/me` has answered this page load; until then the cookie's guess is what screens show. */
+let known = false;
 let started = false;
 let city: string | null = null;
 const listeners = new Set<() => void>();
@@ -19,8 +27,26 @@ const notify = () => {
   for (const l of listeners) l();
 };
 
+/**
+ * What a `GET /ustaad/me` answer says about the viewer: a staff reader, someone else, or nothing yet (a failed request,
+ * a rate limit, a server error says nothing about who the viewer is, so the menu must not change on it).
+ */
+export function readerFromMe(
+  r:
+    | { ok: true; data: { member: unknown; staffReadOnly?: boolean } }
+    | { ok: false; status: number; code?: string },
+): boolean | null {
+  if (r.ok) return r.data.member === null && r.data.staffReadOnly === true;
+  // The read-only refusal is the reader's own answer, never "not a reader".
+  if (r.code === 'USTAAD_STAFF_READ_ONLY') return null;
+  return r.status === 403 || r.status === 404 ? false : null;
+}
+
+/** Call with a definitive answer only (a member, a staff reader, or "not eligible"); never with a failed request. */
 export function setUstaadStaffReader(on: boolean): void {
-  if (reader === on) return;
+  writeUstaadReaderHint(on);
+  if (known && reader === on) return;
+  known = true;
   reader = on;
   // One pseudonymous event per page session in the read-only view (security review M2; spec 12): no ids, no text.
   if (on && !started) {
@@ -41,9 +67,22 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+const ReaderHint = createContext(false);
+
+/** The server's reading of the cookie, for the first render of everything below it (the layout wraps the shell in this). */
+export function UstaadReaderHint({ reader: guess, children }: { reader: boolean; children: ReactNode }) {
+  return createElement(ReaderHint.Provider, { value: guess }, children);
+}
+
 /** True for a staff reader: render no member write control (Create, like, save, answer, follow, message, apply). */
 export function useUstaadStaffReader(): boolean {
-  return useSyncExternalStore(subscribe, isUstaadStaffReaderNow, () => false);
+  const guess = useContext(ReaderHint);
+  const answered = useSyncExternalStore(
+    subscribe,
+    () => (known ? reader : null),
+    () => null,
+  );
+  return answered ?? guess;
 }
 
 /** The city code a staff reader picked for the city lists, or null (their first city). */
