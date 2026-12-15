@@ -464,11 +464,11 @@ describe('partners and staff are told what else goes quiet, and staff are told a
     await say(p.from, 'notifications chalu karo');
     await say(p.from, 'notifications band karo');
     expect(graph[4]?.body).toContain('delivery offers aur job ke messages');
-    // The staff notice (once per switch-off) names the kind of partner, never a number.
+    // The staff notice (one per partner per day, reopened rather than repeated) names the kind of partner, never a number.
     const rows = (
       await ctx.db.select().from(s.notifications).where(eq(s.notifications.userId, manager.id))
     ).filter((n) => n.kind === 'staff.partner_whatsapp_off');
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(1);
     expect(JSON.stringify(rows)).not.toContain(p.phone.slice(3));
   });
 
@@ -494,7 +494,7 @@ describe('partners and staff are told what else goes quiet, and staff are told a
 describe('the opt-out key alert', () => {
   it('sends one fixed-phrase alert an hour, in both languages, that fits a WhatsApp template', async () => {
     const sent: { code: string; en: Record<string, string>; hi: Record<string, string> }[] = [];
-    let clock = 1_000_000;
+    let clock = 10_000_000;
     const report = createOptOutKeyAlert({
       sender: {
         send: (input) => {
