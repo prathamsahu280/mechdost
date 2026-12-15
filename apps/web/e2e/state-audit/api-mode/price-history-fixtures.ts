@@ -73,3 +73,23 @@ export const AUDIT_SIZES: readonly {
     historyLiveOffsetPaise: 500,
   },
 ];
+
+/**
+ * The whole product page (`e2e/product-page.spec.ts`): audit product 0 with the 1-day line on, three history states. The
+ * page price is audit product 0's (89,900 paise), the history's last step is that price unless the state says otherwise.
+ *  - `shown`: the history's live price equals the page's and no lower price was recorded today: the line shows.
+ *  - `liveDiffers`: the history's live price is 500 paise above the page's (two caches, a price changed in between): no line.
+ *  - `todayLow`: today's recorded low is under the live price (a price fell and rose again within the day): no line.
+ */
+export const AUDIT_WHOLE = {
+  shown: 'audit-whole-page',
+  liveDiffers: 'audit-whole-live',
+  todayLow: 'audit-whole-today-low',
+} as const;
+export const WHOLE_SLUGS: readonly string[] = Object.values(AUDIT_WHOLE);
+
+export function wholeHistory(slug: string, now: Date = new Date()): PriceHistoryResponse {
+  const live = 89_900 + (slug === AUDIT_WHOLE.liveDiffers ? 500 : 0);
+  const base = auditHistory('drop', live, now);
+  return slug === AUDIT_WHOLE.todayLow ? { ...base, todayLowPaise: live - 2_400 } : base;
+}

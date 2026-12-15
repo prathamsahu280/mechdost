@@ -24,7 +24,14 @@ import {
   type AuditLocale,
 } from './audit-products.ts';
 import { workshop } from './home-fixtures.ts';
-import { AUDIT_SIZES, AUDIT_SIZES_SLUG, auditHistory, SHAPE_OF } from './price-history-fixtures.ts';
+import {
+  AUDIT_SIZES,
+  AUDIT_SIZES_SLUG,
+  auditHistory,
+  SHAPE_OF,
+  WHOLE_SLUGS,
+  wholeHistory,
+} from './price-history-fixtures.ts';
 
 export interface ServerReply {
   status: number;
@@ -72,6 +79,8 @@ export function serverReply(method: string, pathname: string, query: URLSearchPa
   if (history) {
     const slug = decodeURIComponent(history[1] ?? '');
     const sku = query.get('sku') ?? '';
+    if (WHOLE_SLUGS.includes(slug))
+      return sku === 'AUDIT-1' ? { status: 200, body: wholeHistory(slug) } : notFound('NOT_FOUND');
     if (slug === AUDIT_SIZES_SLUG) {
       const size = AUDIT_SIZES.find((s) => s.sku === sku);
       return size
@@ -111,6 +120,21 @@ export function serverReply(method: string, pathname: string, query: URLSearchPa
               pricePaise: s.pricePaise,
               mrpPaise: s.mrpPaise,
             },
+          })),
+        }),
+      };
+    }
+    if (WHOLE_SLUGS.includes(slug)) {
+      const base = auditProduct(0, locale);
+      return {
+        status: 200,
+        body: CatalogueProductSchema.parse({
+          ...base,
+          slug,
+          // The 1-day line (decision 2026-12-15): the offer is deliverable the next day in selected PINs of this city.
+          variants: base.variants.map((v) => ({
+            ...v,
+            offer: v.offer ? { ...v.offer, oneDayCity: 'Raipur' } : v.offer,
           })),
         }),
       };
