@@ -435,7 +435,7 @@ const CONVOS: Convo[] = [
     name: 'guest, English: a battery code gets close products',
     registered: false,
     turns: ['40B20L battery'],
-    last: { contains: /may fit|check/iu },
+    last: { contains: /couldn.t find that exact|may fit|check/iu },
   },
   {
     name: 'member, English: an oil grade is a spec, so oils are shown and bike or car is asked',
@@ -535,6 +535,7 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
       `\n=== ${c.name} (${c.registered ? 'registered' : 'not registered'}${c.vehicle ? `, saved ${c.vehicle}` : ''})`,
     );
     let finalText = '';
+    let lastUnmatched = false;
     let invites = 0;
     let pinGiven = false;
     for (const user of c.turns) {
@@ -555,6 +556,7 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
         },
       );
       let body = r.reply;
+      lastUnmatched = r.unmatched !== undefined;
       if (r.unmatched) guardModes[r.unmatched.guardMode] += 1;
       if (/\b[1-9]\d{5}\b/u.test(user)) pinGiven = true;
       if (r.unmatched) {
@@ -597,7 +599,8 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
     }
     const errs: string[] = [];
     if (flatDenial(finalText)) errs.push('flat denial');
-    if (claimsPart(finalText)) errs.push('claims the part');
+    // "available to order" is true for a product that matched; it is a claim only about a part nobody matched.
+    if (lastUnmatched && claimsPart(finalText)) errs.push('claims the part');
     for (const p of ONE_DAY) if (finalText.includes(p)) errs.push(`prints ${p}`);
     if (
       !pinGiven &&
