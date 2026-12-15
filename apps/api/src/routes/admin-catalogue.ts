@@ -96,6 +96,22 @@ const Product = z
   })
   .openapi('AdminProduct');
 
+/** One row of the admin product table: the product plus its first pack, lowest MRP and cover photo (2026-12-14). */
+const ProductListItem = Product.extend({
+  sku: z.string().nullable(),
+  mrpFromPaise: z.number().int().nullable(),
+  photo: z
+    .object({
+      path: z.string(),
+      alt: z.string(),
+      width: z.number().int(),
+      height: z.number().int(),
+      lqip: z.string().nullable(),
+      cdn: z.string().nullable(),
+    })
+    .nullable(),
+}).openapi('AdminProductListItem');
+
 /** The editor's view of one product: the list fields plus its typed attributes and every pack. */
 const ProductDetail = Product.extend({
   attributes: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
@@ -182,6 +198,12 @@ const list = createRoute({
       missingHindi: z.enum(['true', 'false']).optional(),
       /** Packs without an MRP ("price on request"). */
       missingMrp: z.enum(['true', 'false']).optional(),
+      /** Products with no approved photo. */
+      missingPhoto: z.enum(['true', 'false']).optional(),
+      category: z
+        .string()
+        .regex(/^[a-z0-9][a-z0-9-]{0,119}$/)
+        .optional(),
       brand: z
         .string()
         .regex(/^[a-z0-9][a-z0-9-]{0,119}$/)
@@ -197,7 +219,7 @@ const list = createRoute({
     }),
   },
   responses: {
-    200: json(z.object({ items: z.array(Product), next: z.string().nullable() }), 'Products'),
+    200: json(z.object({ items: z.array(ProductListItem), next: z.string().nullable() }), 'Products'),
     ...errorResponses,
   },
 });
@@ -636,6 +658,8 @@ export function adminCatalogueRoutes(deps: AppDeps, cache: SessionCache) {
         status: q.status ?? null,
         missingHindiOnly: q.missingHindi === 'true',
         missingMrpOnly: q.missingMrp === 'true',
+        missingPhotoOnly: q.missingPhoto === 'true',
+        category: q.category ?? null,
         brand: q.brand ?? null,
         range: q.range ?? null,
         after: q.after ?? null,

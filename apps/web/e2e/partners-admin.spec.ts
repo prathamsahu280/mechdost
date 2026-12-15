@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { clickSignOut } from './helpers/sign-out';
 
 /**
  * Admin control over partners (decision 2026-11-01): pause or suspend any shop, workshop or mechanic with a
@@ -16,8 +17,7 @@ async function signIn(page: Page, phone: string, next: string) {
 }
 
 async function signOut(page: Page) {
-  await page.locator('[data-track="header_account"]').click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await clickSignOut(page);
   // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
   await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
   await page.waitForLoadState();
@@ -75,12 +75,10 @@ test.describe('admin partner controls', () => {
     await signIn(page, '9000000003', '/admin/partners');
     await setStatus(page, 'Shops', 'Sharma Auto Parts', 'Resume', 'Owner is back');
     await page.goto('/admin/orders');
-    await expect(
-      page
-        .locator('article')
-        .filter({ hasText: code })
-        .getByRole('button', { name: 'Route to Sharma Auto Parts' }),
-    ).toBeVisible();
+    // Only the top suggestions show first; the other shops open with one button (spec 05 routing).
+    const resumed = page.locator('article').filter({ hasText: code });
+    await resumed.getByRole('button', { name: /^Other shops/ }).click();
+    await expect(resumed.getByRole('button', { name: 'Route to Sharma Auto Parts' })).toBeVisible();
   });
 
   test('a suspended workshop disappears for customers and its portal is locked', async ({ page }) => {
@@ -93,6 +91,8 @@ test.describe('admin partner controls', () => {
       'Repeated complaints about overcharging',
     );
     await expect(row.getByText('Suspended', { exact: true })).toBeVisible();
+    // The change history is its own part of the section (spec 08 Admin shell).
+    await page.getByRole('button', { name: 'Recent changes' }).click();
     await expect(page.getByText(/Telibandha Car Clinic · Suspended by MechDost Operations/)).toBeVisible();
 
     await page.goto('/workshops');

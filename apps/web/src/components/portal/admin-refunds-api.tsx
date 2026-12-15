@@ -1,7 +1,15 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
 import {
   ADMIN_REFUND_VIEWS,
   type AdminRefund,
@@ -11,10 +19,24 @@ import {
 import { REFUND_REJECT_REASONS, type RefundRejectReason } from '@mechdost/shared/state';
 import { track } from '@/lib/analytics';
 import { formatDate, formatPrice } from '@/lib/format';
-import { isRefundReference, refundErrorKey, refundFailureKey } from '@/lib/refund-views';
+import {
+  REFUND_FLAGS,
+  refundMatchesFlag,
+  type RefundFlag,
+  isRefundReference,
+  refundErrorKey,
+  refundFailureKey,
+} from '@/lib/refund-views';
+import { DataTable, type Column } from './admin-ia/data-table';
+import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
+import { MoreMenu, type MenuAction } from './admin-ia/more-menu';
+import { SidePanel } from './admin-ia/side-panel';
+import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
+import { AdminHeaderActions } from './admin-page-header';
+import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { RefundSettleForm } from './refund-settle-form';
-import { StatusBadge, adminCard } from './admin-ui';
+import { StatusBadge } from './admin-ui';
 
 type List =
   | { kind: 'loading' }
@@ -31,14 +53,25 @@ const click = (id: string) => {
  * here. One primary action per refund: finance approves it (not the person who asked), or declines it with a reason
  * code. A cash-on-delivery refund, once approved, is paid by hand: finance sees the payout details, pays, and records
  * the UTR. Every change sends the refund's `version`; a 409 reloads it. Refreshes every 20 s.
+ *
+ * Page anatomy (spec 08 "Admin shell"): header with one primary action ("Review next") and a More menu, the shared
+ * filter bar, the shared table with a row kebab, and the refund's detail in the side panel with a sticky action
+ * footer. The refund views are the section's declared parts (`?tab=<view>`).
  */
 export function RefundQueueApi() {
   const t = useTranslations('refunds');
   const locale = useLocale();
-  const [view, setView] = useState<AdminRefundView>('waiting');
+  useSectionParts(ADMIN_REFUND_VIEWS.map((v) => ({ id: v, label: t(`view_${v}`) })));
+  const part = useSubSections().active;
+  const view: AdminRefundView = ADMIN_REFUND_VIEWS.find((v) => v === part) ?? 'waiting';
   const [list, setList] = useState<List>({ kind: 'loading' });
   const [counts, setCounts] = useState<{ waiting: number; overdue: number } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const filterDefs = useMemo<FlagFilter[]>(
+    () => REFUND_FLAGS.map((id) => ({ id, label: t(`filter_${id}`) })),
+    [t],
+  );
+  const filters = useListFilters('refunds', filterDefs);
 
   const load = useCallback(
     async (cursor?: string) => {
@@ -59,6 +92,11 @@ export function RefundQueueApi() {
   );
 
   useEffect(() => {
+    setSelected(null);
+    setList({ kind: 'loading' });
+  }, [view]);
+
+  useEffect(() => {
     void load();
     const id = window.setInterval(() => {
       if (document.visibilityState === 'visible') void load();
@@ -75,119 +113,187 @@ export function RefundQueueApi() {
     void load();
   };
 
-  const current = list.kind === 'ok' ? list.items.find((i) => i.id === selected) : undefined;
+  const all = list.kind === 'ok' ? list.items : [];
+  const visible = all.filter(
+    (r) =>
+      filters.state.flags.every((f) => refundMatchesFlag(r, f as RefundFlag)) &&
+      rowMatches(
+        `${r.orderCode ?? ''} ${r.groupCode} ${formatPrice(r.amountPaise)} ${t(`status_${r.status}`)} ${t(`source_${r.source}`)}`,
+        filters.state,
+      ),
+  );
+  const current = all.find((i) => i.id === selected) ?? null;
+  const nextCursor = list.kind === 'ok' ? list.nextCursor : null;
+  const hasNext = nextCursor !== null;
+  const open = (id: string, trigger: string) => {
+    click(trigger);
+    setSelected(id);
+  };
+  const menu: MenuAction[] = [
+    {
+      id: 'refresh',
+      label: t('refresh'),
+      onSelect: () => {
+        click('admin_refund_refresh');
+        void load();
+      },
+    },
+    ...(hasNext
+      ? [
+          {
+            id: 'more',
+            label: t('loadMore'),
+            onSelect: () => {
+              click('admin_refund_load_more');
+              if (nextCursor) void load(nextCursor);
+            },
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)] xl:items-start">
-      <section aria-labelledby="refund-list">
-        <h3 id="refund-list" className="font-heading text-xl font-extrabold text-ink">
-          {t('title')}
-        </h3>
-        <p className="mt-1 text-sm text-muted">{t('intro')}</p>
-        {counts ? (
-          <p className="mt-2 text-sm font-bold text-ink" role="status">
-            {t('waitingCount', { count: counts.waiting, overdue: counts.overdue })}
+    <div className="space-y-4">
+      <AdminHeaderActions>
+        <button
+          type="button"
+          disabled={visible.length === 0}
+          onClick={() => {
+            const first = visible[0];
+            if (first) open(first.id, 'admin_refund_review_next');
+          }}
+          className={portalPrimary}
+        >
+          {t('reviewNext')}
+        </button>
+        <MoreMenu actions={menu} />
+      </AdminHeaderActions>
+      {counts ? (
+        <p className="text-sm text-muted" role="status">
+          {t('waitingCount', { count: counts.waiting, overdue: counts.overdue })}
+        </p>
+      ) : null}
+      <ListFilterBar
+        filters={filterDefs}
+        state={filters.state}
+        onQuery={filters.setQuery}
+        onToggle={filters.toggle}
+        onClear={filters.clear}
+        shown={visible.length}
+        total={all.length}
+      />
+      {list.kind === 'loading' ? (
+        <p role="status" className="text-sm text-muted">
+          {t('loading')}
+        </p>
+      ) : null}
+      {list.kind === 'error' ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm font-bold text-ink">
+            {t(refundErrorKey(list.code))}
           </p>
-        ) : null}
-        <div role="group" aria-label={t('viewsLabel')} className="mt-3 flex flex-wrap gap-2">
-          {ADMIN_REFUND_VIEWS.map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              onClick={() => {
-                click(`admin_refund_view_${v}`);
-                setView(v);
-                setSelected(null);
-                setList({ kind: 'loading' });
-              }}
-              className={`press min-h-10 rounded-button px-3 text-sm font-bold ${
-                view === v
-                  ? 'bg-accent-soft text-accent-soft-text'
-                  : 'border border-line-card text-ink hover:bg-pill'
-              }`}
-            >
-              {t(`view_${v}`)}
-            </button>
-          ))}
-        </div>
-        {list.kind === 'loading' ? (
-          <p role="status" className="mt-3 text-sm text-muted">
-            {t('loading')}
-          </p>
-        ) : null}
-        {list.kind === 'error' ? (
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <p role="alert" className="text-sm font-bold text-ink">
-              {t(refundErrorKey(list.code))}
-            </p>
-            <button type="button" onClick={() => void load()} className={portalQuiet}>
-              {t('retry')}
-            </button>
-          </div>
-        ) : null}
-        {list.kind === 'ok' && list.items.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">{t('empty')}</p>
-        ) : null}
-        {list.kind === 'ok' && list.items.length > 0 ? (
-          <ul className="mt-3 space-y-2">
-            {list.items.map((x) => (
-              <li key={x.id}>
-                <button
-                  type="button"
-                  aria-pressed={selected === x.id}
-                  onClick={() => {
-                    setSelected(x.id);
-                  }}
-                  data-consistency-exempt="list row: height follows its content"
-                  className={`press w-full rounded-tile border p-3 text-left ${
-                    selected === x.id
-                      ? 'border-accent-button bg-accent-soft'
-                      : x.overdue
-                        ? 'border-line-card bg-error-bg hover:bg-pill'
-                        : 'border-line-card bg-surface hover:bg-pill'
-                  }`}
-                >
-                  <span className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-heading text-base font-extrabold text-error tabular-nums">
-                      {formatPrice(x.amountPaise)}
-                    </span>
-                    <StatusBadge code={x.status === 'approved' ? 'in_progress' : x.status}>
-                      {t(`status_${x.status}`)}
-                    </StatusBadge>
-                  </span>
-                  <span className="mt-1 block text-sm text-ink">
-                    {x.orderCode ?? x.groupCode} · {t(`source_${x.source}`)}
-                  </span>
-                  <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                    {t('asked', { date: formatDate(x.requestedAt, locale) })}
-                    {x.overdue ? <StatusBadge tone="danger">{t('overdueBadge')}</StatusBadge> : null}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {list.kind === 'ok' && list.nextCursor ? (
-          <button
-            type="button"
-            onClick={() => void load(list.nextCursor ?? undefined)}
-            className={`${portalQuiet} mt-3`}
-          >
-            {t('loadMore')}
+          <button type="button" onClick={() => void load()} className={portalQuiet}>
+            {t('retry')}
           </button>
-        ) : null}
-      </section>
-      {current ? <RefundDetail key={current.id} refund={current} onChanged={replace} /> : null}
+        </div>
+      ) : null}
+      {list.kind === 'ok' && all.length === 0 ? <p className="text-sm text-muted">{t('empty')}</p> : null}
+      {visible.length > 0 ? (
+        <RefundRows
+          rows={visible}
+          onOpen={(r) => {
+            open(r.id, 'admin_refund_open');
+          }}
+        />
+      ) : null}
+      {hasNext ? (
+        <button
+          type="button"
+          onClick={() => {
+            if (nextCursor) void load(nextCursor);
+          }}
+          className={portalQuiet}
+        >
+          {t('loadMore')}
+        </button>
+      ) : null}
+      <RefundPanel
+        refund={current}
+        onClose={() => {
+          setSelected(null);
+        }}
+        onChanged={replace}
+      />
     </div>
   );
 }
 
-function RefundDetail({
+/**
+ * The refund table: status, the order, the amount (right-aligned), where it came from, how long ago it was asked;
+ * the row kebab opens the same side panel (every money action stays inside the panel, never one click from a list).
+ */
+export function RefundRows({
+  rows,
+  onOpen,
+}: {
+  rows: readonly AdminRefund[];
+  onOpen: (r: AdminRefund) => void;
+}) {
+  const t = useTranslations('refunds');
+  const s = useTranslations('adminShell');
+  const locale = useLocale();
+  const columns: Column<AdminRefund>[] = [
+    {
+      id: 'status',
+      header: s('colStatus'),
+      render: (r) => (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <StatusBadge code={r.status === 'approved' ? 'in_progress' : r.status}>
+            {t(`status_${r.status}`)}
+          </StatusBadge>
+          {r.overdue ? <StatusBadge tone="danger">{t('overdueBadge')}</StatusBadge> : null}
+        </span>
+      ),
+    },
+    { id: 'order', header: t('order'), nowrap: true, render: (r) => r.orderCode ?? r.groupCode },
+    {
+      id: 'amount',
+      header: t('amount'),
+      numeric: true,
+      render: (r) => <span className="font-bold">{formatPrice(r.amountPaise)}</span>,
+    },
+    { id: 'source', header: t('sourceLabel'), render: (r) => t(`source_${r.source}`) },
+    { id: 'asked', header: s('colAge'), render: (r) => formatDate(r.requestedAt, locale) },
+  ];
+  return (
+    <DataTable
+      caption={t('tableCaption')}
+      rows={rows}
+      getKey={(r) => r.id}
+      columns={columns}
+      identity="order"
+      onOpen={onOpen}
+      rowLabel={(r) => r.orderCode ?? r.groupCode}
+      rowActions={(r) => [
+        {
+          id: 'open',
+          label: t(`rowAction_${r.status === 'requested' ? 'review' : 'open'}`),
+          onSelect: () => {
+            onOpen(r);
+          },
+        },
+      ]}
+    />
+  );
+}
+
+function RefundPanel({
   refund,
+  onClose,
   onChanged,
 }: {
-  refund: AdminRefund;
+  refund: AdminRefund | null;
+  onClose: () => void;
   onChanged: (next: AdminRefund) => void;
 }) {
   const t = useTranslations('refunds');
@@ -201,66 +307,230 @@ function RefundDetail({
   const [reason, setReason] = useState<RefundRejectReason>('not_eligible');
   const [reference, setReference] = useState('');
   const [destination, setDestination] = useState<RefundDestinationInput | null>(null);
+  const id = refund?.id ?? null;
+  // Closing the decline step returns focus to its opener, which is replaced while the step is open.
+  useDisclosureFocus(declining && id ? `reject-${id}` : null);
 
-  const run = async (action: 'approve' | 'reject' | 'markPaid', done: 'approved' | 'declined' | 'paid') => {
+  // A different refund (or none) starts from a clean panel.
+  useEffect(() => {
+    setBusy(false);
+    setError(null);
+    setMessage(null);
+    setSettling(false);
+    setDeclining(false);
+    setReason('not_eligible');
+    setReference('');
+    setDestination(null);
+  }, [id]);
+
+  const run = async (
+    r: AdminRefund,
+    action: 'approve' | 'reject' | 'markPaid',
+    done: 'approved' | 'declined' | 'paid',
+  ) => {
     setBusy(true);
     setError(null);
     const api = await import('@/lib/refunds-api');
     const res =
       action === 'approve'
-        ? await api.approveRefund(locale, refund.id, refund.version)
+        ? await api.approveRefund(locale, r.id, r.version)
         : action === 'reject'
-          ? await api.rejectRefund(locale, refund.id, { version: refund.version, reasonCode: reason })
-          : await api.markRefundPaid(locale, refund.id, {
-              version: refund.version,
-              reference: reference.trim(),
-            });
+          ? await api.rejectRefund(locale, r.id, { version: r.version, reasonCode: reason })
+          : await api.markRefundPaid(locale, r.id, { version: r.version, reference: reference.trim() });
     setBusy(false);
     if (!res.ok) {
       setError(res.code);
       // A refund that changed meanwhile is reloaded so the next try uses its current version.
       if (res.code === 'STALE_REFUND' || res.code === 'NOT_PENDING') {
-        const fresh = await api.fetchRefund(locale, refund.id);
+        const fresh = await api.fetchRefund(locale, r.id);
         if (fresh.ok) onChanged(fresh.data);
       }
       return;
     }
     setMessage(done);
+    setDeclining(false);
     onChanged(res.data);
   };
 
-  const showDestination = async () => {
+  const showDestination = async (r: AdminRefund) => {
     click('admin_refund_show_destination');
     setError(null);
     const { fetchRefundDestination } = await import('@/lib/refunds-api');
-    const res = await fetchRefundDestination(locale, refund.id);
+    const res = await fetchRefundDestination(locale, r.id);
     if (res.ok) setDestination(res.data);
     else setError(res.code);
   };
 
   const submitPaid = (e: SyntheticEvent) => {
     e.preventDefault();
+    if (!refund) return;
     if (!isRefundReference(reference)) {
       setError('REFUND_REFERENCE');
       return;
     }
     click('admin_refund_mark_paid');
-    void run('markPaid', 'paid');
+    void run(refund, 'markPaid', 'paid');
   };
 
-  const manualApproved = refund.mode === 'bank_upi' && refund.status === 'approved';
   const closeSettle = () => {
     setSettling(false);
     // Focus goes back to the button that opened the form (a form opened by a button can always be closed).
     window.setTimeout(() => settleOpener.current?.focus(), 0);
   };
 
+  const manualApproved = refund?.mode === 'bank_upi' && refund.status === 'approved';
+  let footer: ReactNode = null;
+  if (refund?.status === 'requested' && refund.canApprove) {
+    footer = declining ? (
+      <>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            click('admin_refund_reject');
+            void run(refund, 'reject', 'declined');
+          }}
+          className={portalPrimary}
+        >
+          {t('rejectConfirm')}
+        </button>
+        <button
+          data-panel-cancel={`reject-${refund.id}`}
+          type="button"
+          onClick={() => {
+            setDeclining(false);
+          }}
+          className={portalQuiet}
+        >
+          {t('rejectKeep')}
+        </button>
+      </>
+    ) : (
+      <>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            click('admin_refund_approve');
+            void run(refund, 'approve', 'approved');
+          }}
+          className={portalPrimary}
+        >
+          {busy ? t('approveBusy') : t('approve')}
+        </button>
+        <button
+          data-disclosure-trigger={`reject-${refund.id}`}
+          type="button"
+          onClick={() => {
+            setDeclining(true);
+          }}
+          className={portalQuiet}
+        >
+          {t('reject')}
+        </button>
+      </>
+    );
+  } else if (refund?.status === 'needs_reconciliation' && refund.canSettle && !settling) {
+    footer = (
+      <button
+        ref={settleOpener}
+        data-testid="refund-settle-open"
+        type="button"
+        onClick={() => {
+          click('admin_refund_settle_open');
+          setSettling(true);
+        }}
+        className={portalPrimary}
+      >
+        {t('settleOpen')}
+      </button>
+    );
+  } else if (manualApproved) {
+    footer = (
+      <button type="submit" form="refund-pay-form" disabled={busy} className={portalPrimary}>
+        {busy ? t('markPaidBusy') : t('markPaid')}
+      </button>
+    );
+  }
+
   return (
-    <section aria-labelledby="refund-detail" className={adminCard}>
-      <h3 id="refund-detail" className="font-heading text-xl font-extrabold text-ink">
-        {formatPrice(refund.amountPaise)} · {t(`status_${refund.status}`)}
-      </h3>
-      <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+    <SidePanel
+      open={refund !== null}
+      onClose={onClose}
+      title={refund ? `${formatPrice(refund.amountPaise)} · ${t(`status_${refund.status}`)}` : t('title')}
+      footer={footer}
+      onEscape={() => {
+        if (!declining) return false;
+        setDeclining(false);
+        return true;
+      }}
+    >
+      {refund ? (
+        <RefundBody
+          refund={refund}
+          destination={destination}
+          message={message}
+          error={error}
+          settling={settling}
+          declining={declining}
+          reason={reason}
+          onReason={setReason}
+          reference={reference}
+          onReference={setReference}
+          onShowDestination={() => void showDestination(refund)}
+          onSubmitPaid={submitPaid}
+          onChanged={onChanged}
+          onCloseSettle={closeSettle}
+          onSettled={(next) => {
+            setSettling(false);
+            setMessage('settled');
+            onChanged(next);
+          }}
+        />
+      ) : null}
+    </SidePanel>
+  );
+}
+
+function RefundBody({
+  refund,
+  destination,
+  message,
+  error,
+  settling,
+  declining,
+  reason,
+  onReason,
+  reference,
+  onReference,
+  onShowDestination,
+  onSubmitPaid,
+  onChanged,
+  onCloseSettle,
+  onSettled,
+}: {
+  refund: AdminRefund;
+  destination: RefundDestinationInput | null;
+  message: 'approved' | 'declined' | 'paid' | 'settled' | null;
+  error: string | null;
+  settling: boolean;
+  declining: boolean;
+  reason: RefundRejectReason;
+  onReason: (r: RefundRejectReason) => void;
+  reference: string;
+  onReference: (v: string) => void;
+  onShowDestination: () => void;
+  onSubmitPaid: (e: SyntheticEvent) => void;
+  onChanged: (next: AdminRefund) => void;
+  onCloseSettle: () => void;
+  onSettled: (next: AdminRefund) => void;
+}) {
+  const t = useTranslations('refunds');
+  const locale = useLocale();
+  const manualApproved = refund.mode === 'bank_upi' && refund.status === 'approved';
+  return (
+    <div>
+      <dl className="grid gap-x-6 gap-y-2 text-sm">
         <div>
           <dt className="text-muted">{t('order')}</dt>
           <dd className="font-bold text-ink">{refund.orderCode ?? refund.groupCode}</dd>
@@ -280,7 +550,7 @@ function RefundDetail({
           <dd className="font-bold text-ink">{t(`mode_${refund.mode}`)}</dd>
         </div>
         {refund.note ? (
-          <div className="sm:col-span-2">
+          <div>
             <dt className="text-muted">{t('note')}</dt>
             <dd className="text-ink" data-user-content>
               {refund.note}
@@ -288,7 +558,7 @@ function RefundDetail({
           </div>
         ) : null}
         {refund.providerRefundId ? (
-          <div className="sm:col-span-2">
+          <div>
             <dt className="text-muted">{t('providerRefund')}</dt>
             <dd className="font-mono text-ink">{refund.providerRefundId}</dd>
           </div>
@@ -346,123 +616,54 @@ function RefundDetail({
         </p>
       ) : null}
 
-      {refund.status === 'requested' ? (
+      {refund.status === 'requested' && !refund.canApprove ? (
+        <p className="mt-5 text-sm font-bold text-ink">{t('fourEyes')}</p>
+      ) : null}
+      {refund.status === 'requested' && refund.canApprove && declining ? (
         <div className="mt-5">
-          {refund.canApprove ? (
-            <>
-              {!declining ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      click('admin_refund_approve');
-                      void run('approve', 'approved');
-                    }}
-                    className={portalPrimary}
-                  >
-                    {busy ? t('approveBusy') : t('approve')}
-                  </button>
-                  <button
-                    data-disclosure-trigger={`reject-${refund.id}`}
-                    type="button"
-                    onClick={() => {
-                      setDeclining(true);
-                    }}
-                    className={portalQuiet}
-                  >
-                    {t('reject')}
-                  </button>
-                </div>
-              ) : (
-                <div>
-                  <label className="block text-sm font-bold text-ink">
-                    {t('rejectReasonLabel')}
-                    <select
-                      value={reason}
-                      onChange={(e) => {
-                        setReason(e.target.value as RefundRejectReason);
-                      }}
-                      className={portalField}
-                    >
-                      {REFUND_REJECT_REASONS.map((r) => (
-                        <option key={r} value={r}>
-                          {t(`rejectReason_${r}`)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <p className="mt-1 text-xs text-muted">{t('rejectNote')}</p>
-                  <div className="mt-3 flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        click('admin_refund_reject');
-                        void run('reject', 'declined');
-                      }}
-                      className={portalPrimary}
-                    >
-                      {t('rejectConfirm')}
-                    </button>
-                    <button
-                      data-panel-cancel={`reject-${refund.id}`}
-                      type="button"
-                      onClick={() => {
-                        setDeclining(false);
-                      }}
-                      className={portalQuiet}
-                    >
-                      {t('rejectKeep')}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </>
-          ) : (
-            <p className="text-sm font-bold text-ink">{t('fourEyes')}</p>
-          )}
+          <label className="block text-sm font-bold text-ink">
+            {t('rejectReasonLabel')}
+            <select
+              value={reason}
+              onChange={(e) => {
+                onReason(e.target.value as RefundRejectReason);
+              }}
+              className={portalField}
+            >
+              {REFUND_REJECT_REASONS.map((r) => (
+                <option key={r} value={r}>
+                  {t(`rejectReason_${r}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="mt-1 text-xs text-muted">{t('rejectNote')}</p>
         </div>
       ) : null}
 
       {refund.status === 'needs_reconciliation' ? (
         refund.canSettle ? (
           settling ? (
-            <RefundSettleForm
-              refund={refund}
-              onClose={closeSettle}
-              onStale={onChanged}
-              onSettled={(next) => {
-                setSettling(false);
-                setMessage('settled');
-                onChanged(next);
-              }}
-            />
-          ) : (
-            <button
-              ref={settleOpener}
-              data-testid="refund-settle-open"
-              type="button"
-              onClick={() => {
-                click('admin_refund_settle_open');
-                setSettling(true);
-              }}
-              className={`${portalPrimary} mt-5`}
-            >
-              {t('settleOpen')}
-            </button>
-          )
+            <div className="mt-5">
+              <RefundSettleForm
+                refund={refund}
+                onClose={onCloseSettle}
+                onStale={onChanged}
+                onSettled={onSettled}
+              />
+            </div>
+          ) : null
         ) : (
           <p className="mt-5 text-sm font-bold text-ink">{t('settleFourEyes')}</p>
         )
       ) : null}
 
       {manualApproved ? (
-        <form onSubmit={submitPaid} className="mt-5" noValidate>
-          <h4 className="font-heading text-base font-extrabold text-ink">{t('payTitle')}</h4>
+        <form id="refund-pay-form" onSubmit={onSubmitPaid} className="mt-5" noValidate>
+          <h3 className="font-heading text-base font-extrabold text-ink">{t('payTitle')}</h3>
           <p className="mt-1 text-sm text-muted">{t('payIntro')}</p>
           {!destination ? (
-            <button type="button" onClick={() => void showDestination()} className={`${portalQuiet} mt-3`}>
+            <button type="button" onClick={onShowDestination} className={`${portalQuiet} mt-3`}>
               {t('showDestination')}
             </button>
           ) : null}
@@ -471,10 +672,11 @@ function RefundDetail({
             <input
               value={reference}
               onChange={(e) => {
-                setReference(e.target.value);
+                onReference(e.target.value);
               }}
               autoComplete="off"
               maxLength={35}
+              aria-invalid={error === 'REFUND_REFERENCE' ? true : undefined}
               aria-describedby="refund-reference-hint"
               className={portalField}
             />
@@ -482,9 +684,6 @@ function RefundDetail({
           <p id="refund-reference-hint" className="mt-1 text-xs text-muted">
             {t('referenceHint')}
           </p>
-          <button type="submit" disabled={busy} className={`${portalPrimary} mt-3`}>
-            {busy ? t('markPaidBusy') : t('markPaid')}
-          </button>
         </form>
       ) : null}
 
@@ -498,6 +697,6 @@ function RefundDetail({
           {t(refundErrorKey(error))}
         </p>
       ) : null}
-    </section>
+    </div>
   );
 }

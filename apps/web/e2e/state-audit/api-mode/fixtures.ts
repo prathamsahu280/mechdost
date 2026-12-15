@@ -14,7 +14,8 @@ import {
 } from '@mechdost/shared/admin-people-api';
 import { AdminErrors } from '@mechdost/shared/admin-errors-api';
 import { EXPORT_DATASETS, ExportOptionsDto, ExportTicketDto } from '@mechdost/shared/exports';
-import { AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
+import { AdminFeedDto, AdminOverviewDto, AnalyticsDashboardDto } from '@mechdost/shared/admin-analytics-api';
+import { AdminProductList } from '@mechdost/shared/admin-catalogue';
 import { AdminCoinActivityDto } from '@mechdost/shared/coins-api';
 import { QuoteDetailDto, QuotePageDto, QuoteReadDto } from '@mechdost/shared/quote-api';
 import { AdminReviewsDto } from '@mechdost/shared/reviews-api';
@@ -1052,6 +1053,139 @@ function errorsMocks(): Mock[] {
   ];
 }
 
+// ── Admin Home (spec 08 "Admin shell"): the ranked waiting rows, the work feed and the in-progress counts ──────────
+
+type Overview = Dto<typeof AdminOverviewDto>;
+const NO_QUEUES: Overview = {
+  ordersNeedRouting: null,
+  ordersAwaitingShop: null,
+  ordersInProgress: null,
+  servicesNeedRouting: null,
+  ticketsOpen: null,
+  reviewsPending: null,
+  applicationsPending: null,
+  priceRequestsPending: null,
+  refundsWaiting: null,
+  refundsNeedChecking: null,
+  roadsideNeedDispatch: null,
+  ordersToday: null,
+  gmvTodayPaise: null,
+};
+const BUSY: Overview = {
+  ordersNeedRouting: 3,
+  ordersAwaitingShop: 2,
+  ordersInProgress: 9,
+  servicesNeedRouting: 1,
+  ticketsOpen: 4,
+  reviewsPending: 5,
+  applicationsPending: 2,
+  priceRequestsPending: 1,
+  refundsWaiting: 3,
+  refundsNeedChecking: 1,
+  roadsideNeedDispatch: 2,
+  ordersToday: 12,
+  gmvTodayPaise: 4_589_900,
+};
+/** What each staff role may read: a queue it cannot read is null (the API sends null, Home shows nothing for it). */
+const ROLE_QUEUES: Record<string, readonly (keyof Overview)[]> = {
+  super_admin: Object.keys(BUSY) as (keyof Overview)[],
+  ops_manager: Object.keys(BUSY) as (keyof Overview)[],
+  support_agent: ['ticketsOpen'],
+  finance: ['refundsWaiting', 'refundsNeedChecking', 'ordersToday', 'gmvTodayPaise'],
+  city_manager: [
+    'ordersNeedRouting',
+    'ordersAwaitingShop',
+    'ordersInProgress',
+    'servicesNeedRouting',
+    'ticketsOpen',
+    'roadsideNeedDispatch',
+  ],
+  catalogue_manager: [],
+  marketing: ['ordersToday', 'gmvTodayPaise'],
+};
+
+function homeOverview(c: AuditCase): Overview {
+  const keep = ROLE_QUEUES[c.state.staffrole ?? 'super_admin'] ?? [];
+  const base: Overview = c.state.home === 'empty' ? { ...BUSY, ...zeroed() } : BUSY;
+  const out: Overview = { ...NO_QUEUES };
+  for (const k of keep) (out as Record<string, number | null>)[k] = base[k];
+  return out;
+}
+function zeroed(): Partial<Overview> {
+  return {
+    ordersNeedRouting: 0,
+    ordersAwaitingShop: 0,
+    ordersInProgress: 0,
+    servicesNeedRouting: 0,
+    ticketsOpen: 0,
+    reviewsPending: 0,
+    applicationsPending: 0,
+    priceRequestsPending: 0,
+    refundsWaiting: 0,
+    refundsNeedChecking: 0,
+    roadsideNeedDispatch: 0,
+    ordersToday: 0,
+    gmvTodayPaise: 0,
+  };
+}
+
+function homeMocks(): Mock[] {
+  const item = (i: number, code: string, kind: string | null, amount: number | null) => ({
+    code: `${code}-${String(100 + i)}`,
+    at: new Date(NOW - (i + 1) * 3_600_000).toISOString(),
+    kind,
+    amountPaise: amount,
+  });
+  return [
+    meMock(),
+    {
+      method: 'GET',
+      path: /^\/admin\/overview$/,
+      schema: AdminOverviewDto,
+      reply: ({ c }): Reply => {
+        if (c.state.home === 'loading') return { body: BUSY, delayMs: 60_000 };
+        if (c.state.home === 'failed') return { status: 503, code: 'UNAVAILABLE' };
+        return { body: homeOverview(c) };
+      },
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/overview\/feed$/,
+      schema: AdminFeedDto,
+      reply: ({ c }): Reply => {
+        if (c.state.home === 'loading')
+          return {
+            body: { orders: null, tickets: null, applications: null, roadside: null, refunds: null },
+            delayMs: 60_000,
+          };
+        if (c.state.home === 'failed' || c.state.home === 'feedfailed')
+          return { status: 503, code: 'UNAVAILABLE' };
+        const mine = homeOverview(c);
+        const some = (n: number | null, code: string, kind: string | null, amount: number | null) =>
+          n === null || n === 0
+            ? n === null
+              ? null
+              : []
+            : [item(0, code, kind, amount), item(1, code, kind, amount)];
+        return {
+          body: {
+            orders: some(mine.ordersNeedRouting, 'MD-RPR-2026-HND', '492001', 289_900),
+            tickets: some(mine.ticketsOpen, 'REQ-RPR-2026-HND', 'faulty_part', null),
+            applications: some(mine.applicationsPending, 'PA-RPR-2026-HND', 'shop', null),
+            roadside: some(mine.roadsideNeedDispatch, 'RSA-RPR-2026-HND', 'battery', null),
+            refunds: some(mine.refundsWaiting, 'RF-HND', null, 489_900),
+          } satisfies Dto<typeof AdminFeedDto>,
+        };
+      },
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/analytics\/audience$/,
+      reply: (): Reply => ({ status: 403, code: 'ALL_CITIES_REQUIRED' }),
+    },
+  ];
+}
+
 // ── Admin: analytics, coins, reviews, bulk quotes ─────────────────────────────────────────────────────────────
 
 function analyticsMocks(): Mock[] {
@@ -1074,6 +1208,7 @@ function analyticsMocks(): Mock[] {
           priceRequestsPending: 1,
           refundsWaiting: 3,
           refundsNeedChecking: 1,
+          roadsideNeedDispatch: 2,
           ordersToday: 12,
           gmvTodayPaise: 4_589_900,
         } satisfies Dto<typeof AdminOverviewDto>,
@@ -1240,6 +1375,89 @@ function coinsMocks(): Mock[] {
           } satisfies Dto<typeof AdminCoinActivityDto>,
         };
       },
+    },
+  ];
+}
+
+/** The catalogue product table (2026-12-14): a few products with and without a photo, a price, Hindi and a live status. */
+function adminProductsMocks(c: AuditCase): Mock[] {
+  const base = {
+    version: 1,
+    specSummary: null,
+    specSummaryHi: null,
+    compatibility: null,
+    compatibilityHi: null,
+    description: null,
+    descriptionHi: null,
+    highlights: [],
+    highlightsHi: [],
+    vehicleTypes: [],
+    segments: [],
+    rejectionReason: null,
+  };
+  const rows = [
+    {
+      slug: 'exide-xltz4a',
+      brand: 'Exide',
+      category: 'batteries',
+      name: 'XLTZ4A 12V 3Ah',
+      nameHi: 'XLTZ4A 12V 3Ah',
+      status: 'live',
+      missingHindi: [],
+      sku: 'EXI-XLTZ4A',
+      mrpFromPaise: 129_900,
+      photo: {
+        path: '0194f0c0-0000-7000-8000-000000000a01',
+        alt: 'Battery',
+        width: 800,
+        height: 800,
+        lqip: null,
+        cdn: null,
+      },
+    },
+    {
+      slug: 'mrf-zvtv-90-90-17',
+      brand: 'MRF',
+      category: 'tyres',
+      name: long(c) ? loc(c) : 'ZVTV 90/90-17',
+      nameHi: null,
+      status: 'draft',
+      missingHindi: ['name'],
+      sku: 'MRF-ZVTV-9090',
+      mrpFromPaise: null,
+      photo: null,
+    },
+    {
+      slug: 'castrol-activ-4t',
+      brand: 'Castrol',
+      category: 'lubricants',
+      name: 'Activ 4T 20W-40 900 ml',
+      nameHi: 'एक्टिव 4T 20W-40 900 ml',
+      status: 'live',
+      missingHindi: [],
+      sku: 'CAS-ACT4T-900',
+      mrpFromPaise: 38_500,
+      photo: null,
+    },
+    {
+      slug: 'bosch-wiper',
+      brand: 'Bosch',
+      category: 'accessories',
+      name: 'Wiper blade 16 in',
+      nameHi: 'वाइपर ब्लेड 16 in',
+      status: 'archived',
+      missingHindi: [],
+      sku: null,
+      mrpFromPaise: 24_900,
+      photo: null,
+    },
+  ].map((r) => ({ ...base, ...r }));
+  return [
+    {
+      method: 'GET',
+      path: /^\/admin\/catalogue\/products$/,
+      schema: AdminProductList,
+      reply: (): Reply => ({ body: { items: rows, next: null } satisfies Dto<typeof AdminProductList> }),
     },
   ];
 }
@@ -1900,6 +2118,8 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-STAFF-ADMIN':
       // Only `GET /me` is answered: the guard must hold every other admin call back (founder 2026-12-02).
       return [meMock()];
+    case 'API-ADM-HOME':
+      return homeMocks();
     case 'API-ADM-REFUNDQ':
       return [meMock(), ...refundMocks()];
     case 'API-ORD-REFUNDLINE':
@@ -1964,7 +2184,7 @@ export function mocksFor(c: AuditCase): Mock[] {
       return [meMock(), ...wishlistMocks(c)];
     case 'API-ADM-PHOTOS':
       // The catalogue page also shows the recommendation rules under the queue.
-      return [meMock(), ...photoQueueMocks(c), ...adminRecoMocks(c)];
+      return [meMock(), ...photoQueueMocks(c), ...adminProductsMocks(c), ...adminRecoMocks(c)];
     case 'API-ADM-COUPONS':
       return couponsMocks(c);
     case 'API-ADM-REVIEWS':

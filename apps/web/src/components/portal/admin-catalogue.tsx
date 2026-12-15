@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
+import { Part } from './admin-ia/sub-sections';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { adminCard } from './admin-ui';
 
@@ -29,9 +30,15 @@ export function AdminCatalogue() {
     <section aria-labelledby="admin-page-title" className="space-y-4">
       {AUTH_MODE === 'firebase' ? (
         <>
-          <CatalogueEditor />
-          <Segments />
-          <SearchSynonyms />
+          <Part id="products">
+            <CatalogueEditor />
+          </Part>
+          <Part id="segments">
+            <Segments />
+          </Part>
+          <Part id="synonyms">
+            <SearchSynonyms />
+          </Part>
         </>
       ) : (
         <>

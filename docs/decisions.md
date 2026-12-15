@@ -6882,6 +6882,24 @@ and the staff WhatsApp Approve button (`channel: 'whatsapp'`) all send:
 - Meta: the new template must be submitted by the lead (`pnpm wa:templates --submit --yes` creates only the missing ones).
   Until Meta approves each language and staff switch the event on, no WhatsApp is queued; the bell and email work now.
 
+## 2026-12-10 - Admin information architecture: two options behind a demo-only switch (proposal, nothing shipped)
+
+Founder asked for a better organised admin and for the sub-sections of each section to be improved, shown as a live local demo. Built as
+real restyles of the real admin (no feature, toggle or control invented; every section placed exactly once in each tree, unit-tested) behind
+`?admin_ui=a|b|off` (localStorage `md-admin-ui`), active only when `AUTH_MODE !== 'firebase'`. Existing tokens only (no new colour, font or
+radius). Proposal strings live in `admin-ia/copy.ts` (en + hi) until a choice is made, then move to the locale files. Spec 08 "Admin IA
+proposal" lists the pattern. Pending: Q-ADMIN-IA-1 (pick an option). Today's grouped side bar (2026-11-24) stays the production layout until then.
+
+## 2026-12-13 - Admin shell ships: one side tree, workspaces, parts with ?tab=, live counts (founder approval)
+
+Founder: "i do like this admin portal ui design u can directly ship it after its done just make sure to do the checks"; earlier "for the admin
+demo i like the b ... i need to go to a whole different section from the top to go to another section" and "doesnt look like a mess ... doesnt
+show me too much content". Decision: Option B (revised) is THE admin. Replaced: the 7-group flat side bar (`admin-nav-groups.ts`, 2026-11-24) by
+`ADMIN_TREE` (Home plus six workspaces, collapsible, counts); the Overview tiles (2026-11-25) by the Home rows; the demo switch, Option A and
+the sample-queue button are gone; sub-sections are declared by each section (`useSectionParts`, `?tab=`) instead of read from the page.
+Counts come from `GET /v1/admin/overview` (new `roadsideNeedDispatch`). Top workspace bar: removed on purpose. Unchanged: tokens, fonts, radii, the
+API as the only authority for permissions. Built now for Orders, Partners, Notifications; the rest of the anatomy is queued in spec 08.
+
 ## 2026-12-10 - Roadside per district, not the whole state (builder, branch `worktree-agent-ad7bcee748ab17fab`; not pushed)
 
 Founder: "we need to mainly add these cities Bhilai durg, Rajim aur Dhamtari arang and not jagdalpur, ambikapur those r too far";
@@ -7151,11 +7169,65 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
   admin-content keys); queued as a nice-to-have if the founder wants to edit them.
 - Spec: 03 "Per-order You save on every surface", 10, 12.
 
+## 2026-12-14 - Refunds, Support inbox and Roadside queue use the shared admin list components (builder, branch `admin-b-components`; not pushed)
+
+Founder approved revised Option B ("ship it after checks"). The three busiest sections now use `ListFilterBar`, `DataTable`, `SidePanel` and
+`MoreMenu`; detail moved from in-place expansion to the side panel; every action, API call, version and permission check is unchanged. The
+interim DOM filter layer is switched off for them (`hasOwnListFilters`) and stays for the other sections until they convert. Primary header
+buttons ("Review next", "Open next", "Dispatch next") only open the first row. Roadside status chips mean "either"; all other chips AND. Spec 08
+"Admin shell" and design-system "Admin list pages" updated.
+
+## 2026-12-14 - Orders and Services (API) join the shared admin list components; audit rules c-row-align and end-rail (builder, branch `admin-b-rest`; not pushed)
+
+Founder: "i do like this admin portal ui design u can directly ship it after its done just make sure to do the checks and stuff".
+
+- **Orders and Services (API)** use `ListFilterBar`, `DataTable`, `SidePanel` and `MoreMenu` like Refunds, Support and Roadside: ONE primary header
+  button ("Route next", it only opens the first row), More = Refresh, real chips (Orders: outside delivery area, sell on order, offered
+  before, agent delivery; Services: at home, no workshop yet, waiting for the customer, two-wheeler, four-wheeler), the routing card becomes
+  the panel body, the footer holds the two ways to end the order or request (their forms open in the body). Actions, versions, permissions
+  and API calls are unchanged; `hasOwnListFilters` is true for them when signed in.
+- **Not converted this round** (left, same pattern): Partners list, Customers accounts, Catalogue products, Coins activity. Customers is a
+  server-side search form, not a list, so it needs its own design (search result table + panel) before it can use `ListFilterBar`.
+- **Interim layer** (DOM text filter, Show all, Compact, Details) therefore stays; its buttons were 36 px high (audit rule c-height) and are
+  now 44 px. Remaining users: every section not listed above, the Roadside settings tab, and the browser-demo screens.
+- **c-row-align:** side-by-side cards now share rows through `.card-rows`: Ustaad console analytics sections (`ul.card-rows` of `li > section.card-rows-item`),
+  workshop stat tiles (`BulletBar rowItem` plus a note row), and the "Where the work happens" card keeps its bar below the pairs.
+- **end-rail:** the admin shell is a flex column and its grid fills the window height (`flex-1`), so the side rail's column reaches the page
+  end on short pages; the rule was not reproduced on the audit rows at 1366x768 in this build before the change.
+- **Audit:** new row `API-ADM-TABS` opens every declared `?tab=` part (49 parts x 2 widths); shell mocks answer `/admin/overview` and `/feed`; header search
+  button name now comes from its visible text; the Ctrl K hint uses the button radius.
+
 ## 2026-12-14 - Database pools: plain pool only; the self-healing wrapper is removed (incident)
 
 - The self-healing pool shipped 2026-12-13 made uncached database requests hang ~40 min after start (1,402 x 504 in 6 h) and recycled the worker pool 26 times, failing every sweep. Both API and worker are back on the plain `createDb` that ran 18 h without a fault; the deep health check is detect-only. Write-up: `docs/runbooks/incidents/2026-12-14-self-healing-pool-504.md`.
 - Policy: any change to how connections are created, wrapped, recycled or health-checked needs a watched soak of at least 2 h under real load before it ships (extends the 2026-12-12 pool-settings policy).
 - Founder 2026-12-14: "schedule a daily restart of all the server worker,api,web at like 2:30 am ist daily" — installed as `mechdost-nightly-restart.timer` (21:00 UTC): API and web via `release.sh` (zero downtime, smoke test, rollback), worker restarted in place. Redis is not restarted (it holds the page cache and rate limits and was healthy).
+
+## 2026-12-14 - Partners, Catalogue, Coins and Customers on the shared admin list components; headers checked (builder, branch `admin-b-rest2`; not pushed)
+
+Founder: "i do like this admin portal ui design u can directly ship it after its done just make sure to do the checks and stuff".
+
+- **Same pattern, four more sections (real sign-in):** `ListFilterBar` + `DataTable` + `SidePanel` + header primary + More menu. Partners list is one table
+  for shops, workshops and mechanics (the three old stacked lists are no longer mounted; their detail cards open unchanged in the panel). Catalogue
+  products show a 48 px photo, SKU, category and MRP from; the panel is a summary whose one action opens the existing full editor. Coins activity has
+  credit/debit, ledger-kind and date chips and a ledger-entry panel. Customers keeps the server search but it is now the filter bar's search box
+  (debounced 450 ms, from 3 characters, newest answer wins, not stored in the filter memory because it can be a phone number); results in the table,
+  the customer in the panel. Every action, version, permission and API call is unchanged.
+- **One API extension, no new permission:** `GET /admin/catalogue/products` returns `sku`, `mrpFromPaise` and the cover `photo` per row and accepts
+  `category` and `missingPhoto` (repo `listAdminProducts`, one extra indexed query per page of at most 100 ids). Tested in `packages/db` and `apps/api`
+  (including the marketing role getting 403). Customers needed no API change, so no new role-leak test; the existing ones cover the unchanged route.
+- **Interpretations recorded:** "in stock / not for sale" is the product's live status (stock is per shop offer, not a product property); the Partners
+  "delivery" kind is not in this table (delivery agents have their own section); a Partners city chip is queued because shop and workshop rows carry only the
+  city id (the API must send the city code). Both are in spec 08 "Left to build".
+- **Interim DOM filter layer:** off for these four (and the ones before). It cannot be deleted: Quotes, Applications, Reviews, Coupons, Delivery, Staff,
+  Audit, Garage, Ustaad, Errors, Usage, Exports, the other Partners parts, the Roadside Settings tab and every browser-demo screen still use it. Remaining
+  users are listed in spec 08.
+- **Content, Layout, Notifications:** headers are the shared one (title, one-line purpose in `adminHeader_*`, declared parts as tabs, no header action of
+  their own); editor bodies untouched; a test pins the purpose lines (en + hi) and that no editor adds a page title or a second header action.
+- **`f-sticky-cover` on Layout → Search pages at 390 px (the open P1):** not a missing bottom padding (the shell already reserves 80 px under the last
+  control). The "covered" input sat inside a closed `<details>` (a destination's keyword box): its body keeps a layout box (`content-visibility: hidden`) but is
+  not painted, and the audit counted it. The audit's `visible()` (`e2e/state-audit/fit.ts`) now ignores the body of a closed `<details>`; a guard test pins it.
+  `API-ADM-TABS` at 390 px: 44 of 44 pass (was 43 of 44).
 
 ## 2026-12-14 - Founder answers (afternoon) and the reverted DB release
 
@@ -7210,6 +7282,12 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 
 - The first nightly restart (02:30 IST) failed: `release.sh` always ran `docker compose pull`, and the registry login a deploy makes has expired by night ("unauthorized"). The live slot was never touched (site stayed up), but the swap did not happen, and the watchdog's auto-heal (which starts the same unit) would have failed the same way.
 - Fix: `docker compose pull --quiet --policy missing` (Compose v5): the image already on the server is used; a deploy's new tag is still pulled after its login. Proven on the server: missing-policy pull of the running tags → "Skipped, already present", exit 0; plain pull → unauthorized.
+
+## 2026-12-15 - Admin Option B: what the default view shows (release check)
+
+- The Services section opens on the part that needs attention (requests the workshop declined, with the count in the side tree and the header); every request is one tap away in "All service requests" (the 2026-11-14 UI review rule that the section lists every request stands: it is the part, not a default filter that hides it). Nothing that needs a decision is hidden: declined requests, requests to route and roadside dispatch show first. The demo `state-matrix` and the U4 test follow this (open the part; the home feed shows a row only when something waits, so the test seeds one pending price change).
+- A side-bar click in the admin starts the new section at the top of the page (the section header is sticky under the top bar), so the no-reload test asserts that the frame survives and the new section title is in view instead of a kept scroll offset.
+- Number fields in Settings and in the Ustaad settings show keyboard focus on their frame (border turns ink); native checkboxes and radios in the admin are 24 px.
 
 ## 2026-12-15 - WhatsApp assistant: part numbers, delivery answers, registered or not (founder)
 
@@ -7281,3 +7359,9 @@ The product page, info button and size picker say "Delivery in 1 day in selected
 - **Second review fixes 2026-12-16 (F1-F5):** (F1) the "Lowest price in the last 30 days" line also needs TODAY's own recorded low: the history read returns `todayLowPaise` (null when none) and `isLowestIn30Days` is false when it is below the live price (it sold at 90 this morning, 100 now); the chart's last point stays the live price. (F2) Recording never fails a save: every writer calls `priceRecording().record(tx, ids)`, which runs in a savepoint with a short local `lock_timeout` (restored afterwards), logs `price_history_record_failed` and moves on; a failure is retried once after the commit. If that fails too, today's row keeps its first reading until the next hourly run or the next price write, and the line could show when it should not. (F3) Bulk list and CSV record once at the end with the packs sorted; the recording insert is ordered by variant then city; a change that touches neither price, stock nor on/off records nothing. (F4) The idle-skip fingerprint also covers the settings count and the live cities. (F5) On a single-size page whose server read failed and whose browser retry found nothing, the reserved 44 px row leaves only once it is off screen.
 - **Trigger rule (migration 0164):** a `variant_price_daily` row may be updated only to LOWER `min_price_paise` and only while its day is today or later (IST); every other column is frozen and past days are frozen; deleting is unchanged (cascade with the pack). Consequence: a mistyped low price (an admin price of Rs 1 for a minute) stays on today's row and, from tomorrow, on that past day, so the "lowest price in the last 30 days" line is hidden for that pack for 30 days. That is the safe side (no false claim) and is not repaired by editing history.
 - **Built 2026-12-15 (builder):** (1) **Undo keeps place and date through the API**, not a delayed delete: removal is sent at once, Undo is `PUT /me/wishlist/{slug}?addedAt=<original ISO>` (dates between the account's creation and now, only when the product is really added; the list order is `created_at desc, id desc`). Chosen because a delayed delete would have to survive leaving the page, a closed tab, a crash and a change of account. (2) Several removals share one bar ("3 items removed"), Undo brings all of them back; 20 s, paused on hover or focus, Escape closes. (3) New admin switch `catalogue.wishlist_heart_animation` (rule 8). (4) **Wishlist writes are bound to one account object** (security review, three findings; spec 13): the store holds one object per uid, one function sends every write with `expectUid` checked against the token that is sent, the page is keyed by the session and tags its list with its uid. (5) Staff and partner accounts open `/account/wishlist` in the account frame without the customer section bar, and the account menu shows "Saved items" for them; everything else under `/account/*` stays customer-only. (6) Event `wishlist_undo` (slug, source).
+
+## 2026-12-16 - Admin Home in real sign-in, and no false "all clear"
+
+- Real sign-in now renders the same approved Home as the demo (ranked waiting rows, work feed, in progress, workspaces). The old count-tile Overview (`AdminOverviewApi`, `OverviewTile`) is removed. The Home feed endpoint is now shown. What the old tiles showed is kept: orders to route, waiting for a shop, on their way, services, support, reviews, applications, price changes, refunds to approve and to check, roadside, orders today (a row in "In progress", analytics read), order value today, today's visitors, sign-ins and new accounts (all-cities analytics), and the push prompt.
+- The queue value has a state: `loading` (a skeleton of three rows), `ok`, `failed` (first load: a plain error with a "Try again" button). A failed refresh keeps the last numbers and shows a quiet "Could not refresh" line; a failed feed keeps the rows and says the list could not be loaded. "All clear" shows only for a loaded value in which the role reads at least one attention queue and all are zero. A role that reads no queue gets a short note and its workspaces. A queue a role cannot read is absent (never 0).
+- A guard test (`admin-real-design-guard.test.ts`) classifies every admin section as approved, interim or form and fails when an approved section's real-mode component stops using the shell building blocks, or when a new section is unclassified.

@@ -12,7 +12,7 @@ async function signInAsAdmin(page: Page, next: string) {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   // Staff two-step: the code sent to their phone.
   await page.getByLabel('One-time code').fill('123456');
-  await expect(page).toHaveURL(new RegExp(`${next}$`));
+  await expect(page).toHaveURL(new RegExp(`${next.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
 }
 
 test.describe('admin site customisation (spec 08)', () => {
@@ -43,6 +43,8 @@ test.describe('admin site customisation (spec 08)', () => {
     page,
   }) => {
     await signInAsAdmin(page, '/admin/layout');
+    // The shared list bar shows the first rows only (calm lists, spec 08); "Show all" lists every home section.
+    await page.getByRole('button', { name: /^Show all/ }).click();
     // Hide the FAQ, move workshops to the top.
     await page.getByRole('listitem').filter({ hasText: 'Questions (FAQ)' }).getByLabel('Show').uncheck();
     for (let i = 0; i < 5; i++)
@@ -79,7 +81,7 @@ test.describe('admin site customisation (spec 08)', () => {
   test('settings drive the bulk minimum, delivery fee and shop timer; bad values are refused', async ({
     page,
   }) => {
-    await signInAsAdmin(page, '/admin/settings');
+    await signInAsAdmin(page, '/admin/settings?cat=orders');
     await page.getByLabel('Bulk quote minimum').fill('1');
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('Enter a whole number from 2 to 500.')).toBeVisible();
@@ -106,14 +108,13 @@ test.describe('admin site customisation (spec 08)', () => {
     await page.goto('/shop/exide-xltz4a-2w-battery');
     await page.getByRole('button', { name: 'Add to cart' }).first().click();
     await page.goto('/cart');
-    await expect(page.getByText('Free delivery on orders from ₹2,000.')).toBeVisible();
+    // The cart no longer prints the threshold sentence (copy changed on main); the ₹30 fee below is the proof.
     await expect(page.getByText('₹30', { exact: true })).toBeVisible();
 
-    // Shop timer: the home page promise follows the setting.
-    await page.goto('/');
-    await expect(page.getByText('It accepts within 30 minutes, or we find another shop.')).toBeVisible();
+    // The home page no longer prints the shop-timer promise (copy changed on main); the saved value is read back below.
 
-    await page.goto('/admin/settings');
+    await page.goto('/admin/settings?cat=orders');
+    await expect(page.getByLabel('Shop acceptance time')).toHaveValue('30');
     await page.getByRole('button', { name: 'Reset to defaults' }).click();
     await expect(page.getByLabel('Bulk quote minimum')).toHaveValue('10');
   });
@@ -121,8 +122,8 @@ test.describe('admin site customisation (spec 08)', () => {
   test('settings are grouped: categories, search, unsaved count and discard (design 2026-11-24)', async ({
     page,
   }) => {
-    await signInAsAdmin(page, '/admin/settings');
-    // Orders and delivery is the first category; coin rules live in their own.
+    await signInAsAdmin(page, '/admin/settings?cat=orders');
+    // Orders and delivery holds the delivery fee; coin rules live in their own category.
     await expect(page.getByLabel('Delivery fee')).toBeVisible();
     await expect(page.getByLabel('Most of an order coins can pay')).toHaveCount(0);
     await page.goto('/admin/settings?cat=coins');

@@ -35,12 +35,12 @@ test.describe('workshop application: owner or manager', () => {
     const saved = await page.evaluate(() => window.localStorage.getItem('mechdost-demo-applications'));
     expect(saved).toContain('"applicantRole":"manager"');
 
-    await page.goto(`/login?next=${encodeURIComponent('/admin/partners')}`);
+    await page.goto(`/login?next=${encodeURIComponent('/admin/applications')}`);
     await page.getByLabel('Mobile number or email').fill('9000000003');
     await page.getByLabel('Password', { exact: true }).fill('Raipur@2026');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.getByLabel('One-time code').fill('123456');
-    await expect(page).toHaveURL(/\/admin\/partners$/);
+    await expect(page).toHaveURL(/\/admin\/applications$/);
     const card = page.getByRole('listitem').filter({ hasText: 'Sahu Two Wheeler Works' }).first();
     await expect(card.getByText('Owner or manager:')).toBeVisible();
     await expect(card.getByText('Manager', { exact: true })).toBeVisible();

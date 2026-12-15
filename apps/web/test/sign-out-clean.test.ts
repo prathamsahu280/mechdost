@@ -37,6 +37,8 @@ beforeEach(() => {
     ['mechdost-theme', 'dark'],
     ['mechdost-ustaad-draft:post', 'unsent tip'],
     ['mechdost-ustaad-draft:dm:t1', 'unsent message'],
+    ['md-admin-filters:support', '{"flags":["late"]}'],
+    ['md-admin-filters:coins', '{"query":"Asha Verma","flags":[]}'],
   ]);
   vi.stubGlobal('localStorage', {
     get length() {
@@ -113,6 +115,22 @@ describe('sign-out leaves nothing of the account on screen', () => {
     expect(events).toContain('ls-removed:mechdost-ustaad-draft:post');
     expect(events).toContain('ls-removed:mechdost-ustaad-draft:dm:t1');
     expect(events).not.toContain('ls-removed:mechdost-theme');
+  });
+
+  it('forgets the admin list filters of this staff member (shared devices), keeps the theme', async () => {
+    firebaseSignOut = () => Promise.resolve();
+    const { signOutEverywhere } = await import('../src/lib/auth/sign-out');
+    await signOutEverywhere();
+    expect(events).toContain('ls-removed:md-admin-filters:support');
+    expect(events).toContain('ls-removed:md-admin-filters:coins');
+    expect(events).not.toContain('ls-removed:mechdost-theme');
+  });
+
+  it('the inline admin filter prefix matches the list filter store', async () => {
+    const { FILTER_STORAGE_PREFIX } = await import('../src/components/portal/admin-ia/list-filter');
+    expect(readFileSync(join(__dirname, '..', 'src', 'lib', 'auth', 'sign-out.ts'), 'utf8')).toContain(
+      `startsWith('${FILTER_STORAGE_PREFIX}')`,
+    );
   });
 
   it('a hanging push clean-up never skips the Firebase sign-out (security review 2026-11-23)', async () => {

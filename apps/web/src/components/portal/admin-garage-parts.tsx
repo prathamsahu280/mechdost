@@ -20,7 +20,7 @@ import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 const busy = 'aria-disabled:cursor-wait aria-disabled:opacity-60';
 const x100 = (v: number | null) => (v === null ? '' : String(v / 100));
 const CHECKBOX =
-  'size-5 accent-[var(--color-accent-button)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'size-6 shrink-0 accent-[var(--color-accent-button)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 /** A whole number in range, or null for empty; `undefined` when the text is not valid. */
 function wholeOrNull(text: string, min: number, max: number): number | null | undefined {

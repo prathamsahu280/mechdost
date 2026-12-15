@@ -122,7 +122,7 @@ export function AdminMechanicsApi() {
   );
 }
 
-function MechanicRow({
+export function MechanicRow({
   mechanic: m,
   onSaved,
   onDone,

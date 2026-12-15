@@ -195,7 +195,8 @@ export function AnalyticsSection({ caps, headId }: { caps: ConsoleCaps; headId: 
             </div>
           </section>
 
-          <div className="grid gap-4 min-[1100px]:grid-cols-2">
+          {/* Side-by-side cards share title and body rows (audit rule c-row-align): a wrapped title in one card moves them all. */}
+          <ul className="card-rows grid gap-4 [--card-rows:3] min-[1100px]:grid-cols-2">
             {(
               [
                 ['by_level', data.byLevel],
@@ -211,36 +212,40 @@ export function AnalyticsSection({ caps, headId }: { caps: ConsoleCaps; headId: 
                 ['report_reasons', data.reportReasons],
               ] as const
             ).map(([key, rows]) => (
-              <section key={key} aria-labelledby={`${headId}-${key}`} className={adminCard}>
-                <h3 id={`${headId}-${key}`} className="font-heading text-base font-extrabold text-ink">
-                  {c(`an_${key}`)}
+              <li key={key}>
+                <section aria-labelledby={`${headId}-${key}`} className={`${adminCard} card-rows-item`}>
+                  <h3 id={`${headId}-${key}`} className="font-heading text-base font-extrabold text-ink">
+                    {c(`an_${key}`)}
+                  </h3>
+                  <DataTable
+                    caption={c(`an_${key}`)}
+                    columns={[{ label: c('an_col_what') }, { label: c('an_col_count'), numeric: true }]}
+                    rows={rows.map((r) => [label(key, r.key), fmt(r.value)])}
+                    empty={c('an_empty')}
+                  />
+                </section>
+              </li>
+            ))}
+            <li>
+              <section aria-labelledby={`${headId}-top`} className={`${adminCard} card-rows-item`}>
+                <h3 id={`${headId}-top`} className="font-heading text-base font-extrabold text-ink">
+                  {c('an_top_contributors')}
                 </h3>
                 <DataTable
-                  caption={c(`an_${key}`)}
-                  columns={[{ label: c('an_col_what') }, { label: c('an_col_count'), numeric: true }]}
-                  rows={rows.map((r) => [label(key, r.key), fmt(r.value)])}
+                  caption={c('an_top_contributors')}
+                  columns={[{ label: c('an_col_member') }, { label: c('an_col_izzat'), numeric: true }]}
+                  rows={data.topContributors.map((x, i) => [
+                    x.handle ? <span data-user-content>@{x.handle}</span> : c('an_rank', { n: i + 1 }),
+                    fmt(x.izzat),
+                  ])}
                   empty={c('an_empty')}
                 />
+                {data.topContributors.length > 0 && data.topContributors[0]?.handle === null ? (
+                  <p className="mt-2 text-sm text-muted">{c('an_counts_only')}</p>
+                ) : null}
               </section>
-            ))}
-            <section aria-labelledby={`${headId}-top`} className={adminCard}>
-              <h3 id={`${headId}-top`} className="font-heading text-base font-extrabold text-ink">
-                {c('an_top_contributors')}
-              </h3>
-              <DataTable
-                caption={c('an_top_contributors')}
-                columns={[{ label: c('an_col_member') }, { label: c('an_col_izzat'), numeric: true }]}
-                rows={data.topContributors.map((x, i) => [
-                  x.handle ? <span data-user-content>@{x.handle}</span> : c('an_rank', { n: i + 1 }),
-                  fmt(x.izzat),
-                ])}
-                empty={c('an_empty')}
-              />
-              {data.topContributors.length > 0 && data.topContributors[0]?.handle === null ? (
-                <p className="mt-2 text-sm text-muted">{c('an_counts_only')}</p>
-              ) : null}
-            </section>
-          </div>
+            </li>
+          </ul>
         </>
       )}
     </section>

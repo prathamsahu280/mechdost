@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { ADMIN_SECTION_ACCESS, adminSectionsFor } from '@mechdost/shared/admin-access';
 import { CLIENT_EVENT_SCHEMAS } from '@mechdost/shared/analytics';
 import type { MyAccess } from '@mechdost/shared/staff-account';
-import { ADMIN_NAV_GROUPS } from '../src/lib/admin-nav-groups';
+import { ADMIN_TREE } from '../src/components/portal/admin-ia/trees';
 import { wantsSignOutOthers } from '../src/lib/auth/password-change';
 import { accessRows, accessViewedProps, signInParts } from '../src/lib/my-access';
 import { ALL_ADMIN_SECTIONS } from '../src/lib/sections';
@@ -45,8 +45,8 @@ describe('the section', () => {
     ]);
   });
 
-  it('sits in the home group of the side bar', () => {
-    expect(ADMIN_NAV_GROUPS[0]?.sections).toContain('account');
+  it('sits in the System workspace of the side tree', () => {
+    expect(ADMIN_TREE.find((g) => g.id === 'b_system')?.sections).toContain('account');
   });
 
   it('is real-sign-in only (it reads the API) and renders the staff screen there', () => {

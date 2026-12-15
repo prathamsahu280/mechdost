@@ -175,7 +175,7 @@ export function baselineMocks(c: AuditCase): Mock[] {
  * the admin screens first, account bar rows the other signed-in screens first; the rest follow.
  */
 /** Rows that open every admin section (or a role's sections): each screen is answered from its section row's mocks. */
-const SECTION_PAGE_ROWS = new Set(['API-ADM-SCROLL', 'API-ADM-HEADER', 'API-ADM-ROLES']);
+const SECTION_PAGE_ROWS = new Set(['API-ADM-SCROLL', 'API-ADM-HEADER', 'API-ADM-ROLES', 'API-ADM-TABS']);
 let sectionCases: AuditCase[] | null = null;
 function navSectionMocks(c: AuditCase): Mock[] {
   const scroll = SECTION_PAGE_ROWS.has(c.code);
@@ -224,6 +224,29 @@ export function adminShellQuietMocks(): Mock[] {
     empty(/^\/admin\/workshop-changes$/, { changes: [] }),
     empty(/^\/admin\/payouts\/entries$/, { entries: [], nextCursor: null, totalPaise: 0 }),
     empty(/^\/admin\/site\/search-destinations$/, { value: null, version: null }),
+    // The shell's side tree counts and Home feed: no counts (a queue the person may not read is null).
+    empty(/^\/admin\/overview$/, {
+      ordersNeedRouting: null,
+      ordersAwaitingShop: null,
+      ordersInProgress: null,
+      servicesNeedRouting: null,
+      ticketsOpen: null,
+      reviewsPending: null,
+      applicationsPending: null,
+      priceRequestsPending: null,
+      refundsWaiting: null,
+      refundsNeedChecking: null,
+      roadsideNeedDispatch: null,
+      ordersToday: null,
+      gmvTodayPaise: null,
+    }),
+    empty(/^\/admin\/overview\/feed$/, {
+      orders: null,
+      tickets: null,
+      applications: null,
+      roadside: null,
+      refunds: null,
+    }),
     forbidden(/^\/admin\/analytics\/audience$/),
     forbidden(/^\/admin\/ops-health$/),
   ];

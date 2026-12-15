@@ -5,7 +5,7 @@
  */
 import { VersionInt } from './version';
 import { z } from 'zod';
-import { CATALOGUE_SLUG_RE, CatalogueCategorySchema } from './catalogue';
+import { CATALOGUE_SLUG_RE, CataloguePhotoSchema, CatalogueCategorySchema } from './catalogue';
 import { IMPORT_COLUMNS, IMPORT_ERROR_CODES, PRODUCT_GST_RATES_BP, SKU_RE } from './catalogue-import';
 import { MRP_EXEMPT_REASONS, NET_QTY_MAX, NET_UNITS } from './product-attributes';
 import { VEHICLE_TYPES } from './vehicles';
@@ -34,7 +34,18 @@ const ProductBase = z.object({
 });
 export type AdminProductDto = z.infer<typeof ProductBase>;
 
-export const AdminProductList = z.object({ items: z.array(ProductBase), next: z.string().nullable() });
+/** One row of the admin product table (`GET /admin/catalogue/products`): the product, its first pack, lowest MRP and cover photo. */
+export const AdminProductListItem = ProductBase.extend({
+  sku: z.string().nullable().default(null),
+  mrpFromPaise: z.number().int().nullable().default(null),
+  photo: CataloguePhotoSchema.nullable().default(null),
+});
+export type AdminProductListItemDto = z.infer<typeof AdminProductListItem>;
+
+export const AdminProductList = z.object({
+  items: z.array(AdminProductListItem),
+  next: z.string().nullable(),
+});
 
 const NetQuantity = z.object({ qty: z.number().int(), unit: z.enum(NET_UNITS) });
 

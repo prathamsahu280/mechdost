@@ -101,7 +101,7 @@ describe('bug 6: the estimate total says GST only when GST is charged', () => {
 
 describe('bug 8: the admin overview refreshes its counts', () => {
   it('polls while the tab is visible', () => {
-    expect(read('components/portal/admin-overview-api.tsx')).toContain('startPolling');
+    expect(read('components/portal/admin-ia/queues.tsx')).toContain('startPolling');
   });
 });
 

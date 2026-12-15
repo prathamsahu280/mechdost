@@ -395,3 +395,7 @@ creation to now only, ignored when the product is already saved. Staff and partn
 `apps/api/test/storefront.test.ts` proves two such accounts never see each other's list. Tests: `wishlist-store.test.ts`
 (queued press then reset or uid switch, A's press and Undo after B signs in, late answers, the guard that only one function
 sends writes), `authed-expect-uid.test.ts`.
+
+## Admin console browser storage (security review 2026-12-15)
+
+The admin shell writes three browser keys and nothing else: `md-admin-calm` (on or off, the "Details" switch), `md-admin-compact` (on or off, density) and `md-admin-filters:<page>` (the chip flags of one list, for example `["late"]`). The typed search of a list is never stored and never put in the URL (it can be a customer's name or an id): it stays in memory for the visit, and a `query` found in an old stored value is ignored. Sign-out removes every `md-admin-filters:*` key (`forgetAccountOnDevice`); the two switches are interface preferences and stay. No recent-items list, palette history, side-panel state or draft is stored: the palette query, the open side panel and form drafts live in memory. The address bar carries only section and part ids (`?tab=`, `?cat=`, `?sec=`, `?section=`, `?product=<slug>`). Tests: `apps/web/test/admin-ia-filter-storage.test.ts`, `sign-out-clean.test.ts`.

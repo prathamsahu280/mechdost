@@ -1,6 +1,8 @@
 import {
+  AdminFeedDto,
   AdminOverviewDto,
   AnalyticsDashboardDto,
+  type AdminFeed,
   type AdminOverview,
   type AnalyticsDashboard,
 } from '@mechdost/shared/admin-analytics-api';
@@ -19,6 +21,11 @@ export function fetchAnalyticsDashboard(
   const p = new URLSearchParams({ from: q.from, to: q.to });
   if (q.city) p.set('city', q.city);
   return adminApi(locale, `/admin/analytics/dashboard?${p.toString()}`, AnalyticsDashboardDto);
+}
+
+/** The oldest waiting items per queue for the admin Home (same scoping as the overview). */
+export function fetchAdminFeed(locale: string): Promise<AdminResult<AdminFeed>> {
+  return adminApi(locale, '/admin/overview/feed', AdminFeedDto);
 }
 
 export function fetchAdminOverview(locale: string): Promise<AdminResult<AdminOverview>> {

@@ -80,6 +80,27 @@ export const REAL_ACCOUNT_SECTIONS = [
   'profile',
 ] as const;
 
+/**
+ * Every declared part (`?tab=<id>`) of every admin section, as `<section>/<part>` (spec 08 "Admin shell": the parts a section
+ * declares with `useSectionParts`). A unit test keeps the lists the code exports equal to this one.
+ */
+export const ADMIN_PARTS = [
+  ...['needs', 'awaiting', 'done', 'delivered', 'rejected', 'cancelled', 'returned'].map(
+    (p) => `orders/${p}`,
+  ),
+  ...['waiting', 'overdue', 'in_progress', 'attention', 'closed'].map((p) => `refunds/${p}`),
+  ...['needs_routing', 'awaiting', 'active', 'closed'].map((p) => `services/${p}`),
+  ...['queue', 'settings'].map((p) => `roadside/${p}`),
+  ...['active', 'done'].map((p) => `support/${p}`),
+  ...['list', 'invites', 'prices', 'agreement', 'changes', 'payouts'].map((p) => `partners/${p}`),
+  ...['customer', 'shop', 'staff', 'budget', 'history'].map((p) => `notifications/${p}`),
+  ...['products', 'segments', 'synonyms', 'vehicles', 'reco'].map((p) => `catalogue/${p}`),
+  ...['texts', 'policies'].map((p) => `content/${p}`),
+  ...['home', 'search'].map((p) => `layout/${p}`),
+  ...['accounts', 'cod'].map((p) => `customers/${p}`),
+  ...['adjust', 'activity'].map((p) => `coins/${p}`),
+] as const;
+
 const adminPath = (s: string) => (s === 'overview' ? '/admin' : `/admin/${s}`);
 const accountPath = (s: string) => (s === 'overview' ? '/account' : `/account/${s}`);
 /** The three widths of the 2026-12-01 admin and assistant screens (phone, tablet, desktop). */
@@ -1679,13 +1700,69 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
 
+  // Item 4 of the admin-b-rest round (2026-12-14): every declared part opens from its address and passes the full rule set.
+  {
+    code: 'API-ADM-TABS',
+    page: 'Admin console, every part (?tab=), real sign-in',
+    component:
+      'Each part of each section opened from its own address: header, parts row, filter bar, table or form',
+    path: (r) => `/admin/${String(r.part).replace('/', '?tab=')}`,
+    scope: 'main',
+    strategy: 'cross',
+    params: [
+      { name: 'width', values: [390, 1366] },
+      { name: 'part', values: [...ADMIN_PARTS] },
+      { name: 'theme', values: ['light'] },
+      { name: 'locale', values: ['en'] },
+      { name: 'auth', values: ['admin'] },
+    ],
+    checks: ['present', 'adminhead', 'hscroll', 'console'],
+    note: `${API_NOTE} Every section is answered from its own row's mocks, as in API-NAV-ADMIN.`,
+    realApi: true,
+  },
+
   // Founder 2026-12-13: "properly scrutinize the admin pages": the other staff roles see a different side bar and may be
   // sent away from a section; every role gets the full rule set on the sections it uses most, at laptop and phone size.
+  // Release check 2026-12-15: the approved Home in real sign-in (it had been the old count tiles): loading, all clear, busy,
+  // a failed first load (never "all clear"), a failed feed (the rows stay), and every staff role's own queues.
+  {
+    code: 'API-ADM-HOME',
+    page: 'Admin Home, real sign-in',
+    component:
+      'Home: ranked waiting rows, work feed, in progress and workspaces; states loading, empty, busy, failed, feed failed; all seven staff roles; 390, 768, 1024 and 1366 px, both themes, English and Hindi',
+    path: () => '/admin',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [390, 768, 1024, 1366] },
+      { name: 'home', values: ['loading', 'empty', 'busy', 'failed', 'feedfailed'] },
+      {
+        name: 'staffrole',
+        values: [
+          'super_admin',
+          'ops_manager',
+          'support_agent',
+          'finance',
+          'city_manager',
+          'catalogue_manager',
+          'marketing',
+        ],
+      },
+      theme,
+      locale,
+      { name: 'auth', values: ['admin'] },
+    ],
+    checks: [...BASE_CHECKS, 'adminhead'],
+    sweep: 6,
+    note: `${API_NOTE} Overview and feed are answered per role (a queue the role cannot read is null); \`loading\` holds both answers back.`,
+    realApi: true,
+  },
+
   {
     code: 'API-ADM-ROLES',
     page: 'Admin console, real sign-in',
     component:
-      'Staff roles (ops manager, support agent, finance, city manager, catalogue manager): side bar and the sections each may open; all rules, 390 and 1366 px, both themes, English and Hindi',
+      'Staff roles (all seven: super admin, ops manager, support agent, finance, city manager, catalogue manager, marketing): side bar and the sections each may open; all rules, 390 and 1366 px, both themes, English and Hindi',
     path: (r) => adminPath(String(r.section)),
     scope: 'main',
     strategy: 'pairwise',
@@ -1694,7 +1771,15 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       { name: 'section', values: ['overview', 'orders', 'support', 'refunds', 'catalogue', 'settings'] },
       {
         name: 'staffrole',
-        values: ['ops_manager', 'support_agent', 'finance', 'city_manager', 'catalogue_manager'],
+        values: [
+          'super_admin',
+          'ops_manager',
+          'support_agent',
+          'finance',
+          'city_manager',
+          'catalogue_manager',
+          'marketing',
+        ],
       },
       theme,
       locale,

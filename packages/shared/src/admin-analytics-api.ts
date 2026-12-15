@@ -146,8 +146,34 @@ export const AdminOverviewDto = z.object({
   /** Refunds waiting for approval, and refunds that need checking at Razorpay (needs `refunds:read`). */
   refundsWaiting: Count.nullable(),
   refundsNeedChecking: Count.nullable(),
+  /** Roadside requests waiting for staff to send a responder (`roadside:read`), for the admin side bar badge. */
+  roadsideNeedDispatch: Count.nullable(),
   /** Today (IST): orders placed and their value; null without `analytics:read`. */
   ordersToday: Count.nullable(),
   gmvTodayPaise: Paise.nullable(),
 });
 export type AdminOverview = z.infer<typeof AdminOverviewDto>;
+
+/**
+ * Admin Home feed (spec 08 "Admin shell"): the oldest few waiting items per queue, so Home shows what is waiting and for
+ * whom. Same scoping as `AdminOverviewDto`: a queue the staff member may not read is null, items are limited to their cities.
+ */
+export const FEED_LIMIT = 5;
+const FeedItem = z.object({
+  /** Public code where the entity has one (order, ticket, application, roadside); the refund id otherwise. */
+  code: z.string(),
+  /** When it started waiting (ISO). */
+  at: z.string(),
+  /** Short facts for the row: kind code, PIN or amount, never contact details. */
+  kind: z.string().nullable(),
+  amountPaise: Paise.nullable(),
+});
+export const AdminFeedDto = z.object({
+  orders: z.array(FeedItem).nullable(),
+  tickets: z.array(FeedItem).nullable(),
+  applications: z.array(FeedItem).nullable(),
+  roadside: z.array(FeedItem).nullable(),
+  refunds: z.array(FeedItem).nullable(),
+});
+export type AdminFeed = z.infer<typeof AdminFeedDto>;
+export type AdminFeedItem = z.infer<typeof FeedItem>;

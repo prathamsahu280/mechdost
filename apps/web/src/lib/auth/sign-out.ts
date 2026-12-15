@@ -83,6 +83,17 @@ export function forgetAccountOnDevice(): void {
   } catch {
     // Storage blocked: no drafts were kept.
   }
+  // The admin list filters (chip flags) are one staff member's preferences: the next person on this browser starts
+  // clean. Same prefix as `FILTER_STORAGE_PREFIX` in portal/admin-ia/list-filter.ts, inline so the sign-out button does
+  // not import it (pinned by sign-out-clean.test.ts).
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const key = localStorage.key(i);
+      if (key?.startsWith('md-admin-filters:')) localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage blocked: no filters were kept.
+  }
   if (AUTH_MODE === 'firebase') {
     // The saved cart and wishlist on this browser belong to the person who signed out (shared devices, security review
     // 2026-11-15): the browser cart goes at once, and the sync and wishlist state are reset so nothing reaches the

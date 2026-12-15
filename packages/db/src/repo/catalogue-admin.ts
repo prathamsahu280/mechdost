@@ -14,8 +14,10 @@ import { VEHICLE_TYPES, isVehicleType, type VehicleType } from '@mechdost/shared
 import { auditLog, brands, categories, productVariants, products, settings } from '../schema';
 import { variantLabel } from '@mechdost/shared/variants';
 import { attributeSetFor } from './catalogue';
+import { firstPhotoLateral } from './first-photo-sql';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
+import { rowsOf } from './sql-rows';
 import type { Tx } from './orders';
 
 /**
@@ -148,7 +150,24 @@ export const hasHindiGap = sql`(${blank(products.nameHi)}
   or (not ${blank(products.description)} and ${blank(products.descriptionHi)})
   or (cardinality(${products.highlights}) > 0 and cardinality(${products.highlightsHi}) = 0))`;
 
-/** Products in slug order (keyset on slug), optionally one status and/or only those with Hindi gaps. */
+/** What the admin product table adds to a row: the first active pack, the lowest MRP and the cover photo. */
+export interface AdminProductListExtras {
+  /** First active pack by SKU; null when the product has none. */
+  sku: string | null;
+  /** Lowest MRP among active packs, integer paise; null = no pack has an MRP (price on request). */
+  mrpFromPaise: number | null;
+  /** The first approved photo (same rule as the shop cards), or null. */
+  photo: {
+    path: string;
+    alt: string;
+    width: number;
+    height: number;
+    lqip: string | null;
+    cdn: string | null;
+  } | null;
+}
+
+/** Products in slug order (keyset on slug), optionally one status, category, brand, range, Hindi gaps or no photo. */
 export async function listAdminProducts(
   db: Tx,
   opts: {
@@ -156,12 +175,15 @@ export async function listAdminProducts(
     missingHindiOnly?: boolean;
     /** Packs without an MRP ("price on request"), design 2026-11-22. */
     missingMrpOnly?: boolean;
+    /** Only products with no approved photo (admin list filter, 2026-12-14). */
+    missingPhotoOnly?: boolean;
+    category?: string | null;
     brand?: string | null;
     range?: string | null;
     after?: string | null;
     limit?: number;
   },
-): Promise<{ items: AdminProduct[]; next: string | null }> {
+): Promise<{ items: (AdminProduct & AdminProductListExtras)[]; next: string | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 100);
   const rows = await loadRows(
     db,
@@ -171,6 +193,11 @@ export async function listAdminProducts(
       opts.missingMrpOnly
         ? sql`exists (select 1 from product_variants v where v.product_id = ${products.id} and v.mrp_paise is null)`
         : undefined,
+      opts.missingPhotoOnly
+        ? sql`not exists (select 1 from product_photos pp where pp.product_id = ${products.id}
+            and pp.status = 'approved' and pp.deleted_at is null)`
+        : undefined,
+      opts.category ? eq(categories.slug, opts.category) : undefined,
       opts.brand ? eq(brands.slug, opts.brand) : undefined,
       opts.range
         ? sql`${products.rangeId} = (select id from product_ranges where slug = ${opts.range})`
@@ -180,7 +207,61 @@ export async function listAdminProducts(
     limit + 1,
   );
   const page = rows.slice(0, limit);
-  return { items: page.map(toAdmin), next: rows.length > limit ? (page.at(-1)?.slug ?? null) : null };
+  const extras = await listExtras(
+    db,
+    page.map((r) => r.id),
+  );
+  return {
+    items: page.map((r) => ({ ...toAdmin(r), ...(extras.get(r.id) ?? NO_EXTRAS) })),
+    next: rows.length > limit ? (page.at(-1)?.slug ?? null) : null,
+  };
+}
+
+const NO_EXTRAS: AdminProductListExtras = { sku: null, mrpFromPaise: null, photo: null };
+
+/** One query for the page's packs and cover photos (indexed by product id; at most 100 ids). */
+async function listExtras(db: Tx, ids: string[]): Promise<Map<string, AdminProductListExtras>> {
+  const out = new Map<string, AdminProductListExtras>();
+  if (ids.length === 0) return out;
+  const result = await db.execute(sql`
+    select p.id::text as id,
+      (select v.sku from product_variants v where v.product_id = p.id and v.status = 'active' order by v.sku limit 1) as sku,
+      (select min(v.mrp_paise) from product_variants v where v.product_id = p.id and v.status = 'active') as mrp_from,
+      ph.photo_path, ph.photo_alt, ph.photo_width, ph.photo_height, ph.photo_lqip, ph.photo_cdn
+    from products p
+    ${firstPhotoLateral(sql`p.id`)}
+    where p.id in (${sql.join(
+      ids.map((i) => sql`${i}::uuid`),
+      sql`, `,
+    )})`);
+  for (const r of rowsOf<{
+    id: string;
+    sku: string | null;
+    mrp_from: number | string | null;
+    photo_path: string | null;
+    photo_alt: string | null;
+    photo_width: number | string | null;
+    photo_height: number | string | null;
+    photo_lqip: string | null;
+    photo_cdn: string | null;
+  }>(result)) {
+    out.set(r.id, {
+      sku: r.sku,
+      mrpFromPaise: r.mrp_from === null ? null : Number(r.mrp_from),
+      photo:
+        r.photo_path === null || r.photo_width === null || r.photo_height === null
+          ? null
+          : {
+              path: r.photo_path,
+              alt: r.photo_alt ?? '',
+              width: Number(r.photo_width),
+              height: Number(r.photo_height),
+              lqip: r.photo_lqip,
+              cdn: r.photo_cdn,
+            },
+    });
+  }
+  return out;
 }
 
 /** One pack of a product, as the editor shows it (net quantity for the unit price, MRP for the price rules). */
