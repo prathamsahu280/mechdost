@@ -136,6 +136,12 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await settleApi(page);
   }
 
+  if (c.code === 'API-WISHLIST' && c.state.bar === 'removed') {
+    // Press the first saved product's heart: the row slides away and the Undo bar opens (nothing to press when empty).
+    await clickIfPresent(main.locator('[data-wl-heart]').first(), notes, 'no saved product to remove');
+    await page.waitForTimeout(700);
+  }
+
   if (c.code === 'API-STAFF-MENU') {
     // The menu is a lazy chunk and the staff check answers from `GET /me`: wait for the re-sign-in row itself.
     await page.locator('header [data-track="header_account"]').click();
