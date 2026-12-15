@@ -991,7 +991,9 @@ describe('WhatsApp sales mode (founder 2026-12-14)', () => {
     await on(hi);
     await hi.deliver('919811100203', { text: 'मेरी स्विफ्ट के लिए बैटरी कौन सी है?' });
     await hi.tick();
-    expect(hi.sent[0]!.body).toContain('पूरा कैटलॉग वेबसाइट पर खोजने के लिए मुफ़्त रजिस्टर करें');
+    expect(hi.sent[0]!.body).toContain(
+      'इस पार्ट को ऑर्डर करने, ऑर्डर ट्रैक करने और अपनी गाड़ियाँ सेव करने के लिए वेबसाइट पर मुफ़्त रजिस्टर करें',
+    );
     expect(hi.sent[0]!.body).toContain('/hi/login?next=%2Fhi%2Fshop&utm_source=whatsapp');
     const hing = await setup();
     await on(hing);
