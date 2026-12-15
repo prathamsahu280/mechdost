@@ -7224,3 +7224,10 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 - **Version A chosen** ("we can go with A and yes we can go ahead with the lowest price line asw"): a "Price history" link by the price opens a panel (bottom sheet on phones) with one plain sentence, 30/90 days, a stepped line, lowest and highest, and the list of changes. Demo: `docs/design/price-history-2026-12-15/index.html`.
 - **"Lowest price in the last 30 days"** shows beside the link only when it is true: 30 full days of records, the price was higher at some point in them, and today's price is the lowest. No predictions and no "should you buy" advice. Price never changed: one sentence, no chart.
 - **Recording covers sell-on-order products too.** Until now `variant_price_daily` held only shop-listed packs (749), so 860 live products had no history. 2026-12-12 is missing for all packs.
+
+## 2026-12-15 - Wishlist heart (founder)
+
+- **Shop and product page:** "pop with ring" when a product is saved (a 320 ms bounce as the heart fills, one ring that fades in 420 ms); nothing on removing. No tick, none under reduced motion.
+- **Wishlist page:** version B, the filled heart replaces the bin ("i like pop with ring and the B for the wishlist page"): it empties, the item slides away, and Undo brings it back. The empty page's heart beats once.
+- **Saved items open for staff accounts too:** the heart in the shop saved products for them but the page sent them to the admin and their menu had no link (defect found when the founder asked how to open it).
+- Demo: `docs/design/wishlist-heart-2026-12-15/index.html`.
