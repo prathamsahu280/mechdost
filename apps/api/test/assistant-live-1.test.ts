@@ -239,7 +239,7 @@ describe('review 2026-12-16: the bot says what it is', () => {
     expect(body.reply).toMatch(/not a human|insaan nahi/u);
     expect(body.links).toEqual([]);
   });
-  it('the system prompt tells the model to say plainly that it is automated, and never to hide it', async () => {
+  it('the system prompt tells the model to say plainly that it is automated, and never to hide it', () => {
     const p = buildSystemPrompt([]);
     expect(p).toMatch(/automated assistant, not a human/iu);
     expect(p).not.toMatch(/being an AI|or being an ai/iu);
