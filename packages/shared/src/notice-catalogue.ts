@@ -452,7 +452,8 @@ export const NOTICE_CATALOGUE = {
     entity: 'account',
     audience: 'staff',
     text: ['who'],
-    link: at('/admin/orders'),
+    // To that partner in Admin -> Partners (the page ignores the query string today and opens the list).
+    link: (p) => `/admin/partners${p.partnerId ? `?partner=${enc(p.partnerId)}` : ''}`,
   }),
   'staff.order_sla_breach': def({
     category: T,

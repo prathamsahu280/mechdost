@@ -101,8 +101,8 @@ export async function handleOptMessage(
   let quiet: boolean;
   try {
     quiet = !(await (deps.limiter ?? fallbackLimiter).hit(rule, key)).allowed;
-  } catch (err) {
-    if (!(err instanceof RateLimitUnavailable)) throw err;
+  } catch {
+    // ANY limiter error (store down, bad reply, timeout): the choice must not depend on it.
     // The shared store is down: a small in-memory limit per process, so the explanation still goes out (and cannot flood).
     quiet = !(await fallbackLimiter.hit(rule, key)).allowed;
   }

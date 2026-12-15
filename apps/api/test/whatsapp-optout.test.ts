@@ -22,7 +22,11 @@ import { NoticePreferencesViewDto } from '@mechdost/shared/notice-api';
 import { dispatchOnce } from '../src/notify/dispatcher';
 import { alsoLoseText, handleOptMessage, optReplyText, WA_OPT_NUMBER_RATE } from '../src/notify/wa-optout';
 import { RateLimitUnavailable } from '../src/rate-limit/limiter';
-import { createOptOutKeyAlert, OPTOUT_KEY_ALERT_GAP_MS } from '../src/ops/optout-key-alert';
+import {
+  checkOptOutSkipSpike,
+  createOptOutKeyAlert,
+  OPTOUT_KEY_ALERT_GAP_MS,
+} from '../src/ops/optout-key-alert';
 import { whatsAppParamProblem } from '@mechdost/shared/whatsapp';
 import { bearer, buildApp } from './helpers';
 
@@ -589,5 +593,93 @@ describe('over the limit a bare STOP still ends sales talk, and a down limiter s
     );
     expect(out).toBe('done');
     expect(sent).toEqual([optReplyText('en', 'bare')]);
+  });
+});
+
+describe('any limiter error is survivable; the spike alert needs a sensible minimum', () => {
+  it('a limiter that throws a plain error: the choice is stored and the reply still goes out', async () => {
+    const p = await person();
+    const sent: string[] = [];
+    await handleOptMessage(
+      {
+        db: ctx.db,
+        send: (_to, body) => {
+          sent.push(body);
+          return Promise.resolve({ providerId: 'x' });
+        },
+        limiter: { hit: () => Promise.reject(new Error('redis exploded')), reset: () => Promise.resolve() },
+      },
+      {
+        id: `wamid.OPTERR${String((wamid += 1))}`,
+        from: p.from,
+        text: 'stop notifications',
+        timestamp: String(Math.floor(Date.now() / 1000)),
+        message: 'stop_notifications',
+      },
+    );
+    expect((await prefs(p)).whatsappUpdates).toBe(false);
+    expect(sent).toEqual([optReplyText('en', 'stopped')]);
+  });
+
+  it('checkOptOutSkipSpike: needs 20 rows and a majority skipped', async () => {
+    const seen: string[] = [];
+    const run = (total: number, optedOut: number) =>
+      checkOptOutSkipSpike({
+        stats: () => Promise.resolve({ total, optedOut }),
+        report: (c) => seen.push(c),
+      });
+    expect(await run(19, 19)).toBe(false);
+    expect(await run(100, 50)).toBe(false);
+    expect(await run(100, 51)).toBe(true);
+    expect(seen).toEqual(['optout_skip_spike']);
+  });
+
+  it('a welcome that stopped being allowed is skipped with its own code', async () => {
+    const p = await person();
+    for (const locale of ['en', 'hi'] as const)
+      await ctx.db
+        .insert(s.notificationTemplates)
+        .values({ key: 'account.ready', channel: 'whatsapp', locale, body: 'x {{1}}', enabled: true })
+        .onConflictDoNothing();
+    await saveWhatsAppTemplateStatuses(
+      t(),
+      { 'account.ready': { en: 'approved', hi: 'approved' } },
+      new Date(),
+      {
+        'account.ready': { en: 'utility', hi: 'utility' },
+      },
+    );
+    expect(
+      await queueWhatsApp(t(), {
+        event: 'account.ready',
+        dedupeKey: `account.ready:${randomUUID()}:whatsapp`,
+        to: { userId: p.id, phone: p.phone, locale: 'en' },
+        payload: { name: 'Asha' },
+      }),
+    ).toBe(true);
+    await saveWhatsAppTemplateStatuses(
+      t(),
+      { 'account.ready': { en: 'approved', hi: 'approved' } },
+      new Date(),
+      {
+        'account.ready': { en: 'marketing', hi: 'marketing' },
+      },
+    );
+    const sent: string[] = [];
+    await dispatchOnce(t(), [
+      {
+        channel: 'whatsapp',
+        send: (row) => {
+          sent.push(row.templateKey);
+          return Promise.resolve({ providerId: 'x' });
+        },
+      },
+    ]);
+    expect(sent).toEqual([]);
+    const [row] = await ctx.db
+      .select()
+      .from(s.notificationOutbox)
+      .where(eq(s.notificationOutbox.recipientUserId, p.id));
+    expect(row).toMatchObject({ status: 'failed', lastError: 'welcome_not_allowed' });
   });
 });

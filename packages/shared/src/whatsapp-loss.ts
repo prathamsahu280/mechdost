@@ -27,13 +27,10 @@ export function whatsappLossKinds(
   return WHATSAPP_LOSS_KINDS.filter((k) => found.has(k));
 }
 
-/** "A shop, a delivery rider" for the staff notice (partner kinds only; staff opting out themselves tell no one). */
-export function lossWho(kinds: readonly WhatsAppLossKind[], locale: 'en' | 'hi'): string {
+/** "shop", "workshop", "delivery rider", "mechanic" (staff notice; Hindi in the Hindi notice). */
+export function lossKindWord(kind: 'shop' | 'workshop' | 'rider' | 'mechanic', locale: 'en' | 'hi'): string {
   const words = (locale === 'hi' ? hi : en).accountWords as Record<string, string>;
-  return kinds
-    .filter((k) => k !== 'staff')
-    .map((k) => words[`who_${k}`] ?? k)
-    .join(', ');
+  return words[`kind_${kind}`] ?? kind;
 }
 
 /** Whether the notice to staff applies: the person holds at least one partner kind. */

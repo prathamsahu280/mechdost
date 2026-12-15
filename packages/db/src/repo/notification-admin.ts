@@ -347,7 +347,7 @@ export async function whatsAppUsage(
       read: sql<number>`count(${notificationOutbox.readAt})`.mapWith(Number),
       // Rows skipped because the person opted out are not delivery failures.
       failed:
-        sql<number>`count(*) filter (where ${notificationOutbox.status} = 'failed' and coalesce(${notificationOutbox.lastError}, '') <> 'recipient_opted_out')`.mapWith(
+        sql<number>`count(*) filter (where ${notificationOutbox.status} = 'failed' and coalesce(${notificationOutbox.lastError}, '') not in ('recipient_opted_out', 'welcome_not_allowed'))`.mapWith(
           Number,
         ),
     })

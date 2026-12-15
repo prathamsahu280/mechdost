@@ -11770,9 +11770,15 @@
     "default_recipients": "Every super admin with a confirmed email"
   },
   "opsHealth": {
-    "optout_key_what": "WhatsApp opt-out key missing",
-    "optout_key_value": "updates stopped",
-    "optout_key_action": "Set DATA_INDEX_KEY and restart the API and worker",
+    "optout_audit_failed_what": "Opt-out audit row failed",
+    "optout_audit_failed_value": "choice saved, no audit",
+    "optout_audit_failed_action": "Check the database and error logs",
+    "optout_skip_spike_what": "Most WhatsApp rows skipped",
+    "optout_skip_spike_value": "opt-out check says not wanted",
+    "optout_skip_spike_action": "Check the opt-out list and the switch code",
+    "optout_key_missing_what": "WhatsApp opt-out key missing",
+    "optout_key_missing_value": "updates stopped",
+    "optout_key_missing_action": "Set DATA_INDEX_KEY and restart the API and worker",
     "title": "System health",
     "intro": "Everything that could stop the website, the API or messages. Critical problems go to WhatsApp and email; warnings by email and the bell.",
     "worker_seen": "Worker last seen {time}",

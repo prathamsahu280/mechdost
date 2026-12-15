@@ -13,6 +13,9 @@ import {
   syncRbacCatalogue,
   isWelcomeEvent,
   opsOutboxFailedLastHour,
+  opsWhatsAppSkipStats,
+  reportOptOutCode,
+  resetOptOutReportThrottle,
   whatsAppUsage,
   applyWhatsAppOptMessage,
   ensureUser,
@@ -1170,6 +1173,7 @@ describe("a notice problem never undoes an opt-out; off, on, off reopens the day
 
   it('the notice insert fails: the choice, the audit row and the number entry are still stored', async () => {
     const { rider } = await pair();
+    resetOptOutReportThrottle();
     const codes: string[] = [];
     configureNumberIndex(TEST_KEYRING, (c) => codes.push(c));
     await db.execute(
@@ -1208,5 +1212,116 @@ describe("a notice problem never undoes an opt-out; off, on, off reopens the day
     expect(rows[0]?.id).toBe(first!.id);
     expect(rows[0]?.resolvedAt).toBeNull();
     expect(rows[0]?.readAt).toBeNull();
+  });
+});
+
+describe('the choice depends on nothing else (roles, audit, events, notice), on either door', () => {
+  beforeEach(() => {
+    resetOptOutReportThrottle();
+  });
+  const doors = {
+    whatsapp: (p: { userId: string; phone: string }) =>
+      applyWhatsAppOptMessage(t(), {
+        phone: p.phone,
+        message: 'stop_notifications',
+        at: new Date(Date.now() - 5000),
+      }),
+    website: (p: { userId: string }) => setNoticePreferences(t(), p.userId, { whatsappUpdates: false }, 'v1'),
+  } as const;
+  const stored = async (p: { userId: string; phone: string }) => {
+    expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(false);
+    expect(await numberOptedOut(t(), p.phone)).toBe(true);
+  };
+
+  it.each(['whatsapp', 'website'] as const)(
+    '%s: roles cannot be read: the list is empty and the choice is stored',
+    async (door) => {
+      const p = await person();
+      const codes: string[] = [];
+      configureNumberIndex(TEST_KEYRING, (c) => codes.push(c));
+      await db.execute(sql`alter table user_roles rename to user_roles_x`);
+      try {
+        await doors[door](p);
+      } finally {
+        await db.execute(sql`alter table user_roles_x rename to user_roles`);
+        configureNumberIndex(TEST_KEYRING, () => undefined);
+      }
+      await stored(p);
+      expect(codes).toContain('optout_roles_failed');
+    },
+  );
+
+  it.each(['whatsapp', 'website'] as const)(
+    '%s: the audit row fails twice: the choice is committed and optout_audit_failed is reported',
+    async (door) => {
+      const p = await person();
+      const codes: string[] = [];
+      configureNumberIndex(TEST_KEYRING, (c) => codes.push(c));
+      await db.execute(
+        sql`alter table audit_log add constraint tmp_no_wa_audit check (action <> 'notification_preference.whatsapp_changed') not valid`,
+      );
+      try {
+        await doors[door](p);
+      } finally {
+        await db.execute(sql`alter table audit_log drop constraint tmp_no_wa_audit`);
+        configureNumberIndex(TEST_KEYRING, () => undefined);
+      }
+      await stored(p);
+      expect(codes).toContain('optout_audit_failed');
+      expect(
+        await db
+          .select()
+          .from(s.auditLog)
+          .where(sql`entity_id = ${p.userId} and action = 'notification_preference.whatsapp_changed'`),
+      ).toHaveLength(0);
+    },
+  );
+
+  it('a reported code is throttled: a failing step cannot flood the log', () => {
+    const seen: string[] = [];
+    configureNumberIndex(TEST_KEYRING, (c) => seen.push(c));
+    try {
+      for (let i = 0; i < 20; i += 1) reportOptOutCode('optout_test_code_throttle');
+    } finally {
+      configureNumberIndex(TEST_KEYRING, () => undefined);
+    }
+    expect(seen).toEqual(['optout_test_code_throttle']);
+  });
+
+  it('the staff notice names the partner (public name and kind, never the number) and links to it in Partners', async () => {
+    await syncRbacCatalogue(t());
+    const mgr = await person();
+    await grantRole(t(), { userId: mgr.userId, role: 'ops_manager', grantedBy: null });
+    const mech = await person();
+    await db.update(s.users).set({ name: 'Ravi Mechanic' }).where(eq(s.users.id, mech.userId));
+    await grantRole(t(), { userId: mech.userId, role: 'mechanic', grantedBy: null });
+    await setNoticePreferences(t(), mech.userId, { whatsappUpdates: false }, 'v1');
+    const [n] = (
+      await db.select().from(s.notifications).where(eq(s.notifications.userId, mgr.userId))
+    ).filter((x) => x.kind === 'staff.partner_whatsapp_off');
+    expect(n?.body).toContain('Ravi Mechanic (mechanic)');
+    expect(n?.link).toBe(`/admin/partners?partner=${mech.userId}`);
+    expect(JSON.stringify(n)).not.toContain(mech.phone.slice(3));
+  });
+
+  it('welcome skips and opt-out skips are counted apart and neither is a delivery failure', async () => {
+    const p = await person();
+    await db.execute(sql`delete from notification_outbox`);
+    const base = {
+      channel: 'whatsapp',
+      recipientUserId: p.userId,
+      recipient: p.phone,
+      templateKey: 'quote.message',
+      locale: 'en',
+      payload: {},
+      status: 'failed',
+    } as const;
+    await db.insert(s.notificationOutbox).values([
+      { ...base, dedupeKey: `o:${randomUUID()}`, lastError: 'recipient_opted_out' },
+      { ...base, dedupeKey: `w:${randomUUID()}`, lastError: 'welcome_not_allowed' },
+      { ...base, dedupeKey: `s:${randomUUID()}`, status: 'sent' },
+    ]);
+    expect(await opsWhatsAppSkipStats(t(), new Date())).toEqual({ total: 3, optedOut: 1, welcomeSkipped: 1 });
+    expect(await opsOutboxFailedLastHour(t(), new Date())).toBe(0);
   });
 });

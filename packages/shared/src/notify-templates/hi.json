@@ -13,10 +13,10 @@
   },
   "accountWords": {
     "welcomeName": "जी",
-    "who_shop": "एक दुकान",
-    "who_workshop": "एक वर्कशॉप",
-    "who_rider": "एक डिलीवरी राइडर",
-    "who_mechanic": "एक मैकेनिक"
+    "kind_shop": "दुकान",
+    "kind_workshop": "वर्कशॉप",
+    "kind_rider": "डिलीवरी राइडर",
+    "kind_mechanic": "मैकेनिक"
   },
   "service": {
     "estimate_sent": "वर्कशॉप ने आपकी सर्विस रिक्वेस्ट {{1}} का अनुमान भेजा है। काम शुरू होने से पहले हर आइटम देखें और मंज़ूरी दें।",

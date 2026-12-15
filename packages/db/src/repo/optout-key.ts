@@ -44,7 +44,21 @@ export function numberIndex(phone: string): string {
   return blindIndex(phone.replace(/^\+/u, ''), ring, NUMBER_INDEX_PURPOSE);
 }
 
-/** Reports a code (never a number) through the same hook as the missing key: an error log in the API and the worker. */
-export function reportOptOutCode(code: string): void {
+const lastByCode = new Map<string, number>();
+
+/**
+ * Reports a code (never a number) through the same hook as the missing key: an error log in the API and the worker and, for the
+ * codes the alert knows, an ops alert. Each code is reported at most once a minute, so a failing step cannot flood the log.
+ */
+export function reportOptOutCode(code: string, gapMs = 60_000): void {
+  const now = Date.now();
+  if (now - (lastByCode.get(code) ?? 0) < gapMs) return;
+  lastByCode.set(code, now);
   onMissing(code);
+}
+
+/** Tests only: forget when each code was last reported. */
+export function resetOptOutReportThrottle(): void {
+  lastByCode.clear();
+  lastReported = 0;
 }

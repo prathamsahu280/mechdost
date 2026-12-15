@@ -13,10 +13,10 @@
   },
   "accountWords": {
     "welcomeName": "there",
-    "who_shop": "A shop",
-    "who_workshop": "A workshop",
-    "who_rider": "A delivery rider",
-    "who_mechanic": "A mechanic"
+    "kind_shop": "shop",
+    "kind_workshop": "workshop",
+    "kind_rider": "delivery rider",
+    "kind_mechanic": "mechanic"
   },
   "service": {
     "estimate_sent": "The workshop has sent an estimate for your service request {{1}}. Review and approve each item before any work starts.",

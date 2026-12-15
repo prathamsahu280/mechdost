@@ -4,12 +4,13 @@ import type { ReplyStyle } from '@mechdost/shared/assistant';
 import { WA_QUESTION_MAX, WA_REPLY_MAX } from '@mechdost/shared/whatsapp-autoreply';
 import {
   hasPartnerKind,
-  lossWho,
+  lossKindWord,
   whatsappLossKinds,
   type WhatsAppLossKind,
 } from '@mechdost/shared/whatsapp-loss';
 import {
   auditLog,
+  deliveryAgents,
   notificationPreferences,
   notifications,
   shops,
@@ -55,6 +56,7 @@ async function notifyStaffPartnerOff(
   when: Date,
 ): Promise<void> {
   const key = `${PARTNER_OFF}:${userId}:v${istDateString(when)}`;
+  const who = await partnerIdentity(tx, userId, kinds);
   const rows = await tx
     .select({
       id: notifications.id,
@@ -74,30 +76,88 @@ async function notifyStaffPartnerOff(
   }
   await queueStaffNotice(tx, {
     kind: PARTNER_OFF,
-    cityId: await partnerCityId(tx, userId),
+    cityId: who.cityId,
     entityId: userId,
     version: istDateString(when),
-    params: (locale) => ({ who: lossWho(kinds, locale) }),
+    // The partner's public name and kind word, and its id for the link into Partners; never a phone number.
+    params: (locale) => ({
+      who: partnerWho(who, locale),
+      partnerId: who.id,
+    }),
   });
 }
 
-/** The one city behind a partner's shop and workshop grants; several or none (riders, mechanics): null = the ops managers. */
-async function partnerCityId(tx: Tx, userId: string): Promise<string | null> {
+interface PartnerIdentity {
+  /** The partner's own id (shop, workshop, delivery agent or account): the notice links to it in Partners. */
+  id: string;
+  /** The PUBLIC name staff already see in the admin (never a phone number). */
+  nameEn: string;
+  nameHi: string | null;
+  kind: 'shop' | 'workshop' | 'rider' | 'mechanic';
+  /** The one city behind the partner's grants; several or none: null = the ops managers. */
+  cityId: string | null;
+}
+
+/** Who the notice is about: the first shop, else workshop, else rider, else mechanic behind the account's grants. */
+async function partnerIdentity(
+  tx: Tx,
+  userId: string,
+  kinds: readonly WhatsAppLossKind[],
+): Promise<PartnerIdentity | null> {
   const grants = await loadGrants(tx, userId);
   const shopIds = grants.flatMap((g) => (g.shopId ? [g.shopId] : []));
   const workshopIds = grants.flatMap((g) => (g.workshopId ? [g.workshopId] : []));
   const cities = new Set<string>();
+  let found: Omit<PartnerIdentity, 'cityId'> | null = null;
   if (shopIds.length > 0)
-    for (const r of await tx.select({ c: shops.cityId }).from(shops).where(inArray(shops.id, shopIds)))
+    for (const r of await tx
+      .select({ id: shops.id, n: shops.name, h: shops.nameHi, c: shops.cityId })
+      .from(shops)
+      .where(inArray(shops.id, shopIds))) {
       if (r.c) cities.add(r.c);
+      found ??= { id: r.id, nameEn: r.n, nameHi: r.h, kind: 'shop' };
+    }
   if (workshopIds.length > 0)
     for (const r of await tx
-      .select({ c: workshops.cityId })
+      .select({ id: workshops.id, n: workshops.name, h: workshops.nameHi, c: workshops.cityId })
       .from(workshops)
-      .where(inArray(workshops.id, workshopIds)))
+      .where(inArray(workshops.id, workshopIds))) {
       if (r.c) cities.add(r.c);
+      found ??= { id: r.id, nameEn: r.n, nameHi: r.h, kind: 'workshop' };
+    }
+  if (kinds.includes('rider')) {
+    const [r] = await tx
+      .select({ id: deliveryAgents.id, n: deliveryAgents.name, c: deliveryAgents.cityId })
+      .from(deliveryAgents)
+      .where(eq(deliveryAgents.userId, userId))
+      .limit(1);
+    if (r) {
+      cities.add(r.c);
+      found ??= { id: r.id, nameEn: r.n, nameHi: null, kind: 'rider' };
+    }
+  }
+  if (!found) {
+    const [u] = await tx.select({ n: users.name }).from(users).where(eq(users.id, userId)).limit(1);
+    found = { id: userId, nameEn: u?.n ?? '', nameHi: null, kind: 'mechanic' };
+  }
   const only = [...cities];
-  return only.length === 1 ? (only[0] ?? null) : null;
+  return { ...found, cityId: only.length === 1 ? (only[0] ?? null) : null };
+}
+
+/** "Sharma Auto Parts (shop)": the public name in the staff member's language (Hindi when the partner has one) and the kind. */
+function partnerWho(p: PartnerIdentity, locale: 'en' | 'hi'): string {
+  const name = (locale === 'hi' ? p.nameHi : null) ?? p.nameEn;
+  return `${name} (${lossKindWord(p.kind, locale)})`;
+}
+
+/** Runs a secondary step in a savepoint: a failure is reported as a code and swallowed, the outer transaction (the choice) stands. */
+async function secondary<T>(tx: Tx, code: string, fn: (sp: Tx) => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await tx.transaction(fn);
+  } catch {
+    reportOptOutCode(code);
+    return fallback;
+  }
 }
 
 export type OptSource = 'account' | 'whatsapp' | 'signup';
@@ -204,34 +264,60 @@ export async function setWhatsAppUpdates(
     }
   }
   const changed = before !== on;
-  // What else they lose: a shop, workshop, rider, mechanic or staff member also stops their work messages (Q-OPTOUT-1).
-  const lossKinds = on ? [] : whatsappLossKinds(await loadGrants(tx, userId));
+  // What else they lose: a shop, workshop, rider, mechanic or staff member also stops their work messages (Q-OPTOUT-1). The choice
+  // never depends on this: if the roles cannot be read the list is empty and the choice is still stored.
+  const lossKinds = on
+    ? []
+    : await secondary(
+        tx,
+        'optout_roles_failed',
+        async (sp) => whatsappLossKinds(await loadGrants(sp, userId)),
+        [],
+      );
   if (changed) {
-    await recordServerEvent(tx, 'notification_preference_changed', {
-      userId,
-      props: { channel: 'whatsapp', enabled: on, source },
-    });
-    // Audit: who, what and through which door; never the number.
-    await tx.insert(auditLog).values({
-      actorUserId: userId,
-      actorRole: 'customer',
-      action: 'notification_preference.whatsapp_changed',
-      entity: 'user',
-      entityId: userId,
-      after: { enabled: on, source },
-    });
-    // Staff learn that a partner switched WhatsApp off, so new orders and jobs are not missed. This is secondary: it runs in a
-    // savepoint after the choice, audit row and event, and any failure is reported as a code and swallowed, so nothing about
-    // a notice can undo an opt-out.
-    if (on || (notify && hasPartnerKind(lossKinds)))
+    // The analytics event is secondary too.
+    await secondary(
+      tx,
+      'optout_event_failed',
+      (sp) =>
+        recordServerEvent(sp, 'notification_preference_changed', {
+          userId,
+          props: { channel: 'whatsapp', enabled: on, source },
+        }),
+      undefined,
+    );
+    // Audit (hard rule 3): in the same transaction as the choice, who, what and through which door; never the number. It runs in
+    // a savepoint and is tried twice; if it still fails the choice is committed and an ops alert is raised (`optout_audit_failed`),
+    // so an audit problem can never undo an opt-out.
+    let audited = false;
+    for (let attempt = 0; attempt < 2 && !audited; attempt += 1)
       try {
         await tx.transaction(async (sp) => {
+          await sp.insert(auditLog).values({
+            actorUserId: userId,
+            actorRole: 'customer',
+            action: 'notification_preference.whatsapp_changed',
+            entity: 'user',
+            entityId: userId,
+            after: { enabled: on, source },
+          });
+        });
+        audited = true;
+      } catch {
+        // retried once below
+      }
+    if (!audited) reportOptOutCode('optout_audit_failed');
+    // Staff learn that a partner switched WhatsApp off, so new orders and jobs are not missed (secondary, in a savepoint).
+    if (on || (notify && hasPartnerKind(lossKinds)))
+      await secondary(
+        tx,
+        'optout_notice_failed',
+        async (sp) => {
           if (on) await resolveNotices(sp, { kinds: [PARTNER_OFF], entityIds: [userId] });
           else await notifyStaffPartnerOff(sp, userId, lossKinds, when);
-        });
-      } catch {
-        reportOptOutCode('optout_notice_failed');
-      }
+        },
+        undefined,
+      );
   }
   return { changed, stale: false, lossKinds };
 }

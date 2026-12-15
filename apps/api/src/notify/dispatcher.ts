@@ -171,11 +171,14 @@ export async function dispatchOnce(
         continue;
       }
       // Only a welcome needs the category re-check; every other row costs no extra transaction here.
-      if (wanted && isWelcomeEvent(row.templateKey))
+      let skipCode = 'recipient_opted_out';
+      if (wanted && isWelcomeEvent(row.templateKey)) {
         wanted = await step('wanted_welcome', (tx) => welcomeStillAllowed(tx, row));
+        // Its own code: a welcome that is not allowed (category) is not an opt-out, and the two are counted apart.
+        skipCode = 'welcome_not_allowed';
+      }
       if (!wanted) {
-        if (await step('record', (tx) => markOutboxFailed(tx, row, 'recipient_opted_out')))
-          result.skipped += 1;
+        if (await step('record', (tx) => markOutboxFailed(tx, row, skipCode))) result.skipped += 1;
         continue;
       }
     }

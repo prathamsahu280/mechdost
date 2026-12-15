@@ -11770,9 +11770,15 @@
     "default_recipients": "कन्फ़र्म ईमेल वाले सभी सुपर एडमिन"
   },
   "opsHealth": {
-    "optout_key_what": "WhatsApp ऑप्ट-आउट कुंजी गायब",
-    "optout_key_value": "अपडेट रुके हुए",
-    "optout_key_action": "DATA_INDEX_KEY सेट करें और API व वर्कर दोबारा चालू करें",
+    "optout_audit_failed_what": "ऑप्ट-आउट ऑडिट पंक्ति विफल",
+    "optout_audit_failed_value": "चुनाव सहेजा, ऑडिट नहीं",
+    "optout_audit_failed_action": "डेटाबेस और एरर लॉग जाँचें",
+    "optout_skip_spike_what": "अधिकांश WhatsApp संदेश छोड़े गए",
+    "optout_skip_spike_value": "ऑप्ट-आउट जाँच कहती है नहीं चाहिए",
+    "optout_skip_spike_action": "ऑप्ट-आउट सूची और स्विच का कोड जाँचें",
+    "optout_key_missing_what": "WhatsApp ऑप्ट-आउट कुंजी गायब",
+    "optout_key_missing_value": "अपडेट रुके हुए",
+    "optout_key_missing_action": "DATA_INDEX_KEY सेट करें और API व वर्कर दोबारा चालू करें",
     "title": "सिस्टम हेल्थ",
     "intro": "वह सब कुछ जो वेबसाइट, API या संदेशों को रोक सकता है। गंभीर समस्याएँ WhatsApp और ईमेल पर जाती हैं; चेतावनियाँ ईमेल और घंटी पर।",
     "worker_seen": "वर्कर आख़िरी बार {time} पर दिखा",
