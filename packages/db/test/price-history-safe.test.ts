@@ -53,14 +53,12 @@ const offer = async (sku: string) =>
       .where(eq(s.shopInventory.variantId, await variantId(sku)))
   )[0]!;
 const boom = (on: boolean) =>
-  db.execute(
-    sql.raw(
-      on
-        ? `create or replace function ps_boom() returns trigger language plpgsql as $$ begin raise exception 'boom'; end $$;
-           drop trigger if exists ps_boom on variant_price_daily;
-           create trigger ps_boom before insert or update on variant_price_daily for each row execute function ps_boom();`
-        : `drop trigger if exists ps_boom on variant_price_daily;`,
-    ),
+  client.exec(
+    on
+      ? `create or replace function ps_boom() returns trigger language plpgsql as $$ begin raise exception 'boom'; end $$;
+         drop trigger if exists ps_boom on variant_price_daily;
+         create trigger ps_boom before insert or update on variant_price_daily for each row execute function ps_boom();`
+      : `drop trigger if exists ps_boom on variant_price_daily;`,
   );
 
 beforeAll(async () => {
@@ -153,14 +151,12 @@ describe('a recording failure never fails a save', () => {
 
   it('a failed recording is retried once after the commit with the price that was saved', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    await db.execute(
-      sql.raw(`
+    await client.exec(`
       drop sequence if exists ps_seq; create sequence ps_seq;
       create or replace function ps_boom() returns trigger language plpgsql as $$ begin
         if nextval('ps_seq') = 1 then raise exception 'first time only'; end if; return new; end $$;
       drop trigger if exists ps_boom on variant_price_daily;
-      create trigger ps_boom before insert or update on variant_price_daily for each row execute function ps_boom();`),
-    );
+      create trigger ps_boom before insert or update on variant_price_daily for each row execute function ps_boom();`);
     const a = await offer('PS-A');
     await saveShopOffer(t(), {
       shopId,
@@ -174,15 +170,10 @@ describe('a recording failure never fails a save', () => {
   });
 
   it('the previous lock_timeout is restored after the recording', async () => {
-    await db.execute(sql`select 1`);
+    const psA = await variantId('PS-A'); // outside: PGlite has one connection, a read on `db` inside the transaction would wait for it
     const seen = await db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('lock_timeout', '7s', true)`);
-      const a = (
-        await tx
-          .select()
-          .from(s.shopInventory)
-          .where(eq(s.shopInventory.variantId, await variantId('PS-A')))
-      )[0]!;
+      const a = (await tx.select().from(s.shopInventory).where(eq(s.shopInventory.variantId, psA)))[0]!;
       await saveShopOffer(tx as unknown as Tx, {
         shopId,
         sku: 'PS-A',
@@ -210,13 +201,11 @@ describe('writers lock history rows in one sorted order and record once per bulk
       }[]
     ).map((r) => `${r.v}|${r.c}`);
   beforeAll(async () => {
-    await db.execute(
-      sql.raw(`
+    await client.exec(`
       create table ps_log (id serial primary key, stmt timestamptz not null default statement_timestamp(), variant uuid, city uuid);
       create or replace function ps_logit() returns trigger language plpgsql as $$ begin
         insert into ps_log (variant, city) values (new.variant_id, new.city_id); return new; end $$;
-      create trigger ps_logit after insert or update on variant_price_daily for each row execute function ps_logit();`),
-    );
+      create trigger ps_logit after insert or update on variant_price_daily for each row execute function ps_logit();`);
   });
 
   it('the hourly insert writes in variant, city order', async () => {
