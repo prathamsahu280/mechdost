@@ -43,6 +43,8 @@ export function demoCard(raw: DemoProduct, locale: string): CardView {
     availability: p.availability,
     sizes: p.sizes ? { count: p.sizes.length, fromPaise: lowestPrice(p.sizes) } : null,
     leadDays: p.leadDays,
+    // The browser demo is Raipur only: its 1-day parts stand for the API's marked offers.
+    oneDayCity: demoOneDayCity(p.leadDays, locale),
     highlights: p.highlights,
     rating: { avg: rating.rating, count: rating.count },
     popular: p.popular ?? false,
@@ -63,6 +65,7 @@ export function demoProduct(raw: DemoProduct, locale: string): ProductView {
       priceOnRequest: false,
       inStock: s.availability !== 'on_request',
       leadDays: raw.leadDays,
+      oneDayCity: demoOneDayCity(raw.leadDays, locale),
       shippingPaise: null,
       pack: DEMO_PRODUCT_SPECS[raw.slug]?.netQuantity ?? null,
     })),
@@ -80,4 +83,8 @@ export function demoProduct(raw: DemoProduct, locale: string): ProductView {
         : readAttributes(attributeSet, DEMO_PRODUCT_SPECS[raw.slug]?.attributes ?? {}),
     warranty: null,
   };
+}
+
+function demoOneDayCity(leadDays: number, locale: string): string | null {
+  return leadDays === 1 ? (locale === 'hi' ? 'रायपुर' : 'Raipur') : null;
 }
