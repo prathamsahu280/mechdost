@@ -81,6 +81,13 @@ describe('page source', () => {
     expect(page + parts).not.toMatch(/\bChecked?(Icon)?\b|CircleCheck|lucide-react/);
   });
 
+  it("the product cards use the site's own category drawings (founder 2026-12-15), not copies", () => {
+    for (const kind of ['battery', 'lubricant', 'bearing'])
+      expect(page).toMatch(new RegExp(`<ProductCard\\s+kind="${kind}"`));
+    expect(page).toContain('<KindTile kind={kind} size="lg" />');
+    expect(page + parts).not.toMatch(/BatteryIcon|OilIcon|BearingIcon/);
+  });
+
   it('keeps the 44 px minimum on every button and link class', () => {
     expect(page).toMatch(/min-h-14/);
     expect(parts).toMatch(/min-h-11/);

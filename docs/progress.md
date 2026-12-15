@@ -7,6 +7,17 @@
 - **Model eval, real Haiku 5.5:** 43 single questions 42/43 on the last run (the one miss is the model not searching for a vehicle-less "brake pad delivery" question, which production's pre-search covers); 12 whole conversations 10 to 11 of 12 per run: failures were provider "unavailable" hand-offs in two runs (transient) and the model presenting a closest product as "closest match" (now routed through the missed-part flow). A stronger model was not tried and is not switched on (Q-WA-MODEL-1).
 - **Founder to settle:** whether on-order products in the five PINs should also say 1 day (today the bot says their 2-4 days).
 
+## 2026-12-15 night - Raipur page, audit fixes, WhatsApp photo lookup live; nightly restart fixed
+
+- **Live (verified each: images, /ready, 0 5xx, no worker failures, 0 postgres errors):**
+  - `98c20cc3e` Raipur pilot page `/raipur` + `/hi/raipur` (not in nav/sitemap; en/hi switch). SKF named but 0 SKF products live: tell the founder. Q-RAIPUR-1..5 queued.
+  - `e5eb44602` Q-AUDIT-1 items 1-7 (error codes en+hi, Ustaad idempotency race, roadside opt-in form, garage papers, media cap, support/coupon/notes, support phone + WhatsApp in Admin → Company details). Security: generic ticket route refuses `rsa_bill_dispute`.
+  - `4d8d3d532` WhatsApp photo lookup ON (caps 15/number/day, INR 50/day, photos never stored; eval 0 wrong-exact of 69) + migration 0162 applied; `release.sh` pulls only missing images.
+- **Nightly restart 02:30 failed harmlessly** (registry login expired: always-pull). Fixed with `pull --policy missing`; a manual run at 04:0x passed with 0 of 90 probe failures, so auto-heal is proven too.
+- **Postgres ERROR/WARNING:** 0 since the DB fix (2026-12-14 16:45).
+- **Admin Option B:** NOT READY, branch `admin-b-ship` @24d5ceb72. Audit 767/768 (fixed the 1), gates green; left: update the old-IA demo specs (state-matrix admin busy, qa-regressions U4, workshop-application, delivery-agents approvals, seller-onboarding admin steps), re-run, finish the main comparison (compare-ui, ustaad-d, ustaad-ce, workshop-application), then ship.
+- **Founder to do:** test photo lookup on WhatsApp (Q-PHOTO-TEST); Phase 1 of part lookup deferred (remind); SKF on the Raipur page.
+
 ## 2026-12-14 night - Raipur mechanic pilot page /raipur (builder, branch worktree-agent-ac49e32be5d5fe335; not pushed)
 
 - Founder's static Hindi `index.html` rebuilt as `apps/web/src/app/[locale]/raipur/page.tsx` (English `/raipur`, Hindi `/hi/raipur`), on the site's tokens and fonts, light and dark, responsive; direct link only (not in nav, footer, tab bar or sitemap), indexable with canonical + hreflang. Language switch English | हिंदी at the top of the hero and again at the foot (scroll position kept via sessionStorage). Copy: locale namespace `raipur` + `seo.raipur*`. Events `raipur_*` (`packages/shared/src/raipur-events.ts`). No sticky WhatsApp bar (decision 2026-12-14). Spec 19 section, spec 12 entry, decision, state-audit row `RAIPUR-PAGE` (checklist regenerated, chunk D), hindi-coverage crawl entry, Playwright `e2e/raipur-page.spec.ts`, unit `test/raipur-page.test.ts`.
