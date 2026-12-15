@@ -58,6 +58,8 @@ export function resetWishlist(): void {
   generation += 1;
   loading = null;
   stateUid = null;
+  lastPress.clear();
+  inFlight.clear();
   set(EMPTY);
 }
 
@@ -132,17 +134,49 @@ export async function fetchWishlist(
   return { ok: true, data: res.data };
 }
 
-/** Put a product on the list or take it off. Resolves to null on success, or the API's error code. */
-export async function setWishlisted(locale: string, slug: string, on: boolean): Promise<string | null> {
-  const before = state;
+/** The last press on each product, and the request still in flight for it (presses on one product go in order). */
+const lastPress = new Map<string, number>();
+const inFlight = new Map<string, Promise<unknown>>();
+let pressCount = 0;
+
+/**
+ * Put a product on the list or take it off. The list changes at once; the request follows the product's earlier
+ * request (a slow add can never land after a later remove). Resolves to null on success, or the API's error code. A
+ * refused press puts back only itself: not a later press on the same product, not another product. `addedAt` is for
+ * Undo on the wishlist page (an add only): the product returns with the date it was saved, so it keeps its place.
+ */
+export async function setWishlisted(
+  locale: string,
+  slug: string,
+  on: boolean,
+  addedAt?: string,
+): Promise<string | null> {
   const gen = generation;
+  pressCount += 1;
+  const mine = pressCount;
+  lastPress.set(slug, mine);
   const next = new Set(state.slugs);
   if (on) next.add(slug);
   else next.delete(slug);
   set({ ready: true, slugs: next, version: state.version });
-  const res = await authed(locale, `/me/wishlist/${encodeURIComponent(slug)}`, WishlistChangeDto, {
-    method: on ? 'PUT' : 'DELETE',
-  });
+  const earlier = inFlight.get(slug) ?? Promise.resolve();
+  const run = earlier.then(() =>
+    authed(
+      locale,
+      `/me/wishlist/${encodeURIComponent(slug)}${on && addedAt ? `?addedAt=${encodeURIComponent(addedAt)}` : ''}`,
+      WishlistChangeDto,
+      { method: on ? 'PUT' : 'DELETE' },
+    ),
+  );
+  inFlight.set(
+    slug,
+    run.catch(() => undefined),
+  );
+  const res = await run;
+  if (inFlight.get(slug) !== undefined && lastPress.get(slug) === mine) {
+    lastPress.delete(slug);
+    inFlight.delete(slug);
+  }
   if (gen !== generation) return res.ok ? null : res.code;
   if (res.ok) {
     // If the server's count is not ours, another device changed the list too: leave the version unknown so the next
@@ -154,6 +188,11 @@ export async function setWishlisted(locale: string, slug: string, on: boolean): 
     });
     return null;
   }
-  set(before);
+  if (lastPress.get(slug) === undefined || lastPress.get(slug) === mine) {
+    const back = new Set(state.slugs);
+    if (on) back.delete(slug);
+    else back.add(slug);
+    set({ ready: true, slugs: back, version: -1 });
+  }
   return res.code;
 }
