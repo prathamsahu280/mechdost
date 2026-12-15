@@ -42,4 +42,18 @@ describe('admin list filter storage', () => {
       expect(src, f).not.toMatch(/history\.(replace|push)State/);
     }
   });
+
+  it('the admin shell writes only these browser keys: calm and compact switches, and the chip flags', () => {
+    const dir = join(__dirname, '..', 'src', 'components', 'portal', 'admin-ia');
+    const writers: string[] = [];
+    for (const f of readdirSync(dir).filter((x) => /\.tsx?$/.test(x))) {
+      const src = readFileSync(join(dir, f), 'utf8');
+      expect(src, f).not.toMatch(/sessionStorage|document\.cookie|indexedDB/);
+      if (/localStorage\.setItem\(/.test(src)) writers.push(f);
+    }
+    expect(writers.sort()).toEqual(['calm.ts', 'list-filters.tsx']);
+    const calm = readFileSync(join(dir, 'calm.ts'), 'utf8');
+    expect(calm).toContain("'md-admin-calm'");
+    expect(calm).toContain("'md-admin-compact'");
+  });
 });

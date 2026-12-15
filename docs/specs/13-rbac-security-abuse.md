@@ -377,3 +377,7 @@ only action surface; no money, refund, role or setting change is reachable from 
 caller's own application ids (another mechanic's id is 404). Strict Zod bodies (no location, no towing), version CAS, one shared
 write limit (60 per 10 minutes per user) and the arrival-code limit. Staff routing needs `roadside:dispatch` in the request's
 city; the staff switch-off needs `partners:approve` in the mechanic's city and writes an audit row with the reason.
+
+## Admin console browser storage (security review 2026-12-15)
+
+The admin shell writes three browser keys and nothing else: `md-admin-calm` (on or off, the "Details" switch), `md-admin-compact` (on or off, density) and `md-admin-filters:<page>` (the chip flags of one list, for example `["late"]`). The typed search of a list is never stored and never put in the URL (it can be a customer's name or an id): it stays in memory for the visit, and a `query` found in an old stored value is ignored. Sign-out removes every `md-admin-filters:*` key (`forgetAccountOnDevice`); the two switches are interface preferences and stay. No recent-items list, palette history, side-panel state or draft is stored: the palette query, the open side panel and form drafts live in memory. The address bar carries only section and part ids (`?tab=`, `?cat=`, `?sec=`, `?section=`, `?product=<slug>`). Tests: `apps/web/test/admin-ia-filter-storage.test.ts`, `sign-out-clean.test.ts`.
