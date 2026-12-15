@@ -35,7 +35,13 @@ const WELCOME_EVENTS = [WELCOME_EVENT, READY_EVENT] as const;
 /** The welcome email may follow a late email verification only this long after sign-up (a new account, not an old one). */
 export const WELCOME_EMAIL_WINDOW_DAYS = 7;
 
-async function categoryAllows(
+/**
+ * Is this welcome allowed by the category Meta gave THAT template in THAT language (the live value saved by
+ * `wa:templates --status --save`)? Utility: yes. Marketing, or not known (never synced, an older sync, the template missing):
+ * only with the person's marketing consent (unknown counts as marketing: fail closed). There is no default and no fallback to
+ * the other welcome's category. Used at queue time and again at send time (`welcomeStillAllowed`).
+ */
+export async function welcomeCategoryAllows(
   tx: Tx,
   userId: string,
   locale: WhatsAppLocale,
@@ -43,12 +49,8 @@ async function categoryAllows(
 ): Promise<boolean> {
   const row = await getGlobalSetting(tx, WHATSAPP_TEMPLATE_STATUS_KEY);
   const parsed = WhatsAppStatusSetting.safeParse(row?.value);
-  const category = whatsAppTemplateCategory(
-    parsed.success ? parsed.data.categories : null,
-    WELCOME_EVENT,
-    locale,
-  );
-  if (category === 'utility' || category === 'authentication') return true;
+  const category = whatsAppTemplateCategory(parsed.success ? parsed.data.categories : null, event, locale);
+  if (category === 'utility') return true;
   return hasMarketingConsent(tx, userId);
 }
 
@@ -98,7 +100,7 @@ export async function queueWelcomeAfterSignUp(
   // that needs the person's marketing consent), else the plain one if it is on, approved and allowed (utility, or consent).
   let whatsapp = false;
   for (const event of WELCOME_EVENTS) {
-    if (!(await categoryAllows(tx, input.userId, locale, event))) continue;
+    if (!(await welcomeCategoryAllows(tx, input.userId, locale, event))) continue;
     whatsapp = await queueWhatsApp(tx, {
       event,
       dedupeKey: `${WELCOME_EVENT}:${input.userId}:whatsapp`,
@@ -171,5 +173,5 @@ export async function welcomeStillAllowed(
   const event = WELCOME_EVENTS.find((e) => e === row.templateKey);
   if (!event) return true;
   if (row.recipientUserId === null) return false;
-  return categoryAllows(tx, row.recipientUserId, row.locale === 'hi' ? 'hi' : 'en', event);
+  return welcomeCategoryAllows(tx, row.recipientUserId, row.locale === 'hi' ? 'hi' : 'en', event);
 }

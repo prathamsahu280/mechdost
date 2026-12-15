@@ -962,3 +962,92 @@ describe('at most one welcome: the fuller account.welcome, else the plain accoun
     ).toBe(false);
   });
 });
+
+describe('each welcome is judged by ITS OWN live category (the two templates in different categories)', () => {
+  const events = ['account.welcome', 'account.ready'] as const;
+  const cats = ['utility', 'marketing', 'unknown'] as const;
+  let n2 = 0;
+
+  async function setUp(event: (typeof events)[number], cat: (typeof cats)[number]) {
+    const other = events.find((e) => e !== event)!;
+    // The OTHER template gets a category that would give the opposite answer if it were used by mistake.
+    const otherCat = cat === 'utility' ? 'marketing' : 'utility';
+    const statuses: Record<string, { en: string; hi: string }> = {
+      [event]: { en: 'approved', hi: 'approved' },
+      [other]: { en: 'approved', hi: 'approved' },
+    };
+    const categories: Record<string, { en: string; hi: string }> = {
+      [other]: { en: otherCat, hi: otherCat },
+      ...(cat === 'unknown' ? {} : { [event]: { en: cat, hi: cat } }),
+    };
+    for (const key of events)
+      for (const locale of ['en', 'hi'] as const)
+        await db
+          .insert(s.notificationTemplates)
+          .values({ key, channel: 'whatsapp', locale, body: 'x {{1}}', enabled: key === event })
+          .onConflictDoUpdate({
+            target: [
+              s.notificationTemplates.key,
+              s.notificationTemplates.channel,
+              s.notificationTemplates.locale,
+            ],
+            set: { enabled: key === event },
+          });
+    await saveWhatsAppTemplateStatuses(t(), statuses, new Date(), categories);
+  }
+
+  const table = events.flatMap((e) =>
+    cats.flatMap((c) => [true, false].map((consent) => [e, c, consent] as const)),
+  );
+  it.each(table)(
+    '%s, category %s, consent %s: queue and send agree with its own category',
+    async (event, cat, consent) => {
+      await setUp(event, cat);
+      const allowed = cat === 'utility' || consent;
+      // Send time.
+      const v = await person();
+      if (consent)
+        await db.insert(s.consents).values({
+          userId: v.userId,
+          purpose: 'marketing',
+          granted: true,
+          noticeVersion: 'v',
+          source: 'account_privacy',
+        });
+      expect(
+        await welcomeStillAllowed(t(), { recipientUserId: v.userId, locale: 'en', templateKey: event }),
+      ).toBe(allowed);
+      expect(
+        await welcomeStillAllowed(t(), { recipientUserId: v.userId, locale: 'hi', templateKey: event }),
+      ).toBe(allowed);
+      // Queue time: a new sign-up.
+      await db.execute(sql`delete from notification_outbox`);
+      n2 += 1;
+      const u = await ensureUser(t(), {
+        firebaseUid: `fb-own-${String(n2)}`,
+        phone: `+91976006${String(1000 + n2)}`,
+        email: null,
+        emailVerified: false,
+      });
+      if (consent)
+        await db.insert(s.consents).values({
+          userId: u.id,
+          purpose: 'marketing',
+          granted: true,
+          noticeVersion: 'v',
+          source: 'account_privacy',
+        });
+      const fresh = (await db.select().from(s.users).where(eq(s.users.id, u.id)))[0]!;
+      await updateProfile(t(), {
+        userId: u.id,
+        expectedVersion: fresh.version,
+        patch: { name: 'Own Category' },
+      });
+      const rows = await db
+        .select()
+        .from(s.notificationOutbox)
+        .where(sql`${s.notificationOutbox.templateKey} in ('account.welcome','account.ready')`);
+      expect(rows.map((r) => r.templateKey)).toEqual(allowed ? [event] : []);
+    },
+  );
+});
