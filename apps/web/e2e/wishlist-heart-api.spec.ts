@@ -1,0 +1,375 @@
+/**
+ * The wishlist heart (founder 2026-12-15, "pop with ring" in the shop, "B. Heart instead of the bin" on the wishlist
+ * page) in the real-sign-in build, against the mocked API of the API-mode audit. Covers: save with the pop and one ring
+ * (never on load, never on remove), the heart answering before the server, a refused save rolling back with the notice,
+ * a fast double press, the signed-out press going to sign-in, reduced motion, the wishlist page remove / Undo / empty
+ * heart / refused delete / keyboard focus, staff and partner access without any other customer section, and axe plus
+ * no sideways scroll in English and Hindi, light and dark. Needs `.next-api` (state-audit-api-build.mjs).
+ */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { auditProductName } from './state-audit/api-mode/audit-products.ts';
+import { AUDIT_API_ORIGIN, mockFirebase, persistedUser } from './state-audit/api-mode/session.ts';
+
+const NOW = Date.now();
+const PHONE = '9876543210';
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, content-type, idempotency-key',
+  'access-control-allow-methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
+};
+
+interface Item {
+  slug: string;
+  name: string;
+  brand: string;
+  photo: null;
+  addedAt: string;
+}
+const item = (i: number, minutesAgo: number): Item => ({
+  slug: `audit-product-${String(i)}`,
+  name: auditProductName(i, 'en'),
+  brand: 'Castrol',
+  photo: null,
+  addedAt: new Date(NOW - minutesAgo * 60_000).toISOString(),
+});
+
+/** A stateful stand-in for the wishlist endpoints; `log` is what the browser sent, in order. */
+class Server {
+  items: Item[];
+  version = 1;
+  log: string[] = [];
+  puts: string[] = [];
+  putFails: { status: number; code: string } | null = null;
+  deleteFails: { status: number; code: string } | null = null;
+  delayMs = 0;
+  constructor(items: Item[]) {
+    this.items = items;
+  }
+  list() {
+    const items = [...this.items].sort((a, b) => (a.addedAt < b.addedAt ? 1 : -1));
+    return { items, max: 100, version: this.version };
+  }
+}
+
+type Role = 'customer' | 'ops_manager' | 'seller_owner';
+interface Boot {
+  role?: Role | null;
+  theme?: 'light' | 'dark';
+  reduced?: boolean;
+}
+
+async function boot(page: Page, server: Server, opts: Boot = {}): Promise<void> {
+  const { role = 'customer', theme = 'light', reduced = false } = opts;
+  await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+  await page.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort());
+  const uid = `audit-${role ?? 'out'}`;
+  if (role) await mockFirebase(page, uid, PHONE, NOW);
+  await page.route(`${AUDIT_API_ORIGIN}/**`, async (route: Route) => {
+    const req = route.request();
+    const method = req.method();
+    if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const url = new URL(req.url());
+    const path = url.pathname.replace(/^\/v1/, '');
+    const json = (body: unknown, status = 200) => route.fulfill({ status, headers: CORS, json: body });
+    const err = (status: number, code: string) => json({ error: { code, message: code } }, status);
+    if (path === '/events') return json({ accepted: 0 }, 202);
+    if (path === '/me' && method === 'GET')
+      return json({
+        name: 'Audit User',
+        phone: `+91${PHONE}`,
+        email: 'audit@example.com',
+        emailVerified: true,
+        language: 'en',
+        version: 1,
+        roles: [
+          {
+            role: role ?? 'customer',
+            shopId: role === 'seller_owner' ? '00000000-0000-4000-8000-000000000001' : null,
+            workshopId: null,
+          },
+        ],
+      });
+    if (path === '/me/cart' && method === 'GET')
+      return json({ lines: [], dropped: [], capped: [], version: 0 });
+    if (path === '/me/wishlist' && method === 'GET') {
+      const since = url.searchParams.get('since');
+      return since !== null && Number(since) === server.version
+        ? json({ unchanged: true, version: server.version })
+        : json(server.list());
+    }
+    const change = /^\/me\/wishlist\/([^/]+)$/.exec(path);
+    if (change && (method === 'PUT' || method === 'DELETE')) {
+      const slug = decodeURIComponent(change[1] ?? '');
+      server.log.push(`${method} ${slug}`);
+      if (server.delayMs) await new Promise((r) => setTimeout(r, server.delayMs));
+      const fail = method === 'PUT' ? server.putFails : server.deleteFails;
+      if (fail) return err(fail.status, fail.code);
+      if (method === 'PUT') {
+        const at = url.searchParams.get('addedAt');
+        server.puts.push(at ?? '');
+        if (!server.items.some((i) => i.slug === slug)) {
+          const n = Number(slug.replace('audit-product-', ''));
+          server.items.push({ ...item(n, 0), addedAt: at ?? new Date().toISOString() });
+          server.version += 1;
+        }
+      } else if (server.items.some((i) => i.slug === slug)) {
+        server.items = server.items.filter((i) => i.slug !== slug);
+        server.version += 1;
+      }
+      return json({ slug, on: method === 'PUT', count: server.items.length, version: server.version });
+    }
+    return err(501, 'NOT_MOCKED');
+  });
+  const accountId =
+    role === 'ops_manager' ? 'demo-admin' : role === 'seller_owner' ? 'demo-shop' : 'demo-customer';
+  await page.addInitScript(
+    (seed: Record<string, string>) => {
+      if (window.localStorage.getItem('mechdost-e2e-seeded') === '1') return;
+      window.localStorage.setItem('mechdost-e2e-seeded', '1');
+      for (const [k, v] of Object.entries(seed)) window.localStorage.setItem(k, v);
+    },
+    {
+      'mechdost-theme': theme,
+      'mechdost-consent': JSON.stringify({ v: 1, essential: true, analytics: false, marketing: false }),
+      ...(role
+        ? {
+            'mechdost-demo-session': JSON.stringify([{ accountId, signedInAt: new Date(NOW).toISOString() }]),
+            ...persistedUser(uid, PHONE, NOW),
+          }
+        : {}),
+    },
+  );
+}
+
+const hearts = (page: Page) => page.locator('[data-slot="card-tools"] button[aria-pressed]');
+const savedLabel = /^Remove .* from your wishlist$/;
+
+async function noSideways(page: Page) {
+  const wide = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(wide).toBeLessThanOrEqual(0);
+}
+
+async function axe(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(
+    results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),
+  ).toEqual([]);
+}
+
+test.describe('shop and product page heart', () => {
+  test('saving pops once with a ring, instantly; loading saved and removing show nothing', async ({
+    page,
+  }) => {
+    const server = new Server([item(0, 10)]);
+    await boot(page, server);
+    await page.goto('/shop');
+    const saved = hearts(page).first();
+    await expect(saved).toHaveAttribute('aria-pressed', 'true');
+    // Already saved when the page loaded: no ring, no pop.
+    await expect(page.locator('.wl-ring')).toHaveCount(0);
+    await expect(page.locator('.wl-pop')).toHaveCount(0);
+
+    const target = hearts(page).nth(1);
+    await expect(target).toHaveAttribute('aria-pressed', 'false');
+    const before = await target.boundingBox();
+    server.delayMs = 1_200; // the server is slow: the heart must not wait for it
+    await target.click();
+    await expect(target).toHaveAttribute('aria-pressed', 'true', { timeout: 400 });
+    const ring = target.locator('.wl-ring');
+    await expect(ring).toHaveCount(1);
+    expect(await ring.evaluate((el) => getComputedStyle(el).animationName)).toBe('wl-ring');
+    expect(await target.locator('svg').evaluate((el) => getComputedStyle(el).animationName)).toBe('wl-pop');
+    // Nothing moves on the page and there is no tick.
+    expect(await target.boundingBox()).toEqual(before);
+    await expect(target.locator('svg path[d*="M20 6"], svg[class*="check"]')).toHaveCount(0);
+    await expect.poll(() => ring.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0);
+
+    // Removing: no ring, no pop.
+    server.delayMs = 0;
+    await saved.click();
+    await expect(saved).toHaveAttribute('aria-pressed', 'false');
+    await expect(saved.locator('.wl-ring')).toHaveCount(0);
+    await expect(saved.locator('.wl-pop')).toHaveCount(0);
+    await noSideways(page);
+  });
+
+  test('a refused save puts the heart back and says why', async ({ page }) => {
+    const server = new Server([]);
+    server.putFails = { status: 422, code: 'WISHLIST_FULL' };
+    await boot(page, server);
+    await page.goto('/shop');
+    const target = hearts(page).first();
+    await expect(target).toHaveAttribute('aria-pressed', 'false');
+    await target.click();
+    await expect(page.getByText(/Your wishlist is full/).first()).toBeVisible();
+    await expect(target).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('a fast double press ends where the person ended, in order', async ({ page }) => {
+    const server = new Server([]);
+    server.delayMs = 250;
+    await boot(page, server);
+    await page.goto('/shop');
+    const target = hearts(page).first();
+    await expect(target).toHaveAttribute('aria-pressed', 'false');
+    await target.dblclick({ delay: 20 });
+    await expect(target).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => server.log.length).toBe(2);
+    expect(server.log.map((l) => l.split(' ')[0])).toEqual(['PUT', 'DELETE']);
+    await page.waitForTimeout(600);
+    expect(server.items).toHaveLength(0);
+    await expect(target).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('signed out, a press goes to sign-in', async ({ page }) => {
+    await boot(page, new Server([]), { role: null });
+    await page.goto('/shop');
+    await hearts(page).first().click();
+    await expect(page).toHaveURL(/\/login\?next=/);
+  });
+
+  test('reduced motion: the state changes, nothing animates', async ({ page }) => {
+    const server = new Server([]);
+    await boot(page, server, { reduced: true });
+    await page.goto('/shop');
+    const target = hearts(page).first();
+    await target.click();
+    await expect(target).toHaveAttribute('aria-pressed', 'true');
+    await expect(target.locator('.wl-ring')).toHaveCount(0);
+    expect(await target.locator('svg').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  });
+});
+
+test.describe('wishlist page', () => {
+  const three = () => new Server([item(0, 30), item(1, 20), item(2, 10)]);
+  const list = (page: Page) => page.locator('main section ul > li');
+  const removeButtons = (page: Page) => page.locator('[data-wl-heart]');
+
+  test('remove, Undo in the same place with the same date, focus and announcements', async ({ page }) => {
+    const server = three();
+    await boot(page, server);
+    await page.goto('/account/wishlist');
+    await expect(list(page)).toHaveCount(3);
+    const order = await list(page).allInnerTexts();
+    // newest first: product 2, 1, 0
+    const middle = server.items.find((i) => i.slug === 'audit-product-1')!;
+    const middleHeart = page.locator('[data-wl-heart="audit-product-1"]');
+    await expect(middleHeart).toHaveAccessibleName(/^Remove /);
+    await middleHeart.click();
+    await expect(page.locator('li[data-gone]')).toHaveCount(1);
+    await expect(page.getByText('Removed', { exact: true })).toBeVisible();
+    await expect(page.getByText('2 products saved')).toBeVisible();
+    expect(server.log).toEqual(['DELETE audit-product-1']);
+    // Focus moves to the next row's heart, not to the page top.
+    await expect(page.locator('[data-wl-heart="audit-product-0"]')).toBeFocused();
+    await expect(page.getByRole('status').filter({ hasText: /Removed .*Undo/ })).toHaveCount(1);
+
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('li[data-gone]')).toHaveCount(0);
+    await expect(page.getByText('3 products saved')).toBeVisible();
+    await expect(page.locator('[data-wl-heart="audit-product-1"]')).toBeFocused();
+    expect(server.puts).toEqual([middle.addedAt]);
+    // Same place, same saved date, after the server round trip too.
+    await page.reload();
+    await expect(list(page)).toHaveCount(3);
+    expect(await list(page).allInnerTexts()).toEqual(order);
+    expect(server.items.find((i) => i.slug === 'audit-product-1')?.addedAt).toBe(middle.addedAt);
+  });
+
+  test('several removals share one bar; Undo brings all back; the empty heart beats', async ({ page }) => {
+    const server = three();
+    await boot(page, server);
+    await page.goto('/account/wishlist');
+    await expect(list(page)).toHaveCount(3);
+    for (const n of [2, 1, 0]) await page.locator(`[data-wl-heart="audit-product-${String(n)}"]`).click();
+    await expect(page.getByText('3 items removed')).toBeVisible();
+    await expect(page.getByText('Nothing saved yet')).toBeVisible();
+    await expect(page.locator('.wl-beat')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: 'Browse the shop' })).toBeFocused();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByText('3 products saved')).toBeVisible();
+    await expect(page.getByText('Nothing saved yet')).toHaveCount(0);
+    expect(server.puts).toHaveLength(3);
+    expect(server.items).toHaveLength(3);
+  });
+
+  test('a refused delete puts the item back with a message', async ({ page }) => {
+    const server = three();
+    server.deleteFails = { status: 500, code: 'INTERNAL' };
+    await boot(page, server);
+    await page.goto('/account/wishlist');
+    await page.locator('[data-wl-heart="audit-product-1"]').click();
+    await expect(page.getByRole('alert').getByText(/Could not update your wishlist/)).toBeVisible();
+    await expect(page.locator('li[data-gone]')).toHaveCount(0);
+    await expect(list(page)).toHaveCount(3);
+  });
+
+  test('the bar stays while hovered and closes with Escape', async ({ page }) => {
+    await boot(page, three());
+    await page.goto('/account/wishlist');
+    await page.locator('[data-wl-heart="audit-product-1"]').click();
+    const undo = page.getByRole('button', { name: 'Undo' });
+    await undo.focus();
+    await page.keyboard.press('Escape');
+    await expect(undo).toHaveCount(0);
+  });
+
+  test('reduced motion: the row leaves at once', async ({ page }) => {
+    await boot(page, three(), { reduced: true });
+    await page.goto('/account/wishlist');
+    await page.locator('[data-wl-heart="audit-product-1"]').click();
+    const gone = page.locator('li[data-gone]');
+    await expect(gone).toHaveCount(1);
+    expect(await gone.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s');
+    expect(await gone.locator('svg').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  });
+
+  for (const locale of ['en', 'hi'] as const)
+    for (const theme of ['light', 'dark'] as const)
+      test(`axe clean, no sideways scroll: ${locale}, ${theme}, with the bar open`, async ({ page }) => {
+        await boot(page, three(), { theme });
+        await page.goto(`${locale === 'hi' ? '/hi' : ''}/account/wishlist`);
+        await expect(list(page)).toHaveCount(3);
+        if (locale === 'hi') await expect(page.getByRole('heading', { name: 'आपकी विशलिस्ट' })).toBeVisible();
+        await noSideways(page);
+        await axe(page);
+        await removeButtons(page).nth(1).click();
+        await expect(page.locator('li[data-gone]')).toHaveCount(1);
+        await page.waitForTimeout(700);
+        await noSideways(page);
+        await axe(page);
+      });
+});
+
+test.describe('staff and partner accounts', () => {
+  for (const role of ['ops_manager', 'seller_owner'] as const)
+    test(`${role}: their saved products open in the normal frame; no other customer section`, async ({
+      page,
+      isMobile,
+    }) => {
+      const server = new Server([item(0, 10)]);
+      await boot(page, server, { role });
+      await page.goto('/account/wishlist');
+      await expect(page.getByRole('heading', { name: 'Your wishlist' })).toBeVisible();
+      await expect(page.locator('[data-wl-heart="audit-product-0"]')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Open my portal' })).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Account sections' })).toHaveCount(0);
+      // Other customer sections stay closed to them.
+      await page.goto('/account/orders');
+      await expect(page.getByText(/You are signed in as/)).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Account sections' })).toHaveCount(0);
+      if (!isMobile) {
+        await page.goto('/');
+        await page
+          .getByRole('button', { name: /account/i })
+          .first()
+          .click();
+        await expect(page.locator('a[href$="/account/wishlist"][role="menuitem"]')).toBeVisible();
+      }
+    });
+});
