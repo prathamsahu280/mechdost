@@ -492,7 +492,7 @@ describe('partners and staff are told what else goes quiet, and staff are told a
 });
 
 describe('the opt-out key alert', () => {
-  it('sends one fixed-phrase alert an hour, in both languages, that fits a WhatsApp template', async () => {
+  it('sends one fixed-phrase alert an hour, in both languages, that fits a WhatsApp template', () => {
     const sent: { code: string; en: Record<string, string>; hi: Record<string, string> }[] = [];
     let clock = 10_000_000;
     const report = createOptOutKeyAlert({
@@ -569,7 +569,7 @@ describe('over the limit a bare STOP still ends sales talk, and a down limiter s
     const sent: string[] = [];
     const out = await handleOptMessage(
       {
-        db: ctx.db as unknown as Tx,
+        db: ctx.db,
         send: (_to, body) => {
           sent.push(body);
           return Promise.resolve({ providerId: 'x' });
