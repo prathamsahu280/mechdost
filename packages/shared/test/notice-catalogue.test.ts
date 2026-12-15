@@ -33,6 +33,9 @@ const SAMPLE = {
   metric: 'Cloudflare R2 (Ustaad media): Storage',
   percent: '72',
   stage: 'accepted but not packed',
+  // A partner turned WhatsApp off (2026-12-16): public name and kind, and the id the link uses
+  who: 'Sharma Auto Parts (shop)',
+  partnerId: '0190f3a2-0000-7000-8000-000000000001',
   // My Garage reminders (design 2026-11-29)
   vehicle: 'Hero Splendor',
   item: 'Third-party insurance',
