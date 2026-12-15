@@ -31,6 +31,7 @@ import {
   unmatchedLinkLine,
 } from '../assistant/unmatched';
 import { MemoryRateLimiter } from '../rate-limit/limiter';
+import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 
 const say = (line: string) => process.stdout.write(`${line}\n`);
 const has = (name: string) => process.argv.includes(`--${name}`);
@@ -64,6 +65,34 @@ const promiseFor = (pin: string) =>
     ...(pin === '110001' ? { promise: 'unavailable' as const, reason: 'outside_state' as const } : {}),
   });
 
+const vehicle = (make: string, name: string, over: Partial<VehicleIndexItem> = {}): VehicleIndexItem => ({
+  id: `${make}-${name}`,
+  slug: `${make}-${name}`.toLowerCase(),
+  makeId: make,
+  make,
+  makeHi: null,
+  makeAliases: [],
+  name,
+  nameHi: null,
+  aliases: [],
+  type: '2W',
+  body: 'motorcycle',
+  fuels: ['petrol'],
+  yearFrom: 2010,
+  yearTo: null,
+  yearsApprox: false,
+  discontinued: false,
+  popular: true,
+  sort: 1,
+  ...over,
+});
+const VEHICLES: VehicleIndexItem[] = [
+  vehicle('Hero', 'Splendor'),
+  vehicle('Honda', 'Activa 6G', { body: 'scooter' }),
+  vehicle('Maruti', 'Swift', { type: '4W', body: 'hatchback', nameHi: 'स्विफ्ट', fuels: ['petrol', 'diesel'] }),
+  vehicle('Hyundai', 'i20', { type: '4W', body: 'hatchback' }),
+];
+
 const fixture: AssistantData = {
   searchProducts: ({ query }) =>
     Promise.resolve(
@@ -82,24 +111,37 @@ const fixture: AssistantData = {
                 slug: 'skf-6204',
               }),
             ]
-          : !/battery|batt|exide|35ah|brake pad/iu.test(query)
-            ? []
-            : /brake pad/iu.test(query)
-              ? [
-                  hit({
-                    name: 'Brake pad set',
-                    brand: 'Bosch',
-                    category: 'Brakes',
-                    priceRupees: 650,
-                    mrpRupees: 700,
-                    slug: 'bosch-brake-pad',
-                    deliveryKind: 'on_order',
-                    leadDays: null,
-                    leadDaysMin: 2,
-                    leadDaysMax: 4,
-                  }),
-                ]
-              : [hit({})],
+          : /10\s?w|oil/iu.test(query) && !/battery/iu.test(query)
+            ? [
+                hit({
+                  name: 'Castrol Activ 4T 10W-30',
+                  brand: 'Castrol',
+                  category: 'Lubricants',
+                  priceRupees: 385,
+                  mrpRupees: 420,
+                  fitsVehicleTypes: ['2W'],
+                  spec: 'Engine oil for 2W · 10W-30 · 1 L',
+                  slug: 'castrol-activ-4t-10w-30',
+                }),
+              ]
+            : !/battery|batt|exide|35ah|brake pad/iu.test(query)
+              ? []
+              : /brake pad/iu.test(query)
+                ? [
+                    hit({
+                      name: 'Brake pad set',
+                      brand: 'Bosch',
+                      category: 'Brakes',
+                      priceRupees: 650,
+                      mrpRupees: 700,
+                      slug: 'bosch-brake-pad',
+                      deliveryKind: 'on_order',
+                      leadDays: null,
+                      leadDaysMin: 2,
+                      leadDaysMax: 4,
+                    }),
+                  ]
+                : [hit({})],
     ),
   // Exact part-number lookup (the catalogue's `part_numbers` and SKUs): only these two exist.
   matchPartNumbers: ({ numbers }) =>
@@ -122,6 +164,8 @@ const fixture: AssistantData = {
           : [],
     ),
   deliveryFacts: promiseFor,
+  // A slice of the catalogue's vehicle data (production reads `listVehicleIndex`).
+  vehicleIndex: () => Promise.resolve(VEHICLES),
   findWorkshops: () =>
     Promise.resolve([
       {
@@ -363,7 +407,10 @@ const CONVOS: Convo[] = [
     name: 'guest, English: an unknown bearing code',
     registered: false,
     turns: ['need bearing 6309-2RS', 'it is for the front wheel of my Splendor'],
-    last: { contains: /more options on the website/iu },
+    last: {
+      contains: /more options on the website/iu,
+      notContains: /which vehicle|vehicle and model|Splendor model year/iu,
+    },
   },
   {
     name: 'guest, Hinglish: unknown bearing, then where it fits',
@@ -391,10 +438,10 @@ const CONVOS: Convo[] = [
     last: { contains: /may fit|check/iu },
   },
   {
-    name: 'member, English: an oil grade nobody lists',
+    name: 'member, English: an oil grade is a spec, so oils are shown and bike or car is asked',
     registered: true,
     turns: ['do you have 10W-30?'],
-    last: { notContains: /register|sign ?up/iu },
+    last: { contains: /castrol|10W-30/iu, notContains: /register|sign ?up|couldn.t find/iu },
   },
   {
     name: 'guest, Hinglish voice-to-text spellings',
@@ -433,6 +480,8 @@ const CONVOS: Convo[] = [
     last: { contains: /more options on the website/iu },
   },
 ];
+
+const guardModes = { kept: 0, trimmed: 0, asked: 0, replaced: 0 };
 
 async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Promise<number> {
   const limiter = new MemoryRateLimiter();
@@ -487,6 +536,7 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
     );
     let finalText = '';
     let invites = 0;
+    let pinGiven = false;
     for (const user of c.turns) {
       turns.push({ role: 'user', text: user });
       const locale = /[ऀ-ॿ]/u.test(user) ? 'hi' : 'en';
@@ -505,6 +555,8 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
         },
       );
       let body = r.reply;
+      if (r.unmatched) guardModes[r.unmatched.guardMode] += 1;
+      if (/\b[1-9]\d{5}\b/u.test(user)) pinGiven = true;
       if (r.unmatched) {
         const u = r.unmatched;
         body += `\n\n${unmatchedLinkLine(r.style, taggedWebsiteUrl('https://mechdost.com', locale, u.link))}`;
@@ -528,12 +580,14 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
           .map((t) => t.text)
           .join('\n'),
         registered: c.registered,
+        savedPin: facts?.pincode ?? null,
         hasProducts: r.cards.length > 0,
         unmatched: r.unmatched
           ? {
               guess: r.unmatched.guess,
               nearShown: r.unmatched.nearShown,
               savedVehicle: r.unmatched.savedVehicle,
+              facts: r.unmatched.facts,
             }
           : null,
       }).text;
@@ -545,6 +599,13 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
     if (flatDenial(finalText)) errs.push('flat denial');
     if (claimsPart(finalText)) errs.push('claims the part');
     for (const p of ONE_DAY) if (finalText.includes(p)) errs.push(`prints ${p}`);
+    if (
+      !pinGiven &&
+      !facts &&
+      /\b(?:1|one)[- ]day\s+delivery\b(?!\s+in selected)|\b1 din mein delivery(?! \(chune)/iu.test(finalText)
+    )
+      errs.push('bare 1-day promise with no PIN');
+    if (/\bRs\.?\s?\d/u.test(finalText)) errs.push('price not in the ₹ format');
     if (c.last?.contains && !c.last.contains.test(finalText)) errs.push(`missing ${String(c.last.contains)}`);
     if (c.last?.notContains?.test(finalText)) errs.push(`contains ${String(c.last.notContains)}`);
     if (c.last?.script === 'devanagari' && !/[ऀ-ॿ]/u.test(finalText)) errs.push('not Devanagari');
@@ -553,6 +614,10 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
     say(`  -> ${errs.length ? `FAIL: ${errs.join('; ')}` : 'ok'}`);
   }
   say(`\n${String(CONVOS.length - failed)}/${String(CONVOS.length)} conversations passed`);
+  const total = Object.values(guardModes).reduce((a, b) => a + b, 0);
+  say(
+    `honesty guard on ${String(total)} missed-part replies: kept ${String(guardModes.kept)}, trimmed (one sentence cut) ${String(guardModes.trimmed)}, question added ${String(guardModes.asked)}, whole reply replaced ${String(guardModes.replaced)}`,
+  );
   return failed;
 }
 
