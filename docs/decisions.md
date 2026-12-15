@@ -7218,3 +7218,9 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 - **Phase 1 approved** ("build all of it yes"). The bot keeps track of whether the sender is registered: registered customers are treated as such and never invited; others are actively invited to register (at most 3 times in 24 h, never two replies in a row, never after a no, a complaint or a hand-off). This replaces the once-per-conversation rule of 2026-12-14.
 - **Raipur page icons:** the three product cards use the site's own category drawings (`KindTile`: battery, lubricant, bearing), as on the home tiles and in the shop, instead of the copied line icons ("the sites own icons indeed").
 - **Bot, unmatched part:** never a flat denial. It retries a looser search, asks one question, gets the customer to register and gives a website link that has results; it never claims we have the part.
+
+## 2026-12-15 - Price history on product pages (founder)
+
+- **Version A chosen** ("we can go with A and yes we can go ahead with the lowest price line asw"): a "Price history" link by the price opens a panel (bottom sheet on phones) with one plain sentence, 30/90 days, a stepped line, lowest and highest, and the list of changes. Demo: `docs/design/price-history-2026-12-15/index.html`.
+- **"Lowest price in the last 30 days"** shows beside the link only when it is true: 30 full days of records, the price was higher at some point in them, and today's price is the lowest. No predictions and no "should you buy" advice. Price never changed: one sentence, no chart.
+- **Recording covers sell-on-order products too.** Until now `variant_price_daily` held only shop-listed packs (749), so 860 live products had no history. 2026-12-12 is missing for all packs.
