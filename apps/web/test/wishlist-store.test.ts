@@ -103,3 +103,72 @@ describe('wishlist store writes', () => {
     await p;
   });
 });
+
+describe('wishlist store on a shared device (security review 2026-12-15)', () => {
+  const settle = async () => {
+    for (let i = 0; i < 6; i += 1) await tick();
+  };
+
+  it('a queued press is dropped when the account was reset before it was sent', async () => {
+    const s = await store();
+    const load = s.ensureWishlist('en');
+    await settle();
+    calls.shift()!.resolve({ ok: true, data: { items: [], max: 100, version: 0 } });
+    await load;
+    const a = s.setWishlisted('en', 'oil', true);
+    const b = s.setWishlisted('en', 'oil', false);
+    await settle();
+    expect(calls.map((c) => c.method)).toEqual(['PUT']);
+    s.resetWishlist();
+    calls[0]!.resolve(ok('oil', true, 1));
+    await a;
+    expect(await b).toBe('STALE_SESSION');
+    await settle();
+    expect(calls.map((c) => c.method)).toEqual(['PUT']);
+  });
+
+  it('a queued press is dropped when another person is signed in by the time it would be sent', async () => {
+    const s = await store();
+    const load = s.ensureWishlist('en');
+    await settle();
+    calls.shift()!.resolve({ ok: true, data: { items: [], max: 100, version: 0 } });
+    await load;
+    const a = s.setWishlisted('en', 'oil', true);
+    const b = s.setWishlisted('en', 'oil', false);
+    await settle();
+    uid = 'uid-b';
+    calls[0]!.resolve(ok('oil', true, 1));
+    await a;
+    expect(await b).toBe('STALE_SESSION');
+    await settle();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('an old answer after the switch never touches the new list, and says nothing', async () => {
+    const s = await store();
+    const a = s.setWishlisted('en', 'oil', true);
+    await settle();
+    s.resetWishlist();
+    uid = 'uid-b';
+    const load = s.ensureWishlist('en');
+    await settle();
+    calls
+      .find((c) => c.method === 'GET')!
+      .resolve({
+        ok: true,
+        data: { items: [{ slug: 'filter' }], max: 100, version: 3 },
+      });
+    await load;
+    calls.find((c) => c.method === 'PUT')!.resolve({ ok: false, status: 500, code: 'HTTP_500' });
+    await a;
+    expect([...s.__stateForTest().slugs]).toEqual(['filter']);
+    expect(s.__stateForTest().version).toBe(3);
+  });
+
+  it('every reset gives the page a new generation, so its Undo can tell the account changed', async () => {
+    const s = await store();
+    const before = s.wishlistGeneration();
+    s.resetWishlist();
+    expect(s.wishlistGeneration()).not.toBe(before);
+  });
+});

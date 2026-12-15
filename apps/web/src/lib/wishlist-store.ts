@@ -63,6 +63,15 @@ export function resetWishlist(): void {
   set(EMPTY);
 }
 
+/** Is this product on the list right now (read at press time, so two quick presses on one render see each other). */
+export const isWishlisted = (slug: string): boolean => state.slugs.has(slug);
+
+/**
+ * Changes with every reset (sign-out, session ended, another account). The wishlist page notes it when something is
+ * removed and drops its Undo if it moved: an Undo is never sent for a different account.
+ */
+export const wishlistGeneration = (): number => generation;
+
 /** For tests: the cached state. */
 export const __stateForTest = (): State => state;
 
@@ -134,10 +143,21 @@ export async function fetchWishlist(
   return { ok: true, data: res.data };
 }
 
+/** The answer of a press that belongs to an account that is no longer signed in here: callers say nothing. */
+export const STALE_SESSION = 'STALE_SESSION';
+
 /** The last press on each product, and the request still in flight for it (presses on one product go in order). */
 const lastPress = new Map<string, number>();
 const inFlight = new Map<string, Promise<unknown>>();
 let pressCount = 0;
+const STALE = Symbol('stale-session');
+const sendChange = (locale: string, slug: string, on: boolean, addedAt?: string) =>
+  authed(
+    locale,
+    `/me/wishlist/${encodeURIComponent(slug)}${on && addedAt ? `?addedAt=${encodeURIComponent(addedAt)}` : ''}`,
+    WishlistChangeDto,
+    { method: on ? 'PUT' : 'DELETE' },
+  );
 
 /**
  * Put a product on the list or take it off. The list changes at once; the request follows the product's earlier
@@ -159,25 +179,31 @@ export async function setWishlisted(
   if (on) next.add(slug);
   else next.delete(slug);
   set({ ready: true, slugs: next, version: state.version });
+  // Whose list this press belongs to, noted now: a press waiting behind another is sent only if this same account is
+  // still signed in (a shared device may switch person in between: security review 2026-12-15).
+  const owner = stateUid;
   const earlier = inFlight.get(slug) ?? Promise.resolve();
-  const run = earlier.then(() =>
-    authed(
-      locale,
-      `/me/wishlist/${encodeURIComponent(slug)}${on && addedAt ? `?addedAt=${encodeURIComponent(addedAt)}` : ''}`,
-      WishlistChangeDto,
-      { method: on ? 'PUT' : 'DELETE' },
-    ),
-  );
+  const run: Promise<Awaited<ReturnType<typeof sendChange>> | typeof STALE> = earlier.then(async () => {
+    if (gen !== generation) return STALE;
+    if (owner !== null && (await uidNow(locale)) !== owner) {
+      if (gen === generation) resetWishlist();
+      return STALE;
+    }
+    if (gen !== generation) return STALE;
+    return sendChange(locale, slug, on, addedAt);
+  });
   inFlight.set(
     slug,
     run.catch(() => undefined),
   );
   const res = await run;
-  if (inFlight.get(slug) !== undefined && lastPress.get(slug) === mine) {
+  if (lastPress.get(slug) === mine) {
     lastPress.delete(slug);
     inFlight.delete(slug);
   }
-  if (gen !== generation) return res.ok ? null : res.code;
+  // Dropped: a different person is signed in now. Nothing is changed and nothing is said to them.
+  if (res === STALE) return 'STALE_SESSION';
+  if (gen !== generation) return 'STALE_SESSION';
   if (res.ok) {
     // If the server's count is not ours, another device changed the list too: leave the version unknown so the next
     // refresh reads the list instead of trusting this answer.

@@ -179,6 +179,7 @@ const SETTING_HELP = {
   'cart.count_animation': 'help_cart_count_animation',
   'ui.save_tick_animation': 'help_ui_save_tick_animation',
   'garage.vehicle_added_animation': 'help_garage_vehicle_added_animation',
+  'catalogue.wishlist_heart_animation': 'help_catalogue_wishlist_heart_animation',
   'ui.undo_toast_timer_bar': 'help_ui_undo_toast_timer_bar',
   'garage_ai.paper_read_enabled': 'help_garage_ai_paper_read_enabled',
   'garage_ai.summary_enabled': 'help_garage_ai_summary_enabled',
