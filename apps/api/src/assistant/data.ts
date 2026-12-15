@@ -68,6 +68,10 @@ function toHit(p: CatalogueItem): ProductHit {
     fitsVehicleTypes: p.vehicleTypes,
     spec: p.specSummary,
     pack: formatPack(p.offer?.netQuantity ?? null),
+    deliveryKind: p.offer?.kind ?? null,
+    leadDays: p.offer?.leadDays ?? null,
+    leadDaysMin: p.offer?.leadDaysMin ?? null,
+    leadDaysMax: p.offer?.leadDaysMax ?? null,
     slug: p.slug,
   };
 }

@@ -1,5 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { AssistantCard, AssistantTool } from '@mechdost/shared/assistant';
+import { partNumberCandidates } from './part-numbers';
 import { hitBrandSlug, namedBrands } from './search-words';
 
 /**
@@ -33,7 +34,7 @@ export const ASSISTANT_TOOL_DEFS: readonly Anthropic.Tool[] = Object.freeze([
   {
     name: 'search_products',
     description:
-      "Search MechDost's catalogue in the customer's city. Use for any price, stock, brand, size or fitment question. Put the vehicle (make, model, year, bike/car) in `vehicle` when the customer named it. Returns up to 5 products with price in rupees, whether it can be ordered now, and the vehicle types it fits.",
+      'Search MechDost\'s catalogue in the customer\'s city. Use for any price, availability, brand, size, fitment, part-number or SKU question. A part number or SKU written in the query ("6203", "EXD-123") is matched exactly first. Put the vehicle (make, model, year, bike/car) in `vehicle` when the customer named it. Returns up to 5 products with price in rupees, availableToOrder (stock is not tracked: never say "in stock", "out of stock" or a quantity; say it is available to order), the delivery time, and the vehicle types it fits.',
     input_schema: {
       type: 'object',
       properties: {
@@ -102,6 +103,14 @@ export interface ProductHit {
   priceRupees: number | null;
   mrpRupees: number | null;
   orderableNow: boolean;
+  /**
+   * The offer's delivery (spec 18 "Delivery answers"): a real `shop` offer with its days, or `on_order` (sell on order,
+   * the admin's 2-4 days range). Read from the offer, never a number written here.
+   */
+  deliveryKind?: 'shop' | 'on_order' | null;
+  leadDays?: number | null;
+  leadDaysMin?: number | null;
+  leadDaysMax?: number | null;
   fitsVehicleTypes: string[];
   spec: string | null;
   /** The offered pack ("1 L", "3.5 L"); null when the catalogue does not list it. */
@@ -201,6 +210,20 @@ export interface ToolOutcome {
   liveData: boolean;
 }
 
+/** "1 day", "2 days" or "2-4 days" for a hit's delivery, or null when the offer carries none. */
+export function deliveryText(
+  h: Pick<ProductHit, 'deliveryKind' | 'leadDays' | 'leadDaysMin' | 'leadDaysMax'>,
+) {
+  const days = (n: number) => `${String(n)} ${n === 1 ? 'day' : 'days'}`;
+  if (h.deliveryKind === 'on_order' && typeof h.leadDaysMin === 'number' && typeof h.leadDaysMax === 'number')
+    return h.leadDaysMin === h.leadDaysMax
+      ? days(h.leadDaysMin)
+      : `${String(h.leadDaysMin)}-${days(h.leadDaysMax)}`;
+  if (h.deliveryKind !== 'on_order' && typeof h.leadDays === 'number' && h.leadDays >= 1)
+    return days(h.leadDays);
+  return null;
+}
+
 const str = (v: unknown, max: number): string | null =>
   typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null;
 const data = (value: unknown) => `<data>${JSON.stringify(value)}</data>`;
@@ -223,21 +246,63 @@ export async function runTool(
           cards: [],
           liveData: false,
         };
-      const found = await store.searchProducts({
-        query,
-        vehicle: str(args.vehicle, 80),
-        locale: ctx.locale,
-        pincode: ctx.pincode,
-      });
+      // A part number or SKU anywhere in the words ("bhai EXD-123 ka rate?", "6203") is matched exactly first; no match
+      // there goes on to the normal word search.
+      const part = partNumberCandidates(query);
+      const exact =
+        part.numbers.length > 0 && store.matchPartNumbers
+          ? await store.matchPartNumbers({
+              numbers: part.numbers,
+              skus: part.skus,
+              locale: ctx.locale,
+              pincode: ctx.pincode,
+            })
+          : [];
+      const found =
+        exact.length > 0
+          ? exact
+          : await store.searchProducts({
+              query,
+              vehicle: str(args.vehicle, 80),
+              locale: ctx.locale,
+              pincode: ctx.pincode,
+            });
       // A brand the person named: only its products (founder 2026-12-08: a BPCL tractor oil was offered for "hp
       // lubricants"). None of it → no cards and a note the prompt answers with "not in stock" + the category button.
       const brands = namedBrands(query);
-      const hits = brands.length > 0 ? found.filter((h) => brands.includes(hitBrandSlug(h) ?? '')) : found;
+      const hits =
+        brands.length > 0 && exact.length === 0
+          ? found.filter((h) => brands.includes(hitBrandSlug(h) ?? ''))
+          : found;
       return {
         tool: 'search_products',
         content: data({
-          products: hits.map(({ slug: _s, brandSlug: _b, ...h }) => h),
-          note: hits.length > 0 ? undefined : brands.length > 0 ? 'named_brand_not_found' : 'no_match',
+          products: hits.map(
+            ({
+              slug: _s,
+              brandSlug: _b,
+              orderableNow,
+              deliveryKind: _k,
+              leadDays: _l,
+              leadDaysMin: _min,
+              leadDaysMax: _max,
+              ...h
+            }) => ({
+              ...h,
+              availableToOrder: orderableNow,
+              delivery:
+                deliveryText({ deliveryKind: _k, leadDays: _l, leadDaysMin: _min, leadDaysMax: _max }) ??
+                undefined,
+            }),
+          ),
+          note:
+            hits.length > 0
+              ? undefined
+              : part.numbers.length > 0 && brands.length === 0
+                ? 'part_number_not_in_catalogue'
+                : brands.length > 0
+                  ? 'named_brand_not_found'
+                  : 'no_match',
           ...(hits.length === 0 && brands.length > 0 ? { namedBrands: brands } : {}),
         }),
         // Up to 5 (the engine's cap): the web panel shows 3, WhatsApp sends them all as list rows (2026-12-07).

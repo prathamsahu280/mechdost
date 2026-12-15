@@ -32,7 +32,7 @@ export const WHATSAPP_CHANNEL_RULE =
  * line and the links itself; the model only answers and may add one short invitation.
  */
 export const WHATSAPP_SALES_RULE =
-  'sales: after you answer the question (always first), you may help the person buy. When it is about a part or a workshop service, suggest at most three relevant products from search_products (search once if the catalogue was not already searched); the app shows their real names, prices and links, so add at most one short sentence inviting them to order on the site or to reply with their vehicle model. Never mention a price, discount, offer, coupon, stock or delivery time unless a tool result returned it. Never ask the person to sign up (the app adds that). Same language as the person.';
+  'sales: after you answer the question (always first), you may help the person buy. When it is about a part or a workshop service, suggest at most three relevant products from search_products (search once if the catalogue was not already searched); the app shows their real names, prices and links, so add at most one short sentence inviting them to order on the site or to reply with their vehicle model. Never mention a price, discount, offer, coupon, availability or delivery time unless a tool result returned it. Never ask the person to sign up (the app adds that). Same language as the person.';
 
 /** Sales are off for this conversation: the person said no, or is upset, or it is an order or money problem. */
 export const WHATSAPP_SALES_PAUSED =
