@@ -5,25 +5,20 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Wishlist, WishlistItemDto } from '@mechdost/shared/wishlist-api';
-import type { z } from 'zod';
+import type { Wishlist } from '@mechdost/shared/wishlist-api';
 import { track } from '@/lib/analytics';
 import { productPhotoLoader } from '@/lib/product-photo-loader';
 import { IMG_FALLBACK_ATTR } from '@/lib/picture-frame';
 import { ItemPlaceholder } from '../ui/item-placeholder';
 import { motionOn } from '@/lib/motion';
 import { UndoToast } from '../notices/undo-toast';
-import {
-  fetchWishlist,
-  setWishlisted,
-  STALE_SESSION,
-  useWishlistState,
-  wishlistGeneration,
-} from '@/lib/wishlist-store';
+import { fetchWishlist, setWishlisted, STALE_SESSION, useWishlistState } from '@/lib/wishlist-store';
+import { useSession } from '@/demo/session-state';
 import { productFullName } from '@/lib/product-name';
 
-type Item = z.infer<typeof WishlistItemDto>;
-type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; list: Wishlist };
+type Item = Wishlist['items'][number];
+/** A loaded list is of one account (`uid`): it is shown only while that account is the signed-in one. */
+type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; list: Wishlist; uid: string };
 /** Where keyboard focus goes after a change: another row's heart, the empty page's button, or the title. */
 type Focus = { kind: 'heart'; slug: string } | { kind: 'empty' } | { kind: 'title' };
 
@@ -44,14 +39,25 @@ const byNewest = (a: Item, b: Item) =>
  * devices). Empty: one next step, "Browse the shop", and the heart beats once when the last item was just removed.
  */
 export function WishlistSectionApi() {
+  const session = useSession();
+  // One page per signed-in account (security review 2026-12-15): another account unmounts it, and with it the list,
+  // the removals waiting for Undo, the timers and the messages. Signed out: nothing of any list.
+  if (!session) return null;
+  return <WishlistList key={session.id} />;
+}
+
+function WishlistList() {
   const t = useTranslations('storefront');
   const locale = useLocale();
   const prefix = locale === 'hi' ? '/hi' : '';
-  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [loaded, setLoad] = useState<Load>({ kind: 'loading' });
+  const { version, uid } = useWishlistState();
+  // A list of another account than the signed-in one is never drawn, not even for a frame.
+  const load: Load = loaded.kind === 'ok' && loaded.uid !== uid ? { kind: 'loading' } : loaded;
   const [say, setSay] = useState('');
   const [problem, setProblem] = useState('');
-  /** Removed and still undoable, with the store generation (= the account) they belong to. */
-  const [removed, setRemoved] = useState<ReadonlyMap<string, { item: Item; gen: number }>>(new Map());
+  /** Removed and still undoable, with the account whose list they were removed from. */
+  const [removed, setRemoved] = useState<ReadonlyMap<string, { item: Item; uid: string }>>(new Map());
   /** Products just brought back: their heart pops once. */
   const [popped, setPopped] = useState<ReadonlyMap<string, number>>(new Map());
   const [emptied, setEmptied] = useState(false);
@@ -64,7 +70,8 @@ export function WishlistSectionApi() {
   const reload = useCallback(async () => {
     const res = await fetchWishlist(locale);
     if (!live.current) return;
-    setLoad(res.ok ? { kind: 'ok', list: res.data } : { kind: 'error' });
+    if (res.ok) setLoad({ kind: 'ok', list: res.data, uid: res.uid });
+    else setLoad(res.code === STALE_SESSION ? { kind: 'loading' } : { kind: 'error' });
   }, [locale]);
   useEffect(() => {
     live.current = true;
@@ -75,7 +82,6 @@ export function WishlistSectionApi() {
   }, [reload]);
 
   // The shared list moved (the poll, a tab coming back, or the other device): show the new list.
-  const { version } = useWishlistState();
   const shown = load.kind === 'ok' ? load.list.version : null;
   useEffect(() => {
     if (shown !== null && version >= 0 && version !== shown) void reload();
@@ -85,10 +91,15 @@ export function WishlistSectionApi() {
   const rows = useMemo(() => {
     if (load.kind !== 'ok') return [];
     const have = new Set(load.list.items.map((i) => i.slug));
-    const back = [...removed.values()].map((r) => r.item).filter((i) => !have.has(i.slug));
+    const back = [...removed.values()]
+      .filter((r) => r.uid === load.uid)
+      .map((r) => r.item)
+      .filter((i) => !have.has(i.slug));
     return [...load.list.items, ...back].sort(byNewest);
   }, [load, removed]);
-  const visible = rows.filter((i) => !removed.has(i.slug));
+  const isGone = (slug: string) => removed.get(slug)?.uid === uid;
+  const visible = rows.filter((i) => !isGone(i.slug));
+  const pending = [...removed.values()].filter((r) => r.uid === uid).length;
 
   // Keyboard focus after a removal or an Undo, once the new rows are on screen.
   useEffect(() => {
@@ -106,20 +117,20 @@ export function WishlistSectionApi() {
   const motion = () => motionOn('wishlistHeart');
 
   async function remove(item: Item) {
-    const gen = wishlistGeneration();
+    // The press belongs to the account the list on screen is of; nothing else can be removed from this page.
+    if (load.kind !== 'ok') return;
+    const owner = load.uid;
     const index = visible.findIndex((i) => i.slug === item.slug);
     const neighbour = visible[index + 1] ?? visible[index - 1];
-    setRemoved((prev) => new Map(prev).set(item.slug, { item, gen }));
+    setRemoved((prev) => new Map(prev).set(item.slug, { item, uid: owner }));
     setProblem('');
     if (!neighbour) setEmptied(motion());
     focusOn(neighbour ? { kind: 'heart', slug: neighbour.slug } : { kind: 'empty' });
     const name = productFullName(item.brand, item.name);
     setSay(
-      removed.size > 0
-        ? t('wishlistSayRemovedMany', { count: removed.size + 1 })
-        : t('wishlistSayRemoved', { name }),
+      pending > 0 ? t('wishlistSayRemovedMany', { count: pending + 1 }) : t('wishlistSayRemoved', { name }),
     );
-    const code = await setWishlisted(locale, item.slug, false);
+    const code = await setWishlisted(locale, item.slug, false, undefined, owner);
     if (code === STALE_SESSION) {
       // Another account is signed in now: nothing is shown or said for the old one.
       setRemoved(new Map());
@@ -147,17 +158,19 @@ export function WishlistSectionApi() {
   }, []);
 
   async function undo() {
-    const now = wishlistGeneration();
-    const mine = [...removed.values()].filter((r) => r.gen === now).map((r) => r.item);
+    const owner = load.kind === 'ok' ? load.uid : null;
+    // Only what was removed from the list of the account signed in now; anything else is dropped without a request.
+    const mine = [...removed.values()].filter((r) => r.uid === owner).map((r) => r.item);
     const first = mine[0];
     setRemoved(new Map());
     setEmptied(false);
-    if (!first) return;
+    if (!first || owner === null) return;
     // Back at once (the row slides in); the products are added again in the background with their saved dates.
     setLoad((prev) =>
-      prev.kind === 'ok'
+      prev.kind === 'ok' && prev.uid === owner
         ? {
             kind: 'ok',
+            uid: owner,
             list: {
               ...prev.list,
               items: [
@@ -178,7 +191,7 @@ export function WishlistSectionApi() {
         : t('wishlistSayRestoredMany', { count: mine.length }),
     );
     focusOn({ kind: 'heart', slug: first.slug });
-    const results = await Promise.all(mine.map((m) => setWishlisted(locale, m.slug, true, m.addedAt)));
+    const results = await Promise.all(mine.map((m) => setWishlisted(locale, m.slug, true, m.addedAt, owner)));
     if (results.includes(STALE_SESSION)) return;
     const failed = mine.filter((_, i) => results[i] !== null);
     mine.forEach((m, i) => {
@@ -194,11 +207,7 @@ export function WishlistSectionApi() {
   }
 
   const toast =
-    removed.size === 0
-      ? null
-      : removed.size === 1
-        ? t('wishlistToastOne')
-        : t('wishlistToastMany', { count: removed.size });
+    pending === 0 ? null : pending === 1 ? t('wishlistToastOne') : t('wishlistToastMany', { count: pending });
 
   return (
     <section aria-labelledby="wishlist-title" className="space-y-4">
@@ -262,7 +271,7 @@ export function WishlistSectionApi() {
           ) : null}
           <ul ref={listRef} className="max-w-2xl">
             {rows.map((i) => {
-              const gone = removed.has(i.slug);
+              const gone = isGone(i.slug);
               const name = productFullName(i.brand, i.name);
               return (
                 <li key={i.slug} className="wl-slot" data-gone={gone ? '' : undefined} inert={gone}>
