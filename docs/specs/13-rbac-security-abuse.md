@@ -377,3 +377,21 @@ only action surface; no money, refund, role or setting change is reachable from 
 caller's own application ids (another mechanic's id is 404). Strict Zod bodies (no location, no towing), version CAS, one shared
 write limit (60 per 10 minutes per user) and the arrival-code limit. Staff routing needs `roadside:dispatch` in the request's
 city; the staff switch-off needs `partners:approve` in the mechanic's city and writes an audit row with the reason.
+
+## Wishlist writes belong to one account (2026-12-15, security review, three findings)
+
+On a shared device a request that waited (a queued press, an Undo, a late answer) must never reach the next person's list.
+Built as structure, not patches: (1) `wishlist-store.ts` holds **one `Account` object per signed-in uid** (list, version,
+queued presses); a uid change (sign-out, another account, another tab via Firebase's `onAuthStateChanged`) discards it and
+every request keeps the object it started from, so late answers land on the discarded one. (2) **One function sends every
+write** and passes `expectUid`: `authed` checks it against the account named inside the ID token it is about to send
+(`tokenUid`, also after a token refresh) and refuses with `STALE_SESSION` before any request; with no account or an unreadable
+token nothing is sent (fails closed). (3) The wishlist page is keyed by the site session id, tags its loaded list and every
+removal with the uid they belong to, draws nothing of a list whose uid is not the store's, and passes that uid to every
+removal and Undo. (4) Removals are sent at once (no delayed delete that could outlive the account). Residual window: none on
+the client between the token check and the send, since the checked token is the one sent; the API itself reads only the
+session's user (no list id in any URL). `PUT /me/wishlist/{slug}?addedAt=` moves only the caller's own entry: past dates after
+2020 only, ignored when the product is already saved. Staff and partner accounts may use the wishlist (own list only);
+`apps/api/test/storefront.test.ts` proves two such accounts never see each other's list. Tests: `wishlist-store.test.ts`
+(queued press then reset or uid switch, A's press and Undo after B signs in, late answers, the guard that only one function
+sends writes), `authed-expect-uid.test.ts`.

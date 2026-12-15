@@ -1,3 +1,11 @@
+## 2026-12-15 - Wishlist heart, pop with ring + heart instead of the bin (builder, branch worktree-agent-a656da2a6adf8cf1d; not pushed)
+
+- **Shop/product heart:** pop + one ring after the person's own save only, instant, rolls back with the notice, fast presses ordered per product; admin switch `catalogue.wishlist_heart_animation`.
+- **Wishlist page:** filled heart replaces the bin; row slides away, "Removed"/"N items removed" bar with Undo (20 s, paused on hover/focus); delete is immediate, Undo = `PUT ?addedAt=` original date (API + db change), focus handled, empty heart beats once.
+- **Staff/partner accounts:** `/account/wishlist` in the account frame, menu link "Saved items"; other sections stay closed.
+- **Security (3 review findings):** store = one object per uid, one send function with `expectUid` checked against the token sent, page keyed by session and uid-tagged list; spec 13.
+- **Docs:** specs 02, 08, 12, 13, design-system, decisions, both learnings, state-audit row API-WISHLIST (+ regenerated checklist).
+
 ## 2026-12-15 night - Raipur page, audit fixes, WhatsApp photo lookup live; nightly restart fixed
 
 - **Live (verified each: images, /ready, 0 5xx, no worker failures, 0 postgres errors):**

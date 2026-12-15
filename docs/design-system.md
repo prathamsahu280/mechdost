@@ -630,3 +630,12 @@ after it first comes into view (WCAG 2.2.2 five-second exemption); hover, press,
 ### Person names (2026-12-13)
 
 Names are shown exactly as typed: never `uppercase`, `capitalize` or a title-case helper on a name element (initials in avatar circles are the only upper-casing). Guard: `apps/web/test/person-name-casing.test.ts`.
+
+### Wishlist heart motion (2026-12-15, founder: "pop with ring" and version "B. Heart instead of the bin")
+
+Classes in `small-touches.css`, admin switch `catalogue.wishlist_heart_animation`, nothing under `prefers-reduced-motion`. Save: `wl-pop`
+320 ms `cubic-bezier(.34,1.56,.64,1)` (scale .6 → 1.22 → 1) and `wl-ring` 420 ms ease-out (a 2 px accent ring, scale .5 → 1.5, opacity
+.8 → 0); only after the person's own press that saves, never on load or on remove. Wishlist page: `wl-drain` 240 ms (the filled heart
+empties and shrinks), then the row leaves after 200 ms (`grid-template-rows` 1fr → 0fr 260 ms, opacity 200 ms, 28 px slide); Undo reverses it with a
+pop and no wait; the empty page's heart `wl-beat` 900 ms once after the card fades in (220 ms, 280 ms delay). The Undo bar is the shared
+`UndoToast` (20 s). No tick anywhere; selection is colour only.

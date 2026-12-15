@@ -801,7 +801,7 @@ save). Spec 02 "Cart motion".
 **Small touches 4A, 4C, 7C on the same registry (2026-12-04, founder picks):** keys keep their own names but are motion
 switches like the others (`MOTION_SWITCHES` names in brackets): `ui.save_tick_animation` [`saveTick`] ("Everyday Save
 buttons: tick and “Saved” after saving", Store; **default OFF since 2026-12-10**, listed in `MOTION_DEFAULT_OFF`; the wishlist heart never shows it); `garage.vehicle_added_animation` [`vehicleAdded`] ("My Garage:
-“Vehicle added” moment", Catalogue; off parks the new vehicle in the bay at once); `ui.undo_toast_timer_bar` [`undoBar`]
+“Vehicle added” moment", Catalogue; off parks the new vehicle in the bay at once); `catalogue.wishlist_heart_animation` [`wishlistHeart`] ("Shop: wishlist heart pop and slide-away", Catalogue, 2026-12-15: the pop and ring on save, the heart emptying and the row sliding away on the wishlist page, the empty heart's beat; off = the heart changes at once and the row leaves without motion); `ui.undo_toast_timer_bar` [`undoBar`]
 ("Undo messages: rise in with a bar for the time left", Store). Their reduced-motion form is the same state shown at once, so they
 read `motionSwitchOn` / `useMotionSwitchOn` (`apps/web/src/lib/motion.ts`: the switch only) instead of `motionOn`;
 "off" renders the markup from before. Design system "Small touches 4A, 4C, 7C"; e2e `apps/web/e2e/small-touches.spec.ts`.
