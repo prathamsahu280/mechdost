@@ -18,6 +18,8 @@ export function createOptOutKeyAlert(deps: {
   const now = deps.now ?? Date.now;
   let last = 0;
   return (code) => {
+    // Only the missing key is an ops alert; other codes are error logs only.
+    if (code !== 'optout_key_missing') return;
     const t = now();
     if (t - last < OPTOUT_KEY_ALERT_GAP_MS) return;
     last = t;

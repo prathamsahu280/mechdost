@@ -1153,3 +1153,60 @@ describe('the staff notice does not flood: one open per partner, one per IST day
     expect((await notices(mgr.userId)).filter((n) => n.resolvedAt === null)).toHaveLength(1);
   });
 });
+
+describe("a notice problem never undoes an opt-out; off, on, off reopens the day's notice quietly", () => {
+  async function pair() {
+    await syncRbacCatalogue(t());
+    const mgr = await person();
+    await grantRole(t(), { userId: mgr.userId, role: 'ops_manager', grantedBy: null });
+    const rider = await person();
+    await grantRole(t(), { userId: rider.userId, role: 'delivery_agent', grantedBy: null });
+    return { mgr, rider };
+  }
+  const mine = async (staffId: string) =>
+    (await db.select().from(s.notifications).where(eq(s.notifications.userId, staffId))).filter(
+      (n) => n.kind === 'staff.partner_whatsapp_off',
+    );
+
+  it('the notice insert fails: the choice, the audit row and the number entry are still stored', async () => {
+    const { rider } = await pair();
+    const codes: string[] = [];
+    configureNumberIndex(TEST_KEYRING, (c) => codes.push(c));
+    await db.execute(
+      sql`alter table notifications add constraint tmp_no_partner_off check (kind <> 'staff.partner_whatsapp_off') not valid`,
+    );
+    try {
+      const r = await applyWhatsAppOptMessage(t(), {
+        phone: rider.phone,
+        message: 'stop_notifications',
+        at: new Date(Date.now() - 5000),
+      });
+      expect(r).toMatchObject({ on: false, changed: true, stale: false });
+    } finally {
+      await db.execute(sql`alter table notifications drop constraint tmp_no_partner_off`);
+      configureNumberIndex(TEST_KEYRING, () => undefined);
+    }
+    expect(codes).toContain('optout_notice_failed');
+    expect((await getNoticePreferences(t(), rider.userId)).whatsappUpdates).toBe(false);
+    expect(await numberOptedOut(t(), rider.phone)).toBe(true);
+    const audit = await db
+      .select()
+      .from(s.auditLog)
+      .where(sql`entity_id = ${rider.userId} and action = 'notification_preference.whatsapp_changed'`);
+    expect(audit).toHaveLength(1);
+  });
+
+  it('off, on, off on one day: one notice row, unresolved again after the second off', async () => {
+    const { mgr, rider } = await pair();
+    await setNoticePreferences(t(), rider.userId, { whatsappUpdates: false }, 'v1');
+    const [first] = await mine(mgr.userId);
+    await setNoticePreferences(t(), rider.userId, { whatsappUpdates: true }, 'v1');
+    expect((await mine(mgr.userId))[0]?.resolvedAt).not.toBeNull();
+    await setNoticePreferences(t(), rider.userId, { whatsappUpdates: false }, 'v1');
+    const rows = await mine(mgr.userId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.id).toBe(first!.id);
+    expect(rows[0]?.resolvedAt).toBeNull();
+    expect(rows[0]?.readAt).toBeNull();
+  });
+});

@@ -13,7 +13,12 @@ import type { WhatsAppLossKind } from '@mechdost/shared/whatsapp-loss';
 import type { OptMessage } from '@mechdost/shared/whatsapp-optout';
 import { createHash } from 'node:crypto';
 import { log, safeError } from '../logger';
-import { RateLimitUnavailable, type RateLimiter, type RateRule } from '../rate-limit/limiter';
+import {
+  MemoryRateLimiter,
+  RateLimitUnavailable,
+  type RateLimiter,
+  type RateRule,
+} from '../rate-limit/limiter';
 import type { WhatsAppTextSender } from './whatsapp';
 
 /**
@@ -32,6 +37,8 @@ import type { WhatsAppTextSender } from './whatsapp';
  * refused, but they are answered with nothing: a flood of toggles cannot make us send a flood of replies (review 2026-12-16).
  */
 export const WA_OPT_NUMBER_RATE: RateRule = { name: 'wa_optout_number', limit: 10, windowSeconds: 3600 };
+
+const fallbackLimiter = new MemoryRateLimiter();
 
 /** Counter key for a number: hashed (the counter lives an hour in the limiter; the number itself is never a key). */
 const optNumberKey = (phone: string) =>
@@ -88,17 +95,16 @@ export async function handleOptMessage(
   const at = Number.isFinite(seconds) && seconds > 0 ? cappedAt(new Date(seconds * 1000), now) : now;
   const phone = `+${m.from}`;
   const eventId = `wa:${m.id}`;
-  // Over the limit the choice is still stored; only the confirmation reply and the staff notice are skipped. No limiter, or an
-  // unreachable one, counts as over (never a flood, never a refused opt-out).
-  let quiet = deps.limiter === undefined;
-  if (deps.limiter) {
-    try {
-      quiet = !(await deps.limiter.hit({ ...WA_OPT_NUMBER_RATE, failClosed: true }, optNumberKey(phone)))
-        .allowed;
-    } catch (err) {
-      if (!(err instanceof RateLimitUnavailable)) throw err;
-      quiet = true;
-    }
+  // Over the limit the choice is still stored; only the outgoing reply and the staff notice are skipped (never a refused opt-out).
+  const rule = { ...WA_OPT_NUMBER_RATE, failClosed: true };
+  const key = optNumberKey(phone);
+  let quiet: boolean;
+  try {
+    quiet = !(await (deps.limiter ?? fallbackLimiter).hit(rule, key)).allowed;
+  } catch (err) {
+    if (!(err instanceof RateLimitUnavailable)) throw err;
+    // The shared store is down: a small in-memory limit per process, so the explanation still goes out (and cannot flood).
+    quiet = !(await fallbackLimiter.hit(rule, key)).allowed;
   }
   const result = await deps.db.transaction(async (tx) => {
     const first = await recordWebhookEvent(tx, {
@@ -111,18 +117,20 @@ export async function handleOptMessage(
   });
   if (!result) return 'duplicate';
   if (result.stale) return 'stale';
-  if (quiet) return 'done';
   const style = detectReplyStyle(m.text, 'en');
   const also = m.message === 'stop_notifications' ? alsoLoseText(style, result.lossKinds) : '';
   const reply = [optReplyText(style, keyFor(m.message, result)), also].filter((x) => x !== '').join(' ');
   let providerId: string | null = null;
-  try {
-    providerId = (await deps.send(phone, reply)).providerId;
-  } catch (err) {
-    // The choice is saved; a failed confirmation is never retried (Meta may have delivered it).
-    log('warn', 'wa_optout_reply_failed', { kind: m.message, ...safeError(err) });
-  }
-  if (m.message !== 'start_notifications' && providerId !== null) {
+  // Over the limit only the outgoing message is skipped; the choice is stored and the turn is still recorded below.
+  if (!quiet)
+    try {
+      providerId = (await deps.send(phone, reply)).providerId;
+    } catch (err) {
+      // The choice is saved; a failed confirmation is never retried (Meta may have delivered it).
+      log('warn', 'wa_optout_reply_failed', { kind: m.message, ...safeError(err) });
+    }
+  // A stop (bare or "stop notifications") ends sales talk for the conversation whether or not a reply went out.
+  if (m.message !== 'start_notifications') {
     try {
       await recordBareStopTurn(deps.db, {
         phone,

@@ -19,11 +19,12 @@ import {
   whatsappAiThreads,
   whatsappOptouts,
 } from '../schema';
+import { istDateString } from '@mechdost/shared/time';
 import { recordServerEvent } from './events';
 import { whatsAppUpdatesOn } from './notification-admin';
 import { queueStaffNotice, resolveNotices } from './notices';
 import { loadGrants } from './rbac';
-import { NumberIndexKeyMissing, numberIndex } from './optout-key';
+import { NumberIndexKeyMissing, numberIndex, reportOptOutCode } from './optout-key';
 import type { Tx } from './orders';
 import { globalFlagSetting } from './settings-admin';
 
@@ -42,19 +43,42 @@ import { globalFlagSetting } from './settings-admin';
 
 const PARTNER_OFF = 'staff.partner_whatsapp_off' as const;
 
-async function openPartnerNotice(tx: Tx, userId: string): Promise<boolean> {
-  const [row] = await tx
-    .select({ id: notifications.id })
+/**
+ * At most ONE open notice per partner (none while an unresolved one exists; resolved when they switch back on), at most one new
+ * notice per IST day (the version is the day, so the dedupe key holds): off, on, off on the same day REOPENS that day's notice
+ * quietly (no second push). City scoping: the shop's or workshop's city when there is exactly one, else the ops managers.
+ */
+async function notifyStaffPartnerOff(
+  tx: Tx,
+  userId: string,
+  kinds: readonly WhatsAppLossKind[],
+  when: Date,
+): Promise<void> {
+  const key = `${PARTNER_OFF}:${userId}:v${istDateString(when)}`;
+  const rows = await tx
+    .select({
+      id: notifications.id,
+      resolvedAt: notifications.resolvedAt,
+      dedupeKey: notifications.dedupeKey,
+    })
     .from(notifications)
-    .where(
-      and(
-        eq(notifications.kind, PARTNER_OFF),
-        eq(notifications.entityId, userId),
-        isNull(notifications.resolvedAt),
-      ),
-    )
-    .limit(1);
-  return row !== undefined;
+    .where(and(eq(notifications.kind, PARTNER_OFF), eq(notifications.entityId, userId)));
+  if (rows.some((r) => r.resolvedAt === null)) return;
+  const today = rows.filter((r) => r.dedupeKey === key).map((r) => r.id);
+  if (today.length > 0) {
+    await tx
+      .update(notifications)
+      .set({ resolvedAt: null, readAt: null })
+      .where(inArray(notifications.id, today));
+    return;
+  }
+  await queueStaffNotice(tx, {
+    kind: PARTNER_OFF,
+    cityId: await partnerCityId(tx, userId),
+    entityId: userId,
+    version: istDateString(when),
+    params: (locale) => ({ who: lossWho(kinds, locale) }),
+  });
 }
 
 /** The one city behind a partner's shop and workshop grants; several or none (riders, mechanics): null = the ops managers. */
@@ -196,18 +220,18 @@ export async function setWhatsAppUpdates(
       entityId: userId,
       after: { enabled: on, source },
     });
-    // Staff learn that a partner switched WhatsApp off, so new orders and jobs are not missed: at most ONE open notice per partner
-    // (none while an unresolved one exists, resolved when they switch back on) and at most one per IST day (the version is the
-    // day, so the dedupe key holds). City scoping: the shop's or workshop's city when there is exactly one, else the ops managers.
-    if (on) await resolveNotices(tx, { kinds: [PARTNER_OFF], entityIds: [userId] });
-    else if (notify && hasPartnerKind(lossKinds) && !(await openPartnerNotice(tx, userId)))
-      await queueStaffNotice(tx, {
-        kind: PARTNER_OFF,
-        cityId: await partnerCityId(tx, userId),
-        entityId: userId,
-        version: istDateString(when),
-        params: (locale) => ({ who: lossWho(lossKinds, locale) }),
-      });
+    // Staff learn that a partner switched WhatsApp off, so new orders and jobs are not missed. This is secondary: it runs in a
+    // savepoint after the choice, audit row and event, and any failure is reported as a code and swallowed, so nothing about
+    // a notice can undo an opt-out.
+    if (on || (notify && hasPartnerKind(lossKinds)))
+      try {
+        await tx.transaction(async (sp) => {
+          if (on) await resolveNotices(sp, { kinds: [PARTNER_OFF], entityIds: [userId] });
+          else await notifyStaffPartnerOff(sp, userId, lossKinds, when);
+        });
+      } catch {
+        reportOptOutCode('optout_notice_failed');
+      }
   }
   return { changed, stale: false, lossKinds };
 }

@@ -20,7 +20,8 @@ import {
 import * as s from '@mechdost/db/schema';
 import { NoticePreferencesViewDto } from '@mechdost/shared/notice-api';
 import { dispatchOnce } from '../src/notify/dispatcher';
-import { alsoLoseText, optReplyText, WA_OPT_NUMBER_RATE } from '../src/notify/wa-optout';
+import { alsoLoseText, handleOptMessage, optReplyText, WA_OPT_NUMBER_RATE } from '../src/notify/wa-optout';
+import { RateLimitUnavailable } from '../src/rate-limit/limiter';
 import { createOptOutKeyAlert, OPTOUT_KEY_ALERT_GAP_MS } from '../src/ops/optout-key-alert';
 import { whatsAppParamProblem } from '@mechdost/shared/whatsapp';
 import { bearer, buildApp } from './helpers';
@@ -542,5 +543,51 @@ describe('opt messages per number are limited, but the newest choice is always s
     // An opt-out over the limit is still stored: one more stop wins.
     await say(p.from, 'stop notifications', undefined, base + 200);
     expect((await prefs(p)).whatsappUpdates).toBe(false);
+  });
+});
+
+describe('over the limit a bare STOP still ends sales talk, and a down limiter store still lets the explanation out', () => {
+  it('12 bare STOPs: replies stop at the limit, all 12 turns are recorded', async () => {
+    await ctx.db
+      .insert(s.settings)
+      .values({ key: 'whatsapp.ai_autoreply', value: true })
+      .onConflictDoNothing();
+    const p = await person();
+    const base = Math.floor(Date.now() / 1000) - 300;
+    for (let i = 0; i < 12; i += 1) await say(p.from, 'STOP', undefined, base + i * 2);
+    expect(graph.length).toBeLessThanOrEqual(WA_OPT_NUMBER_RATE.limit);
+    const turns = await ctx.db
+      .select()
+      .from(s.whatsappAiReplies)
+      .where(sql`question = 'STOP' and event_id like 'wa:wamid.OPT%'`);
+    expect(turns.length).toBeGreaterThanOrEqual(12);
+    expect((await prefs(p)).whatsappUpdates).toBe(true);
+  });
+
+  it('the limiter store is down: an in-memory limit lets the explanation out', async () => {
+    const p = await person();
+    const sent: string[] = [];
+    const out = await handleOptMessage(
+      {
+        db: ctx.db as unknown as Tx,
+        send: (_to, body) => {
+          sent.push(body);
+          return Promise.resolve({ providerId: 'x' });
+        },
+        limiter: {
+          hit: () => Promise.reject(new RateLimitUnavailable()),
+          reset: () => Promise.resolve(),
+        },
+      },
+      {
+        id: `wamid.OPTDOWN${String((wamid += 1))}`,
+        from: p.from,
+        text: 'STOP',
+        timestamp: String(Math.floor(Date.now() / 1000)),
+        message: 'bare_stop',
+      },
+    );
+    expect(out).toBe('done');
+    expect(sent).toEqual([optReplyText('en', 'bare')]);
   });
 });

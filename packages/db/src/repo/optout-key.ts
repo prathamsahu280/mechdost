@@ -43,3 +43,8 @@ export function numberIndex(phone: string): string {
   }
   return blindIndex(phone.replace(/^\+/u, ''), ring, NUMBER_INDEX_PURPOSE);
 }
+
+/** Reports a code (never a number) through the same hook as the missing key: an error log in the API and the worker. */
+export function reportOptOutCode(code: string): void {
+  onMissing(code);
+}
