@@ -13,9 +13,24 @@ interface Remembered {
 }
 const last = new Map<string, Remembered>();
 
+/**
+ * Whose answers these are (the signed-in account's id, null when signed out). Every entry is kept under it, and the
+ * moment the account changes (another sign-in in this tab, or in another tab and noticed here) everything remembered is
+ * dropped, so one account never sees another's lists on its first paint.
+ */
+let owner: string | null = null;
+
+export function bindSocialOwner(accountId: string | null): void {
+  if (accountId === owner) return;
+  owner = accountId;
+  last.clear();
+}
+
 const slot = (locale: string, key: string) => `${locale}:${key}`;
 
 export function rememberSocial(locale: string, key: string, data: unknown): void {
+  // Signed out: nothing is kept (there is no one to keep it for).
+  if (owner === null) return;
   last.set(slot(locale, key), { state: 'ok', data });
 }
 

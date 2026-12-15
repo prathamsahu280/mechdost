@@ -111,6 +111,30 @@ describe('catalogue API source (plan 2026-11-10 task 3)', () => {
     expect(result.items[0]?.slug).toBe(card.slug);
   });
 
+  it('a busy API (503 with Retry-After) is asked once more, inside the the page own time limit', async () => {
+    vi.useFakeTimers();
+    try {
+      const busy = () =>
+        new Response('{"error":{"code":"BUSY"}}', { status: 503, headers: { 'retry-after': '1' } });
+      fetchMock.mockResolvedValueOnce(busy()).mockResolvedValueOnce(json(page([card])));
+      const pending = fetchCataloguePage({ locale: 'en' });
+      await vi.advanceTimersByTimeAsync(1_100);
+      const result = await pending;
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(result.items).toHaveLength(1);
+
+      // A Retry-After that does not fit in the 3 s limit is not waited for: the page gets the error as before.
+      fetchMock.mockClear();
+      fetchMock.mockResolvedValue(new Response('{}', { status: 503, headers: { 'retry-after': '30' } }));
+      const second = fetchCataloguePage({ locale: 'en' }).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(2_100);
+      expect(await second).toBeInstanceOf(Error);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('passes revalidate and the catalogue tag', async () => {
     fetchMock.mockResolvedValue(json(page([])));
     await fetchCataloguePage({ locale: 'en' });

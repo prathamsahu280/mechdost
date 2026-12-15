@@ -30,7 +30,17 @@ import type { ApiResult } from '../orders-api';
 import { clearingLists } from './social-cache';
 
 /** Writes that change what a remembered feed or list holds (see `clearingLists`). */
-const LIST_WRITES = ['block', 'mute', 'deletePost', 'follow', 'report', 'createPost'] as const;
+const LIST_WRITES = [
+  'block',
+  'mute',
+  'deletePost',
+  'follow',
+  'followTag',
+  'report',
+  'createPost',
+  'editContent',
+  'deleteComment',
+] as const;
 
 /**
  * One seam for the Ustaad feed and social screens (workstream D web, spec 23 § 5): feed, posts, comments, stories,

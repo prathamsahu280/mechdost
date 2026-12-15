@@ -530,7 +530,7 @@ rule): admin price (`/admin/prices`), shop price approval (`/admin/price-request
 orders, pauses with an end date, pending shops going live, and (new) **a shop's busy time ending** (`busyEndedBetween`,
 every 60 s, no write happens when it ends). The catalogue importers and the `db:*` scripts write outside the API: run
 `pnpm ops:purge-cache` after them (the importers print a reminder), otherwise the change shows within ~10 minutes.
-Gaps left on purpose: admin vehicle edits (`/admin/vehicles`, rule NONE) and a revalidate call that fails (best effort,
+Follow-ups (2026-12-16): the website refresh (`revalidate.ts`) checks the answer and retries twice in the background (2 s, 10 s) without holding the admin's request; the busy sweep reads the database's `now()` and its first look reaches 5 minutes back; a 503 BUSY from the list API is retried once in `api-source.ts` after its `Retry-After`, only inside the page's 3 s limit; remembered Mechanic Network lists belong to the signed-in account (`bindSocialOwner`) and are cleared at sign-out. A per-IP cap on heavy reads is a documented follow-up (the global cap of 4 already protects the pool). Gaps left on purpose: admin vehicle edits (`/admin/vehicles`, rule NONE) and a revalidate call that fails (best effort,
 3 s) show within 10 minutes; while two web slots run during a release only one hears the call.
 
 **A shown price is never what is charged.** Cart and checkout quote from the database (never the cache), and placing the

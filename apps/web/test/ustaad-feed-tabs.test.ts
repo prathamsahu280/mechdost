@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { feedTabOf } from '@/lib/ustaad/home-tab';
 import {
+  bindSocialOwner,
   FEED_KEY_PREFIX,
   forgetSocial,
   forgetSocialFeeds,
@@ -27,6 +28,17 @@ describe('feedTabOf', () => {
 describe('remembered lists', () => {
   beforeEach(() => {
     forgetSocial();
+    bindSocialOwner('account-a');
+  });
+
+  it('belongs to the signed-in account: another account, or nobody, starts empty', () => {
+    rememberSocial('en', `${FEED_KEY_PREFIX}for_you`, { items: [1] });
+    expect(initialSocial('en', `${FEED_KEY_PREFIX}for_you`).state).toBe('ok');
+    bindSocialOwner('account-b');
+    expect(initialSocial('en', `${FEED_KEY_PREFIX}for_you`).state).toBe('loading');
+    bindSocialOwner(null);
+    rememberSocial('en', `${FEED_KEY_PREFIX}for_you`, { items: [2] });
+    expect(initialSocial('en', `${FEED_KEY_PREFIX}for_you`).state).toBe('loading');
   });
 
   it('hands back the same object until the answer changes (effects keyed on it must not loop)', () => {

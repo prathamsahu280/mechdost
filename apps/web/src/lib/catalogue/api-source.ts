@@ -26,6 +26,9 @@ const CITY = 'RPR'; // until the city selector (spec 15)
 const PAGE_SIZE = Math.min(48, Math.max(1, Number(process.env.CATALOGUE_PAGE_SIZE) || 24));
 const QUERY_MAX = 120;
 const TIMEOUT_MS = 3000;
+/** The longest we wait on a `Retry-After` from a busy API, and the least time the retry itself must still have. */
+const BUSY_RETRY_MAX_MS = 2000;
+const BUSY_RETRY_MIN_LEFT_MS = 500;
 
 export type ApiSort = 'relevance' | 'newest' | 'price_asc' | 'price_desc';
 
@@ -63,7 +66,20 @@ function base(): string {
 export const CATALOGUE_REVALIDATE_S = 600;
 
 async function get(url: URL, next: { revalidate: number; tags: string[] }): Promise<Response> {
-  return fetch(url.toString(), { next, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const started = Date.now();
+  const res = await fetch(url.toString(), { next, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (res.status !== 503) return res;
+  // The API is busy with other list reads (503 BUSY, `Retry-After`): one more try after the wait it names, but only if it
+  // still fits in this page's own time limit (a page never waits longer than `TIMEOUT_MS` in all).
+  const wait = (Number(res.headers.get('retry-after')) || 1) * 1000;
+  // Asked to wait longer than a page may: honour it by not retrying.
+  if (wait > BUSY_RETRY_MAX_MS) return res;
+  const left = TIMEOUT_MS - (Date.now() - started) - wait;
+  if (left < BUSY_RETRY_MIN_LEFT_MS) return res;
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, wait);
+  });
+  return fetch(url.toString(), { next, signal: AbortSignal.timeout(left) });
 }
 
 export async function fetchCataloguePage(

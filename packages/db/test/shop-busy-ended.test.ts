@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDb, type TestDb } from '../src/testing';
 import * as s from '../src/schema';
-import { busyEndedBetween, type Tx } from '../src/repo';
+import { busyEndedSince, type Tx } from '../src/repo';
 
 let db: TestDb;
 let client: Awaited<ReturnType<typeof createTestDb>>['client'];
@@ -48,31 +48,37 @@ beforeAll(async () => {
   await db
     .insert(s.pincodes)
     .values({ pincode: '492001', stateId, cityId, centroid: { lng: 81.64, lat: 21.227 } });
-  const at = (min: number) => new Date(Date.UTC(2026, 11, 15, 10, min));
-  await shop('Ended in window', true, at(5));
-  await shop('Ended earlier', true, at(-30));
-  await shop('Ends later', true, at(45));
-  await shop('Closed until further notice', true, null);
-  await shop('Not busy', false, at(5));
 });
 afterAll(async () => {
   await client.close();
 });
 
-describe('busyEndedBetween', () => {
-  const at = (min: number) => new Date(Date.UTC(2026, 11, 15, 10, min));
+describe('busyEndedSince', () => {
   const t = () => db as unknown as Tx;
+  const ago = (min: number) => new Date(Date.now() - min * 60_000);
 
-  it('counts the busy shops whose time ran out in (from, to]', async () => {
-    expect(await busyEndedBetween(t(), at(0), at(10))).toBe(1);
+  it('counts busy shops whose time ran out since the last look, on the database clock, and hands back its now()', async () => {
+    await db.update(s.shops).set({ busy: false, busyUntil: null });
+    await shop('Ended 2 min ago', true, ago(2));
+    await shop('Ended 30 min ago', true, ago(30));
+    await shop('Ends in 45 min', true, new Date(Date.now() + 45 * 60_000));
+    await shop('Closed until further notice', true, null);
+    await shop('Not busy', false, ago(2));
+    const r = await busyEndedSince(t(), ago(10));
+    expect(r.count).toBe(1);
+    expect(Math.abs(r.at.getTime() - Date.now())).toBeLessThan(5_000);
   });
 
-  it('counts nothing for a window with no end in it, and each end only once', async () => {
-    expect(await busyEndedBetween(t(), at(10), at(20))).toBe(0);
-    expect(await busyEndedBetween(t(), at(5), at(10))).toBe(0);
+  it('counts each end once: the next look starts at the previous answer', async () => {
+    const first = await busyEndedSince(t(), ago(10));
+    expect(first.count).toBe(1);
+    expect((await busyEndedSince(t(), first.at)).count).toBe(0);
   });
 
-  it('never counts a shop that is closed with no end time', async () => {
-    expect(await busyEndedBetween(t(), at(-120), at(120))).toBe(3);
+  it('the first look (no previous answer) reaches back a few minutes, so a worker restart misses nothing', async () => {
+    expect((await busyEndedSince(t(), null)).count).toBe(1);
+    // Older than the first-look window: not counted.
+    await db.update(s.shops).set({ busyUntil: ago(30) });
+    expect((await busyEndedSince(t(), null)).count).toBe(0);
   });
 });
