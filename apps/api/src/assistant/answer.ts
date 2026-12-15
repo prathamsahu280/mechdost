@@ -558,12 +558,25 @@ catalogue already searched for this message (search_products result; call search
     const found = r.cards.length > 0 || (pre?.cards.length ?? 0) > 0;
     // The model found something related but said it is not the part ("this number is not in the catalogue"): that is a miss
     // too (eval 2026-12-15): the related products become "these may fit", the words and the website link are the miss's.
+    // A battery or bearing code that only a different product answers is close, not the answer (founder 2026-12-15).
+    const exactCode = ['battery', 'bearing'].includes(threadGuess()?.kind ?? '')
+      ? (threadGuess()?.code ?? null)
+      : null;
+    const compact = (t: string) => t.toUpperCase().replace(/[^A-Z0-9]/gu, '');
+    const shownCards = r.cards.length > 0 ? r.cards : (pre?.cards ?? []);
+    const nearOnly =
+      productQuery !== null &&
+      !marked &&
+      found &&
+      exactCode !== null &&
+      !(r.exact || (pre?.exact ?? false)) &&
+      !shownCards.some((c) => compact(`${c.title} ${c.subtitle ?? ''}`).includes(compact(exactCode)));
     const denies =
       productQuery !== null &&
       !marked &&
       r.outcome === 'answer' &&
       (flatDenial(answerText) || admitsMiss(answerText));
-    if (miss === null && denies) {
+    if (miss === null && (denies || nearOnly)) {
       const guess = threadGuess();
       miss = {
         guess,
@@ -581,7 +594,7 @@ catalogue already searched for this message (search_products result; call search
         facts: threadFacts(userTexts, vehicleItems),
       };
     }
-    const missed = miss !== null && (!found || denies) && !marked && r.outcome !== 'refused';
+    const missed = miss !== null && (!found || denies || nearOnly) && !marked && r.outcome !== 'refused';
     const nearCards: AssistantCard[] = !missed
       ? []
       : (miss?.near.length ?? 0) > 0

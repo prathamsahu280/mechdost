@@ -590,6 +590,28 @@ attempt: 1|2, nearShown}` holds codes only (spec 12).
 10. **Eval.** `pnpm --filter @mechdost/api eval:assistant` (43 single questions) and `... eval:assistant --convos` (12 whole conversations through the real
     answer pipeline with the fixture catalogue, printed in full).
 
+### Review round 2 (2026-12-15, lead's reading of the conversations and the independent security review)
+
+- **Thread facts in code** (`thread-facts.ts`): vehicle (recognised from the catalogue's own vehicle data, `listVehicleIndex`, exact model or
+  alias matches only; never a typed list of vehicles), where the part is fitted, petrol / diesel / bike, brand, PIN and part, from every customer
+  message of the thread. Every fixed question comes from `nextQuestion(guess, facts, savedVehicle)`; when nothing useful is missing nothing is asked
+  and the link is given. The model is told what is known and, in one line, either the only question to ask or "ask NO question".
+- **The honesty guard keeps good replies**: only the denying or claiming sentence goes (the honest first line replaces it), a missing question is
+  added only when something is missing, and the whole reply is replaced only when nothing usable is left. Eval counters: `kept / trimmed / asked / replaced`.
+- **1 day only where a PIN is known**: `finalizeOutgoing` adds "in selected Raipur PIN codes" (Hinglish and Hindi in brackets) to any 1-day delivery
+  sentence when the customer has given no PIN and the account has no saved PIN, on every path including model text.
+- **Prices**: every outgoing price is rewritten to the Indian format with the rupee sign (`Rs 4321` to `₹4,321`, `₹1,00,000`).
+- **Language** (`detectThreadStyle`, shared): read on the customer's own words and the thread before any spelling fix; a short message with no
+  signal ("6203", "Swift") follows the latest Hindi or Hinglish message unless it is plainly English; voice spellings (betri, eksaid) count as Hinglish.
+- **Specs are searched, not denied**: an oil grade, a tyre size or a battery size the catalogue answers shows the products, then one question
+  (oil: petrol, diesel or bike). A battery or bearing code that only a different product answers (no exact part-number hit, no card naming the code) is
+  "may fit", with the miss flow's link; the tool reports `exact`.
+- **A provider that is unavailable** on a missed part gives the miss flow's fixed words and link, not the generic hand-off.
+- **Security review**: upset customers (refund, "kharab nikla", "tuta hua aaya", "galat part bheja", Devanagari too) are trouble while buyers
+  ("replace karna hai, rate?") are not (one table test); PAN, IFSC, driving licence and a phone glued to letters are personal ids and never part
+  numbers, real SKUs and part numbers still pass (seed catalogue and a table of catalogue-style codes; the production catalogue could not be queried,
+  the database tool was not reachable); the sign-up link shortens a long search at a word boundary, else goes to the shop, never home.
+
 ## Photo lookup on WhatsApp (2026-12-14, founder: "build it and switch it on and remind me to test it once its done")
 
 A customer sends a photo of a part or its label on WhatsApp; the assistant reads the printed brand and number, looks it up

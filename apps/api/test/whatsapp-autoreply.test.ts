@@ -1202,7 +1202,7 @@ describe('registered or not, delivery answers and the invite plan (founder 2026-
   it('a PIN in the 1-day list gets 1 day; a PIN outside never does; the PIN is read from a later message', async () => {
     const x = await setup();
     await on(x);
-    await x.deliver('919811100251', { text: 'delivery kab tak hogi?' });
+    await x.deliver('919811100251', { text: 'when will the delivery reach me?' });
     await x.tick();
     await x.deliver('919811100251', { text: '492001' });
     await x.tick(later(1));
@@ -1846,4 +1846,41 @@ describe('review round 2 (founder 2026-12-15): thread facts, language, 1 day, pr
         );
     },
   );
+});
+
+describe('a code that only a different product answers is shown as "may fit", never as the answer (founder 2026-12-15)', () => {
+  const on = async (x: Awaited<ReturnType<typeof setup>>) => {
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await setting(x.t, 'whatsapp.ai_sales_mode', true);
+  };
+  afterEach(async () => {
+    await setting(await testDb(), 'whatsapp.ai_sales_mode', false);
+  });
+  let n = 0;
+  const phone = () => `9198111007${String(10 + (n += 1))}`;
+
+  it('40B20L: a product that is a different model goes through the miss flow with its link', async () => {
+    const x = await setup({
+      script: [{ text: 'The Exide Mileage ML38B20L is available to order. Which vehicle is it for?' }],
+    });
+    x.data.hits = [hit('exide-mileage-ml38b20l', 'Mileage ML38B20L', 4321)];
+    await on(x);
+    await x.deliver(phone(), { text: '40B20L battery' });
+    await x.tick();
+    const body = x.sent[0]!.body;
+    expect(body).toContain('More options on the website');
+    expect(JSON.stringify(x.sent[0]!.extra)).toContain('exide-mileage-ml38b20l');
+    expect(body).not.toMatch(/is available to order/u);
+  });
+
+  it('a product whose own name carries the code is the answer', async () => {
+    const x = await setup({
+      script: [{ text: 'The Exide 40B20L is available to order. Which vehicle is it for?' }],
+    });
+    x.data.hits = [hit('exide-40b20l', 'Exide 40B20L', 4321)];
+    await on(x);
+    await x.deliver(phone(), { text: '40B20L battery' });
+    await x.tick();
+    expect(x.sent[0]!.body).not.toContain('More options on the website');
+  });
 });

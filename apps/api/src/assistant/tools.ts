@@ -225,6 +225,8 @@ export interface ToolOutcome {
   cards: AssistantCard[];
   /** Live data was read (prices, stock, the person's orders): this answer is never learned as a fixed FAQ. */
   liveData: boolean;
+  /** `search_products` only: the products came from the exact part number or SKU lookup, not from words. */
+  exact?: boolean;
 }
 
 /** "1 day", "2 days" or "2-4 days" for a hit's delivery, or null when the offer carries none. */
@@ -330,6 +332,7 @@ export async function runTool(
           href: ctx.path(`/shop/${h.slug}`),
         })),
         liveData: true,
+        exact: exact.length > 0,
       };
     }
     case 'find_workshops': {

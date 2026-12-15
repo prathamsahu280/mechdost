@@ -59,6 +59,8 @@ describe('the honesty check on the words of a missed part', () => {
   it.each([
     'Yes, we have it in stock.',
     'We can get it for you in two days.',
+    'Exide batteries are in the shop.',
+    'The Mileage ML38B20L is available to order.',
     'We will call you back with the price.',
     "It's available at the shop.",
     'Hamare paas hai, mil jayega.',

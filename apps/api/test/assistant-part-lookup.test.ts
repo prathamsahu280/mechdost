@@ -114,3 +114,12 @@ describe('delivery of one product (spec 18 "Delivery answers")', () => {
     expect(r.content).toContain('"delivery":"2-4 days"');
   });
 });
+
+describe('exact or only close (review 2026-12-15: a different model must not be shown as the answer)', () => {
+  it('the tool says whether the products came from the exact number lookup', async () => {
+    const exact = await run(store([hit()]).data, '6203');
+    expect(exact.exact).toBe(true);
+    const words = await run(store([], [hit()]).data, 'bearing 6203');
+    expect(words.exact).toBe(false);
+  });
+});

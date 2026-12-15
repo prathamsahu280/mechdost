@@ -174,7 +174,7 @@ export const unmatchedLinkLine = (style: ReplyStyle, url: string): string =>
 const FLAT_DENIAL =
   /(?:could\s*n.?t|can.?t|cannot|could\s+not|did\s*n.?t)\s+find\b[^.?!]{0,70}\b(?:in|from)\s+(?:our|the)\s+(?:mechdost\s+)?(?:catalogue|catalog|range|store)\b|\bnot\s+(?:in|found\s+in)\s+(?:our|the)\s+(?:mechdost\s+)?(?:catalogue|catalog|stock|store|range)\b|(?:search|catalogue|catalog)\s+(?:mein|me)\s+nahi\b|कैटलॉग\s+में\s+नहीं|\b(?:we|i)\s+(?:do\s*not|don'?t|dont)\s+have\b|\bnot\s+(?:in|available\s+in)\s+(?:our\s+)?(?:catalogue|catalog|stock|store|range)\b|\bout\s+of\s+stock\b|\bnot\s+available\b|\bno\s+such\s+(?:part|product)\b|\bnot\s+found\b|\bhamare\s+(?:paas|catalogue)\s+nahi\b|\bnahi\s+(?:hai|milega|milta)\b|नहीं\s+है|उपलब्ध\s+नहीं|नहीं\s+मिलेगा/iu;
 const CLAIMS_PART =
-  /\bwe\s+(?:do\s+)?have\s+(?:it|that|this|the)\b|\bit(?:\s+is|'s)\s+available\b|\bin\s+stock\b|\bwe\s+can\s+(?:get|arrange|order|source)\b|\bwill\s+(?:call|get\s+back|arrange)\b|\bhamare\s+paas\s+hai\b|\bmil\s+jayega\b|हमारे\s+पास\s+है|मिल\s+जाएगा|कॉल\s+करेंगे/iu;
+  /\bwe\s+(?:do\s+)?have\s+(?:it|that|this|the)\b|\bit(?:\s+is|'s)\s+available\b|\bin\s+stock\b|\bwe\s+can\s+(?:get|arrange|order|source)\b|\bwill\s+(?:call|get\s+back|arrange)\b|\b(?:are|is)\s+in\s+(?:the|our)\s+(?:shop|store|catalogue)\b|\bavailable\s+to\s+order\b|order\s+ke\s+liye\s+available|ऑर्डर\s+के\s+लिए\s+उपलब्ध|\bhamare\s+paas\s+hai\b|\bmil\s+jayega\b|हमारे\s+पास\s+है|मिल\s+जाएगा|कॉल\s+करेंगे/iu;
 
 /** A request that asks for the one detail without a question mark ("tell me your vehicle", "vehicle bataiye"). */
 const ASKS =

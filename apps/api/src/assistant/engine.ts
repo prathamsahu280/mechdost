@@ -35,6 +35,8 @@ export interface EngineResult {
   tools: AssistantTool[];
   cards: AssistantCard[];
   liveData: boolean;
+  /** A search answered from the exact part number or SKU lookup. */
+  exact: boolean;
   costMicroPaise: number;
 }
 
@@ -59,6 +61,7 @@ export async function runAssistant(
   const tools: AssistantTool[] = [];
   const cards: AssistantCard[] = [];
   let liveData = false;
+  let exact = false;
   let cost = 0;
   let lastModel = model.model;
   for (let round = 0; ; round++) {
@@ -82,6 +85,7 @@ export async function runAssistant(
       tools,
       cards: cards.slice(0, 5),
       liveData,
+      exact,
       costMicroPaise: cost,
     });
     if (reply.stopReason === 'refusal') return done('refused');
@@ -100,6 +104,7 @@ export async function runAssistant(
           if (r.tool && !tools.includes(r.tool)) tools.push(r.tool);
           cards.push(...r.cards);
           liveData ||= r.liveData;
+          exact ||= r.exact ?? false;
           return { type: 'tool_result' as const, tool_use_id: call.id, content: r.content };
         } catch {
           return {
