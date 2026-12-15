@@ -7210,3 +7210,9 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 
 - The first nightly restart (02:30 IST) failed: `release.sh` always ran `docker compose pull`, and the registry login a deploy makes has expired by night ("unauthorized"). The live slot was never touched (site stayed up), but the swap did not happen, and the watchdog's auto-heal (which starts the same unit) would have failed the same way.
 - Fix: `docker compose pull --quiet --policy missing` (Compose v5): the image already on the server is used; a deploy's new tag is still pulled after its login. Proven on the server: missing-policy pull of the running tags → "Skipped, already present", exit 0; plain pull → unauthorized.
+
+## 2026-12-15 - Delivery promise, WhatsApp part lookup Phase 1 (founder)
+
+- **1-day delivery in selected Raipur PIN codes.** The bot says it in words and never lists the PINs ("it should just say that in word and not specify"), then asks for the customer's PIN. Website too ("Yes, 1 day everywhere"): Shourya Enterprises' lead time set from 2 days to 1 for 492001, 492004, 492006, 492007 and 492099 through `setShopCoverage` (audited, shop version 3, delivery charge unchanged at Rs 40). The other 16 PINs stay at 2 days.
+- **Sell-on-order products stay at 2-4 days** ("keep those at 2-4 days"): 860 of the 1,220 live products have no shop listing, so neither the site nor the bot promises 1 day on them.
+- **Phase 1 approved** ("build all of it yes"). The bot keeps track of whether the sender is registered: registered customers are treated as such and never invited; others are actively invited to register (at most 3 times in 24 h, never two replies in a row, never after a no, a complaint or a hand-off). This replaces the once-per-conversation rule of 2026-12-14.
