@@ -1169,7 +1169,7 @@ function homeMocks(): Mock[] {
             : [item(0, code, kind, amount), item(1, code, kind, amount)];
         return {
           body: {
-            orders: some(mine.ordersNeedRouting, 'MD-RPR-2026-HND', 'cod', 289_900),
+            orders: some(mine.ordersNeedRouting, 'MD-RPR-2026-HND', '492001', 289_900),
             tickets: some(mine.ticketsOpen, 'REQ-RPR-2026-HND', 'faulty_part', null),
             applications: some(mine.applicationsPending, 'PA-RPR-2026-HND', 'shop', null),
             roadside: some(mine.roadsideNeedDispatch, 'RSA-RPR-2026-HND', 'battery', null),

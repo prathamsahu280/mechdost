@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import type { Audience } from '@mechdost/shared/admin-audience-api';
+import { SUPPORT_TICKET_KINDS, type SupportTicketKind } from '@mechdost/shared/support-api';
 import { panelsFor } from '@/lib/admin-nav-permissions';
 import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import type { AdminSection } from '@/lib/sections';
 import { useAdminAccess } from '@/lib/use-admin-permissions';
+import { useTicketLabels } from '../../support/ticket-thread';
 import { SECTION_ICON } from '../admin-console';
 import { adminCard } from '../admin-ui';
 import { portalPrimary } from '../portal-styles';
@@ -61,6 +63,15 @@ export function AdminHome({ allowed }: { allowed: readonly AdminSection[] }) {
   const retry = useQueuesRetry();
   const mode = homeMode(state, allowed);
   const audience = useAudienceToday(locale);
+  const ticketLabels = useTicketLabels();
+  /** The feed's short fact in words: a PIN code, or a ticket kind. Other codes are shown by their section only. */
+  const kindText = (f: { section: AdminSection; kind: string | null }): string | null => {
+    if (f.kind === null) return null;
+    if (f.section === 'orders') return `${t('orders_colPin')} ${f.kind}`;
+    if (f.section === 'support' && (SUPPORT_TICKET_KINDS as readonly string[]).includes(f.kind))
+      return ticketLabels.kind(f.kind as SupportTicketKind);
+    return null;
+  };
   const badges = useBadges();
   const label = (q: QueueCount) => (q.labelKey === 'queue_roadside' ? s('queue_roadside') : t(q.labelKey));
   const visible = queues.filter((q) => allowed.includes(q.section));
@@ -178,7 +189,7 @@ export function AdminHome({ allowed }: { allowed: readonly AdminSection[] }) {
                         <span className="block truncate font-bold text-ink">{f.code}</span>
                         <span className="block truncate text-sm text-muted">
                           {t(`nav_${f.section}`)}
-                          {f.kind ? ` · ${f.kind}` : ''}
+                          {kindText(f) ? ` · ${kindText(f)}` : ''}
                           {f.amountPaise !== null ? ` · ${compactRupees(f.amountPaise)}` : ''}
                         </span>
                       </span>
