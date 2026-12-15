@@ -10,6 +10,8 @@ export type SettingSpec = { globalOnly?: true } & (
   | { kind: 'boolean'; default: boolean }
   /** A list of phone numbers in `+<country><number>` form (at most `max`); stored as a JSON array. */
   | { kind: 'phones'; max: number; default: readonly string[] }
+  /** A list of 6-digit Indian PIN codes (at most `max`), stored as a JSON array of strings. */
+  | { kind: 'pincodes'; max: number; default: readonly string[] }
 );
 
 export const OPERATIONAL_SETTINGS = {
@@ -354,6 +356,20 @@ export const OPERATIONAL_SETTINGS = {
   // up once. Off = answers only. The wording of the sign-up line is in the locale files; extra promotion wording goes in
   // Admin → Chatbot → Notes.
   'whatsapp.ai_sales_mode': { kind: 'boolean', default: true, globalOnly: true },
+  // Registered or not (founder 2026-12-15): a number with no MechDost account is invited to register, with a reason that fits
+  // the moment, at most this many times in a 24-hour conversation and never in two replies in a row. 0 = never invite.
+  'whatsapp.ai_signup_invites_max': { kind: 'int', min: 0, max: 10, default: 3, globalOnly: true },
+  /*
+   * The PIN codes that get 1-day delivery (founder 2026-12-15: "we deliver in 1 day on specific raipur pincodes"). The
+   * assistant answers a PIN in this list with 1 day for parts our shop has listed, and answers a delivery question with
+   * words only ("selected Raipur PIN codes"); it never prints this list. Default: the five Raipur PIN codes served today.
+   */
+  'delivery.one_day_pincodes': {
+    kind: 'pincodes',
+    max: 20,
+    default: ['492001', '492004', '492006', '492007', '492099'],
+    globalOnly: true,
+  },
   // Photo lookup (founder 2026-12-14: "build it and switch it on"): a customer sends a photo of a part or its label and the
   // assistant reads it, looks the number up in the catalogue and answers from catalogue rows only. Off = the old "please
   // type" reply. Caps: photos read per number per day, and the day's photo spend for the whole site (paise; 5,000 = Rs 50).
@@ -508,6 +524,7 @@ export function isSettingKey(key: string): key is SettingKey {
 }
 
 const PHONE = /^\+[1-9][0-9]{7,14}$/u;
+const PINCODE = /^[1-9][0-9]{5}$/u;
 
 /** Null when the value fits the setting; otherwise a short reason code. */
 export function settingProblem(key: SettingKey, value: unknown): 'type' | 'range' | null {
@@ -515,6 +532,10 @@ export function settingProblem(key: SettingKey, value: unknown): 'type' | 'range
   if (spec.kind === 'boolean') return typeof value === 'boolean' ? null : 'type';
   if (spec.kind === 'phones') {
     if (!Array.isArray(value) || value.some((v) => typeof v !== 'string' || !PHONE.test(v))) return 'type';
+    return value.length > spec.max || new Set(value).size !== value.length ? 'range' : null;
+  }
+  if (spec.kind === 'pincodes') {
+    if (!Array.isArray(value) || value.some((v) => typeof v !== 'string' || !PINCODE.test(v))) return 'type';
     return value.length > spec.max || new Set(value).size !== value.length ? 'range' : null;
   }
   if (value === null) return spec.nullable ? null : 'type';

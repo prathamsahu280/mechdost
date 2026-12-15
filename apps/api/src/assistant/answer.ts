@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { uuidv7 } from '@mechdost/db/repo';
 import {
-  detectReplyStyle,
+  detectThreadStyle,
   matchFaq,
   needsLiveData,
   type AssistantCard,
@@ -19,7 +19,33 @@ import { assistantMaxTokens, runAssistant } from './engine';
 import { maskForLog, namesIn } from './mask';
 import { AssistantUnavailableError, type AssistantModel } from './provider';
 import { paiseToMicro, type AssistantRuntime } from './runtime';
-import { runTool, type AssistantData, type ToolContext } from './tools';
+import {
+  cardSubtitle,
+  productCardTitle,
+  confirmedCodes,
+  runTool,
+  type AssistantData,
+  type ProductHit,
+  type ToolContext,
+} from './tools';
+import { asksDelivery, deliveryReply, pincodeIn, type DeliveryKind } from './delivery';
+import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
+import { nextQuestion, threadFacts, type ThreadFacts } from './thread-facts';
+import { customerPin, hasOneDayClaim } from './outgoing';
+import { partNumberCandidates } from './part-numbers';
+import {
+  admitsMiss,
+  unmatchedFallback,
+  flatDenial,
+  guardUnmatchedReply,
+  isSecondMiss,
+  nearMatches,
+  specSearchContext,
+  unmatchedContext,
+  unmatchedSecond,
+  websiteLink,
+  type WebsiteLink,
+} from './unmatched';
 import { looksLikeProductQuery } from './presearch';
 import { categoryOfSearch, namedBrands, productSearchWords } from './search-words';
 import { productListBody } from './list-body';
@@ -87,6 +113,29 @@ export interface AnswerResult {
   /** WhatsApp product list (2026-12-09): the brand slug and shop category the message named, for the list's words. */
   listBrand?: string | null;
   listCategory?: string | null;
+  /**
+   * A product question nothing matched (founder 2026-12-15, spec 18 "A part nobody could match"): codes only. The caller adds
+   * the website link and, when it may, the sign-up line, and records the event.
+   */
+  unmatched?: {
+    kind: 'number' | 'name';
+    category: PartGuess['category'] | 'none';
+    attempt: 1 | 2;
+    nearShown: boolean;
+    link: WebsiteLink;
+    /** For the fixed fallback of the last outgoing check (`outgoing.ts`); never sent anywhere. */
+    guess: PartGuess | null;
+    savedVehicle: string | null;
+    facts: ThreadFacts;
+    /** How the honesty guard treated the model's words: kept, trimmed (one sentence cut), asked (the question added), replaced (all). */
+    guardMode: 'kept' | 'trimmed' | 'asked' | 'replaced';
+  };
+  /** A product shown is one we order in (sell on order). */
+  onOrder?: boolean;
+  /** The customer's PIN real delivery answer, when a "1 day" in the words must give way to it. */
+  pinReplacement?: string | null;
+  /** Set when the reply is the fixed delivery answer (`delivery.ts`): which one. The sign-up invite's reason follows it. */
+  delivery?: DeliveryKind;
 }
 
 export interface AnswerDeps {
@@ -178,7 +227,15 @@ export function stripWrittenUrls(text: string): string {
 export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Promise<AnswerResult> {
   const { model, runtime } = deps;
   const last = input.turns.at(-1)?.text ?? '';
-  const style = detectReplyStyle(last, input.locale);
+  // The language of the customer's own words in this thread, read before any spelling fix (review 2026-12-15).
+  const style = detectThreadStyle(
+    last,
+    input.turns
+      .slice(0, -1)
+      .filter((m) => m.role === 'user')
+      .map((m) => m.text),
+    input.locale,
+  );
   const whatsapp = input.channel === 'whatsapp';
   const path = (href: string) => (input.locale === 'hi' ? `/hi${href}` : href);
   const base = {
@@ -217,6 +274,56 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
       throw err;
     }
   };
+
+  // 0. A plain delivery question (founder 2026-12-15): the fixed answer, free, before the FAQ. 1 day in selected Raipur PIN
+  // codes said in words (the PIN list is never printed); a PIN the customer gives is answered from the list and the site's
+  // own promise. A question about a named product goes to the model with the product's own delivery time.
+  const userTurnsSoFar = input.turns.slice(0, -1).filter((m) => m.role === 'user');
+  const lastPin = pincodeIn(last);
+  const answersPinAsk =
+    lastPin !== null &&
+    last.replace(lastPin, '').trim().length <= 24 &&
+    userTurnsSoFar.slice(-2).some((m) => asksDelivery(m.text));
+  if ((asksDelivery(last) || answersPinAsk) && !looksLikeProductQuery(last)) {
+    const known = input.userId ? await runtime.userFacts(input.userId) : null;
+    const pin =
+      lastPin ??
+      [...userTurnsSoFar]
+        .reverse()
+        .map((m) => pincodeIn(m.text))
+        .find((p) => p !== null) ??
+      input.pincode ??
+      known?.pincode ??
+      null;
+    const oneDay = (await runtime.settings()).oneDayPincodes;
+    const facts =
+      pin !== null && deps.data.deliveryFacts ? await deps.data.deliveryFacts(pin).catch(() => null) : null;
+    const d = deliveryReply(style, pin, facts, oneDay);
+    const id = uuidv7();
+    runtime.questions.push({
+      id,
+      kind: 'answer',
+      style,
+      faqId: null,
+      questionMasked: maskForLog(last),
+      answerMasked: null,
+      tools: [],
+      liveData: true,
+      costMicroPaise: 0,
+      model: null,
+      channel: input.channel,
+    });
+    return {
+      ...base,
+      id,
+      model: 'delivery',
+      kind: 'answer',
+      handoff: false,
+      fixedKey: null,
+      reply: d.text,
+      delivery: d.kind,
+    };
+  }
 
   // 1. Free answer from the FAQ (in memory; never for live-data questions).
   const snap = await runtime.faqs();
@@ -280,6 +387,8 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
   const release = runtime.slots.tryAcquire();
   if (!release) return capped('busy');
 
+  // A part nobody matched (set below, read by the catch when the provider is unavailable).
+  let miss: Miss | null = null;
   try {
     // 3. The model. Context block after the cached system prompt (never in it, never logged).
     const facts = input.userId ? await runtime.userFacts(input.userId) : null;
@@ -292,30 +401,128 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
       pincode: input.pincode,
       channel: input.channel,
       ...(input.sales ? { sales: input.sales } : {}),
+      registered: input.userId !== null,
+      firstMessage: userTurns === 1,
     });
     const ctx: ToolContext = {
       userId: input.userId,
       locale: input.locale,
-      pincode: input.pincode ?? facts?.pincode ?? null,
+      // A PIN the customer wrote wins, so a product's delivery time is the one for that PIN.
+      pincode: lastPin ?? input.pincode ?? facts?.pincode ?? null,
       path,
     };
     // A product question on WhatsApp gets its catalogue search now, so the model answers in one round instead of two
     // (founder 2026-12-07: ~7 s). Bounded: a slow or failed search just leaves the model to search itself.
     // The query is the message's product words, not the whole sentence (founder 2026-12-08: "just tell me how i can
     // get hp lubricants" matched nothing, because the catalogue search needs every word).
-    const productQuery =
-      whatsapp && looksLikeProductQuery(last) ? productSearchWords(last) || last.slice(0, 120) : null;
+    // A part number or SKU in the message goes to the search as written (it is matched exactly first).
+    const initialQuery = whatsapp ? productQueryOf(last, input.turns) : null;
+    // A code that looks like a personal id ("EXIDE1234A", a grouped tyre code) is a part when the catalogue knows it.
+    const confirmed =
+      whatsapp &&
+      initialQuery === null &&
+      (await confirmedCodes(deps.data, last, ctx).catch(() => [])).length > 0;
+    const productQuery = confirmed ? last.slice(0, 120) : initialQuery;
     const pre = productQuery
       ? await withDeadline(2_500, 'assistant_presearch', () =>
           runTool(deps.data, 'search_products', { query: productQuery }, ctx),
         ).catch(() => null)
       : null;
     input.onStep?.('presearch');
+    // A part nobody matched (WhatsApp): looser searches and a checked website link in code, one narrowing question from the
+    // model, never a flat denial. A second miss on the same part skips the model: the website and the way to a person.
+    const userTexts = input.turns.filter((m) => m.role === 'user').map((m) => m.text);
+    const vehicleItems = await (deps.data.vehicleIndex?.() ?? Promise.resolve([])).catch(() => []);
+    // The thread's facts and part guess are worked out once per message, from a bounded number of recent texts.
+    let threadMemo: ThreadFacts | null = null;
+    const getThread = (): ThreadFacts => (threadMemo ??= threadFacts(userTexts, vehicleItems));
+    let guessMemo: { value: PartGuess | null } | null = null;
+    const threadGuess = (): PartGuess | null =>
+      (guessMemo ??= {
+        value:
+          userTexts
+            .slice(-8)
+            .map((t) => guessPartKind(t.slice(0, 200)))
+            .findLast((g) => g !== null) ?? null,
+      }).value;
+    if (productQuery !== null && !(pre && pre.cards.length > 0)) {
+      const guess = threadGuess();
+      const hint = categoryHintOf(productQuery);
+      const second = isSecondMiss(input.turns);
+      const [near, link] = await Promise.all([
+        second
+          ? Promise.resolve<ProductHit[]>([])
+          : withDeadline(2_500, 'assistant_near', () =>
+              nearMatches(deps.data, ctx, productQuery, guess, hint),
+            ).catch((): ProductHit[] => []),
+        websiteLink(deps.data, ctx, { query: productQuery, guess, categoryHint: hint }).catch(
+          (): WebsiteLink => ({
+            path: '/shop',
+            kind: 'shop',
+          }),
+        ),
+      ]);
+      const v = facts?.vehicles[0];
+      miss = {
+        guess,
+        hint,
+        second,
+        near,
+        link,
+        saved: v ? `${v.make} ${v.model}`.slice(0, 40) : null,
+        facts: getThread(),
+      };
+    }
+    if (miss?.second) {
+      const id = uuidv7();
+      runtime.questions.push({
+        id,
+        kind: 'answer',
+        style,
+        faqId: null,
+        questionMasked: maskForLog(last, [...namesIn(last), facts?.firstName]),
+        answerMasked: null,
+        tools: [],
+        liveData: true,
+        costMicroPaise: 0,
+        model: null,
+        channel: input.channel,
+      });
+      return {
+        ...base,
+        id,
+        model: 'unmatched',
+        kind: 'answer',
+        handoff: false,
+        fixedKey: null,
+        reply: unmatchedSecond(style),
+        unmatched: unmatchedOf(last, miss, 2),
+      };
+    }
+    const missBlock = miss
+      ? `
+${unmatchedContext({
+  guess: miss.guess,
+  nearShown: miss.near.length > 0,
+  savedVehicle: miss.saved,
+  remembered: rememberedOf(miss.facts),
+  missing: nextQuestion(miss.guess, miss.facts, miss.saved),
+})}`
+      : '';
     const preBlock =
       pre && pre.cards.length > 0
         ? `
 catalogue already searched for this message (search_products result; call search_products only for a different query). The app shows these products to the person as a list or a link card: answer in at most two short sentences and do not list the products yourself: ${pre.content}`
         : '';
+    // An oil grade, tyre size or battery size the search answered: show the products, then one question (never "not found").
+    const specLine =
+      pre && pre.cards.length > 0
+        ? specSearchContext(
+            threadGuess(),
+            getThread(),
+            facts?.vehicles[0] ? `${facts.vehicles[0].make} ${facts.vehicles[0].model}`.slice(0, 40) : null,
+          )
+        : null;
     const recent = input.turns.slice(-MODEL_TURNS);
     const turns = recent.slice(
       Math.max(
@@ -328,7 +535,7 @@ catalogue already searched for this message (search_products result; call search
         ? {
             role: 'user',
             content: [
-              { type: 'text', text: context + preBlock },
+              { type: 'text', text: context + preBlock + missBlock + (specLine ? `\n${specLine}` : '') },
               { type: 'text', text: t.text },
             ],
           }
@@ -369,7 +576,66 @@ catalogue already searched for this message (search_products result; call search
               }),
             )
           : null;
-    const reply = page ? page.text : fixedText(style, 'srv_handoff');
+    // Whatever the model wrote, the admin's 1-day PIN list is never printed (founder 2026-12-15).
+    const found = r.cards.length > 0 || (pre?.cards.length ?? 0) > 0;
+    // The model found something related but said it is not the part ("this number is not in the catalogue"): that is a miss
+    // too (eval 2026-12-15): the related products become "these may fit", the words and the website link are the miss's.
+    // A battery or bearing code that only a different product answers is close, not the answer (founder 2026-12-15).
+    const exactCode = ['battery', 'bearing'].includes(threadGuess()?.kind ?? '')
+      ? (threadGuess()?.code ?? null)
+      : null;
+    const compact = (t: string) => t.toUpperCase().replace(/[^A-Z0-9]/gu, '');
+    const shownCards = r.cards.length > 0 ? r.cards : (pre?.cards ?? []);
+    const nearOnly =
+      productQuery !== null &&
+      !marked &&
+      found &&
+      exactCode !== null &&
+      !(r.exact || (pre?.exact ?? false)) &&
+      !shownCards.some((c) => compact(`${c.title} ${c.subtitle ?? ''}`).includes(compact(exactCode)));
+    const denies =
+      productQuery !== null &&
+      !marked &&
+      r.outcome === 'answer' &&
+      (flatDenial(answerText) || admitsMiss(answerText));
+    if (miss === null && (denies || nearOnly)) {
+      const guess = threadGuess();
+      miss = {
+        guess,
+        hint: categoryHintOf(productQuery),
+        second: false,
+        near: [],
+        link: await websiteLink(deps.data, ctx, {
+          query: productQuery,
+          guess,
+          categoryHint: categoryHintOf(productQuery),
+        }).catch((): WebsiteLink => ({ path: '/shop', kind: 'shop' })),
+        saved: facts?.vehicles[0]
+          ? `${facts.vehicles[0].make} ${facts.vehicles[0].model}`.slice(0, 40)
+          : null,
+        facts: getThread(),
+      };
+    }
+    const missed = miss !== null && (!found || denies || nearOnly) && !marked && r.outcome !== 'refused';
+    const nearCards: AssistantCard[] = !missed
+      ? []
+      : (miss?.near.length ?? 0) > 0
+        ? (miss?.near ?? []).map((h) => ({
+            kind: 'product' as const,
+            title: productCardTitle(h.brand, h.name),
+            subtitle: cardSubtitle(h),
+            href: ctx.path(`/shop/${h.slug}`),
+          }))
+        : (r.cards.length > 0 ? r.cards : (pre?.cards ?? [])).slice(0, 3);
+    const missInput = {
+      guess: miss?.guess ?? null,
+      nearShown: nearCards.length > 0,
+      savedVehicle: miss?.saved ?? null,
+      ...(miss ? { facts: miss.facts } : {}),
+    };
+    const guarded = missed ? guardUnmatchedReply(page?.text ?? '', style, missInput) : null;
+    if (guarded) log('info', 'assistant_unmatched_guard', { requestId: input.requestId, mode: guarded.mode });
+    const reply = guarded ? guarded.text : page ? page.text : fixedText(style, 'srv_handoff');
     const names = [...namesIn(last), facts?.firstName];
     const id = uuidv7();
     runtime.questions.push({
@@ -385,7 +651,7 @@ catalogue already searched for this message (search_products result; call search
       model: r.model,
       channel: input.channel,
     });
-    const allCards = r.cards.length > 0 ? r.cards : (pre?.cards ?? []);
+    const allCards = missed ? nearCards : r.cards.length > 0 ? r.cards : (pre?.cards ?? []);
     // Sales mode: a promotion the model searched for itself shows at most three products (founder 2026-12-14); a
     // product question the customer asked directly keeps its full list.
     const cards = input.sales === 'on' && productQuery === null ? allCards.slice(0, 3) : allCards;
@@ -395,20 +661,47 @@ catalogue already searched for this message (search_products result; call search
       page && productQuery !== null && cards.length === 0
         ? categoryLink(categoryOfSearch(productQuery), style, path)
         : null;
+    // The customer's own PIN (or saved one) outside the 1-day list, or a product we order in: a "1 day" in the words is replaced by
+    // that PIN's real answer by the last outgoing check.
+    const onOrder = r.onOrder || (pre?.onOrder ?? false);
+    const knownPin = customerPin(userTexts.join('\n')) ?? facts?.pincode ?? input.pincode ?? null;
+    const oneDayList = (await runtime.settings()).oneDayPincodes;
+    const pinReplacement =
+      knownPin !== null &&
+      (!oneDayList.includes(knownPin) || onOrder) &&
+      hasOneDayClaim(reply) &&
+      deps.data.deliveryFacts
+        ? deliveryReply(
+            style,
+            knownPin,
+            await deps.data.deliveryFacts(knownPin).catch(() => null),
+            oneDayList,
+          ).text
+        : null;
     return {
       ...base,
       id,
       model: r.model,
-      kind: page ? 'answer' : 'handoff',
+      onOrder,
+      pinReplacement,
+      kind: page || missed ? 'answer' : 'handoff',
       // On WhatsApp a support mention inside a real answer is not a hand-off (live 2026-12-07: it paused the AI on
       // the number for 12 hours after a good product answer); only no answer or the model's explicit mark is.
-      handoff: !page || marked || (!whatsapp && mentionsSupport(r.text)),
-      fixedKey: page ? null : 'srv_handoff',
+      handoff: missed ? false : !page || marked || (!whatsapp && mentionsSupport(r.text)),
+      fixedKey: page || missed ? null : 'srv_handoff',
       tools: r.tools,
       // The model answered from the pre-search without calling the tool: those results are the reply's products.
       cards,
       links: [...(category ? [category] : []), ...(page?.links ?? [])],
       reply,
+      ...(missed && miss
+        ? {
+            unmatched: {
+              ...unmatchedOf(last, miss, 1, nearCards.length > 0),
+              guardMode: guarded?.mode ?? 'kept',
+            },
+          }
+        : {}),
       ...(productQuery !== null
         ? { listBrand: namedBrands(last)[0] ?? null, listCategory: categoryOfSearch(productQuery) }
         : {}),
@@ -421,10 +714,121 @@ catalogue already searched for this message (search_products result; call search
         reason: err.reason,
         upstreamStatus: err.upstreamStatus,
       });
+      // A part nobody matched: the miss flow's own fixed words and link, not the generic hand-off (founder 2026-12-15).
+      if (miss) {
+        const cards = miss.near.map((h) => ({
+          kind: 'product' as const,
+          title: productCardTitle(h.brand, h.name),
+          subtitle: cardSubtitle(h),
+          href: path(`/shop/${h.slug}`),
+        }));
+        return {
+          ...base,
+          id: null,
+          model: 'unmatched',
+          kind: 'answer',
+          handoff: false,
+          fixedKey: null,
+          cards,
+          reply: unmatchedFallback(style, {
+            guess: miss.guess,
+            nearShown: cards.length > 0,
+            savedVehicle: miss.saved,
+            facts: miss.facts,
+          }),
+          unmatched: { ...unmatchedOf(last, miss, 1, cards.length > 0), guardMode: 'replaced' },
+        };
+      }
       return handoff('handoff', 'srv_handoff');
     }
     throw err;
   } finally {
     release();
   }
+}
+
+/** What the missed-part plan holds while the reply is made. */
+interface Miss {
+  guess: PartGuess | null;
+  hint: PartGuess['category'] | null;
+  second: boolean;
+  near: ProductHit[];
+  link: WebsiteLink;
+  saved: string | null;
+  facts: ThreadFacts;
+}
+
+/** The codes of a miss (no part number, no words of the customer): the event and the link text read these only. */
+function unmatchedOf(
+  last: string,
+  miss: Miss,
+  attempt: 1 | 2,
+  nearShown = miss.near.length > 0,
+): NonNullable<AnswerResult['unmatched']> {
+  return {
+    kind: miss.guess || partNumberCandidates(last).numbers.length > 0 ? 'number' : 'name',
+    category: miss.guess?.category ?? miss.hint ?? 'none',
+    attempt,
+    nearShown,
+    link: miss.link,
+    guess: miss.guess,
+    savedVehicle: miss.saved,
+    facts: miss.facts,
+    guardMode: 'kept',
+  };
+}
+
+/** What the thread already told us (codes and catalogue names only): the model must not ask it again. */
+function rememberedOf(f: ThreadFacts): string | null {
+  const bits = [
+    f.part ? `part ${f.part}` : '',
+    f.vehicle ? `vehicle ${f.vehicle}` : '',
+    f.position ? `fitted at the ${f.position}` : '',
+    f.engine ? `engine ${f.engine}` : '',
+    f.brand ? `brand ${f.brand}` : '',
+    f.pin ? `PIN ${f.pin}` : '',
+  ].filter((b) => b !== '');
+  return bits.length > 0 ? bits.join('; ') : null;
+}
+
+/** A short follow-up that points back at the earlier part ("aur iska rate?", "Swift ke liye?"); "thanks" does not. */
+const FOLLOW_UP_CUE =
+  /\b(for|ke liye|ka|ki|ke|aur|and|rate|price|cost|kitne|kitna|bhav|daam|iska|iski|iske|isme|wala|wali|same|also)\b|के लिए|और|रेट|दाम|कीमत|इसका|इसकी|कितने|कितना|भाव/iu;
+
+/**
+ * The catalogue search of a WhatsApp message: its own product words or part number, else (a short follow-up such as
+ * "Swift ke liye?" or "aur iska rate?") the earlier product question with the follow-up's words added (founder 2026-12-15:
+ * "remember the conversation"). Null = not a product question.
+ */
+export function productQueryOf(last: string, turns: readonly AnswerTurn[]): string | null {
+  const q = productQueryRaw(normaliseSpoken(last), turns);
+  return q === null ? null : normaliseSpoken(q);
+}
+
+function productQueryRaw(last: string, turns: readonly AnswerTurn[]): string | null {
+  if (looksLikeProductQuery(last))
+    return partNumberCandidates(last).numbers.length > 0
+      ? last.slice(0, 120)
+      : productSearchWords(last) || last.slice(0, 120);
+  if (asksDelivery(last) || last.trim().split(/\s+/u).length > 12 || !FOLLOW_UP_CUE.test(last)) return null;
+  const earlier = turns
+    .slice(0, -1)
+    .filter((m) => m.role === 'user')
+    .slice(-3)
+    .reverse()
+    .find((m) => looksLikeProductQuery(m.text));
+  if (!earlier) return null;
+  const base =
+    partNumberCandidates(earlier.text).numbers.length > 0
+      ? earlier.text.slice(0, 80)
+      : productSearchWords(earlier.text) || earlier.text.slice(0, 80);
+  return `${base} ${last}`.slice(0, 120);
+}
+
+/** The shop category a message's own words point to (bearing, tyre, oil, battery), when it is one we guess for. */
+function categoryHintOf(query: string): PartGuess['category'] | null {
+  const slug = categoryOfSearch(normaliseSpoken(query));
+  return slug === 'bearings' || slug === 'lubricants' || slug === 'tyres' || slug === 'batteries'
+    ? slug
+    : null;
 }

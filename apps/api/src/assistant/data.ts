@@ -1,10 +1,12 @@
 import {
   NotFoundError,
+  assistantDeliveryFacts,
   findNearbyWorkshops,
   findProductsByPartNumbers,
   getCatalogueProduct,
   getPublishedPolicy,
   listCatalogue,
+  listVehicleIndex,
   listMyOrders,
   listMyServiceRequests,
   type Tx,
@@ -13,6 +15,8 @@ import { EMAIL_SUPPORT_PHONE } from '@mechdost/shared/email-layout';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import type { PolicyKey } from '@mechdost/shared/policy';
+import { TtlCache } from '../ttl-cache';
+import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { formatPack } from './pack';
 import { namedBrands, searchSteps } from './search-words';
 import type { AssistantData, PolicyTopic, ProductHit } from './tools';
@@ -68,6 +72,10 @@ function toHit(p: CatalogueItem): ProductHit {
     fitsVehicleTypes: p.vehicleTypes,
     spec: p.specSummary,
     pack: formatPack(p.offer?.netQuantity ?? null),
+    deliveryKind: p.offer?.kind ?? null,
+    leadDays: p.offer?.leadDays ?? null,
+    leadDaysMin: p.offer?.leadDaysMin ?? null,
+    leadDaysMax: p.offer?.leadDaysMax ?? null,
     slug: p.slug,
   };
 }
@@ -77,7 +85,10 @@ function toHit(p: CatalogueItem): ProductHit {
  * and bookings through the same user-scoped queries the account pages use, published policies). Bounded: 5 rows each.
  */
 export function createAssistantData(db: Tx, cityCode: string): AssistantData {
+  // The vehicle models change rarely: one read every 10 minutes per process.
+  const vehicles = new TtlCache<VehicleIndexItem[]>(10 * 60_000, 1);
   return {
+    vehicleIndex: () => vehicles.getOrLoad('all', async () => (await listVehicleIndex(db)).items),
     async searchProducts({ query, vehicle, locale, pincode }) {
       // A chat sentence first as asked, then its product words, then brand + category (founder 2026-12-08: the
       // whole sentence matched nothing). At most 3 queries of 5 rows; the first step with a match wins. When the
@@ -164,9 +175,10 @@ export function createAssistantData(db: Tx, cityCode: string): AssistantData {
         };
       return builtInPolicyText(topic, locale);
     },
-    async productDetail(slug, locale) {
+    deliveryFacts: (pincode) => assistantDeliveryFacts(db, { cityCode, pincode }),
+    async productDetail(slug, locale, pincode) {
       try {
-        const p = await getCatalogueProduct(db, slug, { cityCode, locale });
+        const p = await getCatalogueProduct(db, slug, { cityCode, locale, ...(pincode ? { pincode } : {}) });
         // The cheapest live offer carries the price, MRP, pack and lead time of the same pack.
         const offered = p.variants
           .flatMap((v) => (v.offer ? [{ v, offer: v.offer }] : []))
@@ -181,6 +193,9 @@ export function createAssistantData(db: Tx, cityCode: string): AssistantData {
           spec: p.specSummary,
           photoId: p.photos[0]?.path ?? null,
           leadDays: offered?.offer.leadDays ?? null,
+          deliveryKind: offered?.offer.kind ?? null,
+          leadDaysMin: offered?.offer.leadDaysMin ?? null,
+          leadDaysMax: offered?.offer.leadDaysMax ?? null,
           madeFor: p.compatibility?.trim() ? p.compatibility.trim() : null,
           locale,
         };

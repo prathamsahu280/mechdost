@@ -8,7 +8,7 @@ import {
   waSenderToPhone,
   wantsHumanAgent,
 } from '../src/whatsapp-autoreply';
-import { settingProblem } from '../src/settings';
+import { OPERATIONAL_SETTINGS, isGlobalOnly, settingProblem } from '../src/settings';
 
 describe('WhatsApp auto-reply rules (spec 18 "WhatsApp channel")', () => {
   it('replies only inside the 24-hour customer service window, with a 10-minute margin', () => {
@@ -124,5 +124,39 @@ describe('photo lookup routing (founder 2026-12-14; spec 18 "Photo lookup")', ()
     expect(isPhotoMessage('document', 'application/pdf')).toBe(false);
     expect(classifyInbound('document', null, on('image/webp'))).toBe('photo');
     expect(classifyInbound('document', null, on('application/pdf'))).toBe('media');
+  });
+});
+
+describe('1-day delivery PIN codes and sign-up invite cap settings (founder 2026-12-15)', () => {
+  it('default to the five Raipur PIN codes and three invites, global only', () => {
+    expect(OPERATIONAL_SETTINGS['delivery.one_day_pincodes'].default).toEqual([
+      '492001',
+      '492004',
+      '492006',
+      '492007',
+      '492099',
+    ]);
+    expect(OPERATIONAL_SETTINGS['whatsapp.ai_signup_invites_max'].default).toBe(3);
+    expect(isGlobalOnly('delivery.one_day_pincodes')).toBe(true);
+  });
+  it('validates 6-digit PIN codes, no repeats, at most 20', () => {
+    const key = 'delivery.one_day_pincodes';
+    expect(settingProblem(key, [])).toBeNull();
+    expect(settingProblem(key, ['492001'])).toBeNull();
+    expect(settingProblem(key, ['49200'])).toBe('type');
+    expect(settingProblem(key, ['012345'])).toBe('type');
+    expect(settingProblem(key, [492001])).toBe('type');
+    expect(settingProblem(key, 'x')).toBe('type');
+    expect(settingProblem(key, ['492001', '492001'])).toBe('range');
+    expect(
+      settingProblem(
+        key,
+        Array.from({ length: 21 }, (_, i) => String(492001 + i)),
+      ),
+    ).toBe('range');
+  });
+  it('the invite cap is 0 to 10', () => {
+    expect(settingProblem('whatsapp.ai_signup_invites_max', 3)).toBeNull();
+    expect(settingProblem('whatsapp.ai_signup_invites_max', 11)).toBe('range');
   });
 });

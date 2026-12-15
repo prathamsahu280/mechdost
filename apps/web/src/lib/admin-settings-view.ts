@@ -26,7 +26,8 @@ export type SettingUnit =
   | 'coins'
   | 'requests'
   | 'switch'
-  | 'phones';
+  | 'phones'
+  | 'pincodes';
 
 /**
  * The unit word after a number box (portal namespace). `count` shows no word: a plain number of jobs, tries or items
@@ -46,12 +47,13 @@ export const UNIT_LABEL_KEY = {
   requests: 'api_set_unit_requests',
   bp: 'coins_api_unit_bp',
   coins: 'coins_api_unit_coins',
-} as const satisfies Record<Exclude<SettingUnit, 'switch' | 'phones'>, string | null>;
+} as const satisfies Record<Exclude<SettingUnit, 'switch' | 'phones' | 'pincodes'>, string | null>;
 
 export function settingUnit(key: SettingKey): SettingUnit {
   const spec: SettingSpec = OPERATIONAL_SETTINGS[key];
   if (spec.kind === 'boolean') return 'switch';
   if (spec.kind === 'phones') return 'phones';
+  if (spec.kind === 'pincodes') return 'pincodes';
   if (key.startsWith('api.')) return 'requests';
   if (key.endsWith('_paise')) return 'rupees';
   if (key.endsWith('_minutes') || key.endsWith('_min')) return 'minutes';
@@ -102,6 +104,9 @@ export function fromInput(key: SettingKey, raw: string): InputResult {
   const unit = settingUnit(key);
   let value: SettingValue;
   if (unit === 'switch') value = raw === 'true';
+  else if (unit === 'pincodes')
+    // "492001, 492004" → ['492001', '492004']; commas, semicolons, spaces and new lines all separate.
+    value = raw.split(/[\s,;]+/u).filter((n) => n !== '');
   else if (unit === 'phones')
     // "+91 98765 43210, +919…" → ['+919876543210', …]; spaces inside a number are ignored.
     value = raw

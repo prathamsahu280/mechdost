@@ -135,6 +135,20 @@ describe('settings view', () => {
     expect(settingBounds('quotes.min_units')).toEqual([2, 500]);
   });
 
+  it('edits the 1-day delivery PIN codes as a list of 6-digit codes (founder 2026-12-15)', () => {
+    const key = 'delivery.one_day_pincodes';
+    expect(settingUnit(key)).toBe('pincodes');
+    expect(toInput(key, ['492001', '492004'])).toBe('492001, 492004');
+    expect(fromInput(key, '492001, 492004\n492006')).toEqual({
+      ok: true,
+      value: ['492001', '492004', '492006'],
+    });
+    expect(fromInput(key, '')).toEqual({ ok: true, value: [] });
+    expect(fromInput(key, '49200')).toEqual({ ok: false, problem: 'type' });
+    expect(fromInput(key, '012345')).toEqual({ ok: false, problem: 'type' });
+    expect(fromInput(key, '492001 492001')).toEqual({ ok: false, problem: 'range' });
+  });
+
   it('edits the WhatsApp AI test numbers as a comma-separated phone list (spec 18, 2026-12-06)', () => {
     const key = 'whatsapp.ai_autoreply_test_numbers';
     expect(settingUnit(key)).toBe('phones');
