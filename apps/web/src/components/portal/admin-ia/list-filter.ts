@@ -1,4 +1,37 @@
 /** Pure helpers for the list filter bar (admin IA proposal): which rows to hide for a typed text. */
+
+/** localStorage key prefix of the saved chip flags (`<prefix><pageKey>`); sign-out removes every key with it. */
+export const FILTER_STORAGE_PREFIX = 'md-admin-filters:';
+
+/**
+ * What is saved for a list: the chip flags only, one staff member's preference. The typed search is never saved: it can
+ * be a customer's name or an id, and a shared device must not keep it (security review 2026-12-15).
+ */
+export function storedFilters(state: { flags: readonly string[] }): string {
+  return JSON.stringify({ flags: state.flags });
+}
+
+/** Reads a saved value: only allowed flags; a `query` in an old value is ignored. */
+export function parseStoredFilters(
+  raw: string | null,
+  allowed: readonly string[],
+): { query: string; flags: string[] } {
+  const empty = { query: '', flags: [] as string[] };
+  if (!raw) return empty;
+  try {
+    const v: unknown = JSON.parse(raw);
+    if (typeof v !== 'object' || v === null) return empty;
+    const flags = (v as { flags?: unknown }).flags;
+    return {
+      query: '',
+      flags: Array.isArray(flags)
+        ? flags.filter((f): f is string => typeof f === 'string' && allowed.includes(f))
+        : [],
+    };
+  } catch {
+    return empty;
+  }
+}
 export function matchesFilter(text: string, query: string): boolean {
   const words = query.normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;

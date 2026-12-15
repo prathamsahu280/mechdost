@@ -4,13 +4,14 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
-import { matchesFilter } from './list-filter';
+import { FILTER_STORAGE_PREFIX, matchesFilter, parseStoredFilters, storedFilters } from './list-filter';
 
 /**
  * Real list filters (spec 08 "Admin shell", page anatomy part 2). A page passes the filter dimensions it really has
  * (today: yes/no switches such as "outside the delivery area"), the first few show as chips, the rest sit in a closable
- * "More filters" panel; the typed search matches the text the page gives each row. The state is remembered per page in
- * localStorage (`md-admin-filters:<pageKey>`), shown as removable chips with Clear all and a result count.
+ * "More filters" panel; the typed search matches the text the page gives each row. The chip flags are remembered per page
+ * in localStorage (`md-admin-filters:<pageKey>`, removed at sign-out); the typed search stays in memory for the visit,
+ * never in storage or the URL (it can be a customer's name). Shown as removable chips with Clear all and a result count.
  */
 export interface FlagFilter {
   id: string;
@@ -25,35 +26,18 @@ export interface ListFilterState {
 const EMPTY: ListFilterState = { query: '', flags: [] };
 const VISIBLE = 3;
 
-function load(key: string, allowed: readonly string[]): ListFilterState {
-  try {
-    const raw = window.localStorage.getItem(`md-admin-filters:${key}`);
-    if (!raw) return EMPTY;
-    const v: unknown = JSON.parse(raw);
-    if (typeof v !== 'object' || v === null) return EMPTY;
-    const o = v as { query?: unknown; flags?: unknown };
-    return {
-      query: typeof o.query === 'string' ? o.query.slice(0, 80) : '',
-      flags: Array.isArray(o.flags)
-        ? o.flags.filter((f): f is string => typeof f === 'string' && allowed.includes(f))
-        : [],
-    };
-  } catch {
-    return EMPTY;
-  }
-}
-
 export function useListFilters(pageKey: string, filters: readonly FlagFilter[]) {
   const [state, setState] = useState<ListFilterState>(EMPTY);
   const ids = useMemo(() => filters.map((f) => f.id), [filters]);
   const ready = useRef(false);
   useEffect(() => {
-    setState(load(pageKey, ids));
+    const saved = parseStoredFilters(window.localStorage.getItem(`${FILTER_STORAGE_PREFIX}${pageKey}`), ids);
+    setState((s) => ({ query: s.query, flags: saved.flags }));
     ready.current = true;
   }, [pageKey, ids]);
   useEffect(() => {
     if (!ready.current) return;
-    window.localStorage.setItem(`md-admin-filters:${pageKey}`, JSON.stringify(state));
+    window.localStorage.setItem(`${FILTER_STORAGE_PREFIX}${pageKey}`, storedFilters(state));
   }, [pageKey, state]);
   const setQuery = useCallback((query: string) => {
     setState((s) => ({ ...s, query }));
