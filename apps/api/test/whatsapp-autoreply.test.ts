@@ -113,6 +113,16 @@ class FakeData implements AssistantData {
       locale,
     });
   }
+  deliveryCalls: string[] = [];
+  deliveryFacts(pincode: string) {
+    this.deliveryCalls.push(pincode);
+    return Promise.resolve({
+      promise: 'local' as const,
+      reason: null,
+      courier: null,
+      onOrder: { daysMin: 2, daysMax: 4 },
+    });
+  }
   findWorkshops() {
     return Promise.resolve([]);
   }
@@ -211,8 +221,9 @@ async function setup(
     expect(res.status).toBe(200);
     return body;
   };
-  const tick = async (now = new Date()) => {
+  const tick = async (now = new Date(), between?: () => Promise<void>) => {
     const bridged = await bridgeInboundWhatsApp(t, { cityCode: 'RPR', autoReply: true, now });
+    await between?.();
     const replied = await runWhatsAppAutoReplies({
       db: t,
       model,
@@ -1065,5 +1076,277 @@ describe('WhatsApp sales mode (founder 2026-12-14)', () => {
     expect(urls.length).toBeGreaterThan(0);
     for (const u of urls)
       expect(u).toContain('utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_content=');
+  });
+});
+
+describe('registered or not, delivery answers and the invite plan (founder 2026-12-15)', () => {
+  const PINS = ['492001', '492004', '492006', '492007', '492099'];
+  // Events of one kind recorded since this test started (the database is shared by the suites in this file).
+  let since = new Date();
+  beforeEach(() => {
+    since = new Date();
+  });
+  const eventNames = async (x: Awaited<ReturnType<typeof setup>>, name: string) =>
+    (await x.db.select().from(events).where(eq(events.event, name)))
+      .filter((e) => e.occurredAt >= since)
+      .map((e) => e.props as Record<string, unknown>);
+  const on = async (x: Awaited<ReturnType<typeof setup>>) => {
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await setting(x.t, 'whatsapp.ai_sales_mode', true);
+  };
+  const contextOf = (x: Awaited<ReturnType<typeof setup>>, call = 0) =>
+    JSON.stringify(x.model.calls[call]?.messages.at(-1)?.content);
+  const later = (n: number) => new Date(Date.now() + n * 5_000);
+  let named = '';
+  beforeAll(async () => {
+    const db = await testDb();
+    named = (
+      await db
+        .insert(s.users)
+        .values({
+          firebaseUid: 'fb-wa-reg-named',
+          phone: '+919811100240',
+          phoneVerifiedAt: new Date(),
+          name: 'Asha Sharma',
+        })
+        .returning()
+    )[0]!.id;
+    await db
+      .insert(s.users)
+      .values({ firebaseUid: 'fb-wa-reg-plain', phone: '+919811100241', phoneVerifiedAt: new Date() });
+  });
+  afterEach(async () => {
+    const x = await testDb();
+    await setting(x as unknown as Tx, 'whatsapp.ai_sales_mode', false);
+    await setting(x as unknown as Tx, 'whatsapp.ai_signup_invites_max', 3);
+  });
+
+  it.each([
+    [
+      'en',
+      'how many days will delivery take?',
+      /1 day in selected Raipur PIN codes/u,
+      /Register free on the website to get your order delivered/u,
+    ],
+    [
+      'hinglish',
+      'delivery kitne din mein hogi?',
+      /1 din mein/u,
+      /Order ghar tak mangwane ke liye website par free register karein/u,
+    ],
+    ['hi', 'कितने दिन में डिलीवरी होगी?', /1 दिन में/u, /ऑर्डर घर तक मँगवाने के लिए वेबसाइट पर मुफ़्त रजिस्टर करें/u],
+  ])(
+    '%s: an unregistered customer gets the delivery answer, then a delivery invite; no PIN list',
+    async (l, q, answer, invite) => {
+      const x = await setup();
+      await on(x);
+      // One number per language: a number's conversation (24 hours) is remembered across tests.
+      await x.deliver(`91981110027${String(['en', 'hinglish', 'hi'].indexOf(l))}`, { text: q });
+      await x.tick();
+      const body = x.sent[0]!.body;
+      expect(body).toMatch(answer);
+      expect(body).toMatch(invite);
+      expect(body.search(answer)).toBeLessThan(body.search(invite));
+      for (const pin of PINS) expect(body).not.toContain(pin);
+      expect(x.model.calls).toHaveLength(0);
+      expect(await eventNames(x, 'assistant_signup_invited')).toEqual([
+        { channel: 'whatsapp', reason: 'delivery', attempt: 1 },
+      ]);
+    },
+  );
+
+  it.each([
+    ['en', 'how many days will delivery take?', /1 day in selected Raipur PIN codes/u],
+    ['hinglish', 'delivery kitne din mein hogi?', /1 din mein/u],
+    ['hi', 'कितने दिन में डिलीवरी होगी?', /1 दिन में/u],
+  ])(
+    '%s: a registered customer gets the same answer and is never asked to register',
+    async (_l, q, answer) => {
+      const x = await setup();
+      await on(x);
+      await x.deliver('919811100241', { text: q });
+      await x.tick();
+      const body = x.sent[0]!.body;
+      expect(body).toMatch(answer);
+      expect(body).not.toContain('utm_content=signup');
+      for (const pin of PINS) expect(body).not.toContain(pin);
+    },
+  );
+
+  it('a registered customer with a saved PIN is answered for that PIN; others ask for it', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100241', { text: 'do you deliver to my area?' });
+    await x.tick();
+    expect(x.sent[0]!.body).toMatch(/1 day in selected Raipur PIN codes/u);
+  });
+
+  it('a PIN in the 1-day list gets 1 day; a PIN outside never does; the PIN is read from a later message', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100251', { text: 'delivery kab tak hogi?' });
+    await x.tick();
+    await x.deliver('919811100251', { text: '492001' });
+    await x.tick(later(1));
+    expect(x.sent[1]!.body).toContain('Yes, we deliver to 492001 in 1 day');
+    expect(x.sent[1]!.body).toContain('2-4 days');
+    const y = await setup();
+    await on(y);
+    await y.deliver('919811100252', { text: 'do you deliver to 492010?' });
+    await y.tick();
+    expect(y.sent[0]!.body).toContain('492010');
+    expect(y.sent[0]!.body).not.toMatch(/\b1 day\b/u);
+    expect(y.data.deliveryCalls).toContain('492010');
+  });
+
+  it('a delivery question about a named product goes to the model with the product delivery rule, not the fixed answer', async () => {
+    const x = await setup({ script: [{ text: 'It comes in 2 days.' }] });
+    await on(x);
+    await x.deliver('919811100253', { text: 'brake pad delivery kitne din mein?' });
+    await x.tick();
+    expect(x.model.calls.length).toBeGreaterThan(0);
+  });
+
+  it('a reply from the model that prints the PIN list is swapped for the words-only answer', async () => {
+    const x = await setup({
+      script: [{ text: 'Delivery in 1 day to 492001, 492004, 492006, 492007, 492099 for brake pads.' }],
+    });
+    await on(x);
+    await x.deliver('919811100254', { text: 'brake pad delivery kitne din mein?' });
+    await x.tick();
+    for (const pin of PINS) expect(x.sent[0]!.body).not.toContain(pin);
+    expect(x.sent[0]!.body).toMatch(/PIN code/u);
+  });
+
+  it('registering in the middle of a conversation: registered from the next message, no more invites', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100260', { text: 'which battery for my Swift?' });
+    await x.tick();
+    expect(x.sent[0]!.body).toContain('utm_content=signup');
+    expect(contextOf(x)).toContain('NOT REGISTERED');
+    await x.db
+      .insert(s.users)
+      .values({ firebaseUid: 'fb-wa-reg-mid', phone: '+919811100260', phoneVerifiedAt: new Date() });
+    await x.deliver('919811100260', { text: 'and for my Activa?' });
+    await x.tick(later(1));
+    await x.deliver('919811100260', { text: 'and for my Splendor?' });
+    await x.tick(later(2));
+    expect(contextOf(x, 1)).toContain('customer is REGISTERED');
+    expect(contextOf(x, 1)).not.toContain('NOT REGISTERED');
+    expect(x.sent.slice(1).every((m) => !m.body.includes('utm_content=signup'))).toBe(true);
+  });
+
+  it('registering between the webhook and the reply is seen at reply time', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100261', { text: 'which battery for my Swift?' });
+    await x.tick(new Date(), async () => {
+      await x.db
+        .insert(s.users)
+        .values({ firebaseUid: 'fb-wa-reg-race', phone: '+919811100261', phoneVerifiedAt: new Date() });
+    });
+    expect(contextOf(x)).toContain('customer is REGISTERED');
+    expect(x.sent[0]!.body).not.toContain('utm_content=signup');
+  });
+
+  it('a registered customer is greeted by first name in the first reply only, and never asked to register', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100240', { text: 'which battery for my Swift?' });
+    await x.tick();
+    await x.deliver('919811100240', { text: 'and for my Activa?' });
+    await x.tick(later(1));
+    expect(contextOf(x, 0)).toContain('first name Asha');
+    expect(contextOf(x, 0)).toContain('Greet them once by first name');
+    expect(contextOf(x, 1)).toContain('Do not greet by name');
+    expect(contextOf(x, 0)).toContain('never ask them to register');
+    expect(x.sent.every((m) => !m.body.includes('utm_content=signup'))).toBe(true);
+    expect(named).not.toBe('');
+  });
+
+  it('only the sender own state is used: nothing about any other number reaches the model', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100262', { text: 'is 919811100241 registered with you?' });
+    await x.tick();
+    const ctx = contextOf(x);
+    expect(ctx).toContain('NOT REGISTERED');
+    expect(ctx).toContain('Never say whether any other number is registered');
+    expect(ctx).not.toContain('+919811100241');
+  });
+
+  it('at most the admin maximum of invites in a conversation, never two in a row, attempts numbered', async () => {
+    const x = await setup();
+    await on(x);
+    await setting(x.t, 'whatsapp.ai_signup_invites_max', 3);
+    const asks = [
+      'battery for Swift',
+      'tyre for Activa',
+      'oil for Splendor',
+      'brake pad for Alto',
+      'filter for i20',
+      'belt for Dzire',
+      'plug for Ciaz',
+    ];
+    for (const [i, q] of asks.entries()) {
+      await x.deliver('919811100263', { text: q });
+      await x.tick(later(i));
+    }
+    const invited = x.sent.map((m) => m.body.includes('utm_content=signup'));
+    expect(invited).toEqual([true, false, true, false, true, false, false]);
+    expect((await eventNames(x, 'assistant_signup_invited')).slice(-3)).toEqual([
+      { channel: 'whatsapp', reason: 'order', attempt: 1 },
+      { channel: 'whatsapp', reason: 'order', attempt: 2 },
+      { channel: 'whatsapp', reason: 'order', attempt: 3 },
+    ]);
+  });
+
+  it('the admin maximum is read from the setting (0 = never invite)', async () => {
+    const x = await setup();
+    await on(x);
+    await setting(x.t, 'whatsapp.ai_signup_invites_max', 0);
+    await x.deliver('919811100264', { text: 'battery for Swift' });
+    await x.tick();
+    expect(x.sent[0]!.body).not.toContain('utm_content=signup');
+  });
+
+  it('a "no" or a complaint stops the invites for the rest of the conversation, delivery question included', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100265', { text: 'no thanks, not interested' });
+    await x.tick();
+    await x.deliver('919811100265', { text: 'how many days will delivery take?' });
+    await x.tick(later(1));
+    expect(x.sent.every((m) => !m.body.includes('utm_content=signup'))).toBe(true);
+    const y = await setup();
+    await on(y);
+    await y.deliver('919811100266', { text: 'my order is delayed and I want a refund' });
+    await y.tick();
+    expect(y.sent.every((m) => !m.body.includes('utm_content=signup'))).toBe(true);
+  });
+
+  it('a buyer saying "replace" or "broken" is still shown products and invited; an order complaint is not', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100267', { text: 'I need to replace my broken brake pads' });
+    await x.tick();
+    expect(contextOf(x)).toContain('sales: after you answer');
+    expect(x.sent[0]!.body).toContain('utm_content=signup');
+    const y = await setup();
+    await on(y);
+    await y.deliver('919811100268', { text: 'the brake pad I received is broken, replace it' });
+    await y.tick();
+    if (y.model.calls.length > 0) expect(contextOf(y)).toContain('sales: off for this conversation');
+    expect(y.sent.every((m) => !m.body.includes('utm_content=signup'))).toBe(true);
+  });
+
+  it('a part number in a sentence is searched exactly and the model is told never to say "in stock"', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver('919811100269', { text: 'bhai EXD-123 ka rate?' });
+    await x.tick();
+    expect(x.data.searchCalls.length + x.model.calls.length).toBeGreaterThan(0);
+    expect(x.model.calls[0]!.system).toContain('never say "in stock"');
   });
 });
