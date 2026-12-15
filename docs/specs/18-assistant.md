@@ -448,9 +448,9 @@ coupon, stock or delivery time that no tool returned.
   model made for a promotion is capped to three cards (`answer.ts`); a product question the customer asked directly keeps its list.
 - **Sign-up invite (server-built, never the model).** `sales.ts` `signupLine`: one line from the locale files
   (`assistant.srv_wa_signup`, `_hinglish`, Hindi) with the tagged `/login` link (`/hi/login` in Hindi), appended after the
-  answer. Only when the number matches no account (`job.userId === null`), at most **once per conversation** (the
-  24-hour service window: any earlier reply of the thread that carries `utm_content=signup` means it was sent), never
-  before an answer, and only if it fits the message (1,024 characters for buttons and cards, 1,500 for text).
+  answer. Only when the number matches no account, at most `whatsapp.ai_signup_invites_max` times (default 3) in the 24-hour
+  conversation and never in two replies in a row (2026-12-15: replaces "once per conversation"; see "Part numbers, delivery
+  answers and registered or not"), never before an answer, and only if it fits the message (1,024 characters for buttons and cards, 1,500 for text).
 - **Pause rules** (`packages/shared/src/assistant-sales.ts`, tests `assistant-sales.test.ts`): promotion stops for the
   whole conversation after a "no" or "stop" (English, Hinglish, Hindi), a complaint or anger, or an order, delivery,
   refund, damage or money problem (any earlier customer message of the 24 hours counts). Then the context says
@@ -465,7 +465,7 @@ coupon, stock or delivery time that no tool returned.
   page links, product cards, list/button links, FAQ links, order links and the sign-up link are all tagged; `page` is
   the catch-all (workshops, roadside help). Handles existing query strings and `#hash`, idempotent, fixed codes only
   (no phone, no user id). Cost: about 80 characters per link inside the 1,500-character reply cap.
-- **Events (spec 12):** server `assistant_signup_invited {channel}` and `assistant_products_suggested {channel, count,
+- **Events (spec 12):** server `assistant_signup_invited {channel, reason, attempt}` and `assistant_products_suggested {channel, count,
 slugs}` (public product slugs; never the message or the number), recorded after the reply was sent. Web side: see
   spec 12 "WhatsApp bot attribution".
 - **Tests:** `whatsapp-autoreply.test.ts` ("WhatsApp sales mode": unknown number invite after the answer, once per
@@ -473,6 +473,80 @@ slugs}` (public product slugs; never the message or the number), recorded after 
   and Hinglish "no" / earlier "no" / hand-off / "agent" / switch off, every link tagged), `utm.test.ts`,
   `assistant-sales.test.ts`, `growth.test.ts`, web `first-touch.test.ts`; model eval `pnpm --filter @mechdost/api
 eval:assistant` has 6 sales cases (`--no-sales` runs them without the rule for the before/after comparison).
+
+## Part numbers, delivery answers and registered or not (2026-12-15, founder: "for delivery ask them to like register on the website and also just say that we deliver in 1 day on specific raipur pincodes and also i want the bot to keep context of wether the user is registered or not ... and also build all of it yes")
+
+Builds Phase 1 of `docs/research/whatsapp-part-identification.md` (items A1-A5) and the delivery and registration rules.
+
+**Part numbers and SKUs (A1, A2).** `apps/api/src/assistant/part-numbers.ts` `partNumberCandidates(text)` finds all-digit part
+numbers (bearing "6203", Devanagari digits read) and letter+digit codes or SKUs ("bhai EXD-123 ka rate?") anywhere in a
+message. Cut out first: PIN codes, phone numbers, prices and budgets, years, `MD-`/`SR-`/`REQ-` codes, tyre sizes, oil
+grades, capacities, voltages and pack sizes; a six-digit or year-like number counts only after a part word (bearing,
+number, part, नंबर). `looksLikeProductQuery` (`presearch.ts`) is also true for a candidate, and gained Hinglish part words
+(bearing, pad, clutch, belt, cable, gasket, horn and spellings, plus Devanagari forms). `search_products` tries the exact
+lookup (`matchPartNumbers`, `part_numbers.normalised` and SKU) first, then the word search; a number found nowhere returns
+`part_number_not_in_catalogue` and the model says so plainly. No schema change; the PIN-in-sentence SKU compare in
+`search-sql.ts` is unchanged (the assistant path no longer needs it).
+
+**Availability (A3).** Stock tracking is off (decision 2026-12-10): the tool result carries `availableToOrder` (never
+`orderableNow`), the offer's `delivery` text and no quantity; the rules (cached prompt, tool description) forbid "in stock",
+"out of stock" and counts, and give the Hinglish and Hindi wording. Not in the catalogue: said plainly.
+
+**Sign-up returns to the part (A4).** `signupLink` (`packages/shared/src/assistant-sales.ts`) builds `/login?next=<page>` (or
+`/hi/login?next=/hi/...`) with `utm_content=signup` after it. `next` is only the product page of the one product the reply is
+about, else `/shop` (order, delivery) or `/orders` (track), else none; it must match a short list of our own pages and the
+login page re-checks it with `safeNext` (no open redirect, `/login` itself never). First-touch attribution reads the tags on the
+sign-in page. Tests: shared `assistant-sales.test.ts`, web `signin-landing.test.ts` (link, login page, back on the product,
+en and hi).
+
+**Importers (A5).** Batteries (Exide, Amaron, Tata Green) already write model codes as `mfr` numbers and the tyre importers
+write the sheet's part number when it has one. The lubricant sources (HP, BPCL, Servo) carry no maker product code, so none
+is written; nothing is invented. A part-number sheet import is still a later step.
+
+### Delivery answers
+
+- **Admin setting `delivery.one_day_pincodes`** (new kind `pincodes`: 6-digit PINs, at most 20, no repeats; global; Admin →
+  Settings → Payments and delivery; en and hi label and help). Default: 492001, 492004, 492006, 492007, 492099 (the five
+  PINs with `active` and `served_mode = 'local'` and a parts service today). No code holds the list.
+- **The list is never printed (founder 2026-12-15: "it should just say that in word and not specify").** A plain delivery
+  question ("kitne din mein aayega?", "do you deliver ...", "डिलीवरी कितने दिन में") is answered by code before the FAQ and
+  the model (`delivery.ts`, free, no model call): "We deliver in 1 day in selected Raipur PIN codes for parts our shop has
+  listed; other parts take a little longer, and the product page shows the exact time. Send me your PIN code and I will
+  confirm it for you." (also Hindi and Hinglish). A PIN the customer writes (or sends in the next message, or a saved
+  address PIN of a registered customer) is answered: in the list and served = 1 day for parts our shop has listed, other
+  parts the on-order range (`catalogue.sell_on_order_days_*`); a local PIN outside the list = "we deliver to PIN, the product
+  page shows the days", never 1 day; a courier PIN = its window (`pinDelivery`); not served or unknown PIN = said plainly.
+  `guardPinList` swaps any reply (model text included) that prints two or more of the configured PINs the customer did not
+  write for the words-only answer. A delivery question that names a product goes to the model, which uses the product's own
+  delivery time.
+- **1 day is only true for a real shop offer (`kind: 'shop'`).** Sell-on-order products (about 860 of 1,220 live today) say their
+  own "2-4 days" range even in those PINs. The tool result carries `delivery` ("1 day", "2-4 days") from the offer; the WhatsApp card
+  line (`cardDeliveryLine`): on-order = its range; PIN known = the offer's real days; no PIN and a shop offer = "1-day delivery
+  in selected Raipur PIN codes" in words. `productDetail` takes the customer's PIN and reads the offer for it. The bot never
+  contradicts the site: both read the offer's lead time. (Founder 2026-12-15: "1 day everywhere"; the lead sets the shop's
+  `shop_pincodes.lead_days` to 1 for those PINs; the code reads whatever is stored.)
+- **Unregistered customers asking about delivery** get the answer first, then the invite with the reason `delivery`.
+
+### Registered or not, kept as context
+
+- **Re-checked on every reply.** The webhook bridge resolves the number to a verified account per message and the reply job
+  reads it again (`whatsAppRegisteredUserId`): registering mid-conversation, or between the message and the reply, counts from
+  that reply. Only the sender's own number is looked up; the model is told never to say whether another number is registered.
+- **Registered:** the context says `customer is REGISTERED` (greet once by first name in the first reply, never again), use
+  orders, bookings and vehicles through the tools, link to the product, cart or orders, never ask to register. A registered
+  customer is never invited and gets a delivery answer for the saved address PIN.
+- **Not registered:** `customer: NOT REGISTERED`; the server adds a sign-up line after the answer, with the reason
+  (`order` this part, `delivery`, `track`, `general`) and the `next` page. **Replaces "once per conversation" (2026-12-14):**
+  at most `whatsapp.ai_signup_invites_max` (admin, default 3, 0 = never) in the 24-hour conversation, never in two replies in a row
+  (`inviteTurn`), always after the answer, only if the line fits. Unchanged limits: nothing after a "no"/"stop", a complaint, refund, order
+  or delivery PROBLEM, or in a hand-off. A plain delivery question is not trouble. Words a buyer also uses ("I need to replace my
+  brake pads", "battery kharab ho gayi, nayi batao") are trouble only together with an order word ("the part I received is
+  broken"): `hasTrouble` splits the lists.
+- **Events (spec 12):** `assistant_signup_invited {channel, reason, attempt}`.
+- **Tests:** `assistant-part-numbers`, `assistant-part-lookup`, `assistant-presearch`, `assistant-delivery`, `assistant-card-delivery`,
+  `whatsapp-autoreply` ("registered or not, delivery answers and the invite plan"), shared `assistant-sales`, db `whatsapp-ai`, web
+  `signin-landing`, `admin-api-views`. Model eval `eval:assistant`: 43 cases (part numbers, delivery in three languages, PIN in
+  and out of the list, on-order delivery, registered vs unregistered, registering mid-conversation, decline, complaint).
 
 ## Photo lookup on WhatsApp (2026-12-14, founder: "build it and switch it on and remind me to test it once its done")
 
