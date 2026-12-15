@@ -77,9 +77,12 @@ export default function PriceHistoryPanel({
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
+    // The panel is unmounted on close, so focus goes back to the link that opened it by hand.
+    const opener = document.activeElement;
     if (!d.open) d.showModal();
     return () => {
       if (d.open) d.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, []);
 

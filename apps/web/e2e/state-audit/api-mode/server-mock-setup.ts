@@ -13,7 +13,11 @@ export default async function setup(): Promise<() => Promise<void>> {
   const server: Server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', AUDIT_API_ORIGIN);
     const reply = serverReply(req.method ?? 'GET', url.pathname, url.searchParams);
-    res.writeHead(reply.status, { 'content-type': 'application/json; charset=utf-8' });
+    res.writeHead(reply.status, {
+      'content-type': 'application/json; charset=utf-8',
+      // The page's own script reads the price history of another size from here (a public read).
+      'access-control-allow-origin': '*',
+    });
     res.end(JSON.stringify(reply.body));
   });
   await new Promise<void>((resolve, reject) => {

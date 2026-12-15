@@ -712,6 +712,19 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     if ((await big.count()) === 0) notes.push('no photo to enlarge (none has no viewer)');
     else await big.click();
   }
+  if (c.code === 'API-PDP-PRICE-HISTORY' && c.state.panel === 'open') {
+    // The link exists only where records exist ("none" has no link); "90 days" only where the panel offers it.
+    const link = page.getByRole('button', { name: /^(price history|पुरानी कीमतें)$/i }).first();
+    if ((await link.count()) === 0) notes.push('no price history link (no records: nothing to open)');
+    else {
+      await link.click();
+      if (c.state.range === '90') {
+        const ninety = page.getByRole('dialog').getByRole('button', { name: /^(90 days|90 दिन)$/ });
+        if ((await ninety.count()) === 0) notes.push('no 90-day choice (not enough records)');
+        else await ninety.click();
+      }
+    }
+  }
   if (c.code === 'API-SVC-PHOTOS' && c.state.viewer === 'open') {
     const thumb = main.locator('section[aria-labelledby$="-photos-title"] button').first();
     if ((await thumb.count()) === 0) notes.push('no photo thumbnail');
