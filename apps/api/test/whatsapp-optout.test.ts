@@ -70,7 +70,7 @@ const patch = (p: { headers: Record<string, string> }, body: unknown) =>
     body: JSON.stringify(body),
   });
 
-function batch(messages: { id: string; from: string; text: string }[]) {
+function batch(messages: { id: string; from: string; text: string; at?: number }[]) {
   return JSON.stringify({
     object: 'whatsapp_business_account',
     entry: [
@@ -82,7 +82,7 @@ function batch(messages: { id: string; from: string; text: string }[]) {
               messages: messages.map((m) => ({
                 id: m.id,
                 from: m.from,
-                timestamp: String(Math.floor(Date.now() / 1000)),
+                timestamp: String(m.at ?? Math.floor(Date.now() / 1000)),
                 type: 'text',
                 text: { body: m.text },
               })),
@@ -101,8 +101,8 @@ const deliver = (body: string) =>
     headers: { 'content-type': 'application/json', 'x-hub-signature-256': sign(body) },
   });
 
-async function say(from: string, text: string, id = `wamid.OPT${String((wamid += 1))}`) {
-  expect((await deliver(batch([{ id, from, text }]))).status).toBe(200);
+async function say(from: string, text: string, id = `wamid.OPT${String((wamid += 1))}`, at?: number) {
+  expect((await deliver(batch([{ id, from, text, ...(at === undefined ? {} : { at }) }]))).status).toBe(200);
   return id;
 }
 
@@ -240,7 +240,7 @@ describe('a lone STOP and ordinary sentences', () => {
     expect(rows).toHaveLength(1);
     expect(JSON.stringify(rows)).not.toContain('9844400555');
     await say(from, 'start notifications');
-    expect(await ctx.db.select().from(s.whatsappOptouts)).toHaveLength(0);
+    expect((await ctx.db.select().from(s.whatsappOptouts)).map((r) => r.off)).toEqual([false]);
   });
 });
 
@@ -385,5 +385,43 @@ describe('a failed opt-out is never lost', () => {
     const id = `wamid.OPTNOREPLY${String((wamid += 1))}`;
     expect((await deliver(batch([{ id, from: p.from, text: 'stop notifications' }]))).status).toBe(200);
     expect((await prefs(p)).whatsappUpdates).toBe(false);
+  });
+});
+
+describe('a redelivered older message cannot undo a newer choice', () => {
+  const sec = (ago: number) => Math.floor(Date.now() / 1000) - ago;
+
+  it('stop, then an older "start notifications" delivered late: still off, no confirmation, Meta gets 200', async () => {
+    const p = await person();
+    await say(p.from, 'stop notifications', undefined, sec(5));
+    expect(graph).toHaveLength(1);
+    await say(p.from, 'start notifications', undefined, sec(60));
+    expect((await prefs(p)).whatsappUpdates).toBe(false);
+    expect(graph).toHaveLength(1);
+    // It counts as handled, so Meta stops retrying: its event row exists and a redelivery is a plain duplicate.
+    const id = 'wamid.OPTLATE1';
+    await say(p.from, 'start notifications', id, sec(70));
+    await say(p.from, 'start notifications', id, sec(70));
+    expect(graph).toHaveLength(1);
+    expect(
+      (
+        await ctx.db
+          .select()
+          .from(s.webhookEvents)
+          .where(eq(s.webhookEvents.id, `wa:${id}`))
+      ).length,
+    ).toBe(1);
+  });
+
+  it('website off, then an older WhatsApp start: still off; a start dated in the future is capped and a later start still works', async () => {
+    const p = await person();
+    expect((await patch(p, { whatsappUpdates: false })).status).toBe(200);
+    await say(p.from, 'start notifications', undefined, sec(30));
+    expect((await prefs(p)).whatsappUpdates).toBe(false);
+    expect(graph).toHaveLength(0);
+    await new Promise((r) => setTimeout(r, 1100));
+    await say(p.from, 'start notifications', undefined, sec(0) + 3600);
+    expect((await prefs(p)).whatsappUpdates).toBe(true);
+    expect(graph).toHaveLength(1);
   });
 });

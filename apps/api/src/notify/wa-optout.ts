@@ -1,5 +1,6 @@
 import {
   applyWhatsAppOptMessage,
+  cappedAt,
   recordBareStopTurn,
   recordWebhookEvent,
   type OptResult,
@@ -44,11 +45,18 @@ function keyFor(message: OptMessage, result: OptResult): ReplyKey {
   return result.on ? 'bare' : 'alreadyOff';
 }
 
-/** `duplicate` = Meta delivered this message before: nothing was changed or sent. */
+/**
+ * `duplicate` = Meta delivered this message before: nothing was changed or sent. `stale` = a newer choice already exists (a
+ * redelivered older message): handled, nothing changed, and no confirmation (a late "updates are on" would be false).
+ */
 export async function handleOptMessage(
   deps: OptDeps,
   m: { id: string; from: string; text: string; timestamp: string; message: OptMessage },
-): Promise<'done' | 'duplicate'> {
+): Promise<'done' | 'duplicate' | 'stale'> {
+  const now = (deps.now ?? (() => new Date()))();
+  const seconds = Number(m.timestamp);
+  // Meta's message time, never later than our clock; an unreadable one counts as now.
+  const at = Number.isFinite(seconds) && seconds > 0 ? cappedAt(new Date(seconds * 1000), now) : now;
   const phone = `+${m.from}`;
   const eventId = `wa:${m.id}`;
   const result = await deps.db.transaction(async (tx) => {
@@ -58,9 +66,10 @@ export async function handleOptMessage(
       type: 'optout',
       payload: { type: 'text', kind: m.message, timestamp: m.timestamp },
     });
-    return first ? applyWhatsAppOptMessage(tx, { phone, message: m.message }) : null;
+    return first ? applyWhatsAppOptMessage(tx, { phone, message: m.message, at }) : null;
   });
   if (!result) return 'duplicate';
+  if (result.stale) return 'stale';
   const style = detectReplyStyle(m.text, 'en');
   const reply = optReplyText(style, keyFor(m.message, result));
   let providerId: string | null = null;
@@ -71,7 +80,6 @@ export async function handleOptMessage(
     log('warn', 'wa_optout_reply_failed', { kind: m.message, ...safeError(err) });
   }
   if (m.message !== 'start_notifications' && providerId !== null) {
-    const seconds = Number(m.timestamp);
     try {
       await recordBareStopTurn(deps.db, {
         phone,
@@ -80,8 +88,7 @@ export async function handleOptMessage(
         reply,
         providerId,
         style,
-        inboundAt:
-          Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000) : (deps.now?.() ?? new Date()),
+        inboundAt: at,
       });
     } catch (err) {
       log('warn', 'wa_optout_turn_failed', safeError(err));

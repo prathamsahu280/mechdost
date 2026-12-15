@@ -30,49 +30,77 @@ import { globalFlagSetting } from './settings-admin';
 
 export type OptSource = 'account' | 'whatsapp' | 'signup';
 
-/** Is this number on the opt-out list? Throws `NumberIndexKeyMissing` when no key is configured (callers fail closed). */
+/** Is this number switched off on the list? Throws `NumberIndexKeyMissing` when no key is configured (callers fail closed). */
 export async function numberOptedOut(tx: Tx, phone: string): Promise<boolean> {
   const [row] = await tx
-    .select({ h: whatsappOptouts.numberIndex })
+    .select({ off: whatsappOptouts.off })
     .from(whatsappOptouts)
     .where(eq(whatsappOptouts.numberIndex, numberIndex(phone)))
     .limit(1);
-  return row !== undefined;
-}
-
-/** Writes or clears the number's entry (idempotent). */
-async function setNumberOptOut(tx: Tx, phone: string, off: boolean): Promise<void> {
-  const index = numberIndex(phone);
-  if (off) await tx.insert(whatsappOptouts).values({ numberIndex: index }).onConflictDoNothing();
-  else await tx.delete(whatsappOptouts).where(eq(whatsappOptouts.numberIndex, index));
+  return row?.off === true;
 }
 
 /**
- * Turns the person's WhatsApp updates on or off: the preference row and the entry of their own verified number, in one
- * transaction. Idempotent; the analytics event is written only on a real change of the preference. With no index key
- * configured the preference still changes (the account switch never depends on the key); the number entry cannot be
- * written, and sending fails closed until the key is set.
+ * Ordering of choices (founder security finding 2026-12-15): a choice carries the time it was made, and it is applied only if
+ * it is newer than the stored one, in ONE conditional upsert (no read-then-write). Equal times (Meta's have one-second
+ * precision): off wins. A choice that is not applied is "stale": nothing changes, and the caller sends no confirmation (a late
+ * "updates are on" would be false). A time later than the server clock is capped at the server clock, so a forged or skewed
+ * future time cannot pin a choice above every later one.
  */
-export async function setWhatsAppUpdates(
-  tx: Tx,
-  userId: string,
-  on: boolean,
-  source: OptSource,
-): Promise<{ changed: boolean }> {
-  // Serialise the read-compare-write for one person (two taps, a tap and a WhatsApp message).
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`wa-pref:${userId}`}, 0))`);
-  const before = await whatsAppUpdatesOn(tx, userId);
-  await tx
+export const cappedAt = (at: Date, now: Date = new Date()): Date => (at.getTime() > now.getTime() ? now : at);
+
+/** Writes the number's choice when newer (equal: off wins); true when it was applied. */
+async function applyNumberChoice(tx: Tx, phone: string, off: boolean, at: Date): Promise<boolean> {
+  const index = numberIndex(phone);
+  const rows = await tx
+    .insert(whatsappOptouts)
+    .values({ numberIndex: index, off, decidedAt: at })
+    .onConflictDoUpdate({
+      target: whatsappOptouts.numberIndex,
+      set: { off, decidedAt: at },
+      setWhere: sql`${whatsappOptouts.decidedAt} < excluded.decided_at or (${whatsappOptouts.decidedAt} = excluded.decided_at and excluded.off and not ${whatsappOptouts.off})`,
+    })
+    .returning({ index: whatsappOptouts.numberIndex });
+  return rows.length > 0;
+}
+
+/** Writes the account's WhatsApp choice when newer (equal: off wins); true when it was applied. */
+async function applyPreferenceChoice(tx: Tx, userId: string, on: boolean, at: Date): Promise<boolean> {
+  const rows = await tx
     .insert(notificationPreferences)
-    .values({ userId, channel: 'whatsapp', category: 'transactional', enabled: on })
+    .values({ userId, channel: 'whatsapp', category: 'transactional', enabled: on, decidedAt: at })
     .onConflictDoUpdate({
       target: [
         notificationPreferences.userId,
         notificationPreferences.channel,
         notificationPreferences.category,
       ],
-      set: { enabled: on },
-    });
+      set: { enabled: on, decidedAt: at },
+      setWhere: sql`coalesce(${notificationPreferences.decidedAt}, '-infinity'::timestamptz) < excluded.decided_at or (${notificationPreferences.decidedAt} = excluded.decided_at and not excluded.enabled and ${notificationPreferences.enabled})`,
+    })
+    .returning({ userId: notificationPreferences.userId });
+  return rows.length > 0;
+}
+
+/**
+ * Turns the person's WhatsApp updates on or off: the preference row and the entry of their own verified number, each by the
+ * ordering rule above (`at` = Meta's message time for a WhatsApp message, the server time for the website). `stale` = the
+ * choice was older than the stored one and changed nothing. The analytics event is written only on a real change of the
+ * preference. With no index key configured the preference still changes (the account switch never depends on the key); the
+ * number entry cannot be written, and sending fails closed until the key is set.
+ */
+export async function setWhatsAppUpdates(
+  tx: Tx,
+  userId: string,
+  on: boolean,
+  source: OptSource,
+  at: Date = new Date(),
+): Promise<{ changed: boolean; stale: boolean }> {
+  // Serialise one person's choices (two taps, a tap and a WhatsApp message): keeps `before` honest for the event.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`wa-pref:${userId}`}, 0))`);
+  const before = await whatsAppUpdatesOn(tx, userId);
+  const when = cappedAt(at);
+  if (!(await applyPreferenceChoice(tx, userId, on, when))) return { changed: false, stale: true };
   const [u] = await tx
     .select({ phone: users.phone, verified: users.phoneVerifiedAt })
     .from(users)
@@ -80,7 +108,7 @@ export async function setWhatsAppUpdates(
     .limit(1);
   if (u?.phone && u.verified) {
     try {
-      await setNumberOptOut(tx, u.phone, !on);
+      await applyNumberChoice(tx, u.phone, !on, when);
     } catch (err) {
       if (!(err instanceof NumberIndexKeyMissing)) throw err;
     }
@@ -91,24 +119,52 @@ export async function setWhatsAppUpdates(
       userId,
       props: { channel: 'whatsapp', enabled: on, source },
     });
-  return { changed };
+  return { changed, stale: false };
 }
 
 /**
- * An account has just got a verified number (sign-up, or an existing account getting or changing its number): when that
- * number is on the opt-out list, the account's switch goes off at once and the entry stays. True when it did. Runs on every
- * path that sets `users.phone` (`provision` and `ensureUser`), so an opt-out made before the number belonged to the account
- * is never missed. With no index key configured it cannot know, and does nothing (sending fails closed meanwhile).
+ * An account has just got a verified number (sign-up, or an existing account getting or changing its number): the number's
+ * choice is adopted by the same ordering rule, so the newest of the number's and the account's choices wins and both records
+ * end up equal. True when the number said "off". Runs on every path that sets `users.phone` (`provision` and
+ * `ensureUser`), so an opt-out made before the number belonged to the account is never missed. With no index key
+ * configured it cannot know, and does nothing (sending fails closed meanwhile).
  */
 export async function adoptNumberOptOut(tx: Tx, userId: string, phone: string): Promise<boolean> {
+  let entry: { off: boolean; decidedAt: Date } | undefined;
   try {
-    if (!(await numberOptedOut(tx, phone))) return false;
+    [entry] = await tx
+      .select({ off: whatsappOptouts.off, decidedAt: whatsappOptouts.decidedAt })
+      .from(whatsappOptouts)
+      .where(eq(whatsappOptouts.numberIndex, numberIndex(phone)))
+      .limit(1);
   } catch (err) {
     if (err instanceof NumberIndexKeyMissing) return false;
     throw err;
   }
-  await setWhatsAppUpdates(tx, userId, false, 'signup');
-  return true;
+  if (!entry) return false;
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`wa-pref:${userId}`}, 0))`);
+  const before = await whatsAppUpdatesOn(tx, userId);
+  await applyPreferenceChoice(tx, userId, !entry.off, entry.decidedAt);
+  // Bring the number's entry to the account's newest choice (the account's own choice may be newer than the number's).
+  const [pref] = await tx
+    .select({ enabled: notificationPreferences.enabled, decidedAt: notificationPreferences.decidedAt })
+    .from(notificationPreferences)
+    .where(
+      and(
+        eq(notificationPreferences.userId, userId),
+        eq(notificationPreferences.channel, 'whatsapp'),
+        eq(notificationPreferences.category, 'transactional'),
+      ),
+    )
+    .limit(1);
+  if (pref) await applyNumberChoice(tx, phone, !pref.enabled, pref.decidedAt ?? entry.decidedAt);
+  const after = pref?.enabled ?? true;
+  if (before !== after)
+    await recordServerEvent(tx, 'notification_preference_changed', {
+      userId,
+      props: { channel: 'whatsapp', enabled: after, source: 'signup' },
+    });
+  return entry.off;
 }
 
 export interface OptResult {
@@ -117,44 +173,48 @@ export interface OptResult {
   /** Updates on after this message. */
   on: boolean;
   changed: boolean;
+  /** A newer choice already existed: nothing changed, and no confirmation is sent (it would be false). */
+  stale: boolean;
 }
 
 /**
- * A WhatsApp message from `phone` (E.164): "stop notifications" / "start notifications" / a bare stop word.
- * Only the sender's own number counts: an account is matched by `users.phone` AND a verified phone (the same rule as the
- * support bridge), so nobody can switch another person's updates by naming them. A bare stop word changes nothing and
- * only reports the current state (off when either record says off). "Start" clears both records, "stop" sets both.
- * Called inside the transaction that records the webhook event (a replay does nothing; a failure rolls the event back, so
- * Meta's redelivery applies it exactly once).
+ * A WhatsApp message from `phone` (E.164) made at `at` (Meta's message time): "stop notifications" / "start notifications" /
+ * a bare stop word. Only the sender's own number counts: an account is matched by `users.phone` AND a verified phone (the same
+ * rule as the support bridge), so nobody can switch another person's updates by naming them. A bare stop word changes
+ * nothing and only reports the current state (off when either record says off). Stop and start are ordered by time (see
+ * `cappedAt`); a stale one is reported as `stale`. Called inside the transaction that records the webhook event (a replay does
+ * nothing; a failure rolls the event back, so Meta's redelivery applies it exactly once, in order).
  */
 export async function applyWhatsAppOptMessage(
   tx: Tx,
-  input: { phone: string; message: OptMessage },
+  input: { phone: string; message: OptMessage; at?: Date },
 ): Promise<OptResult> {
   const [user] = await tx
     .select({ id: users.id, verified: users.phoneVerifiedAt })
     .from(users)
     .where(and(eq(users.phone, input.phone), eq(users.status, 'active'), isNull(users.deletedAt)))
     .limit(1);
+  const at = input.at ?? new Date();
   if (user?.verified) {
     if (input.message === 'bare_stop') {
       const on = (await whatsAppUpdatesOn(tx, user.id)) && !(await numberOptedOut(tx, input.phone));
-      return { scope: 'account', on, changed: false };
+      return { scope: 'account', on, changed: false, stale: false };
     }
-    const on = input.message === 'start_notifications';
-    // Both records, even when only one was set: a stale entry or a stale preference is brought into line.
-    const { changed } = await setWhatsAppUpdates(tx, user.id, on, 'whatsapp');
-    return { scope: 'account', on, changed };
+    const want = input.message === 'start_notifications';
+    const { changed, stale } = await setWhatsAppUpdates(tx, user.id, want, 'whatsapp', at);
+    const on = stale ? await whatsAppUpdatesOn(tx, user.id) : want;
+    return { scope: 'account', on, changed, stale };
   }
   const wasOff = await numberOptedOut(tx, input.phone);
-  if (input.message === 'bare_stop') return { scope: 'number', on: !wasOff, changed: false };
+  if (input.message === 'bare_stop') return { scope: 'number', on: !wasOff, changed: false, stale: false };
   const off = input.message === 'stop_notifications';
-  await setNumberOptOut(tx, input.phone, off);
+  const applied = await applyNumberChoice(tx, input.phone, off, cappedAt(at));
+  if (!applied) return { scope: 'number', on: !wasOff, changed: false, stale: true };
   if (wasOff !== off)
     await recordServerEvent(tx, 'notification_preference_changed', {
       props: { channel: 'whatsapp', enabled: !off, source: 'whatsapp' },
     });
-  return { scope: 'number', on: !off, changed: wasOff !== off };
+  return { scope: 'number', on: !off, changed: wasOff !== off, stale: false };
 }
 
 /**

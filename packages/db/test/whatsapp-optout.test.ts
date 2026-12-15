@@ -8,6 +8,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import {
+  adoptNumberOptOut,
   applyWhatsAppOptMessage,
   ensureUser,
   getNoticePreferences,
@@ -108,13 +109,13 @@ describe('one stored value for the website switch and the WhatsApp phrases', () 
     expect(await send({ userId: p.userId, phone: p.phone, locale: 'en' })).toBe(true);
 
     const off = await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications' });
-    expect(off).toEqual({ scope: 'account', on: false, changed: true });
+    expect(off).toMatchObject({ scope: 'account', on: false, changed: true });
     expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(false);
     expect((await prefRow(p.userId))?.enabled).toBe(false);
     expect(await send({ userId: p.userId, phone: p.phone, locale: 'en' })).toBe(false);
 
     const on = await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'start_notifications' });
-    expect(on).toEqual({ scope: 'account', on: true, changed: true });
+    expect(on).toMatchObject({ scope: 'account', on: true, changed: true });
     expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(true);
     expect(await send({ userId: p.userId, phone: p.phone, locale: 'en' })).toBe(true);
   });
@@ -143,7 +144,7 @@ describe('one stored value for the website switch and the WhatsApp phrases', () 
     const p = await person();
     await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications' });
     const again = await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications' });
-    expect(again).toEqual({ scope: 'account', on: false, changed: false });
+    expect(again).toMatchObject({ scope: 'account', on: false, changed: false });
     await setNoticePreferences(t(), p.userId, { whatsappUpdates: true }, 'v1');
     const e = (await events('notification_preference_changed', p.userId)).rows.map((r) => r.props);
     expect(e).toEqual([
@@ -154,7 +155,7 @@ describe('one stored value for the website switch and the WhatsApp phrases', () 
 
   it('a bare stop word changes nothing and reports the state', async () => {
     const p = await person();
-    expect(await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'bare_stop' })).toEqual({
+    expect(await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'bare_stop' })).toMatchObject({
       scope: 'account',
       on: true,
       changed: false,
@@ -176,7 +177,7 @@ describe('a number with no account', () => {
   const phone = '+919720099001';
   it('keeps only a digest; queueWhatsApp skips it; start clears it', async () => {
     const r = await applyWhatsAppOptMessage(t(), { phone, message: 'stop_notifications' });
-    expect(r).toEqual({ scope: 'number', on: false, changed: true });
+    expect(r).toMatchObject({ scope: 'number', on: false, changed: true });
     const rows = await db.select().from(s.whatsappOptouts);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.numberIndex).toBe(numberIndex(phone));
@@ -489,7 +490,13 @@ describe('every path that gives an account a number, and the number as the last 
     expect(await numberOptedOut(t(), p.phone)).toBe(false);
     expect((await prefRow(p.userId))?.enabled).toBe(true);
     // A stale entry with the preference already on is cleared by START too (the reply says it is on, so it must be).
-    await db.insert(s.whatsappOptouts).values({ numberIndex: numberIndex(p.phone) });
+    await db
+      .insert(s.whatsappOptouts)
+      .values({ numberIndex: numberIndex(p.phone), off: true, decidedAt: new Date(Date.now() - 1000) })
+      .onConflictDoUpdate({
+        target: s.whatsappOptouts.numberIndex,
+        set: { off: true, decidedAt: new Date(Date.now() - 1000) },
+      });
     const r = await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'start_notifications' });
     expect(r.on).toBe(true);
     expect(await numberOptedOut(t(), p.phone)).toBe(false);
@@ -531,5 +538,134 @@ describe('every path that gives an account a number, and the number as the last 
     } finally {
       configureNumberIndex(TEST_KEYRING);
     }
+  });
+});
+
+describe('ordering: a late or redelivered message can never undo a newer choice', () => {
+  const at = (secondsAgo: number) => new Date(Date.now() - secondsAgo * 1000);
+  const say = (phone: string, message: 'stop_notifications' | 'start_notifications', when: Date) =>
+    applyWhatsAppOptMessage(t(), { phone, message, at: when });
+
+  it('stop, then an older start redelivered late: still off, stale, no event', async () => {
+    const p = await person();
+    expect((await say(p.phone, 'stop_notifications', at(10))).stale).toBe(false);
+    const late = await say(p.phone, 'start_notifications', at(60));
+    expect(late).toMatchObject({ stale: true, on: false, changed: false });
+    expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(false);
+    expect(await numberOptedOut(t(), p.phone)).toBe(true);
+    expect((await events('notification_preference_changed', p.userId)).rows).toHaveLength(1);
+  });
+
+  it('start, then an older stop redelivered late: still on', async () => {
+    const p = await person();
+    await say(p.phone, 'stop_notifications', at(100));
+    await say(p.phone, 'start_notifications', at(10));
+    const late = await say(p.phone, 'stop_notifications', at(50));
+    expect(late).toMatchObject({ stale: true, on: true });
+    expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(true);
+    expect(await numberOptedOut(t(), p.phone)).toBe(false);
+  });
+
+  it('website off now, then an older WhatsApp start: still off', async () => {
+    const p = await person();
+    await setNoticePreferences(t(), p.userId, { whatsappUpdates: false }, 'v1');
+    const late = await say(p.phone, 'start_notifications', at(30));
+    expect(late.stale).toBe(true);
+    expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(false);
+    // A start made after the website choice does apply.
+    await new Promise((r) => setTimeout(r, 5));
+    expect((await say(p.phone, 'start_notifications', new Date())).stale).toBe(false);
+    expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(true);
+  });
+
+  it('two choices in the same second: off wins, in either order', async () => {
+    const when = new Date(Math.floor((Date.now() - 20_000) / 1000) * 1000);
+    const a = await person();
+    await say(a.phone, 'stop_notifications', when);
+    expect((await say(a.phone, 'start_notifications', when)).stale).toBe(true);
+    expect((await getNoticePreferences(t(), a.userId)).whatsappUpdates).toBe(false);
+    const b = await person();
+    await say(b.phone, 'start_notifications', when);
+    expect((await say(b.phone, 'stop_notifications', when)).stale).toBe(false);
+    expect((await getNoticePreferences(t(), b.userId)).whatsappUpdates).toBe(false);
+  });
+
+  it('a time in the future is capped at the server clock and cannot pin the choice', async () => {
+    const p = await person();
+    const hour = new Date(Date.now() + 3_600_000);
+    await say(p.phone, 'stop_notifications', hour);
+    const [row] = await db
+      .select()
+      .from(s.notificationPreferences)
+      .where(eq(s.notificationPreferences.userId, p.userId));
+    expect(row!.decidedAt!.getTime()).toBeLessThanOrEqual(Date.now());
+    await new Promise((r) => setTimeout(r, 5));
+    // A later honest start (and a future-dated one too) still wins.
+    expect((await say(p.phone, 'start_notifications', new Date())).stale).toBe(false);
+    expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(true);
+  });
+
+  it('the same message twice: the second is stale and changes nothing', async () => {
+    const p = await person();
+    const when = at(5);
+    expect((await say(p.phone, 'stop_notifications', when)).changed).toBe(true);
+    expect(await say(p.phone, 'stop_notifications', when)).toMatchObject({ stale: true, changed: false });
+    expect((await events('notification_preference_changed', p.userId)).rows).toHaveLength(1);
+  });
+
+  it('two at once (same second) end off whichever runs first; and a number with no account orders the same way', async () => {
+    const when = at(15);
+    for (const order of [0, 1]) {
+      const p = await person();
+      const calls = [
+        () => say(p.phone, 'stop_notifications', when),
+        () => say(p.phone, 'start_notifications', when),
+      ];
+      await Promise.all((order === 0 ? calls : [...calls].reverse()).map((f) => f()));
+      expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(false);
+    }
+    const phone = '+919740033001';
+    await say(phone, 'stop_notifications', at(5));
+    expect((await say(phone, 'start_notifications', at(30))).stale).toBe(true);
+    expect(await numberOptedOut(t(), phone)).toBe(true);
+    expect((await say(phone, 'start_notifications', at(1))).stale).toBe(false);
+    expect(await numberOptedOut(t(), phone)).toBe(false);
+    expect((await say(phone, 'stop_notifications', at(20))).stale).toBe(true);
+    expect(await numberOptedOut(t(), phone)).toBe(false);
+  });
+
+  it("adopting a number's choice follows the same rule: the newest of the number and the account wins, both end equal", async () => {
+    // The number said stop yesterday-ish; the account switched on after that: the account stays on and the entry flips on.
+    const phone1 = '+919740033002';
+    await say(phone1, 'stop_notifications', at(100));
+    const [a] = await db.insert(s.users).values({ firebaseUid: 'fb-adopt-new', phone: null }).returning();
+    await db.insert(s.notificationPreferences).values({
+      userId: a!.id,
+      channel: 'whatsapp',
+      category: 'transactional',
+      enabled: true,
+      decidedAt: at(10),
+    });
+    await db.update(s.users).set({ phone: phone1, phoneVerifiedAt: new Date() }).where(eq(s.users.id, a!.id));
+    expect(await adoptNumberOptOut(t(), a!.id, phone1)).toBe(true);
+    expect((await getNoticePreferences(t(), a!.id)).whatsappUpdates).toBe(true);
+    expect(await numberOptedOut(t(), phone1)).toBe(false);
+    // The number's stop is newer than the account's old choice: the account goes off.
+    const phone2 = '+919740033003';
+    await say(phone2, 'stop_notifications', at(5));
+    const [b] = await db
+      .insert(s.users)
+      .values({ firebaseUid: 'fb-adopt-old', phone: phone2, phoneVerifiedAt: new Date() })
+      .returning();
+    await db.insert(s.notificationPreferences).values({
+      userId: b!.id,
+      channel: 'whatsapp',
+      category: 'transactional',
+      enabled: true,
+      decidedAt: at(500),
+    });
+    await adoptNumberOptOut(t(), b!.id, phone2);
+    expect((await getNoticePreferences(t(), b!.id)).whatsappUpdates).toBe(false);
+    expect(await numberOptedOut(t(), phone2)).toBe(true);
   });
 });
