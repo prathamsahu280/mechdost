@@ -5,6 +5,7 @@ import { productLd } from '../src/lib/structured-data';
 import {
   apiCard,
   apiProduct,
+  CATALOGUE_REVALIDATE_S,
   fetchCatalogueCategories,
   fetchCataloguePage,
   fetchCatalogueProduct,
@@ -116,7 +117,7 @@ describe('catalogue API source (plan 2026-11-10 task 3)', () => {
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit & {
       next?: { revalidate: number; tags: string[] };
     };
-    expect(init.next).toEqual({ revalidate: 60, tags: ['catalogue'] });
+    expect(init.next).toEqual({ revalidate: CATALOGUE_REVALIDATE_S, tags: ['catalogue'] });
     expect(init.signal).toBeInstanceOf(AbortSignal);
 
     fetchMock.mockResolvedValue(json(product));
@@ -124,7 +125,10 @@ describe('catalogue API source (plan 2026-11-10 task 3)', () => {
     const productInit = fetchMock.mock.calls[1]?.[1] as RequestInit & {
       next?: { revalidate: number; tags: string[] };
     };
-    expect(productInit.next).toEqual({ revalidate: 60, tags: ['catalogue', `product:${card.slug}`] });
+    expect(productInit.next).toEqual({
+      revalidate: CATALOGUE_REVALIDATE_S,
+      tags: ['catalogue', `product:${card.slug}`],
+    });
   });
 
   it('404 → null', async () => {

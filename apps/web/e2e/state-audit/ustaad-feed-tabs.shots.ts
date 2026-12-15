@@ -10,7 +10,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { buildCases, type AuditCase } from './cases.ts';
 import { apiHooks } from './api-mode/hooks.ts';
-import { AUDIT_API_ORIGIN } from './api-mode/session.ts';
 import { ustaadFeedMocks } from './api-mode/ustaad-social-fixtures.ts';
 import { localised, seedFor, settle } from './harness.ts';
 

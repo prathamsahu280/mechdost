@@ -1,6 +1,8 @@
-## 2026-12-16 - Home feed tabs + idle catalogue reads (builder branch worktree-agent-a81f40b415ba15773; not pushed)
+## 2026-12-16 - Home feed tabs, idle catalogue reads, burst of list reads (builder branch worktree-agent-a81f40b415ba15773; not pushed)
 
-- **Resumed from 320ac4f23.** Added: My network tabs and Top Ustaads filters switch in place (same pattern), staff-reader cookie moved to `signed-in-hint.ts` and cleared at sign-in/sign-out, staff-menu e2e, `/api/health` review (release.sh still renders `/` before a switch), CLAUDE.md `ops:purge-cache`, learnings. Verification status is in the final report of this task; check `git log` for the last commit.
+- **Done and verified:** Home For you / Following, My network tabs and Top Ustaads filters swap in place (Playwright `ustaad-feed-tabs.shots.ts`, 32 tests incl. staff menu and prefetch, all green at 390/768/1024x700/1440x700/1918); root cause of the staff menu flipping was the local refusal of `GET /ustaad/me`; `md-ustaad-reader` cookie (spec 23 § 5.1); idle catalogue reads (spec 16); intent prefetch and the heavy-read limit (spec 16 "Burst of list reads"). Gates: turbo lint + typecheck exit 0; web vitest 4144 pass + 3 fixed and re-run; api suites 74 pass + heavy-reads; hindi-coverage 10 pass; ustaad-shell pass; JS budget exit 0 (checkout 178.4 KB gz).
+- **Not green, not mine to verify:** `e2e/ustaad-ce.spec.ts` and `e2e/ustaad-d.spec.ts` fail 18 tests in the demo build (copy drift such as "Saved posts" vs "Saved", Q&A fixture text); they are not in CI and were not compared with the base commit.
+- **Open:** EXPLAIN ANALYZE of the list query (production database not reachable through the Supabase tool; proposal in spec 16), query rewrite and index check are proposals only, no migration.
 
 ## 2026-12-15 - earlier notes of this task
 

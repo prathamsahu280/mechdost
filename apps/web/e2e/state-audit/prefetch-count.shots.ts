@@ -36,11 +36,11 @@ for (const [width, height] of [
     test(`one visit plus six scrolls makes under ${String(LIMIT)} _rsc requests`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       const seen = await visit(page);
-      console.log(
-        `prefetch-count ${String(width)}: ${String(seen.length)} _rsc requests`,
-        JSON.stringify(seen.slice(0, 40)),
-      );
-      expect(seen.length).toBeLessThan(LIMIT);
+      // The numbers are the point of this test: they go in the report, so print them as the failure message too.
+      expect(
+        seen.length,
+        `${String(width)}: ${String(seen.length)} _rsc requests: ${JSON.stringify(seen.slice(0, 40))}`,
+      ).toBeLessThan(LIMIT);
     });
 
     test('hovering a product card still prefetches its page', async ({ page }) => {

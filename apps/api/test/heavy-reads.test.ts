@@ -166,11 +166,11 @@ describe('the catalogue list route', () => {
       .insert(schema.cities)
       .values({ stateId: state!.id, code: 'RPR', slug: 'raipur', name: 'Raipur', status: 'live' });
     const lists = Array.from({ length: 30 }, (_, i) =>
-      app.request(`/v1/catalogue/products?q=battery${String(i)}&limit=12`),
+      Promise.resolve(app.request(`/v1/catalogue/products?q=battery${String(i)}&limit=12`)),
     );
     const [simple, ready] = await Promise.all([
-      app.request('/v1/catalogue/categories'),
-      app.request('/ready'),
+      Promise.resolve(app.request('/v1/catalogue/categories')),
+      Promise.resolve(app.request('/ready')),
     ]);
     const answers = await Promise.all(lists);
     expect(simple.status).toBe(200);

@@ -37,6 +37,7 @@ describe('Home feed like the approved prototype', () => {
       page.indexOf('<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">'),
     );
     expect(row.indexOf('id="ustaad-feed"')).toBeGreaterThan(0);
-    expect(row.indexOf("<nav aria-label={t('feedTitle')}>")).toBeGreaterThan(row.indexOf('id="ustaad-feed"'));
+    // The switch is the `HomeTabs` client component (it swaps the feed in place); it still sits after the heading, in the row.
+    expect(row.indexOf('<HomeTabs')).toBeGreaterThan(row.indexOf('id="ustaad-feed"'));
   });
 });

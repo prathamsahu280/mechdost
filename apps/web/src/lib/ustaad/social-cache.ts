@@ -7,7 +7,10 @@
  * Each entry is one stable `{ state: 'ok', data }` object, so a screen that reads it on every render gets the same
  * reference until the answer changes (effects keyed on it do not loop).
  */
-type Remembered = { state: 'ok'; data: unknown };
+interface Remembered {
+  state: 'ok';
+  data: unknown;
+}
 const last = new Map<string, Remembered>();
 
 const slot = (locale: string, key: string) => `${locale}:${key}`;
