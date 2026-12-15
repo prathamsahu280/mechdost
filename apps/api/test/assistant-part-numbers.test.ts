@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { partNumberCandidates } from '../src/assistant/part-numbers';
+import { readFileSync } from 'node:fs';
+import { partNumberCandidates, stripPersonalIds } from '../src/assistant/part-numbers';
 
 const nums = (t: string) => partNumberCandidates(t).numbers;
 
@@ -62,6 +63,14 @@ describe('part number candidates in a message (founder 2026-12-15, Phase 1 A1)',
     ['an email', 'rahul.sharma1990@gmail.com'],
     ['a UPI id', 'rahul1234@okaxis'],
     ['a UPI id with a phone', '9876543210@ybl'],
+    ['a PAN', 'ABCDE1234F'],
+    ['a PAN in a sentence', 'my pan is ABCDE1234F ok'],
+    ['an IFSC', 'SBIN0001234'],
+    ['an IFSC in a sentence', 'ifsc HDFC0004567 bhejo'],
+    ['a driving licence', 'CG04 20110012345'],
+    ['a dashed driving licence', 'CG-04-2011-0012345'],
+    ['a phone glued to letters', 'tel9876543210'],
+    ['a phone glued after letters and +91', 'call+919876543210 now'],
   ])('does not mistake %s for a part number', (_name, text) => {
     expect(partNumberCandidates(text)).toEqual({ numbers: [], skus: [] });
   });
@@ -75,5 +84,50 @@ describe('part number candidates in a message (founder 2026-12-15, Phase 1 A1)',
     const many = Array.from({ length: 30 }, (_, i) => `AB${String(1000 + i)}`).join(' ');
     expect(partNumberCandidates(many).numbers.length).toBeLessThanOrEqual(4);
     expect(partNumberCandidates('x'.repeat(5000)).numbers).toEqual([]);
+  });
+});
+
+describe('real part numbers and SKUs are never blocked by the personal-id patterns (security review 2026-12-15)', () => {
+  const demo = JSON.parse(
+    readFileSync(new URL('../../../packages/db/seed/raipur-demo.json', import.meta.url), 'utf8'),
+  ) as unknown;
+  const skus: string[] = [];
+  const walk = (o: unknown): void => {
+    if (Array.isArray(o)) o.forEach(walk);
+    else if (o && typeof o === 'object')
+      for (const [k, v] of Object.entries(o)) {
+        if (k.toLowerCase() === 'sku' && typeof v === 'string') skus.push(v);
+        else walk(v);
+      }
+  };
+  walk(demo);
+
+  it('reads the seed catalogue SKUs', () => {
+    expect(skus.length).toBeGreaterThan(20);
+  });
+  it.each(skus)('seed SKU %s is untouched', (sku) => {
+    expect(stripPersonalIds(sku).trim()).toBe(sku);
+  });
+  it.each([
+    'XLTZ4A',
+    'XLTZ5',
+    'MF40B20L',
+    '40B20L',
+    '55D23L',
+    'ML38B20L',
+    'DIN55',
+    'NS40ZL',
+    '04465-0K290',
+    '6203-2RS',
+    '6205ZZ',
+    '90/90-17',
+    'EXD-123',
+    'HPL-MILCY-10W30-1L',
+    'AMR-PRT-88',
+    'BRG-6301-2RS',
+    'PD-5000-25',
+    'GP-1234',
+  ])('catalogue-style code %s still passes', (code) => {
+    expect(stripPersonalIds(code).trim()).toBe(code);
   });
 });

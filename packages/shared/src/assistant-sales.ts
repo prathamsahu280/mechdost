@@ -15,15 +15,16 @@ const DECLINE =
 
 /** A complaint, anger or an order / delivery / money problem: a support matter, never a sales moment. */
 const TROUBLE =
-  /\b(refund\w*|complain\w*|angry|worst|terrible|useless|fraud\w*|scam\w*|cheat\w*|pathetic|disgusting|harass\w*|not (yet )?(delivered|received|arrived)|didn'?t (get|receive)|did not (get|receive)|still waiting|delay(ed)?|damaged?|faulty|defective|wrong (part|item|product|size)|cancel\w*|where is my|my order|my booking|order status|shikayat|bakwas|bekar|dhokha|dhoka|wapas|mera order|meri booking|abhi tak (nahi|nhi)|nahi mila|nahi aaya)\b|शिकायत|रिफंड|रिफ़ंड|धोखा|बकवास|बेकार|पैसे वापस|नाराज़|नाराज|देरी|मेरा ऑर्डर|नहीं मिला|नहीं आया|कैंसल/iu;
+  /\b(refund\w*|complain\w*|angry|worst|terrible|useless|fraud\w*|scam\w*|cheat\w*|pathetic|disgusting|harass\w*|not (yet )?(delivered|received|arrived)|didn'?t (get|receive)|did not (get|receive)|still waiting|delay(ed)?|damaged?|faulty|defective|wrong (part|item|product|size|one)|dead on arrival|(?:tuta|toota|tooti|tuti|phata)\s+(?:hua|hui)|cancel\w*|where is my|my order|my booking|order status|shikayat|bakwas|bekar|dhokha|dhoka|wapas|mera order|meri booking|abhi tak (nahi|nhi)|nahi mila|nahi aaya)\b|शिकायत|रिफंड|रिफ़ंड|धोखा|बकवास|बेकार|पैसे वापस|नाराज़|नाराज|देरी|मेरा ऑर्डर|नहीं मिला|नहीं आया|कैंसल/iu;
 
 /**
  * Words a buyer uses too ("I need to replace my brake pads", "battery kharab ho gayi, nayi batao", founder 2026-12-15):
  * trouble only when the message is also about something MechDost sent or an order (`ORDER_CONTEXT`).
  */
-const CONDITION = /\b(replace\w*|broken|galat|kharab|toota|tooti)\b|खराब|ख़राब|गलत|टूटा|टूटी/iu;
+const CONDITION =
+  /\b(replace\w*|broken|dead|galat|kharab|toota|tooti|not\s+working|stopped\s+working|nahi\s+chal(?:a|ta|ti))\b|खराब|ख़राब|गलत|टूटा|टूटी|काम\s+नहीं/iu;
 const ORDER_CONTEXT =
-  /\b(order\w*|received|receive|delivered|delivery|arrived|sent|send|shipped|you (gave|sent)|mila|mili|aaya|aayi|aaye|diya|bheja|bheji)\b|ऑर्डर|मिला|मिली|आया|आई|भेजा|भेजी|दिया/iu;
+  /\b(order\w*|received|receive|delivered|delivery|arrived|sent|send|shipped|got|you (gave|sent)|mila|mili|aaya|aayi|aaye|diya|bheja|bheji|nikla|nikli|nikle)\b|ऑर्डर|मिला|मिली|आया|आई|भेजा|भेजी|दिया|निकला|निकली|निकले/iu;
 
 /** The customer said no, or asked to stop. */
 export const declinesSales = (text: string): boolean => DECLINE.test(text);
@@ -71,7 +72,29 @@ const RETURN_PAGE =
  * anything else signs up plainly. Keeps the `/hi` locale and adds `utm_content=signup` after `next`, so first-touch
  * attribution reads the tags on the sign-in page itself.
  */
-export function signupLink(origin: string, locale: 'en' | 'hi', next: string | null): string {
+/** A shop search that is too long for `RETURN_PAGE` cut at a word boundary, else the shop itself: never lost, never home. */
+function fitShopSearch(next: string): string {
+  const m = /^((?:\/hi)?\/shop)\?q=(.*)$/su.exec(next);
+  if (!m) return next;
+  const [, base = '/shop', raw = ''] = m;
+  let words: string[];
+  try {
+    words = decodeURIComponent(raw)
+      .split(/\s+/u)
+      .filter((w) => w !== '');
+  } catch {
+    return base;
+  }
+  while (words.length > 0) {
+    const candidate = `${base}?q=${encodeURIComponent(words.join(' '))}`;
+    if (RETURN_PAGE.test(candidate)) return candidate;
+    words.pop();
+  }
+  return base;
+}
+
+export function signupLink(origin: string, locale: 'en' | 'hi', wanted: string | null): string {
+  const next = wanted !== null && /^(?:\/hi)?\/shop\?q=/u.test(wanted) ? fitShopSearch(wanted) : wanted;
   const base = `${origin.replace(/\/+$/u, '')}${locale === 'hi' ? '/hi' : ''}/login`;
   const ok = next !== null && RETURN_PAGE.test(next) && (locale === 'hi') === next.startsWith('/hi/');
   return tagBotUrl(ok && next ? `${base}?next=${encodeURIComponent(next)}` : base, 'signup');

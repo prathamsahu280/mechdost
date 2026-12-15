@@ -467,7 +467,12 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     outgoing.hasProducts = productListRows(r.cards).length > 0 || r.cards.length > 0;
     if (r.unmatched) {
       const u = r.unmatched;
-      outgoing.unmatched = { guess: u.guess, nearShown: u.nearShown, savedVehicle: u.savedVehicle };
+      outgoing.unmatched = {
+        guess: u.guess,
+        nearShown: u.nearShown,
+        savedVehicle: u.savedVehicle,
+        facts: u.facts,
+      };
       const locale = style === 'hi' ? 'hi' : job.language;
       const lines = [unmatchedLinkLine(style, taggedWebsiteUrl(deps.siteOrigin, locale, u.link))];
       let invited = false;

@@ -649,6 +649,8 @@
     "srv_wa_unmatched_q_battery_hinglish": "Kaunsi gaadi aur model ke liye chahiye?",
     "srv_wa_unmatched_q_generic_hinglish": "Kaunsi gaadi aur model ke liye chahiye? Label ki photo bhi madad karegi.",
     "srv_wa_unmatched_q_saved_hinglish": "Kya ye aapki {vehicle} ke liye hai?",
+    "srv_wa_unmatched_q_part": "Which part is it? A photo of the label also helps.",
+    "srv_wa_unmatched_q_part_hinglish": "Kaunsa part chahiye? Label ki photo bhi madad karegi.",
     "srv_wa_unmatched_second_hinglish": "Ye mujhe abhi bhi nahi mila. Website par poori range hai, wahan search kar sakte hain.",
     "srv_wa_unmatched_agent_hinglish": "Ya kisi insaan se baat ke liye \"agent\" likhein.",
     "srv_wa_unmatched_link_hinglish": "Website par aur options: {link}",

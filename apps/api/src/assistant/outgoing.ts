@@ -3,6 +3,7 @@ import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import { deliveryReply } from './delivery';
 import type { PartGuess } from './part-kind';
+import type { ThreadFacts } from './thread-facts';
 import { claimsPart, flatDenial, unmatchedFallback } from './unmatched';
 
 /**
@@ -24,7 +25,12 @@ export interface OutgoingContext {
   /** The reply carries real products (cards or a list), so a "found" line is true. */
   hasProducts: boolean;
   /** Set when the message is about a part nobody matched: the codes the fixed fallback needs. */
-  unmatched: { guess: PartGuess | null; nearShown: boolean; savedVehicle: string | null } | null;
+  unmatched: {
+    guess: PartGuess | null;
+    nearShown: boolean;
+    savedVehicle: string | null;
+    facts?: ThreadFacts;
+  } | null;
 }
 
 const DEVANAGARI_DIGITS = '०१२३४५६७८९';

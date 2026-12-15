@@ -1,0 +1,196 @@
+import { scoreIndexItem, type VehicleIndexItem } from '@mechdost/shared/vehicle-index';
+import { pincodeIn } from './delivery';
+import { normaliseSpoken, type PartGuess } from './part-kind';
+import { partNumberCandidates } from './part-numbers';
+import { productWordsIn } from './presearch';
+import { namedBrands } from './search-words';
+
+/**
+ * What the customer has already told us in this conversation, kept in code (founder 2026-12-15 "make it smart": never ask
+ * for something already given): the vehicle (recognised from the catalogue's own vehicle data, not a typed list), where the
+ * part is fitted, petrol / diesel / bike, the brand, the PIN and the part itself. Every fixed question is chosen from what
+ * is still missing; when nothing useful is missing nothing is asked.
+ */
+export interface ThreadFacts {
+  /** "Hero Splendor": make and model of the catalogue row the customer named. */
+  vehicle: string | null;
+  position: 'wheel' | 'engine' | 'gearbox' | 'alternator' | 'steering' | null;
+  engine: 'petrol' | 'diesel' | 'cng' | 'bike' | null;
+  brand: string | null;
+  pin: string | null;
+  /** A part code or a catalogue product word the customer named ("6309", "brake"). */
+  part: string | null;
+}
+
+/** Chat and part words that are never a vehicle, whatever a catalogue row is called (this is not a list of vehicles). */
+const NOT_VEHICLE = new Set([
+  'for',
+  'the',
+  'and',
+  'with',
+  'my',
+  'our',
+  'your',
+  'you',
+  'have',
+  'need',
+  'want',
+  'please',
+  'does',
+  'this',
+  'that',
+  'what',
+  'which',
+  'how',
+  'price',
+  'rate',
+  'cost',
+  'ke',
+  'ki',
+  'ka',
+  'liye',
+  'hai',
+  'hain',
+  'kya',
+  'bhai',
+  'aur',
+  'mera',
+  'meri',
+  'mere',
+  'chahiye',
+  'batao',
+  'bataiye',
+  'wala',
+  'wali',
+  'car',
+  'bike',
+  'front',
+  'rear',
+  'back',
+  'wheel',
+  'gaadi',
+  'gadi',
+  'scooter',
+  'battery',
+  'bearing',
+  'tyre',
+  'tire',
+  'oil',
+  'brake',
+  'pad',
+  'clutch',
+  'belt',
+  'part',
+  'parts',
+  'number',
+  'code',
+  'size',
+  'petrol',
+  'diesel',
+  'engine',
+  'again',
+  'please',
+  'help',
+  'about',
+  'from',
+  'को',
+  'के',
+  'का',
+  'की',
+  'में',
+  'है',
+  'और',
+  'लिए',
+  'मेरी',
+  'मेरा',
+  'चाहिए',
+]);
+
+const tokens = (text: string): string[] =>
+  text
+    .normalize('NFKC')
+    .toLowerCase()
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter((w) => w !== '');
+
+/** The catalogue model the text names ("Hero Splendor"), or null. Exact model or alias matches only (score 100). */
+export function findVehicle(items: readonly VehicleIndexItem[], text: string): string | null {
+  const words = tokens(text.slice(0, 300));
+  let best: { label: string; len: number } | null = null;
+  for (let size = 3; size >= 1; size -= 1) {
+    for (let i = 0; i + size <= words.length; i += 1) {
+      const window = words.slice(i, i + size);
+      if (window.every((w) => NOT_VEHICLE.has(w))) continue;
+      const q = window.join(' ');
+      // One short plain word ("ace", "city") is a chat word more often than a model; it needs its make beside it.
+      if (size === 1 && q.length < 4 && !/\d/u.test(q) && !/[ऀ-ॿ]/u.test(q)) continue;
+      if (size > 1 && NOT_VEHICLE.has(window[0] ?? '') && NOT_VEHICLE.has(window.at(-1) ?? '')) continue;
+      let top: VehicleIndexItem | null = null;
+      let topScore = 0;
+      for (const item of items) {
+        const score = scoreIndexItem(item, q);
+        if (score > topScore) {
+          top = item;
+          topScore = score;
+        }
+      }
+      if (top && topScore >= 100 && (!best || size > best.len))
+        best = { label: `${top.make} ${top.name}`, len: size };
+    }
+    if (best) break;
+  }
+  return best?.label ?? null;
+}
+
+const POSITIONS: readonly [NonNullable<ThreadFacts['position']>, RegExp][] = [
+  ['alternator', /\balternator\b|अल्टरनेटर/iu],
+  ['gearbox', /\bgear\s?box\b|\bgearbox\b|गियर/iu],
+  ['steering', /\bsteering\b|स्टीयरिंग/iu],
+  ['wheel', /\bwheels?\b|पहिय[ेा]|व्हील/iu],
+  ['engine', /\bengine\b(?!\s+oil)|इंजन(?!\s+ऑयल)/iu],
+];
+const ENGINES: readonly [NonNullable<ThreadFacts['engine']>, RegExp][] = [
+  ['petrol', /\bpetrol\b|पेट्रोल/iu],
+  ['diesel', /\bdiesel\b|डीज़?ल/iu],
+  ['cng', /\bcng\b|सीएनजी/iu],
+  ['bike', /\b(?:bike|scooter|scooty|motorcycle|2w|two[- ]wheeler)\b|बाइक|स्कूटर|स्कूटी/iu],
+];
+
+export function threadFacts(userTexts: readonly string[], items: readonly VehicleIndexItem[]): ThreadFacts {
+  const all = userTexts.join('\n');
+  const spoken = normaliseSpoken(all);
+  let vehicle: string | null = null;
+  for (const text of userTexts) vehicle = findVehicle(items, text) ?? vehicle;
+  const part = partNumberCandidates(all).numbers.at(-1) ?? productWordsIn(spoken)[0] ?? null;
+  return {
+    vehicle,
+    position: POSITIONS.find(([, re]) => re.test(all))?.[0] ?? null,
+    engine: ENGINES.find(([, re]) => re.test(all))?.[0] ?? null,
+    brand: namedBrands(spoken)[0] ?? null,
+    pin: userTexts.map((t) => pincodeIn(t)).findLast((p) => p !== null) ?? null,
+    part,
+  };
+}
+
+export type QuestionKey = 'bearing' | 'oil' | 'tyre' | 'battery' | 'generic' | 'saved' | 'part';
+
+/**
+ * The one question that narrows the part most, from what is still missing; null = nothing useful is missing, ask nothing.
+ * A saved vehicle (registered customers) turns the vehicle question into a yes or no.
+ */
+export function nextQuestion(
+  guess: PartGuess | null,
+  facts: ThreadFacts,
+  savedVehicle: string | null,
+): QuestionKey | null {
+  const vehicleQuestion = (plain: QuestionKey): QuestionKey => (savedVehicle ? 'saved' : plain);
+  if (guess?.kind === 'bearing') {
+    if (!facts.position) return 'bearing';
+    return facts.vehicle ? null : vehicleQuestion('generic');
+  }
+  if (guess?.kind === 'oil_grade') return facts.engine || facts.vehicle ? null : 'oil';
+  if (guess?.kind === 'tyre_size') return facts.vehicle ? null : vehicleQuestion('tyre');
+  if (guess?.kind === 'battery') return facts.vehicle ? null : vehicleQuestion('battery');
+  if (!facts.vehicle) return vehicleQuestion('generic');
+  return facts.part || facts.position ? null : 'part';
+}

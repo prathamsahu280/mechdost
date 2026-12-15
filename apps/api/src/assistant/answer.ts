@@ -29,9 +29,11 @@ import {
 } from './tools';
 import { asksDelivery, deliveryReply, pincodeIn, type DeliveryKind } from './delivery';
 import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
+import { nextQuestion, threadFacts, type ThreadFacts } from './thread-facts';
 import { partNumberCandidates } from './part-numbers';
 import {
   admitsMiss,
+  unmatchedFallback,
   claimsPart,
   flatDenial,
   guardUnmatchedReply,
@@ -122,6 +124,9 @@ export interface AnswerResult {
     /** For the fixed fallback of the last outgoing check (`outgoing.ts`); never sent anywhere. */
     guess: PartGuess | null;
     savedVehicle: string | null;
+    facts: ThreadFacts;
+    /** How the honesty guard treated the model's words: kept, trimmed (one sentence cut), asked (the question added), replaced (all). */
+    guardMode: 'kept' | 'trimmed' | 'asked' | 'replaced';
   };
   /** Set when the reply is the fixed delivery answer (`delivery.ts`): which one. The sign-up invite's reason follows it. */
   delivery?: DeliveryKind;
@@ -368,6 +373,8 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
   const release = runtime.slots.tryAcquire();
   if (!release) return capped('busy');
 
+  // A part nobody matched (set below, read by the catch when the provider is unavailable).
+  let miss: Miss | null = null;
   try {
     // 3. The model. Context block after the cached system prompt (never in it, never logged).
     const facts = input.userId ? await runtime.userFacts(input.userId) : null;
@@ -404,9 +411,12 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     input.onStep?.('presearch');
     // A part nobody matched (WhatsApp): looser searches and a checked website link in code, one narrowing question from the
     // model, never a flat denial. A second miss on the same part skips the model: the website and the way to a person.
-    let miss: Miss | null = null;
+    const userTexts = input.turns.filter((m) => m.role === 'user').map((m) => m.text);
+    const vehicleItems = await (deps.data.vehicleIndex?.() ?? Promise.resolve([])).catch(() => []);
+    const threadGuess = (): PartGuess | null =>
+      userTexts.map((t) => guessPartKind(t)).findLast((g) => g !== null) ?? null;
     if (productQuery !== null && !(pre && pre.cards.length > 0)) {
-      const guess = guessPartKind(last);
+      const guess = threadGuess();
       const hint = categoryHintOf(productQuery);
       const second = isSecondMiss(input.turns);
       const [near, link] = await Promise.all([
@@ -430,6 +440,7 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
         near,
         link,
         saved: v ? `${v.make} ${v.model}`.slice(0, 40) : null,
+        facts: threadFacts(userTexts, vehicleItems),
       };
     }
     if (miss?.second) {
@@ -464,7 +475,8 @@ ${unmatchedContext({
   guess: miss.guess,
   nearShown: miss.near.length > 0,
   savedVehicle: miss.saved,
-  remembered: rememberedOf(input.turns),
+  remembered: rememberedOf(miss.facts),
+  missing: nextQuestion(miss.guess, miss.facts, miss.saved),
 })}`
       : '';
     const preBlock =
@@ -535,7 +547,7 @@ catalogue already searched for this message (search_products result; call search
       r.outcome === 'answer' &&
       (flatDenial(answerText) || claimsPart(answerText) || admitsMiss(answerText));
     if (miss === null && denies) {
-      const guess = guessPartKind(last);
+      const guess = threadGuess();
       miss = {
         guess,
         hint: categoryHintOf(productQuery),
@@ -549,6 +561,7 @@ catalogue already searched for this message (search_products result; call search
         saved: facts?.vehicles[0]
           ? `${facts.vehicles[0].make} ${facts.vehicles[0].model}`.slice(0, 40)
           : null,
+        facts: threadFacts(userTexts, vehicleItems),
       };
     }
     const missed = miss !== null && (!found || denies) && !marked && r.outcome !== 'refused';
@@ -566,12 +579,11 @@ catalogue already searched for this message (search_products result; call search
       guess: miss?.guess ?? null,
       nearShown: nearCards.length > 0,
       savedVehicle: miss?.saved ?? null,
+      ...(miss ? { facts: miss.facts } : {}),
     };
-    const reply = missed
-      ? guardUnmatchedReply(page?.text ?? '', style, missInput)
-      : page
-        ? page.text
-        : fixedText(style, 'srv_handoff');
+    const guarded = missed ? guardUnmatchedReply(page?.text ?? '', style, missInput) : null;
+    if (guarded) log('info', 'assistant_unmatched_guard', { requestId: input.requestId, mode: guarded.mode });
+    const reply = guarded ? guarded.text : page ? page.text : fixedText(style, 'srv_handoff');
     const names = [...namesIn(last), facts?.firstName];
     const id = uuidv7();
     runtime.questions.push({
@@ -611,7 +623,14 @@ catalogue already searched for this message (search_products result; call search
       cards,
       links: [...(category ? [category] : []), ...(page?.links ?? [])],
       reply,
-      ...(missed && miss ? { unmatched: unmatchedOf(last, miss, 1, nearCards.length > 0) } : {}),
+      ...(missed && miss
+        ? {
+            unmatched: {
+              ...unmatchedOf(last, miss, 1, nearCards.length > 0),
+              guardMode: guarded?.mode ?? 'kept',
+            },
+          }
+        : {}),
       ...(productQuery !== null
         ? { listBrand: namedBrands(last)[0] ?? null, listCategory: categoryOfSearch(productQuery) }
         : {}),
@@ -624,6 +643,31 @@ catalogue already searched for this message (search_products result; call search
         reason: err.reason,
         upstreamStatus: err.upstreamStatus,
       });
+      // A part nobody matched: the miss flow's own fixed words and link, not the generic hand-off (founder 2026-12-15).
+      if (miss) {
+        const cards = miss.near.map((h) => ({
+          kind: 'product' as const,
+          title: productCardTitle(h.brand, h.name),
+          subtitle: cardSubtitle(h),
+          href: path(`/shop/${h.slug}`),
+        }));
+        return {
+          ...base,
+          id: null,
+          model: 'unmatched',
+          kind: 'answer',
+          handoff: false,
+          fixedKey: null,
+          cards,
+          reply: unmatchedFallback(style, {
+            guess: miss.guess,
+            nearShown: cards.length > 0,
+            savedVehicle: miss.saved,
+            facts: miss.facts,
+          }),
+          unmatched: { ...unmatchedOf(last, miss, 1, cards.length > 0), guardMode: 'replaced' },
+        };
+      }
       return handoff('handoff', 'srv_handoff');
     }
     throw err;
@@ -640,6 +684,7 @@ interface Miss {
   near: ProductHit[];
   link: WebsiteLink;
   saved: string | null;
+  facts: ThreadFacts;
 }
 
 /** The codes of a miss (no part number, no words of the customer): the event and the link text read these only. */
@@ -657,22 +702,22 @@ function unmatchedOf(
     link: miss.link,
     guess: miss.guess,
     savedVehicle: miss.saved,
+    facts: miss.facts,
+    guardMode: 'kept',
   };
 }
 
-/** Earlier turns carry forward (founder 2026-12-15): what the model must not ask again, as codes and catalogue words only. */
-function rememberedOf(turns: readonly AnswerTurn[]): string | null {
-  const earlier = turns.slice(0, -1).filter((m) => m.role === 'user');
-  const bits: string[] = [];
-  const part = earlier.flatMap((m) => partNumberCandidates(m.text).numbers).at(-1);
-  if (part) bits.push(`part code ${part}`);
-  const words = earlier.flatMap((m) => productWordsIn(normaliseSpoken(m.text)));
-  if (words.length > 0) bits.push(`product words ${[...new Set(words)].slice(0, 4).join(', ')}`);
-  const pin = earlier.map((m) => pincodeIn(m.text)).find((p) => p !== null);
-  if (pin) bits.push(`PIN ${pin}`);
-  return bits.length > 0
-    ? `${bits.join('; ')} (the customer may also have named a vehicle in words: read the conversation)`
-    : null;
+/** What the thread already told us (codes and catalogue names only): the model must not ask it again. */
+function rememberedOf(f: ThreadFacts): string | null {
+  const bits = [
+    f.part ? `part ${f.part}` : '',
+    f.vehicle ? `vehicle ${f.vehicle}` : '',
+    f.position ? `fitted at the ${f.position}` : '',
+    f.engine ? `engine ${f.engine}` : '',
+    f.brand ? `brand ${f.brand}` : '',
+    f.pin ? `PIN ${f.pin}` : '',
+  ].filter((b) => b !== '');
+  return bits.length > 0 ? bits.join('; ') : null;
 }
 
 /** A short follow-up that points back at the earlier part ("aur iska rate?", "Swift ke liye?"); "thanks" does not. */

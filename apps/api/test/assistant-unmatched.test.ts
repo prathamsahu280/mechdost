@@ -16,6 +16,9 @@ import {
 } from '../src/assistant/unmatched';
 import type { AssistantData, ProductHit, ToolContext } from '../src/assistant/tools';
 
+/** The words the guard lets out (the mode it worked in is tested separately). */
+const guardText = (...a: Parameters<typeof guardUnmatchedReply>) => guardUnmatchedReply(...a).text;
+
 const hit = (slug: string, name = 'Deep groove bearing 6204'): ProductHit => ({
   name,
   brand: 'SKF',
@@ -66,12 +69,21 @@ describe('the honesty check on the words of a missed part', () => {
     const ok = "I couldn't find that exact one yet. Which vehicle is it for?";
     expect(flatDenial(ok)).toBe(false);
     expect(claimsPart(ok)).toBe(false);
-    expect(guardUnmatchedReply(ok, 'en', { guess: null, nearShown: false, savedVehicle: null })).toBe(ok);
+    expect(guardText(ok, 'en', { guess: null, nearShown: false, savedVehicle: null })).toBe(ok);
+  });
+  it('a reply that asks nothing keeps its words and gets the one missing question added', () => {
+    const r = guardUnmatchedReply('Noted.', 'en', {
+      guess: guessPartKind('6203'),
+      nearShown: false,
+      savedVehicle: null,
+    });
+    expect(r.mode).toBe('asked');
+    expect(r.text).toBe('Noted. Where is it fitted: a wheel, the alternator or somewhere else?');
   });
   it('a denial, a claim, an empty reply or no question is swapped for the fallback', () => {
     const input = { guess: guessPartKind('6203'), nearShown: false, savedVehicle: null };
-    for (const bad of ["We don't have 6203.", 'Yes we have it.', '', 'Noted.']) {
-      const out = guardUnmatchedReply(bad, 'en', input);
+    for (const bad of ["We don't have 6203.", 'Yes we have it.', '']) {
+      const out = guardText(bad, 'en', input);
       expect(out).toContain("couldn't find that exact one yet");
       expect(out).toMatch(/\?/u);
       expect(flatDenial(out)).toBe(false);
@@ -98,7 +110,7 @@ describe('a model reply that admits the miss in its own words', () => {
     expect(admitsMiss('The Exide Mileage 35Ah is Rs 4,321 and available to order.')).toBe(false);
   });
   it('only the denying sentence goes: the useful rest and the question stay', () => {
-    const out = guardUnmatchedReply(
+    const out = guardText(
       "I couldn't find 6309-2RS in our catalogue. The closest is SKF 6204, but it is a different size, so please check it fits. Which model year is your Splendor?",
       'en',
       { guess: null, nearShown: true, savedVehicle: null },
@@ -108,7 +120,7 @@ describe('a model reply that admits the miss in its own words', () => {
     );
   });
   it('Hinglish keeps its own words around the dropped sentence', () => {
-    const out = guardUnmatchedReply(
+    const out = guardText(
       'Hi Asha, 12N7 battery mere search mein nahi mili. Kya aap Activa ke liye dhoondh rahe hain?',
       'hinglish',
       { guess: null, nearShown: false, savedVehicle: 'Honda Activa' },
@@ -255,9 +267,10 @@ describe('the context block for the model', () => {
       nearShown: true,
       savedVehicle: null,
       remembered: 'vehicle Splendor',
+      missing: null,
     });
     expect(c).toContain('Never answer "we do not have it"');
-    expect(c).toContain('exactly ONE question');
+    expect(c).toContain('Ask NO question');
     expect(c).toContain('a guess');
     expect(c).toContain('never ask again');
     expect(c).toContain('may fit');

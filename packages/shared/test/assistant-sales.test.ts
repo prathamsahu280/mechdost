@@ -82,6 +82,78 @@ describe('trouble words that a buyer also uses (founder 2026-12-15)', () => {
   });
 });
 
+describe('signupLink keeps its destination when the search is long (security review 2026-12-15)', () => {
+  const nextOf = (url: string) => new URL(url).searchParams.get('next');
+  it('a long query is cut at a word boundary, never dropped', () => {
+    const long =
+      '/shop?q=' +
+      encodeURIComponent('exide amaron bearing clutch brake pad belt gasket horn shocker absorber');
+    const next = nextOf(signupLink('https://mechdost.com', 'en', long));
+    expect(next).not.toBeNull();
+    expect(next).toMatch(/^\/shop\?q=[A-Za-z0-9%._-]{1,80}$/u);
+    expect(decodeURIComponent(next ?? '')).toBe(
+      '/shop?q=exide amaron bearing clutch brake pad belt gasket horn',
+    );
+  });
+  it('the same in Hindi keeps /hi', () => {
+    const long =
+      '/hi/shop?q=' +
+      encodeURIComponent('exide amaron bearing clutch brake pad belt gasket horn shocker absorber');
+    expect(nextOf(signupLink('https://mechdost.com', 'hi', long))).toMatch(/^\/hi\/shop\?q=exide/u);
+  });
+  it('a query that cannot be shortened falls back to the shop, never to the home page', () => {
+    expect(nextOf(signupLink('https://mechdost.com', 'en', '/shop?q=' + 'x'.repeat(200)))).toBe('/shop');
+    expect(nextOf(signupLink('https://mechdost.com', 'hi', '/hi/shop?q=%%%'))).toBe('/hi/shop');
+  });
+  it('other pages that are refused still sign up plainly', () => {
+    expect(nextOf(signupLink('https://mechdost.com', 'en', '/admin'))).toBeNull();
+  });
+});
+
+describe('upset or buying: one table (security review 2026-12-15)', () => {
+  const TROUBLE_CASES = [
+    'paisa wapas karo',
+    'mera paisa wapas chahiye',
+    'product kharab nikla',
+    'please replace this faulty one',
+    'tuta hua aaya',
+    'tuta hua part aaya hai',
+    'galat part bheja',
+    'galat product mila mujhe',
+    'wrong one delivered',
+    'I got a broken part',
+    'the battery you sent is dead',
+    'this part is not working, send a new one',
+    'refund chahiye',
+    'पैसे वापस करो',
+    'खराब निकला',
+    'टूटा हुआ आया',
+    'गलत पार्ट भेजा',
+    'यह खराब निकला, बदल दो',
+    'मुझे गलत प्रोडक्ट मिला',
+  ];
+  const BUYING_CASES = [
+    'brake pad kharab ho gaya, naya chahiye',
+    'replace karna hai, rate?',
+    'broken mirror ka price',
+    'battery kharab ho gayi, nayi batao',
+    'mera belt toota hai, naya chahiye',
+    'I need to replace my brake pads',
+    'my clutch cable is broken, need a new one',
+    'बैटरी खराब हो गई, नई चाहिए',
+    'ब्रेक पैड बदलना है, रेट?',
+    'kitne din mein aayega?',
+  ];
+  it.each(TROUBLE_CASES)('"%s" is trouble: no pitch, no invite', (q) => {
+    expect(hasTrouble(q)).toBe(true);
+    expect(salesAllowed(q, [])).toBe(false);
+  });
+  it.each(BUYING_CASES)('"%s" is a buyer: sales stay on', (q) => {
+    expect(hasTrouble(q)).toBe(false);
+    expect(salesAllowed(q, [])).toBe(true);
+  });
+});
+
 describe('inviteTurn (at most N in a conversation, never twice in a row)', () => {
   const link =
     'https://mechdost.com/login?utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_content=signup';

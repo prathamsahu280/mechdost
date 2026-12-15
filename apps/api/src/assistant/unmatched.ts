@@ -3,6 +3,7 @@ import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import { tagBotUrl } from '@mechdost/shared/utm';
 import { normaliseSpoken, type PartGuess } from './part-kind';
+import { nextQuestion, type QuestionKey, type ThreadFacts } from './thread-facts';
 import { partNumberCandidates } from './part-numbers';
 import { productWordsIn } from './presearch';
 import { hitBrandSlug, namedBrands } from './search-words';
@@ -121,28 +122,44 @@ const t = (style: ReplyStyle, key: string): string => {
   return (style === 'hinglish' ? h[`${key}_hinglish`] : a[key]) ?? '';
 };
 
-/** The one question that narrows the part most; a saved vehicle makes it a yes/no question. */
-export function narrowingQuestion(
-  style: ReplyStyle,
-  guess: PartGuess | null,
-  savedVehicle: string | null,
-): string {
-  if (savedVehicle) return t(style, 'srv_wa_unmatched_q_saved').replace('{vehicle}', savedVehicle);
-  return t(style, guess ? `srv_wa_unmatched_q_${guess.question}` : 'srv_wa_unmatched_q_generic');
+const NO_FACTS: ThreadFacts = {
+  vehicle: null,
+  position: null,
+  engine: null,
+  brand: null,
+  pin: null,
+  part: null,
+};
+
+/** What the miss reply needs to choose its words: the guess, near products shown, the saved vehicle, what the thread told us. */
+export interface MissWords {
+  guess: PartGuess | null;
+  nearShown: boolean;
+  savedVehicle: string | null;
+  facts?: ThreadFacts;
 }
 
-/** The fixed first-miss reply: used when the model's words fail the honesty check, and for a photo that matched nothing. */
-export function unmatchedFallback(
-  style: ReplyStyle,
-  input: { guess: PartGuess | null; nearShown: boolean; savedVehicle: string | null },
-): string {
+/** The text of one narrowing question (a saved vehicle makes it a yes or no). */
+export function questionText(style: ReplyStyle, key: QuestionKey, savedVehicle: string | null): string {
+  if (key === 'saved') return t(style, 'srv_wa_unmatched_q_saved').replace('{vehicle}', savedVehicle ?? '');
+  return t(style, `srv_wa_unmatched_q_${key}`);
+}
+
+/** The one question that narrows the part most from what is still missing; '' when nothing useful is missing. */
+export function narrowingQuestion(style: ReplyStyle, input: MissWords): string {
+  const key = nextQuestion(input.guess, input.facts ?? NO_FACTS, input.savedVehicle);
+  return key ? questionText(style, key, input.savedVehicle) : '';
+}
+
+/** The fixed first-miss reply: used when the model's words are unusable, and for a photo that matched nothing. */
+export function unmatchedFallback(style: ReplyStyle, input: MissWords): string {
   return [
     t(style, 'srv_wa_unmatched_miss'),
     input.guess
       ? t(style, `srv_wa_unmatched_guess_${input.guess.kind}`).replace('{code}', input.guess.code)
       : '',
     input.nearShown ? t(style, 'srv_wa_unmatched_near') : '',
-    narrowingQuestion(style, input.guess, input.savedVehicle),
+    narrowingQuestion(style, input),
   ]
     .filter((x) => x !== '')
     .join(' ');
@@ -173,15 +190,23 @@ export const claimsPart = (text: string): boolean => CLAIMS_PART.test(text);
 export function guardUnmatchedReply(
   text: string,
   style: ReplyStyle,
-  input: { guess: PartGuess | null; nearShown: boolean; savedVehicle: string | null },
-): string {
+  input: MissWords,
+): { text: string; mode: 'kept' | 'trimmed' | 'asked' | 'replaced' } {
   const sentences = text.trim() === '' ? [] : text.trim().split(/(?<=[.!?।])\s+/u);
-  const bad = (x: string) => flatDenial(x) || claimsPart(x);
-  const kept = sentences.filter((x) => !bad(x));
-  const asks = /[?？]/u.test(kept.join(' ')) || ASKS.test(kept.join(' '));
-  if (kept.length === 0 || !asks) return unmatchedFallback(style, input);
-  // Only the denying or claiming sentence goes; the honest first line takes its place and the useful rest stays.
-  return kept.length === sentences.length ? text : [t(style, 'srv_wa_unmatched_miss'), ...kept].join(' ');
+  const kept = sentences.filter((x) => !(flatDenial(x) || claimsPart(x)));
+  if (kept.length === 0) return { text: unmatchedFallback(style, input), mode: 'replaced' };
+  const joined = kept.join(' ');
+  const asks = /[?？]/u.test(joined) || ASKS.test(joined);
+  const missing = narrowingQuestion(style, input);
+  // Only the denying or claiming sentence goes; the honest first line takes its place and the useful rest stays. When
+  // something useful is still missing and the model asked nothing, the one question is added to its words.
+  const body = [...(kept.length === sentences.length ? [] : [t(style, 'srv_wa_unmatched_miss')]), ...kept];
+  if (missing !== '' && !asks) body.push(missing);
+  const out = body.join(' ');
+  return {
+    text: kept.length === sentences.length && body.length === kept.length ? text : out,
+    mode: missing !== '' && !asks ? 'asked' : kept.length === sentences.length ? 'kept' : 'trimmed',
+  };
 }
 
 /** The model's own words admit the miss ("I could not find ..."): the reply is a missed part even if related products were found. */
@@ -195,6 +220,8 @@ export function unmatchedContext(input: {
   nearShown: boolean;
   savedVehicle: string | null;
   remembered: string | null;
+  /** The key of the one question still worth asking, or null = ask nothing. */
+  missing: QuestionKey | null;
 }): string {
   return [
     'part not found exactly (the app adds the website link and any sign-up line itself).',
@@ -209,7 +236,10 @@ export function unmatchedContext(input: {
       ? `saved vehicle of this customer: ${input.savedVehicle}; you may ask if it is for that.`
       : '',
     input.remembered ? `already known from this conversation (never ask again): ${input.remembered}.` : '',
-    'Ask exactly ONE question that narrows it most (battery: vehicle and model; oil: petrol, diesel or bike and the grade; bearing: where it is fitted; tyre: the size on the sidewall or the vehicle), unless the customer already told you that in this conversation. Sound like a helpful parts-counter person: short, natural, no bullet lists, do not repeat wording from your earlier replies.',
+    input.missing
+      ? `Ask exactly ONE question, and only this one: ${input.missing === 'bearing' ? 'where the bearing is fitted' : input.missing === 'oil' ? 'petrol, diesel or bike' : input.missing === 'part' ? 'which part it is' : input.missing === 'saved' ? 'whether it is for the saved vehicle' : 'which vehicle and model it is for'}. Never ask for anything listed as already known.`
+      : 'Ask NO question: nothing useful is missing. Say what you found and point to the website.',
+    'Sound like a helpful parts-counter person: short, natural, no bullet lists, do not repeat wording from your earlier replies.',
   ]
     .filter((l) => l !== '')
     .join('\n');

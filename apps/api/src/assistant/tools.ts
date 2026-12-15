@@ -1,6 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { AssistantDeliveryFacts } from '@mechdost/db/repo';
 import type { AssistantCard, AssistantTool } from '@mechdost/shared/assistant';
+import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { partNumberCandidates } from './part-numbers';
 import { hitBrandSlug, namedBrands } from './search-words';
 
@@ -201,6 +202,8 @@ export interface AssistantData {
    * range (spec 18 "Delivery answers"). Absent in tests that do not need it.
    */
   deliveryFacts?(pincode: string): Promise<AssistantDeliveryFacts>;
+  /** The catalogue's own vehicle models (`listVehicleIndex`), cached; the thread's vehicle names are read from it. Absent in tests. */
+  vehicleIndex?(): Promise<VehicleIndexItem[]>;
   /** A live product by slug, or null (gone, hidden, unknown). Used for WhatsApp list picks, never by the model. */
   productDetail?(
     slug: string,

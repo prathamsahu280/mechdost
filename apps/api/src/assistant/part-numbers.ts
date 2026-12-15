@@ -34,7 +34,11 @@ const PERSONAL_IDS: readonly RegExp[] = [
   /\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/giu,
   /\b[A-Z]{2}[\s-]?\d{1,2}[\s-]?[A-Z]{1,3}[\s-]?\d{4}\b/giu,
   /\b\d{2}[\s-]?BH[\s-]?\d{4}[\s-]?[A-Z]{1,2}\b/giu,
-  /(?<![A-Za-z0-9])\+?(?:\d[\s-]?){9,}\d(?![A-Za-z0-9])/gu,
+  // PAN, IFSC and a driving licence (state + RTO + year + serial); a phone number also when letters are glued to it.
+  /\b[A-Z]{5}\d{4}[A-Z]\b/giu,
+  /\b[A-Z]{4}0[A-Z0-9]{6}\b/giu,
+  /\b[A-Z]{2}[\s-]?\d{2}[\s-]?(?:19|20)\d{2}[\s-]?\d{7}\b/giu,
+  /(?<!\d)\+?(?:\d[\s-]?){9,}\d(?!\d)/gu,
 ];
 
 /** The text with personal identifiers removed: e-mail and UPI ids, GSTINs, registrations, phone and Aadhaar-style numbers. */
