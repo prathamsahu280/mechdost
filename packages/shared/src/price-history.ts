@@ -78,14 +78,17 @@ function fill(records: readonly PriceRecord[], today: string, todayPaise: number
 /**
  * "Lowest price in the last 30 days": true only when each of the 30 days before `today` has a REAL record (a bridged gap
  * is for drawing the chart, never for this claim), at least one was higher than today's live price, and none was lower.
- * `todayPaise` null (no live price) = false.
+ * Today's own recorded low (`todayLowPaise`, null = none) must not be below the live price either: a pack that sold at
+ * 90 this morning and costs 100 now is not at its lowest. `todayPaise` null (no live price) = false.
  */
 export function isLowestIn30Days(
   records: readonly PriceRecord[],
   today: string,
   todayPaise: number | null,
+  todayLowPaise: number | null = null,
 ): boolean {
   if (todayPaise === null) return false;
+  if (todayLowPaise !== null && todayLowPaise < todayPaise) return false;
   const recorded = new Map(records.map((r) => [r.day, r.pricePaise]));
   let higher = false;
   for (let ago = 1; ago <= PRICE_HISTORY_LINE_DAYS; ago++) {
