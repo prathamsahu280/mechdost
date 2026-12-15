@@ -87,6 +87,21 @@ const PRODUCT_WORDS = [
   'प्लग',
 ];
 
+const SINGLE_WORDS = new Set(PRODUCT_WORDS.filter((w) => !w.includes(' ')).map((w) => w.toLowerCase()));
+
+/** The catalogue's own product and brand words found in a message (never any other word the customer wrote). */
+export function productWordsIn(text: string): string[] {
+  return [
+    ...new Set(
+      text
+        .slice(0, 300)
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((w) => SINGLE_WORDS.has(w)),
+    ),
+  ].slice(0, 3);
+}
+
 const WORD = new RegExp(
   `(^|[^\\p{L}\\p{N}])(${PRODUCT_WORDS.map((w) => w.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')).join('|')})(?=$|[^\\p{L}\\p{N}])`,
   'iu',

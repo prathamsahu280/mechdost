@@ -1,0 +1,242 @@
+import type { ReplyStyle } from '@mechdost/shared/assistant';
+import en from '@mechdost/shared/i18n/en.json';
+import hi from '@mechdost/shared/i18n/hi.json';
+import { tagBotUrl } from '@mechdost/shared/utm';
+import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
+import { partNumberCandidates } from './part-numbers';
+import { productWordsIn } from './presearch';
+import { namedBrands } from './search-words';
+import type { AssistantData, ProductHit, ToolContext } from './tools';
+
+/**
+ * A part nobody could match (founder 2026-12-15: "not instantly deny but rather try and workaround it and get the
+ * customer to register and then search on the website"; "make it smart"). In code: a looser search for near matches
+ * ("these may fit, please check"), a guess of the kind of part, ONE question that narrows it, and a website link whose
+ * search is checked to have results. Honest by construction: the reply never denies flatly, never says or implies we have
+ * the part, can get it or will call back (`guardUnmatchedReply` swaps such text for the fixed fallback).
+ */
+
+const NEAR_MAX = 3;
+const CATEGORY_WORD: Record<PartGuess['category'], string> = {
+  bearings: 'bearing',
+  lubricants: 'engine oil',
+  tyres: 'tyre',
+  batteries: 'battery',
+};
+const CATEGORY_SLUGS = new Set<string>(Object.keys(CATEGORY_WORD));
+
+/** Looser searches, most specific first: the number without its prefix or suffix, the part type alone, the brand alone. */
+export function nearQueries(query: string, guess: PartGuess | null): string[] {
+  const out: string[] = [];
+  const spoken = normaliseSpoken(query);
+  if (spoken !== query) out.push(spoken);
+  // The number without its prefix or suffix: "6203-2RS" → "6203", "XLTZ4A" → "XLTZ4" (read from what was written).
+  for (const raw of query.split(/\s+/u)) {
+    for (const piece of raw.split(/[-_./]/u)) {
+      if (/^\d{4,}$/u.test(piece)) out.push(piece);
+      else if (/^[A-Za-z]{2,}\d+[A-Za-z]+$/u.test(piece)) out.push(piece.replace(/[A-Za-z]+$/u, ''));
+    }
+  }
+  const brand = namedBrands(spoken)[0];
+  const type = guess ? CATEGORY_WORD[guess.category] : null;
+  if (type) out.push(type);
+  if (brand && type) out.push(`${brand} ${type}`);
+  else if (brand) out.push(brand);
+  return [...new Set(out.filter((q) => q.trim().length >= 3 && q !== query))].slice(0, 4);
+}
+
+/** Up to three close products from the looser searches (shown as "may fit", never as a match). */
+export async function nearMatches(
+  data: AssistantData,
+  ctx: ToolContext,
+  query: string,
+  guess: PartGuess | null,
+): Promise<ProductHit[]> {
+  const seen = new Set<string>();
+  const out: ProductHit[] = [];
+  for (const q of nearQueries(query, guess)) {
+    const hits = await data
+      .searchProducts({ query: q, vehicle: null, locale: ctx.locale, pincode: ctx.pincode })
+      .catch((): ProductHit[] => []);
+    for (const h of hits) {
+      if (seen.has(h.slug)) continue;
+      seen.add(h.slug);
+      out.push(h);
+      if (out.length >= NEAR_MAX) return out;
+    }
+    if (out.length > 0) return out;
+  }
+  return out;
+}
+
+export interface WebsiteLink {
+  /** The site path without the locale prefix (`/shop?q=6203`, `/shop?category=bearings`, `/shop`). */
+  path: string;
+  kind: 'search' | 'category' | 'shop';
+}
+
+/**
+ * The page that gives a way forward: the shop search for the customer's own words when it has results, else the guessed
+ * category when it has products, else the whole shop. Never a page with no results.
+ */
+export async function websiteLink(
+  data: AssistantData,
+  ctx: ToolContext,
+  input: { query: string; guess: PartGuess | null; categoryHint?: string | null },
+): Promise<WebsiteLink> {
+  const has = async (q: string) =>
+    (
+      await data
+        .searchProducts({ query: q, vehicle: null, locale: ctx.locale, pincode: ctx.pincode })
+        .catch((): ProductHit[] => [])
+    ).length > 0;
+  // The search in the link is only ever a part number the recogniser accepted or the catalogue's own product words:
+  // never the customer's other words (a name, an address), which would reach the site's logs.
+  const part = partNumberCandidates(input.query).numbers[0];
+  const words = part ?? productWordsIn(normaliseSpoken(input.query)).join(' ');
+  if (words !== '' && /^[A-Za-z0-9 ]{3,40}$/u.test(words) && (await has(words)))
+    return { path: `/shop?q=${encodeURIComponent(words)}`, kind: 'search' };
+  const category = input.guess?.category ?? input.categoryHint ?? null;
+  if (
+    category &&
+    CATEGORY_SLUGS.has(category) &&
+    (await has(CATEGORY_WORD[category as PartGuess['category']]))
+  )
+    return { path: `/shop?category=${category}`, kind: 'category' };
+  return { path: '/shop', kind: 'shop' };
+}
+
+/** The tagged address of a website link (`utm_content=product`). Nothing about the part goes into the tags. */
+export function taggedWebsiteUrl(origin: string, locale: 'en' | 'hi', link: WebsiteLink): string {
+  return tagBotUrl(`${origin.replace(/\/+$/u, '')}${locale === 'hi' ? '/hi' : ''}${link.path}`, 'product');
+}
+
+const t = (style: ReplyStyle, key: string): string => {
+  const a = (style === 'hi' ? hi : en).assistant as Record<string, string | undefined>;
+  const h = en.assistant as Record<string, string | undefined>;
+  return (style === 'hinglish' ? h[`${key}_hinglish`] : a[key]) ?? '';
+};
+
+/** The one question that narrows the part most; a saved vehicle makes it a yes/no question. */
+export function narrowingQuestion(
+  style: ReplyStyle,
+  guess: PartGuess | null,
+  savedVehicle: string | null,
+): string {
+  if (savedVehicle) return t(style, 'srv_wa_unmatched_q_saved').replace('{vehicle}', savedVehicle);
+  return t(style, guess ? `srv_wa_unmatched_q_${guess.question}` : 'srv_wa_unmatched_q_generic');
+}
+
+/** The fixed first-miss reply: used when the model's words fail the honesty check, and for a photo that matched nothing. */
+export function unmatchedFallback(
+  style: ReplyStyle,
+  input: { guess: PartGuess | null; nearShown: boolean; savedVehicle: string | null },
+): string {
+  return [
+    t(style, 'srv_wa_unmatched_miss'),
+    input.guess
+      ? t(style, `srv_wa_unmatched_guess_${input.guess.kind}`).replace('{code}', input.guess.code)
+      : '',
+    input.nearShown ? t(style, 'srv_wa_unmatched_near') : '',
+    narrowingQuestion(style, input.guess, input.savedVehicle),
+  ]
+    .filter((x) => x !== '')
+    .join(' ');
+}
+
+/** The second miss on the same part: no more questions, the website, and the way to a person. */
+export const unmatchedSecond = (style: ReplyStyle): string => t(style, 'srv_wa_unmatched_second');
+export const unmatchedAgentLine = (style: ReplyStyle): string => t(style, 'srv_wa_unmatched_agent');
+export const unmatchedLinkLine = (style: ReplyStyle, url: string): string =>
+  t(style, 'srv_wa_unmatched_link').replace('{link}', url);
+
+const FLAT_DENIAL =
+  /\b(?:we|i)\s+(?:do\s*not|don'?t|dont)\s+have\b|\bnot\s+(?:in|available\s+in)\s+(?:our\s+)?(?:catalogue|catalog|stock|store|range)\b|\bout\s+of\s+stock\b|\bnot\s+available\b|\bno\s+such\s+(?:part|product)\b|\bnot\s+found\b|\bhamare\s+(?:paas|catalogue)\s+nahi\b|\bnahi\s+(?:hai|milega|milta)\b|नहीं\s+है|उपलब्ध\s+नहीं|नहीं\s+मिलेगा/iu;
+const CLAIMS_PART =
+  /\bwe\s+(?:do\s+)?have\s+(?:it|that|this|the)\b|\bit(?:\s+is|'s)\s+available\b|\bin\s+stock\b|\bwe\s+can\s+(?:get|arrange|order|source)\b|\bwill\s+(?:call|get\s+back|arrange)\b|\bhamare\s+paas\s+hai\b|\bmil\s+jayega\b|हमारे\s+पास\s+है|मिल\s+जाएगा|कॉल\s+करेंगे/iu;
+
+export const flatDenial = (text: string): boolean => FLAT_DENIAL.test(text);
+export const claimsPart = (text: string): boolean => CLAIMS_PART.test(text);
+
+/**
+ * The model's words for a missed part, or the fixed fallback when they are a flat denial, claim or imply we have the part,
+ * or (first miss) ask nothing.
+ */
+export function guardUnmatchedReply(
+  text: string,
+  style: ReplyStyle,
+  input: { guess: PartGuess | null; nearShown: boolean; savedVehicle: string | null },
+): string {
+  const asks = /[?？]/u.test(text);
+  return text.trim() === '' || flatDenial(text) || claimsPart(text) || !asks
+    ? unmatchedFallback(style, input)
+    : text;
+}
+
+/** The per-request context block that tells the model how to word a missed part (never in the cached prompt). */
+export function unmatchedContext(input: {
+  guess: PartGuess | null;
+  nearShown: boolean;
+  savedVehicle: string | null;
+  remembered: string | null;
+}): string {
+  return [
+    'part not found exactly (the app adds the website link and any sign-up line itself).',
+    'Never answer "we do not have it" or "not in our catalogue". Say in one short natural sentence that you could not find that exact one yet. Never say or imply that we have the part, can get it, will arrange it or will call back; if asked directly "do you have it", the honest answer is "I could not find that exact one yet".',
+    input.guess
+      ? `guess: the code ${input.guess.code} is usually a ${input.guess.kind.replace('_', ' ')}; say it is a guess and never state fitment, interchange or a vehicle for it.`
+      : 'guess: none; do not invent what the code is.',
+    input.nearShown
+      ? 'close products are shown by the app below your message: say "these may fit, please check", never that one matches.'
+      : 'no close products found.',
+    input.savedVehicle
+      ? `saved vehicle of this customer: ${input.savedVehicle}; you may ask if it is for that.`
+      : '',
+    input.remembered ? `already known from this conversation (never ask again): ${input.remembered}.` : '',
+    'Ask exactly ONE question that narrows it most (battery: vehicle and model; oil: petrol, diesel or bike and the grade; bearing: where it is fitted; tyre: the size on the sidewall or the vehicle), unless the customer already told you that in this conversation. Sound like a helpful parts-counter person: short, natural, no bullet lists, do not repeat wording from your earlier replies.',
+  ]
+    .filter((l) => l !== '')
+    .join('\n');
+}
+
+const LINK_LEAD = ['en', 'hinglish', 'hi'].map(
+  (st) =>
+    t(st as ReplyStyle, 'srv_wa_unmatched_link')
+      .split('{link}')[0]
+      ?.trim() ?? '',
+);
+
+const words = (text: string): Set<string> =>
+  new Set(
+    normaliseSpoken(text)
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((w) => w.length >= 3),
+  );
+
+/** Two asks are the same part: they share a part number, or most of their words. In memory only; nothing is stored. */
+export function sameAsk(a: string, b: string): boolean {
+  const na = partNumberCandidates(a).numbers;
+  if (na.some((n) => partNumberCandidates(b).numbers.includes(n))) return true;
+  const wa = words(a);
+  const wb = words(b);
+  const shared = [...wa].filter((w) => wb.has(w)).length;
+  return shared >= 1 && shared / (wa.size + wb.size - shared) >= 0.5;
+}
+
+/**
+ * This is the customer's second miss on the same part: an earlier reply of this conversation carried the "more options on
+ * the website" line (so that ask was a miss) and the customer message before it asks for the same thing. Compared from the
+ * thread's own messages in memory; no part, number or label is stored anywhere to make this work.
+ */
+export function isSecondMiss(turns: readonly { role: 'user' | 'assistant'; text: string }[]): boolean {
+  const current = turns.at(-1)?.text ?? '';
+  for (let i = turns.length - 2; i >= 1; i -= 1) {
+    const turn = turns[i];
+    const asked = turns[i - 1];
+    if (turn?.role !== 'assistant' || asked?.role !== 'user') continue;
+    if (LINK_LEAD.some((lead) => lead !== '' && turn.text.includes(lead)) && sameAsk(asked.text, current))
+      return true;
+  }
+  return false;
+}

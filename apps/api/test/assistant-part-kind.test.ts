@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guessPartKind, normaliseSpoken, termOf } from '../src/assistant/part-kind';
+import { guessPartKind, normaliseSpoken } from '../src/assistant/part-kind';
 
 describe('what kind of part a code usually is (a guess, never a fitment)', () => {
   it.each([
@@ -31,12 +31,23 @@ describe('what kind of part a code usually is (a guess, never a fitment)', () =>
     expect(guessPartKind('40B20L')).toMatchObject({ category: 'batteries', question: 'battery' });
   });
 
-  it.each(['492001', '7978776551', '2019', 'hello', 'MD-RPR-2026-ABC123', '6999', '12345', 'Swift 2019', ''])(
-    'no guess for "%s"',
-    (text) => {
-      expect(guessPartKind(text)).toBeNull();
-    },
-  );
+  it.each([
+    '492001',
+    '7978776551',
+    '2019',
+    'hello',
+    'MD-RPR-2026-ABC123',
+    '6999',
+    '12345',
+    'Swift 2019',
+    '',
+    '1234 5678 9012',
+    '6203 4455 6677',
+    'CG04AB1234',
+    'rahul6203@okaxis',
+  ])('no guess for "%s"', (text) => {
+    expect(guessPartKind(text)).toBeNull();
+  });
 
   it('reads Devanagari digits', () => {
     expect(guessPartKind('६२०३')?.kind).toBe('bearing');
@@ -56,15 +67,5 @@ describe('spoken and mistyped words', () => {
   });
   it('leaves normal words alone', () => {
     expect(normaliseSpoken('engine oil for my bike')).toBe('engine oil for my bike');
-  });
-});
-
-describe('the term of a missed search (codes only, no free text)', () => {
-  it('is the normalised part number, else a short slug of safe words, else null', () => {
-    expect(termOf('bhai EXD-123 ka rate?')).toBe('EXD123');
-    expect(termOf('6205-2RS')).toBe('62052RS');
-    expect(termOf('xyz abc')).toBe('xyz-abc');
-    expect(termOf('मेरा नाम राहुल है')).toBeNull();
-    expect(termOf('9876543210 call me')).toBeNull();
   });
 });

@@ -1,11 +1,10 @@
-import { partNumberCandidates } from './part-numbers';
+import { partNumberCandidates, stripPersonalIds } from './part-numbers';
 
 /**
  * What a typed code usually is (founder 2026-12-15 "make it smart": "6203 is usually a bearing size, is this for a wheel
  * or an alternator?"). One typed list of well-known patterns, checked in code, so the model is told a GUESS and the
  * question that narrows it most; it never states fitment, interchange or a vehicle for a number. Also the spoken and
- * mistyped words of real typing ("eksaid betri", "breakpad") and the `term` of a missed search (a normalised part number
- * or a short word slug: codes only, never free text, so it can sit in a link tag and an analytics prop).
+ * mistyped words of real typing ("eksaid betri", "breakpad").
  */
 export const PART_KINDS = ['bearing', 'oil_grade', 'tyre_size', 'battery'] as const;
 export type PartKind = (typeof PART_KINDS)[number];
@@ -36,7 +35,7 @@ const TYRE = /\b(\d{2,3})\/(\d{2,3})[\s-]?(?:Z?R)?\s?-?(\d{2})\b/iu;
 
 /** The kind of part a code in the text usually is, or null. Tyre sizes and oil grades are read in the whole text. */
 export function guessPartKind(text: string): PartGuess | null {
-  const t = ascii(text.slice(0, 300));
+  const t = stripPersonalIds(ascii(text.slice(0, 300)));
   const tyre = TYRE.exec(t);
   if (tyre) return { kind: 'tyre_size', code: tyre[0].trim(), category: 'tyres', question: 'tyre' };
   const oil = OIL.exec(t);
@@ -65,22 +64,4 @@ const SPOKEN: readonly (readonly [RegExp, string])[] = [
 
 export function normaliseSpoken(text: string): string {
   return SPOKEN.reduce((t, [re, word]) => t.replace(re, word), text);
-}
-
-/**
- * The term of a missed search: the first part number (compact, upper-case) else up to three plain Latin words as a
- * slug, else null. Never a phone number or any text with a name in it.
- */
-export function termOf(text: string): string | null {
-  const t = ascii(text.slice(0, 200));
-  if (/(?<!\d)[6-9]\d{9}(?!\d)/u.test(t)) return null;
-  const part = partNumberCandidates(t).numbers[0];
-  if (part) return part.slice(0, 24);
-  const words = normaliseSpoken(t)
-    .toLowerCase()
-    .split(/\s+/u)
-    .map((w) => w.replace(/[^a-z0-9]/gu, ''))
-    .filter((w) => w.length >= 3);
-  const slug = words.slice(0, 3).join('-');
-  return slug.length >= 3 ? slug.slice(0, 30) : null;
 }

@@ -27,6 +27,21 @@ const DEVANAGARI_DIGITS = '०१२३४५६७८९';
 const PART_WORD =
   /^(bearing|bearings|baring|part|parts|no|number|nbr|num|sku|code|model|pn|नंबर|नम्बर|बेयरिंग|बियरिंग|पार्ट)$/iu;
 
+const PERSONAL_IDS: readonly RegExp[] = [
+  // Personal identifiers are never part numbers (security review 2026-12-15): e-mail and UPI ids, GSTINs, vehicle
+  // registrations (CG04AB1234, "CG 04 AB 1234", BH series), phone and Aadhaar-style numbers in any grouping.
+  /\S+@\S+/gu,
+  /\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/giu,
+  /\b[A-Z]{2}[\s-]?\d{1,2}[\s-]?[A-Z]{1,3}[\s-]?\d{4}\b/giu,
+  /\b\d{2}[\s-]?BH[\s-]?\d{4}[\s-]?[A-Z]{1,2}\b/giu,
+  /(?<![A-Za-z0-9])\+?(?:\d[\s-]?){9,}\d(?![A-Za-z0-9])/gu,
+];
+
+/** The text with personal identifiers removed: e-mail and UPI ids, GSTINs, registrations, phone and Aadhaar-style numbers. */
+export function stripPersonalIds(text: string): string {
+  return PERSONAL_IDS.reduce((t, re) => t.replace(re, ' '), text);
+}
+
 const CUT: readonly RegExp[] = [
   // Order, service and ticket codes (public codes, CLAUDE.md "Conventions").
   /\b(?:MD|SR|REQ)-[A-Z0-9][A-Z0-9-]{3,}/giu,
@@ -50,7 +65,7 @@ const toAscii = (text: string): string =>
   text.replace(/[०-९]/gu, (d) => String(DEVANAGARI_DIGITS.indexOf(d))).normalize('NFKC');
 
 export function partNumberCandidates(text: string): PartCandidates {
-  let rest = ` ${toAscii(text.slice(0, 300))} `;
+  let rest = ` ${stripPersonalIds(toAscii(text.slice(0, 300)))} `;
   for (const re of CUT) rest = rest.replace(re, ' ');
   const tokens = rest.split(/\s+/u).filter((t) => t !== '');
   const numbers: string[] = [];
