@@ -38,7 +38,7 @@ export function auditHistory(
   now: Date = new Date(),
 ): PriceHistoryResponse {
   const today = istDateString(now);
-  if (shape === 'none') return { today, days: [] };
+  if (shape === 'none') return { today, todayLowPaise: null, days: [] };
   const steps = STEPS[shape];
   const first = steps[0]?.[0] ?? 0;
   const days: PriceHistoryResponse['days'] = [];
@@ -47,7 +47,7 @@ export function auditHistory(
     days.push({ day: addDays(today, -ago), pricePaise: livePaise + (step?.[1] ?? 0) });
   }
   days.push({ day: today, pricePaise: livePaise });
-  return PriceHistorySchema.parse({ today, days });
+  return PriceHistorySchema.parse({ today, todayLowPaise: null, days });
 }
 
 /** A product with three sizes for the "follows the chosen size" rows: the first drops, the second never changed, the third has no records. */

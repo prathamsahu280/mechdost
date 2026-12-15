@@ -45,9 +45,12 @@ describe('chartGeometry', () => {
 
 describe('readPriceHistory (browser, no Zod)', () => {
   it('accepts the API shape and rejects anything else', () => {
-    const ok = { today: '2026-12-15', days: [{ day: '2026-12-14', pricePaise: 90000 }] };
+    const ok = { today: '2026-12-15', todayLowPaise: null, days: [{ day: '2026-12-14', pricePaise: 90000 }] };
     expect(readPriceHistory(ok)).toEqual(ok);
     expect(readPriceHistory(null)).toBeNull();
+    expect(readPriceHistory({ ...ok, todayLowPaise: 85000 })?.todayLowPaise).toBe(85000);
+    expect(readPriceHistory({ ...ok, todayLowPaise: -1 })).toBeNull();
+    expect(readPriceHistory({ ...ok, todayLowPaise: 1.5 })).toBeNull();
     expect(readPriceHistory({ today: 'x', days: [] })).toBeNull();
     expect(
       readPriceHistory({ today: '2026-12-15', days: [{ day: '2026-12-14', pricePaise: 1.5 }] }),
