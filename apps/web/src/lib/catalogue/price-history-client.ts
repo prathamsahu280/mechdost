@@ -11,7 +11,10 @@ export function readPriceHistory(raw: unknown): PriceHistoryResponse | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const { today, days, todayLowPaise } = raw as { today?: unknown; days?: unknown; todayLowPaise?: unknown };
   if (typeof today !== 'string' || !DAY.test(today) || !Array.isArray(days) || days.length > 91) return null;
-  const low = todayLowPaise ?? null;
+  // A key that is missing (an answer cached by the API before this field existed) is NOT "no record today": without
+  // it the "lowest price" claim cannot be checked, so the answer counts as no history. `null` is the real "none".
+  if (todayLowPaise === undefined) return null;
+  const low = todayLowPaise;
   if (low !== null && (typeof low !== 'number' || !Number.isSafeInteger(low) || low < 0)) return null;
   const out: PriceHistoryResponse['days'] = [];
   for (const d of days as unknown[]) {

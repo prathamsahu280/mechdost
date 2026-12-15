@@ -50,6 +50,9 @@ describe('readPriceHistory (browser, no Zod)', () => {
     expect(readPriceHistory(null)).toBeNull();
     expect(readPriceHistory({ ...ok, todayLowPaise: 85000 })?.todayLowPaise).toBe(85000);
     expect(readPriceHistory({ ...ok, todayLowPaise: -1 })).toBeNull();
+    // An answer cached before the field existed has no record of today's low: it is not "no record today".
+    expect(readPriceHistory({ today: ok.today, days: ok.days })).toBeNull();
+    expect(readPriceHistory({ ...ok, todayLowPaise: null })).toEqual(ok);
     expect(readPriceHistory({ ...ok, todayLowPaise: 1.5 })).toBeNull();
     expect(readPriceHistory({ today: 'x', days: [] })).toBeNull();
     expect(

@@ -85,7 +85,7 @@ export function isLowestIn30Days(
   records: readonly PriceRecord[],
   today: string,
   todayPaise: number | null,
-  todayLowPaise: number | null = null,
+  todayLowPaise: number | null,
 ): boolean {
   if (todayPaise === null) return false;
   if (todayLowPaise !== null && todayLowPaise < todayPaise) return false;
