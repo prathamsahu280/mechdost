@@ -61,6 +61,13 @@ describe("the customer's PIN is one value, and doubt never gives a 1-day promise
     expect(out).toContain('selected Raipur PIN codes');
   });
 
+  it.each(['battery for 560001 and 492001 both', 'pin 492001 ya 560001?'])(
+    'two different PINs in one message are not one PIN: %s',
+    (message) => {
+      expect(resolvePin([message], IN)).toBeNull();
+    },
+  );
+
   it('no PIN in the thread: the saved one, then the one chosen on the site', () => {
     expect(resolvePin(['battery chahiye'], null, '492004')).toBe('492004');
     expect(resolvePin(['battery chahiye'], IN, '492004')).toBe(IN);
@@ -147,6 +154,7 @@ describe('a late or lost order is never answered with "we deliver in 1 day" or a
     'kya Raipur mein delivery hai',
     'battery kitne din mein milegi',
     'fog lamp chahiye',
+    'order kahan se karun',
   ])('a buyer is still a buyer: %s', (message) => {
     expect(hasTrouble(message)).toBe(false);
   });

@@ -28,9 +28,12 @@ const SHORT = 24;
 /** The PIN one message holds; `unsure` = six digits that could be a PIN or something else; null = none. */
 function pinInMessage(message: string): string | 'unsure' | null {
   const t = ascii(message.slice(0, 300));
-  const named = [...t.matchAll(AFTER_PIN_WORD)].at(-1);
-  if (named) return `${named[1] ?? ''}${named[2] ?? ''}`;
-  const pin = [...t.matchAll(SIX_DIGITS)].at(-1)?.[0];
+  const named = [...t.matchAll(AFTER_PIN_WORD)].map((m) => `${m[1] ?? ''}${m[2] ?? ''}`).at(-1);
+  const digits = [...t.matchAll(SIX_DIGITS)].map((m) => m[0]);
+  // "560001 and 492001 both": two places, not one PIN.
+  if (new Set(named ? [named, ...digits] : digits).size > 1) return 'unsure';
+  if (named) return named;
+  const pin = digits.at(-1);
   if (pin === undefined) return null;
   const place = PLACE.test(t) || USED_AS_PLACE.test(t);
   if (OTHER_NUMBER.test(t)) return place ? 'unsure' : null;
