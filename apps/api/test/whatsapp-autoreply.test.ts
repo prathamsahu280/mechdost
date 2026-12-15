@@ -1117,8 +1117,8 @@ describe('registered or not, delivery answers and the invite plan (founder 2026-
   });
   afterEach(async () => {
     const x = await testDb();
-    await setting(x as unknown as Tx, 'whatsapp.ai_sales_mode', false);
-    await setting(x as unknown as Tx, 'whatsapp.ai_signup_invites_max', 3);
+    await setting(x, 'whatsapp.ai_sales_mode', false);
+    await setting(x, 'whatsapp.ai_signup_invites_max', 3);
   });
 
   it.each([

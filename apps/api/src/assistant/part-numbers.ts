@@ -33,7 +33,7 @@ const CUT: readonly RegExp[] = [
   // Phone numbers: 10 digits starting 6-9, with or without +91 / 0.
   /(?:\+?91[\s-]?|0)?\b[6-9]\d{4}[\s-]?\d{5}\b/gu,
   // A PIN code with its word.
-  /(?:pin\s?code|pincode|pin|पिन\s?कोड|पिनकोड|पिन)\s*[:\-]?\s*\d{6}\b/giu,
+  /(?:pin\s?code|pincode|pin|पिन\s?कोड|पिनकोड|पिन)\s*[:-]?\s*\d{6}\b/giu,
   // Tyre sizes (radial, bias, spaced), oil grades, capacity / voltage / pack units.
   /\b\d{2,3}\/\d{2,3}(?:[\s-]?(?:ZR|R|-)?\s?\d{2})?\b/giu,
   /\b\d{1,2}\s?W[\s-]?\d{2,3}\b/giu,
