@@ -153,7 +153,7 @@ describe('a recording failure never fails a save', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await boom(true);
     await db.transaction(async (tx) => {
-      await setAdminPrice(tx as unknown as Tx, {
+      await setAdminPrice(tx, {
         sku: 'PS-D',
         cityCode: 'RPR',
         pincode: null,
