@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { partNumberCandidates } from '../src/assistant/part-numbers';
+
+const nums = (t: string) => partNumberCandidates(t).numbers;
+
+describe('part number candidates in a message (founder 2026-12-15, Phase 1 A1)', () => {
+  it('finds all-digit part numbers such as a bearing', () => {
+    expect(nums('6203')).toEqual(['6203']);
+    expect(nums('bearing 6203 ka rate')).toEqual(['6203']);
+    expect(nums('बेयरिंग ६२०३ चाहिए')).toEqual(['6203']);
+    expect(nums('6205-2RS')).toEqual(['62052RS']);
+  });
+
+  it('finds a letter + digit code or SKU inside a sentence', () => {
+    const c = partNumberCandidates('bhai EXD-123 ka rate?');
+    expect(c.numbers).toEqual(['EXD123']);
+    expect(c.skus).toEqual(['EXD-123']);
+    expect(nums('price of MF40B20L please')).toEqual(['MF40B20L']);
+    expect(nums('XLTZ4A kitne ka hai')).toEqual(['XLTZ4A']);
+  });
+
+  it('accepts a year-like or six-digit number only after a part word', () => {
+    expect(nums('bearing 2007')).toEqual(['2007']);
+    expect(nums('part number 608622')).toEqual(['608622']);
+  });
+
+  it.each([
+    ['a PIN code', '492001'],
+    ['a PIN code with its word', 'pin 492001 delivery?'],
+    ['a PIN code in Hindi', 'पिन कोड 492001'],
+    ['a phone number', '7978776551'],
+    ['a phone number with country code', 'call +91 79787 76551'],
+    ['a price with the rupee sign', '₹1500'],
+    ['a price in rupees', '1500 rupees'],
+    ['a price with Rs', 'Rs. 2500 tak'],
+    ['a budget', 'under 2000 mein batao'],
+    ['a year', 'Swift 2019'],
+    ['an order code', 'MD-RPR-2026-ABC123 kahan hai'],
+    ['a service code', 'SR-RPR-2026-ABC123'],
+    ['a ticket code', 'REQ-RPR-2026-ABC123'],
+    ['a radial tyre size', '175/65 R14'],
+    ['a bike tyre size', '90/90-12 tyre'],
+    ['an oil grade', '10W-30 engine oil'],
+    ['an oil grade without a dash', '20W40 1L'],
+    ['a battery capacity', '35Ah battery'],
+    ['a voltage', '12V'],
+    ['a pack size', '900ml'],
+    ['a vehicle class word', '4wheeler ka tyre'],
+  ])('does not mistake %s for a part number', (_name, text) => {
+    expect(partNumberCandidates(text)).toEqual({ numbers: [], skus: [] });
+  });
+
+  it('keeps a part number next to other numbers it must ignore', () => {
+    expect(nums('6203 bearing, pin 492001, under 500')).toEqual(['6203']);
+    expect(nums('Swift 2019 EXD-123')).toEqual(['EXD123']);
+  });
+
+  it('is bounded', () => {
+    const many = Array.from({ length: 30 }, (_, i) => `AB${String(1000 + i)}`).join(' ');
+    expect(partNumberCandidates(many).numbers.length).toBeLessThanOrEqual(4);
+    expect(partNumberCandidates('x'.repeat(5000)).numbers).toEqual([]);
+  });
+});

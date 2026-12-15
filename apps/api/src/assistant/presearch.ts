@@ -1,3 +1,5 @@
+import { partNumberCandidates } from './part-numbers';
+
 /**
  * Product questions get their catalogue search before the model runs (founder 2026-12-07: WhatsApp product answers took
  * ~7 s because the model first asked for a search, then answered — two model rounds). With the results already in the
@@ -29,6 +31,25 @@ const PRODUCT_WORDS = [
   'bulb',
   'wiper',
   'polish',
+  // parts (founder 2026-12-15, spec 18 "Part numbers": Hinglish spellings people type)
+  'bearing',
+  'bearings',
+  'baring',
+  'bering',
+  'pad',
+  'pads',
+  'paad',
+  'clutch',
+  'cluch',
+  'klach',
+  'clach',
+  'belt',
+  'belts',
+  'cable',
+  'gasket',
+  'shocker',
+  'absorber',
+  'horn',
   // brands in the catalogue
   'exide',
   'amaron',
@@ -49,6 +70,21 @@ const PRODUCT_WORDS = [
   'तेल',
   'ऑयल',
   'इंजन ऑयल',
+  'बेयरिंग',
+  'बियरिंग',
+  'पैड',
+  'ब्रेक पैड',
+  'क्लच',
+  'बेल्ट',
+  'पट्टा',
+  'फिल्टर',
+  'फ़िल्टर',
+  'केबल',
+  'गैस्केट',
+  'शॉकर',
+  'हॉर्न',
+  'चेन',
+  'प्लग',
 ];
 
 const WORD = new RegExp(
@@ -56,6 +92,7 @@ const WORD = new RegExp(
   'iu',
 );
 
+/** A product word, or a part number or SKU written anywhere in the message ("6203", "bhai EXD-123 ka rate?"). */
 export function looksLikeProductQuery(text: string): boolean {
-  return WORD.test(text.slice(0, 300));
+  return WORD.test(text.slice(0, 300)) || partNumberCandidates(text).numbers.length > 0;
 }
