@@ -1225,10 +1225,10 @@ describe('registered or not, delivery answers and the invite plan (founder 2026-
   it('product cards are searched with the one PIN of the thread, never with a part number (final review 2026-12-16)', async () => {
     const x = await setup({ script: [{ text: 'Here it is.' }, { text: 'Here it is.' }] });
     const pins: unknown[] = [];
-    x.data.searchProducts = ((q: { query: string; pincode?: string | null }) => {
+    x.data.searchProducts = (q: { query: string; pincode?: string | null }) => {
       pins.push(q.pincode ?? null);
       return Promise.resolve([hit('exide-mileage', 'Exide Mileage 35Ah battery', 4321, 'Exide')]);
-    }) as typeof x.data.searchProducts;
+    };
     await on(x);
     await x.deliver('919811100271', { text: 'do you deliver to 560001?' });
     await x.tick();
