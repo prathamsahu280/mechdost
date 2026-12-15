@@ -39,6 +39,7 @@ beforeAll(async () => {
     ['hp', 'HP'],
     ['bpcl-mak', 'BPCL MAK'],
     ['servo', 'Servo'],
+    ['castrol', 'Castrol'],
   ] as const) {
     const [b] = await db.insert(s.brands).values({ slug, name }).returning();
     if (b) F[slug] = b.id;
@@ -70,6 +71,18 @@ beforeAll(async () => {
     'Tractor engine oil for engines up to 30 hp · 20W-40',
   );
   await product('servo-4t-xtra', 'servo', 'Servo 4T Xtra 20W-40', 'Engine oil for 2W · 20W-40 · 1 L');
+  await product(
+    'castrol-activ-4t-10w-30',
+    'castrol',
+    'Castrol Activ 4T 10W-30',
+    'Engine oil for 2W · 10W-30 · 1 L',
+  );
+  await product(
+    'castrol-magnatec-10w-30',
+    'castrol',
+    'Castrol Magnatec 10W-30',
+    'Synthetic blend engine oil · 10W-30 · 3.5 L',
+  );
   data = createAssistantData(db, 'RPR');
 });
 
@@ -140,5 +153,27 @@ describe('search_products tool: the brand the person named', () => {
     expect(r.cards).toEqual([]);
     expect(r.content).toContain('named_brand_not_found');
     expect(r.content).not.toContain('Trac Champion');
+  });
+});
+
+describe('an oil grade is a searchable spec, not an unknown part (review 2026-12-15)', () => {
+  it.each([
+    'do you have 10W-30?',
+    '10w-30',
+    'Swift ke liye 10W-30 chahiye',
+    'bhai 10W-30 hai kya',
+    'is 10 W 30 available',
+  ])('"%s" finds the 10W-30 oils of the real catalogue search', async (query) => {
+    const hits = await data.searchProducts({ query, vehicle: null, locale: 'en', pincode: null });
+    expect(slugs(hits)).toEqual(['castrol-activ-4t-10w-30', 'castrol-magnatec-10w-30']);
+  });
+  it('the tool returns them as cards, so the reply shows oils and asks bike or car', async () => {
+    const r = await runTool(data, 'search_products', { query: 'do you have 10W-30?' }, ctx);
+    expect(
+      r.cards
+        .map((c) => c.href)
+        .slice(0, 2)
+        .sort(),
+    ).toEqual(['/shop/castrol-activ-4t-10w-30', '/shop/castrol-magnatec-10w-30']);
   });
 });

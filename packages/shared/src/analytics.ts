@@ -627,8 +627,27 @@ export interface ServerEventProps
   /**
    * WhatsApp assistant sales mode (founder 2026-12-14, spec 18): recorded after the reply was sent. Counts and product
    * slugs only (the public product identifier), never the message, the phone number or the invite text.
+   * 2026-12-15 (registered or not): the invite carries its `reason` (what the moment was: ordering a part, delivery,
+   * tracking, or a general invite) and its `attempt` number in the 24-hour conversation (1 to the admin maximum).
    */
-  assistant_signup_invited: { channel: 'whatsapp' };
+  assistant_signup_invited: {
+    channel: 'whatsapp';
+    reason: 'order' | 'delivery' | 'track' | 'search' | 'general';
+    attempt: number;
+  };
+  /**
+   * A part nobody could match (founder 2026-12-15, spec 18 "A part nobody could match"). Codes only (security review
+   * 2026-12-15): never the part number or any word the customer wrote, because a typed "number" can be a phone, a
+   * registration or an Aadhaar number. `category` is the guessed shop category from the typed pattern list ('none' when
+   * the code is not recognised); `attempt` 2 = the second miss on the same part; `nearShown` = close products were shown.
+   */
+  assistant_part_unmatched: {
+    channel: 'whatsapp';
+    kind: 'number' | 'name' | 'photo';
+    category: 'bearings' | 'lubricants' | 'tyres' | 'batteries' | 'none';
+    attempt: 1 | 2;
+    nearShown: boolean;
+  };
   assistant_products_suggested: { channel: 'whatsapp'; count: number; slugs: string[] };
   /**
    * WhatsApp photo lookup (founder 2026-12-14; spec 18 "Photo lookup"). Codes and counts only: never the photo, its media

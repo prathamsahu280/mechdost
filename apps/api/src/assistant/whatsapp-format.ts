@@ -239,6 +239,8 @@ export type WaTextKey =
   | 'card_delivery_one'
   | 'card_delivery_other'
   | 'card_delivery_none'
+  | 'card_delivery_range'
+  | 'card_delivery_selected'
   | 'card_pay'
   | 'card_no_price';
 /** A WhatsApp label in the style the person wrote in (`assistant.srv_wa_*`, Hinglish keys in Latin script). */
@@ -389,6 +391,31 @@ export function waPhotoUrl(
 }
 
 /**
+ * The card's delivery line (founder 2026-12-15, spec 18 "Delivery answers"): a product we order in says its own range;
+ * with the customer's PIN known the offer's real days are shown; with no PIN a shop offer says in words that selected
+ * Raipur PIN codes get 1-day delivery (the PIN list is never printed). Never a flat number the offer does not carry.
+ */
+export function cardDeliveryLine(
+  p: Pick<AssistantProductDetail, 'leadDays' | 'deliveryKind' | 'leadDaysMin' | 'leadDaysMax'>,
+  style: ReplyStyle,
+  opts: { pincode?: string | null; oneDayAreas?: boolean } = {},
+): string {
+  const days = (n: number) =>
+    waText(style, n === 1 ? 'card_delivery_one' : 'card_delivery_other').replace('{days}', String(n));
+  if (p.deliveryKind === 'on_order' && typeof p.leadDaysMin === 'number' && typeof p.leadDaysMax === 'number')
+    return p.leadDaysMin === p.leadDaysMax
+      ? days(p.leadDaysMin)
+      : waText(style, 'card_delivery_range')
+          .replace('{min}', String(p.leadDaysMin))
+          .replace('{max}', String(p.leadDaysMax));
+  if (p.deliveryKind === 'shop' && !opts.pincode && opts.oneDayAreas)
+    return waText(style, 'card_delivery_selected');
+  return p.leadDays === null || p.leadDays === undefined || p.leadDays < 1
+    ? waText(style, 'card_delivery_none')
+    : days(p.leadDays);
+}
+
+/**
  * A product as one WhatsApp card (founder 2026-12-09, after "HP HP Racer Synth 10W-30" and a bare button): photo
  * header (text header when there is no photo), an intro line, the name, one spec line (spec · pack), the price with the
  * MRP struck through and the saving, delivery and payment notes, "Made for …", and a "View & order" button. The
@@ -400,7 +427,14 @@ export function formatWhatsAppPick(
   p: AssistantProductDetail,
   style: ReplyStyle,
   origin: string,
-  opts: { photoUrl?: string | null; intro?: string | null } = {},
+  opts: {
+    photoUrl?: string | null;
+    intro?: string | null;
+    /** The customer's PIN when known (the detail was read for it): then the offer's own days are shown. */
+    pincode?: string | null;
+    /** The admin has PIN codes with 1-day delivery: with no PIN known, a shop offer says so in words. */
+    oneDayAreas?: boolean;
+  } = {},
 ): { body: string; button: WhatsAppLinkButton } {
   const name = plain(productCardTitle(p.brand, p.name)).replace(/\s+/gu, ' ').trim().slice(0, NAME_MAX);
   const intro = opts.intro ? clipWaText(plain(opts.intro).replace(/\s+/gu, ' '), INTRO_MAX) : '';
@@ -432,15 +466,7 @@ export function formatWhatsAppPick(
             .replace('{percent}', String(percent)),
         );
     }
-    lines.push(
-      p.leadDays === null || p.leadDays === undefined || p.leadDays < 1
-        ? waText(style, 'card_delivery_none')
-        : waText(style, p.leadDays === 1 ? 'card_delivery_one' : 'card_delivery_other').replace(
-            '{days}',
-            String(p.leadDays),
-          ),
-      waText(style, 'card_pay'),
-    );
+    lines.push(cardDeliveryLine(p, style, opts), waText(style, 'card_pay'));
   }
   const madeFor = p.madeFor ? clipWaText(plain(p.madeFor).replace(/\s+/gu, ' '), MADE_FOR_MAX) : '';
   if (madeFor) lines.push(waText(style, 'pick_made_for').replace('{vehicle}', madeFor));

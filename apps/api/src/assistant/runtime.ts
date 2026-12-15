@@ -4,6 +4,7 @@ import {
   assistantUserFacts,
   globalFlagSetting,
   globalIntSetting,
+  globalPincodesSetting,
   insertQuestions,
   listActiveFaqs,
   type AssistantUserFacts,
@@ -32,6 +33,10 @@ export interface AssistantSettings {
   maxTurns: number;
   /** `whatsapp.ai_sales_mode` (founder 2026-12-14): product suggestions and the sign-up invite on WhatsApp. */
   salesMode: boolean;
+  /** `whatsapp.ai_signup_invites_max` (founder 2026-12-15): most sign-up invites in one 24-hour conversation. */
+  signupInvitesMax: number;
+  /** `delivery.one_day_pincodes`: PIN codes with 1-day delivery; used to answer, never printed. */
+  oneDayPincodes: string[];
 }
 
 export interface FaqSnapshot {
@@ -161,6 +166,8 @@ export function createAssistantRuntime(
         userDailyMessages: await globalIntSetting(db, 'assistant.user_daily_messages'),
         maxTurns: await globalIntSetting(db, 'assistant.max_turns'),
         salesMode: await globalFlagSetting(db, 'whatsapp.ai_sales_mode'),
+        signupInvitesMax: await globalIntSetting(db, 'whatsapp.ai_signup_invites_max'),
+        oneDayPincodes: await globalPincodesSetting(db, 'delivery.one_day_pincodes'),
       })),
     userFacts: (userId) => facts.getOrLoad(userId, () => assistantUserFacts(db, userId)),
     flush: async () => {

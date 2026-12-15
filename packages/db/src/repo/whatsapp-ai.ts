@@ -449,6 +449,20 @@ export async function finishWhatsAppAiReply(
   });
 }
 
+/**
+ * The account behind a WhatsApp number, read again when the reply is made (founder 2026-12-15: someone who registers in the
+ * middle of a conversation is treated as registered from the next message). Only a phone the account verified counts
+ * (security review 2026-12-07); only the sender's own number is ever looked up. Null = no account.
+ */
+export async function whatsAppRegisteredUserId(db: Tx, phone: string): Promise<string | null> {
+  const [user] = await db
+    .select({ id: users.id, phoneVerifiedAt: users.phoneVerifiedAt })
+    .from(users)
+    .where(and(eq(users.phone, phone), eq(users.status, 'active'), isNull(users.deletedAt)))
+    .limit(1);
+  return user?.phoneVerifiedAt ? user.id : null;
+}
+
 /** A job that failed before anything was sent: back to `pending`, or after `WA_MAX_ATTEMPTS` handed to a person. */
 export async function retryWhatsAppAiReply(
   db: Tx,

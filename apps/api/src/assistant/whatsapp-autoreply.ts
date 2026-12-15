@@ -4,6 +4,7 @@ import {
   finishWhatsAppAiReply,
   markWhatsAppAiSending,
   recordServerEvent,
+  whatsAppRegisteredUserId,
   mediaPromptSentSince,
   recoverStaleWhatsAppAiReplies,
   whatsAppAiRepliesDue,
@@ -13,8 +14,9 @@ import {
   type ClaimedWaReply,
   type Tx,
 } from '@mechdost/db/repo';
-import { detectReplyStyle, type ReplyStyle } from '@mechdost/shared/assistant';
-import { alreadyInvited, salesAllowed } from '@mechdost/shared/assistant-sales';
+import { detectReplyStyle, detectThreadStyle, type ReplyStyle } from '@mechdost/shared/assistant';
+import type { ServerEventProps } from '@mechdost/shared/analytics';
+import { inviteTurn, salesAllowed } from '@mechdost/shared/assistant-sales';
 import {
   WA_CONVERSATION_MS,
   WA_SERVICE_WINDOW_MS,
@@ -31,7 +33,11 @@ import { answerQuestion, fixedText, mentionsSupport, type AnswerTurn } from './a
 import type { AssistantModel } from './provider';
 import type { AssistantRuntime } from './runtime';
 import { runPhotoLookup, type PhotoLookupDeps } from './photo-part';
-import { signupLine, withSignupLine } from './sales';
+import { asksDelivery } from './delivery';
+import { resolvePin } from './customer-pin';
+import { finalizeOutgoing, type OutgoingContext } from './outgoing';
+import { hadMissLine, taggedWebsiteUrl, unmatchedAgentLine, unmatchedLinkLine } from './unmatched';
+import { signupLine, signupReason, withSignupLine, type SignupReason } from './sales';
 import type { AssistantData } from './tools';
 import {
   buildWhatsAppReply,
@@ -108,7 +114,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
   step('claimed');
   // A tapped product row ("p:<slug>", founder 2026-12-07) carries no words: its reply follows the account language.
   const pickSlug = job.kind === 'text' ? parseWaPickId(job.question?.trim() ?? '') : null;
-  const style: ReplyStyle = pickSlug ? job.language : detectReplyStyle(job.question ?? '', job.language);
+  let style: ReplyStyle = pickSlug ? job.language : detectReplyStyle(job.question ?? '', job.language);
   // The "agent" message is already in a ticket: never hand it over a second time.
   let handBack = job.kind !== 'handoff_ack';
   const finish = (x: Omit<Parameters<typeof finishWhatsAppAiReply>[1], 'id' | 'now'>) =>
@@ -116,15 +122,27 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
   const skip = (outcome: WaAiOutcome, release = handBack) =>
     finish({ status: 'skipped', outcome, release, style });
 
+  // Registered or not, read again for every message (founder 2026-12-15): someone who registers in the middle of a
+  // conversation is treated as registered from this reply on. Only the sender's own number is looked up.
+  let userId = job.userId;
   // Sales mode (founder 2026-12-14): what this reply carried, recorded as server events once it is sent.
-  const sold = { invited: false, products: [] as string[] };
+  const sold = {
+    invite: null as { reason: SignupReason; attempt: number } | null,
+    products: [] as string[],
+    /** A part nobody could match: codes only (security review 2026-12-15). */
+    unmatched: null as ServerEventProps['assistant_part_unmatched'] | null,
+  };
   const recordSales = async () => {
     try {
-      if (sold.invited)
-        await recordServerEvent(deps.db, 'assistant_signup_invited', { props: { channel: 'whatsapp' } });
+      if (sold.invite)
+        await recordServerEvent(deps.db, 'assistant_signup_invited', {
+          props: { channel: 'whatsapp', reason: sold.invite.reason, attempt: sold.invite.attempt },
+        });
+      if (sold.unmatched)
+        await recordServerEvent(deps.db, 'assistant_part_unmatched', { props: sold.unmatched });
       if (sold.products.length > 0)
         await recordServerEvent(deps.db, 'assistant_products_suggested', {
-          userId: job.userId,
+          userId,
           props: { channel: 'whatsapp', count: sold.products.length, slugs: sold.products.slice(0, 10) },
         });
     } catch (err) {
@@ -132,14 +150,41 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     }
   };
 
+  // What the last outgoing check needs (`outgoing.ts`); filled in as the reply is built.
+  // The saved address PIN of a registered number (set once the reply job knows the account).
+  const saved: { pin: string | null } = { pin: null };
+  const outgoing: Pick<
+    OutgoingContext,
+    'customerText' | 'hasProducts' | 'unmatched' | 'pin' | 'pinReplacement' | 'onOrder'
+  > = {
+    pin: null,
+    pinReplacement: null,
+    onOrder: null,
+    customerText: job.question ?? '',
+    hasProducts: false,
+    unmatched: null,
+  };
   const send = async (
-    body: string,
+    rawBody: string,
     outcome: WaAiOutcome,
     extra: Pick<Parameters<typeof finishWhatsAppAiReply>[1], 'pause' | 'release' | 'tools' | 'format'>,
     interactive?: WhatsAppLinkButton | WhatsAppListMessage,
     preview?: boolean,
   ) => {
     step('answered');
+    // The one place every message passes last: no PIN list, no stock claim, no denial of a missed part, no invite to a
+    // registered customer (review 2026-12-15).
+    const checked = finalizeOutgoing(rawBody, {
+      style,
+      oneDayPins: (await deps.runtime.settings()).oneDayPincodes,
+      registered: userId !== null,
+      // Only a real hand-off may say that a person replies in this chat.
+      teamReply: outcome === 'handoff' || outcome === 'handoff_ack',
+      ...outgoing,
+    });
+    const body = checked.text;
+    if (checked.fixes.length > 0)
+      log('info', 'assistant_outgoing_fixed', { jobId: job.id, fixes: checked.fixes });
     if (!(await markWhatsAppAiSending(deps.db, job.id))) return;
     try {
       const { providerId } = await deps.send(job.phone, body, interactive, preview);
@@ -184,6 +229,11 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       return;
     }
 
+    userId = await whatsAppRegisteredUserId(deps.db, job.phone);
+    // The customer's own saved PIN (registered numbers only): product cards then show the offer's days for it, and a "1 day"
+    // may be said without the selected-PIN words.
+    saved.pin = userId ? ((await deps.runtime.userFacts(userId)).pincode ?? null) : null;
+    outgoing.pin = saved.pin;
     const key = waNumberKey(job.phone);
     const numberAllowed = async (): Promise<boolean> => {
       try {
@@ -212,7 +262,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
           siteOrigin: deps.siteOrigin,
           apiOrigin: deps.apiOrigin,
         },
-        { id: job.id, threadId: job.threadId, userId: job.userId, mediaId: job.mediaId },
+        { id: job.id, threadId: job.threadId, userId, mediaId: job.mediaId },
         { style: photoStyle, locale: job.language, now },
       );
       step('photo_read');
@@ -222,7 +272,8 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       }
       let body = r.reply.body;
       const selling = r.reply.outcome === 'photo_exact' || r.reply.outcome === 'photo_similar';
-      if (selling && (await deps.runtime.settings()).salesMode) {
+      const settings = await deps.runtime.settings();
+      if (selling && settings.salesMode) {
         const day = await whatsAppConversation(deps.db, {
           threadId: job.threadId,
           excludeId: job.id,
@@ -236,16 +287,71 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
           )
         ) {
           sold.products = r.reply.slugs;
+          const turn = inviteTurn(
+            day.map((h) => h.reply),
+            settings.signupInvitesMax,
+          );
           const line =
-            job.userId === null && !alreadyInvited(day.map((h) => h.reply))
-              ? signupLine(photoStyle, deps.siteOrigin, job.language)
+            userId === null && turn.allowed
+              ? signupLine(photoStyle, deps.siteOrigin, job.language, {
+                  reason: 'order',
+                  productSlug: r.reply.slugs.length === 1 ? (r.reply.slugs[0] ?? null) : null,
+                })
               : null;
           const joined = line ? withSignupLine(body, line, true) : null;
           if (joined !== null) {
             body = joined;
-            sold.invited = true;
+            sold.invite = { reason: 'order', attempt: turn.attempt };
           }
         }
+      }
+      // A photo nothing matched (founder 2026-12-15): never a bare "no": a way forward on the website, and the sign-up
+      // invite when it may go. A second miss in the conversation gives the website and the way to a person, no questions.
+      if (r.reply.outcome === 'photo_none') {
+        const earlier = await whatsAppConversation(deps.db, {
+          threadId: job.threadId,
+          excludeId: job.id,
+          since: new Date(now.getTime() - WA_SERVICE_WINDOW_MS),
+          includePhotos: true,
+        });
+        const second = hadMissLine(earlier.map((h) => h.reply));
+        const link = { path: '/shop', kind: 'shop' as const };
+        const lines = [unmatchedLinkLine(photoStyle, taggedWebsiteUrl(deps.siteOrigin, job.language, link))];
+        if (second)
+          lines.push(
+            gate.tickets ? unmatchedAgentLine(photoStyle) : fixedText(photoStyle, 'srv_wa_no_agent'),
+          );
+        else {
+          const turn = inviteTurn(
+            earlier.map((h) => h.reply),
+            settings.signupInvitesMax,
+          );
+          const line =
+            settings.salesMode &&
+            userId === null &&
+            turn.allowed &&
+            salesAllowed(
+              '',
+              earlier.map((h) => h.question),
+            )
+              ? signupLine(photoStyle, deps.siteOrigin, job.language, {
+                  reason: 'search',
+                  searchPath: link.path,
+                })
+              : null;
+          if (line) {
+            lines.push(line);
+            sold.invite = { reason: 'search', attempt: turn.attempt };
+          }
+        }
+        for (const line of lines) body = withSignupLine(body, line, false) ?? body;
+        sold.unmatched = {
+          channel: 'whatsapp',
+          kind: 'photo',
+          category: 'none',
+          attempt: second ? 2 : 1,
+          nearShown: false,
+        };
       }
       await send(body, r.reply.outcome, { release: false, tools: 0, format: r.reply.format }, r.reply.extra);
       return;
@@ -268,13 +374,20 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       return;
     }
 
+    // The customer's own saved PIN (registered numbers only): product cards then show the offer's days for it.
+    const settings = await deps.runtime.settings();
+    const knownPin = saved.pin;
     if (pickSlug) {
       // Only our own row id reaches here (checked by the webhook and again now); the product is read by slug, never
       // by the model. Gone or hidden → the normal answer path with the product's words.
-      const detail = deps.data.productDetail ? await deps.data.productDetail(pickSlug, job.language) : null;
+      const detail = deps.data.productDetail
+        ? await deps.data.productDetail(pickSlug, job.language, knownPin)
+        : null;
       if (detail) {
         const pick = formatWhatsAppPick(detail, style, deps.siteOrigin, {
           photoUrl: waPhotoUrl(detail.photoId, deps.apiOrigin),
+          pincode: knownPin,
+          oneDayAreas: settings.oneDayPincodes.length > 0,
         });
         await send(pick.body, 'answer', { release: false, tools: 0, format: 'pick' }, pick.button);
         return;
@@ -288,6 +401,17 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       since: new Date(now.getTime() - WA_CONVERSATION_MS),
     });
     step('history');
+    // The thread decides the language of a short message that has no signal of its own ("6203", "Swift").
+    if (!pickSlug)
+      style = detectThreadStyle(
+        question,
+        history.map((h) => h.question),
+        job.language,
+      );
+    outgoing.customerText = [...history.map((h) => h.question), question].join('\n');
+    // The customer's PIN, worked out ONCE for this reply (the thread's newest, else the saved one): the answer and the last
+    // outgoing check both use this value, nothing re-derives it from joined text.
+    outgoing.pin = resolvePin([...history.map((h) => h.question), question], saved.pin);
     const turns: AnswerTurn[] = [
       ...history.flatMap((h): AnswerTurn[] => [
         // An earlier tapped row is shown to the model as the product's words, not our row code.
@@ -299,8 +423,8 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     // Sales mode: the whole 24-hour conversation decides whether promotion is allowed (one "no" or a complaint ends it)
     // and whether the sign-up invite went already; only a number with no account is ever invited.
     let sales: 'on' | 'paused' | undefined;
-    let invite: string | null = null;
-    if ((await deps.runtime.settings()).salesMode) {
+    let invitePlan: { allowed: boolean; attempt: number } = { allowed: false, attempt: 1 };
+    if (settings.salesMode) {
       const day = await whatsAppConversation(deps.db, {
         threadId: job.threadId,
         excludeId: job.id,
@@ -313,8 +437,12 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       )
         ? 'on'
         : 'paused';
-      if (sales === 'on' && job.userId === null && !alreadyInvited(day.map((h) => h.reply)))
-        invite = signupLine(style, deps.siteOrigin, style === 'hi' ? 'hi' : job.language);
+      // Not registered: at most the admin's maximum in this conversation, never two replies in a row, always after the answer.
+      if (sales === 'on' && userId === null)
+        invitePlan = inviteTurn(
+          day.map((h) => h.reply),
+          settings.signupInvitesMax,
+        );
     }
     const r = await answerQuestion(
       { model: deps.model, runtime: deps.runtime, data: deps.data, limiter: deps.limiter },
@@ -324,10 +452,11 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         turns,
         locale: style === 'hi' ? 'hi' : job.language,
         pincode: null,
-        userId: job.userId,
-        dailyKey: job.userId ?? key,
+        userId,
+        pin: outgoing.pin,
+        dailyKey: userId ?? key,
         partnerRoles: [],
-        navRoles: job.userId ? ['customer'] : [],
+        navRoles: userId ? ['customer'] : [],
         requestId: job.id,
         ...(sales ? { sales } : {}),
       },
@@ -358,29 +487,102 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     }
     // 2+ products → a list message; one product → its link preview card; else a page as a tappable button
     // (founder 2026-12-07). WhatsApp cannot show two of these in one message.
-    const out = buildWhatsAppReply(r, style, deps.siteOrigin);
+    let out = buildWhatsAppReply(r, style, deps.siteOrigin);
+    // A part nobody could match (founder 2026-12-15): the reply, then the website link (its search has results), then the
+    // sign-up line when it may go, with that same page as its `next`. A second miss: the link and the way to a person.
+    outgoing.pinReplacement = r.pinReplacement ?? null;
+    outgoing.onOrder = r.onOrder ?? null;
+    outgoing.hasProducts = productListRows(r.cards).length > 0 || r.cards.length > 0;
+    if (r.unmatched) {
+      const u = r.unmatched;
+      outgoing.unmatched = {
+        guess: u.guess,
+        nearShown: u.nearShown,
+        savedVehicle: u.savedVehicle,
+        facts: u.facts,
+      };
+      const locale = style === 'hi' ? 'hi' : job.language;
+      const lines = [unmatchedLinkLine(style, taggedWebsiteUrl(deps.siteOrigin, locale, u.link))];
+      let invited = false;
+      if (u.attempt === 2)
+        lines.push(gate.tickets ? unmatchedAgentLine(style) : fixedText(style, 'srv_wa_no_agent'));
+      else if (sales === 'on' && invitePlan.allowed) {
+        const line = signupLine(style, deps.siteOrigin, locale, {
+          reason: 'search',
+          searchPath: u.link.path,
+        });
+        if (line) {
+          lines.push(line);
+          invited = true;
+        }
+      }
+      const join = (base: string, interactive: boolean) => {
+        let b = base;
+        for (const line of lines) {
+          const next = withSignupLine(b, line, interactive);
+          if (next === null) return null;
+          b = next;
+        }
+        return b;
+      };
+      let joined = join(out.body, out.extra !== undefined);
+      if (joined === null) {
+        // Too long for a list or button message: the plain text keeps the link and the question.
+        out = {
+          kind: 'text',
+          body: formatWhatsAppReply({ ...r, cards: [] }, deps.siteOrigin),
+          preview: false,
+        };
+        joined = join(out.body, false) ?? `${out.body}\n\n${lines[0] ?? ''}`;
+      }
+      out = { ...out, body: joined };
+      sold.unmatched = {
+        channel: 'whatsapp',
+        kind: u.kind,
+        category: u.category,
+        attempt: u.attempt,
+        nearShown: u.nearShown,
+      };
+      if (invited) sold.invite = { reason: 'search', attempt: invitePlan.attempt };
+    }
     // The invite and the product suggestion only follow a real answer (hand-offs returned above): never a cap, order lookup or paused sales.
     const selling = sales === 'on' && (r.kind === 'answer' || r.kind === 'faq');
     const orderLookup = r.tools.some((t) => t === 'my_orders' || t === 'my_service_requests');
-    const addInvite = (body: string, interactive: boolean): string => {
-      if (!selling || orderLookup || !invite) return body;
-      const joined = withSignupLine(body, invite, interactive);
-      if (joined === null) return body;
-      sold.invited = true;
-      return joined;
-    };
     if (selling && !orderLookup)
       sold.products = productListRows(r.cards).flatMap((row) => parseWaPickId(row.id) ?? []);
     // Exactly one product: the same photo card as a tapped list row, with the model's sentence as its intro
     // (founder 2026-12-09). No detail (gone, hidden) keeps the plain "View product" button.
     const only = productListRows(r.cards);
     const onlySlug = only.length === 1 ? parseWaPickId(only[0]?.id ?? '') : null;
+    // The invite's reason fits the moment, and its link returns to the one product the reply is about (founder 2026-12-15).
+    const addInvite = (body: string, interactive: boolean): string => {
+      if (!selling || orderLookup || !invitePlan.allowed || r.unmatched) return body;
+      const reason = signupReason({
+        question,
+        delivery: r.delivery,
+        asksDelivery: asksDelivery(question),
+        productCards: only.length,
+        productQuery: r.listBrand !== undefined,
+      });
+      const line = signupLine(style, deps.siteOrigin, style === 'hi' ? 'hi' : job.language, {
+        reason,
+        productSlug: onlySlug,
+      });
+      const joined = line ? withSignupLine(body, line, interactive) : null;
+      if (joined === null) return body;
+      sold.invite = { reason, attempt: invitePlan.attempt };
+      return joined;
+    };
     const detail =
-      onlySlug && deps.data.productDetail ? await deps.data.productDetail(onlySlug, job.language) : null;
+      onlySlug && deps.data.productDetail
+        ? await deps.data.productDetail(onlySlug, job.language, knownPin)
+        : null;
     if (detail && out.kind === 'text' && out.extra && 'label' in out.extra) {
       const card = formatWhatsAppPick(detail, style, deps.siteOrigin, {
         photoUrl: waPhotoUrl(detail.photoId, deps.apiOrigin),
         intro: r.reply,
+        pincode: knownPin,
+        oneDayAreas: settings.oneDayPincodes.length > 0,
       });
       await send(
         addInvite(card.body, true),

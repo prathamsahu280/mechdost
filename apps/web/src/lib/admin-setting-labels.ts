@@ -153,6 +153,8 @@ export const SETTING_LABEL = {
   'whatsapp.ai_autoreply_test_numbers': 'api_set_whatsapp_ai_autoreply_test_numbers',
   'whatsapp.ai_handoff_pause_hours': 'api_set_whatsapp_ai_handoff_pause_hours',
   'whatsapp.ai_sales_mode': 'api_set_whatsapp_ai_sales_mode',
+  'whatsapp.ai_signup_invites_max': 'api_set_whatsapp_ai_signup_invites_max',
+  'delivery.one_day_pincodes': 'api_set_delivery_one_day_pincodes',
   'whatsapp.ai_photo_lookup': 'api_set_whatsapp_ai_photo_lookup',
   'whatsapp.ai_photo_per_number_day': 'api_set_whatsapp_ai_photo_per_number_day',
   'assistant.photo_daily_cost_cap_paise': 'api_set_assistant_photo_daily_cost_cap_paise',

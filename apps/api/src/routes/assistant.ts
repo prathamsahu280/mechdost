@@ -2,6 +2,8 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { recordFeedback } from '@mechdost/db/repo';
 import { AssistantAnswerDto, AssistantAskDto } from '@mechdost/shared/assistant';
 import { answerQuestion } from '../assistant/answer';
+import { resolvePin } from '../assistant/customer-pin';
+import { finalizeOutgoing } from '../assistant/outgoing';
 import { createAssistantData } from '../assistant/data';
 import type { AssistantRuntime } from '../assistant/runtime';
 import { navRoles, partnerRoles } from '../assistant/user-context';
@@ -117,6 +119,26 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
           requestId: c.get('requestId'),
         },
       );
+      // The last check every assistant message passes (shared with WhatsApp): no PIN list, no stock claim, no invite to a member.
+      const reply = finalizeOutgoing(r.reply, {
+        style: r.style,
+        oneDayPins: (await runtime.settings()).oneDayPincodes,
+        customerText: body.messages.map((m) => m.text).join('\n'),
+        registered: userId !== null,
+        // The value the answer itself used; a fixed answer carries none, so the same rule works it out.
+        pin:
+          r.pin !== undefined
+            ? r.pin
+            : resolvePin(
+                body.messages.filter((m) => m.role === 'user').map((m) => m.text),
+                body.pincode,
+              ),
+        pinReplacement: r.pinReplacement ?? null,
+        teamReply: r.handoff,
+        onOrder: r.onOrder ?? null,
+        hasProducts: r.cards.length > 0,
+        unmatched: null,
+      }).text;
       return c.json(
         {
           id: r.id,
@@ -124,7 +146,7 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
           kind: r.kind,
           style: r.style,
           handoff: r.handoff,
-          reply: r.reply,
+          reply,
           tools: r.tools,
           cards: r.cards,
           link: r.faqLink,

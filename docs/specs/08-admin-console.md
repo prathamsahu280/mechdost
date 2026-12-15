@@ -907,3 +907,12 @@ summary at 22:00 IST (runbook `monitoring.md`). Both settings are labelled in En
 ### Support phone and WhatsApp number (2026-12-15, Q-AUDIT-1 item 7)
 
 Company details (Admin -> Settings) has a third group, "Support phone and WhatsApp": `supportPhone` and `supportWhatsapp` (Indian mobile, 10 digits or +91, cleaned to 10 digits; empty keeps the built-in number in `lib/site.ts`; WhatsApp follows the phone when empty). Public `GET /v1/company` returns them with the other filled fields; `contactFor` (`packages/shared/src/company.ts`) derives the shown number, `tel:` and `wa.me` forms. The locale layout passes them to client components through `ContactProvider` (`useContact`, `useWhatsappLink`); Server Components call `contactFacts()`. Not yet moved: the API's assistant answers and the email footer still print the built-in number.
+
+## Delivery and sign-up invite settings (2026-12-15, spec 18 "Part numbers, delivery answers and registered or not")
+
+- **PIN codes with 1-day delivery** (`delivery.one_day_pincodes`, new setting kind `pincodes`: a list of 6-digit PIN codes typed
+  with commas, spaces or new lines; at most 20; no repeats; global; category Payments; Hindi and English label
+  and help). Default 492001, 492004, 492006, 492007, 492099. The WhatsApp assistant uses it to answer a customer who gives a
+  PIN; it never prints the list.
+- **Most sign-up invites per conversation** (`whatsapp.ai_signup_invites_max`, 0-10, default 3, global; 0 = never invite).
+  Replaces the fixed "once per conversation".
