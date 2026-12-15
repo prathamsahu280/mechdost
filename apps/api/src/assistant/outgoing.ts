@@ -138,7 +138,7 @@ export function customerPin(text: string): string | null {
   const t = ascii(text);
   let pin: string | null = null;
   for (const m of t.matchAll(
-    /(?:pin\s?code|pincode|\bpin\b|पिन\s?कोड|पिनकोड|पिन)(?:\s+(?:is|hai|number|no\.?|नंबर|है))?\s*[:\-]?\s*([1-9]\d{5})(?!\d)/giu,
+    /(?:pin\s?code|pincode|\bpin\b|पिन\s?कोड|पिनकोड|पिन)(?:\s+(?:is|hai|number|no\.?|नंबर|है))?\s*[:-]?\s*([1-9]\d{5})(?!\d)/giu,
   ))
     pin = m[1] ?? pin;
   for (const line of t.split('\n')) {
