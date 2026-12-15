@@ -5468,6 +5468,15 @@
     "alreadyOff_hinglish": "WhatsApp updates pehle se band hain. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein."
   },
   "bell": {
+    "waEvent_delivery_agent_invite": "Invitation to become a delivery agent",
+    "waEvent_rsa_offer": "New roadside job offer",
+    "waEvent_order_routed": "New order for a shop",
+    "waEvent_delivery_offer": "New delivery job for an agent",
+    "waEvent_partner_application_approved": "Application approved (shop, workshop or mechanic)",
+    "waEvent_delivery_agent_application": "Application for a delivery agent received",
+    "waEvent_service_workshop_cancelled": "Booking cancelled for a workshop",
+    "waEvent_partner_order_cancelled": "Accepted order cancelled (for the shop)",
+    "waEvent_partner_new_service_request": "New service request for a workshop",
     "prefsWhatsapp": "WhatsApp updates",
     "prefsWhatsappHelp": "Order, booking and support messages on WhatsApp, sent to {number}. You can also reply STOP NOTIFICATIONS on WhatsApp to turn them off.",
     "prefsWhatsappNoNumber": "Add and verify a mobile number in your account to get updates on WhatsApp.",

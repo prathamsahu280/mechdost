@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { NoticePreferences } from '@mechdost/shared/notice-api';
 import { whatsAppEventsFor } from '@mechdost/shared/whatsapp';
-import { EVENT_LABEL } from '@/components/portal/notify-labels';
+import { WA_EVENT_LABEL } from './wa-event-labels';
 import { fetchNoticePreferences, saveNoticePreferences } from '@/lib/notices-api';
 import { PushDevice } from './push-card';
 
@@ -20,7 +20,6 @@ type Status = 'idle' | 'saving' | 'saved' | 'error';
 export function NoticeSettings({ role }: { role: string }) {
   const t = useTranslations('bell');
   const locale = useLocale();
-  const portal = useTranslations('portal');
   const [prefs, setPrefs] = useState<NoticePreferences | null>(null);
   const [number, setNumber] = useState<string | null>(null);
   const saving = useRef(false);
@@ -28,7 +27,9 @@ export function NoticeSettings({ role }: { role: string }) {
   const [status, setStatus] = useState<Status>('idle');
   const introId = useId();
   const waHelpId = useId();
-  const partnerEvents = role === 'customer' || role === 'admin' ? [] : whatsAppEventsFor('partner');
+  const partnerEvents = (role === 'customer' || role === 'admin' ? [] : whatsAppEventsFor('partner')).filter(
+    (k): k is keyof typeof WA_EVENT_LABEL => k in WA_EVENT_LABEL,
+  );
 
   const load = useCallback(async () => {
     const res = await fetchNoticePreferences(locale);
@@ -133,7 +134,7 @@ export function NoticeSettings({ role }: { role: string }) {
                   <p>{t('prefsWhatsappPartnerIntro')}</p>
                   <ul className="mt-1 list-disc space-y-0.5 pl-5">
                     {partnerEvents.map((k) => (
-                      <li key={k}>{portal(EVENT_LABEL[k])}</li>
+                      <li key={k}>{t(WA_EVENT_LABEL[k])}</li>
                     ))}
                   </ul>
                 </div>

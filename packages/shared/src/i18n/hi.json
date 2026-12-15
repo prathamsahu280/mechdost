@@ -5468,6 +5468,15 @@
     "alreadyOff_hinglish": "WhatsApp updates pehle se band hain. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein."
   },
   "bell": {
+    "waEvent_delivery_agent_invite": "डिलीवरी एजेंट बनने का न्योता",
+    "waEvent_rsa_offer": "नया रोडसाइड काम का प्रस्ताव",
+    "waEvent_order_routed": "दुकान के लिए नया ऑर्डर",
+    "waEvent_delivery_offer": "एजेंट के लिए नया डिलीवरी काम",
+    "waEvent_partner_application_approved": "आवेदन मंज़ूर होने की सूचना (दुकान, वर्कशॉप या मैकेनिक)",
+    "waEvent_delivery_agent_application": "डिलीवरी एजेंट आवेदन मिलने की सूचना",
+    "waEvent_service_workshop_cancelled": "वर्कशॉप की बुकिंग रद्द",
+    "waEvent_partner_order_cancelled": "स्वीकार किया ऑर्डर रद्द हुआ (दुकान के लिए)",
+    "waEvent_partner_new_service_request": "वर्कशॉप के लिए नई सर्विस रिक्वेस्ट",
     "prefsWhatsapp": "WhatsApp अपडेट",
     "prefsWhatsappHelp": "ऑर्डर, बुकिंग और सपोर्ट के संदेश WhatsApp पर, {number} पर भेजे जाते हैं। WhatsApp पर \"नोटिफिकेशन बंद करो\" लिखकर भी इन्हें बंद कर सकते हैं।",
     "prefsWhatsappNoNumber": "WhatsApp पर अपडेट पाने के लिए अपने अकाउंट में मोबाइल नंबर जोड़ें और सत्यापित करें।",
