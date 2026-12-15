@@ -4,6 +4,7 @@ import { adminPrices, auditLog, cities, pincodes, productVariants, products } fr
 import { BUYABLE_OFFER } from './catalogue';
 import { ConflictError, NotFoundError, ValidationError, pgCode } from './errors';
 import type { Tx } from './orders';
+import { recordPricesFor } from './savings';
 import { sellOnOrderSettings } from './sell-on-order';
 import { num, rowsOf } from './sql-rows';
 
@@ -241,6 +242,8 @@ export async function setAdminPrice(
       before: current ? { cityCode: city.code, pincode: input.pincode, pricePaise: current.price } : null,
       after: { cityCode: city.code, pincode: input.pincode, pricePaise: input.pricePaise },
     });
+    // Today's lowest price on the record, in this transaction (founder 2026-12-15).
+    await recordPricesFor(tx, [variant.id]);
     return { version, sellOnOrder: soldOnOrder };
   });
 }
