@@ -1147,6 +1147,20 @@ export const CLIENT_EVENT_SCHEMAS = {
   product_size_selected: z
     .object({ slug: id, sku: z.string().min(1).max(64), source: z.enum(['tap', 'link', 'fit']) })
     .strict(),
+  // Price history (founder 2026-12-15): the panel was opened / the range changed. Slug, SKU and codes only: the range in
+  // days, whether the "Lowest price in the last 30 days" line was shown and whether a chart (not just the sentence).
+  price_history_opened: z
+    .object({
+      slug: id,
+      sku: z.string().min(1).max(64),
+      range: z.union([z.literal(30), z.literal(90)]),
+      lowestLine: z.boolean(),
+      chart: z.boolean(),
+    })
+    .strict(),
+  price_history_range_changed: z
+    .object({ slug: id, sku: z.string().min(1).max(64), range: z.union([z.literal(30), z.literal(90)]) })
+    .strict(),
   compare_added: z.object({ slug: id, category: id, count: z.number().int().min(1).max(4) }).strict(),
   compare_removed: z.object({ slug: id, count: z.number().int().min(0).max(4) }).strict(),
   compare_opened: z.object({ count: z.number().int().min(0).max(4), category: id.nullable() }).strict(),

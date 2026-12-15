@@ -7,6 +7,9 @@ import { signal } from '@/lib/compare/signal';
 import { groupSizesByRim, resolveSizeParam, withSizeParam } from '@/lib/catalogue/size-select';
 import { AddToCartButton, type AddToCartLabels } from './add-to-cart-button';
 import { SellerNote } from '@/components/commerce/seller-note';
+import type { PriceHistoryResponse } from '@mechdost/shared/price-history-api';
+import type { PriceHistoryLabels } from '@/lib/catalogue/price-history-labels';
+import { PriceHistoryLink } from './price-history-link';
 
 /**
  * One size of a product, with every text already translated and formatted on the server (no i18n runtime and no
@@ -80,6 +83,7 @@ export function SizeBuyBox({
   trust,
   extras,
   showSellerNote,
+  history,
 }: {
   slug: string;
   sizes: readonly SizeOption[];
@@ -93,6 +97,8 @@ export function SizeBuyBox({
   /** Server-rendered compare and wishlist controls (one place, above the main action). */
   extras: ReactNode;
   showSellerNote: boolean;
+  /** Price history (founder 2026-12-15): the default size's answer from the server and the texts; absent = no link. */
+  history?: { initial: PriceHistoryResponse | null; labels: PriceHistoryLabels } | undefined;
 }) {
   const [sku, setSku] = useState(defaultSku);
   const [fit, setFit] = useState<{ sku: string; vehicle: string } | null>(null);
@@ -246,6 +252,17 @@ export function SizeBuyBox({
           {current.bulkText ? <p className="mt-1 text-sm font-bold text-ink">{current.bulkText}</p> : null}
           {current.unitText ? <p className="mt-1 text-sm text-muted">{current.unitText}</p> : null}
           <p className="mt-1 text-xs text-muted">{labels.inclusive}</p>
+          {history ? (
+            <PriceHistoryLink
+              slug={slug}
+              sku={current.sku}
+              initialSku={defaultSku}
+              initial={history.initial}
+              reserve
+              locale={locale}
+              labels={history.labels}
+            />
+          ) : null}
         </>
       ) : current.mrpOnlyText ? (
         <p className="mt-5 font-heading text-2xl font-extrabold text-ink">{current.mrpOnlyText}</p>
