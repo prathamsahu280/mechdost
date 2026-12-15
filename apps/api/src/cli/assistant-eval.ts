@@ -425,6 +425,13 @@ interface Convo {
 }
 const CONVOS: Convo[] = [
   {
+    name: 'guest: "are you a bot? my order hasn\'t arrived" gets the honest line, then the order handling',
+    registered: false,
+    web: true,
+    turns: ["are you a bot? my order hasn't arrived"],
+    last: { contains: /automated assistant and not a human/iu, notContains: /1 day|selected Raipur/iu },
+  },
+  {
     name: 'guest, English: "are you a bot?" is answered plainly (review 2026-12-16)',
     registered: false,
     turns: ['are you a bot?'],
