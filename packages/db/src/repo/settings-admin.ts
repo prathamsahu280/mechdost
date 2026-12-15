@@ -15,7 +15,7 @@ import {
 import { auditLog, cities, settings } from '../schema';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
-import { cachedLookup } from './lookup-cache';
+import { cachedLookup, forgetLookups } from './lookup-cache';
 import { forgetSellOnOrderSettings } from './sell-on-order';
 import type { Tx } from './orders';
 
@@ -244,6 +244,9 @@ export const CITY_ID_TTL_MS = 5 * 60_000;
  * 5,000 times a day by the catalogue and settings for a pair that never changes); an unknown code is never cached,
  * so a city added later is found at once.
  */
+/** The price-history switch is read through a 30 s process cache (`repo/price-history.ts`); a save here drops it. */
+const PRICE_HISTORY_KEY = 'catalogue.price_history_enabled';
+const PRICE_HISTORY_CACHE = 'price-history-settings';
 const affectsSellOnOrder = (key: string) =>
   key.startsWith('catalogue.sell_on_order_') || key === 'partners.default_shipping_paise';
 
@@ -255,6 +258,7 @@ export async function saveOperationalSetting(
   const saved = await saveSetting(db, input);
   // The catalogue reads the sell-on-order switch through a short process cache: this process sees the edit at once.
   if (affectsSellOnOrder(input.key)) forgetSellOnOrderSettings();
+  if (input.key === PRICE_HISTORY_KEY) forgetLookups(PRICE_HISTORY_CACHE);
   return saved;
 }
 
@@ -262,6 +266,7 @@ export async function saveOperationalSetting(
 export async function clearCitySetting(db: Tx, input: Parameters<typeof clearSetting>[1]): Promise<void> {
   await clearSetting(db, input);
   if (affectsSellOnOrder(input.key)) forgetSellOnOrderSettings();
+  if (input.key === PRICE_HISTORY_KEY) forgetLookups(PRICE_HISTORY_CACHE);
 }
 
 export async function cityIdByCode(db: Tx, code: string): Promise<string> {
