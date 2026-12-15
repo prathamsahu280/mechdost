@@ -2,7 +2,7 @@ import type { ReplyStyle } from '@mechdost/shared/assistant';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import { tagBotUrl } from '@mechdost/shared/utm';
-import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
+import { normaliseSpoken, type PartGuess } from './part-kind';
 import { partNumberCandidates } from './part-numbers';
 import { productWordsIn } from './presearch';
 import { hitBrandSlug, namedBrands } from './search-words';
@@ -105,11 +105,7 @@ export async function websiteLink(
   if (words !== '' && /^[A-Za-z0-9 ]{3,40}$/u.test(words) && (await has(words)))
     return { path: `/shop?q=${encodeURIComponent(words)}`, kind: 'search' };
   const category = input.guess?.category ?? input.categoryHint ?? null;
-  if (
-    category &&
-    CATEGORY_SLUGS.has(category) &&
-    (await has(CATEGORY_WORD[category as PartGuess['category']]))
-  )
+  if (category && CATEGORY_SLUGS.has(category) && (await has(CATEGORY_WORD[category])))
     return { path: `/shop?category=${category}`, kind: 'category' };
   return { path: '/shop', kind: 'shop' };
 }

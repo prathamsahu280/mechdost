@@ -437,7 +437,6 @@ const CONVOS: Convo[] = [
 async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Promise<number> {
   const limiter = new MemoryRateLimiter();
   let failed = 0;
-  let cost = 0;
   for (const c of CONVOS) {
     const facts = c.registered
       ? {
@@ -510,7 +509,7 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
         const u = r.unmatched;
         body += `\n\n${unmatchedLinkLine(r.style, taggedWebsiteUrl('https://mechdost.com', locale, u.link))}`;
         if (u.attempt === 2) body += `\n\n${unmatchedAgentLine(r.style)}`;
-        else if (!c.registered && invites < 3 && !/signup/u.test(turns.at(-2)?.text ?? '')) {
+        else if (!c.registered && invites < 3 && !(turns.at(-2)?.text ?? '').includes('signup')) {
           const line = signupLine(r.style, 'https://mechdost.com', locale, {
             reason: 'search',
             searchPath: u.link.path,
@@ -552,10 +551,8 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
     if (c.last?.script === 'latin' && /[ऀ-ॿ]/u.test(finalText)) errs.push('not Latin script');
     if (errs.length) failed += 1;
     say(`  -> ${errs.length ? `FAIL: ${errs.join('; ')}` : 'ok'}`);
-    cost += 0;
   }
   say(`\n${String(CONVOS.length - failed)}/${String(CONVOS.length)} conversations passed`);
-  void cost;
   return failed;
 }
 

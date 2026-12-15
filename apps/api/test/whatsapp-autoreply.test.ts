@@ -1371,8 +1371,8 @@ describe('a part nobody could match (founder 2026-12-15: try, then register and 
   });
   afterEach(async () => {
     const x = await testDb();
-    await setting(x as unknown as Tx, 'whatsapp.ai_sales_mode', false);
-    await setting(x as unknown as Tx, 'whatsapp.ai_signup_invites_max', 3);
+    await setting(x, 'whatsapp.ai_sales_mode', false);
+    await setting(x, 'whatsapp.ai_signup_invites_max', 3);
   });
   const unmatchedEvents = async (x: Awaited<ReturnType<typeof setup>>) =>
     (await x.db.select().from(events).where(eq(events.event, 'assistant_part_unmatched')))

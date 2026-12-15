@@ -1,4 +1,4 @@
-import { partNumberCandidates, stripPersonalIds } from './part-numbers';
+import { stripPersonalIds } from './part-numbers';
 
 /**
  * What a typed code usually is (founder 2026-12-15 "make it smart": "6203 is usually a bearing size, is this for a wheel
