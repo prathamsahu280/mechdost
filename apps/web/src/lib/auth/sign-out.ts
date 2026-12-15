@@ -101,6 +101,9 @@ export function forgetAccountOnDevice(): void {
   void import('../ustaad/social-cache').then((m) => {
     m.forgetSocial();
   });
+  void import('../ustaad/staff-reader-state').then((m) => {
+    m.forgetUstaadReaderHint();
+  });
 }
 
 /**

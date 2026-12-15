@@ -7218,3 +7218,8 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 - **Phase 1 approved** ("build all of it yes"). The bot keeps track of whether the sender is registered: registered customers are treated as such and never invited; others are actively invited to register (at most 3 times in 24 h, never two replies in a row, never after a no, a complaint or a hand-off). This replaces the once-per-conversation rule of 2026-12-14.
 - **Raipur page icons:** the three product cards use the site's own category drawings (`KindTile`: battery, lubricant, bearing), as on the home tiles and in the shop, instead of the copied line icons ("the sites own icons indeed").
 - **Bot, unmatched part:** never a flat denial. It retries a looser search, asks one question, gets the customer to register and gives a website link that has results; it never claims we have the part.
+
+## 2026-12-15 - Idle catalogue reads cut; Home feed tabs swap in place; one Ustaad menu per account
+
+- **Catalogue cache time 60 s to 600 s** (`CATALOGUE_REVALIDATE_S`), web health check on `/api/health` instead of `/`. Cause and arithmetic in spec 16 "Idle catalogue reads". Every catalogue write already clears the tag in both caches; added the worker's busy-time-ended sweep and `pnpm ops:purge-cache` for scripts. Checkout still re-prices and refuses a changed total (`PRICE_CHANGED`). The home page still rebuilds each minute, so the product mix rotation (decision 2026-12-10) is unchanged. API `/ready` keeps its `select 1`.
+- **Home For you / Following** swaps in place (spec 23 § 5.1): no skeleton, nothing outside the list moves; a staff reader's menu comes from a UI-hint cookie plus `/ustaad/me`, and a failed `/me` no longer flips it.

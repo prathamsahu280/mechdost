@@ -137,8 +137,14 @@ export function UstaadNav({
         </div>
       </nav>
       {/* The nav sticks, not the list: a sticky child as tall as its parent never sticks, so the rail scrolled up
-          under the 56 px header (UI state audit 2026-11-29: "MechDost home" over Discover and Learn). */}
-      <nav aria-label={label} className="hidden nav:sticky nav:top-20 nav:block">
+          under the 56 px header (UI state audit 2026-11-29: "MechDost home" over Discover and Learn). It is never
+          taller than the screen below its 80 px offset and the column beside it is at least a screen tall, so the
+          rail cannot be pushed up by the end of a short column (founder 2026-12-15: the menu jumped on a tab switch). */}
+      <nav
+        aria-label={label}
+        data-ustaad-rail
+        className="hidden nav:sticky nav:top-20 nav:block nav:max-h-[calc(100dvh-9rem)] nav:overflow-y-auto nav:overscroll-contain"
+      >
         <ul className="grid gap-1">
           {tabs.map((tab) => {
             const current = currentTab === tab.key;

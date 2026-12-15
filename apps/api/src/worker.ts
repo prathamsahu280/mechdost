@@ -61,6 +61,7 @@ import {
   queueOrderSlaAlerts,
   queueQuoteExpiringEmails,
   readForwardableEvents,
+  busyEndedBetween,
   resumeEndedPauses,
   sweepPendingShops,
   withStatementTimeout,
@@ -464,6 +465,33 @@ const pauseTimer = setInterval(() => {
     });
 }, 60_000);
 pauseTimer.unref();
+
+// A shop's "busy for N hours" ends by itself (no write when it does), and a cached catalogue list still hides its offers:
+// every 60 s ask which busy times ran out since the last look and clear the catalogue cache (spec 16 "Database egress",
+// 2026-12-15: cached answers are now kept for minutes). The window starts at the process start, so none is missed twice.
+let lastBusyLook = new Date();
+let lookingAtBusy = false;
+const busyTimer = setInterval(() => {
+  if (lookingAtBusy) return;
+  lookingAtBusy = true;
+  const from = lastBusyLook;
+  const to = new Date();
+  void boundedShared('busy_ended', (pool) => busyEndedBetween(pool, from, to))
+    .then((count) => {
+      lastBusyLook = to;
+      if (count > 0) {
+        log('info', 'busy_ended', { count });
+        void invalidatePublic(['catalogue']); // the shop's offers are back on sale
+      }
+    })
+    .catch((err: unknown) => {
+      log('error', 'busy_ended_check_failed', safeError(err));
+    })
+    .finally(() => {
+      lookingAtBusy = false;
+    });
+}, 60_000);
+busyTimer.unref();
 
 // Pending shops are checked against the go-live gates every hour (audit 2026-12-10, B-H1), so a shop released by
 // something no event covers (agreement switched off, a PIN activated) does not wait forever.

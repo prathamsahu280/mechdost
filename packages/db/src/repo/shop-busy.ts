@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, gt, lte, sql } from 'drizzle-orm';
 import { busyUntilFor, type ShopBusyBody } from '@mechdost/shared/shop-team';
 import { auditLog, shops } from '../schema';
 import { NotFoundError } from './errors';
@@ -49,4 +49,18 @@ export async function setShopBusy(
     });
     return { busy: until !== null, busyUntil: until?.toISOString() ?? null };
   });
+}
+
+/**
+ * How many shops' busy time ran out in `(from, to]` (worker, every 60 s). Busy ends by itself (`busy_until` is compared
+ * with the database clock wherever shops are read), so no write happens when it does; the worker asks this and, when
+ * the answer is above zero, clears the public catalogue cache: the shop's offers are back on sale and a cached list
+ * still hides them (cache time raised to minutes, 2026-12-15, spec 16). A handful of shops, so no index is needed.
+ */
+export async function busyEndedBetween(db: Tx, from: Date, to: Date): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(shops)
+    .where(and(eq(shops.busy, true), gt(shops.busyUntil, from), lte(shops.busyUntil, to)));
+  return row?.n ?? 0;
 }

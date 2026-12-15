@@ -423,6 +423,31 @@ legal clock, banned words, reasons, blocked users, audit log), Jobs, Tutorial (c
 immediately. Workshop portal: "Confirm your mechanics" card. Copy for all screens comes from the prototype's locale
 files (`app-i18n.js`, `app-social-i18n.js`) moved into the `ustaad` namespace (en + hi).
 
+### 5.1 Home feed tabs (founder 2026-12-15: "fix the page doing all that when i switch from for you to following")
+
+Switching For you / Following must change only the list. Root cause: the tabs were server links, so each switch asked for
+the page again, and `PostList` keyed its loader per tab, which wiped the list to three skeletons (page height changed;
+the page jumped to the top and the sticky left menu moved). Now: the tabs (`home-tabs.tsx`) are links with a click
+handler that pushes the address (`?tab=following`; Back, shared links and new tabs work) and `HomeFeed` reads the tab from
+the address. `PostList lastSeen`: a tab seen in this visit shows its remembered first page at once and refreshes
+quietly; a first visit keeps the old list (dimmed, `aria-busy`, `inert`, status "Loading") until the new one is ready; a
+late answer of another tab never shows (answers are tagged with their key); a failed first visit shows the error inside
+the list area. Remembered feed lists are cleared when a block, mute, delete, follow, report or new post succeeds
+(`social-client.ts`) and by `gone()`, so a removed or blocked member's post never comes back from memory. The list area
+keeps the page height needed for the reader's scroll position while a shorter list replaces a longer one
+(`holdFeedHeight`, released once the reader scrolls into real content). The left rail has a cap (`100dvh - 9rem`, own
+scroll) and the content column is at least a screen tall from 1024 px, so the rail cannot be pushed by the end of a short
+column. Pull to refresh and "See new posts" refresh the list quietly (`refreshToken`), no remount. Test:
+`apps/web/e2e/state-audit/ustaad-feed-tabs.shots.ts` (`playwright.ustaad-feed.config.ts`): rail, tab row and scroll
+recorded every frame through four switches with a 400 ms API; at 390, 768, 1024x700, 1440x700 and 1918.
+
+**One menu per account.** A staff reader (staff without a membership) saw the member menu (Create, Me) until
+`GET /ustaad/me` answered on every page load, then the shorter staff menu, and a failed `/me` call (429, 5xx, offline) also
+reset the flag. Now the flag changes only on a real answer (`readerFromMe`), and a cookie `md-ustaad-reader` (UI hint, 30
+days, cleared at sign-out) lets the server draw the right menu from the first byte; `/me` still corrects it.
+Not changed (same wipe, server-link tabs, queued): My network tabs (`TabLinks`) and Top Ustaads filters. Profile Posts
+now uses `lastSeen`.
+
 ## 6. Data model
 
 Conventions (spec 14): uuid v7 PKs; `version`, `created_at`, `updated_at`, `created_by` on mutable rows with

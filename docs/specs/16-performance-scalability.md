@@ -503,6 +503,47 @@ Redis down/slow, replayed bumps, byte budget, signed-in bypass, errors and priva
 `apps/web/test/public-fetch-cache.test.ts`, `admin-tier2.test.ts` (revalidation tags and profiles),
 `catalogue-api-source.test.ts`, `caddy-bot-rules.test.ts`.
 
+### Idle catalogue reads (2026-12-15)
+
+Evidence (founder, Supabase `pg_stat_statements` since the project began on 8 Dec): about 27,000 catalogue list queries
+("with ranked as ...") returned about 787,000 rows, the largest real data reader, and the API logged a steady ~240
+`GET /v1/catalogue/products` an hour day and night with very few visitors (a 48-product answer is ~55 KB).
+
+**Cause (from the code; production logs were not read):** (1) Docker's web health check fetched `/` every 5 s (the
+compose override), so the home page's 60 s cache expired and rebuilt once a minute for ever; (2) the outage watchdog
+(every 2 min) probes `/`, `/hi` and `/shop` the same way; (3) every catalogue fetch had `revalidate: 60`. The home page's
+"Browse our product range" reads a pool of 96 products (two pages of 48) per language, so each rebuild refetched both
+pages: `/` 2 a minute, `/hi` 2 per 2 min, `/shop` 1 per 2 min is about 210 to 240 an hour, matching the API log. About
+half of those missed the API's 120 s cache, giving the ~160 queries an hour in `pg_stat_statements`.
+
+**Cut at the source:** the web container health check calls `/api/health` (renders nothing, calls nothing; the database is
+proven by the API's `/ready`, `select 1` cached 5 s, unchanged); `CATALOGUE_REVALIDATE_S = 600` for catalogue lists, one
+product and "did you mean" (categories, segments, recommendations stay 300). The home page itself still rebuilds each
+minute (the product mix rotates per minute, from the cached pool, with no API call).
+
+**Why 10 minutes is safe.** Every API write that changes what these show clears the `catalogue` tag in the API cache and
+the website (`WRITE_RULES`, guarded by `test/public-cache-rules.test.ts`, which fails on any mutating route without a
+rule): admin price (`/admin/prices`), shop price approval (`/admin/price-requests`), listing on/off and stock
+(`/v1/shop`, `/v1/shops/:id/inventory`), admin block (`/admin/catalogue`, `/admin/shops`), product edit and photos
+(`/admin/catalogue`), sell-on-order and other settings (`/admin/settings`, all tags), coupons, shop paused or suspended
+(`/admin/shops`), orders and payments (stock). The worker clears the tag for what nobody asks for: stock holds and unpaid
+orders, pauses with an end date, pending shops going live, and (new) **a shop's busy time ending** (`busyEndedBetween`,
+every 60 s, no write happens when it ends). The catalogue importers and the `db:*` scripts write outside the API: run
+`pnpm ops:purge-cache` after them (the importers print a reminder), otherwise the change shows within ~10 minutes.
+Gaps left on purpose: admin vehicle edits (`/admin/vehicles`, rule NONE) and a revalidate call that fails (best effort,
+3 s) show within 10 minutes; while two web slots run during a release only one hears the call.
+
+**A shown price is never what is charged.** Cart and checkout quote from the database (never the cache), and placing the
+order requires `expectedTotalPaise` to equal the re-priced total, else 409 `PRICE_CHANGED` (`packages/db/src/repo/checkout.ts`,
+test `checkout.test.ts`). A stale card can only cause a "the total changed" step, never a wrong charge.
+
+**Expected effect** (arithmetic): list calls from web to API ~240/h become about 2 pages x 2 languages + 1 shop list per
+10 min = 30/h (sitemap adds up to ~10/h at most hourly), so ~5,760/day become ~720 to 960/day. Database queries ~160/h
+(3,860/day) become ~30 to 40/h (720 to 960/day). At ~1.15 KB a row (55 KB / 48) and ~29 rows a query the list reader was about
+130 MB/day; it becomes about 25 to 30 MB/day. **Check a day after release:** `pg_stat_statements` delta of the "with ranked
+as" statements over 24 h (expect < 1,000 calls), API log `GET /v1/catalogue/products` count per hour (expect ~30), and
+Supabase Reports > egress. A rise points at a new automatic caller; look at what hits `/` or `/shop` without a visitor.
+
 ## JS budget, 2026-12-10 (checkout)
 
 The combined release of 2026-12-09 put `/checkout` at 182.4 KB gz (CI, demo build). Fix, same behaviour: the submit path

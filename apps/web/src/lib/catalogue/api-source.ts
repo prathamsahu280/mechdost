@@ -50,6 +50,18 @@ function base(): string {
   return url;
 }
 
+/**
+ * How long the website keeps a catalogue answer (lists, one product). Every write that changes what these show clears
+ * the `catalogue` tag at once, in the API's cache and here (`WRITE_RULES`, spec 16 "Database egress"), the worker clears
+ * it for the writes nobody asks for (stock holds, unpaid orders, pauses ending, a shop's busy time ending), and the
+ * scripts that write outside the API end with `pnpm ops:purge-cache`. So this time is only the safety net behind those,
+ * and it sets how often an idle site asks the API (and the database) again: at 60 s the home page's product pool and the
+ * shop list were refetched every minute by the health check and the watchdog alone (2026-12-15: ~240 list calls an
+ * hour, ~160 database queries an hour, with nobody on the site). A displayed price is never what a customer pays:
+ * checkout re-prices from the database and refuses a changed total (`PRICE_CHANGED`, 409).
+ */
+export const CATALOGUE_REVALIDATE_S = 600;
+
 async function get(url: URL, next: { revalidate: number; tags: string[] }): Promise<Response> {
   return fetch(url.toString(), { next, signal: AbortSignal.timeout(TIMEOUT_MS) });
 }
@@ -70,12 +82,11 @@ export async function fetchCataloguePage(
   if (query.cursor) url.searchParams.set('cursor', query.cursor);
   if (query.availableOnly) url.searchParams.set('available', 'true');
 
-  // 60 s (was 30, egress pass 3): every price, stock or product write now refreshes the `catalogue` tag at once.
-  let res = await get(url, { revalidate: 60, tags: ['catalogue'] });
+  let res = await get(url, { revalidate: CATALOGUE_REVALIDATE_S, tags: ['catalogue'] });
   if (res.status === 422 && query.cursor && query.restartOnBadCursor !== false) {
     // A tampered or outdated cursor in a shared link: start again from the first page.
     url.searchParams.delete('cursor');
-    res = await get(url, { revalidate: 60, tags: ['catalogue'] });
+    res = await get(url, { revalidate: CATALOGUE_REVALIDATE_S, tags: ['catalogue'] });
   }
   if (!res.ok) throw new Error(`catalogue API ${String(res.status)}`);
   const page = CataloguePageSchema.parse(await res.json());
@@ -109,7 +120,7 @@ export async function fetchDidYouMean(q: string, locale: Locale): Promise<string
   url.searchParams.set('locale', locale);
   url.searchParams.set('city', CITY);
   try {
-    const res = await get(url, { revalidate: 60, tags: ['catalogue'] });
+    const res = await get(url, { revalidate: CATALOGUE_REVALIDATE_S, tags: ['catalogue'] });
     if (!res.ok) return null;
     return SuggestResponseSchema.parse(await res.json()).didYouMean;
   } catch {
@@ -123,7 +134,7 @@ export async function fetchCatalogueProduct(slug: string, locale: Locale): Promi
   const url = new URL(`${base()}/v1/catalogue/products/${encodeURIComponent(slug)}`);
   url.searchParams.set('locale', locale);
   url.searchParams.set('city', CITY);
-  const res = await get(url, { revalidate: 60, tags: ['catalogue', `product:${slug}`] });
+  const res = await get(url, { revalidate: CATALOGUE_REVALIDATE_S, tags: ['catalogue', `product:${slug}`] });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`catalogue API ${String(res.status)}`);
   return apiProduct(CatalogueProductSchema.parse(await res.json()), locale);

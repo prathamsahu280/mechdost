@@ -11,6 +11,7 @@ import { btnPrimary, btnQuiet, card, LoadFailed, LoadingBlock, SampleNote, useCo
 import { IdChips, IdMedalRow, IdStats, RankPlate, VerifiedChip } from '../card/id-parts';
 import { UstaadIcon } from '../shell/icons';
 import { BestAnswersList } from './best-answers-list';
+import { FEED_KEY_PREFIX } from '@/lib/ustaad/social-cache';
 import { PostList } from './feed-list';
 import { ReportForm } from './post-menu';
 import { Sheet } from './sheet';
@@ -355,7 +356,9 @@ export function ProfileScreen({ handle }: { handle: string }) {
         >
           {tab === 'posts' ? (
             <PostList
-              listKey={`member-posts-${p.member.id}`}
+              // Coming back to Posts from Best answers or About shows the list at once (cleared by block, mute, delete).
+              listKey={`${FEED_KEY_PREFIX}member-${p.member.id}`}
+              lastSeen
               load={(cl, cursor) => cl.memberPosts(p.member.id, cursor)}
               empty={<p className={`${card} text-[15px] text-muted`}>{t('noPosts')}</p>}
             />
