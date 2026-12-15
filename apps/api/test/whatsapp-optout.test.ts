@@ -20,7 +20,7 @@ import {
 import * as s from '@mechdost/db/schema';
 import { NoticePreferencesViewDto } from '@mechdost/shared/notice-api';
 import { dispatchOnce } from '../src/notify/dispatcher';
-import { alsoLoseText, optReplyText } from '../src/notify/wa-optout';
+import { alsoLoseText, optReplyText, WA_OPT_NUMBER_RATE } from '../src/notify/wa-optout';
 import { createOptOutKeyAlert, OPTOUT_KEY_ALERT_GAP_MS } from '../src/ops/optout-key-alert';
 import { whatsAppParamProblem } from '@mechdost/shared/whatsapp';
 import { bearer, buildApp } from './helpers';
@@ -519,5 +519,28 @@ describe('the opt-out key alert', () => {
     for (const m of [sent[0]!.en, sent[0]!.hi])
       for (const v of Object.values(m)) expect(whatsAppParamProblem(v)).toBeNull();
     expect(sent[0]!.en.action).toContain('DATA_INDEX_KEY');
+  });
+});
+
+describe('opt messages per number are limited, but the newest choice is always stored', () => {
+  it('50 quick toggles: the final state is right, replies stop at the limit, and staff get one notice', async () => {
+    const manager = await person();
+    await grantRole(ctx.db, { userId: manager.id, role: 'ops_manager', grantedBy: null });
+    const p = await person();
+    await grantRole(ctx.db, { userId: p.id, role: 'delivery_agent', grantedBy: null });
+    const base = Math.floor(Date.now() / 1000) - 300;
+    for (let i = 0; i < 50; i += 1)
+      await say(p.from, i % 2 === 0 ? 'stop notifications' : 'start notifications', undefined, base + i * 2);
+    // The last (i = 49) is a start: on. Replies are bounded by the limiter (10 an hour per number).
+    expect((await prefs(p)).whatsappUpdates).toBe(true);
+    expect(graph.length).toBeLessThanOrEqual(WA_OPT_NUMBER_RATE.limit);
+    expect(graph.length).toBeGreaterThan(0);
+    const notes = (
+      await ctx.db.select().from(s.notifications).where(eq(s.notifications.userId, manager.id))
+    ).filter((n) => n.kind === 'staff.partner_whatsapp_off');
+    expect(notes).toHaveLength(1);
+    // An opt-out over the limit is still stored: one more stop wins.
+    await say(p.from, 'stop notifications', undefined, base + 200);
+    expect((await prefs(p)).whatsappUpdates).toBe(false);
   });
 });

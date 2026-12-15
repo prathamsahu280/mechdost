@@ -229,7 +229,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
           if (opt && m.text) {
             try {
               await handleOptMessage(
-                { db: deps.db, send: createWhatsAppTextSender(cfg) },
+                { db: deps.db, send: createWhatsAppTextSender(cfg), limiter: deps.rateLimiter },
                 { id: m.id, from: m.from, text: m.text.body, timestamp: m.timestamp, message: opt },
               );
             } catch (error: unknown) {

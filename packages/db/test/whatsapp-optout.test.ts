@@ -10,6 +10,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import {
   adoptNumberOptOut,
   grantRole,
+  syncRbacCatalogue,
   isWelcomeEvent,
   opsOutboxFailedLastHour,
   whatsAppUsage,
@@ -1084,6 +1085,7 @@ describe('skipped opt-out rows are not delivery failures; only welcomes get the 
   });
 
   it('a staff member with orders:route gets one notice when a rider switches off on the website; the audit row has no number', async () => {
+    await syncRbacCatalogue(t());
     const mgr = await person();
     await grantRole(t(), { userId: mgr.userId, role: 'ops_manager', grantedBy: null });
     const rider = await person();
@@ -1107,5 +1109,47 @@ describe('skipped opt-out rows are not delivery failures; only welcomes get the 
     expect(
       (await db.select().from(s.notifications).where(eq(s.notifications.userId, mgr.userId))).length,
     ).toBe(before);
+  });
+});
+
+describe('the staff notice does not flood: one open per partner, one per IST day, resolved on switch-on, city scoped', () => {
+  const notices = async (staffId: string) =>
+    (await db.select().from(s.notifications).where(eq(s.notifications.userId, staffId))).filter(
+      (n) => n.kind === 'staff.partner_whatsapp_off',
+    );
+
+  it('50 quick toggles by a rider give one notice and end in the right state; switching on resolves it', async () => {
+    await syncRbacCatalogue(t());
+    const mgr = await person();
+    await grantRole(t(), { userId: mgr.userId, role: 'ops_manager', grantedBy: null });
+    const rider = await person();
+    await grantRole(t(), { userId: rider.userId, role: 'delivery_agent', grantedBy: null });
+    for (let i = 0; i < 50; i += 1)
+      await setNoticePreferences(t(), rider.userId, { whatsappUpdates: i % 2 === 1 }, 'v1');
+    // i = 49 is the last: on. One notice only (the day's dedupe key), and it ended resolved by the last "on".
+    expect((await getNoticePreferences(t(), rider.userId)).whatsappUpdates).toBe(true);
+    const all = await notices(mgr.userId);
+    expect(all).toHaveLength(1);
+    expect(all[0]?.resolvedAt).not.toBeNull();
+    // A new "off" the same IST day makes no second notice (at most one a day).
+    await setNoticePreferences(t(), rider.userId, { whatsappUpdates: false }, 'v1');
+    expect(await notices(mgr.userId)).toHaveLength(1);
+  });
+
+  it('while an unresolved notice exists no other is made (another day, still open)', async () => {
+    await syncRbacCatalogue(t());
+    const mgr = await person();
+    await grantRole(t(), { userId: mgr.userId, role: 'ops_manager', grantedBy: null });
+    const rider = await person();
+    await grantRole(t(), { userId: rider.userId, role: 'delivery_agent', grantedBy: null });
+    await setNoticePreferences(t(), rider.userId, { whatsappUpdates: false }, 'v1');
+    const [first] = await notices(mgr.userId);
+    // Pretend it is the next day: the dedupe key would allow a new one, but the first is still open.
+    await db.execute(sql`update notifications set dedupe_key = dedupe_key || 'old' where id = ${first!.id}`);
+    await db.execute(
+      sql`update notification_preferences set enabled = true where user_id = ${rider.userId} and channel = 'whatsapp'`,
+    );
+    await setNoticePreferences(t(), rider.userId, { whatsappUpdates: false }, 'v1');
+    expect((await notices(mgr.userId)).filter((n) => n.resolvedAt === null)).toHaveLength(1);
   });
 });

@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import type { OptMessage } from '@mechdost/shared/whatsapp-optout';
 import type { ReplyStyle } from '@mechdost/shared/assistant';
 import { WA_QUESTION_MAX, WA_REPLY_MAX } from '@mechdost/shared/whatsapp-autoreply';
@@ -11,14 +11,17 @@ import {
 import {
   auditLog,
   notificationPreferences,
+  notifications,
+  shops,
   users,
+  workshops,
   whatsappAiReplies,
   whatsappAiThreads,
   whatsappOptouts,
 } from '../schema';
 import { recordServerEvent } from './events';
 import { whatsAppUpdatesOn } from './notification-admin';
-import { queueStaffNotice } from './notices';
+import { queueStaffNotice, resolveNotices } from './notices';
 import { loadGrants } from './rbac';
 import { NumberIndexKeyMissing, numberIndex } from './optout-key';
 import type { Tx } from './orders';
@@ -36,6 +39,42 @@ import { globalFlagSetting } from './settings-admin';
  * `queueWhatsApp` and the dispatcher's send-time check look at BOTH, so a message can never go to a number that said stop,
  * whichever record was written, in whatever order the account, its phone and the choice came about.
  */
+
+const PARTNER_OFF = 'staff.partner_whatsapp_off' as const;
+
+async function openPartnerNotice(tx: Tx, userId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: notifications.id })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.kind, PARTNER_OFF),
+        eq(notifications.entityId, userId),
+        isNull(notifications.resolvedAt),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
+/** The one city behind a partner's shop and workshop grants; several or none (riders, mechanics): null = the ops managers. */
+async function partnerCityId(tx: Tx, userId: string): Promise<string | null> {
+  const grants = await loadGrants(tx, userId);
+  const shopIds = grants.flatMap((g) => (g.shopId ? [g.shopId] : []));
+  const workshopIds = grants.flatMap((g) => (g.workshopId ? [g.workshopId] : []));
+  const cities = new Set<string>();
+  if (shopIds.length > 0)
+    for (const r of await tx.select({ c: shops.cityId }).from(shops).where(inArray(shops.id, shopIds)))
+      if (r.c) cities.add(r.c);
+  if (workshopIds.length > 0)
+    for (const r of await tx
+      .select({ c: workshops.cityId })
+      .from(workshops)
+      .where(inArray(workshops.id, workshopIds)))
+      if (r.c) cities.add(r.c);
+  const only = [...cities];
+  return only.length === 1 ? (only[0] ?? null) : null;
+}
 
 export type OptSource = 'account' | 'whatsapp' | 'signup';
 
@@ -119,6 +158,8 @@ export async function setWhatsAppUpdates(
   on: boolean,
   source: OptSource,
   at: Date = new Date(),
+  /** False = no staff notice for this change (a number sending too many messages: the choice is still stored). */
+  notify = true,
 ): Promise<{ changed: boolean; stale: boolean; lossKinds: WhatsAppLossKind[] }> {
   // Serialise one person's choices (two taps, a tap and a WhatsApp message): keeps `before` honest for the event.
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`wa-pref:${userId}`}, 0))`);
@@ -155,13 +196,16 @@ export async function setWhatsAppUpdates(
       entityId: userId,
       after: { enabled: on, source },
     });
-    // Staff learn that a partner switched WhatsApp off, so new orders and jobs are not missed.
-    if (!on && hasPartnerKind(lossKinds))
+    // Staff learn that a partner switched WhatsApp off, so new orders and jobs are not missed: at most ONE open notice per partner
+    // (none while an unresolved one exists, resolved when they switch back on) and at most one per IST day (the version is the
+    // day, so the dedupe key holds). City scoping: the shop's or workshop's city when there is exactly one, else the ops managers.
+    if (on) await resolveNotices(tx, { kinds: [PARTNER_OFF], entityIds: [userId] });
+    else if (notify && hasPartnerKind(lossKinds) && !(await openPartnerNotice(tx, userId)))
       await queueStaffNotice(tx, {
-        kind: 'staff.partner_whatsapp_off',
-        cityId: null,
+        kind: PARTNER_OFF,
+        cityId: await partnerCityId(tx, userId),
         entityId: userId,
-        version: Date.now(),
+        version: istDateString(when),
         params: (locale) => ({ who: lossWho(lossKinds, locale) }),
       });
   }
@@ -239,7 +283,12 @@ export interface OptResult {
  */
 export async function applyWhatsAppOptMessage(
   tx: Tx,
-  input: { phone: string; message: OptMessage; at?: Date },
+  input: {
+    phone: string;
+    message: OptMessage;
+    at?: Date;
+    /** Too many messages from this number: store the choice, skip the staff notice. */ quiet?: boolean;
+  },
 ): Promise<OptResult> {
   const [user] = await tx
     .select({ id: users.id, verified: users.phoneVerifiedAt })
@@ -253,7 +302,14 @@ export async function applyWhatsAppOptMessage(
       return { scope: 'account', on, changed: false, stale: false, lossKinds: [] };
     }
     const want = input.message === 'start_notifications';
-    const { changed, stale, lossKinds } = await setWhatsAppUpdates(tx, user.id, want, 'whatsapp', at);
+    const { changed, stale, lossKinds } = await setWhatsAppUpdates(
+      tx,
+      user.id,
+      want,
+      'whatsapp',
+      at,
+      input.quiet !== true,
+    );
     const on = stale ? await whatsAppUpdatesOn(tx, user.id) : want;
     return { scope: 'account', on, changed, stale, lossKinds };
   }

@@ -11,7 +11,9 @@ import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import type { WhatsAppLossKind } from '@mechdost/shared/whatsapp-loss';
 import type { OptMessage } from '@mechdost/shared/whatsapp-optout';
+import { createHash } from 'node:crypto';
 import { log, safeError } from '../logger';
+import { RateLimitUnavailable, type RateLimiter, type RateRule } from '../rate-limit/limiter';
 import type { WhatsAppTextSender } from './whatsapp';
 
 /**
@@ -25,9 +27,20 @@ import type { WhatsAppTextSender } from './whatsapp';
  * Then one free-form reply in the language the person wrote in. A bare "STOP" changes nothing; the reply says how to stop
  * the updates, and the turn is logged so sales talk ends as it always has.
  */
+/**
+ * Per WhatsApp number: 10 choices an hour get a confirmation (and a staff notice). More are still STORED, so an opt-out is never
+ * refused, but they are answered with nothing: a flood of toggles cannot make us send a flood of replies (review 2026-12-16).
+ */
+export const WA_OPT_NUMBER_RATE: RateRule = { name: 'wa_optout_number', limit: 10, windowSeconds: 3600 };
+
+/** Counter key for a number: hashed (the counter lives an hour in the limiter; the number itself is never a key). */
+const optNumberKey = (phone: string) =>
+  `wa-opt:${createHash('sha256').update(phone).digest('hex').slice(0, 32)}`;
+
 export interface OptDeps {
   db: Tx;
   send: WhatsAppTextSender;
+  limiter?: RateLimiter;
   now?: () => Date;
 }
 
@@ -75,6 +88,18 @@ export async function handleOptMessage(
   const at = Number.isFinite(seconds) && seconds > 0 ? cappedAt(new Date(seconds * 1000), now) : now;
   const phone = `+${m.from}`;
   const eventId = `wa:${m.id}`;
+  // Over the limit the choice is still stored; only the confirmation reply and the staff notice are skipped. No limiter, or an
+  // unreachable one, counts as over (never a flood, never a refused opt-out).
+  let quiet = deps.limiter === undefined;
+  if (deps.limiter) {
+    try {
+      quiet = !(await deps.limiter.hit({ ...WA_OPT_NUMBER_RATE, failClosed: true }, optNumberKey(phone)))
+        .allowed;
+    } catch (err) {
+      if (!(err instanceof RateLimitUnavailable)) throw err;
+      quiet = true;
+    }
+  }
   const result = await deps.db.transaction(async (tx) => {
     const first = await recordWebhookEvent(tx, {
       id: eventId,
@@ -82,10 +107,11 @@ export async function handleOptMessage(
       type: 'optout',
       payload: { type: 'text', kind: m.message, timestamp: m.timestamp },
     });
-    return first ? applyWhatsAppOptMessage(tx, { phone, message: m.message, at }) : null;
+    return first ? applyWhatsAppOptMessage(tx, { phone, message: m.message, at, quiet }) : null;
   });
   if (!result) return 'duplicate';
   if (result.stale) return 'stale';
+  if (quiet) return 'done';
   const style = detectReplyStyle(m.text, 'en');
   const also = m.message === 'stop_notifications' ? alsoLoseText(style, result.lossKinds) : '';
   const reply = [optReplyText(style, keyFor(m.message, result)), also].filter((x) => x !== '').join(' ');
