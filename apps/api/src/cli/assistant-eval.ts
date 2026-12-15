@@ -583,6 +583,7 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
           salesMode: true,
           signupInvitesMax: 3,
           oneDayPincodes: ONE_DAY,
+          supportPhone: '7978776551',
         }),
       userFacts: () => Promise.resolve(facts),
       flush: () => Promise.resolve(),
