@@ -96,6 +96,9 @@ function bind(uid: string | null): Account | null {
 /** Is `a` still the account the browser is signed in as (read after every await: it may have been discarded). */
 const isCurrent = (a: Account): boolean => account === a;
 
+/** The list was read (also read after an await, where the type checker still believes the earlier `ready`). */
+const hasList = (a: Account): boolean => a.ready && a.version >= 0;
+
 /** Sign-out or a session that ended: forget the list. Nothing of the old account can be shown or written after this. */
 export function resetWishlist(): void {
   bind(null);
@@ -167,7 +170,7 @@ export async function refreshWishlist(locale: string): Promise<boolean> {
   if (!acct) return true;
   if (!acct.ready) {
     await ensureWishlist(locale);
-    return acct.ready && acct.version >= 0;
+    return hasList(acct);
   }
   const res = await authed(
     locale,
