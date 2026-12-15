@@ -390,8 +390,8 @@ token nothing is sent (fails closed). (3) The wishlist page is keyed by the site
 removal with the uid they belong to, draws nothing of a list whose uid is not the store's, and passes that uid to every
 removal and Undo. (4) Removals are sent at once (no delayed delete that could outlive the account). Residual window: none on
 the client between the token check and the send, since the checked token is the one sent; the API itself reads only the
-session's user (no list id in any URL). `PUT /me/wishlist/{slug}?addedAt=` moves only the caller's own entry: past dates after
-2020 only, ignored when the product is already saved. Staff and partner accounts may use the wishlist (own list only);
+session's user (no list id in any URL). `PUT /me/wishlist/{slug}?addedAt=` moves only the caller's own entry: dates from the account's
+creation to now only, ignored when the product is already saved. Staff and partner accounts may use the wishlist (own list only);
 `apps/api/test/storefront.test.ts` proves two such accounts never see each other's list. Tests: `wishlist-store.test.ts`
 (queued press then reset or uid switch, A's press and Undo after B signs in, late answers, the guard that only one function
 sends writes), `authed-expect-uid.test.ts`.

@@ -94,8 +94,8 @@ export async function listWishlist(db: Tx, userId: string, locale: WishlistLocal
 /**
  * Put a live product on the list or take it off. Returns the new state and the size of the list. `addedAt` is for
  * Undo on the wishlist page: an add that carries the saved date of the product just removed puts it back in its place.
- * It is used only when the product is really added now, and only when it is a real moment in the past (never the
- * future), so it can move one's own entry in one's own list and nothing else.
+ * It is used only when the product is really added now, and only when it is a real moment between the account's creation and now (never the
+ * future, never before the account existed), so it can move one's own entry in one's own list and nothing else.
  */
 export async function setWishlisted(
   db: Tx,
@@ -105,7 +105,11 @@ export async function setWishlisted(
   addedAt?: string,
 ): Promise<{ slug: string; on: boolean; count: number; version: number }> {
   return db.transaction(async (tx) => {
-    const [u] = await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
+    const [u] = await tx
+      .select({ id: users.id, createdAt: users.createdAt })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for('update');
     if (!u) throw new NotFoundError('User not found');
     const [p] = await tx
       .select({ id: products.id })
@@ -133,7 +137,7 @@ export async function setWishlisted(
       await tx.insert(wishlistItems).values({
         userId,
         productId: p.id,
-        ...(Number.isFinite(restored) && restored > Date.UTC(2020, 0, 1) && restored <= Date.now()
+        ...(Number.isFinite(restored) && restored >= u.createdAt.getTime() && restored <= Date.now()
           ? { createdAt: new Date(restored) }
           : {}),
       });
