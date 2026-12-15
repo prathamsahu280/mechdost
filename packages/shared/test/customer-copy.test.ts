@@ -194,6 +194,13 @@ describe('ruling B: coverage copy says Chhattisgarh', () => {
       for (const [key, text] of leaves(tree)) {
         // The Raipur pilot page is about Raipur by definition (founder 2026-12-14): its copy and its two SEO lines.
         if (key.startsWith('raipur.') || key.startsWith('seo.raipur')) continue;
+        // The 1-day delivery PIN codes are a Raipur PIN-code fact (founder 2026-12-15: "we deliver in 1 day on specific raipur
+        // pincodes"), said in words by the WhatsApp assistant; it is not coverage copy for the whole service.
+        if (
+          key.startsWith('assistant.srv_wa_delivery_') ||
+          key.startsWith('assistant.srv_wa_card_delivery_selected')
+        )
+          continue;
         if (!CUSTOMER_PREFIXES.some((p) => key.startsWith(p)) || allowed.has(key)) continue;
         expect(text, `${loc}:${key}`).not.toMatch(re);
       }

@@ -32,11 +32,18 @@ export const WHATSAPP_CHANNEL_RULE =
  * line and the links itself; the model only answers and may add one short invitation.
  */
 export const WHATSAPP_SALES_RULE =
-  'sales: after you answer the question (always first), you may help the person buy. When it is about a part or a workshop service, suggest at most three relevant products from search_products (search once if the catalogue was not already searched); the app shows their real names, prices and links, so add at most one short sentence inviting them to order on the site or to reply with their vehicle model. Never mention a price, discount, offer, coupon, stock or delivery time unless a tool result returned it. Never ask the person to sign up (the app adds that). Same language as the person.';
+  'sales: after you answer the question (always first), you may help the person buy. When it is about a part or a workshop service, suggest at most three relevant products from search_products (search once if the catalogue was not already searched); the app shows their real names, prices and links, so add at most one short sentence inviting them to order on the site or to reply with their vehicle model. Never mention a price, discount, offer, coupon, availability or delivery time unless a tool result returned it. Never ask the person to sign up (the app adds that). Same language as the person.';
 
 /** Sales are off for this conversation: the person said no, or is upset, or it is an order or money problem. */
 export const WHATSAPP_SALES_PAUSED =
   'sales: off for this conversation (the person declined or has a problem). Answer only what they asked; do not suggest, promote or invite anything.';
+
+/**
+ * A registered customer (founder 2026-12-15: "if they are then it should treat them like that"): use their account through
+ * the tools, link straight to the product, cart or orders, and never ask them to register or sign up.
+ */
+export const WHATSAPP_REGISTERED_RULE =
+  'customer is REGISTERED: treat them as a returning MechDost customer. Use their orders, bookings and saved vehicles through the tools when it helps, link straight to the product, cart or orders, and never ask them to register, sign up or create an account.';
 
 export function partnerRoles(grants: readonly Grant[]): string[] {
   const out: string[] = [];
@@ -85,6 +92,10 @@ export function buildUserContext(input: {
   channel?: 'web' | 'whatsapp';
   /** WhatsApp sales mode: `on` = may promote after answering, `paused` = must not; absent = no sales lines. */
   sales?: 'on' | 'paused';
+  /** The person has a MechDost account (signed in, or a WhatsApp number that matches one): kept for the whole conversation. */
+  registered?: boolean;
+  /** The first message of the conversation: the only one that greets by first name. */
+  firstMessage?: boolean;
 }): string {
   const lines = [`reply style: ${input.style}`];
   const f = input.facts;
@@ -94,10 +105,21 @@ export function buildUserContext(input: {
   if (!f) {
     lines.push(
       input.channel === 'whatsapp'
-        ? 'customer: WhatsApp number not linked to a MechDost account (my_orders and my_service_requests return nothing; for order questions ask them to sign in on the website or type "agent")'
+        ? `customer: NOT REGISTERED (WhatsApp number not linked to a MechDost account; my_orders and my_service_requests return nothing; ${
+            input.sales === 'paused'
+              ? 'for an order or delivery problem do not ask them to register: say you cannot see orders from this number and that typing "agent" brings a person'
+              : 'for order questions say they can register on the website to see and track orders, or type "agent"'
+          }). Never say whether any other number is registered.`
         : 'customer: guest (not signed in; my_orders and my_service_requests need sign-in)',
     );
   } else {
+    if (input.channel === 'whatsapp')
+      lines.push(
+        WHATSAPP_REGISTERED_RULE +
+          (input.firstMessage && f.firstName
+            ? ' Greet them once by first name in this reply.'
+            : ' Do not greet by name.'),
+      );
     lines.push(
       `customer: ${input.channel === 'whatsapp' ? 'account matched by WhatsApp number' : 'signed in'}${f.firstName ? `, first name ${clean(f.firstName, 30)}` : ''}`,
     );

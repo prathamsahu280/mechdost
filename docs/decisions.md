@@ -7289,6 +7289,22 @@ Founder: "i do like this admin portal ui design u can directly ship it after its
 - A side-bar click in the admin starts the new section at the top of the page (the section header is sticky under the top bar), so the no-reload test asserts that the frame survives and the new section title is in view instead of a kept scroll offset.
 - Number fields in Settings and in the Ustaad settings show keyboard focus on their frame (border turns ink); native checkboxes and radios in the admin are 24 px.
 
+## 2026-12-15 - WhatsApp assistant: part numbers, delivery answers, registered or not (founder)
+
+- Founder 2026-12-15: "for delivery ask them to like register on the website and also just say that we deliver in 1 day on specific raipur pincodes and also i want the bot to keep context of wether the user is registered or not and if they are then it should treat them like that and if they arent then the chatbot should try to get them to register and also build all of it yes". On the PIN wording: "it should just say that in word and not specify". On the website: "Yes, 1 day everywhere".
+- **Supersedes "the sign-up invite goes once per conversation" (2026-12-14):** a number with no account is invited at most `whatsapp.ai_signup_invites_max` times (admin, default 3, 0 = never) in the 24-hour conversation, never in two replies in a row, always after the answer, with a reason that fits (order this part, delivery, track, general). Still none after a "no"/"stop", a complaint, refund, order or delivery problem, or in a hand-off. Registered numbers are never invited and are greeted by first name once. Registered or not is read again for every reply. Only the sender's own number is used.
+- Delivery: the 1-day PIN list is the admin setting `delivery.one_day_pincodes` (default the five Raipur PINs served today) and is never printed; the bot says in words that selected Raipur PIN codes get 1-day delivery for parts our shop has listed, and asks for the PIN. 1 day is only true for a shop offer: sell-on-order products (about 860 of 1,220) keep their own 2-4 day range. A PIN outside the list never gets a 1-day promise. The bot and the product card read the offer's real lead time, so they agree with the site; the lead sets the shop's lead to 1 day for those PINs in production (not done by this change).
+- Part numbers (Phase 1 of the part identification research, un-deferred by this request): all-digit numbers, numbers inside sentences, Hinglish part words, "available to order" instead of any stock claim (stock tracking is off, 2026-12-10), sign-up link returns to the product page through the login page's `next`.
+- Buyer words ("replace", "broken", "kharab", "toota", "galat") count as trouble only together with an order word; a plain delivery question is not trouble.
+- Eval (`eval:assistant`, 43 cases, real model): see progress.md. Open for the founder: the website places that still show other day counts (progress.md).
+
+## 2026-12-15 - WhatsApp: a part nobody could match is worked around, never denied (founder) and one last outgoing check
+
+- Founder 2026-12-15: "for the chatbot if it doesnt understand some number or part then i want you to like not instantly deny but rather try and workaround it and get the customer to register and then search on the website"; "make it smart". Supersedes "if it isn't in the catalogue, say so plainly" (research A3).
+- Decided: looser searches in code with near matches shown as "may fit", a guess of the part kind from a typed pattern list (said as a guess), one narrowing question, a website link whose search is checked to have results, the sign-up invite with that page as `next` (guests only, within the invite maximum), a second miss on the same part ends the questions (website plus the way to a person), photos the same. No claim that we have, can get or will call back about the part; there is no single-part request feature (Q-WA-UNMATCHED-2).
+- Privacy (security review 2026-12-15): the missed-part event holds codes only, never the part number or any customer word; the recogniser never reads phone, Aadhaar-style, registration, GSTIN, e-mail or UPI shapes as part numbers; second-miss detection is in memory from the thread. A "which parts are asked for" report for staff is proposed, not built (Q-WA-UNMATCHED-1).
+- Review 2026-12-15: every outgoing message passes the one function `finalizeOutgoing` (PIN list, stock claims, denial of a missed part, invites to members), on WhatsApp and the website chat.
+
 ## 2026-12-15 - Delivery promise, WhatsApp part lookup Phase 1 (founder)
 
 - **1-day delivery in selected Raipur PIN codes.** The bot says it in words and never lists the PINs ("it should just say that in word and not specify"), then asks for the customer's PIN. Website too ("Yes, 1 day everywhere"): Shourya Enterprises' lead time set from 2 days to 1 for 492001, 492004, 492006, 492007 and 492099 through `setShopCoverage` (audited, shop version 3, delivery charge unchanged at Rs 40). The other 16 PINs stay at 2 days.
@@ -7296,3 +7312,32 @@ Founder: "i do like this admin portal ui design u can directly ship it after its
 - **Phase 1 approved** ("build all of it yes"). The bot keeps track of whether the sender is registered: registered customers are treated as such and never invited; others are actively invited to register (at most 3 times in 24 h, never two replies in a row, never after a no, a complaint or a hand-off). This replaces the once-per-conversation rule of 2026-12-14.
 - **Raipur page icons:** the three product cards use the site's own category drawings (`KindTile`: battery, lubricant, bearing), as on the home tiles and in the shop, instead of the copied line icons ("the sites own icons indeed").
 - **Bot, unmatched part:** never a flat denial. It retries a looser search, asks one question, gets the customer to register and gives a website link that has results; it never claims we have the part.
+
+## 2026-12-15 - Price history on product pages (founder)
+
+- **Version A chosen** ("we can go with A and yes we can go ahead with the lowest price line asw"): a "Price history" link by the price opens a panel (bottom sheet on phones) with one plain sentence, 30/90 days, a stepped line, lowest and highest, and the list of changes. Demo: `docs/design/price-history-2026-12-15/index.html`.
+- **"Lowest price in the last 30 days"** shows beside the link only when it is true: 30 full days of records, the price was higher at some point in them, and today's price is the lowest. No predictions and no "should you buy" advice. Price never changed: one sentence, no chart.
+- **Recording covers sell-on-order products too.** Until now `variant_price_daily` held only shop-listed packs (749), so 860 live products had no history. 2026-12-12 is missing for all packs.
+
+## 2026-12-15 - Wishlist heart (founder)
+
+- **Shop and product page:** "pop with ring" when a product is saved (a 320 ms bounce as the heart fills, one ring that fades in 420 ms); nothing on removing. No tick, none under reduced motion.
+- **Wishlist page:** version B, the filled heart replaces the bin ("i like pop with ring and the B for the wishlist page"): it empties, the item slides away, and Undo brings it back. The empty page's heart beats once.
+- **Saved items open for staff accounts too:** the heart in the shop saved products for them but the page sent them to the admin and their menu had no link (defect found when the founder asked how to open it).
+- Demo: `docs/design/wishlist-heart-2026-12-15/index.html`.
+
+## 2026-12-15 - Correction: 860 live products have no customer price
+
+- The entries of today that call the 860 live products without a shop listing "sell-on-order" are wrong. They have no admin price and no shop price, so customers see the MRP and "Out of stock" and cannot buy them. No pack is sold on order today. The 2-4 day rule applies once they get a price. The founder is asked whether to prepare a price sheet (`docs/runbooks/price-sheet-import.md`).
+
+## 2026-12-15 - Assistant review round 2 (lead and security review)
+
+- Facts the customer already gave are kept in code and never asked again; the fixed questions come from what is missing, and the vehicle is recognised from the catalogue's own vehicle data. The honesty guard cuts only the offending sentence. With no PIN known, "1 day" is always said as "in selected Raipur PIN codes" (enforced in `finalizeOutgoing`). Prices are always `₹4,321`. The reply language follows the customer's original words and the thread. An oil grade, tyre size or battery size is searched and shown, then one question. Upset customers get no pitch or invite; buyers still do. PAN, IFSC, licence and glued phones are personal ids. A long sign-up search is shortened, never lost.
+
+## 2026-12-15 - Assistant review round 3 (second independent review)
+
+- The vehicle lookup is a cached index with bounded input (a sender cannot stall the worker). A "1 day" claim needs the customer's real PIN in the admin list and a shop-listed product, else it is replaced by that PIN's real answer or said for the selected PIN codes (more phrasings, Devanagari digits). Prices are rewritten only when clearly one price. Codes that look like a personal id are checked against the catalogue first. More upset phrases are trouble. A reply that stops mid-sentence is trimmed to its last whole sentence.
+
+## 2026-12-16 - Assistant review round 4 (final review of 7dc949726)
+
+- The customer's PIN is computed once per reply (newest message wins) and passed to both the answer and the last outgoing check. The "trim to the last whole sentence" rule is removed (it broke normal text); the cut-off seen in conversation 12 was a written web address, now removed with its introducing word. A product we order in says its real days when no PIN is known. A follow-up promise is cut at the clause, never taking a price, phone number or safety text with it. More upset phrases, and trouble in any of the last three messages, keep sales and the fixed delivery answer away. A 150-reply corpus and a property test guard the output rules.

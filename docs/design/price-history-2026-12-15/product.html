@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exide Xplore XLTZ4A</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap"
+    />
+    <style>
+      :root {
+        --ink: #101f34;
+        --muted: #536376;
+        --bg: #eef2f7;
+        --surface: #fff;
+        --alt: #f5f7fa;
+        --line: #dbe2ea;
+        --edge: transparent;
+        --btn: #d2461a;
+        --soft: #fff0e9;
+        --softtext: #bf3c12;
+        --series: #d2461a;
+        --track: #dbe2ea;
+        --ok: #14683c;
+        --okbg: #e8f5ed;
+        --field: #75859a;
+        --shadow: 0 0 0 1px #101f340d, 0 1px 2px #101f340f, 0 10px 28px -18px #101f3433;
+        --head: Manrope, 'Noto Sans Devanagari', sans-serif;
+        --body: 'DM Sans', 'Noto Sans Devanagari', sans-serif;
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        --ink: #e8eef5;
+        --muted: #a3b3c7;
+        --bg: #0a1424;
+        --surface: #101d31;
+        --alt: #0d192b;
+        --line: #233450;
+        --edge: #263955;
+        --soft: #243752;
+        --softtext: #e8eef5;
+        --series: #ff8b59;
+        --track: #2c4060;
+        --ok: #84d6a6;
+        --okbg: #0f2a1d;
+        --field: #7b8ea6;
+        --shadow: 0 4px 16px #0003;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px/1.5 var(--body);
+      }
+      button {
+        font-family: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 3px solid #e65325;
+        outline-offset: 2px;
+      }
+      .page {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 20px;
+        display: grid;
+        gap: 22px;
+      }
+      .photo {
+        background: #fff;
+        border-radius: 16px;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+      }
+      .photo img {
+        width: 100%;
+        max-width: 250px;
+        height: auto;
+      }
+      .kicker {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 0;
+      }
+      h1 {
+        font: 800 28px/1.2 var(--head);
+        letter-spacing: -0.02em;
+        margin: 4px 0;
+      }
+      .spec {
+        margin: 0;
+        color: var(--muted);
+      }
+      .price {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 12px;
+        margin-top: 16px;
+      }
+      .price b {
+        font: 800 36px/1.2 var(--head);
+      }
+      .price s {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .save {
+        background: var(--okbg);
+        color: var(--ok);
+        font-weight: 700;
+        font-size: 12px;
+        border-radius: 25px;
+        padding: 2px 8px;
+      }
+      .gst {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 4px 0 0;
+      }
+      .link {
+        border: 0;
+        background: none;
+        padding: 0;
+        min-height: 44px;
+        font-weight: 700;
+        font-size: 14px;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        display: inline-flex;
+        align-items: center;
+      }
+      .cart {
+        display: block;
+        width: 100%;
+        min-height: 48px;
+        border: 0;
+        border-radius: 9px;
+        background: var(--btn);
+        color: #fff;
+        font-weight: 700;
+        font-size: 16px;
+        margin-top: 16px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--edge);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        padding: 16px;
+        margin-top: 14px;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      h2 {
+        font: 800 18px/1.3 var(--head);
+        margin: 0;
+      }
+      .card h2 {
+        font-size: 15px;
+      }
+      .say {
+        margin: 6px 0 0;
+        font-weight: 600;
+      }
+      .sub {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .seg {
+        display: inline-flex;
+        background: var(--alt);
+        border-radius: 9px;
+        padding: 3px;
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .seg button {
+        border: 0;
+        background: none;
+        min-height: 38px;
+        padding: 0 14px;
+        border-radius: 7px;
+        font-weight: 700;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .seg button[aria-pressed='true'] {
+        background: var(--soft);
+        color: var(--softtext);
+      }
+      .strip {
+        position: relative;
+        height: 8px;
+        border-radius: 25px;
+        background: var(--track);
+        margin: 38px 9px 10px;
+      }
+      .dot {
+        position: absolute;
+        top: 50%;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--series);
+        border: 3px solid var(--surface);
+        transform: translate(-50%, -50%);
+        box-shadow: 0 0 0 1px var(--series);
+      }
+      .now {
+        position: absolute;
+        bottom: 18px;
+        font-weight: 700;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .ends {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+      }
+      .ends span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .ends div:last-child {
+        text-align: right;
+      }
+      .ends b {
+        font-size: 15px;
+      }
+      ul {
+        list-style: none;
+        margin: 8px 0 0;
+        padding: 0;
+      }
+      li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+      }
+      li span {
+        color: var(--muted);
+      }
+      li div {
+        text-align: right;
+      }
+      li small {
+        color: var(--muted);
+        font-size: 12px;
+        margin-right: 8px;
+      }
+      dialog {
+        border: 1px solid var(--edge);
+        padding: 18px 18px 22px;
+        background: var(--surface);
+        color: var(--ink);
+        width: 100%;
+        max-width: 100%;
+        margin: auto 0 0;
+        border-radius: 18px 18px 0 0;
+        max-height: 92%;
+        overflow: auto;
+      }
+      dialog::backdrop {
+        background: #0a142499;
+      }
+      dialog[open] {
+        animation: up 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      @keyframes up {
+        from {
+          transform: translateY(28px);
+          opacity: 0;
+        }
+      }
+      .x {
+        width: 44px;
+        height: 44px;
+        margin: -6px -8px -6px 0;
+        border: 0;
+        border-radius: 9px;
+        background: none;
+        display: grid;
+        place-items: center;
+      }
+      .plot {
+        position: relative;
+        margin-top: 22px;
+        touch-action: pan-y;
+        border-radius: 8px;
+      }
+      .plot svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+      }
+      .plot text {
+        fill: var(--muted);
+        font: 12px var(--body);
+      }
+      .tip {
+        position: absolute;
+        top: -16px;
+        pointer-events: none;
+        background: var(--ink);
+        color: var(--surface);
+        border-radius: 8px;
+        padding: 5px 9px;
+        font-size: 12px;
+        line-height: 1.35;
+        white-space: nowrap;
+        transform: translateX(-50%);
+      }
+      .tip b {
+        display: block;
+        font-size: 14px;
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .facts div {
+        background: var(--alt);
+        border-radius: 12px;
+        padding: 10px 12px;
+      }
+      .facts span {
+        display: block;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .facts b {
+        font: 800 18px/1.3 var(--head);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (min-width: 760px) {
+        .page {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 48px;
+          padding: 36px;
+        }
+        .photo {
+          aspect-ratio: 1;
+          align-self: start;
+        }
+        .photo img {
+          max-width: 320px;
+        }
+        h1 {
+          font-size: 36px;
+        }
+        dialog {
+          margin: auto;
+          max-width: 560px;
+          border-radius: 18px;
+          padding: 22px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        dialog[open] {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="photo"><img src="product.webp" width="300" height="300" alt="Exide Xplore XLTZ4A" /></div>
+      <div>
+        <p class="kicker" id="kicker"></p>
+        <h1>Exide Xplore XLTZ4A</h1>
+        <p class="spec" id="spec"></p>
+        <div class="price"><b>₹921</b><s>MRP ₹1,376</s><span class="save" id="save"></span></div>
+        <div id="slotA"></div>
+        <p class="gst" id="gst"></p>
+        <div id="slotB"></div>
+        <button type="button" class="cart" id="cart"></button>
+      </div>
+    </div>
+    <dialog id="dlg" aria-labelledby="dt"></dialog>
+    <script>
+      const q = new URLSearchParams(location.search),
+        V = q.get('v') || 'a',
+        C = q.get('c') || 'drop',
+        L = q.get('l') === 'hi' ? 'hi' : 'en';
+      document.documentElement.dataset.theme = q.get('t') === 'dark' ? 'dark' : 'light';
+      document.documentElement.lang = L;
+      const T = {
+        en: {
+          kicker: 'EXIDE · Two-wheeler batteries',
+          spec: '4 Ah · 48 months warranty · Left terminal',
+          save: 'Save 33%',
+          gst: 'Price includes GST. Delivery is calculated at checkout.',
+          cart: 'Add to cart',
+          title: 'Price history',
+          close: 'Close',
+          d30: '30 days',
+          d90: '90 days',
+          range: 'Time range',
+          low: 'Lowest',
+          high: 'Highest',
+          today: 'Today',
+          isLow: (n) => `Lowest price in the last ${n} days`,
+          above: (a, n) => `${a} more than the lowest price in the last ${n} days`,
+          flat: (n) => `Same price for the last ${n} days`,
+          fresh: (d) => `Same price since ${d}`,
+          freshSub: 'We started recording this price then.',
+          since: (d) => `This price since ${d}`,
+          more: 'See price changes',
+          less: 'Hide price changes',
+          start: 'Start of this period',
+          down: (a) => `${a} less`,
+          up: (a) => `${a} more`,
+          foot: 'Lowest price on MechDost each day, with GST, without delivery.',
+          chart: 'Price by date. Use the left and right arrow keys.',
+        },
+        hi: {
+          kicker: 'EXIDE · दोपहिया बैटरी',
+          spec: '4 Ah · 48 महीने की वारंटी · बायाँ टर्मिनल',
+          save: '33% की बचत',
+          gst: 'कीमत में GST शामिल है। डिलीवरी शुल्क चेकआउट पर जुड़ेगा।',
+          cart: 'कार्ट में डालें',
+          title: 'पुरानी कीमतें',
+          close: 'बंद करें',
+          d30: '30 दिन',
+          d90: '90 दिन',
+          range: 'समय',
+          low: 'सबसे कम',
+          high: 'सबसे ज़्यादा',
+          today: 'आज',
+          isLow: (n) => `पिछले ${n} दिनों की सबसे कम कीमत`,
+          above: (a, n) => `पिछले ${n} दिनों की सबसे कम कीमत से ${a} ज़्यादा`,
+          flat: (n) => `पिछले ${n} दिनों से यही कीमत`,
+          fresh: (d) => `${d} से यही कीमत`,
+          freshSub: 'हमने तभी से इसकी कीमत दर्ज करना शुरू किया।',
+          since: (d) => `${d} से यह कीमत`,
+          more: 'कीमत में बदलाव देखें',
+          less: 'बदलाव छिपाएँ',
+          start: 'इस अवधि की शुरुआत',
+          down: (a) => `${a} कम`,
+          up: (a) => `${a} ज़्यादा`,
+          foot: 'MechDost पर हर दिन की सबसे कम कीमत, GST सहित, डिलीवरी के बिना।',
+          chart: 'तारीख के हिसाब से कीमत। बाएँ और दाएँ तीर वाले बटन दबाएँ।',
+        },
+      }[L];
+      const DAY = 864e5,
+        END = Date.UTC(2026, 11, 15);
+      const steps = {
+        drop: [
+          [89, 1090],
+          [67, 1010],
+          [43, 1049],
+          [25, 980],
+          [5, 921],
+        ],
+        up: [
+          [89, 960],
+          [60, 899],
+          [21, 880],
+          [5, 921],
+        ],
+        same: [[89, 921]],
+        new: [[6, 921]],
+      }[C] || [[89, 921]];
+      const series = [];
+      for (let ago = steps[0][0]; ago >= 0; ago--) {
+        let p = steps[0][1];
+        for (const s of steps) if (s[0] >= ago) p = s[1];
+        series.push({ t: END - ago * DAY, p });
+      }
+      const rs = (n) => '₹' + n.toLocaleString('en-IN');
+      const df = new Intl.DateTimeFormat(L === 'hi' ? 'hi-IN-u-nu-latn' : 'en-IN', {
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+      });
+      const day = (t) => df.format(new Date(t));
+      const el = (t, c, x) => {
+        const e = document.createElement(t);
+        if (c) e.className = c;
+        if (x !== undefined) e.textContent = x;
+        return e;
+      };
+      const $ = (id) => document.getElementById(id);
+      for (const k of ['kicker', 'spec', 'save', 'gst', 'cart']) $(k).textContent = T[k];
+      const view = (n) => {
+        const d = series.slice(-n),
+          p = d.map((x) => x.p),
+          ch = [{ t: d[0].t, p: d[0].p, first: true }];
+        for (let i = 1; i < d.length; i++)
+          if (p[i] !== p[i - 1]) ch.push({ t: d[i].t, p: p[i], diff: p[i] - p[i - 1] });
+        return { n, d, low: Math.min(...p), high: Math.max(...p), now: p.at(-1), ch };
+      };
+      const fresh = series.length < 30;
+      const say = (w) =>
+        fresh && w.low === w.high
+          ? T.fresh(day(w.d[0].t))
+          : w.low === w.high
+            ? T.flat(w.n)
+            : w.now === w.low
+              ? T.isLow(w.n)
+              : T.above(rs(w.now - w.low), w.n);
+      const sub = (w) => (fresh ? T.freshSub : w.ch.length > 1 ? T.since(day(w.ch.at(-1).t)) : '');
+      function seg(n, set) {
+        const s = el('div', 'seg');
+        s.setAttribute('role', 'group');
+        s.setAttribute('aria-label', T.range);
+        for (const [v, x] of [
+          [30, T.d30],
+          [90, T.d90],
+        ]) {
+          const b = el('button', '', x);
+          b.type = 'button';
+          b.dataset.n = v;
+          b.setAttribute('aria-pressed', String(v === n));
+          b.onclick = () => set(v);
+          s.append(b);
+        }
+        return s;
+      }
+      function changes(w) {
+        const u = el('ul');
+        for (const c of [...w.ch].reverse()) {
+          const li = el('li'),
+            r = el('div');
+          li.append(el('span', '', c.first ? T.start : day(c.t)));
+          if (!c.first) r.append(el('small', '', c.diff < 0 ? T.down(rs(-c.diff)) : T.up(rs(c.diff))));
+          r.append(el('b', '', rs(c.p)));
+          li.append(r);
+          u.append(li);
+        }
+        return u;
+      }
+      function chart(w) {
+        const box = el('div', 'plot');
+        box.tabIndex = 0;
+        box.setAttribute('role', 'img');
+        box.setAttribute(
+          'aria-label',
+          `${T.title}. ${say(w)}. ${T.low} ${rs(w.low)}, ${T.high} ${rs(w.high)}. ${T.chart}`,
+        );
+        const tip = el('div', 'tip'),
+          tb = el('b'),
+          ts = el('span');
+        tip.append(tb, ts);
+        tip.hidden = true;
+        let at = -1,
+          draw = () => {};
+        requestAnimationFrame(() => {
+          const W = box.clientWidth,
+            H = 196,
+            l = 48,
+            r = 12,
+            t = 30,
+            b = 26,
+            NS = 'http://www.w3.org/2000/svg',
+            svg = document.createElementNS(NS, 'svg');
+          svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+          svg.setAttribute('height', H);
+          svg.setAttribute('aria-hidden', 'true');
+          const add = (n, a, x) => {
+            const e = document.createElementNS(NS, n);
+            for (const k in a) e.setAttribute(k, a[k]);
+            if (x) e.textContent = x;
+            svg.append(e);
+            return e;
+          };
+          const step = [10, 20, 25, 50, 100, 200].find((s) => (w.high - w.low) / s <= 3) || 500,
+            y0 = Math.floor((w.low - 1) / step) * step,
+            y1 = Math.ceil((w.high + 1) / step) * step;
+          const X = (i) => l + ((W - l - r) * i) / (w.d.length - 1),
+            Y = (p) => t + (H - t - b) * (1 - (p - y0) / (y1 - y0));
+          for (let y = y0; y <= y1; y += step) {
+            add('line', { x1: l, x2: W - r, y1: Y(y), y2: Y(y), stroke: 'var(--line)' });
+            add('text', { x: l - 8, y: Y(y) + 4, 'text-anchor': 'end' }, rs(y));
+          }
+          const mid = Math.floor((w.d.length - 1) / 2);
+          add('text', { x: l, y: H - 4 }, day(w.d[0].t));
+          add('text', { x: X(mid), y: H - 4, 'text-anchor': 'middle' }, day(w.d[mid].t));
+          add('text', { x: W - r, y: H - 4, 'text-anchor': 'end' }, T.today);
+          let path = `M${X(0)} ${Y(w.d[0].p)}`;
+          for (let i = 1; i < w.d.length; i++)
+            if (w.d[i].p !== w.d[i - 1].p || i === w.d.length - 1) path += `H${X(i)}V${Y(w.d[i].p)}`;
+          add('path', { d: `${path}V${Y(y0)}H${l}Z`, fill: 'var(--series)', 'fill-opacity': 0.1 });
+          add('path', {
+            d: path,
+            fill: 'none',
+            stroke: 'var(--series)',
+            'stroke-width': 2,
+            'stroke-linejoin': 'round',
+            'stroke-linecap': 'round',
+          });
+          const hair = add('line', { y1: t, y2: H - b, stroke: 'var(--field)', visibility: 'hidden' }),
+            dot = add('circle', { r: 5, fill: 'var(--series)', stroke: 'var(--surface)', 'stroke-width': 2 });
+          draw = (i) => {
+            at = i;
+            const on = i >= 0,
+              k = on ? i : w.d.length - 1;
+            dot.setAttribute('cx', X(k));
+            dot.setAttribute('cy', Y(w.d[k].p));
+            hair.setAttribute('visibility', on ? 'visible' : 'hidden');
+            hair.setAttribute('x1', X(k));
+            hair.setAttribute('x2', X(k));
+            tip.hidden = !on;
+            tb.textContent = rs(w.d[k].p);
+            ts.textContent = k === w.d.length - 1 ? T.today : day(w.d[k].t);
+            tip.style.left = Math.min(W - 40, Math.max(40, X(k))) + 'px';
+          };
+          box.prepend(svg);
+          draw(-1);
+          const move = (e) =>
+            draw(
+              Math.max(
+                0,
+                Math.min(
+                  w.d.length - 1,
+                  Math.round(
+                    ((e.clientX - box.getBoundingClientRect().left - l) / (W - l - r)) * (w.d.length - 1),
+                  ),
+                ),
+              ),
+            );
+          box.onpointermove = move;
+          box.onpointerdown = move;
+          box.onpointerleave = (e) => {
+            if (e.pointerType === 'mouse') draw(-1);
+          };
+          box.onkeydown = (e) => {
+            const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+            if (d) {
+              e.preventDefault();
+              draw(Math.max(0, Math.min(w.d.length - 1, (at < 0 ? w.d.length - 1 : at) + d)));
+            }
+          };
+          box.onblur = () => draw(-1);
+        });
+        box.append(tip);
+        return box;
+      }
+      if (V === 'a') {
+        const open = el('button', 'link', T.title);
+        open.type = 'button';
+        $('slotA').append(open);
+        const dlg = $('dlg');
+        const draw = (n) => {
+          const w = view(n);
+          dlg.replaceChildren();
+          const top = el('div', 'top'),
+            h = el('h2', '', T.title);
+          h.id = 'dt';
+          const x = el('button', 'x');
+          x.type = 'button';
+          x.setAttribute('aria-label', T.close);
+          x.innerHTML =
+            '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+          x.onclick = () => dlg.close();
+          top.append(h, x);
+          dlg.append(top, el('p', 'say', say(w)));
+          const s = sub(w);
+          if (s) dlg.append(el('p', 'sub', s));
+          if (view(90).low !== view(90).high) {
+            const g = seg(n, (v) => {
+              draw(v);
+              dlg.querySelector(`[data-n="${v}"]`).focus();
+            });
+            g.style.marginTop = '14px';
+            dlg.append(g);
+          }
+          if (w.low !== w.high) {
+            dlg.append(chart(w));
+            const f = el('div', 'facts');
+            for (const [k, v] of [
+              [T.low, w.low],
+              [T.high, w.high],
+            ]) {
+              const d = el('div');
+              d.append(el('span', '', k), el('b', '', rs(v)));
+              f.append(d);
+            }
+            dlg.append(f);
+            const m = el('button', 'link', T.more),
+              list = changes(w);
+            m.type = 'button';
+            list.hidden = true;
+            m.setAttribute('aria-expanded', 'false');
+            m.onclick = () => {
+              list.hidden = !list.hidden;
+              m.textContent = list.hidden ? T.more : T.less;
+              m.setAttribute('aria-expanded', String(!list.hidden));
+            };
+            dlg.append(m, list);
+          }
+          dlg.append(el('p', 'sub', T.foot));
+        };
+        open.onclick = () => {
+          draw(fresh || view(30).low !== view(30).high ? 30 : 90);
+          dlg.showModal();
+        };
+        dlg.onclick = (e) => {
+          if (e.target !== dlg) return;
+          const b = dlg.getBoundingClientRect();
+          if (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right)
+            dlg.close();
+        };
+      } else {
+        const card = el('section', 'card');
+        $('slotB').append(card);
+        let open = false;
+        const draw = (n) => {
+          const w = view(n),
+            vary = w.low !== w.high;
+          card.replaceChildren();
+          const top = el('div', 'top');
+          top.append(el('h2', '', T.title));
+          if (view(90).low !== view(90).high)
+            top.append(
+              seg(n, (v) => {
+                draw(v);
+                card.querySelector(`[data-n="${v}"]`).focus();
+              }),
+            );
+          card.append(top, el('p', 'say', say(w)));
+          const s = sub(w);
+          if (s) card.append(el('p', 'sub', s));
+          if (vary) {
+            const pos = ((w.now - w.low) / (w.high - w.low)) * 100,
+              st = el('div', 'strip'),
+              d = el('div', 'dot'),
+              now = el('div', 'now', `${T.today} ${rs(w.now)}`);
+            d.style.left = pos + '%';
+            now.style.left = pos + '%';
+            now.style.transform = `translateX(-${pos < 15 ? 12 : pos > 85 ? 88 : 50}%)`;
+            st.append(d, now);
+            card.append(st);
+            const e = el('div', 'ends');
+            for (const [k, v] of [
+              [T.low, w.low],
+              [T.high, w.high],
+            ]) {
+              const x = el('div');
+              x.append(el('span', '', k), el('b', '', rs(v)));
+              e.append(x);
+            }
+            card.append(e);
+            const m = el('button', 'link', open ? T.less : T.more),
+              list = changes(w);
+            m.type = 'button';
+            list.hidden = !open;
+            m.setAttribute('aria-expanded', String(open));
+            m.onclick = () => {
+              open = !open;
+              list.hidden = !open;
+              m.textContent = open ? T.less : T.more;
+              m.setAttribute('aria-expanded', String(open));
+            };
+            card.append(m, list);
+          }
+        };
+        draw(30);
+      }
+    </script>
+  </body>
+</html>

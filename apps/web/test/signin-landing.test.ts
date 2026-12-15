@@ -4,9 +4,31 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CLIENT_EVENT_SCHEMAS } from '@mechdost/shared/analytics';
+import { signupLink } from '@mechdost/shared/assistant-sales';
 import { startTiming } from '../src/lib/auth/auth-timing';
 import { afterSignInPath } from '../src/lib/auth/landing';
 import { parseServerTiming, serverTimingProps } from '../src/lib/auth/server-timing';
+
+describe('the WhatsApp assistant sign-up link returns to the part (founder 2026-12-15)', () => {
+  it.each([
+    ['en', '/shop/exide-xplore-xltz4a', '/login'],
+    ['hi', '/hi/shop/exide-xplore-xltz4a', '/hi/login'],
+  ] as const)('%s: link, login page, back on the product page', (locale, product, loginPath) => {
+    const url = new URL(signupLink('https://mechdost.com', locale, product));
+    // 1. the link opens the sign-in page of the right language with the sign-up tags;
+    expect(url.pathname).toBe(loginPath);
+    expect(url.searchParams.get('utm_content')).toBe('signup');
+    expect(url.searchParams.get('utm_source')).toBe('whatsapp');
+    // 2. the login page reads `next` through the same safe check;
+    // 3. and sends the person to that product after signing in.
+    expect(afterSignInPath({ next: url.searchParams.get('next'), role: 'customer', locale })).toBe(product);
+  });
+
+  it('a link with no product signs up and lands on the home page', () => {
+    const url = new URL(signupLink('https://mechdost.com', 'en', null));
+    expect(afterSignInPath({ next: url.searchParams.get('next'), role: 'customer', locale: 'en' })).toBe('/');
+  });
+});
 
 describe('after sign-in: where to go', () => {
   it('a customer without a return path lands on the home page of their language', () => {

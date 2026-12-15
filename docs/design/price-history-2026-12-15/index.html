@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Price history: A or B</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@700;800&display=swap"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #e3e9f1;
+        color: #101f34;
+        font:
+          15px/1.5 'DM Sans',
+          system-ui,
+          sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #fff;
+        box-shadow:
+          0 1px 0 #101f3414,
+          0 6px 16px -12px #101f3426;
+        padding: 14px 20px;
+      }
+      h1 {
+        font:
+          800 20px/1.3 Manrope,
+          sans-serif;
+        margin: 0 0 2px;
+      }
+      header p {
+        margin: 0 0 10px;
+        color: #536376;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 20px;
+      }
+      fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      legend {
+        float: left;
+        font-weight: 700;
+        font-size: 13px;
+        color: #536376;
+        padding: 0;
+      }
+      .seg {
+        display: flex;
+        background: #e3e9f1;
+        border-radius: 9px;
+        padding: 3px;
+      }
+      .seg button {
+        border: 0;
+        background: none;
+        font:
+          700 14px 'DM Sans',
+          sans-serif;
+        color: #536376;
+        min-height: 36px;
+        padding: 0 12px;
+        border-radius: 7px;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed='true'] {
+        background: #fff0e9;
+        color: #bf3c12;
+      }
+      button:focus-visible {
+        outline: 3px solid #e65325;
+        outline-offset: 2px;
+      }
+      main {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 28px;
+        padding: 24px 16px 48px;
+      }
+      section {
+        max-width: 100%;
+      }
+      h2 {
+        font:
+          800 18px/1.3 Manrope,
+          sans-serif;
+        margin: 0 0 2px;
+      }
+      section p {
+        margin: 0 0 12px;
+        color: #536376;
+        max-width: 390px;
+      }
+      iframe {
+        display: block;
+        border: 0;
+        border-radius: 24px;
+        background: #eef2f7;
+        box-shadow:
+          0 0 0 1px #101f3414,
+          0 18px 36px -14px #101f3447;
+        max-width: 100%;
+      }
+      .phone iframe {
+        width: 390px;
+        height: 780px;
+      }
+      .desktop iframe {
+        width: 1120px;
+        height: 700px;
+      }
+      .desktop section p {
+        max-width: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Price history: A or B</h1>
+      <p>Sample prices, not the product's real history. Both versions are clickable.</p>
+      <div class="bar" id="bar"></div>
+    </header>
+    <main id="main" class="phone">
+      <section>
+        <h2>A: link and chart</h2>
+        <p>Tap "Price history" next to the price.</p>
+        <iframe id="fa" title="Version A"></iframe>
+      </section>
+      <section>
+        <h2>B: price bar on the page</h2>
+        <p>Always visible. Tap "See price changes" for the dates.</p>
+        <iframe id="fb" title="Version B"></iframe>
+      </section>
+    </main>
+    <script>
+      const groups = {
+        c: [
+          'Price',
+          [
+            ['drop', 'Dropped'],
+            ['up', 'Went up'],
+            ['same', 'Never changed'],
+            ['new', 'New item'],
+          ],
+        ],
+        w: [
+          'Screen',
+          [
+            ['phone', 'Phone'],
+            ['desktop', 'Computer'],
+          ],
+        ],
+        t: [
+          'Colours',
+          [
+            ['light', 'Light'],
+            ['dark', 'Dark'],
+          ],
+        ],
+        l: [
+          'Language',
+          [
+            ['en', 'English'],
+            ['hi', 'हिन्दी'],
+          ],
+        ],
+      };
+      const st = { c: 'drop', w: 'phone', t: 'light', l: 'en' };
+      const bar = document.getElementById('bar');
+      for (const [k, [name, opts]] of Object.entries(groups)) {
+        const f = document.createElement('fieldset'),
+          g = document.createElement('legend'),
+          s = document.createElement('div');
+        g.textContent = name;
+        s.className = 'seg';
+        for (const [v, label] of opts) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = label;
+          b.dataset.k = k;
+          b.dataset.v = v;
+          b.onclick = () => {
+            st[k] = v;
+            draw();
+          };
+          s.append(b);
+        }
+        f.append(g, s);
+        bar.append(f);
+      }
+      function draw() {
+        for (const b of bar.querySelectorAll('button'))
+          b.setAttribute('aria-pressed', String(st[b.dataset.k] === b.dataset.v));
+        document.getElementById('main').className = st.w;
+        for (const v of ['a', 'b'])
+          document.getElementById('f' + v).src = `product.html?v=${v}&c=${st.c}&t=${st.t}&l=${st.l}`;
+      }
+      draw();
+    </script>
+  </body>
+</html>

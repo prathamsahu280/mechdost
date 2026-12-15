@@ -308,10 +308,75 @@ describe('photo lookup on WhatsApp', () => {
     });
     await x.deliver(x.phone());
     await x.tick();
-    expect(x.sent[0]!.body).toContain('clearer photo of the label, or type the part name or number');
+    // Never a bare "no" (founder 2026-12-15): couldn't find yet, type the name or number, the website link.
+    expect(x.sent[0]!.body).toContain("I couldn't find that exact part from the photo yet");
+    expect(x.sent[0]!.body).toContain('More options on the website');
     expect(x.sent[0]!.body).not.toMatch(/₹|Exide/u);
     // Unsure first read: the stronger model was asked once, both reads counted.
     expect(x.reads.map((r) => r.tier)).toEqual(['fast', 'strong']);
+  });
+
+  const unreadable = {
+    ...clearRead,
+    brand: null,
+    partNumbers: [],
+    legibleText: ['XY'],
+    quality: 'partial' as const,
+    confidence: 0.4,
+  };
+
+  it('an unmatched photo: never a bare "no"; a guest gets the website link and an invite; a member only the link', async () => {
+    const g = await setup({ reads: [unreadable] });
+    await setting(g.t, 'whatsapp.ai_sales_mode', true);
+    await g.deliver(g.phone());
+    await g.tick();
+    const body = g.sent[0]!.body;
+    expect(body).toContain("I couldn't find that exact part from the photo yet");
+    expect(body).not.toMatch(/could not match|not in our catalogue|we don't have/iu);
+    expect(body).toContain('More options on the website: https://mechdost.com/shop?utm_source=whatsapp');
+    expect(body).toContain('Register free to search the whole catalogue');
+    expect(body).toContain('login?next=%2Fshop');
+    const ev = JSON.stringify(await g.db.select().from(events));
+    expect(ev).toContain('assistant_part_unmatched');
+    const member = g.phone();
+    await g.db
+      .insert(s.users)
+      .values({ firebaseUid: `fb-photo-member-${member}`, phone: `+${member}`, phoneVerifiedAt: new Date() });
+    await g.deliver(member);
+    await g.tick();
+    const mb = g.sent[1]!.body;
+    expect(mb).toContain('More options on the website');
+    expect(mb).not.toContain('utm_content=signup');
+    await setting(g.t, 'whatsapp.ai_sales_mode', false);
+  });
+
+  it('a second unmatched photo in the conversation: the website and the way to a person, no invite, no loop', async () => {
+    const x = await setup({ reads: [unreadable] });
+    await setting(x.t, 'whatsapp.ai_sales_mode', true);
+    const from = x.phone();
+    await x.deliver(from);
+    await x.tick();
+    await x.deliver(from);
+    await x.tick(new Date(Date.now() + 5_000));
+    const second = x.sent[1]!.body;
+    expect(second).toContain('More options on the website');
+    expect(second).toMatch(/agent|call MechDost/u);
+    expect(second).not.toContain('utm_content=signup');
+    await setting(x.t, 'whatsapp.ai_sales_mode', false);
+  });
+
+  it('the photo reply goes through the last outgoing check: a product text that prints the 1-day PIN list is cut', async () => {
+    const x = await setup();
+    // A catalogue name that carries the five PIN codes (as a partner could type one): the card line is cut, the card is not empty.
+    x.data.byNumber = [
+      hit('exide-mileage-mlm42', 'Exide', 'Mileage MLM42 deliver 492001, 492004, 492006, 492007, 492099'),
+    ];
+    await x.deliver(x.phone());
+    await x.tick();
+    const body = x.sent[0]!.body;
+    for (const pin of ['492001', '492004', '492006', '492007', '492099']) expect(body).not.toContain(pin);
+    expect(body.trim().length).toBeGreaterThan(20);
+    expect(body).toContain('₹');
   });
 
   it('a photo that is not an auto part gets a polite refusal and never searches the catalogue', async () => {

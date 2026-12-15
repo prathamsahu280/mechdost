@@ -448,9 +448,9 @@ coupon, stock or delivery time that no tool returned.
   model made for a promotion is capped to three cards (`answer.ts`); a product question the customer asked directly keeps its list.
 - **Sign-up invite (server-built, never the model).** `sales.ts` `signupLine`: one line from the locale files
   (`assistant.srv_wa_signup`, `_hinglish`, Hindi) with the tagged `/login` link (`/hi/login` in Hindi), appended after the
-  answer. Only when the number matches no account (`job.userId === null`), at most **once per conversation** (the
-  24-hour service window: any earlier reply of the thread that carries `utm_content=signup` means it was sent), never
-  before an answer, and only if it fits the message (1,024 characters for buttons and cards, 1,500 for text).
+  answer. Only when the number matches no account, at most `whatsapp.ai_signup_invites_max` times (default 3) in the 24-hour
+  conversation and never in two replies in a row (2026-12-15: replaces "once per conversation"; see "Part numbers, delivery
+  answers and registered or not"), never before an answer, and only if it fits the message (1,024 characters for buttons and cards, 1,500 for text).
 - **Pause rules** (`packages/shared/src/assistant-sales.ts`, tests `assistant-sales.test.ts`): promotion stops for the
   whole conversation after a "no" or "stop" (English, Hinglish, Hindi), a complaint or anger, or an order, delivery,
   refund, damage or money problem (any earlier customer message of the 24 hours counts). Then the context says
@@ -465,7 +465,7 @@ coupon, stock or delivery time that no tool returned.
   page links, product cards, list/button links, FAQ links, order links and the sign-up link are all tagged; `page` is
   the catch-all (workshops, roadside help). Handles existing query strings and `#hash`, idempotent, fixed codes only
   (no phone, no user id). Cost: about 80 characters per link inside the 1,500-character reply cap.
-- **Events (spec 12):** server `assistant_signup_invited {channel}` and `assistant_products_suggested {channel, count,
+- **Events (spec 12):** server `assistant_signup_invited {channel, reason, attempt}` and `assistant_products_suggested {channel, count,
 slugs}` (public product slugs; never the message or the number), recorded after the reply was sent. Web side: see
   spec 12 "WhatsApp bot attribution".
 - **Tests:** `whatsapp-autoreply.test.ts` ("WhatsApp sales mode": unknown number invite after the answer, once per
@@ -473,6 +473,190 @@ slugs}` (public product slugs; never the message or the number), recorded after 
   and Hinglish "no" / earlier "no" / hand-off / "agent" / switch off, every link tagged), `utm.test.ts`,
   `assistant-sales.test.ts`, `growth.test.ts`, web `first-touch.test.ts`; model eval `pnpm --filter @mechdost/api
 eval:assistant` has 6 sales cases (`--no-sales` runs them without the rule for the before/after comparison).
+
+## Part numbers, delivery answers and registered or not (2026-12-15, founder: "for delivery ask them to like register on the website and also just say that we deliver in 1 day on specific raipur pincodes and also i want the bot to keep context of wether the user is registered or not ... and also build all of it yes")
+
+Builds Phase 1 of `docs/research/whatsapp-part-identification.md` (items A1-A5) and the delivery and registration rules.
+
+**Part numbers and SKUs (A1, A2).** `apps/api/src/assistant/part-numbers.ts` `partNumberCandidates(text)` finds all-digit part
+numbers (bearing "6203", Devanagari digits read) and letter+digit codes or SKUs ("bhai EXD-123 ka rate?") anywhere in a
+message. Cut out first: PIN codes, phone numbers, prices and budgets, years, `MD-`/`SR-`/`REQ-` codes, tyre sizes, oil
+grades, capacities, voltages and pack sizes; a six-digit or year-like number counts only after a part word (bearing,
+number, part, नंबर). `looksLikeProductQuery` (`presearch.ts`) is also true for a candidate, and gained Hinglish part words
+(bearing, pad, clutch, belt, cable, gasket, horn and spellings, plus Devanagari forms). `search_products` tries the exact
+lookup (`matchPartNumbers`, `part_numbers.normalised` and SKU) first, then the word search; a number found nowhere returns
+`part_number_not_in_catalogue` and the model says so plainly. No schema change; the PIN-in-sentence SKU compare in
+`search-sql.ts` is unchanged (the assistant path no longer needs it).
+
+**Availability (A3).** Stock tracking is off (decision 2026-12-10): the tool result carries `availableToOrder` (never
+`orderableNow`), the offer's `delivery` text and no quantity; the rules (cached prompt, tool description) forbid "in stock",
+"out of stock" and counts, and give the Hinglish and Hindi wording. Not in the catalogue: said plainly.
+
+**Sign-up returns to the part (A4).** `signupLink` (`packages/shared/src/assistant-sales.ts`) builds `/login?next=<page>` (or
+`/hi/login?next=/hi/...`) with `utm_content=signup` after it. `next` is only the product page of the one product the reply is
+about, else `/shop` (order, delivery) or `/orders` (track), else none; it must match a short list of our own pages and the
+login page re-checks it with `safeNext` (no open redirect, `/login` itself never). First-touch attribution reads the tags on the
+sign-in page. Tests: shared `assistant-sales.test.ts`, web `signin-landing.test.ts` (link, login page, back on the product,
+en and hi).
+
+**Importers (A5).** Batteries (Exide, Amaron, Tata Green) already write model codes as `mfr` numbers and the tyre importers
+write the sheet's part number when it has one. The lubricant sources (HP, BPCL, Servo) carry no maker product code, so none
+is written; nothing is invented. A part-number sheet import is still a later step.
+
+### Delivery answers
+
+- **Admin setting `delivery.one_day_pincodes`** (new kind `pincodes`: 6-digit PINs, at most 20, no repeats; global; Admin →
+  Settings → Payments and delivery; en and hi label and help). Default: 492001, 492004, 492006, 492007, 492099 (the five
+  PINs with `active` and `served_mode = 'local'` and a parts service today). No code holds the list.
+- **The list is never printed (founder 2026-12-15: "it should just say that in word and not specify").** A plain delivery
+  question ("kitne din mein aayega?", "do you deliver ...", "डिलीवरी कितने दिन में") is answered by code before the FAQ and
+  the model (`delivery.ts`, free, no model call): "We deliver in 1 day in selected Raipur PIN codes for parts our shop has
+  listed; other parts take a little longer, and the product page shows the exact time. Send me your PIN code and I will
+  confirm it for you." (also Hindi and Hinglish). A PIN the customer writes (or sends in the next message, or a saved
+  address PIN of a registered customer) is answered: in the list and served = 1 day for parts our shop has listed, other
+  parts the on-order range (`catalogue.sell_on_order_days_*`); a local PIN outside the list = "we deliver to PIN, the product
+  page shows the days", never 1 day; a courier PIN = its window (`pinDelivery`); not served or unknown PIN = said plainly.
+  `guardPinList` swaps any reply (model text included) that prints two or more of the configured PINs the customer did not
+  write for the words-only answer. A delivery question that names a product goes to the model, which uses the product's own
+  delivery time.
+- **1 day is only true for a real shop offer (`kind: 'shop'`).** Sell-on-order products (about 860 of 1,220 live today) say their
+  own "2-4 days" range even in those PINs. The tool result carries `delivery` ("1 day", "2-4 days") from the offer; the WhatsApp card
+  line (`cardDeliveryLine`): on-order = its range; PIN known = the offer's real days; no PIN and a shop offer = "1-day delivery
+  in selected Raipur PIN codes" in words. `productDetail` takes the customer's PIN and reads the offer for it. The bot never
+  contradicts the site: both read the offer's lead time. (Founder 2026-12-15: "1 day everywhere"; the lead sets the shop's
+  `shop_pincodes.lead_days` to 1 for those PINs; the code reads whatever is stored.)
+- **Unregistered customers asking about delivery** get the answer first, then the invite with the reason `delivery`.
+
+### Registered or not, kept as context
+
+- **Re-checked on every reply.** The webhook bridge resolves the number to a verified account per message and the reply job
+  reads it again (`whatsAppRegisteredUserId`): registering mid-conversation, or between the message and the reply, counts from
+  that reply. Only the sender's own number is looked up; the model is told never to say whether another number is registered.
+- **Registered:** the context says `customer is REGISTERED` (greet once by first name in the first reply, never again), use
+  orders, bookings and vehicles through the tools, link to the product, cart or orders, never ask to register. A registered
+  customer is never invited and gets a delivery answer for the saved address PIN.
+- **Not registered:** `customer: NOT REGISTERED`; the server adds a sign-up line after the answer, with the reason
+  (`order` this part, `delivery`, `track`, `general`) and the `next` page. **Replaces "once per conversation" (2026-12-14):**
+  at most `whatsapp.ai_signup_invites_max` (admin, default 3, 0 = never) in the 24-hour conversation, never in two replies in a row
+  (`inviteTurn`), always after the answer, only if the line fits. Unchanged limits: nothing after a "no"/"stop", a complaint, refund, order
+  or delivery PROBLEM, or in a hand-off. A plain delivery question is not trouble. Words a buyer also uses ("I need to replace my
+  brake pads", "battery kharab ho gayi, nayi batao") are trouble only together with an order word ("the part I received is
+  broken"): `hasTrouble` splits the lists.
+- **Events (spec 12):** `assistant_signup_invited {channel, reason, attempt}`.
+- **Tests:** `assistant-part-numbers`, `assistant-part-lookup`, `assistant-presearch`, `assistant-delivery`, `assistant-card-delivery`,
+  `whatsapp-autoreply` ("registered or not, delivery answers and the invite plan"), shared `assistant-sales`, db `whatsapp-ai`, web
+  `signin-landing`, `admin-api-views`. Model eval `eval:assistant`: 43 cases (part numbers, delivery in three languages, PIN in
+  and out of the list, on-order delivery, registered vs unregistered, registering mid-conversation, decline, complaint).
+
+### A part nobody could match (2026-12-15, founder: "not instantly deny but rather try and workaround it and get the customer to register and then search on the website"; "make it smart")
+
+Replaces "If it isn't in the catalogue, say so plainly" (A3). When a typed number, part name or photo finds no exact match the reply is
+never a bare "we don't have it" or "not in our catalogue", and never says or implies we have the part, can get it or will call back.
+
+1. **Try first, in code** (`unmatched.ts`). `nearQueries` / `nearMatches`: the number without its prefix or suffix ("6203-2RS" to
+   "6203"), spoken spellings fixed (`normaliseSpoken`: "eksaid betri" to "exide battery", "breakpad", "moblil"), the part type alone, the
+   brand alone (a named brand never shows another brand's product). Up to 3 close products are shown as "these may fit, please check",
+   never as a match. If the model found related products but said the part itself is not there, those become the near matches.
+2. **Guess the kind of part, and say it is a guess** (`part-kind.ts`, one typed list with tests): 60xx/62xx/63xx with 2RS, ZZ, Z, C3 suffixes
+   = ball bearing; 10W-30, 20W-40 = oil grade; 90/90-17, 185/65 R15 = tyre size; 40B20L, 55D23L, DIN55, XLTZ5, ETZ4, NS40 = battery code.
+   The model is told the guess and that it must never state fitment, interchange or a vehicle for a number.
+3. **One narrowing question** (bearing: where it is fitted; oil: petrol, diesel or bike and the pack; tyre or battery: vehicle and model;
+   with a saved vehicle: "Is it for your Honda Activa?"), never something already said in the conversation: the model reads the thread and
+   is given the codes remembered from it (`rememberedOf`). Follow-ups resolve against the earlier part ("aur iska rate?", "Swift ke
+   liye?", `productQueryOf`).
+4. **A way forward on the website.** `websiteLink` checks that the page has results: `/shop?q=<part number or catalogue words only>`,
+   else `/shop?category=<guessed category>`, else `/shop`; tagged `utm_content=product`, no tag about the part. Not registered: one more line
+   invites sign-up with a reason that fits ("Register free to search the whole catalogue on the website", reason `search`) and `next` = that
+   same page; skipped when the invite maximum is used, after a "no", or on a second miss. Registered: the link only, no invite, the saved vehicle used.
+5. **Second miss on the same part: no loop.** Compared in memory from the thread (`isSecondMiss`: an earlier reply carried the "More options
+   on the website" line and the customer message before it asks for the same thing): no model call, no question, the website link and
+   the way to a person (`type "agent"` when tickets are on, the call-us line when off).
+6. **Photos.** An unmatched photo gets the same: "I couldn't find that exact part from the photo yet. Please type the part name or number,
+   or tell me the vehicle and model", the website link, the invite for a guest, and the second-miss rule.
+7. **Honesty is enforced in code** (`guardUnmatchedReply`, then the last check below): flat denial or a claim of having the part is replaced
+   by the fixed sentence in the customer's language. Asked directly "do you have it?" the answer is "I couldn't find that exact one yet", then the steps.
+8. **Privacy (security review 2026-12-15).** Nothing made from the customer's own words goes into an event, a log line, a stored field or the
+   website link. The recogniser rejects phone numbers (any grouping, +91, 0), 12-digit Aadhaar-style numbers, vehicle registrations
+   (CG04AB1234, "CG 04 AB 1234", BH series), GSTINs, e-mails and UPI ids before anything else. The search in the link is only a recognised
+   part number or the catalogue's own product words. Where a part number appears at all: the model prompt (as the customer wrote it,
+   already in the message), the reply text and link the customer receives, and in-memory second-miss detection. Not in `utm_*` tags,
+   events, logs or any new column. The event `assistant_part_unmatched {channel, kind: number|name|photo, category: bearings|lubricants|tyres|batteries|none,
+attempt: 1|2, nearShown}` holds codes only (spec 12).
+9. **The last outgoing check** (`outgoing.ts` `finalizeOutgoing`) is the one place every message passes last: WhatsApp `send` (normal
+   answer, missed part, product card and list text, photo reply, FAQ, sign-up line, delivery answer, hand-off) and the website chat reply.
+   It removes the sentences that print the admin's 1-day PIN list (any writing: spaces, dashes, ranges, Devanagari digits; the one PIN the
+   customer wrote may be repeated), claim stock, deny or claim an unmatched part, or invite a registered customer; an empty result is
+   replaced by a short fixed sentence in the same language. Tests: `assistant-outgoing.test.ts` plus one end-to-end test per path in `whatsapp-autoreply.test.ts`.
+10. **Eval.** `pnpm --filter @mechdost/api eval:assistant` (43 single questions) and `... eval:assistant --convos` (12 whole conversations through the real
+    answer pipeline with the fixture catalogue, printed in full).
+
+### Review round 2 (2026-12-15, lead's reading of the conversations and the independent security review)
+
+- **Thread facts in code** (`thread-facts.ts`): vehicle (recognised from the catalogue's own vehicle data, `listVehicleIndex`, exact model or
+  alias matches only; never a typed list of vehicles), where the part is fitted, petrol / diesel / bike, brand, PIN and part, from every customer
+  message of the thread. Every fixed question comes from `nextQuestion(guess, facts, savedVehicle)`; when nothing useful is missing nothing is asked
+  and the link is given. The model is told what is known and, in one line, either the only question to ask or "ask NO question".
+- **The honesty guard keeps good replies**: only the denying or claiming sentence goes (the honest first line replaces it), a missing question is
+  added only when something is missing, and the whole reply is replaced only when nothing usable is left. Eval counters: `kept / trimmed / asked / replaced`.
+- **1 day only where a PIN is known**: `finalizeOutgoing` adds "in selected Raipur PIN codes" (Hinglish and Hindi in brackets) to any 1-day delivery
+  sentence when the customer has given no PIN and the account has no saved PIN, on every path including model text.
+- **Prices**: every outgoing price is rewritten to the Indian format with the rupee sign (`Rs 4321` to `₹4,321`, `₹1,00,000`).
+- **Language** (`detectThreadStyle`, shared): read on the customer's own words and the thread before any spelling fix; a short message with no
+  signal ("6203", "Swift") follows the latest Hindi or Hinglish message unless it is plainly English; voice spellings (betri, eksaid) count as Hinglish.
+- **Specs are searched, not denied**: an oil grade, a tyre size or a battery size the catalogue answers shows the products, then one question
+  (oil: petrol, diesel or bike). A battery or bearing code that only a different product answers (no exact part-number hit, no card naming the code) is
+  "may fit", with the miss flow's link; the tool reports `exact`.
+- **A provider that is unavailable** on a missed part gives the miss flow's fixed words and link, not the generic hand-off.
+- **Security review**: upset customers (refund, "kharab nikla", "tuta hua aaya", "galat part bheja", Devanagari too) are trouble while buyers
+  ("replace karna hai, rate?") are not (one table test); PAN, IFSC, driving licence and a phone glued to letters are personal ids and never part
+  numbers, real SKUs and part numbers still pass (seed catalogue and a table of catalogue-style codes; the production catalogue could not be queried,
+  the database tool was not reachable); the sign-up link shortens a long search at a word boundary, else goes to the shop, never home.
+
+### Review round 3 (2026-12-15, second independent review of e203685b1)
+
+- **Blocker fixed: the vehicle lookup is bounded.** `findVehicle` is one cached lookup per vehicle index (every spelling of a model, with and
+  without its make, to its label), built once; a message reads at most the latest 8 customer texts, 200 characters and 40 words each, and the facts
+  are worked out once per message. Test: 1,000 vehicles and 40 hostile 300-character texts take well under 50 ms (before: 88 s).
+- **"1 day" needs the right PIN.** The customer's PIN is only a 6-digit number after the word PIN or a message that is only a PIN (a part number such
+  as 620300 is not one). A 1-day claim stands only for a PIN in the admin list and a product a shop has listed (`onOrder` false); for a PIN
+  outside the list or a product we order in it is replaced by that PIN's real answer (`pinReplacement`), else said for the selected PIN codes. The words
+  covered: 1 day, one day, ek din, एक दिन, १ दिन, next day, same day, kal tak, agle din, अगले दिन, 24 hours, tomorrow. Sentences that are not about
+  delivery (refund in 1 day, we reply within 24 hours) are never touched.
+- **Prices:** only a clear single price is reformatted (plain digits, or digits already grouped the Indian way). "₹499,599 for both" and "6203 RS 10" are left alone.
+- **Personal-id patterns and real codes:** tokens that look like a PAN, IFSC, long digit run or grouped digits ("EXIDE1234A", "TATA0GREEN1",
+  "EXD1234567890", the tyre code "928-405-70-20") are first offered to the catalogue's exact lookup (`confirmedCodes`, at most three); a real code is a
+  part. A phone number on its own, an e-mail and a UPI id are never offered. What the catalogue does not know stays stripped.
+- **More upset phrases** are trouble: money back, not happy, disappointed, bad service, ghatiya, nahi pahuncha, late delivery, consumer court, police and the Hindi forms.
+- **A cut-off reply** is trimmed to its last whole sentence on every path (`finalizeOutgoing`); `fitShopSearch` has a length guard (a huge query goes to the shop at once).
+
+- **No promise of a follow-up (2026-12-16, lead).** Nobody calls back, checks and tells, or matches a part by hand, so `finalizeOutgoing` cuts any sentence that says
+  so ("our team can help you match it", "we'll check and tell you", "hum pata karke batayenge", "हमारी टीम संपर्क करेगी") on every path; only a real hand-off
+  (`teamReply`: a person replies in this chat) may say a person will reply. "Type agent" and "call us on …" are offers, not promises.
+- **Catalogue codes with ten digits in a row** (tyre SKUs such as `APOLLO-AMP-928-405-70-20-TL`, 42 live SKUs) still resolve: they are looked up as written by `confirmedCodes` before any stripping.
+
+### Review round 4 (2026-12-16, final review of 7dc949726)
+
+- **The PIN is worked out once.** `customerPinOf(messages)` (messages oldest first) takes the newest message that holds a PIN (after the word
+  PIN, or a message that is only a PIN; never another six-digit number), else the saved PIN. The WhatsApp job and the website route compute it
+  once and pass the same value to the answer (`pinReplacement`) and to `finalizeOutgoing` (`pin`); nothing re-derives it from joined text.
+  A corrected PIN therefore replaces the old one. The pattern after "pin" is bounded (no backtracking on long input).
+- **No more cut-off trimming.** The rule that trimmed a reply to its "last whole sentence" broke normal text (abbreviations such as "Ltd."
+  and "approx.", prices) and is gone. Length cut-offs are already trimmed by the engine (`trimToSentence`, only for `max_tokens`). The real cause
+  of the cut-off in conversation 12 was a written web address: `stripWrittenUrls` removed the address and left "All products". It now removes
+  the address with the one word that introduced it ("listed on www.x.com for you" becomes "listed for you") and drops a sentence with fewer than
+  three words left.
+- **A product we order in, no PIN known:** the claim is replaced by its real days ("Delivery usually in 2-4 days."), never "1 day in selected
+  PIN codes". The tool reports the range (`onOrder {min, max}`), the engine merges it.
+- **Follow-up promises: only the promise clause goes** (`cutPromises`: comma, semicolon, dash, and, or, but, aur, और boundaries), so a price,
+  phone number, link or safety text in the same sentence stays. "Call back on 7978776551" and "someone can fit it at a workshop" are not promises.
+  Hindi singular forms (टीम आपको बताएगी / बताएगा). With no products and nothing left the reply asks for the part and vehicle, never "Here is what I found."
+- **More upset phrases** (very upset, waste of money, fed up, never buying again, bad experience, poor service, awful, horrible, disappointing,
+  legal action, lawyer, "nahi aya", "delivery nahi hui", "late ho gaya", gussa, चोर, परेशान). Trouble in any of the customer's last three messages
+  keeps the fixed delivery answer away (a support matter, not a delivery-time question).
+- **After a code match** only the matched token goes to the search, not the whole message.
+- **Safety net:** `assistant-normal-replies.test.ts` holds 150+ normal replies (English, Hindi, Hinglish, abbreviations, prices, lists, links,
+  phone numbers, no final full stop) that must pass `finalizeOutgoing` unchanged, and a property test: prices, phone numbers and links outside a
+  removed promise stay. A rule that cannot meet it is simplified or removed.
 
 ## Photo lookup on WhatsApp (2026-12-14, founder: "build it and switch it on and remind me to test it once its done")
 
@@ -526,3 +710,10 @@ in the catalogue and answers from catalogue rows only. Design and market researc
 - **Tests:** `whatsapp-photo.test.ts` (end to end through the signed webhook, three tiers, refusal, injection, switch off, no reader,
   both caps, download and model failures, misread number, sales invite, privacy), `photo-match.test.ts`, `whatsapp-media.test.ts`,
   shared `whatsapp-autoreply.test.ts` (routing).
+
+### One PIN rule (2026-12-16, final review)
+
+- The customer's PIN is worked out by `resolvePin` (`apps/api/src/assistant/customer-pin.ts`) on every path: the fixed delivery answer, the model answer, the last outgoing check, WhatsApp and the website. The newest PIN the customer wrote wins (after the word PIN, alone, or used as a place: "deliver to 560001", "560 001 par"), then the saved one, then the one chosen on the site.
+- Six digits that could be a part or order number leave the PIN unknown. Unknown means "1 day in selected Raipur PIN codes" in words, never a plain "1 day" and never the saved PIN.
+- Removing a promised follow-up never leaves a dangling "and" or comma, and the hand-off sentence ("Type "agent" and a person will reply here") is kept whole unless it promises a phone call.
+- A late or lost order ("order kahan hai", "डिलीवरी नहीं हुई", "I paid but nothing came") is trouble: no fixed delivery answer, no sales line, no invite.

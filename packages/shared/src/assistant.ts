@@ -70,6 +70,10 @@ const HINGLISH_WORDS: ReadonlySet<string> = new Set([
   'batao',
   'bataiye',
   'bhai',
+  'betri',
+  'batri',
+  'bateri',
+  'eksaid',
   'ji',
   'se',
   'ko',
@@ -115,6 +119,47 @@ export function detectReplyStyle(text: string, pageLocale: 'en' | 'hi'): ReplySt
   if (hindiWords >= 2 || (hindiWords === 1 && words.length <= 4)) return 'hinglish';
   if (words.length === 1 && pageLocale === 'hi') return 'hinglish';
   return 'en';
+}
+
+/** Words that make a short message English whatever the thread was (the customer changed language). */
+const ENGLISH_SIGNAL: ReadonlySet<string> = new Set([
+  'the',
+  'of',
+  'price',
+  'do',
+  'you',
+  'have',
+  'is',
+  'what',
+  'how',
+  'please',
+  'need',
+  'want',
+  'can',
+  'does',
+  'for',
+  'with',
+]);
+
+/**
+ * The reply style of a message in its conversation (review 2026-12-15: "eksaid betri 35ah ka rate" must not be answered in
+ * English): its own style when it has a signal; a short message with none ("6203", "Swift") follows the latest earlier
+ * customer message that was Hindi or Hinglish, unless it is plainly English. Always read on the words as written.
+ */
+export function detectThreadStyle(
+  text: string,
+  earlier: readonly string[],
+  pageLocale: 'en' | 'hi',
+): ReplyStyle {
+  const own = detectReplyStyle(text, pageLocale);
+  if (own !== 'en') return own;
+  const words = tokenise(text);
+  if (words.length > 5 || words.some((w) => ENGLISH_SIGNAL.has(w))) return own;
+  for (const e of earlier.slice(-3).reverse()) {
+    const s = detectReplyStyle(e, pageLocale);
+    if (s !== 'en') return s;
+  }
+  return own;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

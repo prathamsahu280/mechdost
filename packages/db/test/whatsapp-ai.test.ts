@@ -11,12 +11,15 @@ import * as s from '../src/schema';
 import {
   bridgeInboundWhatsApp,
   claimWhatsAppAiReply,
+  assistantDeliveryFacts,
   finishWhatsAppAiReply,
+  globalPincodesSetting,
   grantRole,
   recordWebhookEvent,
   recoverStaleWhatsAppAiReplies,
   saveOperationalSetting,
   syncRbacCatalogue,
+  whatsAppRegisteredUserId,
   type Tx,
 } from '../src/repo';
 import { rowsOf } from '../src/repo/sql-rows';
@@ -233,5 +236,47 @@ describe('WhatsApp AI routing in the ticket bridge', () => {
     const [row] = await db.select().from(s.whatsappAiReplies);
     expect(row).toMatchObject({ status: 'failed', outcome: 'send_failed' });
     expect(await bridge()).toMatchObject({ created: 1 });
+  });
+});
+
+describe('registered or not, read again for every reply (founder 2026-12-15)', () => {
+  it('a verified phone is registered; an unknown number and an unverified phone are not', async () => {
+    expect(await whatsAppRegisteredUserId(t(), '+919876543210')).toBe(customer);
+    expect(await whatsAppRegisteredUserId(t(), '+919000000777')).toBeNull();
+    await db.insert(s.users).values({ firebaseUid: 'fb-wa-ai-unverified', phone: '+919000000778' });
+    expect(await whatsAppRegisteredUserId(t(), '+919000000778')).toBeNull();
+  });
+
+  it('someone who registers later is found by the very next read', async () => {
+    expect(await whatsAppRegisteredUserId(t(), '+919000000779')).toBeNull();
+    const id = (
+      await db
+        .insert(s.users)
+        .values({ firebaseUid: 'fb-wa-ai-late', phone: '+919000000779', phoneVerifiedAt: NOW })
+        .returning()
+    )[0]!.id;
+    expect(await whatsAppRegisteredUserId(t(), '+919000000779')).toBe(id);
+  });
+});
+
+describe('1-day delivery PIN codes and delivery facts (founder 2026-12-15)', () => {
+  it('the list defaults to the five Raipur PIN codes and follows the admin value', async () => {
+    expect(await globalPincodesSetting(t(), 'delivery.one_day_pincodes')).toEqual([
+      '492001',
+      '492004',
+      '492006',
+      '492007',
+      '492099',
+    ]);
+    await setting('delivery.one_day_pincodes', ['492001', '492010']);
+    expect(await globalPincodesSetting(t(), 'delivery.one_day_pincodes')).toEqual(['492001', '492010']);
+  });
+
+  it('a PIN the site does not know is unavailable, with the sell-on-order range of the city', async () => {
+    const f = await assistantDeliveryFacts(t(), { cityCode: 'RPR', pincode: '110001' });
+    expect(f.promise).toBe('unavailable');
+    expect(f.reason).toBe('outside_state');
+    expect(f.onOrder.daysMin).toBeGreaterThanOrEqual(1);
+    expect(f.onOrder.daysMax).toBeGreaterThanOrEqual(f.onOrder.daysMin);
   });
 });
