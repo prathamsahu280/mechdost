@@ -80,7 +80,9 @@ export function UndoToast({
           (onDismiss ?? onClose)();
         }
       }}
-      className={`fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[60] mx-auto flex max-w-md items-center gap-1 rounded-2xl bg-ink py-1 pr-1 pl-4 text-surface shadow-float lg:bottom-6${bar ? ' undo-toast-rise' : ''}`}
+      // Above the phone tab bar (5rem); from `nav` (1024 px, where the tab bars go) 24 px from the bottom, centred,
+      // clear of the help button on the right. A class must never touch `${` (Tailwind would not generate it).
+      className={`fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[60] mx-auto flex max-w-md items-center gap-1 rounded-2xl bg-ink py-1 pr-1 pl-4 text-surface shadow-float nav:bottom-6 ${bar ? 'undo-toast-rise' : ''}`}
     >
       <p className="min-w-0 flex-1 py-2 text-sm font-bold break-words">{message}</p>
       {undoLabel ? (
