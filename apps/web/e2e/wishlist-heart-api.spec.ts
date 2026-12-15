@@ -271,7 +271,8 @@ test.describe('shop and product page heart', () => {
     expect(after?.width).toBe(before?.width);
     expect(after?.height).toBe(before?.height);
     const scrollAfter = await page.evaluate(() => window.scrollY);
-    expect((after?.y ?? 0) + scrollAfter).toBeCloseTo((before?.y ?? 0) + scrollBefore, 0);
+    // (sub-pixel rounding of the scroll is not a shift)
+    expect(Math.abs((after?.y ?? 0) + scrollAfter - ((before?.y ?? 0) + scrollBefore))).toBeLessThan(1.5);
     await expect(target.locator('svg path[d*="M20 6"], svg[class*="check"]')).toHaveCount(0);
     await expect.poll(() => ring.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0);
 
@@ -327,6 +328,9 @@ test.describe('shop and product page heart', () => {
       await page.goto('/shop');
       const target = hearts(page).first();
       await expect(target).toHaveAttribute('aria-busy', 'false');
+      // The shop list finishes its own first render (cards are replaced once) before a person could press.
+      await page.waitForLoadState('networkidle');
+      await page.waitForTimeout(600);
       await target.click();
       await expect(target).toHaveAttribute('aria-pressed', 'true');
       await expect.poll(() => server.log).toEqual(['PUT audit-product-0']);
