@@ -9,7 +9,8 @@ import type { AssistantModel, ModelReply } from '../src/assistant/provider';
 import type { AssistantData } from '../src/assistant/tools';
 import type { AiMeter } from '../src/ai-usage/meter';
 import { buildSystemPrompt } from '../src/assistant/knowledge';
-import { buildApp, testDb } from './helpers';
+import { ensureUser } from '@mechdost/db/repo';
+import { bearer, buildApp, testDb } from './helpers';
 
 type Step = { text: string } | { tool: string; input?: unknown };
 
@@ -87,13 +88,13 @@ const meter: AiMeter = () => 1_000;
 async function setup(script: Step[], hits: (typeof BATTERY)[] = [BATTERY]) {
   const model = new FakeModel(script);
   const runtime = createAssistantRuntime(await testDb(), { meter, concurrency: 8 });
-  const { app } = await buildApp({
+  const { app, db, verifier } = await buildApp({
     assistant: model,
     assistantData: new FakeData(hits),
     aiMeter: meter,
     assistantRuntime: runtime,
   });
-  return { app, model };
+  return { app, model, db, verifier };
 }
 interface Answer {
   reply: string;
@@ -190,5 +191,28 @@ describe('live 2026-12-16: the website chat has no flat denial for a part nobody
     const signup = body.links.find((l) => l.href.startsWith('/login'));
     expect(signup?.href).toContain('next=');
     expect(body.reply).not.toMatch(/https?:\/\//u);
+  });
+});
+
+describe('live 2026-12-16: a signed-in customer on the website gets only the site link', () => {
+  it('no sign-up link for an account holder', async () => {
+    const t = await setup([{ text: 'Kaunsi gaadi ke liye chahiye?' }], []);
+    await ensureUser(t.db, {
+      firebaseUid: 'live1-member',
+      phone: '+919833333333',
+      email: null,
+      emailVerified: false,
+    });
+    const token = t.verifier.add('live1-member-token-0000000000', {
+      firebaseUid: 'live1-member',
+      phone: '+919833333333',
+    });
+    const res = await t.app.request('/v1/assistant/messages', {
+      ...post([{ role: 'user', text: '6203 bearing hai?' }]),
+      headers: { 'Content-Type': 'application/json', ...bearer(token) },
+    });
+    const body = (await res.json()) as Answer;
+    expect(body.links.some((l) => l.href.startsWith('/shop'))).toBe(true);
+    expect(body.links.some((l) => l.href.startsWith('/login'))).toBe(false);
   });
 });
