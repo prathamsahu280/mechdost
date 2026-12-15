@@ -463,10 +463,7 @@ function reportRecordingFailure(stage: 'in_transaction' | 'after_commit', count:
       time: new Date().toISOString(),
       stage,
       packs: count,
-      code:
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code: unknown }).code)
-          : null,
+      code: typeof err === 'object' && err !== null && 'code' in err ? String(err.code) : null,
     }),
   );
 }
