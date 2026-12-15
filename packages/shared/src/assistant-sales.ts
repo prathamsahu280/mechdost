@@ -1,3 +1,5 @@
+import { tagBotUrl } from './utm';
+
 /**
  * Sales mode of the WhatsApp assistant (founder 2026-12-14: "open it to all customers and also make it like sale
  * oriented so it tries to get more customers to sign up and also to promote products to them"). Pure rules shared by
@@ -13,13 +15,22 @@ const DECLINE =
 
 /** A complaint, anger or an order / delivery / money problem: a support matter, never a sales moment. */
 const TROUBLE =
-  /\b(refund\w*|complain\w*|angry|worst|terrible|useless|fraud\w*|scam\w*|cheat\w*|pathetic|disgusting|harass\w*|not (yet )?(delivered|received|arrived)|didn'?t (get|receive)|did not (get|receive)|still waiting|delay(ed)?|damaged?|broken|faulty|defective|wrong (part|item|product|size)|cancel\w*|replace\w*|where is my|my order|my booking|order status|shikayat|bakwas|bekar|dhokha|dhoka|galat|kharab|toota|wapas|mera order|meri booking|abhi tak (nahi|nhi)|nahi mila|nahi aaya)\b|शिकायत|रिफंड|रिफ़ंड|धोखा|बकवास|बेकार|खराब|ख़राब|गलत|टूटा|पैसे वापस|नाराज़|नाराज|देरी|मेरा ऑर्डर|नहीं मिला|नहीं आया|कैंसल/iu;
+  /\b(refund\w*|complain\w*|angry|worst|terrible|useless|fraud\w*|scam\w*|cheat\w*|pathetic|disgusting|harass\w*|not (yet )?(delivered|received|arrived)|didn'?t (get|receive)|did not (get|receive)|still waiting|delay(ed)?|damaged?|faulty|defective|wrong (part|item|product|size)|cancel\w*|where is my|my order|my booking|order status|shikayat|bakwas|bekar|dhokha|dhoka|wapas|mera order|meri booking|abhi tak (nahi|nhi)|nahi mila|nahi aaya)\b|शिकायत|रिफंड|रिफ़ंड|धोखा|बकवास|बेकार|पैसे वापस|नाराज़|नाराज|देरी|मेरा ऑर्डर|नहीं मिला|नहीं आया|कैंसल/iu;
+
+/**
+ * Words a buyer uses too ("I need to replace my brake pads", "battery kharab ho gayi, nayi batao", founder 2026-12-15):
+ * trouble only when the message is also about something MechDost sent or an order (`ORDER_CONTEXT`).
+ */
+const CONDITION = /\b(replace\w*|broken|galat|kharab|toota|tooti)\b|खराब|ख़राब|गलत|टूटा|टूटी/iu;
+const ORDER_CONTEXT =
+  /\b(order\w*|received|receive|delivered|delivery|arrived|sent|send|shipped|you (gave|sent)|mila|mili|aaya|aayi|aaye|diya|bheja|bheji)\b|ऑर्डर|मिला|मिली|आया|आई|भेजा|भेजी|दिया/iu;
 
 /** The customer said no, or asked to stop. */
 export const declinesSales = (text: string): boolean => DECLINE.test(text);
 
 /** The customer is complaining, upset, or asking about an order or money problem. */
-export const hasTrouble = (text: string): boolean => TROUBLE.test(text);
+export const hasTrouble = (text: string): boolean =>
+  TROUBLE.test(text) || (CONDITION.test(text) && ORDER_CONTEXT.test(text));
 
 /**
  * Promotion is allowed for this message when neither it nor any earlier customer message of the conversation declined
@@ -32,6 +43,35 @@ export function salesAllowed(question: string, earlierQuestions: readonly string
 /** The marker every sign-up link carries (`utm_content=signup`, `@mechdost/shared/utm`). */
 export const SIGNUP_MARK = 'utm_content=signup';
 
-/** An earlier reply of the conversation already carried the sign-up invite: never repeat it. */
+/** An earlier reply of the conversation already carried the sign-up invite. */
 export const alreadyInvited = (earlierReplies: readonly string[]): boolean =>
   earlierReplies.some((r) => r.includes(SIGNUP_MARK));
+
+/**
+ * Whether this reply may carry a sign-up invite (founder 2026-12-15, replaces "once per conversation"): at most `max`
+ * invites in the 24-hour conversation (admin setting `whatsapp.ai_signup_invites_max`) and never in two replies in a
+ * row. `earlierReplies` are the conversation's sent replies, oldest first. `attempt` is this invite's number (analytics).
+ */
+export function inviteTurn(
+  earlierReplies: readonly string[],
+  max: number,
+): { allowed: boolean; attempt: number } {
+  const sent = earlierReplies.filter((r) => r.includes(SIGNUP_MARK)).length;
+  const lastWasInvite = (earlierReplies.at(-1) ?? '').includes(SIGNUP_MARK);
+  return { allowed: max > 0 && sent < max && !lastWasInvite, attempt: sent + 1 };
+}
+
+/** The pages a sign-up link may return to: one product page, the shop, the cart or the orders list (`/hi` for Hindi). */
+const RETURN_PAGE = /^(?:\/hi)?\/(?:shop\/[a-z0-9][a-z0-9-]{0,119}|shop|cart|orders)$/u;
+
+/**
+ * The tagged sign-in / create-account link of the invite. `next` is the page to return to after sign-up (the product the
+ * conversation is about): checked against a short list of our own pages here and again by the login page's `safeNext`;
+ * anything else signs up plainly. Keeps the `/hi` locale and adds `utm_content=signup` after `next`, so first-touch
+ * attribution reads the tags on the sign-in page itself.
+ */
+export function signupLink(origin: string, locale: 'en' | 'hi', next: string | null): string {
+  const base = `${origin.replace(/\/+$/u, '')}${locale === 'hi' ? '/hi' : ''}/login`;
+  const ok = next !== null && RETURN_PAGE.test(next) && (locale === 'hi') === next.startsWith('/hi/');
+  return tagBotUrl(ok && next ? `${base}?next=${encodeURIComponent(next)}` : base, 'signup');
+}
