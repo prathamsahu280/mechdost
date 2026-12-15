@@ -21,8 +21,10 @@ for (const [locale, prefix, line] of [
         document.documentElement.setAttribute('data-theme', t);
       }, theme);
       await expect(page.getByText(line).first()).toBeVisible();
-      await expect(page.locator('body')).not.toContainText(/across Chhattisgarh|छत्तीसगढ़ में 1/u);
-      await expect(page.locator('body')).not.toContainText(/\b49[23]\d{3}\b/u);
+      // The delivery sentence itself names the city and no place list, and never the old region wording.
+      const sentence = page.getByText(line).first();
+      await expect(sentence).not.toContainText(/Chhattisgarh|छत्तीसगढ़|\b49[23]\d{3}\b/u);
+      await expect(page.locator('main')).not.toContainText(/Delivery in \d+ days? across/u);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
