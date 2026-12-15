@@ -1,0 +1,750 @@
+expected	admin-catalogue.spec.ts > demo mode: the catalogue section explains it needs the real backend and calls no API
+expected	admin-edit.spec.ts > storefront edit shortcut > a customer sees no edit button on cards or the product page
+expected	admin-edit.spec.ts > storefront edit shortcut > a shop sees no edit button on cards or the product page
+expected	admin-edit.spec.ts > storefront edit shortcut > a signed-out visitor sees none
+expected	admin-edit.spec.ts > storefront edit shortcut > a workshop sees no edit button on cards or the product page
+expected	admin-edit.spec.ts > storefront edit shortcut > staff get a link on every card and beside the product title, never nested in another link
+expected	admin-edit.spec.ts > storefront edit shortcut > the link keeps the Hindi prefix and the label is in Hindi
+expected	admin-edit.spec.ts > storefront edit shortcut > the server HTML of the shared pages has nothing staff-only
+expected	admin-notifications.spec.ts > admin notifications > admin sets the workshop map default view; a viewer’s own choice still wins
+expected	admin-site.spec.ts > admin site customisation (spec 08) > content edits show on the home page in English and Hindi, and reset
+expected	admin-site.spec.ts > admin site customisation (spec 08) > home sections can be hidden and reordered; categories featured, each with its own icon
+expected	admin-site.spec.ts > admin site customisation (spec 08) > the customisation screens pass WCAG 2.2 AA and fit small screens
+expected	audit.spec.ts > every button can be clicked > buttons on /
+expected	audit.spec.ts > every button can be clicked > buttons on /cart
+expected	audit.spec.ts > every button can be clicked > buttons on /checkout
+expected	audit.spec.ts > every button can be clicked > buttons on /hi/workshops
+expected	audit.spec.ts > every button can be clicked > buttons on /shop
+expected	audit.spec.ts > every button can be clicked > buttons on /shop/castrol-activ-4t-20w40-900ml
+expected	audit.spec.ts > every button can be clicked > buttons on /workshops
+expected	audit.spec.ts > every button can be clicked > buttons on /workshops/shankar-nagar-auto-hub
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /account
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /account/coins
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /account/profile
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /account/support
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /admin
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /admin/coins
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /admin/customers
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /admin/layout
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /admin/notifications
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /admin/orders
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /admin/support
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /cart
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /checkout
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /garage
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/account
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/account/coins
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/account/profile
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/account/support
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/admin
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/admin/coins
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/admin/customers
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/admin/layout
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/admin/notifications
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/admin/orders
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/admin/support
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/cart
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/checkout
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/garage
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/login
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/partner/shop
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/partner/workshop
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/partners
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/partners/apply/garage
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/photo-credits
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/policies/community-rules
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/policies/company
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/policies/delivery
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/policies/privacy
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/policies/returns
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/policies/service-terms
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/quotes/new
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/shop
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/shop/castrol-activ-4t-20w40-900ml
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/shop/exide-xltz4a-2w-battery
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/shop/hp-racer4-20w40-900ml
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/shop/motul-3100-4t-10w30-1l
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/shop/scooter-tubeless-tyre-90-90-12
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/shop/shell-advance-ax7-10w30-1l
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/shop?category=batteries
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/terms
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/workshops
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/workshops/amapara-express-service
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/workshops/devendra-nagar-motors
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/workshops/mowa-ev-and-bike-point
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/workshops/pachpedi-naka-two-wheeler-care
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/workshops/sarona-car-care
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/workshops/shankar-nagar-auto-hub
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/workshops/tatibandh-multi-brand-garage
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /hi/workshops/telibandha-car-clinic
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /login
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /partner/shop
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /partner/workshop
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /partners
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /partners/apply/garage
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /photo-credits
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /policies/community-rules
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /policies/company
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /policies/delivery
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /policies/privacy
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /policies/returns
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /policies/service-terms
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /quotes/new
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /shop
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /shop/castrol-activ-4t-20w40-900ml
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /shop/exide-xltz4a-2w-battery
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /shop/hp-racer4-20w40-900ml
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /shop/motul-3100-4t-10w30-1l
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /shop/scooter-tubeless-tyre-90-90-12
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /shop/shell-advance-ax7-10w30-1l
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /shop?category=batteries
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /terms
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /workshops
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /workshops/amapara-express-service
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /workshops/devendra-nagar-motors
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /workshops/mowa-ev-and-bike-point
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /workshops/pachpedi-naka-two-wheeler-care
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /workshops/sarona-car-care
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /workshops/shankar-nagar-auto-hub
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /workshops/tatibandh-multi-brand-garage
+expected	audit.spec.ts > every page renders cleanly > no console errors, exceptions or hydration mismatches on /workshops/telibandha-car-clinic
+expected	audit.spec.ts > header controls work on every page type > language and theme on /cart
+expected	audit.spec.ts > header controls work on every page type > language and theme on /garage
+expected	audit.spec.ts > header controls work on every page type > language and theme on /shop/exide-xltz4a-2w-battery
+expected	audit.spec.ts > header controls work on every page type > language and theme on /workshops/sarona-car-care
+expected	audit.spec.ts > shop filters stay in sync and never jump > a shared filtered link opens with matching controls
+expected	business-bulk-price.spec.ts > /business/fleets: the primary action is "Ask for a bulk price" and opens the request
+expected	business-bulk-price.spec.ts > /business/garages: the primary action is "Ask for a bulk price" and opens the request
+expected	business-bulk-price.spec.ts > old link /business/apply lands on /quotes/new
+expected	business-bulk-price.spec.ts > old link /business/apply?kind=fleet lands on /quotes/new
+expected	business-bulk-price.spec.ts > old link /business/apply?kind=nonsense lands on /quotes/new
+expected	business-bulk-price.spec.ts > old link /business/apply?kind=trade lands on /quotes/new
+expected	business-bulk-price.spec.ts > old link /hi/business/apply?kind=trade lands on /hi/quotes/new
+expected	cart-motion.spec.ts > a page load with a stored cart does not pop the badge
+expected	cart-motion.spec.ts > count switch off: the photo still lands, the badge stays still, the count is 1
+expected	cart-motion.spec.ts > flight switch off: nothing flies, the badge still pops, the count is 1
+expected	cart-motion.spec.ts > on: the picture flies, the cart squashes, the badge pops; "+" only bumps the badge
+expected	cart-motion.spec.ts > product page: the picture flies when it is on screen, and not when it is scrolled away
+expected	cart-motion.spec.ts > reduced motion > nothing moves and the count still updates
+expected	cart-stepper-geometry.spec.ts > Hindi stepper geometry (review 2026-11-14, I7) > − / 3 / + never overlap in Hindi at 1280 px
+expected	cart-stepper-geometry.spec.ts > Hindi stepper geometry (review 2026-11-14, I7) > − / 3 / + never overlap in Hindi at 1920 px
+expected	cart-stepper-geometry.spec.ts > Hindi stepper geometry (review 2026-11-14, I7) > − / 3 / + never overlap in Hindi at 390 px
+expected	cart-stepper-geometry.spec.ts > Hindi stepper geometry (review 2026-11-14, I7) > − / 3 / + never overlap in Hindi at 560 px
+expected	cart-stepper-geometry.spec.ts > at 99 "+" keeps focus and says why
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 1 / + never overlap at 1024 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 1 / + never overlap at 1280 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 1 / + never overlap at 1500 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 1 / + never overlap at 1680 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 1 / + never overlap at 1920 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 1 / + never overlap at 360 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 1 / + never overlap at 390 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 1 / + never overlap at 560 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 1 / + never overlap at 760 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 1 / + never overlap at 768 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 3 / + never overlap at 1024 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 3 / + never overlap at 1280 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 3 / + never overlap at 1500 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 3 / + never overlap at 1680 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 3 / + never overlap at 1920 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 3 / + never overlap at 360 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 3 / + never overlap at 390 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 3 / + never overlap at 560 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 3 / + never overlap at 760 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 3 / + never overlap at 768 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 99 / + never overlap at 1280 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 99 / + never overlap at 1500 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 99 / + never overlap at 1680 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 99 / + never overlap at 1920 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 99 / + never overlap at 360 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 99 / + never overlap at 390 px
+expected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 99 / + never overlap at 560 px
+expected	cart-stepper-geometry.spec.ts > keyboard: Add → "+" takes focus; the bin → "Add to cart" takes focus
+expected	cart-stepper-geometry.spec.ts > the product page stepper has the count clear while hovering + (both projects)
+expected	cart-stepper.spec.ts > a product card turns into a quantity stepper after adding
+expected	cart-stepper.spec.ts > the Hindi stepper is in Hindi
+expected	cart-stepper.spec.ts > the stepper also works on the shop list and stays in step with the cart page
+expected	checkout-business.spec.ts > a business purchase checks the GSTIN, notes another state, and shows on the order and to staff
+expected	checkout-business.spec.ts > a field error goes away as soon as that field is corrected (QA 2026-11-14, U17)
+expected	checkout-business.spec.ts > on /hi the state note names the states in Hindi
+expected	checkout-business.spec.ts > the shop sees the GSTIN only after accepting the order
+expected	checkout-business.spec.ts > unticking after typing places the order without a GSTIN; one field alone is refused
+expected	checkout-business.spec.ts > without a business purchase, checkout and the order are unchanged
+expected	checkout-empty.spec.ts > a full cart goes straight to the form after the skeleton, without the empty state
+expected	checkout-empty.spec.ts > an empty cart shows the empty state with its one action; the server HTML never claims the cart is empty
+expected	chrome-fit.spec.ts > account menu stays inside the page > /account, / at 320 px
+expected	chrome-fit.spec.ts > account menu stays inside the page > /account, / at 390 px
+expected	chrome-fit.spec.ts > account menu stays inside the page > /account, / at 480 px
+expected	chrome-fit.spec.ts > account menu stays inside the page > /account, / at 768 px
+expected	chrome-fit.spec.ts > account menu stays inside the page > /account, /hi at 320 px
+expected	chrome-fit.spec.ts > account menu stays inside the page > /account, /hi at 390 px
+expected	chrome-fit.spec.ts > account menu stays inside the page > /account, /hi at 480 px
+expected	chrome-fit.spec.ts > account menu stays inside the page > /account, /hi at 768 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed in, /, cart 99 at 1024 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed in, /, cart 99 at 1100 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed in, /hi, cart 99 at 1024 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed in, /hi, cart 99 at 1100 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /, cart 0 at 1024 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /, cart 0 at 1060 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /, cart 0 at 1100 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /, cart 9 at 1024 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /, cart 9 at 1060 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /, cart 9 at 1100 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /, cart 99 at 1024 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /, cart 99 at 1060 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /, cart 99 at 1100 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /hi, cart 0 at 1024 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /hi, cart 0 at 1060 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /hi, cart 0 at 1100 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /hi, cart 9 at 1024 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /hi, cart 9 at 1060 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /hi, cart 9 at 1100 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /hi, cart 99 at 1024 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /hi, cart 99 at 1060 px
+expected	chrome-fit.spec.ts > header fit at the nav breakpoint > signed out, /hi, cart 99 at 1100 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > customer, / at 1024 px, cart 99
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > customer, / at 1280 px, cart 99
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > customer, / at 320 px, cart 99
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > customer, / at 390 px, cart 99
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > customer, / at 480 px, cart 99
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > customer, / at 768 px, cart 99
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > customer, /hi at 1024 px, cart 99
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > customer, /hi at 1280 px, cart 99
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > customer, /hi at 320 px, cart 99
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > customer, /hi at 390 px, cart 99
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > customer, /hi at 480 px, cart 99
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > customer, /hi at 768 px, cart 99
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > shop, / at 1024 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > shop, / at 1280 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > shop, / at 320 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > shop, / at 390 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > shop, / at 480 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > shop, / at 768 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > shop, /hi at 1024 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > shop, /hi at 1280 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > shop, /hi at 320 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > shop, /hi at 390 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > shop, /hi at 480 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > shop, /hi at 768 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > workshop, / at 1024 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > workshop, / at 1280 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > workshop, / at 320 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > workshop, / at 390 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > workshop, / at 480 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > workshop, / at 768 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > workshop, /hi at 1024 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > workshop, /hi at 1280 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > workshop, /hi at 320 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > workshop, /hi at 390 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > workshop, /hi at 480 px
+expected	chrome-fit.spec.ts > signed-in header fits at phone, tablet and desktop widths > workshop, /hi at 768 px
+expected	cod-eligibility.spec.ts > a verified Ustaad member has cash on delivery without asking; others do not
+expected	coins-moment.spec.ts > admin switch off: the same rows, settled, no sound
+expected	coins-moment.spec.ts > no earning rate set (the default): a delivered order shows no coins card
+expected	coins-moment.spec.ts > reduced motion: settled card, no sound
+expected	coins-moment.spec.ts > the coin rolls once after the delivering tap; balance unchanged; a reload is settled and silent
+expected	coins-policy.spec.ts > MechDost Coins (spec 20) > a customer uses coins at checkout, and gets them back when the order is rejected
+expected	coins-policy.spec.ts > MechDost Coins (spec 20) > admins grant or remove coins with a reason; mistakes are explained
+expected	coins-policy.spec.ts > MechDost Coins (spec 20) > coin rules are admin settings and the checkout follows them
+expected	coins-policy.spec.ts > returns policy (spec 05) > is shown before purchase and explains the faulty-part route
+expected	compare-table-geometry.spec.ts > comparison table alignment > 2 batteries at 1280 px (light, en)
+expected	compare-table-geometry.spec.ts > comparison table alignment > 2 batteries at 1920 px (light, en)
+expected	compare-table-geometry.spec.ts > comparison table alignment > 2 batteries at 390 px (light, en)
+expected	compare-table-geometry.spec.ts > comparison table alignment > 2 batteries at 768 px (light, en)
+expected	compare-table-geometry.spec.ts > comparison table alignment > 3 batteries (user screenshot) at 1280 px (light, en)
+expected	compare-table-geometry.spec.ts > comparison table alignment > 3 batteries (user screenshot) at 1920 px (light, en)
+expected	compare-table-geometry.spec.ts > comparison table alignment > 3 batteries (user screenshot) at 390 px (light, en)
+expected	compare-table-geometry.spec.ts > comparison table alignment > 3 batteries (user screenshot) at 768 px (light, en)
+expected	compare-table-geometry.spec.ts > comparison table alignment > 3 batteries, middle in the cart, dark en at 1920 and 390 px
+expected	compare-table-geometry.spec.ts > comparison table alignment > 3 batteries, middle in the cart, dark hi at 1920 and 390 px
+expected	compare-table-geometry.spec.ts > comparison table alignment > 3 batteries, middle in the cart, light en at 1920 and 390 px
+expected	compare-table-geometry.spec.ts > comparison table alignment > 3 batteries, middle in the cart, light hi at 1920 and 390 px
+expected	compare-table-geometry.spec.ts > comparison table alignment > 4 oils at 1280 px (light, en)
+expected	compare-table-geometry.spec.ts > comparison table alignment > 4 oils at 1920 px (light, en)
+expected	compare-table-geometry.spec.ts > comparison table alignment > 4 oils at 390 px (light, en)
+expected	compare-table-geometry.spec.ts > comparison table alignment > 4 oils at 768 px (light, en)
+expected	compare-ui.spec.ts > "Keep current" and Escape leave everything as it was
+expected	compare-ui.spec.ts > Clear resets every card, closes an open question and keeps focus on the page
+expected	compare-ui.spec.ts > a fifth product is explained in the tray, not inside the card
+expected	compare-ui.spec.ts > a refused save is told in the tray, even with an empty list
+expected	compare-ui.spec.ts > cards with another category in the tray > cards stay intact with a product in the cart and a full list at 1280 px
+expected	compare-ui.spec.ts > cards with another category in the tray > cards stay intact with a product in the cart and a full list at 1920 px
+expected	compare-ui.spec.ts > privacy banner open (a fresh visitor) > the question floats above the banner
+expected	compare-ui.spec.ts > the question is in Hindi on /hi
+expected	compare.spec.ts > a shared link opens the same table; bad, extra and other-category slugs are left out
+expected	compare.spec.ts > compare three engine oils from the shop
+expected	compare.spec.ts > removing a product from the table updates the link
+expected	compare.spec.ts > the comparison page passes axe (WCAG 2.2 AA)
+expected	compare.spec.ts > the left-out note appears only when a requested product is missing
+expected	consent.spec.ts > a fresh visitor chooses; the choice persists and can be changed
+expected	consent.spec.ts > the Hindi banner is in Hindi
+expected	consent.spec.ts > the assistant button steps aside while the choice is open; Escape closes a reopened choice
+expected	customer-blocks.spec.ts > block → checkout refused → lift → order goes through; full block refuses sign-in
+expected	delivery-agents.spec.ts > delivery agents (demo) > admin offer runs out after the timer and the job goes back to the queue
+expected	delivery-agents.spec.ts > delivery agents (demo) > agent happy path: accept, pick up with the shop code, deliver with the customer code
+expected	delivery-agents.spec.ts > delivery agents (demo) > customer sees the delivery partner, never the shop or the agent phone
+expected	delivery-agents.spec.ts > delivery agents (demo) > role leak: another agent cannot open the job
+expected	delivery.spec.ts > proof of delivery > 5 wrong codes lock it; an admin confirms with a reason
+expected	delivery.spec.ts > proof of delivery > the shop needs the customer code to mark an order delivered
+expected	demo-flows.spec.ts > accessibility of the demo flows > no WCAG 2.2 AA violations on /account
+expected	demo-flows.spec.ts > accessibility of the demo flows > no WCAG 2.2 AA violations on /checkout
+expected	demo-flows.spec.ts > accessibility of the demo flows > no WCAG 2.2 AA violations on /hi/shop/exide-xltz4a-2w-battery
+expected	demo-flows.spec.ts > accessibility of the demo flows > no WCAG 2.2 AA violations on /hi/workshops
+expected	demo-flows.spec.ts > accessibility of the demo flows > no WCAG 2.2 AA violations on /quotes/new?product=exide-xltz4a-2w-battery
+expected	demo-flows.spec.ts > accessibility of the demo flows > no WCAG 2.2 AA violations on /shop/castrol-activ-4t-20w40-900ml
+expected	demo-flows.spec.ts > accessibility of the demo flows > no WCAG 2.2 AA violations on /workshops/shankar-nagar-auto-hub
+expected	demo-flows.spec.ts > bulk quote → negotiation → order (spec 19) > a customer asks for a bulk price, chats with admin, accepts the offer and gets a normal order
+expected	demo-flows.spec.ts > bulk quote → negotiation → order (spec 19) > admin offer prices: a stray "." is explained next to the field, never sent (review B4)
+expected	demo-flows.spec.ts > bulk quote → negotiation → order (spec 19) > the cart hands its items to a bulk quote
+expected	demo-flows.spec.ts > demo shop filters follow the URL (review B13) > the main Shop link clears a category picked on the page; Back brings it back
+expected	demo-flows.spec.ts > shop → cart → checkout → tracking > a customer can buy a product and follow the order
+expected	demo-flows.spec.ts > shop → cart → checkout → tracking > search and sort the catalogue from the URL
+expected	demo-flows.spec.ts > theme and assistant > 404 pages keep the saved theme (QA 2026-11-14: client-rendered error shell)
+expected	demo-flows.spec.ts > theme and assistant > a saved light choice survives switching language both ways (bug 2026-11-13)
+expected	demo-flows.spec.ts > theme and assistant > dark mode toggles, persists across pages and passes axe
+expected	demo-flows.spec.ts > theme and assistant > follows a dark-mode device without a saved choice, live; a saved light choice still wins
+expected	demo-flows.spec.ts > theme and assistant > the saved theme comes back if <html> loses it, and follows another tab
+expected	demo-flows.spec.ts > vehicle filter = the "Kind of vehicle" chips (founder 2026-11-26: the 2W/3W/4W select is retired) > the shop has no Vehicle type select; old ?vehicle= links open the matching chip, other filters kept
+expected	demo-flows.spec.ts > workshop booking date (review B14) > the date starts at the visitor's today in IST, not the day the page was built
+expected	demo-flows.spec.ts > workshop map (spec 06) > is fully interactive: zoom, pins, popups, locate me, show all
+expected	demo-flows.spec.ts > workshop map (spec 06) > locating after selecting a workshop centres on you and fills your PIN (bug 2026-11-02)
+expected	demo-flows.spec.ts > workshops → booking → request status > a customer finds a workshop near a PIN and requests an appointment
+expected	email-action.spec.ts > email link page > a verify link without a code sends people to their account for a new one
+expected	email-action.spec.ts > email link page > lang=hi on the English route moves to the Hindi page with the same query
+expected	email-action.spec.ts > email link page > missing code shows one clear next step (/hi)
+expected	garage-add.spec.ts > Hindi: the add sheet speaks Hindi (FIND, CONFIRM)
+expected	garage-add.spec.ts > keyboard only: type "activa 6g", arrow down, Enter, pick the year, Park in bay
+expected	garage-add.spec.ts > the desktop dialog is 760 px wide; Escape clears the query before it closes the sheet
+expected	garage-cord.spec.ts > admin switch off: today’s lamp exactly (tap to switch, nothing remembered)
+expected	garage-cord.spec.ts > drag the cord down with the mouse: off, then on after the flicker; a short wobble counts as a tap
+expected	garage-cord.spec.ts > keyboard: Enter and Space pull the cord; the light is remembered after a reload
+expected	garage-cord.spec.ts > reduced motion: the light switches at once, with no tug and no flicker
+expected	hindi-coverage.spec.ts > Hindi pages have no English left (hard rule 10) > My Vehicles: the add-vehicle sheet (FIND, CONFIRM, CUSTOM)
+expected	hindi-coverage.spec.ts > Hindi pages have no English left (hard rule 10) > Ustaad Q&A, Learn, pin, area and jobs (staff preview)
+expected	hindi-coverage.spec.ts > Hindi pages have no English left (hard rule 10) > Ustaad messages, My network and Discover (staff preview)
+expected	hindi-coverage.spec.ts > Hindi pages have no English left (hard rule 10) > admin console
+expected	hindi-coverage.spec.ts > Hindi pages have no English left (hard rule 10) > customer pages
+expected	hindi-coverage.spec.ts > Hindi pages have no English left (hard rule 10) > delivery agent portal
+expected	hindi-coverage.spec.ts > Hindi pages have no English left (hard rule 10) > delivery: agent-mode shop, customer and admin screens
+expected	hindi-coverage.spec.ts > Hindi pages have no English left (hard rule 10) > public pages
+expected	hindi-coverage.spec.ts > Hindi pages have no English left (hard rule 10) > shop portal
+expected	hindi-coverage.spec.ts > Hindi pages have no English left (hard rule 10) > workshop portal
+expected	map-controls-a11y.spec.ts > the locate button on a workshop map has a name before the permission check answers
+expected	mechanic-mode.spec.ts > mechanic mode: everyone else is unchanged > signed in as customer
+expected	mechanic-mode.spec.ts > mechanic mode: everyone else is unchanged > signed in as shop
+expected	mechanic-mode.spec.ts > mechanic mode: everyone else is unchanged > signed in as workshop
+expected	mechanic-mode.spec.ts > mechanic mode: everyone else is unchanged > signed out
+expected	mechanic-mode.spec.ts > mechanic mode: the demo mechanic > Hindi: the mechanic chrome speaks Hindi
+expected	mechanic-mode.spec.ts > mechanic mode: the demo mechanic > account menu leads with the network, My card and Jobs
+expected	mechanic-mode.spec.ts > mechanic mode: the demo mechanic > lands on the site home, sees the mechanic chrome and the counter; hidden pages still open
+expected	no-reload-navigation.spec.ts > account: a side-bar click keeps the frame, the document and the scroll position
+expected	no-reload-navigation.spec.ts > admin: a side-bar click keeps the frame, the document and the scroll position
+expected	no-reload-navigation.spec.ts > consent banner > the privacy notice link in the consent banner is an in-app move (no reload)
+expected	order-cancel.spec.ts > once packed only MechDost can cancel; the shop then stops seeing it
+expected	order-cancel.spec.ts > the customer cancels before packing; the admin sees it with the reason
+expected	order-lifecycle-navigation.spec.ts > order lifecycle, navigated by every role > declined by one shop, then rejected with a message: every role sees the same outcome
+expected	order-receipt.spec.ts > Skip ends the print and keeps keyboard focus on the heading
+expected	order-receipt.spec.ts > admin switch off (demo order rules): the plain banner as before
+expected	order-receipt.spec.ts > prints after the tap, settles, and a reload shows the card without printing again
+expected	order-receipt.spec.ts > the Sound switch is remembered; Share copies; Save as PDF prints only the receipt
+expected	panel-dismiss.spec.ts > write-a-review form can be closed > Cancel and Escape also work on the Hindi page
+expected	panel-dismiss.spec.ts > write-a-review form can be closed > Cancel closes the form and focus returns to "Write a review"
+expected	panel-dismiss.spec.ts > write-a-review form can be closed > Escape closes the form from a field and focus returns to "Write a review"
+expected	panel-dismiss.spec.ts > write-a-review form can be closed > Escape works with focus on the page, not only in a field
+expected	panel-dismiss.spec.ts > write-a-review form can be closed > has a visible Cancel next to Submit, at least 44 px high
+expected	partners-admin.spec.ts > admin partner controls > a paused shop gets no new orders and sees why; resuming brings it back
+expected	partners-admin.spec.ts > admin partner controls > a suspended workshop disappears for customers and its portal is locked
+expected	personalisation.spec.ts > Back keeps your place > back to the shop list returns to where the shopper was
+expected	personalisation.spec.ts > recently viewed > blocked storage: the product page works and shows no list or error
+expected	personalisation.spec.ts > recently viewed > cart, empty search and home (from two products) show the list
+expected	personalisation.spec.ts > recently viewed > the product page lists the products seen before, never itself; Clear empties it and keeps focus
+expected	personalisation.spec.ts > suggestions on the product page > Similar options lists the same grade and pack of another brand, with the shared size, in Hindi too
+expected	personalisation.spec.ts > suggestions on the product page > a product with no size match keeps "More in this category"
+expected	qa-regressions.spec.ts > B1: a rejection reaches a Hindi customer in Hindi, with nothing charged for cash on delivery
+expected	qa-regressions.spec.ts > B6: the workshop finder says when it does not know a PIN code
+expected	qa-regressions.spec.ts > F11: the quote chat Send button waits for a message
+expected	qa-regressions.spec.ts > F2: a customer blocked from cash on delivery is told at once, not after submitting
+expected	qa-regressions.spec.ts > F4: the sign-in page tells a signed-in person so, with the way back
+expected	qa-regressions.spec.ts > F5: the signed-out account page describes sign-in correctly (a password is needed)
+expected	qa-regressions.spec.ts > F6: a customer blocked from signing in is told why, not silently signed out
+expected	qa-regressions.spec.ts > F8: the compare tray stays out of checkout, and is back on the shop
+expected	qa-regressions.spec.ts > P2: an acknowledged ticket shows its order without a dangling separator
+expected	qa-regressions.spec.ts > QA 13: checkout explains the delivery charge while a fee is charged
+expected	qa-regressions.spec.ts > U11: only the customer sees the delivery code, never the shop
+expected	qa-regressions.spec.ts > U12: a shop sees the offers it missed
+expected	qa-regressions.spec.ts > U14: an offer price above the list price is flagged before sending
+expected	qa-regressions.spec.ts > U15: a delivered order links straight to rating what was bought
+expected	qa-regressions.spec.ts > U16: the portals drop the shopper tab bar and cart; the storefront keeps them
+expected	qa-regressions.spec.ts > U4: the admin overview shows waiting support requests and price changes
+expected	qa-regressions.spec.ts > U4: the customer’s section bar shows a reply or an offer waiting for them
+expected	qa-regressions.spec.ts > U5: the admin overview counts confirmed orders that are not yet delivered
+expected	qa-regressions.spec.ts > U6: checkout starts from the signed-in customer’s details and default address
+expected	qa-regressions.spec.ts > U7: the customer is told when a workshop declines and when the request moves
+expected	qa-regressions.spec.ts > U8: /compare without a list opens the saved comparison
+expected	qa-regressions.spec.ts > consent banner on desktop > lifecycle 6: the privacy banner does not cover the side navigation
+expected	qa-regressions.spec.ts > lifecycle 3: an offer held by a suspended shop can be rerouted at once
+expected	qa-regressions.spec.ts > lifecycle 6: the compare tray stays out of the admin and partner portals
+expected	qa-regressions.spec.ts > lifecycle 8: an onboarded application reads as finished, without an empty details box
+expected	qa-regressions.spec.ts > review: a comparison link stays readable after switching language
+expected	qa-regressions.spec.ts > review: a different customer account does not see someone else’s delivery code
+expected	qa-regressions.spec.ts > review: the theme toggle still works when the browser storage is full
+expected	raipur-page.spec.ts > /hi/raipur dark > fits the screen, buttons are 44 px, no console errors, axe clean
+expected	raipur-page.spec.ts > /hi/raipur dark > the language switch opens the other language and keeps the scroll position
+expected	raipur-page.spec.ts > /hi/raipur light > fits the screen, buttons are 44 px, no console errors, axe clean
+expected	raipur-page.spec.ts > /hi/raipur light > the language switch opens the other language and keeps the scroll position
+expected	raipur-page.spec.ts > /raipur dark > fits the screen, buttons are 44 px, no console errors, axe clean
+expected	raipur-page.spec.ts > /raipur dark > the language switch opens the other language and keeps the scroll position
+expected	raipur-page.spec.ts > /raipur light > fits the screen, buttons are 44 px, no console errors, axe clean
+expected	raipur-page.spec.ts > /raipur light > the language switch opens the other language and keeps the scroll position
+expected	raipur-page.spec.ts > the Hindi page has no English words outside the allowlist (hindi-coverage rule)
+expected	raipur-page.spec.ts > the page is in no sitemap and is indexable
+expected	raipur-page.spec.ts > the page is not linked from the header, footer or tab bar
+expected	refunds-page.spec.ts > lists the customer’s refunds with a plain-words stepper (English)
+expected	refunds-page.spec.ts > the account menu has a Refunds link
+expected	request-cancel.spec.ts > the Hindi booking page offers the cancel in Hindi
+expected	request-cancel.spec.ts > the customer cancels a workshop booking; the workshop stops seeing it
+expected	roadside.spec.ts > a PIN code outside the area gets a calm message and a call button
+expected	roadside.spec.ts > a customer asks for roadside help and follows it to the bill
+expected	roadside.spec.ts > the Hindi request page asks for a PIN code and names the choices in Hindi
+expected	roles.spec.ts > order routing across roles (spec 04) > admin can reject an order with a message the customer sees
+expected	roles.spec.ts > order routing across roles (spec 04) > customer orders → admin routes → shop declines → admin reroutes → shop accepts → customer sees it
+expected	roles.spec.ts > order routing across roles (spec 04) > portals refuse the wrong role
+expected	roles.spec.ts > service requests across roles (spec 06) > workshop proposes slot and cost; the customer accepts it
+expected	roles.spec.ts > sign-in (spec 01: phone OTP once, then password) > a new customer signs up with phone → code → name, email and a checked password
+expected	roles.spec.ts > sign-in (spec 01: phone OTP once, then password) > after 3 free misses each wrong password makes the next try wait (no lock, Q-SEC-3)
+expected	roles.spec.ts > sign-in (spec 01: phone OTP once, then password) > an existing number on sign-up is sent to sign in instead
+expected	roles.spec.ts > sign-in (spec 01: phone OTP once, then password) > forgot password by email link: generic message, then a new password
+expected	roles.spec.ts > sign-in (spec 01: phone OTP once, then password) > forgot password by phone code: the new password works, the old one does not
+expected	roles.spec.ts > sign-in (spec 01: phone OTP once, then password) > only a safe same-site "next" is followed after sign-in
+expected	roles.spec.ts > sign-in (spec 01: phone OTP once, then password) > signs in with phone or email and password; wrong details get one generic message
+expected	roles.spec.ts > sign-in (spec 01: phone OTP once, then password) > staff sign-in needs the password and a code to their phone
+expected	roles.spec.ts > signed-in areas: accessibility and layout > no WCAG 2.2 AA violations or horizontal scroll for 9000000001
+expected	roles.spec.ts > signed-in areas: accessibility and layout > no WCAG 2.2 AA violations or horizontal scroll for 9000000002
+expected	roles.spec.ts > signed-in areas: accessibility and layout > no WCAG 2.2 AA violations or horizontal scroll for 9000000003
+expected	roles.spec.ts > signed-in areas: accessibility and layout > no WCAG 2.2 AA violations or horizontal scroll for 9876543210
+expected	savings.spec.ts > Hindi: the cart estimate is in Hindi with MRP kept in Latin script
+expected	savings.spec.ts > the cart shows the estimate vs the printed MRP, final after delivery
+expected	savings.spec.ts > the checkout summary shows "You save ₹X on this order" under the total, in English and Hindi
+expected	savings.spec.ts > the order page shows an estimate on the way and the saving once delivered; the account card sums it
+expected	search-suggest-close.spec.ts > roadside: a customer gets the form
+expected	search-suggest-close.spec.ts > roadside: a shop account gets the honest message and no admin link
+expected	search-suggest-close.spec.ts > roadside: a workshop account gets the honest message and no admin link
+expected	search-suggest-close.spec.ts > roadside: guest sees the sign-in prompt without the verified-email line
+expected	search-suggest-close.spec.ts > roadside: staff are told it is a customer service, with a link to the queue and no Sign in button
+expected	search-suggest-close.spec.ts > the shop suggestion list closes after Enter and after a pick (/hi/shop)
+expected	search-suggest-close.spec.ts > the shop suggestion list closes after Enter and after a pick (/shop)
+expected	section-nav.spec.ts > /support leads to the support section in both languages
+expected	segments.spec.ts > Hindi > chips, tag and tiles read in Hindi
+expected	segments.spec.ts > card tag > a truck tyre card carries the tag inside the card, clear of the other buttons
+expected	segments.spec.ts > demo admin > renaming a segment shows on the shop chips in this browser
+expected	segments.spec.ts > home tiles > Shop by vehicle tile opens the shop on that segment
+expected	segments.spec.ts > shop chips > chips are at least 44 px high
+expected	segments.spec.ts > shop chips > choosing Truck & bus shows only those products; the URL keeps it across a reload
+expected	segments.spec.ts > shop chips > keyboard: Tab to a chip and press Space; the chip is a button with a pressed state
+expected	segments.spec.ts > shop chips > several chips at once, counts follow the search, "All vehicles" clears
+expected	seller-onboarding.spec.ts > admin invites a seller > the invite is listed with its link, opens the invited form, and can be revoked
+expected	seller-onboarding.spec.ts > application review > the admin sees the seller details, sets the delivery area and approves; another is rejected with a reason
+expected	seller-onboarding.spec.ts > apply as a seller > a complete application with GST, address, map pin and products is received
+expected	seller-onboarding.spec.ts > approved seller reaches their shop > signs up with the application phone, opens their shop, and receives an order the admin routes
+expected	seller-onboarding.spec.ts > invite link > shows the invited contacts locked, submits once, then says it was used
+expected	seller-onboarding.spec.ts > price approval queue > the admin approves one price and rejects another with a reason
+expected	service-estimate.spec.ts > declining every line ends with no work approved; the workshop returns the vehicle
+expected	service-estimate.spec.ts > revising the estimate clears the approvals and asks the customer again
+expected	service-estimate.spec.ts > the Hindi estimate and bill are in Hindi
+expected	service-estimate.spec.ts > the customer approves line by line; only approved work is billed, with GST and round-off
+expected	service-estimate.spec.ts > the demo control fills in a sample estimate from the requested services
+expected	service-estimate.spec.ts > the workshop must enter a valid odometer reading and valid lines
+expected	shake-menu-motion.spec.ts > 5B wrong code: only the code field shakes > a wrong sign-up code shows the same error and shakes the code field only
+expected	shake-menu-motion.spec.ts > 5B wrong code: only the code field shakes > a wrong staff code shakes the code field
+expected	shake-menu-motion.spec.ts > 5B wrong code: only the code field shakes > reduced motion: the same error, nothing moves
+expected	shake-menu-motion.spec.ts > 5B wrong code: only the code field shakes > switch off: the same error, nothing moves
+expected	shake-menu-motion.spec.ts > 6B account menu grows from the avatar > keyboard: opens and closes at once, focus moves in and back as before
+expected	shake-menu-motion.spec.ts > 6B account menu grows from the avatar > mouse: grows from the avatar, closes fast, aria-expanded and focus change at once
+expected	shake-menu-motion.spec.ts > 6B account menu grows from the avatar > reduced motion: no grow, closes at once
+expected	shake-menu-motion.spec.ts > 6B account menu grows from the avatar > switch off: the menu appears and goes at once, as before
+expected	shake-menu-motion.spec.ts > 6B account menu grows from the avatar > while leaving the panel is inert, and a quick re-open brings it back
+expected	shell.spec.ts > home > hero search goes to the shop with the query
+expected	shell.spec.ts > home > renders Hindi at /hi with Devanagari copy
+expected	shell.spec.ts > home > renders the concept hero in English with hreflang alternates
+expected	shell.spec.ts > home > switches language on the same page and back
+expected	shell.spec.ts > navigation chrome > highlights the section on statically pre-rendered detail pages (no /en hydration mismatch)
+expected	shell.spec.ts > navigation chrome > marks the current section and works under the Hindi prefix
+expected	shell.spec.ts > navigation chrome > shows the desktop nav or the mobile tab bar, never both
+expected	shell.spec.ts > navigation chrome > skip link is the first focusable element and moves focus to the content
+expected	shell.spec.ts > navigation chrome > stays responsive from 320px to 1920px: no horizontal scroll, tap targets ≥ 24px
+expected	shell.spec.ts > navigation chrome > unknown pages return 404 with a way home
+expected	shell.spec.ts > quality gates > no WCAG 2.2 AA violations on /
+expected	shell.spec.ts > quality gates > no WCAG 2.2 AA violations on /account
+expected	shell.spec.ts > quality gates > no WCAG 2.2 AA violations on /cart
+expected	shell.spec.ts > quality gates > no WCAG 2.2 AA violations on /hi
+expected	shell.spec.ts > quality gates > no WCAG 2.2 AA violations on /hi/partners
+expected	shell.spec.ts > quality gates > no WCAG 2.2 AA violations on /partners
+expected	shell.spec.ts > quality gates > no WCAG 2.2 AA violations on /shop
+expected	shell.spec.ts > quality gates > no WCAG 2.2 AA violations on /workshops
+expected	shell.spec.ts > quality gates > sends security headers
+expected	shell.spec.ts > quality gates > serves the hero image in a modern format and preloads only it
+expected	shell.spec.ts > quality gates > tracks clicks through the first-party event queue
+expected	small-touches.spec.ts > 4A Saved: the profile Save button becomes a tick > switch off: the plain button as before, and the save still works
+expected	small-touches.spec.ts > 7C Toast with Undo: rises in with a bar for the time left > reduced motion: no rise and no bar
+expected	small-touches.spec.ts > 7C Toast with Undo: rises in with a bar for the time left > switch off: the still toast as before, Undo still works
+expected	small-touches.spec.ts > 7C Toast with Undo: rises in with a bar for the time left > switch on: the bar is decoration with the real Undo time; Undo works from the keyboard
+expected	state-matrix.spec.ts > admin-dark-en-busy > portal matrix: admin-dark-en-busy
+expected	state-matrix.spec.ts > admin-dark-en-empty > portal matrix: admin-dark-en-empty
+expected	state-matrix.spec.ts > admin-dark-hi-busy > portal matrix: admin-dark-hi-busy
+expected	state-matrix.spec.ts > admin-dark-hi-empty > portal matrix: admin-dark-hi-empty
+expected	state-matrix.spec.ts > admin-light-en-busy > portal matrix: admin-light-en-busy
+expected	state-matrix.spec.ts > admin-light-en-empty > portal matrix: admin-light-en-empty
+expected	state-matrix.spec.ts > admin-light-hi-busy > portal matrix: admin-light-hi-busy
+expected	state-matrix.spec.ts > admin-light-hi-empty > portal matrix: admin-light-hi-empty
+expected	state-matrix.spec.ts > customer-dark-en-busy > state matrix: customer-dark-en-busy
+expected	state-matrix.spec.ts > customer-dark-en-cart > state matrix: customer-dark-en-cart
+expected	state-matrix.spec.ts > customer-dark-en-empty > state matrix: customer-dark-en-empty
+expected	state-matrix.spec.ts > customer-dark-hi-busy > state matrix: customer-dark-hi-busy
+expected	state-matrix.spec.ts > customer-dark-hi-cart > state matrix: customer-dark-hi-cart
+expected	state-matrix.spec.ts > customer-dark-hi-empty > state matrix: customer-dark-hi-empty
+expected	state-matrix.spec.ts > customer-light-en-busy > state matrix: customer-light-en-busy
+expected	state-matrix.spec.ts > customer-light-en-cart > state matrix: customer-light-en-cart
+expected	state-matrix.spec.ts > customer-light-en-empty > state matrix: customer-light-en-empty
+expected	state-matrix.spec.ts > customer-light-hi-busy > state matrix: customer-light-hi-busy
+expected	state-matrix.spec.ts > customer-light-hi-cart > state matrix: customer-light-hi-cart
+expected	state-matrix.spec.ts > customer-light-hi-empty > state matrix: customer-light-hi-empty
+expected	state-matrix.spec.ts > out-dark-en-busy > state matrix: out-dark-en-busy
+expected	state-matrix.spec.ts > out-dark-en-cart > state matrix: out-dark-en-cart
+expected	state-matrix.spec.ts > out-dark-en-empty > state matrix: out-dark-en-empty
+expected	state-matrix.spec.ts > out-dark-hi-busy > state matrix: out-dark-hi-busy
+expected	state-matrix.spec.ts > out-dark-hi-cart > state matrix: out-dark-hi-cart
+expected	state-matrix.spec.ts > out-dark-hi-empty > state matrix: out-dark-hi-empty
+expected	state-matrix.spec.ts > out-light-en-busy > state matrix: out-light-en-busy
+expected	state-matrix.spec.ts > out-light-en-cart > state matrix: out-light-en-cart
+expected	state-matrix.spec.ts > out-light-en-empty > state matrix: out-light-en-empty
+expected	state-matrix.spec.ts > out-light-hi-busy > state matrix: out-light-hi-busy
+expected	state-matrix.spec.ts > out-light-hi-empty > state matrix: out-light-hi-empty
+expected	state-matrix.spec.ts > responsive sweep: 1024px
+expected	state-matrix.spec.ts > responsive sweep: 1280px
+expected	state-matrix.spec.ts > responsive sweep: 320px
+expected	state-matrix.spec.ts > responsive sweep: 360px
+expected	state-matrix.spec.ts > responsive sweep: 375px
+expected	state-matrix.spec.ts > responsive sweep: 414px
+expected	state-matrix.spec.ts > responsive sweep: 430px
+expected	state-matrix.spec.ts > responsive sweep: 480px
+expected	state-matrix.spec.ts > responsive sweep: 540px
+expected	state-matrix.spec.ts > responsive sweep: 600px
+expected	state-matrix.spec.ts > responsive sweep: 768px
+expected	state-matrix.spec.ts > shop-dark-en-busy > portal matrix: shop-dark-en-busy
+expected	state-matrix.spec.ts > shop-dark-en-empty > portal matrix: shop-dark-en-empty
+expected	state-matrix.spec.ts > shop-dark-hi-busy > portal matrix: shop-dark-hi-busy
+expected	state-matrix.spec.ts > shop-dark-hi-empty > portal matrix: shop-dark-hi-empty
+expected	state-matrix.spec.ts > shop-light-en-busy > portal matrix: shop-light-en-busy
+expected	state-matrix.spec.ts > shop-light-en-empty > portal matrix: shop-light-en-empty
+expected	state-matrix.spec.ts > shop-light-hi-busy > portal matrix: shop-light-hi-busy
+expected	state-matrix.spec.ts > shop-light-hi-empty > portal matrix: shop-light-hi-empty
+expected	state-matrix.spec.ts > workshop-dark-en-busy > portal matrix: workshop-dark-en-busy
+expected	state-matrix.spec.ts > workshop-dark-en-empty > portal matrix: workshop-dark-en-empty
+expected	state-matrix.spec.ts > workshop-dark-hi-busy > portal matrix: workshop-dark-hi-busy
+expected	state-matrix.spec.ts > workshop-dark-hi-empty > portal matrix: workshop-dark-hi-empty
+expected	state-matrix.spec.ts > workshop-light-en-busy > portal matrix: workshop-light-en-busy
+expected	state-matrix.spec.ts > workshop-light-en-empty > portal matrix: workshop-light-en-empty
+expected	state-matrix.spec.ts > workshop-light-hi-busy > portal matrix: workshop-light-hi-busy
+expected	state-matrix.spec.ts > workshop-light-hi-empty > portal matrix: workshop-light-hi-empty
+expected	support.spec.ts > a faulty-part request goes from the order page to the inbox and back
+expected	typed-text.spec.ts > typed text is readable in dark mode
+expected	typed-text.spec.ts > typed text is readable in light mode
+expected	ustaad-ce-mic.spec.ts > Cancel while recording discards the take (spec 23 § 10b, audit 9)
+expected	ustaad-ce-mic.spec.ts > ask by voice only: sent, opens as "Voice question", plays back; no CSP errors
+expected	ustaad-ce-mic.spec.ts > hold to talk: press, speak, let go records a note
+expected	ustaad-ce-mic.spec.ts > reply composer (post page): one tap opens the photo picker, one tap records; the box grows
+expected	ustaad-ce-mic.spec.ts > tap to start, tap to stop; play back, record again
+expected	ustaad-ce.spec.ts > Ustaad Learn (workstream C) > courses, data saver, tap to play, self-mark an external video; axe clean
+expected	ustaad-ce.spec.ts > Ustaad Q&A (workstream C) > Ask list: filters are links, cards open the thread without a reload; axe clean
+expected	ustaad-ce.spec.ts > Ustaad Q&A (workstream C) > Composer: needs voice or words; sends a typed question; Close goes back
+expected	ustaad-ce.spec.ts > Ustaad local (workstream E) > Area map: banded counts only, list equivalent; axe clean
+expected	ustaad-ce.spec.ts > Ustaad local (workstream E) > Jobs: anti-scam banner everywhere, apply sheet (Escape returns focus), apply
+expected	ustaad-ce.spec.ts > Ustaad local (workstream E) > Pin moved far by hand needs a landmark
+expected	ustaad-ce.spec.ts > Ustaad local (workstream E) > Pin my garage: GPS fix, arrows, choices off by default, confirm, signboard; axe clean
+expected	ustaad-ce.spec.ts > Ustaad local (workstream E) > Post a job: errors beside fields, 18+ box required, then posted
+expected	ustaad-d.spec.ts > Ustaad feed and social (workstream D web) > WhatsApp share opens wa.me with the teaser link only
+expected	ustaad-d.spec.ts > Ustaad feed and social (workstream D web) > ⋯ menu: report with a reason, then mute removes every card by that member
+expected	ustaad-dm.spec.ts > Ustaad My network and Discover (D2 web) > Discover: top helpers, tags and top this week; search and filters in the address; follow
+expected	ustaad-dm.spec.ts > Ustaad My network and Discover (D2 web) > My network: tabs, remove a follower, accept and withdraw requests, unblock; axe clean
+expected	ustaad-dm.spec.ts > Ustaad messages (D2 web) > Chats / Requests / Sent are links; a request is accepted inside the thread; axe clean
+expected	ustaad-dm.spec.ts > Ustaad messages (D2 web) > Decline a request: the conversation closes and its note takes focus
+expected	ustaad-dm.spec.ts > Ustaad messages (D2 web) > More: mute notices, report with a reason, block and unblock
+expected	ustaad-dm.spec.ts > Ustaad messages (D2 web) > Start a conversation from ?to=<handle>: the rules, a link refused in words, then waiting
+expected	ustaad-dm.spec.ts > Ustaad messages (D2 web) > Thread: ticks in words, my held message says "Being checked", send text and a photo
+expected	ustaad-photo-swipe.spec.ts > Mechanic Network photo viewer: move between photos > mouse and keyboard: arrows and ← → keys move between photos
+expected	ustaad-shell.spec.ts > Mechanic Network: no sideways scroll on phones > signed in as staff, network pages fit 320, 360 and 390 px
+expected	ustaad-shell.spec.ts > Mechanic Network: no sideways scroll on phones > signed out, the Home placeholder fits 320, 360 and 390 px
+expected	ustaad-shell.spec.ts > Mechanic Network: who sees what during the staff preview > a customer sees the placeholder with their own entry card, never the feed
+expected	ustaad-shell.spec.ts > Mechanic Network: who sees what during the staff preview > signed out, any other network page is an ordinary "page not found"
+expected	ustaad-shell.spec.ts > Mechanic Network: who sees what during the staff preview > signed out, the Home is the placeholder with one way in; nothing of the live network
+expected	ustaad-shell.spec.ts > Mechanic Network: who sees what during the staff preview > staff see the shell: preview note, one navigation, Home current, no site dock; axe clean
+expected	ustaad-shell.spec.ts > Policies for the Mechanic Network > privacy notice and terms carry the network sections and the grievance contact
+expected	ustaad-voice-first.spec.ts > Create post: Speak is the widest tile; the text box has Speak to type
+expected	ustaad-voice-first.spec.ts > Discover: the round mic beside the search box fills the search
+expected	ustaad-voice-first.spec.ts > Hindi: बोलकर लिखें listens in hi-IN
+expected	ustaad-voice-first.spec.ts > ask: Speak fills the question line, typing stays editable, words counted not sent
+expected	ustaad-voice-first.spec.ts > default: Speak to type is off, so no Speak button anywhere; the voice-first layout still ships
+expected	ustaad-voice-first.spec.ts > keyboard: Speak is reachable and works with Enter; no axe violations on the voice screens
+expected	ustaad-voice-first.spec.ts > no speech-to-text in this browser: Speak puts the cursor in the box and says to use the keyboard mic
+expected	workshop-application.spec.ts > workshop application: owner or manager > asks in Hindi on /hi
+flaky	customer-blocks.spec.ts > the Customers screen is in Hindi on /hi
+flaky	email-action.spec.ts > email link page > missing code shows one clear next step (en)
+flaky	garage-add.spec.ts > custom path: "Can't find it?" → type, body, make and model → CONFIRM with the drawing
+flaky	seller-onboarding.spec.ts > apply as a seller > a wrong GSTIN is shown next to its field and nothing is sent
+flaky	state-matrix.spec.ts > out-light-hi-cart > state matrix: out-light-hi-cart
+skipped	catalogue-api.spec.ts > API down → the shop shows the retry message, not an empty catalogue
+skipped	catalogue-api.spec.ts > catalogue on the API > /hi/shop shows Hindi names and Hindi country of origin
+skipped	catalogue-api.spec.ts > catalogue on the API > a category chip filters on the server and keeps the URL shareable
+skipped	catalogue-api.spec.ts > catalogue on the API > a malformed product URL is a 404 page
+skipped	catalogue-api.spec.ts > catalogue on the API > an unknown product is a 404 page, not an error
+skipped	catalogue-api.spec.ts > catalogue on the API > leaving a category through the main shop link resets the filters; Load more continues that list
+skipped	catalogue-api.spec.ts > catalogue on the API > listing shows the API cards with prices for Raipur
+skipped	catalogue-api.spec.ts > catalogue on the API > load more appends the next page, moves focus to it and announces it
+skipped	catalogue-api.spec.ts > catalogue on the API > pages added by Load more are still there after opening a product and going Back
+skipped	catalogue-api.spec.ts > catalogue on the API > product page shows the seller and the country of origin
+skipped	catalogue-api.spec.ts > catalogue on the API > quick details on a card added by Load more open that card (unique ids)
+skipped	catalogue-api.spec.ts > catalogue on the API > search "castrl" finds Castrol (typo tolerant)
+skipped	catalogue-api.spec.ts > catalogue on the API: accessibility > no WCAG 2.2 AA violations on /hi/shop/castrol-activ-4t-20w40-900ml
+skipped	catalogue-api.spec.ts > catalogue on the API: accessibility > no WCAG 2.2 AA violations on /shop
+skipped	catalogue-api.spec.ts > catalogue on the API: accessibility > no WCAG 2.2 AA violations on /shop/ev-portable-charger-15a
+skipped	compare.spec.ts > on a phone two products use the full width, the label above their values
+skipped	garage-add.spec.ts > phone: a popular tile, full-height sheet, the year error only after Park, nothing under the footer
+skipped	garage-cord.spec.ts > touch: a 20 px slide is a tap and a long pull switches (real touch events)
+skipped	pin-area-search.spec.ts > Hindi: a Hindi area name finds the PIN and the list is in Hindi
+skipped	pin-area-search.spec.ts > numbers work as before and open no list; Escape closes the list
+skipped	pin-area-search.spec.ts > the keypad button switches the field to the full keyboard and back
+skipped	pin-area-search.spec.ts > typing "mowa" in the PIN field lists both PINs; picking one fills the PIN
+skipped	qa-regressions.spec.ts > consent banner on phones > P5: the privacy banner leaves most of the first screen visible
+skipped	real-auth.spec.ts > forgot password by email: the same message for anyone, and the emulator holds the reset link
+skipped	real-auth.spec.ts > forgot password by phone code: new password works, the old one no longer does
+skipped	real-auth.spec.ts > password sign-in by email and by phone; a wrong password gets the one generic answer
+skipped	real-auth.spec.ts > sign up with a phone code, then email and password; the account area knows the person
+skipped	real-auth.spec.ts > staff: the password alone stops at the phone code; with the code the admin console opens
+skipped	section-nav.spec.ts > the current account section is in view on a phone
+skipped	section-nav.spec.ts > the current admin section is in view on a phone
+skipped	ustaad-photo-swipe.spec.ts > Mechanic Network photo viewer: move between photos > touch: swipe left and right moves between photos, swipe down closes
+skipped	visual-review.spec.ts > visual review capture > admin · 1440 · dark · en
+skipped	visual-review.spec.ts > visual review capture > admin · 1440 · dark · hi
+skipped	visual-review.spec.ts > visual review capture > admin · 1440 · light · en
+skipped	visual-review.spec.ts > visual review capture > admin · 1440 · light · hi
+skipped	visual-review.spec.ts > visual review capture > admin · 390 · dark · en
+skipped	visual-review.spec.ts > visual review capture > admin · 390 · dark · hi
+skipped	visual-review.spec.ts > visual review capture > admin · 390 · light · en
+skipped	visual-review.spec.ts > visual review capture > admin · 390 · light · hi
+skipped	visual-review.spec.ts > visual review capture > customer · 1440 · dark · en
+skipped	visual-review.spec.ts > visual review capture > customer · 1440 · dark · hi
+skipped	visual-review.spec.ts > visual review capture > customer · 1440 · light · en
+skipped	visual-review.spec.ts > visual review capture > customer · 1440 · light · hi
+skipped	visual-review.spec.ts > visual review capture > customer · 390 · dark · en
+skipped	visual-review.spec.ts > visual review capture > customer · 390 · dark · hi
+skipped	visual-review.spec.ts > visual review capture > customer · 390 · light · en
+skipped	visual-review.spec.ts > visual review capture > customer · 390 · light · hi
+skipped	visual-review.spec.ts > visual review capture > guest · 1440 · dark · en
+skipped	visual-review.spec.ts > visual review capture > guest · 1440 · dark · hi
+skipped	visual-review.spec.ts > visual review capture > guest · 1440 · light · en
+skipped	visual-review.spec.ts > visual review capture > guest · 1440 · light · hi
+skipped	visual-review.spec.ts > visual review capture > guest · 390 · dark · en
+skipped	visual-review.spec.ts > visual review capture > guest · 390 · dark · hi
+skipped	visual-review.spec.ts > visual review capture > guest · 390 · light · en
+skipped	visual-review.spec.ts > visual review capture > guest · 390 · light · hi
+skipped	visual-review.spec.ts > visual review capture > shop · 1440 · dark · en
+skipped	visual-review.spec.ts > visual review capture > shop · 1440 · dark · hi
+skipped	visual-review.spec.ts > visual review capture > shop · 1440 · light · en
+skipped	visual-review.spec.ts > visual review capture > shop · 1440 · light · hi
+skipped	visual-review.spec.ts > visual review capture > shop · 390 · dark · en
+skipped	visual-review.spec.ts > visual review capture > shop · 390 · dark · hi
+skipped	visual-review.spec.ts > visual review capture > shop · 390 · light · en
+skipped	visual-review.spec.ts > visual review capture > shop · 390 · light · hi
+skipped	visual-review.spec.ts > visual review capture > workshop · 1440 · dark · en
+skipped	visual-review.spec.ts > visual review capture > workshop · 1440 · dark · hi
+skipped	visual-review.spec.ts > visual review capture > workshop · 1440 · light · en
+skipped	visual-review.spec.ts > visual review capture > workshop · 1440 · light · hi
+skipped	visual-review.spec.ts > visual review capture > workshop · 390 · dark · en
+skipped	visual-review.spec.ts > visual review capture > workshop · 390 · dark · hi
+skipped	visual-review.spec.ts > visual review capture > workshop · 390 · light · en
+skipped	visual-review.spec.ts > visual review capture > workshop · 390 · light · hi
+unexpected	admin-notifications.spec.ts > admin notifications > edits WhatsApp text with the offer and placeholder checks, switches it on and sets the budget
+unexpected	admin-site.spec.ts > admin site customisation (spec 08) > settings are grouped: categories, search, unsaved count and discard (design 2026-11-24)
+unexpected	admin-site.spec.ts > admin site customisation (spec 08) > settings drive the bulk minimum, delivery fee and shop timer; bad values are refused
+unexpected	audit.spec.ts > every internal link on every page resolves
+unexpected	audit.spec.ts > shop filters stay in sync and never jump > chips, dropdown, URL and results always agree, without scrolling or reloading
+unexpected	cart-stepper-geometry.spec.ts > a cart limit on a card is told in the tray, not inside the card
+unexpected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 1 / + never overlap at 480 px
+unexpected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 3 / + never overlap at 480 px
+unexpected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 99 / + never overlap at 1024 px
+unexpected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 99 / + never overlap at 480 px
+unexpected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 99 / + never overlap at 760 px
+unexpected	cart-stepper-geometry.spec.ts > card stepper geometry > − / 99 / + never overlap at 768 px
+unexpected	chrome-fit.spec.ts > privacy banner leaves the last controls reachable > the cart's checkout button scrolls clear of the banner at 320 px
+unexpected	chrome-fit.spec.ts > privacy banner leaves the last controls reachable > the cart's checkout button scrolls clear of the banner at 390 px
+unexpected	cod-eligibility.spec.ts > Hindi: the checkout line and the request panel are in Hindi
+unexpected	cod-eligibility.spec.ts > everyone off: a normal customer asks, an admin approves, cash on delivery is offered
+unexpected	compare-ui.spec.ts > Hindi cards with another category in the tray > nothing outside its card in Hindi at 1280 px
+unexpected	compare-ui.spec.ts > Hindi cards with another category in the tray > nothing outside its card in Hindi at 1920 px
+unexpected	compare-ui.spec.ts > Hindi cards with another category in the tray > nothing outside its card in Hindi at 390 px
+unexpected	compare-ui.spec.ts > Hindi cards with another category in the tray > nothing outside its card in Hindi at 560 px
+unexpected	compare-ui.spec.ts > Tab can leave the question; Escape anywhere keeps the list and returns focus
+unexpected	compare-ui.spec.ts > a question does not survive leaving the page
+unexpected	compare-ui.spec.ts > another category asks once in the tray; "Start new" updates every card
+unexpected	compare-ui.spec.ts > axe passes on /shop with the tray and its question open (dark)
+unexpected	compare-ui.spec.ts > axe passes on /shop with the tray and its question open (light)
+unexpected	compare-ui.spec.ts > cards with another category in the tray > cards stay intact with a product in the cart and a full list at 390 px
+unexpected	compare-ui.spec.ts > cards with another category in the tray > cards stay intact with a product in the cart and a full list at 480 px
+unexpected	compare-ui.spec.ts > cards with another category in the tray > cards stay intact with a product in the cart and a full list at 560 px
+unexpected	compare-ui.spec.ts > cards with another category in the tray > cards stay intact with a product in the cart and a full list at 760 px
+unexpected	compare-ui.spec.ts > cards with another category in the tray > cards stay intact with a product in the cart and a full list at 768 px
+unexpected	compare-ui.spec.ts > cards with another category in the tray > no inline message and nothing outside its card at 1280 px
+unexpected	compare-ui.spec.ts > cards with another category in the tray > no inline message and nothing outside its card at 1920 px
+unexpected	compare-ui.spec.ts > cards with another category in the tray > no inline message and nothing outside its card at 390 px
+unexpected	compare-ui.spec.ts > cards with another category in the tray > no inline message and nothing outside its card at 480 px
+unexpected	compare-ui.spec.ts > cards with another category in the tray > no inline message and nothing outside its card at 560 px
+unexpected	compare-ui.spec.ts > cards with another category in the tray > no inline message and nothing outside its card at 760 px
+unexpected	compare-ui.spec.ts > cards with another category in the tray > no inline message and nothing outside its card at 768 px
+unexpected	compare-ui.spec.ts > compare checkbox on cards > Space toggles it; the focus ring shows; the box is in the brand colour (dark)
+unexpected	compare-ui.spec.ts > compare checkbox on cards > Space toggles it; the focus ring shows; the box is in the brand colour (light)
+unexpected	compare-ui.spec.ts > compare checkbox on cards > checkbox inside the card, clear of the price and the action row at 1024 px
+unexpected	compare-ui.spec.ts > compare checkbox on cards > checkbox inside the card, clear of the price and the action row at 1280 px
+unexpected	compare-ui.spec.ts > compare checkbox on cards > checkbox inside the card, clear of the price and the action row at 1920 px
+unexpected	compare-ui.spec.ts > compare checkbox on cards > checkbox inside the card, clear of the price and the action row at 360 px
+unexpected	compare-ui.spec.ts > compare checkbox on cards > checkbox inside the card, clear of the price and the action row at 390 px
+unexpected	compare-ui.spec.ts > compare checkbox on cards > checkbox inside the card, clear of the price and the action row at 480 px
+unexpected	compare-ui.spec.ts > compare checkbox on cards > checkbox inside the card, clear of the price and the action row at 560 px
+unexpected	compare-ui.spec.ts > compare checkbox on cards > checkbox inside the card, clear of the price and the action row at 760 px
+unexpected	compare-ui.spec.ts > the product page asks the same way
+unexpected	compare-ui.spec.ts > the tray never sits under the assistant button > full list with its category at 360 px (en)
+unexpected	compare-ui.spec.ts > the tray never sits under the assistant button > full list with its category at 360 px (hi)
+unexpected	compare-ui.spec.ts > the tray never sits under the assistant button > full list with its category at 390 px (en)
+unexpected	compare-ui.spec.ts > the tray never sits under the assistant button > full list with its category at 390 px (hi)
+unexpected	compare.spec.ts > one category at a time: a battery starts a new comparison
+unexpected	compare.spec.ts > the compare tray floats in view while scrolling the shop
+unexpected	consent.spec.ts > the banner links to the privacy notice, in both languages
+unexpected	delivery-agents.spec.ts > delivery agents (demo) > failed delivery → back to the shop with the return code → customer sees the refund
+unexpected	delivery-agents.spec.ts > delivery agents (demo) > shop marks ready for pickup and asks to deliver itself; admin approves
+unexpected	demo-flows.spec.ts > theme and assistant > Hindi → English works after a Hindi visit and keeps the filters (bugs 2026-11-13)
+unexpected	demo-flows.spec.ts > theme and assistant > the assistant answers a bulk-order question and closes with Escape
+unexpected	order-cancel.spec.ts > by default the customer cancels through support (Q25); the admin can allow self-cancel
+unexpected	order-lifecycle-navigation.spec.ts > order lifecycle, navigated by every role > placed → offered → accepted → packed → out for delivery → delivered
+unexpected	qa-regressions.spec.ts > U10: the shoppers’ help button stays out of the partner and admin portals
+unexpected	qa-regressions.spec.ts > account: a saved vehicle can be edited, and cancelling changes nothing
+unexpected	qa-regressions.spec.ts > lifecycle 5: delivered orders have a home for the admin and the shop
+unexpected	refunds-page.spec.ts > is in the account bar and the account menu, and is clean in Hindi
+unexpected	roles.spec.ts > account (spec 01) > vehicles and addresses can be added, made default and removed
+unexpected	seller-onboarding.spec.ts > seller agreement > the admin publishes the agreement and the shop accepts the current version
+unexpected	seller-onboarding.spec.ts > shop prices > prices wait for approval; approved goes on sale, a rejected change takes it off sale
+unexpected	small-touches.spec.ts > 4A Saved: the profile Save button becomes a tick > reduced motion: the tick shows at once, nothing transitions
+unexpected	small-touches.spec.ts > 4A Saved: the profile Save button becomes a tick > switch on: tick and "Saved" for a moment, the name stays "Save", the status line says Saved
+unexpected	small-touches.spec.ts > 4C Vehicle added: the peak moment in My Garage > Escape also continues to the bay
+unexpected	small-touches.spec.ts > 4C Vehicle added: the peak moment in My Garage > reduced motion: the moment appears without animating
+unexpected	small-touches.spec.ts > 4C Vehicle added: the peak moment in My Garage > switch off: parked in the bay at once, as before
+unexpected	small-touches.spec.ts > 4C Vehicle added: the peak moment in My Garage > switch on: the moment, focus on the one action, then the bay as before
+unexpected	ustaad-ce.spec.ts > Ustaad Q&A (workstream C) > Asker marks the best answer on their own question
+unexpected	ustaad-ce.spec.ts > Ustaad Q&A (workstream C) > Safety note on a brake question; answer by text
+unexpected	ustaad-ce.spec.ts > Ustaad Q&A (workstream C) > Thread: best answer first with parts, Listen, Helpful once; axe clean
+unexpected	ustaad-d.spec.ts > Ustaad feed and social (workstream D web) > Comments sheet: reply in one level, Escape closes and focus returns to Comment
+unexpected	ustaad-d.spec.ts > Ustaad feed and social (workstream D web) > Composer: a text post with a tag, then a fix log needs its fields; axe clean
+unexpected	ustaad-d.spec.ts > Ustaad feed and social (workstream D web) > Home: stories, feed cards of every kind, like and save toggle with counts; axe clean
+unexpected	ustaad-d.spec.ts > Ustaad feed and social (workstream D web) > Post, tag and profile pages; follow toggles; teaser is a generic card without the shell
+unexpected	ustaad-d.spec.ts > Ustaad feed and social (workstream D web) > Story viewer: pause, next, close; focus returns to the ring
+unexpected	ustaad-d.spec.ts > signed out during the staff preview, the teaser is "page not found" and names nothing
+unexpected	workshop-application.spec.ts > workshop application: owner or manager > is required, then saved and shown to the admin
