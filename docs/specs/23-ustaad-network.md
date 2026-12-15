@@ -445,8 +445,17 @@ recorded every frame through four switches with a 400 ms API; at 390, 768, 1024x
 `GET /ustaad/me` answered on every page load, then the shorter staff menu, and a failed `/me` call (429, 5xx, offline) also
 reset the flag. Now the flag changes only on a real answer (`readerFromMe`), and a cookie `md-ustaad-reader` (UI hint, 30
 days, cleared at sign-out) lets the server draw the right menu from the first byte; `/me` still corrects it.
-Not changed (same wipe, server-link tabs, queued): My network tabs (`TabLinks`) and Top Ustaads filters. Profile Posts
-now uses `lastSeen`.
+**My network tabs and Top Ustaads filters** had the same cause (server links, a loader per tab) and use the same pattern:
+`TabLinks soft` pushes the address, the view reads it with `useSearchParams`; remembered lists (`net-` keys) show at once on
+a revisit; a first visit keeps the old tab's list (dimmed, `aria-busy`, `inert`) until the new one reports it is ready
+(`ListReadyProvider`), the board keeps its old rows the same way; `holdFeedHeight` keeps the scroll position. Profile Posts
+uses `lastSeen`.
+
+**The `md-ustaad-reader` cookie (security):** constant value `1`, no identity or text; not HttpOnly (the page writes it),
+`Secure; SameSite=Lax; Path=/`, 30 days; it only picks which menu the server draws on the first paint, and counts only
+while `md-signed-in` is set. It grants nothing: the API checks every `/v1/ustaad/*` call (staff read-only = 403 on member
+writes) and `GET /ustaad/me` corrects the menu and rewrites or clears the cookie. Cleared at every sign-in and sign-out
+(`demo/session.ts`), so another account on the browser never inherits it. A forged cookie only changes the forger's own menu.
 
 ## 6. Data model
 

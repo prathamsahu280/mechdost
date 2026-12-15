@@ -7,7 +7,8 @@ import {
   initialSocial,
   rememberSocial,
 } from '@/lib/ustaad/social-cache';
-import { readerFromMe } from '@/lib/ustaad/staff-reader-state';
+import { staffReaderRefusal } from '@/lib/ustaad/staff-reader';
+import { readerFromMe, setUstaadStaffReader } from '@/lib/ustaad/staff-reader-state';
 
 /**
  * Home's For you / Following switch (founder 2026-12-15): the tab comes from the address, a tab seen before is
@@ -58,5 +59,23 @@ describe('readerFromMe', () => {
     expect(readerFromMe({ ok: false, status: 403 })).toBe(false);
     expect(readerFromMe({ ok: false, status: 404 })).toBe(false);
     for (const status of [0, 429, 500, 503]) expect(readerFromMe({ ok: false, status })).toBeNull();
+  });
+
+  it('never reads the reader\'s own read-only refusal as "not a reader"', () => {
+    expect(readerFromMe({ ok: false, status: 403, code: 'USTAAD_STAFF_READ_ONLY' })).toBeNull();
+    expect(readerFromMe({ ok: false, status: 403, code: 'USTAAD_NOT_ELIGIBLE' })).toBe(false);
+  });
+
+  it('lets GET /ustaad/me through to a known reader (root cause of the menu flipping), but not member writes', () => {
+    setUstaadStaffReader(true);
+    expect(staffReaderRefusal('GET', '/ustaad/me')).toBeNull();
+    expect(staffReaderRefusal('GET', '/ustaad/me?x=1')).toBeNull();
+    expect(staffReaderRefusal('GET', '/ustaad/me/choices')).toEqual({
+      status: 403,
+      code: 'USTAAD_STAFF_READ_ONLY',
+    });
+    expect(staffReaderRefusal('POST', '/ustaad/me')).toEqual({ status: 403, code: 'USTAAD_STAFF_READ_ONLY' });
+    expect(staffReaderRefusal('GET', '/ustaad/feed')).toBeNull();
+    setUstaadStaffReader(false);
   });
 });

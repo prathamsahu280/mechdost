@@ -8,7 +8,7 @@ import { defineConfig, devices } from '@playwright/test';
 const port = process.env.ROUND2_PORT ?? '3101';
 export default defineConfig({
   testDir: './e2e/state-audit',
-  testMatch: '**/ustaad-feed-tabs.shots.ts',
+  testMatch: ['**/ustaad-feed-tabs.shots.ts', '**/prefetch-count.shots.ts'],
   fullyParallel: false,
   workers: 1,
   retries: 0,

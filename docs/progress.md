@@ -1,4 +1,8 @@
-## 2026-12-15 - WIP (paused): Home feed tabs + idle catalogue reads (builder branch worktree-agent-a81f40b415ba15773; not pushed)
+## 2026-12-16 - Home feed tabs + idle catalogue reads (builder branch worktree-agent-a81f40b415ba15773; not pushed)
+
+- **Resumed from 320ac4f23.** Added: My network tabs and Top Ustaads filters switch in place (same pattern), staff-reader cookie moved to `signed-in-hint.ts` and cleared at sign-in/sign-out, staff-menu e2e, `/api/health` review (release.sh still renders `/` before a switch), CLAUDE.md `ops:purge-cache`, learnings. Verification status is in the final report of this task; check `git log` for the last commit.
+
+## 2026-12-15 - earlier notes of this task
 
 - **Fix 1 (feed tabs):** code written (home-tabs.tsx, useSocial hold/keep, PostList lastSeen, spacer, rail cap, staff-reader cookie). Playwright `ustaad-feed-tabs.shots.ts` failed first on the baseline build (skeleton, scroll 5770 to 92, rail 10 to 80 at 1440x700). Last run after the fix: skeletons 0, rail stable; scroll still jumped because `releaseFeedHeight` let go too early; fixed in code, NOT yet rebuilt or re-run. Left: rebuild `.next-api`, run all 5 sizes, lint, full web vitest, hindi-coverage, JS budget, learnings files, the staff-menu e2e. My network tabs and Top Ustaads filters (server links) still wipe: not fixed.
 - **Fix 2 (egress):** cause from code: web container health check GET `/` every 5 s + watchdog probes of `/`, `/hi`, `/shop` rebuilt the home page each minute, each rebuild refetching the 96-product pool (2 pages x language) with `revalidate: 60`. Done: `/api/health`, `CATALOGUE_REVALIDATE_S=600`, worker busy-ended sweep, `pnpm ops:purge-cache`, tests, spec 16 and 23, decision. Left: api suites (caching, ops), lint, CLAUDE.md command line, monitoring runbook line.

@@ -17,6 +17,9 @@ export { setUstaadStaffReader } from './staff-reader-state';
 
 /** The refusal for a call a staff reader may not make, or null when it may go out. */
 export function staffReaderRefusal(method: string, path: string): { status: 403; code: string } | null {
+  // `GET /ustaad/me` is how the viewer is recognised as a reader at all: every screen's gate asks it, and a local refusal
+  // here once flipped the reader back to the member menu on the second ask (founder 2026-12-15).
+  if (method.toUpperCase() === 'GET' && path.split('?')[0] === '/ustaad/me') return null;
   if (!isUstaadStaffReaderNow() || !path.startsWith('/ustaad/') || isUstaadStaffReadCall(method, path))
     return null;
   return { status: 403, code: USTAAD_STAFF_READ_ONLY };

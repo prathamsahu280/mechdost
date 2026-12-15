@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { INTENT } from '@/lib/intent-link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   BadgeCheck,
@@ -1030,6 +1031,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
           ) : null}
           {empty ? (
             <Link
+              {...INTENT}
               href={`${prefix}/shop`}
               data-track="header_search_no_results_browse"
               onClick={onClose}

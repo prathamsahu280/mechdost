@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { INTENT } from '@/lib/intent-link';
 import { usePathname } from 'next/navigation';
 import { canonicalPath } from '@/lib/locale-path';
 import { isActive } from '@/lib/nav';
@@ -36,6 +37,7 @@ export function MobileTabBar({ label, items }: { label: string; items: readonly 
           return (
             <li key={item.key} className={item.className}>
               <Link
+                {...INTENT}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 data-track={`tab_${item.key}`}

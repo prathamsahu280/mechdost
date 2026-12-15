@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, Star } from 'lucide-react';
 import Link from 'next/link';
+import { INTENT } from '@/lib/intent-link';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/demo/session-state';
 import { DATA_MODE } from '@/lib/data-mode';
@@ -69,6 +70,7 @@ export function MechanicsMemberCard({ locale, copy }: { locale: string; copy: Me
         ) : null}
       </div>
       <Link
+        {...INTENT}
         href={localePath('/ustaad', locale)}
         data-track="home_mechanics_open"
         className="press inline-flex min-h-11 items-center gap-2 rounded-button bg-accent-button px-5 text-sm font-bold text-white transition-colors duration-200 hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"

@@ -518,7 +518,7 @@ half of those missed the API's 120 s cache, giving the ~160 queries an hour in `
 
 **Cut at the source:** the web container health check calls `/api/health` (renders nothing, calls nothing; the database is
 proven by the API's `/ready`, `select 1` cached 5 s, unchanged); `CATALOGUE_REVALIDATE_S = 600` for catalogue lists, one
-product and "did you mean" (categories, segments, recommendations stay 300). The home page itself still rebuilds each
+product and "did you mean" (categories, segments, recommendations stay 300). The Docker health check no longer proves a page renders; `release.sh` still requests `/` from Caddy's network before every switch (a page that 500s aborts the release) and the watchdog probes `/`, `/hi`, `/shop`. The home page itself still rebuilds each
 minute (the product mix rotates per minute, from the cached pool, with no API call).
 
 **Why 10 minutes is safe.** Every API write that changes what these show clears the `catalogue` tag in the API cache and

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { INTENT } from '@/lib/intent-link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { canonicalPath } from '@/lib/locale-path';
@@ -38,6 +39,7 @@ export function NavLinks({ label, items }: { label: string; items: readonly NavI
           return (
             <li key={item.key} className={item.className}>
               <Link
+                {...INTENT}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 title={item.label}

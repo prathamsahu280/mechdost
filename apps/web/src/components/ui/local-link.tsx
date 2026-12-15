@@ -1,6 +1,7 @@
 import NextLink from 'next/link';
 import { useLocale } from 'next-intl';
 import type { ComponentProps } from 'react';
+import { INTENT } from '@/lib/intent-link';
 import { localePath } from '@/lib/locale-path';
 
 type Props = Omit<ComponentProps<typeof NextLink>, 'href'> & {
@@ -17,5 +18,6 @@ export function LocalLink({ href, query, ...props }: Props) {
   const locale = useLocale();
   const path = localePath(href, locale);
   const search = query ? `?${new URLSearchParams(query).toString()}` : '';
-  return <NextLink href={`${path}${search}`} {...props} />;
+  // Prefetch on intent (hover, focus, touch), not on sight: see `lib/intent-link.ts`. A caller may still pass `prefetch`.
+  return <NextLink href={`${path}${search}`} {...INTENT} {...props} />;
 }

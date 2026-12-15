@@ -25,8 +25,8 @@ import { DATA_MODE } from '@/lib/data-mode';
 import { localePath } from '@/lib/locale-path';
 import { StaffViewBadge } from '@/components/ustaad/staff/staff-view-badge';
 import { MemberOnly } from '@/components/ustaad/staff/read-only';
-import { SIGNED_IN_HINT, ustaadHiddenOnServer } from '@/lib/signed-in-hint';
-import { UstaadReaderHint, USTAAD_READER_HINT } from '@/lib/ustaad/staff-reader-state';
+import { SIGNED_IN_HINT, USTAAD_READER_HINT, ustaadHiddenOnServer } from '@/lib/signed-in-hint';
+import { UstaadReaderHint } from '@/lib/ustaad/staff-reader-state';
 import { publishedUstaadAccess } from '@/lib/site-config-content';
 
 /** Mechanics only: never indexed, never in the sitemap (spec 23 § 13). */

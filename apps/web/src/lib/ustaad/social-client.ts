@@ -27,7 +27,10 @@ import type { PROMOTION_HIDE_REASONS, PROMOTION_SERVED_SLOTS } from '@mechdost/s
 import type { UstaadConnectionStatus, UstaadThreadStatus } from '@mechdost/shared/state';
 import { AUTH_MODE } from '../auth/mode';
 import type { ApiResult } from '../orders-api';
-import { forgetSocialFeeds } from './social-cache';
+import { clearingLists } from './social-cache';
+
+/** Writes that change what a remembered feed or list holds (see `clearingLists`). */
+const LIST_WRITES = ['block', 'mute', 'deletePost', 'follow', 'report', 'createPost'] as const;
 
 /**
  * One seam for the Ustaad feed and social screens (workstream D web, spec 23 § 5): feed, posts, comments, stories,
@@ -148,37 +151,13 @@ export interface SocialClient {
 
 const cache = new Map<string, Promise<SocialClient>>();
 
-/**
- * A remembered feed tab shows at once (Home, 2026-12-15), so any action that changes what a feed holds clears the
- * remembered lists when it succeeds: block, mute, delete a post, follow or unfollow, report, a new post. The next visit
- * to a tab then loads it fresh instead of showing a member the viewer just blocked.
- */
-function clearingFeeds(c: SocialClient): SocialClient {
-  const after =
-    <A extends unknown[], R extends ApiResult<unknown>>(f: (...args: A) => Promise<R>) =>
-    async (...args: A): Promise<R> => {
-      const r = await f(...args);
-      if (r.ok) forgetSocialFeeds();
-      return r;
-    };
-  return {
-    ...c,
-    block: after(c.block.bind(c)),
-    mute: after(c.mute.bind(c)),
-    deletePost: after(c.deletePost.bind(c)),
-    follow: after(c.follow.bind(c)),
-    report: after(c.report.bind(c)),
-    createPost: after(c.createPost.bind(c)),
-  };
-}
-
 export function socialClient(locale: string): Promise<SocialClient> {
   let c = cache.get(locale);
   if (!c) {
     c =
       AUTH_MODE === 'firebase'
-        ? import('./social-api').then((m) => clearingFeeds(m.apiSocialClient(locale)))
-        : import('@/demo/ustaad-social').then((m) => clearingFeeds(m.demoSocialClient()));
+        ? import('./social-api').then((m) => clearingLists(m.apiSocialClient(locale), LIST_WRITES))
+        : import('@/demo/ustaad-social').then((m) => clearingLists(m.demoSocialClient(), LIST_WRITES));
     cache.set(locale, c);
     // A failed chunk load is not cached: the next screen (or Try again) loads it afresh.
     void c.catch(() => cache.delete(locale));

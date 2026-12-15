@@ -9,6 +9,7 @@
  */
 import { createContext, createElement, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import { track } from '@/lib/analytics';
+import { writeUstaadReaderHint } from '@/lib/signed-in-hint';
 
 const CITY_KEY = 'mechdost-ustaad-staff-city';
 /**
@@ -16,7 +17,6 @@ const CITY_KEY = 'mechdost-ustaad-staff-city';
  * Create and Me for a moment, then shrank to the staff menu, differently on each page). `GET /ustaad/me` is the truth;
  * the cookie only lets the first paint match it. It carries no identity and is never an access check (the API is).
  */
-export const USTAAD_READER_HINT = 'md-ustaad-reader';
 let reader = false;
 /** True once `GET /ustaad/me` has answered this page load; until then the cookie's guess is what screens show. */
 let known = false;
@@ -27,32 +27,24 @@ const notify = () => {
   for (const l of listeners) l();
 };
 
-function writeReaderHint(on: boolean): void {
-  if (typeof document === 'undefined') return;
-  document.cookie = on
-    ? `${USTAAD_READER_HINT}=1; path=/; max-age=2592000; samesite=lax; secure`
-    : `${USTAAD_READER_HINT}=; path=/; max-age=0; samesite=lax; secure`;
-}
-
 /**
  * What a `GET /ustaad/me` answer says about the viewer: a staff reader, someone else, or nothing yet (a failed request,
  * a rate limit, a server error says nothing about who the viewer is, so the menu must not change on it).
  */
 export function readerFromMe(
-  r: { ok: true; data: { member: unknown; staffReadOnly?: boolean } } | { ok: false; status: number },
+  r:
+    | { ok: true; data: { member: unknown; staffReadOnly?: boolean } }
+    | { ok: false; status: number; code?: string },
 ): boolean | null {
   if (r.ok) return r.data.member === null && r.data.staffReadOnly === true;
+  // The read-only refusal is the reader's own answer, never "not a reader".
+  if (r.code === 'USTAAD_STAFF_READ_ONLY') return null;
   return r.status === 403 || r.status === 404 ? false : null;
-}
-
-/** Forget the guess (sign-out, a session that ended): the next account starts from the plain member menu. */
-export function forgetUstaadReaderHint(): void {
-  writeReaderHint(false);
 }
 
 /** Call with a definitive answer only (a member, a staff reader, or "not eligible"); never with a failed request. */
 export function setUstaadStaffReader(on: boolean): void {
-  writeReaderHint(on);
+  writeUstaadReaderHint(on);
   if (known && reader === on) return;
   known = true;
   reader = on;

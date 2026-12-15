@@ -28,15 +28,37 @@ export function forgetSocial(): void {
   last.clear();
 }
 
-/** The key a feed list is remembered under (`feed-for_you`, `feed-following`): what `forgetSocialFeeds` clears. */
+/** Key prefixes of remembered lists (Home feed tabs, a profile's posts: `feed-`; My network tabs: `net-`). */
 export const FEED_KEY_PREFIX = 'feed-';
+export const NETWORK_KEY_PREFIX = 'net-';
+const LIST_PREFIXES = [FEED_KEY_PREFIX, NETWORK_KEY_PREFIX];
 
 /**
- * Forget every remembered post list (founder 2026-12-15, tab switch: a remembered tab shows at once, so it must never
- * show a member who was blocked or muted, or a post that was deleted or hidden, in the meantime). Called when any
- * such action succeeds (`social-client.ts`); the next visit to a tab then loads it fresh.
+ * Forget every remembered list (founder 2026-12-15, tab switch: a remembered tab shows at once, so it must never show a
+ * member who was blocked or muted, a post that was deleted or hidden, or a follower who was removed). Called when any
+ * such action succeeds (`clearingLists`); the next visit to a tab then loads it fresh.
  */
 export function forgetSocialFeeds(): void {
-  for (const k of [...last.keys()])
-    if (k.slice(k.indexOf(':') + 1).startsWith(FEED_KEY_PREFIX)) last.delete(k);
+  for (const k of [...last.keys()]) {
+    const key = k.slice(k.indexOf(':') + 1);
+    if (LIST_PREFIXES.some((p) => key.startsWith(p))) last.delete(k);
+  }
+}
+
+/**
+ * The client with the named write methods clearing the remembered lists when they succeed. Works for both network
+ * clients (`social-client.ts`, `messages-api.ts`).
+ */
+export function clearingLists<C extends object>(client: C, names: readonly (keyof C & string)[]): C {
+  const wrapped: Record<string, unknown> = {};
+  for (const name of names) {
+    const original = client[name];
+    if (typeof original !== 'function') continue;
+    wrapped[name] = async (...args: unknown[]) => {
+      const r: unknown = await (original as (...a: unknown[]) => Promise<unknown>).apply(client, args);
+      if (typeof r === 'object' && r !== null && 'ok' in r && r.ok === true) forgetSocialFeeds();
+      return r;
+    };
+  }
+  return { ...client, ...wrapped };
 }

@@ -28,6 +28,10 @@ import {
   type Relationship,
 } from '@mechdost/shared/ustaad/dto/social';
 import { AUTH_MODE } from '../auth/mode';
+import { clearingLists } from './social-cache';
+
+/** Writes that change a remembered My network list or feed (see `clearingLists`). */
+const LIST_WRITES = ['follow', 'removeFollower', 'connect', 'moveConnection', 'block', 'muteMember'] as const;
 import type { ApiResult, Schema } from '../orders-api';
 import { authed } from './staff-reader';
 import { staffCityQuery } from './staff-reader-state';
@@ -223,8 +227,8 @@ export function socialClient(locale: string): Promise<SocialClient> {
   if (!c) {
     c =
       AUTH_MODE === 'firebase'
-        ? Promise.resolve(apiSocialClient(locale))
-        : import('@/demo/ustaad-messages').then((m) => m.demoSocialClient());
+        ? Promise.resolve(clearingLists(apiSocialClient(locale), LIST_WRITES))
+        : import('@/demo/ustaad-messages').then((m) => clearingLists(m.demoSocialClient(), LIST_WRITES));
     cache.set(locale, c);
     // A failed chunk load is not cached: the next screen (or Try again) loads it afresh.
     void c.catch(() => cache.delete(locale));
