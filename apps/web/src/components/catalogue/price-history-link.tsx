@@ -1,27 +1,22 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  buildPriceHistory,
-  defaultPriceRange,
-  isLowestIn30Days,
-  type PriceRecord,
-} from '@mechdost/shared/price-history';
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { isLowestIn30Days, type PriceRecord } from '@mechdost/shared/price-history';
 import type { PriceHistoryResponse } from '@mechdost/shared/price-history-api';
-import { track } from '@/lib/analytics';
+import type { PriceHistoryPanelProps } from './price-history-panel';
 import { fetchPriceHistoryClient } from '@/lib/catalogue/price-history-client';
 import type { PriceHistoryLabels } from '@/lib/catalogue/price-history-labels';
 
 /** The panel (dialog, chart, list) is a separate chunk: it downloads on the first tap, never with the page. */
-const PriceHistoryPanel = dynamic(() => import('./price-history-panel'), { ssr: false });
+type Panel = ComponentType<PriceHistoryPanelProps>;
 
 /** Splits the API answer into the recorded days and today's live price. */
 function parts(
   data: PriceHistoryResponse | null,
-): { records: PriceRecord[]; live: number | null; today: string } | null {
+): { records: PriceRecord[]; live: number; today: string } | null {
   if (!data || data.days.length === 0) return null;
-  const live = data.days.find((d) => d.day === data.today)?.pricePaise ?? null;
+  const live = data.days.find((d) => d.day === data.today)?.pricePaise;
+  if (live === undefined) return null;
   return { records: data.days.filter((d) => d.day < data.today), live, today: data.today };
 }
 
@@ -49,6 +44,7 @@ export function PriceHistoryLink({
   labels: PriceHistoryLabels;
 }) {
   const [bySku, setBySku] = useState<Record<string, PriceHistoryResponse | null>>({ [initialSku]: initial });
+  const [Panel, setPanel] = useState<Panel | null>(null);
   const [open, setOpen] = useState(false);
   const asked = useRef(new Set<string>([initialSku]));
 
@@ -68,28 +64,20 @@ export function PriceHistoryLink({
 
   const answer = bySku[sku] ?? null;
   const data = useMemo(() => parts(answer), [answer]);
-  const view = useMemo(
-    () =>
-      data?.live === null || data?.live === undefined
-        ? null
-        : buildPriceHistory(data.records, data.today, data.live, 30),
+  const lowest = useMemo(
+    () => data !== null && isLowestIn30Days(data.records, data.today, data.live),
     [data],
   );
-  const lowest =
-    data?.live !== null && data?.live !== undefined && isLowestIn30Days(data.records, data.today, data.live);
 
-  if (!data || !view?.available) return reserve ? <div className="min-h-11" aria-hidden="true" /> : null;
+  if (!data) return reserve ? <div className="min-h-11" aria-hidden="true" /> : null;
 
+  // A plain import() on the first tap (no loadable runtime ships with the page: JS budget).
   const openPanel = () => {
-    const range = defaultPriceRange(data.records, data.today, data.live ?? 0);
-    track('price_history_opened', {
-      slug,
-      sku,
-      range,
-      lowestLine: lowest,
-      chart: buildPriceHistory(data.records, data.today, data.live, range).chart,
-    });
     setOpen(true);
+    if (!Panel)
+      void import('./price-history-panel').then((m) => {
+        setPanel(() => m.default);
+      });
   };
 
   return (
@@ -103,14 +91,15 @@ export function PriceHistoryLink({
         {labels.link}
       </button>
       {lowest ? <p className="text-sm font-bold text-success">{labels.lowestLine}</p> : null}
-      {open ? (
-        <PriceHistoryPanel
+      {open && Panel ? (
+        <Panel
           key={sku}
           slug={slug}
           sku={sku}
           records={data.records}
           today={data.today}
-          live={data.live ?? 0}
+          live={data.live}
+          lowestLine={lowest}
           locale={locale}
           labels={labels}
           onClose={() => {

@@ -47,25 +47,30 @@ function sentenceText(s: PriceSentence, labels: PriceHistoryLabels, date: (d: st
  * changed or under 30 days of records: the sentence only. The 90-day choice only when it holds more than 30 days.
  * Selected state is a colour, never a tick.
  */
+export interface PriceHistoryPanelProps {
+  slug: string;
+  sku: string;
+  records: readonly PriceRecord[];
+  today: string;
+  live: number;
+  /** The "Lowest price in the last 30 days" line was showing when the panel opened (analytics). */
+  lowestLine: boolean;
+  locale: string;
+  labels: PriceHistoryLabels;
+  onClose: () => void;
+}
+
 export default function PriceHistoryPanel({
   slug,
   sku,
   records,
   today,
   live,
+  lowestLine,
   locale,
   labels,
   onClose,
-}: {
-  slug: string;
-  sku: string;
-  records: readonly PriceRecord[];
-  today: string;
-  live: number;
-  locale: string;
-  labels: PriceHistoryLabels;
-  onClose: () => void;
-}) {
+}: PriceHistoryPanelProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [range, setRange] = useState<PriceHistoryRange>(() => defaultPriceRange(records, today, live));
@@ -73,6 +78,15 @@ export default function PriceHistoryPanel({
   const ninety = useMemo(() => buildPriceHistory(records, today, live, 90).canNinety, [records, today, live]);
   const date = useMemo(() => dayFormatter(locale), [locale]);
   const [showChanges, setShowChanges] = useState(false);
+
+  // Opening the panel is the event (the link stays small: no history maths ships with the page).
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
+    const first = buildPriceHistory(records, today, live, defaultPriceRange(records, today, live));
+    track('price_history_opened', { slug, sku, range: first.range, lowestLine, chart: first.chart });
+  }, [records, today, live, slug, sku, lowestLine]);
 
   useEffect(() => {
     const d = ref.current;
@@ -143,7 +157,7 @@ export default function PriceHistoryPanel({
               onClick={() => {
                 choose(n);
               }}
-              className={`press min-h-[38px] rounded-[7px] px-3.5 text-sm font-bold ${
+              className={`press min-h-11 rounded-lg px-3.5 text-sm font-bold ${
                 range === n ? 'bg-selected-bg text-selected-fg' : 'text-muted'
               }`}
             >
@@ -165,7 +179,7 @@ export default function PriceHistoryPanel({
           {view.points.some((p) => p.pricePaise === null) ? (
             <p className="mt-2 text-[13px] text-muted">{labels.unknownGap}</p>
           ) : null}
-          <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+          <div className="mt-3.5 grid grid-cols-2 gap-3">
             {(
               [
                 [labels.low, view.low],

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readPriceHistory } from '../src/lib/catalogue/price-history-client';
 import { chartGeometry, niceStep } from '../src/lib/catalogue/price-history-chart';
 
 const pts = (prices: (number | null)[]) =>
@@ -39,5 +40,21 @@ describe('chartGeometry', () => {
   it('x spans the plot evenly', () => {
     expect(g.x(0)).toBeLessThan(g.x(3));
     expect(g.x(1) - g.x(0)).toBeCloseTo(g.x(2) - g.x(1));
+  });
+});
+
+describe('readPriceHistory (browser, no Zod)', () => {
+  it('accepts the API shape and rejects anything else', () => {
+    const ok = { today: '2026-12-15', days: [{ day: '2026-12-14', pricePaise: 90000 }] };
+    expect(readPriceHistory(ok)).toEqual(ok);
+    expect(readPriceHistory(null)).toBeNull();
+    expect(readPriceHistory({ today: 'x', days: [] })).toBeNull();
+    expect(
+      readPriceHistory({ today: '2026-12-15', days: [{ day: '2026-12-14', pricePaise: 1.5 }] }),
+    ).toBeNull();
+    expect(
+      readPriceHistory({ today: '2026-12-15', days: [{ day: '2026-12-14', pricePaise: -1 }] }),
+    ).toBeNull();
+    expect(readPriceHistory({ today: '2026-12-15', days: Array(92).fill(ok.days[0]) })).toBeNull();
   });
 });
