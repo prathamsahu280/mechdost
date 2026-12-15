@@ -30,7 +30,8 @@ interface Account {
   version: number;
   loading: Promise<void> | null;
   /** Presses on one product reach the server in the order they were made. */
-  readonly lastPress: Map<string, number>;
+  /** The latest press per product still on its way: its number and what it wants (the list answer must not undo it). */
+  readonly lastPress: Map<string, { n: number; on: boolean }>;
   readonly inFlight: Map<string, Promise<unknown>>;
   presses: number;
 }
@@ -93,6 +94,19 @@ function bind(uid: string | null): Account | null {
   return account;
 }
 
+/**
+ * A list read from the server, with the presses still on their way laid over it: a heart pressed while the list was
+ * loading keeps what the person asked for (the answer was cut before that press reached the server).
+ */
+function withPending(a: Account, server: ReadonlySet<string>): ReadonlySet<string> {
+  const next = new Set(server);
+  for (const [slug, { on }] of a.lastPress) {
+    if (on) next.add(slug);
+    else next.delete(slug);
+  }
+  return next;
+}
+
 /** Is `a` still the account the browser is signed in as (read after every await: it may have been discarded). */
 const isCurrent = (a: Account): boolean => account === a;
 
@@ -153,7 +167,7 @@ export async function ensureWishlist(locale: string): Promise<void> {
     (res) => {
       if (!isCurrent(acct)) return;
       acct.ready = true;
-      acct.slugs = res.ok ? slugsOf(res.data) : new Set();
+      acct.slugs = withPending(acct, res.ok ? slugsOf(res.data) : new Set());
       acct.version = res.ok ? res.data.version : -1;
       publish();
     },
@@ -180,7 +194,7 @@ export async function refreshWishlist(locale: string): Promise<boolean> {
   );
   if (!res.ok) return false;
   if (!isCurrent(acct) || 'unchanged' in res.data) return true;
-  acct.slugs = slugsOf(res.data);
+  acct.slugs = withPending(acct, slugsOf(res.data));
   acct.version = res.data.version;
   publish();
   return true;
@@ -196,7 +210,7 @@ export async function fetchWishlist(
   if (!res.ok) return { ok: false, code: res.code };
   if (!isCurrent(acct)) return { ok: false, code: STALE_SESSION };
   acct.ready = true;
-  acct.slugs = slugsOf(res.data);
+  acct.slugs = withPending(acct, slugsOf(res.data));
   acct.version = res.data.version;
   publish();
   return { ok: true, data: res.data, uid: acct.uid };
@@ -236,19 +250,45 @@ export async function setWishlisted(
   addedAt?: string,
   forUid?: string,
 ): Promise<string | null> {
+  return (await press(locale, slug, on, addedAt, forUid)).code;
+}
+
+/**
+ * The heart's press: the product goes on the list if it is not there and off if it is, decided at the moment the
+ * account is known (two quick presses before the first list read still flip on, then off). `applied` is called with the
+ * new state right after the screen changed, before the server answers (the heart's pop).
+ */
+export function toggleWishlisted(
+  locale: string,
+  slug: string,
+  applied?: (on: boolean) => void,
+): Promise<{ code: string | null; on: boolean }> {
+  return press(locale, slug, 'toggle', undefined, undefined, applied);
+}
+
+async function press(
+  locale: string,
+  slug: string,
+  want: boolean | 'toggle',
+  addedAt?: string,
+  forUid?: string,
+  applied?: (on: boolean) => void,
+): Promise<{ code: string | null; on: boolean }> {
   // A heart pressed before the list was read waits for the account to be known; with nobody signed in it is refused.
   const acct = account ?? (await currentAccount(locale));
-  if (!acct) return 'AUTH_REQUIRED';
-  if (forUid !== undefined && forUid !== acct.uid) return STALE_SESSION;
+  if (!acct) return { code: 'AUTH_REQUIRED', on: want === true };
+  if (forUid !== undefined && forUid !== acct.uid) return { code: STALE_SESSION, on: want === true };
+  const on = want === 'toggle' ? !acct.slugs.has(slug) : want;
   acct.presses += 1;
   const mine = acct.presses;
-  acct.lastPress.set(slug, mine);
+  acct.lastPress.set(slug, { n: mine, on });
   const next = new Set(acct.slugs);
   if (on) next.add(slug);
   else next.delete(slug);
   acct.slugs = next;
   acct.ready = true;
   publish();
+  applied?.(on);
   const earlier = acct.inFlight.get(slug) ?? Promise.resolve();
   const run = earlier.then(() => (isCurrent(acct) ? sendChange(locale, acct, slug, on, addedAt) : null));
   acct.inFlight.set(
@@ -256,24 +296,24 @@ export async function setWishlisted(
     run.catch(() => undefined),
   );
   const res = await run;
-  if (acct.lastPress.get(slug) === mine) {
+  if (acct.lastPress.get(slug)?.n === mine) {
     acct.lastPress.delete(slug);
     acct.inFlight.delete(slug);
   }
   // The account was discarded while this waited (or the token named someone else): nothing changes, nothing is said.
-  if (res === null || !isCurrent(acct)) return STALE_SESSION;
+  if (res === null || !isCurrent(acct)) return { code: STALE_SESSION, on };
   if (!res.ok && res.code === STALE_SESSION) {
     void currentAccount(locale);
-    return STALE_SESSION;
+    return { code: STALE_SESSION, on };
   }
   if (res.ok) {
     // If the server's count is not ours, another device changed the list too: leave the version unknown so the next
     // refresh reads the list instead of trusting this answer.
     acct.version = res.data.count === acct.slugs.size ? res.data.version : -1;
     publish();
-    return null;
+    return { code: null, on };
   }
-  const later = acct.lastPress.get(slug);
+  const later = acct.lastPress.get(slug)?.n;
   if (later === undefined || later === mine) {
     const back = new Set(acct.slugs);
     if (on) back.delete(slug);
@@ -282,5 +322,5 @@ export async function setWishlisted(
     acct.version = -1;
     publish();
   }
-  return res.code;
+  return { code: res.code, on };
 }

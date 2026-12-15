@@ -139,6 +139,37 @@ describe('wishlist store writes', () => {
     expect(await p).toBeNull();
   });
 
+  it('a list answer that arrives after a press does not undo the press (found by the browser run)', async () => {
+    const s = await import('../src/lib/wishlist-store');
+    const load = s.ensureWishlist('en');
+    await settle();
+    // the heart is pressed while the first read of the list is still on its way
+    const press = s.setWishlisted('en', 'oil', true);
+    await settle();
+    calls.find((c) => c.method === 'GET')!.resolve(listOf(1));
+    await load;
+    expect(s.__stateForTest().slugs.has('oil')).toBe(true);
+    calls.find((c) => c.method === 'PUT')!.resolve(ok('oil', true, 1));
+    expect(await press).toBeNull();
+    expect(s.__stateForTest().slugs.has('oil')).toBe(true);
+  });
+
+  it('two toggles before the account is known flip the heart on, then off (found by the browser run)', async () => {
+    const s = await import('../src/lib/wishlist-store');
+    const seen: boolean[] = [];
+    const a = s.toggleWishlisted('en', 'oil', (on) => seen.push(on));
+    const b = s.toggleWishlisted('en', 'oil', (on) => seen.push(on));
+    await settle();
+    expect(seen).toEqual([true, false]);
+    expect(calls.map((c) => c.method)).toEqual(['PUT']);
+    calls[0]!.resolve(ok('oil', true, 1));
+    await settle();
+    calls[1]!.resolve(ok('oil', false, 0));
+    expect(await a).toEqual({ code: null, on: true });
+    expect(await b).toEqual({ code: null, on: false });
+    expect(s.__stateForTest().slugs.has('oil')).toBe(false);
+  });
+
   it('refuses a press when nobody is signed in, or the account cannot be found', async () => {
     uid = null;
     let s = await import('../src/lib/wishlist-store');

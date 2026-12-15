@@ -7,13 +7,7 @@ import { useSession } from '@/demo/session-state';
 import { track } from '@/lib/analytics';
 import { signal } from '@/lib/compare/signal';
 import { motionOn } from '@/lib/motion';
-import {
-  ensureWishlist,
-  isWishlisted,
-  setWishlisted,
-  STALE_SESSION,
-  useWishlistState,
-} from '@/lib/wishlist-store';
+import { ensureWishlist, STALE_SESSION, toggleWishlisted, useWishlistState } from '@/lib/wishlist-store';
 
 export interface WishlistLabels {
   /** "Save {name} to your wishlist" / "Remove {name} from your wishlist" (names include the product). */
@@ -74,10 +68,11 @@ export default function WishlistHeart({
       router.push(`${prefix}/login?next=${encodeURIComponent(here)}`);
       return;
     }
-    // The store's list, not this render's: a second press before React re-renders still flips the right way.
-    const next = !isWishlisted(slug);
-    if (next && motionOn('wishlistHeart')) setPops((n) => n + 1);
-    const code = await setWishlisted(locale, slug, next);
+    // The store decides on or off when the press is applied (two quick presses flip on, then off) and tells the heart
+    // at once, before the server answers: the pop belongs to the press that saves.
+    const { code, on: next } = await toggleWishlisted(locale, slug, (nowOn) => {
+      if (nowOn && motionOn('wishlistHeart')) setPops((n) => n + 1);
+    });
     if (code === null) {
       track('wishlist_toggled', { slug, on: next, source });
       signal({ say: next ? labels.saved : labels.removed });

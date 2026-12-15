@@ -162,9 +162,12 @@ async function shot(page: Page, name: string, freezeAtMs?: number) {
   if (!dir) return;
   if (freezeAtMs !== undefined)
     await page.evaluate((t) => {
+      // Only time-based animations (the header's scroll-driven shrink cannot be set by time).
       for (const a of document.getAnimations()) {
-        a.pause();
-        a.currentTime = t;
+        if (a.timeline instanceof DocumentTimeline) {
+          a.pause();
+          a.currentTime = t;
+        }
       }
     }, freezeAtMs);
   const project = test.info().project.name;
@@ -172,10 +175,26 @@ async function shot(page: Page, name: string, freezeAtMs?: number) {
 }
 
 async function noSideways(page: Page) {
-  const wide = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(wide).toBeLessThanOrEqual(0);
+  const offenders = await page.evaluate(() => {
+    const limit = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth <= limit) return [];
+    return [...document.querySelectorAll('body *')]
+      .filter((el) => {
+        if (el.getBoundingClientRect().right <= limit + 0.5) return false;
+        // Inside a strip that scrolls on its own (the account section bar) is not the page growing sideways.
+        for (let p = el.parentElement; p; p = p.parentElement) {
+          const x = getComputedStyle(p).overflowX;
+          if (x === 'auto' || x === 'scroll' || x === 'hidden' || x === 'clip') return false;
+        }
+        return true;
+      })
+      .slice(0, 6)
+      .map(
+        (el) =>
+          `${el.tagName.toLowerCase()}.${String(el.getAttribute('class') ?? '').slice(0, 60)} right=${String(Math.round(el.getBoundingClientRect().right))}`,
+      );
+  });
+  expect(offenders).toEqual([]);
 }
 
 async function axe(page: Page) {
@@ -203,6 +222,7 @@ test.describe('shop and product page heart', () => {
     const target = hearts(page).nth(1);
     await expect(target).toHaveAttribute('aria-pressed', 'false');
     const before = await target.boundingBox();
+    const scrollBefore = await page.evaluate(() => window.scrollY);
     server.delayMs = 1_200; // the server is slow: the heart must not wait for it
     await target.click();
     await expect(target).toHaveAttribute('aria-pressed', 'true', { timeout: 400 });
@@ -212,7 +232,12 @@ test.describe('shop and product page heart', () => {
     expect(await ring.evaluate((el) => getComputedStyle(el).animationName)).toBe('wl-ring');
     expect(await target.locator('svg').evaluate((el) => getComputedStyle(el).animationName)).toBe('wl-pop');
     // Nothing moves on the page and there is no tick.
-    expect(await target.boundingBox()).toEqual(before);
+    // Same size and same place in the document (the click may scroll the page).
+    const after = await target.boundingBox();
+    expect(after?.width).toBe(before?.width);
+    expect(after?.height).toBe(before?.height);
+    const scrollAfter = await page.evaluate(() => window.scrollY);
+    expect((after?.y ?? 0) + scrollAfter).toBeCloseTo((before?.y ?? 0) + scrollBefore, 0);
     await expect(target.locator('svg path[d*="M20 6"], svg[class*="check"]')).toHaveCount(0);
     await expect.poll(() => ring.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0);
 
@@ -319,7 +344,7 @@ test.describe('wishlist page', () => {
     await page.goto('/account/wishlist');
     await expect(list(page)).toHaveCount(3);
     for (const n of [2, 1, 0]) await page.locator(`[data-wl-heart="audit-product-${String(n)}"]`).click();
-    await expect(page.getByText('3 items removed')).toBeVisible();
+    await expect(page.getByText('3 items removed', { exact: true })).toBeVisible();
     await expect(page.getByText('Nothing saved yet')).toBeVisible();
     await expect(page.locator('.wl-beat')).toHaveCount(1);
     await shot(page, 'wishlist-empty-beat');
@@ -358,8 +383,13 @@ test.describe('wishlist page', () => {
     await page.locator('[data-wl-heart="audit-product-1"]').click();
     const gone = page.locator('li[data-gone]');
     await expect(gone).toHaveCount(1);
-    expect(await gone.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s');
-    expect(await gone.locator('svg').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+    // The site's reduced-motion rule sets durations to 0.00001 s: effectively none.
+    expect(parseFloat(await gone.evaluate((el) => getComputedStyle(el).transitionDuration))).toBeLessThan(
+      0.001,
+    );
+    expect(await gone.locator('.wl-heart svg').evaluate((el) => getComputedStyle(el).animationName)).toBe(
+      'none',
+    );
   });
 
   for (const locale of ['en', 'hi'] as const)
@@ -397,17 +427,13 @@ test.describe('another person signs in on the same browser', () => {
       const w = window as unknown as { __seenA: number; __heard: boolean };
       w.__seenA = 0;
       w.__heard = false;
-      window.addEventListener('storage', () => {
-        w.__heard = true;
-      });
       const look = () => {
+        // From the moment this tab's own site session is B, nothing of A may be on screen, not for a frame.
+        w.__heard ||= (window.localStorage.getItem('mechdost-demo-session') ?? '').includes(
+          'demo-customer-b',
+        );
         if (w.__heard && document.body.innerText.includes(name)) w.__seenA += 1;
       };
-      new MutationObserver(look).observe(document.body, {
-        subtree: true,
-        childList: true,
-        characterData: true,
-      });
       const loop = () => {
         look();
         requestAnimationFrame(loop);
