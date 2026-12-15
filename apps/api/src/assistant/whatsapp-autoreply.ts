@@ -150,7 +150,8 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
   };
 
   // What the last outgoing check needs (`outgoing.ts`); filled in as the reply is built.
-  let savedPin: string | null = null;
+  // The saved address PIN of a registered number (set once the reply job knows the account).
+  const saved: { pin: string | null } = { pin: null };
   const outgoing: Pick<
     OutgoingContext,
     'customerText' | 'hasProducts' | 'unmatched' | 'pin' | 'pinReplacement' | 'onOrder'
@@ -230,8 +231,8 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     userId = await whatsAppRegisteredUserId(deps.db, job.phone);
     // The customer's own saved PIN (registered numbers only): product cards then show the offer's days for it, and a "1 day"
     // may be said without the selected-PIN words.
-    savedPin = userId ? ((await deps.runtime.userFacts(userId)).pincode ?? null) : null;
-    outgoing.pin = savedPin;
+    saved.pin = userId ? ((await deps.runtime.userFacts(userId)).pincode ?? null) : null;
+    outgoing.pin = saved.pin;
     const key = waNumberKey(job.phone);
     const numberAllowed = async (): Promise<boolean> => {
       try {
@@ -374,7 +375,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
 
     // The customer's own saved PIN (registered numbers only): product cards then show the offer's days for it.
     const settings = await deps.runtime.settings();
-    const knownPin = savedPin;
+    const knownPin = saved.pin;
     if (pickSlug) {
       // Only our own row id reaches here (checked by the webhook and again now); the product is read by slug, never
       // by the model. Gone or hidden → the normal answer path with the product's words.
@@ -409,7 +410,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     outgoing.customerText = [...history.map((h) => h.question), question].join('\n');
     // The customer's PIN, worked out ONCE for this reply (the thread's newest, else the saved one): the answer and the last
     // outgoing check both use this value, nothing re-derives it from joined text.
-    outgoing.pin = customerPinOf([...history.map((h) => h.question), question]) ?? savedPin;
+    outgoing.pin = customerPinOf([...history.map((h) => h.question), question]) ?? saved.pin;
     const turns: AnswerTurn[] = [
       ...history.flatMap((h): AnswerTurn[] => [
         // An earlier tapped row is shown to the model as the product's words, not our row code.

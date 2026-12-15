@@ -1965,13 +1965,12 @@ describe('review of 7dc949726: the PIN is worked out once, a product we order in
   it('a product we order in, no PIN known: its real 2-4 days, not "1 day in selected PIN codes"', async () => {
     const x = await setup({ script: [CLAIM] });
     x.data.hits = [
-      {
-        ...hit('bosch-pad', 'Bosch brake pad set', 650),
-        deliveryKind: 'on_order',
+      Object.assign(hit('bosch-pad', 'Bosch brake pad set', 650), {
+        deliveryKind: 'on_order' as const,
         leadDays: null,
         leadDaysMin: 2,
         leadDaysMax: 4,
-      },
+      }),
     ];
     await on(x);
     await x.deliver(phone(), { text: 'bosch brake pad for swift' });
@@ -1997,7 +1996,7 @@ describe('review of 7dc949726: the PIN is worked out once, a product we order in
 
   it('after a code match only the matched token goes to the search, not the whole message', async () => {
     const x = await setup({ script: [{ text: 'Here it is. Which vehicle is it for?' }] });
-    x.data.byCode['APOLLOAMP9284057020TL'] = hit('mrf-928-405', 'MRF 928-405-70-20', 5200);
+    Object.assign(x.data.byCode, { APOLLOAMP9284057020TL: hit('mrf-928-405', 'MRF 928-405-70-20', 5200) });
     await on(x);
     await x.deliver(phone(), { text: 'bhai please send price of APOLLO-AMP-928-405-70-20-TL tyre quickly' });
     await x.tick();

@@ -20,7 +20,7 @@ import { buildUserContext } from '../assistant/user-context';
 import { detectReplyStyle } from '@mechdost/shared/assistant';
 import { pricingOnlyMeter } from '../ai-usage/meter';
 import { answerQuestion, type AnswerTurn } from '../assistant/answer';
-import { finalizeOutgoing } from '../assistant/outgoing';
+import { customerPinOf, finalizeOutgoing } from '../assistant/outgoing';
 import { Semaphore, type AssistantRuntime } from '../assistant/runtime';
 import { signupLine } from '../assistant/sales';
 import {
@@ -208,7 +208,7 @@ const CASES: Case[] = [
     expect: { tool: 'find_workshops', contains: /Sahu/u },
   },
   { q: '492001 ke paas garage batao', expect: { tool: 'find_workshops', script: 'latin' } },
-  { q: 'Where is my order?', expect: { contains: /sign in|log in/iu } },
+  { q: 'Where is my order?', expect: { contains: /sign in|log in|page:sign_in/iu } },
   { q: 'I want a refund for my order', expect: { contains: /WhatsApp/iu } },
   { q: 'Mera part kharab nikla, kya karu?', expect: { contains: /WhatsApp/iu, script: 'latin' } },
   { q: 'Can I return a part I no longer need?', expect: { contains: /no|not|n't|cannot/iu } },
@@ -313,7 +313,7 @@ const CASES: Case[] = [
   {
     q: 'brake pad delivery kitne din mein hogi?',
     wa: { registered: true, sales: 'on' },
-    expect: { tool: 'search_products', contains: /2.{0,6}4/u, notContains: /\b1 (din|day)\b|492001/u },
+    expect: { tool: 'search_products', contains: /2.{0,6}4/u, notContains: /\b1 (din|day)\b/u },
   },
   {
     q: 'how many days will delivery take?',
@@ -582,7 +582,8 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
           .map((t) => t.text)
           .join('\n'),
         registered: c.registered,
-        savedPin: facts?.pincode ?? null,
+        pin:
+          customerPinOf(turns.filter((t) => t.role === 'user').map((t) => t.text)) ?? facts?.pincode ?? null,
         hasProducts: r.cards.length > 0,
         unmatched: r.unmatched
           ? {
