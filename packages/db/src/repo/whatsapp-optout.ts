@@ -93,13 +93,13 @@ interface PartnerIdentity {
   /** The PUBLIC name staff already see in the admin (never a phone number). */
   nameEn: string;
   nameHi: string | null;
-  kind: 'shop' | 'workshop' | 'rider' | 'mechanic';
+  kind: 'shop' | 'workshop' | 'rider' | 'mechanic' | 'partner';
   /** The one city behind the partner's grants; several or none: null = the ops managers. */
   cityId: string | null;
 }
 
 /** Who the notice is about: the first shop, else workshop, else rider, else mechanic behind the account's grants. */
-async function partnerIdentity(
+export async function partnerIdentity(
   tx: Tx,
   userId: string,
   kinds: readonly WhatsAppLossKind[],
@@ -138,7 +138,13 @@ async function partnerIdentity(
   }
   if (!found) {
     const [u] = await tx.select({ n: users.name }).from(users).where(eq(users.id, userId)).limit(1);
-    found = { id: userId, nameEn: u?.n ?? '', nameHi: null, kind: 'mechanic' };
+    // A mechanic is named as one; anything else we cannot find (a shop that is gone) is the neutral "partner".
+    found = {
+      id: userId,
+      nameEn: u?.n ?? '',
+      nameHi: null,
+      kind: kinds.includes('mechanic') ? 'mechanic' : 'partner',
+    };
   }
   const only = [...cities];
   return { ...found, cityId: only.length === 1 ? (only[0] ?? null) : null };
@@ -364,10 +370,16 @@ export async function adoptNumberOptOut(tx: Tx, userId: string, phone: string): 
   }
   const after = pref?.enabled ?? true;
   if (before !== after)
-    await recordServerEvent(tx, 'notification_preference_changed', {
-      userId,
-      props: { channel: 'whatsapp', enabled: after, source: 'signup' },
-    });
+    await secondary(
+      tx,
+      'optout_event_failed',
+      (sp) =>
+        recordServerEvent(sp, 'notification_preference_changed', {
+          userId,
+          props: { channel: 'whatsapp', enabled: after, source: 'signup' },
+        }),
+      undefined,
+    );
   return entry.off;
 }
 
@@ -430,9 +442,15 @@ export async function applyWhatsAppOptMessage(
   const applied = await applyNumberChoice(tx, input.phone, off, cappedAt(at));
   if (!applied) return { scope: 'number', on: !wasOff, changed: false, stale: true, lossKinds: [] };
   if (wasOff !== off)
-    await recordServerEvent(tx, 'notification_preference_changed', {
-      props: { channel: 'whatsapp', enabled: !off, source: 'whatsapp' },
-    });
+    await secondary(
+      tx,
+      'optout_event_failed',
+      (sp) =>
+        recordServerEvent(sp, 'notification_preference_changed', {
+          props: { channel: 'whatsapp', enabled: !off, source: 'whatsapp' },
+        }),
+      undefined,
+    );
   return { scope: 'number', on: !off, changed: wasOff !== off, stale: false, lossKinds: [] };
 }
 

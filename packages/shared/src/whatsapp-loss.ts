@@ -28,7 +28,10 @@ export function whatsappLossKinds(
 }
 
 /** "shop", "workshop", "delivery rider", "mechanic" (staff notice; Hindi in the Hindi notice). */
-export function lossKindWord(kind: 'shop' | 'workshop' | 'rider' | 'mechanic', locale: 'en' | 'hi'): string {
+export function lossKindWord(
+  kind: 'shop' | 'workshop' | 'rider' | 'mechanic' | 'partner',
+  locale: 'en' | 'hi',
+): string {
   const words = (locale === 'hi' ? hi : en).accountWords as Record<string, string>;
   return words[`kind_${kind}`] ?? kind;
 }

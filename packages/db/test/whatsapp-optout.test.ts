@@ -13,6 +13,7 @@ import {
   syncRbacCatalogue,
   isWelcomeEvent,
   opsOutboxFailedLastHour,
+  partnerIdentity,
   opsWhatsAppSkipStats,
   reportOptOutCode,
   resetOptOutReportThrottle,
@@ -1323,5 +1324,45 @@ describe('the choice depends on nothing else (roles, audit, events, notice), on 
     ]);
     expect(await opsWhatsAppSkipStats(t(), new Date())).toEqual({ total: 3, optedOut: 1, welcomeSkipped: 1 });
     expect(await opsOutboxFailedLastHour(t(), new Date())).toBe(0);
+  });
+});
+
+describe('the analytics event can never undo a number-only opt-out or an adoption; a missing shop is a neutral "partner"', () => {
+  it('the event insert fails: the number-only stop and the adoption are still stored', async () => {
+    resetOptOutReportThrottle();
+    const codes: string[] = [];
+    configureNumberIndex(TEST_KEYRING, (c) => codes.push(c));
+    await db.execute(
+      sql`alter table events add constraint tmp_no_pref_event check (event <> 'notification_preference_changed') not valid`,
+    );
+    try {
+      const phone = '+919760099001';
+      const r = await applyWhatsAppOptMessage(t(), {
+        phone,
+        message: 'stop_notifications',
+        at: new Date(Date.now() - 5000),
+      });
+      expect(r).toMatchObject({ scope: 'number', on: false, changed: true });
+      expect(await numberOptedOut(t(), phone)).toBe(true);
+      const u = await ensureUser(t(), {
+        firebaseUid: 'fb-event-fail',
+        phone,
+        email: null,
+        emailVerified: false,
+      });
+      expect((await getNoticePreferences(t(), u.id)).whatsappUpdates).toBe(false);
+    } finally {
+      await db.execute(sql`alter table events drop constraint tmp_no_pref_event`);
+      configureNumberIndex(TEST_KEYRING, () => undefined);
+    }
+    expect(codes).toContain('optout_event_failed');
+  });
+
+  it('a shop account whose shop cannot be found is not called a mechanic', async () => {
+    const p = await person();
+    const ident = await partnerIdentity(t(), p.userId, ['shop']);
+    expect(ident.kind).toBe('partner');
+    const mech = await partnerIdentity(t(), p.userId, ['mechanic']);
+    expect(mech.kind).toBe('mechanic');
   });
 });
