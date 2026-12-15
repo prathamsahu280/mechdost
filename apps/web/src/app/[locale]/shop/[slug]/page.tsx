@@ -455,7 +455,7 @@ export default async function ProductPage({ params }: Props) {
                       initialSku={historySku}
                       initial={history.initial}
                       city={history.city}
-                      displayedPaise={price?.pricePaise ?? null}
+                      displayedPaise={price.pricePaise}
                       reserve={false}
                       locale={locale}
                       labels={history.labels}

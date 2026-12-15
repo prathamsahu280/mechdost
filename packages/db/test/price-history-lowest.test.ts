@@ -33,7 +33,6 @@ const today = istDateString(new Date());
 let staff = '';
 let cityId = '';
 let shopId = '';
-const SKUS = ['PL-NORMAL', 'PL-NOSTOCK', 'PL-NOMRP', 'PL-ABOVE', 'PL-ADMIN'];
 
 const variantOf = async (sku: string) =>
   (await db.select().from(s.productVariants).where(eq(s.productVariants.sku, sku)))[0]!;
