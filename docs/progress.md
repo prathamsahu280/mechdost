@@ -1,3 +1,7 @@
+## 2026-12-16 (night) - fix/assistant-live-1 review blockers (builder; not pushed)
+
+- B1 identity answer (fixed, 3 languages, no filter touches it), B2 clause-level internal filter, F1-F5 (one PIN, one delivery sentence, scrubbed query, buyer vs upset phrases, sign-up wording). Spec 18 "Review blockers", decisions entry. Both evals extended with the identity cases.
+
 ## 2026-12-16 - Assistant live findings (builder, branch fix/assistant-live-1 from origin/main; not pushed)
 
 - Internal-talk guard (prompt, context line, `internal` outgoing fix), PIN answer with a product, website unmatched-part flow, personal-id and trouble follow-ups. Spec 18 "Live findings 2026-12-16", decisions entry. Tests: `assistant-live-1.test.ts`, outgoing, part-numbers, sales; both evals extended.
