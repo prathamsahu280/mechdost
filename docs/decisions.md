@@ -7231,3 +7231,7 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 - **Wishlist page:** version B, the filled heart replaces the bin ("i like pop with ring and the B for the wishlist page"): it empties, the item slides away, and Undo brings it back. The empty page's heart beats once.
 - **Saved items open for staff accounts too:** the heart in the shop saved products for them but the page sent them to the admin and their menu had no link (defect found when the founder asked how to open it).
 - Demo: `docs/design/wishlist-heart-2026-12-15/index.html`.
+
+## 2026-12-15 - Correction: 860 live products have no customer price
+
+- The entries of today that call the 860 live products without a shop listing "sell-on-order" are wrong. They have no admin price and no shop price, so customers see the MRP and "Out of stock" and cannot buy them. No pack is sold on order today. The 2-4 day rule applies once they get a price. The founder is asked whether to prepare a price sheet (`docs/runbooks/price-sheet-import.md`).

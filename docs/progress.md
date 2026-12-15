@@ -2624,6 +2624,16 @@ discover,promotions}.ts`, Zod-free rules `shared/ustaad/social-rules.ts`, settin
   catalogue shows once the launch switch flips to `api` (user decision). Owed: EXPLAIN on smart search and the
   `/shop` performance pass in real mode (local real-mode build), Playwright on the search combobox.
 
+- **PAUSED 2026-12-15 17:50 IST (founder's request); resume when he says "resume".** Live: `6269cbbf2` (Raipur page icons). Nothing pushed since. Founder approved shipping each piece after all checks + an independent security review; one release at a time, verify live.
+  1. **Admin B** `admin-b-ship` @30d812dde (agent a400d2988af8772ee): gates green, security audit SAFE with its two fixes done. Left: the branch half of the demo comparison (about 750 tests, main took 2.9 h: 590 passed, 84 failed, 5 flaky, 71 skipped; results and script in `docs/qa/demo-compare/`), then re-run "only on the branch" failures 3x on both builds. Then ship first.
+  2. **WhatsApp bot Phase 1** `worktree-agent-adffd9f47ab1de37d` @c8f37e872: round 3 (6 fixes) coded, evals 42/43 and 12/12. Left: full gates (remove `apps/web/.next` first, then `$TEMP/gates4.sh`), check conversation 12 ("our team can help you match it") against the no-callback rule, short security review of e203685b1..head.
+  3. **Price history** `worktree-agent-a3654037f85734893` @6b06056dd: items 1, 2 and the switch cache done. Left: the 30-day line must need a real record for every day, must match the displayed price, page city instead of RPR, slow-fetch handling, skip idle hourly work, docs, gates, second review.
+  4. **WhatsApp "stop notifications" switch + welcome** `worktree-agent-a8656340017c61b1e` @b14437568: code done. Left: two review findings (linking a number may only turn updates off; same-second stop must win), docs, gates, full security review. Welcome stays OFF until the founder tries it; Meta template `account_welcome` was PENDING.
+  5. **Feed tabs + staff menu + egress** `worktree-agent-a81f40b415ba15773` @320ac4f23: code done, last scroll fix not re-run. Left: rebuild `.next-api`, Playwright at 5 sizes, gates, docs, security review. Egress cause: Docker's web health check calls `GET /` every 5 s plus 60 s catalogue caching; expected about 130 -> 25-30 MB a day.
+  6. **Wishlist heart** `worktree-agent-a656da2a6adf8cf1d` @d02297153: code done, one account object per uid. Left: the Playwright spec has never run, gates, security review.
+  7. Then: "1 day in selected Raipur PIN codes" on product pages (reads `delivery.one_day_pincodes` from the bot branch).
+  - **At merge:** migrations 0163 (item 4) and 0164 (item 3) both have journal `when` 1798700000000: renumber so each is strictly newer than the one before, in the order they ship.
+  - **Correct the 2026-12-15 decisions:** the 860 live products without a shop listing are NOT sell-on-order, they have no customer price and can't be bought. Founder asked: make a price sheet?
 - **NOW (2026-11-22, evening): real catalogue + smart search.** Source `Desktop/autoparts/catalogue-v2` (user: latest
   v2); scope (user): price-list brands only (Castrol, Gulf, Exide, Tata Green, KELVINN, CERAFENCE, ELVI), own photo
   only → **219 products / 740 packs / 695 with MRP**; status of all 3,386 in `docs/catalogue/`. Merged locally:
