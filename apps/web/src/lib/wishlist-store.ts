@@ -79,8 +79,21 @@ const query = (locale: string) => `locale=${locale === 'hi' ? 'hi' : 'en'}`;
 const slugsOf = (list: Wishlist) => new Set(list.items.map((i) => i.slug));
 
 async function uidNow(locale: string): Promise<string | null> {
-  const { currentUid } = await import('./auth/firebase-client');
-  return currentUid(locale).catch(() => null);
+  try {
+    const { currentUid } = await import('./auth/firebase-client');
+    return await currentUid(locale);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The one place the list's owner is set (every read and every write goes through it): a different account than the one
+ * the cached list belongs to empties the store first, so one person's hearts and queued presses never reach the next.
+ */
+function adopt(uid: string): void {
+  if (stateUid !== null && stateUid !== uid) resetWishlist();
+  stateUid = uid;
 }
 
 /** Read the list once per page load and account (later calls wait for the same request). */
@@ -90,11 +103,10 @@ export async function ensureWishlist(locale: string): Promise<void> {
     if (stateUid !== null) resetWishlist();
     return;
   }
-  if (stateUid !== null && stateUid !== uid) resetWishlist();
+  adopt(uid);
   if (loading) return loading;
-  stateUid = uid;
   const gen = generation;
-  loading = authed(locale, `/me/wishlist?${query(locale)}`, WishlistDto).then((res) => {
+  loading = authed(locale, `/me/wishlist?${query(locale)}`, WishlistDto, { expectUid: uid }).then((res) => {
     if (gen !== generation) return;
     set(
       res.ok
@@ -135,8 +147,14 @@ export async function refreshWishlist(locale: string): Promise<boolean> {
 export async function fetchWishlist(
   locale: string,
 ): Promise<{ ok: true; data: Wishlist } | { ok: false; code: string }> {
+  const uid = await uidNow(locale);
+  if (!uid) {
+    if (stateUid !== null) resetWishlist();
+    return { ok: false, code: 'STALE_SESSION' };
+  }
+  adopt(uid);
   const gen = generation;
-  const res = await authed(locale, `/me/wishlist?${query(locale)}`, WishlistDto);
+  const res = await authed(locale, `/me/wishlist?${query(locale)}`, WishlistDto, { expectUid: uid });
   if (!res.ok) return { ok: false, code: res.code };
   if (gen !== generation) return { ok: false, code: 'STALE_SESSION' };
   set({ ready: true, slugs: slugsOf(res.data), version: res.data.version });
@@ -151,12 +169,18 @@ const lastPress = new Map<string, number>();
 const inFlight = new Map<string, Promise<unknown>>();
 let pressCount = 0;
 const STALE = Symbol('stale-session');
-const sendChange = (locale: string, slug: string, on: boolean, addedAt?: string) =>
+const NO_ACCOUNT = Symbol('no-account');
+/**
+ * The only function that sends a wishlist write (press, removal, Undo). It names the account the press belonged to
+ * (`expectUid`): `authed` compares it with the account inside the very token it sends, so a write can never go out as
+ * somebody else, however long it waited in the queue.
+ */
+const sendChange = (locale: string, slug: string, on: boolean, owner: string, addedAt?: string) =>
   authed(
     locale,
     `/me/wishlist/${encodeURIComponent(slug)}${on && addedAt ? `?addedAt=${encodeURIComponent(addedAt)}` : ''}`,
     WishlistChangeDto,
-    { method: on ? 'PUT' : 'DELETE' },
+    { method: on ? 'PUT' : 'DELETE', expectUid: owner },
   );
 
 /**
@@ -179,19 +203,20 @@ export async function setWishlisted(
   if (on) next.add(slug);
   else next.delete(slug);
   set({ ready: true, slugs: next, version: state.version });
-  // Whose list this press belongs to, noted now: a press waiting behind another is sent only if this same account is
-  // still signed in (a shared device may switch person in between: security review 2026-12-15).
-  const owner = stateUid;
+  // Whose press this is, found now and not when the queue gets to it: the account that owns the list, or a look-up
+  // started here. If nobody can be named, the press is refused (fails closed) and the heart goes back with a notice.
+  const ownerNow = stateUid !== null ? Promise.resolve(stateUid) : uidNow(locale);
   const earlier = inFlight.get(slug) ?? Promise.resolve();
-  const run: Promise<Awaited<ReturnType<typeof sendChange>> | typeof STALE> = earlier.then(async () => {
-    if (gen !== generation) return STALE;
-    if (owner !== null && (await uidNow(locale)) !== owner) {
-      if (gen === generation) resetWishlist();
-      return STALE;
-    }
-    if (gen !== generation) return STALE;
-    return sendChange(locale, slug, on, addedAt);
-  });
+  const run: Promise<Awaited<ReturnType<typeof sendChange>> | typeof STALE | typeof NO_ACCOUNT> =
+    earlier.then(async () => {
+      if (gen !== generation) return STALE;
+      const owner = await ownerNow;
+      if (owner === null) return NO_ACCOUNT;
+      if (gen !== generation) return STALE;
+      if (stateUid === null) adopt(owner);
+      else if (stateUid !== owner) return STALE;
+      return sendChange(locale, slug, on, owner, addedAt);
+    });
   inFlight.set(
     slug,
     run.catch(() => undefined),
@@ -202,9 +227,12 @@ export async function setWishlisted(
     inFlight.delete(slug);
   }
   // Dropped: a different person is signed in now. Nothing is changed and nothing is said to them.
-  if (res === STALE) return 'STALE_SESSION';
+  if (res === STALE || (typeof res === 'object' && !res.ok && res.code === 'STALE_SESSION')) {
+    if (gen === generation) resetWishlist();
+    return 'STALE_SESSION';
+  }
   if (gen !== generation) return 'STALE_SESSION';
-  if (res.ok) {
+  if (res !== NO_ACCOUNT && res.ok) {
     // If the server's count is not ours, another device changed the list too: leave the version unknown so the next
     // refresh reads the list instead of trusting this answer.
     set({
@@ -220,5 +248,5 @@ export async function setWishlisted(
     else back.add(slug);
     set({ ready: true, slugs: back, version: -1 });
   }
-  return res.code;
+  return res === NO_ACCOUNT ? 'AUTH_REQUIRED' : res.code;
 }

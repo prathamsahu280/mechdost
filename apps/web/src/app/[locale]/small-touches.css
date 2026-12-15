@@ -210,3 +210,89 @@
     opacity: 0;
   }
 }
+
+/* ---------- Wishlist page: the filled heart replaces the bin (founder 2026-12-15, version B) ---------- */
+/* A removed item stays in the list (inert, collapsed) while Undo is open, so Undo puts it back in the same place. The
+   heart empties first, then the row slides away; Undo is the reverse without the wait. Reduced motion or the admin
+   switch off: the same states, shown at once. */
+.wl-slot {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.wl-slot > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.wl-slot[data-gone] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateX(28px);
+  visibility: hidden;
+}
+.wl-drain svg {
+  transition:
+    fill 200ms ease,
+    color 200ms ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wl-slot {
+    transition:
+      grid-template-rows 260ms var(--ease-out-soft),
+      opacity 200ms ease,
+      transform 260ms var(--ease-out-soft),
+      visibility 0s linear;
+  }
+  .wl-slot[data-gone] {
+    /* The heart empties first (200 ms), then the row leaves. */
+    transition-delay: 200ms, 200ms, 200ms, 460ms;
+  }
+  .wl-drain svg {
+    animation: wl-drain 240ms ease-in forwards;
+  }
+  .wl-empty-in {
+    animation: wl-empty-in 220ms ease-out 280ms backwards;
+  }
+  .wl-beat svg {
+    animation: wl-beat 900ms ease-in-out 480ms 1;
+  }
+  html[data-motion-off~='wishlistHeart'] .wl-slot,
+  html[data-motion-off~='wishlistHeart'] .wl-slot[data-gone],
+  html[data-motion-off~='wishlistHeart'] .wl-drain svg,
+  html[data-motion-off~='wishlistHeart'] .wl-empty-in,
+  html[data-motion-off~='wishlistHeart'] .wl-beat svg {
+    transition: none;
+    animation: none;
+  }
+}
+@keyframes wl-drain {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(0.7);
+  }
+}
+@keyframes wl-empty-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes wl-beat {
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.18);
+  }
+  30% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.1);
+  }
+}

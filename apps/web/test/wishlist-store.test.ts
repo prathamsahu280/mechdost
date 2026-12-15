@@ -12,15 +12,19 @@ interface Call {
   resolve: (r: { ok: true; data: unknown } | { ok: false; status: number; code: string }) => void;
 }
 let calls: Call[] = [];
-let uid = 'uid-a';
+let uid: string | null = 'uid-a';
+let uidFails = false;
 vi.mock('../src/lib/orders-api', () => ({
-  authed: (_l: string, path: string, _s: unknown, init?: { method?: string }) =>
-    new Promise((resolve) => {
-      calls.push({ method: init?.method ?? 'GET', path, resolve });
-    }),
+  // Like the real helper: a write that names the account it is for is refused when the signed-in token is someone else's.
+  authed: (_l: string, path: string, _s: unknown, init?: { method?: string; expectUid?: string }) =>
+    init?.expectUid !== undefined && init.expectUid !== uid
+      ? Promise.resolve({ ok: false, status: 0, code: 'STALE_SESSION' })
+      : new Promise((resolve) => {
+          calls.push({ method: init?.method ?? 'GET', path, resolve });
+        }),
 }));
 vi.mock('../src/lib/auth/firebase-client', () => ({
-  currentUid: () => Promise.resolve(uid),
+  currentUid: () => (uidFails ? Promise.reject(new Error('no auth')) : Promise.resolve(uid)),
   currentIdToken: () => Promise.resolve('t'),
 }));
 
@@ -34,6 +38,7 @@ beforeEach(() => {
   vi.resetModules();
   calls = [];
   uid = 'uid-a';
+  uidFails = false;
 });
 
 async function store() {
@@ -170,5 +175,79 @@ describe('wishlist store on a shared device (security review 2026-12-15)', () =>
     const before = s.wishlistGeneration();
     s.resetWishlist();
     expect(s.wishlistGeneration()).not.toBe(before);
+  });
+
+  it('a press before the list has loaded belongs to the account at the press, even if the person changes', async () => {
+    const s = await store();
+    const a = s.setWishlisted('en', 'oil', true);
+    const b = s.setWishlisted('en', 'oil', false);
+    await settle();
+    expect(calls.map((c) => c.method)).toEqual(['PUT']);
+    uid = 'uid-b';
+    calls[0]!.resolve(ok('oil', true, 1));
+    await a;
+    expect(await b).toBe('STALE_SESSION');
+    await settle();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('puts the heart back with the sign-in notice when nobody is signed in', async () => {
+    uid = null;
+    const s = await store();
+    const p = s.setWishlisted('en', 'oil', true);
+    expect(s.__stateForTest().slugs.has('oil')).toBe(true);
+    expect(await p).toBe('AUTH_REQUIRED');
+    expect(s.__stateForTest().slugs.has('oil')).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('puts the heart back with the failure notice when the account cannot be looked up', async () => {
+    uidFails = true;
+    const s = await store();
+    const p = s.setWishlisted('en', 'oil', true);
+    expect(await p).toBe('AUTH_REQUIRED');
+    expect(s.__stateForTest().slugs.has('oil')).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('the list read sets the owner the same way and resets on a different account', async () => {
+    const s = await store();
+    const load = s.fetchWishlist('en');
+    await settle();
+    calls[0]!.resolve({ ok: true, data: { items: [{ slug: 'oil' }], max: 100, version: 1 } });
+    await load;
+    uid = 'uid-b';
+    const again = s.fetchWishlist('en');
+    await settle();
+    // A's hearts are gone before B's list arrives, and the request names B.
+    expect(s.__stateForTest().slugs.size).toBe(0);
+    calls[1]!.resolve({ ok: true, data: { items: [{ slug: 'filter' }], max: 100, version: 2 } });
+    expect(await again).toMatchObject({ ok: true });
+    expect([...s.__stateForTest().slugs]).toEqual(['filter']);
+  });
+
+  it('the fast double press sends the second request as soon as the first answers', async () => {
+    const s = await store();
+    const load = s.ensureWishlist('en');
+    await settle();
+    calls.shift()!.resolve({ ok: true, data: { items: [], max: 100, version: 0 } });
+    await load;
+    const a = s.setWishlisted('en', 'oil', true);
+    const b = s.setWishlisted('en', 'oil', false);
+    await settle();
+    calls[0]!.resolve(ok('oil', true, 1));
+    await a;
+    await settle();
+    expect(calls.map((c) => c.method)).toEqual(['PUT', 'DELETE']);
+    calls[1]!.resolve(ok('oil', false, 0));
+    expect(await b).toBeNull();
+  });
+
+  it('one function sends every write, and it names the account (guard)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../src/lib/wishlist-store.ts', import.meta.url), 'utf8');
+    expect(src.match(/method: on \? 'PUT' : 'DELETE'/g)).toHaveLength(1);
+    expect(src.match(/\bmethod:/g)).toHaveLength(1);
+    expect(src).toMatch(/expectUid: owner/);
   });
 });

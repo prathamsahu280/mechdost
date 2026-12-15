@@ -90,3 +90,22 @@ export async function acquireToken(deps: TokenDeps, forceRefresh: boolean): Prom
   last = NETWORK;
   return null;
 }
+
+/**
+ * The account an ID token names (`user_id`, else `sub`), or null for anything that is not a readable token. Only for
+ * "is this token the account I meant" checks (`authed` with `expectUid`); the API verifies the signature, this never
+ * trusts a token for anything else.
+ */
+export function tokenUid(token: string): string | null {
+  const part = token.split('.')[1];
+  if (!part) return null;
+  try {
+    const json: unknown = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
+    if (typeof json !== 'object' || json === null) return null;
+    const rec = json as Record<string, unknown>;
+    const id = rec.user_id ?? rec.sub;
+    return typeof id === 'string' && id !== '' ? id : null;
+  } catch {
+    return null;
+  }
+}

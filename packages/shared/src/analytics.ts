@@ -1163,6 +1163,8 @@ export const CLIENT_EVENT_SCHEMAS = {
   wishlist_toggled: z
     .object({ slug: id, on: z.boolean(), source: z.enum(['card', 'page', 'account']) })
     .strict(),
+  // Undo on the wishlist page put a removed product back (2026-12-15): slug and where only.
+  wishlist_undo: z.object({ slug: id, source: z.enum(['account']) }).strict(),
   // The wishlist heart was pressed while signed out and sent the shopper to sign in.
   wishlist_sign_in_prompted: z.object({ slug: id }).strict(),
   // Checkout coupon (spec 03, 2026-11-15): the check result and, when refused, the reason code; never the typed code.
