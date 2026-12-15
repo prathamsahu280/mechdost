@@ -2211,7 +2211,8 @@
     "stat_garage": "Vehicles"
   },
   "portal": {
-    "notify_ev_account_welcome": "Welcome message (new account)",
+    "notify_ev_account_ready": "Plain welcome (new account; utility; used when the fuller welcome cannot be sent)",
+    "notify_ev_account_welcome": "Welcome message (new account; a marketing message: only people who agreed to offers)",
     "api_set_notifications_welcome_email": "Welcome email to new accounts",
     "close": "Close",
     "cancel": "Cancel",
@@ -4182,7 +4183,7 @@
       "purposeTitle": "Why we use it",
       "purposeBody": "To deliver your orders and run your workshop bookings, to answer your support requests, to keep accounts safe from misuse, and to keep the order and tax records the law asks for. Nothing else without asking you first.",
       "shareTitle": "Who sees it",
-      "shareBody": "Only the shop or workshop handling your order or booking, and only after they accept it — your number and address stay hidden until then. Order updates on WhatsApp go through Meta when you have them switched on. We never sell your data.",
+      "shareBody": "Only the shop or workshop handling your order or booking, and only after they accept it — your number and address stay hidden until then. Order updates on WhatsApp go through Meta when you have them switched on. You can switch them off in Account or by replying STOP NOTIFICATIONS on WhatsApp; if you do, we keep only a scrambled code of your number (not the number) so we do not message it. We never sell your data.",
       "photosTitle": "Photos of your vehicle",
       "photosBody": "The workshop photographs your vehicle when it arrives and when the work is done. You and the workshop can see these photos on your request; our staff see them to help with a complaint. Location details in the photo are removed. If MechDost turns it on, photos of completed jobs may also be shown on the workshop’s page, so we advise the workshop not to include number plates or people.",
       "analyticsTitle": "Analytics, only if you allow it",

@@ -400,6 +400,16 @@ export const WHATSAPP_TEMPLATES = {
     params: ['name'],
     audience: 'customer',
   },
+  /**
+   * The plain welcome (founder 2026-12-16, submitted as utility, pending): name only, no button. A new customer gets at most ONE
+   * welcome (`account.welcome` or this one, one dedupe key): the fuller one when it is on, approved and allowed, else this one.
+   */
+  'account.ready': {
+    name: 'account_ready',
+    category: 'utility',
+    params: ['name'],
+    audience: 'customer',
+  },
 } as const satisfies Record<string, WhatsAppTemplate>;
 
 /**

@@ -591,3 +591,7 @@ Deleting a vehicle or the account erases its photos (hidden ones too); hidden ph
 the hide. A busy server answers "Many photos are being added right now. Try again in a moment." (503, Retry-After).
 Decision 2026-12-09; tests `apps/api/test/vehicle-photos.test.ts` (security review block), `photo-queue.test.ts`,
 `support-deletion.test.ts`.
+
+## WhatsApp updates at sign-up (2026-12-15, spec 10)
+
+The sign-up phone step carries one static line (`auth.whatsappNote`, en + hi): order updates come on WhatsApp; reply "STOP NOTIFICATIONS" ("नोटिफिकेशन बंद करो") or turn them off in Account at any time. No extra tick box. When the account gets its verified number (`provision`, or `ensureUser` when an existing account gets or changes its number), an earlier "STOP NOTIFICATIONS" from that number is applied: the account starts with WhatsApp updates off (linking can only turn them off). The welcome message is queued when the profile step saves the first name (spec 10); abandoning after the code gets nothing.

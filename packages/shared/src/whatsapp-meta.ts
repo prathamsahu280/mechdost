@@ -118,6 +118,7 @@ export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCo
       path: '/garage?utm_source=whatsapp&utm_medium=notification&utm_campaign=welcome',
     },
   },
+  'account.ready': {},
   'order.out_for_delivery': {
     button: { label: { en: 'Track order', hi: 'ऑर्डर ट्रैक करें' }, path: '/orders/{{1}}' },
   },

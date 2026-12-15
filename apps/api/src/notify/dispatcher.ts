@@ -8,6 +8,7 @@ import {
   recordServerEvent,
   renewOutboxClaim,
   NumberIndexKeyMissing,
+  welcomeStillAllowed,
   whatsAppRowStillWanted,
   type Channel,
   type OutboxRow,
@@ -168,6 +169,7 @@ export async function dispatchOnce(
         result.retried += 1;
         continue;
       }
+      if (wanted) wanted = await step('wanted_welcome', (tx) => welcomeStillAllowed(tx, row));
       if (!wanted) {
         if (await step('record', (tx) => markOutboxFailed(tx, row, 'recipient_opted_out')))
           result.skipped += 1;

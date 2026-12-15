@@ -234,3 +234,11 @@ Three new utility templates, each in en and hi, with a quick-reply button (Appro
 After approval: `pnpm wa:templates --status --save`, then switch the three events on in Admin -> Notifications -> Alerts to staff.
 New env `WA_ACTION_SECRET` (32+ random characters; API and worker; see `.env.example`): without it no staff alert is sent and no button works.
 Rotating it cancels every button already sent. The webhook must also receive message events (it already does for support replies).
+
+## Welcome template `account_welcome` (2026-12-15/16)
+
+Submitted by the lead as UTILITY (en + hi, static button "Add your vehicle" / "अपनी गाड़ी जोड़ें" to `https://mechdost.com/garage?utm_source=whatsapp&utm_medium=notification&utm_campaign=welcome`). **Meta changed both languages to MARKETING on 2026-12-16 (still pending).** Do not resubmit. Run `pnpm --filter @mechdost/api wa:templates --status --save`: it now also saves Meta's category per template and language (`notifications.whatsapp_template_status.categories`). The welcome is sent only when the saved category is utility, or to a person who gave the marketing consent (fail closed; unknown counts as marketing), and only while the event is switched on in Admin -> Notifications (default off; `wa-enable-all` skips it). Because it is marketing it is billed at the marketing rate and is limited to opted-in people, which for new accounts is nobody until marketing consent is collected at sign-up (a product decision, not built).
+
+## Plain welcome `account_ready` (2026-12-16)
+
+Submitted by the lead as UTILITY (en + hi, name only, no button), pending. Catalogue entry `account.ready`; texts in `notify-templates` `account.ready`. Same rules as `account_welcome`: default off, switched on in Admin -> Notifications after a test, sent only after Meta approval, and only while its saved category is utility (or the person gave marketing consent). A new customer gets one welcome: `account.welcome` when allowed, else `account.ready`. `wa-enable-all` skips both.

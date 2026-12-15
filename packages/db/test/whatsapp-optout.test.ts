@@ -21,6 +21,7 @@ import {
   saveWhatsAppTemplateStatuses,
   setNoticePreferences,
   updateProfile,
+  welcomeStillAllowed,
   whatsAppRowStillWanted,
   type Tx,
 } from '../src/repo';
@@ -572,8 +573,8 @@ describe('ordering: a late or redelivered message can never undo a newer choice'
     const late = await say(p.phone, 'start_notifications', at(30));
     expect(late.stale).toBe(true);
     expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(false);
-    // A start made after the website choice does apply.
-    await new Promise((r) => setTimeout(r, 5));
+    // A start made in a later second than the website choice does apply (same second: off wins).
+    await new Promise((r) => setTimeout(r, 1100));
     expect((await say(p.phone, 'start_notifications', new Date())).stale).toBe(false);
     expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(true);
   });
@@ -599,7 +600,7 @@ describe('ordering: a late or redelivered message can never undo a newer choice'
       .from(s.notificationPreferences)
       .where(eq(s.notificationPreferences.userId, p.userId));
     expect(row!.decidedAt!.getTime()).toBeLessThanOrEqual(Date.now());
-    await new Promise((r) => setTimeout(r, 5));
+    await new Promise((r) => setTimeout(r, 1100));
     // A later honest start (and a future-dated one too) still wins.
     expect((await say(p.phone, 'start_notifications', new Date())).stale).toBe(false);
     expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(true);
@@ -667,5 +668,297 @@ describe('ordering: a late or redelivered message can never undo a newer choice'
     await adoptNumberOptOut(t(), b!.id, phone2);
     expect((await getNoticePreferences(t(), b!.id)).whatsappUpdates).toBe(false);
     expect(await numberOptedOut(t(), phone2)).toBe(true);
+  });
+});
+
+describe('linking a number may only turn updates off; same-second ordering at whole seconds', () => {
+  const at = (secondsAgo: number) => new Date(Date.now() - secondsAgo * 1000);
+
+  it('a number whose entry says ON never turns an account that is OFF on; the entry is aligned to the account', async () => {
+    const phone = '+919740044001';
+    await applyWhatsAppOptMessage(t(), { phone, message: 'stop_notifications', at: at(200) });
+    await applyWhatsAppOptMessage(t(), { phone, message: 'start_notifications', at: at(100) });
+    expect(await numberOptedOut(t(), phone)).toBe(false);
+    const [a] = await db.insert(s.users).values({ firebaseUid: 'fb-link-off', phone: null }).returning();
+    await db.insert(s.notificationPreferences).values({
+      userId: a!.id,
+      channel: 'whatsapp',
+      category: 'transactional',
+      enabled: false,
+      decidedAt: at(300),
+    });
+    await db.update(s.users).set({ phone, phoneVerifiedAt: new Date() }).where(eq(s.users.id, a!.id));
+    expect(await adoptNumberOptOut(t(), a!.id, phone)).toBe(false);
+    expect((await getNoticePreferences(t(), a!.id)).whatsappUpdates).toBe(false);
+    expect(await numberOptedOut(t(), phone)).toBe(true);
+    expect(await send({ userId: a!.id, phone, locale: 'en' })).toBe(false);
+  });
+
+  it('an entry saying ON with no account preference changes nothing', async () => {
+    const phone = '+919740044002';
+    await applyWhatsAppOptMessage(t(), { phone, message: 'start_notifications', at: at(50) });
+    const u = await ensureUser(t(), { firebaseUid: 'fb-link-on', phone, email: null, emailVerified: false });
+    expect((await getNoticePreferences(t(), u.id)).whatsappUpdates).toBe(true);
+    expect(await prefRow(u.id)).toBeUndefined();
+  });
+
+  it('a stop in the same second as a website "on" is not dropped, and an older start cannot beat it afterwards', async () => {
+    const p = await person();
+    await setNoticePreferences(t(), p.userId, { whatsappUpdates: false }, 'v1');
+    await new Promise((r) => setTimeout(r, 1100));
+    await setNoticePreferences(t(), p.userId, { whatsappUpdates: true }, 'v1');
+    const [pref] = await db
+      .select()
+      .from(s.notificationPreferences)
+      .where(eq(s.notificationPreferences.userId, p.userId));
+    const onAt = pref!.decidedAt!;
+    // Meta's stop carries the whole second of that moment (the website time has milliseconds).
+    const stopAt = new Date(Math.floor(onAt.getTime() / 1000) * 1000);
+    expect(
+      (await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'stop_notifications', at: stopAt }))
+        .stale,
+    ).toBe(false);
+    expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(false);
+    // The stored time is the later of the two, so a start from that same second (or older) is stale.
+    const [after] = await db
+      .select()
+      .from(s.notificationPreferences)
+      .where(eq(s.notificationPreferences.userId, p.userId));
+    expect(after!.decidedAt!.getTime()).toBeGreaterThanOrEqual(onAt.getTime());
+    expect(
+      (await applyWhatsAppOptMessage(t(), { phone: p.phone, message: 'start_notifications', at: stopAt }))
+        .stale,
+    ).toBe(true);
+    expect(
+      (
+        await applyWhatsAppOptMessage(t(), {
+          phone: p.phone,
+          message: 'start_notifications',
+          at: new Date(stopAt.getTime() - 5000),
+        })
+      ).stale,
+    ).toBe(true);
+    expect((await getNoticePreferences(t(), p.userId)).whatsappUpdates).toBe(false);
+    expect(await numberOptedOut(t(), p.phone)).toBe(true);
+    const [num] = await db
+      .select()
+      .from(s.whatsappOptouts)
+      .where(eq(s.whatsappOptouts.numberIndex, numberIndex(p.phone)));
+    expect(num!.decidedAt.getTime()).toBeGreaterThanOrEqual(onAt.getTime());
+  });
+});
+
+describe('the welcome is a MARKETING message when Meta says so (live category, also at send time)', () => {
+  it('a row queued while the category was utility is dropped if Meta has since made it marketing and there is no consent', async () => {
+    await enable('account.welcome');
+    await saveWhatsAppTemplateStatuses(
+      t(),
+      { 'account.welcome': { en: 'approved', hi: 'approved' } },
+      new Date(),
+      {
+        'account.welcome': { en: 'utility', hi: 'utility' },
+      },
+    );
+    const p = await person();
+    expect(
+      await welcomeStillAllowed(t(), {
+        recipientUserId: p.userId,
+        locale: 'en',
+        templateKey: 'account.welcome',
+      }),
+    ).toBe(true);
+    await saveWhatsAppTemplateStatuses(
+      t(),
+      { 'account.welcome': { en: 'pending', hi: 'pending' } },
+      new Date(),
+      {
+        'account.welcome': { en: 'marketing', hi: 'marketing' },
+      },
+    );
+    expect(
+      await welcomeStillAllowed(t(), {
+        recipientUserId: p.userId,
+        locale: 'en',
+        templateKey: 'account.welcome',
+      }),
+    ).toBe(false);
+    await db.insert(s.consents).values({
+      userId: p.userId,
+      purpose: 'marketing',
+      granted: true,
+      noticeVersion: 'v',
+      source: 'account_privacy',
+    });
+    expect(
+      await welcomeStillAllowed(t(), {
+        recipientUserId: p.userId,
+        locale: 'en',
+        templateKey: 'account.welcome',
+      }),
+    ).toBe(true);
+    // Any other event is not affected.
+    expect(
+      await welcomeStillAllowed(t(), {
+        recipientUserId: p.userId,
+        locale: 'en',
+        templateKey: 'quote.message',
+      }),
+    ).toBe(true);
+  });
+});
+
+describe('at most one welcome: the fuller account.welcome, else the plain account.ready', () => {
+  type Cfg = {
+    welcome: 'off' | 'utility' | 'marketing' | 'pending';
+    ready: 'off' | 'utility' | 'marketing' | 'pending';
+    consent: boolean;
+  };
+  let seq = 0;
+
+  async function configure(c: Cfg) {
+    const statuses: Record<string, { en: string; hi: string }> = {};
+    const categories: Record<string, { en: string; hi: string }> = {};
+    for (const [key, v] of [
+      ['account.welcome', c.welcome],
+      ['account.ready', c.ready],
+    ] as const) {
+      for (const locale of ['en', 'hi'] as const)
+        await db
+          .insert(s.notificationTemplates)
+          .values({ key, channel: 'whatsapp', locale, body: 'x {{1}}', enabled: v !== 'off' })
+          .onConflictDoUpdate({
+            target: [
+              s.notificationTemplates.key,
+              s.notificationTemplates.channel,
+              s.notificationTemplates.locale,
+            ],
+            set: { enabled: v !== 'off' },
+          });
+      statuses[key] = {
+        en: v === 'pending' ? 'pending' : 'approved',
+        hi: v === 'pending' ? 'pending' : 'approved',
+      };
+      const cat = v === 'marketing' ? 'marketing' : 'utility';
+      categories[key] = { en: cat, hi: cat };
+    }
+    await saveWhatsAppTemplateStatuses(t(), statuses, new Date(), categories);
+  }
+
+  async function signUpWith(c: Cfg) {
+    await configure(c);
+    await db.execute(sql`delete from notification_outbox`);
+    seq += 1;
+    const phone = `+91975005${String(1000 + seq)}`;
+    const u = await ensureUser(t(), {
+      firebaseUid: `fb-combo-${String(seq)}`,
+      phone,
+      email: null,
+      emailVerified: false,
+    });
+    if (c.consent)
+      await db.insert(s.consents).values({
+        userId: u.id,
+        purpose: 'marketing',
+        granted: true,
+        noticeVersion: 'v',
+        source: 'account_privacy',
+      });
+    const fresh = (await db.select().from(s.users).where(eq(s.users.id, u.id)))[0]!;
+    await updateProfile(t(), {
+      userId: u.id,
+      expectedVersion: fresh.version,
+      patch: { name: 'Combo Person' },
+    });
+    const rows = await db
+      .select()
+      .from(s.notificationOutbox)
+      .where(
+        and(
+          eq(s.notificationOutbox.channel, 'whatsapp'),
+          sql`${s.notificationOutbox.templateKey} in ('account.welcome','account.ready')`,
+        ),
+      );
+    return rows.map((r) => r.templateKey);
+  }
+
+  const cases: [string, Cfg, string[]][] = [
+    [
+      'both on, fuller one is marketing and no consent: the plain one',
+      { welcome: 'marketing', ready: 'utility', consent: false },
+      ['account.ready'],
+    ],
+    [
+      'both on, fuller one is marketing and consent given: only the fuller one',
+      { welcome: 'marketing', ready: 'utility', consent: true },
+      ['account.welcome'],
+    ],
+    ['fuller one off, plain one on', { welcome: 'off', ready: 'utility', consent: false }, ['account.ready']],
+    ['both off', { welcome: 'off', ready: 'off', consent: false }, []],
+    [
+      'plain one recategorised to marketing, fuller off, no consent',
+      { welcome: 'off', ready: 'marketing', consent: false },
+      [],
+    ],
+    [
+      'plain one marketing, fuller off, consent given',
+      { welcome: 'off', ready: 'marketing', consent: true },
+      ['account.ready'],
+    ],
+    ['both marketing, no consent', { welcome: 'marketing', ready: 'marketing', consent: false }, []],
+    [
+      'fuller one back to utility: it goes, the plain one does not also go',
+      { welcome: 'utility', ready: 'utility', consent: false },
+      ['account.welcome'],
+    ],
+    [
+      'fuller one not approved yet (marketing), plain one approved',
+      { welcome: 'pending', ready: 'utility', consent: true },
+      ['account.ready'],
+    ],
+    [
+      'plain one not approved yet, fuller one marketing without consent',
+      { welcome: 'marketing', ready: 'pending', consent: false },
+      [],
+    ],
+    ['neither approved', { welcome: 'pending', ready: 'pending', consent: true }, []],
+  ];
+  it.each(cases)('%s', async (_name, cfg, expected) => {
+    expect(await signUpWith(cfg)).toEqual(expected);
+  });
+
+  it('a number that opted out gets neither, and the plain one is also re-checked at send time', async () => {
+    await configure({ welcome: 'off', ready: 'utility', consent: false });
+    await db.execute(sql`delete from notification_outbox`);
+    const phone = '+919750099001';
+    await applyWhatsAppOptMessage(t(), { phone, message: 'stop_notifications' });
+    const u = await ensureUser(t(), {
+      firebaseUid: 'fb-combo-optout',
+      phone,
+      email: null,
+      emailVerified: false,
+    });
+    const fresh = (await db.select().from(s.users).where(eq(s.users.id, u.id)))[0]!;
+    await updateProfile(t(), { userId: u.id, expectedVersion: fresh.version, patch: { name: 'No Thanks' } });
+    expect(
+      await db.select().from(s.notificationOutbox).where(eq(s.notificationOutbox.recipientUserId, u.id)),
+    ).toHaveLength(0);
+    // Send time: Meta moves it to marketing after it was queued.
+    await configure({ welcome: 'off', ready: 'utility', consent: false });
+    const v = await person();
+    expect(
+      await welcomeStillAllowed(t(), {
+        recipientUserId: v.userId,
+        locale: 'en',
+        templateKey: 'account.ready',
+      }),
+    ).toBe(true);
+    await configure({ welcome: 'off', ready: 'marketing', consent: false });
+    expect(
+      await welcomeStillAllowed(t(), {
+        recipientUserId: v.userId,
+        locale: 'en',
+        templateKey: 'account.ready',
+      }),
+    ).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import type { OptMessage } from '@mechdost/shared/whatsapp-optout';
 import type { ReplyStyle } from '@mechdost/shared/assistant';
 import { WA_QUESTION_MAX, WA_REPLY_MAX } from '@mechdost/shared/whatsapp-autoreply';
@@ -41,13 +41,25 @@ export async function numberOptedOut(tx: Tx, phone: string): Promise<boolean> {
 }
 
 /**
- * Ordering of choices (founder security finding 2026-12-15): a choice carries the time it was made, and it is applied only if
- * it is newer than the stored one, in ONE conditional upsert (no read-then-write). Equal times (Meta's have one-second
- * precision): off wins. A choice that is not applied is "stale": nothing changes, and the caller sends no confirmation (a late
- * "updates are on" would be false). A time later than the server clock is capped at the server clock, so a forged or skewed
- * future time cannot pin a choice above every later one.
+ * Ordering of choices (security findings 2026-12-15/16): a choice carries the time it was made, and it is applied only if it
+ * is newer than the stored one, in ONE conditional upsert (no read-then-write). Meta's times have one-second precision and
+ * the website's have milliseconds, so a comparison involving a Meta time is made at WHOLE SECONDS (two website times compare
+ * exactly); on a tie off wins, and the stored time becomes the
+ * later of the two, so an older start can never win afterwards. A choice that is not applied is "stale": nothing changes, and
+ * the caller sends no confirmation (a late "updates are on" would be false). A time later than the server clock is capped at
+ * the server clock, so a forged or skewed future time cannot pin a choice above every later one.
  */
 export const cappedAt = (at: Date, now: Date = new Date()): Date => (at.getTime() > now.getTime() ? now : at);
+
+/**
+ * SQL: is the incoming time newer than the stored one, at the precision both have? A time with a whole second (Meta's) makes
+ * the comparison whole-second; two millisecond times (both from the website) compare exactly, so a quick off-then-on on the
+ * website is not mistaken for a tie. `tie` = the same moment at that precision (off then wins).
+ */
+const newerAt = (stored: SQL, incoming: SQL) =>
+  sql`(case when date_trunc('second', ${stored}) = ${stored} or date_trunc('second', ${incoming}) = ${incoming} then date_trunc('second', ${stored}) < date_trunc('second', ${incoming}) else ${stored} < ${incoming} end)`;
+const tiedAt = (stored: SQL, incoming: SQL) =>
+  sql`(case when date_trunc('second', ${stored}) = ${stored} or date_trunc('second', ${incoming}) = ${incoming} then date_trunc('second', ${stored}) = date_trunc('second', ${incoming}) else ${stored} = ${incoming} end)`;
 
 /** Writes the number's choice when newer (equal: off wins); true when it was applied. */
 async function applyNumberChoice(tx: Tx, phone: string, off: boolean, at: Date): Promise<boolean> {
@@ -57,8 +69,8 @@ async function applyNumberChoice(tx: Tx, phone: string, off: boolean, at: Date):
     .values({ numberIndex: index, off, decidedAt: at })
     .onConflictDoUpdate({
       target: whatsappOptouts.numberIndex,
-      set: { off, decidedAt: at },
-      setWhere: sql`${whatsappOptouts.decidedAt} < excluded.decided_at or (${whatsappOptouts.decidedAt} = excluded.decided_at and excluded.off and not ${whatsappOptouts.off})`,
+      set: { off, decidedAt: sql`greatest(${whatsappOptouts.decidedAt}, excluded.decided_at)` },
+      setWhere: sql`${newerAt(sql`${whatsappOptouts.decidedAt}`, sql`excluded.decided_at`)} or (${tiedAt(sql`${whatsappOptouts.decidedAt}`, sql`excluded.decided_at`)} and excluded.off and not ${whatsappOptouts.off})`,
     })
     .returning({ index: whatsappOptouts.numberIndex });
   return rows.length > 0;
@@ -75,8 +87,11 @@ async function applyPreferenceChoice(tx: Tx, userId: string, on: boolean, at: Da
         notificationPreferences.channel,
         notificationPreferences.category,
       ],
-      set: { enabled: on, decidedAt: at },
-      setWhere: sql`coalesce(${notificationPreferences.decidedAt}, '-infinity'::timestamptz) < excluded.decided_at or (${notificationPreferences.decidedAt} = excluded.decided_at and not excluded.enabled and ${notificationPreferences.enabled})`,
+      set: {
+        enabled: on,
+        decidedAt: sql`greatest(${notificationPreferences.decidedAt}, excluded.decided_at)`,
+      },
+      setWhere: sql`${notificationPreferences.decidedAt} is null or ${newerAt(sql`${notificationPreferences.decidedAt}`, sql`excluded.decided_at`)} or (${tiedAt(sql`${notificationPreferences.decidedAt}`, sql`excluded.decided_at`)} and not excluded.enabled and ${notificationPreferences.enabled})`,
     })
     .returning({ userId: notificationPreferences.userId });
   return rows.length > 0;
@@ -123,11 +138,12 @@ export async function setWhatsAppUpdates(
 }
 
 /**
- * An account has just got a verified number (sign-up, or an existing account getting or changing its number): the number's
- * choice is adopted by the same ordering rule, so the newest of the number's and the account's choices wins and both records
- * end up equal. True when the number said "off". Runs on every path that sets `users.phone` (`provision` and
- * `ensureUser`), so an opt-out made before the number belonged to the account is never missed. With no index key
- * configured it cannot know, and does nothing (sending fails closed meanwhile).
+ * An account has just got a verified number (sign-up, or an existing account getting or changing its number). Linking can
+ * only turn updates OFF, never ON: a number whose entry says "off" switches the account off (by the ordering rule), but an
+ * entry saying "on" leaves the account alone, and an account that is off keeps the entry off (aligned at the later of the two
+ * times). Only a START from the person or their own website switch turns updates on. True when the number said "off". Runs on
+ * every path that sets `users.phone` (`provision` and `ensureUser`), so an opt-out made before the number belonged to the
+ * account is never missed. With no index key configured it cannot know, and does nothing (sending fails closed meanwhile).
  */
 export async function adoptNumberOptOut(tx: Tx, userId: string, phone: string): Promise<boolean> {
   let entry: { off: boolean; decidedAt: Date } | undefined;
@@ -144,8 +160,7 @@ export async function adoptNumberOptOut(tx: Tx, userId: string, phone: string): 
   if (!entry) return false;
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`wa-pref:${userId}`}, 0))`);
   const before = await whatsAppUpdatesOn(tx, userId);
-  await applyPreferenceChoice(tx, userId, !entry.off, entry.decidedAt);
-  // Bring the number's entry to the account's newest choice (the account's own choice may be newer than the number's).
+  if (entry.off) await applyPreferenceChoice(tx, userId, false, entry.decidedAt);
   const [pref] = await tx
     .select({ enabled: notificationPreferences.enabled, decidedAt: notificationPreferences.decidedAt })
     .from(notificationPreferences)
@@ -157,7 +172,11 @@ export async function adoptNumberOptOut(tx: Tx, userId: string, phone: string): 
       ),
     )
     .limit(1);
-  if (pref) await applyNumberChoice(tx, phone, !pref.enabled, pref.decidedAt ?? entry.decidedAt);
+  if (pref) {
+    // The number's entry follows the account's newest choice; an account that is off wins even over a newer "on" entry.
+    const later = pref.decidedAt && pref.decidedAt > entry.decidedAt ? pref.decidedAt : entry.decidedAt;
+    await applyNumberChoice(tx, phone, !pref.enabled, pref.enabled ? (pref.decidedAt ?? later) : later);
+  }
   const after = pref?.enabled ?? true;
   if (before !== after)
     await recordServerEvent(tx, 'notification_preference_changed', {

@@ -20,16 +20,27 @@ import { queueWhatsApp } from './whatsapp-send';
  * - **A number that already said "STOP NOTIFICATIONS" with no account** starts with the switch off (the digest row moves
  *   into the preference) and gets no welcome.
  * - **WhatsApp** goes only when the admin event switch is on (default off), Meta approved it in the person's language (the
- *   gate in `queueWhatsApp`) and Meta's stored category is UTILITY. If Meta recategorised it to MARKETING, or the category
- *   was never saved, it is sent only with the person's marketing consent (a brand-new account has none): fail closed.
+ *   gate in `queueWhatsApp`) and Meta's live category (saved by `wa:templates --status --save`) is UTILITY. Meta changed
+ *   `account_welcome` to MARKETING on 2026-12-16: then, and when the category was never saved, it is a marketing message and
+ *   goes only to a person who gave the marketing consent (a brand-new account has none, so in practice nobody): fail closed.
+ *   The same check runs again at send time (`welcomeStillAllowed`).
  * - **Email** goes only to a verified address, once, behind its own admin switch `notifications.welcome_email` (default off).
  */
 export const WELCOME_EVENT = 'account.welcome' as const;
+/** The plain welcome (founder 2026-12-16): used when the fuller one cannot be sent. */
+export const READY_EVENT = 'account.ready' as const;
+/** In order of preference; a new account gets at most one, under one dedupe key. */
+const WELCOME_EVENTS = [WELCOME_EVENT, READY_EVENT] as const;
 
 /** The welcome email may follow a late email verification only this long after sign-up (a new account, not an old one). */
 export const WELCOME_EMAIL_WINDOW_DAYS = 7;
 
-async function categoryAllows(tx: Tx, userId: string, locale: WhatsAppLocale): Promise<boolean> {
+async function categoryAllows(
+  tx: Tx,
+  userId: string,
+  locale: WhatsAppLocale,
+  event: (typeof WELCOME_EVENTS)[number],
+): Promise<boolean> {
   const row = await getGlobalSetting(tx, WHATSAPP_TEMPLATE_STATUS_KEY);
   const parsed = WhatsAppStatusSetting.safeParse(row?.value);
   const category = whatsAppTemplateCategory(
@@ -83,19 +94,24 @@ export async function queueWelcomeAfterSignUp(
     .limit(1);
   if (!u?.phone || !u.phoneVerifiedAt) return none;
   const locale: WhatsAppLocale = u.language === 'hi' ? 'hi' : 'en';
+  // At most ONE welcome, under one dedupe key: the fuller one if it is on, approved and allowed (as Meta counts it as marketing,
+  // that needs the person's marketing consent), else the plain one if it is on, approved and allowed (utility, or consent).
   let whatsapp = false;
-  if (await categoryAllows(tx, input.userId, locale)) {
+  for (const event of WELCOME_EVENTS) {
+    if (!(await categoryAllows(tx, input.userId, locale, event))) continue;
     whatsapp = await queueWhatsApp(tx, {
-      event: WELCOME_EVENT,
+      event,
       dedupeKey: `${WELCOME_EVENT}:${input.userId}:whatsapp`,
       to: { userId: input.userId, phone: u.phone, locale },
       payload: { name: welcomeName(u.name, locale) },
     });
-    if (whatsapp)
+    if (whatsapp) {
       await recordServerEvent(tx, 'account_welcome_queued', {
         userId: input.userId,
         props: { channel: 'whatsapp' },
       });
+      break;
+    }
   }
   const email =
     u.email !== null && u.emailVerifiedAt !== null
@@ -141,4 +157,19 @@ export async function queueWelcomeEmailAfterVerification(tx: Tx, userId: string)
     .limit(1);
   if (!u) return false;
   return queueWelcomeEmail(tx, { userId, language: u.language, name: u.name });
+}
+
+/**
+ * Send-time re-check for the welcome (the dispatcher calls it for every row, before the Meta call): the live stored category
+ * may have changed since the row was queued (Meta recategorised it to MARKETING, 2026-12-16). Not utility and no marketing
+ * consent: not sent. Any other event: allowed.
+ */
+export async function welcomeStillAllowed(
+  tx: Tx,
+  row: { recipientUserId: string | null; locale: string; templateKey: string },
+): Promise<boolean> {
+  const event = WELCOME_EVENTS.find((e) => e === row.templateKey);
+  if (!event) return true;
+  if (row.recipientUserId === null) return false;
+  return categoryAllows(tx, row.recipientUserId, row.locale === 'hi' ? 'hi' : 'en', event);
 }

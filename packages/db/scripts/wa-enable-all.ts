@@ -26,7 +26,7 @@ const LOCALES = ['en', 'hi'] as const;
 const REWORDED = new Set(['ustaad.message_request', 'ustaad.question_answered', 'ustaad.account_notice']);
 
 // Never switched on by this script: the lead turns the welcome on after a test (founder 2026-12-15, default off).
-const LEFT_OFF = new Set(['account.welcome']);
+const LEFT_OFF = new Set(['account.welcome', 'account.ready']);
 
 type Tree = Record<string, unknown>;
 const tpl = (locale: string): Tree =>

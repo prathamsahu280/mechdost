@@ -3,6 +3,7 @@ import type { WhatsAppTemplateKey } from '@mechdost/shared/whatsapp';
 /** Locale keys shared by the demo and API notification screens (spec 10). */
 export const EVENT_LABEL = {
   'account.welcome': 'notify_ev_account_welcome',
+  'account.ready': 'notify_ev_account_ready',
   'order.confirmed': 'notify_ev_order_confirmed',
   'order.out_for_delivery': 'notify_ev_order_out_for_delivery',
   'order.rejected': 'notify_ev_order_rejected',

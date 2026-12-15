@@ -8,7 +8,8 @@
     "refund_processed": "Your refund for order {{1}} is processed. It goes back to your original payment method, and your bank can take a few days to show it. Tap below for details."
   },
   "account": {
-    "welcome": "Hi {{1}}, your MechDost account is ready. You can now order parts, book a workshop and track everything in one place. Need a part? Reply here with its name, number or a photo."
+    "welcome": "Hi {{1}}, your MechDost account is ready. You can now order parts, book a workshop and track everything in one place. Need a part? Reply here with its name, number or a photo.",
+    "ready": "Hi {{1}}, your MechDost account is ready. You will get your order and booking updates here."
   },
   "accountWords": {
     "welcomeName": "there"

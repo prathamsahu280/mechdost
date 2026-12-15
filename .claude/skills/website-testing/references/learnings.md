@@ -743,3 +743,11 @@ T-OPS-LOCALHOST · 2026-12-03 · ops alerts / email · The test alert email (`pn
 - T-IDEMRACE-1215 · 2026-12-15 · concurrency · Same-key create race returned 409 UNIQUE_VIOLATION · the loser's insert hit the idem unique index (PGlite serialises transactions, so parallel calls never race) · `ustaad-idem-race.test.ts` makes the loser's first idem lookup blind (proxy) to force the real order.
 - T-BYPASS-1215 · 2026-12-15 · authz · A generic ticket route could open a roadside bill dispute without the per-city switch · gate lived in the dedicated route only · `support.test.ts` asserts the generic route refuses the kind.
 - L-PHOTO-1215 · 2026-12-15 · api/whatsapp · New message types need all four: webhook schema test with the real Meta shape, download limits (declared size, header, streamed count, host allowlist, redirect refusal, bytes not MIME decide the type), a switch-off path that equals the old behaviour, and a privacy test that greps log lines, events and stored rows for the media id and any extracted text. i18n: every new `_hinglish` key in `hi.json` must be added to the allowlist in `packages/shared/test/i18n.test.ts`. `apps/web` `state-audit-server-mock.test.ts` fails when port 4100 is held by another process (not a code fault).
+
+## 2026-12-16 Opt-out and ordering bug classes (test these for any on/off choice that arrives from outside)
+
+- Replay of an older choice after a newer one (stop then late start; website off then late start; same second; future timestamp; same message twice; two concurrent).
+- First delivery fails, redelivery succeeds exactly once, and the other messages in the batch are not handled twice.
+- Record written before the account had the phone; number moving to another account; "start" when both records exist; no index key (fail closed).
+- Send-time re-check: a row queued before the opt-out is not sent; a support-thread reply is.
+- Tests that insert rows by hand must use the table's conflict rules (a kept "off=false" row exists after START).
