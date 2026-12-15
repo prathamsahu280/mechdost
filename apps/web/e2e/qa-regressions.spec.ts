@@ -477,12 +477,33 @@ test('U4: the admin overview shows waiting support requests and price changes', 
     },
     JSON.stringify({ tickets: [supportTicket(Date.now())] }),
   );
+  // The home is a feed of what waits (spec 08 Admin shell): a row shows only when something is waiting, so one pending
+  // price change is seeded, and its row opens the price requests part of Partners.
+  await page.addInitScript(
+    (value: string) => {
+      if (!window.localStorage.getItem('mechdost-demo-price-requests'))
+        window.localStorage.setItem('mechdost-demo-price-requests', value);
+    },
+    JSON.stringify([
+      {
+        id: 'pr-u4',
+        shopSlug: 'sharma-auto-parts',
+        productSlug: 'exide-xltz4a-2w-battery',
+        pricePaise: 90_000,
+        mrpPaise: 120_000,
+        status: 'pending',
+        reason: null,
+        createdAt: new Date().toISOString(),
+        decidedAt: null,
+      },
+    ]),
+  );
   await signIn(page, '9000000003');
   await page.goto('/admin');
   await expect(page.getByRole('link', { name: /Support requests to answer/ })).toContainText('1');
   await expect(page.getByRole('link', { name: /Price changes to approve/ })).toHaveAttribute(
     'href',
-    '/admin/partners',
+    '/admin/partners?tab=prices',
   );
 });
 

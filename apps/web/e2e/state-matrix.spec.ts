@@ -165,6 +165,10 @@ async function checkPage(
   const html = page.locator('html');
   await expect.soft(html, `${where}: theme`).toHaveAttribute('data-theme', state.theme);
   await expect.soft(html, `${where}: language`).toHaveAttribute('lang', state.locale);
+  // The admin services section opens on the part that needs attention (declined requests); every request is one tap
+  // away in "All service requests" (spec 08 Admin shell, UI review 2026-11-14: the section lists every request).
+  if (path === '/admin/services' && state.world === 'busy')
+    await page.getByRole('button', { name: /^(All service requests|सभी सर्विस अनुरोध)/ }).click();
   const proof = state.world === 'busy' ? MUST_SHOW[path] : undefined;
   if (proof) await expect.soft(page.getByText(proof).first(), `${where}: shows ${proof}`).toBeVisible();
   const facts = await layoutFacts(page);
