@@ -174,7 +174,7 @@ describe('a recording failure never fails a save', () => {
     const seen = await db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('lock_timeout', '7s', true)`);
       const a = (await tx.select().from(s.shopInventory).where(eq(s.shopInventory.variantId, psA)))[0]!;
-      await saveShopOffer(tx as unknown as Tx, {
+      await saveShopOffer(tx, {
         shopId,
         sku: 'PS-A',
         expectedVersion: a.version,
