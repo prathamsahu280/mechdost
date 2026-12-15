@@ -93,7 +93,8 @@ test.describe('admin final screenshots', () => {
         for (const locale of scene.hindi ? (['en', 'hi'] as const) : (['en'] as const))
           test(`${scene.name} ${vp.name} ${theme} ${locale}`, async ({ page }) => {
             test.setTimeout(3 * 60_000);
-            const base = scene.base as AuditCase;
+            const base = scene.base;
+            if (!base) throw new Error('no audit row for this scene');
             const c: AuditCase = {
               ...base,
               width: vp.width,
