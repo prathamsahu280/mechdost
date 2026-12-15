@@ -216,7 +216,7 @@ function WishlistList() {
           id="wishlist-title"
           ref={titleRef}
           tabIndex={-1}
-          className="font-heading text-xl font-extrabold text-ink outline-none"
+          className="font-heading text-xl font-extrabold text-ink"
         >
           {t('wishlistTitle')}
         </h2>
