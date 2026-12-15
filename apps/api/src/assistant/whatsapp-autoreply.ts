@@ -15,6 +15,7 @@ import {
   type Tx,
 } from '@mechdost/db/repo';
 import { detectReplyStyle, type ReplyStyle } from '@mechdost/shared/assistant';
+import type { ServerEventProps } from '@mechdost/shared/analytics';
 import { inviteTurn, salesAllowed } from '@mechdost/shared/assistant-sales';
 import {
   WA_CONVERSATION_MS,
@@ -33,6 +34,7 @@ import type { AssistantModel } from './provider';
 import type { AssistantRuntime } from './runtime';
 import { runPhotoLookup, type PhotoLookupDeps } from './photo-part';
 import { asksDelivery } from './delivery';
+import { hadMissLine, taggedWebsiteUrl, unmatchedAgentLine, unmatchedLinkLine } from './unmatched';
 import { signupLine, signupReason, withSignupLine, type SignupReason } from './sales';
 import type { AssistantData } from './tools';
 import {
@@ -125,6 +127,8 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
   const sold = {
     invite: null as { reason: SignupReason; attempt: number } | null,
     products: [] as string[],
+    /** A part nobody could match: codes only (security review 2026-12-15). */
+    unmatched: null as ServerEventProps['assistant_part_unmatched'] | null,
   };
   const recordSales = async () => {
     try {
@@ -132,6 +136,8 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         await recordServerEvent(deps.db, 'assistant_signup_invited', {
           props: { channel: 'whatsapp', reason: sold.invite.reason, attempt: sold.invite.attempt },
         });
+      if (sold.unmatched)
+        await recordServerEvent(deps.db, 'assistant_part_unmatched', { props: sold.unmatched });
       if (sold.products.length > 0)
         await recordServerEvent(deps.db, 'assistant_products_suggested', {
           userId,
@@ -266,6 +272,54 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
           }
         }
       }
+      // A photo nothing matched (founder 2026-12-15): never a bare "no": a way forward on the website, and the sign-up
+      // invite when it may go. A second miss in the conversation gives the website and the way to a person, no questions.
+      if (r.reply.outcome === 'photo_none') {
+        const earlier = await whatsAppConversation(deps.db, {
+          threadId: job.threadId,
+          excludeId: job.id,
+          since: new Date(now.getTime() - WA_SERVICE_WINDOW_MS),
+          includePhotos: true,
+        });
+        const second = hadMissLine(earlier.map((h) => h.reply));
+        const link = { path: '/shop', kind: 'shop' as const };
+        const lines = [unmatchedLinkLine(photoStyle, taggedWebsiteUrl(deps.siteOrigin, job.language, link))];
+        if (second)
+          lines.push(
+            gate.tickets ? unmatchedAgentLine(photoStyle) : fixedText(photoStyle, 'srv_wa_no_agent'),
+          );
+        else {
+          const turn = inviteTurn(
+            earlier.map((h) => h.reply),
+            settings.signupInvitesMax,
+          );
+          const line =
+            settings.salesMode &&
+            userId === null &&
+            turn.allowed &&
+            salesAllowed(
+              '',
+              earlier.map((h) => h.question),
+            )
+              ? signupLine(photoStyle, deps.siteOrigin, job.language, {
+                  reason: 'search',
+                  searchPath: link.path,
+                })
+              : null;
+          if (line) {
+            lines.push(line);
+            sold.invite = { reason: 'search', attempt: turn.attempt };
+          }
+        }
+        for (const line of lines) body = withSignupLine(body, line, false) ?? body;
+        sold.unmatched = {
+          channel: 'whatsapp',
+          kind: 'photo',
+          category: 'none',
+          attempt: second ? 2 : 1,
+          nearShown: false,
+        };
+      }
       await send(body, r.reply.outcome, { release: false, tools: 0, format: r.reply.format }, r.reply.extra);
       return;
     }
@@ -388,7 +442,55 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     }
     // 2+ products → a list message; one product → its link preview card; else a page as a tappable button
     // (founder 2026-12-07). WhatsApp cannot show two of these in one message.
-    const out = buildWhatsAppReply(r, style, deps.siteOrigin);
+    let out = buildWhatsAppReply(r, style, deps.siteOrigin);
+    // A part nobody could match (founder 2026-12-15): the reply, then the website link (its search has results), then the
+    // sign-up line when it may go, with that same page as its `next`. A second miss: the link and the way to a person.
+    if (r.unmatched) {
+      const u = r.unmatched;
+      const locale = style === 'hi' ? 'hi' : job.language;
+      const lines = [unmatchedLinkLine(style, taggedWebsiteUrl(deps.siteOrigin, locale, u.link))];
+      let invited = false;
+      if (u.attempt === 2)
+        lines.push(gate.tickets ? unmatchedAgentLine(style) : fixedText(style, 'srv_wa_no_agent'));
+      else if (sales === 'on' && invitePlan.allowed) {
+        const line = signupLine(style, deps.siteOrigin, locale, {
+          reason: 'search',
+          searchPath: u.link.path,
+        });
+        if (line) {
+          lines.push(line);
+          invited = true;
+        }
+      }
+      const join = (base: string, interactive: boolean) => {
+        let b = base;
+        for (const line of lines) {
+          const next = withSignupLine(b, line, interactive);
+          if (next === null) return null;
+          b = next;
+        }
+        return b;
+      };
+      let joined = join(out.body, out.extra !== undefined);
+      if (joined === null) {
+        // Too long for a list or button message: the plain text keeps the link and the question.
+        out = {
+          kind: 'text',
+          body: formatWhatsAppReply({ ...r, cards: [] }, deps.siteOrigin),
+          preview: false,
+        };
+        joined = join(out.body, false) ?? `${out.body}\n\n${lines[0] ?? ''}`;
+      }
+      out = { ...out, body: joined };
+      sold.unmatched = {
+        channel: 'whatsapp',
+        kind: u.kind,
+        category: u.category,
+        attempt: u.attempt,
+        nearShown: u.nearShown,
+      };
+      if (invited) sold.invite = { reason: 'search', attempt: invitePlan.attempt };
+    }
     // The invite and the product suggestion only follow a real answer (hand-offs returned above): never a cap, order lookup or paused sales.
     const selling = sales === 'on' && (r.kind === 'answer' || r.kind === 'faq');
     const orderLookup = r.tools.some((t) => t === 'my_orders' || t === 'my_service_requests');
@@ -400,7 +502,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     const onlySlug = only.length === 1 ? parseWaPickId(only[0]?.id ?? '') : null;
     // The invite's reason fits the moment, and its link returns to the one product the reply is about (founder 2026-12-15).
     const addInvite = (body: string, interactive: boolean): string => {
-      if (!selling || orderLookup || !invitePlan.allowed) return body;
+      if (!selling || orderLookup || !invitePlan.allowed || r.unmatched) return body;
       const reason = signupReason({
         question,
         delivery: r.delivery,

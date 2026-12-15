@@ -62,7 +62,8 @@ export function inviteTurn(
 }
 
 /** The pages a sign-up link may return to: one product page, the shop, the cart or the orders list (`/hi` for Hindi). */
-const RETURN_PAGE = /^(?:\/hi)?\/(?:shop\/[a-z0-9][a-z0-9-]{0,119}|shop|cart|orders)$/u;
+const RETURN_PAGE =
+  /^(?:\/hi)?\/(?:shop\/[a-z0-9][a-z0-9-]{0,119}|shop(?:\?(?:q|category)=[A-Za-z0-9%._-]{1,80})?|cart|orders)$/u;
 
 /**
  * The tagged sign-in / create-account link of the invite. `next` is the page to return to after sign-up (the product the

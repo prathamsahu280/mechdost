@@ -12,7 +12,7 @@ import type { DeliveryKind } from './delivery';
  * product page the conversation is about so sign-up returns to the part. The reason fits the moment: to order this part,
  * to get delivery, to track orders, or a general invite.
  */
-export const SIGNUP_REASONS = ['order', 'delivery', 'track', 'general'] as const;
+export const SIGNUP_REASONS = ['order', 'delivery', 'track', 'search', 'general'] as const;
 export type SignupReason = (typeof SIGNUP_REASONS)[number];
 
 /** Why this reply invites: delivery first, then tracking, then ordering a part, else a general invite. */
@@ -37,8 +37,11 @@ export function signupNext(
   reason: SignupReason,
   productSlug: string | null,
   locale: 'en' | 'hi',
+  searchPath: string | null = null,
 ): string | null {
   const prefix = locale === 'hi' ? '/hi' : '';
+  // A part nobody matched: back to the website search the reply linked (a page with results).
+  if (reason === 'search') return `${prefix}${searchPath ?? '/shop'}`;
   if (productSlug) return `${prefix}/shop/${productSlug}`;
   if (reason === 'order' || reason === 'delivery') return `${prefix}/shop`;
   if (reason === 'track') return `${prefix}/orders`;
@@ -49,6 +52,7 @@ const REASON_KEY = {
   order: 'srv_wa_signup_order',
   delivery: 'srv_wa_signup_delivery',
   track: 'srv_wa_signup_track',
+  search: 'srv_wa_signup_search',
   general: 'srv_wa_signup',
 } as const satisfies Record<SignupReason, string>;
 
@@ -56,10 +60,14 @@ export function signupLine(
   style: ReplyStyle,
   origin: string,
   locale: 'en' | 'hi',
-  opts: { reason?: SignupReason; productSlug?: string | null } = {},
+  opts: { reason?: SignupReason; productSlug?: string | null; searchPath?: string | null } = {},
 ): string | null {
   const reason = opts.reason ?? 'general';
-  const url = signupLink(origin, locale, signupNext(reason, opts.productSlug ?? null, locale));
+  const url = signupLink(
+    origin,
+    locale,
+    signupNext(reason, opts.productSlug ?? null, locale, opts.searchPath ?? null),
+  );
   const key = REASON_KEY[reason];
   const text =
     style === 'hinglish' ? en.assistant[`${key}_hinglish`] : (style === 'hi' ? hi : en).assistant[key];

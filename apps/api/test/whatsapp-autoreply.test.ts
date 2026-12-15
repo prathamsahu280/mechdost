@@ -292,10 +292,12 @@ describe('WhatsApp AI auto-reply (webhook → job → reply)', () => {
     await x.deliver('919811100102', { text: 'which battery for my Swift?' });
     await x.tick();
     // No product found for a product question: the category as a button (2026-12-08).
+    // Nothing matched (founder 2026-12-15): never a flat claim or denial: "could not find that exact one yet", one
+    // question, the website link, and the category as a button.
     expect(x.sent).toEqual([
       {
         to: '+919811100102',
-        body: 'Exide batteries are in the shop.',
+        body: `I couldn't find that exact one yet. Which vehicle and model is it for? A photo of the label also helps.\n\nMore options on the website: ${tagBotUrl(`${ORIGIN}/shop`, 'product')}`,
         extra: { label: 'See all batteries', url: tagBotUrl(`${ORIGIN}/shop?category=batteries`, 'product') },
       },
     ]);
@@ -599,7 +601,7 @@ describe('WhatsApp product list and pick (founder 2026-12-07)', () => {
     expect(x.model.calls).toHaveLength(1);
     expect(JSON.stringify(x.model.calls[0]?.messages)).toContain('Battery options');
     expect(JSON.stringify(x.model.calls[0]?.messages)).not.toContain('../admin');
-    expect(x.sent[0]?.body).toBe('Tell me your vehicle and I will find one.');
+    expect(x.sent[0]?.body).toContain('Tell me your vehicle and I will find one.');
   });
 
   it('a well-formed id for a product that is gone → the normal answer path', async () => {
@@ -612,7 +614,9 @@ describe('WhatsApp product list and pick (founder 2026-12-07)', () => {
     await x.tick();
     expect(x.data.detailCalls).toEqual(['old-battery-x1']);
     expect(x.model.calls).toHaveLength(1);
-    expect(x.sent[0]?.body).toBe('That one is not available now.');
+    // A product that vanished is not a flat "not available": the same honest first miss.
+    expect(x.sent[0]?.body).toContain("I couldn't find that exact one yet.");
+    expect(x.sent[0]?.body).not.toContain('not available');
   });
 
   // Founder 2026-12-08: "just tell me how i can get hp lubricants" got a BPCL tractor oil as a link preview + raw URL.
@@ -700,7 +704,8 @@ describe('WhatsApp product list and pick (founder 2026-12-07)', () => {
     await x.tick();
     expect(x.sent).toHaveLength(1);
     expect(x.sent[0]?.body).not.toContain('Trac Champion');
-    expect(x.sent[0]?.body).not.toMatch(/https?:/u);
+    // The only address in the text is the tagged website link of a miss; the category stays a button.
+    expect([...(x.sent[0]?.body.matchAll(/https?:\/\/\S+/gu) ?? [])]).toHaveLength(1);
     expect(x.sent[0]?.extra).toEqual({
       label: 'See all lubricants',
       url: tagBotUrl(`${ORIGIN}/shop?category=lubricants`, 'product'),
@@ -926,15 +931,14 @@ describe('WhatsApp sales mode (founder 2026-12-14)', () => {
     await x.deliver('919811100201', { text: 'which battery for my Swift?' });
     await x.tick();
     const body = x.sent[0]!.body;
-    expect(body.startsWith('Exide batteries are in the shop.')).toBe(true);
-    // A reason that fits the moment (2026-12-15): this was about a part, so "to order this part", back to the shop.
-    expect(body).toContain('Register free on the website to order this part');
+    // Nothing matched here (an empty fake catalogue), so the reason is "search the website" and sign-up returns to that page.
+    expect(body).toContain('Register free to search the whole catalogue on the website');
     expect(body).toContain(
       'https://mechdost.com/login?next=%2Fshop&utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_content=signup',
     );
-    expect(body.indexOf('Exide batteries')).toBeLessThan(body.indexOf('Register free'));
+    expect(body.indexOf("couldn't find that exact one")).toBeLessThan(body.indexOf('Register free'));
     expect(await eventNames(x, 'assistant_signup_invited')).toEqual([
-      { channel: 'whatsapp', reason: 'order', attempt: 1 },
+      { channel: 'whatsapp', reason: 'search', attempt: 1 },
     ]);
     // The prompt carries the sales rule and tells the model not to invite itself.
     expect(contextOf(x)).toContain('sales: after you answer');
@@ -968,13 +972,15 @@ describe('WhatsApp sales mode (founder 2026-12-14)', () => {
     await on(hi);
     await hi.deliver('919811100203', { text: 'मेरी स्विफ्ट के लिए बैटरी कौन सी है?' });
     await hi.tick();
-    expect(hi.sent[0]!.body).toContain('इस पार्ट को ऑर्डर करने के लिए वेबसाइट पर मुफ़्त रजिस्टर करें');
+    expect(hi.sent[0]!.body).toContain('पूरा कैटलॉग वेबसाइट पर खोजने के लिए मुफ़्त रजिस्टर करें');
     expect(hi.sent[0]!.body).toContain('/hi/login?next=%2Fhi%2Fshop&utm_source=whatsapp');
     const hing = await setup();
     await on(hing);
     await hing.deliver('919811100204', { text: 'Swift ke liye battery kaunsi leni chahiye?' });
     await hing.tick();
-    expect(hing.sent[0]!.body).toContain('Is part ko order karne ke liye website par free register karein');
+    expect(hing.sent[0]!.body).toContain(
+      'Poora catalogue website par search karne ke liye free register karein',
+    );
   });
 
   it('products suggested: tagged product links, an event with the count and slugs only', async () => {
@@ -1211,11 +1217,12 @@ describe('registered or not, delivery answers and the invite plan (founder 2026-
     const x = await setup({
       script: [{ text: 'Delivery in 1 day to 492001, 492004, 492006, 492007, 492099 for brake pads.' }],
     });
+    x.data.hits = [hit('bosch-brake-pad', 'Bosch brake pad set', 650, 'Bosch')];
     await on(x);
     await x.deliver('919811100254', { text: 'brake pad delivery kitne din mein?' });
     await x.tick();
     for (const pin of PINS) expect(x.sent[0]!.body).not.toContain(pin);
-    expect(x.sent[0]!.body).toMatch(/PIN code/u);
+    expect(x.sent[0]!.body).toMatch(/PIN/u);
   });
 
   it('registering in the middle of a conversation: registered from the next message, no more invites', async () => {
@@ -1296,9 +1303,9 @@ describe('registered or not, delivery answers and the invite plan (founder 2026-
     const invited = x.sent.map((m) => m.body.includes('utm_content=signup'));
     expect(invited).toEqual([true, false, true, false, true, false, false]);
     expect((await eventNames(x, 'assistant_signup_invited')).slice(-3)).toEqual([
-      { channel: 'whatsapp', reason: 'order', attempt: 1 },
-      { channel: 'whatsapp', reason: 'order', attempt: 2 },
-      { channel: 'whatsapp', reason: 'order', attempt: 3 },
+      { channel: 'whatsapp', reason: 'search', attempt: 1 },
+      { channel: 'whatsapp', reason: 'search', attempt: 2 },
+      { channel: 'whatsapp', reason: 'search', attempt: 3 },
     ]);
   });
 

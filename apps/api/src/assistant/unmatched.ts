@@ -155,6 +155,10 @@ const FLAT_DENIAL =
 const CLAIMS_PART =
   /\bwe\s+(?:do\s+)?have\s+(?:it|that|this|the)\b|\bit(?:\s+is|'s)\s+available\b|\bin\s+stock\b|\bwe\s+can\s+(?:get|arrange|order|source)\b|\bwill\s+(?:call|get\s+back|arrange)\b|\bhamare\s+paas\s+hai\b|\bmil\s+jayega\b|हमारे\s+पास\s+है|मिल\s+जाएगा|कॉल\s+करेंगे/iu;
 
+/** A request that asks for the one detail without a question mark ("tell me your vehicle", "vehicle bataiye"). */
+const ASKS =
+  /\b(?:tell me|let me know|send me|share|bataiye|bataiyega|batao|bataiye|bata do|bhejiye|bhejein)\b|बताइए|बताएं|बताइये|भेजिए|भेजें/iu;
+
 export const flatDenial = (text: string): boolean => FLAT_DENIAL.test(text);
 export const claimsPart = (text: string): boolean => CLAIMS_PART.test(text);
 
@@ -167,7 +171,7 @@ export function guardUnmatchedReply(
   style: ReplyStyle,
   input: { guess: PartGuess | null; nearShown: boolean; savedVehicle: string | null },
 ): string {
-  const asks = /[?？]/u.test(text);
+  const asks = /[?？]/u.test(text) || ASKS.test(text);
   return text.trim() === '' || flatDenial(text) || claimsPart(text) || !asks
     ? unmatchedFallback(style, input)
     : text;
@@ -205,6 +209,10 @@ const LINK_LEAD = ['en', 'hinglish', 'hi'].map(
       .split('{link}')[0]
       ?.trim() ?? '',
 );
+
+/** An earlier reply of the conversation already carried the "more options on the website" line (a miss). */
+export const hadMissLine = (replies: readonly string[]): boolean =>
+  replies.some((r) => LINK_LEAD.some((lead) => lead !== '' && r.includes(lead)));
 
 const words = (text: string): Set<string> =>
   new Set(

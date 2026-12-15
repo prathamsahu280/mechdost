@@ -308,7 +308,9 @@ describe('photo lookup on WhatsApp', () => {
     });
     await x.deliver(x.phone());
     await x.tick();
-    expect(x.sent[0]!.body).toContain('clearer photo of the label, or type the part name or number');
+    // Never a bare "no" (founder 2026-12-15): couldn't find yet, type the name or number, the website link.
+    expect(x.sent[0]!.body).toContain("I couldn't find that exact part from the photo yet");
+    expect(x.sent[0]!.body).toContain('More options on the website');
     expect(x.sent[0]!.body).not.toMatch(/₹|Exide/u);
     // Unsure first read: the stronger model was asked once, both reads counted.
     expect(x.reads.map((r) => r.tier)).toEqual(['fast', 'strong']);
