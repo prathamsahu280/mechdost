@@ -7270,3 +7270,7 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 - **Home For you / Following** swaps in place (spec 23 § 5.1): no skeleton, nothing outside the list moves; a staff reader's menu comes from a UI-hint cookie (`md-ustaad-reader`: constant, no identity, grants nothing, cleared at sign-in and sign-out) plus `/ustaad/me`, and a failed `/me` no longer flips it. My network tabs and Top Ustaads filters switch the same way (remembered lists, old list kept until the new one is ready).
 - **Web health check = `GET /api/health`** (renders nothing). A page that fails to render is still caught before a switch (`release.sh` requests `/` from Caddy's network, aborts on failure) and continuously by the outage watchdog; the database by the API's `/ready`.
 - **Prefetch on intent, and a limit on heavy list reads** (burst of 2026-12-15): links prefetch on hover, focus or touch only; at most 4 catalogue list queries run at once per API process; `/ready` retries once when heavy reads are in flight. Spec 16 "Burst of list reads". No migration proposed; the query rewrite and index check are proposals (spec 16).
+
+## 2026-12-16 - "1 day" on the product page
+
+The product page, info button and size picker say "Delivery in 1 day in selected {city} PIN codes" only when the API marks the offer (`oneDayCity`: admin list not empty and a shop's real lead time for those PINs is 1 day). The web never hard-codes days or the city; PIN codes are never shown. "across Chhattisgarh" removed from the delivery string. Spec 02.

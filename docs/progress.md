@@ -1,3 +1,8 @@
+## 2026-12-16 - Assistant review round 4 and the product-page "1 day" line (builder, branch wip/one-day-product-page; not pushed)
+
+- **Round 4 (52b0aa43f):** PIN worked out once (newest wins), cut-off trimming removed (real cause: written address), on-order real days, clause-level promise cut, more upset phrases, matched-code-only search, 150-reply corpus. Spec 18 "Review round 4".
+- **Product page:** API marks shop offers `oneDayCity` (`packages/db` `oneDayCity`/`markOneDay`); web `deliveryLine` shows "Delivery in 1 day in selected {city} PIN codes" (en + hi) on the product page, info button and size picker; "across Chhattisgarh" removed. Spec 02, decisions 2026-12-16. Compare table still shows plain days.
+
 ## 2026-12-15 - WhatsApp Phase 1 part numbers, delivery answers, registered or not (builder, branch worktree-agent-adffd9f47ab1de37d; not pushed)
 
 - **Built:** spec 18 "Part numbers, delivery answers and registered or not". Part numbers and SKUs in sentences (`part-numbers.ts`), Hinglish part words, exact lookup first in `search_products`, "available to order" wording, delivery kind and days on every hit; admin settings `delivery.one_day_pincodes` (new `pincodes` kind) and `whatsapp.ai_signup_invites_max`; fixed delivery answers in en/hi/Hinglish that never print the PIN list; card delivery line from the offer; registered-or-not context re-read per reply, invite plan (max N, never twice in a row, reason, `next` to the product); `assistant_signup_invited {reason, attempt}`; 43 eval cases.

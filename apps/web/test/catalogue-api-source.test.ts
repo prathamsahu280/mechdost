@@ -216,6 +216,18 @@ describe('catalogue API source (plan 2026-11-10 task 3)', () => {
     expect(apiCard(card).availability).toBe('in_stock');
   });
 
+  it("apiProduct and apiCard carry the API's one-day city and nothing else about PINs", () => {
+    const withCity = {
+      ...product,
+      variants: product.variants.map((x) =>
+        x.offer ? { ...x, offer: { ...x.offer, oneDayCity: 'Raipur' } } : x,
+      ),
+    };
+    expect(apiProduct(withCity, 'en').oneDayCity).toBe('Raipur');
+    expect(apiProduct(withCity, 'en').variants.find((x) => x.inStock)?.oneDayCity).toBe('Raipur');
+    expect(apiProduct(product, 'en').oneDayCity ?? null).toBeNull();
+  });
+
   it('apiProduct: seller and country of origin from the first variant with an offer; origin in Hindi', () => {
     const en = apiProduct(product, 'en');
     expect(en.seller).toBe('Sharma Auto Parts');

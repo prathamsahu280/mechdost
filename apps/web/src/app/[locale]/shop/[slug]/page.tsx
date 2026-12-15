@@ -38,7 +38,7 @@ import { productRating, productReviews, type RatingSummary, type SeedReview } fr
 import { routing, type Locale } from '@/i18n/routing';
 import { loadApiProductPage } from '@/lib/catalogue/product-page-load';
 import { demoCard, demoProduct } from '@/lib/catalogue/demo-source';
-import type { CardView, ProductView } from '@/lib/catalogue/view';
+import { deliveryLine, type CardView, type ProductView } from '@/lib/catalogue/view';
 import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
 import { discountPercent, formatPrice } from '@/lib/format';
 import { mrpOnly } from '@/lib/catalogue/mrp-only';
@@ -166,6 +166,7 @@ export default async function ProductPage({ params }: Props) {
   const mrp = mrpOnly(product);
   const off = price ? discountPercent(price.pricePaise, price.mrpPaise ?? undefined) : 0;
   const onRequest = product.availability === 'on_request';
+  const delivery = onRequest ? null : deliveryLine(product);
   const rows = productRows(t, product, (await getTranslations('segments'))('suitableFor'));
   // Several sizes (user 2026-11-24): the buying area is the size picker island; one size keeps the plain markup.
   const multi = product.variants.length > 1;
@@ -195,6 +196,7 @@ export default async function ProductPage({ params }: Props) {
         onRequest: t('sizeOnRequest'),
         outOfStock: t('sizeOutOfStock'),
         delivery: (days) => t('delivery', { days }),
+        deliveryOneDay: (city) => t('deliveryOneDay', { city }),
         deliveryOnOrder: (min, max) => t('deliveryOnOrder', { min, max }),
         askHref: (label) =>
           whatsappLinkFor(contact, t('askAboutMessage', { product: `${fullName} (${label})` })),
@@ -456,15 +458,14 @@ export default async function ProductPage({ params }: Props) {
                   )}
                   {availabilityLabel(t, product.availability)}
                 </li>
-                {product.onOrder ? (
+                {delivery ? (
                   <li className="flex items-center gap-2 text-ink">
                     <Truck aria-hidden="true" className="size-4 text-muted" />
-                    {t('deliveryOnOrder', { min: product.onOrder.minDays, max: product.onOrder.maxDays })}
-                  </li>
-                ) : product.leadDays !== null ? (
-                  <li className="flex items-center gap-2 text-ink">
-                    <Truck aria-hidden="true" className="size-4 text-muted" />
-                    {t('delivery', { days: product.leadDays })}
+                    {delivery.kind === 'on_order'
+                      ? t('deliveryOnOrder', { min: delivery.min, max: delivery.max })
+                      : delivery.kind === 'one_day'
+                        ? t('deliveryOneDay', { city: delivery.city })
+                        : t('delivery', { days: delivery.days })}
                   </li>
                 ) : null}
                 <li className="flex items-center gap-2 text-ink">
