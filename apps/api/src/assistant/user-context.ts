@@ -105,7 +105,11 @@ export function buildUserContext(input: {
   if (!f) {
     lines.push(
       input.channel === 'whatsapp'
-        ? 'customer: NOT REGISTERED (WhatsApp number not linked to a MechDost account; my_orders and my_service_requests return nothing; for order questions say they can register on the website to see and track orders, or type "agent"). Never say whether any other number is registered.'
+        ? `customer: NOT REGISTERED (WhatsApp number not linked to a MechDost account; my_orders and my_service_requests return nothing; ${
+            input.sales === 'paused'
+              ? 'for an order or delivery problem do not ask them to register: say you cannot see orders from this number and that typing "agent" brings a person'
+              : 'for order questions say they can register on the website to see and track orders, or type "agent"'
+          }). Never say whether any other number is registered.`
         : 'customer: guest (not signed in; my_orders and my_service_requests need sign-in)',
     );
   } else {

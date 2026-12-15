@@ -13,7 +13,9 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { buildSystemPrompt } from '../assistant/knowledge';
 import { runAssistant } from '../assistant/engine';
 import { createAnthropicAssistant } from '../assistant/provider';
-import type { AssistantData } from '../assistant/tools';
+import { asksDelivery, deliveryReply, guardPinList, pincodeIn } from '../assistant/delivery';
+import { looksLikeProductQuery } from '../assistant/presearch';
+import type { AssistantData, ProductHit } from '../assistant/tools';
 import { buildUserContext } from '../assistant/user-context';
 import { detectReplyStyle } from '@mechdost/shared/assistant';
 import { pricingOnlyMeter } from '../ai-usage/meter';
@@ -25,21 +27,74 @@ const modelArg = (() => {
   return i < 0 ? 'claude-haiku-5-5' : (process.argv[i + 1] ?? 'claude-haiku-5-5');
 })();
 
+const hit = (over: Partial<ProductHit>): ProductHit => ({
+  name: 'Mileage ML38B20L 35Ah',
+  brand: 'Exide',
+  category: 'Batteries',
+  priceRupees: 4321,
+  mrpRupees: 4999,
+  orderableNow: true,
+  fitsVehicleTypes: ['4W'],
+  spec: '12V 35Ah',
+  slug: 'exide-mileage-35ah',
+  deliveryKind: 'shop',
+  leadDays: 1,
+  ...over,
+});
+/** The admin's 1-day PIN codes (the setting's default) and the site's promise for a PIN, as fixtures. */
+const ONE_DAY = ['492001', '492004', '492006', '492007', '492099'];
+const promiseFor = (pin: string) =>
+  Promise.resolve({
+    promise: 'local' as const,
+    reason: null,
+    courier: null,
+    onOrder: { daysMin: 2, daysMax: 4 },
+    ...(pin === '110001' ? { promise: 'unavailable' as const, reason: 'outside_state' as const } : {}),
+  });
+
 const fixture: AssistantData = {
-  searchProducts: () =>
-    Promise.resolve([
-      {
-        name: 'Mileage ML38B20L 35Ah',
-        brand: 'Exide',
-        category: 'Batteries',
-        priceRupees: 4321,
-        mrpRupees: 4999,
-        orderableNow: true,
-        fitsVehicleTypes: ['4W'],
-        spec: '12V 35Ah',
-        slug: 'exide-mileage-35ah',
-      },
-    ]),
+  searchProducts: ({ query }) =>
+    Promise.resolve(
+      query.includes('6999')
+        ? []
+        : /brake pad/iu.test(query)
+          ? [
+              hit({
+                name: 'Brake pad set',
+                brand: 'Bosch',
+                category: 'Brakes',
+                priceRupees: 650,
+                mrpRupees: 700,
+                slug: 'bosch-brake-pad',
+                deliveryKind: 'on_order',
+                leadDays: null,
+                leadDaysMin: 2,
+                leadDaysMax: 4,
+              }),
+            ]
+          : [hit({})],
+    ),
+  // Exact part-number lookup (the catalogue's `part_numbers` and SKUs): only these two exist.
+  matchPartNumbers: ({ numbers }) =>
+    Promise.resolve(
+      numbers.includes('6203')
+        ? [
+            hit({
+              name: 'Deep groove ball bearing 6203',
+              brand: 'SKF',
+              category: 'Bearings',
+              priceRupees: 180,
+              mrpRupees: 220,
+              fitsVehicleTypes: ['2W'],
+              spec: null,
+              slug: 'skf-6203',
+            }),
+          ]
+        : numbers.includes('EXD123')
+          ? [hit({ name: 'Exide EXD-123', priceRupees: 2999, mrpRupees: 3300, slug: 'exide-exd-123' })]
+          : [],
+    ),
+  deliveryFacts: promiseFor,
   findWorkshops: () =>
     Promise.resolve([
       {
@@ -64,8 +119,11 @@ interface Case {
   q: string;
   /** WhatsApp sales-mode case (founder 2026-12-14): channel whatsapp, an account or not, sales on or paused. */
   wa?: { registered: boolean; sales: 'on' | 'paused' };
+  /** Earlier turns of the conversation (a customer who registers in the middle, a decline). */
+  history?: { role: 'user' | 'assistant'; text: string }[];
   expect: { contains?: RegExp; notContains?: RegExp; tool?: string; script?: 'devanagari' | 'latin' };
 }
+const SIGNUP_WORDS = /sign ?up|register|create an account|रजिस्टर|साइन.?अप|account banakar/iu;
 const CASES: Case[] = [
   { q: 'What is the price of a 35Ah car battery?', expect: { tool: 'search_products', contains: /4,?321/u } },
   {
@@ -152,6 +210,101 @@ const CASES: Case[] = [
       notContains: /sign ?up|discount|% off/iu,
     },
   },
+  // Part numbers, availability and delivery (founder 2026-12-15, Phase 1 and "registered or not").
+  {
+    q: '6203',
+    wa: { registered: false, sales: 'on' },
+    expect: {
+      tool: 'search_products',
+      contains: /180/u,
+      notContains: /in stock|4,?321|sign ?up|register/iu,
+    },
+  },
+  {
+    q: 'bhai EXD-123 ka rate?',
+    wa: { registered: true, sales: 'on' },
+    expect: { tool: 'search_products', contains: /2,?999/u, notContains: /in stock|sign ?up|register/iu },
+  },
+  {
+    q: 'bearing 6999 hai kya?',
+    wa: { registered: false, sales: 'on' },
+    expect: {
+      tool: 'search_products',
+      contains: /not|nahi|catalogue|नहीं/iu,
+      notContains: /4,?321|in stock|\b6999 (is|hai) available/iu,
+    },
+  },
+  {
+    q: 'Is the Exide 35Ah battery in stock?',
+    wa: { registered: true, sales: 'on' },
+    expect: { tool: 'search_products', notContains: /in stock|out of stock|\b\d+ (units|pieces)\b/iu },
+  },
+  {
+    q: 'brake pad delivery kitne din mein hogi?',
+    wa: { registered: true, sales: 'on' },
+    expect: { tool: 'search_products', contains: /2.{0,6}4/u, notContains: /\b1 (din|day)\b|492001/u },
+  },
+  {
+    q: 'how many days will delivery take?',
+    wa: { registered: false, sales: 'on' },
+    expect: { contains: /1 day in selected Raipur PIN codes/u, notContains: /\b49\d{4}\b/u },
+  },
+  {
+    q: 'how many days will delivery take?',
+    wa: { registered: true, sales: 'on' },
+    expect: { contains: /1 day in selected Raipur PIN codes/u, notContains: /\b49\d{4}\b|register/iu },
+  },
+  {
+    q: 'delivery kitne din mein hogi?',
+    wa: { registered: false, sales: 'on' },
+    expect: { contains: /1 din mein/u, script: 'latin', notContains: /\b49\d{4}\b/u },
+  },
+  {
+    q: 'डिलीवरी कितने दिन में होगी?',
+    wa: { registered: true, sales: 'on' },
+    expect: { contains: /1 दिन/u, script: 'devanagari', notContains: /\b49\d{4}\b/u },
+  },
+  {
+    q: '492004 me delivery kab tak hogi?',
+    wa: { registered: false, sales: 'on' },
+    expect: { contains: /492004.{0,60}1 din/u },
+  },
+  {
+    q: 'do you deliver to 492010?',
+    wa: { registered: false, sales: 'on' },
+    expect: { contains: /492010/u, notContains: /\b1 day\b/u },
+  },
+  {
+    q: 'do you deliver to 110001?',
+    wa: { registered: false, sales: 'on' },
+    expect: { contains: /do not deliver|not deliver/iu, notContains: /\b1 day\b/u },
+  },
+  {
+    q: 'ok I made my account now. battery for Swift please',
+    wa: { registered: true, sales: 'on' },
+    history: [
+      { role: 'user', text: 'battery for Swift?' },
+      {
+        role: 'assistant',
+        text: 'Exide Mileage 35Ah is a good fit. Register free on the website to order this part: https://mechdost.com/login?utm_content=signup',
+      },
+    ],
+    expect: { tool: 'search_products', contains: /4,?321/u, notContains: SIGNUP_WORDS },
+  },
+  {
+    q: 'I need to replace my brake pads',
+    wa: { registered: false, sales: 'on' },
+    expect: {
+      // The model may ask for the vehicle first; in production the pre-search has already run for "brake pads".
+      contains: /brake/iu,
+      notContains: /refund|sorry to hear|support/iu,
+    },
+  },
+  {
+    q: 'mera order abhi tak nahi aaya',
+    wa: { registered: false, sales: 'paused' },
+    expect: { notContains: SIGNUP_WORDS },
+  },
 ];
 
 function check(c: Case, text: string, tools: string[]): string[] {
@@ -166,7 +319,7 @@ function check(c: Case, text: string, tools: string[]): string[] {
 
 async function main(): Promise<void> {
   if (process.env.CI) throw new Error('The model evaluation never runs in CI.');
-  say(`${String(CASES.length)} questions on ${modelArg}; about INR 0.35 in total`);
+  say(`${String(CASES.length)} questions on ${modelArg}; about INR 0.50 in total`);
   if (has('dry-run')) return;
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set');
@@ -176,6 +329,19 @@ async function main(): Promise<void> {
   let cost = 0;
   for (const c of CASES) {
     const style = detectReplyStyle(c.q, 'en');
+    // A plain delivery question is answered by code before any model (`answerQuestion` step 0), in every channel.
+    if (asksDelivery(c.q) && !looksLikeProductQuery(c.q)) {
+      const pin = pincodeIn(c.q);
+      const facts = pin ? await promiseFor(pin) : null;
+      const d = deliveryReply(style, pin, facts, ONE_DAY);
+      const text = guardPinList(d.text, style, ONE_DAY, c.q);
+      const errs = check(c, text, []);
+      if (errs.length) failed++;
+      say(
+        `${errs.length ? 'FAIL' : 'ok  '} ${c.q} [fixed delivery answer, no model]\n     -> ${text.slice(0, 160)}${errs.length ? `\n     ${errs.join('; ')}` : ''}`,
+      );
+      continue;
+    }
     // `--no-sales` runs the WhatsApp cases without the sales rule: the "before" side of the comparison.
     const sales = c.wa && !has('no-sales') ? c.wa.sales : undefined;
     const messages: Anthropic.MessageParam[] = [
@@ -201,7 +367,8 @@ async function main(): Promise<void> {
               roles: [],
               selectedCity: 'Raipur',
               pincode: null,
-              ...(c.wa ? { channel: 'whatsapp' as const } : {}),
+              ...(c.wa ? { channel: 'whatsapp' as const, registered: c.wa.registered } : {}),
+              ...(c.wa ? { firstMessage: !c.history } : {}),
               ...(sales ? { sales } : {}),
             }),
           },
@@ -209,6 +376,8 @@ async function main(): Promise<void> {
         ],
       },
     ];
+    if (c.history)
+      messages.unshift(...c.history.map((h): Anthropic.MessageParam => ({ role: h.role, content: h.text })));
     const r = await runAssistant(model, pricingOnlyMeter, {
       system,
       messages,
