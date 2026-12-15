@@ -13,7 +13,7 @@ import {
 } from '@mechdost/shared/product-attributes';
 import { NotFoundError, ValidationError } from './errors';
 import { productVisible } from './visibility';
-import { cityIdByCode } from './settings-admin';
+import { cityIdByCode, globalPincodesSetting } from './settings-admin';
 import { activeSegmentNames } from './vehicle-segments';
 import { decodeCursor, encodeCursor, type CursorKind } from './cursor';
 import { localized } from './localized';
@@ -75,6 +75,8 @@ export interface CatalogueOffer {
   /** Delivery charge for the PIN; null without a PIN. */
   shippingPaise: number | null;
   leadDays: number | null;
+  /** The city's own name when this shop offer is 1 day in the admin's selected PIN codes (never the PINs); null or absent otherwise. */
+  oneDayCity?: string | null;
   /** `shop`: a real shop offer. `on_order` (sell on order, 2026-12-09): the admin price, no shop yet; ships after confirmation. */
   kind: OfferKind;
   /** Sell on order only: the promise "usually N–M days" (admin setting); null for a shop offer. */
@@ -711,10 +713,16 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
   const facets = query.cursor
     ? []
     : await segmentFacets(db, place, facetFilters, query.availableOnly === true, query.locale, soo);
+  const items = page.map((r) => toCard(r, query.locale, soo));
+  await markOneDay(
+    db,
+    { cityId: place.cityId, locale: query.locale },
+    items.flatMap((i) => (i.offer ? [i.offer] : [])),
+  );
   return {
     place,
     facets: { segments: facets },
-    items: page.map((r) => toCard(r, query.locale, soo)),
+    items,
     nextCursor:
       rows.length > limit && last
         ? encodeCursor({
@@ -932,6 +940,36 @@ export async function getCatalogueProduct(
   const card = toCard(p, opts.locale, soo);
   const { offer: _offer, photo: _photo, matchedSizes: _matched, ...base } = card;
   const attributeSet = attributeSetFor(p.category_slug, p.parent_category_slug);
+  const variantViews = variants.map((v) => {
+    const price = numOrNull(v.price);
+    const pack = netQuantityOf(v.pack_qty, v.pack_unit);
+    return {
+      sku: v.sku,
+      label: variantLabel(v.options),
+      options: v.options,
+      mrpPaise: numOrNull(v.mrp_paise),
+      netQuantity: pack,
+      offer:
+        price === null
+          ? null
+          : {
+              sku: v.sku,
+              pricePaise: price,
+              mrpPaise: numOrNull(v.mrp),
+              mrpExempt: v.mrp_exempt === true,
+              netQuantity: pack,
+              shippingPaise: numOrNull(v.shipping),
+              leadDays: numOrNull(v.lead_days),
+              ...offerKindFields(v.offer_kind, soo),
+              seller: localized(v.shop_name ?? '', v.shop_name_hi, opts.locale),
+            },
+    };
+  });
+  await markOneDay(
+    db,
+    { cityId: place.cityId, locale: opts.locale },
+    variantViews.flatMap((v) => (v.offer ? [v.offer] : [])),
+  );
   return {
     ...base,
     description: p.description === null ? null : localized(p.description, p.description_hi, opts.locale),
@@ -951,31 +989,7 @@ export async function getCatalogueProduct(
       const photo = photoOf(ph, opts.locale);
       return photo ? [photo] : [];
     }),
-    variants: variants.map((v) => {
-      const price = numOrNull(v.price);
-      const pack = netQuantityOf(v.pack_qty, v.pack_unit);
-      return {
-        sku: v.sku,
-        label: variantLabel(v.options),
-        options: v.options,
-        mrpPaise: numOrNull(v.mrp_paise),
-        netQuantity: pack,
-        offer:
-          price === null
-            ? null
-            : {
-                sku: v.sku,
-                pricePaise: price,
-                mrpPaise: numOrNull(v.mrp),
-                mrpExempt: v.mrp_exempt === true,
-                netQuantity: pack,
-                shippingPaise: numOrNull(v.shipping),
-                leadDays: numOrNull(v.lead_days),
-                ...offerKindFields(v.offer_kind, soo),
-                seller: localized(v.shop_name ?? '', v.shop_name_hi, opts.locale),
-              },
-      };
-    }),
+    variants: variantViews,
     place,
   };
 }
@@ -1016,4 +1030,51 @@ export async function listCatalogueCategories(db: Tx, locale: CatalogueLocale): 
     icon: r.icon,
     liveProducts: num(r.live),
   }));
+}
+
+/**
+ * "1 day in selected PIN codes" (founder 2026-12-15: "Yes, 1 day everywhere" for shop-listed parts in the selected Raipur PIN
+ * codes, said in words, never listing the PINs; parts we order in stay 2-4 days). The API decides, the web only shows a code:
+ * an offer carries `oneDayCity` (the city's own name in the reader's language) when the admin list
+ * `delivery.one_day_pincodes` is not empty AND a buyable shop listing of that very pack serves one of those PINs in 1 day
+ * (`coalesce(shop_inventory.lead_days, shop_pincodes.lead_days) = 1`, same `BUYABLE_OFFER` as the price). Read at request time,
+ * so a change of the setting or of a shop's lead time shows with the next read (the public cache is refreshed by the same
+ * writes). The PIN codes are never returned.
+ */
+export async function oneDayCity(
+  db: Tx,
+  input: { cityId: string; locale: CatalogueLocale; skus: readonly string[] },
+): Promise<{ city: string; skus: Set<string> } | null> {
+  const skus = [...new Set(input.skus)].slice(0, 200);
+  if (skus.length === 0) return null;
+  const pins = await globalPincodesSetting(db, 'delivery.one_day_pincodes');
+  if (pins.length === 0) return null;
+  const list = (xs: readonly string[]) =>
+    sql.join(
+      xs.map((x) => sql`${x}`),
+      sql`, `,
+    );
+  const rows = rowsOf<{ sku: string; city: string }>(
+    await db.execute(sql`
+      select distinct v.sku as sku, case when ${input.locale} = 'hi' then coalesce(c.name_hi, c.name) else c.name end as city
+      from product_variants v
+      join shop_inventory si on si.variant_id = v.id
+      join shops s on s.id = si.shop_id and s.city_id = ${input.cityId}
+      join cities c on c.id = s.city_id
+      join shop_pincodes sp on sp.shop_id = s.id and sp.active and sp.pincode in (${list(pins)})
+      where v.sku in (${list(skus)}) and ${BUYABLE_OFFER} and coalesce(si.lead_days, sp.lead_days) = 1`),
+  );
+  const [first] = rows;
+  return first ? { city: first.city, skus: new Set(rows.map((r) => r.sku)) } : null;
+}
+
+/** Marks the shop offers among `offers` that are 1-day in the selected PIN codes (sets `oneDayCity`). */
+async function markOneDay(
+  db: Tx,
+  input: { cityId: string; locale: CatalogueLocale },
+  offers: readonly { sku: string; kind: OfferKind; oneDayCity?: string | null }[],
+): Promise<void> {
+  const shop = offers.filter((o) => o.kind === 'shop');
+  const found = await oneDayCity(db, { ...input, skus: shop.map((o) => o.sku) });
+  for (const o of shop) o.oneDayCity = found?.skus.has(o.sku) ? found.city : null;
 }
