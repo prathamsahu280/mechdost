@@ -24,7 +24,7 @@ function templateParts(src: string, start: number): { before: string[]; end: num
   let i = start + 1;
   let text = '';
   while (i < src.length) {
-    const c = src[i];
+    const c = src.charAt(i);
     if (c === '\\') {
       text += src.slice(i, i + 2);
       i += 2;
@@ -35,7 +35,7 @@ function templateParts(src: string, start: number): { before: string[]; end: num
       text = '';
       i += 2;
       for (let depth = 1; i < src.length && depth > 0; i += 1) {
-        const d = src[i];
+        const d = src.charAt(i);
         if (d === '{') depth += 1;
         else if (d === '}') depth -= 1;
         else if (d === '`') i = templateParts(src, i).end;
@@ -57,7 +57,7 @@ function templateParts(src: string, start: number): { before: string[]; end: num
 export function glued(src: string): string[] {
   const found: string[] = [];
   for (const m of src.matchAll(/className=\{`/g)) {
-    const { before } = templateParts(src, (m.index ?? 0) + m[0].length - 1);
+    const { before } = templateParts(src, m.index + m[0].length - 1);
     for (const text of before) {
       const word = /(\S+)$/.exec(text)?.[1];
       if (word && !/\s$/.test(text)) found.push(word);

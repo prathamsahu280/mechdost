@@ -177,7 +177,6 @@ async function boot(page: Page, server: Server, opts: Boot = {}): Promise<void> 
 }
 
 const hearts = (page: Page) => page.locator('[data-slot="card-tools"] button[aria-pressed]');
-const savedLabel = /^Remove .* from your wishlist$/;
 
 /** Pictures for a human to look at (WL_SHOTS = a folder outside the repo); nothing is written when it is not set. */
 async function shot(page: Page, name: string, freezeAtMs?: number) {
@@ -219,7 +218,7 @@ async function noSideways(page: Page) {
       .slice(0, 6)
       .map(
         (el) =>
-          `${el.tagName.toLowerCase()}.${String(el.getAttribute('class') ?? '').slice(0, 60)} right=${String(Math.round(el.getBoundingClientRect().right))}`,
+          `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').slice(0, 60)} right=${String(Math.round(el.getBoundingClientRect().right))}`,
       );
   });
   expect(offenders).toEqual([]);
@@ -337,7 +336,8 @@ test.describe('wishlist page', () => {
     await expect(list(page)).toHaveCount(3);
     const order = await list(page).allInnerTexts();
     // newest first: product 2, 1, 0
-    const middle = server.items.find((i) => i.slug === 'audit-product-1')!;
+    const middle = server.items.find((i) => i.slug === 'audit-product-1');
+    if (!middle) throw new Error('the audit list has no middle item');
     const middleHeart = page.locator('[data-wl-heart="audit-product-1"]');
     await expect(middleHeart).toHaveAccessibleName(/^Remove /);
     await shot(page, 'wishlist-before');
