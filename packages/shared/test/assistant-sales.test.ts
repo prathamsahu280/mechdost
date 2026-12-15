@@ -105,6 +105,12 @@ describe('signupLink keeps its destination when the search is long (security rev
     expect(nextOf(signupLink('https://mechdost.com', 'en', '/shop?q=' + 'x'.repeat(200)))).toBe('/shop');
     expect(nextOf(signupLink('https://mechdost.com', 'hi', '/hi/shop?q=%%%'))).toBe('/hi/shop');
   });
+  it('a huge query is not scanned word by word: it goes to the shop at once', () => {
+    const huge = '/shop?q=' + encodeURIComponent('word '.repeat(5000));
+    const t0 = performance.now();
+    expect(nextOf(signupLink('https://mechdost.com', 'en', huge))).toBe('/shop');
+    expect(performance.now() - t0).toBeLessThan(25);
+  });
   it('other pages that are refused still sign up plainly', () => {
     expect(nextOf(signupLink('https://mechdost.com', 'en', '/admin'))).toBeNull();
   });
@@ -131,6 +137,23 @@ describe('upset or buying: one table (security review 2026-12-15)', () => {
     'गलत पार्ट भेजा',
     'यह खराब निकला, बदल दो',
     'मुझे गलत प्रोडक्ट मिला',
+    'I want my money back',
+    'I am not happy with this',
+    'very disappointed',
+    'bad service yaar',
+    'ghatiya part diya',
+    'order nahi pahuncha',
+    'delivery late hui, late delivery',
+    'I will go to consumer court',
+    'police mein complaint karunga',
+    'मैं नाखुश हूँ',
+    'बहुत निराश हूँ',
+    'घटिया सर्विस',
+    'खराब सर्विस है',
+    'ऑर्डर नहीं पहुँचा',
+    'पुलिस में जाऊँगा',
+    'कंज्यूमर कोर्ट जाऊँगा',
+    'पैसे वापस चाहिए',
   ];
   const BUYING_CASES = [
     'brake pad kharab ho gaya, naya chahiye',

@@ -612,6 +612,23 @@ attempt: 1|2, nearShown}` holds codes only (spec 12).
   numbers, real SKUs and part numbers still pass (seed catalogue and a table of catalogue-style codes; the production catalogue could not be queried,
   the database tool was not reachable); the sign-up link shortens a long search at a word boundary, else goes to the shop, never home.
 
+### Review round 3 (2026-12-15, second independent review of e203685b1)
+
+- **Blocker fixed: the vehicle lookup is bounded.** `findVehicle` is one cached lookup per vehicle index (every spelling of a model, with and
+  without its make, to its label), built once; a message reads at most the latest 8 customer texts, 200 characters and 40 words each, and the facts
+  are worked out once per message. Test: 1,000 vehicles and 40 hostile 300-character texts take well under 50 ms (before: 88 s).
+- **"1 day" needs the right PIN.** The customer's PIN is only a 6-digit number after the word PIN or a message that is only a PIN (a part number such
+  as 620300 is not one). A 1-day claim stands only for a PIN in the admin list and a product a shop has listed (`onOrder` false); for a PIN
+  outside the list or a product we order in it is replaced by that PIN's real answer (`pinReplacement`), else said for the selected PIN codes. The words
+  covered: 1 day, one day, ek din, एक दिन, १ दिन, next day, same day, kal tak, agle din, अगले दिन, 24 hours, tomorrow. Sentences that are not about
+  delivery (refund in 1 day, we reply within 24 hours) are never touched.
+- **Prices:** only a clear single price is reformatted (plain digits, or digits already grouped the Indian way). "₹499,599 for both" and "6203 RS 10" are left alone.
+- **Personal-id patterns and real codes:** tokens that look like a PAN, IFSC, long digit run or grouped digits ("EXIDE1234A", "TATA0GREEN1",
+  "EXD1234567890", the tyre code "928-405-70-20") are first offered to the catalogue's exact lookup (`confirmedCodes`, at most three); a real code is a
+  part. A phone number on its own, an e-mail and a UPI id are never offered. What the catalogue does not know stays stripped.
+- **More upset phrases** are trouble: money back, not happy, disappointed, bad service, ghatiya, nahi pahuncha, late delivery, consumer court, police and the Hindi forms.
+- **A cut-off reply** is trimmed to its last whole sentence on every path (`finalizeOutgoing`); `fitShopSearch` has a length guard (a huge query goes to the shop at once).
+
 ## Photo lookup on WhatsApp (2026-12-14, founder: "build it and switch it on and remind me to test it once its done")
 
 A customer sends a photo of a part or its label on WhatsApp; the assistant reads the printed brand and number, looks it up

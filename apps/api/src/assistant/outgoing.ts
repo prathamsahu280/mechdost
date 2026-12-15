@@ -22,6 +22,10 @@ export interface OutgoingContext {
   /** Everything the customer wrote in this conversation window (the PINs they gave are theirs to see repeated). */
   customerText: string;
   registered: boolean;
+  /** The PIN's real answer (`deliveryReply`) when the customer's PIN is outside the 1-day list or the product is one we order in. */
+  pinReplacement?: string | null;
+  /** A product shown or named is one we order in (sell on order): 1 day is never true for it. */
+  onOrder?: boolean;
   /** The PIN of the customer's saved address (registered numbers): then "1 day" may be the offer's own time. */
   savedPin?: string | null;
   /** The reply carries real products (cards or a list), so a "found" line is true. */
@@ -76,7 +80,8 @@ const t = (style: ReplyStyle, key: 'srv_wa_guard_empty'): string =>
 
 const splitSentences = (line: string): string[] => line.split(/(?<=[.!?।])\s+/u);
 
-export type OutgoingFix = 'pin_list' | 'denial' | 'stock' | 'invite' | 'empty' | 'one_day' | 'price';
+export type OutgoingFix =
+  'pin_list' | 'denial' | 'stock' | 'invite' | 'empty' | 'one_day' | 'price' | 'cut_off';
 
 const IN_WORDS = {
   en: ' in selected Raipur PIN codes',
@@ -85,43 +90,94 @@ const IN_WORDS = {
 } as const;
 const WORDS_MARK = /selected Raipur PIN|chune hue Raipur|चुने हुए रायपुर/iu;
 
-/**
- * With no PIN known, a 1-day promise is only true in the selected Raipur PIN codes: the sentence says so in words. Only a
- * sentence about delivery is touched; one that already says it is left as it is.
- */
+const NOT_ABOUT_DELIVERY =
+  /refund|replac|return|claim|support|reply|replies|respond|answer|warranty|cancel|rifund|वापस|बदल|वारंटी/iu;
+const DELIVERY_EN = /deliver|ship|reach|arriv|dispatch/iu;
+const DELIVERY_HINGLISH = /delivery|pahunch|aayega|aaega|milegi|mil jayegi|ho jayegi|hogi|hoga/iu;
+const DELIVERY_HI = /डिलीवरी|पहुँच|पहुंच|मिलेगा|मिलेगी|होगी/u;
+/** The words that promise "next day" in English, Hinglish and Hindi (Devanagari digits too). */
+const PROMISE_EN =
+  /\b(?:(?:in|within|by)\s+)?(?:about\s+)?(?:(?:1|one)[- ]day|(?:next|same)[- ]day|(?:24|twenty[- ]four)\s+hours?|tomorrow)\b(?:\s+delivery)?/giu;
+const PROMISE_HINGLISH =
+  /\b(?:(?:1|ek)\s+din\b(?:\s+(?:mein|me|ki))?(?:\s+(?:delivery|hogi|hoga))?|kal\s+tak|agle\s+din|ek\s+din\s+mein)(?=[\s.,!?]|$)/giu;
+const PROMISE_HI =
+  /(?<![\d०-९])(?:(?:1|१|एक)\s+दिन(?:\s+(?:में|की))?(?:\s+(?:डिलीवरी|होगी))?|अगले\s+दिन|कल\s+तक|(?:24|२४)\s+घंटे)/gu;
+
+/** The sentence promises delivery in a day (about delivery, not a refund or a reply time). */
+function oneDayClaim(sentence: string): boolean {
+  if (NOT_ABOUT_DELIVERY.test(sentence)) return false;
+  const test = (re: RegExp) => new RegExp(re.source, re.flags.replace('g', '')).test(sentence);
+  return (
+    (DELIVERY_EN.test(sentence) && test(PROMISE_EN)) ||
+    (DELIVERY_HINGLISH.test(sentence) && test(PROMISE_HINGLISH)) ||
+    (DELIVERY_HI.test(sentence) && test(PROMISE_HI))
+  );
+}
+
+/** Whether any sentence of the text promises delivery in a day (used to decide if a PIN's real answer is needed). */
+export function hasOneDayClaim(text: string): boolean {
+  return text
+    .split('\n')
+    .some((line) => splitSentences(line).some((s) => oneDayClaim(s) && !WORDS_MARK.test(s)));
+}
+
+/** With no PIN known (or none in the list), the promise is said for the selected Raipur PIN codes, in words. */
 function qualifyOneDay(sentence: string): string {
-  if (WORDS_MARK.test(sentence)) return sentence;
+  if (WORDS_MARK.test(sentence) || !oneDayClaim(sentence)) return sentence;
   let out = sentence;
-  if (/deliver|ship|reach|arriv/iu.test(out))
-    out = out.replace(
-      /\b(?:(?:in|within)\s+)?(?:about\s+)?(?:1|one)[- ]day\b(?:\s+delivery)?/giu,
-      (m) => `${m}${IN_WORDS.en}`,
-    );
-  if (/delivery|pahunch|aayega|milegi|hogi/iu.test(out) && !WORDS_MARK.test(out))
-    out = out.replace(
-      /\b1\s+din(?:\s+(?:mein|me|ki))?(?:\s+(?:delivery|hogi|hoga))?(?=[\s.,!?]|$)/giu,
-      (m) => `${m}${IN_WORDS.hinglish}`,
-    );
-  if (/डिलीवरी|पहुँच|पहुंच/u.test(out) && !WORDS_MARK.test(out))
-    out = out.replace(
-      /(?<![\d०-९])1\s+दिन(?:\s+(?:में|की))?(?:\s+(?:डिलीवरी|होगी))?/gu,
-      (m) => `${m}${IN_WORDS.hi}`,
-    );
+  if (DELIVERY_EN.test(out)) out = out.replace(PROMISE_EN, (m) => `${m}${IN_WORDS.en}`);
+  if (DELIVERY_HINGLISH.test(out) && !WORDS_MARK.test(out))
+    out = out.replace(PROMISE_HINGLISH, (m) => `${m}${IN_WORDS.hinglish}`);
+  if (DELIVERY_HI.test(out) && !WORDS_MARK.test(out))
+    out = out.replace(PROMISE_HI, (m) => `${m}${IN_WORDS.hi}`);
   return out;
 }
 
-const RUPEE = /(?:₹\s?|\bRs(?:\.\s*|\s+)|\bINR\s+)(\d+(?:,\d{2,3})*)(\.\d{1,2})?/giu;
-/** Prices in the Indian format with the rupee sign: ₹4,321, ₹1,00,000. */
+/** The PIN the customer really gave: after the word PIN, or a message that is only a PIN; never any other six-digit number. */
+export function customerPin(text: string): string | null {
+  const t = ascii(text);
+  let pin: string | null = null;
+  for (const m of t.matchAll(
+    /(?:pin\s?code|pincode|\bpin\b|पिन\s?कोड|पिनकोड|पिन)(?:\s+(?:is|hai|number|no\.?|नंबर|है))?\s*[:\-]?\s*([1-9]\d{5})(?!\d)/giu,
+  ))
+    pin = m[1] ?? pin;
+  for (const line of t.split('\n')) {
+    const only = /^\s*([1-9]\d{5})\s*$/u.exec(line);
+    if (only) pin = only[1] ?? pin;
+  }
+  return pin;
+}
+
+const RUPEE =
+  /(?:(?<![A-Za-z0-9]|\d\s)(?:Rs(?:\.\s*|\s+)|INR\s+)|₹\s?)(\d+(?:,\d+)*)(\.\d{1,2})?(?![A-Za-z0-9])/giu;
+/** A comma-grouped number is one price only when its grouping is already the Indian one (4,321 · 12,500 · 1,23,456). */
+const INDIAN_GROUPED = /^\d{1,2}(?:,\d{2})*,\d{3}$/u;
+/**
+ * Prices in the Indian format with the rupee sign: ₹4,321, ₹1,00,000. Only a number that is clearly one price is changed:
+ * plain digits, or digits already grouped the Indian way. "₹499,599 for both" (two prices) and "6203 RS 10" are left alone.
+ */
 function indianPrices(sentence: string): string {
   return sentence.replace(RUPEE, (m, whole: string, frac: string | undefined) => {
+    if (whole.includes(',') && !INDIAN_GROUPED.test(whole)) return m;
+    if (whole.endsWith(',') || whole.includes(',,')) return m;
     const n = Number(whole.replaceAll(',', ''));
     return Number.isSafeInteger(n) ? `₹${n.toLocaleString('en-IN')}${frac ?? ''}` : m;
   });
 }
 
+/** A prose line that stops mid-sentence is cut to its last whole sentence (never a card line or a short one). */
+function trimCutOff(line: string): string {
+  const t = line.trimEnd();
+  if (t.length < 60 || !/[\p{L}\p{M}]$/u.test(t)) return line;
+  const m = /^([\s\S]*[.!?।])\s+[^.!?।]*$/u.exec(t);
+  return m?.[1] ?? line;
+}
+
 export function finalizeOutgoing(text: string, ctx: OutgoingContext): { text: string; fixes: OutgoingFix[] } {
   const fixes = new Set<OutgoingFix>();
-  const pinKnown = pinsIn(ctx.customerText).length > 0 || Boolean(ctx.savedPin);
+  const pin = customerPin(ctx.customerText) ?? ctx.savedPin ?? null;
+  const inList = pin !== null && ctx.oneDayPins.includes(pin);
+  let replacementUsed = false;
   const listed = listedPins(text, ctx.oneDayPins, ctx.customerText);
   const mine = new Set(pinsIn(ctx.customerText));
   const drop = (sentence: string, hasLink: boolean): boolean => {
@@ -162,16 +218,25 @@ export function finalizeOutgoing(text: string, ctx: OutgoingContext): { text: st
     // Prices first, on the whole line ("Rs. 450" holds a full stop), then each sentence is checked and said.
     const priced = indianPrices(line);
     if (priced !== line) fixes.add('price');
-    kept.push(
-      splitSentences(priced)
-        .filter((s) => s.trim() === '' || !drop(s, false))
-        .map((s) => {
-          const said = pinKnown ? s : qualifyOneDay(s);
-          if (said !== s) fixes.add('one_day');
-          return said;
-        })
-        .join(' '),
-    );
+    const sentences = splitSentences(priced)
+      .filter((s) => s.trim() === '' || !drop(s, false))
+      .flatMap((s) => {
+        if (!oneDayClaim(s) || WORDS_MARK.test(s)) return [s];
+        // A 1-day claim stands only for a PIN in the list and a product a shop has listed; otherwise it is the PIN's own answer
+        // when we have it (once), else said for the selected PIN codes.
+        if (pin !== null && inList && !ctx.onOrder) return [s];
+        fixes.add('one_day');
+        if (pin !== null && ctx.pinReplacement) {
+          if (replacementUsed) return [];
+          replacementUsed = true;
+          return [ctx.pinReplacement];
+        }
+        return [qualifyOneDay(s)];
+      })
+      .join(' ');
+    const trimmed = trimCutOff(sentences);
+    if (trimmed !== sentences) fixes.add('cut_off');
+    kept.push(trimmed);
   }
   const tidy = (parts: string[]) =>
     parts

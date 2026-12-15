@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { partNumberCandidates, stripPersonalIds } from '../src/assistant/part-numbers';
+import { partNumberCandidates, personalIdTokens, stripPersonalIds } from '../src/assistant/part-numbers';
 
 const nums = (t: string) => partNumberCandidates(t).numbers;
 
@@ -129,5 +129,31 @@ describe('real part numbers and SKUs are never blocked by the personal-id patter
     'GP-1234',
   ])('catalogue-style code %s still passes', (code) => {
     expect(stripPersonalIds(code).trim()).toBe(code);
+  });
+});
+
+describe('codes that look like a personal id are offered to the catalogue first (review 2026-12-15)', () => {
+  it.each([
+    ['EXIDE1234A price', 'EXIDE1234A'],
+    ['TATA0GREEN1 battery', 'TATA0GREEN1'],
+    ['EXD1234567890', 'EXD1234567890'],
+    ['tyre 928-405-70-20', '928-405-70-20'],
+  ])('"%s" gives the token %s to look up exactly', (text, token) => {
+    expect(personalIdTokens(text)).toContain(token);
+  });
+  it('is still stripped when it is not a catalogue code', () => {
+    expect(partNumberCandidates('EXIDE1234A').numbers).toEqual([]);
+  });
+  it('a phone number on its own is never offered, nor an e-mail, nor a UPI id', () => {
+    expect(personalIdTokens('9876543210')).toEqual([]);
+    expect(personalIdTokens('call +91 98765 43210')).toEqual([]);
+    expect(personalIdTokens('rahul@gmail.com')).toEqual([]);
+    expect(personalIdTokens('rahul1234@okaxis')).toEqual([]);
+    expect(personalIdTokens('hello there')).toEqual([]);
+  });
+  it('at most three tokens, so a message cannot make many lookups', () => {
+    expect(
+      personalIdTokens('ABCDE1234F ABCDE1235F ABCDE1236F ABCDE1237F ABCDE1238F').length,
+    ).toBeLessThanOrEqual(3);
   });
 });

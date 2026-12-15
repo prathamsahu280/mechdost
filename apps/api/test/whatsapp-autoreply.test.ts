@@ -96,6 +96,11 @@ const hit = (slug: string, name: string, priceRupees: number | null, brand = 'Ex
 });
 
 class FakeData implements AssistantData {
+  /** Catalogue products by exact code (compact upper-case), for `matchPartNumbers`. */
+  byCode: Record<string, ReturnType<typeof hit>> = {};
+  matchPartNumbers(q: { numbers: string[] }) {
+    return Promise.resolve(q.numbers.flatMap((n) => (this.byCode[n] ? [this.byCode[n]] : [])));
+  }
   vehicles: VehicleIndexItem[] = [];
   vehicleIndex() {
     return Promise.resolve(this.vehicles);
@@ -1882,5 +1887,37 @@ describe('a code that only a different product answers is shown as "may fit", ne
     await x.deliver(phone(), { text: '40B20L battery' });
     await x.tick();
     expect(x.sent[0]!.body).not.toContain('More options on the website');
+  });
+
+  it('a PIN outside the 1-day list: the model "1 day delivery" gives way to that PIN real answer', async () => {
+    const x = await setup({
+      script: [{ text: 'It is available to order with 1 day delivery. Which car model is it for?' }],
+    });
+    x.data.hits = [hit('exide-mileage-mlm42', 'Mileage MLM42', 4321)];
+    await on(x);
+    await x.deliver(phone(), { text: 'exide battery for swift, my pin is 492010' });
+    await x.tick();
+    const body = x.sent[0]!.body;
+    expect(body).toContain('We deliver to 492010');
+    expect(body).not.toContain('1 day delivery');
+    expect(x.data.deliveryCalls).toContain('492010');
+  });
+
+  it('a tyre code that looks like a phone number is a part when the catalogue has it', async () => {
+    const x = await setup({ script: [{ text: 'Here it is. Which vehicle is it for?' }] });
+    x.data.byCode['9284057020'] = hit('mrf-928-405', 'MRF 928-405-70-20', 5200);
+    await on(x);
+    await x.deliver(phone(), { text: 'tyre 928-405-70-20 rate' });
+    await x.tick();
+    expect(JSON.stringify(x.sent[0]!.extra) + x.sent[0]!.body).toContain('mrf-928-405');
+  });
+
+  it('a phone number alone is never looked up as a part', async () => {
+    const x = await setup();
+    x.data.byCode['9876543210'] = hit('some-part', 'Some part', 100);
+    await on(x);
+    await x.deliver(phone(), { text: 'call me on 9876543210 about my order' });
+    await x.tick();
+    expect(JSON.stringify(x.sent[0]!.extra ?? '') + x.sent[0]!.body).not.toContain('some-part');
   });
 });

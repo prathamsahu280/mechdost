@@ -15,7 +15,7 @@ const DECLINE =
 
 /** A complaint, anger or an order / delivery / money problem: a support matter, never a sales moment. */
 const TROUBLE =
-  /\b(refund\w*|complain\w*|angry|worst|terrible|useless|fraud\w*|scam\w*|cheat\w*|pathetic|disgusting|harass\w*|not (yet )?(delivered|received|arrived)|didn'?t (get|receive)|did not (get|receive)|still waiting|delay(ed)?|damaged?|faulty|defective|wrong (part|item|product|size|one)|dead on arrival|(?:tuta|toota|tooti|tuti|phata)\s+(?:hua|hui)|cancel\w*|where is my|my order|my booking|order status|shikayat|bakwas|bekar|dhokha|dhoka|wapas|mera order|meri booking|abhi tak (nahi|nhi)|nahi mila|nahi aaya)\b|शिकायत|रिफंड|रिफ़ंड|धोखा|बकवास|बेकार|पैसे वापस|नाराज़|नाराज|देरी|मेरा ऑर्डर|नहीं मिला|नहीं आया|कैंसल/iu;
+  /\b(refund\w*|complain\w*|angry|worst|terrible|useless|fraud\w*|scam\w*|cheat\w*|pathetic|disgusting|harass\w*|not (yet )?(delivered|received|arrived)|didn'?t (get|receive)|did not (get|receive)|still waiting|delay(ed)?|damaged?|faulty|defective|wrong (part|item|product|size|one)|dead on arrival|money back|not happy|disappointed|bad service|ghatiya|na?hi(?:n)?\s+pahunch\w*|late delivery|delivery late|consumer court|police|(?:tuta|toota|tooti|tuti|phata)\s+(?:hua|hui)|cancel\w*|where is my|my order|my booking|order status|shikayat|bakwas|bekar|dhokha|dhoka|wapas|mera order|meri booking|abhi tak (nahi|nhi)|nahi mila|nahi aaya)\b|नाखुश|निराश|घटिया|(?:खराब|ख़राब)\s+सर्विस|नहीं\s+पहुँच\w*|नहीं\s+पहुंच\w*|उपभोक्ता|कंज्यूमर|पुलिस|शिकायत|रिफंड|रिफ़ंड|धोखा|बकवास|बेकार|पैसे वापस|नाराज़|नाराज|देरी|मेरा ऑर्डर|नहीं मिला|नहीं आया|कैंसल/iu;
 
 /**
  * Words a buyer uses too ("I need to replace my brake pads", "battery kharab ho gayi, nayi batao", founder 2026-12-15):
@@ -77,11 +77,14 @@ function fitShopSearch(next: string): string {
   const m = /^((?:\/hi)?\/shop)\?q=(.*)$/su.exec(next);
   if (!m) return next;
   const [, base = '/shop', raw = ''] = m;
+  // A huge query is not scanned word by word (it would cost time for nothing): it goes to the shop at once.
+  if (raw.length > 400) return base;
   let words: string[];
   try {
     words = decodeURIComponent(raw)
       .split(/\s+/u)
-      .filter((w) => w !== '');
+      .filter((w) => w !== '')
+      .slice(0, 30);
   } catch {
     return base;
   }

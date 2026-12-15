@@ -150,8 +150,13 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
   };
 
   // What the last outgoing check needs (`outgoing.ts`); filled in as the reply is built.
-  const outgoing: Pick<OutgoingContext, 'customerText' | 'hasProducts' | 'unmatched' | 'savedPin'> = {
+  const outgoing: Pick<
+    OutgoingContext,
+    'customerText' | 'hasProducts' | 'unmatched' | 'savedPin' | 'pinReplacement' | 'onOrder'
+  > = {
     savedPin: null,
+    pinReplacement: null,
+    onOrder: false,
     customerText: job.question ?? '',
     hasProducts: false,
     unmatched: null,
@@ -475,6 +480,8 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     let out = buildWhatsAppReply(r, style, deps.siteOrigin);
     // A part nobody could match (founder 2026-12-15): the reply, then the website link (its search has results), then the
     // sign-up line when it may go, with that same page as its `next`. A second miss: the link and the way to a person.
+    outgoing.pinReplacement = r.pinReplacement ?? null;
+    outgoing.onOrder = r.onOrder ?? false;
     outgoing.hasProducts = productListRows(r.cards).length > 0 || r.cards.length > 0;
     if (r.unmatched) {
       const u = r.unmatched;

@@ -7238,3 +7238,7 @@ Founder, 2026-12-12: "ok so we need to add a per order saving aswell that would 
 ## 2026-12-15 - Assistant review round 2 (lead and security review)
 
 - Facts the customer already gave are kept in code and never asked again; the fixed questions come from what is missing, and the vehicle is recognised from the catalogue's own vehicle data. The honesty guard cuts only the offending sentence. With no PIN known, "1 day" is always said as "in selected Raipur PIN codes" (enforced in `finalizeOutgoing`). Prices are always `₹4,321`. The reply language follows the customer's original words and the thread. An oil grade, tyre size or battery size is searched and shown, then one question. Upset customers get no pitch or invite; buyers still do. PAN, IFSC, licence and glued phones are personal ids. A long sign-up search is shortened, never lost.
+
+## 2026-12-15 - Assistant review round 3 (second independent review)
+
+- The vehicle lookup is a cached index with bounded input (a sender cannot stall the worker). A "1 day" claim needs the customer's real PIN in the admin list and a shop-listed product, else it is replaced by that PIN's real answer or said for the selected PIN codes (more phrasings, Devanagari digits). Prices are rewritten only when clearly one price. Codes that look like a personal id are checked against the catalogue first. More upset phrases are trouble. A reply that stops mid-sentence is trimmed to its last whole sentence.

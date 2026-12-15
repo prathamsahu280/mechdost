@@ -22,6 +22,7 @@ import { paiseToMicro, type AssistantRuntime } from './runtime';
 import {
   cardSubtitle,
   productCardTitle,
+  confirmedCodes,
   runTool,
   type AssistantData,
   type ProductHit,
@@ -30,6 +31,7 @@ import {
 import { asksDelivery, deliveryReply, pincodeIn, type DeliveryKind } from './delivery';
 import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
 import { nextQuestion, threadFacts, type ThreadFacts } from './thread-facts';
+import { customerPin, hasOneDayClaim } from './outgoing';
 import { partNumberCandidates } from './part-numbers';
 import {
   admitsMiss,
@@ -128,6 +130,10 @@ export interface AnswerResult {
     /** How the honesty guard treated the model's words: kept, trimmed (one sentence cut), asked (the question added), replaced (all). */
     guardMode: 'kept' | 'trimmed' | 'asked' | 'replaced';
   };
+  /** A product shown is one we order in (sell on order). */
+  onOrder?: boolean;
+  /** The customer's PIN real delivery answer, when a "1 day" in the words must give way to it. */
+  pinReplacement?: string | null;
   /** Set when the reply is the fixed delivery answer (`delivery.ts`): which one. The sign-up invite's reason follows it. */
   delivery?: DeliveryKind;
 }
@@ -410,7 +416,13 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     // The query is the message's product words, not the whole sentence (founder 2026-12-08: "just tell me how i can
     // get hp lubricants" matched nothing, because the catalogue search needs every word).
     // A part number or SKU in the message goes to the search as written (it is matched exactly first).
-    const productQuery = whatsapp ? productQueryOf(last, input.turns) : null;
+    const initialQuery = whatsapp ? productQueryOf(last, input.turns) : null;
+    // A code that looks like a personal id ("EXIDE1234A", a grouped tyre code) is a part when the catalogue knows it.
+    const confirmed =
+      whatsapp &&
+      initialQuery === null &&
+      (await confirmedCodes(deps.data, last, ctx).catch(() => [])).length > 0;
+    const productQuery = confirmed ? last.slice(0, 120) : initialQuery;
     const pre = productQuery
       ? await withDeadline(2_500, 'assistant_presearch', () =>
           runTool(deps.data, 'search_products', { query: productQuery }, ctx),
@@ -649,10 +661,29 @@ catalogue already searched for this message (search_products result; call search
       page && productQuery !== null && cards.length === 0
         ? categoryLink(categoryOfSearch(productQuery), style, path)
         : null;
+    // The customer's own PIN (or saved one) outside the 1-day list, or a product we order in: a "1 day" in the words is replaced by
+    // that PIN's real answer by the last outgoing check.
+    const onOrder = r.onOrder || (pre?.onOrder ?? false);
+    const knownPin = customerPin(userTexts.join('\n')) ?? facts?.pincode ?? input.pincode ?? null;
+    const oneDayList = (await runtime.settings()).oneDayPincodes;
+    const pinReplacement =
+      knownPin !== null &&
+      (!oneDayList.includes(knownPin) || onOrder) &&
+      hasOneDayClaim(reply) &&
+      deps.data.deliveryFacts
+        ? deliveryReply(
+            style,
+            knownPin,
+            await deps.data.deliveryFacts(knownPin).catch(() => null),
+            oneDayList,
+          ).text
+        : null;
     return {
       ...base,
       id,
       model: r.model,
+      onOrder,
+      pinReplacement,
       kind: page || missed ? 'answer' : 'handoff',
       // On WhatsApp a support mention inside a real answer is not a hand-off (live 2026-12-07: it paused the AI on
       // the number for 12 hours after a good product answer); only no answer or the model's explicit mark is.

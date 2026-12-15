@@ -125,6 +125,8 @@ export function assistantRoutes(deps: AppDeps, cache: SessionCache, runtime: Ass
         customerText: body.messages.map((m) => m.text).join('\n'),
         registered: userId !== null,
         savedPin: body.pincode ?? null,
+        pinReplacement: r.pinReplacement ?? null,
+        onOrder: r.onOrder ?? false,
         hasProducts: r.cards.length > 0,
         unmatched: null,
       }).text;

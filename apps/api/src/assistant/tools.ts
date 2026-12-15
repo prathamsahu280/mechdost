@@ -2,7 +2,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import type { AssistantDeliveryFacts } from '@mechdost/db/repo';
 import type { AssistantCard, AssistantTool } from '@mechdost/shared/assistant';
 import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
-import { partNumberCandidates } from './part-numbers';
+import { partNumberCandidates, personalIdTokens } from './part-numbers';
 import { hitBrandSlug, namedBrands } from './search-words';
 
 /**
@@ -27,6 +27,26 @@ export function productCardTitle(brand: string, name: string): string {
   const starts =
     name.toLowerCase().startsWith(`${brand.toLowerCase()} `) || name.toLowerCase() === brand.toLowerCase();
   return (starts || brand === '' ? name : `${brand} ${name}`).slice(0, 120);
+}
+
+/**
+ * Catalogue products whose exact part number or SKU is a token that looks like a personal id ("EXIDE1234A", a 10-digit
+ * grouped tyre code): the catalogue is asked first, so a real code is a part; what it does not know stays stripped. A phone
+ * number on its own is never looked up.
+ */
+export async function confirmedCodes(
+  store: AssistantData,
+  text: string,
+  ctx: { locale: 'en' | 'hi'; pincode: string | null },
+): Promise<ProductHit[]> {
+  const tokens = personalIdTokens(text);
+  if (tokens.length === 0 || !store.matchPartNumbers) return [];
+  return store.matchPartNumbers({
+    numbers: tokens.map((t) => t.toUpperCase().replace(/[^A-Z0-9]/gu, '')),
+    skus: tokens.map((t) => t.toUpperCase()),
+    locale: ctx.locale,
+    pincode: ctx.pincode,
+  });
 }
 
 export const POLICY_TOPICS = ['returns', 'delivery', 'service', 'privacy', 'terms'] as const;
@@ -225,6 +245,8 @@ export interface ToolOutcome {
   cards: AssistantCard[];
   /** Live data was read (prices, stock, the person's orders): this answer is never learned as a fixed FAQ. */
   liveData: boolean;
+  /** `search_products` only: a product shown is one we order in (sell on order), for which 1 day is never true. */
+  onOrder?: boolean;
   /** `search_products` only: the products came from the exact part number or SKU lookup, not from words. */
   exact?: boolean;
 }
@@ -268,7 +290,7 @@ export async function runTool(
       // A part number or SKU anywhere in the words ("bhai EXD-123 ka rate?", "6203") is matched exactly first; no match
       // there goes on to the normal word search.
       const part = partNumberCandidates(query);
-      const exact =
+      const byNumber =
         part.numbers.length > 0 && store.matchPartNumbers
           ? await store.matchPartNumbers({
               numbers: part.numbers,
@@ -277,6 +299,9 @@ export async function runTool(
               pincode: ctx.pincode,
             })
           : [];
+      // A token that looks like a personal id is asked of the catalogue before it is dropped.
+      const byCode = await confirmedCodes(store, query, ctx);
+      const exact = [...byNumber, ...byCode.filter((h) => !byNumber.some((n) => n.slug === h.slug))];
       const found =
         exact.length > 0
           ? exact
@@ -333,6 +358,7 @@ export async function runTool(
         })),
         liveData: true,
         exact: exact.length > 0,
+        onOrder: hits.some((h) => h.deliveryKind === 'on_order'),
       };
     }
     case 'find_workshops': {

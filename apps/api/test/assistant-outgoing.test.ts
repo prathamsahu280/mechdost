@@ -200,3 +200,123 @@ describe('prices always in Indian format with the rupee sign', () => {
     expect(price(t)).toBe(t);
   });
 });
+
+describe("the 1-day promise needs the customer's real PIN in the list and a shop-listed product (review 2026-12-15)", () => {
+  const claim = 'It is available to order with 1 day delivery.';
+  const run = (text: string, over: Partial<OutgoingContext> = {}) =>
+    finalizeOutgoing(
+      text,
+      ctx({ hasProducts: true, unmatched: null, customerText: 'battery for swift', ...over }),
+    );
+  const outside =
+    'We deliver to 492010. The time depends on the part: the product page shows the exact days before you order.';
+
+  it('a number that is not a PIN does not make the PIN known', () => {
+    expect(run(claim, { customerText: 'bearing part number 620300' }).text).toContain(
+      'in selected Raipur PIN codes',
+    );
+    expect(run(claim, { customerText: 'bearing 620300' }).text).toContain('in selected Raipur PIN codes');
+    expect(run(claim, { customerText: '620300' }).text).toContain('1 day delivery');
+  });
+  it('a PIN in the list and a shop product: the model words stand', () => {
+    expect(run(claim, { customerText: 'my pin 492001' }).text).toBe(claim);
+    expect(run(claim, { customerText: 'my pin is 492001' }).text).toBe(claim);
+    expect(run(claim, { customerText: 'mera pincode hai 492001' }).text).toBe(claim);
+    expect(run(claim, { customerText: 'पिन कोड 492001' }).text).toBe(claim);
+    expect(run(claim, { savedPin: '492004' }).text).toBe(claim);
+  });
+  it('a PIN outside the list: the claim is replaced by that PIN real answer', () => {
+    const r = run(`Great. ${claim} Which model?`, { customerText: 'pin 492010', pinReplacement: outside });
+    expect(r.text).toBe(`Great. ${outside} Which model?`);
+    expect(r.fixes).toContain('one_day');
+    expect(run(claim, { savedPin: '492010', pinReplacement: outside }).text).toBe(outside);
+  });
+  it('a PIN in the list but a product we order in: replaced too', () => {
+    const r = run(claim, {
+      customerText: 'pin 492001',
+      onOrder: true,
+      pinReplacement: 'Yes, 1 day for listed parts; other parts 2-4 days.',
+    });
+    expect(r.text).toBe('Yes, 1 day for listed parts; other parts 2-4 days.');
+  });
+  it('without a replacement the claim is qualified, never left bare', () => {
+    expect(run(claim, { customerText: 'pin 492010' }).text).toContain('in selected Raipur PIN codes');
+  });
+  it.each([
+    ['en', 'Delivery is next day.', 'next day'],
+    ['en', 'We offer same-day delivery.', 'same-day'],
+    ['en', 'It reaches you in 24 hours.', '24 hours'],
+    ['en', 'Delivery tomorrow.', 'tomorrow'],
+    ['hinglish', 'Delivery ek din mein hogi.', 'ek din'],
+    ['hinglish', 'Delivery kal tak ho jayegi.', 'kal tak'],
+    ['hinglish', 'Delivery agle din milegi.', 'agle din'],
+    ['hi', 'डिलीवरी एक दिन में होगी।', 'एक दिन'],
+    ['hi', 'डिलीवरी १ दिन में होगी।', '१ दिन'],
+    ['hi', 'डिलीवरी अगले दिन होगी।', 'अगले दिन'],
+  ] as const)('%s: "%s" is a 1-day claim and is said for the selected PIN codes', (style, text, _phrase) => {
+    const r = run(text, { style });
+    expect(r.fixes).toContain('one_day');
+    expect(r.text).toMatch(/selected Raipur PIN codes|chune hue Raipur|चुने हुए रायपुर/u);
+  });
+  it.each([
+    'Refund in 1 day.',
+    'We reply within 24 hours.',
+    'Refund within 24 hours of delivery.',
+    'Support answers next day.',
+    'Replacement in 1 day after we check it.',
+  ])('not about delivery: "%s" is untouched', (text) => {
+    expect(run(text).text).toBe(text);
+  });
+});
+
+describe('prices are reformatted only when clearly one price', () => {
+  const price = (text: string) => finalizeOutgoing(text, ctx({ hasProducts: true, unmatched: null })).text;
+  it.each([
+    ['₹499,599 for both', '₹499,599 for both'],
+    ['Rs 499,599 for the pair', 'Rs 499,599 for the pair'],
+    ['6203 RS 10', '6203 RS 10'],
+    ['bearing 6203 Rs 10 each', 'bearing 6203 Rs 10 each'],
+    ['Rs 10W-30 oil', 'Rs 10W-30 oil'],
+    ['It is Rs 4321.', 'It is ₹4,321.'],
+    ['₹1,23,456 total', '₹1,23,456 total'],
+    ['₹4,321 and ₹4999', '₹4,321 and ₹4,999'],
+  ])('%s', (text, expected) => {
+    expect(price(text)).toBe(expected);
+  });
+});
+
+describe('a reply that stops mid-sentence is cut to its last full sentence, on every path', () => {
+  it('prose that stops: the last whole sentence stays', () => {
+    const t =
+      'I could not find that exact one yet, so I cannot confirm it for your Swift. You can browse the full range on the website for Swift parts, and the part can be checked there by vehicle. All products';
+    expect(finalizeOutgoing(t, ctx({ hasProducts: true, unmatched: null })).text).toBe(
+      'I could not find that exact one yet, so I cannot confirm it for your Swift. You can browse the full range on the website for Swift parts, and the part can be checked there by vehicle.',
+    );
+  });
+  it('keeps the link lines after it', () => {
+    const t =
+      'Which vehicle and model is it for? The parts may fit your Swift and you can check the details on the product page and all\n\nMore options: https://mechdost.com/shop';
+    const out = finalizeOutgoing(t, ctx({ hasProducts: true, unmatched: null })).text;
+    expect(out).toBe('Which vehicle and model is it for?\n\nMore options: https://mechdost.com/shop');
+  });
+  it.each([
+    '*Exide Mileage 35Ah*',
+    '🚚 Delivery in about 2 days',
+    'Price ₹4,321',
+    'Hello Asha',
+    '₹385 · 1 L · 10W-30',
+  ])('a short or card line is never cut: %s', (t) => {
+    expect(finalizeOutgoing(t, ctx({ hasProducts: true, unmatched: null })).text).toBe(t);
+  });
+  it('a single cut-off sentence with no whole sentence before it is kept as it is', () => {
+    const t = 'The Exide Mileage 35Ah battery is a good fit for your Swift petrol and the';
+    expect(finalizeOutgoing(t, ctx({ hasProducts: true, unmatched: null })).text).toBe(t);
+  });
+  it('Hindi: cut at the last purna viram', () => {
+    const t =
+      'यह पार्ट अभी हमारे पास नहीं मिला। आप वेबसाइट पर पूरा कैटलॉग देख सकते हैं और अपनी गाड़ी के हिसाब से खोज सकते हैं और फिर';
+    expect(finalizeOutgoing(t, ctx({ style: 'hi', hasProducts: true, unmatched: null })).text).toBe(
+      'यह पार्ट अभी हमारे पास नहीं मिला।',
+    );
+  });
+});

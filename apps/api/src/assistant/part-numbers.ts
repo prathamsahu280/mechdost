@@ -95,3 +95,23 @@ export function partNumberCandidates(text: string): PartCandidates {
   });
   return { numbers, skus };
 }
+
+/** A phone number standing alone ("9876543210", "+91 98765 43210", "98765 43210"): never a part, never looked up. */
+const PURE_PHONE = /^(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}$/u;
+
+/**
+ * Tokens of the message that look like a personal id (a PAN, an IFSC, a long digit run, grouped digits) and would be stripped,
+ * but may be a real catalogue code ("EXIDE1234A", "TATA0GREEN1", "EXD1234567890", the tyre code "928-405-70-20"). They are
+ * offered to the catalogue's exact lookup first (`confirmedCodes`); what the catalogue does not know stays stripped. A phone
+ * number on its own, an e-mail and a UPI id are never offered. At most three tokens, so a message cannot cause many lookups.
+ */
+export function personalIdTokens(text: string): string[] {
+  const out: string[] = [];
+  for (const raw of toAscii(text.slice(0, 300)).split(/\s+/u)) {
+    const token = raw.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/gu, '');
+    if (token.length < 5 || token.length > 40 || token.includes('@') || PURE_PHONE.test(token)) continue;
+    if (stripPersonalIds(token).trim() !== token) out.push(token);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
