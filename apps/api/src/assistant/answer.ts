@@ -1158,9 +1158,13 @@ function tidyTail(text: string): string {
  * model's words stay, and a clause with a price keeps its price (only the delivery phrase is cut). Nothing about delivery in the
  * reply: the answer goes after it.
  */
+/** A sentence that already says we do not deliver there ("MechDost does not deliver to that PIN code yet"), in three languages. */
+const NO_DELIVERY =
+  /\b(?:do(?:es)?\s+not|don['’]?t|doesn['’]?t|cannot|can['’]?t)\s+(?:currently\s+)?(?:deliver|ship)|\bnot\s+(?:yet\s+)?(?:deliver|serv)\w*|deliver\w*\s+(?:abhi\s+)?nahi|(?:डिलीवरी|डिलीवर)[^।]{0,30}नहीं/iu;
+
 export function withDeliveryAnswer(text: string, answer: string, pin: string): string {
   const talks = (x: string) =>
-    DELIVERY_TALK.test(x) && (DAYS_TALK.test(x) || (pin !== '' && x.includes(pin)));
+    (DELIVERY_TALK.test(x) && (DAYS_TALK.test(x) || (pin !== '' && x.includes(pin)))) || NO_DELIVERY.test(x);
   const out: string[] = [];
   let placed = false;
   for (const sentence of text.trim().split(/(?<=[.!?।])\s+/u)) {
