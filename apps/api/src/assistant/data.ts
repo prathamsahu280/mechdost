@@ -89,27 +89,37 @@ export function createAssistantData(db: Tx, cityCode: string): AssistantData {
   const vehicles = new TtlCache<VehicleIndexItem[]>(10 * 60_000, 1);
   return {
     vehicleIndex: () => vehicles.getOrLoad('all', async () => (await listVehicleIndex(db)).items),
-    async searchProducts({ query, vehicle, locale, pincode }) {
+    async searchProducts({ query, vehicle, locale, pincode, vehicleType }) {
       // A chat sentence first as asked, then its product words, then brand + category (founder 2026-12-08: the
       // whole sentence matched nothing). At most 3 queries of 5 rows; the first step with a match wins. When the
       // person named a brand, only that brand's products count as a match (never another brand as a "close match").
       const brands = namedBrands(query);
-      for (const step of searchSteps(query, vehicle)) {
-        const page = await listCatalogue(db, {
-          cityCode,
-          pincode,
-          q: step.q,
-          brand: step.brand,
-          category: step.category,
-          limit: 5,
-          locale,
-        });
-        const items =
-          brands.length > 0 ? page.items.filter((p) => brands.includes(p.brand.slug)) : page.items;
-        if (items.length === 0) continue;
-        return items.map(toHit);
-      }
-      return [];
+      const run = async (type: '2W' | '3W' | '4W' | null): Promise<ProductHit[]> => {
+        for (const step of searchSteps(query, vehicle)) {
+          const page = await listCatalogue(db, {
+            cityCode,
+            pincode,
+            q: step.q,
+            brand: step.brand,
+            category: step.category,
+            // The type is part of the query (GIN index `products_vehicle_types_idx`), so it applies before the 5-row page.
+            ...(type ? { vehicleType: type } : {}),
+            limit: 5,
+            locale,
+          });
+          const items =
+            brands.length > 0 ? page.items.filter((p) => brands.includes(p.brand.slug)) : page.items;
+          if (items.length === 0) continue;
+          return items.map(toHit);
+        }
+        return [];
+      };
+      if (!vehicleType) return run(null);
+      const typed = await run(vehicleType);
+      if (typed.length > 0) return typed;
+      // Nothing recorded for this type: only products with NO type recorded (universal oils, tools, accessories) may stand in,
+      // never one recorded for another type. The second read happens only here, when the typed one found nothing.
+      return (await run(null)).filter((h) => h.fitsVehicleTypes.length === 0);
     },
     // Photo lookup (2026-12-14): products carrying a printed part number or SKU, read by the exact number, never by words.
     async matchPartNumbers({ numbers, skus, locale, pincode }) {

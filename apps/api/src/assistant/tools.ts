@@ -200,6 +200,8 @@ export interface AssistantData {
     vehicle: string | null;
     locale: 'en' | 'hi';
     pincode: string | null;
+    /** The vehicle type the part is for (2W, 3W, 4W): applied inside the catalogue query, before its page limit. */
+    vehicleType?: '2W' | '3W' | '4W' | null;
   }): Promise<ProductHit[]>;
   findWorkshops(q: { pincode: string; service: string | null; locale: 'en' | 'hi' }): Promise<WorkshopHit[]>;
   myOrders(userId: string): Promise<OrderHit[]>;
@@ -232,6 +234,10 @@ export interface AssistantData {
     pincode?: string | null,
   ): Promise<AssistantProductDetail | null>;
 }
+
+/** The three vehicle types the catalogue records; anything else is no type. */
+export const asVehicleType = (t: string | null | undefined): '2W' | '3W' | '4W' | null =>
+  t === '2W' || t === '3W' || t === '4W' ? t : null;
 
 export interface ToolContext {
   userId: string | null;
@@ -327,6 +333,7 @@ export async function runTool(
               vehicle: str(args.vehicle, 80),
               locale: ctx.locale,
               pincode: ctx.pincode,
+              vehicleType: asVehicleType(ctx.vehicleType),
             });
       // A brand the person named: only its products (founder 2026-12-08: a BPCL tractor oil was offered for "hp
       // lubricants"). None of it → no cards and a note the prompt answers with "not in stock" + the category button.

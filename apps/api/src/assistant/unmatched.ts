@@ -8,7 +8,7 @@ import { nextQuestion, type QuestionKey, type ThreadFacts } from './thread-facts
 import { partNumberCandidates } from './part-numbers';
 import { productWordsIn } from './presearch';
 import { hitBrandSlug, namedBrands } from './search-words';
-import type { AssistantData, ProductHit, ToolContext } from './tools';
+import { asVehicleType, type AssistantData, type ProductHit, type ToolContext } from './tools';
 
 /**
  * A part nobody could match (founder 2026-12-15: "not instantly deny but rather try and workaround it and get the
@@ -65,7 +65,13 @@ export async function nearMatches(
   const out: ProductHit[] = [];
   for (const q of nearQueries(query, guess, categoryHint)) {
     const hits = await data
-      .searchProducts({ query: q, vehicle: null, locale: ctx.locale, pincode: ctx.pincode })
+      .searchProducts({
+        query: q,
+        vehicle: null,
+        locale: ctx.locale,
+        pincode: ctx.pincode,
+        vehicleType: asVehicleType(vehicleType),
+      })
       .catch((): ProductHit[] => []);
     // A brand the customer named: only its products ever count as close (founder 2026-12-08).
     const brands = namedBrands(normaliseSpoken(query));
