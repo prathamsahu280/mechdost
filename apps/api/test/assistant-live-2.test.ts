@@ -76,7 +76,8 @@ class FakeData implements AssistantData {
   searchProducts(q: { query: string; pincode?: string | null }) {
     const text = q.query.toLowerCase();
     if (text.includes('activa') && !this.opts.finds) return Promise.resolve([]);
-    const sold = (this.opts.sold ?? true) && !(q.pincode === this.opts.unserved);
+    const sold =
+      (this.opts.sold ?? true) && !(this.opts.unserved !== undefined && q.pincode === this.opts.unserved);
     const mark = (h: ProductHit): ProductHit => ({ ...h, orderableNow: sold });
     if (text.includes('exide') && text.includes('batter')) return Promise.resolve(ALL_EXIDE.map(mark));
     if (text.includes('mrf') && text.includes('tyre'))
