@@ -219,6 +219,32 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       await skip('window_closed');
       return;
     }
+    // A message WhatsApp could not deliver: when the limit means nothing will be sent, no "typing…" is shown either (review
+    // 2026-12-16, F3). The two limits (one per 10 minutes, 3 a day per number) are read before the typing indicator.
+    const cannotOpen = job.kind === 'media' && job.mediaId === WA_CANNOT_OPEN_MEDIA_ID;
+    let cannotOpenCodes: { type: string | null; code: number | null } | null = null;
+    if (cannotOpen) {
+      cannotOpenCodes = await unsupportedCodes(deps.db, job.eventId);
+      const sent = await cannotOpenSent(
+        deps.db,
+        job.threadId,
+        now,
+        WA_CANNOT_OPEN_GAP_MS,
+        24 * 3_600_000,
+        job.id,
+      );
+      if (sent.inGap || sent.inDay >= WA_CANNOT_OPEN_DAY_MAX) {
+        await recordServerEvent(deps.db, 'whatsapp_cannot_open', {
+          props: {
+            unsupportedType: cannotOpenCodes.type,
+            errorCode: cannotOpenCodes.code,
+            outcome: 'limited',
+          },
+        });
+        await skip('media_throttled', false);
+        return;
+      }
+    }
     // Answering it: blue ticks and "typing…" at once, while the assistant works (never awaited).
     if (deps.typing) {
       deps.typing(job.eventId.replace(/^wa:/u, '')).catch((err: unknown) => {
@@ -365,7 +391,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
 
     // A message WhatsApp could not deliver (Meta marked it unsupported): one fixed reply in the thread's language, limited to one per
     // 10 minutes and 3 a day per number; over the limit, silence (two bots must never answer each other).
-    if (job.kind === 'media' && job.mediaId === WA_CANNOT_OPEN_MEDIA_ID) {
+    if (cannotOpen && cannotOpenCodes) {
       const earlier = await whatsAppConversation(deps.db, {
         threadId: job.threadId,
         excludeId: job.id,
@@ -377,28 +403,16 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         earlier.map((h) => h.question),
         job.language,
       );
-      const codes = await unsupportedCodes(deps.db, job.eventId);
-      const sent = await cannotOpenSent(
-        deps.db,
-        job.threadId,
-        now,
-        WA_CANNOT_OPEN_GAP_MS,
-        24 * 3_600_000,
-        job.id,
-      );
-      const limited = sent.inGap || sent.inDay >= WA_CANNOT_OPEN_DAY_MAX;
       await recordServerEvent(deps.db, 'whatsapp_cannot_open', {
         props: {
-          unsupportedType: codes.type,
-          errorCode: codes.code,
-          outcome: limited ? 'limited' : 'replied',
+          unsupportedType: cannotOpenCodes.type,
+          errorCode: cannotOpenCodes.code,
+          outcome: 'replied',
         },
       });
-      if (limited) await skip('media_throttled', false);
-      else
-        await send(cannotOpenText(style, gate.photo && deps.photo !== undefined), 'media_prompt', {
-          release: false,
-        });
+      await send(cannotOpenText(style, gate.photo && deps.photo !== undefined), 'media_prompt', {
+        release: false,
+      });
       return;
     }
 

@@ -2253,6 +2253,19 @@ describe('a message we cannot open: some messages arrive as "unsupported" (found
     expect(JSON.stringify(props)).not.toContain(who);
   });
 
+  it('a message that gets no reply (over the limit) gets no typing indicator either', async () => {
+    const x = await setup();
+    await on(x);
+    const who = phone();
+    await x.deliver(who, UNSUPPORTED_MSG);
+    await x.tick();
+    const second = JSON.parse(await x.deliver(who, UNSUPPORTED_MSG)).entry[0].changes[0].value.messages[0]
+      .id as string;
+    await x.tick(minutes(1));
+    expect(x.order.filter((o) => o === `typing:${second}`)).toHaveLength(0);
+    expect(to(x, who)).toHaveLength(1);
+  });
+
   it('a limited one is recorded as limited, not replied', async () => {
     const x = await setup();
     await on(x);
