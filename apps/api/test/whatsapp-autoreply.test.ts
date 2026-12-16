@@ -2259,8 +2259,10 @@ describe('a message we cannot open: some messages arrive as "unsupported" (found
     const who = phone();
     await x.deliver(who, UNSUPPORTED_MSG);
     await x.tick();
-    const second = JSON.parse(await x.deliver(who, UNSUPPORTED_MSG)).entry[0].changes[0].value.messages[0]
-      .id as string;
+    const sentBody = JSON.parse(await x.deliver(who, UNSUPPORTED_MSG)) as {
+      entry: { changes: { value: { messages: { id: string }[] } }[] }[];
+    };
+    const second = sentBody.entry[0]?.changes[0]?.value.messages[0]?.id ?? '';
     await x.tick(minutes(1));
     expect(x.order.filter((o) => o === `typing:${second}`)).toHaveLength(0);
     expect(to(x, who)).toHaveLength(1);

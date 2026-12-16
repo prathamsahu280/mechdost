@@ -804,10 +804,9 @@ catalogue already searched for this message (search_products result; call search
     const unserved =
       !fitCheck && typedNear.length > 0 && knownPin !== null && (await pinNotServed(deps, knownPin));
     // The delivery answer of an unserved PIN is built whenever it is the reply, asked for or not.
-    const unservedText =
-      unserved && knownPin !== null
-        ? (deliveryAdd ?? (await deliveryAnswer(deps, style, knownPin, oneDayList)))
-        : null;
+    const unservedText = unserved
+      ? (deliveryAdd ?? (await deliveryAnswer(deps, style, knownPin, oneDayList)))
+      : null;
     // Whatever replaces the model's words, its safety caveats ("if the brakes feel soft, stop driving") stay.
     const caveats = fitCheck || unserved ? safetySentences(modelPage?.text ?? '') : '';
     const page =

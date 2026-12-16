@@ -68,6 +68,13 @@ describe("the customer's PIN is one value, and doubt never gives a 1-day promise
     },
   );
 
+  it.each(['deliver up to 492001', 'deliver upto 492001', 'ship up to 492001 by tomorrow'])(
+    'a delivery word before "up to" makes the number the PIN: %s',
+    (message) => {
+      expect(resolvePin([message], '560001')).toBe('492001');
+    },
+  );
+
   it.each([
     'compare to 620300',
     'change to 628901',
@@ -87,8 +94,6 @@ describe("the customer's PIN is one value, and doubt never gives a 1-day promise
     'please ship it to 560001',
     'send the battery to 560001',
     'courier at 560001 ok?',
-    'deliver up to 492001',
-    'deliver upto 492001',
     'ship up to 560001 by tomorrow',
     'delivery upto560001 please',
   ])('a delivery word before "to" makes the number the PIN: %s', (message) => {
