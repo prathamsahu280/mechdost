@@ -67,12 +67,12 @@ const PARTS: readonly PartKind[] = [
     /steering\s*(?:race|cone)s?|cone\s*sets?|race\s*(?:set|kit)|स्टीयरिंग\s*(?:रेस|कोन)|कोन\s*सेट/iu,
     /steering\s*(?:race|cone)|cone\s*set|race\s*(?:set|kit)|स्टीयरिंग/iu,
   ),
-  p('wheel_bearing', /wheel\s*bearings?|व्हील\s*बे?[यि]रिंग/iu, /wheel\s*bearing|व्हील\s*बे?[यि]रिंग/iu),
-  p('engine_bearing', /engine\s*bearings?|इंजन\s*बे?[यि]रिंग/iu, /engine\s*bearing|इंजन\s*बे?[यि]रिंग/iu),
+  p('wheel_bearing', /wheel\s*bearings?|व्हील\s*ब(?:ेय|िय)रिंग/iu, /wheel\s*bearing|व्हील\s*ब(?:ेय|िय)रिंग/iu),
+  p('engine_bearing', /engine\s*bearings?|इंजन\s*ब(?:ेय|िय)रिंग/iu, /engine\s*bearing|इंजन\s*ब(?:ेय|िय)रिंग/iu),
   // Generic parts.
   p('clutch', /clutch|क्लच/iu, /clutch|क्लच|pressure\s*plate/iu),
   p('cable', /\bcables?\b|\bwires?\b|केबल|वायर/iu, /cable|केबल/iu),
-  p('bearing', /bearings?|बे?[यि]रिंग/iu, /bearing|बे?[यि]रिंग/iu),
+  p('bearing', /bearings?|ब(?:ेय|िय)रिंग/iu, /bearing|ब(?:ेय|िय)रिंग/iu),
   p('filter', /filters?|फ़?िल्टर/iu, /filter|फ़?िल्टर/iu),
   p('chain', /\bchains?\b|चेन/iu, /\bchain|चेन/iu),
   p(
