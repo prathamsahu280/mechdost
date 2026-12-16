@@ -58,6 +58,7 @@ export async function nearMatches(
   query: string,
   guess: PartGuess | null,
   categoryHint: PartGuess['category'] | null = null,
+  vehicleType: string | null = null,
 ): Promise<ProductHit[]> {
   const seen = new Set<string>();
   const out: ProductHit[] = [];
@@ -67,7 +68,16 @@ export async function nearMatches(
       .catch((): ProductHit[] => []);
     // A brand the customer named: only its products ever count as close (founder 2026-12-08).
     const brands = namedBrands(normaliseSpoken(query));
-    for (const h of brands.length > 0 ? hits.filter((x) => brands.includes(hitBrandSlug(x) ?? '')) : hits) {
+    const candidates = brands.length > 0 ? hits.filter((x) => brands.includes(hitBrandSlug(x) ?? '')) : hits;
+    // The vehicle's own type first (a scooter gets the two-wheeler batteries, not a car battery).
+    const ordered =
+      vehicleType === null
+        ? candidates
+        : [
+            ...candidates.filter((x) => x.fitsVehicleTypes.includes(vehicleType)),
+            ...candidates.filter((x) => !x.fitsVehicleTypes.includes(vehicleType)),
+          ];
+    for (const h of ordered) {
       if (seen.has(h.slug)) continue;
       seen.add(h.slug);
       out.push(h);

@@ -271,11 +271,44 @@ export function stripWrittenUrls(text: string): string {
 export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Promise<AnswerResult> {
   const r = await answerCore(deps, input);
   const last = input.turns.at(-1)?.text ?? '';
-  if (!asksIfBot(last) || identityOnly(last) || r.model === 'identity') return r;
   const phone = (await deps.runtime.settings()).supportPhone;
+  if (!asksIfBot(last) || identityOnly(last) || r.model === 'identity')
+    return { ...r, reply: oncePhone(r.reply, phone) };
   const line = identityReply(identityStyle(last, r.style), phone);
   const rest = withoutIdentityTalk(r.reply);
-  return { ...r, reply: rest === '' ? line : `${line}\n\n${rest}` };
+  return { ...r, reply: oncePhone(rest === '' ? line : `${line}\n\n${rest}`, phone) };
+}
+
+/**
+ * The support number appears at most once in a reply (live 2026-12-16: the identity line and a hand-off paragraph both gave it):
+ * a later sentence that repeats it goes, the first stays.
+ */
+export function oncePhone(text: string, phone: string): string {
+  const digits = phone.replace(/\D/gu, '');
+  if (digits === '') return text;
+  const loose = digits.split('').join('[\\s-]?');
+  if ((text.match(new RegExp(loose, 'gu'))?.length ?? 0) < 2) return text;
+  const has = new RegExp(loose, 'u');
+  let seen = false;
+  const out = text
+    .split('\n')
+    .map((line) =>
+      line
+        .split(/(?<=[.!?।])\s+/u)
+        .filter((sentence) => {
+          if (!has.test(sentence)) return true;
+          if (!seen) {
+            seen = true;
+            return true;
+          }
+          return false;
+        })
+        .join(' '),
+    )
+    .join('\n')
+    .replace(/\n{3,}/gu, '\n\n')
+    .trim();
+  return out === '' ? text : out;
 }
 
 async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerResult> {
@@ -469,6 +502,8 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
 
   // A part nobody matched (set below, read by the catch when the provider is unavailable).
   let miss: Miss | null = null;
+  // The customer's PIN answer for a delivery question asked with a product, put into whatever reply goes out (set in the try).
+  let addDelivery: (text: string) => string = (text) => text;
   try {
     // 3. The model. Context block after the cached system prompt (never in it, never logged).
     const facts = input.userId ? await runtime.userFacts(input.userId) : null;
@@ -478,6 +513,14 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
       input.pin !== undefined
         ? input.pin
         : resolvePin([...userTurnsSoFar.map((m) => m.text), last], facts?.pincode, input.pincode);
+    // A delivery question asked with a product, PIN known: the PIN's real answer goes into the reply on EVERY path (found, near
+    // match, miss, second miss, provider unavailable), not only the one where the model answered the product.
+    const oneDayList = (await runtime.settings()).oneDayPincodes;
+    const deliveryAdd =
+      knownPin !== null && asksDelivery(last) && looksLikeProductQuery(last)
+        ? await deliveryAnswer(deps, style, knownPin, oneDayList)
+        : null;
+    addDelivery = (text) => (deliveryAdd ? withDeliveryAnswer(text, deliveryAdd, knownPin ?? '') : text);
     const context = buildUserContext({
       style,
       facts,
@@ -537,7 +580,7 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
         second
           ? Promise.resolve<ProductHit[]>([])
           : withDeadline(2_500, 'assistant_near', () =>
-              nearMatches(deps.data, ctx, productQuery, guess, hint),
+              nearMatches(deps.data, ctx, productQuery, guess, hint, getThread().vehicleType ?? null),
             ).catch((): ProductHit[] => []),
         websiteLink(deps.data, ctx, { query: productQuery, guess, categoryHint: hint }).catch(
           (): WebsiteLink => ({
@@ -579,7 +622,7 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
         kind: 'answer',
         handoff: false,
         fixedKey: null,
-        reply: unmatchedSecond(style),
+        reply: addDelivery(unmatchedSecond(style)),
         unmatched: unmatchedOf(last, miss, 2),
       };
     }
@@ -667,7 +710,7 @@ catalogue already searched for this message (search_products result; call search
     // Products were found but the model's text was cut off or empty (live 2026-12-07: "truncated" became a hand-off
     // and paused the AI on the chat): the reply is the products under a sentence built from the brand, category and
     // count (2026-12-09: a bare "Matching products:" heading was "dog shit"), never a hand-off.
-    const page =
+    const modelPage =
       r.outcome === 'answer' && answerText !== ''
         ? withPages(answerText)
         : input.channel === 'whatsapp' && pre && pre.cards.length > 0 && r.outcome !== 'refused'
@@ -719,7 +762,25 @@ catalogue already searched for this message (search_products result; call search
         facts: getThread(),
       };
     }
-    const missed = miss !== null && (!found || denies || nearOnly) && !marked && r.outcome !== 'refused';
+    // "Exide battery for Activa": a brand and a category with no part number, and the catalogue has that brand's products for
+    // the customer's vehicle type: those are offered as "may fit, please check", never as "couldn't find that exact one".
+    const vehicleType = getThread().vehicleType ?? null;
+    const categoryLevel =
+      productQuery !== null &&
+      partNumberCandidates(productQuery).numbers.length === 0 &&
+      threadGuess()?.code == null;
+    const fitNear: ProductHit[] =
+      miss !== null && categoryLevel && vehicleType !== null && !marked && r.outcome !== 'refused'
+        ? (
+            await nearMatches(deps.data, ctx, productQuery, miss.guess, miss.hint, vehicleType).catch(
+              (): ProductHit[] => [],
+            )
+          ).filter((h) => h.fitsVehicleTypes.includes(vehicleType))
+        : [];
+    const fitCheck = fitNear.length > 0;
+    const page = fitCheck ? { text: fitCheckText(style), links: [] as AnswerResult['links'] } : modelPage;
+    const missed =
+      miss !== null && !fitCheck && (!found || denies || nearOnly) && !marked && r.outcome !== 'refused';
     const nearCards: AssistantCard[] = !missed
       ? []
       : (miss?.near.length ?? 0) > 0
@@ -740,20 +801,7 @@ catalogue already searched for this message (search_products result; call search
     if (guarded) log('info', 'assistant_unmatched_guard', { requestId: input.requestId, mode: guarded.mode });
     // A delivery question asked together with a product (live 2026-12-16: "Exide battery for Activa, deliver to 560001?"): the
     // model answers the product; the one PIN's real answer is added unless the reply already speaks of that PIN.
-    // The one PIN of this reply (`resolvePin`): six digits that are a part number or a price are never answered as a PIN.
-    const askedPin = knownPin;
-    const oneDayList = (await runtime.settings()).oneDayPincodes;
-    const deliveryAdd =
-      page && !missed && askedPin !== null && asksDelivery(last) && looksLikeProductQuery(last)
-        ? await deliveryAnswer(deps, style, askedPin, oneDayList)
-        : null;
-    const reply = guarded
-      ? guarded.text
-      : page
-        ? deliveryAdd
-          ? withDeliveryAnswer(page.text, deliveryAdd, askedPin ?? '')
-          : page.text
-        : fixedText(style, 'srv_handoff');
+    const reply = addDelivery(guarded ? guarded.text : page ? page.text : fixedText(style, 'srv_handoff'));
     const names = [...namesIn(last), facts?.firstName];
     const id = uuidv7();
     runtime.questions.push({
@@ -769,7 +817,19 @@ catalogue already searched for this message (search_products result; call search
       model: r.model,
       channel: input.channel,
     });
-    const allCards = missed ? nearCards : r.cards.length > 0 ? r.cards : (pre?.cards ?? []);
+    const fitCards: AssistantCard[] = fitNear.map((h) => ({
+      kind: 'product' as const,
+      title: productCardTitle(h.brand, h.name),
+      subtitle: cardSubtitle(h),
+      href: ctx.path(`/shop/${h.slug}`),
+    }));
+    const allCards = fitCheck
+      ? fitCards
+      : missed
+        ? nearCards
+        : r.cards.length > 0
+          ? r.cards
+          : (pre?.cards ?? []);
     // Sales mode: a promotion the model searched for itself shows at most three products (founder 2026-12-14); a
     // product question the customer asked directly keeps its full list.
     const cards = input.sales === 'on' && productQuery === null ? allCards.slice(0, 3) : allCards;
@@ -851,16 +911,19 @@ catalogue already searched for this message (search_products result; call search
           handoff: false,
           fixedKey: null,
           cards,
-          reply: unmatchedFallback(style, {
-            guess: miss.guess,
-            nearShown: cards.length > 0,
-            savedVehicle: miss.saved,
-            facts: miss.facts,
-          }),
+          reply: addDelivery(
+            unmatchedFallback(style, {
+              guess: miss.guess,
+              nearShown: cards.length > 0,
+              savedVehicle: miss.saved,
+              facts: miss.facts,
+            }),
+          ),
           unmatched: { ...unmatchedOf(last, miss, 1, cards.length > 0), guardMode: 'replaced' },
         };
       }
-      return handoff('handoff', 'srv_handoff');
+      const h = handoff('handoff', 'srv_handoff');
+      return { ...h, reply: addDelivery(h.reply) };
     }
     throw err;
   } finally {
@@ -975,6 +1038,13 @@ function mergeRanges(
   if (!a) return b;
   if (!b) return a;
   return { min: Math.min(a.min, b.min), max: Math.max(a.max, b.max) };
+}
+
+/** "Closest options for your vehicle type, please check the fit" in the customer's style. */
+function fitCheckText(style: ReplyStyle): string {
+  return style === 'hinglish'
+    ? en.assistant.srv_fit_check_hinglish
+    : (style === 'hi' ? hi : en).assistant.srv_fit_check;
 }
 
 /** The one PIN's real delivery answer. */

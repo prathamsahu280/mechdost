@@ -1,0 +1,230 @@
+/**
+ * Live findings 2026-12-16 (second round), through the real route `POST /v1/assistant/messages` with a catalogue that behaves
+ * like production: nothing is listed for "Activa" (no fitment rows), the brand's batteries are found by brand + category, and
+ * the model answers the way it did live ("I couldn't find that exact one yet ... contact support"). The first round passed
+ * with a data fake that matched every query, so the miss path was never exercised.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { oncePhone } from '../src/assistant/answer';
+import { identityOnly } from '../src/assistant/identity';
+import { createAssistantRuntime } from '../src/assistant/runtime';
+import { AssistantUnavailableError, type AssistantModel, type ModelReply } from '../src/assistant/provider';
+import type { AssistantData, ProductHit } from '../src/assistant/tools';
+import type { AiMeter } from '../src/ai-usage/meter';
+import { buildApp, testDb } from './helpers';
+
+type Step = { text: string } | 'fail';
+
+class FakeModel implements AssistantModel {
+  readonly model = 'claude-haiku-5-5';
+  readonly calls: Parameters<AssistantModel['create']>[0][] = [];
+  constructor(private readonly script: Step[]) {}
+  create(p: Parameters<AssistantModel['create']>[0]): Promise<ModelReply> {
+    this.calls.push(p);
+    const step = this.script[Math.min(this.calls.length - 1, this.script.length - 1)] ?? { text: 'ok' };
+    if (step === 'fail') return Promise.reject(new AssistantUnavailableError('provider_error', 500));
+    const usage = {
+      input_tokens: 600,
+      output_tokens: 100,
+      cache_read_input_tokens: 2500,
+      cache_creation_input_tokens: 0,
+    };
+    return Promise.resolve({
+      model: this.model,
+      stopReason: 'end_turn',
+      blocks: [{ type: 'text', text: step.text }],
+      content: [{ type: 'text', text: step.text }],
+      usage,
+    });
+  }
+}
+
+const exide = (slug: string, name: string, types: string[]): ProductHit => ({
+  name,
+  brand: 'Exide',
+  brandSlug: 'exide',
+  category: 'Batteries',
+  priceRupees: 1900,
+  mrpRupees: 2100,
+  orderableNow: true,
+  fitsVehicleTypes: types,
+  spec: '12V',
+  slug,
+});
+const CAR = exide('exide-mileage-car', 'Mileage ML38B20L 35Ah', ['4W']);
+const BIKE1 = exide('exide-xplore-2w-a', 'Xplore XLTZ4A 3Ah', ['2W']);
+const BIKE2 = exide('exide-xplore-2w-b', 'Bike Rider 5Ah', ['2W']);
+
+/** Production-like: a vehicle name in the query finds nothing; brand + category finds the brand's batteries. */
+class FakeData implements AssistantData {
+  searchProducts(q: { query: string }) {
+    const text = q.query.toLowerCase();
+    if (text.includes('activa')) return Promise.resolve([]);
+    if (/exide/u.test(text) && /batter/u.test(text)) return Promise.resolve([CAR, BIKE1, BIKE2]);
+    return Promise.resolve([]);
+  }
+  vehicleIndex() {
+    return Promise.resolve([
+      {
+        id: 'v1',
+        slug: 'honda-activa-2w',
+        makeId: 'm1',
+        make: 'Honda',
+        makeHi: null,
+        makeAliases: [],
+        name: 'Activa',
+        nameHi: null,
+        aliases: [],
+        type: '2W',
+        body: 'scooter',
+        fuels: ['petrol'],
+        yearFrom: 2010,
+        yearTo: null,
+        yearsApprox: false,
+        discontinued: false,
+        popular: true,
+      },
+    ] as unknown as Awaited<ReturnType<NonNullable<AssistantData['vehicleIndex']>>>);
+  }
+  findWorkshops() {
+    return Promise.resolve([]);
+  }
+  myOrders() {
+    return Promise.resolve([]);
+  }
+  myServiceRequests() {
+    return Promise.resolve([]);
+  }
+  policy() {
+    return Promise.resolve({ title: 'Returns', sections: [] });
+  }
+}
+
+const meter: AiMeter = () => 1_000;
+async function setup(script: Step[]) {
+  const model = new FakeModel(script);
+  const runtime = createAssistantRuntime(await testDb(), { meter, concurrency: 8 });
+  const { app } = await buildApp({
+    assistant: model,
+    assistantData: new FakeData(),
+    aiMeter: meter,
+    assistantRuntime: runtime,
+  });
+  return { app, model };
+}
+interface Msg {
+  role: 'user' | 'assistant';
+  text: string;
+}
+interface Answer {
+  reply: string;
+  handoff: boolean;
+  cards: { href: string }[];
+  links: { href: string }[];
+}
+const ask = async (t: Awaited<ReturnType<typeof setup>>, messages: Msg[]) =>
+  (await (
+    await t.app.request('/v1/assistant/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages }),
+    })
+  ).json()) as Answer;
+
+const FIXED_TURN1: Msg[] = [
+  { role: 'user', text: 'pin 492001, delivery kab tak?' },
+  { role: 'assistant', text: 'Hamari delivery chune hue Raipur PIN code mein 1 din mein hoti hai.' },
+];
+const LIVE_MODEL =
+  "I couldn't find that exact one yet. For confirmed Activa fitment, contact support on WhatsApp 7978776551.";
+const count = (text: string, needle: string) => text.split(needle).length - 1;
+
+describe('live 2 (2026-12-16): the delivery answer is in the reply on every path', () => {
+  beforeAll(async () => {
+    await testDb();
+  }, 240_000);
+
+  it('the production case: Exide battery for Activa + deliver to 560001 offers the two-wheeler batteries to check, with the PIN answer', async () => {
+    const t = await setup([{ text: LIVE_MODEL }]);
+    const body = await ask(t, [
+      ...FIXED_TURN1,
+      { role: 'user', text: 'Exide battery for Activa, deliver to 560001?' },
+    ]);
+    expect(body.reply).toContain('560001');
+    expect(body.reply).not.toMatch(/couldn't find that exact one/u);
+    expect(body.reply).toMatch(/check/iu);
+    expect(body.reply).toMatch(/fit/iu);
+    expect(body.cards.map((c) => c.href).sort()).toEqual([
+      '/shop/exide-xplore-2w-a',
+      '/shop/exide-xplore-2w-b',
+    ]);
+    expect(body.cards.some((c) => c.href.includes('mileage-car'))).toBe(false);
+    expect(count(body.reply, '7978776551')).toBeLessThanOrEqual(1);
+  });
+
+  it('a miss with a part number still says so honestly, and still carries the PIN answer', async () => {
+    const t = await setup([{ text: "I couldn't find that exact one yet. Which vehicle is it for?" }]);
+    const body = await ask(t, [{ role: 'user', text: 'bearing 6309 hai? deliver to 560001' }]);
+    expect(body.reply).toContain('560001');
+    expect(body.reply).toMatch(/couldn't find that exact one|Which vehicle/u);
+  });
+
+  it('a second miss on the same part carries the PIN answer too', async () => {
+    const t = await setup([{ text: 'ok' }]);
+    const body = await ask(t, [
+      { role: 'user', text: 'bearing 6309 hai? deliver to 560001' },
+      {
+        role: 'assistant',
+        text: "I couldn't find that exact one yet.\n\nMore options on the website: https://mechdost.com/shop",
+      },
+      { role: 'user', text: 'bearing 6309 hai? deliver to 560001' },
+    ]);
+    expect(body.reply).toContain('560001');
+    expect(t.model.calls).toHaveLength(0);
+  });
+
+  it('the provider being unavailable: the miss words and the PIN answer, never a bare hand-off', async () => {
+    const t = await setup(['fail']);
+    const body = await ask(t, [{ role: 'user', text: 'bearing 6309 hai? deliver to 560001' }]);
+    expect(body.reply).toContain('560001');
+  });
+
+  it('the product is found: the PIN answer is there (unchanged)', async () => {
+    const t = await setup([{ text: 'Exide Xplore XLTZ4A 3Ah is available to order.' }]);
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery, deliver to 560001?' }]);
+    expect(body.reply).toContain('560001');
+  });
+});
+
+describe('live 2 (2026-12-16): the same thing is not said twice', () => {
+  it.each([
+    'क्या मैं किसी इंसान से बात कर रहा हूँ?',
+    'क्या मैं किसी इंसान से बात कर रहा हूं',
+    'am I talking to a human?',
+    'kya main kisi insaan se baat kar raha hoon?',
+  ])('"%s" is only the identity question: only the fixed answer', async (q) => {
+    expect(identityOnly(q)).toBe(true);
+    const t = await setup([{ text: 'Contact support on WhatsApp 7978776551.' }]);
+    const body = await ask(t, [{ role: 'user', text: q }]);
+    expect(t.model.calls).toHaveLength(0);
+    expect(body.reply.split('\n\n')).toHaveLength(1);
+    expect(count(body.reply, '7978776551')).toBe(1);
+  });
+
+  it('the support number appears at most once in any reply', async () => {
+    const t = await setup([
+      { text: 'Sorry about that. Contact support on WhatsApp 7978776551 or call 7978776551.' },
+    ]);
+    const body = await ask(t, [{ role: 'user', text: "are you a bot? my order hasn't arrived" }]);
+    expect(count(body.reply, '7978776551')).toBe(1);
+    expect(body.reply).toMatch(/^I'm the MechDost virtual assistant/u);
+  });
+
+  it('oncePhone keeps the first sentence with the number and drops the repeats', () => {
+    expect(oncePhone('Call 7978776551 now. Or WhatsApp 7978776551 anytime. Thanks.', '7978776551')).toBe(
+      'Call 7978776551 now. Thanks.',
+    );
+    expect(oncePhone('No number here.', '7978776551')).toBe('No number here.');
+    expect(oncePhone('Call 79787 76551. Again 7978776551.', '7978776551')).toBe('Call 79787 76551.');
+  });
+});

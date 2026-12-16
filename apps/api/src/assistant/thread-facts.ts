@@ -17,6 +17,8 @@ export interface ThreadFacts {
   position: 'wheel' | 'engine' | 'gearbox' | 'alternator' | 'steering' | null;
   engine: 'petrol' | 'diesel' | 'cng' | 'bike' | null;
   brand: string | null;
+  /** The type of the catalogue model named (2W, 3W, 4W), else "2W" when the customer said bike or scooter; null = unknown. */
+  vehicleType?: '2W' | '3W' | '4W' | null;
   pin: string | null;
   /** A part code or a catalogue product word the customer named ("6309", "brake"). */
   part: string | null;
@@ -126,6 +128,20 @@ const phraseOf = (text: string): string => tokens(text).join(' ');
  * (the index is already ordered popular first).
  */
 const LOOKUPS = new WeakMap<readonly VehicleIndexItem[], Map<string, string>>();
+const TYPES = new WeakMap<readonly VehicleIndexItem[], Map<string, '2W' | '3W' | '4W'>>();
+/** The type (2W, 3W, 4W) of a label "Hero Splendor" from the same index. */
+export function vehicleTypeOf(items: readonly VehicleIndexItem[], label: string): '2W' | '3W' | '4W' | null {
+  let map = TYPES.get(items);
+  if (!map) {
+    map = new Map();
+    for (const item of items) {
+      const key = `${item.make} ${item.name}`;
+      if (!map.has(key)) map.set(key, item.type);
+    }
+    TYPES.set(items, map);
+  }
+  return map.get(label) ?? null;
+}
 function lookupOf(items: readonly VehicleIndexItem[]): Map<string, string> {
   let map = LOOKUPS.get(items);
   if (map) return map;
@@ -184,8 +200,11 @@ export function threadFacts(allTexts: readonly string[], items: readonly Vehicle
   let vehicle: string | null = null;
   for (const text of userTexts) vehicle = findVehicle(items, text) ?? vehicle;
   const part = partNumberCandidates(all).numbers.at(-1) ?? productWordsIn(spoken)[0] ?? null;
+  const engine = ENGINES.find(([, re]) => re.test(all))?.[0] ?? null;
   return {
     vehicle,
+    vehicleType:
+      (vehicle !== null ? vehicleTypeOf(items, vehicle) : null) ?? (engine === 'bike' ? '2W' : null),
     position: POSITIONS.find(([, re]) => re.test(all))?.[0] ?? null,
     engine: ENGINES.find(([, re]) => re.test(all))?.[0] ?? null,
     brand: namedBrands(spoken)[0] ?? null,

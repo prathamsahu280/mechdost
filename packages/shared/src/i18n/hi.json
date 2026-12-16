@@ -672,6 +672,8 @@
     "srv_wa_photo_none_hinglish": "Photo se ye exact part abhi mujhe nahi mila. Part ka naam ya number type karein, ya gaadi aur model bataiye.",
     "srv_wa_guard_empty": "यह रहा जो मुझे मिला।",
     "srv_wa_guard_empty_hinglish": "Ye mujhe mila.",
+    "srv_fit_check": "आपकी गाड़ी के प्रकार के सबसे करीब ये विकल्प हैं। ऑर्डर से पहले जाँच लें कि ये आपकी गाड़ी में फिट होते हैं।",
+    "srv_fit_check_hinglish": "Aapki gaadi ke type ke sabse kareeb ye options hain. Order se pehle check kar lijiye ki ye aapki gaadi mein fit hote hain.",
     "srv_identity": "मैं MechDost का वर्चुअल असिस्टेंट हूँ, एक स्वचालित सहायक, इंसान नहीं। किसी व्यक्ति से बात करने के लिए MechDost को {phone} पर कॉल या संदेश करें।",
     "srv_identity_hinglish": "Main MechDost ka virtual assistant hoon, ek automated assistant, insaan nahi. Kisi insaan se baat karne ke liye MechDost ko {phone} par call ya message karein.",
     "srv_web_unmatched_link": "वेबसाइट पर ये देखें",

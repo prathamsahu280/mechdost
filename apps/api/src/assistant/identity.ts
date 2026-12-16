@@ -46,7 +46,7 @@ export function asksIfBot(text: string): boolean {
 }
 
 const FILLER_WORDS = new Set(
-  'a an the or ya ki and aur is are am i you u this that it was kya aap ap app tum tu ek real asli bot robot chatbot human person ai machine automated chatgpt gpt insaan insan hai h ho hain ye yeh who kaun hi to with talking chatting speaking me main mai kisi se baat kar raha rha rahi rhi please pls bhai sir madam hello hi hey ok okay yaar bro asking just want know tell confirm actually really sach mein आप तुम क्या एक यह ये बॉट रोबोट इंसान एआई मशीन है हैं या कौन हो मैं किसी से बात कर रहा रही असली'.split(
+  'a an the or ya ki and aur is are am i you u this that it was kya aap ap app tum tu ek real asli bot robot chatbot human person ai machine automated chatgpt gpt insaan insan hai h ho hain ye yeh who kaun hi to with talking chatting speaking me main mai kisi se baat kar raha rha rahi rhi please pls bhai sir madam hello hi hey ok okay yaar bro asking just want know tell confirm actually really sach mein आप तुम क्या एक यह ये बॉट रोबोट इंसान एआई मशीन है हैं या कौन हो मैं किसी से बात कर रहा रही असली हूँ हूं हु हो हैं है था थी हम hoon hun hu tha thi hain'.split(
     ' ',
   ),
 );
@@ -56,12 +56,10 @@ const FILLER_WORDS = new Set(
  * anything else is in it (an order problem, a product, a request) the identity line goes first and the real answer follows.
  */
 export function identityOnly(text: string): boolean {
-  const words = text
-    .slice(0, 200)
-    .normalize('NFKC')
-    .toLowerCase()
-    .split(/[^\p{L}\p{M}\p{N}']+/u)
-    .filter((w) => w !== '');
+  let rest = text.slice(0, 200).normalize('NFKC').toLowerCase();
+  // What the question patterns matched is the question itself; only what is left over can be another request.
+  for (const re of PATTERNS) rest = rest.replace(new RegExp(re.source, `${re.flags.replace('g', '')}g`), ' ');
+  const words = rest.split(/[^\p{L}\p{M}\p{N}']+/u).filter((w) => w !== '');
   return words.filter((w) => !FILLER_WORDS.has(w)).length === 0;
 }
 
