@@ -6,7 +6,7 @@ import { tagBotUrl } from '@mechdost/shared/utm';
 import { normaliseSpoken, type PartGuess } from './part-kind';
 import { nextQuestion, type QuestionKey, type ThreadFacts } from './thread-facts';
 import { partNumberCandidates } from './part-numbers';
-import { matchesParts, namedParts } from './part-match';
+import { filterByParts, namedParts } from './part-match';
 import { productWordsIn } from './presearch';
 import { hitBrandSlug, namedBrands } from './search-words';
 import { asVehicleType, type AssistantData, type ProductHit, type ToolContext } from './tools';
@@ -79,7 +79,7 @@ export async function nearMatches(
     const named = namedParts(query);
     const byBrand = brands.length > 0 ? hits.filter((x) => brands.includes(hitBrandSlug(x) ?? '')) : hits;
     // The part the customer named: another part of the brand (a battery for brake pads) is never close.
-    const candidates = byBrand.filter((x) => matchesParts(x, named));
+    const candidates = filterByParts(byBrand, named);
     // The vehicle's own type only (a scooter gets two-wheeler batteries, never a car, tractor or generator one).
     const ordered = forVehicleType(candidates, vehicleType);
     for (const h of ordered) {

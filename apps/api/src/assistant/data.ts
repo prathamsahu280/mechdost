@@ -18,7 +18,7 @@ import type { PolicyKey } from '@mechdost/shared/policy';
 import { TtlCache } from '../ttl-cache';
 import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { formatPack } from './pack';
-import { matchesParts, namedParts } from './part-match';
+import { filterByParts, namedParts } from './part-match';
 import { normaliseSpoken } from './part-kind';
 import { namedBrands, searchSteps } from './search-words';
 import type { AssistantData, PolicyTopic, ProductHit } from './tools';
@@ -95,7 +95,7 @@ export function createAssistantData(db: Tx, cityCode: string): AssistantData {
     searchProducts: async (input) => {
       const parts = namedParts(input.query);
       const hits = await search({ ...input, query: normaliseSpoken(input.query) });
-      return parts.length === 0 ? hits : hits.filter((h) => matchesParts(h, parts));
+      return filterByParts(hits, parts);
     },
   };
 }
