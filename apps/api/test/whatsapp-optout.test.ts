@@ -250,6 +250,8 @@ describe('a lone STOP and ordinary sentences', () => {
     'horn band karo',
     'light chalu nahi ho rahi',
     'start',
+    'are you a bot?',
+    'kya aap bot ho',
   ])('"%s" is an ordinary message for the bridge, with no reply from this switch', async (text) => {
     const p = await person();
     await say(p.from, text);

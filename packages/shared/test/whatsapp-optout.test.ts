@@ -72,6 +72,12 @@ const NOT_A_COMMAND = [
   'चालू करो',
   'hi',
   'mera order kahan hai',
+  // The identity question is the assistant's, never an opt-out word (review 2026-12-16 B1)
+  'are you a bot?',
+  'is this a bot',
+  'kya aap bot ho',
+  'आप कौन हैं',
+  'who are you',
   'wiper motor band ho gaya hai',
   'इंजन बंद हो गया',
   'हॉर्न बंद करो',
