@@ -3,7 +3,7 @@ import { customerPinOf } from './customer-pin';
 import { normaliseSpoken, type PartGuess } from './part-kind';
 import { partNumberCandidates } from './part-numbers';
 import { productWordsIn } from './presearch';
-import { namedBrands } from './search-words';
+import { categoryOfSearch, namedBrands } from './search-words';
 
 /**
  * What the customer has already told us in this conversation, kept in code (founder 2026-12-15 "make it smart": never ask
@@ -355,6 +355,27 @@ const NOT_A_MODEL = new Set([
   'वाहन',
   'व्यापार',
   'दुकान',
+  'status',
+  'track',
+  'tracking',
+  'update',
+  'help',
+  'cancel',
+  'return',
+  'refund',
+  'invoice',
+  'bill',
+  'payment',
+  'complaint',
+  'support',
+  'agent',
+  'team',
+  'details',
+  'profile',
+  'history',
+  'list',
+  'page',
+  'link',
 ]);
 const ARTICLES = new Set(['a', 'an', 'the', 'new', 'old', 'used', 'purani', 'nayi', 'naya']);
 const LEADS = new Set([
@@ -383,6 +404,7 @@ function unknownModelWord(word: string): boolean {
     !NOT_VEHICLE.has(word) &&
     !NOT_A_MODEL.has(word) &&
     productWordsIn(normaliseSpoken(word)).length === 0 &&
+    categoryOfSearch(word) === null &&
     namedBrands(word).length === 0
   );
 }
