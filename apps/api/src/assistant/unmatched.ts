@@ -208,7 +208,7 @@ export const claimsPart = (text: string): boolean => CLAIMS_PART.test(text);
  */
 /** The model points at product cards ("these may fit, please check them before ordering"). */
 const POINTS_AT_CARDS =
-  /\b(?:these|they|those)\s+(?:may|might|could)\s+fit\b|\bplease\s+check\s+(?:them|these)\b|\bshown\s+below\b|ये\s+फ़?िट\s+हो\s+सकत|ye\s+fit\s+ho\s+sakte/iu;
+  /\b(?:these|they|those)\s+(?:may|might|could)\s+fit\b|\bplease\s+check\s+(?:them|these)\b(?!\s+(?:with|by|against|from)\b)|\bshown\s+below\b|ये\s+फ़?िट\s+हो\s+सकत|ye\s+fit\s+ho\s+sakte/iu;
 
 export function guardUnmatchedReply(
   text: string,

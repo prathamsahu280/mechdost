@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestDb } from '@mechdost/db/testing';
 import * as s from '@mechdost/db/schema';
 import { createAssistantData } from '../src/assistant/data';
+import { guardUnmatchedReply } from '../src/assistant/unmatched';
 import { createAssistantRuntime } from '../src/assistant/runtime';
 import type { AssistantModel, ModelReply } from '../src/assistant/provider';
 import type { AssistantData } from '../src/assistant/tools';
@@ -289,5 +290,28 @@ describe('the unserved PIN is said once', () => {
     for (const sentence of body.reply.split(/(?<=[.!?।])\s+/u))
       expect(sentence).not.toMatch(/^(?:so|and|but|also)\b/iu);
     expect(body.reply.match(/do(?:es)? not (?:deliver|ship)/giu)?.length ?? 0).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('the cards sentence goes; a real caveat stays (no close product shown)', () => {
+  const input = {
+    guess: null,
+    nearShown: false,
+    savedVehicle: null,
+    facts: undefined,
+  } as unknown as Parameters<typeof guardUnmatchedReply>[2];
+  it('"these may fit, please check them before ordering" goes', () => {
+    const out = guardUnmatchedReply(
+      "I couldn't find that exact one yet. These may fit, please check them before ordering.",
+      'en',
+      input,
+    );
+    expect(out.text).not.toMatch(/may fit|check them/iu);
+  });
+  it('"please check them with a mechanic" is a caveat and stays', () => {
+    const said = "I couldn't find that exact one yet. Please check them with a mechanic before fitting.";
+    expect(guardUnmatchedReply(said, 'en', input).text).toContain(
+      'Please check them with a mechanic before fitting.',
+    );
   });
 });
