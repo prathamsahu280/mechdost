@@ -317,9 +317,12 @@ describe('answers match the contract', () => {
       await (await req('GET', '/agent/me/earnings', agentLogin.headers)).json(),
     );
     expect(earnings.payouts.find((p) => p.id === paymentId)?.corrected).toBe(true);
+    // The payout was recorded at the real time of the run: a range ending on a fixed day would miss it after that day.
+    const from = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+    const to = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
     const summary = AgentPayoutSummary.parse(
       await (
-        await req('GET', '/admin/delivery/payouts/summary?from=2026-11-01&to=2026-12-31', finance.headers)
+        await req('GET', `/admin/delivery/payouts/summary?from=${from}&to=${to}`, finance.headers)
       ).json(),
     );
     expect(summary.items.find((i) => i.agentId === agentLogin.agentId)).toMatchObject({ paidPaise: 0 });

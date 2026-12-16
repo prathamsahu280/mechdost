@@ -347,7 +347,8 @@ describe('usage report', () => {
     const q = {
       dataset: 'coupon_usage' as const,
       from: '2020-01-01',
-      to: '2026-12-31',
+      // The order is placed at the real time of the run: the range must reach beyond it whatever the day.
+      to: '2099-12-31',
       cityIds: null,
       maskContacts: true,
     };
