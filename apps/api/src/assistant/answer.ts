@@ -1002,7 +1002,7 @@ const DELIVERY_PHRASE =
 const DANGLING_TAIL =
   /(?:\s+|^)(?:with|and|but|plus|for|at|in|by|free|fast|quick|express|home|doorstep|also|aur)\s*[,;]?$/iu;
 function tidyTail(text: string): string {
-  let out = text.trim();
+  let out = text.replace(/[\s.!?।]+$/u, '');
   for (let i = 0; i < 6 && DANGLING_TAIL.test(out); i += 1) out = out.replace(DANGLING_TAIL, '').trim();
   return out;
 }
