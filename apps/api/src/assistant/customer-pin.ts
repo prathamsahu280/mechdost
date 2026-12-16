@@ -27,7 +27,9 @@ const TO_PLACE =
   /\b(?:deliver(?:y|ed|ing|s)?|ship(?:ped|ping|s)?|send(?:ing)?|courier|dispatch(?:ed)?|bhej\w*|pahunch\w*)\b[^.?!\d]{0,30}?\b(?:up[-\s]?to|to|at|near)\s*[1-9]\d{5}(?!\d)/iu;
 /** Six digits that are a distance, a size or a price ("100000 km", "Rs 150000"): never a PIN, whatever the message says. */
 const UNIT_OR_PRICE =
-  /\b[1-9]\d{5}(?!\d)\s*(?:km|kms|kmph|rs|rupees?|rupaye|₹|ah|kg|ml|ltr|cc|mm)\b|(?:₹|\brs\.?\s?)[1-9]\d{5}/iu;
+  /\b[1-9]\d{5}(?!\d)\s*(?:km|kms|kmph|rs|rupees?|rupaye|₹|ah|kg|ml|ltr|cc|mm|pieces?|pcs|units?|items?|nos|qty|boxes|bottles|packs?)\b|(?:₹|\brs\.?\s?)[1-9]\d{5}/iu;
+/** "up to 150000": a round number (ending 000) is a limit or a quantity. */
+const ROUND_AFTER_UP_TO = /\bup[-\s]?to\s*[1-9]\d{2}000(?!\d)/iu;
 /** Six digits after "compare / change / switch / upgrade / convert / up to": a number, not a place. */
 const WORD_TO_NUMBER =
   /\b(?:compare|change|switch|upgrade|convert|up)\s+to\s+[1-9]\d{5}|\bup[-\s]?to\s*[1-9]\d{5}/iu;
@@ -52,7 +54,8 @@ function pinInMessage(message: string): PinReading {
   if (digits.length === 1) {
     if (UNIT_OR_PRICE.test(t)) return null;
     // A delivery word before "to / up to / at / near": a place ("deliver up to 492001", "ship up to 560001 by tomorrow").
-    if (TO_PLACE.test(t)) return { pin };
+    // A round number (150000, 120000) after "up to" is a limit or a quantity, not a PIN; "up to 492001" after a delivery word is one.
+    if (TO_PLACE.test(t) && !ROUND_AFTER_UP_TO.test(t)) return { pin };
     if (WORD_TO_NUMBER.test(t)) return null;
   }
   const place = PLACE.test(t) || USED_AS_PLACE.test(t);

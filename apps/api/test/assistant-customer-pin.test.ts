@@ -68,6 +68,18 @@ describe("the customer's PIN is one value, and doubt never gives a 1-day promise
     },
   );
 
+  it.each([
+    'ship parts up to 150000',
+    'deliver up to 150000',
+    'ship up to 150000',
+    'courier 120000 pieces',
+    'send 100000 units',
+    'deliver upto 200000 pcs',
+    'ship up to 120000 items',
+  ])('a quantity or a limit is not a PIN: %s', (message) => {
+    expect(resolvePin([message], '492001')).toBe('492001');
+  });
+
   it.each(['deliver up to 492001', 'deliver upto 492001', 'ship up to 492001 by tomorrow'])(
     'a delivery word before "up to" makes the number the PIN: %s',
     (message) => {
