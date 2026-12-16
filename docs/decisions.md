@@ -7398,3 +7398,7 @@ Some messages arrive from Meta as `unsupported` (ordinary photos from WhatsApp W
 ## 2026-12-16 - Cards only for the known vehicle type
 
 Products for another vehicle type are never shown (cards or model) once the vehicle type is known; untyped products (tractor, genset, commercial batteries have no type in the catalogue) are not shown beside typed ones. An unserved PIN gets its delivery answer, not "couldn't find". Spec 18. No live data was changed.
+
+## 2026-12-17 - A warning with a claim becomes one fixed line; an unserved PIN is the reason
+
+The model's safety caveats are kept as written or replaced by one fixed translated line (never cut by clause); an unserved PIN is reported to the model as the reason and enforced in code, so the bot never says the products are unavailable or hands off because of it. Spec 18.
