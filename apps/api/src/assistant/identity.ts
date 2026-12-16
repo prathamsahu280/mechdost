@@ -75,6 +75,24 @@ export function identityStyle(text: string, style: ReplyStyle): ReplyStyle {
     : style;
 }
 
+const SAYS_IDENTITY =
+  /\b(?:i'?m|i\s+am|main|mai)\b[^.?!।]{0,60}\b(?:automated|virtual)\s+assistant\b|\b(?:automated|virtual)\s+assistant\b[^.?!।]{0,30}\bnot\s+a\s+(?:human|person)\b|insaan\s+nahi|इंसान\s+नहीं|वर्चुअल\s+असिस्टेंट|स्वचालित\s+सहायक/iu;
+
+/** The model's reply without a sentence that says again what the fixed line has just said. */
+export function withoutIdentityTalk(text: string): string {
+  return text
+    .split('\n')
+    .map((line) =>
+      line
+        .split(/(?<=[.!?।])\s+/u)
+        .filter((x) => !SAYS_IDENTITY.test(x))
+        .join(' '),
+    )
+    .join('\n')
+    .replace(/\n{3,}/gu, '\n\n')
+    .trim();
+}
+
 /** The fixed answer, in the customer's style, with the support phone (the company details' number). */
 export function identityReply(style: ReplyStyle, phone: string): string {
   const text =

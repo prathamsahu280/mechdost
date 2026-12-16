@@ -110,8 +110,12 @@ function phoneLike(raw: string): boolean {
     .replace(PHONE_WORDS, '')
     .replace(/[^a-z]/gu, '');
   const digits = raw.replace(/\?.*$/u, '').replace(/\D/gu, '');
+  // A phone is written as one run or in at most three groups (9876543210, 98765 43210, 9876-5432-10); a tyre code such as
+  // 928-405-70-20 has four.
+  const groups = raw.replace(/\?.*$/u, '').match(/\d+/gu)?.length ?? 0;
   return (
     letters === '' &&
+    groups <= 3 &&
     (/^(?:91)?[6-9]\d{9}$/u.test(digits) || /^\d{12}$/u.test(raw.replace(/\D*$|^\D*/gu, '')))
   );
 }

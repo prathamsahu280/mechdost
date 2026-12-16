@@ -29,7 +29,7 @@ import {
   type ProductHit,
   type ToolContext,
 } from './tools';
-import { asksIfBot, identityOnly, identityReply, identityStyle } from './identity';
+import { asksIfBot, identityOnly, identityReply, identityStyle, withoutIdentityTalk } from './identity';
 import { asksDelivery, deliveryReply, pincodeIn, type DeliveryKind } from './delivery';
 import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
 import { nextQuestion, threadFacts, type ThreadFacts } from './thread-facts';
@@ -273,7 +273,9 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
   const last = input.turns.at(-1)?.text ?? '';
   if (!asksIfBot(last) || identityOnly(last) || r.model === 'identity') return r;
   const phone = (await deps.runtime.settings()).supportPhone;
-  return { ...r, reply: `${identityReply(identityStyle(last, r.style), phone)}\n\n${r.reply}` };
+  const line = identityReply(identityStyle(last, r.style), phone);
+  const rest = withoutIdentityTalk(r.reply);
+  return { ...r, reply: rest === '' ? line : `${line}\n\n${rest}` };
 }
 
 async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerResult> {

@@ -261,6 +261,16 @@ describe('review 2026-12-16: the identity line comes first, the real answer foll
       expect(t.model.calls).toHaveLength(1);
     },
   );
+  it('a model that repeats the identity sentence is not said twice', async () => {
+    const t = await setup([
+      {
+        text: "Yes, I'm MechDost's automated assistant, not a human. Contact support on WhatsApp: 7978776551.",
+      },
+    ]);
+    const body = await ask(t, [{ role: 'user', text: "are you a bot? my order hasn't arrived" }]);
+    expect(body.reply.match(/automated assistant/giu)).toHaveLength(1);
+    expect(body.reply).toContain('Contact support on WhatsApp');
+  });
   it('a real question next to it is answered after the identity line', async () => {
     const t = await setup([{ text: 'Exide Mileage 35Ah fits the Swift and is available to order.' }]);
     const body = await ask(t, [{ role: 'user', text: 'are you a bot? which battery for my Swift' }]);
