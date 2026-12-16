@@ -564,9 +564,10 @@ test.describe('the Undo message sits at the bottom', () => {
       await page.setViewportSize({ width: size.width, height: size.height });
       await boot(page, new Server([]), { role: 'ops_manager' });
       await page.goto('/admin');
+      // The admin's own bell: the site header's is on the page too until the admin frame hides it.
       await page
+        .locator('[data-admin-shell]')
         .getByRole('button', { name: /^Notifications/ })
-        .first()
         .click();
       await page.getByRole('button', { name: 'Remove notification: Audit notice' }).click();
       await expect(page.getByText('Notification removed', { exact: true }).first()).toBeVisible();
