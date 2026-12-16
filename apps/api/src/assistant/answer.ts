@@ -787,7 +787,7 @@ catalogue already searched for this message (search_products result; call search
       miss !== null &&
       !found &&
       categoryLevel &&
-      FIT_CATEGORIES.has(categoryOfSearch(productQuery ?? '') ?? '') &&
+      FIT_CATEGORIES.has(categoryOfSearch(productQuery) ?? '') &&
       vehicleType !== null &&
       !marked &&
       r.outcome !== 'refused'
