@@ -2268,6 +2268,17 @@ describe('a message we cannot open: some messages arrive as "unsupported" (found
     expect(to(x, who)).toHaveLength(1);
   });
 
+  it('"replied" is recorded only after the send succeeded: a failed send is not a reply', async () => {
+    const x = await setup({ failSend: true });
+    await on(x);
+    const who = phone();
+    await x.deliver(who, { type: 'unsupported', unsupported: { type: 'gif' }, errors: [{ code: 131060 }] });
+    await x.tick();
+    expect(to(x, who)).toHaveLength(0);
+    const mine = (await cannotOpenEvents(x)).filter((p) => (p as { errorCode: number }).errorCode === 131060);
+    expect(mine.filter((p) => (p as { outcome: string }).outcome === 'replied')).toHaveLength(0);
+  });
+
   it('a limited one is recorded as limited, not replied', async () => {
     const x = await setup();
     await on(x);

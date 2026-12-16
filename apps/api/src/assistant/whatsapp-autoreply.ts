@@ -176,7 +176,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     extra: Pick<Parameters<typeof finishWhatsAppAiReply>[1], 'pause' | 'release' | 'tools' | 'format'>,
     interactive?: WhatsAppLinkButton | WhatsAppListMessage,
     preview?: boolean,
-  ) => {
+  ): Promise<boolean> => {
     step('answered');
     // The one place every message passes last: no PIN list, no stock claim, no denial of a missed part, no invite to a
     // registered customer (review 2026-12-15).
@@ -191,17 +191,19 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     const body = checked.text;
     if (checked.fixes.length > 0)
       log('info', 'assistant_outgoing_fixed', { jobId: job.id, fixes: checked.fixes });
-    if (!(await markWhatsAppAiSending(deps.db, job.id))) return;
+    if (!(await markWhatsAppAiSending(deps.db, job.id))) return false;
     try {
       const { providerId } = await deps.send(job.phone, body, interactive, preview);
       step('sent');
       await finish({ status: 'sent', outcome, reply: body, providerId, style, ...extra });
       await recordSales();
+      return true;
     } catch (err) {
       // Never retried: Meta may have delivered it. A person answers instead.
       const code = err instanceof ChannelError ? err.code : 'send_error';
       log('warn', 'whatsapp_ai_send_failed', { jobId: job.id, code });
       await finish({ status: 'failed', outcome: 'send_failed', error: code, style, release: handBack });
+      return false;
     }
   };
 
@@ -403,16 +405,18 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         earlier.map((h) => h.question),
         job.language,
       );
-      await recordServerEvent(deps.db, 'whatsapp_cannot_open', {
-        props: {
-          unsupportedType: cannotOpenCodes.type,
-          errorCode: cannotOpenCodes.code,
-          outcome: 'replied',
-        },
-      });
-      await send(cannotOpenText(style, gate.photo && deps.photo !== undefined), 'media_prompt', {
+      // "replied" is recorded only after the send succeeded: a failed send is not a reply.
+      const sent = await send(cannotOpenText(style, gate.photo && deps.photo !== undefined), 'media_prompt', {
         release: false,
       });
+      if (sent)
+        await recordServerEvent(deps.db, 'whatsapp_cannot_open', {
+          props: {
+            unsupportedType: cannotOpenCodes.type,
+            errorCode: cannotOpenCodes.code,
+            outcome: 'replied',
+          },
+        });
       return;
     }
 
