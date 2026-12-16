@@ -7382,3 +7382,7 @@ The product page, info button and size picker say "Delivery in 1 day in selected
 ## 2026-12-16 - The assistant never hides that it is automated
 
 Reverses the "as an AI" filter (a mistake, review of `fix/assistant-live-1`): the bot answers "are you a bot / AI / person" plainly with a fixed reply (automated assistant, not a human, how to reach a person), and no filter removes it. Internal talk about tools and context is cut by clause so caveats, safety words and prices survive. Spec 18.
+
+## 2026-12-16 - The assistant's daily AI budget stays ₹300 (founder)
+
+Founder: "keep it at 300 thats fine", after seeing the real use (44 paise on the busiest day of December) and an offer of ₹25. `assistant.daily_cost_cap_paise` keeps its default of 30,000 paise; photo reading keeps its own ₹50. The 103 % alert of the same day was a unit mistake in the alert (cap x 1,000 instead of x 1,000,000), fixed in 6e97cd5fa; the budget check itself was right.
