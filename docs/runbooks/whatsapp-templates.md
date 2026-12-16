@@ -234,3 +234,7 @@ Three new utility templates, each in en and hi, with a quick-reply button (Appro
 After approval: `pnpm wa:templates --status --save`, then switch the three events on in Admin -> Notifications -> Alerts to staff.
 New env `WA_ACTION_SECRET` (32+ random characters; API and worker; see `.env.example`): without it no staff alert is sent and no button works.
 Rotating it cancels every button already sent. The webhook must also receive message events (it already does for support replies).
+
+## 2026-12-16: three Hindi rewordings submitted (founder: "yeah do it")
+
+Meta bills the Hindi `quote_price_reminder`, `ustaad_message_request_v3` and `ustaad_verification_update_v2` as MARKETING (about 86 paise instead of 12; none sent yet). Submitted in en + hi as UTILITY, all PENDING at 13:58 IST: `quote_price_reminder_v2`, `ustaad_message_request_v4`, `ustaad_verification_update_v3`. English unchanged; the Hindi reads as a plain account update. The catalogue keeps the old names until a new pair is approved in both languages and stays UTILITY; then switch the name and the Hindi body, retire the old name, and run `pnpm wa:templates --status --save`. The six rejected templates of this WABA are all retired or dropped names.
