@@ -21,7 +21,7 @@ describe('Save and Add to cart are not 4 px apart', () => {
     '%s puts at least 8 px between the extras and the main action',
     (file) => {
       const src = read(file);
-      const at = src.indexOf('{extras}');
+      const at = src.lastIndexOf('{extras}');
       expect(at).toBeGreaterThan(-1);
       const after = src.slice(at, at + 200);
       expect(after).not.toMatch(/className="mt-1"/u);
