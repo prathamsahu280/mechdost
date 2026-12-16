@@ -1,3 +1,4 @@
+import { safetyCaveats } from './safety';
 import type Anthropic from '@anthropic-ai/sdk';
 import { uuidv7 } from '@mechdost/db/repo';
 import {
@@ -808,7 +809,7 @@ catalogue already searched for this message (search_products result; call search
       ? (deliveryAdd ?? (await deliveryAnswer(deps, style, knownPin, oneDayList)))
       : null;
     // Whatever replaces the model's words, its safety caveats ("if the brakes feel soft, stop driving") stay.
-    const caveats = fitCheck || unserved ? safetySentences(modelPage?.text ?? '') : '';
+    const caveats = fitCheck || unserved ? safetyCaveats(modelPage?.text ?? '') : '';
     const page =
       fitCheck || unserved
         ? {
@@ -1094,17 +1095,6 @@ function fitCheckText(style: ReplyStyle): string {
   return style === 'hinglish'
     ? en.assistant.srv_fit_check_hinglish
     : (style === 'hi' ? hi : en).assistant.srv_fit_check;
-}
-
-const SAFETY =
-  /\b(?:brakes?|stop\s+(?:driving|using)|unsafe|dangerous?|danger|safety|mechanic|fire|smoke|smoking|sulphur|leaks?|leaking|overheat\w*|warning|(?:do\s+not|don'?t)\s+(?:drive|use|ride))\b|ब्रेक|सुरक्षा|मैकेनिक|खतरा|खतरनाक|आग|धुआं|गाड़ी\s+मत|brake\s+(?:kharab|soft)|gaadi\s+mat/iu;
-
-/** The sentences of a text that carry a safety caveat (brakes, stop driving, see a mechanic ...). */
-function safetySentences(text: string): string {
-  return text
-    .split(/(?<=[.!?।])\s+/u)
-    .filter((x) => SAFETY.test(x))
-    .join(' ');
 }
 
 /** The PIN is not served by any shop or courier (so nothing is orderable there). */
