@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyInbound,
+  cleanErrorCode,
+  cleanUnsupportedType,
+  WA_CANNOT_OPEN_MEDIA_ID,
   insideServiceWindow,
   isPhotoMessage,
   parseWaPickId,
@@ -44,7 +47,8 @@ describe('WhatsApp auto-reply rules (spec 18 "WhatsApp channel")', () => {
     expect(classifyInbound('image', null)).toBe('media');
     expect(classifyInbound('audio', null)).toBe('media');
     expect(classifyInbound('reaction', null)).toBe('ignore');
-    expect(classifyInbound('unsupported', null)).toBe('ignore');
+    // Meta's "unsupported" is a real message we cannot open (a view-once photo): answered, never silent (2026-12-16).
+    expect(classifyInbound('unsupported', null)).toBe('cannot_open');
     // A list pick arrives as `interactive`; the webhook stored its row id (or the row title) as the text.
     expect(classifyInbound('interactive', 'p:exide-mileage-mlm42')).toBe('text');
     expect(classifyInbound('interactive', null)).toBe('ignore');
@@ -158,5 +162,68 @@ describe('1-day delivery PIN codes and sign-up invite cap settings (founder 2026
   it('the invite cap is 0 to 10', () => {
     expect(settingProblem('whatsapp.ai_signup_invites_max', 3)).toBeNull();
     expect(settingProblem('whatsapp.ai_signup_invites_max', 11)).toBe('range');
+  });
+});
+
+describe('a message we cannot open (founder 2026-12-16: view-once photos arrive as "unsupported")', () => {
+  it.each([
+    'image',
+    'media_placeholder',
+    'gif',
+    'poll_creation',
+    'group_invite',
+    'order',
+    'product',
+    'list',
+    'location',
+    'interactive',
+    'view_once',
+    'something_new',
+  ])('unsupported.type "%s" is a real message we cannot open', (kind) => {
+    expect(classifyInbound('unsupported', null, undefined, { type: kind, code: 131051 })).toBe('cannot_open');
+  });
+  it.each([
+    'edit',
+    'pin',
+    'keep_in_chat',
+    'poll_update',
+    'reaction',
+    'link_preview',
+    'hsm',
+    'button',
+    'errors',
+  ])('unsupported.type "%s" is an action on an earlier message: never answered', (kind) => {
+    expect(classifyInbound('unsupported', null, undefined, { type: kind, code: 131051 })).toBe('ignore');
+    expect(classifyInbound('unsupported', null, undefined, { type: kind.toUpperCase(), code: null })).toBe(
+      'ignore',
+    );
+  });
+  it('a missing or unknown type is answered too (code 131051 / 131060 or nothing at all)', () => {
+    expect(classifyInbound('unsupported', null, undefined, null)).toBe('cannot_open');
+    expect(classifyInbound('unsupported', null, undefined, { type: null, code: 131060 })).toBe('cannot_open');
+    expect(classifyInbound('unsupported', null)).toBe('cannot_open');
+  });
+  it('normal voice notes, videos and stickers keep the "please type" reply; reactions stay silent', () => {
+    for (const type of ['audio', 'voice', 'video', 'sticker', 'document'])
+      expect(classifyInbound(type, null)).toBe('media');
+    expect(classifyInbound('reaction', null)).toBe('ignore');
+    expect(classifyInbound('edit', null)).toBe('ignore');
+    expect(classifyInbound('errors', null)).toBe('ignore');
+  });
+  it('only a short, safe type code and a plausible error code are kept', () => {
+    expect(cleanUnsupportedType('View_Once')).toBe('view_once');
+    expect(cleanUnsupportedType('x'.repeat(41))).toBeNull();
+    expect(cleanUnsupportedType('a b')).toBeNull();
+    expect(cleanUnsupportedType('<script>')).toBeNull();
+    expect(cleanUnsupportedType(7)).toBeNull();
+    expect(cleanUnsupportedType(undefined)).toBeNull();
+    expect(cleanErrorCode(131051)).toBe(131051);
+    expect(cleanErrorCode('131051')).toBeNull();
+    expect(cleanErrorCode(-1)).toBeNull();
+    expect(cleanErrorCode(1e12)).toBeNull();
+    expect(cleanErrorCode(undefined)).toBeNull();
+  });
+  it('the reply job is marked with a code, not a word the customer wrote', () => {
+    expect(WA_CANNOT_OPEN_MEDIA_ID).toMatch(/^[a-z_]+$/u);
   });
 });

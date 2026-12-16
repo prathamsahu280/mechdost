@@ -6,6 +6,7 @@ import { ticketMachine, type TicketStatus } from '@mechdost/shared/state';
 import { auditLog, supportTickets, ticketMessages, users, webhookEvents } from '../schema';
 import { pgCode } from './errors';
 import { queueStaffNotice } from './notices';
+import { cleanErrorCode, cleanUnsupportedType } from '@mechdost/shared/whatsapp-autoreply';
 import { routeWhatsAppInbound } from './whatsapp-ai';
 import type { Tx } from './orders';
 
@@ -35,6 +36,8 @@ interface InboundPayload {
   timestamp?: unknown;
   mediaId?: unknown;
   mime?: unknown;
+  unsupportedType?: unknown;
+  errorCode?: unknown;
 }
 
 /**
@@ -148,6 +151,14 @@ export async function bridgeInboundWhatsApp(
             userId: user?.phoneVerifiedAt ? user.id : null,
             type: typeof payload.type === 'string' ? payload.type : 'unknown',
             text: typeof payload.text === 'string' ? payload.text : null,
+            // An unsupported message's two codes (stored by the webhook): its type and Meta's error number.
+            unsupported:
+              payload.type === 'unsupported'
+                ? {
+                    type: cleanUnsupportedType(payload.unsupportedType),
+                    code: cleanErrorCode(payload.errorCode),
+                  }
+                : null,
             // An image's Meta media id and MIME type (stored by the webhook; a code, never the photo).
             media:
               typeof payload.mediaId === 'string'

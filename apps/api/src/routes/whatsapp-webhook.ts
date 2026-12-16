@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { recordDeliveryReceipt, recordWebhookEvent, wakeWhatsAppBridge } from '@mechdost/db/repo';
-import { parseWaPickId } from '@mechdost/shared/whatsapp-autoreply';
+import { cleanErrorCode, cleanUnsupportedType, parseWaPickId } from '@mechdost/shared/whatsapp-autoreply';
 import { log, safeError } from '../logger';
 import { classifyOptMessage } from '@mechdost/shared/whatsapp-optout';
 import { handleOptMessage } from '../notify/wa-optout';
@@ -50,6 +50,13 @@ const Inbound = z.object({
       caption: z.string().max(4096).optional(),
     })
     .optional(),
+  // A message Meta cannot deliver (a "view once" photo; founder 2026-12-16): only the type code and the error code are read,
+  // and a value of the wrong shape never fails the batch (`.catch`): the message is still stored, with null codes.
+  unsupported: z.object({ type: z.unknown().optional() }).optional().catch(undefined),
+  errors: z
+    .array(z.object({ code: z.unknown().optional() }))
+    .optional()
+    .catch(undefined),
   // A tapped quick-reply button of a template (a staff alert's Approve / Route; founder 2026-12-10).
   button: z
     .object({ payload: z.string().max(512).optional(), text: z.string().max(256).optional() })
@@ -65,6 +72,17 @@ const Inbound = z.object({
     })
     .optional(),
 });
+
+/** The two codes kept of an unsupported message (nothing else of it or of its error is stored): both null when not safe. */
+export function inboundUnsupported(
+  m: z.infer<typeof Inbound>,
+): { unsupportedType: string | null; errorCode: number | null } | null {
+  if (m.type !== 'unsupported') return null;
+  return {
+    unsupportedType: cleanUnsupportedType(m.unsupported?.type),
+    errorCode: cleanErrorCode(m.errors?.[0]?.code),
+  };
+}
 
 /** The media id and MIME type of an image (or image document) message; null for every other type. */
 export function inboundMedia(m: z.infer<typeof Inbound>): { mediaId: string; mime: string | null } | null {
@@ -251,6 +269,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
               timestamp: m.timestamp,
               text: inboundText(m),
               ...inboundMedia(m),
+              ...inboundUnsupported(m),
             },
           });
           woken = true;

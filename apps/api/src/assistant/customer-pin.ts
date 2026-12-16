@@ -27,7 +27,7 @@ const TO_PLACE =
   /\b(?:deliver(?:y|ed|ing|s)?|ship(?:ped|ping|s)?|send(?:ing)?|courier|dispatch(?:ed)?|bhej\w*|pahunch\w*)\b[^.?!\d]{0,30}?\b(?:to|at|near)\s+[1-9]\d{5}(?!\d)/iu;
 /** Six digits that are a count, a price or a distance, or follow a "compare / change / up to": never a PIN. */
 const NOT_A_PLACE =
-  /\b(?:compare|change|switch|upgrade|convert|up)\s+to\s+[1-9]\d{5}|\b[1-9]\d{5}(?!\d)\s*(?:km|kms|kmph|rs|rupees?|rupaye|₹|ah|kg|ml|ltr|cc|mm)\b|(?:₹|\brs\.?\s?)[1-9]\d{5}/iu;
+  /\b(?:compare|change|switch|upgrade|convert|up)\s+to\s+[1-9]\d{5}|\bup[-\s]?to\s*[1-9]\d{5}|\b[1-9]\d{5}(?!\d)\s*(?:km|kms|kmph|rs|rupees?|rupaye|₹|ah|kg|ml|ltr|cc|mm)\b|(?:₹|\brs\.?\s?)[1-9]\d{5}/iu;
 /** The number may be a part, order or price instead. */
 const OTHER_NUMBER =
   /\b(?:bearing|parts?|sku|code|model|order|number|no|oem?|item|invoice|amount|rs|rupees?)\b|₹|बेयरिंग|पार्ट|नंबर|ऑर्डर|मॉडल/iu;

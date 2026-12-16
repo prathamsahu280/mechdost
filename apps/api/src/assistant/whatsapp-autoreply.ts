@@ -6,6 +6,8 @@ import {
   recordServerEvent,
   whatsAppRegisteredUserId,
   mediaPromptSentSince,
+  cannotOpenSent,
+  unsupportedCodes,
   recoverStaleWhatsAppAiReplies,
   whatsAppAiRepliesDue,
   retryWhatsAppAiReply,
@@ -21,6 +23,9 @@ import {
   WA_CONVERSATION_MS,
   WA_SERVICE_WINDOW_MS,
   WA_MEDIA_PROMPT_GAP_MS,
+  WA_CANNOT_OPEN_DAY_MAX,
+  WA_CANNOT_OPEN_GAP_MS,
+  WA_CANNOT_OPEN_MEDIA_ID,
   insideServiceWindow,
   parseWaPickId,
   type WaAiOutcome,
@@ -32,6 +37,7 @@ import { RateLimitUnavailable, type RateLimiter, type RateRule } from '../rate-l
 import { answerQuestion, fixedText, mentionsSupport, type AnswerTurn } from './answer';
 import type { AssistantModel } from './provider';
 import type { AssistantRuntime } from './runtime';
+import { cannotOpenText } from './cannot-open';
 import { runPhotoLookup, type PhotoLookupDeps } from './photo-part';
 import { asksDelivery } from './delivery';
 import { resolvePin } from './customer-pin';
@@ -354,6 +360,45 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
         };
       }
       await send(body, r.reply.outcome, { release: false, tools: 0, format: r.reply.format }, r.reply.extra);
+      return;
+    }
+
+    // A message WhatsApp could not deliver (a view-once photo): one fixed reply in the thread's language, limited to one per
+    // 10 minutes and 3 a day per number; over the limit, silence (two bots must never answer each other).
+    if (job.kind === 'media' && job.mediaId === WA_CANNOT_OPEN_MEDIA_ID) {
+      const earlier = await whatsAppConversation(deps.db, {
+        threadId: job.threadId,
+        excludeId: job.id,
+        since: new Date(now.getTime() - 24 * 3_600_000),
+        limit: 6,
+      });
+      style = detectThreadStyle(
+        '',
+        earlier.map((h) => h.question),
+        job.language,
+      );
+      const codes = await unsupportedCodes(deps.db, job.eventId);
+      const sent = await cannotOpenSent(
+        deps.db,
+        job.threadId,
+        now,
+        WA_CANNOT_OPEN_GAP_MS,
+        24 * 3_600_000,
+        job.id,
+      );
+      const limited = sent.inGap || sent.inDay >= WA_CANNOT_OPEN_DAY_MAX;
+      await recordServerEvent(deps.db, 'whatsapp_cannot_open', {
+        props: {
+          unsupportedType: codes.type,
+          errorCode: codes.code,
+          outcome: limited ? 'limited' : 'replied',
+        },
+      });
+      if (limited) await skip('media_throttled', false);
+      else
+        await send(cannotOpenText(style, gate.photo && deps.photo !== undefined), 'media_prompt', {
+          release: false,
+        });
       return;
     }
 

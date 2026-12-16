@@ -184,7 +184,16 @@ const sign = (body: string) => `sha256=${createHmac('sha256', SECRET).update(bod
 
 function metaBody(
   from: string,
-  m: { text?: string; type?: string; at?: Date; id?: string; listReply?: { id: string; title: string } },
+  m: {
+    text?: string;
+    type?: string;
+    at?: Date;
+    id?: string;
+    listReply?: { id: string; title: string };
+    /** Meta's `unsupported` and `errors` blocks of a message we cannot open (any shape, to test hostile ones). */
+    unsupported?: unknown;
+    errors?: unknown;
+  },
 ) {
   msg += 1;
   const id = m.id ?? `wamid.AUTO${String(msg)}`;
@@ -205,6 +214,8 @@ function metaBody(
                   type,
                   ...(type === 'text' ? { text: { body: m.text ?? 'hello' } } : {}),
                   ...(m.listReply ? { interactive: { type: 'list_reply', list_reply: m.listReply } } : {}),
+                  ...(m.unsupported !== undefined ? { unsupported: m.unsupported } : {}),
+                  ...(m.errors !== undefined ? { errors: m.errors } : {}),
                 },
               ],
             },
@@ -2067,5 +2078,179 @@ describe('live 2 (2026-12-16): the PIN delivery answer is in the WhatsApp reply 
     await x.deliver(who, { text: 'bearing 6309 hai? deliver to 560001' });
     await x.tick(new Date(Date.now() + 5_000));
     expect(x.sent[1]!.body).toContain('560001');
+  });
+});
+
+describe('a message we cannot open: a view-once photo arrives as "unsupported" (founder 2026-12-16)', () => {
+  const on = async (x: Awaited<ReturnType<typeof setup>>) => {
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await setting(x.t, 'whatsapp.ai_sales_mode', true);
+  };
+  afterEach(async () => {
+    await setting(await testDb(), 'whatsapp.ai_sales_mode', false);
+  });
+  let n = 0;
+  const phone = () => `9198111011${String(10 + (n += 1))}`;
+  const VIEW_ONCE = { type: 'unsupported', unsupported: { type: 'view_once' }, errors: [{ code: 131051 }] };
+  const EN = "I couldn't open that message. Please type the part name or number.";
+  const minutes = (m: number) => new Date(Date.now() + m * 60_000);
+  const cannotOpenEvents = async (x: Awaited<ReturnType<typeof setup>>) =>
+    (await x.db.select().from(events).where(eq(events.event, 'whatsapp_cannot_open'))).map((e) => e.props);
+
+  it('stores only the two codes: nothing else of the message or its error', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver(phone(), {
+      ...VIEW_ONCE,
+      unsupported: { type: 'view_once', secret: 'SECRET-WORDS' },
+      errors: [
+        { code: 131051, title: 'SECRET-TITLE', message: 'SECRET-MSG', error_data: { details: 'SECRET-D' } },
+      ],
+    });
+    const rows = (await x.db.select().from(s.webhookEvents)).filter((r) => r.type === 'message');
+    const stored = JSON.stringify(rows.at(-1)?.payload);
+    expect(stored).toContain('"unsupportedType":"view_once"');
+    expect(stored).toContain('"errorCode":131051');
+    expect(stored).not.toMatch(/SECRET/u);
+  });
+
+  it('hostile or missing values never fail the batch: the message is stored with null codes', async () => {
+    const x = await setup();
+    await on(x);
+    const who = phone();
+    await x.deliver(who, {
+      type: 'unsupported',
+      unsupported: { type: 'x'.repeat(500) },
+      errors: [{ code: 'abc' }],
+    });
+    await x.deliver(who, { type: 'unsupported', unsupported: 'oops', errors: 'nope' });
+    await x.deliver(who, { type: 'unsupported' });
+    await x.deliver(who, {
+      type: 'unsupported',
+      unsupported: { type: '<b>x</b>' },
+      errors: [{ code: 1e30 }],
+    });
+    const rows = (await x.db.select().from(s.webhookEvents)).filter((r) => r.type === 'message').slice(-4);
+    expect(rows).toHaveLength(4);
+    for (const r of rows) {
+      const p = r.payload as { unsupportedType?: unknown; errorCode?: unknown };
+      expect(p.unsupportedType ?? null).toBeNull();
+      expect(p.errorCode ?? null).toBeNull();
+    }
+  });
+
+  it('a view-once photo gets the fixed reply: no model call, no ticket, no sales line, no sign-up link', async () => {
+    const x = await setup();
+    await on(x);
+    const who = phone();
+    await x.deliver(who, VIEW_ONCE);
+    await x.tick();
+    expect(x.sent).toHaveLength(1);
+    expect(x.sent[0]!.body).toBe(EN);
+    expect(x.model.calls).toHaveLength(0);
+    expect(await x.ticketsOf({ phone: `+${who}` })).toHaveLength(0);
+    expect(x.sent[0]!.body).not.toMatch(/login|utm_|register/iu);
+  });
+
+  it('several unsupported messages at once give one reply; a minute later still none; after 10 minutes one again; at most 3 a day', async () => {
+    const x = await setup();
+    await on(x);
+    const who = phone();
+    for (let i = 0; i < 3; i += 1) await x.deliver(who, VIEW_ONCE);
+    await x.tick();
+    expect(x.sent).toHaveLength(1);
+    await x.deliver(who, VIEW_ONCE);
+    await x.tick(minutes(1));
+    expect(x.sent).toHaveLength(1);
+    for (const m of [11, 22, 33]) {
+      await x.deliver(who, VIEW_ONCE);
+      await x.tick(minutes(m));
+    }
+    // 1 + 2 more allowed = 3 in the day; the next is silence.
+    expect(x.sent).toHaveLength(3);
+  });
+
+  it('two bots cannot answer each other forever: after the daily limit the number gets silence', async () => {
+    const x = await setup();
+    await on(x);
+    const who = phone();
+    for (let i = 0; i < 8; i += 1) {
+      await x.deliver(who, VIEW_ONCE);
+      await x.tick(minutes(11 * (i + 1)));
+    }
+    expect(x.sent.length).toBeLessThanOrEqual(3);
+  });
+
+  it.each([
+    'edit',
+    'pin',
+    'keep_in_chat',
+    'poll_update',
+    'reaction',
+    'link_preview',
+    'hsm',
+    'button',
+    'errors',
+  ])('an action on an earlier message (%s) gets no reply', async (kind) => {
+    const x = await setup();
+    await on(x);
+    await x.deliver(phone(), {
+      type: 'unsupported',
+      unsupported: { type: kind },
+      errors: [{ code: 131051 }],
+    });
+    await x.tick();
+    expect(x.sent).toHaveLength(0);
+  });
+
+  it('normal voice notes keep the "please type" reply, not this one', async () => {
+    const x = await setup();
+    await on(x);
+    await x.deliver(phone(), { type: 'audio' });
+    await x.tick();
+    expect(x.sent).toHaveLength(1);
+    expect(x.sent[0]!.body).not.toContain("couldn't open");
+  });
+
+  it('the auto-reply switched off, or a window of more than 24 hours: silence, and the switched-off message still reaches staff', async () => {
+    const off = await setup();
+    await setting(off.t, 'whatsapp.ai_autoreply', false);
+    const who = phone();
+    await off.deliver(who, VIEW_ONCE);
+    await off.tick();
+    expect(off.sent).toHaveLength(0);
+    expect(await off.ticketsOf({ phone: `+${who}` })).toHaveLength(1);
+    const late = await setup();
+    await on(late);
+    await late.deliver(phone(), { ...VIEW_ONCE, at: new Date(Date.now() - 25 * 3_600_000) });
+    await late.tick();
+    expect(late.sent).toHaveLength(0);
+  });
+
+  it('the reply follows the thread language (Hinglish), and the event holds codes only', async () => {
+    const x = await setup({ script: [{ text: 'Exide battery ₹4,321 hai.' }] });
+    await on(x);
+    const who = phone();
+    await x.deliver(who, { text: 'bhai battery ka rate kya hai' });
+    await x.tick();
+    await x.deliver(who, VIEW_ONCE);
+    await x.tick(minutes(1));
+    expect(x.sent.at(-1)?.body).toContain('Woh message nahi khul paya.');
+    const props = (await cannotOpenEvents(x)).at(-1) as Record<string, unknown>;
+    expect(props).toMatchObject({ unsupportedType: 'view_once', errorCode: 131051, outcome: 'replied' });
+    expect(JSON.stringify(props)).not.toContain(who);
+  });
+
+  it('a limited one is recorded as limited, not replied', async () => {
+    const x = await setup();
+    await on(x);
+    const who = phone();
+    await x.deliver(who, VIEW_ONCE);
+    await x.tick();
+    await x.deliver(who, VIEW_ONCE);
+    await x.tick(minutes(1));
+    const outcomes = (await cannotOpenEvents(x)).map((p) => (p as { outcome: string }).outcome);
+    expect(outcomes.filter((o) => o === 'replied').length).toBeGreaterThan(0);
+    expect(outcomes).toContain('limited');
   });
 });

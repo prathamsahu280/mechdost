@@ -33,14 +33,19 @@ let n = 0;
 const NOW = new Date('2026-12-06T10:00:00Z');
 const ts = String(Math.floor(NOW.getTime() / 1000));
 
-async function inbound(from: string, text: string | null, type = 'text') {
+async function inbound(
+  from: string,
+  text: string | null,
+  type = 'text',
+  extra: Record<string, unknown> = {},
+) {
   n += 1;
   await recordWebhookEvent(t(), {
     id: `wa:wamid.AI${String(n)}`,
     provider: 'whatsapp',
     type: 'message',
     status: 'received',
-    payload: { from, type, timestamp: ts, text },
+    payload: { from, type, timestamp: ts, text, ...extra },
   });
   return `wa:wamid.AI${String(n)}`;
 }
@@ -278,5 +283,45 @@ describe('1-day delivery PIN codes and delivery facts (founder 2026-12-15)', () 
     expect(f.reason).toBe('outside_state');
     expect(f.onOrder.daysMin).toBeGreaterThanOrEqual(1);
     expect(f.onOrder.daysMax).toBeGreaterThanOrEqual(f.onOrder.daysMin);
+  });
+});
+
+describe('a message we cannot open (founder 2026-12-16)', () => {
+  it('an unsupported message becomes one "cannot open" reply job, never a ticket', async () => {
+    await inbound('919876543210', null, 'unsupported', { unsupportedType: 'image', errorCode: 131051 });
+    expect(await bridge()).toMatchObject({ processed: 1, ai: 1, created: 0 });
+    const [job] = await db.select().from(s.whatsappAiReplies);
+    expect(job).toMatchObject({ kind: 'media', mediaId: 'cannot_open', status: 'pending', question: null });
+    expect(await db.$count(s.supportTickets)).toBe(0);
+  });
+  it('several at once give one reply job', async () => {
+    for (let i = 0; i < 3; i += 1) await inbound('919876543210', null, 'unsupported', { errorCode: 131051 });
+    await bridge();
+    await bridge();
+    await bridge();
+    expect(await db.$count(s.whatsappAiReplies)).toBe(1);
+  });
+  it.each([
+    'edit',
+    'pin',
+    'keep_in_chat',
+    'poll_update',
+    'reaction',
+    'link_preview',
+    'hsm',
+    'button',
+    'errors',
+  ])('an action on an earlier message (%s) gets nothing', async (kind) => {
+    await inbound('919876543210', null, 'unsupported', { unsupportedType: kind });
+    expect(await bridge()).toMatchObject({ processed: 1, ai: 0, created: 0 });
+    expect(await db.$count(s.whatsappAiReplies)).toBe(0);
+  });
+  it('switch off, or a person already answering the thread: no reply job, and the message reaches staff as a ticket note', async () => {
+    await setting('whatsapp.ai_autoreply', false);
+    await inbound('919876543210', null, 'unsupported', { unsupportedType: 'image' });
+    expect(await bridge()).toMatchObject({ created: 1, ai: 0 });
+    expect(await db.$count(s.whatsappAiReplies)).toBe(0);
+    const [note] = await db.select().from(s.ticketMessages);
+    expect(note?.body).toBe('[unsupported]');
   });
 });

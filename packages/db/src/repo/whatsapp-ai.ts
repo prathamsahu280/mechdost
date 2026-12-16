@@ -2,6 +2,9 @@ import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'driz
 import {
   WA_QUESTION_MAX,
   classifyInbound,
+  WA_CANNOT_OPEN_MEDIA_ID,
+  cleanErrorCode,
+  cleanUnsupportedType,
   wantsHumanAgent,
   type WaAiKind,
   type WaAiOutcome,
@@ -85,6 +88,8 @@ export async function routeWhatsAppInbound(
     text: string | null;
     /** An image message's Meta media id and MIME type (photo lookup); null for every other type. */
     media?: { id: string; mime: string | null } | null;
+    /** An unsupported message's cleaned type code and Meta's error number (codes only). */
+    unsupported?: { type: string | null; code: number | null } | null;
     inboundAt: Date;
     now: Date;
   },
@@ -116,12 +121,45 @@ export async function routeWhatsAppInbound(
     (await staffInThread(tx, input.phone, input.userId, new Date(input.now.getTime() - pauseMs)))
   )
     return 'ticket';
-  const kind = classifyInbound(input.type, input.text, {
-    enabled: gate.photo,
-    mime: input.media?.mime ?? null,
-    mediaId: input.media?.id ?? null,
-  });
+  const kind = classifyInbound(
+    input.type,
+    input.text,
+    {
+      enabled: gate.photo,
+      mime: input.media?.mime ?? null,
+      mediaId: input.media?.id ?? null,
+    },
+    input.unsupported ?? null,
+  );
   if (kind === 'ignore') return 'drop';
+  if (kind === 'cannot_open') {
+    // A message we cannot open (a view-once photo): ONE fixed reply job per burst; the reply job applies the 10-minute and daily limits.
+    const [open] = await tx
+      .select({ id: whatsappAiReplies.id })
+      .from(whatsappAiReplies)
+      .where(
+        and(
+          eq(whatsappAiReplies.threadId, thread.id),
+          eq(whatsappAiReplies.mediaId, WA_CANNOT_OPEN_MEDIA_ID),
+          inArray(whatsappAiReplies.status, ['pending', 'working']),
+        ),
+      )
+      .limit(1);
+    if (open) return 'drop';
+    await tx
+      .insert(whatsappAiReplies)
+      .values({
+        eventId: input.eventId,
+        threadId: thread.id,
+        userId: input.userId,
+        // Kind `media` with a code in `media_id`: no schema change (the CHECKs allow it).
+        kind: 'media',
+        inboundAt: input.inboundAt,
+        mediaId: WA_CANNOT_OPEN_MEDIA_ID,
+      })
+      .onConflictDoNothing();
+    return 'ai';
+  }
   const text = input.text?.trim() ?? '';
   if (kind === 'text' && wantsHumanAgent(text)) {
     if (pauseMs > 0)
@@ -332,6 +370,47 @@ export async function mediaPromptSentSince(db: Tx, threadId: string, since: Date
     )
     .limit(1);
   return row !== undefined;
+}
+
+/** The two codes the webhook stored with an unsupported message (type code, Meta's error number): codes only, else nulls. */
+export async function unsupportedCodes(
+  db: Tx,
+  eventId: string,
+): Promise<{ type: string | null; code: number | null }> {
+  const [row] = await db
+    .select({ payload: webhookEvents.payload })
+    .from(webhookEvents)
+    .where(eq(webhookEvents.id, eventId))
+    .limit(1);
+  const p = (row?.payload ?? {}) as { unsupportedType?: unknown; errorCode?: unknown };
+  return { type: cleanUnsupportedType(p.unsupportedType), code: cleanErrorCode(p.errorCode) };
+}
+
+/**
+ * "I couldn't open that message" replies already sent to this number (founder 2026-12-16): in the last gap and in the last day.
+ * The two limits that stop two bots answering each other.
+ */
+export async function cannotOpenSent(
+  db: Tx,
+  threadId: string,
+  now: Date,
+  gapMs: number,
+  dayMs: number,
+  excludeId: string,
+): Promise<{ inGap: boolean; inDay: number }> {
+  const rows = await db
+    .select({ createdAt: whatsappAiReplies.createdAt })
+    .from(whatsappAiReplies)
+    .where(
+      and(
+        eq(whatsappAiReplies.threadId, threadId),
+        eq(whatsappAiReplies.mediaId, WA_CANNOT_OPEN_MEDIA_ID),
+        eq(whatsappAiReplies.outcome, 'media_prompt'),
+        ne(whatsappAiReplies.id, excludeId),
+        sql`${whatsappAiReplies.createdAt} >= ${new Date(now.getTime() - dayMs).toISOString()}::timestamptz`,
+      ),
+    );
+  return { inGap: rows.some((r) => r.createdAt.getTime() >= now.getTime() - gapMs), inDay: rows.length };
 }
 
 /** The at-most-once marker, committed BEFORE the Meta call: a job found in `sending` is never sent again. */

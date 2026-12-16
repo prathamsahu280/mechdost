@@ -648,6 +648,16 @@ export interface ServerEventProps
     attempt: 1 | 2;
     nearShown: boolean;
   };
+  /**
+   * A message WhatsApp could not deliver (a "view once" photo; founder 2026-12-16, spec 18): codes only, never the number or
+   * anything of the message. `unsupportedType` = Meta's short type code, `errorCode` = its error number (131051 / 131060),
+   * `outcome` = the fixed reply was sent (`replied`) or the 10-minute / daily limit kept it silent (`limited`).
+   */
+  whatsapp_cannot_open: {
+    unsupportedType: string | null;
+    errorCode: number | null;
+    outcome: 'replied' | 'limited';
+  };
   assistant_products_suggested: { channel: 'whatsapp'; count: number; slugs: string[] };
   /**
    * WhatsApp photo lookup (founder 2026-12-14; spec 18 "Photo lookup"). Codes and counts only: never the photo, its media

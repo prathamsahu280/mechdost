@@ -30,7 +30,43 @@ export const WA_MEDIA_TYPES: ReadonlySet<string> = new Set([
   'contacts',
 ]);
 
-export type WaInboundKind = 'text' | 'media' | 'photo' | 'ignore';
+export type WaInboundKind = 'text' | 'media' | 'photo' | 'cannot_open' | 'ignore';
+
+/**
+ * A real message Meta cannot deliver to us (founder 2026-12-16): a "view once" photo, voice note or video arrives as
+ * `type: "unsupported"` (error 131051 or 131060, `unsupported.type`, no media). The customer gets one fixed reply, never silence.
+ * The reply job is marked with this code in `whatsapp_ai_replies.media_id` (kind `media`): no schema change.
+ */
+export const WA_CANNOT_OPEN_MEDIA_ID = 'cannot_open';
+/** At most one such reply per number in this time, and `WA_CANNOT_OPEN_DAY_MAX` in a day (two bots must never answer each other). */
+export const WA_CANNOT_OPEN_GAP_MS = 10 * 60_000;
+export const WA_CANNOT_OPEN_DAY_MAX = 3;
+
+/**
+ * What Meta's `unsupported.type` names when it is an action on an EARLIER message (an edit, a pin, a reaction, a poll vote, a link
+ * preview, a template echo, a button, an error note): nothing new arrived, so nothing is answered.
+ */
+export const WA_UNSUPPORTED_ACTIONS: ReadonlySet<string> = new Set([
+  'edit',
+  'pin',
+  'keep_in_chat',
+  'poll_update',
+  'reaction',
+  'link_preview',
+  'hsm',
+  'button',
+  'errors',
+]);
+
+/** The only part of `unsupported.type` we keep: a short code of safe characters (lower-cased), else null. */
+export function cleanUnsupportedType(raw: unknown): string | null {
+  return typeof raw === 'string' && /^[A-Za-z0-9_]{1,40}$/u.test(raw) ? raw.toLowerCase() : null;
+}
+
+/** The only part of the message's `errors` we keep: its numeric code (Meta's are six digits), else null. */
+export function cleanErrorCode(raw: unknown): number | null {
+  return typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw <= 999_999 ? raw : null;
+}
 
 /** Photo lookup (founder 2026-12-14; spec 18 "Photo lookup"): what Meta can deliver and what we accept. */
 export const WA_PHOTO_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -55,7 +91,13 @@ export function classifyInbound(
   type: string,
   text: string | null,
   photo?: { enabled: boolean; mime: string | null; mediaId: string | null },
+  /** Meta's `unsupported` block of a `type: "unsupported"` message: its type and the error code, both cleaned (codes only). */
+  unsupported?: { type: string | null; code: number | null } | null,
 ): WaInboundKind {
+  if (type === 'unsupported')
+    return unsupported?.type != null && WA_UNSUPPORTED_ACTIONS.has(unsupported.type.toLowerCase())
+      ? 'ignore'
+      : 'cannot_open';
   if (type === 'text' || type === 'interactive')
     return text !== null && text.trim() !== '' ? 'text' : 'ignore';
   if (
