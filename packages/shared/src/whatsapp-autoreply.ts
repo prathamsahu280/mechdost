@@ -95,7 +95,7 @@ export function classifyInbound(
   unsupported?: { type: string | null; code: number | null } | null,
 ): WaInboundKind {
   if (type === 'unsupported')
-    return unsupported?.type != null && WA_UNSUPPORTED_ACTIONS.has(unsupported.type.toLowerCase())
+    return typeof unsupported?.type === 'string' && WA_UNSUPPORTED_ACTIONS.has(unsupported.type.toLowerCase())
       ? 'ignore'
       : 'cannot_open';
   if (type === 'text' || type === 'interactive')
