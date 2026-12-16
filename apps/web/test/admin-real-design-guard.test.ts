@@ -83,3 +83,11 @@ describe('admin sections keep their approved design in real sign-in', () => {
     expect(read('admin-customers.tsx')).toContain("AUTH_MODE === 'firebase' ? <AdminCustomersApi />");
   });
 });
+
+describe('what the site header gives staff is still there in the admin (2026-12-16)', () => {
+  it('the top bar has the notification bell and the drawer links to the notifications page', () => {
+    const shell = read('admin-ia/shell.tsx');
+    expect(shell).toMatch(/<AdminBell \/>\s*<ThemeButton \/>/u);
+    expect(shell).toContain("'/notifications'");
+  });
+});

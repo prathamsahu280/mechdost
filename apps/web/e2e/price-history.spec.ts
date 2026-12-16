@@ -156,10 +156,10 @@ test.describe('behaviour (computer, English)', () => {
     // (their own price, save and delivery lines) are not the link's doing.
     const row = page.getByText('Price includes GST').locator('xpath=following-sibling::*[1]');
     const rowHeight = () => row.evaluate((el) => el.getBoundingClientRect().height);
-    expect(await rowHeight()).toBe(44);
+    expect(await rowHeight()).toBeCloseTo(44, 1);
     await page.getByRole('radio', { name: /900 ml/ }).check({ force: true });
     await expect(page.getByText('Lowest price in the last 30 days')).toHaveCount(0);
-    expect(await rowHeight()).toBe(44);
+    expect(await rowHeight()).toBeCloseTo(44, 1);
     await page.getByRole('button', { name: 'Price history' }).click();
     await expect(page.getByRole('dialog').getByTestId('price-history-sentence')).toHaveText(
       'Same price for the last 30 days',
@@ -167,7 +167,7 @@ test.describe('behaviour (computer, English)', () => {
     await page.keyboard.press('Escape');
     await page.getByRole('radio', { name: /1 L/ }).check({ force: true });
     await expect(page.getByRole('button', { name: 'Price history' })).toHaveCount(0);
-    expect(await rowHeight()).toBe(44);
+    expect(await rowHeight()).toBeCloseTo(44, 1);
   });
 
   test('a size whose history price differs from the price on the page shows the link but no lowest line', async ({

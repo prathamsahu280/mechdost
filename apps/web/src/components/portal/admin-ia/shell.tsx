@@ -2,8 +2,11 @@
 
 import { ChevronDown, ChevronRight, Menu, Moon, Search, Sun } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Bell } from '@/components/notices/bell';
+import { bellCopyOf } from '@/components/notices/bell-copy';
 import { BrandMark } from '@/components/site/header';
 import { track } from '@/lib/analytics';
 import { toggleTheme, useTheme } from '@/lib/theme-client';
@@ -19,7 +22,7 @@ import { SubSectionsProvider, partHref, useSubSections } from './sub-sections';
 import { ADMIN_TREE, groupOf } from './trees';
 
 /**
- * The admin frame (spec 08 "Admin shell", founder 2026-12-13): a top bar (logo, search, theme, language, sign out), ONE
+ * The admin frame (spec 08 "Admin shell", founder 2026-12-13): a top bar (logo, search, notifications, theme, language, sign out), ONE
  * side tree that always shows Home and all workspaces as collapsible groups with counts, a sticky section header and the
  * section. Phones get a bottom bar (Home, Order routing, Support, Search, More) and the same tree in a drawer. The site
  * chrome around the admin is hidden by CSS under `html[data-admin-ui]` (globals.css).
@@ -126,6 +129,7 @@ function ShellBody({
             />
             <div className="mt-4 flex items-center justify-between border-t border-line-card pt-3">
               <LangLink />
+              <NotificationsLink />
               <PortalSignOut />
             </div>
           </div>
@@ -345,6 +349,24 @@ function ThemeButton() {
   );
 }
 
+/** The site header (and its bell) is hidden in the admin, so staff get the same bell here (missed in the 2026-12-16 release). */
+function AdminBell() {
+  return <Bell copy={bellCopyOf(useTranslations('bell'))} locale={useLocale()} />;
+}
+
+/** In the drawer: the bell has no room in the top bar of phones under 380 px. */
+function NotificationsLink() {
+  const locale = useLocale();
+  return (
+    <Link
+      href={locale === 'hi' ? '/hi/notifications' : '/notifications'}
+      className="press inline-flex min-h-11 items-center rounded-button px-3 text-sm font-bold text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus"
+    >
+      {useTranslations('bell')('label')}
+    </Link>
+  );
+}
+
 function LangLink() {
   const locale = useLocale();
   const path = usePathname();
@@ -388,6 +410,7 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
               Ctrl K
             </kbd>
           </button>
+          <AdminBell />
           <ThemeButton />
           <span className="hidden tab:inline">
             <LangLink />

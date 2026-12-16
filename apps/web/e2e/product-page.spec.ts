@@ -106,9 +106,11 @@ for (const size of SIZES)
           await expect(page.getByRole('dialog')).toBeHidden();
           await expect(link).toBeFocused();
           // Signed out, the heart sends the visitor to sign in (the wishlist is an account's): the page itself is steady until then.
-          const box = await link.boundingBox();
+          // Hovering the heart may scroll it into view: compare the row's place in the PAGE, not in the viewport.
+          const top = () => link.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+          const before = await top();
           await h.hover();
-          expect((await link.boundingBox())?.y).toBe(box?.y);
+          expect(await top()).toBeCloseTo(before, 0);
           await h.click();
           await expect(page).toHaveURL(/\/login/);
         });
