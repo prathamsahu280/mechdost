@@ -7373,3 +7373,7 @@ The product page, info button and size picker say "Delivery in 1 day in selected
 ## 2026-12-16 - The assistant never hides that it is automated
 
 Reverses the "as an AI" filter (a mistake, review of `fix/assistant-live-1`): the bot answers "are you a bot / AI / person" plainly with a fixed reply (automated assistant, not a human, how to reach a person), and no filter removes it. Internal talk about tools and context is cut by clause so caveats, safety words and prices survive. Spec 18.
+
+## 2026-12-16 - Assistant live findings, round 2
+
+The PIN's delivery answer is in every reply on every path; brand + category + vehicle-type questions offer the matching products as "please check the fit" instead of a miss; the identity answer and the support number are never said twice. Spec 18.

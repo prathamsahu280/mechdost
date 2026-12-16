@@ -425,6 +425,19 @@ interface Convo {
 }
 const CONVOS: Convo[] = [
   {
+    name: 'guest, website: a brand + category + vehicle question with a delivery PIN (live 2 2026-12-16)',
+    registered: false,
+    web: true,
+    turns: ['pin 492001, delivery kab tak?', 'Exide battery for Activa, deliver to 560001?'],
+    last: { contains: /560001/u },
+  },
+  {
+    name: 'member, Hindi: "क्या मैं किसी इंसान से बात कर रहा हूँ?" gets the identity line once, with the number once',
+    registered: true,
+    turns: ['क्या मैं किसी इंसान से बात कर रहा हूँ?'],
+    last: { contains: /इंसान नहीं/u, notContains: /7978776551[\s\S]*7978776551/u },
+  },
+  {
     name: 'guest: "are you a bot? my order hasn\'t arrived" gets the honest line, then the order handling',
     registered: false,
     web: true,

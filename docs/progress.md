@@ -1,3 +1,7 @@
+## 2026-12-16 (afternoon) - fix/assistant-live-2 (builder; not pushed)
+
+- Delivery answer on every path (incl. miss, second miss, provider unavailable), fit-check for brand + category + vehicle type, identity once, phone once. Spec 18 "second round". Tests through the real route (`assistant-live-2.test.ts`); evals extended.
+
 ## 2026-12-16 (late night) - assistant re-check follow-ups (builder, fix/assistant-live-1; not pushed)
 
 - Identity line first with trouble or any other request, false-trigger fixes, price-safe delivery and internal cuts, phone tokens, admin phone test. Spec 18 "Re-check follow-ups". Evals 45/45 and 18/18.
