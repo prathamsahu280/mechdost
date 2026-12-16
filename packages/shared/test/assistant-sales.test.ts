@@ -171,6 +171,15 @@ describe('upset or buying: one table (security review 2026-12-15)', () => {
     'mujhe gussa aa raha hai',
     'तुम लोग चोर हो',
     'मैं बहुत परेशान हूँ',
+    'mera paisa barbaad ho gaya',
+    'paisa barbaad',
+    'मेरे पैसे कट गए',
+    'kab aayega mera parcel',
+    'nakli part aaya hai',
+    'I am furious',
+    'I am furious with this',
+    'no one answers my calls',
+    'nobody answers my calls',
   ];
   const BUYING_CASES = [
     'brake pad kharab ho gaya, naya chahiye',
@@ -183,6 +192,18 @@ describe('upset or buying: one table (security review 2026-12-15)', () => {
     'बैटरी खराब हो गई, नई चाहिए',
     'ब्रेक पैड बदलना है, रेट?',
     'kitne din mein aayega?',
+    'mera order kaise karu',
+    'mera order kaise place karu?',
+    'not satisfied with old brand, suggest another',
+    'I am not satisfied with my current tyres, which brand is better?',
+    'पुरानी बैटरी बर्बाद हो गई, नई चाहिए',
+    'original hai ya nakli battery?',
+    'nakli parts se kaise bache',
+    'mera order kab karu',
+    'how do I avoid fake parts?',
+    'असली है या नकली बैटरी?',
+    'old battery barbaad ho gayi, nayi chahiye',
+    'मेरा ऑर्डर कैसे करूँ',
   ];
   it.each(TROUBLE_CASES)('"%s" is trouble: no pitch, no invite', (q) => {
     expect(hasTrouble(q)).toBe(true);

@@ -29,12 +29,13 @@ import {
   type ProductHit,
   type ToolContext,
 } from './tools';
+import { asksIfBot, identityOnly, identityReply, identityStyle, withoutIdentityTalk } from './identity';
 import { asksDelivery, deliveryReply, pincodeIn, type DeliveryKind } from './delivery';
 import { guessPartKind, normaliseSpoken, type PartGuess } from './part-kind';
 import { nextQuestion, threadFacts, type ThreadFacts } from './thread-facts';
 import { resolvePin } from './customer-pin';
 import { hasOneDayClaim } from './outgoing';
-import { partNumberCandidates, personalIdTokens } from './part-numbers';
+import { partNumberCandidates, personalIdTokens, stripPersonalIds } from './part-numbers';
 import {
   admitsMiss,
   unmatchedFallback,
@@ -262,7 +263,22 @@ export function stripWrittenUrls(text: string): string {
     .trim();
 }
 
+/**
+ * The assistant never hides that it is automated: when the customer asks, the honest line comes first. A message that is only
+ * that question gets the fixed answer; a message with an order problem, a product or any other request gets the line first and
+ * then the normal answer or hand-off, never one instead of the other (review 2026-12-16).
+ */
 export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Promise<AnswerResult> {
+  const r = await answerCore(deps, input);
+  const last = input.turns.at(-1)?.text ?? '';
+  if (!asksIfBot(last) || identityOnly(last) || r.model === 'identity') return r;
+  const phone = (await deps.runtime.settings()).supportPhone;
+  const line = identityReply(identityStyle(last, r.style), phone);
+  const rest = withoutIdentityTalk(r.reply);
+  return { ...r, reply: rest === '' ? line : `${line}\n\n${rest}` };
+}
+
+async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerResult> {
   const { model, runtime } = deps;
   const last = input.turns.at(-1)?.text ?? '';
   // The language of the customer's own words in this thread, read before any spelling fix (review 2026-12-15).
@@ -312,6 +328,34 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
       throw err;
     }
   };
+
+  // The assistant never hides that it is automated (review 2026-12-16, B1): one fixed answer, first, free, in the customer's
+  // language, with the way to reach a person. Nothing after this may replace it.
+  if (asksIfBot(last) && identityOnly(last)) {
+    const id = uuidv7();
+    runtime.questions.push({
+      id,
+      kind: 'answer',
+      style,
+      faqId: null,
+      questionMasked: maskForLog(last),
+      answerMasked: null,
+      tools: [],
+      liveData: false,
+      costMicroPaise: 0,
+      model: null,
+      channel: input.channel,
+    });
+    return {
+      ...base,
+      id,
+      model: 'identity',
+      kind: 'answer',
+      handoff: false,
+      fixedKey: null,
+      reply: identityReply(identityStyle(last, style), (await runtime.settings()).supportPhone),
+    };
+  }
 
   // 0. A plain delivery question (founder 2026-12-15): the fixed answer, free, before the FAQ. 1 day in selected Raipur PIN
   // codes said in words (the PIN list is never printed); a PIN the customer gives is answered from the list and the site's
@@ -457,9 +501,11 @@ export async function answerQuestion(deps: AnswerDeps, input: AnswerInput): Prom
     // The query is the message's product words, not the whole sentence (founder 2026-12-08: "just tell me how i can
     // get hp lubricants" matched nothing, because the catalogue search needs every word).
     // A part number or SKU in the message goes to the search as written (it is matched exactly first).
-    const initialQuery = whatsapp ? productQueryOf(last, input.turns) : null;
+    // The website chat gets the same search and the same unmatched-part flow (live 2026-12-16: "6203 bearing hai?" was answered
+    // "nahi mila" there).
+    const initialQuery = productQueryOf(last, input.turns);
     // A code that looks like a personal id ("EXIDE1234A", a grouped tyre code) is a part when the catalogue knows it.
-    const confirmed = whatsapp && (await confirmedCodes(deps.data, last, ctx).catch(() => [])).length > 0;
+    const confirmed = (await confirmedCodes(deps.data, last, ctx).catch(() => [])).length > 0;
     const productQuery = confirmed ? personalIdTokens(last).join(' ') : initialQuery;
     const pre = productQuery
       ? await withDeadline(2_500, 'assistant_presearch', () =>
@@ -561,6 +607,16 @@ catalogue already searched for this message (search_products result; call search
             facts?.vehicles[0] ? `${facts.vehicles[0].make} ${facts.vehicles[0].model}`.slice(0, 40) : null,
           )
         : null;
+    // A delivery question asked with a product: the app adds that PIN's real answer after the reply (below), so the model keeps
+    // to the product and does not write about delivery or the PIN (live 2026-12-16: it wrongly said it could not deliver there).
+    // The app puts the honest "I am MechDost's automated assistant" line before the answer: the model answers the rest.
+    const identityBlock = asksIfBot(last)
+      ? "\nthe app already tells the customer you are MechDost's automated assistant, not a human, before your reply: do not repeat it, answer the rest of the message"
+      : '';
+    const deliveryBlock =
+      knownPin !== null && asksDelivery(last) && looksLikeProductQuery(last)
+        ? "\nthe app adds the delivery answer for the customer's PIN after your reply: answer only about the product and do not write about delivery, delivery days or PIN codes"
+        : '';
     const recent = input.turns.slice(-MODEL_TURNS);
     const turns = recent.slice(
       Math.max(
@@ -573,7 +629,16 @@ catalogue already searched for this message (search_products result; call search
         ? {
             role: 'user',
             content: [
-              { type: 'text', text: context + preBlock + missBlock + (specLine ? `\n${specLine}` : '') },
+              {
+                type: 'text',
+                text:
+                  context +
+                  preBlock +
+                  missBlock +
+                  (specLine ? `\n${specLine}` : '') +
+                  deliveryBlock +
+                  identityBlock,
+              },
               { type: 'text', text: t.text },
             ],
           }
@@ -673,7 +738,22 @@ catalogue already searched for this message (search_products result; call search
     };
     const guarded = missed ? guardUnmatchedReply(page?.text ?? '', style, missInput) : null;
     if (guarded) log('info', 'assistant_unmatched_guard', { requestId: input.requestId, mode: guarded.mode });
-    const reply = guarded ? guarded.text : page ? page.text : fixedText(style, 'srv_handoff');
+    // A delivery question asked together with a product (live 2026-12-16: "Exide battery for Activa, deliver to 560001?"): the
+    // model answers the product; the one PIN's real answer is added unless the reply already speaks of that PIN.
+    // The one PIN of this reply (`resolvePin`): six digits that are a part number or a price are never answered as a PIN.
+    const askedPin = knownPin;
+    const oneDayList = (await runtime.settings()).oneDayPincodes;
+    const deliveryAdd =
+      page && !missed && askedPin !== null && asksDelivery(last) && looksLikeProductQuery(last)
+        ? await deliveryAnswer(deps, style, askedPin, oneDayList)
+        : null;
+    const reply = guarded
+      ? guarded.text
+      : page
+        ? deliveryAdd
+          ? withDeliveryAnswer(page.text, deliveryAdd, askedPin ?? '')
+          : page.text
+        : fixedText(style, 'srv_handoff');
     const names = [...namesIn(last), facts?.firstName];
     const id = uuidv7();
     runtime.questions.push({
@@ -702,7 +782,6 @@ catalogue already searched for this message (search_products result; call search
     // The customer's own PIN (or saved one) outside the 1-day list, or a product we order in: a "1 day" in the words is replaced by
     // that PIN's real answer by the last outgoing check.
     const onOrder = mergeRanges(r.onOrder, pre?.onOrder ?? null);
-    const oneDayList = (await runtime.settings()).oneDayPincodes;
     const pinReplacement =
       knownPin !== null &&
       (!oneDayList.includes(knownPin) || onOrder) &&
@@ -730,7 +809,11 @@ catalogue already searched for this message (search_products result; call search
       tools: r.tools,
       // The model answered from the pre-search without calling the tool: those results are the reply's products.
       cards,
-      links: [...(category ? [category] : []), ...(page?.links ?? [])],
+      links: [
+        ...(category ? [category] : []),
+        ...(page?.links ?? []),
+        ...(missed && miss && !whatsapp ? webMissLinks(miss.link, style, path, input.userId === null) : []),
+      ],
       reply,
       ...(missed && miss
         ? {
@@ -840,7 +923,20 @@ const FOLLOW_UP_CUE =
  */
 export function productQueryOf(last: string, turns: readonly AnswerTurn[]): string | null {
   const q = productQueryRaw(normaliseSpoken(last), turns);
-  return q === null ? null : normaliseSpoken(q);
+  return q === null ? null : scrubQuery(normaliseSpoken(q));
+}
+
+/**
+ * What goes into a search is the product's words only: phone numbers, Aadhaar-style runs, e-mail and UPI ids, registrations and
+ * the words that introduce a number ("no.", "mob:", "call") are taken out first (review 2026-12-16, F3). The catalogue's own
+ * codes that look like such ids are searched through `confirmedCodes`, not here.
+ */
+export function scrubQuery(q: string): string {
+  return stripPersonalIds(
+    q.replace(/\b(?:no|num|number|mob|mobile|ph|phone|call|whatsapp|wa|contact)\b\.?:?\s*(?=[+\d])/giu, ' '),
+  )
+    .replace(/\s+/gu, ' ')
+    .trim();
 }
 
 function productQueryRaw(last: string, turns: readonly AnswerTurn[]): string | null {
@@ -879,4 +975,108 @@ function mergeRanges(
   if (!a) return b;
   if (!b) return a;
   return { min: Math.min(a.min, b.min), max: Math.max(a.max, b.max) };
+}
+
+/** The one PIN's real delivery answer. */
+async function deliveryAnswer(
+  deps: AnswerDeps,
+  style: ReplyStyle,
+  pin: string,
+  oneDay: readonly string[],
+): Promise<string> {
+  const facts = deps.data.deliveryFacts ? await deps.data.deliveryFacts(pin).catch(() => null) : null;
+  return deliveryReply(style, pin, facts, oneDay).text;
+}
+
+const DELIVERY_TALK =
+  /\b(?:deliver\w*|delivery|arriv\w*|ship\w*|dispatch\w*|courier|pahunch\w*|aayega|aayegi|aaega|milega|milegi)\b|डिलीवरी|डिलिवरी|पहुँच|पहुंच/iu;
+const DAYS_TALK =
+  /\b\d+(?:\s*[-–]\s*\d+)?\s*(?:days?|din|hours?|hrs?)\b|\b(?:tomorrow|kal|same[- ]day|next[- ]day|overnight)\b|दिन|कल|घंटे/iu;
+const CLAUSE = /(?<=[;,])\s+|\s+(?:and|but|aur|lekin)\s+/iu;
+const PRICE = /(?:₹|\brs\.?|\binr)\s?\d/iu;
+/** The words that say how or when it comes, up to the end of the clause: "delivered in 2 days", "arrives in 3 days", "aayega 2 din mein". */
+const DELIVERY_PHRASE =
+  /\s*(?:(?:and|aur)\s+)?\b(?:(?:is|are|will\s+be|gets?|hogi|hoga|hoti)\s+)?(?:delivered|delivery|arrives?|arriving|ships?|shipped|dispatch\w*|pahunch\w*|aayega|aayegi|aaega|milega|milegi)\b[^.!?;,।]*/iu;
+
+/** Words a cut delivery phrase leaves hanging at the end ("Rs 4321 with free" after "with free delivery in 2 days"). */
+const DANGLING_TAIL =
+  /(?:\s+|^)(?:with|and|but|plus|for|at|in|by|free|fast|quick|express|home|doorstep|also|aur)\s*[,;]?$/iu;
+function tidyTail(text: string): string {
+  let out = text.replace(/[\s.!?।]+$/u, '');
+  for (let i = 0; i < 6 && DANGLING_TAIL.test(out); i += 1) out = out.replace(DANGLING_TAIL, '').trim();
+  return out;
+}
+
+/**
+ * The model's reply with the PIN's real delivery answer in it. A sentence or clause of the model that already talks about delivery
+ * time (or about this PIN's delivery) is replaced by it, so the reply never says it twice and never contradicts it; the rest of the
+ * model's words stay, and a clause with a price keeps its price (only the delivery phrase is cut). Nothing about delivery in the
+ * reply: the answer goes after it.
+ */
+export function withDeliveryAnswer(text: string, answer: string, pin: string): string {
+  const talks = (x: string) =>
+    DELIVERY_TALK.test(x) && (DAYS_TALK.test(x) || (pin !== '' && x.includes(pin)));
+  const out: string[] = [];
+  let placed = false;
+  for (const sentence of text.trim().split(/(?<=[.!?।])\s+/u)) {
+    if (!talks(sentence)) {
+      out.push(sentence);
+      continue;
+    }
+    const rest = sentence
+      .split(CLAUSE)
+      .flatMap((c) => {
+        if (!talks(c)) return [c];
+        // A price is never lost: only the delivery phrase goes.
+        const cut = PRICE.test(c) ? tidyTail(c.replace(DELIVERY_PHRASE, '')) : '';
+        return PRICE.test(cut) ? [cut] : [];
+      })
+      .join(' ')
+      .replace(/[\s;,]+$/u, '');
+    if (rest.trim() !== '') {
+      const capped = rest.charAt(0).toUpperCase() + rest.slice(1);
+      out.push(/[.!?।]$/u.test(capped) ? capped : `${capped}.`);
+    }
+    if (!placed) {
+      out.push(answer);
+      placed = true;
+    }
+  }
+  if (!placed) out.push(answer);
+  return out.join(' ');
+}
+
+/**
+ * The website chat's side of the unmatched-part flow (the WhatsApp reply carries these as text lines): a link to the shop
+ * search that has results, and for a guest a sign-up link that returns to that same page. Labels from the locale files.
+ */
+function webMissLinks(
+  link: WebsiteLink,
+  style: ReplyStyle,
+  path: (href: string) => string,
+  guest: boolean,
+): AnswerResult['links'] {
+  const label = (key: 'srv_web_unmatched_link' | 'srv_web_signup_search'): string =>
+    style === 'hinglish' ? en.assistant[`${key}_hinglish`] : (style === 'hi' ? hi : en).assistant[key];
+  const target = path(link.path);
+  const site = {
+    id: 'unmatched_site',
+    href: target,
+    label: label('srv_web_unmatched_link'),
+    start: null,
+    open: true,
+    action: label('srv_web_unmatched_link'),
+  };
+  if (!guest) return [site];
+  return [
+    site,
+    {
+      id: 'unmatched_signup',
+      href: `${path('/login')}?next=${encodeURIComponent(target)}`,
+      label: label('srv_web_signup_search'),
+      start: null,
+      open: true,
+      action: label('srv_web_signup_search'),
+    },
+  ];
 }

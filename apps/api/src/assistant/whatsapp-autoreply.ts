@@ -546,7 +546,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       if (invited) sold.invite = { reason: 'search', attempt: invitePlan.attempt };
     }
     // The invite and the product suggestion only follow a real answer (hand-offs returned above): never a cap, order lookup or paused sales.
-    const selling = sales === 'on' && (r.kind === 'answer' || r.kind === 'faq');
+    const selling = sales === 'on' && (r.kind === 'answer' || r.kind === 'faq') && r.model !== 'identity';
     const orderLookup = r.tools.some((t) => t === 'my_orders' || t === 'my_service_requests');
     if (selling && !orderLookup)
       sold.products = productListRows(r.cards).flatMap((row) => parseWaPickId(row.id) ?? []);

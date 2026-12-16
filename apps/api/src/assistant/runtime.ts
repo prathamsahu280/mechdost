@@ -1,4 +1,5 @@
 import {
+  getCompany,
   assistantSpendToday,
   photoSpendToday,
   assistantUserFacts,
@@ -13,6 +14,7 @@ import {
   type Tx,
 } from '@mechdost/db/repo';
 import { MICRO_PER_PAISE } from '@mechdost/shared/ai-usage';
+import { EMAIL_SUPPORT_PHONE } from '@mechdost/shared/email-layout';
 import { istDateString } from '@mechdost/shared/time';
 import { BufferedWriter } from '../ai-usage/buffered-writer';
 import { createAiMeter, type AiMeter } from '../ai-usage/meter';
@@ -37,6 +39,8 @@ export interface AssistantSettings {
   signupInvitesMax: number;
   /** `delivery.one_day_pincodes`: PIN codes with 1-day delivery; used to answer, never printed. */
   oneDayPincodes: string[];
+  /** The company details' support phone (admin-editable), else the built-in number: the way to reach a person. */
+  supportPhone: string;
 }
 
 export interface FaqSnapshot {
@@ -168,12 +172,19 @@ export function createAssistantRuntime(
         salesMode: await globalFlagSetting(db, 'whatsapp.ai_sales_mode'),
         signupInvitesMax: await globalIntSetting(db, 'whatsapp.ai_signup_invites_max'),
         oneDayPincodes: await globalPincodesSetting(db, 'delivery.one_day_pincodes'),
+        supportPhone: supportPhoneOf((await getCompany(db)).details.supportPhone),
       })),
     userFacts: (userId) => facts.getOrLoad(userId, () => assistantUserFacts(db, userId)),
     flush: async () => {
       await Promise.all([questions.flush(), own?.writer.flush()]);
     },
   };
+}
+
+/** The admin's support phone when it looks like a number (7 to 15 digits, a leading + and spaces allowed), else the built-in one. */
+export function supportPhoneOf(entered: string): string {
+  const phone = entered.trim();
+  return /^\+?[\d\s-]{7,20}$/u.test(phone) ? phone : EMAIL_SUPPORT_PHONE;
 }
 
 export const paiseToMicro = (paise: number) => paise * MICRO_PER_PAISE;

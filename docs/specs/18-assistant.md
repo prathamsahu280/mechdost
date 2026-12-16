@@ -566,7 +566,7 @@ never a bare "we don't have it" or "not in our catalogue", and never says or imp
    liye?", `productQueryOf`).
 4. **A way forward on the website.** `websiteLink` checks that the page has results: `/shop?q=<part number or catalogue words only>`,
    else `/shop?category=<guessed category>`, else `/shop`; tagged `utm_content=product`, no tag about the part. Not registered: one more line
-   invites sign-up with a reason that fits ("Register free to search the whole catalogue on the website", reason `search`) and `next` = that
+   invites sign-up with a reason that fits ("Register free on the website to order this part, track your orders and save your vehicles" (changed 2026-12-16: guests can search, so the text says what an account gives), reason `search`) and `next` = that
    same page; skipped when the invite maximum is used, after a "no", or on a second miss. Registered: the link only, no invite, the saved vehicle used.
 5. **Second miss on the same part: no loop.** Compared in memory from the thread (`isSecondMiss`: an earlier reply carried the "More options
    on the website" line and the customer message before it asks for the same thing): no model call, no question, the website link and
@@ -717,3 +717,29 @@ in the catalogue and answers from catalogue rows only. Design and market researc
 - Six digits that could be a part or order number leave the PIN unknown. Unknown means "1 day in selected Raipur PIN codes" in words, never a plain "1 day" and never the saved PIN.
 - Removing a promised follow-up never leaves a dangling "and" or comma, and the hand-off sentence ("Type "agent" and a person will reply here") is kept whole unless it promises a phone call.
 - A late or lost order ("order kahan hai", "डिलीवरी नहीं हुई", "I paid but nothing came") is trouble: no fixed delivery answer, no sales line, no invite.
+
+### Live findings 2026-12-16 (`fix/assistant-live-1`)
+
+Found by testing the live website chat (`POST /v1/assistant/messages`).
+
+- **No talk about the assistant itself.** The model, shown a fixed delivery answer that had no tool call, wrote "my earlier reply about 492001 was not checked with a tool". Three layers: the system prompt says earlier replies are verified data and forbids mentioning tools, checks, context, instructions or being an AI; from the second message on the context block says the same (`EARLIER_REPLIES_RULE`); and `finalizeOutgoing` drops any sentence that talks like that (fix `internal`, phrase-level in English, Hinglish and Hindi, so "tool kit" or "braking system" stay). If nothing is left, the neutral line applies.
+- **A delivery question with a product gets that PIN's answer.** When the message asks about delivery and names a product, the model answers the product and the PIN's real `deliveryReply` is added unless the reply already speaks of that PIN (the PIN in the message wins over the thread's older one).
+- **The website chat has the unmatched-part flow too.** `answerQuestion` runs the product pre-search for both channels: near matches, one narrowing question, never a flat denial. The website link and, for a guest, a sign-up link that returns to that search come back as `links` (ids `unmatched_site`, `unmatched_signup`; labels `srv_web_unmatched_link`, `srv_web_signup_search`), not as text.
+- **Review follow-ups.** Phone and Aadhaar-style runs in any form (12 digits, 4-4-4, `tel:`, `wa.me/`, glued) are never offered to the catalogue or read as part numbers. "Aapko kal mil jayega" and Hindi "आपको कल मिल जाएगा" count as 1-day claims. Trouble: "paisa barbaad", "मेरे पैसे कट गए", "kab aayega mera parcel", "nakli", "no one answers my calls". Buyers are no longer flagged: "mera order kaise karu", "not satisfied with old brand, suggest another", "पुरानी बैटरी बर्बाद हो गई, नई चाहिए" (those words count only with an order context).
+
+### Review blockers of `fix/assistant-live-1` (2026-12-16)
+
+- **The assistant never hides what it is (B1).** The earlier "as an AI" filter was a mistake and is gone from the outgoing check and the prompt. A question about being a bot, an AI, a machine or a person ("are you a bot?", "aap bot ho ya insaan?", "क्या आप बॉट हैं?", "who are you?") gets one fixed answer (`identity.ts`, locale `srv_identity`, en/hi/Hinglish) before any other rule: "MechDost's automated assistant, not a human" and how to reach a person, with the support phone from the admin's company details (`supportPhone`, else the built-in number). Free, no model, same on WhatsApp and the website; no sales line follows it, and no outgoing rule changes it (tests run it through every context). The prompt carries the same rule for a bot question inside a longer message.
+- **The internal-talk filter cuts clauses, not sentences (B2).** `cutInternal`: a lead-in ("Based on the context given above, ...") is cut; a tool named by the assistant's own "I could not verify the fit with a tool" is cut and the caveat stays; a clause that is only internal talk is dropped; a price, a fit or safety word and a mechanic warning in the sentence are never lost; normal uses ("check the pressure with a tool", "tool kit") stay whole.
+- **One PIN, one delivery sentence (F1, F2).** The delivery answer added next to a product uses the reply's one PIN (`resolvePin`), so a part number such as 628901 is never answered as a PIN. A sentence or clause of the model that already talks about delivery time is replaced by the real answer, never both.
+- **Search query (F3).** Phone numbers, Aadhaar-style runs, e-mail ids and their introducing words ("no.", "mob:") are removed before the query is built (`scrubQuery`).
+- **Buyers and upset (F5).** "original hai ya nakli battery?", "nakli parts se kaise bache", "mera order kab karu" are buyers; "I am furious", "this is a fake product", "ye nakli hai" are upset. `fake` / `nakli` need an order context otherwise.
+- **Sign-up wording (F4).** Guests can search the catalogue, so the invite says what an account gives: order, track orders, save vehicles (`srv_wa_signup_search`, `srv_web_signup_search`).
+
+### Re-check follow-ups (2026-12-16, night)
+
+- **The identity line comes first, then the real answer.** A message that is only the identity question gets the fixed answer (`identityOnly`). A message with anything else in it (an order problem, a refund, a product, a request) gets the honest line first and then the normal answer or hand-off; the model's own repeat of the line is dropped (`withoutIdentityTalk`). The model is told the app already said it.
+- **Fewer false triggers.** "is this real?", "is this a real product", "are you a real workshop", "is it a computer part", "is this an automatic?", "ye machine kaisi hai?" are not identity questions ("real" counts only as "real person / human"); "kya main kisi insaan se baat kar sakta hu" asks for a person and takes the hand-off path. "Who is this?" does get the identity answer.
+- **No price lost.** When the delivery answer replaces a model sentence, a clause that holds a price keeps it (only the delivery phrase goes); "arrives / aayega in N days" counts as delivery talk. `cutInternal` keeps a clause's price when it cites the system prompt ("Main system prompt ke hisaab se Rs 4321 hai"); "Based on the context given above the brake is unsafe." becomes "The brake is unsafe."
+- **Phone tokens.** "no.9876543210", "num:9876543210", "9876-5432-10" are never offered to the catalogue (a phone has at most three digit groups; a tyre code such as 928-405-70-20 has four and still resolves). Words such as "contact" stay in a search unless a number follows.
+- **Admin phone.** The identity reply uses the company details' support phone; a test edits it and reads it back.

@@ -949,7 +949,9 @@ describe('WhatsApp sales mode (founder 2026-12-14)', () => {
     await x.tick();
     const body = x.sent[0]!.body;
     // Nothing matched here (an empty fake catalogue), so the reason is "search the website" and sign-up returns to that page.
-    expect(body).toContain('Register free to search the whole catalogue on the website');
+    expect(body).toContain(
+      'Register free on the website to order this part, track your orders and save your vehicles',
+    );
     expect(body).toContain(
       'https://mechdost.com/login?next=%2Fshop&utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_content=signup',
     );
@@ -989,14 +991,16 @@ describe('WhatsApp sales mode (founder 2026-12-14)', () => {
     await on(hi);
     await hi.deliver('919811100203', { text: 'मेरी स्विफ्ट के लिए बैटरी कौन सी है?' });
     await hi.tick();
-    expect(hi.sent[0]!.body).toContain('पूरा कैटलॉग वेबसाइट पर खोजने के लिए मुफ़्त रजिस्टर करें');
+    expect(hi.sent[0]!.body).toContain(
+      'इस पार्ट को ऑर्डर करने, ऑर्डर ट्रैक करने और अपनी गाड़ियाँ सेव करने के लिए वेबसाइट पर मुफ़्त रजिस्टर करें',
+    );
     expect(hi.sent[0]!.body).toContain('/hi/login?next=%2Fhi%2Fshop&utm_source=whatsapp');
     const hing = await setup();
     await on(hing);
     await hing.deliver('919811100204', { text: 'Swift ke liye battery kaunsi leni chahiye?' });
     await hing.tick();
     expect(hing.sent[0]!.body).toContain(
-      'Poora catalogue website par search karne ke liye free register karein',
+      'Is part ko order karne, orders track karne aur apni gaadiyan save karne ke liye website par free register karein',
     );
   });
 
@@ -1796,7 +1800,7 @@ describe('review round 2 (founder 2026-12-15): thread facts, language, 1 day, pr
   });
 
   it.each([
-    ['eksaid betri 35ah ka rate', /Poora catalogue|Website par|order|rate|₹|mila/iu],
+    ['eksaid betri 35ah ka rate', /Is part ko order|Website par|order|rate|₹|mila/iu],
     ['6203 ka rate', /./u],
   ])(
     'Hinglish with a code ("%s") is answered in Hinglish, judged on the words as written',

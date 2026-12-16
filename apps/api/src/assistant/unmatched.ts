@@ -176,6 +176,10 @@ const FLAT_DENIAL =
 const CLAIMS_PART =
   /\bwe\s+(?:do\s+)?have\s+(?:it|that|this|the)\b|\bit(?:\s+is|'s)\s+available\b|\bin\s+stock\b|\bwe\s+can\s+(?:get|arrange|order|source)\b|\bwill\s+(?:call|get\s+back|arrange)\b|\b(?:are|is)\s+in\s+(?:the|our)\s+(?:shop|store|catalogue)\b|\bavailable\s+to\s+order\b|order\s+ke\s+liye\s+available|ऑर्डर\s+के\s+लिए\s+उपलब्ध|\bhamare\s+paas\s+hai\b|\bmil\s+jayega\b|हमारे\s+पास\s+है|मिल\s+जाएगा|कॉल\s+करेंगे/iu;
 
+/** The model's own honest "I did not find this exact part" (English, Hinglish, Hindi): the guard's line is then not added. */
+const HONEST_MISS =
+  /\b(?:could\s*n.?t|can.?t|cannot|could\s+not|did\s*n.?t|not\s+able\s+to)\s+find\b|\bnahi\s+mil(?:a|i|\s+(?:paya|payi|raha|rahi))\b|\bnahi\s+dikh\w*|नहीं\s+(?:मिला|मिली|मिल\s+(?:पाया|पाई|रहा|रही))/iu;
+
 /** A request that asks for the one detail without a question mark ("tell me your vehicle", "vehicle bataiye"). */
 const ASKS =
   /\b(?:tell me|let me know|send me|share|bataiye|bataiyega|batao|bataiye|bata do|bhejiye|bhejein)\b|बताइए|बताएं|बताइये|भेजिए|भेजें/iu;
@@ -200,7 +204,12 @@ export function guardUnmatchedReply(
   const missing = narrowingQuestion(style, input);
   // Only the denying or claiming sentence goes; the honest first line takes its place and the useful rest stays. When
   // something useful is still missing and the model asked nothing, the one question is added to its words.
-  const body = [...(kept.length === sentences.length ? [] : [t(style, 'srv_wa_unmatched_miss')]), ...kept];
+  // A kept sentence that already says it honestly ("I couldn't find that exact one yet") is not said a second time.
+  const saysMiss = kept.some((x) => HONEST_MISS.test(x));
+  const body = [
+    ...(kept.length === sentences.length || saysMiss ? [] : [t(style, 'srv_wa_unmatched_miss')]),
+    ...kept,
+  ];
   if (missing !== '' && !asks) body.push(missing);
   const out = body.join(' ');
   return {

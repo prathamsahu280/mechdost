@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { partNumberCandidates, personalIdTokens, stripPersonalIds } from '../src/assistant/part-numbers';
+import { productQueryOf, scrubQuery, withDeliveryAnswer } from '../src/assistant/answer';
 
 const nums = (t: string) => partNumberCandidates(t).numbers;
 
@@ -151,9 +152,115 @@ describe('codes that look like a personal id are offered to the catalogue first 
     expect(personalIdTokens('rahul1234@okaxis')).toEqual([]);
     expect(personalIdTokens('hello there')).toEqual([]);
   });
+  it.each([
+    '123456789012',
+    '1234 5678 9012',
+    '9198 7654 3210',
+    'tel:+919876543210',
+    'tel:9876543210',
+    'wa.me/919876543210',
+    'https://wa.me/919876543210?text=hi',
+    'ph9876543210',
+    'mob:98765-43210',
+    'WhatsApp919876543210',
+  ])(
+    'a phone or an Aadhaar-style run "%s" is never offered, never a part number (review 2026-12-16)',
+    (text) => {
+      expect(personalIdTokens(text)).toEqual([]);
+      expect(partNumberCandidates(text).numbers).toEqual([]);
+      expect(stripPersonalIds(text)).not.toMatch(/\d{4}/u);
+    },
+  );
   it('at most three tokens, so a message cannot make many lookups', () => {
     expect(
       personalIdTokens('ABCDE1234F ABCDE1235F ABCDE1236F ABCDE1237F ABCDE1238F').length,
     ).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('the search query never carries a phone or personal number (review 2026-12-16, F3)', () => {
+  it.each([
+    'bearing 6203 mera no.9876543210',
+    'bearing 6203 call 9876-5432-10',
+    'bearing 6203 ph 98765 43210',
+    'bearing 6203 +91 98765 43210',
+    'bearing 6203 whatsapp 919876543210',
+    'bearing 6203 mob:9876543210 please',
+    'bearing 6203 my aadhaar 1234 5678 9012',
+    'bearing 6203 rahul@gmail.com',
+  ])('"%s"', (text) => {
+    const q = productQueryOf(text, []) ?? '';
+    expect(q).toMatch(/6203/u);
+    expect(q).not.toMatch(/\d{4}[\s-]?\d{2,}[\s-]?\d{2,}|\d{10}|@|98765|9876/u);
+  });
+});
+
+describe('personal numbers with their introducing words are never offered (review 2026-12-16)', () => {
+  it.each(['no.9876543210', 'num:9876543210', '9876-5432-10', 'mob.9876543210', 'ph:98765-43210'])(
+    '"%s"',
+    (text) => {
+      expect(personalIdTokens(text)).toEqual([]);
+    },
+  );
+  it('words like "contact" stay when no number follows: "contact cleaner" is still searchable', () => {
+    expect(scrubQuery('contact cleaner')).toBe('contact cleaner');
+    expect(scrubQuery('bearing 6203 contact 9876543210')).not.toMatch(/9876|contact/u);
+  });
+});
+
+describe('the delivery answer replaces only the delivery phrase, never a price (review 2026-12-16, F2)', () => {
+  const answer = 'We deliver to 560001 by courier.';
+  it.each([
+    ['Exide 35Ah Rs 4321 delivered in 2 days.', /Rs 4321/u, /2 days/u],
+    ['Exide 35Ah ₹4,321 arrives in 3 days, and it fits the Swift.', /₹4,321.*fits the Swift/u, /3 days/u],
+    ['Exide 35Ah Rs 4321 aayega 2 din mein.', /Rs 4321/u, /2 din/u],
+  ])('%s', (text, keeps, drops) => {
+    const out = withDeliveryAnswer(text, answer, '560001');
+    expect(out).toMatch(keeps);
+    expect(out).not.toMatch(drops);
+    expect(out).toContain(answer);
+  });
+  it('a delivery sentence with no price is replaced whole', () => {
+    expect(
+      withDeliveryAnswer('Fits the Activa. It arrives in 2 days. Anything else?', answer, '560001'),
+    ).toBe(`Fits the Activa. ${answer} Anything else?`);
+  });
+});
+
+describe('a cut delivery phrase leaves no dangling words next to a price (review 2026-12-16)', () => {
+  const answer = 'We deliver to 560001 by courier.';
+  it.each([
+    'Exide 35Ah Rs 4321 with free delivery in 2 days. Yes, it fits.',
+    'Exide 35Ah Rs 4321 with delivery in 2 days. Yes, it fits.',
+    'Exide 35Ah Rs 4321 and free home delivery within 3 days. Yes, it fits.',
+  ])('%s', (text) => {
+    const out = withDeliveryAnswer(text, answer, '560001');
+    expect(out).toMatch(/Rs 4321/u);
+    expect(out).not.toMatch(/\b(?:with|free|and|home)\s*[.,]/iu);
+    expect(out).not.toMatch(/\b(?:with|free|and)\s+We\b/iu);
+    expect(out).toContain('Yes, it fits.');
+    expect(out).toContain(answer);
+  });
+  it('a kept clause that starts in lower case is capitalised', () => {
+    const out = withDeliveryAnswer(
+      'delivered in 2 days; exide 35Ah costs Rs 4321 and fits.',
+      answer,
+      '560001',
+    );
+    expect(out).toMatch(/(?:^|\. )Exide 35Ah costs Rs 4321/u);
+  });
+});
+
+describe('a phone next to a part number: only the phone goes (review 2026-12-16)', () => {
+  it.each([
+    'bearing 6203 98765 43210',
+    'bearing 6203 9876543210',
+    'bearing 6203 +91 98765 43210',
+    '9876543210 bearing 6203',
+  ])('"%s" keeps 6203', (text) => {
+    expect(partNumberCandidates(text).numbers).toContain('6203');
+    const q = productQueryOf(text, []) ?? '';
+    expect(q).toMatch(/6203/u);
+    expect(q).not.toMatch(/98765|9876|43210/u);
   });
 });

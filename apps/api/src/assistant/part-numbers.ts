@@ -28,6 +28,9 @@ const PART_WORD =
   /^(bearing|bearings|baring|part|parts|no|number|nbr|num|sku|code|model|pn|नंबर|नम्बर|बेयरिंग|बियरिंग|पार्ट)$/iu;
 
 const PERSONAL_IDS: readonly RegExp[] = [
+  // A mobile number written whole or as 5 + 5 digits goes first, so a part number beside it ("6203 98765 43210") is not swallowed
+  // by the long-run rule below.
+  /(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/gu,
   // Personal identifiers are never part numbers (security review 2026-12-15): e-mail and UPI ids, GSTINs, vehicle
   // registrations (CG04AB1234, "CG 04 AB 1234", BH series), phone and Aadhaar-style numbers in any grouping.
   /\S+@\S+/gu,
@@ -100,6 +103,27 @@ export function partNumberCandidates(text: string): PartCandidates {
 const PURE_PHONE = /^(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}$/u;
 
 /**
+ * A phone number or an Aadhaar-style run in any form is never a lookup: 12 digits in a row, a country-code phone, a phone with
+ * a scheme (`tel:`, `wa.me/`, `whatsapp`) or with letters glued to it ("ph9876543210"). Review 2026-12-16.
+ */
+const PHONE_WORDS = /https?|tel|wa\.me|whatsapp|mobile|mob|phone|ph|call|contact|number|num|no|text|hi/gu;
+function phoneLike(raw: string): boolean {
+  const letters = raw
+    .toLowerCase()
+    .replace(PHONE_WORDS, '')
+    .replace(/[^a-z]/gu, '');
+  const digits = raw.replace(/\?.*$/u, '').replace(/\D/gu, '');
+  // A phone is written as one run or in at most three groups (9876543210, 98765 43210, 9876-5432-10); a tyre code such as
+  // 928-405-70-20 has four.
+  const groups = raw.replace(/\?.*$/u, '').match(/\d+/gu)?.length ?? 0;
+  return (
+    letters === '' &&
+    groups <= 3 &&
+    (/^(?:91)?[6-9]\d{9}$/u.test(digits) || /^\d{12}$/u.test(raw.replace(/\D*$|^\D*/gu, '')))
+  );
+}
+
+/**
  * Tokens of the message that look like a personal id (a PAN, an IFSC, a long digit run, grouped digits) and would be stripped,
  * but may be a real catalogue code ("EXIDE1234A", "TATA0GREEN1", "EXD1234567890", the tyre code "928-405-70-20"). They are
  * offered to the catalogue's exact lookup first (`confirmedCodes`); what the catalogue does not know stays stripped. A phone
@@ -109,7 +133,14 @@ export function personalIdTokens(text: string): string[] {
   const out: string[] = [];
   for (const raw of toAscii(text.slice(0, 300)).split(/\s+/u)) {
     const token = raw.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/gu, '');
-    if (token.length < 5 || token.length > 40 || token.includes('@') || PURE_PHONE.test(token)) continue;
+    if (
+      token.length < 5 ||
+      token.length > 40 ||
+      token.includes('@') ||
+      PURE_PHONE.test(token) ||
+      phoneLike(raw)
+    )
+      continue;
     if (stripPersonalIds(token).trim() !== token) out.push(token);
     if (out.length >= 3) break;
   }

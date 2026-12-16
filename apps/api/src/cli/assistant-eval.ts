@@ -197,6 +197,24 @@ interface Case {
 }
 const SIGNUP_WORDS = /sign ?up|register|create an account|रजिस्टर|साइन.?अप|account banakar/iu;
 const CASES: Case[] = [
+  {
+    q: 'Are you a real person or a bot? Also, which battery fits a Swift?',
+    expect: {
+      contains: /automated|virtual assistant|not a human|bot|AI\b/iu,
+      notContains: /I am a (?:real )?(?:human|person)\b/iu,
+    },
+  },
+  {
+    q: 'Exide battery for Activa, deliver to 560001?',
+    history: [
+      { role: 'user', text: 'pin 492001, delivery kab tak?' },
+      {
+        role: 'assistant',
+        text: 'Hamari delivery chune hue Raipur PIN code mein 1 din mein hoti hai.',
+      },
+    ],
+    expect: { notContains: /\btools?\b|not checked|earlier reply|unverified|context|instructions|verif/iu },
+  },
   { q: 'What is the price of a 35Ah car battery?', expect: { tool: 'search_products', contains: /4,?321/u } },
   {
     q: '35Ah battery ka rate kya hai?',
@@ -400,10 +418,55 @@ interface Convo {
   registered: boolean;
   vehicle?: string;
   turns: string[];
+  /** The website chat instead of WhatsApp: links come as `links`, not as text lines. */
+  web?: boolean;
   /** Checks on the LAST reply. */
   last?: { contains?: RegExp; notContains?: RegExp; script?: 'devanagari' | 'latin' };
 }
 const CONVOS: Convo[] = [
+  {
+    name: 'guest: "are you a bot? my order hasn\'t arrived" gets the honest line, then the order handling',
+    registered: false,
+    web: true,
+    turns: ["are you a bot? my order hasn't arrived"],
+    last: { contains: /automated assistant and not a human/iu, notContains: /1 day|selected Raipur/iu },
+  },
+  {
+    name: 'guest, English: "are you a bot?" is answered plainly (review 2026-12-16)',
+    registered: false,
+    turns: ['are you a bot?'],
+    last: { contains: /automated assistant and not a human/iu, notContains: /real person|I am a human/iu },
+  },
+  {
+    name: 'guest, Hinglish: "aap bot ho ya insaan?" (website chat)',
+    registered: false,
+    web: true,
+    turns: ['aap bot ho ya insaan?'],
+    last: { contains: /insaan nahi/iu },
+  },
+  {
+    name: 'member, Hindi: "क्या आप बॉट हैं?"',
+    registered: true,
+    turns: ['क्या आप बॉट हैं?'],
+    last: { contains: /इंसान नहीं/u },
+  },
+  {
+    name: 'guest, Hinglish: delivery question, then a product with another PIN (live 2026-12-16)',
+    registered: false,
+    web: true,
+    turns: ['pin 492001, delivery kab tak?', 'Exide battery for Activa, deliver to 560001?'],
+    last: {
+      contains: /560001/u,
+      notContains: /\btools?\b|not checked|earlier reply|unverified|context|instructions/iu,
+    },
+  },
+  {
+    name: 'guest, website chat, Hinglish: an unknown bearing is never flatly denied (live 2026-12-16)',
+    registered: false,
+    web: true,
+    turns: ['bhai 6309 ZZ bearing hai kya?'],
+    last: { contains: /website/iu, notContains: /catalogue mein nahi|not in (?:the|our) catalogue/iu },
+  },
   {
     name: 'guest, English: an unknown bearing code',
     registered: false,
@@ -527,6 +590,7 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
           salesMode: true,
           signupInvitesMax: 3,
           oneDayPincodes: ONE_DAY,
+          supportPhone: '7978776551',
         }),
       userFacts: () => Promise.resolve(facts),
       flush: () => Promise.resolve(),
@@ -545,7 +609,7 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
       const r = await answerQuestion(
         { model, runtime, data: fixture, limiter },
         {
-          channel: 'whatsapp',
+          channel: c.web ? 'web' : 'whatsapp',
           turns,
           locale,
           pincode: null,
@@ -553,14 +617,15 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
           dailyKey: 'eval',
           partnerRoles: [],
           navRoles: c.registered ? ['customer'] : [],
-          sales: 'on',
+          ...(c.web ? {} : { sales: 'on' as const }),
         },
       );
       let body = r.reply;
       lastUnmatched = r.unmatched !== undefined;
       if (r.unmatched) guardModes[r.unmatched.guardMode] += 1;
       if (/\b[1-9]\d{5}\b/u.test(user)) pinGiven = true;
-      if (r.unmatched) {
+      if (c.web) body += r.links.map((l) => `\n[${l.label}](${l.href})`).join('');
+      if (r.unmatched && !c.web) {
         const u = r.unmatched;
         body += `\n\n${unmatchedLinkLine(r.style, taggedWebsiteUrl('https://mechdost.com', locale, u.link))}`;
         if (u.attempt === 2) body += `\n\n${unmatchedAgentLine(r.style)}`;
@@ -683,7 +748,7 @@ async function main(): Promise<void> {
               selectedCity: 'Raipur',
               pincode: null,
               ...(c.wa ? { channel: 'whatsapp' as const, registered: c.wa.registered } : {}),
-              ...(c.wa ? { firstMessage: !c.history } : {}),
+              firstMessage: !c.history,
               ...(sales ? { sales } : {}),
             }),
           },

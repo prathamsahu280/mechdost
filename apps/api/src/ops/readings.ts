@@ -23,6 +23,7 @@ import {
 } from '@mechdost/db/repo';
 import { usagePercent, type UsageMetricCode } from '@mechdost/shared/usage';
 import type { OpsMonitorCode } from '@mechdost/shared/ops-alerts';
+import { paiseToMicro } from '../assistant/runtime';
 import { withDeadline } from '../notify/deadline';
 import { measureServer, type ServerProbes } from '../usage/server';
 import { cachedProbe, tlsDaysLeft, whatsAppHealth, type WhatsAppHealth } from './probes';
@@ -168,7 +169,9 @@ export function createReadingCollector(src: ReadingSources) {
         const capPaise = await globalIntSetting(db, 'assistant.daily_cost_cap_paise');
         if (capPaise <= 0) return [];
         const spentMicroPaise = await assistantSpendToday(db, now);
-        return [{ code: 'ai_assistant_cap_pct', value: usagePercent(spentMicroPaise, capPaise * 1000) }];
+        return [
+          { code: 'ai_assistant_cap_pct', value: usagePercent(spentMicroPaise, paiseToMicro(capPaise)) },
+        ];
       }),
       // WhatsApp: the number's quality, today's unique recipients against the tier, the token's expiry.
       waHealth

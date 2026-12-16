@@ -334,7 +334,7 @@ describe('photo lookup on WhatsApp', () => {
     expect(body).toContain("I couldn't find that exact part from the photo yet");
     expect(body).not.toMatch(/could not match|not in our catalogue|we don't have/iu);
     expect(body).toContain('More options on the website: https://mechdost.com/shop?utm_source=whatsapp');
-    expect(body).toContain('Register free to search the whole catalogue');
+    expect(body).toContain('Register free on the website to order this part');
     expect(body).toContain('login?next=%2Fshop');
     const ev = JSON.stringify(await g.db.select().from(events));
     expect(ev).toContain('assistant_part_unmatched');

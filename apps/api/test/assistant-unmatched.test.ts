@@ -68,6 +68,27 @@ describe('the honesty check on the words of a missed part', () => {
   ])('"%s" claims we have the part', (t) => {
     expect(claimsPart(t)).toBe(true);
   });
+  it.each([
+    [
+      'en',
+      "I couldn't find that exact one yet. We don't have 6203 in our catalogue. Which vehicle is it for?",
+      /couldn't find|could not find/giu,
+    ],
+    [
+      'hinglish',
+      'Ye exact wala abhi mujhe nahi mila. Hamare paas nahi hai. Kaunsi gaadi ke liye chahiye?',
+      /nahi mila/giu,
+    ],
+    ['hi', 'यह पार्ट मुझे अभी नहीं मिला। हमारे पास नहीं है। किस गाड़ी के लिए चाहिए?', /नहीं मिला/gu],
+  ] as const)(
+    '%s: a model that already says it honestly does not get the guard sentence on top (live 2026-12-16)',
+    (style, text, honest) => {
+      const out = guardText(text, style, { guess: null, nearShown: false, savedVehicle: null });
+      expect(out.match(honest)).toHaveLength(1);
+      expect(flatDenial(out)).toBe(false);
+      expect(out).toMatch(/[?]/u);
+    },
+  );
   it('a plain "could not find, which vehicle?" passes', () => {
     const ok = "I couldn't find that exact one yet. Which vehicle is it for?";
     expect(flatDenial(ok)).toBe(false);
