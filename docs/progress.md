@@ -1,3 +1,5 @@
+- (review of live-2) `oncePhone` keeps information, PIN needs a delivery word before "to", fit check only for batteries and oils, found nothing, orderable products. Spec 18.
+
 ## 2026-12-16 (afternoon) - fix/assistant-live-2 (builder; not pushed)
 
 - Delivery answer on every path (incl. miss, second miss, provider unavailable), fit-check for brand + category + vehicle type, identity once, phone once. Spec 18 "second round". Tests through the real route (`assistant-live-2.test.ts`); evals extended.
