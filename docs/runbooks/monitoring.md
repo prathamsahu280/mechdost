@@ -338,3 +338,7 @@ interval `ops.status_report_hours`. Template `ops_status_report` (utility, en + 
 
 - The API image no longer runs with `--enable-source-maps`. Its source maps are uploaded to Sentry at image build (project `SENTRY_PROJECT_API`, release = the commit, the same value the runtime reports as `SENTRY_RELEASE`) and removed from the image. Sentry shows TypeScript file and line; `docker compose logs api` shows bundled `dist/server.mjs:LINE` frames. To read a log frame locally: build the API (`pnpm --filter @mechdost/api build`) at the same commit and open `dist/server.mjs.map`, or find the same error in Sentry. If Sentry frames are minified, the Deploy run had no `SENTRY_AUTH_TOKEN` secret or no `SENTRY_PROJECT_API` variable (the build prints "Sentry source-map upload failed" and still deploys).
 - Memory check after a deploy: `docker stats --no-stream`; per process `docker exec <api-container> sh -c 'grep -E "VmRSS|RssAnon|RssFile" /proc/1/status'` (RssAnon is the heap plus buffers); the heap cap in force: `docker exec <api-container> printenv NODE_OPTIONS`.
+
+### "Assistant AI spend today" (corrected 2026-12-16)
+
+The percentage is the day's cost from `ai_usage_events` (micro-paise) against `assistant.daily_cost_cap_paise` (default 30,000 paise = ₹300). Until 2026-12-16 the alert converted the cap wrongly and showed 1,000 times too much (103 % for 31 paise). The assistant's own budget check was always right, so it never stopped answering because of this. Test: `apps/api/test/ops-readings-ai-cap.test.ts`.
