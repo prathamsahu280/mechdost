@@ -61,6 +61,13 @@ describe("the customer's PIN is one value, and doubt never gives a 1-day promise
     expect(out).toContain('selected Raipur PIN codes');
   });
 
+  it.each(['bearing 6309 hai? deliver to 560001', 'Exide battery 35Ah ka rate? deliver to 560001'])(
+    'a number after "to" is the PIN even beside a part word: %s',
+    (message) => {
+      expect(resolvePin([message], IN)).toBe('560001');
+    },
+  );
+
   it.each(['battery for 560001 and 492001 both', 'pin 492001 ya 560001?'])(
     'two different PINs in one message are not one PIN: %s',
     (message) => {

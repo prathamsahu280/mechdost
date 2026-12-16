@@ -19,6 +19,8 @@ const PLACE =
 /** The six digits themselves are used as a place: "to 560001", "560001 mein", "५६०००१ पर". */
 const USED_AS_PLACE =
   /\b(?:to|at|in|for|near)\s+[1-9]\d{5}(?!\d)|(?<!\d)[1-9]\d{5}\s+(?:(?:mein|me|par|pe|tak|ke\s+liye)\b|(?:में|पर|तक|के\s+लिए))/iu;
+/** The six digits come right after "to", "at" or "near": a place, whatever else the message names. */
+const TO_PLACE = /\b(?:to|at|near)\s+[1-9]\d{5}(?!\d)/iu;
 /** The number may be a part, order or price instead. */
 const OTHER_NUMBER =
   /\b(?:bearing|parts?|sku|code|model|order|number|no|oem?|item|invoice|amount|rs|rupees?)\b|₹|बेयरिंग|पार्ट|नंबर|ऑर्डर|मॉडल/iu;
@@ -36,6 +38,8 @@ function pinInMessage(message: string): PinReading {
   if (named) return { pin: named };
   const pin = digits.at(-1);
   if (pin === undefined) return null;
+  // "deliver to 560001" names a place even beside a part word ("bearing 6309 hai? deliver to 560001"); "bearing 628901 delivery" does not.
+  if (TO_PLACE.test(t) && digits.length === 1) return { pin };
   const place = PLACE.test(t) || USED_AS_PLACE.test(t);
   if (OTHER_NUMBER.test(t)) return place ? { pin: null } : null;
   return { pin: place || t.replace(pin, '').trim().length <= SHORT ? pin : null };

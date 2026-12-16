@@ -85,6 +85,7 @@ describe('the known facts of the thread', () => {
   it('knows nothing from nothing', () => {
     expect(threadFacts(['hello'], ITEMS)).toEqual({
       vehicle: null,
+      vehicleType: null,
       position: null,
       engine: null,
       brand: null,
