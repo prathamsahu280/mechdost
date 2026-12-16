@@ -2081,7 +2081,7 @@ describe('live 2 (2026-12-16): the PIN delivery answer is in the WhatsApp reply 
   });
 });
 
-describe('a message we cannot open: a view-once photo arrives as "unsupported" (founder 2026-12-16)', () => {
+describe('a message we cannot open: some messages arrive as "unsupported" (founder 2026-12-16)', () => {
   const on = async (x: Awaited<ReturnType<typeof setup>>) => {
     await setting(x.t, 'whatsapp.ai_autoreply', true);
     await setting(x.t, 'whatsapp.ai_sales_mode', true);
@@ -2091,7 +2091,11 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
   });
   let n = 0;
   const phone = () => `9198111011${String(10 + (n += 1))}`;
-  const VIEW_ONCE = { type: 'unsupported', unsupported: { type: 'view_once' }, errors: [{ code: 131051 }] };
+  const UNSUPPORTED_MSG = {
+    type: 'unsupported',
+    unsupported: { type: 'media_placeholder' },
+    errors: [{ code: 131051 }],
+  };
   const EN = "I couldn't open that message. Please type the part name or number.";
   const minutes = (m: number) => new Date(Date.now() + m * 60_000);
   /** Only what was sent to this number: jobs left by earlier tests of the shared database are answered by the same tick. */
@@ -2103,15 +2107,15 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
     const x = await setup();
     await on(x);
     await x.deliver(phone(), {
-      ...VIEW_ONCE,
-      unsupported: { type: 'view_once', secret: 'SECRET-WORDS' },
+      ...UNSUPPORTED_MSG,
+      unsupported: { type: 'media_placeholder', secret: 'SECRET-WORDS' },
       errors: [
         { code: 131051, title: 'SECRET-TITLE', message: 'SECRET-MSG', error_data: { details: 'SECRET-D' } },
       ],
     });
     const rows = (await x.db.select().from(s.webhookEvents)).filter((r) => r.type === 'message');
     const stored = JSON.stringify(rows.at(-1)?.payload);
-    expect(stored).toContain('"unsupportedType":"view_once"');
+    expect(stored).toContain('"unsupportedType":"media_placeholder"');
     expect(stored).toContain('"errorCode":131051');
     expect(stored).not.toMatch(/SECRET/u);
   });
@@ -2141,11 +2145,11 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
     }
   });
 
-  it('a view-once photo gets the fixed reply: no model call, no ticket, no sales line, no sign-up link', async () => {
+  it('an unsupported message gets the fixed reply: no model call, no ticket, no sales line, no sign-up link', async () => {
     const x = await setup();
     await on(x);
     const who = phone();
-    await x.deliver(who, VIEW_ONCE);
+    await x.deliver(who, UNSUPPORTED_MSG);
     await x.tick();
     expect(to(x, who)).toHaveLength(1);
     expect(to(x, who)[0]!.body).toBe(EN);
@@ -2157,14 +2161,14 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
     const x = await setup();
     await on(x);
     const who = phone();
-    for (let i = 0; i < 3; i += 1) await x.deliver(who, VIEW_ONCE);
+    for (let i = 0; i < 3; i += 1) await x.deliver(who, UNSUPPORTED_MSG);
     await x.tick();
     expect(to(x, who)).toHaveLength(1);
-    await x.deliver(who, VIEW_ONCE);
+    await x.deliver(who, UNSUPPORTED_MSG);
     await x.tick(minutes(1));
     expect(to(x, who)).toHaveLength(1);
     for (const m of [11, 22, 33]) {
-      await x.deliver(who, VIEW_ONCE);
+      await x.deliver(who, UNSUPPORTED_MSG);
       await x.tick(minutes(m));
     }
     // 1 + 2 more allowed = 3 in the day; the next is silence.
@@ -2176,7 +2180,7 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
     await on(x);
     const who = phone();
     for (let i = 0; i < 8; i += 1) {
-      await x.deliver(who, VIEW_ONCE);
+      await x.deliver(who, UNSUPPORTED_MSG);
       await x.tick(minutes(11 * (i + 1)));
     }
     expect(to(x, who).length).toBeLessThanOrEqual(3);
@@ -2219,14 +2223,14 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
     const off = await setup();
     await setting(off.t, 'whatsapp.ai_autoreply', false);
     const who = phone();
-    await off.deliver(who, VIEW_ONCE);
+    await off.deliver(who, UNSUPPORTED_MSG);
     await off.tick();
     expect(to(off, who)).toHaveLength(0);
     expect(await off.ticketsOf({ phone: `+${who}` })).toHaveLength(1);
     const late = await setup();
     await on(late);
     const lateWho = phone();
-    await late.deliver(lateWho, { ...VIEW_ONCE, at: new Date(Date.now() - 25 * 3_600_000) });
+    await late.deliver(lateWho, { ...UNSUPPORTED_MSG, at: new Date(Date.now() - 25 * 3_600_000) });
     await late.tick();
     expect(to(late, lateWho)).toHaveLength(0);
   });
@@ -2237,11 +2241,15 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
     const who = phone();
     await x.deliver(who, { text: 'bhai battery ka rate kya hai' });
     await x.tick();
-    await x.deliver(who, VIEW_ONCE);
+    await x.deliver(who, UNSUPPORTED_MSG);
     await x.tick(minutes(1));
     expect(to(x, who).at(-1)?.body).toContain('Woh message nahi khul paya.');
     const props = (await cannotOpenEvents(x)).at(-1) as Record<string, unknown>;
-    expect(props).toMatchObject({ unsupportedType: 'view_once', errorCode: 131051, outcome: 'replied' });
+    expect(props).toMatchObject({
+      unsupportedType: 'media_placeholder',
+      errorCode: 131051,
+      outcome: 'replied',
+    });
     expect(JSON.stringify(props)).not.toContain(who);
   });
 
@@ -2249,12 +2257,37 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
     const x = await setup();
     await on(x);
     const who = phone();
-    await x.deliver(who, VIEW_ONCE);
+    await x.deliver(who, UNSUPPORTED_MSG);
     await x.tick();
-    await x.deliver(who, VIEW_ONCE);
+    await x.deliver(who, UNSUPPORTED_MSG);
     await x.tick(minutes(1));
     const outcomes = (await cannotOpenEvents(x)).map((p) => (p as { outcome: string }).outcome);
     expect(outcomes.filter((o) => o === 'replied').length).toBeGreaterThan(0);
     expect(outcomes).toContain('limited');
+  });
+});
+
+describe('the texts for a message we cannot open (founder 2026-12-16)', () => {
+  it('say what to do and leave out the photo when the lookup is off', async () => {
+    const { cannotOpenText } = await import('../src/assistant/cannot-open');
+    expect(cannotOpenText('en', true)).toBe(
+      "I couldn't open that message. Please send the photo again, or type the part name or number.",
+    );
+    expect(cannotOpenText('hi', true)).toBe(
+      'वह संदेश नहीं खुल पाया। कृपया फ़ोटो फिर से भेजें, या पार्ट का नाम या नंबर लिखें।',
+    );
+    expect(cannotOpenText('hinglish', true)).toBe(
+      'Woh message nahi khul paya. Photo dobara bhejiye, ya part ka naam ya number likh dijiye.',
+    );
+    expect(cannotOpenText('en', false)).toBe(
+      "I couldn't open that message. Please type the part name or number.",
+    );
+    expect(cannotOpenText('hi', false)).toBe('वह संदेश नहीं खुल पाया। कृपया पार्ट का नाम या नंबर लिखें।');
+    expect(cannotOpenText('hinglish', false)).toBe(
+      'Woh message nahi khul paya. Please part ka naam ya number likh dijiye.',
+    );
+    for (const style of ['en', 'hi', 'hinglish'] as const)
+      for (const photo of [true, false])
+        expect(cannotOpenText(style, photo)).not.toMatch(/\bonce\b|एक बार/iu);
   });
 });

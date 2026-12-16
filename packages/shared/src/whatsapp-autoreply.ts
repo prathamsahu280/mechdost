@@ -33,7 +33,7 @@ export const WA_MEDIA_TYPES: ReadonlySet<string> = new Set([
 export type WaInboundKind = 'text' | 'media' | 'photo' | 'cannot_open' | 'ignore';
 
 /**
- * A real message Meta cannot deliver to us (founder 2026-12-16): a "view once" photo, voice note or video arrives as
+ * A real message Meta cannot deliver to us (founder 2026-12-16): some messages (developers report ordinary photos sent from WhatsApp Web or Desktop) arrive as
  * `type: "unsupported"` (error 131051 or 131060, `unsupported.type`, no media). The customer gets one fixed reply, never silence.
  * The reply job is marked with this code in `whatsapp_ai_replies.media_id` (kind `media`): no schema change.
  */

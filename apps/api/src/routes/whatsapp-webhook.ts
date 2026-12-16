@@ -50,7 +50,7 @@ const Inbound = z.object({
       caption: z.string().max(4096).optional(),
     })
     .optional(),
-  // A message Meta cannot deliver (a "view once" photo; founder 2026-12-16): only the type code and the error code are read,
+  // A message Meta cannot deliver (Meta marks some as unsupported; founder 2026-12-16): only the type code and the error code are read,
   // and a value of the wrong shape never fails the batch (`.catch`): the message is still stored, with null codes.
   unsupported: z.object({ type: z.unknown().optional() }).optional().catch(undefined),
   errors: z

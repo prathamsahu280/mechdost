@@ -649,7 +649,7 @@ export interface ServerEventProps
     nearShown: boolean;
   };
   /**
-   * A message WhatsApp could not deliver (a "view once" photo; founder 2026-12-16, spec 18): codes only, never the number or
+   * A message WhatsApp could not deliver (Meta marks some as unsupported; founder 2026-12-16, spec 18): codes only, never the number or
    * anything of the message. `unsupportedType` = Meta's short type code, `errorCode` = its error number (131051 / 131060),
    * `outcome` = the fixed reply was sent (`replied`) or the 10-minute / daily limit kept it silent (`limited`).
    */

@@ -363,7 +363,7 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       return;
     }
 
-    // A message WhatsApp could not deliver (a view-once photo): one fixed reply in the thread's language, limited to one per
+    // A message WhatsApp could not deliver (Meta marked it unsupported): one fixed reply in the thread's language, limited to one per
     // 10 minutes and 3 a day per number; over the limit, silence (two bots must never answer each other).
     if (job.kind === 'media' && job.mediaId === WA_CANNOT_OPEN_MEDIA_ID) {
       const earlier = await whatsAppConversation(deps.db, {

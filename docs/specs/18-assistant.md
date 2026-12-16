@@ -759,16 +759,16 @@ Found by testing the live website chat (`POST /v1/assistant/messages`).
 
 ## A message WhatsApp could not deliver (founder 2026-12-16: "yes add that reply and ship it once it passes")
 
-A "view once" photo (or voice note, or video) very likely reaches us from Meta as `type: "unsupported"` (error 131051 or 131060, `unsupported.type`, no media). Until now `classifyInbound` ignored it and the customer got silence.
+Some messages reach us from Meta as `type: "unsupported"` (error 131051 or 131060, `unsupported.type`, no media); developers report that some ordinary photos sent from WhatsApp Web or Desktop arrive that way. Until now `classifyInbound` ignored them and the customer got silence. (Founder checked 2026-12-16: "view once" photos cannot be sent to this account at all, so that case does not exist; the reply is general.)
 
 - **Webhook (spec 10).** Only two codes are stored with the event: `unsupportedType` (at most 40 characters of `A-Za-z0-9_`, lower-cased) and `errorCode` (an integer up to six digits). Nothing else of the message or of its error. A value of the wrong shape, or a missing one, never fails the batch: the message is stored with a null code.
 - **Classification.** `classifyInbound(type, text, photo, unsupported)` returns the new kind `cannot_open` for `type: "unsupported"` whose `unsupported.type` is `image`, `media_placeholder`, `gif`, `poll_creation`, `group_invite`, `order`, `product`, `list`, `location`, `interactive`, anything else, or missing. It returns `ignore`, never a reply, for the actions on an earlier message: `edit`, `pin`, `keep_in_chat`, `poll_update`, `reaction`, `link_preview`, `hsm`, `button`, `errors`. Normal voice notes, videos and stickers keep the "please type" reply.
 - **The reply job** is `kind media` with the code `cannot_open` in `media_id` (the CHECK constraints allow it: no schema change). No model, no ticket, no sales line, no sign-up link.
 - **Texts** (locale `srv_wa_cannot_open`, `_text`, Hinglish variants; the thread's language, English by default). With the photo lookup on:
-  - en: "I couldn't open that message. If it was a 'view once' photo, please send it again as a normal photo, or type the part name or number."
-  - hi: "वह संदेश नहीं खुल पाया। अगर वह 'एक बार देखने वाली' फ़ोटो थी, तो कृपया उसे सामान्य फ़ोटो के रूप में फिर से भेजें, या पार्ट का नाम या नंबर लिखें।"
-  - Hinglish: "Woh message nahi khul paya. Agar woh 'view once' photo thi, to please use normal photo ki tarah dobara bhejiye, ya part ka naam ya number likh dijiye."
-    With the photo lookup off (or no reader configured) the photo sentence is left out: "I couldn't open that message. Please type the part name or number." / "वह संदेश नहीं खुल पाया। कृपया पार्ट का नाम या नंबर लिखें।" / "Woh message nahi khul paya. Please part ka naam ya number likh dijiye."
+  - en: "I couldn't open that message. Please send the photo again, or type the part name or number."
+  - hi: "वह संदेश नहीं खुल पाया। कृपया फ़ोटो फिर से भेजें, या पार्ट का नाम या नंबर लिखें।"
+  - Hinglish: "Woh message nahi khul paya. Photo dobara bhejiye, ya part ka naam ya number likh dijiye."
+    With the photo lookup off (or no reader configured) only the part name or number is asked: "I couldn't open that message. Please type the part name or number." / "वह संदेश नहीं खुल पाया। कृपया पार्ट का नाम या नंबर लिखें।" / "Woh message nahi khul paya. Please part ka naam ya number likh dijiye."
 - **No loops or spam.** Meta also sends "unsupported" when an API number messages an API number, so two bots could answer each other: at most one such reply per number in 10 minutes and 3 in 24 hours (counted from the stored replies); over the limit the job is skipped (`media_throttled`) in silence. Several at once give one reply (the bridge queues one job per burst). The 24-hour window, the auto-reply switch and a person handling the thread are respected as for every reply: then no reply, and the message reaches staff as the ticket note `[unsupported]`.
 - **Analytics (spec 12).** One server event `whatsapp_cannot_open {unsupportedType, errorCode, outcome: replied | limited}`; codes only.
 - **PIN follow-up.** "upto 150000" (no space) is never read as a PIN.

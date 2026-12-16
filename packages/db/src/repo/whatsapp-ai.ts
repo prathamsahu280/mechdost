@@ -133,7 +133,7 @@ export async function routeWhatsAppInbound(
   );
   if (kind === 'ignore') return 'drop';
   if (kind === 'cannot_open') {
-    // A message we cannot open (a view-once photo): ONE fixed reply job per burst; the reply job applies the 10-minute and daily limits.
+    // A message we cannot open (Meta marked it unsupported): ONE fixed reply job per burst; the reply job applies the 10-minute and daily limits.
     const [open] = await tx
       .select({ id: whatsappAiReplies.id })
       .from(whatsappAiReplies)

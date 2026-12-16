@@ -1,6 +1,6 @@
 ## 2026-12-16 (evening) - fix/wa-cannot-open (builder; not pushed)
 
-- Founder-approved reply for messages WhatsApp could not deliver ("view once"): webhook stores two codes, new `cannot_open` kind, fixed texts en/hi/Hinglish, limits 1 per 10 min and 3 a day, event `whatsapp_cannot_open`. "upto 150000" is not a PIN. Specs 18, 10, 12.
+- Founder-approved reply for messages WhatsApp could not deliver (Meta "unsupported"; founder checked: "view once" cannot be sent to this account): webhook stores two codes, new `cannot_open` kind, fixed texts en/hi/Hinglish, limits 1 per 10 min and 3 a day, event `whatsapp_cannot_open`. "upto 150000" is not a PIN. Specs 18, 10, 12.
 
 - (review of live-2) `oncePhone` keeps information, PIN needs a delivery word before "to", fit check only for batteries and oils, found nothing, orderable products. Spec 18.
 
