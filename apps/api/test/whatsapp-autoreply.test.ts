@@ -2027,3 +2027,45 @@ describe('review of 7dc949726: the PIN is worked out once, a product we order in
     expect(x.data.searchCalls.every((q) => !/bhai|please|quickly/iu.test(q))).toBe(true);
   });
 });
+
+describe('live 2 (2026-12-16): the PIN delivery answer is in the WhatsApp reply on a miss too', () => {
+  const on = async (x: Awaited<ReturnType<typeof setup>>) => {
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await setting(x.t, 'whatsapp.ai_sales_mode', true);
+  };
+  afterEach(async () => {
+    await setting(await testDb(), 'whatsapp.ai_sales_mode', false);
+  });
+  let n = 0;
+  const phone = () => `9198111009${String(10 + (n += 1))}`;
+
+  it('a part nobody matched, asked together with "deliver to 560001": the honest miss words, the website link and the PIN answer', async () => {
+    const x = await setup({
+      script: [{ text: "I couldn't find that exact one yet. Which vehicle is it for?" }],
+    });
+    x.data.hits = [];
+    await on(x);
+    await x.deliver(phone(), { text: 'bearing 6309 hai? deliver to 560001' });
+    await x.tick();
+    const body = x.sent[0]!.body;
+    expect(body).toContain('560001');
+    expect(body).toMatch(/couldn't find that exact one|More options on the website/u);
+    expect(body).toContain('More options on the website');
+    expect(x.data.deliveryCalls).toContain('560001');
+    expect(body.match(/7978776551/gu)?.length ?? 0).toBeLessThanOrEqual(1);
+  });
+
+  it('the same words as the first message of the conversation, for a second miss: still the PIN answer', async () => {
+    const x = await setup({
+      script: [{ text: "I couldn't find that exact one yet. Which vehicle is it for?" }],
+    });
+    x.data.hits = [];
+    await on(x);
+    const who = phone();
+    await x.deliver(who, { text: 'bearing 6309 hai? deliver to 560001' });
+    await x.tick();
+    await x.deliver(who, { text: 'bearing 6309 hai? deliver to 560001' });
+    await x.tick(new Date(Date.now() + 5_000));
+    expect(x.sent[1]!.body).toContain('560001');
+  });
+});
