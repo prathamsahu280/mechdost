@@ -998,6 +998,15 @@ const PRICE = /(?:₹|\brs\.?|\binr)\s?\d/iu;
 const DELIVERY_PHRASE =
   /\s*(?:(?:and|aur)\s+)?\b(?:(?:is|are|will\s+be|gets?|hogi|hoga|hoti)\s+)?(?:delivered|delivery|arrives?|arriving|ships?|shipped|dispatch\w*|pahunch\w*|aayega|aayegi|aaega|milega|milegi)\b[^.!?;,।]*/iu;
 
+/** Words a cut delivery phrase leaves hanging at the end ("Rs 4321 with free" after "with free delivery in 2 days"). */
+const DANGLING_TAIL =
+  /(?:\s+|^)(?:with|and|but|plus|for|at|in|by|free|fast|quick|express|home|doorstep|also|aur)\s*[,;]?$/iu;
+function tidyTail(text: string): string {
+  let out = text.trim();
+  for (let i = 0; i < 6 && DANGLING_TAIL.test(out); i += 1) out = out.replace(DANGLING_TAIL, '').trim();
+  return out;
+}
+
 /**
  * The model's reply with the PIN's real delivery answer in it. A sentence or clause of the model that already talks about delivery
  * time (or about this PIN's delivery) is replaced by it, so the reply never says it twice and never contradicts it; the rest of the
@@ -1019,12 +1028,15 @@ export function withDeliveryAnswer(text: string, answer: string, pin: string): s
       .flatMap((c) => {
         if (!talks(c)) return [c];
         // A price is never lost: only the delivery phrase goes.
-        const cut = PRICE.test(c) ? c.replace(DELIVERY_PHRASE, '').trim() : '';
+        const cut = PRICE.test(c) ? tidyTail(c.replace(DELIVERY_PHRASE, '')) : '';
         return PRICE.test(cut) ? [cut] : [];
       })
       .join(' ')
       .replace(/[\s;,]+$/u, '');
-    if (rest.trim() !== '') out.push(/[.!?।]$/u.test(rest) ? rest : `${rest}.`);
+    if (rest.trim() !== '') {
+      const capped = rest.charAt(0).toUpperCase() + rest.slice(1);
+      out.push(/[.!?।]$/u.test(capped) ? capped : `${capped}.`);
+    }
     if (!placed) {
       out.push(answer);
       placed = true;

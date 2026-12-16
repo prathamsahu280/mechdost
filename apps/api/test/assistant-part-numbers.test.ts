@@ -226,3 +226,41 @@ describe('the delivery answer replaces only the delivery phrase, never a price (
     ).toBe(`Fits the Activa. ${answer} Anything else?`);
   });
 });
+
+describe('a cut delivery phrase leaves no dangling words next to a price (review 2026-12-16)', () => {
+  const answer = 'We deliver to 560001 by courier.';
+  it.each([
+    'Exide 35Ah Rs 4321 with free delivery in 2 days. Yes, it fits.',
+    'Exide 35Ah Rs 4321 with delivery in 2 days. Yes, it fits.',
+    'Exide 35Ah Rs 4321 and free home delivery within 3 days. Yes, it fits.',
+  ])('%s', (text) => {
+    const out = withDeliveryAnswer(text, answer, '560001');
+    expect(out).toMatch(/Rs 4321/u);
+    expect(out).not.toMatch(/\b(?:with|free|and|home)\s*[.,]/iu);
+    expect(out).not.toMatch(/\b(?:with|free|and)\s+We\b/iu);
+    expect(out).toContain('Yes, it fits.');
+    expect(out).toContain(answer);
+  });
+  it('a kept clause that starts in lower case is capitalised', () => {
+    const out = withDeliveryAnswer(
+      'delivered in 2 days; exide 35Ah costs Rs 4321 and fits.',
+      answer,
+      '560001',
+    );
+    expect(out).toMatch(/(?:^|\. )Exide 35Ah costs Rs 4321/u);
+  });
+});
+
+describe('a phone next to a part number: only the phone goes (review 2026-12-16)', () => {
+  it.each([
+    'bearing 6203 98765 43210',
+    'bearing 6203 9876543210',
+    'bearing 6203 +91 98765 43210',
+    '9876543210 bearing 6203',
+  ])('"%s" keeps 6203', (text) => {
+    expect(partNumberCandidates(text).numbers).toContain('6203');
+    const q = productQueryOf(text, []) ?? '';
+    expect(q).toMatch(/6203/u);
+    expect(q).not.toMatch(/98765|9876|43210/u);
+  });
+});

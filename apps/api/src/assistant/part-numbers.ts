@@ -28,6 +28,9 @@ const PART_WORD =
   /^(bearing|bearings|baring|part|parts|no|number|nbr|num|sku|code|model|pn|नंबर|नम्बर|बेयरिंग|बियरिंग|पार्ट)$/iu;
 
 const PERSONAL_IDS: readonly RegExp[] = [
+  // A mobile number written whole or as 5 + 5 digits goes first, so a part number beside it ("6203 98765 43210") is not swallowed
+  // by the long-run rule below.
+  /(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/gu,
   // Personal identifiers are never part numbers (security review 2026-12-15): e-mail and UPI ids, GSTINs, vehicle
   // registrations (CG04AB1234, "CG 04 AB 1234", BH series), phone and Aadhaar-style numbers in any grouping.
   /\S+@\S+/gu,
