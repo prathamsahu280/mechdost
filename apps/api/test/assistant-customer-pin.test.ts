@@ -83,12 +83,17 @@ describe("the customer's PIN is one value, and doubt never gives a 1-day promise
     expect(resolvePin([message], IN)).toBe(IN);
   });
 
-  it.each(['please ship it to 560001', 'send the battery to 560001', 'courier at 560001 ok?'])(
-    'a delivery word before "to" makes the number the PIN: %s',
-    (message) => {
-      expect(resolvePin([message], IN)).toBe('560001');
-    },
-  );
+  it.each([
+    'please ship it to 560001',
+    'send the battery to 560001',
+    'courier at 560001 ok?',
+    'deliver up to 492001',
+    'deliver upto 492001',
+    'ship up to 560001 by tomorrow',
+    'delivery upto560001 please',
+  ])('a delivery word before "to" makes the number the PIN: %s', (message) => {
+    expect(resolvePin([message], IN)).toBe('560001');
+  });
 
   it.each(['battery for 560001 and 492001 both', 'pin 492001 ya 560001?'])(
     'two different PINs in one message are not one PIN: %s',
