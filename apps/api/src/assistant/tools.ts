@@ -3,6 +3,7 @@ import type { AssistantDeliveryFacts } from '@mechdost/db/repo';
 import type { AssistantCard, AssistantTool } from '@mechdost/shared/assistant';
 import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { partNumberCandidates, personalIdTokens } from './part-numbers';
+import { forVehicleType } from './vehicle-type';
 import { hitBrandSlug, namedBrands } from './search-words';
 
 /**
@@ -236,6 +237,8 @@ export interface ToolContext {
   userId: string | null;
   locale: 'en' | 'hi';
   pincode: string | null;
+  /** The vehicle type (2W, 3W, 4W) the customer's words or the thread name; products for other types are never shown. */
+  vehicleType?: string | null;
   /** Locale-prefixed site path (`/hi/...` on Hindi pages). */
   path: (href: string) => string;
 }
@@ -328,10 +331,12 @@ export async function runTool(
       // A brand the person named: only its products (founder 2026-12-08: a BPCL tractor oil was offered for "hp
       // lubricants"). None of it → no cards and a note the prompt answers with "not in stock" + the category button.
       const brands = namedBrands(query);
-      const hits =
+      const byBrand =
         brands.length > 0 && exact.length === 0
           ? found.filter((h) => brands.includes(hitBrandSlug(h) ?? ''))
           : found;
+      // The vehicle is known: only products for its type (a part number the customer wrote is shown as it is).
+      const hits = exact.length === 0 ? forVehicleType(byBrand, ctx.vehicleType) : byBrand;
       return {
         tool: 'search_products',
         content: data({

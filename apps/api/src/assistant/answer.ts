@@ -546,11 +546,18 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
       registered: input.userId !== null,
       firstMessage: userTurns === 1,
     });
+    const userTexts = input.turns.filter((m) => m.role === 'user').map((m) => m.text);
+    const vehicleItems = await (deps.data.vehicleIndex?.() ?? Promise.resolve([])).catch(() => []);
+    // The thread's facts and part guess are worked out once per message, from a bounded number of recent texts.
+    let threadMemo: ThreadFacts | null = null;
+    const getThread = (): ThreadFacts => (threadMemo ??= threadFacts(userTexts, vehicleItems));
     const ctx: ToolContext = {
       userId: input.userId,
       locale: input.locale,
       // A product's delivery time on the card is the one for that same PIN.
       pincode: knownPin,
+      // The vehicle type the customer's words or the thread name: products for other vehicles are never shown or given to the model.
+      vehicleType: getThread().vehicleType ?? null,
       path,
     };
     // A product question on WhatsApp gets its catalogue search now, so the model answers in one round instead of two
@@ -572,11 +579,6 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
     input.onStep?.('presearch');
     // A part nobody matched (WhatsApp): looser searches and a checked website link in code, one narrowing question from the
     // model, never a flat denial. A second miss on the same part skips the model: the website and the way to a person.
-    const userTexts = input.turns.filter((m) => m.role === 'user').map((m) => m.text);
-    const vehicleItems = await (deps.data.vehicleIndex?.() ?? Promise.resolve([])).catch(() => []);
-    // The thread's facts and part guess are worked out once per message, from a bounded number of recent texts.
-    let threadMemo: ThreadFacts | null = null;
-    const getThread = (): ThreadFacts => (threadMemo ??= threadFacts(userTexts, vehicleItems));
     let guessMemo: { value: PartGuess | null } | null = null;
     const threadGuess = (): PartGuess | null =>
       (guessMemo ??= {
@@ -783,24 +785,38 @@ catalogue already searched for this message (search_products result; call search
       productQuery !== null &&
       partNumberCandidates(productQuery).numbers.length === 0 &&
       (threadGuess()?.code ?? null) === null;
-    const fitNear: ProductHit[] =
+    const typedNear: ProductHit[] =
       miss !== null &&
-      !found &&
       categoryLevel &&
       FIT_CATEGORIES.has(categoryOfSearch(productQuery) ?? '') &&
       vehicleType !== null &&
       !marked &&
       r.outcome !== 'refused'
-        ? (
-            await nearMatches(deps.data, ctx, productQuery, miss.guess, miss.hint, vehicleType).catch(
-              (): ProductHit[] => [],
-            )
-          ).filter((h) => h.orderableNow && h.fitsVehicleTypes.includes(vehicleType))
+        ? await nearMatches(deps.data, ctx, productQuery, miss.guess, miss.hint, vehicleType).catch(
+            (): ProductHit[] => [],
+          )
         : [];
+    // Only what can be bought now, and only when the model's own search found nothing.
+    const fitNear = found ? [] : typedNear.filter((h) => h.orderableNow);
     const fitCheck = fitNear.length > 0;
-    const page = fitCheck ? { text: fitCheckText(style), links: [] as AnswerResult['links'] } : modelPage;
+    // The products for this vehicle exist but none is orderable at this PIN because the PIN is not served: say that, never
+    // "couldn't find that exact one", and show no card of another vehicle.
+    const unserved =
+      !fitCheck && typedNear.length > 0 && knownPin !== null && (await pinNotServed(deps, knownPin));
+    const page =
+      fitCheck || unserved
+        ? {
+            text: fitCheck ? fitCheckText(style) : (deliveryAdd ?? fitCheckText(style)),
+            links: [] as AnswerResult['links'],
+          }
+        : modelPage;
     const missed =
-      miss !== null && !fitCheck && (!found || denies || nearOnly) && !marked && r.outcome !== 'refused';
+      miss !== null &&
+      !fitCheck &&
+      !unserved &&
+      (!found || denies || nearOnly) &&
+      !marked &&
+      r.outcome !== 'refused';
     const nearCards: AssistantCard[] = !missed
       ? []
       : (miss?.near.length ?? 0) > 0
@@ -843,13 +859,15 @@ catalogue already searched for this message (search_products result; call search
       subtitle: cardSubtitle(h),
       href: ctx.path(`/shop/${h.slug}`),
     }));
-    const allCards = fitCheck
-      ? fitCards
-      : missed
-        ? nearCards
-        : r.cards.length > 0
-          ? r.cards
-          : (pre?.cards ?? []);
+    const allCards = unserved
+      ? []
+      : fitCheck
+        ? fitCards
+        : missed
+          ? nearCards
+          : r.cards.length > 0
+            ? r.cards
+            : (pre?.cards ?? []);
     // Sales mode: a promotion the model searched for itself shows at most three products (founder 2026-12-14); a
     // product question the customer asked directly keeps its full list.
     const cards = input.sales === 'on' && productQuery === null ? allCards.slice(0, 3) : allCards;
@@ -1068,6 +1086,12 @@ function fitCheckText(style: ReplyStyle): string {
   return style === 'hinglish'
     ? en.assistant.srv_fit_check_hinglish
     : (style === 'hi' ? hi : en).assistant.srv_fit_check;
+}
+
+/** The PIN is not served by any shop or courier (so nothing is orderable there). */
+async function pinNotServed(deps: AnswerDeps, pin: string): Promise<boolean> {
+  const facts = deps.data.deliveryFacts ? await deps.data.deliveryFacts(pin).catch(() => null) : null;
+  return facts?.promise === 'none';
 }
 
 /** The one PIN's real delivery answer. */

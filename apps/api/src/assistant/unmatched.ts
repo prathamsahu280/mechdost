@@ -1,3 +1,4 @@
+import { forVehicleType } from './vehicle-type';
 import type { ReplyStyle } from '@mechdost/shared/assistant';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
@@ -69,14 +70,8 @@ export async function nearMatches(
     // A brand the customer named: only its products ever count as close (founder 2026-12-08).
     const brands = namedBrands(normaliseSpoken(query));
     const candidates = brands.length > 0 ? hits.filter((x) => brands.includes(hitBrandSlug(x) ?? '')) : hits;
-    // The vehicle's own type first (a scooter gets the two-wheeler batteries, not a car battery).
-    const ordered =
-      vehicleType === null
-        ? candidates
-        : [
-            ...candidates.filter((x) => x.fitsVehicleTypes.includes(vehicleType)),
-            ...candidates.filter((x) => !x.fitsVehicleTypes.includes(vehicleType)),
-          ];
+    // The vehicle's own type only (a scooter gets two-wheeler batteries, never a car, tractor or generator one).
+    const ordered = forVehicleType(candidates, vehicleType);
     for (const h of ordered) {
       if (seen.has(h.slug)) continue;
       seen.add(h.slug);

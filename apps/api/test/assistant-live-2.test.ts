@@ -54,18 +54,31 @@ const exide = (slug: string, name: string, types: string[]): ProductHit => ({
 const CAR = exide('exide-mileage-car', 'Mileage ML38B20L 35Ah', ['4W']);
 const BIKE1 = exide('exide-xplore-2w-a', 'Xplore XLTZ4A 3Ah', ['2W']);
 const BIKE2 = exide('exide-xplore-2w-b', 'Bike Rider 5Ah', ['2W']);
+// Real catalogue (import plan): tractor, genset and commercial batteries have NO vehicle type recorded; three-wheelers are 3W.
+const TRACTOR = exide('exide-jai-kisan-ki88t', 'Jai Kisan KI88T', []);
+const GENSET = exide('exide-genplus-gp110d31r', 'Genplus GP110D31R', []);
+const THREE = exide('exide-eko-eko50l', 'Eko EKO50L', ['3W']);
+const COMMERCIAL = exide('exide-drive-drive88l', 'Drive DRIVE88L', []);
+const ALL_EXIDE = [GENSET, BIKE1, TRACTOR, CAR, THREE, BIKE2, COMMERCIAL];
 
 /** Production-like: a vehicle name in the query finds nothing; brand + category finds the brand's batteries. */
 class FakeData implements AssistantData {
   /** `finds`: a vehicle name still finds the brand's products (the model's own search succeeds). `sold`: what is orderable. */
-  constructor(private readonly opts: { finds?: boolean; sold?: boolean } = {}) {}
-  searchProducts(q: { query: string }) {
+  constructor(private readonly opts: { finds?: boolean; sold?: boolean; unserved?: string } = {}) {}
+  deliveryFacts(pin: string) {
+    return Promise.resolve({
+      promise: pin === this.opts.unserved ? ('none' as const) : ('local' as const),
+      reason: pin === this.opts.unserved ? ('not_served' as const) : ('served' as const),
+      courier: null,
+      onOrder: { daysMin: 2, daysMax: 4 },
+    } as unknown as Awaited<ReturnType<NonNullable<AssistantData['deliveryFacts']>>>);
+  }
+  searchProducts(q: { query: string; pincode?: string | null }) {
     const text = q.query.toLowerCase();
     if (text.includes('activa') && !this.opts.finds) return Promise.resolve([]);
-    const sold = this.opts.sold ?? true;
+    const sold = (this.opts.sold ?? true) && !(q.pincode != null && q.pincode === this.opts.unserved);
     const mark = (h: ProductHit): ProductHit => ({ ...h, orderableNow: sold });
-    if (text.includes('exide') && text.includes('batter'))
-      return Promise.resolve([CAR, BIKE1, BIKE2].map(mark));
+    if (text.includes('exide') && text.includes('batter')) return Promise.resolve(ALL_EXIDE.map(mark));
     if (text.includes('mrf') && text.includes('tyre'))
       return Promise.resolve([exide('mrf-2w-tyre', 'ZVTY 80/100-17', ['2W'])].map(mark));
     return Promise.resolve([]);
@@ -108,7 +121,7 @@ class FakeData implements AssistantData {
 }
 
 const meter: AiMeter = () => 1_000;
-async function setup(script: Step[], data: { finds?: boolean; sold?: boolean } = {}) {
+async function setup(script: Step[], data: { finds?: boolean; sold?: boolean; unserved?: string } = {}) {
   const model = new FakeModel(script);
   const runtime = createAssistantRuntime(await testDb(), { meter, concurrency: 8 });
   const { app } = await buildApp({
@@ -227,6 +240,54 @@ describe('review 2 (2026-12-16): the fit check is for what can be bought, and on
     const t = await setup([{ text: LIVE_MODEL }]);
     const body = await ask(t, [{ role: 'user', text: 'Exide battery for Activa?' }]);
     expect(body.reply).toMatch(FIT);
+  });
+});
+
+describe('cards only hold products for the vehicle type that is known (founder 2026-12-16)', () => {
+  const TWO = ['/shop/exide-xplore-2w-a', '/shop/exide-xplore-2w-b'];
+  it('found: "Exide battery for Activa" shows only the two-wheeler batteries, never a tractor, genset, car or three-wheeler one', async () => {
+    const t = await setup(
+      [{ text: 'The Xplore and Bike Rider batteries are for two-wheelers like the Activa.' }],
+      {
+        finds: true,
+      },
+    );
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery for Activa, deliver to 492001?' }]);
+    expect(body.cards.map((c) => c.href).sort()).toEqual(TWO);
+    expect(body.reply).not.toMatch(/tractor|genset|kisan/iu);
+  });
+  it('the model is given only the matching products too, so its words and the cards agree', async () => {
+    const t = await setup([{ text: 'These two fit.' }], { finds: true });
+    await ask(t, [{ role: 'user', text: 'Exide battery for Activa' }]);
+    const sent = JSON.stringify(t.model.calls[0]?.messages);
+    expect(sent).toContain('Xplore');
+    expect(sent).not.toMatch(/KI88T|GP110D31R|DRIVE88L|EKO50L|Mileage ML38B20L/u);
+  });
+  it('a miss shows near matches of the vehicle type only', async () => {
+    const t = await setup([{ text: LIVE_MODEL }]);
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery for Activa?' }]);
+    expect(body.cards.map((c) => c.href).sort()).toEqual(TWO);
+  });
+  it('no vehicle known: as today, every Exide battery', async () => {
+    const t = await setup([{ text: 'Here are Exide batteries.' }]);
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery price?' }]);
+    expect(body.cards.length).toBeGreaterThan(2);
+  });
+  it('the vehicle from earlier in the thread counts', async () => {
+    const t = await setup([{ text: 'Two-wheeler batteries are shown.' }], { finds: true });
+    const body = await ask(t, [
+      { role: 'user', text: 'I have an Activa' },
+      { role: 'assistant', text: 'Which part do you need?' },
+      { role: 'user', text: 'Exide battery' },
+    ]);
+    expect(body.cards.map((c) => c.href).sort()).toEqual(TWO);
+  });
+  it('the PIN is not served: say so, never "couldn\'t find that exact one", and show no card for another vehicle', async () => {
+    const t = await setup([{ text: LIVE_MODEL }], { unserved: '560001' });
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery for Activa, deliver to 560001?' }]);
+    expect(body.reply).toContain('560001');
+    expect(body.reply).not.toMatch(/couldn't find that exact one/u);
+    expect(body.cards).toEqual([]);
   });
 });
 
