@@ -50,6 +50,15 @@ describe('safetyCaveats: a clean warning stays as written; a warning with a clai
   });
 
   it.each([
+    ['The battery is leaking.'],
+    ['It is smoking.'],
+    ['If you see smoke or smell sulphur, move away.'],
+    ['Danger: do not open the cap.'],
+    ['तुरंत रुकिए।'],
+    ['ब्रेक फेल हो तो तुरंत रुकें।'],
+    ['यह खतरनाक है।'],
+    ['A leak proof battery that is leaking is dangerous.'],
+    ['Battery se dhuan nikle to turant ruko.'],
     ['If the brakes feel soft, stop driving and see a mechanic.'],
     ['Stop within 2 km if the brake feels soft.'],
     ['Do not drive more than 5 km on a flat tyre, it is unsafe.'],
