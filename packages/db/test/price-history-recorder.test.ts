@@ -84,14 +84,15 @@ describe('recording sell-on-order packs', () => {
     expect(await recordDailyPrices(t(), '2026-12-15')).toBe(0);
   });
 
+  // Fixed far-future days: the real day (2026-12-17 itself) already holds a row written by the product setup of this file.
   it('respects the admin switch (off: no on-order rows; shop-listed packs still recorded)', async () => {
     await setSwitch(false);
-    const n = await recordDailyPrices(t(), '2026-12-17');
-    expect(await rowOf('PH-A', '2026-12-17')).toBeUndefined();
+    const n = await recordDailyPrices(t(), '2031-03-01');
+    expect(await rowOf('PH-A', '2031-03-01')).toBeUndefined();
     expect(n).toBeGreaterThan(0);
     await setSwitch(true);
-    await recordDailyPrices(t(), '2026-12-18');
-    expect(await rowOf('PH-A', '2026-12-18')).toMatchObject({ minPricePaise: MRP - 5000, offers: 0 });
+    await recordDailyPrices(t(), '2031-03-02');
+    expect(await rowOf('PH-A', '2031-03-02')).toMatchObject({ minPricePaise: MRP - 5000, offers: 0 });
   });
 
   it('a shop-listed pack keeps its shop row (offers counted)', async () => {
