@@ -183,3 +183,48 @@ describe('the fixed fallback asks only what is missing', () => {
     expect(out).toContain('Which vehicle and model is it for?');
   });
 });
+
+describe('the vehicle type of the thread: the latest message that names a vehicle decides (review 2026-12-16, B1)', () => {
+  const typeOf = (texts: string[]) => threadFacts(texts, ITEMS).vehicleType ?? null;
+  it.each([
+    [['Exide battery for Activa'], '2W'],
+    [['bike ke liye oil'], '2W'],
+    [['मेरी बाइक के लिए तेल'], '2W'],
+    [['स्कूटर की बैटरी चाहिए'], '2W'],
+    [['I have a Swift', 'oil chahiye'], '4W'],
+    [['car battery'], '4W'],
+    [['auto rickshaw battery chahiye'], '3W'],
+    // The later vehicle replaces the earlier one.
+    [['bike ke liye oil', 'Swift ke liye oil'], '4W'],
+    [['Swift ke liye oil', 'Activa ke liye bhi'], '2W'],
+  ])('%j is %s', (texts, type) => {
+    expect(typeOf(texts)).toBe(type);
+  });
+  it.each([
+    // The reviewer's failing inputs: a later vehicle we cannot type clears the earlier one.
+    [['bike ke liye oil', 'my Fortuner needs engine oil']],
+    [['my bike chain is loose', 'tractor battery chahiye Exide']],
+    [['Activa', 'mera tractor ke liye battery']],
+    [['Swift', 'inverter battery chahiye']],
+    [['Swift', 'truck battery chahiye']],
+    [['Swift', 'genset battery']],
+    [['Swift', 'commercial vehicle battery']],
+    [['bike ke liye oil', 'Fortuner ke liye oil']],
+    [['bike', 'ट्रैक्टर की बैटरी']],
+    [['bike', 'इन्वर्टर बैटरी चाहिए']],
+    [['Exide battery']],
+    [[]],
+  ])('%j has no type: nothing is filtered', (texts) => {
+    expect(typeOf(texts)).toBeNull();
+  });
+  it.each([
+    [['Exide battery for Activa', 'and the price?']],
+    [['Exide battery for Activa', '492001']],
+    [['bike ke liye oil', 'price for 492001']],
+    [['bike ke liye oil', 'my order status?']],
+    [['bike ke liye oil', 'kitne din mein aayega?']],
+    [['bike ke liye oil', 'Exide ka rate?']],
+  ])('a follow-up that names no vehicle keeps the earlier type: %j', (texts) => {
+    expect(typeOf(texts)).toBe('2W');
+  });
+});

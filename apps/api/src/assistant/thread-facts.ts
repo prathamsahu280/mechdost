@@ -193,6 +193,215 @@ const ENGINES: readonly [NonNullable<ThreadFacts['engine']>, RegExp][] = [
   ['bike', /\b(?:bike|scooter|scooty|motorcycle|2w|two[- ]wheeler)\b|बाइक|स्कूटर|स्कूटी/iu],
 ];
 
+/** What a message says about the machine the part is for: a type, `other` (a machine we cannot type), or null (none named). */
+type VehicleKind = '2W' | '3W' | '4W' | 'other';
+const KIND_OTHER =
+  /\b(?:inverter|ups|tractors?|trolley|trucks?|lorry|lorries|bus|genset|gensets|generators?|commercial|tempo|jcb|harvester|pump|boat|tipper)\b|ट्रैक्टर|ट्रक|ट्रॉली|जनरेटर|इन्वर्टर|इन्वेर्टर|कमर्शियल|लॉरी|बस\b/iu;
+const KIND_TYPED: readonly [RegExp, '2W' | '3W' | '4W'][] = [
+  [
+    /\b(?:bikes?|scooters?|scooty|motorcycles?|motorbikes?|moped|2w|two[- ]?wheelers?)\b|बाइक|स्कूटर|स्कूटी|मोटरसाइकिल|दोपहिया/iu,
+    '2W',
+  ],
+  [/\b(?:3w|three[- ]?wheelers?|auto[- ]?rickshaws?|rickshaws?|e[- ]?rickshaws?)\b|रिक्शा|तिपहिया/iu, '3W'],
+  [/\b(?:cars?|suv|sedan|hatchback|jeep|4w|four[- ]?wheelers?|muv)\b|कार\b|जीप|एसयूवी|चारपहिया/iu, '4W'],
+];
+/** Words after "for" / "my" / before "ke liye" that are not a vehicle: chat, part, place and time words. */
+const NOT_A_MODEL = new Set([
+  'a',
+  'an',
+  'the',
+  'new',
+  'old',
+  'used',
+  'good',
+  'best',
+  'cheap',
+  'more',
+  'less',
+  'some',
+  'any',
+  'all',
+  'one',
+  'both',
+  'me',
+  'us',
+  'you',
+  'it',
+  'this',
+  'that',
+  'these',
+  'those',
+  'order',
+  'orders',
+  'booking',
+  'request',
+  'number',
+  'pin',
+  'pincode',
+  'delivery',
+  'address',
+  'account',
+  'phone',
+  'mobile',
+  'name',
+  'front',
+  'rear',
+  'back',
+  'left',
+  'right',
+  'tomorrow',
+  'today',
+  'now',
+  'details',
+  'info',
+  'quote',
+  'bulk',
+  'shop',
+  'home',
+  'work',
+  'daily',
+  'city',
+  'highway',
+  'winter',
+  'summer',
+  'prices',
+  'example',
+  'long',
+  'short',
+  'small',
+  'big',
+  'free',
+  'size',
+  'sizes',
+  'brand',
+  'brands',
+  'model',
+  'year',
+  'speed',
+  'life',
+  'money',
+  'budget',
+  'use',
+  'garage',
+  'workshop',
+  'mechanic',
+  'family',
+  'friend',
+  'wife',
+  'husband',
+  'father',
+  'mother',
+  'brother',
+  'sister',
+  'son',
+  'daughter',
+  'self',
+  'myself',
+  'sale',
+  'offer',
+  'ghar',
+  'dukan',
+  'kaam',
+  'aaj',
+  'kal',
+  'abhi',
+  'naya',
+  'nayi',
+  'purana',
+  'purani',
+  'sab',
+  'koi',
+  'kuch',
+  'dost',
+  'bhai',
+  'papa',
+  'bhaiya',
+  'पुराना',
+  'पुरानी',
+  'नया',
+  'नई',
+  'घर',
+  'दुकान',
+  'काम',
+  'आज',
+  'कल',
+  'सब',
+  'कुछ',
+  'दोस्त',
+  'भाई',
+  'पापा',
+]);
+const LEADS = new Set([
+  'for',
+  'my',
+  'mera',
+  'meri',
+  'mere',
+  'apna',
+  'apni',
+  'apne',
+  'मेरा',
+  'मेरी',
+  'मेरे',
+  'अपनी',
+  'अपना',
+]);
+const LIYE = new Set(['liye', 'lie', 'लिए', 'लिये']);
+const GENITIVE = new Set(['ke', 'ki', 'ka', 'के', 'की', 'का']);
+
+/** A word that could be the make or model of a vehicle we do not know ("Fortuner"): not a chat, part, brand, size or place word. */
+function unknownModelWord(word: string): boolean {
+  return (
+    word.length >= 3 &&
+    !/\d/u.test(word) &&
+    !NOT_VEHICLE.has(word) &&
+    !NOT_A_MODEL.has(word) &&
+    productWordsIn(normaliseSpoken(word)).length === 0 &&
+    namedBrands(word).length === 0
+  );
+}
+
+/** "my Fortuner", "for Fortuner", "Fortuner ke liye": a vehicle-like word that is not in the catalogue's vehicle data. */
+function namesUnknownVehicle(text: string): boolean {
+  const words = tokens(text.slice(0, MAX_CHARS)).slice(0, MAX_TOKENS);
+  return words.some((w, i) => {
+    if (LEADS.has(w)) {
+      const next = NOT_A_MODEL.has(words[i + 1] ?? '') ? (words[i + 2] ?? '') : (words[i + 1] ?? '');
+      return next !== '' && unknownModelWord(next);
+    }
+    if (GENITIVE.has(w) && LIYE.has(words[i + 1] ?? '')) return unknownModelWord(words[i - 1] ?? '');
+    return false;
+  });
+}
+
+/** The kind of machine one message names: the catalogue's own model, a kind word, or a vehicle-like word we do not know. */
+function vehicleKindOf(text: string, items: readonly VehicleIndexItem[]): VehicleKind | null {
+  // A part made for another machine ("inverter battery", "tractor") beats everything else in the message.
+  if (KIND_OTHER.test(text)) return 'other';
+  const label = findVehicle(items, text);
+  if (label !== null) return vehicleTypeOf(items, label) ?? 'other';
+  const kinds = new Set(KIND_TYPED.filter(([re]) => re.test(text)).map(([, kind]) => kind));
+  if (kinds.size === 1) return [...kinds][0] ?? null;
+  if (kinds.size > 1) return 'other';
+  return namesUnknownVehicle(text) ? 'other' : null;
+}
+
+/**
+ * The type the part is for: the LATEST message that names any vehicle or kind of machine decides. One we cannot type (a tractor,
+ * a truck, a generator, an inverter, a model not in the catalogue) means no type, so nothing is filtered (a wrong filter hides the
+ * right products). A follow-up that names no vehicle ("and the price?", "492001") keeps the earlier answer.
+ */
+export function latestVehicleType(
+  texts: readonly string[],
+  items: readonly VehicleIndexItem[],
+): '2W' | '3W' | '4W' | null {
+  for (let i = texts.length - 1; i >= 0; i -= 1) {
+    const kind = vehicleKindOf((texts[i] ?? '').slice(0, MAX_CHARS), items);
+    if (kind !== null) return kind === 'other' ? null : kind;
+  }
+  return null;
+}
+
 export function threadFacts(allTexts: readonly string[], items: readonly VehicleIndexItem[]): ThreadFacts {
   const userTexts = allTexts.slice(-MAX_TEXTS).map((t) => t.slice(0, MAX_CHARS));
   const all = userTexts.join('\n');
@@ -200,11 +409,9 @@ export function threadFacts(allTexts: readonly string[], items: readonly Vehicle
   let vehicle: string | null = null;
   for (const text of userTexts) vehicle = findVehicle(items, text) ?? vehicle;
   const part = partNumberCandidates(all).numbers.at(-1) ?? productWordsIn(spoken)[0] ?? null;
-  const engine = ENGINES.find(([, re]) => re.test(all))?.[0] ?? null;
   return {
     vehicle,
-    vehicleType:
-      (vehicle !== null ? vehicleTypeOf(items, vehicle) : null) ?? (engine === 'bike' ? '2W' : null),
+    vehicleType: latestVehicleType(userTexts, items),
     position: POSITIONS.find(([, re]) => re.test(all))?.[0] ?? null,
     engine: ENGINES.find(([, re]) => re.test(all))?.[0] ?? null,
     brand: namedBrands(spoken)[0] ?? null,
