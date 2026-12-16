@@ -67,7 +67,7 @@ class FakeData implements AssistantData {
   constructor(private readonly opts: { finds?: boolean; sold?: boolean; unserved?: string } = {}) {}
   deliveryFacts(pin: string) {
     return Promise.resolve({
-      promise: pin === this.opts.unserved ? ('none' as const) : ('local' as const),
+      promise: pin === this.opts.unserved ? ('unavailable' as const) : ('local' as const),
       reason: pin === this.opts.unserved ? ('not_served' as const) : ('served' as const),
       courier: null,
       onOrder: { daysMin: 2, daysMax: 4 },

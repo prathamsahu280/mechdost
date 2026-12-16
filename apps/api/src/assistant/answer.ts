@@ -1091,7 +1091,7 @@ function fitCheckText(style: ReplyStyle): string {
 /** The PIN is not served by any shop or courier (so nothing is orderable there). */
 async function pinNotServed(deps: AnswerDeps, pin: string): Promise<boolean> {
   const facts = deps.data.deliveryFacts ? await deps.data.deliveryFacts(pin).catch(() => null) : null;
-  return facts?.promise === 'none';
+  return facts?.promise === 'unavailable' && facts.reason !== 'unknown';
 }
 
 /** The one PIN's real delivery answer. */
