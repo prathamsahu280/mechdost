@@ -513,7 +513,7 @@ export default async function ProductPage({ params }: Props) {
               "Checkbox style"; UI review 2026-11-14: it must not sit below the fold on phones). */}
               <div className="mt-5 max-w-md">
                 {extras}
-                <div className="mt-1">
+                <div className="mt-3">
                   {price ? (
                     <AddToCartButton
                       sku={product.sku}

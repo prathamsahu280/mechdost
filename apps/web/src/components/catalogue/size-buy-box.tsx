@@ -298,7 +298,7 @@ export function SizeBuyBox({
 
       <div className="mt-5 max-w-md">
         {extras}
-        <div className="mt-1">
+        <div className="mt-3">
           {buyable ? (
             <AddToCartButton
               key={current.sku}

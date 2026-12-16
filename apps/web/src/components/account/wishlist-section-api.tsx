@@ -293,7 +293,7 @@ function WishlistList() {
               const name = productFullName(i.brand, i.name);
               return (
                 <li key={i.slug} className="wl-slot" data-gone={gone ? '' : undefined} inert={gone}>
-                  <div className="p-1.5">
+                  <div className="py-1.5">
                     <div className="flex items-center gap-3 rounded-card border border-line-card bg-surface p-3 shadow-card">
                       <Link
                         href={`${prefix}/shop/${i.slug}`}
