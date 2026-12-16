@@ -200,3 +200,43 @@ for (const width of [390, 1440] as const)
         await axeClean(page);
       });
     }
+
+// A shop (or workshop, rider, mechanic, staff member) also loses its work messages: the switch asks first (Q-OPTOUT-1).
+for (const width of [390, 1440] as const)
+  for (const locale of ['en', 'hi'] as const) {
+    test(`partner confirmation · ${String(width)}-${locale}`, async ({ page }) => {
+      test.setTimeout(3 * 60_000);
+      const stored: Stored = { whatsappUpdates: true, saves: [] };
+      await open(page, { ...customerCase(width, 'light', locale), auth: 'shop' }, stored);
+      await page.goto(localised('/notifications', locale));
+      await settle(page);
+      const box = switchBox(page, locale);
+      await expect(box).toBeChecked();
+      await box.click();
+      // Nothing is saved yet: the warning names what else is lost, with "Keep on" focused.
+      const warning = page.getByRole('alert').filter({
+        hasText: locale === 'hi' ? 'आपकी दुकान के नए ऑर्डर के संदेश' : 'new order messages for your shop',
+      });
+      await expect(warning).toBeVisible();
+      await expect(box).toBeChecked();
+      expect(stored.saves).toEqual([]);
+      const keep = page.getByRole('button', { name: locale === 'hi' ? 'चालू रखें' : 'Keep on' });
+      await expect(keep).toBeFocused();
+      if (OUT) {
+        mkdirSync(OUT, { recursive: true });
+        await page.screenshot({
+          path: join(OUT, `partner-confirm__${String(width)}-${locale}.png`),
+          fullPage: true,
+          animations: 'disabled',
+        });
+      }
+      await axeClean(page);
+      await keep.click();
+      await expect(warning).toHaveCount(0);
+      expect(stored.saves).toEqual([]);
+      await box.click();
+      await page.getByRole('button', { name: locale === 'hi' ? 'फिर भी बंद करें' : 'Turn off anyway' }).click();
+      await expect(box).not.toBeChecked();
+      await expect.poll(() => stored.saves).toEqual([{ whatsappUpdates: false }]);
+    });
+  }
