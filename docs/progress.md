@@ -1,3 +1,7 @@
+## 2026-12-17 - fix/bot-leftovers (builder; not pushed)
+
+- Safety caveats keep only a warning, a limit is not a PIN, non-vehicle words keep the type, `replied` after a successful send, fixed-day tests made clock-proof, wishlist row alignment and Save / Add to cart spacing. Spec 18 "Bot leftovers".
+
 ## 2026-12-16 (evening) - fix/wa-cannot-open (builder; not pushed)
 
 - Founder-approved reply for messages WhatsApp could not deliver (Meta "unsupported"; founder checked: "view once" cannot be sent to this account): webhook stores two codes, new `cannot_open` kind, fixed texts en/hi/Hinglish, limits 1 per 10 min and 3 a day, event `whatsapp_cannot_open`. "upto 150000" is not a PIN. Specs 18, 10, 12.

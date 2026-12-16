@@ -782,3 +782,12 @@ Live: "Exide battery for Activa" showed a generator, a tractor, car and commerci
 - **Unserved PIN.** When the vehicle's products exist but the customer's PIN is not served (nothing orderable), the reply is that PIN's delivery answer ("we don't deliver to 560001 yet"), whether or not a delivery question was asked, with no card and no "couldn't find that exact one". The model's safety caveats ("if the brakes feel soft, stop driving", "see a mechanic") stay when its words are replaced, for the fit check too.
 - **PIN after "up to".** "deliver up to 492001", "deliver upto 492001", "ship up to 560001 by tomorrow" read the PIN; "upto 150000", "up to 150000 rs" never do.
 - **No typing indicator** when the cannot-open limit means nothing will be sent.
+
+### Bot leftovers (2026-12-17, `fix/bot-leftovers`)
+
+- **Safety caveats keep only a genuine warning** (`safety.ts`, `safetyCaveats`). When the app replaces the model's words (fit check, unserved PIN) a kept sentence loses any price, "available" / stock or delivery-days claim in it, clause by clause; a clause that is only a service offer ("a mechanic can fit them") is not a warning; a harmless number inside a real warning ("stop within 2 km") stays. English, Hindi and Hinglish.
+- **A limit or a quantity is not a PIN.** "ship parts up to 150000", "deliver up to 150000", "courier 120000 pieces" (a round number after "up to", or any six digits followed by pieces, units, items, pcs and the like) are never read as a PIN; "deliver up to 492001" and "ship up to 560001 by tomorrow" still are.
+- **Words that do not clear the vehicle type.** "for my business", "for installation", "for warranty", "my doubt", "गाड़ी के लिए", "for my shop / garage" are not a vehicle. "my Splendor" is checked against the real vehicle seed (`packages/db/seed/vehicle-catalogue.json`): 2W.
+- **`whatsapp_cannot_open` is recorded `replied` only after the send succeeded** (a failed send records nothing as replied; the job is `send_failed`).
+- **Tests that name a fixed day** (spec 16 testing note): a range that ends on 2026-12-31, used with rows written at the real time of the run (the coupon export, the delivery payout summary), now ends far in the future / is computed from the clock, so they do not fail once the real day passes it.
+- **Small UI.** Wishlist rows sit flush with their heading (the row wrapper pads top and bottom only); Save and Add to cart on the product page and the size buy box are 12 px apart (were 4 px).
