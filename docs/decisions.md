@@ -7394,3 +7394,7 @@ Founder: "keep it at 300 thats fine", after seeing the real use (44 paise on the
 ## 2026-12-16 - A message we cannot open gets one fixed reply (founder: "yes add that reply and ship it once it passes")
 
 Some messages arrive from Meta as `unsupported` (ordinary photos from WhatsApp Web or Desktop, per developer reports; founder checked 2026-12-16: "view once" cannot be sent to this account); silence is replaced by one fixed reply asking to send the photo again or to type the part's name or number (no model, no ticket, no sales line). Limits: one per number per 10 minutes, 3 a day, so two bots cannot answer each other. Actions on earlier messages (edit, pin, reaction, ...) get nothing. Only two codes are stored and counted. No schema change (kind `media`, code in `media_id`). Specs 18, 10, 12.
+
+## 2026-12-16 - Cards only for the known vehicle type
+
+Products for another vehicle type are never shown (cards or model) once the vehicle type is known; untyped products (tractor, genset, commercial batteries have no type in the catalogue) are not shown beside typed ones. An unserved PIN gets its delivery answer, not "couldn't find". Spec 18. No live data was changed.
