@@ -1030,6 +1030,8 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
           ) : null}
           {empty ? (
             <Link
+              prefetch={false}
+              data-prefetch="intent"
               href={`${prefix}/shop`}
               data-track="header_search_no_results_browse"
               onClick={onClose}

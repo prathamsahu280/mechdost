@@ -1509,3 +1509,4 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
   (name the part and vehicle, a person replies within a day), say so and it becomes a spec.
 - **Q-WA-MODEL-1 (Info, P3) Stronger model for part questions?** Not switched on. See progress.md 2026-12-15: the eval result and the cost
   per 1,000 messages are there for you to decide.
+- **Q-PRICEHIST-1 (2026-12-15, settled 2026-12-16):** a price that falls and rises again within one day. Done: the day's row keeps the lowest price seen (hourly run and every price write, migration 0164). Nothing to decide; remove at the next clean-up.

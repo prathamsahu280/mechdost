@@ -65,6 +65,8 @@ export function MechanicChip({ locale, copy }: { locale: string; copy: MechanicC
   if (card === 'none')
     return (
       <Link
+        prefetch={false}
+        data-prefetch="intent"
         href={localePath('/ustaad', locale)}
         data-track="header_level_chip_join"
         className="press inline-flex h-10 max-w-full items-center gap-2 rounded-xl bg-navy-raised pl-1.5 pr-3 text-[13px] font-bold whitespace-nowrap text-white ring-1 ring-white/15 hover:brightness-125 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -85,6 +87,8 @@ export function MechanicChip({ locale, copy }: { locale: string; copy: MechanicC
   const hunar = new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN').format(card.hunar);
   return (
     <Link
+      prefetch={false}
+      data-prefetch="intent"
       href={localePath('/ustaad/me', locale)}
       aria-label={copy.label.replace('{level}', level).replace('{hunar}', hunar)}
       data-track="header_level_chip"

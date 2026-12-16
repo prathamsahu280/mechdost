@@ -216,6 +216,22 @@ export function AccountFrame({ intro, children }: { intro: ReactNode; children: 
   }
 
   if (session.role !== 'customer') {
+    // Staff and partner accounts keep one customer page: their own saved products (the shop heart saves for them too,
+    // founder 2026-12-15). Nothing else of the customer account opens for them.
+    if (section === 'wishlist' && AUTH_MODE === 'firebase')
+      return (
+        <>
+          {intro}
+          <div className="mt-8 space-y-6">
+            <CustomerContext.Provider value={session}>{children}</CustomerContext.Provider>
+            <div className="flex flex-wrap gap-3">
+              <Link href={`${prefix}${homeFor(session.role)}`} className={primary}>
+                {t('openPortal')}
+              </Link>
+            </div>
+          </div>
+        </>
+      );
     return (
       <>
         {intro}
@@ -270,7 +286,10 @@ export function AccountSectionBody({
   // Always render the section box (empty until the session is known): when a side-bar click rendered nothing at
   // first, Next.js found no element to scroll into view and jumped to the top of the page (user rule "no page may
   // feel like a reload", 2026-11-16; e2e/no-reload-navigation.spec.ts).
-  if (session?.role !== 'customer') return <div data-portal-section className="min-w-0 scroll-mt-28" />;
+  // The saved products page is open to every signed-in account (staff and partners too); every other section is the
+  // customer's alone.
+  if (!session || (session.role !== 'customer' && section !== 'wishlist'))
+    return <div data-portal-section className="min-w-0 scroll-mt-28" />;
   return (
     <div data-portal-section className="min-w-0 scroll-mt-28 space-y-6">
       {section === 'overview' && AUTH_MODE === 'firebase' ? (

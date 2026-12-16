@@ -85,6 +85,8 @@ describe('generic guards (every component)', () => {
     const allow: Record<string, string> = {
       // The job "Apply" sheet holds a checkbox and the voice recorder only: no text field for a keyboard to cover.
       'components/ustaad/jobs/jobs-view.tsx': 'no text field in the sheet',
+      // The price-history panel is text, a chart and buttons: no field for a keyboard to cover.
+      'components/catalogue/price-history-panel.tsx': 'no text field in the sheet',
     };
     const sheets = files.filter((f) => /<dialog[\s\S]{0,400}?className="[^"]*\bmt-auto\b/.test(f.text));
     for (const f of sheets) {

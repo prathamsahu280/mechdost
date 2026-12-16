@@ -30,6 +30,8 @@ export interface CardView {
   pack: NetQuantity | null;
   availability: 'in_stock' | 'low_stock' | 'on_request';
   leadDays: number | null;
+  /** The API marked this shop offer 1 day in the selected PIN codes of this city (never the PINs); null/absent = not marked. */
+  oneDayCity?: string | null;
   /**
    * Sell on order (founder 2026-12-09): the price is the admin price with no shop yet; the order ships after MechDost
    * confirms a shop, usually `minDays`-`maxDays` days. Null/absent for a normal shop offer.
@@ -60,6 +62,8 @@ export interface VariantView {
   priceOnRequest: boolean;
   inStock: boolean;
   leadDays: number | null;
+  /** See `CardView.oneDayCity`. */
+  oneDayCity?: string | null;
   /** Sell on order (see `CardView.onOrder`). */
   onOrder?: { minDays: number; maxDays: number } | null;
   shippingPaise: number | null;
@@ -89,4 +93,27 @@ export interface ProductView extends CardView {
   /** Typed attributes (only valid, known values) for comparison. */
   attributes: Record<string, AttrValue>;
   warranty: string | null;
+}
+
+/** The one delivery line a product or size shows; the page turns it into words (en/hi). */
+export type DeliveryLine =
+  | { kind: 'one_day'; city: string }
+  | { kind: 'on_order'; min: number; max: number }
+  | { kind: 'days'; days: number }
+  | null;
+
+/**
+ * What to say about delivery. A product we order in keeps its own days; a shop offer the API marked 1-day says "1 day in selected
+ * PIN codes" (founder 2026-12-15); a longer shop lead time is plain days with no place named. A bare "1 day" the API did not
+ * mark (admin list empty, or the PIN outside it) is not claimed.
+ */
+export function deliveryLine(v: {
+  leadDays: number | null;
+  onOrder?: { minDays: number; maxDays: number } | null;
+  oneDayCity?: string | null;
+}): DeliveryLine {
+  if (v.onOrder) return { kind: 'on_order', min: v.onOrder.minDays, max: v.onOrder.maxDays };
+  if (v.oneDayCity) return { kind: 'one_day', city: v.oneDayCity };
+  if (v.leadDays !== null && v.leadDays > 1) return { kind: 'days', days: v.leadDays };
+  return null;
 }

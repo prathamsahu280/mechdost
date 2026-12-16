@@ -296,6 +296,7 @@ to speak when the database cannot:
 
 1. **Deep health** `GET /ready` (API): `select 1` through the request pool, 2 s limit, cached 5 s. 200 `{status:"ok",db:"ok"}` or
    503 `{status:"unavailable",db:"timeout"|"error"}`. `/health` is liveness only. Docker's API health check uses `/ready`.
+   **The website's Docker health check (2026-12-15) calls `GET /api/health`** (`{status:"ok"}`, renders nothing, calls nothing). It used to fetch `/`, which kept the home page's cache expiring and refetched the product list from the API and the database every minute with nobody on the site (spec 16 "Idle catalogue reads"). It still fails when the Next server cannot answer (process down, port not bound, a broken build whose route cannot load); that a page _renders_ is proved once per release by `release.sh` (it requests `/` from Caddy's network before switching, up to 15 tries) and continuously by the outage watchdog (`/`, `/hi`, `/shop`, HEAD). The database is proved by the API's `/ready`.
 2. **Reply deadline (2026-12-14; the self-healing pool was removed the same day):** every connection behind the transaction
    pooler destroys itself when a query gets no byte back in time (API `DATABASE_REPLY_DEADLINE_MS`, default 30 s; worker
    130 s, above the 120 s `statement_timeout`); the pool opens a fresh one. Look for `db_reply_timeout` in

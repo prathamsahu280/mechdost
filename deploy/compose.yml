@@ -47,7 +47,7 @@ services:
       - '3000'
     # Private name for the API's cache refresh calls (egress pass 3 review, 2026-12-08): the API reaches
     # `http://web-internal:3000/api/revalidate` on this network, so the shared secret never passes Caddy (or its log, or a
-    # future page rate limit). Both slots carry it; during a switch either may answer (the other refreshes within 60 s).
+    # future page rate limit). Both slots carry it; during a switch either may answer (the other refreshes when its data cache expires, 10 minutes for the catalogue).
     networks:
       default:
         aliases:

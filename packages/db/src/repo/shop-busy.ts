@@ -1,7 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { busyUntilFor, type ShopBusyBody } from '@mechdost/shared/shop-team';
 import { auditLog, shops } from '../schema';
 import { NotFoundError } from './errors';
+import { rowsOf } from './sql-rows';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
 
@@ -49,4 +50,26 @@ export async function setShopBusy(
     });
     return { busy: until !== null, busyUntil: until?.toISOString() ?? null };
   });
+}
+
+/** How far back the first look reaches after a worker start, so a restart (or a deploy) misses no busy time that ended. */
+export const BUSY_FIRST_LOOK_MINUTES = 5;
+
+/**
+ * How many shops' busy time ran out since `since` (worker, every 60 s), and the database's own clock for the next look.
+ * Busy ends by itself (`busy_until` is compared with the database clock wherever shops are read), so no write happens when
+ * it does; the worker asks this and, when the count is above zero, clears the public catalogue cache: the shop's offers are
+ * back on sale and a cached list still hides them (cache time raised to minutes, 2026-12-15, spec 16). The window ends at
+ * the database's `now()` (never the worker's clock, which may differ) and, with no `since` (first look), starts
+ * `BUSY_FIRST_LOOK_MINUTES` back. A handful of shops, so no index is needed.
+ */
+export async function busyEndedSince(db: Tx, since: Date | null): Promise<{ count: number; at: Date }> {
+  const from = since
+    ? sql`${since.toISOString()}::timestamptz`
+    : sql`now() - make_interval(mins => ${BUSY_FIRST_LOOK_MINUTES})`;
+  const result = await db.execute(
+    sql`select count(*) filter (where busy and busy_until > ${from} and busy_until <= now())::int as n, now() as at from shops`,
+  );
+  const row = rowsOf<{ n: number; at: Date | string }>(result)[0];
+  return { count: row?.n ?? 0, at: new Date(row?.at ?? Date.now()) };
 }

@@ -1,4 +1,5 @@
-import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { istDateString } from '@mechdost/shared/time';
 import {
   savingsBreakdown,
   savingsPeriodBounds,
@@ -16,6 +17,8 @@ import {
   refunds,
 } from '../schema';
 import { NotFoundError } from './errors';
+import { BUYABLE_OFFER } from './catalogue';
+import { onOrderPackOk, sellOnOrderEnabledSql } from './sell-on-order';
 import type { Tx } from './orders';
 import { num, rowsOf } from './sql-rows';
 
@@ -376,26 +379,184 @@ export async function groupSavingsTotals(
 
 /**
  * Daily price history (design 2026-11-25, Consumer Protection E-Commerce amendment from 1 Jan 2027): per live pack and
- * live city, the printed MRP and the lowest customer price among live listings (admin city price, else the shop's;
- * MechDost never sells below what a shop is paid). One row per IST day; a second run that day writes nothing.
+ * live city, the printed MRP and the lowest price a customer can pay that IST day. One row per day; it holds the LOWEST
+ * price seen that day (founder 2026-12-15 review): a later reading may lower today's value, never raise it, and a past
+ * day is frozen (trigger `variant_price_daily_lower_only`, migration 0164).
+ *
+ * "A price a customer can pay" is the catalogue's own rule, one definition: `BUYABLE_OFFER` (active listing with free
+ * stock, approved GST-registered shop, not busy, pack active with an MRP or exempt) and the admin city price
+ * (else the shop's), only shops paid at or below it. Sell-on-order packs are recorded with the admin city price (never
+ * above the MRP, switch on for the city; `onOrderPackOk`, `sellOnOrderEnabledSql`), `offers` 0. The two sets never
+ * overlap. A pack with no customer price gets no row. Still one statement, idempotent.
+ *
+ * `variantIds` limits the run to those packs: price writers call `recordPricesFor` in their own transaction.
  */
-export async function recordDailyPrices(db: Tx, day: string): Promise<number> {
+export async function recordDailyPrices(
+  db: Tx,
+  day: string,
+  variantIds?: readonly string[],
+): Promise<number> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new RangeError(`Invalid day: ${day}`);
+  if (variantIds?.length === 0) return 0;
+  // Sorted, and the insert below is ordered by variant and city: two writers (a big CSV, the hourly run) always lock
+  // rows of this table in the same order, so they cannot deadlock each other.
+  const ids = variantIds ? [...variantIds].sort() : undefined;
+  const only = (col: SQL): SQL =>
+    ids
+      ? sql`${col} in (${sql.join(
+          ids.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})`
+      : sql`true`;
   const rows = rowsOf<{ variant_id: string }>(
     await db.execute(sql`
+      with shop_rows as (
+        select v.id as variant_id, s.city_id, v.mrp_paise,
+          min(coalesce(ap.selling_paise, si.selling_paise)) as price, count(*)::int as offers
+        from shop_inventory si
+        join product_variants v on v.id = si.variant_id
+        join shops s on s.id = si.shop_id
+        join cities c on c.id = s.city_id and c.status = 'live'
+        left join admin_prices ap on ap.variant_id = v.id and ap.city_id = s.city_id and ap.pincode is null
+        where ${BUYABLE_OFFER} and si.selling_paise <= coalesce(ap.selling_paise, si.selling_paise)
+          and ${only(sql`v.id`)}
+        group by v.id, s.city_id, v.mrp_paise
+      ), on_order_rows as (
+        select v.id as variant_id, ap.city_id, v.mrp_paise, ap.selling_paise as price, 0 as offers
+        from admin_prices ap
+        join product_variants v on v.id = ap.variant_id
+        join cities c on c.id = ap.city_id and c.status = 'live'
+        where ap.pincode is null and ${onOrderPackOk(sql`ap.selling_paise`)}
+          and ${sellOnOrderEnabledSql(sql`ap.city_id`)} and ${only(sql`v.id`)}
+          and not exists (select 1 from shop_rows sr where sr.variant_id = v.id and sr.city_id = ap.city_id)
+      )
       insert into variant_price_daily (day, variant_id, city_id, mrp_paise, min_price_paise, offers)
-      select ${day}::date, v.id, s.city_id, v.mrp_paise,
-        min(coalesce(ap.selling_paise, si.selling_paise)), count(*)::int
-      from shop_inventory si
-      join product_variants v on v.id = si.variant_id and v.status = 'active'
-      join shops s on s.id = si.shop_id and s.status = 'approved'
-      join cities c on c.id = s.city_id and c.status = 'live'
-      left join admin_prices ap on ap.variant_id = v.id and ap.city_id = s.city_id and ap.pincode is null
-      where si.active and not si.admin_blocked
-        and si.selling_paise <= coalesce(ap.selling_paise, si.selling_paise)
-      group by v.id, s.city_id, v.mrp_paise
-      on conflict do nothing
+      select ${day}::date, variant_id, city_id, mrp_paise, price, offers from (
+        select variant_id, city_id, mrp_paise, price, offers from shop_rows
+        union all
+        select variant_id, city_id, mrp_paise, price, offers from on_order_rows
+      ) u
+      order by variant_id, city_id
+      on conflict (day, variant_id, city_id) do update set min_price_paise = excluded.min_price_paise
+        where variant_price_daily.day >= (now() at time zone 'Asia/Kolkata')::date
+          and variant_price_daily.min_price_paise is not null
+          and excluded.min_price_paise < variant_price_daily.min_price_paise
       returning variant_id`),
   );
   return rows.length;
+}
+
+/**
+ * Record today's lowest price for these packs, in the caller's transaction (see `recordPricesSafely` for the writers:
+ * recording must never make a shop's save or an approval fail).
+ */
+export function recordPricesFor(db: Tx, variantIds: readonly string[]): Promise<number> {
+  return recordDailyPrices(db, istDateString(new Date()), variantIds);
+}
+
+/** One JSON line in the API's log format; ids and a code only. */
+function reportRecordingFailure(stage: 'in_transaction' | 'after_commit', count: number, err: unknown): void {
+  console.warn(
+    JSON.stringify({
+      severity: 'WARNING',
+      message: 'price_history_record_failed',
+      time: new Date().toISOString(),
+      stage,
+      packs: count,
+      code: typeof err === 'object' && err !== null && 'code' in err ? String(err.code) : null,
+    }),
+  );
+}
+
+/**
+ * Record today's lowest price for these packs without ever failing the caller (founder 2026-12-16, review F2): a shop's
+ * price or stock save and a price approval are worth more than one history row. The call runs in a savepoint with a
+ * short LOCAL `lock_timeout` (restored afterwards), so a lock wait, a deadlock or any other error undoes only the
+ * recording. Returns false when it failed (and logged); `priceRecording` then retries once after the commit.
+ */
+export async function recordPricesSafely(
+  tx: Tx,
+  variantIds: readonly string[],
+  stage: 'in_transaction' | 'after_commit' = 'in_transaction',
+): Promise<boolean> {
+  if (variantIds.length === 0) return true;
+  try {
+    const [prev] = rowsOf<{ v: string }>(await tx.execute(sql`select current_setting('lock_timeout') as v`));
+    await tx.transaction(async (sp) => {
+      await sp.execute(sql`select set_config('lock_timeout', '1500ms', true)`);
+      await recordPricesFor(sp, variantIds);
+    });
+    await tx.execute(sql`select set_config('lock_timeout', ${prev?.v ?? '0'}, true)`);
+    return true;
+  } catch (err) {
+    reportRecordingFailure(stage, variantIds.length, err);
+    try {
+      // A failed savepoint is rolled back with its SET LOCAL; this only restores the value if the error came earlier.
+      await tx.execute(sql`select set_config('lock_timeout', '0', true)`);
+    } catch {
+      // The transaction itself is unusable: the caller's own next statement will say so.
+    }
+    return false;
+  }
+}
+
+/**
+ * Per-save helper for the writers: `record(tx, ids)` inside the transaction (never throws), `retryAfterCommit(db)`
+ * once the transaction is over. A failed recording is tried one more time with the packs that were saved, in a
+ * savepoint of its own (so it is safe even when the caller's `db` is itself a transaction). What remains if that fails too: the pack's row for today keeps the first reading until the next
+ * hourly run or the next price write lowers it, so a dip in that window can be missing and the page's "lowest price"
+ * line would be shown when it should not be. Logged both times (`price_history_record_failed`).
+ */
+export function priceRecording() {
+  const failed = new Set<string>();
+  return {
+    async record(tx: Tx, variantIds: readonly string[]): Promise<void> {
+      if (!(await recordPricesSafely(tx, variantIds))) for (const id of variantIds) failed.add(id);
+    },
+    async retryAfterCommit(db: Tx): Promise<void> {
+      if (failed.size === 0) return;
+      const ids = [...failed];
+      failed.clear();
+      // Same savepoint and local lock_timeout as the first try, so when the caller handed over a transaction (its own
+      // `db` is that transaction) a second failure still cannot undo the save (review B2). Never throws; logs itself.
+      await recordPricesSafely(db, ids, 'after_commit');
+    },
+  };
+}
+
+/**
+ * A few aggregate reads (latest edit and row count) that change whenever something a customer price depends on changes:
+ * listings, admin prices, shops, packs, settings (also their count: a deleted override is not an edit), the live cities,
+ * and how many shops are busy right now (a busy window ending is not an edit). Not free: `shop_inventory` is the
+ * largest of the tables read; it is cheaper than the recording statement it saves, not an indexed point read.
+ */
+async function priceInputsFingerprint(db: Tx): Promise<string> {
+  const [row] = rowsOf<{ fp: string }>(
+    await db.execute(sql`
+      select concat_ws('|',
+        (select max(updated_at) from shop_inventory), (select count(*) from shop_inventory),
+        (select max(updated_at) from admin_prices), (select count(*) from admin_prices),
+        (select max(updated_at) from shops),
+        (select count(*) from shops where busy and (busy_until is null or busy_until > now())),
+        (select max(updated_at) from product_variants),
+        (select max(updated_at) from settings), (select count(*) from settings),
+        (select string_agg(id::text, ',' order by id) from cities where status = 'live')) as fp`),
+  );
+  return row?.fp ?? '';
+}
+
+/**
+ * The worker's hourly run: skipped when no price input changed since this process last recorded the same IST day
+ * (`state` is the caller's memory; a new day or a restart always runs). An idle hour costs the fingerprint reads only.
+ */
+export async function recordDailyPricesIfChanged(
+  db: Tx,
+  day: string,
+  state: { fingerprint: string | null },
+): Promise<{ ran: boolean; rows: number }> {
+  const fingerprint = `${day}|${await priceInputsFingerprint(db)}`;
+  if (state.fingerprint === fingerprint) return { ran: false, rows: 0 };
+  const rows = await recordDailyPrices(db, day);
+  state.fingerprint = fingerprint;
+  return { ran: true, rows };
 }

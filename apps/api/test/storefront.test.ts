@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { seedRaipurDemo, type DemoFixture } from '@mechdost/db/demo-seed';
 import { sql } from '@mechdost/db/testing';
-import { ensureUser, placeCodOrder, quoteCheckout } from '@mechdost/db/repo';
+import { ensureUser, grantRole, placeCodOrder, quoteCheckout } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { CartDto, CartUnchangedDto, CART_MAX_LINES, ReorderDto } from '@mechdost/shared/cart-api';
 import {
@@ -295,6 +295,49 @@ describe('wishlist', () => {
     expect((await call(a, 'PUT', '/me/wishlist/Not_A_Slug')).status).toBe(400);
     await call(a, 'PUT', `/me/wishlist/${slugs[0]}`);
     expect(WishlistDto.parse((await call(b, 'GET', '/me/wishlist')).body).items).toEqual([]);
+  });
+
+  it('refuses since=-1 (the browser must ask for the full list instead, review finding A 2026-12-16)', async () => {
+    const a = await person('33');
+    expect((await call(a, 'GET', '/me/wishlist?since=-1')).status).toBe(400);
+    expect((await call(a, 'GET', '/me/wishlist?since=0')).status).toBe(200);
+    expect((await call(a, 'GET', '/me/wishlist')).status).toBe(200);
+  });
+
+  it('Undo: an add that carries the saved date puts the product back in its place (2026-12-15)', async () => {
+    const a = await person('30');
+    for (const slug of [slugs[0], slugs[1], slugs[2]]) await call(a, 'PUT', `/me/wishlist/${slug}`);
+    const before = WishlistDto.parse((await call(a, 'GET', '/me/wishlist')).body);
+    const middle = before.items[1]!;
+    await call(a, 'DELETE', `/me/wishlist/${middle.slug}`);
+    const put = await call(
+      a,
+      'PUT',
+      `/me/wishlist/${middle.slug}?addedAt=${encodeURIComponent(middle.addedAt)}`,
+    );
+    expect(put.status).toBe(200);
+    const after = WishlistDto.parse((await call(a, 'GET', '/me/wishlist')).body);
+    expect(after.items.map((i) => i.slug)).toEqual(before.items.map((i) => i.slug));
+    expect(after.items[1]!.addedAt).toBe(middle.addedAt);
+    // Not a date: a clear 400, nothing changes.
+    expect((await call(a, 'PUT', `/me/wishlist/${slugs[3]}?addedAt=yesterday`)).status).toBe(400);
+  });
+
+  it('is open to staff and shop accounts, each with their own list only (2026-12-15)', async () => {
+    const shop = (await ctx.db.select().from(s.shops).limit(1))[0]!;
+    const staff = await person('31');
+    const owner = await person('32');
+    await grantRole(ctx.db, { userId: staff.id, role: 'support_agent', grantedBy: null });
+    await grantRole(ctx.db, { userId: owner.id, role: 'seller_owner', shopId: shop.id, grantedBy: null });
+    for (const who of [staff, owner]) {
+      expect(WishlistChangeDto.parse((await call(who, 'PUT', `/me/wishlist/${slugs[0]}`)).body).count).toBe(
+        1,
+      );
+      expect(WishlistDto.parse((await call(who, 'GET', '/me/wishlist')).body).items).toHaveLength(1);
+    }
+    await call(staff, 'PUT', `/me/wishlist/${slugs[1]}`);
+    expect(WishlistDto.parse((await call(owner, 'GET', '/me/wishlist')).body).items).toHaveLength(1);
+    expect(WishlistDto.parse((await call(staff, 'GET', '/me/wishlist')).body).items).toHaveLength(2);
   });
 
   it('says clearly when the list is full (422 WISHLIST_FULL)', async () => {

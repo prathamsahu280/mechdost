@@ -20,6 +20,8 @@ export function SegmentTileLink({
 }) {
   return (
     <NextLink
+      prefetch={false}
+      data-prefetch="intent"
       href={href}
       className={className}
       onClick={() => {

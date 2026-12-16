@@ -6,7 +6,7 @@
  */
 import { AdminProductList } from '@mechdost/shared/admin-catalogue';
 import { PhotoQueueDto } from '@mechdost/shared/product-photos';
-import { WishlistDto } from '@mechdost/shared/wishlist-api';
+import { WishlistChangeDto, WishlistDto } from '@mechdost/shared/wishlist-api';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 import { auditProductName } from './audit-products.ts';
@@ -60,6 +60,20 @@ export function wishlistMocks(c: AuditCase): Mock[] {
         };
       },
     },
+    // A heart pressed on the page (the "removed" bar row): the answer to the removal and to Undo.
+    ...(['PUT', 'DELETE'] as const).map((method): Mock => ({
+      method,
+      path: /^\/me\/wishlist\/[^/]+$/,
+      schema: WishlistChangeDto,
+      reply: ({ path }): Reply => ({
+        body: {
+          slug: decodeURIComponent(path.split('/').pop() ?? ''),
+          on: method === 'PUT',
+          count: 0,
+          version: 99,
+        } satisfies Dto<typeof WishlistChangeDto>,
+      }),
+    })),
     c.state.picture === 'broken' ? brokenImageMock : imageMock,
   ];
 }

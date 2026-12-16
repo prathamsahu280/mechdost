@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { settings } from '../schema';
 import { cachedLookup, forgetLookups } from './lookup-cache';
@@ -60,6 +60,28 @@ export function sellOnOrderSettings(db: Tx, cityId: string): Promise<SellOnOrder
       shippingPaise: intOf(pick('partners.default_shipping_paise'), SHIPPING_DEFAULT),
     };
   });
+}
+
+/**
+ * The admin switch as SQL, for a column holding a city id (city value, else global, else the registry default).
+ * One definition for the cart, the price-history recorder and anything else that must agree with `sellOnOrderSettings`.
+ */
+export function sellOnOrderEnabledSql(cityId: SQL): SQL {
+  return sql`coalesce(
+    (select st.value from settings st where st.key = 'catalogue.sell_on_order_enabled' and st.city_id = ${cityId}),
+    (select st.value from settings st where st.key = 'catalogue.sell_on_order_enabled' and st.city_id is null),
+    to_jsonb(${OPERATIONAL_SETTINGS['catalogue.sell_on_order_enabled'].default}::boolean)
+  ) = 'true'::jsonb`;
+}
+
+/**
+ * A pack that can be sold on order at `price` (aliases: `v` variant): active, has an MRP (or is an MRP-exempt bulk
+ * pack), a price, and never above its MRP. The catalogue's on-order offer and the price-history recorder both use it,
+ * so what history records is what a customer is shown.
+ */
+export function onOrderPackOk(price: SQL): SQL {
+  return sql`v.status = 'active' and (v.mrp_paise is not null or v.mrp_exempt_bulk)
+    and ${price} is not null and (v.mrp_paise is null or ${price} <= v.mrp_paise)`;
 }
 
 /**

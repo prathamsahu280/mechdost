@@ -38,6 +38,8 @@ export function NavLinks({ label, items }: { label: string; items: readonly NavI
           return (
             <li key={item.key} className={item.className}>
               <Link
+                prefetch={false}
+                data-prefetch="intent"
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 title={item.label}

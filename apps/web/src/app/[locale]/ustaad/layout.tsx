@@ -25,7 +25,8 @@ import { DATA_MODE } from '@/lib/data-mode';
 import { localePath } from '@/lib/locale-path';
 import { StaffViewBadge } from '@/components/ustaad/staff/staff-view-badge';
 import { MemberOnly } from '@/components/ustaad/staff/read-only';
-import { SIGNED_IN_HINT, ustaadHiddenOnServer } from '@/lib/signed-in-hint';
+import { SIGNED_IN_HINT, USTAAD_READER_HINT, ustaadHiddenOnServer } from '@/lib/signed-in-hint';
+import { UstaadReaderHint } from '@/lib/ustaad/staff-reader-state';
 import { publishedUstaadAccess } from '@/lib/site-config-content';
 
 /** Mechanics only: never indexed, never in the sitemap (spec 23 § 13). */
@@ -53,7 +54,10 @@ const HEADER_BTN =
 export default async function UstaadLayout({ children, params }: Props) {
   const { locale } = await params;
   // The request first (see guardUstaadPage): the gate is decided per request, never baked in at build time.
-  const hint = (await cookies()).get(SIGNED_IN_HINT)?.value;
+  const jar = await cookies();
+  const hint = jar.get(SIGNED_IN_HINT)?.value;
+  // The staff reader's menu from the first byte (the cookie is a guess; `/ustaad/me` corrects it, see staff-reader-state).
+  const readerHint = hint === '1' && jar.get(USTAAD_READER_HINT)?.value === '1';
   const access = await publishedUstaadAccess();
   if (access === 'off') notFound();
   // SIM-B1: signed out during the staff preview → no shell and nothing of the network rendered. The Home answers with
@@ -251,7 +255,7 @@ export default async function UstaadLayout({ children, params }: Props) {
             }}
           />
         </div>
-        <div className="u-content min-h-[calc(100dvh-56px-64px)] min-w-0 pb-8 nav:pb-14">
+        <div className="u-content min-h-[calc(100dvh-56px-64px)] min-w-0 pb-8 nav:min-h-[calc(100dvh-56px)] nav:pb-14">
           {/* Staff only (founder 2026-12-02): a note above the page, never in the crowded header. */}
           <StaffViewBadge label={t('staffView')} hint={t('staffViewHint')} />
           {content}
@@ -275,11 +279,15 @@ export default async function UstaadLayout({ children, params }: Props) {
 
   return (
     <UstaadPublicSwitch open={children} enabled={access === 'open'}>
-      <div>
-        {/* Name-free marker: storefront chrome steps aside in the server HTML (globals.css), no shift after load. */}
-        <span data-shell-compact hidden />
-        {access === 'open' ? shell(gate(<RouteShape />, children)) : gate(<NeutralFrame />, shell(children))}
-      </div>
+      <UstaadReaderHint reader={readerHint}>
+        <div>
+          {/* Name-free marker: storefront chrome steps aside in the server HTML (globals.css), no shift after load. */}
+          <span data-shell-compact hidden />
+          {access === 'open'
+            ? shell(gate(<RouteShape />, children))
+            : gate(<NeutralFrame />, shell(children))}
+        </div>
+      </UstaadReaderHint>
     </UstaadPublicSwitch>
   );
 }

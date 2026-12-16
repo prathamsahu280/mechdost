@@ -1,6 +1,6 @@
 import { CheckCircle2, Info, ShieldCheck, Truck, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { CardView } from '@/lib/catalogue/view';
+import { deliveryLine, type CardView } from '@/lib/catalogue/view';
 import { formatPrice } from '@/lib/format';
 import { LocalLink } from '../ui/local-link';
 import { productFullName } from '@/lib/product-name';
@@ -14,6 +14,7 @@ import { productFullName } from '@/lib/product-name';
  */
 export function ProductInfoButton({ product, scope }: { product: CardView; scope: string }) {
   const t = useTranslations('catalogue');
+  const delivery = deliveryLine(product);
   const id = `info-${scope}-${product.slug}`;
   const rows = [
     { key: 'spec', term: t('specification'), value: product.spec },
@@ -83,15 +84,14 @@ export function ProductInfoButton({ product, scope }: { product: CardView; scope
               </ul>
             </div>
           ) : null}
-          {product.onOrder ? (
+          {delivery ? (
             <p className="flex items-center gap-2 text-ink">
               <Truck aria-hidden="true" className="size-4 shrink-0 text-muted" />
-              {t('deliveryOnOrder', { min: product.onOrder.minDays, max: product.onOrder.maxDays })}
-            </p>
-          ) : product.leadDays !== null ? (
-            <p className="flex items-center gap-2 text-ink">
-              <Truck aria-hidden="true" className="size-4 shrink-0 text-muted" />
-              {t('delivery', { days: product.leadDays })}
+              {delivery.kind === 'on_order'
+                ? t('deliveryOnOrder', { min: delivery.min, max: delivery.max })
+                : delivery.kind === 'one_day'
+                  ? t('deliveryOneDay', { city: delivery.city })
+                  : t('delivery', { days: delivery.days })}
             </p>
           ) : null}
           <p className="flex items-center gap-2 text-ink">

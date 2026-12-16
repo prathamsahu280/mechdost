@@ -2325,6 +2325,7 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-SVC-PHOTOS':
       return customerPhotoMocks(c);
     case 'API-PDP-GALLERY':
+    case 'API-PDP-PRICE-HISTORY': // the audit products 0-4 carry photos too
       return [meMock(), ...productPhotoMocks(c)];
     case 'API-SHOP-PICTURES':
       return [meMock(), ...shopPictureMocks(c)];

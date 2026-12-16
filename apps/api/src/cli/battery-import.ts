@@ -263,6 +263,10 @@ export async function runBatteryImport<P extends BatteryPlan>(brand: BatteryCliB
     };
     if (!args.skipPhotos) out.photos = await uploadPhotos(brand, tx, plan.products, args, staffUserId);
     process.stdout.write(`${JSON.stringify(out, null, 2)}\n`);
+    // The shop's cached lists are kept for minutes (spec 16): this clears them so the new range shows at once.
+    process.stdout.write(
+      'Next: run `pnpm ops:purge-cache` on the server so the shop shows the new range at once.\n',
+    );
   } finally {
     await sql.end();
   }

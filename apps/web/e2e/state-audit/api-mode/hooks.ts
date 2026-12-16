@@ -136,6 +136,12 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     await settleApi(page);
   }
 
+  if (c.code === 'API-WISHLIST' && c.state.bar === 'removed') {
+    // Press the first saved product's heart: the row slides away and the Undo bar opens (nothing to press when empty).
+    await clickIfPresent(main.locator('[data-wl-heart]').first(), notes, 'no saved product to remove');
+    await page.waitForTimeout(700);
+  }
+
   if (c.code === 'API-STAFF-MENU') {
     // The menu is a lazy chunk and the staff check answers from `GET /me`: wait for the re-sign-in row itself.
     await page.locator('header [data-track="header_account"]').click();
@@ -722,6 +728,19 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
       .first();
     if ((await big.count()) === 0) notes.push('no photo to enlarge (none has no viewer)');
     else await big.click();
+  }
+  if (c.code === 'API-PDP-PRICE-HISTORY' && c.state.panel === 'open') {
+    // The link exists only where records exist ("none" has no link); "90 days" only where the panel offers it.
+    const link = page.getByRole('button', { name: /^(price history|पुरानी कीमतें)$/i }).first();
+    if ((await link.count()) === 0) notes.push('no price history link (no records: nothing to open)');
+    else {
+      await link.click();
+      if (c.state.range === '90') {
+        const ninety = page.getByRole('dialog').getByRole('button', { name: /^(90 days|90 दिन)$/ });
+        if ((await ninety.count()) === 0) notes.push('no 90-day choice (not enough records)');
+        else await ninety.click();
+      }
+    }
   }
   if (c.code === 'API-SVC-PHOTOS' && c.state.viewer === 'open') {
     const thumb = main.locator('section[aria-labelledby$="-photos-title"] button').first();

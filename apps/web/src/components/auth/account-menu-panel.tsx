@@ -349,6 +349,12 @@ export default function AccountMenuPanel({
             >
               {copy.portal}
             </MenuLink>
+            {/* Their own saved products (the heart in the shop saves for them too; founder 2026-12-15). Real sign-in only. */}
+            {SAVED_AVAILABLE ? (
+              <MenuLink href={`${prefix}/account/wishlist`} track="menu_saved" icon={Heart} onClose={onClose}>
+                {copy.saved}
+              </MenuLink>
+            ) : null}
             {/* Staff profile, password and devices (founder 2026-12-08: "how do i even open the profile section if im
                 admin?"). Only with a live staff session: an ended one offers "Sign in again" above instead. */}
             {role === 'admin' && MY_ACCOUNT_AVAILABLE ? (

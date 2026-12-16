@@ -213,6 +213,62 @@ describe('wishlist', () => {
     expect(events[0]?.n).toBe(3);
   });
 
+  it('puts a removed product back where it was, with its saved date (Undo, 2026-12-15)', async () => {
+    const u = await user();
+    await setWishlisted(t(), u, slugs[0]!, true);
+    await setWishlisted(t(), u, slugs[1]!, true);
+    await setWishlisted(t(), u, slugs[2]!, true);
+    const before = await listWishlist(t(), u, 'en');
+    expect(before.items.map((i) => i.slug)).toEqual([slugs[2], slugs[1], slugs[0]]);
+    const middle = before.items[1]!;
+    await setWishlisted(t(), u, slugs[1]!, false);
+    // A plain add goes to the top; an add that carries the saved date goes back to its place.
+    await setWishlisted(t(), u, slugs[1]!, true, middle.addedAt);
+    const after = await listWishlist(t(), u, 'en');
+    expect(after.items.map((i) => i.slug)).toEqual([slugs[2], slugs[1], slugs[0]]);
+    expect(after.items[1]!.addedAt).toBe(middle.addedAt);
+    expect(after.version).toBe(before.version);
+  });
+
+  it('ignores a saved date from the future, and one for a product already saved', async () => {
+    const u = await user();
+    await setWishlisted(t(), u, slugs[0]!, true);
+    const first = (await listWishlist(t(), u, 'en')).items[0]!;
+    const future = new Date(Date.now() + 86_400_000).toISOString();
+    await setWishlisted(t(), u, slugs[0]!, true, future);
+    expect((await listWishlist(t(), u, 'en')).items[0]!.addedAt).toBe(first.addedAt);
+    await setWishlisted(t(), u, slugs[0]!, false);
+    await setWishlisted(t(), u, slugs[0]!, true, future);
+    expect(new Date((await listWishlist(t(), u, 'en')).items[0]!.addedAt).getTime()).toBeLessThanOrEqual(
+      Date.now(),
+    );
+  });
+
+  it('keeps a restored date inside the account’s own life, and moves nothing else (2026-12-16)', async () => {
+    const u = await user();
+    await setWishlisted(t(), u, slugs[0]!, true);
+    await setWishlisted(t(), u, slugs[1]!, true);
+    const [row] = await db.select().from(s.users).where(eq(s.users.id, u));
+    const beforeAccount = new Date(row!.createdAt.getTime() - 86_400_000).toISOString();
+    await setWishlisted(t(), u, slugs[2]!, true, beforeAccount);
+    const list = await listWishlist(t(), u, 'en');
+    // a date from before the account existed is not used: the product is simply added now, at the top
+    expect(list.items[0]!.slug).toBe(slugs[2]);
+    expect(new Date(list.items[0]!.addedAt).getTime()).toBeGreaterThanOrEqual(row!.createdAt.getTime());
+    // a date for a product already saved never moves it
+    const old = list.items[2]!;
+    await setWishlisted(t(), u, old.slug, true, new Date(row!.createdAt.getTime() + 1).toISOString());
+    expect((await listWishlist(t(), u, 'en')).items.map((i) => i.slug)).toEqual(
+      list.items.map((i) => i.slug),
+    );
+    // and never touches another account's entry
+    const other = await user();
+    await setWishlisted(t(), other, slugs[0]!, true, list.items[0]!.addedAt);
+    expect((await listWishlist(t(), u, 'en')).items.map((i) => i.addedAt)).toEqual(
+      list.items.map((i) => i.addedAt),
+    );
+  });
+
   it('is 404 for an unknown or unpublished product', async () => {
     const u = await user();
     await expect(setWishlisted(t(), u, 'no-such-product', true)).rejects.toMatchObject({ code: 'NOT_FOUND' });

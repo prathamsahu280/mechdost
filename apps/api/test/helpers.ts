@@ -1,4 +1,5 @@
 import { syncRbacCatalogue } from '@mechdost/db/repo';
+import type { Limiter } from '../src/concurrency-limit';
 import { createTestDb, type TestDb } from '@mechdost/db/testing';
 import type { Keyring } from '@mechdost/db/crypto';
 import { createApp } from '../src/app';
@@ -225,6 +226,7 @@ export async function buildApp(
     productPhotoStore?: ProductPhotoStore | null;
     photoCache?: PhotoByteCache | null;
     revalidate?: Revalidator;
+    heavyReads?: Limiter;
     publicCache?: PublicCache | null;
     smartCorrection?: SmartCorrectionEngine | null;
     mediaHost?: MediaHost | null;
@@ -272,6 +274,7 @@ export async function buildApp(
     ...(opts.productPhotoStore ? { productPhotoStore: opts.productPhotoStore } : {}),
     photoCache: opts.photoCache ?? null,
     ...(opts.revalidate ? { revalidate: opts.revalidate } : {}),
+    ...(opts.heavyReads ? { heavyReads: opts.heavyReads } : {}),
     publicCache: opts.publicCache ?? null,
     smartCorrection: opts.smartCorrection ?? null,
     mediaHost: opts.mediaHost ?? null,

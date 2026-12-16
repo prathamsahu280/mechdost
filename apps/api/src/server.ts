@@ -13,6 +13,7 @@ import { countingMediaHost, countingPhotoStorage, createUsageCounter } from './u
 import { apiMetrics } from './ops/api-metrics';
 import { startApiOps } from './ops/loops';
 import { createOpsSender } from './ops/sender';
+import { createLimiter, HEAVY_READS_MAX, HEAVY_READS_MAX_WAIT_MS } from './concurrency-limit';
 import { createDbHealth } from './ops/db-health';
 import { createOutageWatchdog, requestWindow } from './ops/outage-watchdog';
 import { createAnthropicAssistant } from './assistant/provider';
@@ -80,8 +81,11 @@ const { db, sql } = createDb(config.databaseUrl, {
   transactionPooler: true,
   queryDeadlineMs: config.databaseReplyDeadlineMs,
 });
+// Heavy list reads share a few connections (concurrency-limit.ts); the deep health check knows when they are queued.
+const heavyReads = createLimiter({ max: HEAVY_READS_MAX, maxWaitMs: HEAVY_READS_MAX_WAIT_MS });
 const dbHealth = createDbHealth({
   ping: () => ping(db),
+  busy: () => heavyReads.active() > 0,
   onFailure: (reason) => {
     log('warn', 'db_health_failed', { reason });
   },
@@ -192,6 +196,7 @@ const app = createApp({
   config,
   db,
   dbHealth,
+  heavyReads,
   verifier: createFirebaseVerifier(config.firebaseProjectId, config.firebaseKeyFile),
   rateLimiter,
   signInThrottle,

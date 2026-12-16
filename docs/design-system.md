@@ -648,3 +648,19 @@ after it first comes into view (WCAG 2.2.2 five-second exemption); hover, press,
 ### Person names (2026-12-13)
 
 Names are shown exactly as typed: never `uppercase`, `capitalize` or a title-case helper on a name element (initials in avatar circles are the only upper-casing). Guard: `apps/web/test/person-name-casing.test.ts`.
+
+### Wishlist heart motion (2026-12-15, founder: "pop with ring" and version "B. Heart instead of the bin")
+
+Classes in `small-touches.css`, admin switch `catalogue.wishlist_heart_animation`, nothing under `prefers-reduced-motion`. Save: `wl-pop`
+320 ms `cubic-bezier(.34,1.56,.64,1)` (scale .6 → 1.22 → 1) and `wl-ring` 420 ms ease-out (a 2 px accent ring, scale .5 → 1.5, opacity
+.8 → 0); only after the person's own press that saves, never on load or on remove. Wishlist page: `wl-drain` 240 ms (the filled heart
+empties and shrinks), then the row leaves after 200 ms (`grid-template-rows` 1fr → 0fr 260 ms, opacity 200 ms, 28 px slide); Undo reverses it with a
+pop and no wait; the empty page's heart `wl-beat` 900 ms once after the card fades in (220 ms, 280 ms delay). The Undo bar is the shared
+`UndoToast` (20 s). No tick anywhere; selection is colour only.
+
+### Undo message position (2026-12-16, founder screenshot)
+
+The shared Undo message (`undo-toast.tsx`: notifications, wishlist) is centred, 144 px above the bottom on phones (clear of the tab bars and the help button) and
+**24 px from the bottom from `nav` (1024 px)**, where the tab bars go; it never covers the help button (right) at those widths. A class must never
+touch `${` in a template (Tailwind does not see it as a word and never generates it: `lg:bottom-6${...}` was lost on the live site); put a space
+before the `${`. Guard: `test/tailwind-class-before-expression.test.ts`; position: `e2e/wishlist-heart-api.spec.ts` ("the Undo message sits at the bottom", 390, 1024, 1277x632, 1440).

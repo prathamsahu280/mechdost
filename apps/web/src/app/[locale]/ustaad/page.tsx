@@ -5,6 +5,7 @@ import { ClientMessages } from '@/components/ui/client-messages';
 import { AnswererOnly, BannedGate, MemberGate } from '@/components/ustaad/common';
 import { MemberOnly } from '@/components/ustaad/staff/read-only';
 import { HomeFeed } from '@/components/ustaad/feed/feed-list';
+import { HomeTabs } from '@/components/ustaad/feed/home-tabs';
 import { HOME_TILE, HOME_TILE_ICON, HomeMore } from '@/components/ustaad/feed/home-more';
 import {
   HelloLine,
@@ -29,7 +30,6 @@ import { publishedUstaadAccess } from '@/lib/site-config-content';
 
 interface Props {
   params: Promise<{ locale: Locale }>;
-  searchParams?: Promise<{ tab?: string }>;
 }
 
 /**
@@ -88,7 +88,7 @@ const SHORTCUTS: readonly { key: ShortcutKey; icon: UstaadIconName; path: string
  * stories, big shortcut tiles and the feed. Workstream A ships the frame with its empty states (each with one next
  * action); B–E fill stories, questions and the feed. Server-rendered; the greeting is the only client island.
  */
-export default async function UstaadHome({ params, searchParams }: Props) {
+export default async function UstaadHome({ params }: Props) {
   const access = await guardUstaadPage({ allowPreview: true });
   const { locale } = await params;
   // Signed out during the staff preview (founder 2026-12-01): the static placeholder, before anything of the network.
@@ -99,7 +99,6 @@ export default async function UstaadHome({ params, searchParams }: Props) {
       </div>
     );
   }
-  const following = (await searchParams)?.tab === 'following';
   const t = await getTranslations({ locale, namespace: 'ustaad.home' });
   const href = (path: string) => localePath(path, locale);
   return (
@@ -267,35 +266,13 @@ export default async function UstaadHome({ params, searchParams }: Props) {
                 <h2 id="ustaad-feed" className="min-w-0 font-heading text-lg font-extrabold text-ink">
                   {t('feedTitle')}
                 </h2>
-                <nav aria-label={t('feedTitle')}>
-                  <ul className="inline-flex rounded-full bg-pill p-1">
-                    <li>
-                      <Link
-                        href={href('/ustaad')}
-                        scroll={false}
-                        aria-current={following ? undefined : 'true'}
-                        data-track="ustaad_feed_for_you"
-                        className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${following ? 'text-muted hover:text-ink' : 'bg-surface text-ink shadow-card'}`}
-                      >
-                        {t('feed_for_you')}
-                      </Link>
-                    </li>
-                    {/* A staff reader follows nobody: no Following tab (Q-U-STAFF1). */}
-                    <MemberOnly>
-                      <li>
-                        <Link
-                          href={href('/ustaad?tab=following')}
-                          scroll={false}
-                          aria-current={following ? 'true' : undefined}
-                          data-track="ustaad_feed_following"
-                          className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${following ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'}`}
-                        >
-                          {t('feed_following')}
-                        </Link>
-                      </li>
-                    </MemberOnly>
-                  </ul>
-                </nav>
+                <HomeTabs
+                  label={t('feedTitle')}
+                  forYou={t('feed_for_you')}
+                  following={t('feed_following')}
+                  forYouHref={href('/ustaad')}
+                  followingHref={href('/ustaad?tab=following')}
+                />
               </div>
               <div className="mt-4">
                 <ClientMessages
@@ -312,7 +289,7 @@ export default async function UstaadHome({ params, searchParams }: Props) {
                   ]}
                 >
                   <MemberGate section>
-                    <HomeFeed tab={following ? 'following' : 'for_you'} />
+                    <HomeFeed />
                   </MemberGate>
                 </ClientMessages>
               </div>

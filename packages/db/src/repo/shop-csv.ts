@@ -13,6 +13,7 @@ import { ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
 import { submitPriceRequest } from './price-requests';
+import { priceRecording } from './savings';
 import { saveShopOffer } from './shop-inventory';
 
 /**
@@ -125,7 +126,11 @@ export async function previewShopCsv(db: Tx, input: ShopCsvInput): Promise<ShopC
 
 /** Apply a file: refused as a whole when any line has an error; otherwise every change in one transaction. */
 export async function applyShopCsv(db: Tx, input: ShopCsvInput) {
-  return db.transaction(async (tx) => {
+  const recording = priceRecording();
+  const applied = await db.transaction(async (tx) => {
+    // One recording for the whole file, after the last row, with the packs sorted (review 2026-12-16, F3): row by row
+    // in file order let two big files and the hourly run lock the history rows in opposite orders.
+    const touched = new Set<string>();
     const p = await plan(tx, input.shopId, input.text);
     if (p.kind === 'file') throw new ValidationError('The file cannot be read', `CSV_${p.code}`);
     if (p.plan.errors.length > 0)
@@ -137,8 +142,8 @@ export async function applyShopCsv(db: Tx, input: ShopCsvInput) {
         },
       );
     for (const c of p.plan.changes) {
-      if (c.version !== null && (c.stock || c.active))
-        await saveShopOffer(tx, {
+      if (c.version !== null && (c.stock || c.active)) {
+        const saved = await saveShopOffer(tx, {
           shopId: input.shopId,
           sku: c.sku,
           expectedVersion: c.version,
@@ -148,7 +153,10 @@ export async function applyShopCsv(db: Tx, input: ShopCsvInput) {
           },
           actorUserId: input.userId,
           actorRole: 'shop',
+          recordPrices: false,
         });
+        if (saved.priceRelevant) touched.add(saved.variantId);
+      }
       if (c.price)
         await submitPriceRequest(tx, {
           shopId: input.shopId,
@@ -158,6 +166,7 @@ export async function applyShopCsv(db: Tx, input: ShopCsvInput) {
           onHand: c.price.onHand,
         });
     }
+    await recording.record(tx, [...touched]);
     const done = counts(p.plan);
     const [shop] = await tx.select({ cityId: shops.cityId }).from(shops).where(eq(shops.id, input.shopId));
     await tx.insert(auditLog).values({
@@ -175,6 +184,8 @@ export async function applyShopCsv(db: Tx, input: ShopCsvInput) {
     });
     return done;
   });
+  await recording.retryAfterCommit(db);
+  return applied;
 }
 
 /** The template: this shop's offers (stock and on/off as they are now), price column empty. */

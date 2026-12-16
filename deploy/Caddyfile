@@ -83,8 +83,8 @@
 #     request for up to 20 s every 250 ms instead of failing at once, so a short gap is a slow request, not a 502.
 #   - dial_timeout: a dead address fails fast so the retry loop can try again.
 #   - fail_duration / max_fails (passive health): an upstream that refuses connections is skipped for 5 s.
-#   - health_uri / health_interval (active health, API only: /health is cheap; the website has no cheap route and
-#     its container health check already watches `/`).
+#   - health_uri / health_interval (active health, API only: /health is cheap; the website is not probed by Caddy, its
+#     container health check calls `/api/health`, a route that renders nothing).
 (proxy_common) {
 	lb_try_duration 20s
 	lb_try_interval 250ms
