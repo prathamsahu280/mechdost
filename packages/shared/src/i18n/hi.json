@@ -1965,6 +1965,7 @@
     "api_admin_noShop": "किसी दुकान के पास पूरी मात्रा नहीं · एक दुकान में सबसे ज़्यादा: {stock}"
   },
   "auth": {
+    "whatsappNote": "ऑर्डर के अपडेट हम WhatsApp पर भेजते हैं। इन्हें रोकने के लिए \"नोटिफिकेशन बंद करो\" लिखकर भेजें, या कभी भी अकाउंट में बंद करें।",
     "recaptchaNotice": "यह साइट reCAPTCHA से सुरक्षित है, और Google की <privacy>गोपनीयता नीति</privacy> और <terms>सेवा की शर्तें</terms> लागू होती हैं।",
     "title": "MechDost में साइन इन करें",
     "signupPageTitle": "MechDost से जुड़ें",
@@ -2283,6 +2284,9 @@
     "stat_garage": "वाहन"
   },
   "portal": {
+    "notify_ev_account_ready": "सादा स्वागत संदेश (नया खाता; जब पूरा स्वागत संदेश न भेजा जा सके)",
+    "notify_ev_account_welcome": "स्वागत संदेश (नया खाता; यह मार्केटिंग संदेश है: सिर्फ़ उन्हें जिन्होंने ऑफ़र के लिए सहमति दी)",
+    "api_set_notifications_welcome_email": "नए खातों को स्वागत ईमेल",
     "close": "बंद करें",
     "cancel": "रद्द करें",
     "shops_api_title": "दुकानें",
@@ -4351,7 +4355,7 @@
       "purposeTitle": "हम इसका इस्तेमाल क्यों करते हैं",
       "purposeBody": "आपके ऑर्डर पहुँचाने और वर्कशॉप बुकिंग चलाने के लिए, आपके सपोर्ट अनुरोधों का जवाब देने के लिए, खातों को गलत इस्तेमाल से बचाने के लिए, और क़ानून के मुताबिक़ ऑर्डर और टैक्स रिकॉर्ड रखने के लिए। आपसे पूछे बिना इसके अलावा कुछ नहीं।",
       "shareTitle": "इसे कौन देखता है",
-      "shareBody": "सिर्फ़ वह दुकान या वर्कशॉप जो आपका ऑर्डर या बुकिंग संभाल रही है, और वह भी उसके स्वीकार करने के बाद — तब तक आपका नंबर और पता छुपा रहता है। अगर आपने WhatsApp पर ऑर्डर अपडेट चालू किए हैं, तो वे Meta के ज़रिए भेजे जाते हैं। हम आपका डेटा कभी नहीं बेचते।",
+      "shareBody": "सिर्फ़ वह दुकान या वर्कशॉप जो आपका ऑर्डर या बुकिंग संभाल रही है, और वह भी उसके स्वीकार करने के बाद — तब तक आपका नंबर और पता छुपा रहता है। अगर आपने WhatsApp पर ऑर्डर अपडेट चालू किए हैं, तो वे Meta के ज़रिए भेजे जाते हैं। आप इन्हें अकाउंट में या WhatsApp पर \"नोटिफिकेशन बंद करो\" लिखकर बंद कर सकते हैं; ऐसा करने पर हम आपके नंबर का सिर्फ़ एक कूट कोड रखते हैं (नंबर नहीं), ताकि उस पर संदेश न जाएँ। हम आपका डेटा कभी नहीं बेचते।",
       "photosTitle": "आपकी गाड़ी की फ़ोटो",
       "photosBody": "वर्कशॉप गाड़ी आने पर और काम पूरा होने पर उसकी फ़ोटो लेती है। आप और वर्कशॉप ये फ़ोटो आपके अनुरोध में देख सकते हैं; शिकायत में मदद के लिए हमारा स्टाफ़ भी इन्हें देखता है। फ़ोटो से जगह की जानकारी हटा दी जाती है। अगर MechDost इसे चालू करे, तो पूरे हुए कामों की फ़ोटो वर्कशॉप के पेज पर भी दिख सकती हैं, इसलिए हम वर्कशॉप से कहते हैं कि नंबर प्लेट या लोग फ़ोटो में न आएँ।",
       "analyticsTitle": "एनालिटिक्स, सिर्फ़ आपकी अनुमति से",
@@ -4455,7 +4459,7 @@
       "coinsTitle": "MechDost कॉइन",
       "coinsBody": "जब ऑफ़र में लिखा हो, कॉइन आगे के ऑर्डर पर छूट देते हैं। इनका कोई नकद मूल्य नहीं है, इन्हें निकाला, किसी को दिया या पैसे में बदला नहीं जा सकता, और ये आपके खाते में दिखाए गए समय पर खत्म हो जाते हैं। रिफ़ंड कभी कॉइन में नहीं बदलता।",
       "messagesTitle": "हमारे भेजे संदेश",
-      "messagesBody": "हम आपके ऑर्डर, बुकिंग और सहायता अनुरोधों की जानकारी SMS, ईमेल, WhatsApp और ऐप में भेजते हैं — यह सेवा का हिस्सा है। ऑफ़र और प्रचार सिर्फ़ आपकी सहमति से भेजे जाते हैं, और आप उन्हें कभी भी रोक सकते हैं (WhatsApp पर STOP लिखकर भेजें)। आपके मोबाइल ऑपरेटर का सामान्य संदेश शुल्क लग सकता है।",
+      "messagesBody": "हम आपके ऑर्डर, बुकिंग और सहायता अनुरोधों की जानकारी SMS, ईमेल, WhatsApp और ऐप में भेजते हैं — यह सेवा का हिस्सा है। ऑफ़र और प्रचार सिर्फ़ आपकी सहमति से भेजे जाते हैं, और आप उन्हें कभी भी रोक सकते हैं (WhatsApp अपडेट रोकने के लिए \"नोटिफिकेशन बंद करो\" लिखकर भेजें, या अकाउंट > नोटिफिकेशन में बंद करें)। आपके मोबाइल ऑपरेटर का सामान्य संदेश शुल्क लग सकता है।",
       "useTitle": "सही इस्तेमाल",
       "useBody": "MechDost का गलत इस्तेमाल न करें: झूठे ऑर्डर या बुकिंग, नकली समीक्षाएँ, भुगतान या सुरक्षा जाँच से बचने की कोशिश, स्वचालित टूल से साइट की नकल, या कोई गैरकानूनी काम नहीं। समीक्षा आपके अपने अनुभव के बारे में होनी चाहिए। इन नियमों को तोड़ने पर हम सामग्री हटा सकते हैं और खाते सीमित कर सकते हैं।",
       "partnersTitle": "दुकानें और वर्कशॉप",
@@ -4912,6 +4916,7 @@
     "pickVehicleNew": "दूसरा वाहन"
   },
   "adminEmails": {
+    "tpl_account_welcome": "MechDost में स्वागत है",
     "title": "ईमेल",
     "intro": "ऑर्डर, पेमेंट, सर्विस अनुरोध, सहायता और पार्टनर के लिए MechDost जो ईमेल भेजता है। हर भाषा में शब्द बदले जा सकते हैं; लेआउट, भेजने वाला पता और फ़ुटर तय रहते हैं।",
     "tabs_label": "सूचना के माध्यम",
@@ -5139,6 +5144,10 @@
     "loadError": "इंतज़ार की सूची लोड नहीं हो सकी।"
   },
   "notify": {
+    "staff_partner_whatsapp_off": {
+      "title": "एक पार्टनर ने WhatsApp बंद किया",
+      "body": "{who} ने WhatsApp अपडेट बंद कर दिए, इसलिए नए ऑर्डर और जॉब के संदेश उन्हें वहाँ नहीं पहुँचेंगे। देखें कि उन्हें ऐप में काम दिख रहा है।"
+    },
     "order_placed": {
       "title": "ऑर्डर हो गया",
       "body": "{orderCode} हो गया है। हम आपके लिए इसकी पुष्टि कर रहे हैं।"
@@ -5642,7 +5651,53 @@
     "problem_long": "टेक्स्ट बहुत लंबा है (शीर्षक 80, संदेश 240 अक्षर)।",
     "group_member": "उस्ताद अड्डा के मिस्त्रियों को"
   },
+  "waNotices": {
+    "alsoLose": "आपको {list} भी नहीं मिलेंगे।",
+    "alsoLose_hinglish": "Aapko {list} bhi nahi milenge.",
+    "lose_shop": "आपकी दुकान के नए ऑर्डर के संदेश",
+    "lose_shop_hinglish": "aapki dukaan ke naye order ke messages",
+    "lose_workshop": "आपकी वर्कशॉप की नई बुकिंग के संदेश",
+    "lose_workshop_hinglish": "aapki workshop ki nayi booking ke messages",
+    "lose_rider": "डिलीवरी ऑफ़र और जॉब के संदेश",
+    "lose_rider_hinglish": "delivery offers aur job ke messages",
+    "lose_mechanic": "रोडसाइड और उस्ताद अड्डा के संदेश",
+    "lose_mechanic_hinglish": "roadside aur Mechanic Network ke messages",
+    "lose_staff": "टीम के अलर्ट (नए आवेदन, रूट करने के ऑर्डर)",
+    "lose_staff_hinglish": "team alerts (nayi applications, route karne wale orders)",
+    "stopped": "ठीक है। अब MechDost आपको ऑर्डर, बुकिंग और सपोर्ट के WhatsApp अपडेट नहीं भेजेगा। सब कुछ आपके अकाउंट में दिखता रहेगा। इन्हें फिर चालू करने के लिए \"नोटिफिकेशन चालू करो\" लिखकर भेजें, या अकाउंट > नोटिफिकेशन में चालू करें।",
+    "started": "ठीक है। आपके ऑर्डर, बुकिंग और सपोर्ट के WhatsApp अपडेट चालू हैं। इन्हें रोकने के लिए \"नोटिफिकेशन बंद करो\" लिखकर भेजें, या अकाउंट > नोटिफिकेशन में बंद करें।",
+    "bare": "हम आपको सिर्फ़ आपके ऑर्डर, बुकिंग और सपोर्ट के बारे में संदेश भेजते हैं। ये अपडेट रोकने के लिए \"नोटिफिकेशन बंद करो\" लिखकर भेजें। अकाउंट > नोटिफिकेशन में भी बंद कर सकते हैं।",
+    "alreadyOff": "WhatsApp अपडेट पहले से बंद हैं। इन्हें फिर चालू करने के लिए \"नोटिफिकेशन चालू करो\" लिखकर भेजें, या अकाउंट > नोटिफिकेशन में चालू करें।",
+    "stopped_hinglish": "Done. Ab MechDost aapko orders, bookings aur support ke WhatsApp updates nahi bhejega. Sab kuch aapke account mein dikhta rahega. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein.",
+    "started_hinglish": "Done. Aapke orders, bookings aur support ke WhatsApp updates chalu hain. Inhe rokne ke liye STOP NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein band karein.",
+    "bare_hinglish": "Hum aapko sirf aapke orders, bookings aur support ke baare mein message karte hain. Ye updates rokne ke liye STOP NOTIFICATIONS likhkar bhejein. Account > Notifications mein bhi band kar sakte hain.",
+    "alreadyOff_hinglish": "WhatsApp updates pehle se band hain. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein."
+  },
   "bell": {
+    "prefsWhatsappWarn": "इसे बंद करने पर {list} भी बंद हो जाएँगे। नया काम आपको WhatsApp पर नहीं दिखेगा।",
+    "prefsWhatsappTurnOff": "फिर भी बंद करें",
+    "prefsWhatsappKeepOn": "चालू रखें",
+    "prefsLose_shop": "आपकी दुकान के नए ऑर्डर के संदेश",
+    "prefsLose_workshop": "आपकी वर्कशॉप की नई बुकिंग के संदेश",
+    "prefsLose_rider": "डिलीवरी ऑफ़र और जॉब के संदेश",
+    "prefsLose_mechanic": "रोडसाइड और उस्ताद अड्डा के संदेश",
+    "prefsLose_staff": "टीम के अलर्ट (नए आवेदन, रूट करने के ऑर्डर)",
+    "waEvent_delivery_agent_invite": "डिलीवरी एजेंट बनने का न्योता",
+    "waEvent_rsa_offer": "नया रोडसाइड काम का प्रस्ताव",
+    "waEvent_order_routed": "दुकान के लिए नया ऑर्डर",
+    "waEvent_delivery_offer": "एजेंट के लिए नया डिलीवरी काम",
+    "waEvent_partner_application_approved": "आवेदन मंज़ूर होने की सूचना (दुकान, वर्कशॉप या मैकेनिक)",
+    "waEvent_delivery_agent_application": "डिलीवरी एजेंट आवेदन मिलने की सूचना",
+    "waEvent_service_workshop_cancelled": "वर्कशॉप की बुकिंग रद्द",
+    "waEvent_partner_order_cancelled": "स्वीकार किया ऑर्डर रद्द हुआ (दुकान के लिए)",
+    "waEvent_partner_new_service_request": "वर्कशॉप के लिए नई सर्विस रिक्वेस्ट",
+    "prefsWhatsapp": "WhatsApp अपडेट",
+    "prefsWhatsappHelp": "ऑर्डर, बुकिंग और सपोर्ट के संदेश WhatsApp पर, {number} पर भेजे जाते हैं। WhatsApp पर \"नोटिफिकेशन बंद करो\" लिखकर भी इन्हें बंद कर सकते हैं।",
+    "prefsWhatsappNoNumber": "WhatsApp पर अपडेट पाने के लिए अपने अकाउंट में मोबाइल नंबर जोड़ें और सत्यापित करें।",
+    "prefsWhatsappNote": "आप WhatsApp पर जो संदेश भेजते हैं उनके जवाब, और वहाँ माँगे गए सपोर्ट के जवाब फिर भी आपको मिलते रहेंगे।",
+    "prefsWhatsappPartnerIntro": "बंद करने पर WhatsApp पर ये संदेश नहीं मिलेंगे:",
+    "prefsWhatsappStaff": "यह स्विच WhatsApp पर टीम के अलर्ट (नए आवेदन, रूट करने के ऑर्डर) भी बंद कर देता है; उनका अपना स्विच सिर्फ़ वही बंद करता है।",
+    "prefsWhatsappLoading": "आपकी WhatsApp सेटिंग लोड हो रही है",
     "label": "सूचनाएँ",
     "labelUnread": "सूचनाएँ, {count} नई",
     "liveOne": "1 नई सूचना",
@@ -7689,6 +7744,7 @@
     "newLinkReset": "नया रीसेट लिंक पाएँ"
   },
   "adminSettings": {
+    "help_notifications_welcome_email": "चालू: सत्यापित ईमेल वाले नए खाते को एक बार स्वागत ईमेल मिलता है। बंद (शुरुआती स्थिति): कोई नहीं भेजा जाता। WhatsApp स्वागत संदेश का अपना स्विच सूचनाएँ में है।",
     "search_label": "सेटिंग खोजें",
     "search_placeholder": "नाम या विवरण…",
     "search_none": "“<q>{query}</q>” से कोई सेटिंग नहीं मिली। कोई और शब्द आज़माएँ।",
@@ -11871,6 +11927,15 @@
     "default_recipients": "कन्फ़र्म ईमेल वाले सभी सुपर एडमिन"
   },
   "opsHealth": {
+    "optout_audit_failed_what": "ऑप्ट-आउट ऑडिट पंक्ति विफल",
+    "optout_audit_failed_value": "चुनाव सहेजा, ऑडिट नहीं",
+    "optout_audit_failed_action": "डेटाबेस और एरर लॉग जाँचें",
+    "optout_skip_spike_what": "अधिकांश WhatsApp संदेश छोड़े गए",
+    "optout_skip_spike_value": "ऑप्ट-आउट जाँच कहती है नहीं चाहिए",
+    "optout_skip_spike_action": "ऑप्ट-आउट सूची और स्विच का कोड जाँचें",
+    "optout_key_missing_what": "WhatsApp ऑप्ट-आउट कुंजी गायब",
+    "optout_key_missing_value": "अपडेट रुके हुए",
+    "optout_key_missing_action": "DATA_INDEX_KEY सेट करें और API व वर्कर दोबारा चालू करें",
     "title": "सिस्टम हेल्थ",
     "intro": "वह सब कुछ जो वेबसाइट, API या संदेशों को रोक सकता है। गंभीर समस्याएँ WhatsApp और ईमेल पर जाती हैं; चेतावनियाँ ईमेल और घंटी पर।",
     "worker_seen": "वर्कर आख़िरी बार {time} पर दिखा",

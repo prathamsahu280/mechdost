@@ -1509,4 +1509,9 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
   (name the part and vehicle, a person replies within a day), say so and it becomes a spec.
 - **Q-WA-MODEL-1 (Info, P3) Stronger model for part questions?** Not switched on. See progress.md 2026-12-15: the eval result and the cost
   per 1,000 messages are there for you to decide.
+
+## Q-OPTOUT-1 (2026-12-16): should work messages be a separate WhatsApp switch?
+
+Today one switch (Account -> Notifications, or "stop notifications" on WhatsApp) stops every WhatsApp message to an account, including a shop's new-order messages, a workshop's bookings, a rider's job offers, a mechanic's roadside offers and staff team alerts. They are told what they lose, and staff get an in-app notice when a partner switches off. Should partners have a second switch so "stop notifications" only silences updates about their own purchases while work messages keep coming? Default meanwhile: as built (one switch for everything).
+
 - **Q-PRICEHIST-1 (2026-12-15, settled 2026-12-16):** a price that falls and rises again within one day. Done: the day's row keeps the lowest price seen (hourly run and every price write, migration 0164). Nothing to decide; remove at the next clean-up.

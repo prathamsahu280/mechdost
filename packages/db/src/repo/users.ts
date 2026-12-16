@@ -6,6 +6,8 @@ import { auditLog, users } from '../schema';
 import { ConflictError, pgCode, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
+import { queueWelcomeAfterSignUp, queueWelcomeEmailAfterVerification } from './account-welcome';
+import { adoptNumberOptOut } from './whatsapp-optout';
 import { loadGrants } from './rbac';
 import { freezeUstaadPerksAfterCredentialChange } from './ustaad/profile';
 
@@ -125,6 +127,12 @@ export async function ensureUser(db: Tx, id: VerifiedIdentity): Promise<UserReco
       // SR-2 (spec 23): a changed phone or email on a Pakka+ Ustaad member pauses perks and job posting.
       const change = credentialChange(existing, id);
       if (change) await freezeUstaadPerksAfterCredentialChange(tx, row.id, change);
+      // An existing account that gets or changes its verified number: an opt-out of that number made earlier still applies.
+      if (patch.phone !== undefined && id.phone !== null) await adoptNumberOptOut(tx, row.id, id.phone);
+      // The sign-up token rarely carries a verified address: when one is verified within days of sign-up, the welcome email
+      // can go (once; its own switch, default off). An old account verifying an address later gets nothing.
+      if (patch.emailVerifiedAt !== undefined && patch.emailVerifiedAt !== null)
+        await queueWelcomeEmailAfterVerification(tx, row.id);
       return row;
     });
   } catch (err) {
@@ -163,6 +171,8 @@ async function provision(db: Tx, id: VerifiedIdentity): Promise<UserRecord> {
       });
       // Growth analytics (2026-12-01): the authoritative sign-up event, in the same transaction as the row.
       await recordServerEvent(tx, 'auth_signup_completed', { userId: row.id, props: { method: 'phone' } });
+      // A number with no account that already said "STOP NOTIFICATIONS" starts with WhatsApp updates off (and so gets no welcome).
+      if (row.phone !== null) await adoptNumberOptOut(tx, row.id, row.phone);
       return row;
     });
   } catch (err) {
@@ -186,6 +196,11 @@ export async function updateProfile(
   const fields = Object.keys(args.patch);
   if (fields.length === 0) throw new ValidationError('Nothing to update', 'EMPTY_PATCH');
   return db.transaction(async (tx) => {
+    const [prior] = await tx
+      .select({ name: users.name })
+      .from(users)
+      .where(eq(users.id, args.userId))
+      .limit(1);
     const rows = await tx
       .update(users)
       .set(args.patch)
@@ -206,6 +221,12 @@ export async function updateProfile(
     });
     // Field names only: the new name is personal data and never goes into analytics (hard rule 16).
     await recordServerEvent(tx, 'profile_updated', { userId: args.userId, props: { fields } });
+    // The sign-up's profile step (the first name saved on a new account) completes the sign-up: the welcome goes now, once.
+    if (args.patch.name !== undefined)
+      await queueWelcomeAfterSignUp(tx, {
+        userId: args.userId,
+        hadName: (prior?.name ?? '').trim() !== '',
+      });
     return row;
   });
 }

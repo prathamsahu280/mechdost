@@ -16,6 +16,8 @@ import { grievanceContactLine } from '@mechdost/shared/company';
 import { trustLineText } from '@mechdost/shared/content';
 import { defaultEmailTrustLine } from '@mechdost/shared/email-layout';
 import {
+  configureNumberIndex,
+  opsWhatsAppSkipStats,
   autoCloseResolvedTickets,
   getWhatsAppTemplateStatuses,
   globalFlagSetting,
@@ -102,6 +104,7 @@ import { startSentry } from './monitoring/sentry';
 import { runUsageCheck, usageSourcesFromConfig } from './usage/check';
 import { startWorkerOps } from './ops/loops';
 import { createReadingCollector } from './ops/readings';
+import { checkOptOutSkipSpike, createOptOutKeyAlert } from './ops/optout-key-alert';
 import { createOpsSender } from './ops/sender';
 import { createStatusReport } from './ops/status-report';
 import { createStatusProbes, statusProbeTargets } from './ops/status-probes';
@@ -220,9 +223,18 @@ const adapters: ChannelAdapter[] = [
 ];
 // Encrypted payload fields (delivery codes, invite tokens) need the data keyring; a channel without it must not start.
 let keyring: Keyring | null = null;
+// Until a keyring is loaded the opt-out index has no key: WhatsApp messages are then not queued, and that is reported as an error
+// (Sentry) at most once a minute, never silently. In production a missing key stops this process below.
+let optOutKeyAlert: ((code: string) => void) | null = null;
+const reportOptOutKey = (code: string) => {
+  log('error', code);
+  optOutKeyAlert?.(code);
+};
+configureNumberIndex(null, reportOptOutKey);
 if (adapters.length > 0) {
   try {
     keyring = loadKeyring(process.env);
+    configureNumberIndex(keyring, reportOptOutKey);
   } catch (err) {
     log('error', 'worker_keyring_missing', safeError(err));
     process.exit(1);
@@ -1279,6 +1291,24 @@ const heartbeatPool = recyclingPool(() => {
   return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
 });
 const opsSender = createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: config.email });
+optOutKeyAlert = createOptOutKeyAlert({
+  sender: opsSender,
+  recipients: {
+    whatsapp: config.opsAlerts.whatsappTo,
+    emails: config.opsAlerts.emailTo.map((email) => ({ email, locale: 'en' as const })),
+    whatsappLocale: 'en',
+  },
+});
+// Most WhatsApp rows skipped as "opted out" in the last hour (at least 20 rows): a bug in the send-time check, or a flood of stops.
+const optOutSpikeTimer = setInterval(() => {
+  checkOptOutSkipSpike({
+    stats: () => opsWhatsAppSkipStats(opsPool.db, new Date()),
+    report: reportOptOutKey,
+  }).catch((err: unknown) => {
+    log('warn', 'optout_spike_check_failed', safeError(err));
+  });
+}, 600_000);
+optOutSpikeTimer.unref();
 // Status report (founder 2026-12-13): every few hours 08:00-22:00 IST to WhatsApp, an email summary at 22:00.
 const statusReport = createStatusReport({
   sender: opsSender,

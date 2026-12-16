@@ -7319,6 +7319,14 @@ Founder: "i do like this admin portal ui design u can directly ship it after its
 - **"Lowest price in the last 30 days"** shows beside the link only when it is true: 30 full days of records, the price was higher at some point in them, and today's price is the lowest. No predictions and no "should you buy" advice. Price never changed: one sentence, no chart.
 - **Recording covers sell-on-order products too.** Until now `variant_price_daily` held only shop-listed packs (749), so 860 live products had no history. 2026-12-12 is missing for all packs.
 
+## 2026-12-16 - WhatsApp updates switch, STOP NOTIFICATIONS, welcome message (founder)
+
+- **One switch, two doors.** The Account -> Notifications "WhatsApp updates" switch and the WhatsApp messages "stop notifications" / "start notifications" (en, Hindi, Hinglish; whole message only) read and write the same `notification_preferences` row. Founder: a bare STOP does NOT stop anything; it ends sales talk and gets one explanation saying how ("STOP NOTIFICATIONS"). "if they say stop notifications on whatsapp their button for whatsapp notification on the website should also get switched off."
+- **Security rulings from review.** The opt-out list stores a keyed index (data index key, purpose `whatsapp_optout`), not a plain hash; with no key, non-service messages are not queued (fail closed). A failed opt-out returns 5xx so Meta redelivers, applied once. Choices are ordered by time (whole seconds, off wins in the same second, stored time = the later, future times capped, stale = no change and no confirmation). Linking a number to an account can only turn updates off. Both records (account preference and number entry) are checked when queueing and again at send time.
+- **Welcome message.** `account.welcome` (`account_welcome`) is queued once per new account when the profile step saves the first name; default off (the lead switches it on after a test). Meta recategorised it to MARKETING on 2026-12-16: it goes only to people with marketing consent, decided from the live saved category (unknown = marketing), re-checked at send time. Not resubmitted. Welcome email: setting `notifications.welcome_email`, default off, verified address only.
+- **Privacy and messages policy text** now names STOP NOTIFICATIONS (en + hi). Docs: specs 10, 01, 12, runbook whatsapp-templates.
+- **Plain welcome `account.ready` (2026-12-16, founder-approved, submitted to Meta as utility, pending).** One catalogue entry, no button. A new customer gets at most one welcome under one dedupe key: the fuller `account.welcome` if switched on, approved and (as Meta counts it as marketing) the person gave marketing consent; otherwise `account.ready` if switched on, approved and still utility (or consent). Both default off. Spec 10, runbook whatsapp-templates.
+
 ## 2026-12-15 - Wishlist heart (founder)
 
 - **Shop and product page:** "pop with ring" when a product is saved (a 320 ms bounce as the heart fills, one ring that fades in 420 ms); nothing on removing. No tick, none under reduced motion.
@@ -7341,6 +7349,7 @@ Founder: "i do like this admin portal ui design u can directly ship it after its
 ## 2026-12-16 - Assistant review round 4 (final review of 7dc949726)
 
 - The customer's PIN is computed once per reply (newest message wins) and passed to both the answer and the last outgoing check. The "trim to the last whole sentence" rule is removed (it broke normal text); the cut-off seen in conversation 12 was a written web address, now removed with its introducing word. A product we order in says its real days when no PIN is known. A follow-up promise is cut at the clause, never taking a price, phone number or safety text with it. More upset phrases, and trouble in any of the last three messages, keep sales and the fixed delivery answer away. A 150-reply corpus and a property test guard the output rules.
+- **2026-12-16 review fixes (WhatsApp switch).** A shop, workshop, rider, mechanic or staff member who switches updates off also loses their work messages; the confirmation, the website (before saving) and an in-app notice to staff say so (Q-OPTOUT-1 asks whether work messages need their own switch; default as built). The website change is one transaction with an audit row (no number). A missing opt-out index key raises an ops alert as well as an error log. Rotating `DATA_INDEX_KEY` voids number opt-outs (runbook).
 
 ## 2026-12-16 - Assistant live findings (website chat)
 
@@ -7377,3 +7386,7 @@ Reverses the "as an AI" filter (a mistake, review of `fix/assistant-live-1`): th
 ## 2026-12-16 - Assistant live findings, round 2
 
 The PIN's delivery answer is in every reply on every path; brand + category + vehicle-type questions offer the matching products as "please check the fit" instead of a miss; the identity answer and the support number are never said twice. Spec 18.
+
+## 2026-12-16 - The assistant's daily AI budget stays ₹300 (founder)
+
+Founder: "keep it at 300 thats fine", after seeing the real use (44 paise on the busiest day of December) and an offer of ₹25. `assistant.daily_cost_cap_paise` keeps its default of 30,000 paise; photo reading keeps its own ₹50. The 103 % alert of the same day was a unit mistake in the alert (cap x 1,000 instead of x 1,000,000), fixed in 6e97cd5fa; the budget check itself was right.

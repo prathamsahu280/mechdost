@@ -714,4 +714,8 @@ came back; never the text) and `locality_pick {kind: post_office|neighbourhood|a
 
 - **Raipur mechanic pilot page (2026-12-14, spec 19):** client events (`packages/shared/src/raipur-events.ts`, codes only, no phone number, no message text): `raipur_pilot_viewed { locale: en|hi }` (once per load), `raipur_whatsapp_clicked { position: hero|final }`, `raipur_call_clicked {}`, `raipur_adda_clicked {}`. The page's English | हिंदी switch reuses the `click` ids `language_en` and `language_hi`. The first-touch UTM capture already runs site-wide, so a campaign link such as `/raipur?utm_source=whatsapp` is attributed without extra code.
 
+## WhatsApp updates switch events (2026-12-15, spec 10)
+
+Server events, codes only (no number, no text): `notification_preference_changed {channel: 'whatsapp', enabled, source: account|whatsapp|signup}` (written once per real change of the switch: `account` = the Account screen, `whatsapp` = a "STOP/START NOTIFICATIONS" message, `signup` = a number's earlier stop applied when it got an account) and `account_welcome_queued {channel: whatsapp|email}` (once per account and channel).
+
 - **Price history (2026-12-15, spec 02):** client `price_history_opened { slug, sku, range: 30|90, lowestLine: boolean, chart: boolean }` (the panel was opened: the range it opened on, whether the "Lowest price in the last 30 days" line showed, whether a chart rather than the sentence only) and `price_history_range_changed { slug, sku, range: 30|90 }`. Slug, SKU and codes only; no prices, no user data.

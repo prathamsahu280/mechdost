@@ -7,6 +7,10 @@ import {
   openPayload,
   recordServerEvent,
   renewOutboxClaim,
+  isWelcomeEvent,
+  NumberIndexKeyMissing,
+  welcomeStillAllowed,
+  whatsAppRowStillWanted,
   type Channel,
   type OutboxRow,
   withStatementTimeout,
@@ -152,6 +156,31 @@ export async function dispatchOnce(
     if (!(await step('renew', (tx) => renewOutboxClaim(tx, row)))) {
       result.skipped += 1;
       continue;
+    }
+    // WhatsApp: the person may have said "STOP NOTIFICATIONS" (or switched it off in Account) after this row was queued.
+    // Re-checked right before the Meta call; a support-thread reply they asked for is never silenced.
+    if (row.channel === 'whatsapp') {
+      let wanted: boolean;
+      try {
+        wanted = await step('wanted', (tx) => whatsAppRowStillWanted(tx, row));
+      } catch (err) {
+        if (!(err instanceof NumberIndexKeyMissing)) throw err;
+        // No index key: the opt-out list cannot be read, so the message is held (fail closed), not sent and not lost.
+        await step('record', (tx) => markOutboxRetry(tx, row, { error: err.code, delaySeconds: 300 }));
+        result.retried += 1;
+        continue;
+      }
+      // Only a welcome needs the category re-check; every other row costs no extra transaction here.
+      let skipCode = 'recipient_opted_out';
+      if (wanted && isWelcomeEvent(row.templateKey)) {
+        wanted = await step('wanted_welcome', (tx) => welcomeStillAllowed(tx, row));
+        // Its own code: a welcome that is not allowed (category) is not an opt-out, and the two are counted apart.
+        skipCode = 'welcome_not_allowed';
+      }
+      if (!wanted) {
+        if (await step('record', (tx) => markOutboxFailed(tx, row, skipCode))) result.skipped += 1;
+        continue;
+      }
     }
     let open: OutboxRow;
     try {

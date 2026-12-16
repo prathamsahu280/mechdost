@@ -234,6 +234,8 @@ const USTAAD_NONE = [
   // WhatsApp AI auto-reply (migration 0145): worker only.
   'whatsapp_ai_threads',
   'whatsapp_ai_replies',
+  // WhatsApp updates opt-outs of numbers with no account (migration 0165): API and worker only.
+  'whatsapp_optouts',
   // Area leaderboard and Ustaad of the Month (2026-12-08): API only.
   'ustaad_hunar_monthly',
   'ustaad_month_awards',

@@ -5,6 +5,7 @@ import {
   getNoticePreferences,
   globalIntSetting,
   listNotices,
+  maskedWhatsAppNumber,
   markNoticesRead,
   registerPushDevice,
   restoreNotices,
@@ -156,7 +157,8 @@ const patchPrefsRoute = createRoute({
   method: 'patch',
   path: '/me/notification-preferences',
   tags,
-  summary: 'Change your notification choices (promotions record or withdraw your marketing consent)',
+  summary:
+    'Change your notification choices (promotions record or withdraw your marketing consent; WhatsApp updates switch the same value as the WhatsApp message STOP NOTIFICATIONS)',
   security,
   request: body(NoticePreferencesPatchDto),
   responses: { 200: json(NoticePreferencesViewDto, 'Saved'), ...errorResponses },
@@ -209,6 +211,7 @@ export function noticeRoutes(deps: AppDeps, cache: SessionCache) {
   const prefsView = async (userId: string) => ({
     ...(await getNoticePreferences(deps.db, userId)),
     promptSnoozeDays: await globalIntSetting(deps.db, 'notifications.push_prompt_snooze_days'),
+    whatsappNumberMasked: await maskedWhatsAppNumber(deps.db, userId),
   });
 
   return app
@@ -244,7 +247,9 @@ export function noticeRoutes(deps: AppDeps, cache: SessionCache) {
     })
     .openapi(getPrefsRoute, async (c) => c.json(await prefsView(user(c)), 200))
     .openapi(patchPrefsRoute, async (c) => {
-      await setNoticePreferences(deps.db, user(c), c.req.valid('json'), MARKETING_NOTICE_VERSION);
+      // One transaction: the preference, its number entry, the consent row, the audit row and any staff notice commit together.
+      const change = c.req.valid('json');
+      await deps.db.transaction((tx) => setNoticePreferences(tx, user(c), change, MARKETING_NOTICE_VERSION));
       return c.json(await prefsView(user(c)), 200);
     });
 }

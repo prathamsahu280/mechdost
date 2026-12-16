@@ -202,6 +202,12 @@ export const notificationPreferences = pgTable(
     channel: text().notNull(),
     category: text().notNull(),
     enabled: boolean().notNull(),
+    /**
+     * When the choice was made (WhatsApp updates only, migration 0165): Meta's message time for a WhatsApp message (never later
+     * than the server clock), the server time for the website. A choice is applied only if it is newer than this (equal: off
+     * wins), in one conditional UPDATE, so a redelivered or late message can never undo a newer choice. Null = older than any.
+     */
+    decidedAt: ts(),
     updatedAt: updatedAt(),
   },
   (t) => [

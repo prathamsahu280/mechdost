@@ -6,6 +6,7 @@ import { serve } from '@hono/node-server';
 import { createDb, keepPoolWarm, onDbReplyTimeout } from '@mechdost/db';
 import { addUsageCounts, ping } from '@mechdost/db/repo';
 import { loadKeyring, type Keyring } from '@mechdost/db/crypto';
+import { configureNumberIndex } from '@mechdost/db/repo';
 import { createApp } from './app';
 import { r2MediaHost } from './ustaad/media/r2';
 import { supabaseMediaHost } from './ustaad/media/supabase';
@@ -15,6 +16,7 @@ import { startApiOps } from './ops/loops';
 import { createOpsSender } from './ops/sender';
 import { createLimiter, HEAVY_READS_MAX, HEAVY_READS_MAX_WAIT_MS } from './concurrency-limit';
 import { createDbHealth } from './ops/db-health';
+import { createOptOutKeyAlert } from './ops/optout-key-alert';
 import { createOutageWatchdog, requestWindow } from './ops/outage-watchdog';
 import { createAnthropicAssistant } from './assistant/provider';
 import { createAiMeter } from './ai-usage/meter';
@@ -117,8 +119,19 @@ bumpAllAtStart(publicCache);
 // Data keyring (spec 13): delivery codes are encrypted. Required in production; without it in development the
 // delivery-code steps answer 503 and everything else works.
 let keyring: Keyring | null = null;
+// Until a keyring is loaded the opt-out index has no key: WhatsApp messages are then not queued, and that is reported as an error
+// (Sentry) at most once a minute, never silently. In production a missing key stops this process below.
+// The ops alert for it is wired once the ops sender exists (`optOutKeyAlert`, below).
+let optOutKeyAlert: ((code: string) => void) | null = null;
+const reportOptOutKey = (code: string) => {
+  log('error', code);
+  optOutKeyAlert?.(code);
+};
+configureNumberIndex(null, reportOptOutKey);
 try {
   keyring = loadKeyring(process.env);
+  // The WhatsApp opt-out list is indexed with this keyring; without it non-service WhatsApp messages are not queued.
+  configureNumberIndex(keyring, reportOptOutKey);
 } catch (err) {
   if (config.env === 'production') {
     log('error', 'keyring_missing', safeError(err));
@@ -285,6 +298,14 @@ usageFlushTimer.unref();
 // System health (founder 2026-12-02): this instance's request numbers every minute, and the worker's heartbeat every
 // 5 minutes (a dead worker cannot report itself). Messages go straight to Meta and Resend (ops/sender.ts).
 const opsSender = createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: config.email });
+optOutKeyAlert = createOptOutKeyAlert({
+  sender: opsSender,
+  recipients: {
+    whatsapp: config.opsAlerts.whatsappTo,
+    emails: config.opsAlerts.emailTo.map((email) => ({ email, locale: 'en' as const })),
+    whatsappLocale: 'en',
+  },
+});
 // Outage watchdog (incident 2026-12-11..12): memory only, sends straight to Meta and Resend, works with the database down.
 const outageWatchdog = createOutageWatchdog({
   window: requestWindow,

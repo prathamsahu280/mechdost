@@ -34,6 +34,8 @@ import { isStaffWaAlertKind, queueStaffRoadsideWhatsApp, queueStaffWhatsAppAlert
 import type { Tx } from './orders';
 import { globalIntSetting } from './settings-admin';
 import { rowsOf } from './sql-rows';
+import { whatsAppUpdatesOn } from './notification-admin';
+import { setWhatsAppUpdates } from './whatsapp-optout';
 
 /**
  * In-app notifications and web push (spec 10, design 2026-11-15). The one writer is `queueNotice`; callers invoke it
@@ -240,6 +242,8 @@ const STAFF_PERMISSION = {
   'staff.shop_timed_out': 'orders:route',
   'staff.shop_gave_up': 'orders:route',
   'staff.order_sla_breach': 'orders:route',
+  // A partner turned WhatsApp updates off: the people who route orders must know new work will not reach them there.
+  'staff.partner_whatsapp_off': 'orders:route',
   'staff.refund_overdue': 'refunds:approve',
   'staff.refund_alert': 'refunds:approve',
   'staff.new_application': 'applications:review',
@@ -574,6 +578,7 @@ export async function getNoticePreferences(tx: Tx, userId: string): Promise<Noti
     pushTransactional: await preferenceOn(tx, userId, 'push', 'transactional'),
     promotions:
       (await hasMarketingConsent(tx, userId)) && (await preferenceOn(tx, userId, 'push', 'promotional')),
+    whatsappUpdates: await whatsAppUpdatesOn(tx, userId),
   };
 }
 
@@ -612,6 +617,8 @@ export async function setNoticePreferences(
     await upsertPreference(tx, userId, 'push', 'transactional', change.pushTransactional);
     await upsertPreference(tx, userId, 'push', 'reminders', change.pushTransactional);
   }
+  if (change.whatsappUpdates !== undefined)
+    await setWhatsAppUpdates(tx, userId, change.whatsappUpdates, 'account');
   if (change.promotions !== undefined) {
     const current = await hasMarketingConsent(tx, userId);
     if (current !== change.promotions) {

@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { recordDeliveryReceipt, recordWebhookEvent, wakeWhatsAppBridge } from '@mechdost/db/repo';
 import { parseWaPickId } from '@mechdost/shared/whatsapp-autoreply';
 import { log, safeError } from '../logger';
+import { classifyOptMessage } from '@mechdost/shared/whatsapp-optout';
+import { handleOptMessage } from '../notify/wa-optout';
 import { STAFF_BUTTON_PREFIX, handleStaffButton } from '../notify/staff-wa-button';
 import { createWhatsAppTextSender } from '../notify/whatsapp';
 import type { AppDeps, AppEnv } from '../types';
@@ -161,6 +163,8 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
       return c.text('ok', 200);
     }
     let woken = false;
+    // A "STOP NOTIFICATIONS" whose state change failed: Meta must redeliver it (see below), never a silent 200.
+    let optFailed = false;
     for (const entry of parsed.entry) {
       for (const change of entry.changes) {
         for (const s of change.value.statuses ?? []) {
@@ -219,6 +223,23 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
             }
             continue;
           }
+          // "STOP NOTIFICATIONS" / "START NOTIFICATIONS" (and a lone STOP, which only explains): handled here, before the support
+          // bridge and the assistant, so it costs no model call and never becomes a ticket (spec 10).
+          const opt = m.type === 'text' && m.text ? classifyOptMessage(m.text.body) : null;
+          if (opt && m.text) {
+            try {
+              await handleOptMessage(
+                { db: deps.db, send: createWhatsAppTextSender(cfg), limiter: deps.rateLimiter },
+                { id: m.id, from: m.from, text: m.text.body, timestamp: m.timestamp, message: opt },
+              );
+            } catch (error: unknown) {
+              // The change and the event row are one transaction, so a failure leaves no trace: the redelivery applies it
+              // once. The rest of the batch is still handled now (each message is recorded once, so a redelivery repeats none).
+              optFailed = true;
+              log('error', 'wa_optout_failed', { requestId: c.get('requestId'), ...safeError(error) });
+            }
+            continue;
+          }
           await recordWebhookEvent(deps.db, {
             id: `wa:${m.id}`,
             provider: 'whatsapp',
@@ -238,6 +259,8 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
     }
     // Messages stored: wake the worker's bridge now instead of its next 2 s tick. Best effort, never fails the webhook.
     if (woken) await wakeWhatsAppBridge(deps.db).catch(() => undefined);
+    // Meta retries a non-2xx delivery: a person who asked to stop must not be left switched on by a lost 200.
+    if (optFailed) return c.text('retry', 500);
     return c.text('ok', 200);
   });
 

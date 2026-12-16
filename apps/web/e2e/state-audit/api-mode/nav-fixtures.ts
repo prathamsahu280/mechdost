@@ -112,9 +112,13 @@ export function navQuietMocks(): Mock[] {
       path: /^\/me\/notification-preferences$/,
       schema: NoticePreferencesViewDto,
       reply: (): Reply => ({
-        body: { pushTransactional: true, promotions: false, promptSnoozeDays: 7 } satisfies Dto<
-          typeof NoticePreferencesViewDto
-        >,
+        body: {
+          pushTransactional: true,
+          promotions: false,
+          whatsappUpdates: true,
+          whatsappNumberMasked: '+91 ••••• ••210',
+          promptSnoozeDays: 7,
+        } satisfies Dto<typeof NoticePreferencesViewDto>,
       }),
     },
     {

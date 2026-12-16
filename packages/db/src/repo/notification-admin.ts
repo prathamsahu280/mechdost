@@ -15,6 +15,7 @@ import {
 import {
   WhatsAppStatusSetting,
   whatsAppTemplateApproved,
+  type WhatsAppTemplateCategories,
   type WhatsAppTemplateStatuses,
 } from '@mechdost/shared/whatsapp-meta';
 import {
@@ -233,10 +234,12 @@ export async function saveWhatsAppTemplateStatuses(
   db: Tx,
   templates: WhatsAppTemplateStatuses,
   now: Date = new Date(),
+  categories?: WhatsAppTemplateCategories,
 ): Promise<void> {
   const value: WhatsAppStatusSetting = {
     syncedAt: now.toISOString(),
     templates,
+    ...(categories ? { categories } : {}),
   };
   await db.transaction(async (tx) => {
     const before = await getGlobalSetting(tx, WHATSAPP_TEMPLATE_STATUS_KEY);
@@ -342,7 +345,11 @@ export async function whatsAppUsage(
       sent: sql<number>`count(*) filter (where ${notificationOutbox.status} = 'sent')`.mapWith(Number),
       delivered: sql<number>`count(${notificationOutbox.deliveredAt})`.mapWith(Number),
       read: sql<number>`count(${notificationOutbox.readAt})`.mapWith(Number),
-      failed: sql<number>`count(*) filter (where ${notificationOutbox.status} = 'failed')`.mapWith(Number),
+      // Rows skipped because the person opted out are not delivery failures.
+      failed:
+        sql<number>`count(*) filter (where ${notificationOutbox.status} = 'failed' and coalesce(${notificationOutbox.lastError}, '') not in ('recipient_opted_out', 'welcome_not_allowed'))`.mapWith(
+          Number,
+        ),
     })
     .from(notificationOutbox)
     .where(base);

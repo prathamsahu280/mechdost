@@ -8,7 +8,7 @@
  * The phone is operational data like `support_tickets.guest_phone`; it is never logged or sent to analytics.
  */
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { REPLY_STYLES } from '@mechdost/shared/assistant';
 import {
   WA_AI_KINDS,
@@ -97,4 +97,26 @@ export const whatsappAiReplies = pgTable(
       sql`${t.mediaId} is null or ${t.mediaId} ~ '^[A-Za-z0-9_-]{1,128}$'`,
     ),
   ],
+);
+
+/**
+ * WhatsApp numbers that replied "STOP NOTIFICATIONS" (founder 2026-12-15, migration 0165). Only a KEYED index of the number is
+ * kept (HMAC with the data index key, `repo/optout-key.ts`; never the number, no name, no text; an unkeyed hash of an Indian
+ * mobile number could be reversed by trying every number). Written and cleared together with an account's
+ * `notification_preferences` row (channel `whatsapp`, category `transactional`) for its own verified number, and alone for
+ * a number with no account. `queueWhatsApp` and the dispatcher check it (`off`) as well as the account preference; an account that
+ * gets this number starts with the switch off. A "START NOTIFICATIONS" sets `off` false (the row stays, with its time). RLS deny-all (worker and API only).
+ */
+export const whatsappOptouts = pgTable(
+  'whatsapp_optouts',
+  {
+    /** Keyed index of the number (`blindIndex(digits, keyring, 'whatsapp_optout')`, base64url): never the number itself. */
+    numberIndex: text().primaryKey(),
+    /** True = no WhatsApp updates; false = switched back on (kept, with its time, so a late older message cannot undo it). */
+    off: boolean().notNull(),
+    /** When the choice was made (Meta's message time capped at the server clock): a choice applies only if newer; equal: off wins. */
+    decidedAt: ts().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [check('whatsapp_optouts_index_valid', sql`${t.numberIndex} ~ '^[A-Za-z0-9_-]{43}$'`)],
 );

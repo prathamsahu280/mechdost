@@ -134,6 +134,20 @@ export function opsOutageMessage(
   };
 }
 
+/** The WhatsApp opt-out alerts (fixed phrases; review 2026-12-16): the index key is missing, an audit row could not be written, or most WhatsApp rows are being skipped as opted out. */
+export const OPTOUT_ALERT_CODES = ['optout_key_missing', 'optout_audit_failed', 'optout_skip_spike'] as const;
+export type OptOutAlertCode = (typeof OPTOUT_ALERT_CODES)[number];
+
+export function opsOptOutMessage(code: OptOutAlertCode, locale: Locale): OpsMessage {
+  const c = tree(locale);
+  return {
+    level: opsLevelText('critical', locale),
+    what: c[`${code}_what`] ?? '',
+    value: c[`${code}_value`] ?? '',
+    action: c[`${code}_action`] ?? '',
+  };
+}
+
 export type StatusProbe = 'web' | 'api' | 'catalogue' | 'pincode' | 'db';
 
 /** The status report's `site` words: everything fine (with the slowest probe), or which checks failed. */

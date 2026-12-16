@@ -147,6 +147,8 @@ export const OPERATIONAL_SETTINGS = {
   /** "Not now" on the push prompt hides it for this many days. */
   'notifications.push_prompt_snooze_days': { kind: 'int', min: 1, max: 90, default: 14, globalOnly: true },
   /** Promotional notifications a person may get per week (needs their marketing consent too). */
+  // Welcome email to a new account with a verified address (founder 2026-12-15; default OFF until the lead turns it on after a test).
+  'notifications.welcome_email': { kind: 'boolean', default: false, globalOnly: true },
   'notifications.promo_per_week': { kind: 'int', min: 0, max: 14, default: 2, globalOnly: true },
   /** A shop is reminded this many minutes before an order offer expires; 0 turns the reminder off. */
   'notifications.offer_expiry_reminder_min': { kind: 'int', min: 0, max: 60, default: 5, globalOnly: true },

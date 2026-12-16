@@ -50,6 +50,7 @@ export const SETTING_LABEL = {
   'notifications.retention_days': 'api_set_notifications_retention_days',
   'notifications.info_clear_days': 'api_set_notifications_info_clear_days',
   'notifications.push_prompt_snooze_days': 'api_set_notifications_push_prompt_snooze_days',
+  'notifications.welcome_email': 'api_set_notifications_welcome_email',
   'notifications.promo_per_week': 'api_set_notifications_promo_per_week',
   'notifications.offer_expiry_reminder_min': 'api_set_notifications_offer_expiry_reminder_min',
   'quotes.min_units': 'api_set_quotes_min_units',

@@ -1249,7 +1249,11 @@ export function LoginFlow() {
           required
           value={phone}
           aria-invalid={errorFor('login-phone') ? true : undefined}
-          aria-describedby={ids(errorId('login-phone'), 'login-phone-hint')}
+          aria-describedby={ids(
+            errorId('login-phone'),
+            'login-phone-hint',
+            target === 'signup-otp' ? 'login-phone-whatsapp' : undefined,
+          )}
           onChange={(e) => {
             setPhone(e.target.value);
           }}
@@ -1260,6 +1264,11 @@ export function LoginFlow() {
       <p id="login-phone-hint" className="mt-1 text-xs text-muted">
         {t('phoneHint')}
       </p>
+      {target === 'signup-otp' ? (
+        <p id="login-phone-whatsapp" className="mt-1 text-xs text-muted">
+          {t('whatsappNote')}
+        </p>
+      ) : null}
       {formError}
       {submit(t('sendOtp'), t('sendingCode'))}
       {back}

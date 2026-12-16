@@ -267,7 +267,13 @@ describe('push devices and choices', () => {
   it('choices: defaults, push off for updates, promotions record the consent and can be withdrawn', async () => {
     const a = await person('11');
     const d = NoticePreferencesViewDto.parse((await call(a, 'GET', '/me/notification-preferences')).body);
-    expect(d).toEqual({ pushTransactional: true, promotions: false, promptSnoozeDays: 14 });
+    expect(d).toMatchObject({
+      pushTransactional: true,
+      promotions: false,
+      whatsappUpdates: true,
+      promptSnoozeDays: 14,
+    });
+    expect(d.whatsappNumberMasked).toMatch(/^\+91 ••••• ••\d{3}$/);
     const on = await call(a, 'PATCH', '/me/notification-preferences', {
       promotions: true,
       pushTransactional: false,

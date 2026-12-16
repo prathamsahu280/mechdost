@@ -1965,6 +1965,7 @@
     "api_admin_noShop": "No shop has the full quantity · most in one shop: {stock}"
   },
   "auth": {
+    "whatsappNote": "We send order updates on WhatsApp. Reply STOP NOTIFICATIONS to stop them, or turn them off in Account any time.",
     "recaptchaNotice": "This site is protected by reCAPTCHA and the Google <privacy>Privacy Policy</privacy> and <terms>Terms of Service</terms> apply.",
     "title": "Sign in to MechDost",
     "signupPageTitle": "Join MechDost",
@@ -2283,6 +2284,9 @@
     "stat_garage": "Vehicles"
   },
   "portal": {
+    "notify_ev_account_ready": "Plain welcome (new account; utility; used when the fuller welcome cannot be sent)",
+    "notify_ev_account_welcome": "Welcome message (new account; a marketing message: only people who agreed to offers)",
+    "api_set_notifications_welcome_email": "Welcome email to new accounts",
     "close": "Close",
     "cancel": "Cancel",
     "shops_api_title": "Shops",
@@ -4351,7 +4355,7 @@
       "purposeTitle": "Why we use it",
       "purposeBody": "To deliver your orders and run your workshop bookings, to answer your support requests, to keep accounts safe from misuse, and to keep the order and tax records the law asks for. Nothing else without asking you first.",
       "shareTitle": "Who sees it",
-      "shareBody": "Only the shop or workshop handling your order or booking, and only after they accept it — your number and address stay hidden until then. Order updates on WhatsApp go through Meta when you have them switched on. We never sell your data.",
+      "shareBody": "Only the shop or workshop handling your order or booking, and only after they accept it — your number and address stay hidden until then. Order updates on WhatsApp go through Meta when you have them switched on. You can switch them off in Account or by replying STOP NOTIFICATIONS on WhatsApp; if you do, we keep only a scrambled code of your number (not the number) so we do not message it. We never sell your data.",
       "photosTitle": "Photos of your vehicle",
       "photosBody": "The workshop photographs your vehicle when it arrives and when the work is done. You and the workshop can see these photos on your request; our staff see them to help with a complaint. Location details in the photo are removed. If MechDost turns it on, photos of completed jobs may also be shown on the workshop’s page, so we advise the workshop not to include number plates or people.",
       "analyticsTitle": "Analytics, only if you allow it",
@@ -4455,7 +4459,7 @@
       "coinsTitle": "MechDost Coins",
       "coinsBody": "Coins are a discount on later orders when the offer says so. They have no cash value, cannot be withdrawn, transferred or exchanged for money, and expire as shown in your account. Refunds never become Coins.",
       "messagesTitle": "Messages we send",
-      "messagesBody": "We send updates about your orders, bookings and support requests by SMS, email, WhatsApp and in the app — they are part of the service. Offers and promotions are sent only if you agreed to them, and you can stop them at any time (for WhatsApp, reply STOP). Standard message charges of your mobile operator may apply.",
+      "messagesBody": "We send updates about your orders, bookings and support requests by SMS, email, WhatsApp and in the app — they are part of the service. Offers and promotions are sent only if you agreed to them, and you can stop them at any time (for WhatsApp updates, reply STOP NOTIFICATIONS, or turn them off in Account > Notifications). Standard message charges of your mobile operator may apply.",
       "useTitle": "Fair use",
       "useBody": "Do not misuse MechDost: no false orders or bookings, fake reviews, attempts to get around payment or security checks, copying the site with automated tools, or anything unlawful. Reviews must be about your own experience. We may remove content and limit accounts that break these rules.",
       "partnersTitle": "Shops and workshops",
@@ -4912,6 +4916,7 @@
     "pickVehicleNew": "A different vehicle"
   },
   "adminEmails": {
+    "tpl_account_welcome": "Welcome to MechDost",
     "title": "Emails",
     "intro": "The emails MechDost sends for orders, payments, service requests, support and partners. Change the wording in each language; the layout, sender and footer stay fixed.",
     "tabs_label": "Notification channels",
@@ -5139,6 +5144,10 @@
     "loadError": "Could not load the waiting list."
   },
   "notify": {
+    "staff_partner_whatsapp_off": {
+      "title": "A partner turned WhatsApp off",
+      "body": "{who} turned WhatsApp updates off, so new order and job messages will not reach them there. Check that they still see work in the app."
+    },
     "order_placed": {
       "title": "Order placed",
       "body": "{orderCode} is placed. We are confirming it for you."
@@ -5642,7 +5651,53 @@
     "problem_long": "That text is too long (title 80, message 240 characters).",
     "group_member": "To mechanics in the Mechanic Network"
   },
+  "waNotices": {
+    "alsoLose": "You will also stop getting {list}.",
+    "alsoLose_hinglish": "Aapko {list} bhi nahi milenge.",
+    "lose_shop": "new order messages for your shop",
+    "lose_shop_hinglish": "aapki dukaan ke naye order ke messages",
+    "lose_workshop": "new booking messages for your workshop",
+    "lose_workshop_hinglish": "aapki workshop ki nayi booking ke messages",
+    "lose_rider": "delivery offers and job messages",
+    "lose_rider_hinglish": "delivery offers aur job ke messages",
+    "lose_mechanic": "roadside and Mechanic Network messages",
+    "lose_mechanic_hinglish": "roadside aur Mechanic Network ke messages",
+    "lose_staff": "team alerts (new applications, orders to route)",
+    "lose_staff_hinglish": "team alerts (nayi applications, route karne wale orders)",
+    "stopped": "Done. MechDost will not send you WhatsApp updates about orders, bookings and support any more. You will still see everything in your account. To switch them back on, reply START NOTIFICATIONS or turn them on in Account > Notifications.",
+    "stopped_hinglish": "Done. Ab MechDost aapko orders, bookings aur support ke WhatsApp updates nahi bhejega. Sab kuch aapke account mein dikhta rahega. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein.",
+    "started": "Done. WhatsApp updates about your orders, bookings and support are on. To stop them, reply STOP NOTIFICATIONS or turn them off in Account > Notifications.",
+    "started_hinglish": "Done. Aapke orders, bookings aur support ke WhatsApp updates chalu hain. Inhe rokne ke liye STOP NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein band karein.",
+    "bare": "We only message you about your orders, bookings and support. To stop these updates, reply STOP NOTIFICATIONS. You can also turn them off in Account > Notifications.",
+    "bare_hinglish": "Hum aapko sirf aapke orders, bookings aur support ke baare mein message karte hain. Ye updates rokne ke liye STOP NOTIFICATIONS likhkar bhejein. Account > Notifications mein bhi band kar sakte hain.",
+    "alreadyOff": "WhatsApp updates are already off. To switch them back on, reply START NOTIFICATIONS or turn them on in Account > Notifications.",
+    "alreadyOff_hinglish": "WhatsApp updates pehle se band hain. Inhe wapas chalu karne ke liye START NOTIFICATIONS likhkar bhejein, ya Account > Notifications mein chalu karein."
+  },
   "bell": {
+    "prefsWhatsappWarn": "Turning this off also stops {list}. You would not see new work on WhatsApp.",
+    "prefsWhatsappTurnOff": "Turn off anyway",
+    "prefsWhatsappKeepOn": "Keep on",
+    "prefsLose_shop": "new order messages for your shop",
+    "prefsLose_workshop": "new booking messages for your workshop",
+    "prefsLose_rider": "delivery offers and job messages",
+    "prefsLose_mechanic": "roadside and Mechanic Network messages",
+    "prefsLose_staff": "team alerts (new applications, orders to route)",
+    "waEvent_delivery_agent_invite": "Invitation to become a delivery agent",
+    "waEvent_rsa_offer": "New roadside job offer",
+    "waEvent_order_routed": "New order for a shop",
+    "waEvent_delivery_offer": "New delivery job for an agent",
+    "waEvent_partner_application_approved": "Application approved (shop, workshop or mechanic)",
+    "waEvent_delivery_agent_application": "Application for a delivery agent received",
+    "waEvent_service_workshop_cancelled": "Booking cancelled for a workshop",
+    "waEvent_partner_order_cancelled": "Accepted order cancelled (for the shop)",
+    "waEvent_partner_new_service_request": "New service request for a workshop",
+    "prefsWhatsapp": "WhatsApp updates",
+    "prefsWhatsappHelp": "Order, booking and support messages on WhatsApp, sent to {number}. You can also reply STOP NOTIFICATIONS on WhatsApp to turn them off.",
+    "prefsWhatsappNoNumber": "Add and verify a mobile number in your account to get updates on WhatsApp.",
+    "prefsWhatsappNote": "Replies to messages you send us on WhatsApp, and support replies you asked for there, still reach you.",
+    "prefsWhatsappPartnerIntro": "Turned off, you will not get these on WhatsApp:",
+    "prefsWhatsappStaff": "This switch also stops the team alerts (new applications, orders to route) on WhatsApp; their own switch only stops those.",
+    "prefsWhatsappLoading": "Loading your WhatsApp setting",
     "label": "Notifications",
     "labelUnread": "Notifications, {count} unread",
     "liveOne": "1 new notification",
@@ -7689,6 +7744,7 @@
     "newLinkReset": "Get a new reset link"
   },
   "adminSettings": {
+    "help_notifications_welcome_email": "On: a new account with a verified email address gets one welcome email, once. Off (the starting state): none is sent. The WhatsApp welcome has its own switch under Notifications.",
     "search_label": "Search settings",
     "search_placeholder": "Name or description…",
     "search_none": "No settings match “<q>{query}</q>”. Try another word.",
@@ -11871,6 +11927,15 @@
     "default_recipients": "Every super admin with a confirmed email"
   },
   "opsHealth": {
+    "optout_audit_failed_what": "Opt-out audit row failed",
+    "optout_audit_failed_value": "choice saved, no audit",
+    "optout_audit_failed_action": "Check the database and error logs",
+    "optout_skip_spike_what": "Most WhatsApp rows skipped",
+    "optout_skip_spike_value": "opt-out check says not wanted",
+    "optout_skip_spike_action": "Check the opt-out list and the switch code",
+    "optout_key_missing_what": "WhatsApp opt-out key missing",
+    "optout_key_missing_value": "updates stopped",
+    "optout_key_missing_action": "Set DATA_INDEX_KEY and restart the API and worker",
     "title": "System health",
     "intro": "Everything that could stop the website, the API or messages. Critical problems go to WhatsApp and email; warnings by email and the bell.",
     "worker_seen": "Worker last seen {time}",

@@ -13,6 +13,9 @@ import { tagBotUrl } from './utm';
 const DECLINE =
   /\b(not interested|no thanks?|no thank you|stop (it|this|messag\w*|send\w*|promot\w*|selling)|dont (want|need|send)|don'?t (want|need|send)|leave me alone|unsubscribe|nahi chahiye|nahin chahiye|nahi chahie|zaroorat nahi|zarurat nahi|jarurat nahi|interested nahi|mat bhejo|band karo|bas karo|rehne do|rahne do)\b|नहीं चाहिए|नही चाहिए|ज़रूरत नहीं|जरूरत नहीं|दिलचस्पी नहीं|बंद करो|मत भेजो|रहने दो|बस करो/iu;
 
+/** A lone "stop": no promotion either (the opt-out switch itself needs the words "stop notifications", `whatsapp-optout`). */
+const BARE_STOP = /^\s*stopp?\W*$/iu;
+
 /** A complaint, anger or an order / delivery / money problem: a support matter, never a sales moment. */
 const TROUBLE =
   /\b(refund\w*|complain\w*|angry|this\s+is\s+(?:a\s+|an\s+)?fake|it'?s\s+fake|you\s+sold\s+(?:me\s+)?(?:a\s+|an\s+)?fake|(?:ye|yeh)\s+(?:\w+\s+)?nakli|furious|fuming|livid|outraged|infuriat\w*|worst|terrible|useless|fraud\w*|scam\w*|cheat\w*|pathetic|disgusting|harass\w*|not (yet )?(delivered|received|arrived)|didn'?t (get|receive)|did not (get|receive)|still waiting|delay(ed)?|damaged?|faulty|defective|wrong (part|item|product|size|one)|dead on arrival|very\s+upset|waste\s+of\s+money|fed\s+up|never\s+buying\s+again|bad\s+experience|poor\s+service|awful|horrible|disappointing|legal\s+action|lawyer|na?hi(?:n)?\s+a(?:a)?ya|delivery\s+na?hi(?:n)?\s+hui|late\s+ho\s+gaya|gussa|money back|not happy|disappointed|bad service|ghatiya|na?hi(?:n)?\s+pahunch\w*|late delivery|delivery late|order\s+(?:kahan|kaha|kidhar)(?!\s+se\b)|bura\s+laga|bahut\s+bura|pais[ae]\s+(?:ba(?:a)?rba(?:a)?d\w*|doob\w*|kat\s+gaya|kat\s+gaye)|money\s+(?:got\s+|was\s+)?deducted|amount\s+(?:got\s+|was\s+)?deducted|not\s+satisfied\s+with\s+(?:your|the|this)\s+(?:service|delivery|order|support|product|part|item)|unsatisfied|(?:nobody|no\s+one)\s+(?:replied|answered|answers|responded|responds|picked|picks|called|calls|calls?\s+back)|kab\s+(?:aayega|ayega|aayegi|ayegi|milega|milegi)\s+(?:mera|meri|mere)\s+(?:parcel|order|saman|samaan|booking|delivery)|nothing\s+(?:came|arrived|received)|consumer court|police|(?:tuta|toota|tooti|tuti|phata)\s+(?:hua|hui)|cancel\w*|where is my|my order|my booking|order status|shikayat|bakwas|bekar|dhokha|dhoka|wapas|mera\s+order\s+(?:kahan|kaha|kab\s+(?:aayega|ayega|aaega|milega|pahunch\w*|tak)|nahi|nhi|abhi|late|cancel|ka\s+status|status|track|aaya|aya|mila|galat|kharab)|mera\s+parcel|meri booking|abhi tak (nahi|nhi)|nahi mila|nahi aaya)\b|चोर|परेशान|नाखुश|निराश|घटिया|(?:खराब|ख़राब)\s+सर्विस|नहीं\s+पहुँच\w*|नहीं\s+पहुंच\w*|उपभोक्ता|कंज्यूमर|पुलिस|शिकायत|रिफंड|रिफ़ंड|धोखा|बकवास|बेकार|पैसे वापस|नाराज़|नाराज|देरी|मेरा\s+ऑर्डर\s+(?:कहाँ|कहां|कब|नहीं|अभी|लेट|देरी|कैंसल|गलत|खराब|ख़राब)|ऑर्डर\s+(?:कहाँ|कहां|किधर)|मेरे\s+पैसे\s+(?:कट|डूब)\w*|पैसे\s+(?:कट|डूब)\s+गए|डिलीवरी\s+नहीं\s+हुई|सर्विस\s+(?:बहुत\s+)?(?:खराब|ख़राब)|बहुत\s+बुरा|बुरा\s+लगा|पैस[ेा]\s+बर्बाद|नहीं मिला|नहीं आया|कैंसल/iu;
@@ -27,7 +30,7 @@ const ORDER_CONTEXT =
   /\b(order\w*|received|receive|delivered|delivery|arrived|sent|send|shipped|got|you (gave|sent)|mila|mili|aaya|aayi|aaye|diya|bheja|bheji|nikla|nikli|nikle)\b|ऑर्डर|मिला|मिली|आया|आई|भेजा|भेजी|दिया|निकला|निकली|निकले/iu;
 
 /** The customer said no, or asked to stop. */
-export const declinesSales = (text: string): boolean => DECLINE.test(text);
+export const declinesSales = (text: string): boolean => DECLINE.test(text) || BARE_STOP.test(text);
 
 /** The customer is complaining, upset, or asking about an order or money problem. */
 export const hasTrouble = (text: string): boolean =>

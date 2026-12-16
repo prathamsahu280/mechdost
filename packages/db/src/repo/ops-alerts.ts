@@ -422,14 +422,39 @@ export async function opsOutboxOldestSeconds(
   return Math.max(0, Math.round((now.getTime() - new Date(r.oldest).getTime()) / 1000));
 }
 
-/** Notifications created in the last hour that failed for good (index outbox_failed_created_idx). */
+/** Notifications created in the last hour that failed for good (index outbox_failed_created_idx), not counting rows skipped because the person opted out. */
 export async function opsOutboxFailedLastHour(db: Tx, now: Date): Promise<number> {
   const [r] = rowsOf<{ n: number | string }>(
     await db.execute(sql`
       select count(*) as n from notification_outbox
-      where status = 'failed' and created_at >= ${new Date(now.getTime() - 3_600_000).toISOString()}::timestamptz`),
+      where status = 'failed' and created_at >= ${new Date(now.getTime() - 3_600_000).toISOString()}::timestamptz
+        -- A person who opted out is not a delivery failure (WhatsApp updates switch, 2026-12-16).
+        and coalesce(last_error, '') not in ('recipient_opted_out', 'welcome_not_allowed')`),
   );
   return Number(r?.n ?? 0);
+}
+
+/**
+ * WhatsApp rows resolved in the last hour and how many of them the send-time check skipped because the person opted out. A bug
+ * that makes every check say "not wanted" shows as most rows skipped (`optout_skip_spike`, apps/api/src/ops/optout-key-alert.ts).
+ */
+export async function opsWhatsAppSkipStats(
+  db: Tx,
+  now: Date,
+): Promise<{ total: number; optedOut: number; welcomeSkipped: number }> {
+  const [r] = rowsOf<{ total: number | string; opted: number | string; welcome: number | string }>(
+    await db.execute(sql`
+      select count(*) as total,
+        count(*) filter (where last_error = 'recipient_opted_out') as opted,
+        count(*) filter (where last_error = 'welcome_not_allowed') as welcome
+      from notification_outbox
+      where channel = 'whatsapp' and status in ('sent', 'failed') and created_at >= ${new Date(now.getTime() - 3_600_000).toISOString()}::timestamptz`),
+  );
+  return {
+    total: Number(r?.total ?? 0),
+    optedOut: Number(r?.opted ?? 0),
+    welcomeSkipped: Number(r?.welcome ?? 0),
+  };
 }
 
 /** Distinct WhatsApp numbers messaged in the last 24 h (Meta's messaging limit counts unique users per 24 h). */

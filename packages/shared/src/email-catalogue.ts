@@ -55,6 +55,29 @@ const T = {
 const def = (d: EmailTemplateDef): EmailTemplateDef => d;
 
 export const EMAIL_CATALOGUE = {
+  // ----- Account -------------------------------------------------------------------------------------------
+  /** Welcome to a new account (founder 2026-12-15): sent once, only to a verified address, behind its own admin switch (default off). */
+  account_welcome: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.customer,
+    text: ['name'],
+    params: ['name'],
+    button: () => '/garage?utm_source=email&utm_medium=notification&utm_campaign=welcome',
+    sample: { name: 'Ravi' },
+    en: {
+      subject: 'Welcome to MechDost',
+      heading: 'Your account is ready',
+      body: 'Hi {name}, your MechDost account is ready. You can now order parts, book a workshop and track everything in one place.\n\nNeed a part? Search the shop, or send us its name, number or a photo on WhatsApp.',
+      button: 'Add your vehicle',
+    },
+    hi: {
+      subject: 'MechDost में आपका स्वागत है',
+      heading: 'आपका अकाउंट तैयार है',
+      body: 'नमस्ते {name}, आपका MechDost अकाउंट तैयार है। अब आप पार्ट ऑर्डर कर सकते हैं, वर्कशॉप बुक कर सकते हैं और सब कुछ एक ही जगह देख सकते हैं।\n\nपार्ट चाहिए? दुकान में खोजिए, या WhatsApp पर उसका नाम, नंबर या फ़ोटो भेजिए।',
+      button: 'अपनी गाड़ी जोड़ें',
+    },
+  }),
   // ----- Orders ----------------------------------------------------------------------------------------------
   order_placed: def({
     purpose: 'updates',

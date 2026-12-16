@@ -447,6 +447,14 @@ export const NOTICE_CATALOGUE = {
     text: ['orderCode'],
     link: at('/admin/orders'),
   }),
+  'staff.partner_whatsapp_off': def({
+    category: T,
+    entity: 'account',
+    audience: 'staff',
+    text: ['who'],
+    // To that partner in Admin -> Partners (the page ignores the query string today and opens the list).
+    link: (p) => `/admin/partners${p.partnerId ? `?partner=${enc(p.partnerId)}` : ''}`,
+  }),
   'staff.order_sla_breach': def({
     category: T,
     entity: 'order',

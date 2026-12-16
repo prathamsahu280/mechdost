@@ -206,6 +206,7 @@ const SETTING_HELP = {
   'whatsapp.ai_autoreply_test_numbers': 'help_whatsapp_ai_autoreply_test_numbers',
   'whatsapp.ai_handoff_pause_hours': 'help_whatsapp_ai_handoff_pause_hours',
   'whatsapp.ai_tickets': 'help_whatsapp_ai_tickets',
+  'notifications.welcome_email': 'help_notifications_welcome_email',
   'whatsapp.ai_sales_mode': 'help_whatsapp_ai_sales_mode',
   'whatsapp.ai_signup_invites_max': 'help_whatsapp_ai_signup_invites_max',
   'delivery.one_day_pincodes': 'help_delivery_one_day_pincodes',
