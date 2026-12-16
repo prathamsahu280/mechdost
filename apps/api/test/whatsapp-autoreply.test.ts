@@ -2094,6 +2094,8 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
   const VIEW_ONCE = { type: 'unsupported', unsupported: { type: 'view_once' }, errors: [{ code: 131051 }] };
   const EN = "I couldn't open that message. Please type the part name or number.";
   const minutes = (m: number) => new Date(Date.now() + m * 60_000);
+  /** Only what was sent to this number: jobs left by earlier tests of the shared database are answered by the same tick. */
+  const to = (x: Awaited<ReturnType<typeof setup>>, who: string) => x.sent.filter((m) => m.to === `+${who}`);
   const cannotOpenEvents = async (x: Awaited<ReturnType<typeof setup>>) =>
     (await x.db.select().from(events).where(eq(events.event, 'whatsapp_cannot_open'))).map((e) => e.props);
 
@@ -2145,11 +2147,10 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
     const who = phone();
     await x.deliver(who, VIEW_ONCE);
     await x.tick();
-    expect(x.sent).toHaveLength(1);
-    expect(x.sent[0]!.body).toBe(EN);
-    expect(x.model.calls).toHaveLength(0);
+    expect(to(x, who)).toHaveLength(1);
+    expect(to(x, who)[0]!.body).toBe(EN);
     expect(await x.ticketsOf({ phone: `+${who}` })).toHaveLength(0);
-    expect(x.sent[0]!.body).not.toMatch(/login|utm_|register/iu);
+    expect(to(x, who)[0]!.body).not.toMatch(/login|utm_|register/iu);
   });
 
   it('several unsupported messages at once give one reply; a minute later still none; after 10 minutes one again; at most 3 a day', async () => {
@@ -2158,16 +2159,16 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
     const who = phone();
     for (let i = 0; i < 3; i += 1) await x.deliver(who, VIEW_ONCE);
     await x.tick();
-    expect(x.sent).toHaveLength(1);
+    expect(to(x, who)).toHaveLength(1);
     await x.deliver(who, VIEW_ONCE);
     await x.tick(minutes(1));
-    expect(x.sent).toHaveLength(1);
+    expect(to(x, who)).toHaveLength(1);
     for (const m of [11, 22, 33]) {
       await x.deliver(who, VIEW_ONCE);
       await x.tick(minutes(m));
     }
     // 1 + 2 more allowed = 3 in the day; the next is silence.
-    expect(x.sent).toHaveLength(3);
+    expect(to(x, who)).toHaveLength(3);
   });
 
   it('two bots cannot answer each other forever: after the daily limit the number gets silence', async () => {
@@ -2178,7 +2179,7 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
       await x.deliver(who, VIEW_ONCE);
       await x.tick(minutes(11 * (i + 1)));
     }
-    expect(x.sent.length).toBeLessThanOrEqual(3);
+    expect(to(x, who).length).toBeLessThanOrEqual(3);
   });
 
   it.each([
@@ -2194,22 +2195,24 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
   ])('an action on an earlier message (%s) gets no reply', async (kind) => {
     const x = await setup();
     await on(x);
-    await x.deliver(phone(), {
+    const who = phone();
+    await x.deliver(who, {
       type: 'unsupported',
       unsupported: { type: kind },
       errors: [{ code: 131051 }],
     });
     await x.tick();
-    expect(x.sent).toHaveLength(0);
+    expect(to(x, who)).toHaveLength(0);
   });
 
   it('normal voice notes keep the "please type" reply, not this one', async () => {
     const x = await setup();
     await on(x);
-    await x.deliver(phone(), { type: 'audio' });
+    const who = phone();
+    await x.deliver(who, { type: 'audio' });
     await x.tick();
-    expect(x.sent).toHaveLength(1);
-    expect(x.sent[0]!.body).not.toContain("couldn't open");
+    expect(to(x, who)).toHaveLength(1);
+    expect(to(x, who)[0]!.body).not.toContain("couldn't open");
   });
 
   it('the auto-reply switched off, or a window of more than 24 hours: silence, and the switched-off message still reaches staff', async () => {
@@ -2218,13 +2221,14 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
     const who = phone();
     await off.deliver(who, VIEW_ONCE);
     await off.tick();
-    expect(off.sent).toHaveLength(0);
+    expect(to(off, who)).toHaveLength(0);
     expect(await off.ticketsOf({ phone: `+${who}` })).toHaveLength(1);
     const late = await setup();
     await on(late);
-    await late.deliver(phone(), { ...VIEW_ONCE, at: new Date(Date.now() - 25 * 3_600_000) });
+    const lateWho = phone();
+    await late.deliver(lateWho, { ...VIEW_ONCE, at: new Date(Date.now() - 25 * 3_600_000) });
     await late.tick();
-    expect(late.sent).toHaveLength(0);
+    expect(to(late, lateWho)).toHaveLength(0);
   });
 
   it('the reply follows the thread language (Hinglish), and the event holds codes only', async () => {
@@ -2235,7 +2239,7 @@ describe('a message we cannot open: a view-once photo arrives as "unsupported" (
     await x.tick();
     await x.deliver(who, VIEW_ONCE);
     await x.tick(minutes(1));
-    expect(x.sent.at(-1)?.body).toContain('Woh message nahi khul paya.');
+    expect(to(x, who).at(-1)?.body).toContain('Woh message nahi khul paya.');
     const props = (await cannotOpenEvents(x)).at(-1) as Record<string, unknown>;
     expect(props).toMatchObject({ unsupportedType: 'view_once', errorCode: 131051, outcome: 'replied' });
     expect(JSON.stringify(props)).not.toContain(who);

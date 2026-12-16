@@ -7390,3 +7390,7 @@ The PIN's delivery answer is in every reply on every path; brand + category + ve
 ## 2026-12-16 - The assistant's daily AI budget stays ₹300 (founder)
 
 Founder: "keep it at 300 thats fine", after seeing the real use (44 paise on the busiest day of December) and an offer of ₹25. `assistant.daily_cost_cap_paise` keeps its default of 30,000 paise; photo reading keeps its own ₹50. The 103 % alert of the same day was a unit mistake in the alert (cap x 1,000 instead of x 1,000,000), fixed in 6e97cd5fa; the budget check itself was right.
+
+## 2026-12-16 - A message we cannot open gets one fixed reply (founder: "yes add that reply and ship it once it passes")
+
+A "view once" photo arrives as `unsupported`; silence is replaced by one fixed reply asking for a normal photo or the part's name or number (no model, no ticket, no sales line). Limits: one per number per 10 minutes, 3 a day, so two bots cannot answer each other. Actions on earlier messages (edit, pin, reaction, ...) get nothing. Only two codes are stored and counted. No schema change (kind `media`, code in `media_id`). Specs 18, 10, 12.
