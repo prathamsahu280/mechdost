@@ -41,11 +41,14 @@ export interface BatteryImportConfig {
     | 'admin_apollo_imported'
     | 'admin_hp_imported'
     | 'admin_bpcl_imported'
-    | 'admin_servo_imported';
+    | 'admin_servo_imported'
+    | 'admin_skf_imported';
   /** Brands (slugs) whose old products this import archives too (Apollo: Vredestein). Never anything else. */
   alsoArchiveBrands?: readonly string[];
   /** Slugs of existing products that are never archived although they are not in the plan (HP Racer4: it has orders). */
   keepSlugs?: readonly string[];
+  /** false = products of the brand that are not in the plan are left alone (SKF: a partial list never archives the rest). Default true. */
+  archiveOthers?: boolean;
 }
 
 export interface BatteryImportCounts {
@@ -166,7 +169,22 @@ async function execute(
       ]),
     );
   const categoryId = new Map(catRows.map((c) => [c.slug, c.id]));
-  const missingCats = [...wantedCats.values()].filter((c) => !categoryId.has(c.slug));
+  // A top-level parent the database lacks is created first, when the plan carries it (SKF: `spare-parts`, `bearings`).
+  const missingParents = [
+    ...new Map(
+      [...wantedCats.values()].flatMap((c) =>
+        c.parent !== null && !categoryId.has(c.parent) && c.parentPlan
+          ? [[c.parentPlan.slug, c.parentPlan] as const]
+          : [],
+      ),
+    ).values(),
+  ].filter((c) => !categoryId.has(c.slug));
+  const missingCats = [
+    ...missingParents,
+    ...[...wantedCats.values()].filter(
+      (c) => !categoryId.has(c.slug) && !missingParents.some((m) => m.slug === c.slug),
+    ),
+  ];
   counts.categoriesCreated = missingCats.length;
   for (const c of missingCats) {
     if (c.parent !== null && !categoryId.has(c.parent))
@@ -508,6 +526,7 @@ async function execute(
   const keep = new Set(cfg.keepSlugs ?? []);
   const archived: BatteryRunResult['archived'] = [];
   for (const row of brandRows) {
+    if (cfg.archiveOthers === false) break;
     if (matched.has(row.id) || row.status === 'archived' || keep.has(row.slug)) continue;
     archived.push({ slug: row.slug, name: row.name, status: row.status });
     counts.productsArchived += 1;

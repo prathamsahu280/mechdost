@@ -17,8 +17,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createDb } from '@mechdost/db';
 import type { BatteryPlan, PlannedPhoto, PlannedProduct, RowResult } from '@mechdost/db/battery-import';
+import type { PriceSheetRow } from '@mechdost/db/price-sheet';
 import {
   batteryPhotoStates,
+  importCityPrices,
   recordImportRun,
   attachSharedProductPhoto,
   reorderProductPhotos,
@@ -56,6 +58,8 @@ export interface BatteryCliBrand<P extends BatteryPlan> {
   ): Promise<BatteryRunResult>;
   /** The picture bytes the photo pipeline gets (a brand may tidy them first; the source file is never changed). */
   readPicture(dir: string, file: string): Buffer | Promise<Buffer>;
+  /** The brand has no pictures at all: the photo step never runs. */
+  skipPhotosAlways?: boolean;
   /** A file several products use is stored once and shared (tyre patterns); false = each product stores its own copy. */
   sharePhotos?: boolean;
   statusCsv(rows: P['rows'], results?: ReadonlyMap<string, RowResult>, plan?: P): string;
@@ -72,6 +76,13 @@ export interface BatteryCliBrand<P extends BatteryPlan> {
   extraFiles?(plan: P): { name: string; content: string }[];
   /** Extra numbers for the printed summary. */
   summaryExtras?(plan: P): Record<string, unknown>;
+  /** A plain-words summary printed after a plan-only or dry run (SKF: categories, prices, skipped rows, odd prices). */
+  founderSummary?(plan: P): string;
+  /**
+   * The brand's own prices as admin city prices, set only with `--prices on` through the admin price rules
+   * (`importCityPrices`: MRP cap, shop floor, version check, `price.set` audit). Default off.
+   */
+  priceRows?(plan: P): PriceSheetRow[];
 }
 
 interface Args {
@@ -88,6 +99,9 @@ interface Args {
   packsMrp: boolean;
   concurrency: number;
   statusDir: string;
+  /** `--prices on`: also set the brand's prices (default off). */
+  prices: boolean;
+  city: string;
 }
 
 function parseArgs(argv: string[], brand: { folder: string }): Args {
@@ -99,6 +113,8 @@ function parseArgs(argv: string[], brand: { folder: string }): Args {
     skipPhotoFiles: new Set(),
     packsMrp: false,
     concurrency: 3,
+    prices: false,
+    city: 'RPR',
     statusDir: fileURLToPath(new URL('../../../../docs/catalogue', import.meta.url)),
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -119,7 +135,12 @@ function parseArgs(argv: string[], brand: { folder: string }): Args {
       const v = next();
       if (v !== 'on' && v !== 'off') throw new Error('--packs-mrp takes on or off');
       a.packsMrp = v === 'on';
-    } else if (flag === '--concurrency') a.concurrency = Math.min(Math.max(Number(next()), 1), 6);
+    } else if (flag === '--prices') {
+      const v = next();
+      if (v !== 'on' && v !== 'off') throw new Error('--prices takes on or off');
+      a.prices = v === 'on';
+    } else if (flag === '--city') a.city = next().toUpperCase();
+    else if (flag === '--concurrency') a.concurrency = Math.min(Math.max(Number(next()), 1), 6);
     else if (flag === '--status-dir') a.statusDir = next();
     else if (flag !== undefined) throw new Error(`Unknown option ${flag}`);
   }
@@ -183,6 +204,8 @@ export async function runBatteryImport<P extends BatteryPlan>(brand: BatteryCliB
     process.env.ALLOW_PROD_IMPORT !== 'yes'
   )
     throw new Error('Refusing a real import with NODE_ENV=production unless ALLOW_PROD_IMPORT=yes');
+  if (args.prices && brand.priceRows === undefined)
+    throw new Error(`--prices is not used by the ${brand.name} import`);
   if (args.packs !== undefined && brand.acceptsPacks !== true)
     throw new Error(`--packs is not used by the ${brand.name} import`);
   const plan = withoutSkippedPhotos(
@@ -222,6 +245,7 @@ export async function runBatteryImport<P extends BatteryPlan>(brand: BatteryCliB
   if (args.planOnly) {
     writeStatus(brand, args, plan, 'plan only');
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+    if (brand.founderSummary) process.stdout.write(`\n${brand.founderSummary(plan)}\n`);
     return;
   }
 
@@ -236,6 +260,11 @@ export async function runBatteryImport<P extends BatteryPlan>(brand: BatteryCliB
       process.stdout.write(
         `${JSON.stringify({ ...summary, dryRun: true, diff: diff.counts, toArchive: diff.archived.map((a) => a.slug) }, null, 2)}\n`,
       );
+      if (brand.founderSummary) process.stdout.write(`\n${brand.founderSummary(plan)}\n`);
+      if (brand.priceRows)
+        process.stdout.write(
+          `\nPrices: ${args.prices ? 'ON' : 'OFF'} (--prices on sets ${String(brand.priceRows(plan).length)} admin prices in ${args.city} after the products are written, through the admin price rules).\n`,
+        );
       return;
     }
     const staffUserId = args.staffUser ?? process.env.IMPORT_STAFF_USER_ID;
@@ -261,7 +290,22 @@ export async function runBatteryImport<P extends BatteryPlan>(brand: BatteryCliB
       written: result.counts,
       archived: result.archived.length,
     };
-    if (!args.skipPhotos) out.photos = await uploadPhotos(brand, tx, plan.products, args, staffUserId);
+    if (args.prices && brand.priceRows) {
+      const rows = brand.priceRows(plan);
+      const outcomes = await tx.transaction((t) =>
+        importCityPrices(t as unknown as Tx, { rows, cityCode: args.city, staffUserId }),
+      );
+      out.prices = {
+        set: outcomes.filter((o) => o.status === 'set').length,
+        unchanged: outcomes.filter((o) => o.status === 'unchanged').length,
+        sellOnOrder: outcomes.filter((o) => o.sellOnOrder).length,
+        rejected: outcomes
+          .filter((o) => o.status === 'rejected')
+          .map((o) => ({ sku: o.sku, code: o.code, message: o.message })),
+      };
+    }
+    if (!args.skipPhotos && brand.skipPhotosAlways !== true)
+      out.photos = await uploadPhotos(brand, tx, plan.products, args, staffUserId);
     process.stdout.write(`${JSON.stringify(out, null, 2)}\n`);
     // The shop's cached lists are kept for minutes (spec 16): this clears them so the new range shows at once.
     process.stdout.write(

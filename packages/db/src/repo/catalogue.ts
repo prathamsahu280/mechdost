@@ -842,6 +842,7 @@ const PRIVATE_SPEC_KEYS: ReadonlySet<string> = new Set([
   'amaronPrice',
   'tataGreenPrice',
   'ceatPrice',
+  'skfPrice',
   'combos',
   'categoryRule',
   'sourceChecks',

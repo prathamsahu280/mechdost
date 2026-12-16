@@ -7402,3 +7402,14 @@ Products for another vehicle type are never shown (cards or model) once the vehi
 ## 2026-12-17 - A warning with a claim becomes one fixed line; an unserved PIN is the reason
 
 The model's safety caveats are kept as written or replaced by one fixed translated line (never cut by clause); an unserved PIN is reported to the model as the reason and enforced in code, so the bot never says the products are unavailable or hands off because of it. Spec 18.
+
+## 2026-12-17 - SKF parts import: 22 parts, "Selling Price" is the final price (founder)
+
+- **Scope (founder):** only the 22 parts of `list.csv` (the "Splendor" search sheet). The other tabs are not coming soon: no 3W/4W/CV/general bearings, belts or suspension code. One CSV, header found by name, side columns ignored, no multi-file merging.
+- **"Selling Price" (founder, said 2026-12-17: "yes I think it is the final price"):** the customer price, GST included. It still goes in only with the explicit `--prices on` (default off), through `importCityPrices`/`setAdminPrice` (admin city price, audited, never above the MRP); the founder sees the dry-run summary first. Kept in the private `spec.skfPrice`. A price above the MRP, with no MRP, or a part with two prices is not set.
+- **Photos:** none (SKF forbids reuse without written permission); products are live with the placeholder. Photo support is not built.
+- **Products:** brand `skf`, one live product + pack per part number, SKU `SKF-<letters and digits>`, part number searchable with and without the space, English and Hindi texts, MRP in the catalogue, 18 % GST, HSN proposed and flagged (bearings 8482, other parts 8714), sell on order at the normal 2-4 days.
+- **New categories** (data rows, no migration): `brake-pads-shoes`, `clutch-plates`, `chain-sprocket-kits`, `control-cables`, `steering-race-kits` under `spare-parts`; `wheel-hub-bearings`, `engine-gearbox-bearings` under `bearings`. The shared writer now creates a missing top-level parent from the plan (`PlannedCategory.parentPlan`) and has `archiveOthers: false` (SKF products outside the file are never archived).
+- **Fitment never over-claims:** printed text is shown; only exact catalogue models become fit lines; a list of makes gives no "for <make>" in the name.
+- **Cross-check against SKF India's 2023 public price list (data only, its MRPs never used):** see `docs/questions-for-user.md` Q-SKF-2 (mismatches reported, the founder's data unchanged).
+- Runbook `catalogue-import.md` "SKF import"; spec 02, spec 12 (`admin_skf_imported`); allowlist: `SKF` and part-number letters (`VKAD`) are codes/brand on Hindi pages.

@@ -1,3 +1,7 @@
+## 2026-12-17 - feat/skf-import (builder; not pushed)
+
+- `pnpm db:import:skf` for the 22 SKF parts: reader (header by name, side columns ignored), merge/conflict/price rules, English + Hindi texts, exact-model fit lines, 7 new sub-categories (data only), `--prices on` through `importCityPrices`, never archives other SKF products, no photos. Founder said "Selling Price" is the final price and cut the scope to the 22 rows. Tests: `skf-plan`, `skf-import` (incl. search en/hi), `assistant-skf-parts`. Open: Q-SKF-1 (HSN, categories), Q-SKF-2 (3 rows disagree with SKF's 2023 list). Runbook "SKF import", decisions 2026-12-17.
+
 ## 2026-12-17 - fix/bot-leftovers (builder; not pushed)
 
 - Safety caveats keep only a warning, a limit is not a PIN, non-vehicle words keep the type, `replied` after a successful send, fixed-day tests made clock-proof, wishlist row alignment and Save / Add to cart spacing. Spec 18 "Bot leftovers".

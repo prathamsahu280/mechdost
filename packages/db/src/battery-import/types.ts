@@ -11,6 +11,8 @@ export interface PlannedCategory {
   slug: string;
   /** Top-level category it sits under; null = top-level itself (`home-power`). */
   parent: string | null;
+  /** The parent as the importer would create it when the database has none yet (SKF: `spare-parts`, `bearings`). */
+  parentPlan?: PlannedCategory;
   name: string;
   nameHi: string;
   /** Shown on the category page and editable by admin; the tyre importers fill them (2026-11-24). */

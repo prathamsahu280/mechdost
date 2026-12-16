@@ -17,6 +17,7 @@ const BRANDS = [
   'Motors',
   'Mahindra',
   'Kelvinn',
+  'SKF',
   'Cerafence',
   'Elvi',
 ];
@@ -365,6 +366,9 @@ export const CATALOGUE_PROPER_NAMES: readonly string[] = [
 
 const PROPER = new Set(CATALOGUE_PROPER_NAMES.map((w) => w.toLowerCase()));
 
+/** The letters of an SKF part number (`VKAD 4022`, `VKWB 1740`): a code, not a word (SKF import, 2026-12-17). */
+const SKF_PART_PREFIX = /^VK[A-Z]{2,3}$/;
+
 /**
  * Latin words of 3+ letters in `text` that may not appear in Hindi text. Tokens that contain a digit are codes
  * (20W-40, CI-4, MD-RPR-2026) and are skipped, as in the web's `latinOffenders`.
@@ -374,7 +378,7 @@ export function hindiLeftovers(text: string): string[] {
   for (const token of text.split(/\s+/)) {
     if (/\d/.test(token)) continue;
     for (const word of token.match(/[A-Za-z]{3,}/g) ?? [])
-      if (!PROPER.has(word.toLowerCase())) found.add(word);
+      if (!PROPER.has(word.toLowerCase()) && !SKF_PART_PREFIX.test(word)) found.add(word);
   }
   return [...found];
 }
