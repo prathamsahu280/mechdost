@@ -390,10 +390,13 @@ function unknownModelWord(word: string): boolean {
 /** "my Fortuner", "for Fortuner", "Fortuner ke liye": a vehicle-like word that is not in the catalogue's vehicle data. */
 function namesUnknownVehicle(text: string): boolean {
   const words = tokens(text.slice(0, MAX_CHARS)).slice(0, MAX_TOKENS);
+  // Words that carry no model: articles, chat, part and place words ("for my business Fortuner": the model is the word AFTER them).
+  const skippable = (w: string) => ARTICLES.has(w) || NOT_A_MODEL.has(w) || NOT_VEHICLE.has(w);
   return words.some((w, i) => {
     if (LEADS.has(w)) {
-      const skip = ARTICLES.has(words[i + 1] ?? '');
-      const next = (skip ? words[i + 2] : words[i + 1]) ?? '';
+      let j = i + 1;
+      while (j < words.length && j <= i + 5 && skippable(words[j] ?? '')) j += 1;
+      const next = words[j] ?? '';
       return next !== '' && unknownModelWord(next);
     }
     if (GENITIVE.has(w) && LIYE.has(words[i + 1] ?? '')) return unknownModelWord(words[i - 1] ?? '');

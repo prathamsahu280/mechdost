@@ -112,6 +112,7 @@ describe('locale messages', () => {
       'assistant.srv_wa_signup_hinglish',
       'assistant.srv_wa_delivery_ask_plain_hinglish',
       'assistant.srv_wa_guard_empty_hinglish',
+      'assistant.srv_safety_line_hinglish',
       'assistant.srv_wa_cannot_open_hinglish',
       'assistant.srv_wa_cannot_open_text_hinglish',
       'assistant.srv_fit_check_hinglish',

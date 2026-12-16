@@ -693,6 +693,8 @@
     "srv_wa_photo_privacy": "हम फ़ोटो सिर्फ़ पार्ट ढूँढने के लिए पढ़ते हैं; वह सहेजी नहीं जाती।",
     "srv_wa_photo_privacy_hinglish": "Hum photo sirf part dhoondhne ke liye padhte hain; ye save nahi hoti.",
     "srv_wa_media_hinglish": "Abhi main sirf type kiye message padh sakta hoon. Apna sawaal type karein, ya kisi insaan se baat ke liye \"agent\" likhein.",
+    "srv_safety_line": "अगर गाड़ी असुरक्षित लगे, तो उसे न चलाएँ। पहले मैकेनिक से जाँच करवाएँ।",
+    "srv_safety_line_hinglish": "Agar gaadi unsafe lage to use mat chalaiye. Pehle mechanic se check karwa lijiye.",
     "srv_wa_cannot_open": "वह संदेश नहीं खुल पाया। कृपया फ़ोटो फिर से भेजें, या पार्ट का नाम या नंबर लिखें।",
     "srv_wa_cannot_open_text": "वह संदेश नहीं खुल पाया। कृपया पार्ट का नाम या नंबर लिखें।",
     "srv_wa_cannot_open_hinglish": "Woh message nahi khul paya. Photo dobara bhejiye, ya part ka naam ya number likh dijiye.",

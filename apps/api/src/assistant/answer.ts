@@ -809,7 +809,7 @@ catalogue already searched for this message (search_products result; call search
       ? (deliveryAdd ?? (await deliveryAnswer(deps, style, knownPin, oneDayList)))
       : null;
     // Whatever replaces the model's words, its safety caveats ("if the brakes feel soft, stop driving") stay.
-    const caveats = fitCheck || unserved ? safetyCaveats(modelPage?.text ?? '') : '';
+    const caveats = fitCheck || unserved ? safetyCaveats(modelPage?.text ?? '', style) : '';
     const page =
       fitCheck || unserved
         ? {

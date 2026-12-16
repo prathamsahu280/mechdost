@@ -246,6 +246,21 @@ describe('words that are not a vehicle never clear the vehicle type (review 2026
   ])('after "bike ke liye oil", "%s" keeps 2W', (text) => {
     expect(typeOf(['bike ke liye oil', text])).toBe('2W');
   });
+  it.each([
+    'for my business Fortuner',
+    'for my office Fortuner',
+    'for my service Thar',
+    'my service problem Fortuner',
+    'for my shop and business Fortuner',
+  ])('skip words are skipped and the words after them are checked: "%s" clears it', (text) => {
+    expect(typeOf(['Activa 6G ke liye battery', text])).toBeNull();
+  });
+  it.each(['for my business', 'for installation, 10 batteries', 'for my service', 'my service problem'])(
+    'skip words alone keep the type: "%s"',
+    (text) => {
+      expect(typeOf(['Activa 6G ke liye battery', text])).toBe('2W');
+    },
+  );
   it('a real model we do not know still clears it', () => {
     expect(typeOf(['bike ke liye oil', 'my Fortuner'])).toBeNull();
   });

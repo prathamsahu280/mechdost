@@ -605,6 +605,8 @@
     "srv_wa_no_agent_hinglish": "Abhi is chat mein koi insaan jawab nahi de sakta. Madad ke liye MechDost ko {phone} par call karein, ya mujhse yahin dusra sawaal poochein.",
     "srv_wa_media": "I can only read typed messages for now. Please type your question, or type \"agent\" to talk to a person.",
     "srv_wa_media_hinglish": "Abhi main sirf type kiye message padh sakta hoon. Apna sawaal type karein, ya kisi insaan se baat ke liye \"agent\" likhein.",
+    "srv_safety_line": "If it feels unsafe, please don't drive it. Have a mechanic check it first.",
+    "srv_safety_line_hinglish": "Agar gaadi unsafe lage to use mat chalaiye. Pehle mechanic se check karwa lijiye.",
     "srv_wa_cannot_open": "I couldn't open that message. Please send the photo again, or type the part name or number.",
     "srv_wa_cannot_open_text": "I couldn't open that message. Please type the part name or number.",
     "srv_wa_cannot_open_hinglish": "Woh message nahi khul paya. Photo dobara bhejiye, ya part ka naam ya number likh dijiye.",
