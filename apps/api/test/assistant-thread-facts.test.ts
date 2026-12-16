@@ -1,4 +1,5 @@
 import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { guessPartKind } from '../src/assistant/part-kind';
 import { findVehicle, nextQuestion, threadFacts } from '../src/assistant/thread-facts';
@@ -226,5 +227,72 @@ describe('the vehicle type of the thread: the latest message that names a vehicl
     [['bike ke liye oil', 'Exide ka rate?']],
   ])('a follow-up that names no vehicle keeps the earlier type: %j', (texts) => {
     expect(typeOf(texts)).toBe('2W');
+  });
+});
+
+describe('words that are not a vehicle never clear the vehicle type (review 2026-12-17)', () => {
+  const typeOf = (texts: string[], items = ITEMS) => threadFacts(texts, items).vehicleType ?? null;
+  it.each([
+    'battery for my business',
+    'oil for installation',
+    'it is for warranty',
+    'my doubt is about the grade',
+    'गाड़ी के लिए तेल',
+    'गाडी के लिए तेल',
+    'मेरे वाहन के लिए तेल',
+    'for my garage',
+    'for my shop',
+    'meri dukan ke liye',
+  ])('after "bike ke liye oil", "%s" keeps 2W', (text) => {
+    expect(typeOf(['bike ke liye oil', text])).toBe('2W');
+  });
+  it('a real model we do not know still clears it', () => {
+    expect(typeOf(['bike ke liye oil', 'my Fortuner'])).toBeNull();
+  });
+});
+
+describe('the real vehicle catalogue seed (packages/db/seed/vehicle-catalogue.json)', () => {
+  interface SeedMake {
+    name: string;
+    nameHi: string | null;
+    aliases: string[];
+    sortOrder: number;
+  }
+  interface SeedModel {
+    make: string;
+    name: string;
+    type: '2W' | '3W' | '4W';
+    nameHi: string | null;
+    aliases: string[];
+    body: VehicleIndexItem['body'];
+    fuels: VehicleIndexItem['fuels'];
+    slug: string;
+    popular: boolean;
+  }
+  const seed = JSON.parse(
+    readFileSync(new URL('../../../packages/db/seed/vehicle-catalogue.json', import.meta.url), 'utf8'),
+  ) as { makes: SeedMake[]; models: SeedModel[] };
+  const items: VehicleIndexItem[] = seed.models.map((m) => {
+    const make = seed.makes.find((k) => k.name === m.make);
+    return item(m.make, m.name, {
+      slug: m.slug,
+      nameHi: m.nameHi,
+      aliases: m.aliases,
+      type: m.type,
+      body: m.body,
+      fuels: m.fuels,
+      popular: m.popular,
+      makeHi: make?.nameHi ?? null,
+      makeAliases: make?.aliases ?? [],
+    });
+  });
+  it.each([
+    ['my Splendor', '2W'],
+    ['my Activa', '2W'],
+    ['Exide battery for Activa', '2W'],
+    ['meri Splendor ke liye battery', '2W'],
+    ['my Swift', '4W'],
+  ])('"%s" is %s', (text, type) => {
+    expect(threadFacts([text], items).vehicleType ?? null).toBe(type);
   });
 });
