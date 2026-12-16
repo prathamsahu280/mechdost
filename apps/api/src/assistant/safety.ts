@@ -17,15 +17,13 @@ const CLAIM =
 const CLAUSE = /(?<=[,;])\s+|\s+(?:and|but|aur|lekin|और|लेकिन)\s+(?=(?:if|agar|अगर|stop|do|don|never)\b)/iu;
 const LEADING = /^(?:and|but|so|also|aur|lekin|और|लेकिन)\s+/iu;
 
-const tidy = (clauses: string[]): string => {
+const tidy = (clauses: string[], end: string): string => {
   const text = clauses
     .join(', ')
     .replace(LEADING, '')
     .trim()
     .replace(/[,;]+$/u, '');
-  return text === ''
-    ? ''
-    : `${text.charAt(0).toUpperCase()}${text.slice(1)}${/[.!?।]$/u.test(text) ? '' : '.'}`;
+  return text === '' ? '' : `${text.charAt(0).toUpperCase()}${text.slice(1)}${end}`;
 };
 
 /** The genuine warnings of `text`, one sentence each, joined; '' when there is none. */
@@ -40,7 +38,7 @@ export function safetyCaveats(text: string): string {
         .replace(/[.!?।]+$/u, '')
         .split(CLAUSE)
         .filter((c) => WARNING.test(c) && !CLAIM.test(c));
-      const out = tidy(kept);
+      const out = tidy(kept, /[।]\s*$/u.test(sentence) ? '।' : '.');
       return out === '' ? [] : [out];
     })
     .join(' ');
