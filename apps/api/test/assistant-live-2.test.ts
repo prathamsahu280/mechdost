@@ -329,6 +329,67 @@ describe("review 3 (2026-12-16): the unserved PIN and the model's safety words",
   });
 });
 
+describe('item 7 (live 2026-12-17): an unserved PIN is never "unavailable", "not found" or a hand-off', () => {
+  const LIVE =
+    'Exide has several 2-wheeler batteries listed, but none is available to order right now. For Activa fitment, contact support on WhatsApp 7978776551. Sorry, we do not deliver to 560001 yet.';
+  const BAD =
+    /none is available|not available|out of stock|unavailable|couldn't find|not found|contact support|उपलब्ध नहीं|available nahi|nahi mil/iu;
+
+  it("the model's own sentence from production is replaced: the delivery answer once, no hand-off, no card", async () => {
+    const t = await setup([{ text: LIVE }], { finds: true, unserved: '560001' });
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery for Activa, deliver to 560001?' }]);
+    expect(body.reply).not.toMatch(BAD);
+    expect(body.reply.match(/560001/gu)).toHaveLength(1);
+    expect(body.handoff).toBe(false);
+    expect(body.cards).toEqual([]);
+  });
+  it('Hinglish and Hindi say the same', async () => {
+    const hg = await setup(
+      [
+        {
+          text: 'Exide ki kai 2-wheeler batteries listed hain, lekin abhi order ke liye available nahi hain. Activa fitment ke liye WhatsApp support 7978776551 par contact karein.',
+        },
+      ],
+      { finds: true, unserved: '560001' },
+    );
+    const a = await ask(hg, [
+      { role: 'user', text: 'Activa ke liye Exide battery chahiye, 560001 mein delivery hogi?' },
+    ]);
+    expect(a.reply).not.toMatch(BAD);
+    expect(a.reply).toContain('560001');
+    expect(a.handoff).toBe(false);
+    const hi = await setup(
+      [
+        {
+          text: 'एक्साइड की कई 2-व्हीलर बैटरी हैं, लेकिन अभी ऑर्डर के लिए उपलब्ध नहीं हैं। फिटमेंट के लिए WhatsApp सपोर्ट 7978776551 से संपर्क करें।',
+        },
+      ],
+      { finds: true, unserved: '560001' },
+    );
+    const b = await ask(hi, [
+      { role: 'user', text: 'Activa के लिए Exide बैटरी चाहिए, 560001 पर डिलीवरी होगी?' },
+    ]);
+    expect(b.reply).not.toMatch(BAD);
+    expect(b.reply).toContain('560001');
+    expect(b.handoff).toBe(false);
+  });
+  it('the search result the model gets says the reason is the PIN, not stock', async () => {
+    const t = await setup([{ text: 'ok' }], { finds: true, unserved: '560001' });
+    await ask(t, [{ role: 'user', text: 'Exide battery for Activa, deliver to 560001?' }]);
+    const sent = JSON.stringify(t.model.calls[0]?.messages);
+    expect(sent).toContain('pin_not_served');
+    expect(sent).not.toContain('availableToOrder\\":false');
+  });
+  it("products truly unavailable in a SERVED PIN keep today's answer", async () => {
+    const t = await setup([{ text: 'None of those is available to order right now.' }], {
+      finds: true,
+      sold: false,
+    });
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery for Activa, deliver to 492001?' }]);
+    expect(body.reply).toMatch(/available to order right now/u);
+  });
+});
+
 describe('live 2 (2026-12-16): the same thing is not said twice', () => {
   it.each([
     'क्या मैं किसी इंसान से बात कर रहा हूँ?',

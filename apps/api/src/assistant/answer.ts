@@ -552,6 +552,8 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
     // The thread's facts and part guess are worked out once per message, from a bounded number of recent texts.
     let threadMemo: ThreadFacts | null = null;
     const getThread = (): ThreadFacts => (threadMemo ??= threadFacts(userTexts, vehicleItems));
+    // Whether the customer's PIN is served, read at most once and only when it matters (a database read).
+    let notServedMemo: Promise<boolean> | null = null;
     const ctx: ToolContext = {
       userId: input.userId,
       locale: input.locale,
@@ -559,6 +561,7 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
       pincode: knownPin,
       // The vehicle type the customer's words or the thread name: products for other vehicles are never shown or given to the model.
       vehicleType: getThread().vehicleType ?? null,
+      pinNotServed: knownPin === null ? undefined : () => (notServedMemo ??= pinNotServed(deps, knownPin)),
       path,
     };
     // A product question on WhatsApp gets its catalogue search now, so the model answers in one round instead of two
@@ -802,8 +805,19 @@ catalogue already searched for this message (search_products result; call search
     const fitCheck = fitNear.length > 0;
     // The products for this vehicle exist but none is orderable at this PIN because the PIN is not served: say that, never
     // "couldn't find that exact one", and show no card of another vehicle.
-    const unserved =
-      !fitCheck && typedNear.length > 0 && knownPin !== null && (await pinNotServed(deps, knownPin));
+    const unservedByVehicle =
+      !fitCheck && typedNear.length > 0 && knownPin !== null && ((await ctx.pinNotServed?.()) ?? false);
+    // The model's own answer kept the products but called them unavailable / not found / a hand-off, while the real reason is
+    // that the PIN is not served (live 2026-12-17): the app says the PIN's delivery answer instead, once, with no hand-off.
+    const unservedByClaim =
+      !fitCheck &&
+      found &&
+      productQuery !== null &&
+      !marked &&
+      r.outcome === 'answer' &&
+      UNAVAILABLE_CLAIM.test(answerText) &&
+      ((await ctx.pinNotServed?.()) ?? false);
+    const unserved = unservedByVehicle || unservedByClaim;
     // The delivery answer of an unserved PIN is built whenever it is the reply, asked for or not.
     const unservedText = unserved
       ? (deliveryAdd ?? (await deliveryAnswer(deps, style, knownPin, oneDayList)))
@@ -911,7 +925,7 @@ catalogue already searched for this message (search_products result; call search
       kind: page || missed ? 'answer' : 'handoff',
       // On WhatsApp a support mention inside a real answer is not a hand-off (live 2026-12-07: it paused the AI on
       // the number for 12 hours after a good product answer); only no answer or the model's explicit mark is.
-      handoff: missed ? false : !page || marked || (!whatsapp && mentionsSupport(r.text)),
+      handoff: missed || unserved ? false : !page || marked || (!whatsapp && mentionsSupport(r.text)),
       fixedKey: page || missed ? null : 'srv_handoff',
       tools: r.tools,
       // The model answered from the pre-search without calling the tool: those results are the reply's products.
@@ -1096,6 +1110,10 @@ function fitCheckText(style: ReplyStyle): string {
     ? en.assistant.srv_fit_check_hinglish
     : (style === 'hi' ? hi : en).assistant.srv_fit_check;
 }
+
+/** The model calls the products unavailable, out of stock or not found (in English, Hinglish and Hindi). */
+const UNAVAILABLE_CLAIM =
+  /\b(?:none|not|no|nothing)\b[^.?!।]{0,40}\b(?:available|in\s+stock|orderable)\b|\bout\s+of\s+stock\b|\bunavailable\b|\bnot\s+found\b|couldn'?t\s+find|could\s+not\s+find|available\s+nahi|nahi\s+(?:mil|hai)|stock\s+mein\s+nahi|उपलब्ध\s+नहीं|नहीं\s+मिल|स्टॉक\s+में\s+नहीं/iu;
 
 /** The PIN is not served by any shop or courier (so nothing is orderable there). */
 async function pinNotServed(deps: AnswerDeps, pin: string): Promise<boolean> {

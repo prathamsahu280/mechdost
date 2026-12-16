@@ -245,6 +245,8 @@ export interface ToolContext {
   pincode: string | null;
   /** The vehicle type (2W, 3W, 4W) the customer's words or the thread name; products for other types are never shown. */
   vehicleType?: string | null;
+  /** Whether the customer's PIN is not served by any shop or courier (read only when it matters: all products unorderable). */
+  pinNotServed?: () => Promise<boolean>;
   /** Locale-prefixed site path (`/hi/...` on Hindi pages). */
   path: (href: string) => string;
 }
@@ -344,9 +346,23 @@ export async function runTool(
           : found;
       // The vehicle is known: only products for its type (a part number the customer wrote is shown as it is).
       const hits = exact.length === 0 ? forVehicleType(byBrand, ctx.vehicleType) : byBrand;
+      // Nothing orderable because the PIN is not served: the reason is the PIN, never stock (live 2026-12-17: "none is available to
+      // order right now" and a hand-off for a PIN we do not deliver to yet).
+      const blocked =
+        hits.length > 0 &&
+        hits.every((h) => !h.orderableNow) &&
+        ctx.pinNotServed !== undefined &&
+        (await ctx.pinNotServed());
       return {
         tool: 'search_products',
         content: data({
+          ...(blocked
+            ? {
+                pin_not_served: true,
+                instruction:
+                  "The customer's PIN code is not served yet. These products exist and none is unavailable. Say only that MechDost does not deliver to that PIN yet; never say they are unavailable, out of stock or not found, and do not hand off.",
+              }
+            : {}),
           products: hits.map(
             ({
               slug: _s,
@@ -359,7 +375,7 @@ export async function runTool(
               ...h
             }) => ({
               ...h,
-              availableToOrder: orderableNow,
+              ...(blocked ? {} : { availableToOrder: orderableNow }),
               delivery:
                 deliveryText({ deliveryKind: _k, leadDays: _l, leadDaysMin: _min, leadDaysMax: _max }) ??
                 undefined,
