@@ -106,10 +106,6 @@ for (const size of SIZES)
           const bar = await bell.boundingBox();
           expect(bar && bar.x >= 0 && bar.x + bar.width <= size.width).toBe(true);
           await bell.click();
-          const list = page
-            .getByRole('dialog')
-            .or(page.locator('[data-bell-list], [role="region"][aria-label]'))
-            .first();
           await expect(page.getByText('Audit notice')).toBeVisible();
           const box = await page.getByText('Audit notice').boundingBox();
           expect(
@@ -119,7 +115,6 @@ for (const size of SIZES)
               box.y >= 0 &&
               box.y + box.height <= size.height,
           ).toBe(true);
-          list;
         }
         const over = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
