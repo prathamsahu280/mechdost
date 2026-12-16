@@ -607,3 +607,63 @@ test.describe('staff and partner accounts', () => {
       }
     });
 });
+
+test.describe('layout leftovers (lead 2026-12-17): the wishlist row is flush with its heading, Save and Add to cart are apart', () => {
+  const WIDTHS = [320, 390, 1440];
+  for (const locale of ['en', 'hi'] as const) {
+    const prefix = locale === 'hi' ? '/hi' : '';
+    for (const width of WIDTHS) {
+      test(`wishlist rows, ${locale}, ${String(width)} px: flush with the count line, shadow and remove animation not clipped`, async ({
+        page,
+      }, info) => {
+        test.skip(info.project.name === 'mobile', 'sizes are set here');
+        await page.setViewportSize({ width, height: width < 600 ? 800 : 900 });
+        await boot(page, new Server([item(0, 30), item(1, 20), item(2, 10)]));
+        await page.goto(`${prefix}/account/wishlist`);
+        const rows = page.locator('main section ul > li');
+        await expect(rows).toHaveCount(3);
+        // The count line above the list and the card inside the first row start at the same left edge.
+        const count = page.locator('main section > p, main section > div > p').first();
+        const countBox = await count.boundingBox();
+        const card = rows.first().locator('div.rounded-card').first();
+        const cardBox = await card.boundingBox();
+        expect(countBox).not.toBeNull();
+        expect(cardBox).not.toBeNull();
+        if (countBox && cardBox) expect(Math.abs(cardBox.x - countBox.x)).toBeLessThanOrEqual(1);
+        // The shadow is not cut at the top and the bottom: the row wrapper leaves 6 px above and below the card.
+        const wrapper = await rows.first().locator(':scope > div').first().boundingBox();
+        if (wrapper && cardBox) {
+          expect(cardBox.y - wrapper.y).toBeGreaterThanOrEqual(5.5);
+          expect(wrapper.y + wrapper.height - (cardBox.y + cardBox.height)).toBeGreaterThanOrEqual(5.5);
+        }
+        await noSideways(page);
+        await shot(page, `layout-wishlist-${locale}-${String(width)}`);
+        // The remove animation (the row slides right and collapses): a frame in the middle of it.
+        await page.locator('[data-wl-heart="audit-product-1"]').click();
+        await shot(page, `layout-wishlist-remove-mid-${locale}-${String(width)}`, 330);
+        await noSideways(page);
+      });
+
+      test(`product page, ${locale}, ${String(width)} px: Save and Add to cart are at least 8 px apart`, async ({
+        page,
+      }, info) => {
+        test.skip(info.project.name === 'mobile', 'sizes are set here');
+        await page.setViewportSize({ width, height: width < 600 ? 800 : 900 });
+        await boot(page, new Server([]));
+        await page.goto(`${prefix}/shop/audit-product-1`);
+        const save = page.locator('main button[aria-pressed]').filter({ hasText: /\S/u }).first();
+        await expect(save).toBeVisible();
+        const add = page.getByRole('button', { name: locale === 'hi' ? /कार्ट/u : /Add to cart/u }).first();
+        await expect(add).toBeVisible();
+        const a = await save.boundingBox();
+        const b = await add.boundingBox();
+        expect(a).not.toBeNull();
+        expect(b).not.toBeNull();
+        if (a && b) expect(b.y - (a.y + a.height)).toBeGreaterThanOrEqual(8);
+        await noSideways(page);
+        await add.scrollIntoViewIfNeeded();
+        await shot(page, `layout-product-buy-${locale}-${String(width)}`);
+      });
+    }
+  }
+});
