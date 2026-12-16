@@ -292,6 +292,43 @@ describe('cards only hold products for the vehicle type that is known (founder 2
   });
 });
 
+describe("review 3 (2026-12-16): the unserved PIN and the model's safety words", () => {
+  it('a PIN that is not served gets its delivery answer even when no delivery question was asked', async () => {
+    const t = await setup([{ text: LIVE_MODEL }], { unserved: '560001' });
+    const body = await ask(t, [
+      { role: 'user', text: 'my pin is 560001' },
+      { role: 'assistant', text: 'Thanks. Which part do you need?' },
+      { role: 'user', text: 'Exide battery for Activa' },
+    ]);
+    expect(body.reply).toContain('560001');
+    expect(body.reply).not.toMatch(/closest options|couldn't find that exact one/u);
+    expect(body.cards).toEqual([]);
+  });
+  it('a safety caveat of the model stays when the reply is replaced (unserved PIN)', async () => {
+    const t = await setup(
+      [
+        {
+          text: "I couldn't find that exact one yet. If your brakes feel soft, stop driving and see a mechanic.",
+        },
+      ],
+      { unserved: '560001' },
+    );
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery for Activa, deliver to 560001?' }]);
+    expect(body.reply).toMatch(/brakes feel soft, stop driving and see a mechanic/u);
+    expect(body.reply).toContain('560001');
+  });
+  it('a safety caveat of the model stays beside the fit check too', async () => {
+    const t = await setup([
+      {
+        text: "I couldn't find that exact one yet. If the battery smells of sulphur, stop using it and see a mechanic.",
+      },
+    ]);
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery for Activa?' }]);
+    expect(body.reply).toMatch(/closest options/u);
+    expect(body.reply).toMatch(/stop using it and see a mechanic/u);
+  });
+});
+
 describe('live 2 (2026-12-16): the same thing is not said twice', () => {
   it.each([
     'क्या मैं किसी इंसान से बात कर रहा हूँ?',

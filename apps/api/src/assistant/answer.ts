@@ -803,10 +803,19 @@ catalogue already searched for this message (search_products result; call search
     // "couldn't find that exact one", and show no card of another vehicle.
     const unserved =
       !fitCheck && typedNear.length > 0 && knownPin !== null && (await pinNotServed(deps, knownPin));
+    // The delivery answer of an unserved PIN is built whenever it is the reply, asked for or not.
+    const unservedText =
+      unserved && knownPin !== null
+        ? (deliveryAdd ?? (await deliveryAnswer(deps, style, knownPin, oneDayList)))
+        : null;
+    // Whatever replaces the model's words, its safety caveats ("if the brakes feel soft, stop driving") stay.
+    const caveats = fitCheck || unserved ? safetySentences(modelPage?.text ?? '') : '';
     const page =
       fitCheck || unserved
         ? {
-            text: fitCheck ? fitCheckText(style) : (deliveryAdd ?? fitCheckText(style)),
+            text: [caveats, fitCheck ? fitCheckText(style) : (unservedText ?? fitCheckText(style))]
+              .filter((x) => x !== '')
+              .join(' '),
             links: [] as AnswerResult['links'],
           }
         : modelPage;
@@ -1086,6 +1095,17 @@ function fitCheckText(style: ReplyStyle): string {
   return style === 'hinglish'
     ? en.assistant.srv_fit_check_hinglish
     : (style === 'hi' ? hi : en).assistant.srv_fit_check;
+}
+
+const SAFETY =
+  /\b(?:brakes?|stop\s+(?:driving|using)|unsafe|dangerous?|danger|safety|mechanic|fire|smoke|smoking|sulphur|leaks?|leaking|overheat\w*|warning|(?:do\s+not|don'?t)\s+(?:drive|use|ride))\b|ब्रेक|सुरक्षा|मैकेनिक|खतरा|खतरनाक|आग|धुआं|गाड़ी\s+मत|brake\s+(?:kharab|soft)|gaadi\s+mat/iu;
+
+/** The sentences of a text that carry a safety caveat (brakes, stop driving, see a mechanic ...). */
+function safetySentences(text: string): string {
+  return text
+    .split(/(?<=[.!?।])\s+/u)
+    .filter((x) => SAFETY.test(x))
+    .join(' ');
 }
 
 /** The PIN is not served by any shop or courier (so nothing is orderable there). */
