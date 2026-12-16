@@ -256,7 +256,8 @@ describe('review 2026-12-16: the identity line comes first, the real answer foll
       expect(body.reply).toMatch(
         /^I'm the MechDost virtual assistant, an automated assistant and not a human\./u,
       );
-      expect(body.reply).toMatch(/Contact support on WhatsApp/u);
+      expect(body.reply).toMatch(/sorry about that/iu);
+      expect(body.reply.match(/7978776551/gu)).toHaveLength(1);
       expect(body.handoff).toBe(true);
       expect(t.model.calls).toHaveLength(1);
     },
@@ -269,7 +270,7 @@ describe('review 2026-12-16: the identity line comes first, the real answer foll
     ]);
     const body = await ask(t, [{ role: 'user', text: "are you a bot? my order hasn't arrived" }]);
     expect(body.reply.match(/automated assistant/giu)).toHaveLength(1);
-    expect(body.reply).toContain('Contact support on WhatsApp');
+    expect(body.reply.match(/7978776551/gu)).toHaveLength(1);
   });
   it('a real question next to it is answered after the identity line', async () => {
     const t = await setup([{ text: 'Exide Mileage 35Ah fits the Swift and is available to order.' }]);
