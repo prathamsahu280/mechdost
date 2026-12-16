@@ -60,7 +60,7 @@ class FakeData implements AssistantData {
   searchProducts(q: { query: string }) {
     const text = q.query.toLowerCase();
     if (text.includes('activa')) return Promise.resolve([]);
-    if (/exide/u.test(text) && /batter/u.test(text)) return Promise.resolve([CAR, BIKE1, BIKE2]);
+    if (text.includes('exide') && text.includes('batter')) return Promise.resolve([CAR, BIKE1, BIKE2]);
     return Promise.resolve([]);
   }
   vehicleIndex() {

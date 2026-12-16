@@ -768,7 +768,7 @@ catalogue already searched for this message (search_products result; call search
     const categoryLevel =
       productQuery !== null &&
       partNumberCandidates(productQuery).numbers.length === 0 &&
-      threadGuess()?.code == null;
+      (threadGuess()?.code ?? null) === null;
     const fitNear: ProductHit[] =
       miss !== null && categoryLevel && vehicleType !== null && !marked && r.outcome !== 'refused'
         ? (
