@@ -269,4 +269,25 @@ describe('the unserved PIN is said once', () => {
         ?.length ?? 0,
     ).toBeLessThanOrEqual(1);
   });
+
+  it.each([
+    'If your order is not delivered in 7 days, call 7978776551.',
+    'Cancelled orders are not delivered.',
+    'Agar aapka order 7 din mein deliver nahi hua, 7978776551 par call karein.',
+  ])('order sentences stay untouched: %s', async (said) => {
+    const body = await ask('Exide battery for Activa, deliver to 560001?', [
+      { text: `Exide Xplore is available to order. ${said}` },
+    ]);
+    expect(body.reply).toContain(said);
+  });
+  it.each([
+    'Exide Xplore is available to order, and MechDost does not deliver to that PIN code yet.',
+    'Exide Xplore is available to order. So we do not deliver to your area yet.',
+    'Exide Xplore is available to order, so it does not ship to 560001.',
+  ])('no leftover So/And starts a sentence: %s', async (said) => {
+    const body = await ask('Exide battery for Activa, deliver to 560001?', [{ text: said }]);
+    for (const sentence of body.reply.split(/(?<=[.!?।])\s+/u))
+      expect(sentence).not.toMatch(/^(?:so|and|but|also)\b/iu);
+    expect(body.reply.match(/do(?:es)? not (?:deliver|ship)/giu)?.length ?? 0).toBeLessThanOrEqual(1);
+  });
 });
