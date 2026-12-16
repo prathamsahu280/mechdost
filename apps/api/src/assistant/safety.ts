@@ -14,7 +14,7 @@ import hi from '@mechdost/shared/i18n/hi.json';
 
 /** What makes a sentence a warning: an instruction to stop, a danger word, or "see a mechanic". */
 const WARNING =
-  /\b(?:stop(?:\s+(?:driving|using|riding|within|immediately|at\s+once|now))|(?:do\s+not|don'?t|never)\s+(?:drive|use|ride)|unsafe|danger\w*|warning|safety|(?:see|visit|ask|consult|check\s+with)\s+(?:a|your|the)\s+mechanic|brakes?\s+(?:feel|feels|are|is)\s+(?:soft|spongy|weak|failing)|overheat\w*|sulphur|smoke|fire|leak\w*)\b|ब्रेक\s+(?:कमजोर|नरम)|गाड़ी\s+(?:मत|न)\s+चला\w*|रुक\w*|सुरक्षा|खतरा|खतरनाक|मैकेनिक\s+(?:से|को)|brake\s+(?:soft|kamzor)|gaadi\s+(?:mat|na)\s+chala\w*|\bruk\w+|mechanic\s+(?:se|ko)\s+(?:dikha\w*|milo|puchho)/iu;
+  /\b(?:stop\s+(?:driving|using|riding|within|immediately|at\s+once|now)|(?:do\s+not|don['’]?t|never)\s+(?:drive|use|ride)|(?:if|when|once)\s+(?:it|they|the\s+\w+)\s+(?:\w+\s+)?(?:leaks?|smells?\s+of\s+(?:smoke|sulphur|burning)|smokes|overheats?|catches\s+fire|feels?\s+unsafe)|(?:fire|safety|leak\w*|overheat\w*)\s+hazard|(?:unsafe|dangerous)\s+to\s+(?:drive|ride|use)|(?:see|visit|ask|consult|check\s+with)\s+(?:a|your|the)\s+mechanic|brakes?\s+(?:feel|feels|are|is)\s+(?:soft|spongy|weak|failing))\b|ब्रेक\s+(?:कमजोर|नरम)|गाड़ी\s+(?:मत|न)\s+चला\w*|(?:अगर|जब)[^।.]{0,40}(?:रिस|धुआँ|धुआं|गर्म|असुरक्षित)|रुक(?:िए|ें|ो|ना)\b|मैकेनिक\s+(?:से|को)|brake\s+(?:soft|kamzor)|gaadi\s+(?:mat|na)\s+chala\w*|\b(?:agar|jab|to)\b[^.]{0,40}\b(?:leak|dhuan|dhuaan|garam)\w*\b[^.]{0,30}\b(?:ruk|mat|band)\w*|\bruk(?:o|iye|iyega|na)\b|mechanic\s+(?:se|ko)\s+(?:dikha\w*|milo|puchho)/iu;
 
 /** A price (₹, Rs, INR, rupees, rupaye, रुपये), an availability or stock claim, or a delivery promise: never carried over from the model. */
 const CLAIM =

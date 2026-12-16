@@ -343,6 +343,27 @@ describe('item 7 (live 2026-12-17): an unserved PIN is never "unavailable", "not
     expect(body.handoff).toBe(false);
     expect(body.cards).toEqual([]);
   });
+  it.each([
+    "Those aren't available to order right now. We do not deliver to 560001 yet.",
+    'Those aren’t available right now.',
+    'This isn’t available to order.',
+    "They can't be ordered right now.",
+    'They cannot be ordered at the moment.',
+    'Sold out, sorry.',
+    "We don't have those right now.",
+    'We don’t have those.',
+    'Abhi stock nahi hai.',
+    'ये अभी उपलब्ध नहीं हैं।',
+    'ये अभी ऑर्डर नहीं किए जा सकते।',
+    'अभी हमारे पास नहीं हैं।',
+    'स्टॉक खत्म हो गया है।',
+  ])('other ways of saying "unavailable" are replaced too: %s', async (said) => {
+    const t = await setup([{ text: said }], { finds: true, unserved: '560001' });
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery for Activa, deliver to 560001?' }]);
+    expect(body.reply).toContain('560001');
+    expect(body.reply).not.toBe(said);
+    expect(body.handoff).toBe(false);
+  });
   it('Hinglish and Hindi say the same', async () => {
     const hg = await setup(
       [

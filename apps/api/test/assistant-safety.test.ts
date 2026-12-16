@@ -21,6 +21,11 @@ describe('safetyCaveats: a clean warning stays as written; a warning with a clai
     ['ब्रेक पैड ₹1,200 में उपलब्ध हैं, मैकेनिक लगा देगा, डिलीवरी 1 दिन में।', 'hi'],
     ['Exide Xplore battery is available to order and costs Rs 3,980.', 'en'],
     ['a mechanic can fit them', 'en'],
+    ['Spill and leak proof battery, Rs 4,321, available to order.', 'en'],
+    ['Exide Rs 4,321 is available; ISI safety certified.', 'en'],
+    ['fire-resistant, smoke-free exhaust, Rs 450, available', 'en'],
+    ['Leak proof battery Rs 4,321 order ke liye available hai.', 'hinglish'],
+    ['सुरक्षा प्रमाणित बैटरी ₹4,321 में उपलब्ध है।', 'hi'],
     ['', 'en'],
   ] as const)('"%s" holds no warning: nothing', (text, style) => {
     expect(safetyCaveats(text, style)).toBe('');

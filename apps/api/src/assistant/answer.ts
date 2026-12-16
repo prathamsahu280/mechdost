@@ -1114,7 +1114,7 @@ function fitCheckText(style: ReplyStyle): string {
 
 /** The model calls the products unavailable, out of stock or not found (in English, Hinglish and Hindi). */
 const UNAVAILABLE_CLAIM =
-  /\b(?:none|not|no|nothing)\b[^.?!।]{0,40}\b(?:available|in\s+stock|orderable)\b|\bout\s+of\s+stock\b|\bunavailable\b|\bnot\s+found\b|couldn'?t\s+find|could\s+not\s+find|available\s+nahi|nahi\s+(?:mil|hai)|stock\s+mein\s+nahi|उपलब्ध\s+नहीं|नहीं\s+मिल|स्टॉक\s+में\s+नहीं/iu;
+  /\b(?:none|not|no|nothing)\b[^.?!।]{0,40}\b(?:available|in\s+stock|orderable)\b|\b(?:aren|isn|wasn|weren)['’]?t\s+(?:\w+\s+)?available\b|\b(?:can['’]?t|cannot|can\s+not|unable\s+to)\s+(?:be\s+)?(?:ordered|order|bought|buy)\b|\bsold\s+out\b|\b(?:we|i)\s+(?:do\s*n['’]?t|do\s+not|don['’]?t)\s+(?:currently\s+)?(?:have|stock|carry)\b|\bout\s+of\s+stock\b|\bunavailable\b|\bnot\s+found\b|couldn['’]?t\s+find|could\s+not\s+find|available\s+nahi|nahi\s+(?:mil|hai)|stock\s+(?:mein\s+|me\s+)?nahi(?:\s+hai)?|order\s+nahi\s+(?:ho|kar)|उपलब्ध\s+नहीं|नहीं\s+मिल|स्टॉक\s+(?:में\s+)?(?:नहीं|खत्म|ख़त्म)|ऑर्डर\s+नहीं|हमारे\s+पास\s+नहीं/iu;
 
 /** The PIN is not served by any shop or courier (so nothing is orderable there). */
 async function pinNotServed(deps: AnswerDeps, pin: string): Promise<boolean> {
