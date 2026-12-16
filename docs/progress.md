@@ -1,3 +1,19 @@
+## NOW: resume list, 2026-12-16 07:10 (PC shut down at 07:40)
+
+**Live tonight, each checked on the live site:** WhatsApp bot (4e570a924), new admin Option B (dbc47f6ca), small bundle (743bfe6e6: price history, wishlist heart, network tabs, lower egress, "1 day" on product pages, notification bell back in the admin). Migration 0164 is applied. Rollback target: dbc47f6ca (the new trigger can stay).
+
+**Next, in this order, one release at a time:**
+
+1. **Bot fixes**, branch `fix/assistant-live-1`: final review SAFE TO SHIP at 953f6d5e2; two small wording fixes and the merge of main came after it. Finish the full shared, api and web suites, push, then test live (product question with a PIN, "are you a bot?", an unknown part on the website chat).
+2. **"Stop notifications" switch**, branch `worktree-agent-a8656340017c61b1e`: review SAFE TO SHIP at 7fa23f51c; migration renumbered to 0165 (`when` 1798900000000). Finish its browser spec and the full suites, apply 0165 by hand (`pnpm db:migrate`), then push. The welcome message stays OFF until the founder has tried it. Open question Q-OPTOUT-1: should shops keep getting order messages after "stop notifications"?
+3. **Small UI fixes:** wishlist rows sit 6 px right of their heading; Save and Add to cart on the product page are only about 4 px apart.
+4. **2026-12-17 after 07:00:** measure egress again (expected 25-30 MB a day for list reads, about 30 reads an hour; before: about 130 MB and 240 an hour). The 8-minute warm-up after each deploy is normal.
+5. At every session start: the Meta name "Mechdost" and the templates `account_welcome`, `account_ready`. When the name is approved: the founder's OK, register the number again within 14 days, a test message, then retry `mechdost_auth_code`.
+
+**Waiting on the founder:** a look at the new admin signed in; the price sheet (2,345 sizes without a price); SKF on the Raipur page (keep or remove); telling Shourya Enterprises about next-day delivery in the 5 PINs; trying photo lookup; Grievance Officer name, 24x7 contact and CIN; a private R2 bucket; a lawyer on the price rule of 1 January 2027.
+
+**Lessons of this release:** check the real sign-in screenshots against the approved design (the admin Home was the old one, and the bell was missing after release); run the FULL shared, db, api and web suites before a push; a migration whose `when` is older than the newest applied one is skipped silently; never filter out that the bot is a bot.
+
 ## 2026-12-16 - Assistant review round 4 and the product-page "1 day" line (builder, branch wip/one-day-product-page; not pushed)
 
 - **Round 4 (52b0aa43f):** PIN worked out once (newest wins), cut-off trimming removed (real cause: written address), on-order real days, clause-level promise cut, more upset phrases, matched-code-only search, 150-reply corpus. Spec 18 "Review round 4".
