@@ -1,3 +1,7 @@
+## 2026-12-16 (late night) - assistant re-check follow-ups (builder, fix/assistant-live-1; not pushed)
+
+- Identity line first with trouble or any other request, false-trigger fixes, price-safe delivery and internal cuts, phone tokens, admin phone test. Spec 18 "Re-check follow-ups". Evals 45/45 and 18/18.
+
 ## 2026-12-16 (night) - fix/assistant-live-1 review blockers (builder; not pushed)
 
 - B1 identity answer (fixed, 3 languages, no filter touches it), B2 clause-level internal filter, F1-F5 (one PIN, one delivery sentence, scrubbed query, buyer vs upset phrases, sign-up wording). Spec 18 "Review blockers", decisions entry. Both evals extended with the identity cases.

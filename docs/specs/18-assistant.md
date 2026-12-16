@@ -735,3 +735,11 @@ Found by testing the live website chat (`POST /v1/assistant/messages`).
 - **Search query (F3).** Phone numbers, Aadhaar-style runs, e-mail ids and their introducing words ("no.", "mob:") are removed before the query is built (`scrubQuery`).
 - **Buyers and upset (F5).** "original hai ya nakli battery?", "nakli parts se kaise bache", "mera order kab karu" are buyers; "I am furious", "this is a fake product", "ye nakli hai" are upset. `fake` / `nakli` need an order context otherwise.
 - **Sign-up wording (F4).** Guests can search the catalogue, so the invite says what an account gives: order, track orders, save vehicles (`srv_wa_signup_search`, `srv_web_signup_search`).
+
+### Re-check follow-ups (2026-12-16, night)
+
+- **The identity line comes first, then the real answer.** A message that is only the identity question gets the fixed answer (`identityOnly`). A message with anything else in it (an order problem, a refund, a product, a request) gets the honest line first and then the normal answer or hand-off; the model's own repeat of the line is dropped (`withoutIdentityTalk`). The model is told the app already said it.
+- **Fewer false triggers.** "is this real?", "is this a real product", "are you a real workshop", "is it a computer part", "is this an automatic?", "ye machine kaisi hai?" are not identity questions ("real" counts only as "real person / human"); "kya main kisi insaan se baat kar sakta hu" asks for a person and takes the hand-off path. "Who is this?" does get the identity answer.
+- **No price lost.** When the delivery answer replaces a model sentence, a clause that holds a price keeps it (only the delivery phrase goes); "arrives / aayega in N days" counts as delivery talk. `cutInternal` keeps a clause's price when it cites the system prompt ("Main system prompt ke hisaab se Rs 4321 hai"); "Based on the context given above the brake is unsafe." becomes "The brake is unsafe."
+- **Phone tokens.** "no.9876543210", "num:9876543210", "9876-5432-10" are never offered to the catalogue (a phone has at most three digit groups; a tyre code such as 928-405-70-20 has four and still resolves). Words such as "contact" stay in a search unless a number follows.
+- **Admin phone.** The identity reply uses the company details' support phone; a test edits it and reads it back.
