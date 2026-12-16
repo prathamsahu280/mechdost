@@ -187,7 +187,7 @@ describe('the fixed fallback asks only what is missing', () => {
 describe('the vehicle type of the thread: the latest message that names a vehicle decides (review 2026-12-16, B1)', () => {
   const typeOf = (texts: string[]) => threadFacts(texts, ITEMS).vehicleType ?? null;
   it.each([
-    [['Exide battery for Activa'], '2W'],
+    [['Exide battery for Activa 6G'], '2W'],
     [['bike ke liye oil'], '2W'],
     [['मेरी बाइक के लिए तेल'], '2W'],
     [['स्कूटर की बैटरी चाहिए'], '2W'],
@@ -196,7 +196,7 @@ describe('the vehicle type of the thread: the latest message that names a vehicl
     [['auto rickshaw battery chahiye'], '3W'],
     // The later vehicle replaces the earlier one.
     [['bike ke liye oil', 'Swift ke liye oil'], '4W'],
-    [['Swift ke liye oil', 'Activa ke liye bhi'], '2W'],
+    [['Swift ke liye oil', 'Activa 6G ke liye bhi'], '2W'],
   ])('%j is %s', (texts, type) => {
     expect(typeOf(texts)).toBe(type);
   });
@@ -204,7 +204,7 @@ describe('the vehicle type of the thread: the latest message that names a vehicl
     // The reviewer's failing inputs: a later vehicle we cannot type clears the earlier one.
     [['bike ke liye oil', 'my Fortuner needs engine oil']],
     [['my bike chain is loose', 'tractor battery chahiye Exide']],
-    [['Activa', 'mera tractor ke liye battery']],
+    [['Activa 6G', 'mera tractor ke liye battery']],
     [['Swift', 'inverter battery chahiye']],
     [['Swift', 'truck battery chahiye']],
     [['Swift', 'genset battery']],
@@ -218,8 +218,8 @@ describe('the vehicle type of the thread: the latest message that names a vehicl
     expect(typeOf(texts)).toBeNull();
   });
   it.each([
-    [['Exide battery for Activa', 'and the price?']],
-    [['Exide battery for Activa', '492001']],
+    [['Exide battery for Activa 6G', 'and the price?']],
+    [['Exide battery for Activa 6G', '492001']],
     [['bike ke liye oil', 'price for 492001']],
     [['bike ke liye oil', 'my order status?']],
     [['bike ke liye oil', 'kitne din mein aayega?']],

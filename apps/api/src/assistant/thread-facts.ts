@@ -331,6 +331,7 @@ const NOT_A_MODEL = new Set([
   'भाई',
   'पापा',
 ]);
+const ARTICLES = new Set(['a', 'an', 'the', 'new', 'old', 'used', 'purani', 'nayi', 'naya']);
 const LEADS = new Set([
   'for',
   'my',
@@ -366,7 +367,8 @@ function namesUnknownVehicle(text: string): boolean {
   const words = tokens(text.slice(0, MAX_CHARS)).slice(0, MAX_TOKENS);
   return words.some((w, i) => {
     if (LEADS.has(w)) {
-      const next = NOT_A_MODEL.has(words[i + 1] ?? '') ? (words[i + 2] ?? '') : (words[i + 1] ?? '');
+      const skip = ARTICLES.has(words[i + 1] ?? '');
+      const next = (skip ? words[i + 2] : words[i + 1]) ?? '';
       return next !== '' && unknownModelWord(next);
     }
     if (GENITIVE.has(w) && LIYE.has(words[i + 1] ?? '')) return unknownModelWord(words[i - 1] ?? '');
