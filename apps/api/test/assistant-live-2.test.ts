@@ -57,10 +57,17 @@ const BIKE2 = exide('exide-xplore-2w-b', 'Bike Rider 5Ah', ['2W']);
 
 /** Production-like: a vehicle name in the query finds nothing; brand + category finds the brand's batteries. */
 class FakeData implements AssistantData {
+  /** `finds`: a vehicle name still finds the brand's products (the model's own search succeeds). `sold`: what is orderable. */
+  constructor(private readonly opts: { finds?: boolean; sold?: boolean } = {}) {}
   searchProducts(q: { query: string }) {
     const text = q.query.toLowerCase();
-    if (text.includes('activa')) return Promise.resolve([]);
-    if (text.includes('exide') && text.includes('batter')) return Promise.resolve([CAR, BIKE1, BIKE2]);
+    if (text.includes('activa') && !this.opts.finds) return Promise.resolve([]);
+    const sold = this.opts.sold ?? true;
+    const mark = (h: ProductHit): ProductHit => ({ ...h, orderableNow: sold });
+    if (text.includes('exide') && text.includes('batter'))
+      return Promise.resolve([CAR, BIKE1, BIKE2].map(mark));
+    if (text.includes('mrf') && text.includes('tyre'))
+      return Promise.resolve([exide('mrf-2w-tyre', 'ZVTY 80/100-17', ['2W'])].map(mark));
     return Promise.resolve([]);
   }
   vehicleIndex() {
@@ -101,12 +108,12 @@ class FakeData implements AssistantData {
 }
 
 const meter: AiMeter = () => 1_000;
-async function setup(script: Step[]) {
+async function setup(script: Step[], data: { finds?: boolean; sold?: boolean } = {}) {
   const model = new FakeModel(script);
   const runtime = createAssistantRuntime(await testDb(), { meter, concurrency: 8 });
   const { app } = await buildApp({
     assistant: model,
-    assistantData: new FakeData(),
+    assistantData: new FakeData(data),
     aiMeter: meter,
     assistantRuntime: runtime,
   });
@@ -196,6 +203,33 @@ describe('live 2 (2026-12-16): the delivery answer is in the reply on every path
   });
 });
 
+describe('review 2 (2026-12-16): the fit check is for what can be bought, and only where the vehicle type decides', () => {
+  const FIT = /closest options for your type of vehicle/u;
+  it("not when the model's own search found the product", async () => {
+    const t = await setup([{ text: LIVE_MODEL }], { finds: true });
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery for Activa?' }]);
+    expect(body.reply).not.toMatch(FIT);
+  });
+  it('not when none of the two-wheeler products can be bought now: the normal miss flow', async () => {
+    const t = await setup([{ text: LIVE_MODEL }], { sold: false });
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery for Activa?' }]);
+    expect(body.reply).not.toMatch(FIT);
+    expect(body.reply).toMatch(/couldn't find that exact one|exact/iu);
+  });
+  it('never for tyres by vehicle type alone: size matters, so the reply asks for the size', async () => {
+    const t = await setup([
+      { text: "I couldn't find that exact one yet. Contact support on WhatsApp 7978776551." },
+    ]);
+    const body = await ask(t, [{ role: 'user', text: 'MRF tyre for Activa?' }]);
+    expect(body.reply).not.toMatch(FIT);
+  });
+  it('batteries still get it', async () => {
+    const t = await setup([{ text: LIVE_MODEL }]);
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery for Activa?' }]);
+    expect(body.reply).toMatch(FIT);
+  });
+});
+
 describe('live 2 (2026-12-16): the same thing is not said twice', () => {
   it.each([
     'क्या मैं किसी इंसान से बात कर रहा हूँ?',
@@ -220,11 +254,43 @@ describe('live 2 (2026-12-16): the same thing is not said twice', () => {
     expect(body.reply).toMatch(/^I'm the MechDost virtual assistant/u);
   });
 
-  it('oncePhone keeps the first sentence with the number and drops the repeats', () => {
+  it('oncePhone drops a later sentence only when it is nothing but contact advice', () => {
     expect(oncePhone('Call 7978776551 now. Or WhatsApp 7978776551 anytime. Thanks.', '7978776551')).toBe(
       'Call 7978776551 now. Thanks.',
     );
     expect(oncePhone('No number here.', '7978776551')).toBe('No number here.');
-    expect(oncePhone('Call 79787 76551. Again 7978776551.', '7978776551')).toBe('Call 79787 76551.');
+    expect(oncePhone('Call 79787 76551. Again 7978776551.', '7978776551')).toBe(
+      'Call 79787 76551. Again 7978776551.',
+    );
+  });
+  it.each([
+    'To reach a person, call 7978776551. If your brake feels soft, stop driving and call 7978776551 immediately.',
+    'Call 7978776551 for help. To cancel your order, call 7978776551 before it ships.',
+    'Call 7978776551 for help. Exide Mileage 35Ah costs ₹4,321; call 7978776551 to order.',
+    'Call 7978776551 for help. Do not drive; call 7978776551.',
+    'Call 7978776551 for help. Yes, the fit is not confirmed, so ask a mechanic or call 7978776551.',
+    'Call 7978776551 for help. For a refund, call 7978776551 within 7 days.',
+    'किसी व्यक्ति से बात करने के लिए 7978776551 पर कॉल करें। ब्रेक कमजोर लगे तो गाड़ी रोकें और 7978776551 पर कॉल करें।',
+    'किसी व्यक्ति से बात करने के लिए 7978776551 पर कॉल करें। ऑर्डर कैंसल करने के लिए 7978776551 पर कॉल करें।',
+    'Insaan se baat ke liye 7978776551 par call karein. Safety ke liye gaadi roko aur 7978776551 par call karo.',
+    'Insaan se baat ke liye 7978776551 par call karein. Order cancel karne ke liye 7978776551 par call karein.',
+  ])('information is never lost, the number may repeat: %s', (text) => {
+    expect(oncePhone(text, '7978776551')).toBe(text);
+  });
+  it.each([
+    [
+      'To reach a person, call 7978776551. Or contact support on WhatsApp 7978776551.',
+      'To reach a person, call 7978776551.',
+    ],
+    [
+      'किसी व्यक्ति से बात करने के लिए 7978776551 पर कॉल करें। या 7978776551 पर WhatsApp करें।',
+      'किसी व्यक्ति से बात करने के लिए 7978776551 पर कॉल करें।',
+    ],
+    [
+      'Insaan se baat ke liye 7978776551 par call karein. Ya 7978776551 par WhatsApp karein.',
+      'Insaan se baat ke liye 7978776551 par call karein.',
+    ],
+  ])('a pure repeat of the contact advice goes: %s', (text, expected) => {
+    expect(oncePhone(text, '7978776551')).toBe(expected);
   });
 });

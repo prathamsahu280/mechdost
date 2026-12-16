@@ -19,8 +19,15 @@ const PLACE =
 /** The six digits themselves are used as a place: "to 560001", "560001 mein", "५६०००१ पर". */
 const USED_AS_PLACE =
   /\b(?:to|at|in|for|near)\s+[1-9]\d{5}(?!\d)|(?<!\d)[1-9]\d{5}\s+(?:(?:mein|me|par|pe|tak|ke\s+liye)\b|(?:में|पर|तक|के\s+लिए))/iu;
-/** The six digits come right after "to", "at" or "near": a place, whatever else the message names. */
-const TO_PLACE = /\b(?:to|at|near)\s+[1-9]\d{5}(?!\d)/iu;
+/**
+ * The six digits come right after "to", "at" or "near" and a delivery word came before: a place, whatever else the message names
+ * ("bearing 6309 hai? deliver to 560001"). "compare to 620300", "up to 150000 rs", "delivery at 100000 km" are not places.
+ */
+const TO_PLACE =
+  /\b(?:deliver(?:y|ed|ing|s)?|ship(?:ped|ping|s)?|send(?:ing)?|courier|dispatch(?:ed)?|bhej\w*|pahunch\w*)\b[^.?!\d]{0,30}?\b(?:to|at|near)\s+[1-9]\d{5}(?!\d)/iu;
+/** Six digits that are a count, a price or a distance, or follow a "compare / change / up to": never a PIN. */
+const NOT_A_PLACE =
+  /\b(?:compare|change|switch|upgrade|convert|up)\s+to\s+[1-9]\d{5}|\b[1-9]\d{5}(?!\d)\s*(?:km|kms|kmph|rs|rupees?|rupaye|₹|ah|kg|ml|ltr|cc|mm)\b|(?:₹|\brs\.?\s?)[1-9]\d{5}/iu;
 /** The number may be a part, order or price instead. */
 const OTHER_NUMBER =
   /\b(?:bearing|parts?|sku|code|model|order|number|no|oem?|item|invoice|amount|rs|rupees?)\b|₹|बेयरिंग|पार्ट|नंबर|ऑर्डर|मॉडल/iu;
@@ -39,6 +46,7 @@ function pinInMessage(message: string): PinReading {
   const pin = digits.at(-1);
   if (pin === undefined) return null;
   // "deliver to 560001" names a place even beside a part word ("bearing 6309 hai? deliver to 560001"); "bearing 628901 delivery" does not.
+  if (digits.length === 1 && NOT_A_PLACE.test(t)) return null;
   if (TO_PLACE.test(t) && digits.length === 1) return { pin };
   const place = PLACE.test(t) || USED_AS_PLACE.test(t);
   if (OTHER_NUMBER.test(t)) return place ? { pin: null } : null;

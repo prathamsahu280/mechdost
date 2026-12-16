@@ -289,6 +289,7 @@ export function oncePhone(text: string, phone: string): string {
   const loose = digits.split('').join('[\\s-]?');
   if ((text.match(new RegExp(loose, 'gu'))?.length ?? 0) < 2) return text;
   const has = new RegExp(loose, 'u');
+  const bare = new RegExp(loose, 'gu');
   let seen = false;
   const out = text
     .split('\n')
@@ -297,11 +298,11 @@ export function oncePhone(text: string, phone: string): string {
         .split(/(?<=[.!?।])\s+/u)
         .filter((sentence) => {
           if (!has.test(sentence)) return true;
-          if (!seen) {
-            seen = true;
-            return true;
-          }
-          return false;
+          // Repeating the number is harmless; losing information is not: only a sentence that is nothing but contact advice goes,
+          // and only when an earlier sentence that stays already gives the number.
+          const drop = seen && isContactOnly(sentence.replace(bare, ' '));
+          seen = true;
+          return !drop;
         })
         .join(' '),
     )
@@ -309,6 +310,19 @@ export function oncePhone(text: string, phone: string): string {
     .replace(/\n{3,}/gu, '\n\n')
     .trim();
   return out === '' ? text : out;
+}
+
+/** Contact-advice verbs in the three languages. */
+const CONTACT_WORD =
+  /\b(?:call|contact|reach|message|whatsapp|text|ring|dial|phone)\b|कॉल|संपर्क|मैसेज|संदेश|व्हाट्सएप|WhatsApp/iu;
+/** Anything that carries information: safety, fit, order, money, time, a number. A sentence with one of these is never cut. */
+const INFORMATION =
+  /\d|[₹%]|\b(?:stop|drive|driving|brakes?|safe\w*|danger\w*|fits?|fitting|mechanic|orders?|cancel\w*|refund\w*|pay\w*|price|cost\w*|rs|inr|before|immediately|urgent\w*|deliver\w*|ship\w*|warrant\w*|replace\w*|return\w*|today|tomorrow|hours?|days?|minutes?|if|when|because|so|ask|check|confirm\w*|safety|gaadi|roko|rokiye|mat|paisa|kimat|din|ghante|turant|jaldi|aaj|kal|chalao)\b|रुक|रोक|ब्रेक|सुरक्ष|मैकेनिक|ऑर्डर|कैंसल|रिफंड|भुगतान|दाम|कीमत|डिलीवरी|घंटे|दिन|तुरंत|आज|कल|गाड़ी|अगर|तो\b/iu;
+
+/** The sentence, with the number taken out, is only a short invitation to contact MechDost (nothing else in it). */
+function isContactOnly(rest: string): boolean {
+  const words = rest.split(/\s+/u).filter((w) => /[\p{L}\p{M}]/u.test(w));
+  return words.length <= 9 && CONTACT_WORD.test(rest) && !INFORMATION.test(rest);
 }
 
 async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerResult> {
@@ -770,12 +784,18 @@ catalogue already searched for this message (search_products result; call search
       partNumberCandidates(productQuery).numbers.length === 0 &&
       (threadGuess()?.code ?? null) === null;
     const fitNear: ProductHit[] =
-      miss !== null && categoryLevel && vehicleType !== null && !marked && r.outcome !== 'refused'
+      miss !== null &&
+      !found &&
+      categoryLevel &&
+      FIT_CATEGORIES.has(categoryOfSearch(productQuery ?? '') ?? '') &&
+      vehicleType !== null &&
+      !marked &&
+      r.outcome !== 'refused'
         ? (
             await nearMatches(deps.data, ctx, productQuery, miss.guess, miss.hint, vehicleType).catch(
               (): ProductHit[] => [],
             )
-          ).filter((h) => h.fitsVehicleTypes.includes(vehicleType))
+          ).filter((h) => h.orderableNow && h.fitsVehicleTypes.includes(vehicleType))
         : [];
     const fitCheck = fitNear.length > 0;
     const page = fitCheck ? { text: fitCheckText(style), links: [] as AnswerResult['links'] } : modelPage;
@@ -1039,6 +1059,9 @@ function mergeRanges(
   if (!b) return a;
   return { min: Math.min(a.min, b.min), max: Math.max(a.max, b.max) };
 }
+
+/** Only where the vehicle type decides the fit: batteries and oils. Brakes and tyres depend on size and model, so those ask for them. */
+const FIT_CATEGORIES = new Set(['batteries', 'lubricants']);
 
 /** "Closest options for your vehicle type, please check the fit" in the customer's style. */
 function fitCheckText(style: ReplyStyle): string {
