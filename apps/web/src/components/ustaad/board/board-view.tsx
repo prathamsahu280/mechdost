@@ -3,11 +3,14 @@
 import { Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { BOARD_PERIODS } from '@mechdost/shared/ustaad/recognition';
 import type { Board, BoardRow } from '@mechdost/shared/ustaad/dto/recognition';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
+import { parseBoardFilters } from '@/lib/ustaad/board-filters';
+import { FEED_LIST_ATTR } from '@/lib/ustaad/home-tab';
 import {
   boardHref,
   fetchBoard,
@@ -30,9 +33,22 @@ const SCOPES: readonly BoardScope[] = ['city', 'area'];
  * medal metals with the number always in text, the viewer's own place with one next action, Show more by 20.
  * Filters live in the address (Back works, links share).
  */
-export function BoardView({ filters }: { filters: BoardFilters }) {
+export function BoardView() {
   const t = useTranslations('ustaad.board');
   const locale = useLocale();
+  // The filters come from the address; the filter tabs push it themselves (`TabLinks soft`), so only the list changes.
+  const sp = useSearchParams();
+  const period = sp.get('period') ?? undefined;
+  const scope = sp.get('scope') ?? undefined;
+  const cityParam = sp.get('city') ?? undefined;
+  const filters = useMemo(
+    () => parseBoardFilters({ period, scope, city: cityParam }),
+    [period, scope, cityParam],
+  );
+  const filterKey = `${filters.period}|${filters.scope}|${filters.city ?? ''}`;
+  // Which filters the board on screen was loaded for: while it differs the old board stays, dimmed and not clickable.
+  const [boardKey, setBoardKey] = useState<string | null>(null);
+  const pending = boardKey !== null && boardKey !== filterKey;
   const headId = useId();
   const listHead = useRef<HTMLHeadingElement>(null);
   const [board, setBoard] = useState<Board | null>(null);
@@ -50,6 +66,7 @@ export function BoardView({ filters }: { filters: BoardFilters }) {
       return;
     }
     setBoard(b.data);
+    setBoardKey(`${filters.period}|${filters.scope}|${filters.city ?? ''}`);
     if (c.ok) setCities(c.data.items);
     track('ustaad_leaderboard_viewed', {
       period: filters.period,
@@ -105,6 +122,7 @@ export function BoardView({ filters }: { filters: BoardFilters }) {
       <SampleNote show={isDemoRecognition} />
       <div className="grid gap-3">
         <TabLinks
+          soft
           label={t('period_label')}
           tabs={BOARD_PERIODS}
           current={filters.period}
@@ -113,6 +131,7 @@ export function BoardView({ filters }: { filters: BoardFilters }) {
           track="ustaad_board_period"
         />
         <TabLinks
+          soft
           label={t('scope_label')}
           tabs={SCOPES}
           current={filters.scope}
@@ -122,6 +141,7 @@ export function BoardView({ filters }: { filters: BoardFilters }) {
         />
         {cities.length > 1 && filters.scope === 'city' ? (
           <TabLinks
+            soft
             label={t('city_label')}
             tabs={cities.map((c) => c.code)}
             current={board.city.code}
@@ -138,54 +158,61 @@ export function BoardView({ filters }: { filters: BoardFilters }) {
       <p role="status" className="sr-only">
         {t('loaded', { n: board.items.length })}
       </p>
-      <MyPlace board={board} />
-      {board.areaMissing ? (
-        <p className={`${card} text-[15px] text-ink`}>
-          {t('area_missing')}{' '}
-          <Link
-            href={localePath('/ustaad/me', locale)}
-            className="font-bold text-accent-soft-text underline underline-offset-4"
-          >
-            {t('action_choices')}
-          </Link>
-        </p>
-      ) : board.items.length === 0 ? (
-        <div className={`${card} grid gap-3`}>
-          <p className="text-[15px] text-ink">
-            {t(filters.period === 'month' ? 'empty_month' : 'empty_all')}
+      <div
+        {...{ [FEED_LIST_ATTR]: '' }}
+        aria-busy={pending ? 'true' : undefined}
+        inert={pending}
+        className={`grid gap-5 ${pending ? 'opacity-60 transition-opacity duration-150 motion-reduce:transition-none' : ''}`}
+      >
+        <MyPlace board={board} />
+        {board.areaMissing ? (
+          <p className={`${card} text-[15px] text-ink`}>
+            {t('area_missing')}{' '}
+            <Link
+              href={localePath('/ustaad/me', locale)}
+              className="font-bold text-accent-soft-text underline underline-offset-4"
+            >
+              {t('action_choices')}
+            </Link>
           </p>
-          <Link href={localePath('/ustaad/ask', locale)} className={`${btnPrimary} justify-self-start`}>
-            {t('action_answer')}
-          </Link>
-        </div>
-      ) : (
-        <section aria-labelledby={`${headId}-list`} className="grid gap-3">
-          <h2
-            id={`${headId}-list`}
-            ref={listHead}
-            tabIndex={-1}
-            className="sr-only focus-visible:not-sr-only"
-          >
-            {t('list_title')}
-          </h2>
-          {/* role=list: Safari drops list semantics when the bullets are removed (a11y review 2026-12-08). */}
-          <ol role="list" className="grid gap-2">
-            {board.items.map((row) => (
-              <Row key={row.member.id} row={row} />
-            ))}
-          </ol>
-          <p className="text-sm text-muted">{t('ties')}</p>
-          <MoreButton
-            next={board.nextCursor}
-            busy={busy}
-            moreError={moreError}
-            loadMore={loadMore}
-            endFocus={listHead}
-            label={t('more')}
-            track="ustaad_board_more"
-          />
-        </section>
-      )}
+        ) : board.items.length === 0 ? (
+          <div className={`${card} grid gap-3`}>
+            <p className="text-[15px] text-ink">
+              {t(filters.period === 'month' ? 'empty_month' : 'empty_all')}
+            </p>
+            <Link href={localePath('/ustaad/ask', locale)} className={`${btnPrimary} justify-self-start`}>
+              {t('action_answer')}
+            </Link>
+          </div>
+        ) : (
+          <section aria-labelledby={`${headId}-list`} className="grid gap-3">
+            <h2
+              id={`${headId}-list`}
+              ref={listHead}
+              tabIndex={-1}
+              className="sr-only focus-visible:not-sr-only"
+            >
+              {t('list_title')}
+            </h2>
+            {/* role=list: Safari drops list semantics when the bullets are removed (a11y review 2026-12-08). */}
+            <ol role="list" className="grid gap-2">
+              {board.items.map((row) => (
+                <Row key={row.member.id} row={row} />
+              ))}
+            </ol>
+            <p className="text-sm text-muted">{t('ties')}</p>
+            <MoreButton
+              next={board.nextCursor}
+              busy={busy}
+              moreError={moreError}
+              loadMore={loadMore}
+              endFocus={listHead}
+              label={t('more')}
+              track="ustaad_board_more"
+            />
+          </section>
+        )}
+      </div>
       <Link
         href={localePath('/ustaad/month', locale)}
         className={`${btnQuiet} justify-self-start`}

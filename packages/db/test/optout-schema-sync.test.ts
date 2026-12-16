@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The schema file, migration 0163 and its snapshot must say the same about `whatsapp_optouts` (a shell once mangled the CHECK
+ * The schema file, migration 0165 and its snapshot must say the same about `whatsapp_optouts` (a shell once mangled the CHECK
  * regex in the schema file while the migration, which the test database uses, stayed right: 2026-12-16 review F1).
  * `pnpm --filter @mechdost/db exec drizzle-kit generate` must report no changes.
  */
@@ -11,8 +11,8 @@ const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.met
 
 describe('whatsapp_optouts: schema, migration and snapshot agree', () => {
   const schema = read('../src/schema/whatsapp-ai.ts');
-  const sql = read('../drizzle/0163_whatsapp_optouts.sql');
-  const snapshot = JSON.parse(read('../drizzle/meta/0163_snapshot.json')) as {
+  const sql = read('../drizzle/0165_whatsapp_optouts.sql');
+  const snapshot = JSON.parse(read('../drizzle/meta/0165_snapshot.json')) as {
     tables: Record<
       string,
       { checkConstraints: Record<string, { value: string }>; columns: Record<string, unknown> }

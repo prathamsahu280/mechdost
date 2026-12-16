@@ -137,7 +137,7 @@ export function AdminWorkshopsApi() {
   );
 }
 
-function WorkshopRow({
+export function WorkshopRow({
   workshop: w,
   onEdit,
   onChanged,
@@ -460,7 +460,7 @@ const FIELD_ERROR_API: Record<string, string> = {
 };
 
 /** Add (original null) or edit a workshop with its menu. */
-function WorkshopEditor({
+export function WorkshopEditor({
   original,
   onSaved,
   onCancel,
@@ -603,7 +603,7 @@ function WorkshopEditor({
                       : form.vehicleTypes.filter((x: VehicleType) => x !== v),
                   );
                 }}
-                className="size-5 accent-[var(--color-accent-button)]"
+                className="size-6 shrink-0 accent-[var(--color-accent-button)]"
               />
               {v}
             </label>
@@ -655,7 +655,7 @@ function WorkshopEditor({
                 onChange={(e) => {
                   set('days', e.target.checked ? [...form.days, d] : form.days.filter((x) => x !== d));
                 }}
-                className="size-5 accent-[var(--color-accent-button)]"
+                className="size-6 shrink-0 accent-[var(--color-accent-button)]"
               />
               {daysLabel([d], locale)}
             </label>
@@ -720,7 +720,7 @@ function WorkshopEditor({
                       onChange={(e) => {
                         setRow(i, { active: e.target.checked });
                       }}
-                      className="size-5 accent-[var(--color-accent-button)]"
+                      className="size-6 shrink-0 accent-[var(--color-accent-button)]"
                     />
                     {t('ws_api_menuActive')}
                   </label>
@@ -732,7 +732,7 @@ function WorkshopEditor({
                         onChange={(e) => {
                           setRow(i, { homeAvailable: e.target.checked });
                         }}
-                        className="size-5 accent-[var(--color-accent-button)]"
+                        className="size-6 shrink-0 accent-[var(--color-accent-button)]"
                       />
                       {h('adminHomeServices')}
                     </label>

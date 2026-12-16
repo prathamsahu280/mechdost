@@ -2,11 +2,12 @@
 
 import { Heart } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSession } from '@/demo/session-state';
 import { track } from '@/lib/analytics';
 import { signal } from '@/lib/compare/signal';
-import { ensureWishlist, setWishlisted, useWishlistState } from '@/lib/wishlist-store';
+import { motionOn } from '@/lib/motion';
+import { ensureWishlist, STALE_SESSION, toggleWishlisted, useWishlistState } from '@/lib/wishlist-store';
 
 export interface WishlistLabels {
   /** "Save {name} to your wishlist" / "Remove {name} from your wishlist" (names include the product). */
@@ -28,6 +29,12 @@ export interface WishlistLabels {
  * the shopper to sign in and brings them back to this page. The list is read once per page load and only when someone
  * is signed in, so a signed-out visit makes no request. Results are read out by the shared live region; problems show
  * as the compare tray's notice (no layout shift on the card).
+ *
+ * Founder 2026-12-15 ("pop with ring"): a press that saves a product bounces the heart as it fills and fades out one
+ * ring; removing shows nothing, and a heart that is already saved when the page loads never animates. The heart
+ * changes at once (the store updates before the server answers and puts it back if the save is refused). Transform and
+ * opacity only (`small-touches.css`), no tick; admin switch `catalogue.wishlist_heart_animation`, none under reduced
+ * motion.
  */
 export default function WishlistHeart({
   slug,
@@ -46,6 +53,8 @@ export default function WishlistHeart({
   const signedIn = useSession() !== null;
   const { ready, slugs } = useWishlistState();
   const on = slugs.has(slug);
+  // Counts the presses that saved the product; each one remounts the heart so the pop starts again.
+  const [pops, setPops] = useState(0);
 
   useEffect(() => {
     if (signedIn) void ensureWishlist(locale);
@@ -59,13 +68,18 @@ export default function WishlistHeart({
       router.push(`${prefix}/login?next=${encodeURIComponent(here)}`);
       return;
     }
-    const next = !on;
-    const code = await setWishlisted(locale, slug, next);
+    // The store decides on or off when the press is applied (two quick presses flip on, then off) and tells the heart
+    // at once, before the server answers: the pop belongs to the press that saves.
+    const { code, on: next } = await toggleWishlisted(locale, slug, (nowOn) => {
+      if (nowOn && motionOn('wishlistHeart')) setPops((n) => n + 1);
+    });
     if (code === null) {
       track('wishlist_toggled', { slug, on: next, source });
       signal({ say: next ? labels.saved : labels.removed });
       return;
     }
+    // The account changed while this was on its way: the new person is told nothing.
+    if (code === STALE_SESSION) return;
     signal({
       ask: 'notice',
       text: code === 'WISHLIST_FULL' ? labels.full : code === 'AUTH_REQUIRED' ? labels.signIn : labels.failed,
@@ -76,7 +90,12 @@ export default function WishlistHeart({
   const label = on ? labels.remove : labels.add;
   const busy = signedIn && !ready;
   // Founder 2026-12-10: the heart only fills; no tick or check overlay.
-  const heart = <Heart aria-hidden="true" className={`size-5 ${on ? 'fill-accent text-accent' : ''}`} />;
+  const heart = (
+    <span key={pops} className={`wl-heart${pops > 0 && on ? ' wl-pop' : ''}`}>
+      <Heart aria-hidden="true" className={`size-5 ${on ? 'fill-accent text-accent' : ''}`} />
+      {pops > 0 && on ? <span aria-hidden="true" className="wl-ring" /> : null}
+    </span>
+  );
   if (source === 'page')
     return (
       <button

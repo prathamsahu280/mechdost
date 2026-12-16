@@ -26,7 +26,7 @@ describe('signed-out /ustaad answers the real 404 (SIM-B1)', () => {
   it('the layout reads the cookie and renders none of the shell for the hidden viewer', () => {
     const layout = readFileSync(new URL('../src/app/[locale]/ustaad/layout.tsx', import.meta.url), 'utf8');
     // The cookie is read first (per request, never baked in at build: audit 2026-11-29), then handed to the check.
-    expect(layout).toMatch(/const hint = \(await cookies\(\)\)\.get\(SIGNED_IN_HINT\)\?\.value;/);
+    expect(layout).toMatch(/const hint = jar\.get\(SIGNED_IN_HINT\)\?\.value;/);
     expect(layout).toMatch(/ustaadHiddenOnServer\(access, hint, DATA_MODE\)/);
     const hidden = layout.indexOf('ustaadHiddenOnServer(');
     // Founder 2026-12-01: no longer a 404 here; the children (the Home placeholder, or each page's own notFound()).

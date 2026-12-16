@@ -503,6 +503,58 @@ Redis down/slow, replayed bumps, byte budget, signed-in bypass, errors and priva
 `apps/web/test/public-fetch-cache.test.ts`, `admin-tier2.test.ts` (revalidation tags and profiles),
 `catalogue-api-source.test.ts`, `caddy-bot-rules.test.ts`.
 
+### Idle catalogue reads (2026-12-15)
+
+Evidence (founder, Supabase `pg_stat_statements` since the project began on 8 Dec): about 27,000 catalogue list queries
+("with ranked as ...") returned about 787,000 rows, the largest real data reader, and the API logged a steady ~240
+`GET /v1/catalogue/products` an hour day and night with very few visitors (a 48-product answer is ~55 KB).
+
+**Cause (from the code; production logs were not read):** (1) Docker's web health check fetched `/` every 5 s (the
+compose override), so the home page's 60 s cache expired and rebuilt once a minute for ever; (2) the outage watchdog
+(every 2 min) probes `/`, `/hi` and `/shop` the same way; (3) every catalogue fetch had `revalidate: 60`. The home page's
+"Browse our product range" reads a pool of 96 products (two pages of 48) per language, so each rebuild refetched both
+pages: `/` 2 a minute, `/hi` 2 per 2 min, `/shop` 1 per 2 min is about 210 to 240 an hour, matching the API log. About
+half of those missed the API's 120 s cache, giving the ~160 queries an hour in `pg_stat_statements`.
+
+**Cut at the source:** the web container health check calls `/api/health` (renders nothing, calls nothing; the database is
+proven by the API's `/ready`, `select 1` cached 5 s, unchanged); `CATALOGUE_REVALIDATE_S = 600` for catalogue lists, one
+product and "did you mean" (categories, segments, recommendations stay 300). The Docker health check no longer proves a page renders; `release.sh` still requests `/` from Caddy's network before every switch (a page that 500s aborts the release) and the watchdog probes `/`, `/hi`, `/shop`. The home page itself still rebuilds each
+minute (the product mix rotates per minute, from the cached pool, with no API call).
+
+**Why 10 minutes is safe.** Every API write that changes what these show clears the `catalogue` tag in the API cache and
+the website (`WRITE_RULES`, guarded by `test/public-cache-rules.test.ts`, which fails on any mutating route without a
+rule): admin price (`/admin/prices`), shop price approval (`/admin/price-requests`), listing on/off and stock
+(`/v1/shop`, `/v1/shops/:id/inventory`), admin block (`/admin/catalogue`, `/admin/shops`), product edit and photos
+(`/admin/catalogue`), sell-on-order and other settings (`/admin/settings`, all tags), coupons, shop paused or suspended
+(`/admin/shops`), orders and payments (stock). The worker clears the tag for what nobody asks for: stock holds and unpaid
+orders, pauses with an end date, pending shops going live, and (new) **a shop's busy time ending** (`busyEndedBetween`,
+every 60 s, no write happens when it ends). The catalogue importers and the `db:*` scripts write outside the API: run
+`pnpm ops:purge-cache` after them (the importers print a reminder), otherwise the change shows within ~10 minutes.
+Follow-ups (2026-12-16): the website refresh (`revalidate.ts`) checks the answer and retries twice in the background (2 s, 10 s) without holding the admin's request; the busy sweep reads the database's `now()` and its first look reaches 5 minutes back; a 503 BUSY from the list API is retried once in `api-source.ts` after its `Retry-After`, only inside the page's 3 s limit; remembered Mechanic Network lists belong to the signed-in account (`bindSocialOwner`) and are cleared at sign-out. A per-IP cap on heavy reads is a documented follow-up (the global cap of 4 already protects the pool). Gaps left on purpose: admin vehicle edits (`/admin/vehicles`, rule NONE) and a revalidate call that fails (best effort,
+3 s) show within 10 minutes; while two web slots run during a release only one hears the call.
+
+**A shown price is never what is charged.** Cart and checkout quote from the database (never the cache), and placing the
+order requires `expectedTotalPaise` to equal the re-priced total, else 409 `PRICE_CHANGED` (`packages/db/src/repo/checkout.ts`,
+test `checkout.test.ts`). A stale card can only cause a "the total changed" step, never a wrong charge.
+
+**Expected effect** (arithmetic): list calls from web to API ~240/h become about 2 pages x 2 languages + 1 shop list per
+10 min = 30/h (sitemap adds up to ~10/h at most hourly), so ~5,760/day become ~720 to 960/day. Database queries ~160/h
+(3,860/day) become ~30 to 40/h (720 to 960/day). At ~1.15 KB a row (55 KB / 48) and ~29 rows a query the list reader was about
+130 MB/day; it becomes about 25 to 30 MB/day. **Check a day after release:** `pg_stat_statements` delta of the "with ranked
+as" statements over 24 h (expect < 1,000 calls), API log `GET /v1/catalogue/products` count per hour (expect ~30), and
+Supabase Reports > egress. A rise points at a new automatic caller; look at what hits `/` or `/shop` without a visitor.
+
+### Burst of list reads, 2026-12-15 (slow API 17:05 to 17:37 IST)
+
+Evidence (coordinator): the server was 93 % idle and Postgres logged no errors, yet p95 reached 9 s with one 504 and one `/ready` 503. The API log showed bursts of ~20 `GET /v1/catalogue/products` within a second, each 2 to 4 s; list queries average 100 to 190 ms of database time (max 21 s) and the API pool has 10 connections, so the burst held every connection and `/ready` and every other read waited. On live, one visit to /shop plus six scrolls made 87 `_rsc` requests, nearly all viewport prefetches (24 product pages, each category link; filter, brand, sort and paging links multiply it).
+
+- **Why single flight did not help:** the public cache shares one run per _identical_ key (`PublicCache.serve`, key = policy + path + normalised query). The burst was ~20 _different_ requests (filters, sort, cursor), so each ran its own query.
+- **Web (`lib/intent-link.ts`, `components/site/intent-prefetch.tsx`):** every site link (`LocalLink`, header, footer, mobile tab bar, home tiles, compare tray, recommendations) has `prefetch={false}` and `data-prefetch="intent"`; one global listener prefetches a link once when the pointer arrives, a finger touches or the keyboard focuses it (not with data saver). Clicks still feel instant. The shop's category chips, sort and "Show more" are plain links with handlers and never prefetched. Same visit (`prefetch-count.shots.ts`, local build with the audit mock, whose /shop shows ~12 cards, so far fewer than live's 87): **before 24 at 390 and 75 at 1440, after 7 at both** (login, cart, privacy: the account, cart and consent links, not yet on intent).
+- **API (`concurrency-limit.ts`):** at most 4 heavy list reads at once per process (`HEAVY_READS_MAX`, pool 10), the rest wait in order up to 8 s (`HEAVY_READS_MAX_WAIT_MS`, under the 10 s request deadline) and then get 503 `BUSY` with `Retry-After: 2`; the work of a waiter that gave up never starts. Applied to `GET /v1/catalogue/products`. Pool settings unchanged.
+- **`/ready`:** still one `select 1` through the request pool, 2 s, cached 5 s. When heavy reads are running or waiting in this process a first timeout gets one more try (`busy` in `createDbHealth`), so a ping stuck behind our own queued work is not an outage; with nothing heavy in flight a timeout counts at once, and a real outage (nothing answers) fails both tries, 2 s later at most. With the limit the pool can no longer be filled by lists, so this is the second line.
+- **Tests:** `apps/api/test/heavy-reads.test.ts` (limiter order, peak, give-up, a 10-connection fake pool: without a limit 30 parallel queries make a simple read wait over 100 ms, with it the read and the health ping answer under 50 ms; the real route with 30 different requests keeps the peak at or under 4 and a simple read and `/ready` answer), `apps/web/test/intent-prefetch.test.ts`, `prefetch-count.shots.ts`.
+- **The list query itself (proposal only, not run):** the production database was not reachable through the Supabase tool at the time, so no EXPLAIN ANALYZE was run. Reading `listCatalogue` (`packages/db/src/repo/catalogue.ts`): the `ranked` CTE computes, for every visible product (about 1,200), the offer lateral plus three correlated subqueries on `product_variants` (`mrp_from`, `mrp_varies`, `size_count`) before the sort and the `limit`; the first page also runs the segment facet count over the same filters. Cheaper plan without a migration: move the three variant subqueries out of `ranked` into the final select after `pg` (they feed only the 49 returned rows, not the sort or filters). Likely index check for a human: `product_variants (product_id) where status = 'active'`. Run `explain (analyze, buffers)` on the `mixed` default (home pool and /shop landing) and a `q` search first.
+
 ## JS budget, 2026-12-10 (checkout)
 
 The combined release of 2026-12-09 put `/checkout` at 182.4 KB gz (CI, demo build). Fix, same behaviour: the submit path

@@ -257,7 +257,7 @@ function CoverageForm({ code, onCancel }: { code: string; onCancel: () => void }
                 name="pincode"
                 value={p}
                 defaultChecked
-                className="size-5 accent-[var(--color-accent-button)]"
+                className="size-6 shrink-0 accent-[var(--color-accent-button)]"
               />
               {p}
             </label>

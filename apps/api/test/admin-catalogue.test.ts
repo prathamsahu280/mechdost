@@ -86,6 +86,34 @@ describe('admin catalogue API', () => {
     expect(list.items.map((i) => i.slug)).not.toContain(SLUG);
   });
 
+  it('lists a pack, the lowest MRP and the cover photo per product and filters by category and missing photo (2026-12-14)', async () => {
+    const manager = await staff('09', 'catalogue_manager');
+    const marketing = await staff('10', 'marketing');
+    const get = async (qs: string, who = manager) =>
+      ctx.app.request(`/v1/admin/catalogue/products?${qs}`, { headers: who });
+    const all = (await (await get('')).json()) as {
+      items: {
+        slug: string;
+        category: string;
+        sku: string | null;
+        mrpFromPaise: number | null;
+        photo: unknown;
+      }[];
+    };
+    const row = all.items.find((i) => i.slug === SLUG);
+    expect(row).toBeDefined();
+    expect(row?.sku).toEqual(expect.any(String));
+    expect(row).toHaveProperty('mrpFromPaise');
+    expect(row).toHaveProperty('photo');
+    const cat = row?.category ?? '';
+    const only = (await (await get(`category=${cat}`)).json()) as { items: { category: string }[] };
+    expect(only.items.length).toBeGreaterThan(0);
+    expect(only.items.every((i) => i.category === cat)).toBe(true);
+    expect((await get('category=Not_A_Slug')).status).toBe(400);
+    expect((await get('missingPhoto=true')).status).toBe(200);
+    expect((await get('', marketing)).status).toBe(403);
+  });
+
   it('sets the vehicle types a product is for; the public catalogue filters on them (decision 2026-11-12)', async () => {
     const manager = await staff('05', 'catalogue_manager');
     const marketing = await staff('06', 'marketing');

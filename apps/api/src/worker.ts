@@ -42,7 +42,7 @@ import {
   expireDueCoins,
   notifyServedWaitlist,
   recomputeCopurchase,
-  recordDailyPrices,
+  recordDailyPricesIfChanged,
   buildUstaadZoneCounts,
   expireUstaadJobs,
   releaseUstaadWhatsAppHolds,
@@ -63,6 +63,7 @@ import {
   queueOrderSlaAlerts,
   queueQuoteExpiringEmails,
   readForwardableEvents,
+  busyEndedSince,
   resumeEndedPauses,
   sweepPendingShops,
   withStatementTimeout,
@@ -477,6 +478,31 @@ const pauseTimer = setInterval(() => {
 }, 60_000);
 pauseTimer.unref();
 
+// A shop's "busy for N hours" ends by itself (no write when it does), and a cached catalogue list still hides its offers:
+// every 60 s ask which busy times ran out since the last look and clear the catalogue cache (spec 16 "Database egress",
+// 2026-12-15: cached answers are now kept for minutes). The window is on the database's clock and the first look reaches 5 minutes back, so a restart misses none.
+let lastBusyLook: Date | null = null;
+let lookingAtBusy = false;
+const busyTimer = setInterval(() => {
+  if (lookingAtBusy) return;
+  lookingAtBusy = true;
+  void boundedShared('busy_ended', (pool) => busyEndedSince(pool, lastBusyLook))
+    .then(({ count, at }) => {
+      lastBusyLook = at;
+      if (count > 0) {
+        log('info', 'busy_ended', { count });
+        void invalidatePublic(['catalogue']); // the shop's offers are back on sale
+      }
+    })
+    .catch((err: unknown) => {
+      log('error', 'busy_ended_check_failed', safeError(err));
+    })
+    .finally(() => {
+      lookingAtBusy = false;
+    });
+}, 60_000);
+busyTimer.unref();
+
 // Pending shops are checked against the go-live gates every hour (audit 2026-12-10, B-H1), so a shop released by
 // something no event covers (agreement switched off, a PIN activated) does not wait forever.
 let sweepingPending = false;
@@ -865,12 +891,14 @@ const copurchaseTimer = setInterval(() => {
 }, 3_600_000);
 copurchaseTimer.unref();
 // Daily price history (decision 2026-11-26 "Your savings"; Consumer Protection E-Commerce amendment from 1 Jan 2027):
-// each live pack's printed MRP and lowest customer price per city, once per IST day. Checked hourly and at start; the
-// insert is ON CONFLICT DO NOTHING, so a repeat (or a second worker) writes nothing and the day's first reading stays.
+// each live pack's printed MRP and the LOWEST customer price seen that IST day (a later run may lower it, never raise
+// it; migration 0164). Checked hourly and at start, and skipped when no price input changed since the last run of the day
+// (`recordDailyPricesIfChanged`); a second worker only repeats work, never writes a higher price.
+const priceRunState: { fingerprint: string | null } = { fingerprint: null };
 const recordPricesNow = () => {
   const day = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
-  void recordDailyPrices(db, day)
-    .then((rows) => {
+  void recordDailyPricesIfChanged(db, day, priceRunState)
+    .then(({ rows }) => {
       if (rows > 0) log('info', 'price_history_recorded', { day, rows });
     })
     .catch((err: unknown) => {

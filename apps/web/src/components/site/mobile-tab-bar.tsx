@@ -36,6 +36,8 @@ export function MobileTabBar({ label, items }: { label: string; items: readonly 
           return (
             <li key={item.key} className={item.className}>
               <Link
+                prefetch={false}
+                data-prefetch="intent"
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 data-track={`tab_${item.key}`}

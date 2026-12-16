@@ -5,6 +5,8 @@
  * once.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { clickSignOut } from './helpers/sign-out';
+import { routeTo } from './helpers/route-order';
 
 const PANDRI = { label: 'Pandri, Raipur, Chhattisgarh, 492004, India', lat: 21.2514, lng: 81.6467 };
 const RESULT = [PANDRI];
@@ -126,6 +128,8 @@ test.describe('admin invites a seller', () => {
   test('the invite is listed with its link, opens the invited form, and can be revoked', async ({ page }) => {
     await offline(page);
     await signInAdmin(page, '/admin/partners');
+    // Each part of Partners opens from the section's own bar (spec 08 Admin shell).
+    await page.getByRole('button', { name: 'Invite a seller' }).click();
     const card = page.getByRole('region', { name: 'Invite a seller' });
     await card.getByLabel('Name').fill('Meena Sahu');
     await card.getByLabel('Email').fill('meena@example.com');
@@ -141,6 +145,8 @@ test.describe('admin invites a seller', () => {
     await expect(page.getByLabel('Your name')).toHaveValue('Meena Sahu');
 
     await page.goto('/admin/partners');
+    // Each part of Partners opens from the section's own bar (spec 08 Admin shell).
+    await page.getByRole('button', { name: 'Invite a seller' }).click();
     await card
       .getByRole('listitem')
       .filter({ hasText: 'Meena Sahu' })
@@ -187,6 +193,8 @@ test.describe('price approval queue', () => {
       );
     });
     await signInAdmin(page, '/admin/partners');
+    // Each part of Partners opens from the section's own bar (spec 08 Admin shell).
+    await page.getByRole('button', { name: 'Price requests' }).click();
     const queue = page.getByRole('region', { name: 'Price requests' });
     const castrol = queue.getByRole('listitem').filter({ hasText: 'Activ 4T 20W40 900 ml' });
     await expect(castrol).toContainText('Sharma Auto Parts');
@@ -231,12 +239,13 @@ test.describe('shop prices', () => {
     await shell.getByRole('button', { name: 'Send for approval' }).click();
     await expect(shell).toContainText('Waiting for approval: ₹3,100');
 
-    await page.locator('[data-track="header_account"]').click();
-    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await clickSignOut(page);
     // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
     await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
     await page.waitForLoadState();
     await signInAdmin(page, '/admin/partners');
+    // Each part of Partners opens from the section's own bar (spec 08 Admin shell).
+    await page.getByRole('button', { name: 'Price requests' }).click();
     const queue = page.getByRole('region', { name: 'Price requests' });
     await queue
       .getByRole('listitem')
@@ -248,8 +257,7 @@ test.describe('shop prices', () => {
     await shellRequest.getByRole('button', { name: 'Reject' }).click();
     await expect(queue.getByText('No price changes are waiting.')).toBeVisible();
 
-    await page.locator('[data-track="header_account"]').click();
-    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await clickSignOut(page);
     // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
     await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
     await page.waitForLoadState();
@@ -263,7 +271,11 @@ test.describe('seller agreement', () => {
   test('the admin publishes the agreement and the shop accepts the current version', async ({ page }) => {
     await offline(page);
     await signInAdmin(page, '/admin/partners');
+    // Each part of Partners opens from the section's own bar (spec 08 Admin shell).
+    await page.getByRole('button', { name: 'Seller agreement' }).click();
     const admin = page.getByRole('region', { name: 'Seller agreement' });
+    // Long explanations are folded in calm mode (founder 2026-12-10); Details brings them back.
+    await page.getByRole('button', { name: 'Details' }).click();
     await expect(admin.getByText('No agreement published yet.', { exact: false })).toBeVisible();
     await admin
       .getByLabel('Agreement text (English)')
@@ -274,8 +286,7 @@ test.describe('seller agreement', () => {
     await admin.getByRole('button', { name: 'Publish this version' }).click();
     await expect(admin.getByText('Version 1 is current.')).toBeVisible();
 
-    await page.locator('[data-track="header_account"]').click();
-    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await clickSignOut(page);
     // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
     await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
     await page.waitForLoadState();
@@ -402,14 +413,9 @@ test.describe('approved seller reaches their shop', () => {
     const order = new URL(page.url()).pathname.split('/').at(-1) ?? '';
 
     await signInAdmin(page, '/admin/orders');
-    await page
-      .locator('article')
-      .filter({ hasText: order })
-      .getByRole('button', { name: 'Route to Verma Lubricants' })
-      .click();
+    await routeTo(page.locator('article').filter({ hasText: order }), 'Verma Lubricants');
     await page.goto('/admin');
-    await page.locator('[data-track="header_account"]').click();
-    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await clickSignOut(page);
     // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
     await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
     await page.waitForLoadState();
@@ -431,8 +437,7 @@ test.describe('approved seller reaches their shop', () => {
     await expect(page.locator('article').filter({ hasText: order })).toBeVisible();
 
     // Signing in again later keeps the shop (claimed once, not re-linked or lost).
-    await page.locator('[data-track="header_account"]').click();
-    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await clickSignOut(page);
     // Sign-out ends with a fresh load of the home page (bug 2026-11-23): wait for it before the next step.
     await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
     await page.waitForLoadState();

@@ -188,6 +188,8 @@ export function CompareTray({
           className="pointer-events-auto flex max-w-[calc(100vw-6rem)] items-center gap-1 rounded-pill border border-line-card bg-surface p-1 shadow-dialog nav:max-w-full"
         >
           <NextLink
+            prefetch={false}
+            data-prefetch="intent"
             ref={link}
             href={prefix + compareHref(list.slugs)}
             data-track="compare_tray_open"

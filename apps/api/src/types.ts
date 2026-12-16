@@ -37,6 +37,7 @@ import type { FeedSnapshotStore } from './ustaad/feed/snapshot';
 import type { PreviewDeps } from './ustaad/link-preview';
 import type { OEmbedDeps } from './ustaad/video-oembed';
 import type { MediaHost } from './ustaad/media/host';
+import type { Limiter } from './concurrency-limit';
 import type { ImageSafetyClassifier } from './ustaad/safety/classifier';
 import type { UsageSources } from './usage/check';
 
@@ -50,6 +51,8 @@ export interface AppDeps {
   signInThrottle: SignInThrottle;
   /** Startup self-test of the sign-in wait script on the real Redis; `/ready` is 503 until it is `ok` (absent = none). */
   signInThrottleSelfTest?: () => 'pending' | 'ok' | 'failed';
+  /** Limit on heavy list reads running at once (concurrency-limit.ts); absent = one built where it is used. */
+  heavyReads?: Limiter;
   /** Deep database check through the request pool (ops/db-health.ts); without it /ready pings directly. */
   dbHealth?: DbHealth;
   /** Customer assistant model (spec 18); null unless ASSISTANT_ENABLED=true and the key is set → 503, the web falls back. */

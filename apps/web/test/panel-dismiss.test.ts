@@ -154,6 +154,14 @@ describe('the review forms', () => {
  * list below with the reason it is already closeable (a dialog primitive, or a toggle that is its own close).
  */
 const EXEMPT: Record<string, string> = {
+  'components/portal/admin-catalogue-list.tsx':
+    'the row opens the shared SidePanel (native modal <dialog>: Escape, its X, the backdrop; focus returns to the opener)',
+  'components/portal/admin-coins-api.tsx':
+    'the row opens the shared SidePanel (native modal <dialog>: Escape, its X, the backdrop; focus returns to the opener)',
+  'components/portal/admin-customer-view-api.tsx':
+    'the row opens the shared SidePanel (native modal <dialog>: Escape, its X, the backdrop; focus returns to the opener)',
+  'components/portal/admin-partners-list.tsx':
+    'the row opens the shared SidePanel (native modal <dialog>: Escape, its X, the backdrop; focus returns to the opener)',
   'components/site/consent-banner.tsx': 'banner with own Escape handler and a dismiss button',
   'components/site/search-trigger.tsx':
     'header search palette: modal dialog with a close button, Escape, a tap on the dimmed page and focus return (header-search.tsx)',
@@ -177,6 +185,8 @@ const EXEMPT: Record<string, string> = {
     'the open state drives the area-name combobox listbox (WAI-ARIA combobox: Escape and leaving the field close it, focus never leaves the input)',
   'components/vehicles/vehicle-picker.tsx':
     'setOpen drives the combobox listbox (WAI-ARIA combobox: Escape and leaving the field close it, focus never leaves the input); "Other" swaps the field, with a "Choose from the list instead" button back',
+  'components/catalogue/price-history-link.tsx':
+    'opens the lazy price-history panel (catalogue/price-history-panel.tsx): a native modal <dialog> with a Close button, Escape, a tap outside and focus return to the link',
   'components/account/account-payments.tsx':
     'opens the lazy CodRequestPanel (commerce/cod-request-panel.tsx), whose Close button carries data-panel-cancel="cod-request"; the opener here carries data-disclosure-trigger',
 };

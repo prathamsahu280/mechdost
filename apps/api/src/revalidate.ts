@@ -21,21 +21,36 @@ export function createRevalidator(
   config: { webBaseUrl: string; webInternalUrl?: string | null; revalidateSecret: string | null },
   fetchImpl: typeof fetch = fetch,
 ): Revalidator {
-  return async (tags) => {
-    if (!config.revalidateSecret) return;
+  const attempt = async (tags: readonly WebTag[]): Promise<boolean> => {
     try {
       // The private address when there is one (compose `web-internal`): the secret header then never passes Caddy.
-      await fetchImpl(new URL('/api/revalidate', config.webInternalUrl ?? config.webBaseUrl), {
+      const res = await fetchImpl(new URL('/api/revalidate', config.webInternalUrl ?? config.webBaseUrl), {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-revalidate-secret': config.revalidateSecret },
+        headers: { 'content-type': 'application/json', 'x-revalidate-secret': config.revalidateSecret ?? '' },
         body: JSON.stringify({ tags }),
         signal: AbortSignal.timeout(3000),
       });
+      return res.ok;
     } catch {
-      // The 60-second cache window is the fallback.
+      return false;
     }
   };
+  return async (tags) => {
+    if (!config.revalidateSecret) return;
+    if (await attempt(tags)) return;
+    // Two more tries, 2 s and 10 s later, without holding the caller (a blip must not leave an old price for 10 minutes).
+    void (async () => {
+      for (const wait of RETRY_DELAYS_MS) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, wait).unref();
+        });
+        if (await attempt(tags)) return;
+      }
+    })();
+  };
 }
+
+const RETRY_DELAYS_MS = [2_000, 10_000] as const;
 
 /** Revalidate through the injected revalidator (tests) or the configured one. */
 export async function revalidateWeb(deps: AppDeps, tags: readonly WebTag[]): Promise<void> {

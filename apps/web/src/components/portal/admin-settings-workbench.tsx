@@ -2,7 +2,7 @@
 
 import { Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { useHashId } from '@/lib/admin-hash-target';
 import { track } from '@/lib/analytics';
@@ -13,7 +13,9 @@ import {
   type SettingsCategory,
   type SettingsCategoryId,
 } from '@/lib/admin-settings-registry';
+import { SettingsCards } from './admin-ia/settings-cards';
 import { PortalNavLink } from './portal-nav-link';
+import { SETTINGS_AREAS } from './admin-ia/trees';
 import { portalPrimary, portalQuiet } from './portal-styles';
 import { StatusBadge, adminCard } from './admin-ui';
 
@@ -97,6 +99,12 @@ export interface WorkbenchProps {
 
 type Via = 'list' | 'select' | 'search';
 
+/** True when `id` is the first shown category of its settings area (admin IA proposal: area headings). */
+function firstInArea(id: string, shown: readonly { id: string }[]): boolean {
+  const area = SETTINGS_AREAS.find((a) => a.categories.includes(id));
+  return area?.categories.find((c) => shown.some((v) => v.id === c)) === id;
+}
+
 export function SettingsWorkbench(props: WorkbenchProps) {
   const { items, panels, onChange, onSave, onDiscard, busy, status, focusRequest } = props;
   const t = useTranslations('adminSettings');
@@ -104,6 +112,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
   const locale = useLocale();
   const prefix = locale === 'hi' ? '/hi' : '';
   const baseId = useId();
+  const shell = useTranslations('adminShell');
 
   const visible = useMemo(
     () =>
@@ -243,7 +252,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
   return (
     <section aria-labelledby={`${baseId}-title`} className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="sr-only">
           <h2 id={`${baseId}-title`} className="font-heading text-xl font-extrabold text-ink">
             {props.title}
           </h2>
@@ -253,7 +262,7 @@ export function SettingsWorkbench(props: WorkbenchProps) {
       </div>
       {props.toolbar}
 
-      <div className="grid gap-4 min-[1200px]:grid-cols-[230px_minmax(0,1fr)] min-[1200px]:items-start">
+      <div className="grid gap-4">
         <div className="min-w-0 space-y-3">
           <div>
             <label htmlFor={`${baseId}-search`} className="sr-only">
@@ -302,40 +311,52 @@ export function SettingsWorkbench(props: WorkbenchProps) {
             </select>
           </div>
 
-          <nav aria-label={t('nav_label')} className="hidden tab:block">
-            <ul className="no-scrollbar flex gap-2 overflow-x-auto pb-1 min-[1200px]:flex-col min-[1200px]:gap-1 min-[1200px]:overflow-visible min-[1200px]:pb-0">
+          <nav aria-label={t('nav_label')} className="hidden max-w-full min-w-0 tab:block">
+            <ul className="no-scrollbar relative flex gap-2 overflow-x-auto pb-1 min-[1200px]:flex-wrap min-[1200px]:overflow-visible">
               {visible.map((c) => (
-                <li key={c.id} className="shrink-0">
-                  <button
-                    type="button"
-                    aria-current={!searching && c.id === active ? 'true' : undefined}
-                    onClick={() => {
-                      pick(c.id, 'list');
-                    }}
-                    className={`press flex min-h-11 w-full items-center gap-2 rounded-button px-5 text-left text-sm font-bold whitespace-nowrap min-[1200px]:whitespace-normal focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus min-[1200px]:rounded-button ${
-                      !searching && c.id === active
-                        ? 'bg-accent-soft text-accent-soft-text'
-                        : searching && hits(c.id) === 0
-                          ? 'text-muted hover:bg-pill'
-                          : 'text-ink hover:bg-pill'
-                    }`}
-                  >
-                    <c.icon aria-hidden="true" className="size-5 shrink-0" />
-                    <span className="min-w-0 flex-1">{t(`cat_${c.id}`)}</span>
-                    {searching && hits(c.id) > 0 ? (
-                      <StatusBadge tone="neutral">{hits(c.id)}</StatusBadge>
-                    ) : null}
-                    {dirtyIn(c.id) > 0 ? (
-                      <span
-                        className="rounded-pill bg-warning-bg px-2 text-xs text-warning"
-                        title={t('bar_dirty', { count: dirtyIn(c.id) })}
-                      >
-                        <span className="sr-only">{t('bar_dirty', { count: dirtyIn(c.id) })}</span>
-                        <span aria-hidden="true">{dirtyIn(c.id)}</span>
-                      </span>
-                    ) : null}
-                  </button>
-                </li>
+                <Fragment key={c.id}>
+                  {firstInArea(c.id, visible) ? (
+                    <li
+                      aria-hidden="true"
+                      className="hidden self-center px-1 text-xs font-bold text-muted min-[1200px]:block"
+                    >
+                      {shell(
+                        `area_${SETTINGS_AREAS.find((x) => x.categories.includes(c.id))?.id ?? 'platform'}`,
+                      )}
+                    </li>
+                  ) : null}
+                  <li className="shrink-0">
+                    <button
+                      type="button"
+                      aria-current={!searching && c.id === active ? 'true' : undefined}
+                      onClick={() => {
+                        pick(c.id, 'list');
+                      }}
+                      className={`press flex min-h-11 w-full items-center gap-2 rounded-button px-5 text-left text-sm font-bold whitespace-nowrap min-[1200px]:whitespace-normal focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus min-[1200px]:rounded-button ${
+                        !searching && c.id === active
+                          ? 'bg-accent-soft text-accent-soft-text'
+                          : searching && hits(c.id) === 0
+                            ? 'text-muted hover:bg-pill'
+                            : 'text-ink hover:bg-pill'
+                      }`}
+                    >
+                      <c.icon aria-hidden="true" className="size-5 shrink-0" />
+                      <span className="min-w-0 flex-1">{t(`cat_${c.id}`)}</span>
+                      {searching && hits(c.id) > 0 ? (
+                        <StatusBadge tone="neutral">{hits(c.id)}</StatusBadge>
+                      ) : null}
+                      {dirtyIn(c.id) > 0 ? (
+                        <span
+                          className="rounded-pill bg-warning-bg px-2 text-xs text-warning"
+                          title={t('bar_dirty', { count: dirtyIn(c.id) })}
+                        >
+                          <span className="sr-only">{t('bar_dirty', { count: dirtyIn(c.id) })}</span>
+                          <span aria-hidden="true">{dirtyIn(c.id)}</span>
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                </Fragment>
               ))}
             </ul>
           </nav>
@@ -503,11 +524,10 @@ function Rows({
               </h3>
             ) : null}
             {own.length > 0 ? (
-              <ul className={`${adminCard} divide-y divide-line !py-1`}>
-                {own.map((item) => (
-                  <Row key={item.id} item={item} onChange={onChange} baseId={baseId} />
-                ))}
-              </ul>
+              <SettingsCards
+                items={own}
+                renderRow={(item) => <Row key={item.id} item={item} onChange={onChange} baseId={baseId} />}
+              />
             ) : null}
             {panels
               .filter((x) => x.category === c.id)
@@ -592,7 +612,10 @@ function Row({
             className="min-h-11 w-full scroll-mb-32 rounded-input border border-input-border bg-surface px-3 tabular-nums text-[15px] font-bold text-ink aria-[invalid=true]:border-error tab:w-72"
           />
         ) : (
-          <div className="flex min-h-11 w-fit items-center gap-2 rounded-input border border-input-border bg-surface px-3 has-[[aria-invalid=true]]:border-error">
+          <div
+            data-focus-host
+            className="flex min-h-11 w-fit items-center gap-2 rounded-input border border-input-border bg-surface px-3 has-[[aria-invalid=true]]:border-error has-[input:focus-visible]:border-[var(--color-focus-field)]"
+          >
             {item.prefix ? (
               <span aria-hidden="true" className="text-sm font-bold text-muted">
                 {item.prefix}

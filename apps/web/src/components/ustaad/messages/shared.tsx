@@ -3,9 +3,21 @@
 import { BadgeCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { localePath } from '@/lib/locale-path';
 import type { ApiResult } from '@/lib/orders-api';
+import { holdFeedHeight } from '@/lib/ustaad/home-tab';
+import { initialSocial, rememberSocial } from '@/lib/ustaad/social-cache';
 import { socialClient, type MemberCard, type Page, type SocialClient } from '@/lib/ustaad/messages-api';
 import { btnQuiet, type Loaded } from '../common';
 import { PehchaanTag } from '../common/pehchaan-tag';
@@ -19,10 +31,22 @@ import { dmErrorKey, initials } from './view';
  * `ustaad.labels`.
  */
 
-/** Runs `fn` with the social client on mount and whenever `key` changes. */
+/**
+ * A screen that swaps one list for another (My network's tabs) says when the new one has something to show, so the old
+ * one can stay on screen until then (no skeleton in between). Lists outside such a screen need no provider.
+ */
+const ReadyContext = createContext<(() => void) | null>(null);
+export const ListReadyProvider = ReadyContext.Provider;
+
+/**
+ * Runs `fn` with the social client on mount and whenever `key` changes. `keep`: start from the last answer this key
+ * saw (module memory, cleared by sign-out and by any write that changes lists) and refresh quietly, so coming back to a
+ * list shows it at once.
+ */
 export function useSocial<T>(
   fn: (c: SocialClient) => Promise<ApiResult<T>>,
   key: string,
+  opts: { keep?: boolean } = {},
 ): {
   loaded: Loaded<T>;
   reload: () => void;
@@ -31,39 +55,53 @@ export function useSocial<T>(
   sample: boolean;
 } {
   const locale = useLocale();
+  const keep = opts.keep === true;
   // The answer remembers which key it belongs to: right after the key changes (a new search), the old answer is not
   // shown or counted as the new one (it reads as loading until the new answer lands).
-  const [result, setResult] = useState<{ key: string; loaded: Loaded<T> }>({
+  const [result, setResult] = useState<{ key: string; loaded: Loaded<T> }>(() => ({
     key,
-    loaded: { state: 'loading' },
-  });
+    // What this same hook stored for this key has this hook's type.
+    loaded: keep ? (initialSocial(locale, key) as Loaded<T>) : { state: 'loading' },
+  }));
   const [sample, setSample] = useState(false);
   const [tick, setTick] = useState(0);
-  const silent = useRef(false);
+  const remembered = keep ? (initialSocial(locale, key) as Loaded<T>) : null;
+  const silent = useRef(remembered?.state === 'ok');
   const run = useRef(fn);
   run.current = fn;
   useEffect(() => {
     let live = true;
-    if (!silent.current) setResult({ key, loaded: { state: 'loading' } });
+    const cached = keep && initialSocial(locale, key).state === 'ok';
+    const quiet = silent.current || cached;
+    if (!quiet) setResult({ key, loaded: { state: 'loading' } });
     silent.current = false;
     socialClient(locale)
       .then(async (c) => {
         const r = await run.current(c);
         if (!live) return;
         setSample(c.sample);
+        if (r.ok && keep) rememberSocial(locale, key, r.data);
+        // A quiet refresh that fails leaves what is on screen (a remembered answer) alone.
+        if (!r.ok && cached) return;
         setResult({
           key,
           loaded: r.ok ? { state: 'ok', data: r.data } : { state: 'error', status: r.status, code: r.code },
         });
       })
       .catch(() => {
-        if (live) setResult({ key, loaded: { state: 'error', status: 0, code: 'NETWORK' } });
+        if (live && !cached) setResult({ key, loaded: { state: 'error', status: 0, code: 'NETWORK' } });
       });
     return () => {
       live = false;
     };
-  }, [locale, key, tick]);
-  const loaded: Loaded<T> = result.key === key ? result.loaded : { state: 'loading' };
+  }, [locale, key, tick, keep]);
+  const loaded: Loaded<T> =
+    result.key === key ? result.loaded : remembered?.state === 'ok' ? remembered : { state: 'loading' };
+  const ready = useContext(ReadyContext);
+  const settled = loaded.state !== 'loading';
+  useEffect(() => {
+    if (settled) ready?.();
+  }, [settled, ready]);
   const reload = useCallback(() => {
     setTick((n) => n + 1);
   }, []);
@@ -78,9 +116,10 @@ export function useSocial<T>(
 export function usePaged<T>(
   fn: (c: SocialClient, cursor: string | null) => Promise<ApiResult<Page<T>>>,
   key: string,
+  opts: { keep?: boolean } = {},
 ) {
   const locale = useLocale();
-  const first = useSocial((c) => fn(c, null), key);
+  const first = useSocial((c) => fn(c, null), key, opts);
   const [more, setMore] = useState<{ key: string; items: T[]; next: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
@@ -295,7 +334,20 @@ export function MoreButton({
   );
 }
 
-/** Tabs as links (the address keeps the tab, Back works); the current one is marked for screen readers. */
+function softPick(e: MouseEvent<HTMLAnchorElement>, href: string, current: boolean): void {
+  // A modified click or a middle click is the browser's own (open in a new tab).
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  if (current) return;
+  holdFeedHeight();
+  window.history.pushState(null, '', href);
+}
+
+/**
+ * Tabs as links (the address keeps the tab, Back works); the current one is marked for screen readers. `soft`: a plain
+ * click pushes the address instead of asking the server for the page again (the screen reads the tab from the address
+ * with `useSearchParams`), so only the list below changes; the page keeps the height the reader's scroll position needs.
+ */
 export function TabLinks<K extends string>({
   label,
   tabs,
@@ -304,6 +356,7 @@ export function TabLinks<K extends string>({
   textFor,
   dotFor,
   track,
+  soft = false,
 }: {
   label: string;
   tabs: readonly K[];
@@ -312,6 +365,7 @@ export function TabLinks<K extends string>({
   textFor: (k: K) => string;
   dotFor?: (k: K) => string | null;
   track: string;
+  soft?: boolean;
 }) {
   return (
     <nav
@@ -327,6 +381,13 @@ export function TabLinks<K extends string>({
                 href={hrefFor(k)}
                 aria-current={k === current ? 'page' : undefined}
                 scroll={false}
+                onClick={
+                  soft
+                    ? (e) => {
+                        softPick(e, hrefFor(k), k === current);
+                      }
+                    : undefined
+                }
                 data-track={`${track}_${k}`}
                 className={`press inline-flex min-h-12 items-center gap-2 rounded-full px-5 text-[15px] font-bold whitespace-nowrap focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus ${
                   k === current

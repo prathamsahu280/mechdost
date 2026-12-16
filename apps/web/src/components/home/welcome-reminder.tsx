@@ -122,6 +122,8 @@ export default function WelcomeReminder({ locale, labels }: WelcomeReminderProps
       </div>
       {/* next/link, not ButtonLink: LocalLink needs the i18n provider, which this island does not have (audit 46830336002). */}
       <NextLink
+        prefetch={false}
+        data-prefetch="intent"
         href={localePath('/account#verify-email-title', locale)}
         data-track="home_welcome_verify"
         className="mt-4 inline-flex min-h-11 items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white transition-colors duration-200 hover:bg-accent-button-hover"

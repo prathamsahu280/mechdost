@@ -1,5 +1,5 @@
 {
-  "id": "8b226d69-23d1-4ad9-aeac-48af364a5349",
+  "id": "4117b53c-3624-42d7-8fad-b0206f8f14ab",
   "prevId": "e7b7f486-3449-4ba3-85ce-149a42785940",
   "version": "7",
   "dialect": "postgresql",
@@ -1471,12 +1471,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "decided_at": {
-          "name": "decided_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},
@@ -49077,49 +49071,6 @@
         "whatsapp_ai_threads_pause_reason_valid": {
           "name": "whatsapp_ai_threads_pause_reason_valid",
           "value": "\"whatsapp_ai_threads\".\"pause_reason\" is null or \"whatsapp_ai_threads\".\"pause_reason\" in ('customer_asked','assistant','capped')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.whatsapp_optouts": {
-      "name": "whatsapp_optouts",
-      "schema": "",
-      "columns": {
-        "number_index": {
-          "name": "number_index",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "off": {
-          "name": "off",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "decided_at": {
-          "name": "decided_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "whatsapp_optouts_index_valid": {
-          "name": "whatsapp_optouts_index_valid",
-          "value": "\"whatsapp_optouts\".\"number_index\" ~ '^[A-Za-z0-9_-]{43}$'"
         }
       },
       "isRLSEnabled": false

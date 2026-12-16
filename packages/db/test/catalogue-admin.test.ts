@@ -3,6 +3,7 @@
  * compare-and-set edits audited field by field, Hindi highlights aligned or empty, publishing through
  * productMachine (active variant required; complete Hindi when the launch check is on), drafts invisible.
  */
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import {
@@ -205,5 +206,73 @@ describe('detail for the editor (admin catalogue screen, plan 2026-11-13 Task 5)
         version: 1,
       },
     ]);
+  });
+});
+
+describe('admin product list columns and filters (2026-12-14)', () => {
+  it('carries the first pack, the lowest MRP and the cover photo, and filters by category and missing photo', async () => {
+    const [brand] = await db.select().from(s.brands).where(eq(s.brands.slug, 'exide'));
+    const [tyres] = await db
+      .insert(s.categories)
+      .values({ slug: 'tyres', name: 'Tyres', nameHi: 'टायर' })
+      .returning();
+    const [prod] = await db
+      .insert(s.products)
+      .values({
+        brandId: brand!.id,
+        categoryId: tyres!.id,
+        hsn: '4011',
+        gstRateBp: 2800,
+        slug: 'c-tyre',
+        name: 'Photo tyre',
+        nameHi: 'फ़ोटो टायर',
+        status: 'live',
+      })
+      .returning();
+    await db.insert(s.productVariants).values([
+      { productId: prod!.id, sku: 'TYR-B', mrpPaise: 500_000 },
+      { productId: prod!.id, sku: 'TYR-A', mrpPaise: 450_000 },
+      { productId: prod!.id, sku: 'TYR-X', mrpPaise: 100, status: 'archived' },
+    ]);
+    const mediaId = randomUUID();
+    const dir = `product/${prod!.id}`;
+    await db.insert(s.mediaObjects).values({
+      id: mediaId,
+      ownerKind: 'product_photo',
+      ownerId: prod!.id,
+      bucket: 'photos',
+      path: `${dir}/${mediaId}.webp`,
+      thumbPath: `${dir}/${mediaId}-thumb.webp`,
+      width: 1200,
+      height: 900,
+      bytes: 5000,
+      thumbBytes: 800,
+      sha256: 'b'.repeat(64),
+      uploadedBy: staff,
+    });
+    await db.insert(s.productPhotos).values({
+      productId: prod!.id,
+      mediaId,
+      path640: `${dir}/${mediaId}-640.webp`,
+      alt: 'abcdef',
+      altHi: 'अबसदफग',
+      width: 1200,
+      height: 900,
+      status: 'approved',
+      createdBy: staff,
+    });
+    const all = await listAdminProducts(t(), {});
+    const tyre = all.items.find((p) => p.slug === 'c-tyre');
+    expect(tyre).toMatchObject({ sku: 'TYR-A', mrpFromPaise: 450_000 });
+    expect(tyre?.photo).toMatchObject({ width: 1200, height: 900, cdn: null });
+    expect(tyre?.photo?.path).toMatch(/^[0-9a-f-]{36}$/);
+    const plain = all.items.find((p) => p.slug === 'b-draft');
+    expect(plain).toMatchObject({ sku: expect.any(String) as string, photo: null });
+    expect((await listAdminProducts(t(), { category: 'tyres' })).items.map((p) => p.slug)).toEqual([
+      'c-tyre',
+    ]);
+    const noPhoto = await listAdminProducts(t(), { missingPhotoOnly: true });
+    expect(noPhoto.items.map((p) => p.slug)).not.toContain('c-tyre');
+    expect(noPhoto.items.map((p) => p.slug)).toContain('b-draft');
   });
 });

@@ -18,6 +18,12 @@ export interface DbHealthDeps {
   timeoutMs?: number;
   cacheMs?: number;
   minGapMs?: number;
+  /**
+   * True while this process has heavy reads running or waiting (the pool may be briefly full of them). A first timeout
+   * then gets one more try before it counts: a ping stuck behind our own queued work is not an outage, while a real one
+   * (nothing answers) fails both tries, 2 s later at most. Without heavy work in flight a timeout counts at once.
+   */
+  busy?: () => boolean;
 }
 
 export function createDbHealth(deps: DbHealthDeps) {
@@ -33,6 +39,8 @@ export function createDbHealth(deps: DbHealthDeps) {
     lastStarted = now();
     inflight = new Promise<DbState>((resolve) => {
       let done = false;
+      let timer: NodeJS.Timeout | undefined;
+      let tries = 0;
       const finish = (state: DbState) => {
         if (done) return;
         done = true;
@@ -43,19 +51,24 @@ export function createDbHealth(deps: DbHealthDeps) {
         else deps.onFailure?.(`health_ping_${state}`);
         resolve(state);
       };
-      const timer = setTimeout(() => {
-        finish('timeout');
-      }, timeoutMs);
-      Promise.resolve()
-        .then(deps.ping)
-        .then(
-          () => {
-            finish('ok');
-          },
-          () => {
-            finish('error');
-          },
-        );
+      const attempt = () => {
+        tries += 1;
+        timer = setTimeout(() => {
+          if (tries === 1 && deps.busy?.() === true) attempt();
+          else finish('timeout');
+        }, timeoutMs);
+        Promise.resolve()
+          .then(deps.ping)
+          .then(
+            () => {
+              finish('ok');
+            },
+            () => {
+              finish('error');
+            },
+          );
+      };
+      attempt();
     });
     return inflight;
   };

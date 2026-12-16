@@ -188,6 +188,20 @@ One rule for every portal frame with a side bar (admin console, account area):
 - **No second sticky column.** The settings category list scrolls with the page (it used to stick as well, so two tall columns were stuck side by side and read as two scroll areas). The only other sticky element is the save bar at the foot.
 - **Side bar content (admin):** sections grouped under headings Operations, Catalogue, People, Content, System (`lib/admin-nav-groups.ts`; the first group, Overview and Analytics, has no heading); one lucide line icon per section (18 px, stroke 1.9), no emoji; on phones the same list is a sideways strip with the headings hidden.
 
+### Admin list pages (2026-12-14)
+
+A converted admin list (Refunds, Support inbox, Roadside queue, Orders, Services, Partners, Catalogue products, Coins activity, Customers) reads top to bottom: sticky header (title, one line, count chips, ONE primary
+button, More menu), the search and 3-4 filter chips (selected = accent-soft fill, never a tick; removable chips, Clear all, result count),
+the table (status, identity, right-aligned numbers, age, kebab last; stacked cards under 760 px), and the row's detail in the right-hand side
+panel with a sticky footer for the actions that decide the row. The primary header button only opens the first row's panel. Text fields
+keep the ink focus border; no inline expansion, no stacked modals. A card whose detail is forms (Orders, Services) moves whole into the panel body; its
+"cancel" and "reject" buttons sit in the sticky footer and open their forms in the body, one at a time. Side-by-side cards of different content (bar tiles, tables)
+share rows through `.card-rows` with an explicit `--card-rows` (audit rule c-row-align); the admin shell's grid fills the window so the side rail ends with the page.
+Catalogue rows carry a 48 px photo frame (`rounded-inset`, 1 px `line-card`, white, `object-contain`, `next/image` through the shop loader with `PHOTO_SIZES.thumb`;
+an empty frame when there is no photo, the missing state is a word in the status cell and a chip). The search box of the filter bar may be a server search
+(Customers: own id, label and placeholder, debounced, from 3 characters, not remembered). Money and coin columns are right-aligned; a name that is a person or
+business stays in its own script (`data-user-content`). The admin shell keeps the bottom bar's height plus the safe area free under the last control on phones.
+
 ### Product card tools (2026-11-24, user: "the i button and heart button gets over the images")
 
 The round ⓘ (quick details) and ♡ (save) buttons are no longer laid over the picture. They sit at the right end of the card's category line (`data-slot="card-tools"`), 40 px, with a line border instead of a shadow, and the category text takes the rest of the row (it wraps, never truncates). The picture is clean on every card (shop grid, related products, recommendations, home range). The row is 18 px taller than the old text-only category line; it is one of the card's eight shared grid rows, so cards in a row still line up. The UI audit's `offphoto` check fails if a tool button intersects the picture.
@@ -571,6 +585,10 @@ only; no layout shift; under `prefers-reduced-motion` the new state shows at onc
   ordinary buttons in the tab order. Error toasts have no bar (they wait to be closed). Reduced motion: no rise and no
   bar. No exit animation (the toast leaves at once, as before).
 
+## Admin shell (2026-12-13, spec 08 "Admin shell")
+
+One side tree (264 px, sticky, own scroll) with collapsible workspaces; top bar 56 px; sticky section header (title, one line, queue chips, one primary action, tab row, filter row); content cards use the admin card (16/20 px). Selection is fill (soft accent) or an underline, never a tick; text fields show focus by border colour only. Badges: warning tint for waiting work, info tint for running work, numbers tabular. Compact money (K, L, Cr) on Home. Calm mode folds paragraphs over 90 characters behind "Details". No new colour, font or radius.
+
 ## Card rows align (2026-12-10, founder: "the headings and the contents of the cards next to each other arent at the same level")
 
 Sibling cards in one visual row start their title, body, price, action and foot at the same top (within 2 px). A title that
@@ -630,3 +648,19 @@ after it first comes into view (WCAG 2.2.2 five-second exemption); hover, press,
 ### Person names (2026-12-13)
 
 Names are shown exactly as typed: never `uppercase`, `capitalize` or a title-case helper on a name element (initials in avatar circles are the only upper-casing). Guard: `apps/web/test/person-name-casing.test.ts`.
+
+### Wishlist heart motion (2026-12-15, founder: "pop with ring" and version "B. Heart instead of the bin")
+
+Classes in `small-touches.css`, admin switch `catalogue.wishlist_heart_animation`, nothing under `prefers-reduced-motion`. Save: `wl-pop`
+320 ms `cubic-bezier(.34,1.56,.64,1)` (scale .6 → 1.22 → 1) and `wl-ring` 420 ms ease-out (a 2 px accent ring, scale .5 → 1.5, opacity
+.8 → 0); only after the person's own press that saves, never on load or on remove. Wishlist page: `wl-drain` 240 ms (the filled heart
+empties and shrinks), then the row leaves after 200 ms (`grid-template-rows` 1fr → 0fr 260 ms, opacity 200 ms, 28 px slide); Undo reverses it with a
+pop and no wait; the empty page's heart `wl-beat` 900 ms once after the card fades in (220 ms, 280 ms delay). The Undo bar is the shared
+`UndoToast` (20 s). No tick anywhere; selection is colour only.
+
+### Undo message position (2026-12-16, founder screenshot)
+
+The shared Undo message (`undo-toast.tsx`: notifications, wishlist) is centred, 144 px above the bottom on phones (clear of the tab bars and the help button) and
+**24 px from the bottom from `nav` (1024 px)**, where the tab bars go; it never covers the help button (right) at those widths. A class must never
+touch `${` in a template (Tailwind does not see it as a word and never generates it: `lg:bottom-6${...}` was lost on the live site); put a space
+before the `${`. Guard: `test/tailwind-class-before-expression.test.ts`; position: `e2e/wishlist-heart-api.spec.ts` ("the Undo message sits at the bottom", 390, 1024, 1277x632, 1440).

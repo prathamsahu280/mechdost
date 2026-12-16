@@ -4,7 +4,7 @@ import { CATEGORY_KEYS, CATEGORY_SLUGS } from '@/demo/categories';
 import { LocalLink } from '../ui/local-link';
 import { AccountMenu, type AccountMenuCopy } from '../auth/account-menu';
 import { Bell } from '../notices/bell';
-import type { BellCopy } from '../notices/bell-copy';
+import { bellCopyOf } from '../notices/bell-copy';
 import { CartPill } from '../commerce/cart-pill';
 import { MechanicChip, type MechanicChipCopy } from './mechanic-chip';
 import { NavLinks, type NavItem } from './nav-links';
@@ -256,37 +256,7 @@ export function Header({
   };
   const prefix = locale === 'hi' ? '/hi' : '';
   // The bell's strings travel as props (no i18n runtime in the browser); `{count}` is filled in there.
-  const bellCopy: BellCopy = {
-    label: bell('label'),
-    labelUnread: bell('labelUnread', { count: '{count}' }),
-    liveOne: bell('liveOne'),
-    liveOther: bell('liveOther', { count: '{count}' }),
-    more: bell('more'),
-    seeAll: bell('seeAll'),
-    markAllRead: bell('markAllRead'),
-    loading: bell('loading'),
-    loadError: bell('loadError'),
-    retry: bell('retry'),
-    unread: bell('unread'),
-    done: bell('done'),
-    emptyTitle: bell('emptyTitle'),
-    emptyBody: bell('emptyBody'),
-    emptyActionShop: bell('emptyActionShop'),
-    emptyActionPortal: bell('emptyActionPortal'),
-    close: bell('close'),
-    priorityUrgent: bell('priorityUrgent'),
-    priorityAction: bell('priorityAction'),
-    priorityInfo: bell('priorityInfo'),
-    prioritySuccess: bell('prioritySuccess'),
-    removeNamed: bell('removeNamed', { title: '{title}' }),
-    clearRead: bell('clearRead'),
-    clearedToast: bell('clearedToast', { count: '{count}' }),
-    removedToast: bell('removedToast'),
-    undo: bell('undo'),
-    undoFailed: bell('undoFailed'),
-    removeFailed: bell('removeFailed'),
-    dismissToast: bell('dismissToast'),
-  };
+  const bellCopy = bellCopyOf(bell);
   const accountCopy: AccountMenuCopy = {
     signIn: auth('signIn'),
     account: c('accountMenu'),

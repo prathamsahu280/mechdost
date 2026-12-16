@@ -21,7 +21,7 @@ import { customerAllowed } from './customer-blocks';
 import { onboardedSellerApplications, shopSlugForApplication } from './shops';
 import { demoRoleFor, type RealMe } from '@/lib/auth/real-account';
 import { demoStorage } from './store';
-import { writeSignedInHint } from '@/lib/signed-in-hint';
+import { clearUstaadReaderHint, writeSignedInHint } from '@/lib/signed-in-hint';
 import { partnerKindsFromRoles, partnerKindsOf, writePartnerHint } from '@/lib/partner-space';
 import { clearSessionEnded } from '@/lib/auth/session-ended-flag';
 import {
@@ -71,6 +71,8 @@ function startSession(accountId: string) {
   linkApplicantShop(accountId);
   demoStorage.write(SESSION, [{ accountId, signedInAt: new Date().toISOString() }]);
   writeSignedInHint(true);
+  // Another account may sign in on this browser: the staff-reader menu guess belongs to the one before.
+  clearUstaadReaderHint();
   writePartnerHint(partnerKindsOf(accountsSnapshot().find((a) => a.id === accountId) ?? null));
   clearSessionEnded();
 }
@@ -285,6 +287,7 @@ export function markMechanicApproved(accountId: string): void {
 export function signOut() {
   demoStorage.write(SESSION, []);
   writeSignedInHint(false);
+  clearUstaadReaderHint();
   writePartnerHint([]);
 }
 

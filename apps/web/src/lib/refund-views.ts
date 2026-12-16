@@ -1,4 +1,4 @@
-import type { CustomerRefundStatus, SettleRefundInput } from '@mechdost/shared/refunds-api';
+import type { AdminRefund, CustomerRefundStatus, SettleRefundInput } from '@mechdost/shared/refunds-api';
 import type { RefundSettleOutcome, RefundSettleReason } from '@mechdost/shared/state';
 import { parseRupees } from './money-input';
 
@@ -119,4 +119,25 @@ export function settleBody(
   // Fields are checked in form order (id, amount, note) so focus can go to the first problem.
   if (!noteOk) return { ok: false, error: 'note' };
   return { ok: true, body };
+}
+
+/** The refund list's real filter dimensions (admin list filter bar); ids are codes, labels are `refunds.filter_<id>`. */
+export const REFUND_FLAGS = ['overdue', 'manual', 'canApprove', 'bySystem'] as const;
+export type RefundFlag = (typeof REFUND_FLAGS)[number];
+
+/** True when the refund has the property the filter names (filters are ANDed by the bar). */
+export function refundMatchesFlag(
+  r: Pick<AdminRefund, 'overdue' | 'mode' | 'canApprove' | 'requestedBy'>,
+  flag: RefundFlag,
+): boolean {
+  switch (flag) {
+    case 'overdue':
+      return r.overdue;
+    case 'manual':
+      return r.mode === 'bank_upi';
+    case 'canApprove':
+      return r.canApprove;
+    case 'bySystem':
+      return r.requestedBy === null;
+  }
 }

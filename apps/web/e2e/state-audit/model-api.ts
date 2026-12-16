@@ -80,6 +80,27 @@ export const REAL_ACCOUNT_SECTIONS = [
   'profile',
 ] as const;
 
+/**
+ * Every declared part (`?tab=<id>`) of every admin section, as `<section>/<part>` (spec 08 "Admin shell": the parts a section
+ * declares with `useSectionParts`). A unit test keeps the lists the code exports equal to this one.
+ */
+export const ADMIN_PARTS = [
+  ...['needs', 'awaiting', 'done', 'delivered', 'rejected', 'cancelled', 'returned'].map(
+    (p) => `orders/${p}`,
+  ),
+  ...['waiting', 'overdue', 'in_progress', 'attention', 'closed'].map((p) => `refunds/${p}`),
+  ...['needs_routing', 'awaiting', 'active', 'closed'].map((p) => `services/${p}`),
+  ...['queue', 'settings'].map((p) => `roadside/${p}`),
+  ...['active', 'done'].map((p) => `support/${p}`),
+  ...['list', 'invites', 'prices', 'agreement', 'changes', 'payouts'].map((p) => `partners/${p}`),
+  ...['customer', 'shop', 'staff', 'budget', 'history'].map((p) => `notifications/${p}`),
+  ...['products', 'segments', 'synonyms', 'vehicles', 'reco'].map((p) => `catalogue/${p}`),
+  ...['texts', 'policies'].map((p) => `content/${p}`),
+  ...['home', 'search'].map((p) => `layout/${p}`),
+  ...['accounts', 'cod'].map((p) => `customers/${p}`),
+  ...['adjust', 'activity'].map((p) => `coins/${p}`),
+] as const;
+
 const adminPath = (s: string) => (s === 'overview' ? '/admin' : `/admin/${s}`);
 const accountPath = (s: string) => (s === 'overview' ? '/account' : `/account/${s}`);
 /** The three widths of the 2026-12-01 admin and assistant screens (phone, tablet, desktop). */
@@ -1248,6 +1269,29 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    // Founder 2026-12-15: the "Price history" link under the price, the "Lowest price in the last 30 days" line and the
+    // panel (bottom sheet on phones, dialog on computers). One audit product per history shape (cycle of five).
+    code: 'API-PDP-PRICE-HISTORY',
+    page: 'Product page (/shop/[slug]), real catalogue',
+    component:
+      'Price history: link and "Lowest price in the last 30 days" line (dropped to the lowest / never changed / recorded under 30 days / a rise / no records, so no link); the panel closed or open (sentence, 30/90 days, stepped line, lowest and highest, list of changes), 30 or 90 days',
+    path: (r) =>
+      `/shop/audit-product-${String(['drop', 'same', 'new', 'up', 'none'].indexOf(String(r.history)))}`,
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'history', values: ['drop', 'same', 'new', 'up', 'none'] },
+      { name: 'panel', values: ['closed', 'open'] },
+      { name: 'range', values: ['30', '90'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'dismiss'],
+    sweep: 10,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
     // Founder 2026-12-02: "we need a good placeholder for items with no images". Cards with and without a photo and of
     // several categories (the icon follows the category code), the photos loading or all refused (broken image).
     code: 'API-SHOP-PICTURES',
@@ -1288,14 +1332,16 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-WISHLIST',
     page: 'Account → Wishlist, real sign-in',
     component:
-      'Saved products (with a photo, without one = the part placeholder, a broken photo = the same placeholder; long names), empty state with one next step, failed load with retry, a full list (100)',
+      'Saved products (with a photo, without one = the part placeholder, a broken photo = the same placeholder; long names), the filled heart that replaces the bin, the "Removed" bar with Undo after a removal (one row slid away), empty state with one next step, failed load with retry, a full list (100); a shop or staff account sees the same page without the customer sections',
     path: '/account/wishlist',
     scope: 'main',
     strategy: 'pairwise',
     params: [
       ...env,
-      { name: 'auth', values: ['customer'] },
+      { name: 'auth', values: ['customer', 'shop', 'admin'] },
       { name: 'list', values: ['items', 'empty', 'error', 'full'] },
+      // `removed`: the first heart is pressed, so the row has slid away and the Undo bar is open (2026-12-15).
+      { name: 'bar', values: ['none', 'removed'] },
       // Placeholders 2026-12-02: items alternate photo / no photo; broken = every photo refused (falls back).
       { name: 'picture', values: ['ok', 'broken'] },
       stress,
@@ -1654,13 +1700,69 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
 
+  // Item 4 of the admin-b-rest round (2026-12-14): every declared part opens from its address and passes the full rule set.
+  {
+    code: 'API-ADM-TABS',
+    page: 'Admin console, every part (?tab=), real sign-in',
+    component:
+      'Each part of each section opened from its own address: header, parts row, filter bar, table or form',
+    path: (r) => `/admin/${String(r.part).replace('/', '?tab=')}`,
+    scope: 'main',
+    strategy: 'cross',
+    params: [
+      { name: 'width', values: [390, 1366] },
+      { name: 'part', values: [...ADMIN_PARTS] },
+      { name: 'theme', values: ['light'] },
+      { name: 'locale', values: ['en'] },
+      { name: 'auth', values: ['admin'] },
+    ],
+    checks: ['present', 'adminhead', 'hscroll', 'console'],
+    note: `${API_NOTE} Every section is answered from its own row's mocks, as in API-NAV-ADMIN.`,
+    realApi: true,
+  },
+
   // Founder 2026-12-13: "properly scrutinize the admin pages": the other staff roles see a different side bar and may be
   // sent away from a section; every role gets the full rule set on the sections it uses most, at laptop and phone size.
+  // Release check 2026-12-15: the approved Home in real sign-in (it had been the old count tiles): loading, all clear, busy,
+  // a failed first load (never "all clear"), a failed feed (the rows stay), and every staff role's own queues.
+  {
+    code: 'API-ADM-HOME',
+    page: 'Admin Home, real sign-in',
+    component:
+      'Home: ranked waiting rows, work feed, in progress and workspaces; states loading, empty, busy, failed, feed failed; all seven staff roles; 390, 768, 1024 and 1366 px, both themes, English and Hindi',
+    path: () => '/admin',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      { name: 'width', values: [390, 768, 1024, 1366] },
+      { name: 'home', values: ['loading', 'empty', 'busy', 'failed', 'feedfailed'] },
+      {
+        name: 'staffrole',
+        values: [
+          'super_admin',
+          'ops_manager',
+          'support_agent',
+          'finance',
+          'city_manager',
+          'catalogue_manager',
+          'marketing',
+        ],
+      },
+      theme,
+      locale,
+      { name: 'auth', values: ['admin'] },
+    ],
+    checks: [...BASE_CHECKS, 'adminhead'],
+    sweep: 6,
+    note: `${API_NOTE} Overview and feed are answered per role (a queue the role cannot read is null); \`loading\` holds both answers back.`,
+    realApi: true,
+  },
+
   {
     code: 'API-ADM-ROLES',
     page: 'Admin console, real sign-in',
     component:
-      'Staff roles (ops manager, support agent, finance, city manager, catalogue manager): side bar and the sections each may open; all rules, 390 and 1366 px, both themes, English and Hindi',
+      'Staff roles (all seven: super admin, ops manager, support agent, finance, city manager, catalogue manager, marketing): side bar and the sections each may open; all rules, 390 and 1366 px, both themes, English and Hindi',
     path: (r) => adminPath(String(r.section)),
     scope: 'main',
     strategy: 'pairwise',
@@ -1669,7 +1771,15 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       { name: 'section', values: ['overview', 'orders', 'support', 'refunds', 'catalogue', 'settings'] },
       {
         name: 'staffrole',
-        values: ['ops_manager', 'support_agent', 'finance', 'city_manager', 'catalogue_manager'],
+        values: [
+          'super_admin',
+          'ops_manager',
+          'support_agent',
+          'finance',
+          'city_manager',
+          'catalogue_manager',
+          'marketing',
+        ],
       },
       theme,
       locale,

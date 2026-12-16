@@ -801,7 +801,7 @@ save). Spec 02 "Cart motion".
 **Small touches 4A, 4C, 7C on the same registry (2026-12-04, founder picks):** keys keep their own names but are motion
 switches like the others (`MOTION_SWITCHES` names in brackets): `ui.save_tick_animation` [`saveTick`] ("Everyday Save
 buttons: tick and “Saved” after saving", Store; **default OFF since 2026-12-10**, listed in `MOTION_DEFAULT_OFF`; the wishlist heart never shows it); `garage.vehicle_added_animation` [`vehicleAdded`] ("My Garage:
-“Vehicle added” moment", Catalogue; off parks the new vehicle in the bay at once); `ui.undo_toast_timer_bar` [`undoBar`]
+“Vehicle added” moment", Catalogue; off parks the new vehicle in the bay at once); `catalogue.wishlist_heart_animation` [`wishlistHeart`] ("Shop: wishlist heart pop and slide-away", Catalogue, 2026-12-15: the pop and ring on save, the heart emptying and the row sliding away on the wishlist page, the empty heart's beat; off = the heart changes at once and the row leaves without motion); `ui.undo_toast_timer_bar` [`undoBar`]
 ("Undo messages: rise in with a bar for the time left", Store). Their reduced-motion form is the same state shown at once, so they
 read `motionSwitchOn` / `useMotionSwitchOn` (`apps/web/src/lib/motion.ts`: the switch only) instead of `motionOn`;
 "off" renders the markup from before. Design system "Small touches 4A, 4C, 7C"; e2e `apps/web/e2e/small-touches.spec.ts`.
@@ -898,6 +898,113 @@ with the usual on/off switch, English and Hindi text and live preview (placehold
 until staff switch it on after Meta approves the template. The bell message (Messages tab) and the email (Emails tab,
 `application_approved`) are editable like the others. Spec 10 "Approval notices".
 
+## Admin shell (2026-12-13, founder: "i do like this admin portal ui design u can directly ship it")
+
+Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-11-25). Code: `apps/web/src/components/portal/admin-ia/`.
+
+- **Frame.** Top bar (logo, search/palette, theme, language, sign out); ONE side tree that always shows Home and all six workspaces
+  (Operate, Partners & people, Catalogue & offers, Storefront & messages, Money & insight, System) as collapsible groups with their waiting
+  counts, each listing its sections with badges, the current section listing its own parts; sticky, own scroll. Any section is one click in
+  the same workspace and two from another (open the group, pick the section), never via the top of the page. No top workspace bar
+  (founder: keep removed). The storefront chrome and the page title block are hidden while the admin is open (CSS, `html[data-admin-ui]`);
+  the h1 stays for screen readers. Phones: bottom bar (Home, Order routing, Support inbox, Search, More) and the same tree in a drawer;
+  every opened panel closes with X, backdrop and Esc. Selected = fill or underline, never a tick.
+- **Tree table.** `trees.ts` `ADMIN_TREE`, pinned by `admin-ia-trees.test.ts` to `ALL_ADMIN_SECTIONS` (a new section must be placed).
+  Sections the staff member may not open never show (`sectionsFor` from the shared access table; the API still refuses).
+- **Counts and badges.** One poll of `GET /v1/admin/overview` (limited to the staff member's cities and permissions; a queue the
+  person cannot read is `null` and absent), shared by the tree badges, the header chips and Home. New field `roadsideNeedDispatch`
+  (`roadside:read`, status requested or offered, city-scoped). Refunds waiting and checking, price requests, support, reviews,
+  applications, services, orders (need routing, awaiting shop, in progress) are the others. The browser demo computes the same queues from
+  its stores.
+- **Parts and `?tab=`.** A section with several panels declares them in code (`useSectionParts([{id,label,count}], preferred)`) and wraps
+  each panel in `<Part id>`. The header shows them as a tab row (under 1024 px), the tree nests them under the section; one part shows at a
+  time; the chosen part is `?tab=<id>` (Home rows, the palette and shared links use `partHref`). Built for Orders (API and demo; ids
+  needs, awaiting, done, delivered, rejected, cancelled, returned), Partners (list, prices, invites, agreement, changes, payouts, history)
+  and Notifications (customer, shop, staff, budget, history). Sections without declared parts show all their panels, as before.
+- **Home.** "Needs attention" rows (oldest first when the source knows the age, else largest), "In progress" counts, order value today
+  (compact rupees), one card per workspace with its count. An item feed (the actual orders and tickets) needs a list API per queue and is not built.
+- **Palette** (Ctrl/Cmd+K): sections, named parts (order queues, price requests) and every settings category; native dialog.
+- **Page anatomy** (shared header): title, one-line purpose, queue chips, ONE primary action in the header slot (`AdminHeaderActions`), tab
+  row, filter row. The filter row is a text filter over the rows already on the page, a result count, a removable chip with Clear all, "Show
+  all (n)" over 11 rows, Compact and Details switches (calm mode folds paragraphs over 90 characters; nothing is removed). Interim: it reads
+  the page's rows from the DOM; real per-section filters, a "More" menu for secondary actions, a "More filters" panel, a row detail
+  side panel with sticky actions, settings as small titled cards and tables to cards on phones are NOT built yet (queued below).
+- **Settings.** Category chips run across the full width, grouped by area (Selling, Partners & service, Messages & support, Platform);
+  the duplicate "Settings" title is hidden.
+- **Order cards** show the recommended shop and fold "Other shops (n)".
+- **Strings** are in `adminShell` (en + hi) and `portal`; events: client clicks `admin_part_<section>_<part>`, `admin_tree_<group>_open|close`,
+  `admin_palette_open`, `admin_palette_go` (spec 12).
+- **Shared real components (2026-12-13, round 2):** `list-filters.tsx` (`useListFilters` + `ListFilterBar`: search, up to 3 visible chips from the
+  page's real filter dimensions, closable "More filters" group, removable chips, Clear all, result count, remembered per page in
+  `md-admin-filters:<page>`), `more-menu.tsx` (`MoreMenu`: secondary actions and row kebab, Esc, arrows, focus return), `side-panel.tsx`
+  (`SidePanel`: native dialog, own scroll, sticky action footer), `data-table.tsx` (`DataTable`: fixed column order, stacked cards under
+  760 px), `settings-cards.tsx` (`SettingsCards`: rows grouped by key prefix into titled cards of at most 6, tuning groups collapsed under
+  Advanced and opened by a change or an error). Applied: Orders on the API uses `ListFilterBar` for its two real filters (outside the
+  delivery area, sell on order) plus a search over code, PIN and offered shop; Settings uses `SettingsCards`. **Converted sections (2026-12-14):** Refunds, Support inbox
+  (API) and Roadside queue use all four for real: header with ONE primary button ("Review next", "Open next", "Dispatch next": it only
+  opens the first listed row's panel, it never changes data) and a More menu (Refresh, Show more); `ListFilterBar` with search and 3-4 real
+  chips (Refunds: overdue, paid by hand, I can approve, asked by MechDost; Support: mine, not assigned, overdue, WhatsApp; Roadside: not
+  offered yet, offered, bill questioned, waiting over 10 min; filters AND, except Roadside's two status chips which mean "either"); a
+  `DataTable` (status, identity, money/minutes right-aligned, age, row kebab; cards under 760 px); the detail in `SidePanel` with a sticky
+  action footer, replacing in-place expansion. Money and state changes still happen only in the panel (Approve, Decline, Mark paid, Settle,
+  Send reply, Resolve, Withdraw, Cancel keep their handlers, versions, permission checks and API calls). The panel stays mounted when closed
+  so Esc, X and backdrop return focus to the row. "Mine"/"Not assigned" are answered by the API (`?assignee=`), the other chips filter the
+  page. Events: `admin_refund_open|review_next|refresh|load_more`, `admin_support_open|open_next|refresh`,
+  `admin_roadside_manage|dispatch_next|refresh`, `admin_filter_<page>_<chip>`.
+  **Orders and Services (API), 2026-12-14:** same pattern. Orders: header primary "Route next" (opens the first listed order's panel; More: Refresh), chips outside the delivery area, sell on order, offered before, agent delivery (all AND) plus a search over code, PIN and offered shop; one `DataTable` per queue part (status, order, PIN, [offered to], items and total right-aligned, placed); the order card is now the panel body (items, offer history, ranked shops with one-click routing, delivery override), the footer holds "Cancel order" and "Reject with a message" whose forms open in the body. Services: header primary "Route next" ("Open next" on the active and closed views), chips at the customer's home, no workshop yet, waiting for the customer, two-wheeler, four-wheeler; table (status, request, vehicle, workshop, PIN, preferred day); the routing card is the panel body (customer, concern, ranked workshops with reasons, fallback list), the footer holds Reject and Cancel this request. Every action, version, permission and API call is unchanged. Events: `admin_orders_open|route_next|refresh`, `admin_services_open|open_next|refresh`.
+  **Partners, Catalogue, Coins and Customers (API), 2026-12-14:** same pattern again.
+  - **Partners → list** (`admin-partners-list.tsx`): ONE table for shops, workshops and mechanics (status, name, kind, place, PIN); header
+    primary "Add workshop" (opens the create form in the panel), More: "Open first waiting", Refresh; chips Shops / Workshops / Mechanics
+    (kinds combine as either), Waiting for approval, Paused or suspended (statuses combine as either), plus search over name, place, PIN, code.
+    The row opens the kind's existing detail card unchanged in the panel (shop: profile, coverage, products, standing, warnings, members and
+    "Activate now" in the footer; workshop: card with edit, standing, access; mechanic: card with standing, history, roadside switch). The
+    old three stacked lists (`AdminShopsApi`, `AdminWorkshopsApi`, `AdminMechanicsApi`) are no longer mounted. Delivery agents have their own
+    section; a city chip needs the API to send the city code with each partner row (shops and workshops only carry the city id) and is queued.
+  - **Catalogue → products** (`admin-catalogue-list.tsx`): header primary "Add product", More: Import CSV, Refresh; chips Missing Hindi, No MRP
+    and No photo (asked of the API: `missingHindi`, `missingMrp`, `missingPhoto`), For sale / Not for sale (status live or not), Price set, and
+    one chip per category and the eight most common brands in the loaded rows; the Brands and ranges view still opens this list scoped to one
+    brand or range. Table: select box (bulk bar unchanged), photo (48 px, `next/image` through the shop loader with `PHOTO_SIZES.thumb`),
+    status, product, SKU, category, MRP from (right-aligned). The panel is a summary (photo, status, SKU, category, price) whose one action
+    opens the existing full editor (texts, specs, sizes, photos, prices). `GET /admin/catalogue/products` now also returns `sku` (first active
+    pack), `mrpFromPaise` (lowest active MRP) and `photo` (cover, same rule as the shop cards) and accepts `category` and `missingPhoto`.
+    Stock is per shop offer, not a product property, so "in stock" is not a product chip: "For sale" means the product is live.
+  - **Coins → activity** (`admin-coins-api.tsx`): header primary "Look up a customer" (focuses the account box above), More: Refresh; chips Coins
+    added, Coins taken, the five ledger kinds (earned, used, returned, expired, staff change; either) and Today / Last 7 / Last 30 days (the
+    shortest wins) over the loaded entries (50 per page, "Load more"); table of kind, what happened, customer (last 8 characters), signed coins
+    (right-aligned), date; the panel shows the ledger entry (amount, date, order, expiry, customer id, the staff note) and its one action opens that
+    customer's account (balance and adjust form) in the page. Account lookup and the adjust form are unchanged.
+  - **Customers → accounts** (`admin-customer-view-api.tsx`): the shared search box is the server search (id `customer-q`), debounced 450 ms, from
+    3 typed characters, newest answer wins, never kept in the filter memory (a phone number is not stored). Results in the table (name,
+    masked contact, joined); the customer opens in the panel (profile, orders, requests, tickets, refunds, coins, consents, blocks with block and
+    lift, unmasking audit as before). Header primary "Search" focuses the box; More: Clear search. No API change: the route, its `customers:read`
+    permission, the all-cities requirement and the masking are untouched, so the role-leak tests stand.
+  - **Content, Layout and Notifications** keep their editor bodies; their header is the shared one (title, one-line purpose in `adminHeader_*`,
+    the declared parts as tabs, no header action of their own), pinned by a test.
+  - **Phone layout:** the admin shell reserves the bottom bar's height plus the safe area under the last control (`f-sticky-cover`, below).
+    Events: `admin_partners_open|add_workshop|review_next|refresh`, `admin_catalogue_open|edit|refresh`, `admin_coins_open|refresh`,
+    `admin_customer_search` (unchanged), `admin_filter_<page>_<chip>`.
+- **Interim layer (DOM text filter, "Show all (n)", Compact, Details):** off (`hasOwnListFilters`, `admin-ia/list-filter.ts`) for Refunds, Support, Orders,
+  Services, Partners list, Catalogue products, Coins and Customers accounts (real sign-in), and the Roadside queue tab. It is still rendered by the
+  remaining list sections (Shops/Workshops are gone from Partners, but Quotes, Applications, Reviews, Coupons, Delivery, Staff, Audit, Garage,
+  Ustaad, Errors, Usage, Exports and the other Partners parts: price requests, invites, agreement, changes, payouts), by the Roadside
+  Settings tab, and by every browser-demo screen (the demo's lists are other components). It cannot be deleted yet; each remaining section
+  leaves the layer by getting its own filter bar, table and panel.
+- **Home feed.** `GET /v1/admin/overview/feed` (`adminQueueFeed`, `AdminFeedDto`): the oldest 5 waiting items per queue (orders needing routing,
+  tickets, applications, roadside, refunds), scoped like the counts (a queue without the permission is null; items only from the staff
+  member's cities). Home shows the 8 oldest across queues. Codes, kind code, PIN or amount only, never contact details.
+- **Left to build (queued, same shared components):** the same list pattern on Quotes, Applications, Reviews, Coupons, Delivery, Staff, Audit and the
+  Partners parts (price requests, invites, changes, payouts); a city chip for Partners (the API must send the city code); "More filters" as a bottom
+  sheet on phones; settings as small cards; the Home item feed (needs list endpoints). When these are done the interim layer can be deleted.
+
+## Admin IA proposal (2026-12-10, demo only; superseded by "Admin shell" above)
+
+Two information architectures are built behind a demo switch for the founder's review: Option A (task-first Today home, side bar by job, badges)
+and Option B (six workspaces, rail with the section's parts, feed home). Shared pattern: a sticky section header (title, queue counts, the one
+primary action in the existing header slot) and one tab row of the section's own parts (`admin-ia/sub-sections.tsx` reads the blocks from the
+page today; a production build should have each section declare them and support `?tab=`), a Ctrl+K palette over sections and settings
+categories, settings categories grouped into four areas, phone patterns (A bottom bar + drawer, B two chip rows). Code in
+`apps/web/src/components/portal/admin-ia/`. Decision 2026-12-10 and Q-ADMIN-IA-1..5.
+
 ## Status report settings (2026-12-13, founder)
 
 Settings (global only, Settings page): `ops.status_report_enabled` (default on) and `ops.status_report_hours` (1 to 12, default 2).
@@ -916,3 +1023,11 @@ Company details (Admin -> Settings) has a third group, "Support phone and WhatsA
   PIN; it never prints the list.
 - **Most sign-up invites per conversation** (`whatsapp.ai_signup_invites_max`, 0-10, default 3, global; 0 = never invite).
   Replaces the fixed "once per conversation".
+
+## Price history switch (2026-12-15, founder)
+
+Settings, Catalogue: `catalogue.price_history_enabled` (global, default on; en + hi label "Shop: price history on product pages" and help). Off hides the "Price history" link, its panel and the "Lowest price in the last 30 days" line everywhere (the public read answers no days); recording continues so history is complete when it is switched back on. See spec 02 "Price history on product pages".
+
+## Admin Home in real sign-in (2026-12-16)
+
+Home is one component (`admin-ia/home.tsx`) in both modes. Real sign-in reads `GET /v1/admin/overview` and `/overview/feed` through `ApiQueues` (`admin-ia/queues.tsx`, state in `queues-state.ts`: `loading`, `ok`, `failed`, plus `stale` and `feedFailed`). Home never says "all clear" unless the value loaded and the role reads at least one attention queue (`homeMode`). Audit rows `API-ADM-HOME` cover loading, empty, busy, failed, feed failed and the seven roles at 390, 768, 1024 and 1366 px, both themes and languages. Tests: `admin-ia-home-state.test.ts`, `admin-real-design-guard.test.ts`.

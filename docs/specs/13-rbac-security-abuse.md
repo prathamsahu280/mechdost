@@ -377,3 +377,25 @@ only action surface; no money, refund, role or setting change is reachable from 
 caller's own application ids (another mechanic's id is 404). Strict Zod bodies (no location, no towing), version CAS, one shared
 write limit (60 per 10 minutes per user) and the arrival-code limit. Staff routing needs `roadside:dispatch` in the request's
 city; the staff switch-off needs `partners:approve` in the mechanic's city and writes an audit row with the reason.
+
+## Wishlist writes belong to one account (2026-12-15, security review, three findings)
+
+On a shared device a request that waited (a queued press, an Undo, a late answer) must never reach the next person's list.
+Built as structure, not patches: (1) `wishlist-store.ts` holds **one `Account` object per signed-in uid** (list, version,
+queued presses); a uid change (sign-out, another account, another tab via Firebase's `onAuthStateChanged`) discards it and
+every request keeps the object it started from, so late answers land on the discarded one. (2) **One function sends every
+write** and passes `expectUid`: `authed` checks it against the account named inside the ID token it is about to send
+(`tokenUid`, also after a token refresh) and refuses with `STALE_SESSION` before any request; with no account or an unreadable
+token nothing is sent (fails closed). (3) The wishlist page is keyed by the site session id, tags its loaded list and every
+removal with the uid they belong to, draws nothing of a list whose uid is not the store's, and passes that uid to every
+removal and Undo. (3b) A list read that saw a press applied or a write answered while it was on its way never overwrites the list (`stamp`; found by the browser run: the heart flipped back); presses still on their way are laid over any list read. (4) Removals are sent at once (no delayed delete that could outlive the account). Residual window: none on
+the client between the token check and the send, since the checked token is the one sent; the API itself reads only the
+session's user (no list id in any URL). `PUT /me/wishlist/{slug}?addedAt=` moves only the caller's own entry: dates from the account's
+creation to now only, ignored when the product is already saved. Staff and partner accounts may use the wishlist (own list only);
+`apps/api/test/storefront.test.ts` proves two such accounts never see each other's list. Tests: `wishlist-store.test.ts`
+(queued press then reset or uid switch, A's press and Undo after B signs in, late answers, the guard that only one function
+sends writes), `authed-expect-uid.test.ts`.
+
+## Admin console browser storage (security review 2026-12-15)
+
+The admin shell writes three browser keys and nothing else: `md-admin-calm` (on or off, the "Details" switch), `md-admin-compact` (on or off, density) and `md-admin-filters:<page>` (the chip flags of one list, for example `["late"]`). The typed search of a list is never stored and never put in the URL (it can be a customer's name or an id): it stays in memory for the visit, and a `query` found in an old stored value is ignored. Sign-out removes every `md-admin-filters:*` key (`forgetAccountOnDevice`); the two switches are interface preferences and stay. No recent-items list, palette history, side-panel state or draft is stored: the palette query, the open side panel and form drafts live in memory. The address bar carries only section and part ids (`?tab=`, `?cat=`, `?sec=`, `?section=`, `?product=<slug>`). Tests: `apps/web/test/admin-ia-filter-storage.test.ts`, `sign-out-clean.test.ts`.

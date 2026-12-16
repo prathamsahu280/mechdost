@@ -28,6 +28,7 @@ import {
 } from '@mechdost/shared/ustaad/dto/saved';
 import type { ApiResult, Schema } from '../orders-api';
 import { authed, setUstaadStaffReader } from './staff-reader';
+import { readerFromMe } from './staff-reader-state';
 import { ustaadStaffCity } from './staff-reader-state';
 import { baseMime, retryTransient } from './media-core';
 import { track } from '../analytics';
@@ -83,7 +84,9 @@ export function apiUstaadClient(locale: string): UstaadClient {
     me: async () => {
       const r = await get('/ustaad/me', MeResponseDto);
       // Q-U-STAFF1: a staff reader's member calls are refused here before they go out (staff-reader.ts).
-      setUstaadStaffReader(r.ok && r.data.member === null && r.data.staffReadOnly === true);
+      // A failed request says nothing about who the viewer is: only an answer or a definitive refusal counts.
+      const reader = readerFromMe(r);
+      if (reader !== null) setUstaadStaffReader(reader);
       return r;
     },
     questions: (filter, cursor) =>

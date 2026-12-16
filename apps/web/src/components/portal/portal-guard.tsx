@@ -87,6 +87,7 @@ export function PortalGuard({
   return (
     <div className="space-y-6">
       <div
+        data-portal-signedin
         className={`${compactPhone ? 'hidden tab:flex' : 'flex'} flex-wrap items-center justify-between gap-3 text-sm text-muted`}
       >
         <p data-user-content>{t('signedInAs', { name: session.name })}</p>

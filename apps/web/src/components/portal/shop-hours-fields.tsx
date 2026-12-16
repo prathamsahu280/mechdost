@@ -68,7 +68,7 @@ export function ShopHoursFields({
               onChange={(e) => {
                 onChange({ open, close: e.target.checked ? '24:00' : '21:00', days: [...days] });
               }}
-              className="size-5 accent-[var(--color-accent-button)]"
+              className="size-6 shrink-0 accent-[var(--color-accent-button)]"
             />
             {t('shops_api_hoursMidnight')}
           </label>
@@ -103,7 +103,7 @@ export function ShopHoursFields({
                     days: e.target.checked ? [...days, d] : days.filter((x) => x !== d),
                   });
                 }}
-                className="size-5 accent-[var(--color-accent-button)]"
+                className="size-6 shrink-0 accent-[var(--color-accent-button)]"
               />
               {weekdayShort(d, locale)}
             </label>

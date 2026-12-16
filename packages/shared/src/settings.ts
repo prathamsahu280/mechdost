@@ -292,6 +292,11 @@ export const OPERATIONAL_SETTINGS = {
   'catalogue.sell_on_order_days_min': { kind: 'int', min: 1, max: 30, default: 2 },
   'catalogue.sell_on_order_days_max': { kind: 'int', min: 1, max: 60, default: 4 },
   /*
+   * Price history on product pages (founder 2026-12-15): the "Price history" link, its panel and the "Lowest price in the last
+   * 30 days" line. Off: the public price-history read answers no days, so no link and no line show anywhere.
+   */
+  'catalogue.price_history_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  /*
    * Add-to-cart flight (founder 2026-12-04, small touch 1B; a motion switch in `motion-switches.ts`, kept under
    * Catalogue by its prefix): on the first add from a product card or the product page, a small copy of the product
    * photo arcs into the header cart, which squashes as it lands. Off: the button turns into the stepper at once.
@@ -308,6 +313,8 @@ export const OPERATIONAL_SETTINGS = {
    * "Saved" for 2 s after a successful save. Off: the plain buttons as before.
    */
   'ui.save_tick_animation': { kind: 'boolean', default: false, globalOnly: true },
+  /* The wishlist heart's pop, ring and slide-away. Off: the heart changes at once and the item leaves without motion. */
+  'catalogue.wishlist_heart_animation': { kind: 'boolean', default: true, globalOnly: true },
   /* Small touches 4C: the "Vehicle added" moment in the My Garage Add sheet. Off: parked in the bay at once. */
   'garage.vehicle_added_animation': { kind: 'boolean', default: true, globalOnly: true },
   /* Small touches 7C: Undo toasts rise in with a thin bar for the Undo time left. Off: the still toasts as before. */

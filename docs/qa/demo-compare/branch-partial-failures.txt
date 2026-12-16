@@ -1,0 +1,126 @@
+✘  108 [desktop] › e2e\audit.spec.ts:105:1 › every internal link on every page resolves
+✘  109 [desktop] › e2e\audit.spec.ts:105:1 › every internal link on every page resolves (retry #1)
+✘  112 [desktop] › e2e\audit.spec.ts:151:5 › every button can be clicked › buttons on /shop/castrol-activ-4t-20w40-900ml
+✘  119 [desktop] › e2e\audit.spec.ts:186:3 › shop filters stay in sync and never jump › chips, dropdown, URL and results always agree, without scrolling or reloading
+✘  120 [desktop] › e2e\audit.spec.ts:186:3 › shop filters stay in sync and never jump › chips, dropdown, URL and results always agree, without scrolling or reloading (retry #1)
+✘  145 [desktop] › e2e\cart-stepper-geometry.spec.ts:63:7 › card stepper geometry › − / 1 / + never overlap at 480 px
+✘  146 [desktop] › e2e\cart-stepper-geometry.spec.ts:63:7 › card stepper geometry › − / 1 / + never overlap at 480 px (retry #1)
+✘  147 [desktop] › e2e\cart-stepper-geometry.spec.ts:63:7 › card stepper geometry › − / 3 / + never overlap at 480 px
+✘  148 [desktop] › e2e\cart-stepper-geometry.spec.ts:63:7 › card stepper geometry › − / 3 / + never overlap at 480 px (retry #1)
+✘  149 [desktop] › e2e\cart-stepper-geometry.spec.ts:63:7 › card stepper geometry › − / 99 / + never overlap at 480 px
+✘  150 [desktop] › e2e\cart-stepper-geometry.spec.ts:63:7 › card stepper geometry › − / 99 / + never overlap at 480 px (retry #1)
+✘  156 [desktop] › e2e\cart-stepper-geometry.spec.ts:63:7 › card stepper geometry › − / 99 / + never overlap at 760 px
+✘  157 [desktop] › e2e\cart-stepper-geometry.spec.ts:63:7 › card stepper geometry › − / 99 / + never overlap at 760 px (retry #1)
+✘  160 [desktop] › e2e\cart-stepper-geometry.spec.ts:63:7 › card stepper geometry › − / 99 / + never overlap at 768 px
+✘  161 [desktop] › e2e\cart-stepper-geometry.spec.ts:63:7 › card stepper geometry › − / 99 / + never overlap at 768 px (retry #1)
+✘  164 [desktop] › e2e\cart-stepper-geometry.spec.ts:63:7 › card stepper geometry › − / 99 / + never overlap at 1024 px
+✘  165 [desktop] › e2e\cart-stepper-geometry.spec.ts:63:7 › card stepper geometry › − / 99 / + never overlap at 1024 px (retry #1)
+✘  185 [desktop] › e2e\cart-stepper-geometry.spec.ts:160:1 › a cart limit on a card is told in the tray, not inside the card
+✘  186 [desktop] › e2e\cart-stepper-geometry.spec.ts:160:1 › a cart limit on a card is told in the tray, not inside the card (retry #1)
+✘  235 [desktop] › e2e\chrome-fit.spec.ts:72:5 › privacy banner leaves the last controls reachable › the cart's checkout button scrolls clear of the banner at 320 px
+✘  236 [desktop] › e2e\chrome-fit.spec.ts:72:5 › privacy banner leaves the last controls reachable › the cart's checkout button scrolls clear of the banner at 320 px (retry #1)
+✘  237 [desktop] › e2e\chrome-fit.spec.ts:72:5 › privacy banner leaves the last controls reachable › the cart's checkout button scrolls clear of the banner at 390 px
+✘  238 [desktop] › e2e\chrome-fit.spec.ts:72:5 › privacy banner leaves the last controls reachable › the cart's checkout button scrolls clear of the banner at 390 px (retry #1)
+✘  283 [desktop] › e2e\cod-eligibility.spec.ts:39:1 › everyone off: a normal customer asks, an admin approves, cash on delivery is offered
+✘  284 [desktop] › e2e\cod-eligibility.spec.ts:39:1 › everyone off: a normal customer asks, an admin approves, cash on delivery is offered (retry #1)
+✘  286 [desktop] › e2e\cod-eligibility.spec.ts:143:1 › Hindi: the checkout line and the request panel are in Hindi
+✘  287 [desktop] › e2e\cod-eligibility.spec.ts:143:1 › Hindi: the checkout line and the request panel are in Hindi (retry #1)
+✘  300 [desktop] › e2e\compare-table-geometry.spec.ts:68:7 › comparison table alignment › 3 batteries (user screenshot) at 390 px (light, en)
+✘  310 [desktop] › e2e\compare-table-geometry.spec.ts:77:7 › comparison table alignment › 3 batteries, middle in the cart, light hi at 1920 and 390 px
+✘  312 [desktop] › e2e\compare-table-geometry.spec.ts:77:7 › comparison table alignment › 3 batteries, middle in the cart, dark en at 1920 and 390 px
+✘  315 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 390 px
+✘  316 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 390 px (retry #1)
+✘  317 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 480 px
+✘  318 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 480 px (retry #1)
+✘  319 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 560 px
+✘  320 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 560 px (retry #1)
+✘  321 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 760 px
+✘  322 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 760 px (retry #1)
+✘  323 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 768 px
+✘  324 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 768 px (retry #1)
+✘  325 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 1280 px
+✘  326 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 1280 px (retry #1)
+✘  327 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 1920 px
+✘  328 [desktop] › e2e\compare-ui.spec.ts:67:5 › cards with another category in the tray › no inline message and nothing outside its card at 1920 px (retry #1)
+✘  336 [desktop] › e2e\compare-ui.spec.ts:98:1 › another category asks once in the tray; "Start new" updates every card
+✘  337 [desktop] › e2e\compare-ui.spec.ts:98:1 › another category asks once in the tray; "Start new" updates every card (retry #1)
+✘  341 [desktop] › e2e\compare-ui.spec.ts:185:1 › the product page asks the same way
+✘  342 [desktop] › e2e\compare-ui.spec.ts:185:1 › the product page asks the same way (retry #1)
+✘  343 [desktop] › e2e\compare-ui.spec.ts:197:3 › axe passes on /shop with the tray and its question open (light)
+✘  344 [desktop] › e2e\compare-ui.spec.ts:197:3 › axe passes on /shop with the tray and its question open (light) (retry #1)
+✘  345 [desktop] › e2e\compare-ui.spec.ts:197:3 › axe passes on /shop with the tray and its question open (dark)
+✘  346 [desktop] › e2e\compare-ui.spec.ts:197:3 › axe passes on /shop with the tray and its question open (dark) (retry #1)
+✘  347 [desktop] › e2e\compare-ui.spec.ts:214:1 › the question is in Hindi on /hi
+✘  348 [desktop] › e2e\compare-ui.spec.ts:214:1 › the question is in Hindi on /hi (retry #1)
+✘  349 [desktop] › e2e\compare-ui.spec.ts:241:7 › the tray never sits under the assistant button › full list with its category at 360 px (en)
+✘  350 [desktop] › e2e\compare-ui.spec.ts:241:7 › the tray never sits under the assistant button › full list with its category at 360 px (en) (retry #1)
+✘  351 [desktop] › e2e\compare-ui.spec.ts:241:7 › the tray never sits under the assistant button › full list with its category at 360 px (hi)
+✘  352 [desktop] › e2e\compare-ui.spec.ts:241:7 › the tray never sits under the assistant button › full list with its category at 360 px (hi) (retry #1)
+✘  353 [desktop] › e2e\compare-ui.spec.ts:241:7 › the tray never sits under the assistant button › full list with its category at 390 px (en)
+✘  354 [desktop] › e2e\compare-ui.spec.ts:241:7 › the tray never sits under the assistant button › full list with its category at 390 px (en) (retry #1)
+✘  355 [desktop] › e2e\compare-ui.spec.ts:241:7 › the tray never sits under the assistant button › full list with its category at 390 px (hi)
+✘  356 [desktop] › e2e\compare-ui.spec.ts:241:7 › the tray never sits under the assistant button › full list with its category at 390 px (hi) (retry #1)
+✘  357 [desktop] › e2e\compare-ui.spec.ts:263:1 › a question does not survive leaving the page
+✘  358 [desktop] › e2e\compare-ui.spec.ts:263:1 › a question does not survive leaving the page (retry #1)
+✘  359 [desktop] › e2e\compare-ui.spec.ts:277:1 › Tab can leave the question; Escape anywhere keeps the list and returns focus
+✘  360 [desktop] › e2e\compare-ui.spec.ts:277:1 › Tab can leave the question; Escape anywhere keeps the list and returns focus (retry #1)
+✘  361 [desktop] › e2e\compare-ui.spec.ts:297:1 › a refused save is told in the tray, even with an empty list
+✘  362 [desktop] › e2e\compare-ui.spec.ts:297:1 › a refused save is told in the tray, even with an empty list (retry #1)
+✘  363 [desktop] › e2e\compare-ui.spec.ts:326:3 › privacy banner open (a fresh visitor) › the question floats above the banner
+✘  364 [desktop] › e2e\compare-ui.spec.ts:326:3 › privacy banner open (a fresh visitor) › the question floats above the banner (retry #1)
+✘  365 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 360 px
+✘  366 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 360 px (retry #1)
+✘  367 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 390 px
+✘  368 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 390 px (retry #1)
+✘  369 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 480 px
+✘  370 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 480 px (retry #1)
+✘  371 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 560 px
+✘  372 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 560 px (retry #1)
+✘  373 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 760 px
+✘  374 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 760 px (retry #1)
+✘  375 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 1024 px
+✘  376 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 1024 px (retry #1)
+✘  377 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 1280 px
+✘  378 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 1280 px (retry #1)
+✘  379 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 1920 px
+✘  380 [desktop] › e2e\compare-ui.spec.ts:353:5 › compare checkbox on cards › checkbox inside the card, clear of the price and the action row at 1920 px (retry #1)
+✘  381 [desktop] › e2e\compare-ui.spec.ts:392:5 › compare checkbox on cards › Space toggles it; the focus ring shows; the box is in the brand colour (light)
+✘  382 [desktop] › e2e\compare-ui.spec.ts:392:5 › compare checkbox on cards › Space toggles it; the focus ring shows; the box is in the brand colour (light) (retry #1)
+✘  383 [desktop] › e2e\compare-ui.spec.ts:392:5 › compare checkbox on cards › Space toggles it; the focus ring shows; the box is in the brand colour (dark)
+✘  384 [desktop] › e2e\compare-ui.spec.ts:392:5 › compare checkbox on cards › Space toggles it; the focus ring shows; the box is in the brand colour (dark) (retry #1)
+✘  385 [desktop] › e2e\compare-ui.spec.ts:424:5 › Hindi cards with another category in the tray › nothing outside its card in Hindi at 390 px
+✘  386 [desktop] › e2e\compare-ui.spec.ts:424:5 › Hindi cards with another category in the tray › nothing outside its card in Hindi at 390 px (retry #1)
+✘  387 [desktop] › e2e\compare-ui.spec.ts:424:5 › Hindi cards with another category in the tray › nothing outside its card in Hindi at 560 px
+✘  388 [desktop] › e2e\compare-ui.spec.ts:424:5 › Hindi cards with another category in the tray › nothing outside its card in Hindi at 560 px (retry #1)
+✘  389 [desktop] › e2e\compare-ui.spec.ts:424:5 › Hindi cards with another category in the tray › nothing outside its card in Hindi at 1280 px
+✘  390 [desktop] › e2e\compare-ui.spec.ts:424:5 › Hindi cards with another category in the tray › nothing outside its card in Hindi at 1280 px (retry #1)
+✘  391 [desktop] › e2e\compare-ui.spec.ts:424:5 › Hindi cards with another category in the tray › nothing outside its card in Hindi at 1920 px
+✘  392 [desktop] › e2e\compare-ui.spec.ts:424:5 › Hindi cards with another category in the tray › nothing outside its card in Hindi at 1920 px (retry #1)
+✘  393 [desktop] › e2e\compare.spec.ts:48:1 › the compare tray floats in view while scrolling the shop
+✘  394 [desktop] › e2e\compare.spec.ts:48:1 › the compare tray floats in view while scrolling the shop (retry #1)
+✘  395 [desktop] › e2e\compare.spec.ts:60:1 › compare three engine oils from the shop
+✘  396 [desktop] › e2e\compare.spec.ts:60:1 › compare three engine oils from the shop (retry #1)
+✘  397 [desktop] › e2e\compare.spec.ts:95:1 › one category at a time: a battery starts a new comparison
+✘  398 [desktop] › e2e\compare.spec.ts:95:1 › one category at a time: a battery starts a new comparison (retry #1)
+✘  399 [desktop] › e2e\compare.spec.ts:108:1 › a shared link opens the same table; bad, extra and other-category slugs are left out
+✘  400 [desktop] › e2e\compare.spec.ts:108:1 › a shared link opens the same table; bad, extra and other-category slugs are left out (retry #1)
+✘  401 [desktop] › e2e\compare.spec.ts:126:1 › removing a product from the table updates the link
+✘  402 [desktop] › e2e\compare.spec.ts:126:1 › removing a product from the table updates the link (retry #1)
+✘  403 [desktop] › e2e\compare.spec.ts:133:1 › the comparison page passes axe (WCAG 2.2 AA)
+✘  404 [desktop] › e2e\compare.spec.ts:133:1 › the comparison page passes axe (WCAG 2.2 AA) (retry #1)
+✘  405 [desktop] › e2e\compare.spec.ts:144:1 › the left-out note appears only when a requested product is missing
+✘  406 [desktop] › e2e\compare.spec.ts:144:1 › the left-out note appears only when a requested product is missing (retry #1)
+✘  407 [desktop] › e2e\compare.spec.ts:159:1 › on a phone two products use the full width, the label above their values
+✘  408 [desktop] › e2e\compare.spec.ts:159:1 › on a phone two products use the full width, the label above their values (retry #1)
+✘  409 [desktop] › e2e\consent.spec.ts:15:1 › a fresh visitor chooses; the choice persists and can be changed
+✘  410 [desktop] › e2e\consent.spec.ts:15:1 › a fresh visitor chooses; the choice persists and can be changed (retry #1)
+✘  411 [desktop] › e2e\consent.spec.ts:63:1 › the Hindi banner is in Hindi
+✘  412 [desktop] › e2e\consent.spec.ts:63:1 › the Hindi banner is in Hindi (retry #1)
+✘  413 [desktop] › e2e\consent.spec.ts:70:1 › the assistant button steps aside while the choice is open; Escape closes a reopened choice
+✘  414 [desktop] › e2e\consent.spec.ts:70:1 › the assistant button steps aside while the choice is open; Escape closes a reopened choice (retry #1)
+✘  415 [desktop] › e2e\consent.spec.ts:87:1 › the banner links to the privacy notice, in both languages
+✘  416 [desktop] › e2e\consent.spec.ts:87:1 › the banner links to the privacy notice, in both languages (retry #1)
+✘  417 [desktop] › e2e\customer-blocks.spec.ts:37:1 › block → checkout refused → lift → order goes through; full block refuses sign-in
+✘  418 [desktop] › e2e\customer-blocks.spec.ts:37:1 › block → checkout refused → lift → order goes through; full block refuses sign-in (retry #1)
+✘  419 [desktop] › e2e\customer-blocks.spec.ts:102:1 › the Customers screen is in Hindi on /hi
+✘  420 [desktop] › e2e\customer-blocks.spec.ts:102:1 › the Customers screen is in Hindi on /hi (retry #1)

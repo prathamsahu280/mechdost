@@ -100,7 +100,7 @@ export const whatsappAiReplies = pgTable(
 );
 
 /**
- * WhatsApp numbers that replied "STOP NOTIFICATIONS" (founder 2026-12-15, migration 0163). Only a KEYED index of the number is
+ * WhatsApp numbers that replied "STOP NOTIFICATIONS" (founder 2026-12-15, migration 0165). Only a KEYED index of the number is
  * kept (HMAC with the data index key, `repo/optout-key.ts`; never the number, no name, no text; an unkeyed hash of an Indian
  * mobile number could be reversed by trying every number). Written and cleared together with an account's
  * `notification_preferences` row (channel `whatsapp`, category `transactional`) for its own verified number, and alone for

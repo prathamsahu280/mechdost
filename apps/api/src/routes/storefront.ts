@@ -147,13 +147,15 @@ const wishlistGet = createRoute({
   request: { query: refreshQuery },
   responses: { 200: json(WishlistDto.or(WishlistUnchangedDto), 'Wishlist'), ...errorResponses },
 });
+const wishlistAddQuery = z.object({ addedAt: z.iso.datetime().optional() });
 const wishlistAdd = createRoute({
   method: 'put',
   path: '/me/wishlist/{slug}',
   tags,
-  summary: 'Add a product (up to 100; adding it again changes nothing)',
+  summary:
+    'Add a product (up to 100; adding it again changes nothing). `addedAt` (Undo on the wishlist page) puts it back with the saved date it had',
   security,
-  request: { params: z.object({ slug: Slug }) },
+  request: { params: z.object({ slug: Slug }), query: wishlistAddQuery },
   responses: { 200: json(WishlistChangeDto, 'Saved'), ...problems },
 });
 const wishlistRemove = createRoute({
@@ -278,7 +280,10 @@ export function storefrontRoutes(deps: AppDeps, cache: SessionCache) {
       return c.json(await getWishlistIfChanged(deps.db, user(c), localeOf(c, locale), since ?? -1), 200);
     })
     .openapi(wishlistAdd, async (c) =>
-      c.json(await setWishlisted(deps.db, user(c), c.req.valid('param').slug, true), 200),
+      c.json(
+        await setWishlisted(deps.db, user(c), c.req.valid('param').slug, true, c.req.valid('query').addedAt),
+        200,
+      ),
     )
     .openapi(wishlistRemove, async (c) =>
       c.json(await setWishlisted(deps.db, user(c), c.req.valid('param').slug, false), 200),

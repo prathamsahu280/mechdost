@@ -5,7 +5,10 @@ import type { CardView } from './view';
 /** How many cards "Browse our product range" shows. */
 export const HOME_RANGE_COUNT = 4;
 
-/** The mix changes every window; matches the 60 s page and API cache, so a cached page and its data agree. */
+/**
+ * The mix changes every window; it matches the 60 s page cache (the page is rebuilt at most once a minute, from the
+ * product pool the data cache keeps for `CATALOGUE_REVALIDATE_S`, so a rebuild costs no API call).
+ */
 export const HOME_RANGE_WINDOW_MS = 60_000;
 /** How many for-sale products the pool holds before the mix is picked (founder 2026-12-10: rotate). */
 export const HOME_RANGE_POOL = 96;

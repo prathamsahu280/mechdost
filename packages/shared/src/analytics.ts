@@ -1178,6 +1178,20 @@ export const CLIENT_EVENT_SCHEMAS = {
   product_size_selected: z
     .object({ slug: id, sku: z.string().min(1).max(64), source: z.enum(['tap', 'link', 'fit']) })
     .strict(),
+  // Price history (founder 2026-12-15): the panel was opened / the range changed. Slug, SKU and codes only: the range in
+  // days, whether the "Lowest price in the last 30 days" line was shown and whether a chart (not just the sentence).
+  price_history_opened: z
+    .object({
+      slug: id,
+      sku: z.string().min(1).max(64),
+      range: z.union([z.literal(30), z.literal(90)]),
+      lowestLine: z.boolean(),
+      chart: z.boolean(),
+    })
+    .strict(),
+  price_history_range_changed: z
+    .object({ slug: id, sku: z.string().min(1).max(64), range: z.union([z.literal(30), z.literal(90)]) })
+    .strict(),
   compare_added: z.object({ slug: id, category: id, count: z.number().int().min(1).max(4) }).strict(),
   compare_removed: z.object({ slug: id, count: z.number().int().min(0).max(4) }).strict(),
   compare_opened: z.object({ count: z.number().int().min(0).max(4), category: id.nullable() }).strict(),
@@ -1194,6 +1208,8 @@ export const CLIENT_EVENT_SCHEMAS = {
   wishlist_toggled: z
     .object({ slug: id, on: z.boolean(), source: z.enum(['card', 'page', 'account']) })
     .strict(),
+  // Undo on the wishlist page put a removed product back (2026-12-15): slug and where only.
+  wishlist_undo: z.object({ slug: id, source: z.enum(['account']) }).strict(),
   // The wishlist heart was pressed while signed out and sent the shopper to sign in.
   wishlist_sign_in_prompted: z.object({ slug: id }).strict(),
   // Checkout coupon (spec 03, 2026-11-15): the check result and, when refused, the reason code; never the typed code.

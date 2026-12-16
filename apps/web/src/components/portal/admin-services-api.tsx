@@ -2,6 +2,12 @@
 
 import { Wrench } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { DataTable, type Column } from './admin-ia/data-table';
+import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
+import { MoreMenu } from './admin-ia/more-menu';
+import { SidePanel } from './admin-ia/side-panel';
+import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
+import { AdminHeaderActions } from './admin-page-header';
 import {
   ServiceCancelledDto,
   ServiceChangedDto,
@@ -20,15 +26,16 @@ import {
   type ServiceRejectReason,
   type ServiceStaffCancelReason,
 } from '@mechdost/shared/state';
-import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { adminApi } from '@/lib/admin-api';
 import { track } from '@/lib/analytics';
 import { formatDate } from '@/lib/format';
 import { requestIsFinished, requestStatusKey, routableWorkshops } from '@/lib/service-views';
 import { useAdminWorkshops } from './admin-workshops-api';
 import { ApiListState, LoadMore } from './api-list-state';
+import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
-import { adminCard } from './admin-ui';
+import { StatusBadge } from './admin-ui';
 import { ServiceApiError } from './service-api-error';
 import { useApiList } from './use-api-list';
 import { VehicleIcon } from '../ui/vehicle-icon';
@@ -45,10 +52,26 @@ const loc = (locale: string) => (locale === 'hi' ? 'hi' : 'en');
  * needing routing (or still waiting) goes to an eligible workshop in one click (same PIN first; paused, suspended,
  * busy or unlisted workshops are never offered) or is rejected with a reason code and a message for the customer.
  */
+/** The queue's real filter dimensions, from what a request carries: where, who is on it, the vehicle. */
+export const SERVICE_FLAGS = ['home', 'noWorkshop', 'waiting', 'twoWheeler', 'fourWheeler'] as const;
+
+/** Chips narrow further (every chosen chip must hold). */
+export function serviceMatches(r: ServiceRequestSummary, flags: readonly string[]): boolean {
+  if (flags.includes('home') && r.serviceMode !== 'home') return false;
+  if (flags.includes('noWorkshop') && r.workshop !== null) return false;
+  if (flags.includes('waiting') && !r.waitingForCustomer) return false;
+  if (flags.includes('twoWheeler') && r.vehicle.type !== '2W') return false;
+  if (flags.includes('fourWheeler') && r.vehicle.type !== '4W') return false;
+  return true;
+}
+
 export function ServiceRoutingApi() {
   const t = useTranslations('portal');
   const locale = useLocale();
-  const [view, setView] = useState<View>('needs_routing');
+  // The service request views are the section's declared parts (`?tab=<view>`).
+  useSectionParts(VIEWS.map((v) => ({ id: v, label: t(`ws_api_view_${v}`) })));
+  const part = useSubSections().active;
+  const view: View = VIEWS.find((v) => v === part) ?? 'needs_routing';
   // Whether this person holds `service:cancel` (the API says so on every page; it still enforces it on the write).
   const [canCancel, setCanCancel] = useState(false);
   const { load: workshops } = useAdminWorkshops();
@@ -64,32 +87,60 @@ export function ServiceRoutingApi() {
   );
   const list = useApiList(page, view === 'needs_routing' ? POLL_MS : undefined, ['request']);
   const routable = view === 'needs_routing' || view === 'awaiting';
+  const filterDefs = useMemo<FlagFilter[]>(
+    () => SERVICE_FLAGS.map((id) => ({ id, label: t(`svcFilter_${id}`) })),
+    [t],
+  );
+  const filters = useListFilters('services', filterDefs);
+  const [open, setOpen] = useState<string | null>(null);
+  const visible = list.items.filter(
+    (r) =>
+      serviceMatches(r, filters.state.flags) &&
+      rowMatches(`${r.code} ${r.pincode} ${r.vehicle.text} ${r.workshop?.name ?? ''}`, filters.state),
+  );
+  const current = list.items.find((r) => r.code === open) ?? null;
+  const openRequest = (code: string, id: string) => {
+    track('click', { id, path: window.location.pathname });
+    setOpen(code);
+  };
+  const first = visible[0];
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
-      <div role="tablist" aria-label={t('ws_api_servicesTitle')} className="flex flex-wrap gap-2">
-        {VIEWS.map((v) => (
-          <button
-            key={v}
-            type="button"
-            role="tab"
-            id={`svc-tab-${v}`}
-            aria-selected={view === v}
-            aria-controls="svc-panel"
-            onClick={() => {
-              setView(v);
-            }}
-            className={`press inline-flex min-h-11 items-center rounded-button px-5 text-sm font-bold ${
-              view === v
-                ? 'bg-accent-soft text-accent-soft-text'
-                : 'border border-line-card text-ink hover:bg-pill'
-            }`}
-          >
-            {t(`ws_api_view_${v}`)}
-          </button>
-        ))}
-      </div>
-      <div id="svc-panel" role="tabpanel" aria-labelledby={`svc-tab-${view}`}>
+      <AdminHeaderActions>
+        <button
+          type="button"
+          disabled={!first}
+          onClick={() => {
+            if (first) openRequest(first.code, 'admin_services_open_next');
+          }}
+          className={portalPrimary}
+        >
+          {t(routable ? 'ws_api_routeNext' : 'ws_api_openNext')}
+        </button>
+        <MoreMenu
+          actions={[
+            {
+              id: 'refresh',
+              label: t('ws_api_refresh'),
+              onSelect: () => {
+                track('click', { id: 'admin_services_refresh', path: window.location.pathname });
+                void list.reload();
+              },
+            },
+          ]}
+        />
+      </AdminHeaderActions>
+      <ListFilterBar
+        filters={filterDefs}
+        state={filters.state}
+        onQuery={filters.setQuery}
+        onToggle={filters.toggle}
+        onClear={filters.clear}
+        shown={visible.length}
+        total={list.items.length}
+      />
+      <div id="svc-panel" className="space-y-3">
         <ApiListState
           loading={list.loading}
           error={list.error}
@@ -97,29 +148,117 @@ export function ServiceRoutingApi() {
           empty={t('emptyQueue')}
           onRetry={() => void list.reload()}
         />
-        {list.items.length > 0 ? (
-          <ul className="mt-3 grid gap-3 xl:grid-cols-2">
-            {list.items.map((r) => (
-              <li key={`${r.code}-${String(r.version)}`}>
-                {routable ? (
-                  <RoutingCard
-                    request={r}
-                    workshops={workshops.kind === 'ok' ? workshops.workshops : null}
-                    workshopsError={workshops.kind === 'error' ? workshops.code : null}
-                    canCancel={canCancel}
-                    onChanged={list.reload}
-                  />
-                ) : (
-                  <RequestCard request={r} canCancel={canCancel} onChanged={list.reload} />
-                )}
-              </li>
-            ))}
-          </ul>
+        {visible.length > 0 ? (
+          <ServiceRows
+            rows={visible}
+            onOpen={(r) => {
+              openRequest(r.code, 'admin_services_open');
+            }}
+          />
         ) : null}
         <LoadMore show={Boolean(list.next)} onClick={() => void list.loadMore()} />
       </div>
+      <ServicePanel
+        request={current}
+        routable={routable}
+        workshops={workshops.kind === 'ok' ? workshops.workshops : null}
+        workshopsError={workshops.kind === 'error' ? workshops.code : null}
+        canCancel={canCancel}
+        onClose={() => {
+          setOpen(null);
+        }}
+        onChanged={list.reload}
+      />
     </section>
   );
+}
+
+/** The requests table: status, request, vehicle, workshop, PIN, the preferred day (right-aligned); the kebab opens the panel. */
+export function ServiceRows({
+  rows,
+  onOpen,
+}: {
+  rows: readonly ServiceRequestSummary[];
+  onOpen: (r: ServiceRequestSummary) => void;
+}) {
+  const t = useTranslations('portal');
+  const s = useTranslations('adminShell');
+  const rq = useTranslations('request');
+  const locale = useLocale();
+  const columns: Column<ServiceRequestSummary>[] = [
+    {
+      id: 'status',
+      header: s('colStatus'),
+      render: (r) => (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <StatusBadge code={r.status}>{rq(requestStatusKey(r.status) as 'stage_requested')}</StatusBadge>
+          {r.waitingForCustomer ? <StatusBadge tone="info">{t('svcFilter_waiting')}</StatusBadge> : null}
+        </span>
+      ),
+    },
+    { id: 'code', header: t('svc_colRequest'), nowrap: true, render: (r) => r.code },
+    {
+      id: 'vehicle',
+      header: t('svc_colVehicle'),
+      render: (r) => (
+        <span>
+          <VehicleIcon type={r.vehicle.type} className="mr-1" announce />
+          <span data-user-content>{r.vehicle.text}</span>
+        </span>
+      ),
+    },
+    {
+      id: 'workshop',
+      header: t('svc_colWorkshop'),
+      render: (r) => r.workshop?.name ?? rq('api_workshopPending'),
+    },
+    { id: 'pin', header: t('orders_colPin'), render: (r) => r.pincode },
+    {
+      id: 'day',
+      header: t('svc_colDay'),
+      numeric: true,
+      render: (r) => `${formatDate(r.preferredDate, locale)}, ${t(`slot_${r.preferredSlot}`)}`,
+    },
+  ];
+  return (
+    <DataTable
+      caption={t('svc_tableCaption')}
+      rows={rows}
+      getKey={(r) => `${r.code}-${String(r.version)}`}
+      columns={columns}
+      identity="code"
+      onOpen={onOpen}
+      rowLabel={(r) => r.code}
+      rowActions={(r) => [
+        {
+          id: 'open',
+          label: t('svc_open'),
+          onSelect: () => {
+            onOpen(r);
+          },
+        },
+      ]}
+    />
+  );
+}
+
+/** The last opened request stays mounted (closed) so the dialog's focus return still has a dialog to leave. */
+function ServicePanel({
+  request,
+  ...rest
+}: {
+  request: ServiceRequestSummary | null;
+  routable: boolean;
+  workshops: AdminWorkshop[] | null;
+  workshopsError: string | null;
+  canCancel: boolean;
+  onClose: () => void;
+  onChanged: () => Promise<void>;
+}) {
+  const last = useRef<ServiceRequestSummary | null>(null);
+  if (request) last.current = request;
+  const shown = request ?? last.current;
+  return shown ? <RoutingCard key={shown.code} request={shown} open={request !== null} {...rest} /> : null;
 }
 
 function RequestHead({ request: r }: { request: ServiceRequestSummary }) {
@@ -131,7 +270,6 @@ function RequestHead({ request: r }: { request: ServiceRequestSummary }) {
       <p className="mb-2 inline-flex rounded-pill bg-pill px-3 py-1 text-xs font-extrabold text-ink">
         {s(requestStatusKey(r.status) as 'stage_requested')}
       </p>
-      <p className="font-heading text-lg font-extrabold text-ink">{r.code}</p>
       <p className="text-sm text-muted">
         <VehicleIcon type={r.vehicle.type} className="mr-1" announce />
         <span data-user-content>{r.vehicle.text}</span> · {r.pincode} · {formatDate(r.preferredDate, locale)},{' '}
@@ -145,25 +283,6 @@ function RequestHead({ request: r }: { request: ServiceRequestSummary }) {
   );
 }
 
-function RequestCard({
-  request,
-  canCancel,
-  onChanged,
-}: {
-  request: ServiceRequestSummary;
-  canCancel: boolean;
-  onChanged: () => Promise<void>;
-}) {
-  return (
-    <article className={adminCard}>
-      <RequestHead request={request} />
-      {canCancel && !requestIsFinished(request.status) ? (
-        <StaffCancel request={request} onDone={onChanged} />
-      ) : null}
-    </article>
-  );
-}
-
 /**
  * Staff cancel (permission `service:cancel`, enforced by the API): a reason code from the closed list, no free text.
  * The customer is told; a paid bill is refunded through the Refunds queue after finance approves.
@@ -171,32 +290,19 @@ function RequestCard({
 function StaffCancel({
   request: r,
   onDone,
+  onClose,
 }: {
   request: ServiceRequestSummary;
   onDone: () => Promise<void>;
+  onClose: () => void;
 }) {
   const t = useTranslations('portal');
   const locale = useLocale();
-  const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ServiceStaffCancelReason | ''>('');
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const id = `cancel-${r.code}`;
-
-  if (!open)
-    return (
-      <button
-        data-disclosure-trigger={`cancel-${r.code}`}
-        type="button"
-        onClick={() => {
-          setOpen(true);
-        }}
-        className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-muted underline-offset-4 hover:text-ink hover:underline"
-      >
-        {t('ws_api_cancelRequest')}
-      </button>
-    );
 
   async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -251,7 +357,7 @@ function StaffCancel({
         ))}
       </select>
       {missing ? (
-        <p id={`${id}-error`} className="text-xs font-bold text-error">
+        <p id={`${id}-error`} role="alert" className="text-xs font-bold text-error">
           {t('ws_api_reasonRequired')}
         </p>
       ) : null}
@@ -263,9 +369,7 @@ function StaffCancel({
         <button
           data-panel-cancel={`cancel-${r.code}`}
           type="button"
-          onClick={() => {
-            setOpen(false);
-          }}
+          onClick={onClose}
           className={portalQuiet}
         >
           {t('ws_api_cancel')}
@@ -306,15 +410,21 @@ function SuggestionReasons({ s }: { s: WorkshopSuggestion }) {
 
 function RoutingCard({
   request: r,
+  routable,
+  open,
   workshops,
   workshopsError,
   canCancel,
+  onClose,
   onChanged,
 }: {
   request: ServiceRequestSummary;
+  routable: boolean;
+  open: boolean;
   workshops: AdminWorkshop[] | null;
   workshopsError: string | null;
   canCancel: boolean;
+  onClose: () => void;
   onChanged: () => Promise<void>;
 }) {
   const t = useTranslations('portal');
@@ -322,9 +432,12 @@ function RoutingCard({
   const [detail, setDetail] = useState<ServiceRequestDetail | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [rejecting, setRejecting] = useState(false);
+  const [form, setForm] = useState<'reject' | 'cancel' | null>(null);
+  // Closing a form returns focus to its footer button (the button stays on screen, so the browser does not).
+  useDisclosureFocus(form ? `${form}-${r.code}` : null);
 
   useEffect(() => {
+    if (!routable) return;
     let live = true;
     void adminApi(
       locale,
@@ -336,11 +449,12 @@ function RoutingCard({
     return () => {
       live = false;
     };
-  }, [locale, r.code]);
+  }, [locale, r.code, routable]);
 
   // Ranked suggestions (distance, rating, acceptance, speed, load); the plain nearest-PIN list below is the fallback.
   const [ranked, setRanked] = useState<WorkshopSuggestion[] | null | 'failed'>(null);
   useEffect(() => {
+    if (!routable) return;
     let live = true;
     void adminApi(
       locale,
@@ -352,7 +466,7 @@ function RoutingCard({
     return () => {
       live = false;
     };
-  }, [locale, r.code, r.version]);
+  }, [locale, r.code, r.version, routable]);
 
   const lastDecline = SERVICE_DECLINE_REASONS.find((x) => x === detail?.reasonCode);
   const options = workshops
@@ -390,113 +504,158 @@ function RoutingCard({
   }
 
   const showRanked = Array.isArray(ranked) && ranked.length > 0;
+  const canCancelNow = canCancel && !requestIsFinished(r.status);
+  // The footer holds the two ways to end a request; their forms open in the body (one at a time).
+  const footer =
+    routable || canCancelNow ? (
+      <>
+        {routable ? (
+          <button
+            aria-expanded={form === 'reject'}
+            data-disclosure-trigger={`reject-${r.code}`}
+            type="button"
+            onClick={() => {
+              setForm(form === 'reject' ? null : 'reject');
+            }}
+            className={portalQuiet}
+          >
+            {t('ws_api_reject')}
+          </button>
+        ) : null}
+        {canCancelNow ? (
+          <button
+            aria-expanded={form === 'cancel'}
+            data-disclosure-trigger={`cancel-${r.code}`}
+            type="button"
+            onClick={() => {
+              setForm(form === 'cancel' ? null : 'cancel');
+            }}
+            className={portalQuiet}
+          >
+            {t('ws_api_cancelRequest')}
+          </button>
+        ) : null}
+      </>
+    ) : null;
   return (
-    <article className={`${adminCard} border-accent-button/60`} aria-busy={busy || undefined}>
-      <RequestHead request={r} />
-      {detail?.customer?.name ? (
-        <p className="mt-1 text-sm text-muted" data-user-content>
-          {detail.customer.name}
-          {detail.customer.phone ? ` · ${detail.customer.phone}` : ''}
-        </p>
-      ) : null}
-      {detail?.concern ? (
-        <p className="mt-2 rounded-lg bg-surface-alt p-3 text-sm text-ink" data-user-content>
-          “{detail.concern}”
-        </p>
-      ) : null}
-      {lastDecline ? (
-        <p className="mt-2 text-xs font-bold text-warning">
-          {t('ws_api_lastDecline', { reason: t(`ws_api_declineReason_${lastDecline}`) })}
-        </p>
-      ) : null}
-      {error ? (
-        <div className="mt-3">
-          <ServiceApiError code={error} />
-        </div>
-      ) : null}
-      {workshopsError ? (
-        <div className="mt-3">
-          <ServiceApiError code={workshopsError} />
-        </div>
-      ) : null}
-      {ranked === 'failed' && options.length > 0 ? (
-        <p className="mt-3 text-xs text-muted">{t('ws_api_suggestFallback')}</p>
-      ) : null}
-      {showRanked ? (
-        <ol className="mt-3 space-y-3">
-          {ranked.map((s) => (
-            <li key={s.workshopId}>
-              <button
-                type="button"
-                disabled={busy}
-                aria-describedby={`why-${r.code}-${s.workshopId}`}
-                onClick={() => void send(s.workshopId, s.rank)}
-                className={`${s.rank === 1 ? portalPrimary : portalQuiet} w-full justify-between`}
-              >
-                <span>
-                  <Wrench aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
-                  {t('assignTo', { workshop: s.name })}
-                </span>
-                <span className="text-xs">
-                  {s.rank === 1 ? `${t('ws_api_suggestBest')} · ` : ''}
-                  {t('ws_api_suggestScore', { percent: Math.round(s.scoreBp / 100) })}
-                </span>
-              </button>
-              <div id={`why-${r.code}-${s.workshopId}`}>
-                <SuggestionReasons s={s} />
-              </div>
-            </li>
-          ))}
-        </ol>
-      ) : null}
-      {workshops && !showRanked && options.length === 0 && ranked !== null ? (
-        <p className="mt-3 text-sm text-muted">{t('ws_api_noEligible')}</p>
-      ) : null}
-      {!showRanked && ranked !== null && options.length > 0 ? (
-        <ul className="mt-3 space-y-2">
-          {options.map((w, i) => (
-            <li key={w.id}>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void send(w.id)}
-                className={`${i === 0 ? portalPrimary : portalQuiet} w-full justify-between`}
-              >
-                <span>
-                  <Wrench aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
-                  {t('assignTo', { workshop: locale === 'hi' && w.nameHi ? w.nameHi : w.name })}
-                </span>
-                <span className="text-xs">{w.pincode === r.pincode ? t('ws_api_samePin') : w.pincode}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {rejecting ? (
-        <RejectForm
-          request={r}
-          onDone={async () => {
-            setRejecting(false);
-            await onChanged();
-          }}
-          onCancel={() => {
-            setRejecting(false);
-          }}
-        />
-      ) : (
-        <button
-          data-disclosure-trigger={`reject-${r.code}`}
-          type="button"
-          onClick={() => {
-            setRejecting(true);
-          }}
-          className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-muted underline-offset-4 hover:text-ink hover:underline"
-        >
-          {t('ws_api_reject')}
-        </button>
-      )}
-      {canCancel ? <StaffCancel request={r} onDone={onChanged} /> : null}
-    </article>
+    <SidePanel
+      open={open}
+      onClose={onClose}
+      title={r.code}
+      footer={footer}
+      onEscape={() => {
+        if (form === null) return false;
+        setForm(null);
+        return true;
+      }}
+    >
+      <div aria-busy={busy || undefined}>
+        <RequestHead request={r} />
+        {detail?.customer?.name ? (
+          <p className="mt-1 text-sm text-muted" data-user-content>
+            {detail.customer.name}
+            {detail.customer.phone ? ` · ${detail.customer.phone}` : ''}
+          </p>
+        ) : null}
+        {detail?.concern ? (
+          <p className="mt-2 rounded-lg bg-surface-alt p-3 text-sm text-ink" data-user-content>
+            “{detail.concern}”
+          </p>
+        ) : null}
+        {lastDecline ? (
+          <p className="mt-2 text-xs font-bold text-warning">
+            {t('ws_api_lastDecline', { reason: t(`ws_api_declineReason_${lastDecline}`) })}
+          </p>
+        ) : null}
+        {error ? (
+          <div className="mt-3">
+            <ServiceApiError code={error} />
+          </div>
+        ) : null}
+        {workshopsError ? (
+          <div className="mt-3">
+            <ServiceApiError code={workshopsError} />
+          </div>
+        ) : null}
+        {ranked === 'failed' && options.length > 0 ? (
+          <p className="mt-3 text-xs text-muted">{t('ws_api_suggestFallback')}</p>
+        ) : null}
+        {showRanked ? (
+          <ol className="mt-3 space-y-3">
+            {ranked.map((s) => (
+              <li key={s.workshopId}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-describedby={`why-${r.code}-${s.workshopId}`}
+                  onClick={() => void send(s.workshopId, s.rank)}
+                  className={`${s.rank === 1 ? portalPrimary : portalQuiet} w-full justify-between`}
+                >
+                  <span>
+                    <Wrench aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+                    {t('assignTo', { workshop: s.name })}
+                  </span>
+                  <span className="text-xs">
+                    {s.rank === 1 ? `${t('ws_api_suggestBest')} · ` : ''}
+                    {t('ws_api_suggestScore', { percent: Math.round(s.scoreBp / 100) })}
+                  </span>
+                </button>
+                <div id={`why-${r.code}-${s.workshopId}`}>
+                  <SuggestionReasons s={s} />
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        {workshops && !showRanked && options.length === 0 && ranked !== null ? (
+          <p className="mt-3 text-sm text-muted">{t('ws_api_noEligible')}</p>
+        ) : null}
+        {!showRanked && ranked !== null && options.length > 0 ? (
+          <ul className="mt-3 space-y-2">
+            {options.map((w, i) => (
+              <li key={w.id}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void send(w.id)}
+                  className={`${i === 0 ? portalPrimary : portalQuiet} w-full justify-between`}
+                >
+                  <span>
+                    <Wrench aria-hidden="true" className="mr-1 inline size-4 align-[-0.2em]" />
+                    {t('assignTo', { workshop: locale === 'hi' && w.nameHi ? w.nameHi : w.name })}
+                  </span>
+                  <span className="text-xs">{w.pincode === r.pincode ? t('ws_api_samePin') : w.pincode}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {form === 'reject' ? (
+          <RejectForm
+            request={r}
+            onDone={async () => {
+              setForm(null);
+              await onChanged();
+            }}
+            onCancel={() => {
+              setForm(null);
+            }}
+          />
+        ) : null}
+        {form === 'cancel' ? (
+          <StaffCancel
+            request={r}
+            onDone={async () => {
+              setForm(null);
+              await onChanged();
+            }}
+            onClose={() => {
+              setForm(null);
+            }}
+          />
+        ) : null}
+      </div>
+    </SidePanel>
   );
 }
 
@@ -561,6 +720,7 @@ function RejectForm({
         id={`${id}-reason`}
         value={reason}
         aria-invalid={invalid === 'reason' ? true : undefined}
+        aria-describedby={invalid === 'reason' ? `${id}-invalid` : undefined}
         onChange={(e) => {
           setReason(SERVICE_REJECT_REASONS.find((x) => x === e.target.value) ?? '');
           setInvalid(null);
@@ -583,6 +743,7 @@ function RejectForm({
         rows={3}
         maxLength={500}
         aria-invalid={invalid === 'message' ? true : undefined}
+        aria-describedby={invalid === 'message' ? `${id}-invalid` : undefined}
         onChange={(e) => {
           setMessage(e.target.value);
           setInvalid(null);
@@ -590,7 +751,7 @@ function RejectForm({
         className={`${portalField} py-2`}
       />
       {invalid ? (
-        <p className="text-xs font-bold text-error">
+        <p id={`${id}-invalid`} role="alert" className="text-xs font-bold text-error">
           {invalid === 'reason' ? t('ws_api_reasonRequired') : t('ws_api_rejectMessageShort')}
         </p>
       ) : null}

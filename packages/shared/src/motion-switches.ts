@@ -21,6 +21,8 @@ export const MOTION_SWITCHES = {
   saveTick: 'ui.save_tick_animation',
   /** 4C: adding a vehicle in My Garage gets a short "Vehicle added" moment before the bay. */
   vehicleAdded: 'garage.vehicle_added_animation',
+  /** The wishlist heart: a pop with one ring when a product is saved; on the wishlist page the heart empties, the item slides away and the empty page's heart beats once. */
+  wishlistHeart: 'catalogue.wishlist_heart_animation',
   /** 7C: a toast with Undo rises in and a thin bar shows how long Undo stays. */
   undoBar: 'ui.undo_toast_timer_bar',
 } as const;

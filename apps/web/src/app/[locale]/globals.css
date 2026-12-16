@@ -78,6 +78,7 @@
      wrapped title in one card pushes the body line of every card in that row down by the same amount. Text stays
      left-aligned and nothing is truncated. Checked by the state audit's c-row-align rule. */
   .card-rows > li,
+  .card-rows > section,
   .card-rows > li > .card-rows-item {
     display: grid;
     grid-row: span var(--card-rows, 2);
@@ -90,7 +91,8 @@
     row-gap: 0 !important;
     margin-bottom: calc(var(--card-gap, 1rem) * -1);
   }
-  .card-rows > li {
+  .card-rows > li,
+  .card-rows > section {
     margin-bottom: var(--card-gap, 1rem);
   }
 
@@ -1885,4 +1887,56 @@ form[role='search'] :is(input, select) {
     --fade-l: 32px;
     --fade-r: 0px;
   }
+}
+
+/*
+ * Admin shell (spec 08, founder 2026-12-13): while the admin is open the storefront chrome around it is hidden and the
+ * page title block keeps only its h1 for screen readers. `data-admin-ui` is set by `AdminFrameBody`.
+ */
+html[data-admin-ui] body > header,
+html[data-admin-ui] body > div:has(> aside),
+html[data-admin-ui] body > div:has(> footer),
+html[data-admin-ui] [data-portal-signedin] {
+  display: none;
+}
+/* The hero is visually hidden in the admin shell; a button left inside it would be a focusable control nobody can see
+   (Sign out lives in the shell's menu). */
+html[data-admin-ui] [data-admin-hero] button {
+  display: none;
+}
+html[data-admin-ui] [data-admin-hero] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Keyboard focus scrolls a field out from under the sticky section header (the header is about 11.5rem tall on a phone). */
+html[data-admin-ui] {
+  scroll-padding-top: 13rem;
+}
+html[data-admin-ui] [data-portal-section] :is(input, select, textarea, button, a[href]) {
+  scroll-margin-top: 13rem;
+}
+html[data-admin-ui] .admin-frame {
+  max-width: none;
+  padding-block: 0;
+}
+html[data-admin-ui] .admin-frame-body {
+  margin-top: 0;
+}
+html[data-admin-ui] [data-portal-section] section {
+  scroll-margin-top: 9rem;
+}
+html[data-admin-ui][data-ia-calm='on'] [data-ia-long] {
+  display: none;
+}
+html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .p-4,
+html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .p-5,
+html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .tab\:p-5 {
+  padding: 0.75rem;
+}
+html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .mt-4 {
+  margin-top: 0.5rem;
 }

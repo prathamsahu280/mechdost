@@ -141,7 +141,7 @@ describe('Hindi gate (hard rule 10) for the signed-in name, admin names, shop na
       '<span data-user-content>{v.by}</span>',
     );
     expect(src('components/portal/admin-customer-view-api.tsx')).toMatch(
-      /className="sr-only" data-user-content/,
+      /<span data-user-content>\{nameOf\(r\)\}<\/span>/,
     );
   });
   it('the admin coupon list names the funding shop in Hindi: DTO carries nameHi, repository selects it, UI uses it', () => {
@@ -177,8 +177,10 @@ describe('Hindi gate (hard rule 10) for the signed-in name, admin names, shop na
 describe('admin catalogue editor shows the Hindi product name on /hi', () => {
   it('list rows, edit label and detail header use localName (nameHi, else name)', () => {
     const ui = src('components/portal/admin-catalogue-editor.tsx');
-    expect(ui).toContain('{p.brand} {localName(p, locale)}');
-    expect(ui).toContain('localName(p, locale) })');
     expect(ui).toContain('{detail.brand} {localName(detail, locale)}');
+    // The product table (2026-12-14) names rows and the panel through the same helpers.
+    const list = src('components/portal/admin-catalogue-list.tsx');
+    expect(list).toContain('productFullName(p.brand, localName(p, locale))');
+    expect(list).toContain('localName(shownRow, locale) })');
   });
 });

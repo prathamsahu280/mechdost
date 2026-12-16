@@ -5,6 +5,7 @@ import type { PriceSheetRow } from '../price-sheet';
 import { productVariants, shopInventory, shops } from '../schema';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import type { Tx } from './orders';
+import { priceRecording } from './savings';
 import { saveShopOffer } from './shop-inventory';
 import { findPasswordAccount } from './users';
 
@@ -71,6 +72,9 @@ export async function bulkListShopOffers(
   },
 ): Promise<BulkListOutcome[]> {
   const out: BulkListOutcome[] = [];
+  // Today's lowest price is recorded once at the end for every pack that changed, sorted (review 2026-12-16, F3).
+  const touched = new Set<string>();
+  const recording = priceRecording();
   // Stock tracking off (2026-12-10): the count is ignored; a new listing gets the never-runs-out figure by itself.
   const onHand = (await stockTracked(db)) ? input.onHand : undefined;
   for (const row of input.rows) {
@@ -102,8 +106,9 @@ export async function bulkListShopOffers(
     };
     try {
       if (!current) {
-        await saveShopOffer(db, {
+        const saved = await saveShopOffer(db, {
           ...base,
+          recordPrices: false,
           expectedVersion: null,
           changes: {
             sellingPaise: row.pricePaise,
@@ -111,6 +116,7 @@ export async function bulkListShopOffers(
             active: true,
           },
         });
+        touched.add(saved.variantId);
         out.push({ ...row, status: 'listed' });
         continue;
       }
@@ -123,7 +129,13 @@ export async function bulkListShopOffers(
         out.push({ ...row, status: 'unchanged' });
         continue;
       }
-      await saveShopOffer(db, { ...base, expectedVersion: current.version, changes });
+      const saved = await saveShopOffer(db, {
+        ...base,
+        recordPrices: false,
+        expectedVersion: current.version,
+        changes,
+      });
+      if (saved.priceRelevant) touched.add(saved.variantId);
       out.push({ ...row, status: 'updated' });
     } catch (err) {
       if (!(err instanceof ValidationError || err instanceof NotFoundError || err instanceof ConflictError))
@@ -131,5 +143,7 @@ export async function bulkListShopOffers(
       out.push({ ...row, status: 'rejected', code: err.code, message: err.message });
     }
   }
+  await recording.record(db, [...touched]);
+  await recording.retryAfterCommit(db);
   return out;
 }

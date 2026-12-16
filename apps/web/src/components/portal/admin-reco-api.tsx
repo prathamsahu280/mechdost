@@ -405,7 +405,7 @@ export function AdminRecoApi() {
                 onChange={(e) => {
                   setForm({ ...form, active: e.target.checked });
                 }}
-                className="size-5 accent-[var(--color-accent-button)]"
+                className="size-6 shrink-0 accent-[var(--color-accent-button)]"
               />
               {t('active')}
             </label>
@@ -523,7 +523,7 @@ function KindChoice<K extends string>({
             onChange={() => {
               onChange(k);
             }}
-            className="size-5 accent-[var(--color-accent-button)]"
+            className="size-6 shrink-0 accent-[var(--color-accent-button)]"
           />
           {label}
         </label>
@@ -632,7 +632,7 @@ function ProductPicker({
                 onChange={() => {
                   onPick(p);
                 }}
-                className="size-5 accent-[var(--color-accent-button)]"
+                className="size-6 shrink-0 accent-[var(--color-accent-button)]"
               />
               {name(p)}
             </label>

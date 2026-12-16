@@ -383,7 +383,8 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
           where: describe(head),
           detail: 'header lacks a title or a one-line description',
         });
-      if (current && title && current !== title)
+      // The side bar item may carry a count badge after its name ("Order routing3 waiting"): the name must start it.
+      if (current && title && !current.startsWith(title))
         add({
           rule: 'adminhead',
           severity: 'P1',
@@ -433,10 +434,9 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
     }
     for (const t of document.querySelectorAll('[data-admin-table]')) {
       if (!(t as HTMLElement).checkVisibility()) continue;
-      if (
-        t.getAttribute('role') !== 'region' ||
-        !(t.getAttribute('aria-label') ?? t.getAttribute('aria-labelledby'))
-      )
+      // The stacked cards under 760 px are a named list (a list keeps its list semantics); the scroll box is a named region.
+      const named = Boolean(t.getAttribute('aria-label') ?? t.getAttribute('aria-labelledby'));
+      if (!named || (t.tagName !== 'UL' && t.getAttribute('role') !== 'region'))
         add({
           rule: 'adminhead',
           severity: 'P1',
