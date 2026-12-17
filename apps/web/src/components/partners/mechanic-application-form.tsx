@@ -11,6 +11,7 @@ import {
   type UstaadSpecialityCode,
 } from '@mechdost/shared/ustaad/codes';
 import { Choice, Group } from '@/components/ustaad/join/choice';
+import { ApplyPrep } from './apply-prep';
 import { useSession } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
 import { track } from '@/lib/analytics';
@@ -93,7 +94,8 @@ export function MechanicApplicationForm() {
   if (!session) {
     const back = localePath('/partners/apply/mechanic', locale);
     return (
-      <div className="grid gap-4">
+      <div className="grid gap-5">
+        <ApplyPrep kind="mechanic" />
         <p className="text-base text-ink">{t('mechSignIn')}</p>
         <Link href={`${localePath('/login', locale)}?next=${encodeURIComponent(back)}`} className={primary}>
           {t('mechSignInCta')}

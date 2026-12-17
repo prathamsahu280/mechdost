@@ -58,7 +58,16 @@ export default async function ApplyPage({ params }: Props) {
         <div className="rounded-card border border-line-card bg-surface p-6 shadow-card tab:p-8">
           {
             <ClientMessages
-              namespaces={['apply', 'addressForm', 'areaSearch', 'categories', 'map', 'trust', 'ustaad.join']}
+              namespaces={[
+                'apply',
+                'addressForm',
+                'areaSearch',
+                'categories',
+                'map',
+                'trust',
+                'ustaad.join',
+                'applyPrep',
+              ]}
             >
               {kind === 'seller' ? (
                 <SellerApplicationForm />
@@ -90,7 +99,7 @@ async function DeliveryAgentApply() {
       <div className="mt-5 grid gap-8 nav:grid-cols-[1fr_minmax(0,640px)] nav:items-start">
         <PageIntro eyebrow={t('eyebrow')} line1={d('title')} lead={d('lead')} />
         <div className="rounded-card border border-line-card bg-surface p-6 shadow-card tab:p-8">
-          <ClientMessages namespaces={['deliveryApply', 'delivery.vehicle']}>
+          <ClientMessages namespaces={['deliveryApply', 'delivery.vehicle', 'applyPrep']}>
             <AgentApplyForm />
           </ClientMessages>
         </div>

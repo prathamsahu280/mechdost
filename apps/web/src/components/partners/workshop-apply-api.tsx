@@ -14,6 +14,7 @@ import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
 import { workshopApplicationBody, workshopSubmitError } from '@/lib/workshop-apply';
 import { ApplicationFields, type ApplicationValues, type FormFailure } from './application-fields';
+import { ApplyPrep } from './apply-prep';
 
 type Loaded =
   | { state: 'loading' }
@@ -61,7 +62,8 @@ export function WorkshopApplyApi() {
   if (!session) {
     const back = localePath('/partners/apply/garage', locale);
     return (
-      <div className="grid gap-4">
+      <div className="grid gap-5">
+        <ApplyPrep kind="garage" />
         <p className="text-base text-ink">{t('mechSignIn')}</p>
         <Link href={`${localePath('/login', locale)}?next=${encodeURIComponent(back)}`} className={primary}>
           {t('mechSignInCta')}

@@ -286,6 +286,39 @@ test.describe('apply as a workshop (real mode)', () => {
     await expect(page.getByText('We could not find this application for your account.')).toBeVisible();
   });
 
+  for (const kind of ['garage', 'mechanic', 'delivery_agent'] as const)
+    for (const locale of ['en', 'hi'] as const)
+      test(`signed out on /partners/apply/${kind} (${locale}): what you will need, what happens next, one sign-in action back to the same page`, async ({
+        page,
+      }) => {
+        await boot(page, server(), { signedIn: false });
+        const path = `/partners/apply/${kind}`;
+        await page.goto(`${locale === 'hi' ? '/hi' : ''}${path}`);
+        const prep = page.locator(`[data-apply-prep="${kind}"]`);
+        await expect(prep).toBeVisible();
+        await expect(prep.locator('li').first()).toBeVisible();
+        expect(await prep.locator('ul').count()).toBe(2);
+        const signIn = page.locator('main a[href*="/login?next="]');
+        await expect(signIn).toHaveCount(1);
+        await expect(signIn).toHaveAttribute(
+          'href',
+          new RegExp(
+            `/login\\?next=${encodeURIComponent(`${locale === 'hi' ? '/hi' : ''}${path}`).replace(/[%.]/g, '\\$&')}$`,
+          ),
+        );
+        // The list comes first, the one primary action after it.
+        const [listBox, buttonBox] = [await prep.boundingBox(), await signIn.boundingBox()];
+        expect(listBox!.y + listBox!.height).toBeLessThanOrEqual(buttonBox!.y);
+        await noSideways(page);
+        await axe(page);
+        const dir = process.env.APPLY_SHOTS;
+        if (dir)
+          await page.screenshot({
+            path: `${dir}/${kind}-${locale}-${test.info().project.name}.png`,
+            fullPage: true,
+          });
+      });
+
   for (const locale of ['en', 'hi'] as const)
     for (const theme of ['light', 'dark'] as const)
       test(`axe clean, no sideways scroll, no English on /hi: ${locale}, ${theme}`, async ({ page }) => {

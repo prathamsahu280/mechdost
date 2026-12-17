@@ -14704,5 +14704,27 @@
     "unknownGap": "No price was recorded on some days, so the line has gaps.",
     "readout": "{price}, {date}",
     "gap": "No price recorded"
+  },
+  "applyPrep": {
+    "needTitle": "What you will need",
+    "nextTitle": "What happens next",
+    "mechanic_need_1": "Your name and the PIN code of the area you work from.",
+    "mechanic_need_2": "The vehicles you work on and the kinds of work you do.",
+    "mechanic_need_3": "Your years of experience and how far you can travel (2, 5, 10 or 20 km).",
+    "mechanic_need_4": "Nothing to upload. We use the mobile number of your account.",
+    "mechanic_next_1": "Our team reviews your application. You see its status on this site.",
+    "mechanic_next_2": "When it is approved, we tell you on WhatsApp and you can join the Mechanic Network.",
+    "garage_need_1": "Your name and your workshop name, with its PIN code.",
+    "garage_need_2": "Whether you are the owner or the manager.",
+    "garage_need_3": "The vehicles you service and a short note on your services, address and opening hours.",
+    "garage_need_4": "A tick to accept the labour promise, when MechDost runs one. We use the mobile number of your account.",
+    "garage_next_1": "Our team reviews your application. You see its status on this site.",
+    "garage_next_2": "When it is approved, we set up your workshop page and make you its owner. We tell you on WhatsApp, and you can sign in to the workshop portal.",
+    "delivery_agent_need_1": "Your full name and your city.",
+    "delivery_agent_need_2": "The vehicle you ride: bike, scooter or three-wheeler.",
+    "delivery_agent_need_3": "Your email is optional. We use the mobile number of your account.",
+    "delivery_agent_need_4": "No documents now.",
+    "delivery_agent_next_1": "MechDost calls you about your application.",
+    "delivery_agent_next_2": "If you are invited, you sign in again and upload your PAN card, driving licence and vehicle RC."
   }
 }
