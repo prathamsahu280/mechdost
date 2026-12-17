@@ -45,7 +45,7 @@ describe('DC-F4 city-wide delivery switch', () => {
 
 describe('DC-P1 partner status timeline', () => {
   it('names the current step "Current step", not the stage again ("Received (Received)")', () => {
-    const s = src('src/components/partners/partner-status.tsx');
+    const s = src('src/components/partners/status-result.tsx');
     expect(s).not.toMatch(/currentLabel=\{t\(`stage_/);
     expect(s).toMatch(/currentLabel=\{t\('statusCurrent'\)\}/);
     for (const m of [en, hi] as unknown as Ns[]) expect(m.shopTier2?.statusCurrent).toBeTruthy();

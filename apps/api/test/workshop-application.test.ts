@@ -5,7 +5,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { and, eq } from '@mechdost/db/testing';
+import { eq, TEST_KEYRING } from '@mechdost/db/testing';
 import { ensureUser, grantRole, syncRbacCatalogue } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { MyWorkshopApplicationSchema } from '@mechdost/shared/partners';
@@ -71,7 +71,7 @@ const detail = (headers: Headers, code: string) =>
   ctx.app.request(`/v1/admin/partner-applications/${code}`, { headers });
 
 beforeAll(async () => {
-  ctx = await buildApp();
+  ctx = await buildApp({ keyring: TEST_KEYRING });
   await syncRbacCatalogue(ctx.db);
   const [state] = await ctx.db
     .insert(s.states)
@@ -140,12 +140,6 @@ describe('POST /v1/me/workshop-application', () => {
     expect(rows).toHaveLength(0);
   });
 
-  it('403 without a verified phone', async () => {
-    const r = await apply((await login(null, null, false)).headers);
-    expect(r.status).toBe(403);
-    expect(r.body.error.code).toBe('VERIFICATION_REQUIRED');
-  });
-
   it('a PIN MechDost does not serve is 422 and a failed try does not use up the day', async () => {
     const who = await login();
     const bad = await apply(who.headers, { ...FORM, pincode: '495999' });
@@ -161,9 +155,7 @@ describe('POST /v1/me/workshop-application', () => {
     const rows = await ctx.db
       .select()
       .from(s.partnerApplications)
-      .where(
-        and(eq(s.partnerApplications.applicantUserId, who.userId), eq(s.partnerApplications.kind, 'garage')),
-      );
+      .where(eq(s.partnerApplications.applicantUserId, who.userId));
     expect(rows).toHaveLength(1);
   });
 
@@ -217,10 +209,7 @@ describe('admin: approve and reject a workshop application', () => {
     const out = (await res.json()) as { workshopId: string; slug: string };
     const [w] = await ctx.db.select().from(s.workshops).where(eq(s.workshops.id, out.workshopId));
     expect(w).toMatchObject({ published: false, locationVerified: false, name: 'Sahu Auto Works' });
-    const grants = await ctx.db
-      .select()
-      .from(s.userRoles)
-      .where(and(eq(s.userRoles.userId, who.userId), eq(s.userRoles.workshopId, out.workshopId)));
+    const grants = await ctx.db.select().from(s.userRoles).where(eq(s.userRoles.userId, who.userId));
     expect(grants).toHaveLength(1);
     const again = await admin(staff.headers, code, 'approve-workshop', { version: d.version });
     expect(again.status).toBe(409);

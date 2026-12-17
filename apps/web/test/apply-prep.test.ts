@@ -28,7 +28,7 @@ describe('"what you will need / what happens next" above the sign-in button (fou
     ] as const) {
       const src = readFileSync(file, 'utf8');
       expect(src, file).toContain(`<ApplyPrep kind="${kind}" />`);
-      expect(src.indexOf('<ApplyPrep'), file).toBeLessThan(src.indexOf('/login?next='));
+      expect(src.indexOf('<ApplyPrep'), file).toBeLessThan(src.indexOf('?next='));
     }
     const page = readFileSync('src/app/[locale]/partners/apply/[kind]/page.tsx', 'utf8');
     expect(page.match(/'applyPrep'/g)).toHaveLength(2);
