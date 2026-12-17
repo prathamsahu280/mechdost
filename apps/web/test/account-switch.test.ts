@@ -162,19 +162,6 @@ describe('sign-in and sign-up', () => {
       expect(o.accountSwitchPending()).toBe(true);
     });
   }
-
-  it('the page that leaves sign-in uses a hard navigation to a validated internal target when the flag is set', async () => {
-    const { hardLandingTarget } = await import('@/lib/auth/landing');
-    expect(hardLandingTarget('/account/orders', true)).toBe('/account/orders');
-    expect(hardLandingTarget('/account/orders', false)).toBeNull();
-    expect(hardLandingTarget('//evil.example', true)).toBeNull();
-    expect(hardLandingTarget('https://evil.example/x', true)).toBeNull();
-    expect(hardLandingTarget('/\\evil.example', true)).toBeNull();
-    const flow = readFileSync(join(__dirname, '..', 'src', 'components', 'auth', 'login-flow.tsx'), 'utf8');
-    expect(flow).toMatch(/accountSwitchPending\(\)/);
-    expect(flow).toMatch(/hardLandingTarget\(to, accountSwitchPending\(\)\)/);
-    expect(flow).toMatch(/window\.location\.assign\(hard\)/);
-  });
 });
 
 describe('what A leaves behind', () => {

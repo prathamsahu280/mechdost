@@ -134,7 +134,7 @@ export function bindSocialOwner(accountId: string | null): void {
   owner = accountId;
   for (const l of listeners) l();
   if (!first) for (const l of accountListeners) l();
-  if (accountId === null || typeof window === 'undefined') return;
+  if (accountId === null || typeof document === 'undefined') return;
   if (lastAccount !== null && lastAccount !== accountId) accountSwitched();
   if (lastAccount === null)
     document.addEventListener(
