@@ -59,6 +59,8 @@ export interface LubeItem {
   packs: LubePack[];
   /** Picture path relative to the source folder, or null when the page has none. */
   photoFile: string | null;
+  /** Replaces the category name at the start of the short summary (Motul: scooter oils sit in the motorcycle category). */
+  summaryLabel?: LubeText;
   /** Further pictures of the same product (gallery order, after `photoFile`); only used when the main photo is. */
   extraPhotoFiles?: string[];
   /** The base oil the source states (`mineral`, `semi_synthetic`, `synthetic`); null = not stated. Unset = read from the text. */

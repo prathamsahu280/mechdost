@@ -17,8 +17,8 @@ const t = (en: string, hi: string): LubeText => ({ en, hi });
 export const MOTUL_TEXTS: Readonly<Record<string, MotulText>> = {
   'gp-power': {
     short: t(
-      '4-stroke motorcycle engine oil for street and road bikes, trail and off-road bikes, with the gearbox built into the engine or separate, wet or dry clutch, with or without a catalytic converter. Also used in scooters, ATVs and mopeds.',
-      '4-स्ट्रोक मोटरसाइकिल इंजन ऑयल: स्ट्रीट और रोड बाइक, ट्रेल और ऑफ़-रोड बाइक के लिए, चाहे गियरबॉक्स इंजन में जुड़ा हो या अलग, वेट या ड्राई क्लच, कैटेलिटिक कन्वर्टर के साथ या उसके बिना। स्कूटर, एटीवी और मोपेड में भी चलता है।',
+      '4-stroke motorcycle engine oil for street and road bikes, trail and off-road bikes, with the gearbox built into the engine or separate, wet or dry clutch, with or without a catalytic converter. Also used in ATVs and mopeds.',
+      '4-स्ट्रोक मोटरसाइकिल इंजन ऑयल: स्ट्रीट और रोड बाइक, ट्रेल और ऑफ़-रोड बाइक के लिए, चाहे गियरबॉक्स इंजन में जुड़ा हो या अलग, वेट या ड्राई क्लच, कैटेलिटिक कन्वर्टर के साथ या उसके बिना। एटीवी और मोपेड में भी चलता है।',
     ),
   },
   '3000-plus': {
@@ -47,8 +47,8 @@ export const MOTUL_TEXTS: Readonly<Record<string, MotulText>> = {
   },
   '5100': {
     short: t(
-      'Technosynthese, ester-based motorcycle oil for 4-stroke street and road bikes, trail, off-road and enduro bikes, with the gearbox built in or separate, wet or dry clutch. For engines meeting Euro 2 or Euro 3 with exhaust after-treatment (catalytic converter, air injection). Other uses: street bikes without a catalytic converter, scooters, ATVs and UTVs.',
-      'टेक्नोसिंथीज़, एस्टर-आधारित मोटरसाइकिल ऑयल: 4-स्ट्रोक स्ट्रीट और रोड बाइक, ट्रेल, ऑफ़-रोड और एंड्यूरो बाइक के लिए, गियरबॉक्स इंजन में जुड़ा हो या अलग, वेट या ड्राई क्लच। यूरो 2 या यूरो 3 वाले उन इंजनों के लिए जिनमें एग्ज़ॉस्ट ट्रीटमेंट (कैटेलिटिक कन्वर्टर, एयर इंजेक्शन) लगा है। अन्य उपयोग: कैटेलिटिक कन्वर्टर के बिना स्ट्रीट बाइक, स्कूटर, एटीवी और यूटीवी।',
+      'Technosynthese, ester-based motorcycle oil for 4-stroke street and road bikes, trail, off-road and enduro bikes, with the gearbox built in or separate, wet or dry clutch. For engines meeting Euro 2 or Euro 3 with exhaust after-treatment (catalytic converter, air injection). Other uses: street bikes without a catalytic converter, ATVs and UTVs.',
+      'टेक्नोसिंथीज़, एस्टर-आधारित मोटरसाइकिल ऑयल: 4-स्ट्रोक स्ट्रीट और रोड बाइक, ट्रेल, ऑफ़-रोड और एंड्यूरो बाइक के लिए, गियरबॉक्स इंजन में जुड़ा हो या अलग, वेट या ड्राई क्लच। यूरो 2 या यूरो 3 वाले उन इंजनों के लिए जिनमें एग्ज़ॉस्ट ट्रीटमेंट (कैटेलिटिक कन्वर्टर, एयर इंजेक्शन) लगा है। अन्य उपयोग: कैटेलिटिक कन्वर्टर के बिना स्ट्रीट बाइक, एटीवी और यूटीवी।',
     ),
   },
   '7100': {
@@ -65,14 +65,14 @@ export const MOTUL_TEXTS: Readonly<Record<string, MotulText>> = {
   },
   'gp-ultimate': {
     short: t(
-      'Engine oil for all 4-stroke motorbikes: road and off-road bikes, trail bikes, 4-stroke cross and enduro bikes, quads, scooters and mopeds.',
-      'सभी 4-स्ट्रोक मोटरबाइक के लिए इंजन ऑयल: रोड और ऑफ़-रोड बाइक, ट्रेल बाइक, 4-स्ट्रोक क्रॉस और एंड्यूरो बाइक, क्वाड, स्कूटर और मोपेड।',
+      'Engine oil for all 4-stroke motorbikes: road and off-road bikes, trail bikes, 4-stroke cross and enduro bikes, quads and mopeds.',
+      'सभी 4-स्ट्रोक मोटरबाइक के लिए इंजन ऑयल: रोड और ऑफ़-रोड बाइक, ट्रेल बाइक, 4-स्ट्रोक क्रॉस और एंड्यूरो बाइक, क्वाड और मोपेड।',
     ),
   },
   'h-tech-100': {
     short: t(
-      '100% synthetic motorcycle oil for 4-stroke motorbike engines: road and off-road bikes, trail bikes, cross and enduro bikes, quads, scooters and mopeds.',
-      '4-स्ट्रोक मोटरबाइक इंजन के लिए 100% सिंथेटिक मोटरसाइकिल ऑयल: रोड और ऑफ़-रोड बाइक, ट्रेल बाइक, क्रॉस और एंड्यूरो बाइक, क्वाड, स्कूटर और मोपेड।',
+      '100% synthetic motorcycle oil for 4-stroke motorbike engines: road and off-road bikes, trail bikes, cross and enduro bikes, quads and mopeds.',
+      '4-स्ट्रोक मोटरबाइक इंजन के लिए 100% सिंथेटिक मोटरसाइकिल ऑयल: रोड और ऑफ़-रोड बाइक, ट्रेल बाइक, क्रॉस और एंड्यूरो बाइक, क्वाड और मोपेड।',
     ),
   },
   run: {

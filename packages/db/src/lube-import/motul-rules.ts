@@ -132,6 +132,8 @@ export const MOTUL_RULES_BY_ID: Readonly<Record<string, MotulRule>> = {
   '25729': { category: 'car-engine-oil', vehicleTypes: ['3W'] },
   '25731': { category: 'car-engine-oil', vehicleTypes: ['3W'] },
   '34715': { category: 'tractor-agri-oils' },
+  // DOT 4: "all types of disc and drum brake systems"; the pack list calls it Multi Segment (cars and motorcycles).
+  '27307': { category: 'brake-fluid-fork-oil', vehicleTypes: ['4W', '2W'] },
   '41200': {
     category: 'speciality-oils',
     vehicleTypes: ['4W'],
@@ -195,6 +197,37 @@ export const MOTUL_RULES_BY_ID: Readonly<Record<string, MotulRule>> = {
   '75101': { category: 'aerosol-sprays', ...SPEC('tyre repair spray', 'टायर रिपेयर स्प्रे', '3506') },
   '29090': { category: 'car-care-products', ...SPEC('engine care kit', 'इंजन केयर किट', '3811') },
   '85436': { category: 'cloths-accessories', ...SPEC('microfibre cloth', 'माइक्रोफ़ाइबर कपड़ा', '6307') },
+};
+
+/**
+ * What each family is, in the first line of the description (the category's line is too general: "brake fluid or fork oil",
+ * "car engine oil" for a three-wheeler CNG oil). Motorcycle and scooter oils are decided by the JASO class, see `motul.ts`.
+ */
+export const MOTUL_TYPE_BY_FAMILY: Readonly<Record<string, { en: string; hi: string }>> = {
+  'dot-4': { en: 'brake fluid', hi: 'ब्रेक फ़्लूइड' },
+  rbf: { en: 'brake and clutch fluid', hi: 'ब्रेक और क्लच फ़्लूइड' },
+  'fork-oil': { en: 'fork oil', hi: 'फ़ोर्क ऑयल' },
+  'gear-mega': { en: 'gear oil', hi: 'गियर ऑयल' },
+  'gear-mega-utto': { en: 'tractor transmission and hydraulic oil', hi: 'ट्रैक्टर ट्रांसमिशन और हाइड्रोलिक ऑयल' },
+  cvtf: { en: 'CVT transmission fluid', hi: 'सीवीटी ट्रांसमिशन फ़्लूइड' },
+  dctf: { en: 'dual clutch transmission fluid', hi: 'डुअल क्लच ट्रांसमिशन फ़्लूइड' },
+  'scooter-gear': { en: 'scooter gear oil', hi: 'स्कूटर गियर ऑयल' },
+  'auto-cool': { en: 'antifreeze coolant concentrate', hi: 'एंटीफ़्रीज़ कूलेंट कंसंट्रेट' },
+  inugel: { en: 'ready-to-use coolant', hi: 'इस्तेमाल के लिए तैयार कूलेंट' },
+  motocool: { en: 'ready-to-use motorcycle coolant', hi: 'इस्तेमाल के लिए तैयार मोटरसाइकिल कूलेंट' },
+  'c5-paste': { en: 'chain paste', hi: 'चेन पेस्ट' },
+  'irix-long-life': { en: 'wheel bearing grease', hi: 'व्हील बेयरिंग ग्रीज़' },
+  'irix-ap3': { en: 'lithium grease', hi: 'लिथियम ग्रीज़' },
+  'agri-plus': { en: 'tractor engine oil', hi: 'ट्रैक्टर इंजन ऑयल' },
+  'agri-super': { en: 'tractor engine oil', hi: 'ट्रैक्टर इंजन ऑयल' },
+  'agri-turbo': { en: 'tractor engine oil', hi: 'ट्रैक्टर इंजन ऑयल' },
+  'ds-agri': { en: 'tractor engine oil', hi: 'ट्रैक्टर इंजन ऑयल' },
+  'cng-expert-three-wheeler': { en: 'CNG three-wheeler engine oil', hi: 'सीएनजी तिपहिया इंजन ऑयल' },
+  'cng-power-plus': { en: 'three-wheeler engine and gearbox oil', hi: 'तिपहिया इंजन और गियरबॉक्स ऑयल' },
+  'cng-expert': { en: 'CNG vehicle engine oil', hi: 'सीएनजी वाहन इंजन ऑयल' },
+  app: { en: 'three-wheeler diesel engine oil', hi: 'तिपहिया डीज़ल इंजन ऑयल' },
+  tekma: { en: 'heavy-duty diesel engine oil', hi: 'हेवी-ड्यूटी डीज़ल इंजन ऑयल' },
+  'tekma-other': { en: 'heavy-duty diesel engine oil', hi: 'हेवी-ड्यूटी डीज़ल इंजन ऑयल' },
 };
 
 /** The text family of a product by its final name (first match wins). */

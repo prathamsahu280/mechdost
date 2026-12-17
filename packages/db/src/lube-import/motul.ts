@@ -15,6 +15,7 @@ import {
   MOTUL_NOT_AUTOMOTIVE,
   MOTUL_PHOTO_REMARKS,
   MOTUL_RULES_BY_ID,
+  MOTUL_TYPE_BY_FAMILY,
   MOTUL_UNCLEAR_PACKS,
   type MotulRule,
 } from './motul-rules';
@@ -253,6 +254,26 @@ export function planMotul(input: MotulPlanInput): MotulPlan {
     const text = family ? MOTUL_TEXTS[family] : undefined;
     if (!text) throw new Error(`Motul "${name}": no text family`);
 
+    // What the product is: scooter oils (JASO MB, or Motul's page names scooters only) and motorcycle oils are told apart;
+    // an MA or MA2 wet-clutch oil never says scooter, an MB oil never says motorcycle.
+    const bike = rule.category === 'motorcycle-oil';
+    const scooter =
+      bike && (/JASO MB/i.test(primary.Standards ?? '') || (primary['Used for'] ?? '').trim() === 'Scooter');
+    const familyType = family ? MOTUL_TYPE_BY_FAMILY[family] : undefined;
+    const kind: { en?: string; hi?: string; summary?: { en: string; hi: string } } = bike
+      ? scooter
+        ? { en: 'scooter engine oil', hi: 'स्कूटर इंजन ऑयल', summary: { en: 'Scooter oil', hi: 'स्कूटर ऑयल' } }
+        : { en: 'motorcycle engine oil', hi: 'मोटरसाइकिल इंजन ऑयल' }
+      : { en: rule.typeEn ?? familyType?.en, hi: rule.typeHi ?? familyType?.hi };
+    // The category's own words are too general for these ("Brake fluid and fork oil", "Car engine oil" on a three-wheeler oil).
+    if (
+      kind.en !== undefined &&
+      kind.hi !== undefined &&
+      (rule.category === 'brake-fluid-fork-oil' ||
+        (rule.category === 'car-engine-oil' && vehicleTypes.includes('3W')))
+    )
+      kind.summary = { en: kind.en.charAt(0).toUpperCase() + kind.en.slice(1), hi: kind.hi };
+
     // Packs: this group's SKUs.
     const ids = new Set(g.ids);
     const packRows = input.packs.filter((p) => ids.has(p['Product ID'] ?? ''));
@@ -388,7 +409,9 @@ export function planMotul(input: MotulPlanInput): MotulPlan {
       .filter((x) => x !== '');
     const standards = cleanSpecText(primary.Standards ?? '').replace(/;\s*/g, ', ');
     const extraSpec: Record<string, unknown> = { maker: 'Motul', motulProductIds: g.ids };
-    if (usedFor.length > 0) extraSpec.usedFor = usedFor;
+    // An MA or MA2 wet-clutch oil is not listed for scooters here even if the page does (scooters need JASO MB).
+    const usedForShown = bike && !scooter ? usedFor.filter((u) => u !== 'Scooter') : usedFor;
+    if (usedForShown.length > 0) extraSpec.usedFor = usedForShown;
     if ((primary['Engine type'] ?? '') !== '') extraSpec.engineType = primary['Engine type'];
     if (Object.keys(otherSkus).length > 0) extraSpec.otherSkus = otherSkus;
     if (!LUBRICANT_CATEGORIES.has(rule.category) || rule.hsn !== undefined)
@@ -403,8 +426,9 @@ export function planMotul(input: MotulPlanInput): MotulPlan {
       nameHi: motulNameHi(name),
       category: rule.category,
       vehicleTypes,
-      typeEn: rule.typeEn,
-      typeHi: rule.typeHi,
+      typeEn: kind.en,
+      typeHi: kind.hi,
+      summaryLabel: kind.summary,
       hsn: rule.hsn,
       grade:
         (primary.Viscosity ?? '') !== ''

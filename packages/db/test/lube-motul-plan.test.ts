@@ -320,6 +320,93 @@ describe('Motul plan: categories, vehicles and drafts', () => {
   });
 });
 
+describe('Motul plan: what each product is called (review 2026-12-17)', () => {
+  const textsOf = (p: (typeof plan.products)[number]) =>
+    [
+      p.name,
+      p.nameHi,
+      p.description,
+      p.descriptionHi,
+      p.specSummary,
+      p.specSummaryHi,
+      ...p.highlights,
+      ...p.highlightsHi,
+      JSON.stringify(p.spec.usedFor ?? []),
+    ].join(' | ');
+  const bikes = plan.products.filter((p) => p.category.slug === 'motorcycle-oil');
+  const isMb = (p: (typeof plan.products)[number]) =>
+    p.spec.jasoClass === 'MB' || p.name === 'Motul Scooter Expert 4T 10W-30';
+
+  it('no wet-clutch (MA, MA2 or unstated) motorcycle oil says scooter, in English or Hindi, anywhere the customer or the bot reads', () => {
+    const wet = bikes.filter((p) => !isMb(p));
+    expect(wet.length).toBe(24);
+    for (const p of wet) {
+      expect(textsOf(p), p.name).not.toMatch(/scooter|स्कूटर/i);
+      expect(p.description.split('\n')[0]).toMatch(/: motorcycle engine oil by Motul\.$/);
+      expect(p.descriptionHi.split('\n')[0]).toMatch(/मोटरसाइकिल इंजन ऑयल/);
+    }
+  });
+
+  it('no JASO MB scooter oil says motorcycle, bike or the motorcycle category label', () => {
+    const mb = bikes.filter(isMb);
+    expect(mb.map((p) => p.name).sort()).toEqual([
+      'Motul GP Matic 4T 10W-40',
+      'Motul Scooter Expert 4T 10W-30',
+      'Motul Scooter Expert LE 4T 5W-30',
+      'Motul Scooter LE 4T 10W-30',
+    ]);
+    for (const p of mb) {
+      expect(textsOf(p), p.name).not.toMatch(/motorcycle|motorbike|\bbikes?\b|मोटरसाइकिल|बाइक/i);
+      expect(p.description.split('\n')[0]).toMatch(/: scooter engine oil by Motul\.$/);
+      expect(p.specSummary.startsWith('Scooter oil · ')).toBe(true);
+      expect(p.specSummaryHi.startsWith('स्कूटर ऑयल · ')).toBe(true);
+    }
+  });
+
+  it('the first line names each thing exactly, never a category-level "brake fluid or fork oil"', () => {
+    const first = (n: string) => byName(n).description.split('\n')[0];
+    expect(first('Motul DOT 4 Brake Fluid')).toMatch(/: brake fluid by Motul\.$/);
+    expect(first('Motul RBF 660 Factory Line')).toMatch(/: brake and clutch fluid by Motul\./);
+    expect(first('Motul Fork Oil Factory Line Light/Medium 7.5W')).toMatch(/: fork oil by Motul\./);
+    expect(first('Motul Gear Mega 80W-90')).toMatch(/: gear oil by Motul\./);
+    expect(first('Motul Multi CVTF')).toMatch(/: CVT transmission fluid by Motul\./);
+    expect(first('Motul Gear Mega UTTO')).toMatch(/tractor transmission and hydraulic oil/);
+    expect(first('Motul Motocool Expert')).toMatch(/: ready-to-use motorcycle coolant by Motul\./);
+    expect(first('Motul C5 Chain Paste')).toMatch(/: chain paste by Motul\./);
+    expect(first('Motul C2 Chain Lube Road')).toMatch(/: chain lubricant spray by Motul\./);
+    expect(first('Motul CNG Power Plus 20W-50')).toMatch(/three-wheeler engine and gearbox oil/);
+    expect(first('Motul Agri Turbo 15W-40')).toMatch(/: tractor engine oil by Motul\./);
+    expect(first('Motul 8000 SUV 5W-30')).toMatch(/: car engine oil by Motul\./);
+    for (const p of plan.products) {
+      expect(p.description.split('\n')[0], p.name).not.toMatch(
+        / or |speciality vehicle product|cleaner or shampoo/,
+      );
+      expect(p.descriptionHi.split('\n')[0], p.name).not.toMatch(/ या /);
+    }
+  });
+
+  it('the short summary the bot reads names brake fluid and fork oil exactly, and three-wheeler oils as such', () => {
+    expect(byName('Motul DOT 4 Brake Fluid').specSummary).toBe('Brake fluid · DOT 4 · 100 ml');
+    expect(byName('Motul DOT 4 Brake Fluid').specSummaryHi).toMatch(/^ब्रेक फ़्लूइड · DOT 4/);
+    expect(byName('Motul Fork Oil Factory Line Light/Medium 7.5W').specSummary).toMatch(/^Fork oil · /);
+    expect(byName('Motul CNG Power Plus 20W-50').specSummary).toMatch(
+      /^Three-wheeler engine and gearbox oil · /,
+    );
+    expect(
+      plan.products.some(
+        (p) =>
+          p.category.slug === 'brake-fluid-fork-oil' &&
+          /Brake fluid and fork oil|ब्रेक फ्लूइड और फ़ोर्क/.test(p.specSummary + p.specSummaryHi),
+      ),
+    ).toBe(false);
+  });
+
+  it('DOT 4 brake fluid shows for bikes as well as cars (all disc and drum systems; the pack list says Multi Segment)', () => {
+    expect(byName('Motul DOT 4 Brake Fluid').vehicleTypes).toEqual(['4W', '2W']);
+    expect(byName('Motul RBF 660 Factory Line').vehicleTypes).toEqual(['4W', '2W']);
+  });
+});
+
 describe('Motul plan: texts, Hindi, GST', () => {
   it('has English and Hindi names, descriptions and highlights for every product; Hindi has no stray English', () => {
     expect(planHindiLeftovers(plan)).toEqual([]);

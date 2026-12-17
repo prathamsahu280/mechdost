@@ -257,8 +257,11 @@ export function planLubeItems(items: readonly LubeItem[], opts: LubeBuildOptions
       drafts.push({ slug, name: item.name, reason });
     }
 
-    const specSummary = join([category.name, item.grade, span], ' · ').slice(0, 200);
-    const specSummaryHi = join([category.nameHi, item.grade, span], ' · ').slice(0, 200);
+    const specSummary = join([item.summaryLabel?.en ?? category.name, item.grade, span], ' · ').slice(0, 200);
+    const specSummaryHi = join([item.summaryLabel?.hi ?? category.nameHi, item.grade, span], ' · ').slice(
+      0,
+      200,
+    );
     const vehicleTypes = item.vehicleTypes.length > 0 ? item.vehicleTypes : info.vehicleTypes;
 
     products.push({
