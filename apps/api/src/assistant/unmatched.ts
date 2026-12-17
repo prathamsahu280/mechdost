@@ -79,7 +79,7 @@ export async function nearMatches(
     const named = namedParts(query);
     const byBrand = brands.length > 0 ? hits.filter((x) => brands.includes(hitBrandSlug(x) ?? '')) : hits;
     // The part the customer named: another part of the brand (a battery for brake pads) is never close.
-    const candidates = filterByParts(byBrand, named);
+    const candidates = filterByParts(byBrand, named, { keepUnnamed: false });
     // The vehicle's own type only (a scooter gets two-wheeler batteries, never a car, tractor or generator one).
     const ordered = forVehicleType(candidates, vehicleType);
     for (const h of ordered) {

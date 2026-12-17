@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { filterByParts, namedParts } from '../src/assistant/part-match';
+import { nearMatches } from '../src/assistant/unmatched';
+import type { AssistantData, ProductHit } from '../src/assistant/tools';
 
 const hit = (name: string, category: string, spec: string | null = null) => ({ name, category, spec });
 const keep = (query: string, hits: ReturnType<typeof hit>[]) =>
@@ -100,5 +102,68 @@ describe('what we sell with no part word is kept, after the matches', () => {
   });
   it('no part named: nothing filtered', () => {
     expect(keep('Actisteer', stock)).toHaveLength(5);
+  });
+});
+
+describe('whole words only (a Clamp is not a lamp)', () => {
+  const clamp = hit('Hose Clamp', 'Spare parts');
+  const bulb = hit('Philips H4 Halogen Bulb', 'Spare parts');
+  it('"bulb": the bulb first, the clamp is just unnamed', () => {
+    expect(keep('bulb', [clamp, bulb])).toEqual(['Philips H4 Halogen Bulb', 'Hose Clamp']);
+  });
+  it('"brake pads": a clamp is not seen as a bulb, so it is kept as unnamed', () => {
+    expect(keep('brake pads', [clamp])).toEqual(['Hose Clamp']);
+  });
+  it('a real lamp or light is still a bulb', () => {
+    expect(keep('brake pads', [hit('Head Lamp Assembly', 'Spare parts')])).toEqual([]);
+  });
+});
+
+describe('strict mode (near suggestions): products with no recognisable part are not suggested', () => {
+  const stock = [
+    hit('NGK CR7HSA', 'Spare parts'),
+    hit('Brake Pads Front', 'Spare parts'),
+    hit('Aspire', 'Tyres'),
+  ];
+  it('only the matches', () => {
+    expect(filterByParts(stock, namedParts('brake pads'), { keepUnnamed: false }).map((h) => h.name)).toEqual(
+      ['Brake Pads Front'],
+    );
+  });
+  it('no part named: nothing filtered', () => {
+    expect(filterByParts(stock, namedParts('Actisteer'), { keepUnnamed: false })).toHaveLength(3);
+  });
+});
+
+describe('nearMatches: a named part is never suggested with an unrecognisable product', () => {
+  const full = (name: string, category: string): ProductHit => ({
+    name,
+    brand: 'X',
+    category,
+    priceRupees: 100,
+    mrpRupees: 120,
+    orderableNow: true,
+    fitsVehicleTypes: [],
+    spec: null,
+    slug: name.toLowerCase().replace(/\W+/gu, '-'),
+  });
+  const data = {
+    searchProducts: () =>
+      Promise.resolve([full('NGK CR7HSA', 'Spare parts'), full('Brake Pads Front', 'Spare parts')]),
+  } as unknown as AssistantData;
+  const ctx = {
+    userId: null,
+    locale: 'en' as const,
+    pincode: null,
+    vehicleType: null,
+    path: (h: string) => h,
+  };
+  it('brake pads: only the pads', async () => {
+    const near = await nearMatches(data, ctx, 'brake pads for Swift', null, 'batteries');
+    expect(near.map((h) => h.name)).toEqual(['Brake Pads Front']);
+  });
+  it('no part named: unchanged', async () => {
+    const near = await nearMatches(data, ctx, 'XYZ-123', null, 'batteries');
+    expect(near).toHaveLength(2);
   });
 });

@@ -84,7 +84,7 @@ const PARTS: readonly PartKind[] = [
   p('tyre', /tyres?|tires?|\btubes?\b|टायर|ट्यूब/iu, /tyre|tire|\btube|टायर|ट्यूब/iu),
   p('belt', /\bbelts?\b|बेल्ट|पट्टा/iu, /\bbelt|बेल्ट|पट्टा/iu),
   p('plug', /\bplugs?\b|प्लग/iu, /\bplug|प्लग/iu),
-  p('bulb', /\bbulbs?\b|headlight|headlamp/iu, /bulb|lamp|light/iu),
+  p('bulb', /\bbulbs?\b|\bhead\s*(?:light|lamp)s?\b/iu, /\bbulbs?\b|\b(?:head\s*)?(?:lamps?|lights?)\b/iu),
   p('wiper', /wipers?/iu, /wiper/iu),
   p('horn', /\bhorns?\b|हॉर्न/iu, /\bhorn|हॉर्न/iu),
   p('gasket', /gaskets?|गैस्केट/iu, /gasket|गैस्केट/iu),
@@ -106,10 +106,11 @@ export function namedParts(query: string): PartKind[] {
 
 const visible = (text: string): PartKind[] => PARTS.filter((x) => x.has.test(text));
 
-/** The products of the named parts first, then those with no known part visible; the rest go. Order within each group is kept. */
+/** The products of the named parts first, then those with no known part visible (`keepUnnamed: false`: the suggestions of `nearMatches`, which never offer a product they cannot recognise); the rest go. Order within each group is kept. */
 export function filterByParts<T extends { name: string; spec: string | null; category: string }>(
   hits: readonly T[],
   parts: readonly PartKind[],
+  options: { keepUnnamed?: boolean } = {},
 ): T[] {
   if (parts.length === 0) return [...hits];
   const asked = new Set(parts.map((x) => x.id));
@@ -120,5 +121,5 @@ export function filterByParts<T extends { name: string; spec: string | null; cat
     if (seen.some((x) => asked.has(x.id))) matched.push(h);
     else if (seen.length === 0) unnamed.push(h);
   }
-  return [...matched, ...unnamed];
+  return options.keepUnnamed === false ? matched : [...matched, ...unnamed];
 }
