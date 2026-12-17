@@ -7,7 +7,7 @@ import {
   type PlannedVariant,
   type ReportRow,
 } from '../battery-import';
-import { FITTING_ENDS, fittingEndsText } from './fitting-ends';
+import { FITTING_ENDS, fittingEndsSummary, fittingEndsText } from './fitting-ends';
 import { latinWordsOf, partTextHi, vehicleHi } from './hindi';
 import { hsnOf, kindOf, SKF_CATEGORIES, typeLabel, type SkfKind } from './kinds';
 import type { SkfFileRead, SkfProblem, SkfRow } from './read';
@@ -257,25 +257,31 @@ export function planSkf(input: SkfPlanInput): SkfPlan {
     const ends = FITTING_ENDS[g.key];
     const endsEn = ends ? fittingEndsText(ends, false) : '';
     const endsHi = ends ? fittingEndsText(ends, true) : '';
+    // Customer-facing contents (a part with fitting ends may replace SKF's printed wording; the printed text stays private).
+    const contentsEn = ends?.contents?.en ?? application;
+    const contentsHi = ends?.contents?.hi ?? applicationHi;
+    const endsLineEn = ends ? [`Fitting end, from SKF's price list: ${endsEn}.`] : [];
+    const endsLineHi = ends ? [`SKF की सूची के अनुसार कौन-सा सिरा: ${endsHi}।`] : [];
+    // Where SKF says which end a part fits, the Front / Rear lines come first (a wrong-end fitting is a brake safety matter).
     const descEn = [
       `${headEn}: part number ${partNo}.`,
-      ...(application !== '' ? [`Contents: ${application}.`] : []),
+      ...endsLineEn,
+      ...(contentsEn !== '' ? [`Contents: ${contentsEn}.`] : []),
       ...(compat !== '' ? [`Listed by SKF for: ${compat}.`] : []),
-      ...(ends ? [`Fitting end, from SKF's price list: ${endsEn}.`] : []),
       'Check the part number against your old part before ordering.',
     ];
     const descHi = [
       `${headHi}: पार्ट नंबर ${partNo}।`,
-      ...(application !== '' ? [`इसमें: ${applicationHi}।`] : []),
+      ...endsLineHi,
+      ...(contentsHi !== '' ? [`इसमें: ${contentsHi}।`] : []),
       ...(compatHi !== '' ? [`SKF की सूची के अनुसार: ${compatHi}।`] : []),
-      ...(ends ? [`SKF की सूची के अनुसार कौन-सा सिरा: ${endsHi}।`] : []),
       'ऑर्डर से पहले पार्ट नंबर अपने पुराने पार्ट से मिला लें।',
     ];
     const hl: [string, string][] = [
       [`Part number: ${partNo}`, `पार्ट नंबर: ${partNo}`],
       [`Type: ${label}`, `प्रकार: ${labelHi}`],
     ];
-    if (application !== '') hl.push([`Contents: ${application}`, `इसमें: ${applicationHi}`]);
+    if (contentsEn !== '') hl.push([`Contents: ${contentsEn}`, `इसमें: ${contentsHi}`]);
     if (single)
       hl.push([
         `Listed for: ${single.make} ${shown.join(', ')}${more ? ' and more' : ''}`,
@@ -283,7 +289,7 @@ export function planSkf(input: SkfPlanInput): SkfPlan {
       ]);
     if (ends) {
       for (const w of [...ends.front, ...ends.rear, ...ends.both].flatMap(latinWordsOf)) vehicleWords.add(w);
-      hl.push([endsEn, endsHi]);
+      hl.unshift([endsEn, endsHi]);
     }
     const bearingNumbers =
       kind === 'wheelBearings' || kind === 'engineBearings'
@@ -342,7 +348,8 @@ export function planSkf(input: SkfPlanInput): SkfPlan {
       typeAsPrinted: type,
       hsnStatus: 'proposed_needs_confirmation',
     };
-    if (application !== '') spec.application = application;
+    if (contentsEn !== '') spec.application = contentsEn;
+    if (ends?.contents && application !== '') spec.printedApplication = application;
     if (bearingNumbers.length > 0) spec.bearingNumbers = bearingNumbers;
     if (segments.size > 0) spec.segments = [...segments];
     if (printedList.length > 0) spec.printedVehicles = printedList;
@@ -376,8 +383,12 @@ export function planSkf(input: SkfPlanInput): SkfPlan {
       nameHi,
       description: descEn.join('\n\n'),
       descriptionHi: descHi.join('\n\n'),
-      specSummary: application === '' ? partNo : `${partNo} · ${application}`,
-      specSummaryHi: applicationHi === '' ? partNo : `${partNo} · ${applicationHi}`,
+      specSummary: [partNo, contentsEn, ends ? fittingEndsSummary(ends, false) : '']
+        .filter((x) => x !== '')
+        .join(' · '),
+      specSummaryHi: [partNo, contentsHi, ends ? fittingEndsSummary(ends, true) : '']
+        .filter((x) => x !== '')
+        .join(' · '),
       compatibility: compat === '' ? null : compat,
       compatibilityHi: compatHi === '' ? null : compatHi,
       highlights: hl.map((h) => h[0]),

@@ -283,3 +283,37 @@ describe('a hidden category is never filled silently', () => {
     }
   });
 });
+
+describe('the VKAD 4022 text fix re-imports exactly one product and no price', () => {
+  it('updates one product, changes no price', async () => {
+    // The state before the fix: the founder's contents and the old summary on that one product.
+    const old = plan.products.map((p) =>
+      p.spec.skfPartNo === 'VKAD 4022'
+        ? {
+            ...p,
+            specSummary: 'VKAD 4022 · F&R brake shoe set (2 nos)',
+            specSummaryHi: 'VKAD 4022 · फ्रंट और रियर ब्रेक शू सेट (2 नग)',
+            spec: { ...p.spec, application: 'F&R brake shoe set (2 nos)', printedApplication: undefined },
+          }
+        : p,
+    );
+    const before = await db.select().from(s.adminPrices);
+    expect((await applySkfImport(t(), old, { staffUserId: staff })).counts.productsUpdated).toBe(1);
+    const run = await applySkfImport(t(), plan.products, { staffUserId: staff });
+    expect(run.counts).toMatchObject({
+      productsCreated: 0,
+      productsUpdated: 1,
+      productsUnchanged: 21,
+      packsCreated: 0,
+    });
+    const after = await db.select().from(s.adminPrices);
+    expect(after.map((a) => [a.id, a.sellingPaise, a.version])).toEqual(
+      before.map((a) => [a.id, a.sellingPaise, a.version]),
+    );
+    const [p] = await db
+      .select()
+      .from(s.products)
+      .where(eq(s.products.slug, slugOf('VKAD 4022')));
+    expect(p?.specSummary).toContain('1 set of brake shoes (2 pieces)');
+  });
+});

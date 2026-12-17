@@ -195,6 +195,39 @@ describe('VKAD 4022 front and rear (SKF price list, brake safety)', () => {
     expect((p.spec.fittingEnds as { source: string }).source).toContain('SKF');
   });
 
+  it('says the contents plainly (never "front and rear brake shoe set") and the summary carries the fitting ends', () => {
+    const p = by(real, 'VKAD 4022');
+    const ends =
+      'Front on Splendor+, Splendor iSmart; rear on Karizma, Hunk, Achiever; front and rear on Glamour, Passion X Pro, Pleasure';
+    expect(p.specSummary).toBe(`VKAD 4022 · 1 set of brake shoes (2 pieces) · ${ends}`);
+    expect(p.specSummaryHi).toBe(
+      'VKAD 4022 · 1 ब्रेक शू सेट (2 नग) · आगे में: स्प्लेंडर+, स्प्लेंडर iSmart; पीछे में: करिज्मा, हंक, अचीवर; आगे और पीछे में: ग्लैमर, पैशन X प्रो, प्लेज़र',
+    );
+    const customerText = [
+      p.description,
+      p.descriptionHi,
+      p.specSummary,
+      p.specSummaryHi,
+      ...p.highlights,
+      ...p.highlightsHi,
+    ].join('\n');
+    expect(customerText).not.toMatch(/F&R|front and rear brake shoe|फ्रंट और रियर ब्रेक शू/i);
+    expect(p.highlights).toContain('Contents: 1 set of brake shoes (2 pieces)');
+    expect(p.highlightsHi).toContain('इसमें: 1 ब्रेक शू सेट (2 नग)');
+    // The Front / Rear lines come first.
+    expect(p.highlights[0]).toMatch(/^Front: /);
+    expect(p.description.indexOf('Front: Splendor+')).toBeLessThan(p.description.indexOf('Contents:'));
+    expect(p.descriptionHi.indexOf('आगे: स्प्लेंडर+')).toBeLessThan(p.descriptionHi.indexOf('इसमें:'));
+    // The founder's text stays in a private key only.
+    expect(p.spec.printedApplication).toBe('F&R brake shoe set (2 nos)');
+    expect(p.spec.application).toBe('1 set of brake shoes (2 pieces)');
+  });
+
+  it('other parts keep their own contents and summary', () => {
+    expect(by(real, 'VKAD 3900').specSummary).toBe('VKAD 3900 · Brake pad set (2 nos)');
+    expect(by(real, 'VKAD 3900').spec.printedApplication).toBeUndefined();
+  });
+
   it('other parts get no front and rear text', () => {
     expect(by(real, 'VKAD 3900').description).not.toContain('Front:');
   });
@@ -240,7 +273,6 @@ describe('the 22 parts', () => {
 
   it('reads the kit contents in Hindi naturally', () => {
     expect(by(real, 'VKWD 6022').specSummaryHi).toBe('VKWD 6022 · 5 का सेट');
-    expect(by(real, 'VKAD 4022').specSummaryHi).toBe('VKAD 4022 · फ्रंट और रियर ब्रेक शू सेट (2 नग)');
     expect(by(real, 'VKWJ 60010').specSummaryHi).toBe('VKWJ 60010 · 1 चेन + 2 स्प्रोकेट');
   });
 

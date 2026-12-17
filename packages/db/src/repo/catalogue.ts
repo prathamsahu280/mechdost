@@ -846,6 +846,7 @@ const PRIVATE_SPEC_KEYS: ReadonlySet<string> = new Set([
   'hsnStatus',
   'unmatchedModels',
   'typeAsPrinted',
+  'printedApplication',
   'combos',
   'categoryRule',
   'sourceChecks',

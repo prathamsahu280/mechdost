@@ -10,6 +10,11 @@ export interface FittingEnds {
   front: string[];
   rear: string[];
   both: string[];
+  /**
+   * Customer-facing contents that replace the printed ones: SKF's "F&R brake shoe set" is read as "front and rear" and
+   * a front-only model was told it takes both. The printed text stays in the private `spec.printedApplication`.
+   */
+  contents?: { en: string; hi: string };
 }
 
 export const FITTING_ENDS: Readonly<Record<string, FittingEnds>> = {
@@ -18,6 +23,7 @@ export const FITTING_ENDS: Readonly<Record<string, FittingEnds>> = {
     front: ['Splendor+', 'Splendor iSmart'],
     rear: ['Karizma', 'Hunk', 'Achiever'],
     both: ['Glamour', 'Passion X Pro', 'Pleasure'],
+    contents: { en: '1 set of brake shoes (2 pieces)', hi: '1 ब्रेक शू सेट (2 नग)' },
   },
 };
 
@@ -41,4 +47,23 @@ export function fittingEndsText(ends: FittingEnds, hi: boolean): string {
     .filter(([, models]) => models.length > 0)
     .map(([label, models]) => `${label}: ${list(models, hi)}`)
     .join(hi ? '। ' : '. ');
+}
+
+/** One line for the short summary (the bot reads it): "Front on A, B; rear on C; front and rear on D". */
+export function fittingEndsSummary(ends: FittingEnds, hi: boolean): string {
+  const parts: [string, readonly string[]][] = hi
+    ? [
+        ['आगे में', ends.front],
+        ['पीछे में', ends.rear],
+        ['आगे और पीछे में', ends.both],
+      ]
+    : [
+        ['Front on', ends.front],
+        ['rear on', ends.rear],
+        ['front and rear on', ends.both],
+      ];
+  return parts
+    .filter(([, models]) => models.length > 0)
+    .map(([label, models]) => (hi ? `${label}: ${list(models, true)}` : `${label} ${list(models, false)}`))
+    .join('; ');
 }

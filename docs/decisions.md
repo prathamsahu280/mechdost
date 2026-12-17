@@ -7420,3 +7420,9 @@ The model's safety caveats are kept as written or replaced by one fixed translat
 - **Cross-check against SKF India's 2023 public price list (data only, its MRPs never used; rendered pages read by eye):** everything matches the founder's list except **VKWY 63000** (SKF: TVS 100 cc), which is held back with `--hold VKWY63000` until the founder confirms with SKF (Q-SKF-2). VKAD 4022's front/rear fitting (from SKF's list) is shown on the product, en and hi.
 - **Prices (lead's review, same day):** `--prices on` needs `--staff-phone` and the same staff check as `pnpm db:prices:import` before anything is written; a re-run never overwrites a price an admin changed (skipped and reported) unless `--prices overwrite`; rollback is `--withdraw` (archives, never deletes). The founder approved going live with prices once reviewed.
 - Runbook `catalogue-import.md` "SKF import"; spec 02, spec 12 (`admin_skf_imported`); allowlist: `SKF` and part-number letters (`VKAD`) are codes/brand on Hindi pages.
+
+## 2026-12-17 - SKF VKAD 4022: plain contents and the fitting ends in the summary (lead, after go-live)
+
+- SKF prints the contents of VKAD 4022 as "F&R brake shoe set (2 nos)"; the bot read that as "front and rear" and told a Splendor+ owner it takes both, while SKF lists Splendor+ for the FRONT only. For this one part the customer-facing contents are now "1 set of brake shoes (2 pieces)" / "1 ब्रेक शू सेट (2 नग)" (specs, short summary, highlights, description); the founder's printed text stays only in the private `spec.printedApplication`.
+- The Front / Rear lines come first (first highlight, first sentence after the part number), and the short summary (the bot reads it) carries them: "Front on Splendor+, Splendor iSmart; rear on Karizma, Hunk, Achiever; front and rear on Glamour, Passion X Pro, Pleasure" (Hindi too).
+- A re-import changes exactly this one product (`productsUpdated: 1`), no price, no pack (tested).
