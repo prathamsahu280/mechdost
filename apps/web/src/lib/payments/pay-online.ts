@@ -7,7 +7,7 @@
  * The amount is never sent by the browser. Needs real sign-in (Firebase): the API knows who is paying.
  */
 import { missingToken } from '@/lib/auth/token-outcome';
-import { inPayment } from '@/lib/ustaad/social-owner';
+import { accountGuard, inPayment } from '@/lib/auth/account-switch';
 
 const API = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 const CHECKOUT_JS = 'https://checkout.razorpay.com/v1/checkout.js';
@@ -168,7 +168,7 @@ async function orderPaid(code: string, token: string): Promise<boolean> {
 const errorCode = async (res: Response) =>
   ((await res.json().catch(() => ({}))) as { error?: { code?: string } }).error?.code ?? '';
 
-/** The payment holds back the account-switch reload (`inPayment`, `social-owner.ts`). */
+/** The payment holds back the account-switch reload (`inPayment`, `account-switch.ts`). */
 export function payOnline(input: PayOnlineInput): Promise<PayOnlineResult> {
   return inPayment(
     () => placeAndPay(input),
@@ -179,6 +179,7 @@ export function payOnline(input: PayOnlineInput): Promise<PayOnlineResult> {
 async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {
   if (!API) return { ok: false, reason: 'unavailable' };
   const { currentIdToken } = await import('@/lib/auth/firebase-client');
+  const accountChanged = accountGuard();
   let token = await currentIdToken(input.locale).catch(() => null);
   if (!token) return { ok: false, reason: missingToken().code === 'NETWORK' ? 'unavailable' : 'sign_in' };
 
@@ -216,6 +217,8 @@ async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {
       // The sign-in token still carries the old "email not verified" fact when the email link was opened after
       // signing in: refresh it once, then retry with the same key (never a second order).
       const fresh = await currentIdToken(input.locale, true).catch(() => null);
+      // Another account may have signed in meanwhile: the fresh token would be theirs.
+      if (accountChanged()) return { ok: false, reason: 'cancelled' };
       if (fresh) {
         token = fresh;
         placeRes = await api('/orders', token, order, idem);
@@ -261,6 +264,7 @@ async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {
       name: input.address.contactName,
       contact: input.address.contactPhone,
     });
+    if (accountChanged()) return { ok: false, reason: 'cancelled', orderCode: placed.code };
     const success = await new Promise<RazorpaySuccess | 'cancelled' | 'failed'>((resolve) => {
       let failedOnce = false;
       const rzp = new Razorpay({
@@ -290,6 +294,8 @@ async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {
     });
     if (success === 'cancelled' || success === 'failed')
       return { ok: false, reason: success, orderCode: placed.code };
+    // Another account is signed in now: the verification (with that token) never runs for it.
+    if (accountChanged()) return { ok: false, reason: 'cancelled', orderCode: placed.code };
 
     // 4. The API verifies (signature, then a server fetch) before the order counts as paid.
     // Money may already be taken here: a failure from now on is "not confirmed yet", never "unavailable".

@@ -116,7 +116,7 @@ export function forgetAccountOnDevice(): void {
     .catch(() => undefined);
   // The mechanic card (level, Hunar Points) and the staff capabilities are this person's too, and a session that ended
   // elsewhere does not reload the page: nothing of the person may show to a guest. Another person signing in later in
-  // the same page load gets a full load (`social-owner.ts`).
+  // the same page load gets a full load (`account-switch.ts`).
   void import('../mechanic-counter')
     .then((m) => {
       m.forgetMechanicCard();

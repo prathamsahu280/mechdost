@@ -35,7 +35,7 @@ import { createSendSlot } from '@/lib/auth/background-send';
 import { warmSignInApi } from '@/lib/auth/warm-api';
 import { seedSignInMe } from '@/lib/auth/signin-me';
 import { afterSignInPath, hardLandingTarget, landingKind } from '@/lib/auth/landing';
-import { accountSwitchPending } from '@/lib/ustaad/social-owner';
+import { accountSwitchPending } from '@/lib/auth/account-switch';
 import { landingSetting, mechanicModeOn } from '@/lib/mechanic-mode';
 import { writeWelcome } from '@/lib/auth/welcome-flag';
 import { startTiming, type AuthFlow, type AuthOutcome, type AuthTiming } from '@/lib/auth/auth-timing';
@@ -436,7 +436,7 @@ export function LoginFlow() {
         mechanic: mechanic ? landingSetting() : null,
       });
       track('signin_landing', { dest: landingKind(to, next), mechanic, path });
-      // Another account in this page load (social-owner.ts): a full load, so nothing of the other one is left.
+      // Another account in this page load (account-switch.ts): a full load, so nothing of the other one is left.
       const hard = hardLandingTarget(to, accountSwitchPending());
       if (hard) window.location.assign(hard);
       else router.push(to);

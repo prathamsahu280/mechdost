@@ -9,7 +9,8 @@ import { localePath } from '@/lib/locale-path';
 import type { Job } from '@/lib/ustaad/client';
 import { HOME_REFRESH_EVENT, agoParts, countBadge, pickWaiting, pullState } from '@/lib/ustaad/home-live';
 import { initialSocial, rememberSocial } from '@/lib/ustaad/social-cache';
-import { onAccountChange, socialOwner } from '@/lib/ustaad/social-owner';
+import { onAccountChange } from '@/lib/auth/account-switch';
+import { socialOwner } from '@/lib/ustaad/social-owner';
 import { UstaadIcon } from '../shell/icons';
 
 /**

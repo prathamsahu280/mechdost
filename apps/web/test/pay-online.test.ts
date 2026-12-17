@@ -5,9 +5,15 @@
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { payOnline as PayOnlineFn } from '@/lib/payments/pay-online';
+import { noteAccount } from '@/lib/auth/account-switch';
+
+const hooks = vi.hoisted(() => ({ onFreshToken: (): void => undefined }));
 
 vi.mock('@/lib/auth/firebase-client', () => ({
-  currentIdToken: () => Promise.resolve('token-test'),
+  currentIdToken: (_locale: string, fresh?: boolean) => {
+    if (fresh) hooks.onFreshToken();
+    return Promise.resolve('token-test');
+  },
 }));
 
 let payOnline: typeof PayOnlineFn;
@@ -146,5 +152,74 @@ describe('payOnline hides no actionable API code (audit 2026-12-10, A-H2)', () =
     expect(await payOnline(INPUT)).toEqual({ ok: false, reason: 'api', code: 'CART_MAX_LINES' });
     fakeApi({ place: () => err(503, 'UNAVAILABLE') });
     expect(await payOnline(INPUT)).toMatchObject({ ok: false, reason: 'unavailable' });
+  });
+});
+
+describe('another account signs in while a payment is under way (review 2026-12-17)', () => {
+  const placed = () => json(201, { code: 'MD-RPR-2026-DDDDDD', paymentStatus: 'created', razorpay: HANDLE });
+  const err = (status: number, code: string) => json(status, { error: { code, message: 'x' } });
+  const verifyCalls = () =>
+    vi.mocked(fetch).mock.calls.filter(([url]) => (url as string).endsWith('/v1/payments/razorpay/verify'));
+
+  afterEach(() => {
+    hooks.onFreshToken = () => undefined;
+    noteAccount(null, false);
+  });
+
+  it('the refreshed token of the retry is never used when another account signed in meanwhile', async () => {
+    noteAccount('a', true);
+    hooks.onFreshToken = () => {
+      noteAccount('b', false);
+    };
+    let places = 0;
+    fakeApi({
+      place: () => {
+        places += 1;
+        return err(403, 'VERIFICATION_REQUIRED');
+      },
+    });
+    expect(await payOnline(INPUT)).toEqual({ ok: false, reason: 'cancelled' });
+    expect(places).toBe(1); // no second request with the other person's token
+  });
+
+  it('the window never opens for another account', async () => {
+    noteAccount('a', true);
+    const opened = vi.fn();
+    class Spy extends PayingCheckout {
+      override open() {
+        opened();
+      }
+    }
+    vi.stubGlobal('window', { Razorpay: Spy });
+    fakeApi({
+      place: () => {
+        noteAccount('b', false);
+        return placed();
+      },
+    });
+    expect(await payOnline(INPUT)).toMatchObject({ ok: false, reason: 'cancelled' });
+    expect(opened).not.toHaveBeenCalled();
+  });
+
+  it('the verification never runs with the token of another account', async () => {
+    noteAccount('a', true);
+    class Switching extends PayingCheckout {
+      override open() {
+        noteAccount('b', false);
+        super.open();
+      }
+    }
+    vi.stubGlobal('window', { Razorpay: Switching });
+    fakeApi({ place: placed });
+    expect(await payOnline(INPUT)).toMatchObject({ ok: false, reason: 'cancelled' });
+    expect(verifyCalls()).toHaveLength(0);
+  });
+
+  it('the same account (token refresh, tab focus) carries on to the end', async () => {
+    noteAccount('a', true);
+    vi.stubGlobal('window', { Razorpay: PayingCheckout });
+    fakeApi({ place: placed });
+    noteAccount('a', false);
+    expect(await payOnline(INPUT)).toEqual({ ok: true, orderCode: 'MD-RPR-2026-DDDDDD' });
   });
 });

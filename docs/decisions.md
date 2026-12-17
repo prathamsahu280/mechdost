@@ -7443,3 +7443,9 @@ The model's safety caveats are kept as written or replaced by one fixed translat
 ## 2026-12-17 - Meta approved two renamed templates (UTILITY, en + hi)
 
 `quote_price_reminder_v2` and `ustaad_message_request_v4` replace `quote_price_reminder` and `ustaad_message_request_v3` (retired, never reused); the Hindi bodies are exactly what was submitted, English and parameters unchanged. `ustaad_verification_update_v3`: approved but its Hindi is MARKETING, so the catalogue keeps `_v2`. Deploy first, then `wa:templates --status --save` (runbook), so the approval gate never blocks in between.
+
+## 2026-12-17 - Account switch is a site-wide module; payment cap; payments stop on another account
+
+- **Where:** the account switch (one full page load when another person signs in in the same tab; reload spacing; waiting while the person types or a payment is open; `inPayment`, `noteRoute`, `accountSwitchPending`, `onAccountChange`, `accountGuard`) lives in `apps/web/src/lib/auth/account-switch.ts` because payments, sign-in, analytics, garage and the caches all use it. `lib/ustaad/social-owner.ts` keeps only the Mechanic Network owner (`bindSocialOwner`, `socialOwner`, `onSocialOwnerChange`) and calls `noteAccount` from the new module. Behaviour unchanged.
+- **10-minute payment cap:** a payment that never settles holds the pending reload at most 10 minutes from the switch; then the reload runs once (typing is judged by the existing 2-minute typing cap, which has long passed by then).
+- **Payments stop for another account:** `pay-online`, `pay-bill`, `pay-roadside` and `pay-quote` record the account when the payment starts (`accountGuard`) and, if another account (or none) is signed in before the Razorpay window opens, before the retry with a refreshed token is used, or before the verification, stop with the `cancelled` result. The API's webhook still confirms a payment that was taken. Tests: `test/account-switch.test.ts`, `test/pay-online.test.ts`.
