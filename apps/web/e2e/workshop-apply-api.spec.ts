@@ -308,7 +308,8 @@ test.describe('apply as a workshop (real mode)', () => {
         );
         // The list comes first, the one primary action after it.
         const [listBox, buttonBox] = [await prep.boundingBox(), await signIn.boundingBox()];
-        expect(listBox!.y + listBox!.height).toBeLessThanOrEqual(buttonBox!.y);
+        if (!listBox || !buttonBox) throw new Error('the list and the sign-in link must both be on the page');
+        expect(listBox.y + listBox.height).toBeLessThanOrEqual(buttonBox.y);
         await noSideways(page);
         await axe(page);
         const dir = process.env.APPLY_SHOTS;
