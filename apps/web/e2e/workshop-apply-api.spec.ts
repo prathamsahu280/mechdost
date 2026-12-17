@@ -216,7 +216,7 @@ test.describe('apply as a workshop (real mode)', () => {
     await page.goto('/partners/apply/garage');
     await fill(page);
     await submit(page).click();
-    await expect(page.getByRole('status')).toContainText(CODE);
+    await expect(page.locator('p[role="status"]')).toContainText(CODE);
     await expect(page.locator('form')).toHaveCount(0);
   });
 
@@ -240,7 +240,7 @@ test.describe('apply as a workshop (real mode)', () => {
     const application = { code: CODE, status: 'in_review' as const, createdAt: new Date(NOW).toISOString() };
     await boot(page, server({ mine: { application, labourPromiseDays: null } }));
     await page.goto('/partners/apply/garage');
-    await expect(page.getByRole('status')).toContainText(CODE);
+    await expect(page.locator('p[role="status"]')).toContainText(CODE);
     await expect(page.getByRole('link', { name: 'See your application' })).toHaveAttribute(
       'href',
       `/partners/applications/${CODE}`,
