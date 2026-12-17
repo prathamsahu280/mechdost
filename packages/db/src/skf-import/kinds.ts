@@ -12,13 +12,6 @@ export const SPARE_PARTS: PlannedCategory = {
   name: 'Spare parts',
   nameHi: 'स्पेयर पार्ट्स',
 };
-export const BEARINGS: PlannedCategory = {
-  slug: 'bearings',
-  parent: null,
-  name: 'Bearings',
-  nameHi: 'बेयरिंग',
-};
-
 const sub = (parent: PlannedCategory, slug: string, name: string, nameHi: string): PlannedCategory => ({
   slug,
   parent: parent.slug,
@@ -33,9 +26,9 @@ export const SKF_CATEGORIES = {
   chain: sub(SPARE_PARTS, 'chain-sprocket-kits', 'Chain & sprocket kits', 'चेन और स्प्रोकेट किट'),
   cables: sub(SPARE_PARTS, 'control-cables', 'Control cables', 'कंट्रोल केबल'),
   steering: sub(SPARE_PARTS, 'steering-race-kits', 'Steering race kits', 'स्टीयरिंग रेस किट'),
-  wheelBearings: sub(BEARINGS, 'wheel-hub-bearings', 'Wheel & hub bearings', 'व्हील और हब बेयरिंग'),
+  wheelBearings: sub(SPARE_PARTS, 'wheel-hub-bearings', 'Wheel & hub bearings', 'व्हील और हब बेयरिंग'),
   engineBearings: sub(
-    BEARINGS,
+    SPARE_PARTS,
     'engine-gearbox-bearings',
     'Engine & gearbox bearings',
     'इंजन और गियरबॉक्स बेयरिंग',

@@ -21,6 +21,11 @@ const BRAND: ReportBrand<SkfPlan> = {
     note: 'None: no SKF photo is used (SKF forbids reuse without written permission); every product shows the shop placeholder.',
   },
   extraSections: (plan) => [
+    `### Held back, not imported: ${String(plan.held.length)}`,
+    '',
+    ...plan.held.map((h) => `- ${h.partNo} (${h.type})`),
+    ...plan.holdNotFound.map((h) => `- ${h} was named to hold but is not in the file`),
+    '',
     `### Rows not read: ${String(plan.problems.length)}`,
     '',
     ...plan.problems.map(
@@ -96,6 +101,10 @@ export function skfFounderSummary(plan: SkfPlan): string {
       `Selling price (only set with --prices on): lowest ${inr(Math.min(...sps))}, highest ${inr(Math.max(...sps))}; discount from MRP ${String(Math.min(...disc))}% to ${String(Math.max(...disc))}%.`,
     );
   }
+  if (plan.held.length > 0 || plan.holdNotFound.length > 0)
+    lines.push(
+      `Held back, not imported: ${plan.held.map((h) => h.partNo).join(', ') || 'none'}${plan.holdNotFound.length > 0 ? `; named but not in the file: ${plan.holdNotFound.join(', ')}` : ''}`,
+    );
   lines.push(`Prices that would be set: ${String(plan.priceRows.length)}.`);
   lines.push(
     `Rows skipped: ${String(plan.problems.length + plan.conflicts.length + plan.unmappedTypes.reduce((n, t) => n + t.parts.length, 0))}`,

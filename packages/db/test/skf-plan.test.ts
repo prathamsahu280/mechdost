@@ -143,6 +143,63 @@ describe('merge, conflicts and prices', () => {
   });
 });
 
+describe('held parts', () => {
+  it('a held part number is skipped and reported, with or without the space', () => {
+    const held = planSkf({
+      file: parseSkfCsv('skf-list.csv', text('skf-list.csv')),
+      vehicles,
+      hold: ['VKWY63000', 'vkwy 83000', 'VKXX 1'],
+    });
+    expect(held.products).toHaveLength(20);
+    expect(held.products.map((p) => p.spec.skfPartNo)).not.toContain('VKWY 63000');
+    expect(held.held.map((h) => h.partNo)).toEqual(['VKWY 63000', 'VKWY 83000']);
+    expect(held.holdNotFound).toEqual(['VKXX 1']);
+    expect(held.priceRows.map((r) => r.partNo)).not.toContain('VKWY 63000');
+    expect(skfFounderSummary(held)).toContain('Held back');
+  });
+});
+
+describe('names read naturally', () => {
+  it('writes "Splendor Y2K, Splendor Plus" and one spelling of CD 100', () => {
+    expect(by(real, 'VKWJ 60013').name).toBe(
+      'SKF Chain & Sprocket Kit VKWJ 60013 for Hero Splendor Y2K, Splendor Plus',
+    );
+    expect(by(real, 'VKWJ 60013').nameHi).toContain('स्प्लेंडर Y2K, स्प्लेंडर प्लस');
+    expect(by(real, 'VKWM 2201').name).toBe(
+      'SKF Engine Bearing Kit VKWM 2201 for Hero CD 100, CD 100 SS, Dawn and more',
+    );
+    for (const p of real.products) {
+      expect(p.name + p.nameHi + (p.compatibility ?? '') + (p.compatibilityHi ?? '')).not.toMatch(/CD100/);
+    }
+  });
+
+  it('"Splendor Plus" is the catalogue model Splendor+', () => {
+    expect(by(real, 'VKWJ 60013').spec.fitment).toEqual(
+      expect.arrayContaining([expect.objectContaining({ model: 'Splendor+' })]),
+    );
+  });
+});
+
+describe('VKAD 4022 front and rear (SKF price list, brake safety)', () => {
+  it('says which end each model takes, in English and Hindi, only for the listed models', () => {
+    const p = by(real, 'VKAD 4022');
+    const en =
+      'Front: Splendor+, Splendor iSmart. Rear: Karizma, Hunk, Achiever. Front and rear: Glamour, Passion X Pro, Pleasure';
+    expect(p.description).toContain(en);
+    expect(p.highlights).toContain(en);
+    expect(p.descriptionHi).toContain(
+      'आगे: स्प्लेंडर+, स्प्लेंडर iSmart। पीछे: करिज्मा, हंक, अचीवर। आगे और पीछे: ग्लैमर, पैशन X प्रो, प्लेज़र',
+    );
+    expect(p.highlights).toHaveLength(p.highlightsHi.length);
+    expect(p.highlights.length).toBeLessThanOrEqual(8);
+    expect((p.spec.fittingEnds as { source: string }).source).toContain('SKF');
+  });
+
+  it('other parts get no front and rear text', () => {
+    expect(by(real, 'VKAD 3900').description).not.toContain('Front:');
+  });
+});
+
 describe('the 22 parts', () => {
   it('plans 22 live products, no photos, 18 % GST, one pack each', () => {
     expect(real.products).toHaveLength(22);
@@ -162,7 +219,7 @@ describe('the 22 parts', () => {
 
   it('names the brake shoe as the brief asks', () => {
     const p = by(real, 'VKAD 4022');
-    expect(p.name).toBe('SKF Brake Shoes VKAD 4022 for Hero Splendor+, Splendor i-Smart, Glamour and more');
+    expect(p.name).toBe('SKF Brake Shoes VKAD 4022 for Hero Splendor+, Splendor iSmart, Glamour and more');
     expect(p.category.slug).toBe('brake-pads-shoes');
     expect(p.hsn).toBe('8714');
     expect(p.compatibility).toContain('Passion X Pro');

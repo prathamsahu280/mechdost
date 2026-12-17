@@ -1,3 +1,4 @@
+export * from './fitting-ends';
 export * from './hindi';
 export * from './kinds';
 export * from './plan';

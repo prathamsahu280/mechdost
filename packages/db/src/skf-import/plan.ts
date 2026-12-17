@@ -7,6 +7,7 @@ import {
   type PlannedVariant,
   type ReportRow,
 } from '../battery-import';
+import { FITTING_ENDS, fittingEndsText } from './fitting-ends';
 import { latinWordsOf, partTextHi, vehicleHi } from './hindi';
 import { hsnOf, kindOf, SKF_CATEGORIES, typeLabel, type SkfKind } from './kinds';
 import type { SkfFileRead, SkfProblem, SkfRow } from './read';
@@ -68,11 +69,17 @@ export interface SkfPlan extends BatteryPlan {
   /** Words of Hindi texts with no dictionary entry (the product is still planned). */
   missingWords: string[];
   hsnByKind: Record<string, string[]>;
+  /** Parts left out on request (`--hold`). */
+  held: { partNo: string; type: string }[];
+  /** Held numbers that are not in the file. */
+  holdNotFound: string[];
 }
 
 export interface SkfPlanInput {
   file: SkfFileRead;
   vehicles: CatalogueVehicles;
+  /** Part numbers (with or without the space) to leave out and report: a part held back until it is confirmed. */
+  hold?: readonly string[];
 }
 
 const alnum = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -115,7 +122,10 @@ export function planSkf(input: SkfPlanInput): SkfPlan {
     priceIssues: [],
     missingWords: [],
     hsnByKind: {},
+    held: [],
+    holdNotFound: [],
   };
+  const hold = new Set((input.hold ?? []).map(alnum));
   const slugs = new Set<string>();
   const unmapped = new Map<string, string[]>();
   const missing = new Set<string>();
@@ -124,6 +134,11 @@ export function planSkf(input: SkfPlanInput): SkfPlan {
     const first = g.rows[0];
     if (!first) continue;
     const partNo = first.partNo;
+    if (hold.has(g.key)) {
+      plan.held.push({ partNo, type: first.type });
+      hold.delete(g.key);
+      continue;
+    }
     const where = (r: SkfRow) => `${r.file} record ${String(r.record)}`;
 
     // The same part must agree on its type, contents and prices; only the vehicles may differ.
@@ -239,16 +254,21 @@ export function planSkf(input: SkfPlanInput): SkfPlan {
     const name = `${headEn}${forEn}`;
     const nameHi = `${headHi}${forHi}`;
 
+    const ends = FITTING_ENDS[g.key];
+    const endsEn = ends ? fittingEndsText(ends, false) : '';
+    const endsHi = ends ? fittingEndsText(ends, true) : '';
     const descEn = [
       `${headEn}: part number ${partNo}.`,
       ...(application !== '' ? [`Contents: ${application}.`] : []),
       ...(compat !== '' ? [`Listed by SKF for: ${compat}.`] : []),
+      ...(ends ? [`Fitting end, from SKF's price list: ${endsEn}.`] : []),
       'Check the part number against your old part before ordering.',
     ];
     const descHi = [
       `${headHi}: पार्ट नंबर ${partNo}।`,
       ...(application !== '' ? [`इसमें: ${applicationHi}।`] : []),
       ...(compatHi !== '' ? [`SKF की सूची के अनुसार: ${compatHi}।`] : []),
+      ...(ends ? [`SKF की सूची के अनुसार कौन-सा सिरा: ${endsHi}।`] : []),
       'ऑर्डर से पहले पार्ट नंबर अपने पुराने पार्ट से मिला लें।',
     ];
     const hl: [string, string][] = [
@@ -261,6 +281,10 @@ export function planSkf(input: SkfPlanInput): SkfPlan {
         `Listed for: ${single.make} ${shown.join(', ')}${more ? ' and more' : ''}`,
         `इनके लिए: ${vehicleHi(single.make)} ${shown.map((m) => vehicleHi(m)).join(', ')}${more ? ' और अन्य' : ''}`,
       ]);
+    if (ends) {
+      for (const w of [...ends.front, ...ends.rear, ...ends.both].flatMap(latinWordsOf)) vehicleWords.add(w);
+      hl.push([endsEn, endsHi]);
+    }
     const bearingNumbers =
       kind === 'wheelBearings' || kind === 'engineBearings'
         ? unique(application.match(/\b\d{4,5}(?:-[A-Z0-9]+)?\b/g) ?? [])
@@ -324,6 +348,7 @@ export function planSkf(input: SkfPlanInput): SkfPlan {
     if (printedList.length > 0) spec.printedVehicles = printedList;
     if (fitment.length > 0) spec.fitment = fitment;
     if (unmatched.length > 0) spec.unmatchedModels = unmatched;
+    if (ends) spec.fittingEnds = ends;
     if (sellingPaise !== null)
       spec.skfPrice = { sellingPaise, gstIncluded: true, status: 'founder_said_final_price' };
 
@@ -391,6 +416,7 @@ export function planSkf(input: SkfPlanInput): SkfPlan {
     plan.rows.push(row);
   }
 
+  plan.holdNotFound = (input.hold ?? []).filter((h) => hold.has(alnum(h)));
   plan.unmappedTypes = [...unmapped].map(([type, parts]) => ({ type, parts }));
   plan.missingWords = [...missing].sort();
   plan.untranslated = plan.missingWords.map(

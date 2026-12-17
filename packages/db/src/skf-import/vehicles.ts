@@ -167,7 +167,15 @@ export function fitOf(index: VehicleIndex, row: { segment: string; make: string;
     // A lone suffix ("NXG") belongs to the model before it only when the catalogue knows that combination.
     if (!t.orphanPlus && !t.qualified && t.base !== null && !/\s/.test(t.text) && !t.text.endsWith('+')) {
       if (!knownAnywhere(t.text) && knownAnywhere(`${t.base} ${t.text}`)) label = `${t.base} ${t.text}`;
+      // "Splendor Y2K/Plus" (printed "SPL Y2K/ PLUS" by SKF) is Splendor and Splendor Plus: "Plus" alone is the plus of the
+      // first word of the model before it, and only that suffix is read this way.
+      else if (/^plus$/i.test(t.text) && !knownAnywhere(t.text)) {
+        const first = t.base.split(/\s+/)[0] ?? '';
+        if (first !== '' && knownAnywhere(`${first} Plus`)) label = `${first} Plus`;
+      }
     }
+    // One spelling of "CD 100" (printed CD100 and CD 100) and of "iSmart" (printed i-Smart), as the vehicle catalogue writes them.
+    label = label.replace(/\bCD\s?100\b/gi, 'CD 100').replace(/\bi-?Smart\b/gi, 'iSmart');
     if (seen.has(label.toLowerCase())) continue;
     seen.add(label.toLowerCase());
     result.models.push({ label, printed: t.text });

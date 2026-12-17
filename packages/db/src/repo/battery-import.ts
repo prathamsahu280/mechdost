@@ -160,7 +160,12 @@ async function execute(
   // Categories (sub-categories need their top-level parent; `home-power` is top-level itself).
   const wantedCats = new Map(plan.map((p) => [p.category.slug, p.category]));
   const catRows = await db
-    .select({ id: categories.id, slug: categories.slug })
+    .select({
+      id: categories.id,
+      slug: categories.slug,
+      hidden: categories.hidden,
+      archivedAt: categories.archivedAt,
+    })
     .from(categories)
     .where(
       inArray(categories.slug, [
@@ -169,6 +174,13 @@ async function execute(
       ]),
     );
   const categoryId = new Map(catRows.map((c) => [c.slug, c.id]));
+  // An existing hidden or archived category (or parent) would swallow the live products silently: stop and say which.
+  const unseen = catRows.filter((c) => c.hidden || c.archivedAt !== null).map((c) => c.slug);
+  if (unseen.length > 0)
+    throw new ValidationError(
+      `Category ${unseen.join(', ')} is hidden or archived, so the imported products would not show in the shop. Show it in Admin, or move the products to another category, then run the import again`,
+      'CATEGORY_HIDDEN',
+    );
   // A top-level parent the database lacks is created first, when the plan carries it (SKF: `spare-parts`, `bearings`).
   const missingParents = [
     ...new Map(

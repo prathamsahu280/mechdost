@@ -69,6 +69,16 @@ describe('the bot finds the SKF parts', () => {
     expect((await find('brake shoe for Splendor', '2W')).map((h) => h.slug)).toContain(slugOf('VKAD 4022'));
   });
 
+  it('"clutch plate", "clutch cable" and "wheel bearing" find the SKF parts', async () => {
+    expect((await find('clutch plate')).map((h) => h.slug)).toEqual(
+      expect.arrayContaining([expect.stringContaining('skf-clutch-plates')]),
+    );
+    expect((await find('clutch cable')).map((h) => h.slug)).toContain(slugOf('VKWD 6200'));
+    expect((await find('wheel bearing')).map((h) => h.slug)).toEqual(
+      expect.arrayContaining([expect.stringContaining('skf-wheel-bearing-kit')]),
+    );
+  });
+
   it('the hit is orderable on order at the admin price and shows the brand', async () => {
     const hit = (await find('brake shoe for Splendor')).find((h) => h.slug === slugOf('VKAD 4022'));
     expect(hit).toMatchObject({ brand: 'SKF', priceRupees: 154, mrpRupees: 237, orderableNow: true });

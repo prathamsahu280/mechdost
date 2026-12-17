@@ -16,6 +16,10 @@ import {
   importCityPrices,
   listCatalogue,
   syncRbacCatalogue,
+  getCatalogueProduct,
+  importSkfPrices,
+  setAdminPrice,
+  withdrawSkfImport,
   type Tx,
 } from '../src/repo';
 import * as s from '../src/schema';
@@ -83,6 +87,19 @@ describe('SKF import', () => {
       .where(inArray(s.categories.slug, ['brake-pads-shoes', 'wheel-hub-bearings', 'chain-sprocket-kits']));
     expect(cats).toHaveLength(3);
     expect(cats.every((c) => c.nameHi !== null && c.parentId !== null)).toBe(true);
+    const [spare] = await db.select().from(s.categories).where(eq(s.categories.slug, 'spare-parts'));
+    expect(cats.every((c) => c.parentId === spare?.id)).toBe(true);
+    expect(
+      await db
+        .select()
+        .from(s.categories)
+        .where(
+          eq(
+            s.categories.parentId,
+            (await db.select().from(s.categories).where(eq(s.categories.slug, 'bearings')))[0]?.id ?? '',
+          ),
+        ),
+    ).toHaveLength(0);
   });
 
   it('stores the part number normalised, the MRP in paise, no price and no photo', async () => {
@@ -155,5 +172,114 @@ describe('SKF search through the real catalogue search', () => {
 
   it('finds them in Hindi', async () => {
     expect(await find('ब्रेक शू स्प्लेंडर', 'hi')).toContain(slugOf('VKAD 4022'));
+  });
+});
+
+describe('withdrawing the SKF import (rollback)', () => {
+  it('a dry run lists the 22 and changes nothing', async () => {
+    const out = await withdrawSkfImport(t(), { write: false, staffUserId: staff });
+    expect(out.withdrawn.map((w) => w.slug).sort()).toEqual(plan.products.map((p) => p.slug).sort());
+    expect(await find('VKAD 4022')).toContain(slugOf('VKAD 4022'));
+  });
+
+  it('archives the 22 products and their packs, audited, and leaves the SKF demo product', async () => {
+    const out = await withdrawSkfImport(t(), { write: true, staffUserId: staff });
+    expect(out.withdrawn).toHaveLength(22);
+    expect(await find('VKAD 4022')).not.toContain(slugOf('VKAD 4022'));
+    const [brand] = await db.select().from(s.brands).where(eq(s.brands.slug, 'skf'));
+    const mine = await db
+      .select()
+      .from(s.products)
+      .where(eq(s.products.brandId, brand?.id ?? ''));
+    expect(mine.filter((p) => p.status === 'live')).toHaveLength(1);
+    const packs = await db.select().from(s.productVariants).where(eq(s.productVariants.sku, 'SKF-VKAD4022'));
+    expect(packs[0]?.status).toBe('archived');
+    expect((await withdrawSkfImport(t(), { write: true, staffUserId: staff })).withdrawn).toHaveLength(0);
+  });
+
+  it('importing again brings them back live', async () => {
+    await applySkfImport(t(), plan.products, { staffUserId: staff });
+    expect(await find('VKAD 4022')).toContain(slugOf('VKAD 4022'));
+  });
+});
+
+describe('SKF prices never overwrite an admin change (unless asked)', () => {
+  const rows = () =>
+    plan.priceRows.map((p, i) => ({ sheet: 'skf', row: i + 1, sku: p.sku, pricePaise: p.sellingPaise }));
+
+  it('a price an admin changed is skipped and reported old -> new; the rest are unchanged', async () => {
+    const [v] = await db.select().from(s.productVariants).where(eq(s.productVariants.sku, 'SKF-VKAD4022'));
+    const [cur] = await db
+      .select()
+      .from(s.adminPrices)
+      .where(eq(s.adminPrices.variantId, v?.id ?? ''));
+    await setAdminPrice(t(), {
+      sku: 'SKF-VKAD4022',
+      cityCode: 'RPR',
+      pincode: null,
+      pricePaise: 15_000,
+      expectedVersion: cur?.version ?? null,
+      staffUserId: staff,
+    });
+    const out = await importSkfPrices(t(), {
+      rows: rows(),
+      cityCode: 'RPR',
+      staffUserId: staff,
+      overwrite: false,
+    });
+    const skipped = out.filter((o) => o.status === 'skipped');
+    expect(skipped).toHaveLength(1);
+    expect(skipped[0]).toMatchObject({ sku: 'SKF-VKAD4022', previousPaise: 15_000, pricePaise: 15_400 });
+    expect(out.filter((o) => o.status === 'unchanged')).toHaveLength(21);
+    const [after] = await db
+      .select()
+      .from(s.adminPrices)
+      .where(eq(s.adminPrices.variantId, v?.id ?? ''));
+    expect(after?.sellingPaise).toBe(15_000);
+  });
+
+  it('--prices overwrite sets the list price again', async () => {
+    const out = await importSkfPrices(t(), {
+      rows: rows(),
+      cityCode: 'RPR',
+      staffUserId: staff,
+      overwrite: true,
+    });
+    expect(out.filter((o) => o.status === 'set')).toHaveLength(1);
+    const [v] = await db.select().from(s.productVariants).where(eq(s.productVariants.sku, 'SKF-VKAD4022'));
+    const [after] = await db
+      .select()
+      .from(s.adminPrices)
+      .where(eq(s.adminPrices.variantId, v?.id ?? ''));
+    expect(after?.sellingPaise).toBe(15_400);
+  });
+});
+
+describe('the public product page', () => {
+  it('shows no import-only keys', async () => {
+    const page = await getCatalogueProduct(t(), slugOf('VKAD 4022'), { cityCode: 'RPR', locale: 'en' });
+    const keys = Object.keys(page.spec);
+    for (const k of ['skfPrice', 'fitment', 'hsnStatus', 'unmatchedModels', 'typeAsPrinted'])
+      expect(keys).not.toContain(k);
+    expect(keys).toContain('skfPartNo');
+  });
+});
+
+describe('a hidden category is never filled silently', () => {
+  it('stops with CATEGORY_HIDDEN, in the dry run and the real run, and writes nothing', async () => {
+    const { db: fresh, client: freshClient } = await createTestDb();
+    try {
+      const f = fresh as unknown as Tx;
+      const [user] = await fresh.insert(s.users).values({ firebaseUid: 'fb-skf-hidden' }).returning();
+      await fresh.insert(s.categories).values({ slug: 'spare-parts', name: 'Spare parts', hidden: true });
+      await expect(diffSkfImport(f, plan.products)).rejects.toMatchObject({ code: 'CATEGORY_HIDDEN' });
+      await expect(applySkfImport(f, plan.products, { staffUserId: user?.id ?? '' })).rejects.toMatchObject({
+        code: 'CATEGORY_HIDDEN',
+      });
+      expect(await fresh.select().from(s.products)).toHaveLength(0);
+      expect(await fresh.select().from(s.brands)).toHaveLength(0);
+    } finally {
+      await freshClient.close();
+    }
   });
 });
