@@ -1405,6 +1405,10 @@ describe('every welcome template passes the same send-time gate', () => {
     async (key) => {
       expect(isWelcomeEvent(key)).toBe(true);
       await enable(key);
+      await db
+        .update(s.notificationTemplates)
+        .set({ enabled: true })
+        .where(and(eq(s.notificationTemplates.key, key), eq(s.notificationTemplates.channel, 'whatsapp')));
       const p = await person();
       await saveWhatsAppTemplateStatuses(t(), { [key]: { en: 'approved', hi: 'approved' } }, new Date(), {
         [key]: { en: 'marketing', hi: 'marketing' },
