@@ -779,7 +779,7 @@ describe('the welcome is a MARKETING message when Meta says so (live category, a
     ).toBe(true);
     await saveWhatsAppTemplateStatuses(
       t(),
-      { 'account.welcome': { en: 'pending', hi: 'pending' } },
+      { 'account.welcome': { en: 'approved', hi: 'approved' } },
       new Date(),
       {
         'account.welcome': { en: 'marketing', hi: 'marketing' },
@@ -815,6 +815,37 @@ describe('the welcome is a MARKETING message when Meta says so (live category, a
       }),
     ).toBe(true);
   });
+});
+
+describe('the welcome is re-checked against the admin switch and Meta approval at send time (2026-12-17)', () => {
+  const row = (userId: string, key: string) => ({ recipientUserId: userId, locale: 'en', templateKey: key });
+  it.each(['account.welcome', 'account.welcome_photo', 'account.mechanic_welcome'])(
+    '%s: allowed only while the switch is on and Meta approved it',
+    async (key) => {
+      await enable(key);
+      await saveWhatsAppTemplateStatuses(t(), { [key]: { en: 'approved', hi: 'approved' } }, new Date(), {
+        [key]: { en: 'utility', hi: 'utility' },
+      });
+      const p = await person();
+      expect(await welcomeStillAllowed(t(), row(p.userId, key))).toBe(true);
+      // The admin switches it off after the row was queued.
+      await db
+        .update(s.notificationTemplates)
+        .set({ enabled: false })
+        .where(and(eq(s.notificationTemplates.key, key), eq(s.notificationTemplates.channel, 'whatsapp')));
+      expect(await welcomeStillAllowed(t(), row(p.userId, key))).toBe(false);
+      await db
+        .update(s.notificationTemplates)
+        .set({ enabled: true })
+        .where(and(eq(s.notificationTemplates.key, key), eq(s.notificationTemplates.channel, 'whatsapp')));
+      expect(await welcomeStillAllowed(t(), row(p.userId, key))).toBe(true);
+      // Meta no longer approves it (paused, rejected).
+      await saveWhatsAppTemplateStatuses(t(), { [key]: { en: 'paused', hi: 'paused' } }, new Date(), {
+        [key]: { en: 'utility', hi: 'utility' },
+      });
+      expect(await welcomeStillAllowed(t(), row(p.userId, key))).toBe(false);
+    },
+  );
 });
 
 describe('at most one welcome: the fuller account.welcome, else the plain account.ready', () => {
@@ -1373,6 +1404,7 @@ describe('every welcome template passes the same send-time gate', () => {
     '%s: counted as a welcome, and MARKETING needs the consent',
     async (key) => {
       expect(isWelcomeEvent(key)).toBe(true);
+      await enable(key);
       const p = await person();
       await saveWhatsAppTemplateStatuses(t(), { [key]: { en: 'approved', hi: 'approved' } }, new Date(), {
         [key]: { en: 'marketing', hi: 'marketing' },

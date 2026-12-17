@@ -12,7 +12,7 @@ import { whatsAppTemplateCategory, WhatsAppStatusSetting } from '@mechdost/share
 import { users } from '../schema';
 import { recordServerEvent } from './events';
 import { queueEmail } from './email-notifications';
-import { getGlobalSetting, WHATSAPP_TEMPLATE_STATUS_KEY } from './notification-admin';
+import { getGlobalSetting, whatsAppEnabledFor, WHATSAPP_TEMPLATE_STATUS_KEY } from './notification-admin';
 import { hasMarketingConsent } from './notices';
 import type { Tx } from './orders';
 import { globalFlagSetting } from './settings-admin';
@@ -183,7 +183,8 @@ export async function queueWelcomeEmailAfterVerification(tx: Tx, userId: string)
 /**
  * Send-time re-check for the welcome (the dispatcher calls it for every row, before the Meta call): the live stored category
  * may have changed since the row was queued (Meta recategorised it to MARKETING, 2026-12-16). Not utility and no marketing
- * consent: not sent. Any other event: allowed.
+ * consent: not sent. The admin event switch and Meta's approval are checked again too (the admin may have switched it off, or Meta
+ * paused it, after the row was queued). Any other event: allowed.
  */
 export async function welcomeStillAllowed(
   tx: Tx,
@@ -192,7 +193,9 @@ export async function welcomeStillAllowed(
   const event = WELCOME_TEMPLATE_KEYS.find((e) => e === row.templateKey);
   if (!event) return true;
   if (row.recipientUserId === null) return false;
-  return welcomeCategoryAllows(tx, row.recipientUserId, row.locale === 'hi' ? 'hi' : 'en', event);
+  const locale: WhatsAppLocale = row.locale === 'hi' ? 'hi' : 'en';
+  if (!(await whatsAppEnabledFor(tx, event, locale))) return false;
+  return welcomeCategoryAllows(tx, row.recipientUserId, locale, event);
 }
 
 /**
