@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { type PartnerKind } from '@/demo/store';
@@ -8,7 +9,11 @@ import { isWorkshopApplicantRole } from '@mechdost/shared/partner-codes';
 import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { ApplicationFields } from './application-fields';
-import { WorkshopApplyApi } from './workshop-apply-api';
+
+// Only the real-sign-in build renders it: a lazy chunk keeps it out of the demo pages (JS budget, spec 16).
+const WorkshopApplyApi = dynamic(() => import('./workshop-apply-api').then((m) => m.WorkshopApplyApi), {
+  loading: () => <div className="skeleton h-64 w-full rounded-card" aria-hidden="true" />,
+});
 
 /**
  * Partner application (spec 07). Real sign-in builds: a workshop applies through the API, signed in (founder 2026-12-17,
