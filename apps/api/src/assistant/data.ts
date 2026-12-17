@@ -18,6 +18,8 @@ import type { PolicyKey } from '@mechdost/shared/policy';
 import { TtlCache } from '../ttl-cache';
 import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { formatPack } from './pack';
+import { filterByParts, namedParts } from './part-match';
+import { normaliseSpoken } from './part-kind';
 import { namedBrands, searchSteps } from './search-words';
 import type { AssistantData, PolicyTopic, ProductHit } from './tools';
 
@@ -85,6 +87,20 @@ function toHit(p: CatalogueItem): ProductHit {
  * and bookings through the same user-scoped queries the account pages use, published policies). Bounded: 5 rows each.
  */
 export function createAssistantData(db: Tx, cityCode: string): AssistantData {
+  const data = createRawAssistantData(db, cityCode);
+  const search = data.searchProducts.bind(data);
+  // A product qualifies only if it is the part the words name; a vehicle name alone never qualifies one (live 2026-12-17).
+  return {
+    ...data,
+    searchProducts: async (input) => {
+      const parts = namedParts(input.query);
+      const hits = await search({ ...input, query: normaliseSpoken(input.query) });
+      return filterByParts(hits, parts);
+    },
+  };
+}
+
+function createRawAssistantData(db: Tx, cityCode: string): AssistantData {
   // The vehicle models change rarely: one read every 10 minutes per process.
   const vehicles = new TtlCache<VehicleIndexItem[]>(10 * 60_000, 1);
   return {

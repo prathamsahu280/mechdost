@@ -6,6 +6,7 @@ import { tagBotUrl } from '@mechdost/shared/utm';
 import { normaliseSpoken, type PartGuess } from './part-kind';
 import { nextQuestion, type QuestionKey, type ThreadFacts } from './thread-facts';
 import { partNumberCandidates } from './part-numbers';
+import { filterByParts, namedParts } from './part-match';
 import { productWordsIn } from './presearch';
 import { hitBrandSlug, namedBrands } from './search-words';
 import { asVehicleType, type AssistantData, type ProductHit, type ToolContext } from './tools';
@@ -75,7 +76,10 @@ export async function nearMatches(
       .catch((): ProductHit[] => []);
     // A brand the customer named: only its products ever count as close (founder 2026-12-08).
     const brands = namedBrands(normaliseSpoken(query));
-    const candidates = brands.length > 0 ? hits.filter((x) => brands.includes(hitBrandSlug(x) ?? '')) : hits;
+    const named = namedParts(query);
+    const byBrand = brands.length > 0 ? hits.filter((x) => brands.includes(hitBrandSlug(x) ?? '')) : hits;
+    // The part the customer named: another part of the brand (a battery for brake pads) is never close.
+    const candidates = filterByParts(byBrand, named);
     // The vehicle's own type only (a scooter gets two-wheeler batteries, never a car, tractor or generator one).
     const ordered = forVehicleType(candidates, vehicleType);
     for (const h of ordered) {
@@ -202,13 +206,20 @@ export const claimsPart = (text: string): boolean => CLAIMS_PART.test(text);
  * The model's words for a missed part, or the fixed fallback when they are a flat denial, claim or imply we have the part,
  * or (first miss) ask nothing.
  */
+/** The model points at product cards ("these may fit, please check them before ordering"). */
+const POINTS_AT_CARDS =
+  /\b(?:these|they|those)\s+(?:may|might|could)\s+fit\b|\bplease\s+check\s+(?:them|these)\b(?!\s+(?:with|by|against|from)\b)|\bshown\s+below\b|ये\s+फ़?िट\s+हो\s+सकत|ye\s+fit\s+ho\s+sakte/iu;
+
 export function guardUnmatchedReply(
   text: string,
   style: ReplyStyle,
   input: MissWords,
 ): { text: string; mode: 'kept' | 'trimmed' | 'asked' | 'replaced' } {
   const sentences = text.trim() === '' ? [] : text.trim().split(/(?<=[.!?।])\s+/u);
-  const kept = sentences.filter((x) => !(flatDenial(x) || claimsPart(x)));
+  // With no close product shown, "these may fit, please check them" points at nothing: it goes too.
+  const kept = sentences.filter(
+    (x) => !(flatDenial(x) || claimsPart(x) || (!input.nearShown && POINTS_AT_CARDS.test(x))),
+  );
   if (kept.length === 0) return { text: unmatchedFallback(style, input), mode: 'replaced' };
   const joined = kept.join(' ');
   const asks = /[?？]/u.test(joined) || ASKS.test(joined);
