@@ -704,7 +704,7 @@ describe('WhatsApp product list and pick (founder 2026-12-07)', () => {
         bike('Royal Enfield', 'Classic 350', 'motorcycle', []),
         bike('Honda', 'Activa 6G', 'scooter', ['activa']),
       ];
-      x.data.hits = LIVE;
+      x.data.hits = LIVE as unknown as typeof x.data.hits;
       await setting(x.t, 'whatsapp.ai_autoreply', true);
       await x.deliver(phone, { text });
       await x.tick();
