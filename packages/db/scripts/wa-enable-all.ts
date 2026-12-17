@@ -24,12 +24,7 @@ const STAFF_NAME = 'QA Admin';
 const LOCALES = ['en', 'hi'] as const;
 // Reworded 2026-12-01 (Meta put the first wording in MARKETING): an existing row for these is brought to the new default
 // text, so the admin screen shows what is really sent under the `_v2` template names.
-const REWORDED = new Set([
-  'ustaad.message_request',
-  'ustaad.question_answered',
-  'ustaad.account_notice',
-  'quote.expiring',
-]);
+const REWORDED = new Set(['ustaad.message_request', 'ustaad.question_answered', 'ustaad.account_notice']);
 
 // Never switched on by this script: the lead turns the welcome on after a test (founder 2026-12-15, default off).
 const LEFT_OFF = new Set<string>(WELCOME_TEMPLATE_KEYS);
