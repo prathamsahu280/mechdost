@@ -1152,6 +1152,18 @@ function tidyTail(text: string): string {
   return out;
 }
 
+/** A sentence that already says we do not deliver there ("MechDost does not deliver to that PIN code yet"), in three languages. */
+const NO_DELIVERY =
+  /\b(?:do(?:es)?\s+not|don['’]?t|doesn['’]?t|cannot|can['’]?t)\s+(?:currently\s+)?(?:deliver|ship)|\bnot\s+(?:yet\s+)?(?:deliver|serv)\w*|deliver\w*\s+(?:abhi\s+)?nahi|(?:डिलीवरी|डिलीवर)[^।]{0,30}नहीं/iu;
+
+/** A place: the PIN or its digits, "PIN code", "your area" / "location", and the same in Hindi and Hinglish. Without one the sentence is about orders. */
+const PLACE =
+  /\bpin(?:\s*code)?\b|\b\d{6}\b|\b(?:your|that|this|the)\s+(?:area|location|locality)\b|पिन|इलाके|क्षेत्र|लोकेशन|\b(?:aapke|us|is)\s+(?:area|ilake|ilaake|location)\b/iu;
+/** A sentence about an order's fate (not about delivery to a place): kept as the model wrote it. */
+const ORDER_TALK =
+  /\b(?:if|when)\s+(?:your|the)\s+order|\bcancell?ed\s+orders?|\bnot\s+delivered\b|\bagar\s+aapka\s+order|\border\b[^.]{0,30}\bnahi\s+hua|ऑर्डर[^।]{0,40}नहीं/iu;
+const LEFTOVER_LEAD = /^(?:so|and|but|also|aur|toh)\b[\s,]*/iu;
+
 /**
  * The model's reply with the PIN's real delivery answer in it. A sentence or clause of the model that already talks about delivery
  * time (or about this PIN's delivery) is replaced by it, so the reply never says it twice and never contradicts it; the rest of the
@@ -1160,7 +1172,10 @@ function tidyTail(text: string): string {
  */
 export function withDeliveryAnswer(text: string, answer: string, pin: string): string {
   const talks = (x: string) =>
-    DELIVERY_TALK.test(x) && (DAYS_TALK.test(x) || (pin !== '' && x.includes(pin)));
+    (!(ORDER_TALK.test(x) && !PLACE.test(x)) &&
+      DELIVERY_TALK.test(x) &&
+      (DAYS_TALK.test(x) || (pin !== '' && x.includes(pin)))) ||
+    (NO_DELIVERY.test(x) && PLACE.test(x));
   const out: string[] = [];
   let placed = false;
   for (const sentence of text.trim().split(/(?<=[.!?।])\s+/u)) {
@@ -1177,7 +1192,8 @@ export function withDeliveryAnswer(text: string, answer: string, pin: string): s
         return PRICE.test(cut) ? [cut] : [];
       })
       .join(' ')
-      .replace(/[\s;,]+$/u, '');
+      .replace(/[\s;,]+$/u, '')
+      .replace(LEFTOVER_LEAD, '');
     if (rest.trim() !== '') {
       const capped = rest.charAt(0).toUpperCase() + rest.slice(1);
       out.push(/[.!?।]$/u.test(capped) ? capped : `${capped}.`);

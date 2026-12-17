@@ -63,6 +63,8 @@ const SPOKEN: readonly (readonly [RegExp, string])[] = [
   [/\b(?:moblil|mobill|mobl)\b/giu, 'mobil'],
   [/\b(?:clach|klach|cluch)\b/giu, 'clutch'],
   [/\b(?:baring|bering|bearin)\b/giu, 'bearing'],
+  [/\b(?:batery|batry|batary)\b/giu, 'battery'],
+  [/\b(?:enjin|engin)\b/giu, 'engine'],
 ];
 
 export function normaliseSpoken(text: string): string {

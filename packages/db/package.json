@@ -24,7 +24,9 @@
     "./ceat": "./src/ceat/index.ts",
     "./mrf": "./src/mrf/index.ts",
     "./apollo": "./src/apollo/index.ts",
-    "./lube-import": "./src/lube-import/index.ts"
+    "./lube-import": "./src/lube-import/index.ts",
+    "./skf-import": "./src/skf-import/index.ts",
+    "./price-sheet": "./src/price-sheet.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate && node scripts/fix-migrations.mjs",

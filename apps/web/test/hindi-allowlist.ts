@@ -166,7 +166,11 @@ const NUMBER_LABELS: readonly string[] = ['CIN', 'UTR'];
 /** True for a city code, a file format or a registration-number label (see above). */
 export function isCodeWord(word: string): boolean {
   return (
-    CITY_CODES.includes(word) || NUMBER_LABELS.includes(word) || FILE_FORMATS.includes(word.toUpperCase())
+    CITY_CODES.includes(word) ||
+    NUMBER_LABELS.includes(word) ||
+    FILE_FORMATS.includes(word.toUpperCase()) ||
+    // The letters of an SKF part number ("VKAD 4022"): a code, not a word (SKF import, 2026-12-17).
+    /^VK[A-Z]{2,3}$/.test(word)
   );
 }
 

@@ -1515,3 +1515,14 @@ Built from your "Yes, orderable now; admin finds a shop". Safe defaults are live
 Today one switch (Account -> Notifications, or "stop notifications" on WhatsApp) stops every WhatsApp message to an account, including a shop's new-order messages, a workshop's bookings, a rider's job offers, a mechanic's roadside offers and staff team alerts. They are told what they lose, and staff get an in-app notice when a partner switches off. Should partners have a second switch so "stop notifications" only silences updates about their own purchases while work messages keep coming? Default meanwhile: as built (one switch for everything).
 
 - **Q-PRICEHIST-1 (2026-12-15, settled 2026-12-16):** a price that falls and rises again within one day. Done: the day's row keeps the lowest price seen (hourly run and every price write, migration 0164). Nothing to decide; remove at the next clean-up.
+
+## Q-SKF-1 (2026-12-17): SKF import, what needs your word before it goes live
+
+1. **HSN codes** are proposals: bearings 8482, other parts 8714 (parts of motorcycles), GST 18 %. Confirm with your accountant. Default used: as proposed, flagged `proposed_needs_confirmation`.
+2. **"Selling Price" as the customer price:** you said you think it is final. Prices go in only when we run with `--prices on` after you read the dry-run summary. Default: off.
+3. **Categories to be created:** Brake pads & shoes (ब्रेक पैड और ब्रेक शू), Clutch & pressure plates (क्लच प्लेट और प्रेशर प्लेट), Chain & sprocket kits (चेन और स्प्रोकेट किट), Control cables (कंट्रोल केबल), Steering race kits (स्टीयरिंग रेस किट), Wheel & hub bearings (व्हील और हब बेयरिंग), Engine & gearbox bearings (इंजन और गियरबॉक्स बेयरिंग), all under Spare parts (Bearings is hidden in the live admin, so the two bearing categories sit under Spare parts too). Not checked against the live database (read-only rule): the dry run on the server says which already exist.
+4. **Range name** shown on the brand page: "SKF two-wheeler parts" (एसकेएफ दोपहिया पार्ट्स). OK?
+
+## Q-SKF-2 (2026-12-17): SKF's own 2023 price list disagrees with your list on one row (VKWY 63000)
+
+Checked against SKF India's public combined price list of May 2023 (part numbers, contents, vehicles only; its MRPs are not used; the lead read the rendered pages by eye). Everything matches except **VKWY 63000**: SKF prints "TVS Motor Co, 100 cc motorcycles, 2 cones, 2 cups, 42 balls 3/16 in", your list says Hero models. It is **held back** (`--hold VKWY63000`): not imported until you confirm with SKF which vehicles it is for. VKWD 6022 (Hero Super Splendor/Glamour, set of 5) and VKAD 4022 (Hero) match your list. Not in the 2023 PDF at all (may be newer parts): VKWB 1719, VKWD 6028, 6030, 61000, the five cables VKWM 1000/1002/1005 and VKWA 1100/1103, VKWD 6200. VKAD 4022 front or rear (from SKF's list, shown on the product): front on Splendor+, iSmart; rear on Karizma, Hunk, Achiever; front and rear on Glamour, Passion X Pro, Pleasure.

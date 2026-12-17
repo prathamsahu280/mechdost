@@ -202,6 +202,13 @@ export interface ServerEventProps
     productsArchived: number;
     packsCreated: number;
   };
+  /** The SKF parts import wrote products (CLI `pnpm db:import:skf`, 2026-12-17); other SKF products are never archived. */
+  admin_skf_imported: {
+    productsCreated: number;
+    productsUpdated: number;
+    productsArchived: number;
+    packsCreated: number;
+  };
   /** A brand or product range was switched off/on in Admin → Catalogue → Brands and ranges (hides its products). */
   admin_group_switched: {
     kind: 'brand' | 'range';
