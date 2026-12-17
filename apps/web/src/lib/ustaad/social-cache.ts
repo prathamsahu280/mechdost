@@ -25,9 +25,10 @@ onSocialOwnerChange(() => {
 
 const slot = (locale: string, key: string) => `${locale}:${key}`;
 
-export function rememberSocial(locale: string, key: string, data: unknown): void {
-  // Signed out: nothing is kept (there is no one to keep it for).
-  if (socialOwner() === null) return;
+export function rememberSocial(locale: string, key: string, data: unknown, owner?: string | null): void {
+  // Signed out: nothing is kept (there is no one to keep it for). An answer asked for by another account (`owner` is
+  // the one who asked, taken when the request started) is never kept for this one.
+  if (socialOwner() === null || (owner !== undefined && owner !== socialOwner())) return;
   last.set(slot(locale, key), { state: 'ok', data });
 }
 

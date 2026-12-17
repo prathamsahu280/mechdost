@@ -1,5 +1,6 @@
 import { missingToken } from '@/lib/auth/token-outcome';
 import { accountPrefill, loadCheckout, type RazorpaySuccess } from './pay-online';
+import { accountGuard, inPayment } from '@/lib/auth/account-switch';
 
 /**
  * Pay a workshop service bill online with Razorpay Standard Checkout (spec 03 "Service bill payments"). Loaded only
@@ -43,9 +44,17 @@ async function billPaid(code: string, token: string): Promise<boolean> {
   return body.status === 'paid' || body.status === 'completed';
 }
 
-export async function payBill(input: { code: string; locale: string }): Promise<PayBillResult> {
+export function payBill(input: { code: string; locale: string }): Promise<PayBillResult> {
+  return inPayment(
+    () => payBillInner(input),
+    (r) => r.ok,
+  );
+}
+
+async function payBillInner(input: { code: string; locale: string }): Promise<PayBillResult> {
   if (!API) return { ok: false, reason: 'unavailable' };
   const { currentIdToken } = await import('@/lib/auth/firebase-client');
+  const accountChanged = accountGuard();
   const token = await currentIdToken(input.locale).catch(() => null);
   if (!token) return { ok: false, reason: missingToken().code === 'NETWORK' ? 'unavailable' : 'sign_in' };
   try {
@@ -59,6 +68,7 @@ export async function payBill(input: { code: string; locale: string }): Promise<
     const Razorpay = await loadCheckout();
     if (!Razorpay) return { ok: false, reason: 'unavailable' };
     const prefill = await accountPrefill();
+    if (accountChanged()) return { ok: false, reason: 'cancelled' };
     const success = await new Promise<RazorpaySuccess | 'cancelled' | 'failed'>((resolve) => {
       let failedOnce = false;
       const rzp = new Razorpay({
@@ -85,6 +95,7 @@ export async function payBill(input: { code: string; locale: string }): Promise<
       rzp.open();
     });
     if (success === 'cancelled' || success === 'failed') return { ok: false, reason: success };
+    if (accountChanged()) return { ok: false, reason: 'not_confirmed' };
     // Money may already be taken: from here a failure is "not confirmed yet", never "unavailable".
     const verified = await fetch(`${API}/v1/payments/razorpay/verify`, {
       method: 'POST',

@@ -125,7 +125,7 @@ describe('no full document load for internal moves', () => {
     }
   });
 
-  it('assigns window.location only in the language switches and sign-out (fresh load drops the signed-out account, bug 2026-11-23)', () => {
+  it('assigns window.location only in the language switches, sign-out and an account-switching sign-in (fresh load drops the signed-out account, bug 2026-11-23)', () => {
     const offenders: string[] = [];
     for (const file of walk(srcDir).filter((f) => /\.tsx?$/.test(f))) {
       const rel = relative(srcDir, file).split('\\').join('/');
@@ -133,7 +133,10 @@ describe('no full document load for internal moves', () => {
         rel === 'components/site/language-switcher.tsx' ||
         rel === 'components/raipur/raipur-client.tsx' ||
         rel === 'components/auth/account-menu-panel.tsx' ||
-        rel === 'lib/auth/sign-out.ts'
+        rel === 'lib/auth/sign-out.ts' ||
+        // After a sign-in that switched the account of this page load: a full load, so nothing of the other one is left
+        // (`hardLandingTarget` re-checks the target, same site only).
+        rel === 'components/auth/login-flow.tsx'
       )
         continue;
       if (/(?:window\.)?location(?:\.href)?\s*=[^=]|location\.(?:assign|replace)\(/.test(read(file)))

@@ -34,7 +34,8 @@ import { createAnnouncer } from '@/lib/auth/announcer';
 import { createSendSlot } from '@/lib/auth/background-send';
 import { warmSignInApi } from '@/lib/auth/warm-api';
 import { seedSignInMe } from '@/lib/auth/signin-me';
-import { afterSignInPath, landingKind } from '@/lib/auth/landing';
+import { afterSignInPath, hardLandingTarget, landingKind } from '@/lib/auth/landing';
+import { accountSwitchPending } from '@/lib/auth/account-switch';
 import { landingSetting, mechanicModeOn } from '@/lib/mechanic-mode';
 import { writeWelcome } from '@/lib/auth/welcome-flag';
 import { startTiming, type AuthFlow, type AuthOutcome, type AuthTiming } from '@/lib/auth/auth-timing';
@@ -435,7 +436,10 @@ export function LoginFlow() {
         mechanic: mechanic ? landingSetting() : null,
       });
       track('signin_landing', { dest: landingKind(to, next), mechanic, path });
-      router.push(to);
+      // Another account in this page load (account-switch.ts): a full load, so nothing of the other one is left.
+      const hard = hardLandingTarget(to, accountSwitchPending());
+      if (hard) window.location.assign(hard);
+      else router.push(to);
     };
     // Mechanic mode (founder 2026-12-08, PROPOSED): a member, or an approved mechanic (one existing read, at most
     // 1.5 s), lands per the admin setting; everyone else exactly as before.

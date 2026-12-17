@@ -24,6 +24,16 @@ vi.mock('../src/demo/store', () => ({
 vi.mock('../src/lib/cart-sync', () => ({ resetCartSync: () => undefined }));
 vi.mock('../src/lib/live/live-hub', () => ({ resetLive: () => undefined }));
 vi.mock('../src/lib/wishlist-store', () => ({ resetWishlist: () => undefined }));
+vi.mock('../src/lib/mechanic-counter', () => ({
+  forgetMechanicCard: () => {
+    events.push('mechanic-card-forgotten');
+  },
+}));
+vi.mock('../src/lib/ustaad/staff', () => ({
+  resetUstaadStaffCaps: () => {
+    events.push('staff-caps-forgotten');
+  },
+}));
 let forgetPush: () => Promise<void> = () => Promise.resolve();
 vi.mock('../src/lib/push/forget-device', () => ({ forgetPushDevice: () => forgetPush() }));
 vi.mock('../src/lib/auth/firebase-client', () => ({ signOutReal: () => firebaseSignOut() }));
@@ -99,6 +109,14 @@ describe('sign-out leaves nothing of the account on screen', () => {
     release();
     await done;
     expect(events.slice(-2)).toEqual(['firebase-signed-out', 'replace:/hi']);
+  });
+
+  it('forgets the mechanic card and the staff capabilities, also when a session ends without a reload', async () => {
+    const { forgetAccountOnDevice } = await import('../src/lib/auth/sign-out');
+    forgetAccountOnDevice();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(events).toContain('mechanic-card-forgotten');
+    expect(events).toContain('staff-caps-forgotten');
   });
 
   it('the inline draft prefix matches the draft store', async () => {
