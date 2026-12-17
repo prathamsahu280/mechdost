@@ -6,9 +6,11 @@ import {
   acceptAgreement,
   approveApplication,
   approveMechanicApplication,
+  approveWorkshopApplication,
   cityIdByCode,
   cityScopeFrom,
   createInvite,
+  currentLabourPromiseDays,
   currentAgreement,
   decidePriceRequest,
   getApplication,
@@ -16,6 +18,7 @@ import {
   listInvites,
   listPriceRequests,
   myMechanicApplication,
+  myWorkshopApplication,
   NotFoundError,
   findOpenInvite,
   openInvite,
@@ -27,6 +30,7 @@ import {
   submitMechanicApplication,
   submitPriceRequest,
   submitSellerApplication,
+  submitWorkshopApplication,
   withdrawPriceRequest,
 } from '@mechdost/db/repo';
 import {
@@ -35,14 +39,23 @@ import {
   MechanicApplicationSchema,
   MyMechanicApplicationSchema,
   PRICE_REJECT_REASONS,
+  MyWorkshopApplicationSchema,
   SellerApplicationSchema,
+  WorkshopApplicationReceivedSchema,
+  WorkshopApplicationSchema,
 } from '@mechdost/shared/partners';
 import { APPLICATION_STATES, PRICE_REQUEST_STATES } from '@mechdost/shared/state';
 import type { SessionCache } from '../auth/session-cache';
 import { ApiError } from '../errors';
 import { log, safeError } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { enforceRateRefundable, rateLimit, rateLimitRefunding, RATE_RULES } from '../middleware/rate-limit';
+import {
+  enforceRate,
+  enforceRateRefundable,
+  rateLimit,
+  rateLimitRefunding,
+  RATE_RULES,
+} from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
@@ -273,6 +286,7 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
   app.on('POST', '/admin/partner-applications/:code/approve', requirePermission('partners:approve'));
   app.on('POST', '/admin/partner-applications/:code/reject', requirePermission('partners:approve'));
   app.on('POST', '/admin/partner-applications/:code/approve-mechanic', requirePermission('partners:approve'));
+  app.on('POST', '/admin/partner-applications/:code/approve-workshop', requirePermission('partners:approve'));
   // An invite pre-approves a seller, so creating one needs the approval permission (security review 2026-11-13).
   app.on('POST', '/admin/partner-invites', requirePermission('partners:approve'));
   // The seller agreement is one platform-wide legal text: only the super admin publishes a version, from an
@@ -385,6 +399,37 @@ export function partnerAdminRoutes(deps: AppDeps, cache: SessionCache) {
         note: b.note ?? null,
       });
       return c.json({ status: 'approved' }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'post',
+      path: '/admin/partner-applications/{code}/approve-workshop',
+      tags: ['admin'],
+      summary:
+        'Approve a workshop: creates it unpublished (staff complete and publish it) and makes the applicant its owner (founder 2026-12-17)',
+      security: [{ bearerAuth: [] }],
+      request: {
+        params: z.object({ code: Code }),
+        ...body(z.object({ version: VersionInt, note: z.string().trim().max(300).optional() }).strict()),
+      },
+      responses: {
+        200: json(z.object({ workshopId: z.string(), slug: z.string() }), 'Approved'),
+        ...conflict,
+        ...errorResponses,
+      },
+    }),
+    async (c) => {
+      const b = c.req.valid('json');
+      const r = await approveWorkshopApplication(deps.db, {
+        scope: scope(c, 'partners:approve'),
+        code: c.req.valid('param').code,
+        expectedVersion: b.version,
+        staffUserId: c.get('auth').user.id,
+        note: b.note ?? null,
+      });
+      return c.json(r, 200);
     },
   );
 
@@ -814,6 +859,73 @@ export function partnerMechanicRoutes(deps: AppDeps, cache: SessionCache) {
         const r = await enforceRateRefundable(c, deps.rateLimiter, MECHANIC_APPLY_PER_USER, userId, () =>
           submitMechanicApplication(deps.db, { userId, ...c.req.valid('json') }),
         );
+        return c.json(r, 201);
+      },
+    );
+}
+
+/**
+ * One accepted workshop application a day per account (a failed attempt, such as a PIN not served or a missing
+ * verification, is credited back), and a few per address an hour on top, so one network cannot flood the review queue.
+ */
+const WORKSHOP_APPLY_PER_USER: RateRule = { name: 'workshop_apply_user', limit: 1, windowSeconds: 86_400 };
+const WORKSHOP_APPLY_PER_IP: RateRule = { name: 'workshop_apply_ip', limit: 10, windowSeconds: 3600 };
+
+/**
+ * "Apply as a workshop", signed in (founder 2026-12-17, Q111: the form is on the page, not a WhatsApp hand-off). The same
+ * `partner_applications` row, `PA-` code, statuses, review queue and staff notice as the other kinds; the application is
+ * tied to the account and its verified phone (no phone is typed, no Turnstile: a signed-in account is the check, like
+ * the mechanic application). Staff approve under Partners › Applications, which creates the workshop.
+ */
+export function partnerWorkshopRoutes(deps: AppDeps, cache: SessionCache) {
+  const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
+  app.use('/me/workshop-application', authenticate(deps, cache));
+  app.use(
+    '/me/workshop-application',
+    rateLimit(deps.rateLimiter, RATE_RULES.apiPerUser, (c) => c.get('auth').user.id),
+  );
+  return app
+    .openapi(
+      createRoute({
+        method: 'get',
+        path: '/me/workshop-application',
+        tags: ['partners'],
+        summary: 'My latest workshop application, or null',
+        security: [{ bearerAuth: [] }],
+        responses: { 200: json(MyWorkshopApplicationSchema, 'Application'), ...errorResponses },
+      }),
+      async (c) => {
+        const a = await myWorkshopApplication(deps.db, c.get('auth').user.id);
+        return c.json(
+          MyWorkshopApplicationSchema.parse({
+            application: a ? { ...a, createdAt: a.createdAt.toISOString() } : null,
+            labourPromiseDays: await currentLabourPromiseDays(deps.db),
+          }),
+          200,
+        );
+      },
+    )
+    .openapi(
+      createRoute({
+        method: 'post',
+        path: '/me/workshop-application',
+        tags: ['partners'],
+        summary: 'Apply as a workshop while signed in: verified phone, one open application per account',
+        security: [{ bearerAuth: [] }],
+        request: body(WorkshopApplicationSchema),
+        responses: {
+          201: json(WorkshopApplicationReceivedSchema, 'Received'),
+          ...conflict,
+          ...errorResponses,
+        },
+      }),
+      async (c) => {
+        const userId = c.get('auth').user.id;
+        await enforceRate(c, deps.rateLimiter, WORKSHOP_APPLY_PER_IP, c.get('clientIp'));
+        const r = await enforceRateRefundable(c, deps.rateLimiter, WORKSHOP_APPLY_PER_USER, userId, () => {
+          const { consent, ...form } = c.req.valid('json');
+          return submitWorkshopApplication(deps.db, { userId, ...form, consent });
+        });
         return c.json(r, 201);
       },
     );

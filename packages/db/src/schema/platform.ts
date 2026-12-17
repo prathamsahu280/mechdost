@@ -23,6 +23,7 @@ import {
   LOCATION_SOURCES,
   PARTNER_STANDING_REASONS,
   WORKSHOP_APPLICANT_ROLES,
+  WORKSHOP_APPLICATION_VEHICLES,
 } from '@mechdost/shared/partner-codes';
 import { PARTNER_WARNING_REASONS, WARNING_PARTNER_KINDS } from '@mechdost/shared/partner-warnings';
 import { REVIEW_HIDE_REASONS, REVIEW_STATES } from '@mechdost/shared/reviews';
@@ -662,9 +663,15 @@ export const partnerApplications = pgTable(
     /**
      * Workshop (`garage`) applications (founder 2026-12-06): "Are you the workshop's owner or manager?" as a code
      * (`WORKSHOP_APPLICANT_ROLES`). Null on older rows and on every other kind. Required by the form; the API
-     * workshop application does not exist yet (Q111), so the column is nullable.
+     * column is nullable because applications sent before the signed-in workshop form do not have it.
      */
     applicantRole: text(),
+    /**
+     * Workshop (`garage`) applications (founder 2026-12-17): the vehicles the workshop services, from
+     * `WORKSHOP_APPLICATION_VEHICLES` (`2W`, `3W`, `4W`, `EV`). Null on other kinds and on older workshop applications
+     * (the Garage Malik fast track); approval then lists every type and staff narrow it.
+     */
+    vehicleTypes: text().array(),
     /** KYC details (PAN, GSTIN, bank/UPI for payouts) as encrypted JSON (`encryptField(…, 'partner_applications.kyc_enc')`). */
     kycEnc: text(),
     gstStatus: text(),
@@ -752,6 +759,10 @@ export const partnerApplications = pgTable(
     check(
       'partner_applications_applicant_role_valid',
       sql`${t.applicantRole} is null or (${t.kind} = 'garage' and ${t.applicantRole} in (${inList(WORKSHOP_APPLICANT_ROLES)}))`,
+    ),
+    check(
+      'partner_applications_vehicle_types_valid',
+      sql`${t.vehicleTypes} is null or (${t.kind} = 'garage' and cardinality(${t.vehicleTypes}) between 1 and 4 and ${t.vehicleTypes} <@ array[${inList(WORKSHOP_APPLICATION_VEHICLES)}]::text[])`,
     ),
     check(
       'partner_applications_accuracy_nonneg',

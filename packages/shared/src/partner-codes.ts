@@ -9,6 +9,13 @@ export type GstStatus = (typeof GST_STATUSES)[number];
 export const LOCATION_SOURCES = ['gps', 'search', 'pin'] as const;
 export type LocationSource = (typeof LOCATION_SOURCES)[number];
 
+/**
+ * The vehicles a workshop applicant says they service (the application's `vehicle_types`): the workshop vehicle types
+ * plus `EV` (an electric-vehicle service; the workshop row keeps it as `ev_basic`, not as a type, decision 2026-11-11).
+ */
+export const WORKSHOP_APPLICATION_VEHICLES = ['2W', '3W', '4W', 'EV'] as const;
+export type WorkshopApplicationVehicle = (typeof WORKSHOP_APPLICATION_VEHICLES)[number];
+
 export const APPLICATION_REJECT_REASONS = [
   'not_serviceable',
   'documents_invalid',

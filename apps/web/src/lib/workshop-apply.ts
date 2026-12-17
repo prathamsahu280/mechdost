@@ -1,22 +1,45 @@
-import { whatsappLink, site } from '@/lib/site';
-
-export interface SupportLinkContact {
-  phoneE164: string;
-  whatsapp: string;
-}
+import type { WorkshopApplicantRole, WorkshopApplicationVehicle } from '@mechdost/shared/partner-codes';
+import type { WorkshopApplication } from '@mechdost/shared/partners';
+import { mechanicSubmitError, type MechanicSubmitError } from './mechanic-apply';
 
 /**
- * Real-mode workshop applications (audit 2026-12-09, C2 / Q111): the form wrote to the browser demo store, so staff
- * never saw it. Until the API application for workshops ships, real accounts apply through MechDost support.
+ * The real workshop application (founder 2026-12-17, Q111: the form is on the page, not a WhatsApp hand-off). Pure
+ * helpers so the request body and the error mapping are unit-tested without rendering the form.
  */
-export function workshopApplyViaSupport(kind: string, authMode: 'firebase' | 'demo'): boolean {
-  return kind === 'garage' && authMode === 'firebase';
+export interface WorkshopFormValues {
+  name: string;
+  business: string;
+  pincode: string;
+  applicantRole: WorkshopApplicantRole;
+  vehicles: readonly WorkshopApplicationVehicle[];
+  details: string;
+  /** Ticked the labour promise (only asked while the admin has the promise on). */
+  labourPromise: boolean;
 }
 
-/** WhatsApp (drafted message) and call links to the admin's support numbers (the built-in ones until set). */
-export function workshopSupportLinks(
-  draft: string,
-  contact: SupportLinkContact = { phoneE164: site.supportPhoneE164, whatsapp: site.whatsappNumber },
-): { whatsapp: string; tel: string } {
-  return { whatsapp: whatsappLink(draft, contact.whatsapp), tel: `tel:${contact.phoneE164}` };
+/** `POST /v1/me/workshop-application`: the account's phone is used, so none is sent. Call after the form validated. */
+export function workshopApplicationBody(v: WorkshopFormValues): WorkshopApplication {
+  return {
+    name: v.name.trim(),
+    business: v.business.trim(),
+    pincode: v.pincode,
+    applicantRole: v.applicantRole,
+    vehicles: [...new Set(v.vehicles)],
+    details: v.details.trim(),
+    ...(v.labourPromise ? { labourPromise: true } : {}),
+    consent: true,
+  };
+}
+
+export type WorkshopSubmitError = MechanicSubmitError | { key: 'labourPromiseRequired'; values?: undefined };
+
+/** The message for a failed submit: a locale key plus its values (codes come from the API, never its text). */
+export function workshopSubmitError(failure: {
+  status: number;
+  code: string;
+  retryAfterSeconds?: number;
+}): WorkshopSubmitError {
+  if (failure.code === 'LABOUR_PROMISE_REQUIRED') return { key: 'labourPromiseRequired' };
+  if (failure.code === 'APPLICATION_INVALID') return { key: 'mechErrInvalid' };
+  return mechanicSubmitError(failure);
 }

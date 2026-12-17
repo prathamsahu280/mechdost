@@ -76,6 +76,7 @@ export * from './part-lookup';
 export * from './site-config';
 export * from './partner-invites';
 export * from './partner-applications';
+export * from './workshop-applications';
 export * from './partner-approval-notify';
 export * from './mechanic-standing';
 export * from './price-requests';
