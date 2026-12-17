@@ -490,3 +490,7 @@ Two welcomes with a picture header, approved by the founder and submitted to Met
 - **Template CLI.** `wa:templates --submit` skips image-header templates (Meta needs its own upload handle for the example picture, so the lead submits them by hand, as was done) and `--edit` refuses them.
 - **Admin.** Both events appear in Admin -> Notifications with en + hi labels and default OFF; the preview shows the picture, the footer and the button label. There is no WhatsApp test send in the admin today (only the email test), so none was extended.
 - **Analytics (spec 12).** `account_welcome_queued {channel, template?, image?}`: which welcome and which picture; codes only.
+
+### Welcome send-time check (2026-12-17)
+
+`welcomeStillAllowed` re-reads, at send time, the admin event switch and Meta's approval for the recipient's language (`whatsAppEnabledFor`) as well as the category and marketing consent, for every welcome key: a welcome switched off or paused after the row was queued is skipped (`welcome_not_allowed`).

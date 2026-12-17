@@ -1,3 +1,7 @@
+## 2026-12-17 - fix/bot-next (builder; not pushed)
+
+- From origin/main + fix/skf-4022-text. Hindi/English part words reach the SKF names (migration 0166 + vocab defaults + stop words), part-match bulb/lamp whole words, `nearMatches` strict about unrecognisable products, welcome send-time re-check of the admin switch and Meta approval. Targeted tests, prettier, lint, typecheck only; full suites next session. Migration number 0166 may need renumbering if another branch takes it.
+
 ## 2026-12-17 - feat/skf-import (builder; not pushed)
 
 - `pnpm db:import:skf` for the 22 SKF parts: reader (header by name, side columns ignored), merge/conflict/price rules, English + Hindi texts, exact-model fit lines, 7 new sub-categories (data only), `--prices on` through `importCityPrices`, never archives other SKF products, no photos. Founder said "Selling Price" is the final price and cut the scope to the 22 rows. Tests: `skf-plan`, `skf-import` (incl. search en/hi), `assistant-skf-parts`. Review round: `--hold` (VKWY 63000 held), VKAD 4022 front/rear text, natural names, prices never overwrite an admin change, staff-phone check, `--withdraw` rollback, more private spec keys. Open: Q-SKF-1 (HSN, categories), Q-SKF-2 (VKWY 63000). Runbook "SKF import", decisions 2026-12-17.
