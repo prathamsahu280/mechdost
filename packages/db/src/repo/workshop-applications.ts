@@ -233,8 +233,10 @@ export async function approveWorkshopApplication(
       await tx.execute(sql`select locality, locality_hi, district, ST_Y(centroid::geometry) as lat,
         ST_X(centroid::geometry) as lng from pincodes where pincode = ${a.pincode}`),
     );
-    if (pin?.lat == null || pin.lng == null)
-      throw new ValidationError('This PIN code has no map centre yet', 'PINCODE_NO_CENTRE');
+    const noCentre = () => new ValidationError('This PIN code has no map centre yet', 'PINCODE_NO_CENTRE');
+    if (!pin) throw noCentre();
+    if (pin.lat === null || pin.lng === null) throw noCentre();
+    const centre = { lat: num(pin.lat), lng: num(pin.lng) };
     const fleet = workshopFleetOf(a.vehicleTypes);
     const created = await createWorkshop(tx, {
       scope: input.scope,
@@ -247,8 +249,8 @@ export async function approveWorkshopApplication(
         area: pin.locality ?? pin.district ?? a.pincode,
         areaHi: pin.locality_hi,
         pincode: a.pincode,
-        lat: num(pin.lat),
-        lng: num(pin.lng),
+        lat: centre.lat,
+        lng: centre.lng,
         phone: /^\+91[6-9][0-9]{9}$/.test(a.phone) ? a.phone : null,
         vehicleTypes: fleet.types,
         evBasic: fleet.evBasic,
