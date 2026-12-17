@@ -17,8 +17,6 @@ const PAGES = [
   '/shop/car-tyre-185-65-r15',
   '/compare?p=castrol-activ-4t-20w40-900ml,motul-3100-4t-10w30-1l,hp-racer4-20w40-900ml',
   '/workshops',
-  // Real workshop application form (founder 2026-12-17): the same fields component as the demo form.
-  '/partners/apply/garage',
   '/cart',
   '/hi',
   // Gated since Q-RCPT-1 (2026-12-05): 194.1 → 177.4 and 229.1 → 175.6 KB gz in the demo build, no behaviour change.
