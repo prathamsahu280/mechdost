@@ -6,9 +6,8 @@ import { useApplications } from '@/demo/partner-store';
 import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { useAutoSubmitCode } from '@/lib/auth/use-auto-submit-code';
-import { formatDate } from '@/lib/format';
 import { isValidIndianMobile } from '@/lib/shop-tier1';
-import { APPLICATION_REF, normaliseRef, stageIndex, statusErrorKey } from '@/lib/shop-tools-view';
+import { APPLICATION_REF, normaliseRef, statusErrorKey } from '@/lib/shop-tools-view';
 import { RECAPTCHA_HOST_CLASS, RecaptchaNotice } from '../auth/recaptcha-notice';
 import { StatusResult as Result, type ApplicationStatusView } from './status-result';
 
