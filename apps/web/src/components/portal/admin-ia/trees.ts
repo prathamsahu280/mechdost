@@ -1,4 +1,4 @@
-import { ALL_ADMIN_SECTIONS, type AdminSection } from '@/lib/sections';
+import type { AdminSection } from '@/lib/sections';
 
 /**
  * The admin side tree (spec 08 "Admin shell", founder 2026-12-13): Home and six workspaces, each a collapsible group
@@ -33,8 +33,6 @@ export function treeSections(tree: readonly AdminGroup[]): AdminSection[] {
 export function groupOf(tree: readonly AdminGroup[], section: AdminSection): AdminGroup | undefined {
   return tree.find((g) => g.sections.includes(section));
 }
-
-export const EVERY_SECTION: readonly AdminSection[] = ALL_ADMIN_SECTIONS;
 
 /**
  * Settings categories grouped by area: the 13 flat categories become four headed areas, so the list reads as areas

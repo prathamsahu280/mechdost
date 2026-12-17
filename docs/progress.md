@@ -16,6 +16,10 @@
 
 - `pnpm db:import:motul` for the Motul folder: 92 products (80 live, 12 draft with reasons) from 100 pages (7 merged, 1 left out), pack SKU = Motul SKU, MRP from the price list, English and Hindi texts, 110 checked pictures, hand-checked categories (none new), `--prices on --discount <percent>` (off by default, same staff check, audit and never-overwrite rule as SKF), `--withdraw`, never archives other Motul products, never opens the dealer price file. Shared code: `withdrawBrandImport` and `importListPrices` (SKF now uses them), lube `build.ts` takes pack SKU, barcode, gallery photos and an explicit base oil. Tests: `lube-motul-plan`, `lube-motul-import`, `lube-motul-real`, `assistant-motul`. Nothing pushed, no database or storage touched. Founder questions: Q-MOTUL-1.
 
+## 2026-12-17 - chore/dead-code (builder; not pushed)
+
+Dead-code audit from `npx knip`: removed only what was proven unused (see the commits on `chore/dead-code`): the `applyCorrection` stub, the three old stacked partner lists (`AdminShopsApi`, `AdminWorkshopsApi`, `AdminMechanicsApi`), `GarageHistory`, a dozen unused helpers, constants and type aliases, and 10 locale strings only they used. Added a root `knip.json` (quiet about the known false alarms) and documented `npx knip` in `docs/conventions/code-style.md`. **Not removed, to decide:** `forgetMechanicCard` and `resetUstaadStaffCaps` (never called when a session ends without a page reload, see the report: possible stale mechanic card or staff capabilities on a shared tab).
+
 ## 2026-12-17 - fix/bot-next (builder; not pushed)
 
 - From origin/main + fix/skf-4022-text. Hindi/English part words reach the SKF names (migration 0166 + vocab defaults + stop words), part-match bulb/lamp whole words, `nearMatches` strict about unrecognisable products, welcome send-time re-check of the admin switch and Meta approval. Targeted tests, prettier, lint, typecheck only; full suites next session. Migration number 0166 may need renumbering if another branch takes it.

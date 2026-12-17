@@ -1,4 +1,4 @@
-import type { RsaProblemType, RsaSettings } from '@mechdost/shared/rsa';
+import type { RsaProblemType } from '@mechdost/shared/rsa';
 import type { RsaStatus } from '@mechdost/shared/state';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 import { adminApi, type AdminResult, type ResponseSchema } from './admin-api';
@@ -147,8 +147,6 @@ export interface RoadsideMechanicOverview {
   jobs: RoadsideJob[];
   profiles: MechanicRoadsideProfile[];
 }
-
-export type RoadsideSettings = RsaSettings;
 
 /** The API's answer is trusted for its shape only after this object check; the screens read named fields. */
 export function shape<T>(): ResponseSchema<T> {

@@ -3,7 +3,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import {
-  AdminMechanicList,
   AdminWorkshopChangeList,
   MechanicStandingSaved,
   ShopPayoutEntryPage,
@@ -25,11 +24,7 @@ import { track } from '@/lib/analytics';
 import { formatDate, formatPrice } from '@/lib/format';
 import { useAdminCan } from '@/lib/use-admin-permissions';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
-import {
-  ADMIN_MECHANIC_RSA,
-  MechanicRoadsideLine,
-  type AdminMechanicRsaProfile,
-} from './admin-mechanic-roadside';
+import { MechanicRoadsideLine, type AdminMechanicRsaProfile } from './admin-mechanic-roadside';
 import { EmptyState, StatusBadge, adminCard } from './admin-ui';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 
@@ -80,47 +75,6 @@ function LoadFailed({ onRetry }: { onRetry: () => void }) {
 }
 
 // ── Mechanics ────────────────────────────────────────────────────────────────────────────────────────────────────
-
-export function AdminMechanicsApi() {
-  const t = useTranslations('portal');
-  const { data: page, failed, load } = useList('/admin/mechanics', AdminMechanicList);
-  const data = page?.mechanics ?? null;
-  const { data: rsa, load: loadRsa } = useList('/admin/mechanics/roadside', ADMIN_MECHANIC_RSA);
-  const [said, setSaid] = useState('');
-  return (
-    <section aria-labelledby="admin-mechanics-title" className={adminCard}>
-      <h3 id="admin-mechanics-title" className="font-heading text-lg font-extrabold text-ink">
-        {t('partnersTab_mechanic')}
-      </h3>
-      <p className="mt-1 text-sm text-muted">{t('mechanicsApi_lead')}</p>
-      <p role="status" className="mt-2 min-h-5 text-sm font-bold text-ink">
-        {said}
-      </p>
-      <div className="mt-1" aria-busy={data === null && !failed ? true : undefined}>
-        {failed ? (
-          <LoadFailed onRetry={() => void load()} />
-        ) : data === null ? (
-          <div className="skeleton h-24 rounded-card" aria-hidden="true" />
-        ) : data.length === 0 ? (
-          <EmptyState title={t('mechanicsEmpty')} />
-        ) : (
-          <ul className="space-y-3">
-            {data.map((m) => (
-              <MechanicRow
-                key={m.code}
-                mechanic={m}
-                onSaved={load}
-                onDone={setSaid}
-                rsa={rsa?.profiles[m.code]}
-                onRsaChanged={loadRsa}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
-  );
-}
 
 export function MechanicRow({
   mechanic: m,

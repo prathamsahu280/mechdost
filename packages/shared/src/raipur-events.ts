@@ -8,7 +8,6 @@ import { z } from 'zod';
 
 /** Which "order on WhatsApp" button was pressed (the page has two; a sticky bar was ruled out, decisions 2026-12-14). */
 export const RAIPUR_WHATSAPP_POSITIONS = ['hero', 'final'] as const;
-export type RaipurWhatsappPosition = (typeof RAIPUR_WHATSAPP_POSITIONS)[number];
 
 export const RAIPUR_CLIENT_EVENT_SCHEMAS = {
   /** The pilot page was opened (once per page load), in the language shown. */

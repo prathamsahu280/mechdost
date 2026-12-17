@@ -1,4 +1,4 @@
-import { POLICY_KEYS, type PolicyDoc, type PolicyIcon, type PolicyKey } from '@mechdost/shared/policy';
+import { type PolicyDoc, type PolicyIcon, type PolicyKey } from '@mechdost/shared/policy';
 
 /**
  * Small helpers for policy pages and the policy editor preview (design 2026-11-15 item 5). Pure: no React, no fetch.
@@ -170,14 +170,3 @@ export function builtInPolicy(messages: unknown, key: PolicyKey, today: string):
   const title = textOf(node.title);
   return title && sections.length > 0 ? { title, lead: textOf(node.lead), updatedOn: today, sections } : null;
 }
-
-/** Keys of the editable policies, for the editor's list. */
-export const EDITABLE_POLICIES: readonly PolicyKey[] = POLICY_KEYS;
-
-/** A blank document to start from (when the built-in text cannot be copied). */
-export const blankPolicy = (today: string): PolicyDoc => ({
-  title: '',
-  lead: '',
-  updatedOn: today,
-  sections: [{ heading: '', body: '' }],
-});

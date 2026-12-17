@@ -66,7 +66,6 @@ export const countText = (n: number, more: boolean): string => (more ? `${String
 
 /** The six steps of the job card's rail (§ 6.3). */
 export const JOB_STEPS = ['received', 'estimate', 'work', 'ready', 'bill', 'paid'] as const;
-export type JobStepKey = (typeof JOB_STEPS)[number];
 
 const STEP_OF: Partial<Record<ServiceRequestStatus, number>> = {
   vehicle_received: 0,

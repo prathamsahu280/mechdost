@@ -140,10 +140,6 @@ export function costPerKmPaise(cost: GarageCostDto): number | null {
   return Math.round((cost.labourPaise + cost.partsPaise + cost.insurancePaise) / cost.km12m);
 }
 
-export function costTotalPaise(cost: GarageCostDto): number {
-  return cost.labourPaise + cost.partsPaise + cost.insurancePaise;
-}
-
 /** Strengths and shortcomings come only from parts with a dated check (never guessed). */
 export function strengthsAndShortcomings(parts: readonly PartHealthDto[]): {
   strengths: PartHealthDto[];

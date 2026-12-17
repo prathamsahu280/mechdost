@@ -17,10 +17,8 @@ export const ORDER_PARTS = [
 export type OrderPart = (typeof ORDER_PARTS)[number];
 
 export const PARTNER_PARTS = ['list', 'invites', 'prices', 'agreement', 'history'] as const;
-export type PartnerPart = (typeof PARTNER_PARTS)[number];
 
 export const NOTIFICATION_PARTS = ['customer', 'shop', 'staff', 'budget', 'history'] as const;
-export type NotificationPart = (typeof NOTIFICATION_PARTS)[number];
 
 export const PALETTE_PARTS: readonly {
   section: AdminSection;

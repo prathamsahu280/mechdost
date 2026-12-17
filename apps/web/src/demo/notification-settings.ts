@@ -123,11 +123,6 @@ export function useNotifyConfig(): NotifyConfig {
   return useSyncExternalStore(subscribe, snapshot, () => EMPTY);
 }
 
-/** Server snapshot helper for code paths that send (demo): is WhatsApp on for this event? */
-export function whatsAppEnabled(event: WhatsAppTemplateKey): boolean {
-  return snapshot().events[event]?.enabled ?? false;
-}
-
 function withHistory(c: NotifyConfig, entry: NotifyHistory): NotifyHistory[] {
   return [entry, ...c.history].slice(0, MAX_HISTORY);
 }

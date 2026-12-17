@@ -1,0 +1,28 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "ignoreBinaries": ["openssl"],
+  "ignoreDependencies": [
+    "@sentry/cli",
+    "@fontsource/dm-sans",
+    "@fontsource/manrope",
+    "@fontsource/noto-sans-devanagari"
+  ],
+  "ignoreUnresolved": ["./i18n/request.ts"],
+  "ignore": [
+    ".claude/hooks/**",
+    ".github/scripts/**",
+    "docs/**",
+    "apps/web/**/*.d.mts",
+    ".github/scripts/**/*.d.mts",
+    "apps/web/scripts/**",
+    "apps/web/src/global.ts",
+    "apps/web/playwright.*.config.ts",
+    "apps/web/e2e/state-audit/**/*.shots.ts",
+    "apps/web/e2e/state-audit/state-audit-api.audit.ts",
+    "apps/web/e2e/state-audit/api-mode/server-mock-shared.ts",
+    "apps/api/src/notify/pdf/sample-cli.ts",
+    "packages/db/scripts/**"
+  ],
+  "rules": { "duplicates": "off" }
+}

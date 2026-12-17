@@ -28,8 +28,6 @@ export const DELIVERY_JOB_IDS = {
 } as const;
 export const CUSTOMER_DELIVERY_CODE = '5307';
 export const PICKUP_CODE_READY = '2468';
-export const AGENT_PHONES = { sunil: '9000000005', deepak: '9000000007' } as const;
-export const AGENT_SHOP_PHONE = '9000000006';
 const SHOP = 'gupta-lubes-spares';
 
 export function deliveryWorld(now: number): Record<string, unknown> {

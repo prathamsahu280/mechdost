@@ -131,17 +131,6 @@ export function addressLines(address: Record<string, unknown> | null): AddressLi
 
 export type AdminGroup = 'needs' | 'awaiting' | 'done' | 'delivered' | 'rejected' | 'cancelled' | 'returned';
 
-/** The API view each group is read from; the closed view is split by status like the demo's lists. */
-export const GROUP_VIEW: Record<AdminGroup, 'needs_routing' | 'awaiting_shop' | 'in_progress' | 'closed'> = {
-  needs: 'needs_routing',
-  awaiting: 'awaiting_shop',
-  done: 'in_progress',
-  delivered: 'closed',
-  rejected: 'closed',
-  cancelled: 'closed',
-  returned: 'closed',
-};
-
 /** The closed view holds every closed status; one that had no group here (returned) vanished from the queue. */
 export function closedGroup(status: string): 'delivered' | 'rejected' | 'cancelled' | 'returned' | null {
   return status === 'delivered' || status === 'rejected' || status === 'cancelled' || status === 'returned'

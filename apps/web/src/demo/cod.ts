@@ -156,8 +156,6 @@ export function useDemoCod(): DemoCodState {
   return useSyncExternalStore(subscribe, read, () => DEFAULT);
 }
 
-export const demoCodState = read;
-
 /** An approval past its end date reads as expired (as on the API). */
 function effectiveStatus(r: DemoCodRequest, now: number): CodRequestState {
   return r.status === 'approved' && r.expiresAt !== null && Date.parse(r.expiresAt) <= now

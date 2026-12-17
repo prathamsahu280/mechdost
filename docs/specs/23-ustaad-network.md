@@ -1932,7 +1932,7 @@ members at the next run. Data dictionary: this § 6.
 - Media: § 10 as amended by decisions 2026-11-26 (private-copy verification, container allowlists, fragmented MP4 and
   extra metadata refused with `MEDIA_LOCATION`, deny-by-default reads, Supabase 2 h signed upload URL caveat).
 - Stubs for B–F with final signatures: `recordIzzat`, `recomputeUstaadLevel`, `screenUstaadContent`,
-  `assertUstaadNameAllowed` (`packages/db/src/repo/ustaad/`), `applyCorrection` (`apps/api/src/ustaad/correction`),
+  `assertUstaadNameAllowed` (`packages/db/src/repo/ustaad/`), the correction service (`apps/api/src/ustaad/correction/service.ts`),
   real `notifyUstaad`, `recordUstaadEvent` (no analytics for restricted members, SR-42), `USTAAD_RATE_RULES`.
 - Not done in A: `/ustaad/notifications` page (the bell links to the site's inbox), the web media components
   (compress, recorders, trim, blur, upload) and the `ustaad_media_purge` worker job (the repository functions

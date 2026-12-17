@@ -277,12 +277,6 @@ export async function moveUstaadTarget(tx: Tx, t: UstaadTarget, to: string): Pro
   }
 }
 
-/** The status a "remove" moves to, or null when the target cannot be removed (members are banned instead). */
-export function removedStatusOf(t: UstaadTarget): string | null {
-  if (t.type === 'member') return null;
-  return 'removed';
-}
-
 /** The status a "keep" moves a held item to (held content → visible, a held job → open), or null for no move. */
 export function keptStatusOf(t: UstaadTarget): string | null {
   if (t.status === 'held') return 'visible';

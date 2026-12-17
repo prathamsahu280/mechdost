@@ -9,7 +9,6 @@ import type { PostView } from '@mechdost/shared/ustaad/dto/feed';
  * tinted panel with a "Tip" tag. Tokens only, so the visual-language pass changes colours in one place.
  */
 export const fixRowClass = 'border-l-[3px] border-accent pl-3';
-export const tipPanelClass = 'mx-4 grid gap-2 rounded-2xl bg-surface-alt p-4';
 
 export function FixLogBody({ fix }: { fix: NonNullable<PostView['fix']> }) {
   const t = useTranslations('ustaad.feed');

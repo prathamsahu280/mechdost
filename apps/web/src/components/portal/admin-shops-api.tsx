@@ -6,13 +6,10 @@ import { STAFF_STANDING_REASONS, type PartnerStandingReason } from '@mechdost/sh
 import { ShopOffers, type ShopOfferDto } from '@mechdost/shared/partner-api';
 import {
   AdminShopDetail,
-  AdminShopList,
   ShopMemberAdded,
   ShopStandingSaved,
   ShopVersion,
-  SHOP_STATUSES,
   type AdminShopDetailDto,
-  type AdminShopRowDto,
   type ShopStatus,
 } from '@mechdost/shared/shop-api';
 import { istStartOfDay } from '@mechdost/shared/time';
@@ -25,7 +22,6 @@ import {
   shopErrorKey,
   shopPatch,
   standingTargets,
-  istDayTime,
   type CoverageProblem,
   type CoverageRow,
   type ShopField,
@@ -35,14 +31,12 @@ import { memberPhone } from '@/lib/admin-workshop-form';
 import { track } from '@/lib/analytics';
 import { formatDate, formatMrp, formatPrice } from '@/lib/format';
 import { parseRupees } from '@/lib/money-input';
-import { ApiListState, LoadMore } from './api-list-state';
+import { ApiListState } from './api-list-state';
 import { CatalogueSkuPicker, type SkuChoice } from './catalogue-sku-picker';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { PausePrompt, useShopWarnings, WarningsPanel } from './admin-shop-warnings';
 import { ActivateShopButton } from './admin-shop-activate';
 import { ShopHoursFields } from './shop-hours-fields';
-import { useApiList } from './use-api-list';
-import { StatusBadge, adminCard } from './admin-ui';
 
 type Panel = 'profile' | 'coverage' | 'products' | 'standing' | 'warnings' | 'members';
 const PANELS: readonly Panel[] = ['profile', 'coverage', 'products', 'standing', 'warnings', 'members'];
@@ -53,172 +47,6 @@ function ShopError({ code }: { code: string }) {
     <p role="alert" className="text-sm font-bold text-error">
       {t(shopErrorKey(code) as 'api_common_err_generic')}
     </p>
-  );
-}
-
-/**
- * Admin → Partners → Shops on the API (specs 07/08 "Real API mode", real sign-in only; loaded with `next/dynamic`
- * by `admin-partners.tsx`). Every shop in the staff member's cities, by name, with its standing, hours, coverage and
- * offers on sale; one shop open at a time with its profile (English + Hindi, GSTIN, acceptance time, free delivery,
- * hours), delivery PIN codes, products, standing (reason code + note, history) and portal access. Every change
- * sends the shop's `version`; a stale save reloads and says so.
- */
-export function AdminShopsApi() {
-  const t = useTranslations('portal');
-  const locale = useLocale();
-  const [status, setStatus] = useState<ShopStatus | ''>('');
-  const [open, setOpen] = useState<string | null>(null);
-  const page = useCallback(
-    async (cursor: string | null) => {
-      const q = new URLSearchParams({ limit: '50' });
-      if (status) q.set('status', status);
-      if (cursor) q.set('cursor', cursor);
-      const res = await adminApi(locale, `/admin/shops?${q.toString()}`, AdminShopList);
-      return res.ok ? { ok: true as const, data: { items: res.data.items, next: res.data.nextCursor } } : res;
-    },
-    [locale, status],
-  );
-  const list = useApiList(page);
-
-  return (
-    <section aria-labelledby="shops-admin-title" className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h3 id="shops-admin-title" className="font-heading text-lg font-extrabold text-ink">
-            {t('shops_api_title')}
-          </h3>
-          <p className="text-sm text-muted">{t('shops_api_lead')}</p>
-        </div>
-        <div>
-          <label htmlFor="shops-status" className="text-xs font-bold text-muted">
-            {t('shops_api_filter')}
-          </label>
-          <select
-            id="shops-status"
-            value={status}
-            onChange={(e) => {
-              setStatus(SHOP_STATUSES.find((s) => s === e.target.value) ?? '');
-              setOpen(null);
-            }}
-            className={portalField}
-          >
-            <option value="">{t('shops_api_filterAll')}</option>
-            {SHOP_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {t(`shops_api_status_${s}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      <ApiListState
-        loading={list.loading}
-        error={list.error}
-        count={list.items.length}
-        empty={t('shops_api_none')}
-        onRetry={() => void list.reload()}
-      />
-      {list.items.length > 0 ? (
-        <ul className="space-y-3">
-          {list.items.map((s) => (
-            <li key={s.id}>
-              <ShopRow
-                shop={s}
-                expanded={open === s.id}
-                onToggle={() => {
-                  setOpen(open === s.id ? null : s.id);
-                }}
-                onChanged={list.reload}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <LoadMore show={Boolean(list.next)} onClick={() => void list.loadMore()} />
-    </section>
-  );
-}
-
-function ShopRow({
-  shop: s,
-  expanded,
-  onToggle,
-  onChanged,
-}: {
-  shop: AdminShopRowDto;
-  expanded: boolean;
-  onToggle: () => void;
-  onChanged: () => Promise<void>;
-}) {
-  const t = useTranslations('portal');
-  const locale = useLocale();
-  return (
-    <article className={adminCard}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-heading text-lg font-extrabold text-ink">
-            {locale === 'hi' && s.nameHi ? s.nameHi : s.name}
-          </p>
-          <p className="text-sm text-muted">
-            {locale === 'hi' && s.addressLineHi ? s.addressLineHi : s.addressLine} · {s.pincode}
-          </p>
-          <ul className="mt-2 flex flex-wrap gap-2 text-xs font-bold">
-            <StatusBadge as="li" code={s.status}>
-              {t(`shops_api_status_${s.status}`)}
-            </StatusBadge>
-            <StatusBadge as="li" tone={s.openNow ? 'success' : 'muted'}>
-              {s.openNow ? t('shops_api_openNow') : t('shops_api_closedNow')}
-            </StatusBadge>
-            {s.busy ? (
-              <StatusBadge as="li" tone="warning">
-                {s.busyUntil
-                  ? `${t('shops_api_busy')} · ${istDayTime(s.busyUntil, locale)}`
-                  : t('shops_api_busy')}
-              </StatusBadge>
-            ) : null}
-            {s.gstStatus !== 'registered' ? (
-              <StatusBadge as="li" tone="warning">
-                {t('shops_api_gstEnrolled')}
-              </StatusBadge>
-            ) : null}
-            <StatusBadge as="li" tone="neutral">
-              {t('shops_api_pinCount', { count: s.coveragePincodes })}
-            </StatusBadge>
-            <StatusBadge as="li" tone="neutral">
-              {t('shops_api_onSale', { count: s.offersOnSale })}
-            </StatusBadge>
-            {s.missingHindi.length > 0 ? (
-              <StatusBadge as="li" tone="warning">
-                {t('shops_api_missingHindi', { count: s.missingHindi.length })}
-              </StatusBadge>
-            ) : null}
-          </ul>
-          {s.status === 'pending' ? (
-            <>
-              <p className="mt-2 text-sm text-muted">{t('shops_api_pendingNote')}</p>
-              <div className="mt-3">
-                <ActivateShopButton shopId={s.id} version={s.version} onActivated={onChanged} />
-              </div>
-            </>
-          ) : null}
-        </div>
-        <button
-          type="button"
-          aria-expanded={expanded}
-          data-disclosure-trigger={`shop-${s.id}`}
-          data-panel-cancel={expanded ? `shop-${s.id}` : undefined}
-          onClick={onToggle}
-          className={portalQuiet}
-        >
-          {expanded ? t('shops_api_close') : t('shops_api_manage')}
-        </button>
-      </div>
-      {expanded ? (
-        <div data-panel-for={`shop-${s.id}`}>
-          <ShopManager shopId={s.id} onChanged={onChanged} />
-        </div>
-      ) : null}
-    </article>
   );
 }
 
