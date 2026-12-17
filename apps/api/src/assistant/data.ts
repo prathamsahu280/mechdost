@@ -19,7 +19,7 @@ import { TtlCache } from '../ttl-cache';
 import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { formatPack } from './pack';
 import { filterByParts, namedParts } from './part-match';
-import { forTwoWheelerClass } from './vehicle-type';
+import { forTwoWheelerClass, isEngineOil } from './vehicle-type';
 import { normaliseSpoken } from './part-kind';
 import { namedBrands, searchSteps } from './search-words';
 import type { AssistantData, PolicyTopic, ProductHit } from './tools';
@@ -122,7 +122,7 @@ function createRawAssistantData(db: Tx, cityCode: string): AssistantData {
             // The type is part of the query (GIN index `products_vehicle_types_idx`), so it applies before the 5-row page.
             ...(type ? { vehicleType: type } : {}),
             // A class to judge by: a wider page, so the other class's oils cannot fill it before the right ones are seen.
-            limit: twoWheelerClass ? 20 : 5,
+            limit: twoWheelerClass && isEngineOil(query) ? 20 : 5,
             locale,
           });
           const items =

@@ -194,7 +194,7 @@ const ENGINES: readonly [NonNullable<ThreadFacts['engine']>, RegExp][] = [
   ['cng', /\bcng\b|सीएनजी/iu],
   [
     'bike',
-    /\b(?:bike|scooter|scooty|motorcycle|2w|two[- ]wheeler)\b|बाइक|स्कूटर|स्कूटी|\b[24]t\b|\bjaso\b|\b(?:3000|3100|5100|7100|300v)\b|\bracer\b/iu,
+    /\b(?:bike|scooter|scooty|motorcycle|2w|two[- ]wheeler)\b|बाइक|स्कूटर|स्कूटी|\b[24]t\b|\bjaso\b|\bracer\b|\bmotul\b[^\n]*\b(?:3000|3100|5100|7100)\b|\b(?:3000|3100|5100|7100)\b[^\n]*\bmotul\b/iu,
   ],
 ];
 
@@ -461,7 +461,8 @@ export function latestVehicleType(
 
 const BODIES = new WeakMap<readonly VehicleIndexItem[], Map<string, string>>();
 const SCOOTER_WORDS = /\b(?:scooters?|scooty|scootie)\b|स्कूटर|स्कूटी/iu;
-const MOTORCYCLE_WORDS = /\b(?:bikes?|motorcycles?|motorbikes?|bullet|classic)\b|बाइक|मोटरसाइकिल|बुलेट/iu;
+// Plain "bike" / बाइक is NOT evidence (Indians say bike for scooters too).
+const MOTORCYCLE_WORDS = /\b(?:motorcycles?|motorbikes?|bullet|classic)\b|मोटरसाइकिल|बुलेट/iu;
 
 /**
  * Motorcycle or scooter: from the LATEST message that names a machine. A catalogue model gives its body; otherwise the words

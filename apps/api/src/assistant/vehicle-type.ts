@@ -15,6 +15,9 @@ export function forVehicleType<T extends { fitsVehicleTypes: readonly string[] }
   return hits.filter((h) => h.fitsVehicleTypes.includes(vehicleType));
 }
 
+/** An engine oil (not a fork, gear, chain or brake fluid, coolant or grease). */
+export const isEngineOil = (text: string): boolean => OILISH.test(text) && !NOT_ENGINE.test(text);
+
 export type TwoWheelerClass = 'motorcycle' | 'scooter';
 
 const SCOOTER_OIL = /scoot|(?<!auto[- ]?)\bmatic\b|jaso\s*mb\b|gearless|स्कूटर|स्कूटी/iu;
@@ -26,6 +29,9 @@ function classIn(text: string): TwoWheelerClass | null {
   const motorcycle = MOTORCYCLE_OIL.test(text);
   return scooter === motorcycle ? null : scooter ? 'scooter' : 'motorcycle';
 }
+/** Not an engine oil: fork, gear, chain, brake, coolant, grease and similar fluids are never judged by class. */
+const NOT_ENGINE =
+  /\bfork\b|\bgear\b|\bchain\b|\bbrake\b|\bcoolant\b|\bgrease\b|\batf\b|transmission|hydraulic|\bclutch\b|\bcleaner\b|\bflush\b|\badditive\b|\bspray\b|\bpaste\b|\blube\b|\bfluid\b|गियर|ग्रीस|कूलेंट/iu;
 const OILISH = /\boil|lubric|\b4t\b|\b2t\b|\b\d{1,2}w-?\d{2}\b|तेल|ऑयल|लुब्रिकेंट/iu;
 
 /**
@@ -38,7 +44,7 @@ export function oilClassOf(h: {
   category: string;
 }): TwoWheelerClass | null {
   const all = `${h.name} ${h.spec ?? ''} ${h.category}`;
-  if (!OILISH.test(all)) return null;
+  if (!isEngineOil(all)) return null;
   // The NAME decides first (Gulf Pride Scooter, Activ Scooter, Scootech, GP Matic). The generic category summary "Motorcycle oil" is
   // on scooter oils too, so it is no evidence; a specific summary (Motul "Scooter oil", JASO MA2, wet clutch) is.
   return classIn(h.name) ?? classIn((h.spec ?? '').replace(GENERIC_SUMMARY, ' '));
@@ -60,7 +66,7 @@ export function forTwoWheelerClass<T extends { name: string; spec: string | null
   for (const h of hits) {
     const c = oilClassOf(h);
     if (c === cls) same.push(h);
-    else if (c === null) (OILISH.test(`${h.name} ${h.spec ?? ''} ${h.category}`) ? unmarked : rest).push(h);
+    else if (c === null) (isEngineOil(`${h.name} ${h.spec ?? ''} ${h.category}`) ? unmarked : rest).push(h);
     // marked for the other class: dropped
   }
   return [...same, ...unmarked, ...rest];

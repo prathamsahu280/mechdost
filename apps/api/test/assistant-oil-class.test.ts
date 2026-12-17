@@ -45,7 +45,10 @@ const cls = (...texts: string[]) => threadFacts(texts, ITEMS).twoWheelerClass ??
 describe('the class of the two-wheeler (motorcycle or scooter)', () => {
   it.each([
     ['motul engine oil for Royal Enfield Classic 350', 'motorcycle'],
-    ['oil for my bike', 'motorcycle'],
+    ['oil for my bike', null],
+    ['बाइक के लिए तेल', null],
+    ['bike ka engine oil', null],
+    ['oil for my motorbike', 'motorcycle'],
     ['bullet ke liye engine oil', 'motorcycle'],
     ['मोटरसाइकिल के लिए तेल', 'motorcycle'],
     ['engine oil for Activa', 'scooter'],
@@ -245,5 +248,31 @@ describe('"matic" is a whole word: automatic and pneumatic oils are not scooter 
   it('a real GP Matic is still a scooter oil', () => {
     expect(oilClassOf(hit('Motul GP Matic 4T 10W-40', 'Scooter oil'))).toBe('scooter');
     expect(oilClassOf(hit('Some Matic 4T 10W-30', null))).toBe('scooter');
+  });
+});
+
+describe('review 2026-12-18: only ENGINE oils are judged; the wide read is for engine-oil queries; the 3100 rule needs Motul', () => {
+  it.each([
+    hit('Motul Fork Oil Expert 10W', 'Motorcycle fork oil'),
+    hit('Motul Scooter Gear 80W-90', 'Scooter gear oil'),
+    hit('Motul Chain Lube Road', 'Chain lube spray'),
+    hit('Motul DOT 4 Brake Fluid', 'Brake fluid'),
+    hit('Motul Motocool Expert 1 L', 'Motorcycle coolant'),
+    hit('Gulf Scooter Grease', 'grease'),
+  ])('%s is never dropped or classed', (h) => {
+    expect(oilClassOf(h)).toBeNull();
+    expect(forTwoWheelerClass([h], 'scooter')).toHaveLength(1);
+    expect(forTwoWheelerClass([h], 'motorcycle')).toHaveLength(1);
+  });
+  it.each(['3100 gold', 'the 7100 price', 'something 5100', '300V', 'room 3000'])(
+    '"%s" alone asks about the engine',
+    (text) => {
+      expect(nextQuestion(guessPartKind('10w40 ' + text), threadFacts(['10w40 ' + text], ITEMS), null)).toBe(
+        'oil',
+      );
+    },
+  );
+  it.each(['motul 3100 10w40', '7100 motul 10w40'])('"%s" is a bike oil', (text) => {
+    expect(nextQuestion(guessPartKind(text), threadFacts([text], ITEMS), null)).toBeNull();
   });
 });
