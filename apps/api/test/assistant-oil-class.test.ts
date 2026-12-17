@@ -1,0 +1,197 @@
+/**
+ * Live 2026-12-18: "motul engine oil for Royal Enfield Classic 350" showed scooter oils first; "motul 7100 10w40 price" asked
+ * "petrol, diesel or bike?" though 7100 4T is a motorcycle oil. A motorcycle gets motorcycle oils (scooter / JASO MB ones
+ * out), a scooter the reverse, an unknown two-wheeler both.
+ */
+import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
+import { describe, expect, it } from 'vitest';
+import { guessPartKind } from '../src/assistant/part-kind';
+import { nextQuestion, threadFacts } from '../src/assistant/thread-facts';
+import { forTwoWheelerClass, oilClassOf } from '../src/assistant/vehicle-type';
+
+const item = (
+  make: string,
+  name: string,
+  body: 'motorcycle' | 'scooter',
+  aliases: string[] = [],
+): VehicleIndexItem =>
+  ({
+    id: `${make}-${name}`,
+    slug: `${make}-${name}`.toLowerCase(),
+    makeId: make,
+    make,
+    makeHi: null,
+    makeAliases: [],
+    name,
+    nameHi: null,
+    aliases,
+    type: '2W',
+    body,
+    fuels: ['petrol'],
+    yearFrom: 2010,
+    yearTo: null,
+    yearsApprox: false,
+    discontinued: false,
+    popular: true,
+    sort: 1,
+  }) as VehicleIndexItem;
+const ITEMS = [
+  item('Royal Enfield', 'Classic 350', 'motorcycle'),
+  item('Honda', 'Activa 6G', 'scooter', ['activa']),
+  item('TVS', 'Jupiter', 'scooter'),
+  item('Suzuki', 'Access 125', 'scooter', ['access']),
+];
+const cls = (...texts: string[]) => threadFacts(texts, ITEMS).twoWheelerClass ?? null;
+
+describe('the class of the two-wheeler (motorcycle or scooter)', () => {
+  it.each([
+    ['motul engine oil for Royal Enfield Classic 350', 'motorcycle'],
+    ['oil for my bike', 'motorcycle'],
+    ['bullet ke liye engine oil', 'motorcycle'],
+    ['मोटरसाइकिल के लिए तेल', 'motorcycle'],
+    ['engine oil for Activa', 'scooter'],
+    ['Jupiter ke liye oil', 'scooter'],
+    ['access ke liye oil', 'scooter'],
+    ['scooty ka oil', 'scooter'],
+    ['स्कूटर का इंजन ऑयल', 'scooter'],
+    ['engine oil for my two wheeler', null],
+    ['engine oil for Swift', null],
+  ])('%s -> %s', (text, expected) => {
+    expect(cls(text)).toBe(expected);
+  });
+  it('the latest vehicle named decides', () => {
+    expect(cls('oil for Activa', 'and for Royal Enfield Classic 350')).toBe('motorcycle');
+  });
+});
+
+const hit = (name: string, spec: string | null, category = 'Lubricants') => ({
+  name,
+  spec,
+  category,
+  fitsVehicleTypes: ['2W'],
+});
+const MOTUL = [
+  hit('Motul Scooter Expert LE 4T 10W-30', 'Scooter oil'),
+  hit('Motul Scooter Expert 4T 10W-40', 'Scooter oil'),
+  hit('GULF PRIDE SCOOTER PLUS', '10W-30'),
+  hit('Motul 7100 4T 10W-40', 'Motorcycle oil · JASO MA2'),
+  hit('Motul 3000 4T Plus 10W-40', 'Motorcycle oil'),
+  hit('Castrol Activ 4T 10W-30', 'JASO MB'),
+  hit('HP Racer 20W-40', 'API SL; JASO MA2'),
+  hit('Servo Pride 4T 20W-40', null),
+];
+const names = (x: { name: string }[]) => x.map((h) => h.name);
+
+describe('engine oil by class', () => {
+  it('a motorcycle: scooter oils out, motorcycle oils first, unmarked after', () => {
+    expect(names(forTwoWheelerClass(MOTUL, 'motorcycle'))).toEqual([
+      'Motul 7100 4T 10W-40',
+      'Motul 3000 4T Plus 10W-40',
+      'HP Racer 20W-40',
+      'Servo Pride 4T 20W-40',
+    ]);
+  });
+  it('a scooter: the reverse', () => {
+    expect(names(forTwoWheelerClass(MOTUL, 'scooter'))).toEqual([
+      'Motul Scooter Expert LE 4T 10W-30',
+      'Motul Scooter Expert 4T 10W-40',
+      'GULF PRIDE SCOOTER PLUS',
+      'Castrol Activ 4T 10W-30',
+      'Servo Pride 4T 20W-40',
+    ]);
+  });
+  it('unknown two-wheeler: both, unchanged', () => {
+    expect(forTwoWheelerClass(MOTUL, null)).toHaveLength(MOTUL.length);
+  });
+  it('only oils are judged: a scooter tyre or battery stays', () => {
+    const other = [
+      hit('Bike / scooter tyre 90/90-12', 'Scooter tyre', 'Tyres'),
+      hit('Exide scooter battery', null, 'Batteries'),
+    ];
+    expect(forTwoWheelerClass(other, 'motorcycle')).toHaveLength(2);
+  });
+  it('the class of a product', () => {
+    expect(oilClassOf(hit('Motul 7100 4T', 'Motorcycle oil'))).toBe('motorcycle');
+    expect(oilClassOf(hit('Gulf Pride Scooter Plus', null))).toBe('scooter');
+    expect(oilClassOf(hit('Castrol Activ 4T', 'JASO MB'))).toBe('scooter');
+    expect(oilClassOf(hit('Servo Pride', null))).toBeNull();
+  });
+});
+
+describe('no "petrol, diesel or bike" for a bike oil', () => {
+  it.each([
+    'motul 7100 10w40 price',
+    'motul 7100 10w40 kitne ka hai',
+    'motul 3100 gold 4t 10w30',
+    'hp racer 20w40',
+    'mobil 4t 20w50',
+  ])('%s asks nothing about the engine', (text) => {
+    const facts = threadFacts([text], ITEMS);
+    expect(nextQuestion(guessPartKind(text), facts, null)).toBeNull();
+  });
+  it('a plain grade still asks', () => {
+    const text = '10w40 oil';
+    expect(nextQuestion(guessPartKind(text), threadFacts([text], ITEMS), null)).toBe('oil');
+  });
+});
+
+describe('through the real data layer and the tool (real catalogue, PGlite)', () => {
+  it('a Royal Enfield Classic gets motorcycle oils even when scooter oils fill the first page', async () => {
+    const { createTestDb } = await import('@mechdost/db/testing');
+    const s = await import('@mechdost/db/schema');
+    const { createAssistantData } = await import('../src/assistant/data');
+    const { db } = await createTestDb();
+    const [state] = await db
+      .insert(s.states)
+      .values({ code: 'CG', name: 'Chhattisgarh', gstStateCode: '22' })
+      .returning();
+    await db.insert(s.cities).values({
+      stateId: state?.id ?? '',
+      code: 'RPR',
+      slug: 'raipur',
+      name: 'Raipur',
+      status: 'live',
+      centroid: { lng: 81.64, lat: 21.227 },
+    });
+    const [cat] = await db
+      .insert(s.categories)
+      .values({ slug: 'lubricants', name: 'Lubricants', nameHi: 'लुब्रिकेंट' })
+      .returning();
+    const [brand] = await db.insert(s.brands).values({ slug: 'motul', name: 'Motul' }).returning();
+    const add = async (slug: string, name: string, spec: string) => {
+      const [p] = await db
+        .insert(s.products)
+        .values({
+          slug,
+          name,
+          brandId: brand?.id ?? '',
+          categoryId: cat?.id ?? '',
+          hsn: '2710',
+          gstRateBp: 1800,
+          status: 'live',
+          specSummary: spec,
+          vehicleTypes: ['2W'],
+        })
+        .returning();
+      await db
+        .insert(s.productVariants)
+        .values({ productId: p?.id ?? '', sku: `SKU-${slug}`, mrpPaise: 50000 });
+    };
+    for (let i = 1; i <= 6; i += 1)
+      await add(`sc${String(i)}`, `Motul Scooter Expert ${String(i)} engine oil`, 'Scooter oil');
+    await add('m7100', 'Motul 7100 4T 10W-40 engine oil', 'Motorcycle oil');
+    const data = createAssistantData(db, 'RPR');
+    const q = (cls: 'motorcycle' | 'scooter' | null) =>
+      data.searchProducts({
+        query: 'motul engine oil',
+        vehicle: null,
+        locale: 'en',
+        pincode: null,
+        vehicleType: '2W',
+        twoWheelerClass: cls,
+      });
+    expect((await q('motorcycle')).map((h) => h.slug)).toEqual(['m7100']);
+    expect((await q('scooter')).every((h) => h.slug.startsWith('sc'))).toBe(true);
+    expect((await q(null)).length).toBe(5);
+  }, 120_000);
+});

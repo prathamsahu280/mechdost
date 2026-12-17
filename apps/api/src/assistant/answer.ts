@@ -561,6 +561,7 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
       pincode: knownPin,
       // The vehicle type the customer's words or the thread name: products for other vehicles are never shown or given to the model.
       vehicleType: getThread().vehicleType ?? null,
+      twoWheelerClass: getThread().twoWheelerClass ?? null,
       pinNotServed: knownPin === null ? undefined : () => (notServedMemo ??= pinNotServed(deps, knownPin)),
       path,
     };
@@ -600,7 +601,15 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
         second
           ? Promise.resolve<ProductHit[]>([])
           : withDeadline(2_500, 'assistant_near', () =>
-              nearMatches(deps.data, ctx, productQuery, guess, hint, getThread().vehicleType ?? null),
+              nearMatches(
+                deps.data,
+                ctx,
+                productQuery,
+                guess,
+                hint,
+                getThread().vehicleType ?? null,
+                getThread().twoWheelerClass ?? null,
+              ),
             ).catch((): ProductHit[] => []),
         websiteLink(deps.data, ctx, { query: productQuery, guess, categoryHint: hint }).catch(
           (): WebsiteLink => ({
@@ -796,9 +805,15 @@ catalogue already searched for this message (search_products result; call search
       vehicleType !== null &&
       !marked &&
       r.outcome !== 'refused'
-        ? await nearMatches(deps.data, ctx, productQuery, miss.guess, miss.hint, vehicleType).catch(
-            (): ProductHit[] => [],
-          )
+        ? await nearMatches(
+            deps.data,
+            ctx,
+            productQuery,
+            miss.guess,
+            miss.hint,
+            vehicleType,
+            getThread().twoWheelerClass ?? null,
+          ).catch((): ProductHit[] => [])
         : [];
     // Only what can be bought now, and only when the model's own search found nothing.
     const fitNear = found ? [] : typedNear.filter((h) => h.orderableNow);

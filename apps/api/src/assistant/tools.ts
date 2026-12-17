@@ -3,7 +3,7 @@ import type { AssistantDeliveryFacts } from '@mechdost/db/repo';
 import type { AssistantCard, AssistantTool } from '@mechdost/shared/assistant';
 import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { partNumberCandidates, personalIdTokens } from './part-numbers';
-import { forVehicleType } from './vehicle-type';
+import { forTwoWheelerClass, forVehicleType, type TwoWheelerClass } from './vehicle-type';
 import { hitBrandSlug, namedBrands } from './search-words';
 
 /**
@@ -202,6 +202,8 @@ export interface AssistantData {
     pincode: string | null;
     /** The vehicle type the part is for (2W, 3W, 4W): applied inside the catalogue query, before its page limit. */
     vehicleType?: '2W' | '3W' | '4W' | null;
+    /** Motorcycle or scooter: engine oils of the other class are dropped before the 5-row page, the right class first. */
+    twoWheelerClass?: TwoWheelerClass | null;
   }): Promise<ProductHit[]>;
   findWorkshops(q: { pincode: string; service: string | null; locale: 'en' | 'hi' }): Promise<WorkshopHit[]>;
   myOrders(userId: string): Promise<OrderHit[]>;
@@ -245,6 +247,8 @@ export interface ToolContext {
   pincode: string | null;
   /** The vehicle type (2W, 3W, 4W) the customer's words or the thread name; products for other types are never shown. */
   vehicleType?: string | null;
+  /** Motorcycle or scooter, for engine oils (null = unknown: both are shown). */
+  twoWheelerClass?: TwoWheelerClass | null;
   /** Whether the customer's PIN is not served by any shop or courier (read only when it matters: all products unorderable). */
   pinNotServed?: () => Promise<boolean>;
   /** Locale-prefixed site path (`/hi/...` on Hindi pages). */
@@ -336,6 +340,7 @@ export async function runTool(
               locale: ctx.locale,
               pincode: ctx.pincode,
               vehicleType: asVehicleType(ctx.vehicleType),
+              twoWheelerClass: ctx.twoWheelerClass ?? null,
             });
       // A brand the person named: only its products (founder 2026-12-08: a BPCL tractor oil was offered for "hp
       // lubricants"). None of it → no cards and a note the prompt answers with "not in stock" + the category button.
@@ -345,7 +350,10 @@ export async function runTool(
           ? found.filter((h) => brands.includes(hitBrandSlug(h) ?? ''))
           : found;
       // The vehicle is known: only products for its type (a part number the customer wrote is shown as it is).
-      const hits = exact.length === 0 ? forVehicleType(byBrand, ctx.vehicleType) : byBrand;
+      const hits =
+        exact.length === 0
+          ? forTwoWheelerClass(forVehicleType(byBrand, ctx.vehicleType), ctx.twoWheelerClass)
+          : byBrand;
       // Nothing orderable because the PIN is not served: the reason is the PIN, never stock (live 2026-12-17: "none is available to
       // order right now" and a hand-off for a PIN we do not deliver to yet).
       const blocked =

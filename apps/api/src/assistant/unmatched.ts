@@ -1,4 +1,4 @@
-import { forVehicleType } from './vehicle-type';
+import { forTwoWheelerClass, forVehicleType, type TwoWheelerClass } from './vehicle-type';
 import type { ReplyStyle } from '@mechdost/shared/assistant';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
@@ -61,6 +61,7 @@ export async function nearMatches(
   guess: PartGuess | null,
   categoryHint: PartGuess['category'] | null = null,
   vehicleType: string | null = null,
+  twoWheelerClass: TwoWheelerClass | null = null,
 ): Promise<ProductHit[]> {
   const seen = new Set<string>();
   const out: ProductHit[] = [];
@@ -72,6 +73,7 @@ export async function nearMatches(
         locale: ctx.locale,
         pincode: ctx.pincode,
         vehicleType: asVehicleType(vehicleType),
+        twoWheelerClass,
       })
       .catch((): ProductHit[] => []);
     // A brand the customer named: only its products ever count as close (founder 2026-12-08).
@@ -81,7 +83,7 @@ export async function nearMatches(
     // The part the customer named: another part of the brand (a battery for brake pads) is never close.
     const candidates = filterByParts(byBrand, named, { keepUnnamed: false });
     // The vehicle's own type only (a scooter gets two-wheeler batteries, never a car, tractor or generator one).
-    const ordered = forVehicleType(candidates, vehicleType);
+    const ordered = forTwoWheelerClass(forVehicleType(candidates, vehicleType), twoWheelerClass);
     for (const h of ordered) {
       if (seen.has(h.slug)) continue;
       seen.add(h.slug);

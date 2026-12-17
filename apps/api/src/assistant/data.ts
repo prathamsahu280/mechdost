@@ -19,6 +19,7 @@ import { TtlCache } from '../ttl-cache';
 import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { formatPack } from './pack';
 import { filterByParts, namedParts } from './part-match';
+import { forTwoWheelerClass } from './vehicle-type';
 import { normaliseSpoken } from './part-kind';
 import { namedBrands, searchSteps } from './search-words';
 import type { AssistantData, PolicyTopic, ProductHit } from './tools';
@@ -105,7 +106,7 @@ function createRawAssistantData(db: Tx, cityCode: string): AssistantData {
   const vehicles = new TtlCache<VehicleIndexItem[]>(10 * 60_000, 1);
   return {
     vehicleIndex: () => vehicles.getOrLoad('all', async () => (await listVehicleIndex(db)).items),
-    async searchProducts({ query, vehicle, locale, pincode, vehicleType }) {
+    async searchProducts({ query, vehicle, locale, pincode, vehicleType, twoWheelerClass }) {
       // A chat sentence first as asked, then its product words, then brand + category (founder 2026-12-08: the
       // whole sentence matched nothing). At most 3 queries of 5 rows; the first step with a match wins. When the
       // person named a brand, only that brand's products count as a match (never another brand as a "close match").
@@ -120,13 +121,15 @@ function createRawAssistantData(db: Tx, cityCode: string): AssistantData {
             category: step.category,
             // The type is part of the query (GIN index `products_vehicle_types_idx`), so it applies before the 5-row page.
             ...(type ? { vehicleType: type } : {}),
-            limit: 5,
+            // A class to judge by: a wider page, so the other class's oils cannot fill it before the right ones are seen.
+            limit: twoWheelerClass ? 20 : 5,
             locale,
           });
           const items =
             brands.length > 0 ? page.items.filter((p) => brands.includes(p.brand.slug)) : page.items;
-          if (items.length === 0) continue;
-          return items.map(toHit);
+          const hits = forTwoWheelerClass(items.map(toHit), twoWheelerClass).slice(0, 5);
+          if (hits.length === 0) continue;
+          return hits;
         }
         return [];
       };

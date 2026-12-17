@@ -19,6 +19,8 @@ export interface ThreadFacts {
   brand: string | null;
   /** The type of the catalogue model named (2W, 3W, 4W), else "2W" when the customer said bike or scooter; null = unknown. */
   vehicleType?: '2W' | '3W' | '4W' | null;
+  /** Of a two-wheeler: a motorcycle or a scooter (the catalogue body, or the words); null = unknown. */
+  twoWheelerClass?: 'motorcycle' | 'scooter' | null;
   pin: string | null;
   /** A part code or a catalogue product word the customer named ("6309", "brake"). */
   part: string | null;
@@ -190,7 +192,10 @@ const ENGINES: readonly [NonNullable<ThreadFacts['engine']>, RegExp][] = [
   ['petrol', /\bpetrol\b|पेट्रोल/iu],
   ['diesel', /\bdiesel\b|डीज़?ल/iu],
   ['cng', /\bcng\b|सीएनजी/iu],
-  ['bike', /\b(?:bike|scooter|scooty|motorcycle|2w|two[- ]wheeler)\b|बाइक|स्कूटर|स्कूटी/iu],
+  [
+    'bike',
+    /\b(?:bike|scooter|scooty|motorcycle|2w|two[- ]wheeler)\b|बाइक|स्कूटर|स्कूटी|\b[24]t\b|\bjaso\b|\b(?:3000|3100|5100|7100|300v)\b|\bracer\b/iu,
+  ],
 ];
 
 /** What a message says about the machine the part is for: a type, `other` (a machine we cannot type), or null (none named). */
@@ -454,6 +459,43 @@ export function latestVehicleType(
   return null;
 }
 
+const BODIES = new WeakMap<readonly VehicleIndexItem[], Map<string, string>>();
+const SCOOTER_WORDS = /\b(?:scooters?|scooty|scootie)\b|स्कूटर|स्कूटी/iu;
+const MOTORCYCLE_WORDS = /\b(?:bikes?|motorcycles?|motorbikes?|bullet|classic)\b|बाइक|मोटरसाइकिल|बुलेट/iu;
+
+/**
+ * Motorcycle or scooter: from the LATEST message that names a machine. A catalogue model gives its body; otherwise the words
+ * (scooter, scooty / bike, motorcycle, bullet, Classic). A machine that is not a two-wheeler, or only "two wheeler": unknown.
+ */
+export function latestTwoWheelerClass(
+  texts: readonly string[],
+  items: readonly VehicleIndexItem[],
+): 'motorcycle' | 'scooter' | null {
+  for (let i = texts.length - 1; i >= 0; i -= 1) {
+    const text = (texts[i] ?? '').slice(0, MAX_CHARS);
+    const kind = vehicleKindOf(text, items);
+    if (kind === null) continue;
+    const byWords = kind === 'other' && !KIND_OTHER.test(text) && findVehicle(items, text) === null;
+    if (kind !== '2W' && !byWords) return null;
+    const label = findVehicle(items, text);
+    if (label !== null) {
+      let map = BODIES.get(items);
+      if (!map) {
+        map = new Map();
+        for (const it of items)
+          if (!map.has(`${it.make} ${it.name}`)) map.set(`${it.make} ${it.name}`, it.body);
+        BODIES.set(items, map);
+      }
+      const body = map.get(label);
+      return body === 'scooter' ? 'scooter' : body === 'motorcycle' ? 'motorcycle' : null;
+    }
+    const scooter = SCOOTER_WORDS.test(text);
+    const motorcycle = MOTORCYCLE_WORDS.test(text);
+    return scooter === motorcycle ? null : scooter ? 'scooter' : 'motorcycle';
+  }
+  return null;
+}
+
 export function threadFacts(allTexts: readonly string[], items: readonly VehicleIndexItem[]): ThreadFacts {
   const userTexts = allTexts.slice(-MAX_TEXTS).map((t) => t.slice(0, MAX_CHARS));
   const all = userTexts.join('\n');
@@ -464,6 +506,7 @@ export function threadFacts(allTexts: readonly string[], items: readonly Vehicle
   return {
     vehicle,
     vehicleType: latestVehicleType(userTexts, items),
+    twoWheelerClass: latestTwoWheelerClass(userTexts, items),
     position: POSITIONS.find(([, re]) => re.test(all))?.[0] ?? null,
     engine: ENGINES.find(([, re]) => re.test(all))?.[0] ?? null,
     brand: namedBrands(spoken)[0] ?? null,

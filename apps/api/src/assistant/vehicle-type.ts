@@ -14,3 +14,48 @@ export function forVehicleType<T extends { fitsVehicleTypes: readonly string[] }
   if (hits.every((h) => h.fitsVehicleTypes.length === 0)) return [...hits];
   return hits.filter((h) => h.fitsVehicleTypes.includes(vehicleType));
 }
+
+export type TwoWheelerClass = 'motorcycle' | 'scooter';
+
+const SCOOTER_OIL = /scooter|scooty|jaso\s*mb\b|gearless|स्कूटर|स्कूटी/iu;
+const MOTORCYCLE_OIL =
+  /motor\s*-?cycle|\bbikes?\b|jaso\s*ma[12]?\b|wet[- ]clutch|\bracer\b|geared|मोटरसाइकिल|बाइक/iu;
+const OILISH = /\boil|lubric|\b4t\b|\b2t\b|\b\d{1,2}w-?\d{2}\b|तेल|ऑयल|लुब्रिकेंट/iu;
+
+/**
+ * Which kind of two-wheeler an ENGINE OIL is made for, read from its name, summary and category (Motul "Scooter oil" / "Motorcycle
+ * oil", Gulf Pride Scooter, JASO MB = scooter, JASO MA / MA2 and wet clutch = motorcycle). Null: not an oil, not marked, or marked both.
+ */
+export function oilClassOf(h: {
+  name: string;
+  spec: string | null;
+  category: string;
+}): TwoWheelerClass | null {
+  const text = `${h.name} ${h.spec ?? ''} ${h.category}`;
+  if (!OILISH.test(text)) return null;
+  const scooter = SCOOTER_OIL.test(text);
+  const motorcycle = MOTORCYCLE_OIL.test(text);
+  return scooter === motorcycle ? null : scooter ? 'scooter' : 'motorcycle';
+}
+
+/**
+ * Engine oil for the customer's two-wheeler (live 2026-12-18: scooter oils were offered for a Royal Enfield Classic): oils marked for
+ * the OTHER class go, those marked for this class come first, unmarked ones after, and anything that is not an oil is left as it is.
+ * Class unknown (a plain "bike", no model): the list as it is, each product labelled by its own summary.
+ */
+export function forTwoWheelerClass<T extends { name: string; spec: string | null; category: string }>(
+  hits: readonly T[],
+  cls: TwoWheelerClass | null | undefined,
+): T[] {
+  if (!cls) return [...hits];
+  const same: T[] = [];
+  const rest: T[] = [];
+  const unmarked: T[] = [];
+  for (const h of hits) {
+    const c = oilClassOf(h);
+    if (c === cls) same.push(h);
+    else if (c === null) (OILISH.test(`${h.name} ${h.spec ?? ''} ${h.category}`) ? unmarked : rest).push(h);
+    // marked for the other class: dropped
+  }
+  return [...same, ...unmarked, ...rest];
+}
