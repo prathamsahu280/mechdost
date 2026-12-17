@@ -17,7 +17,7 @@ export function forVehicleType<T extends { fitsVehicleTypes: readonly string[] }
 
 export type TwoWheelerClass = 'motorcycle' | 'scooter';
 
-const SCOOTER_OIL = /scoot|\bmatic\b|jaso\s*mb\b|gearless|स्कूटर|स्कूटी/iu;
+const SCOOTER_OIL = /scoot|(?<!auto[- ]?)\bmatic\b|jaso\s*mb\b|gearless|स्कूटर|स्कूटी/iu;
 const MOTORCYCLE_OIL =
   /motor\s*-?cycle|\bbikes?\b|jaso\s*ma[12]?\b|wet[- ]clutch|\bracer\b|geared|मोटरसाइकिल|बाइक/iu;
 const GENERIC_SUMMARY = /\bmotor\s*-?cycle\s+oils?\b/giu;

@@ -230,3 +230,20 @@ describe('live catalogue names 2026-12-18: the NAME decides, the generic "Motorc
     expect(oilClassOf(LIVE[10]!)).toBe('motorcycle');
   });
 });
+
+describe('"matic" is a whole word: automatic and pneumatic oils are not scooter oils', () => {
+  it.each([
+    'Automatic Transmission Fluid ATF Dexron III',
+    'Auto-Matic ATF 1 L',
+    'Pneumatic Tool Oil 32',
+    'Hydromatic gear oil',
+    'ATF Automatic transmission fluid',
+  ])('%s has no class', (name) => {
+    expect(oilClassOf(hit(name, 'Transmission oil'))).toBeNull();
+    expect(forTwoWheelerClass([hit(name, 'Transmission oil')], 'motorcycle')).toHaveLength(1);
+  });
+  it('a real GP Matic is still a scooter oil', () => {
+    expect(oilClassOf(hit('Motul GP Matic 4T 10W-40', 'Scooter oil'))).toBe('scooter');
+    expect(oilClassOf(hit('Some Matic 4T 10W-30', null))).toBe('scooter');
+  });
+});
