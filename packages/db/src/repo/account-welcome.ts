@@ -1,11 +1,13 @@
 import { and, eq, gt, sql } from 'drizzle-orm';
 import {
+  MECHANIC_WELCOME,
   CUSTOMER_WELCOME_ORDER,
   WELCOME_TEMPLATE_KEYS,
   welcomeName,
   type WelcomeTemplateKey,
 } from '@mechdost/shared/account-welcome';
 import type { WhatsAppLocale } from '@mechdost/shared/whatsapp';
+import { mechanicWelcomeImage } from '@mechdost/shared/whatsapp-welcome-image';
 import { whatsAppTemplateCategory, WhatsAppStatusSetting } from '@mechdost/shared/whatsapp-meta';
 import { users } from '../schema';
 import { recordServerEvent } from './events';
@@ -123,7 +125,11 @@ export async function queueWelcomeAfterSignUp(
     if (whatsapp) {
       await recordServerEvent(tx, 'account_welcome_queued', {
         userId: input.userId,
-        props: { channel: 'whatsapp' },
+        props: {
+          channel: 'whatsapp',
+          template: event,
+          ...(event === 'account.welcome_photo' ? { image: 'key' as const } : {}),
+        },
       });
       break;
     }
@@ -187,4 +193,47 @@ export async function welcomeStillAllowed(
   if (!event) return true;
   if (row.recipientUserId === null) return false;
   return welcomeCategoryAllows(tx, row.recipientUserId, row.locale === 'hi' ? 'hi' : 'en', event);
+}
+
+/**
+ * The mechanic welcome (founder 2026-12-17): queued by `joinUstaad` in its transaction when a NEW member finishes joining (never a
+ * re-join), once ever per account (dedupe key `account.mechanic_welcome:<user>:whatsapp`). The same gates as the customer
+ * welcomes: the admin event switch (default off), Meta's approval, the live category (marketing needs the consent), and the
+ * account's own WhatsApp switch (`queueWhatsApp`). One body parameter (the first name of the account); the picture alternates
+ * between garage and parts by account id, so a retry sends the same one. Never throws into the join: a failure is swallowed in a
+ * savepoint (the join matters more than a greeting).
+ */
+export async function queueMechanicWelcome(tx: Tx, userId: string): Promise<boolean> {
+  try {
+    return await tx.transaction(async (sp) => {
+      const [u] = await sp
+        .select({
+          phone: users.phone,
+          phoneVerifiedAt: users.phoneVerifiedAt,
+          language: users.language,
+          name: users.name,
+        })
+        .from(users)
+        .where(and(eq(users.id, userId), eq(users.status, 'active')))
+        .limit(1);
+      if (!u?.phone || !u.phoneVerifiedAt) return false;
+      const locale: WhatsAppLocale = u.language === 'hi' ? 'hi' : 'en';
+      if (!(await welcomeCategoryAllows(sp, userId, locale, MECHANIC_WELCOME))) return false;
+      const image = mechanicWelcomeImage(userId);
+      const queued = await queueWhatsApp(sp, {
+        event: MECHANIC_WELCOME,
+        dedupeKey: `${MECHANIC_WELCOME}:${userId}:whatsapp`,
+        to: { userId, phone: u.phone, locale },
+        payload: { name: welcomeName(u.name, locale), image },
+      });
+      if (queued)
+        await recordServerEvent(sp, 'account_welcome_queued', {
+          userId,
+          props: { channel: 'whatsapp', template: MECHANIC_WELCOME, image },
+        });
+      return queued;
+    });
+  } catch {
+    return false;
+  }
 }

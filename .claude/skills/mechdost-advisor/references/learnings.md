@@ -1124,3 +1124,9 @@ L-RSA-MECH-2 · 2026-12-10 · tooling · drizzle-kit names the new snapshot afte
 - L-ONLYAFTER-1217 · 2026-12-17 · analytics · Record an outcome ("replied") only after the action succeeded, never before it; keep a model's caveat only after removing the claims inside it.
 - L-WARNWORDS-1217 · 2026-12-17 · assistant/safety · A safety filter must err towards keeping: keep the broad danger words and remove only KNOWN product phrases ("leak proof", "safety certified", "smoke-free") from a copy before testing. Cut sentences, never clauses. ASCII \b never matches next to Devanagari: use (?![\p{L}\p{M}]) or a prefix.
 - L-UNAVAIL-1217 · 2026-12-17 · assistant/guards · A phrase guard needs every way of saying it (aren't / aren’t, can't be ordered, sold out, we don't have, stock nahi hai, Hindi) in straight and curly apostrophes; list them as table tests.
+
+## 2026-12-17 Picture welcome templates
+
+- A new template family that is "a welcome" must be added to the ONE gate list at once (enable-all, send-time re-check, welcome counting); derive every gate from the list and add a test that fails when a catalogue key of that family is missing from it (the first cut forgot enable-all and the re-check).
+- A template with an image header has a per-send image link: keep the choice in the payload (a code, never a URL), build the link in the sender, refuse unknown codes for good, and leave every other template byte-for-byte unchanged.
+- The Meta example handle for a header image cannot be built offline: the CLI must skip such templates and say so.

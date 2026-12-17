@@ -27,3 +27,25 @@ export function mechanicWelcomeImage(userId: string): 'garage' | 'parts' {
   const last = userId.replace(/[^0-9a-f]/gi, '').slice(-1);
   return Number.parseInt(last === '' ? '0' : last, 16) % 2 === 0 ? 'garage' : 'parts';
 }
+
+/**
+ * What a picture welcome shows around its text, in one place for the Meta payload (`whatsapp-meta.ts`) and the admin preview: the
+ * footer that names the opt-out phrase and the static button label. The picture is chosen by `welcomePreviewImage` below.
+ */
+export const WELCOME_CHROME = {
+  footer: {
+    en: 'Reply "stop notifications" to turn these off',
+    hi: 'बंद करने के लिए "stop notifications" लिखें',
+  },
+  button: {
+    'account.welcome_photo': { en: 'Add my vehicle', hi: 'मेरी गाड़ी जोड़ें' },
+    'account.mechanic_welcome': { en: 'Verify my profile', hi: 'प्रोफ़ाइल सत्यापित करें' },
+  },
+} as const satisfies {
+  footer: Record<WhatsAppLocale, string>;
+  button: Record<string, Record<WhatsAppLocale, string>>;
+};
+
+/** The picture the admin preview shows for a picture welcome (the mechanic welcome alternates; the preview shows the garage one). */
+export const welcomePreviewImage = (event: string): WelcomeImageVariant =>
+  event === 'account.mechanic_welcome' ? 'garage' : 'key';

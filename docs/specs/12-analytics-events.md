@@ -721,3 +721,5 @@ Server events, codes only (no number, no text): `notification_preference_changed
 - **Price history (2026-12-15, spec 02):** client `price_history_opened { slug, sku, range: 30|90, lowestLine: boolean, chart: boolean }` (the panel was opened: the range it opened on, whether the "Lowest price in the last 30 days" line showed, whether a chart rather than the sentence only) and `price_history_range_changed { slug, sku, range: 30|90 }`. Slug, SKU and codes only; no prices, no user data.
 
 - **A message WhatsApp could not deliver (2026-12-16):** server event `whatsapp_cannot_open {unsupportedType: string | null, errorCode: number | null, outcome: replied | limited}`. Codes only: Meta's short type code and error number; never the phone number, the media id or anything the customer sent.
+
+**Picture welcomes (2026-12-17, spec 10).** `account_welcome_queued {channel: whatsapp|email, template?: account.welcome_photo|account.welcome|account.ready|account.mechanic_welcome, image?: key|garage|parts}`: which welcome was queued and, for the picture welcomes, which picture. Codes only, once per account.

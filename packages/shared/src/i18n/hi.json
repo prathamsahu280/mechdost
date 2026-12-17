@@ -2290,6 +2290,7 @@
     "stat_garage": "वाहन"
   },
   "portal": {
+    "notify_preview_image_alt": "इस संदेश के ऊपर भेजी जाने वाली तस्वीर",
     "notify_ev_account_welcome_photo": "तस्वीर वाला स्वागत संदेश (नया ग्राहक; Meta की श्रेणी के अनुसार)",
     "notify_ev_account_mechanic_welcome": "तस्वीर वाला स्वागत संदेश (नया उस्ताद अड्डा सदस्य)",
     "notify_ev_account_ready": "सादा स्वागत संदेश (नया खाता; जब पूरा स्वागत संदेश न भेजा जा सके)",

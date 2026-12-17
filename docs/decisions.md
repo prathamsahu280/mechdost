@@ -7402,3 +7402,9 @@ Products for another vehicle type are never shown (cards or model) once the vehi
 ## 2026-12-17 - A warning with a claim becomes one fixed line; an unserved PIN is the reason
 
 The model's safety caveats are kept as written or replaced by one fixed translated line (never cut by clause); an unserved PIN is reported to the model as the reason and enforced in code, so the bot never says the products are unavailable or hands off because of it. Spec 18.
+
+## 2026-12-17 - Picture welcomes on WhatsApp (founder)
+
+- **Two picture templates** (`account_welcome_photo` for new customers, `mechanic_welcome` for new Mechanic Network members) were approved by the founder and submitted to Meta as UTILITY (pending). Both are default OFF in Admin -> Notifications. The customer welcome order is picture, then the fuller `account.welcome`, then the plain `account.ready`; at most one per account under one dedupe key. The mechanic welcome is queued once when a new member joins (never a re-join), only with WhatsApp updates on, and alternates the garage and parts pictures by account id.
+- **All welcomes share one gate list** (`WELCOME_TEMPLATE_KEYS`): never switched on by "enable all", counted by the send-time re-check, marketing (or unknown category) needs the marketing consent.
+- **Pictures** are served from the site (`/wa/welcome/...`, PNG) and sent by link at send time; the template CLI does not submit image templates (the lead uploads the example picture by hand).

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { WELCOME_CHROME } from './whatsapp-welcome-image';
 import en from './notify-templates/en.json';
 import hi from './notify-templates/hi.json';
 import {
@@ -125,23 +126,17 @@ export const META_TEMPLATE_COPY: Record<
 > = {
   // Picture welcomes (founder 2026-12-17): image header, bold greeting, footer with the opt-out phrase, a static button with UTM marks.
   'account.welcome_photo': {
-    footer: {
-      en: 'Reply "stop notifications" to turn these off',
-      hi: 'बंद करने के लिए "stop notifications" लिखें',
-    },
+    footer: WELCOME_CHROME.footer,
     button: {
-      label: { en: 'Add my vehicle', hi: 'मेरी गाड़ी जोड़ें' },
+      label: WELCOME_CHROME.button['account.welcome_photo'],
       path: '/garage?utm_source=whatsapp&utm_medium=notification&utm_campaign=welcome',
       pathHi: '/hi/garage?utm_source=whatsapp&utm_medium=notification&utm_campaign=welcome',
     },
   },
   'account.mechanic_welcome': {
-    footer: {
-      en: 'Reply "stop notifications" to turn these off',
-      hi: 'बंद करने के लिए "stop notifications" लिखें',
-    },
+    footer: WELCOME_CHROME.footer,
     button: {
-      label: { en: 'Verify my profile', hi: 'प्रोफ़ाइल सत्यापित करें' },
+      label: WELCOME_CHROME.button['account.mechanic_welcome'],
       path: '/ustaad/me/verify?utm_source=whatsapp&utm_medium=notification&utm_campaign=mechanic_welcome',
       pathHi:
         '/hi/ustaad/me/verify?utm_source=whatsapp&utm_medium=notification&utm_campaign=mechanic_welcome',

@@ -529,7 +529,13 @@ export interface ServerEventProps
     source: 'account' | 'whatsapp' | 'signup';
   };
   /** The welcome message was queued for a new account (spec 10): which channel; once per account. */
-  account_welcome_queued: { channel: 'whatsapp' | 'email' };
+  account_welcome_queued: {
+    channel: 'whatsapp' | 'email';
+    /** Which welcome (2026-12-17): the picture welcome, the fuller one, the plain one or the mechanic welcome; absent on the email. */
+    template?: 'account.welcome_photo' | 'account.welcome' | 'account.ready' | 'account.mechanic_welcome';
+    /** The picture the picture welcomes carried: key (customers), garage or parts (mechanics). */
+    image?: 'key' | 'garage' | 'parts';
+  };
   coins_adjusted: { customerId: string; delta: number; reasonCode: string };
   /** Coupons (spec 03, 2026-11-15): ids, codes (enum) and paise only; the code a customer typed is never recorded. */
   coupon_redeemed: {

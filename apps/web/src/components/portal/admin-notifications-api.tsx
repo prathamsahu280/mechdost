@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useId, useState, type SyntheticEvent } from 'react';
 import {
@@ -11,6 +12,7 @@ import {
   type WhatsAppUsageDto,
 } from '@mechdost/shared/admin-config-api';
 import { WHATSAPP_TEMPLATES, type WhatsAppTemplateKey } from '@mechdost/shared/whatsapp';
+import { WELCOME_CHROME, welcomePreviewImage } from '@mechdost/shared/whatsapp-welcome-image';
 import {
   BUDGET_LIMITS,
   DEFAULT_BUDGET_PAISE,
@@ -327,6 +329,23 @@ function EventCard({
                 <p lang={lang} className="mt-1 whitespace-pre-line">
                   {preview(draft[lang], samplesFor(template.params, lang))}
                 </p>
+                {/* Picture welcomes (2026-12-17): the picture, the opt-out footer and the button, as the reader sees them. */}
+                {'header' in template && event in WELCOME_CHROME.button ? (
+                  <div className="mt-2 space-y-1" lang={lang}>
+                    <Image
+                      src={`/wa/welcome/${welcomePreviewImage(event)}-${lang}.png`}
+                      alt={t('notify_preview_image_alt')}
+                      width={1200}
+                      height={628}
+                      sizes="(min-width: 1024px) 320px, 80vw"
+                      className="h-auto w-full max-w-xs rounded-lg"
+                    />
+                    <p className="text-xs text-muted">{WELCOME_CHROME.footer[lang]}</p>
+                    <p className="text-xs font-bold text-ink">
+                      {WELCOME_CHROME.button[event as keyof typeof WELCOME_CHROME.button][lang]}
+                    </p>
+                  </div>
+                ) : null}
               </div>
             </div>
           );

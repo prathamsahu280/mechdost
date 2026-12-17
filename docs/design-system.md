@@ -664,3 +664,7 @@ The shared Undo message (`undo-toast.tsx`: notifications, wishlist) is centred, 
 **24 px from the bottom from `nav` (1024 px)**, where the tab bars go; it never covers the help button (right) at those widths. A class must never
 touch `${` in a template (Tailwind does not see it as a word and never generates it: `lg:bottom-6${...}` was lost on the live site); put a space
 before the `${`. Guard: `test/tailwind-class-before-expression.test.ts`; position: `e2e/wishlist-heart-api.spec.ts` ("the Undo message sits at the bottom", 390, 1024, 1277x632, 1440).
+
+## WhatsApp welcome pictures (2026-12-17, founder approved)
+
+Six 1200 x 628 PNG pictures (`apps/web/public/wa/welcome/`): `key` (customers), `garage` and `parts` (mechanics), each in English and Hindi. They are message art, not site UI, so they follow the brand tokens but are not read from `tokens.css`: navy `#101f34` / `#0b1727` (background), `#1b2535` and `#2b3545` (cards), `#f4f6f9` and `#ffffff` (text), accent orange `#f0834a`, warm yellow `#ffb02e` and cream `#fff0c9` (highlights). Type: Manrope 800 (Latin) and Noto Sans Devanagari 800 (Hindi), baked into the picture. The picture and the template text never carry the same words twice: the picture is a mood and a headline, the message says what happens. New pictures need the same size, PNG or JPEG (Meta takes nothing else) and a decisions entry.

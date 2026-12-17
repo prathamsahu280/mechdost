@@ -790,3 +790,8 @@ T-OPS-LOCALHOST · 2026-12-03 · ops alerts / email · The test alert email (`pn
 - T-CLOCK-1217 · 2026-12-17 · tests/dates · A test that writes rows at the real time of the run and then reads them with a range ending on a fixed day (2026-12-31) fails once the real day passes it, and a test that hard-codes today's date collides with rows written by its own setup (price history on 2026-12-17) · fixed days far in the future, or ranges computed from the clock · `coupon-offers`, `delivery-contract`, `price-history-recorder`.
 - T-WARNWORDS-1217 · 2026-12-17 · assistant/safety · A keyword filter over model text treated product copy ("leak proof", "safety certified") as a safety warning · bare words matched · table tests of product sentences that must give nothing, next to the warnings that must stay.
 - T-UNAVAIL-1217 · 2026-12-17 · assistant/guards · The unavailable-claim guard missed contractions and curly apostrophes · one pattern per phrasing · a table test with every phrasing in en, hi and Hinglish.
+
+## 2026-12-17 Picture welcomes
+
+- Test the payload at the wire: the header component carries the https link for the reader's language, no other template gains a header, a bad image code is a permanent refusal.
+- Deterministic choices (garage or parts) from an id: test that both appear across ids and the same id always gives the same one.

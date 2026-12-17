@@ -6,6 +6,7 @@
  * reserved, counters kept); a rejoin reuses it (plan review focus 3). The phone number is never part of a member view
  * (SR-34).
  */
+import { queueMechanicWelcome } from '../account-welcome';
 import { randomInt } from 'node:crypto';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import {
@@ -317,6 +318,8 @@ export async function joinUstaad(
     }
     if (invite) await markUstaadInviteJoined(tx, invite, member.id);
     await grantMechanic(tx, actor.userId);
+    // The mechanic welcome on WhatsApp: once ever, for a NEW member only (never a re-join); gated and swallowed inside.
+    if (!existing) await queueMechanicWelcome(tx, actor.userId);
     await recordUstaadEvent(
       tx,
       {
