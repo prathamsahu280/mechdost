@@ -3,7 +3,7 @@
  * full load, so every in-memory cache and every component's state is gone. Guest to sign-in, the same person again,
  * token refresh and tab focus never reload; sign-in and sign-up never lose their place; no loops.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -387,35 +387,111 @@ describe('a visible tab waits while the person is paying or typing', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('a payment in flight waits; when it ends unpaid the reload runs, once', async () => {
+  const pay = (ok: boolean) => ({ ok });
+
+  it('a payment in flight waits; when it ends unpaid the reload runs at once, once', async () => {
     const o = await owner();
     o.bindSocialOwner('a');
-    o.payInFlight(true);
+    let end: (r: { ok: boolean }) => void = () => undefined;
+    const run = o.inPayment(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          end = resolve;
+        }),
+      (r) => r.ok,
+    );
     o.bindSocialOwner('b');
     await settle();
     fire('visibilitychange');
     fire('focusout');
     await settle();
     expect(reload).not.toHaveBeenCalled();
-    o.payInFlight(false, true);
-    o.payInFlight(false, true);
+    end(pay(false));
+    await run;
     await settle();
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('after a successful payment the move to the order page does it (the end alone does not)', async () => {
+  it('a counter, not a flag: two payments overlapping release it only when both are over', async () => {
     const o = await owner();
     o.bindSocialOwner('a');
-    o.payInFlight(true);
+    const ends: ((r: { ok: boolean }) => void)[] = [];
+    const start = () =>
+      o.inPayment(
+        () =>
+          new Promise<{ ok: boolean }>((resolve) => {
+            ends.push(resolve);
+          }),
+        (r) => r.ok,
+      );
+    const first = start();
+    const second = start();
     o.bindSocialOwner('b');
     await settle();
-    o.payInFlight(false, false);
+    ends[0]?.(pay(false));
+    await first;
     await settle();
     expect(reload).not.toHaveBeenCalled();
-    path = '/orders/MD-1';
-    o.noteRoute('/orders/MD-1');
+    ends[1]?.(pay(false));
+    await second;
     await settle();
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('after a paid order the normal move to the order page does it; staying on checkout, 3 s later the check runs anyway', async () => {
+    const o = await owner();
+    o.bindSocialOwner('a');
+    path = '/checkout';
+    const run = o.inPayment(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          setTimeout(() => {
+            resolve(pay(true));
+          }, 10);
+        }),
+      (r) => r.ok,
+    );
+    o.bindSocialOwner('b');
+    await vi.advanceTimersByTimeAsync(20);
+    await run;
+    await vi.advanceTimersByTimeAsync(2_900);
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a payment that throws counts as ended unpaid and never leaves the counter stuck', async () => {
+    const o = await owner();
+    o.bindSocialOwner('a');
+    const run = o.inPayment(
+      () => Promise.reject(new Error('network')),
+      (r: { ok: boolean }) => r.ok,
+    );
+    o.bindSocialOwner('b');
+    await expect(run).rejects.toThrow('network');
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('every place that opens Razorpay runs inside inPayment (no open outside the helper)', () => {
+    const dir = join(__dirname, '..', 'src');
+    const files: string[] = [];
+    const walk = (d: string) => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        const full = join(d, e.name);
+        if (e.isDirectory()) walk(full);
+        else if (/\.(ts|tsx)$/.test(e.name)) files.push(full);
+      }
+    };
+    walk(dir);
+    const openers = files.filter((f) => readFileSync(f, 'utf8').includes('new Razorpay('));
+    expect(openers.length).toBeGreaterThanOrEqual(4);
+    for (const f of openers) {
+      expect(f.replaceAll('\\', '/'), 'Razorpay opens only in lib/payments').toContain('/lib/payments/');
+      expect(readFileSync(f, 'utf8'), `${f} must wrap the payment in inPayment`).toMatch(/inPayment\(/);
+    }
+    const submit = readFileSync(join(dir, 'components', 'commerce', 'checkout-submit.ts'), 'utf8');
+    expect(submit).toMatch(/inPayment\(/);
   });
 
   it('typing in a focused field waits; a blur with nothing more typed reloads once', async () => {

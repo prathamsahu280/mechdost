@@ -6,6 +6,7 @@
  */
 import type { QuotePay } from '@mechdost/shared/quote-api';
 import { accountPrefill, loadCheckout, razorpayPrefill, type RazorpaySuccess } from './pay-online';
+import { inPayment } from '@/lib/ustaad/social-owner';
 
 export type QuoteCheckoutResult =
   { ok: true } | { ok: false; reason: 'cancelled' | 'failed' | 'unavailable' | 'not_confirmed' | 'expired' };
@@ -17,7 +18,14 @@ export interface QuoteCheckoutInput {
   prefill: { name: string; phone: string };
 }
 
-export async function checkoutQuote(input: QuoteCheckoutInput): Promise<QuoteCheckoutResult> {
+export function checkoutQuote(input: QuoteCheckoutInput): Promise<QuoteCheckoutResult> {
+  return inPayment(
+    () => checkoutQuoteInner(input),
+    (r) => r.ok,
+  );
+}
+
+async function checkoutQuoteInner(input: QuoteCheckoutInput): Promise<QuoteCheckoutResult> {
   const Razorpay = await loadCheckout();
   if (!Razorpay) return { ok: false, reason: 'unavailable' };
   const prefill = razorpayPrefill({

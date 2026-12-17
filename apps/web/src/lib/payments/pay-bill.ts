@@ -1,5 +1,6 @@
 import { missingToken } from '@/lib/auth/token-outcome';
 import { accountPrefill, loadCheckout, type RazorpaySuccess } from './pay-online';
+import { inPayment } from '@/lib/ustaad/social-owner';
 
 /**
  * Pay a workshop service bill online with Razorpay Standard Checkout (spec 03 "Service bill payments"). Loaded only
@@ -43,7 +44,14 @@ async function billPaid(code: string, token: string): Promise<boolean> {
   return body.status === 'paid' || body.status === 'completed';
 }
 
-export async function payBill(input: { code: string; locale: string }): Promise<PayBillResult> {
+export function payBill(input: { code: string; locale: string }): Promise<PayBillResult> {
+  return inPayment(
+    () => payBillInner(input),
+    (r) => r.ok,
+  );
+}
+
+async function payBillInner(input: { code: string; locale: string }): Promise<PayBillResult> {
   if (!API) return { ok: false, reason: 'unavailable' };
   const { currentIdToken } = await import('@/lib/auth/firebase-client');
   const token = await currentIdToken(input.locale).catch(() => null);

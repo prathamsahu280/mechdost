@@ -7,7 +7,7 @@
  * The amount is never sent by the browser. Needs real sign-in (Firebase): the API knows who is paying.
  */
 import { missingToken } from '@/lib/auth/token-outcome';
-import { payInFlight } from '@/lib/ustaad/social-owner';
+import { inPayment } from '@/lib/ustaad/social-owner';
 
 const API = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 const CHECKOUT_JS = 'https://checkout.razorpay.com/v1/checkout.js';
@@ -168,17 +168,12 @@ async function orderPaid(code: string, token: string): Promise<boolean> {
 const errorCode = async (res: Response) =>
   ((await res.json().catch(() => ({}))) as { error?: { code?: string } }).error?.code ?? '';
 
-/** A payment in flight holds back the account-switch reload (`social-owner.ts`); a paid order moves to the order page. */
-export async function payOnline(input: PayOnlineInput): Promise<PayOnlineResult> {
-  payInFlight(true);
-  let paid = false;
-  try {
-    const result = await placeAndPay(input);
-    paid = result.ok;
-    return result;
-  } finally {
-    payInFlight(false, !paid);
-  }
+/** The payment holds back the account-switch reload (`inPayment`, `social-owner.ts`). */
+export function payOnline(input: PayOnlineInput): Promise<PayOnlineResult> {
+  return inPayment(
+    () => placeAndPay(input),
+    (r) => r.ok,
+  );
 }
 
 async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {

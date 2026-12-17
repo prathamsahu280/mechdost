@@ -1,5 +1,6 @@
 import { missingToken } from '@/lib/auth/token-outcome';
 import { accountPrefill, loadCheckout, type RazorpaySuccess } from './pay-online';
+import { inPayment } from '@/lib/ustaad/social-owner';
 
 /**
  * Pay the advance or the balance of a roadside request with Razorpay Standard Checkout (spec 22). Loaded only when the
@@ -41,7 +42,18 @@ async function applied(code: string, purpose: 'advance' | 'balance', token: stri
   return purpose === 'advance' ? body.status !== 'awaiting_payment' : body.status === 'completed';
 }
 
-export async function payRoadside(input: {
+export function payRoadside(input: {
+  code: string;
+  purpose: 'advance' | 'balance';
+  locale: string;
+}): Promise<PayRoadsideResult> {
+  return inPayment(
+    () => payRoadsideInner(input),
+    (r) => r.ok,
+  );
+}
+
+async function payRoadsideInner(input: {
   code: string;
   purpose: 'advance' | 'balance';
   locale: string;

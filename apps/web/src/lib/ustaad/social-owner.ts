@@ -47,20 +47,34 @@ const TYPING_MS = 30_000;
 const TYPING_CAP_MS = 120_000;
 let wanted = 0;
 let listening = false;
-let paying = false;
+let paying = 0;
 let lastInput = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-/** True from just before a payment window opens or an order is placed until it ends (`pay-online.ts`, checkout). */
-export function payInFlight(on: boolean, reload = true): void {
-  paying = on;
-  // An unpaid end runs the pending reload; after a payment the normal move to the order page does it.
-  if (!on && reload) check();
+/**
+ * Brackets one payment (opening the window, the order request, the verification). A counter, so overlapping and
+ * future callers are all covered. When it returns to 0 the pending reload is checked: at once after a dismissal or
+ * failure; after a success 3 s later, so the normal move to the order page goes first. Never skipped.
+ */
+export async function inPayment<T>(run: () => Promise<T>, succeeded: (result: T) => boolean): Promise<T> {
+  paying += 1;
+  let paid = false;
+  try {
+    const result = await run();
+    paid = succeeded(result);
+    return result;
+  } finally {
+    paying -= 1;
+    if (paying === 0) {
+      if (paid) setTimeout(check, 3000);
+      else check();
+    }
+  }
 }
 
 /** The reload happens at the first of these: nothing is paid or typed, the tab hidden, 30 s without typing, the cap. */
 function check(): void {
-  if (!wanted || paying) return;
+  if (!wanted || paying > 0) return;
   const now = Date.now();
   const typingUntil = Math.min(lastInput + TYPING_MS, wanted + TYPING_CAP_MS);
   const a = document.activeElement as { isContentEditable?: boolean; tagName?: string; type?: string } | null;
