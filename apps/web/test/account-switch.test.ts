@@ -10,7 +10,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const reload = vi.fn();
 let path = '/';
 let hidden = false;
-const visibility: (() => void)[] = [];
+const handlers: Record<string, (() => void)[]> = {};
+let active: { tagName: string; type?: string; value?: string; isContentEditable?: boolean } | null = null;
+let fields: { value: string }[] = [];
+let paymentWindow = false;
+const fire = (type: string) => {
+  for (const l of handlers[type] ?? []) l();
+};
 let stamp: string | null = null;
 
 beforeEach(() => {
@@ -21,7 +27,10 @@ beforeEach(() => {
   reload.mockClear();
   path = '/';
   hidden = false;
-  visibility.length = 0;
+  for (const k of Object.keys(handlers)) delete handlers[k];
+  active = null;
+  fields = [];
+  paymentWindow = false;
   stamp = null;
   vi.stubGlobal('window', {});
   vi.stubGlobal('location', {
@@ -34,8 +43,13 @@ beforeEach(() => {
     get hidden() {
       return hidden;
     },
-    addEventListener: (_t: string, l: () => void) => {
-      visibility.push(l);
+    get activeElement() {
+      return active;
+    },
+    querySelector: () => (paymentWindow ? {} : null),
+    querySelectorAll: () => fields,
+    addEventListener: (t: string, l: () => void) => {
+      (handlers[t] ??= []).push(l);
     },
   });
   vi.stubGlobal('sessionStorage', {
@@ -136,7 +150,7 @@ describe('which changes reload the page', () => {
     await settle();
     expect(reload).not.toHaveBeenCalled();
     hidden = false;
-    for (const l of visibility) l();
+    fire('visibilitychange');
     await settle();
     expect(reload).toHaveBeenCalledTimes(1);
   });
@@ -359,5 +373,83 @@ describe('an answer asked for by one account never reaches the next', () => {
     expect(cache.initialSocial('en', 'stories').state).toBe('loading');
     cache.rememberSocial('en', 'stories', [2], 'b');
     expect(cache.initialSocial('en', 'stories').state).toBe('ok');
+  });
+});
+
+describe('a visible tab waits while the person is paying or typing', () => {
+  const switchTo = async (route = '/') => {
+    path = route;
+    const o = await owner();
+    o.bindSocialOwner('a');
+    o.bindSocialOwner('b');
+    await settle();
+    return o;
+  };
+
+  it('on checkout: no reload until the route leaves it', async () => {
+    const o = await switchTo('/checkout');
+    expect(reload).not.toHaveBeenCalled();
+    fire('visibilitychange');
+    fire('focusout');
+    await settle();
+    expect(reload).not.toHaveBeenCalled();
+    path = '/hi/checkout';
+    o.noteRoute('/hi/checkout');
+    await settle();
+    expect(reload).not.toHaveBeenCalled();
+    path = '/account';
+    o.noteRoute('/account');
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('with a payment window open: no reload until it is closed and the route changes', async () => {
+    paymentWindow = true;
+    const o = await switchTo('/orders/MD-1');
+    expect(reload).not.toHaveBeenCalled();
+    paymentWindow = false;
+    path = '/account';
+    o.noteRoute('/account');
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('with a field focused: waits for a blur with nothing typed, then reloads once', async () => {
+    active = { tagName: 'INPUT', type: 'text', value: '' };
+    await switchTo();
+    expect(reload).not.toHaveBeenCalled();
+    active = { tagName: 'INPUT', type: 'text', value: '' }; // moved to another field: still waiting
+    fire('focusout');
+    await settle();
+    expect(reload).not.toHaveBeenCalled();
+    active = null;
+    fire('focusout');
+    fire('focusout');
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('unsent text in any field keeps it waiting, until the tab is hidden', async () => {
+    fields = [{ value: 'half a message' }];
+    await switchTo();
+    fire('focusout');
+    await settle();
+    expect(reload).not.toHaveBeenCalled();
+    hidden = true;
+    fire('visibilitychange');
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a content-editable element counts as typing', async () => {
+    active = { tagName: 'DIV', isContentEditable: true };
+    await switchTo();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('waiting uses events only: no timer is left running', async () => {
+    active = { tagName: 'TEXTAREA', value: '' };
+    await switchTo();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

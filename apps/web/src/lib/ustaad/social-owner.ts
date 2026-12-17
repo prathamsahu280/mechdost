@@ -42,10 +42,40 @@ function reloadSoon(): void {
   }, wait);
 }
 
+const PAYING = /^(\/hi)?\/checkout/;
+const TEXT_FIELDS =
+  'input:not([type=hidden],[type=checkbox],[type=radio],[type=button],[type=submit],[type=file]),textarea';
+let wanted = false;
+let listening = false;
+
+/** A field has the focus, or any text field holds unsent text. */
+function typing(): boolean {
+  const a = document.activeElement as { tagName?: string; type?: string; isContentEditable?: boolean } | null;
+  if (a && (a.isContentEditable || a.tagName === 'TEXTAREA')) return true;
+  if (a?.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|reset|image|file)$/.test(a.type ?? ''))
+    return true;
+  for (const f of document.querySelectorAll<HTMLInputElement>(TEXT_FIELDS)) if (f.value) return true;
+  return false;
+}
+
+/** The wanted reload happens at the first of these: not paying, nothing typed or focused, the tab hidden. */
+function check(): void {
+  if (!wanted) return;
+  if (PAYING.test(location.pathname) || document.querySelector('.razorpay-container')) return;
+  if (!document.hidden && typing()) return;
+  reloadSoon();
+}
+
 function leaveWhenReady(): void {
+  wanted = true;
+  if (!listening) {
+    listening = true;
+    // Events only, no polling. A blur is judged after the focus has moved on (to the next field, or nowhere).
+    document.addEventListener('visibilitychange', check);
+    document.addEventListener('focusout', () => setTimeout(check, 0));
+  }
   // Another tab signed in while this one was hidden: reload when it comes back, so typing is not thrown away.
-  if (document.hidden) document.addEventListener('visibilitychange', reloadSoon, { once: true });
-  else reloadSoon();
+  if (!document.hidden) check();
 }
 
 /**
