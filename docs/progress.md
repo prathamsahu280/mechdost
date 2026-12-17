@@ -2,6 +2,8 @@
 
 **Live last night, each checked on the live site (head ca1694bd6, no migration):** cannot-open reply and cards for the known vehicle type (fbda0e5a2), bot leftovers and spacing (5bf131b2a), near match is the part asked for (98726abe9), SKF import (dde0602f2) and 21 SKF parts with prices (VKWY 63000 held), picture welcome messages with both switches OFF (ca1694bd6).
 
+**2026-12-17 refactor (branch `refactor/account-switch-module`, not pushed):** account-switch logic moved from `lib/ustaad/social-owner.ts` to `lib/auth/account-switch.ts`; 10-minute payment cap; the four payment helpers stop when another account signs in (decisions 2026-12-17).
+
 **Next, in this order:**
 
 1. **`fix/bot-next`** (code head 95c793be1): reviewed SHIP, full suites green (db 2853, api 3476, web 4299, shared). Apply migration **0166** by hand first (safe with the live code; rollback = delete the 22 rows with `created_by is null`), push, then test live "स्प्लेंडर के लिए चेन सेट चाहिए".
@@ -11,6 +13,10 @@
 5. Every session: the Meta name "Mechdost" (still AVAILABLE_WITHOUT_REVIEW).
 
 **Waiting on the founder:** free delivery has no minimum order (a Rs 62 part ships free); VKWY 63000 fits Hero or TVS; customer picture welcome as marketing, or a plainer text; HSN 8482 / 8714 with the accountant; the photo letter to SKF; "stop notifications" from his phone; the new admin signed in; the price sheet; Shourya Enterprises and next-day delivery.
+
+## 2026-12-18 - fix/guest-walls (builder; not pushed)
+
+- Guest sign-in walls on `/quotes/new`, `/roadside`, `/garage` list what you will need (en + hi); quote wall keeps the product in the return link. Mechanic Network preview marked "Example" with neutral names. Stale review comments fixed. Decisions 2026-12-18; test `apps/web/test/guest-walls.test.ts`.
 
 ## 2026-12-17 - feat/motul-import (builder; not pushed)
 

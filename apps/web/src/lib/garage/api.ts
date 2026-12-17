@@ -6,7 +6,7 @@ import {
   type ReminderPrefsInput,
 } from '@mechdost/shared/garage';
 import { authed, type ApiResult, type Schema } from '../orders-api';
-import { onAccountChange } from '../ustaad/social-owner';
+import { onAccountChange } from '../auth/account-switch';
 import { EARLY_LEAD_DAYS, vehicleFromApi } from './from-api';
 import type { GarageDto, PaperInput, ReminderPrefsDto, ServiceLogInput } from './types';
 

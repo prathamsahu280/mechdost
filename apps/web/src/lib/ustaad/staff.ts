@@ -10,7 +10,7 @@ import { ConsoleCapsDto, type ConsoleCaps } from '@mechdost/shared/ustaad/dto/co
 import type { StaffItemTarget } from '@mechdost/shared/ustaad/dto/staff-items';
 import { useSession } from '@/demo/session';
 import { adminApi } from '@/lib/admin-api';
-import { onAccountChange } from './social-owner';
+import { onAccountChange } from '../auth/account-switch';
 
 let pending: Promise<ConsoleCaps | null> | null = null;
 

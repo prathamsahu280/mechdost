@@ -24,7 +24,8 @@ export async function ReviewsSection({
   summary: RatingSummary;
   reviews: SeedReview[];
 }) {
-  // Reviews live in the browser demo only (no review API yet): real mode shows none (BROWSER_ONLY_FEATURES).
+  // This block is the browser-demo version (seed reviews + the local store). With real data the reviews come from the
+  // API instead (`ReviewsApiSection`, `GET /v1/reviews/{targetType}/{slug}`), so this one shows nothing then.
   if (!BROWSER_ONLY_FEATURES) return null;
   const [t, locale] = await Promise.all([getTranslations('reviews'), getLocale()]);
   const rating = summary.rating.toFixed(1);

@@ -7,7 +7,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import type { CatalogueCard } from '@mechdost/shared/catalogue';
 import type { QuoteRules } from '@mechdost/shared/quote-api';
+import { GuestNeeds } from '@/components/ui/guest-needs';
 import { useSession } from '@/demo/session';
+import { loginHref } from '@/lib/record-links';
 import { useCart } from '@/demo/store';
 import { track } from '@/lib/analytics';
 import { formatPrice } from '@/lib/format';
@@ -267,8 +269,10 @@ export function QuoteRequestFormApi() {
     return (
       <div>
         <p className="text-ink">{t('api_signIn')}</p>
+        <GuestNeeds title={t('needsTitle')} items={[t('needs1'), t('needs2'), t('needs3'), t('needs4')]} />
+        {/* Back to the same page with the product the guest came from (?product= / ?from=cart), so it is prefilled. */}
         <Link
-          href={`${prefix}/login?next=${encodeURIComponent(`${prefix}/quotes/new`)}`}
+          href={loginHref(prefix, `${prefix}/quotes/new${params.size ? `?${params.toString()}` : ''}`)}
           className="press mt-4 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
         >
           {t('api_signInLink')}

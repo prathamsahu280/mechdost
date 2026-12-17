@@ -1968,7 +1968,12 @@
     "api_admin_belowCost": "Below the shop price ({price}): MechDost pays the difference.",
     "api_admin_belowTenth": "Under a tenth of the list price: check rupees and paise.",
     "api_admin_shopPrice": "Shop price {price} · {stock} in stock at this PIN",
-    "api_admin_noShop": "No shop has the full quantity · most in one shop: {stock}"
+    "api_admin_noShop": "No shop has the full quantity · most in one shop: {stock}",
+    "needsTitle": "What you will need",
+    "needs1": "The products and how many of each you need. A minimum quantity applies.",
+    "needs2": "Your name, mobile number and delivery PIN code.",
+    "needs3": "Optional: your business name, GSTIN or delivery date.",
+    "needs4": "Our team replies in a chat with a final price. You accept it with one tap."
   },
   "auth": {
     "whatsappNote": "We send order updates on WhatsApp. Reply STOP NOTIFICATIONS to stop them, or turn them off in Account any time.",
@@ -8250,7 +8255,12 @@
     "admin_tableCaption": "Roadside requests waiting for dispatch",
     "vehicleType_2W": "Two-wheeler",
     "vehicleType_3W": "Three-wheeler",
-    "vehicleType_4W": "Four-wheeler"
+    "vehicleType_4W": "Four-wheeler",
+    "needsTitle": "What happens next",
+    "needs1": "You share your location: use GPS or type your PIN code.",
+    "needs2": "You choose your vehicle type and what happened. You can skip the problem.",
+    "needs3": "You see an advance before you confirm. If we can't find a mechanic, the request is cancelled and your advance is refunded after our team approves it.",
+    "needs4": "A verified mechanic or workshop comes to you. After the work you pay only what is left after the advance."
   },
   "segments": {
     "two_wheeler": "Two-wheeler",
@@ -8310,22 +8320,22 @@
       "tipKind": "Tip",
       "verified": "Verified Ustaad",
       "bestAnswer": "Best answer",
-      "p1Name": "Dinesh Sahu",
+      "p1Name": "Mechanic A",
       "p1Role": "Two-wheeler mechanic",
       "p1Text": "Scooter starts fine cold but stalls at signals once hot. Plug and air filter are new. What next?",
-      "p1AnswerName": "Santosh Dewangan",
+      "p1AnswerName": "Mechanic B",
       "p1AnswerLevel": "Garage Malik",
-      "p1AnswerPoints": "1,240 points",
+      "p1AnswerPoints": "Level and points show here",
       "p1Answers": "12 answers",
       "p1Helpful": "48 found this helpful",
-      "p2Name": "Arif Qureshi",
+      "p2Name": "Mechanic C",
       "p2Role": "Bike service workshop",
       "p2Text": "Front brake kept grinding. New pads twice, still grinding. The real cause was",
       "before": "Before",
       "after": "After",
       "p2Likes": "86 likes",
       "p2Comments": "14 comments",
-      "p3Name": "Krishna Auto Works",
+      "p3Name": "Workshop D",
       "p3Role": "Workshop owner",
       "p3Text": "We are hiring for our service bay.",
       "p3JobTitle": "Two-wheeler mechanic needed",
@@ -8335,7 +8345,7 @@
       "p3JobExp": "2+ years experience",
       "p3JobApply": "Apply",
       "p3Applied": "9 applied",
-      "p4Name": "Manoj Nishad",
+      "p4Name": "Mechanic E",
       "p4Role": "Truck mechanic",
       "p4Text": "Tighten wheel nuts in a star pattern, never round in a circle, and check them again after 50 km.",
       "p4Tags": "#tyres #safety #tips",
@@ -8350,7 +8360,9 @@
       "lockGarage": "Join to see the garage",
       "jobNote": "Garages post jobs like this here",
       "nearTitle": "Ustaads near Telibandha",
-      "nearNote": "Names and workshops show after you join"
+      "nearNote": "Names and workshops show after you join",
+      "exampleTag": "Example",
+      "exampleNote": "This is an example of how the network looks. The people, posts and numbers here are made up."
     },
     "shell": {
       "brand": "Mechanic Network",
@@ -12680,7 +12692,7 @@
     "city": "City",
     "city_RPR": "Raipur",
     "chooseCity": "Choose your city",
-    "errCity": "Choose the city you will deliver in.",
+    "errCity": "Choose a city.",
     "vehicle": "Your vehicle",
     "consent": "MechDost may call me or message me on WhatsApp about this application.",
     "noDocsYet": "No documents now. After MechDost invites you, you sign in and upload your PAN card, driving licence and vehicle RC.",
@@ -12708,8 +12720,7 @@
     "trackLink": "Track my application",
     "signIn": "Sign in to apply. We check your mobile number with a code, then show your application reference and send it to that number.",
     "signInCta": "Sign in to apply",
-    "yourPhone": "Your mobile number (from your account)",
-    "errCity": "Choose a city."
+    "yourPhone": "Your mobile number (from your account)"
   },
   "deliveryApplication": {
     "title": "Your delivery agent application",
@@ -13769,7 +13780,10 @@
     "g_photoChosen": "Photo chosen. It shows below.",
     "g_odoBad": "Type the kilometres shown on the meter, from 0 to 9,99,999.",
     "g_photoBlocked": "A photo of this vehicle was removed by MechDost. You can add a new one later.",
-    "g_photoBusy": "Many photos are being added right now. Try again in a moment."
+    "g_photoBusy": "Many photos are being added right now. Try again in a moment.",
+    "needsTitle": "What you will need",
+    "needs1": "Your vehicle: choose the make and model. The number plate is optional.",
+    "needs2": "Optional: insurance, PUC and RC dates, to get a reminder before each one runs out."
   },
   "adminPinAreas": {
     "title": "PIN areas",

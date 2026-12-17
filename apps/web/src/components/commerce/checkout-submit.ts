@@ -20,7 +20,7 @@ import type { AppliedCoupon } from '@/lib/coupon-api';
 import type { useCartPricing } from '@/lib/use-cart-pricing';
 import type { AddressFieldKey } from '../ui/address-fields';
 import { firstTouchProps } from '@/lib/first-touch';
-import { inPayment } from '@/lib/ustaad/social-owner';
+import { inPayment } from '@/lib/auth/account-switch';
 
 export type Field = 'name' | 'phone' | AddressFieldKey | 'gstin' | 'businessName' | 'consent';
 
@@ -158,7 +158,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
     attemptKey.current ??= crypto.randomUUID().replace(/-/g, '');
     const orderKey = attemptKey.current;
     const { placeCodOrder } = await import('@/lib/orders-api');
-    // The order request holds back the account-switch reload (`inPayment`, `social-owner.ts`).
+    // The order request holds back the account-switch reload (`inPayment`, `account-switch.ts`).
     const res = await inPayment(
       () =>
         placeCodOrder(

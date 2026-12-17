@@ -595,3 +595,5 @@ Decision 2026-12-09; tests `apps/api/test/vehicle-photos.test.ts` (security revi
 ## WhatsApp updates at sign-up (2026-12-15, spec 10)
 
 The sign-up phone step carries one static line (`auth.whatsappNote`, en + hi): order updates come on WhatsApp; reply "STOP NOTIFICATIONS" ("नोटिफिकेशन बंद करो") or turn them off in Account at any time. No extra tick box. When the account gets its verified number (`provision`, or `ensureUser` when an existing account gets or changes its number), an earlier "STOP NOTIFICATIONS" from that number is applied: the account starts with WhatsApp updates off (linking can only turn them off). The welcome message is queued when the profile step saves the first name (spec 10); abandoning after the code gets nothing.
+
+Signed-out walls (2026-12-18): `/quotes/new`, `/roadside` and `/garage` show a short "what you will need" list above the single sign-in button (`GuestNeeds`; decisions 2026-12-18).
