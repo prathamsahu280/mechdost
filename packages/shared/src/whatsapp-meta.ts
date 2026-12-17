@@ -45,6 +45,16 @@ export interface MetaQuickReplyButton {
   type: 'QUICK_REPLY';
   text: string;
 }
+/** An image header. The picture itself goes at send time; the example handle comes from Meta's upload (the lead's submission). */
+export interface MetaHeaderComponent {
+  type: 'HEADER';
+  format: 'IMAGE';
+  example?: { header_handle: string[] };
+}
+export interface MetaFooterComponent {
+  type: 'FOOTER';
+  text: string;
+}
 export interface MetaButtonsComponent {
   type: 'BUTTONS';
   /** Quick replies come first, then the link (Meta groups button types). */
@@ -54,7 +64,7 @@ export interface MetaTemplatePayload {
   name: string;
   language: WhatsAppLocale;
   category: MetaCategory;
-  components: (MetaBodyComponent | MetaButtonsComponent)[];
+  components: (MetaHeaderComponent | MetaBodyComponent | MetaFooterComponent | MetaButtonsComponent)[];
 }
 
 export interface BuiltMetaTemplate {
@@ -104,10 +114,39 @@ interface ButtonCopy {
   reply?: Record<WhatsAppLocale, string>;
   /** Path after the origin; ends in `{{1}}` for a dynamic button, has none for a static one (Mechanic Network). */
   path: string;
+  /** The Hindi template's own path when it differs (the picture welcomes send Hindi readers to `/hi/...`). */
+  pathHi?: string;
 }
 
 /** Button per catalogue entry with a `urlParam` (labels ≤ 25 characters). Partner templates have none. */
-export const META_TEMPLATE_COPY: Record<WhatsAppTemplateKey, { button?: ButtonCopy }> = {
+export const META_TEMPLATE_COPY: Record<
+  WhatsAppTemplateKey,
+  { button?: ButtonCopy; footer?: Record<WhatsAppLocale, string> }
+> = {
+  // Picture welcomes (founder 2026-12-17): image header, bold greeting, footer with the opt-out phrase, a static button with UTM marks.
+  'account.welcome_photo': {
+    footer: {
+      en: 'Reply "stop notifications" to turn these off',
+      hi: 'बंद करने के लिए "stop notifications" लिखें',
+    },
+    button: {
+      label: { en: 'Add my vehicle', hi: 'मेरी गाड़ी जोड़ें' },
+      path: '/garage?utm_source=whatsapp&utm_medium=notification&utm_campaign=welcome',
+      pathHi: '/hi/garage?utm_source=whatsapp&utm_medium=notification&utm_campaign=welcome',
+    },
+  },
+  'account.mechanic_welcome': {
+    footer: {
+      en: 'Reply "stop notifications" to turn these off',
+      hi: 'बंद करने के लिए "stop notifications" लिखें',
+    },
+    button: {
+      label: { en: 'Verify my profile', hi: 'प्रोफ़ाइल सत्यापित करें' },
+      path: '/ustaad/me/verify?utm_source=whatsapp&utm_medium=notification&utm_campaign=mechanic_welcome',
+      pathHi:
+        '/hi/ustaad/me/verify?utm_source=whatsapp&utm_medium=notification&utm_campaign=mechanic_welcome',
+    },
+  },
   'order.confirmed': {
     button: { label: { en: 'Track order', hi: 'ऑर्डर ट्रैक करें' }, path: '/orders/{{1}}' },
   },
@@ -290,9 +329,12 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
       category: keyof typeof META_CATEGORY;
       params: readonly string[];
       urlParam?: string;
+      header?: 'image';
     } = WHATSAPP_TEMPLATES[key];
     for (const language of ['en', 'hi'] as const) {
       const components: MetaTemplatePayload['components'] = [
+        // An image header goes first. Its example handle is Meta's own upload (made when the lead submits it), so it is not built here.
+        ...(def.header === 'image' ? [{ type: 'HEADER' as const, format: 'IMAGE' as const }] : []),
         {
           type: 'BODY',
           text: whatsAppBodyText(key, language),
@@ -301,8 +343,11 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
             : {}),
         },
       ];
+      const footer = META_TEMPLATE_COPY[key].footer;
+      if (footer) components.push({ type: 'FOOTER', text: footer[language] });
       const button = META_TEMPLATE_COPY[key].button;
-      if (button && (def.urlParam || !button.path.includes('{{1}}'))) {
+      const buttonPath = button ? (language === 'hi' ? (button.pathHi ?? button.path) : button.path) : '';
+      if (button && (def.urlParam || !buttonPath.includes('{{1}}'))) {
         const sample = SAMPLE[def.urlParam ?? ''] ?? 'sample';
         components.push({
           type: 'BUTTONS',
@@ -311,9 +356,9 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
             {
               type: 'URL',
               text: button.label[language],
-              url: `${WHATSAPP_BUTTON_ORIGIN}${button.path}`,
+              url: `${WHATSAPP_BUTTON_ORIGIN}${buttonPath}`,
               ...(def.urlParam
-                ? { example: [`${WHATSAPP_BUTTON_ORIGIN}${button.path.replace('{{1}}', sample)}`] }
+                ? { example: [`${WHATSAPP_BUTTON_ORIGIN}${buttonPath.replace('{{1}}', sample)}`] }
                 : {}),
             },
           ],

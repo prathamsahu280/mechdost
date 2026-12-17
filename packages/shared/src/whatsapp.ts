@@ -27,6 +27,11 @@ export interface WhatsAppTemplate {
    */
   audience: 'customer' | 'partner' | 'staff' | 'staff_alert';
   /**
+   * An image header (2026-12-17): the picture goes by https link at send time (`whatsapp-welcome-image.ts`); the queue writes which
+   * picture into the payload (`image`). Every template without it is sent exactly as before.
+   */
+  header?: 'image';
+  /**
    * Two buttons: a quick reply that carries a signed one-time action token (the person approves or routes from WhatsApp,
    * `docs/decisions.md` 2026-12-10) and a View link (the `urlParam` suffix). Only these templates are sent with a token.
    */
@@ -409,6 +414,26 @@ export const WHATSAPP_TEMPLATES = {
     category: 'utility',
     params: ['name'],
     audience: 'customer',
+  },
+  /**
+   * The picture welcome for a new customer (founder 2026-12-17, submitted to Meta as UTILITY, pending): the key picture, a short
+   * list of what they will get on this chat, a footer that names the opt-out phrase and a static "Add my vehicle" button. First
+   * choice of the three customer welcomes; at most one welcome goes out under one dedupe key (`account-welcome.ts`).
+   */
+  'account.welcome_photo': {
+    name: 'account_welcome_photo',
+    category: 'utility',
+    params: ['name'],
+    audience: 'customer',
+    header: 'image',
+  },
+  /** The picture welcome for a new Mechanic Network member (same submission): a garage or parts picture, "Verify my profile". */
+  'account.mechanic_welcome': {
+    name: 'mechanic_welcome',
+    category: 'utility',
+    params: ['name'],
+    audience: 'customer',
+    header: 'image',
   },
 } as const satisfies Record<string, WhatsAppTemplate>;
 

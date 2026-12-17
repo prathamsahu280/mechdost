@@ -2290,6 +2290,8 @@
     "stat_garage": "Vehicles"
   },
   "portal": {
+    "notify_ev_account_welcome_photo": "Picture welcome (new customer; marketing or utility as Meta rules)",
+    "notify_ev_account_mechanic_welcome": "Picture welcome (new Mechanic Network member)",
     "notify_ev_account_ready": "Plain welcome (new account; utility; used when the fuller welcome cannot be sent)",
     "notify_ev_account_welcome": "Welcome message (new account; a marketing message: only people who agreed to offers)",
     "api_set_notifications_welcome_email": "Welcome email to new accounts",

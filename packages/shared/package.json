@@ -98,6 +98,7 @@
     "./whatsapp-autoreply": "./src/whatsapp-autoreply.ts",
     "./whatsapp-optout": "./src/whatsapp-optout.ts",
     "./account-welcome": "./src/account-welcome.ts",
+    "./whatsapp-welcome-image": "./src/whatsapp-welcome-image.ts",
     "./whatsapp-loss": "./src/whatsapp-loss.ts",
     "./utm": "./src/utm.ts",
     "./assistant-sales": "./src/assistant-sales.ts",

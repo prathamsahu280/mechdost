@@ -9,7 +9,9 @@
   },
   "account": {
     "welcome": "Hi {{1}}, your MechDost account is ready. You can now order parts, book a workshop and track everything in one place. Need a part? Reply here with its name, number or a photo.",
-    "ready": "Hi {{1}}, your MechDost account is ready. You will get your order and booking updates here."
+    "ready": "Hi {{1}}, your MechDost account is ready. You will get your order and booking updates here.",
+    "welcome_photo": "*Hi {{1}}, welcome to MechDost*\n\nYour account is ready. On this chat you will get:\n\n📦 Every step of your orders\n🔧 Workshop times, estimates and bills\n💬 Answers when you message us\n\nOne thing is left: park your vehicle in your garage, so we can check which parts fit it.",
+    "mechanic_welcome": "*Hi {{1}}, welcome to the MechDost mechanic network*\n\nYour mechanic account is ready. On this chat you will get:\n\n💬 Replies to your questions from other mechanics\n🪪 Updates on your verification\n📦 Every step of your parts orders\n\nOne thing is left: verify your profile, so other mechanics know it's really you."
   },
   "accountWords": {
     "welcomeName": "there",

@@ -265,6 +265,13 @@ export async function runWaTemplates(
       say(`Nothing edited: not in the catalogue: ${unknown.join(', ') || '(none given)'}`);
       return 1;
     }
+    const withImage = labels.filter((l) =>
+      byLabel.get(l)?.payload.components.some((c) => c.type === 'HEADER'),
+    );
+    if (withImage.length > 0) {
+      say(`Nothing edited: image-header templates are edited by hand on Meta: ${withImage.join(', ')}`);
+      return 1;
+    }
     const own = labels.flatMap((l) => problems.filter((p) => p.startsWith(`${l}:`)));
     if (own.length > 0) {
       for (const p of own) say(`problem: ${p}`);
@@ -316,7 +323,13 @@ export async function runWaTemplates(
   }
   const rows = await listAll();
   if (!rows) return 1;
-  const todo = missingTemplates(wanted, rows);
+  // Image-header templates need Meta's own upload handle for the example picture: the lead submits those by hand (runbook
+  // whatsapp-templates.md, picture welcomes), never this command.
+  const hasHeader = (t: (typeof wanted)[number]) => t.payload.components.some((c) => c.type === 'HEADER');
+  const missing = missingTemplates(wanted, rows);
+  for (const t of missing.filter(hasHeader))
+    say(`skipped ${t.payload.name}/${t.payload.language}: image header (submit it by hand, see the runbook)`);
+  const todo = missing.filter((t) => !hasHeader(t));
   if (todo.length === 0) {
     say('Nothing to submit: every catalogue template already exists on Meta.');
     return 0;
