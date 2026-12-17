@@ -958,7 +958,7 @@ Replaces the earlier grouped side bar and the Overview tiles (2026-11-24, 2026-1
     (kinds combine as either), Waiting for approval, Paused or suspended (statuses combine as either), plus search over name, place, PIN, code.
     The row opens the kind's existing detail card unchanged in the panel (shop: profile, coverage, products, standing, warnings, members and
     "Activate now" in the footer; workshop: card with edit, standing, access; mechanic: card with standing, history, roadside switch). The
-    old three stacked lists (`AdminShopsApi`, `AdminWorkshopsApi`, `AdminMechanicsApi`) are no longer mounted. Delivery agents have their own
+    old three stacked lists (`AdminShopsApi`, `AdminWorkshopsApi`, `AdminMechanicsApi`) were removed (dead-code clean-up 2026-12-17; their row and editor parts stay). Delivery agents have their own
     section; a city chip needs the API to send the city code with each partner row (shops and workshops only carry the city id) and is queued.
   - **Catalogue → products** (`admin-catalogue-list.tsx`): header primary "Add product", More: Import CSV, Refresh; chips Missing Hindi, No MRP
     and No photo (asked of the API: `missingHindi`, `missingMrp`, `missingPhoto`), For sale / Not for sale (status live or not), Price set, and

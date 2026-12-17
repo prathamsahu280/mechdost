@@ -21,9 +21,6 @@ export const panel = 'rounded-card border border-line-card bg-surface p-4';
 export const progressBar =
   'h-2.5 w-full appearance-none overflow-hidden rounded-full bg-pill [&::-webkit-progress-bar]:bg-pill [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-accent-button [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-accent-button';
 
-/** The weekly helped note: a positive, quiet strip. */
-export const helpedNote = 'rounded-card bg-success-bg px-4 py-3 text-success';
-
 /** Bottom sheet on phones, centred dialog from tablet up; backdrop from tokens. */
 export const sheet =
   'm-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-dialog border border-line-card bg-surface p-5 text-ink shadow-dialog backdrop:bg-navy/60 tab:m-auto tab:max-w-lg tab:rounded-dialog motion-safe:transition-opacity';

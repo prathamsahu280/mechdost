@@ -3,21 +3,10 @@
 import { useTranslations } from 'next-intl';
 import { useState, type SyntheticEvent } from 'react';
 import { track } from '@/lib/analytics';
-import { formatPrice } from '@/lib/format';
 import type { GarageVehicleDto, ServiceLogDto } from '@/lib/garage/types';
 import type { GarageActions } from '@/lib/garage/use-garage';
-import { partsDoneChoices, timeline, todayIst } from '@/lib/garage/view';
-import {
-  card,
-  field,
-  primary,
-  quiet,
-  useDateLabel,
-  useNumber,
-  usePartName,
-  focusOpener,
-  useFocusFirst,
-} from './garage-ui';
+import { partsDoneChoices, todayIst } from '@/lib/garage/view';
+import { card, field, primary, quiet, usePartName, focusOpener, useFocusFirst } from './garage-ui';
 
 /** "Remove" on an entry the owner logged: one inline question (Remove / Keep), never a dialog. */
 export function RemoveEntry({
@@ -82,56 +71,6 @@ export function RemoveEntry({
         </p>
       ) : null}
     </div>
-  );
-}
-
-function Entry({
-  entry,
-  vehicleId,
-  actions,
-}: {
-  entry: ServiceLogDto;
-  vehicleId: string;
-  actions: GarageActions;
-}) {
-  const t = useTranslations('garage');
-  const fmt = useNumber();
-  const dateLabel = useDateLabel();
-  const partName = usePartName();
-  const verified = entry.source === 'mechdost';
-  return (
-    <li className={card}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="font-heading text-base font-extrabold text-ink">{dateLabel(entry.date)}</p>
-          <p className="text-sm text-muted">
-            {[entry.km !== null ? t('kmAt', { km: fmt(entry.km) }) : null, entry.workshopName]
-              .filter((x): x is string => x !== null && x !== '')
-              .join(' · ')}
-          </p>
-        </div>
-        {entry.totalPaise !== null ? (
-          <p className="font-heading text-lg font-extrabold text-ink">{formatPrice(entry.totalPaise)}</p>
-        ) : null}
-      </div>
-      {entry.items.length > 0 ? (
-        <p className="mt-2 text-sm text-ink">{entry.items.map((i) => partName(i)).join(', ')}</p>
-      ) : null}
-      {entry.labourPaise !== null && entry.partsPaise !== null ? (
-        <p className="mt-1 text-xs text-muted">
-          {t('labourParts', { labour: formatPrice(entry.labourPaise), parts: formatPrice(entry.partsPaise) })}
-        </p>
-      ) : null}
-      {entry.note ? <p className="mt-1 text-sm text-ink">{entry.note}</p> : null}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-        <p className="text-xs font-bold text-muted">
-          {verified ? t('badge_mechdost', { code: entry.code ?? '' }) : t('sourceOwner')}
-        </p>
-        {!verified && entry.version !== null ? (
-          <RemoveEntry entry={entry} vehicleId={vehicleId} actions={actions} />
-        ) : null}
-      </div>
-    </li>
   );
 }
 
@@ -332,49 +271,5 @@ export function LogForm({
         </button>
       </div>
     </form>
-  );
-}
-
-/** History: MechDost jobs (verified) and the owner's own entries in one timeline, plus "Log a service". */
-export function GarageHistory({ vehicle, actions }: { vehicle: GarageVehicleDto; actions: GarageActions }) {
-  const t = useTranslations('garage');
-  const [open, setOpen] = useState(false);
-  const entries = timeline(vehicle.services);
-  return (
-    <div className="space-y-4">
-      {open ? (
-        <LogForm
-          vehicle={vehicle}
-          actions={actions}
-          onClose={() => {
-            setOpen(false);
-            focusOpener('garage-log');
-          }}
-        />
-      ) : (
-        <button
-          type="button"
-          data-disclosure-trigger="garage-log"
-          onClick={() => {
-            setOpen(true);
-          }}
-          className={quiet}
-        >
-          {t('logService')}
-        </button>
-      )}
-      {entries.length === 0 ? (
-        <div className={card}>
-          <p className="text-sm font-bold text-ink">{t('historyEmpty')}</p>
-          <p className="text-sm text-muted">{t('historyEmptyHelp')}</p>
-        </div>
-      ) : (
-        <ol className="space-y-3">
-          {entries.map((e) => (
-            <Entry key={e.id} entry={e} vehicleId={vehicle.id} actions={actions} />
-          ))}
-        </ol>
-      )}
-    </div>
   );
 }

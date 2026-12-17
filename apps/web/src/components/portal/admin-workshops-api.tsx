@@ -25,14 +25,12 @@ import {
 } from '@/lib/admin-workshop-form';
 import { track } from '@/lib/analytics';
 import { daysLabel } from '@/lib/service-views';
-import { ApiListState } from './api-list-state';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { ServiceApiError } from './service-api-error';
 import { StatusBadge, adminCard } from './admin-ui';
 
 type Load =
   { kind: 'loading' } | { kind: 'error'; code: string } | { kind: 'ok'; workshops: AdminWorkshop[] };
-type Open = { kind: 'none' } | { kind: 'create' } | { kind: 'edit'; id: string };
 type TextKey = { [K in keyof WorkshopForm]: WorkshopForm[K] extends string ? K : never }[keyof WorkshopForm];
 type RowTextKey = { [K in keyof MenuRow]: MenuRow[K] extends string ? K : never }[keyof MenuRow];
 
@@ -48,93 +46,6 @@ export function useAdminWorkshops() {
     void reload();
   }, [reload]);
   return { load, reload };
-}
-
-/**
- * Admin → Partners → Workshops on the API (spec 08, real sign-in; Stream E): every workshop in the staff member's
- * cities with its standing, listing state and Hindi gaps; add or edit one (English + Hindi texts, location, hours,
- * menu), publish and verify the location (approval rights), pause / suspend / reactivate with a reason (history
- * kept by the API) and give a signed-up person portal access by phone. One editor open at a time (calm UI).
- */
-export function AdminWorkshopsApi() {
-  const t = useTranslations('portal');
-  const { load, reload } = useAdminWorkshops();
-  const [open, setOpen] = useState<Open>({ kind: 'none' });
-  const workshops = load.kind === 'ok' ? load.workshops : [];
-  const saved = async () => {
-    setOpen({ kind: 'none' });
-    await reload();
-  };
-
-  return (
-    <section aria-labelledby="ws-admin-title" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 id="ws-admin-title" className="font-heading text-lg font-extrabold text-ink">
-            {t('ws_api_adminTitle')}
-          </h3>
-          <p className="text-sm text-muted">{t('ws_api_adminLead')}</p>
-        </div>
-        {open.kind === 'none' ? (
-          <button
-            data-disclosure-trigger="workshop-new"
-            type="button"
-            onClick={() => {
-              setOpen({ kind: 'create' });
-            }}
-            className={portalPrimary}
-          >
-            {t('ws_api_add')}
-          </button>
-        ) : null}
-      </div>
-      {open.kind === 'create' ? (
-        <WorkshopEditor
-          original={null}
-          onSaved={saved}
-          onCancel={() => {
-            setOpen({ kind: 'none' });
-          }}
-        />
-      ) : null}
-      <ApiListState
-        loading={load.kind === 'loading'}
-        error={load.kind === 'error' ? load.code : null}
-        count={workshops.length}
-        empty={t('ws_api_none')}
-        onRetry={() => void reload()}
-      />
-      {workshops.length > 0 ? (
-        <ul className="space-y-3">
-          {workshops.map((w) => (
-            <li key={w.id}>
-              {open.kind === 'edit' && open.id === w.id ? (
-                <WorkshopEditor
-                  original={w}
-                  onSaved={saved}
-                  onCancel={() => {
-                    setOpen({ kind: 'none' });
-                  }}
-                />
-              ) : (
-                <WorkshopRow
-                  workshop={w}
-                  onEdit={
-                    open.kind === 'none'
-                      ? () => {
-                          setOpen({ kind: 'edit', id: w.id });
-                        }
-                      : null
-                  }
-                  onChanged={reload}
-                />
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </section>
-  );
 }
 
 export function WorkshopRow({

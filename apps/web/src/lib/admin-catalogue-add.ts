@@ -111,7 +111,6 @@ export function rowProblemKey(code: ImportErrorCode): string {
 }
 
 export const IMPORT_FILE_REASONS = ['MALFORMED', 'EMPTY', 'TOO_MANY_ROWS', 'HEADER', 'TOO_BIG'] as const;
-export type ImportFileReason = (typeof IMPORT_FILE_REASONS)[number];
 
 /** Checked in the browser before sending: a file larger than one request can carry is refused right away. */
 export function fileTooBig(text: string): boolean {

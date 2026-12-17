@@ -1,6 +1,6 @@
 /**
  * First-party event tracking (docs/specs/12-analytics-events.md, hard rule 9).
- * Events are typed by the shared registry and queued; each is also dispatched as a `mechdost:track` DOM event
+ * Events are typed by the shared registry; each is also dispatched as a `mechdost:track` DOM event
  * (tests, dev tools). After the visitor allows analytics (consent banner), `event-transport.ts` sends them to
  * `POST /v1/events` when the API is configured; the worker forwards consented events to PostHog EU (spec 12).
  * No PII in props: ids, paths and lengths only — never phone numbers, emails or names.
@@ -19,17 +19,12 @@ export interface TrackedEvent<E extends ClientEventName = ClientEventName> {
   occurredAt: string;
 }
 
-const MAX_QUEUE = 200;
-const queue: TrackedEvent[] = [];
-
 export function track<E extends ClientEventName>(event: E, props: ClientEvents[E]): void {
   if (typeof window === 'undefined') return;
   // Secrets in a path segment (invite tokens) never leave this function (security review 2026-11-13).
   const safe =
     'path' in props && typeof props.path === 'string' ? { ...props, path: redactPath(props.path) } : props;
   const entry: TrackedEvent = { event, props: safe, occurredAt: new Date().toISOString() };
-  queue.push(entry);
-  if (queue.length > MAX_QUEUE) queue.shift();
   window.dispatchEvent(new CustomEvent<TrackedEvent>('mechdost:track', { detail: entry }));
   persistDemo(entry);
   forward(entry);
@@ -50,21 +45,6 @@ function persistDemo(entry: TrackedEvent) {
     list.push({ ...entry, path: redactPath(window.location.pathname) });
     window.localStorage.setItem(DEMO_EVENTS_KEY, JSON.stringify(list.slice(-DEMO_MAX)));
   } catch {
-    // Storage full or blocked: the in-memory queue still has the event.
+    // Storage full or blocked: the event was still forwarded.
   }
-}
-
-/** The demo event log (newest last), for the admin activity view and bug reports. */
-export function demoEventLog(): StoredEvent[] {
-  try {
-    const raw = window.localStorage.getItem(DEMO_EVENTS_KEY);
-    return raw ? (JSON.parse(raw) as StoredEvent[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Events not yet delivered (read by the transport once it exists). */
-export function pendingEvents(): readonly TrackedEvent[] {
-  return queue;
 }

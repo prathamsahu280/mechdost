@@ -1,6 +1,5 @@
 import {
   NoticeClearResultDto,
-  NoticeCountDto,
   NoticeDismissResultDto,
   NoticePageDto,
   NoticePreferencesViewDto,
@@ -29,9 +28,6 @@ export function fetchNotices(
   const qs = q.toString();
   return authed(locale, `/me/notifications${qs ? `?${qs}` : ''}`, NoticePageDto);
 }
-
-export const fetchUnreadCount = (locale: string) =>
-  authed(locale, '/me/notifications/unread-count', NoticeCountDto);
 
 export const markNoticesRead = (locale: string, which: { ids: string[] } | { all: true }) =>
   authed(locale, '/me/notifications/read', NoticeReadResultDto, { method: 'POST', body: which });

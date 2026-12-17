@@ -1,4 +1,4 @@
-import type { AdminRefund, CustomerRefundStatus, SettleRefundInput } from '@mechdost/shared/refunds-api';
+import type { AdminRefund, SettleRefundInput } from '@mechdost/shared/refunds-api';
 import type { RefundSettleOutcome, RefundSettleReason } from '@mechdost/shared/state';
 import { parseRupees } from './money-input';
 
@@ -71,10 +71,6 @@ export function refundFailureKey(code: string): RefundFailureKey {
 export function refundErrorKey(code: string): RefundErrorKey {
   return KNOWN[code] ?? 'err_GENERIC';
 }
-
-/** The customer sees one line per refund; `declined` and `failed` point to support. */
-export const customerRefundNeedsSupport = (status: CustomerRefundStatus): boolean =>
-  status === 'declined' || status === 'failed';
 
 /** A UTR / bank reference as finance types it: letters and digits, 6 to 35 characters (same rule as the API). */
 export const isRefundReference = (value: string): boolean => /^[A-Za-z0-9]{6,35}$/.test(value.trim());

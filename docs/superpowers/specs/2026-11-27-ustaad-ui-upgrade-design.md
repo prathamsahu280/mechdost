@@ -925,8 +925,7 @@ name to outsiders (review 2026-11-26, SIM-B1 still open). So "server-render the 
   `site/header-search.tsx` (hide the announcement strip, parts search and site header inside the network **in the
   server HTML**, so nothing shifts after hydration: the Ustaad layout renders a name-free marker element (e.g.
   `<span data-shell-compact hidden />`) and CSS `html:has([data-shell-compact])` hides the storefront chrome — the
-  same `:has()` technique `globals.css` already uses for the assistant launcher; the path test `isUstaadPath` exists
-  in `lib/portal-path.ts`), new `components/ustaad/common/shape-skeleton.tsx`, `apps/api/src/ustaad/**` feed route
+  same `:has()` technique `globals.css` already uses for the assistant launcher; `isUstaadPath` was never used and was removed 2026-12-17), new `components/ustaad/common/shape-skeleton.tsx`, `apps/api/src/ustaad/**` feed route
   file + `packages/db` feed repository for `GET /v1/ustaad/feed/fresh` (+ DTO in `packages/shared/src/ustaad/dto/feed.ts`
   — U1 adds only the `FeedFreshDto` at the end of the file; U3's `summary` change touches the media view object, a
   different hunk).

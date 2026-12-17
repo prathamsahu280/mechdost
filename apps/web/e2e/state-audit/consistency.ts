@@ -149,8 +149,6 @@ export const ICON_SIZES: readonly number[] = [16, 17, 18, 20, 24];
 export const ICON_MAX_JUDGED = 32;
 export const SPACING_STEP = 4;
 export const FOCUS_RING = { width: 3, style: 'solid', offset: 3 } as const;
-/** Text fields (founder 2026-12-10): a 2 px neutral ring hugging the border, never orange. */
-export const FIELD_FOCUS_RING = { width: 2, style: 'solid', offset: 0 } as const;
 export const PAIR_MAX_GAP = 12;
 export const PAIR_TOLERANCE = 1;
 /** A textarea up to this height counts as one row (rows=1 or an auto-grow field at its minimum). */
