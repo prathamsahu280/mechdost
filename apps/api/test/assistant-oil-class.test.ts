@@ -82,11 +82,11 @@ const MOTUL = [
 const names = (x: { name: string }[]) => x.map((h) => h.name);
 
 describe('engine oil by class', () => {
-  it('a motorcycle: scooter oils out, motorcycle oils first, unmarked after', () => {
+  it('a motorcycle: scooter oils out, motorcycle-marked first, unmarked after', () => {
     expect(names(forTwoWheelerClass(MOTUL, 'motorcycle'))).toEqual([
       'Motul 7100 4T 10W-40',
-      'Motul 3000 4T Plus 10W-40',
       'HP Racer 20W-40',
+      'Motul 3000 4T Plus 10W-40',
       'Servo Pride 4T 20W-40',
     ]);
   });
@@ -96,6 +96,7 @@ describe('engine oil by class', () => {
       'Motul Scooter Expert 4T 10W-40',
       'GULF PRIDE SCOOTER PLUS',
       'Castrol Activ 4T 10W-30',
+      'Motul 3000 4T Plus 10W-40',
       'Servo Pride 4T 20W-40',
     ]);
   });
@@ -110,7 +111,8 @@ describe('engine oil by class', () => {
     expect(forTwoWheelerClass(other, 'motorcycle')).toHaveLength(2);
   });
   it('the class of a product', () => {
-    expect(oilClassOf(hit('Motul 7100 4T', 'Motorcycle oil'))).toBe('motorcycle');
+    expect(oilClassOf(hit('Motul 7100 4T', 'Motorcycle oil'))).toBeNull();
+    expect(oilClassOf(hit('Motul 7100 4T', 'Motorcycle oil · JASO MA2'))).toBe('motorcycle');
     expect(oilClassOf(hit('Gulf Pride Scooter Plus', null))).toBe('scooter');
     expect(oilClassOf(hit('Castrol Activ 4T', 'JASO MB'))).toBe('scooter');
     expect(oilClassOf(hit('Servo Pride', null))).toBeNull();
@@ -193,4 +195,38 @@ describe('through the real data layer and the tool (real catalogue, PGlite)', ()
     expect((await q('scooter')).every((h) => h.slug.startsWith('sc'))).toBe(true);
     expect((await q(null)).length).toBe(5);
   }, 120_000);
+});
+
+describe('live catalogue names 2026-12-18: the NAME decides, the generic "Motorcycle oil" summary is not evidence', () => {
+  const G = 'Motorcycle oil · 10W-30';
+  const LIVE = [
+    hit('POWER1 ULTIMATE SCOOTER 5W-40', G),
+    hit('ACTIV SCOOTER 5W30', G),
+    hit('ACTIV SCOOTER 10W-30', G),
+    hit('GULF PRIDE SCOOTER PLUS 10W-30', G),
+    hit('GULF PRIDE SCOOTER PLUS 5W-30', G),
+    hit('GULF PRIDE SCOOTER COMBO PACK 10W-30', G),
+    hit('BPCL MAK 4T Scootech 10W-30', G),
+    hit('Motul GP Matic 4T 10W-40', 'Scooter oil'),
+    hit('Motul 7100 4T 10W-40', 'Motorcycle oil'),
+    hit('GULF PRIDE 4T PLUS 20W-40', G),
+    hit('HP Racer 20W-40', 'Motorcycle oil · API SL; JASO MA2'),
+  ];
+  it('a motorcycle gets none of the scooter oils', () => {
+    expect(names(forTwoWheelerClass(LIVE, 'motorcycle'))).toEqual([
+      'HP Racer 20W-40',
+      'Motul 7100 4T 10W-40',
+      'GULF PRIDE 4T PLUS 20W-40',
+    ]);
+  });
+  it('a scooter gets the scooter oils first, never the HP Racer', () => {
+    const out = names(forTwoWheelerClass(LIVE, 'scooter'));
+    expect(out.slice(0, 8)).toEqual(LIVE.slice(0, 8).map((h) => h.name));
+    expect(out).not.toContain('HP Racer 20W-40');
+  });
+  it('the class of each', () => {
+    for (const h of LIVE.slice(0, 8)) expect(oilClassOf(h)).toBe('scooter');
+    expect(oilClassOf(LIVE[8]!)).toBeNull();
+    expect(oilClassOf(LIVE[10]!)).toBe('motorcycle');
+  });
 });

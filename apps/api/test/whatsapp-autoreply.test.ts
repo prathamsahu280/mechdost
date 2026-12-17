@@ -664,6 +664,60 @@ describe('WhatsApp product list and pick (founder 2026-12-07)', () => {
     });
   });
 
+  // Live 2026-12-18: "motul engine oil for Royal Enfield Classic 350" listed scooter oils first. The same answer pipeline runs for WhatsApp.
+  it('a motorcycle gets no scooter oils in the WhatsApp list; a scooter gets them', async () => {
+    const oil = (slug: string, name: string, spec: string) => ({
+      ...hit(slug, name, 600, 'Motul'),
+      category: 'Lubricants',
+      fitsVehicleTypes: ['2W'],
+      spec,
+    });
+    const LIVE = [
+      oil('gulf-scooter', 'GULF PRIDE SCOOTER PLUS 10W-30', 'Motorcycle oil · 10W-30'),
+      oil('motul-gp-matic', 'Motul GP Matic 4T 10W-40', 'Scooter oil'),
+      oil('motul-7100', 'Motul 7100 4T 10W-40', 'Motorcycle oil · JASO MA2'),
+    ];
+    const bike = (make: string, name: string, body: 'motorcycle' | 'scooter', aliases: string[]) =>
+      ({
+        id: `${make}-${name}`,
+        slug: `${make}-${name}`.toLowerCase(),
+        makeId: make,
+        make,
+        makeHi: null,
+        makeAliases: [],
+        name,
+        nameHi: null,
+        aliases,
+        type: '2W',
+        body,
+        fuels: ['petrol'],
+        yearFrom: 2010,
+        yearTo: null,
+        yearsApprox: false,
+        discontinued: false,
+        popular: true,
+        sort: 1,
+      }) as unknown as VehicleIndexItem;
+    const run = async (phone: string, text: string) => {
+      const x = await setup({ script: [{ text: 'Here are the oils.' }] });
+      x.data.vehicles = [
+        bike('Royal Enfield', 'Classic 350', 'motorcycle', []),
+        bike('Honda', 'Activa 6G', 'scooter', ['activa']),
+      ];
+      x.data.hits = LIVE;
+      await setting(x.t, 'whatsapp.ai_autoreply', true);
+      await x.deliver(phone, { text });
+      await x.tick();
+      return JSON.stringify(x.sent);
+    };
+    const classic = await run('919811100197', 'motul engine oil for Royal Enfield Classic 350');
+    expect(classic).toContain('motul-7100');
+    expect(classic).not.toMatch(/gulf-scooter|motul-gp-matic/u);
+    const activa = await run('919811100198', 'motul engine oil for Activa');
+    expect(activa).toContain('motul-gp-matic');
+    expect(activa).not.toContain('motul-7100');
+  });
+
   // Founder 2026-12-09: the model ran out of tokens (thinking) and the list said only "Matching products:".
   it.each([
     [
