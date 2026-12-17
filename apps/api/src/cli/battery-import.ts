@@ -323,7 +323,7 @@ export async function runBatteryImport<P extends BatteryPlan>(brand: BatteryCliB
       const diff = await brand.diff(tx, plan.products);
       writeStatus(brand, args, plan, 'dry run', diff);
       process.stdout.write(
-        `${JSON.stringify({ ...summary, dryRun: true, diff: diff.counts, toArchive: diff.archived.map((a) => a.slug) }, null, 2)}\n`,
+        `${JSON.stringify({ ...summary, dryRun: true, diff: diff.counts, toArchive: diff.archived.map((a) => a.slug), ...(diff.untouched ? { otherProductsOfTheBrandLeftAlone: diff.untouched } : {}) }, null, 2)}\n`,
       );
       if (brand.founderSummary)
         process.stdout.write(`\n${brand.founderSummary(plan, { discountBp: args.discountBp })}\n`);
@@ -357,6 +357,7 @@ export async function runBatteryImport<P extends BatteryPlan>(brand: BatteryCliB
       ...summary,
       written: result.counts,
       archived: result.archived.length,
+      ...(result.untouched ? { otherProductsOfTheBrandLeftAlone: result.untouched.map((u) => u.slug) } : {}),
     };
     if (args.prices !== 'off' && brand.priceRows) {
       const rows = brand.priceRows(plan, { discountBp: args.discountBp });

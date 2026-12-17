@@ -429,6 +429,8 @@ export function planMotul(input: MotulPlanInput): MotulPlan {
     });
   });
 
+  // Live products first, so a draft twin with the same name gets the numbered slug, never the live product.
+  items.sort((a, b) => Number(a.draftReason !== null) - Number(b.draftReason !== null));
   const plan = planLubeItems(items, {
     brand: MOTUL_BRAND,
     source: 'motul',

@@ -9,7 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { csvRows, planHindiLeftovers } from '../src/battery-import';
+import { planHindiLeftovers } from '../src/battery-import';
+import { fixturePacks, fixturePlan, fixtureProducts } from './fixtures/motul/plan';
 import {
   discountedPaise,
   motulFounderSummary,
@@ -22,31 +23,9 @@ import {
 } from '../src/lube-import';
 
 const fx = (name: string) => readFileSync(new URL(`./fixtures/motul/${name}`, import.meta.url), 'utf8');
-const products = csvRows(fx('products.csv'));
-const packs = csvRows(fx('packs.csv'));
-const pictureFiles = fx('pictures.txt')
-  .split('\n')
-  .filter((l) => l !== '');
-// The files the folder holds twice under two names (same bytes); the rest are unique.
-const SAME_BYTES: Record<string, string> = {
-  'pictures/Car/BIOCLEAN LIQUID.jpg': 'red-can',
-  'pictures/Gardening/MOTUL TIMBER 150.jpg': 'red-can',
-  'pictures/Car/MOTUL 8000 PERFOMAX 5W40.jpg': 'perfomax-5w40',
-  'pictures/Car/MOTUL 8000 PERFORMAX 5W40.jpg': 'perfomax-5w40',
-  'pictures/Car/MOTUL 8000 PERFORMAX 5W30 (16932).jpg': 'perfomax-5w30',
-  'pictures/Car/MOTUL 8000 PERFORMAX 5W30 (16933).jpg': 'perfomax-5w30',
-  'pictures/Car/MOTUL CNGPP 20W50.jpg': 'cngpp',
-  'pictures/Car/MOTUL CNGPP 20W50 1 LTR POUCH.jpg': 'cngpp',
-  'pictures/Truck, bus and farm/MOTUL AGRI PLUS 15W40.jpg': 'agri-turbo-15w40',
-  'pictures/Truck, bus and farm/MOTUL AGRI TURBO 15W40.jpg': 'agri-turbo-15w40',
-};
-const plan = planMotul({
-  products,
-  packs,
-  pictureFiles,
-  pictureExists: () => true,
-  pictureHash: (f) => SAME_BYTES[f] ?? f,
-});
+const products = fixtureProducts;
+const packs = fixturePacks;
+const plan = fixturePlan();
 const byName = (name: string) => {
   const p = plan.products.find((x) => x.name === name);
   if (!p) throw new Error(`no product ${name}`);
