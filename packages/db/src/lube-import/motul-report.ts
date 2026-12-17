@@ -46,7 +46,7 @@ export const motulStatusMarkdown = (
 /** The plain summary the founder reads after a plan-only or dry run: counts, drafts, prices, what customers see. */
 export function motulFounderSummary(plan: MotulPlan, opts: { discountBp?: number } = {}): string {
   const live = plan.products.filter((p) => p.status === 'live');
-  const packs = plan.products.flatMap((p) => p.variants);
+  const packs = live.flatMap((p) => p.variants);
   const withMrp = packs.filter((v) => v.mrpPaise !== null);
   const lines: string[] = [];
   lines.push('Motul import summary');
@@ -54,7 +54,7 @@ export function motulFounderSummary(plan: MotulPlan, opts: { discountBp?: number
     `Products planned: ${String(plan.products.length)} (live ${String(live.length)}, draft ${String(plan.products.length - live.length)}); left out: ${String(plan.skipped.length)}; pages merged: ${String(plan.merged.length)}.`,
   );
   lines.push(
-    `Packs: ${String(packs.length)}; with an MRP ${String(withMrp.length)}; price on request ${String(packs.length - withMrp.length)} (customers see "Price on request", no amount, and an ask link).`,
+    `Packs of the live products: ${String(packs.length)}; with an MRP ${String(withMrp.length)}; price on request ${String(packs.length - withMrp.length)} (customers see "Price on request", no amount, and an ask link).`,
   );
   lines.push(
     `Live products: with a photo ${String(live.filter((p) => p.photos.length > 0).length)}; with at least one MRP ${String(live.filter((p) => p.variants.some((v) => v.mrpPaise !== null)).length)}; with no MRP at all ${String(live.filter((p) => p.variants.every((v) => v.mrpPaise === null)).length)}.`,

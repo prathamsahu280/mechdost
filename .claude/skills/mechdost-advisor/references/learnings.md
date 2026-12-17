@@ -1134,3 +1134,11 @@ L-RSA-MECH-2 · 2026-12-10 · tooling · drizzle-kit names the new snapshot afte
 - L-TSNARROW-1217 · 2026-12-17 · lint · A flag set inside a closure and read after it is narrowed to "always false" by `no-unnecessary-condition`: return the result from the closure instead.
 - L-PARTNOUN-1217 · 2026-12-17 · assistant/search · A fuzzy product search matches ANY word, including the vehicle name; a suggestion must be checked against the PART the customer named (noun or category) after the search, in the data layer so the model, the pre-search and the near matches all get it. A reply sentence that points at cards must go when no card is shown.
 - L-NOHIDE-1217 · 2026-12-17 · assistant/search · A relevance filter must drop only what is positively another thing (a different known part visible), never what is merely unnamed; match by phrase and consume it so generic words do not fire twice; a delivery-talk detector must require the place, or it eats order-policy sentences.
+
+## 2026-12-17 Motul import
+
+- A source folder that holds a confidential file (dealer price) next to the data CSVs: the importer reads files by name from an allowlist (two CSVs and `pictures/`), a source scan test forbids the file name and the column, and a decoy-file test proves no value reaches the plan.
+- Website page names can be wrong (Protec shown as OTEC, Perfomax as Performax) and descriptions can belong to another product (fork oil, 300V 4T): decide names from label + price list, write own texts, claim a standard or base oil only from the stated column or sentence.
+- Duplicate pages: merge only on evidence (identical bytes, same price list name, same pack); keep apart what would move a claim onto another pack; same-bytes pictures are found by hash, not by the source's note.
+- A contact sheet of all pictures caught four swapped labels (Agri Plus / Agri Super / Turbo, helmet cleaner showing a fork oil, RBF 660 showing RBF 600) that the CSV notes also marked; keep looking at every picture.
+- Shared code for a new brand: extend `build.ts` (pack SKU, barcode, gallery, explicit base) instead of copying; generalise `withdraw` and list prices once two brands need them.

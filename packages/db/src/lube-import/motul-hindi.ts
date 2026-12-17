@@ -59,6 +59,7 @@ export const MOTUL_WORDS_HI: Readonly<Record<string, string>> = {
   workshop: 'वर्कशॉप',
   and: 'और',
   motion: 'मोशन',
+  run: 'रन',
 };
 
 const WORDS: Readonly<Record<string, string>> = { ...LUBE_WORDS_HI, ...MOTUL_WORDS_HI };

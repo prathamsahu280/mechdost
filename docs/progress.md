@@ -12,6 +12,10 @@
 
 **Waiting on the founder:** free delivery has no minimum order (a Rs 62 part ships free); VKWY 63000 fits Hero or TVS; customer picture welcome as marketing, or a plainer text; HSN 8482 / 8714 with the accountant; the photo letter to SKF; "stop notifications" from his phone; the new admin signed in; the price sheet; Shourya Enterprises and next-day delivery.
 
+## 2026-12-17 - feat/motul-import (builder; not pushed)
+
+- `pnpm db:import:motul` for the Motul folder: 92 products (80 live, 12 draft with reasons) from 100 pages (7 merged, 1 left out), pack SKU = Motul SKU, MRP from the price list, English and Hindi texts, 110 checked pictures, hand-checked categories (none new), `--prices on --discount <percent>` (off by default, same staff check, audit and never-overwrite rule as SKF), `--withdraw`, never archives other Motul products, never opens the dealer price file. Shared code: `withdrawBrandImport` and `importListPrices` (SKF now uses them), lube `build.ts` takes pack SKU, barcode, gallery photos and an explicit base oil. Tests: `lube-motul-plan`, `lube-motul-import`, `lube-motul-real`, `assistant-motul`. Nothing pushed, no database or storage touched. Founder questions: Q-MOTUL-1.
+
 ## 2026-12-17 - fix/bot-next (builder; not pushed)
 
 - From origin/main + fix/skf-4022-text. Hindi/English part words reach the SKF names (migration 0166 + vocab defaults + stop words), part-match bulb/lamp whole words, `nearMatches` strict about unrecognisable products, welcome send-time re-check of the admin switch and Meta approval. Targeted tests, prettier, lint, typecheck only; full suites next session. Migration number 0166 may need renumbering if another branch takes it.
