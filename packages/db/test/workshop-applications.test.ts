@@ -291,7 +291,7 @@ describe('approveWorkshopApplication', () => {
     expect((await rowOf(r.code)).status).toBe('new');
   });
 
-  it('an older workshop application (no vehicles, Garage Malik fast track) lists every type', async () => {
+  it('an older workshop application (no vehicles, Garage Malik fast track) lists every type', () => {
     expect(workshopFleetOf(null)).toEqual({ types: ['2W', '3W', '4W'], evBasic: false });
     expect(workshopFleetOf(['EV'])).toEqual({ types: ['2W', '3W', '4W'], evBasic: true });
     expect(workshopFleetOf(['4W', '2W'])).toEqual({ types: ['2W', '4W'], evBasic: false });

@@ -391,6 +391,7 @@ export function appsCardsMocks(c: AuditCase): Mock[] {
                 }
               : null,
           applicantRole: kind === 'garage' ? 'owner' : null,
+          vehicleTypes: kind === 'garage' ? ['2W', 'EV'] : null,
         } satisfies Dto<typeof ApplicationDetail>,
       }),
     },
