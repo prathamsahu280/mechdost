@@ -164,4 +164,4 @@ keep it out of the main menu for now; we will share the link directly ... should
   hindi-coverage crawl; state-audit rows `RAIPUR-PAGE`.
 - **Open items:** `docs/questions-for-user.md` Q-RAIPUR-1 .. Q-RAIPUR-5.
 
-Signed-out visitors (2026-12-18): the request page lists what the form asks (products and quantities, name, mobile and PIN code, optional business note) and what happens next above the sign-in button; the return link keeps `?product=` / `?from=cart`.
+Signed-out visitors (2026-12-18): the request page lists what the form asks (products and quantities with a note that a minimum quantity applies, because the real minimum needs sign-in to read; name, mobile and PIN code, optional business note) and what happens next above the sign-in button; the return link keeps `?product=` / `?from=cart`.

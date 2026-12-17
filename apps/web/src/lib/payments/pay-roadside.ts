@@ -1,6 +1,6 @@
 import { missingToken } from '@/lib/auth/token-outcome';
 import { accountPrefill, loadCheckout, type RazorpaySuccess } from './pay-online';
-import { inPayment } from '@/lib/ustaad/social-owner';
+import { accountGuard, inPayment } from '@/lib/auth/account-switch';
 
 /**
  * Pay the advance or the balance of a roadside request with Razorpay Standard Checkout (spec 22). Loaded only when the
@@ -60,6 +60,7 @@ async function payRoadsideInner(input: {
 }): Promise<PayRoadsideResult> {
   if (!API) return { ok: false, reason: 'unavailable' };
   const { currentIdToken } = await import('@/lib/auth/firebase-client');
+  const accountChanged = accountGuard();
   const token = await currentIdToken(input.locale).catch(() => null);
   if (!token) return { ok: false, reason: missingToken().code === 'NETWORK' ? 'unavailable' : 'sign_in' };
   try {
@@ -72,6 +73,7 @@ async function payRoadsideInner(input: {
     const Razorpay = await loadCheckout();
     if (!Razorpay) return { ok: false, reason: 'unavailable' };
     const prefill = await accountPrefill();
+    if (accountChanged()) return { ok: false, reason: 'cancelled' };
     const success = await new Promise<RazorpaySuccess | 'cancelled' | 'failed'>((resolve) => {
       let failedOnce = false;
       const rzp = new Razorpay({
@@ -98,6 +100,7 @@ async function payRoadsideInner(input: {
       rzp.open();
     });
     if (success === 'cancelled' || success === 'failed') return { ok: false, reason: success };
+    if (accountChanged()) return { ok: false, reason: 'not_confirmed' };
     // Money may already be taken: from here a failure is "not confirmed yet", never "unavailable".
     const verified = await fetch(`${API}/v1/payments/razorpay/verify`, {
       method: 'POST',

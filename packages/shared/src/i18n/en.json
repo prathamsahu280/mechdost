@@ -1970,7 +1970,7 @@
     "api_admin_shopPrice": "Shop price {price} · {stock} in stock at this PIN",
     "api_admin_noShop": "No shop has the full quantity · most in one shop: {stock}",
     "needsTitle": "What you will need",
-    "needs1": "The products and how many of each you need.",
+    "needs1": "The products and how many of each you need. A minimum quantity applies.",
     "needs2": "Your name, mobile number and delivery PIN code.",
     "needs3": "Optional: your business name, GSTIN or delivery date.",
     "needs4": "Our team replies in a chat with a final price. You accept it with one tap."
@@ -8259,7 +8259,7 @@
     "needsTitle": "What happens next",
     "needs1": "You share your location: use GPS or type your PIN code.",
     "needs2": "You choose your vehicle type and what happened. You can skip the problem.",
-    "needs3": "You see a small advance before you confirm. If nobody can reach you, it is refunded in full.",
+    "needs3": "You see an advance before you confirm. If we can't find a mechanic, the request is cancelled and your advance is refunded after our team approves it.",
     "needs4": "A verified mechanic or workshop comes to you. After the work you pay only what is left after the advance."
   },
   "segments": {

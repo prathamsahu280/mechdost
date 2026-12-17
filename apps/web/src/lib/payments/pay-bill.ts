@@ -1,6 +1,6 @@
 import { missingToken } from '@/lib/auth/token-outcome';
 import { accountPrefill, loadCheckout, type RazorpaySuccess } from './pay-online';
-import { inPayment } from '@/lib/ustaad/social-owner';
+import { accountGuard, inPayment } from '@/lib/auth/account-switch';
 
 /**
  * Pay a workshop service bill online with Razorpay Standard Checkout (spec 03 "Service bill payments"). Loaded only
@@ -54,6 +54,7 @@ export function payBill(input: { code: string; locale: string }): Promise<PayBil
 async function payBillInner(input: { code: string; locale: string }): Promise<PayBillResult> {
   if (!API) return { ok: false, reason: 'unavailable' };
   const { currentIdToken } = await import('@/lib/auth/firebase-client');
+  const accountChanged = accountGuard();
   const token = await currentIdToken(input.locale).catch(() => null);
   if (!token) return { ok: false, reason: missingToken().code === 'NETWORK' ? 'unavailable' : 'sign_in' };
   try {
@@ -67,6 +68,7 @@ async function payBillInner(input: { code: string; locale: string }): Promise<Pa
     const Razorpay = await loadCheckout();
     if (!Razorpay) return { ok: false, reason: 'unavailable' };
     const prefill = await accountPrefill();
+    if (accountChanged()) return { ok: false, reason: 'cancelled' };
     const success = await new Promise<RazorpaySuccess | 'cancelled' | 'failed'>((resolve) => {
       let failedOnce = false;
       const rzp = new Razorpay({
@@ -93,6 +95,7 @@ async function payBillInner(input: { code: string; locale: string }): Promise<Pa
       rzp.open();
     });
     if (success === 'cancelled' || success === 'failed') return { ok: false, reason: success };
+    if (accountChanged()) return { ok: false, reason: 'not_confirmed' };
     // Money may already be taken: from here a failure is "not confirmed yet", never "unavailable".
     const verified = await fetch(`${API}/v1/payments/razorpay/verify`, {
       method: 'POST',

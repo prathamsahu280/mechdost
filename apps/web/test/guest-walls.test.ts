@@ -92,3 +92,21 @@ describe('Mechanic Network preview is marked as an example', () => {
     expect((en.ustaad.previewSample as Record<string, string>).p1Name).toBe('Mechanic A');
   });
 });
+
+describe('guest wall wording (review 2026-12-18)', () => {
+  it('roadside never promises an instant or unconditional refund and does not call the advance small', () => {
+    for (const m of [en, hi]) {
+      const s = m.roadside as Record<string, string>;
+      for (const k of ['needs1', 'needs2', 'needs3', 'needs4']) expect(s[k], k).not.toMatch(/small|छोटा/i);
+    }
+    expect(en.roadside.needs3).toMatch(/cancelled/);
+    expect(en.roadside.needs3).toMatch(/approves/);
+    expect(en.roadside.needs3).not.toMatch(/in full|instant/i);
+    expect(hi.roadside.needs3).toMatch(/मंज़ूरी/);
+  });
+  it('the quote wall says a minimum quantity applies without hard-coding a number', () => {
+    expect(en.quote.needs1).toMatch(/minimum quantity/i);
+    for (const k of ['needs1', 'needs2', 'needs3', 'needs4'] as const)
+      expect(en.quote[k]).not.toMatch(/\b10\b/);
+  });
+});

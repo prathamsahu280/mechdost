@@ -2,6 +2,8 @@
 
 **Live last night, each checked on the live site (head ca1694bd6, no migration):** cannot-open reply and cards for the known vehicle type (fbda0e5a2), bot leftovers and spacing (5bf131b2a), near match is the part asked for (98726abe9), SKF import (dde0602f2) and 21 SKF parts with prices (VKWY 63000 held), picture welcome messages with both switches OFF (ca1694bd6).
 
+**2026-12-17 refactor (branch `refactor/account-switch-module`, not pushed):** account-switch logic moved from `lib/ustaad/social-owner.ts` to `lib/auth/account-switch.ts`; 10-minute payment cap; the four payment helpers stop when another account signs in (decisions 2026-12-17).
+
 **Next, in this order:**
 
 1. **`fix/bot-next`** (code head 95c793be1): reviewed SHIP, full suites green (db 2853, api 3476, web 4299, shared). Apply migration **0166** by hand first (safe with the live code; rollback = delete the 22 rows with `created_by is null`), push, then test live "स्प्लेंडर के लिए चेन सेट चाहिए".

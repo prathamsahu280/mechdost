@@ -58,7 +58,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const owner = () => import('@/lib/ustaad/social-owner');
+/** The Mechanic Network owner (`bindSocialOwner`) together with the site-wide switch (`lib/auth/account-switch.ts`). */
+const owner = async () => ({
+  ...(await import('@/lib/ustaad/social-owner')),
+  ...(await import('@/lib/auth/account-switch')),
+});
 const settle = () => vi.advanceTimersByTimeAsync(5);
 
 describe('which changes reload the page', () => {
@@ -550,5 +554,94 @@ describe('a visible tab waits while the person is paying or typing', () => {
     }
     expect(reload).toHaveBeenCalledTimes(1);
     expect(o.accountSwitchPending()).toBe(true);
+  });
+});
+
+describe('a payment that never settles (10-minute cap)', () => {
+  const never = (o: Awaited<ReturnType<typeof owner>>) =>
+    o.inPayment(
+      () => new Promise<{ ok: boolean }>(() => undefined),
+      (r) => r.ok,
+    );
+  const MIN = 60_000;
+
+  it('holds the reload for 10 minutes, then reloads exactly once', async () => {
+    const o = await owner();
+    o.bindSocialOwner('a');
+    void never(o);
+    o.bindSocialOwner('b');
+    await settle();
+    await vi.advanceTimersByTimeAsync(9 * MIN + 50_000);
+    fire('visibilitychange');
+    fire('focusout');
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(reload).toHaveBeenCalledTimes(1);
+    fire('visibilitychange');
+    await vi.advanceTimersByTimeAsync(30 * MIN);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a payment that settles before the cap reloads at once, and the cap timer adds no second reload', async () => {
+    const o = await owner();
+    o.bindSocialOwner('a');
+    let end: (r: { ok: boolean }) => void = () => undefined;
+    const run = o.inPayment(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          end = resolve;
+        }),
+      (r) => r.ok,
+    );
+    o.bindSocialOwner('b');
+    await settle();
+    await vi.advanceTimersByTimeAsync(5 * MIN);
+    end({ ok: false });
+    await run;
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(20 * MIN);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a payment started later gets its full 10 minutes from its own start', async () => {
+    hidden = true;
+    const o = await owner();
+    o.bindSocialOwner('a');
+    o.bindSocialOwner('b');
+    await settle();
+    await vi.advanceTimersByTimeAsync(8 * MIN);
+    void never(o);
+    hidden = false;
+    fire('visibilitychange');
+    await vi.advanceTimersByTimeAsync(9 * MIN + 50_000);
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a hidden tab that comes back after the cap reloads at once', async () => {
+    hidden = true;
+    const o = await owner();
+    o.bindSocialOwner('a');
+    void never(o);
+    o.bindSocialOwner('b');
+    await settle();
+    await vi.advanceTimersByTimeAsync(15 * MIN);
+    expect(reload).not.toHaveBeenCalled();
+    hidden = false;
+    fire('visibilitychange');
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('every payment stops when another account signs in', () => {
+  it('pay-online, pay-bill, pay-roadside and pay-quote all use the account guard', () => {
+    for (const f of ['pay-online', 'pay-bill', 'pay-roadside', 'pay-quote']) {
+      const text = readFileSync(join(__dirname, '..', 'src', 'lib', 'payments', `${f}.ts`), 'utf8');
+      expect(text, f).toMatch(/accountGuard\(\)/);
+      expect(text, f).toMatch(/accountChanged\(\)/);
+    }
   });
 });

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Another person on the same page load (account A, session ended, account B) gets one full load: nothing of A is
- * left in the header or on the home page (`lib/ustaad/social-owner.ts`). Demo mode: the session ends the way a
+ * left in the header or on the home page (`lib/auth/account-switch.ts`). Demo mode: the session ends the way a
  * revoked one does (the stored session disappears and the page is told, no reload).
  */
 const DEMO_PASSWORD = 'Raipur@2026';
