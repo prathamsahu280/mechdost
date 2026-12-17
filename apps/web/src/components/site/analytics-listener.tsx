@@ -9,6 +9,7 @@ import { rememberErrorCopy } from '@/lib/error-copy';
 import { startErrorReporting } from '@/lib/error-reporting';
 import { rememberFirstTouch } from '@/lib/first-touch';
 import { stripLocale, type SiteLocale } from '@/lib/locale-path';
+import { noteRoute } from '@/lib/ustaad/social-owner';
 
 // One engagement timer per tab (growth analytics, 2026-12-01): visible seconds per page view, no extra request. Loaded
 // after the page, not with it: the timer and the source rules are ~1.2 KB that every page would otherwise ship up
@@ -40,6 +41,8 @@ export function AnalyticsListener({ locale }: { locale: SiteLocale }) {
     const path = stripLocale(pathname);
     // Never dropped: a quick next navigation still records this view (its own effect queues behind it).
     rememberFirstTouch();
+    // A pending account switch is honoured when the route leaves sign-in (`social-owner.ts`).
+    noteRoute(pathname);
     void loadEngagement().then((m) => {
       track('page_view', { path, locale, ...m.sessionSource(), ...(engagement?.pageView(path) ?? {}) });
     });

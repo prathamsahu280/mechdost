@@ -15,6 +15,8 @@ let stamp: string | null = null;
 
 beforeEach(() => {
   vi.resetModules();
+  vi.doUnmock('@/lib/mechanic-counter');
+  vi.doUnmock('@/lib/ustaad/staff-reader');
   vi.useFakeTimers();
   reload.mockClear();
   path = '/';
@@ -95,13 +97,24 @@ describe('which changes reload the page', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('two tabs never reload each other for ever: a second reload within seconds is refused', async () => {
+  it('two tabs never reload each other for ever: a reload within seconds of the last one is deferred, not dropped', async () => {
+    stamp = String(Date.now() - 3_000);
     const o = await owner();
     o.bindSocialOwner('a');
     o.bindSocialOwner('b');
     await settle();
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(6_900);
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a stamp in the future (clock change) counts as expired', async () => {
+    stamp = String(Date.now() + 3_600_000);
+    const o = await owner();
     o.bindSocialOwner('a');
+    o.bindSocialOwner('b');
     await settle();
     expect(reload).toHaveBeenCalledTimes(1);
   });
@@ -124,6 +137,7 @@ describe('which changes reload the page', () => {
     expect(reload).not.toHaveBeenCalled();
     hidden = false;
     for (const l of visibility) l();
+    await settle();
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });
@@ -172,5 +186,101 @@ describe('what A leaves behind', () => {
     const { submitUstaadJoin } = await import('@/lib/ustaad/join-api');
     await submitUstaadJoin('en', {} as never);
     expect(forget).not.toHaveBeenCalled();
+  });
+});
+
+describe('leaving sign-in by any path while a switch is pending', () => {
+  it('reloads when the route leaves the sign-in routes (link, back button, router.push), not before', async () => {
+    path = '/login';
+    const o = await owner();
+    o.bindSocialOwner('a');
+    o.bindSocialOwner('b');
+    await settle();
+    o.noteRoute('/login');
+    o.noteRoute('/hi/login');
+    o.noteRoute('/auth/action');
+    await settle();
+    expect(reload).not.toHaveBeenCalled();
+    path = '/account';
+    o.noteRoute('/account');
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing when no switch is pending', async () => {
+    const o = await owner();
+    o.bindSocialOwner('a');
+    o.noteRoute('/account');
+    o.noteRoute('/login');
+    o.noteRoute('/');
+    await settle();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('the layout calls it on every path change', () => {
+    const text = readFileSync(
+      join(__dirname, '..', 'src', 'components', 'site', 'analytics-listener.tsx'),
+      'utf8',
+    );
+    expect(text).toMatch(/noteRoute\(pathname\)/);
+  });
+});
+
+describe('caches are cleared at once on every real owner change, not on the first read', () => {
+  it('the account-change listener skips the first read (a guest included) and fires on real changes', async () => {
+    for (const first of [null, 'a']) {
+      vi.resetModules();
+      const o = await owner();
+      const changed = vi.fn();
+      o.onAccountChange(changed);
+      o.bindSocialOwner(first);
+      o.bindSocialOwner(first);
+      expect(changed).not.toHaveBeenCalled();
+    }
+    vi.resetModules();
+    const o = await owner();
+    const changed = vi.fn();
+    o.onAccountChange(changed);
+    o.bindSocialOwner(null);
+    o.bindSocialOwner('a');
+    o.bindSocialOwner(null);
+    o.bindSocialOwner('b');
+    expect(changed).toHaveBeenCalledTimes(3);
+  });
+
+  it('the mechanic card is asked for again after an account change, but survives the first read', async () => {
+    vi.doMock('@/lib/auth/mode', () => ({ AUTH_MODE: 'firebase' }));
+    const fetchMyCard = vi.fn(() => Promise.resolve({ ok: true, data: { current: 'pakka', izzat: 1 } }));
+    vi.doMock('@/lib/ustaad/identity-api', () => ({ fetchMyCard }));
+    vi.doMock('@/lib/ustaad/card', () => ({ nextLevelFraction: () => null }));
+    const o = await owner();
+    const { loadMechanicCard } = await import('@/lib/mechanic-counter');
+    await loadMechanicCard('en');
+    o.bindSocialOwner('a'); // first read
+    await loadMechanicCard('en');
+    expect(fetchMyCard).toHaveBeenCalledTimes(1);
+    o.bindSocialOwner('b');
+    await loadMechanicCard('en');
+    expect(fetchMyCard).toHaveBeenCalledTimes(2);
+  });
+
+  it('the early garage request survives the first read and is dropped by a real change', async () => {
+    const calls: string[] = [];
+    vi.doMock('@/lib/orders-api', () => ({
+      authed: (_l: string, p: string) => {
+        calls.push(p);
+        return Promise.resolve({ ok: false, status: 0, code: 'NETWORK' });
+      },
+    }));
+    const o = await owner();
+    const { primeGarage, takePrimedGarage } = await import('@/lib/garage/api');
+    primeGarage('en');
+    o.bindSocialOwner('a'); // first read
+    o.bindSocialOwner('a'); // token refresh, tab focus
+    expect(takePrimedGarage('en')).not.toBeNull();
+    expect(calls.filter((c) => c === '/me/garage/full')).toHaveLength(1);
+    primeGarage('en', Date.now() + 20_000);
+    o.bindSocialOwner('b');
+    expect(takePrimedGarage('en', Date.now() + 20_000)).toBeNull();
   });
 });

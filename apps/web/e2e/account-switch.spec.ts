@@ -17,7 +17,7 @@ test('A signs out by session end, B signs in: a full load, no trace of A', async
   await page.goto('/login');
   await signIn(page, '9876543210'); // Ravi Sahu, customer
   await expect(page).not.toHaveURL(/\/login/);
-  await expect(page.getByRole('button', { name: /Account, Ravi/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Account menu, Ravi/ })).toBeVisible();
 
   // The page load A is on: a marker that only survives while the page is not loaded again.
   await page.evaluate(() => {
@@ -25,7 +25,7 @@ test('A signs out by session end, B signs in: a full load, no trace of A', async
     localStorage.removeItem('mechdost-demo-session');
     window.dispatchEvent(new StorageEvent('storage', { key: 'mechdost-demo-session' }));
   });
-  await expect(page.getByRole('button', { name: /Account, Ravi/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Account menu, Ravi/ })).toHaveCount(0);
 
   // Soft navigation to sign-in (no reload), then B (Rakesh Sharma, shop owner) signs in.
   await page.getByRole('link', { name: 'Sign in' }).first().click();

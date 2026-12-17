@@ -22,31 +22,63 @@ const RELOAD_GAP_MS = 10_000;
 /** True once another account appeared in this page load: leaving the sign-in routes then uses a hard navigation. */
 export const accountSwitchPending = (): boolean => switched;
 
-function reloadNow(): void {
+let reloadScheduled = false;
+
+/** One full load, never closer than RELOAD_GAP_MS to the last one of this tab: sooner is deferred, never dropped. */
+function reloadSoon(): void {
+  if (reloadScheduled) return;
+  reloadScheduled = true;
+  let wait = 0;
   try {
-    if (Date.now() - Number(sessionStorage.getItem('md-switch-reload')) < RELOAD_GAP_MS) return;
-    sessionStorage.setItem('md-switch-reload', String(Date.now()));
+    // A stamp in the future (clock change) counts as expired.
+    const since = Date.now() - Number(sessionStorage.getItem('md-switch-reload'));
+    wait = since >= 0 && since < RELOAD_GAP_MS ? RELOAD_GAP_MS - since : 0;
+    sessionStorage.setItem('md-switch-reload', String(Date.now() + wait));
   } catch {
     // Storage blocked: the page load below still starts with no remembered account.
   }
-  location.reload();
+  setTimeout(() => {
+    location.reload();
+  }, wait);
+}
+
+function leaveWhenReady(): void {
+  // Another tab signed in while this one was hidden: reload when it comes back, so typing is not thrown away.
+  if (document.hidden) document.addEventListener('visibilitychange', reloadSoon, { once: true });
+  else reloadSoon();
+}
+
+/**
+ * Called by the layout on every path change: a pending switch is honoured when the route leaves the sign-in and
+ * sign-up routes by any path (link, back button, router.push, the hard navigation of the sign-in page).
+ */
+export function noteRoute(pathname: string): void {
+  if (switched && !SIGN_IN_ROUTE.test(pathname)) setTimeout(leaveWhenReady, 0);
 }
 
 function accountSwitched(): void {
   switched = true;
-  // Never inside the caller (React may be rendering): scheduled.
+  // Never inside the caller (React may be rendering): scheduled. On the sign-in routes only the flag stays set.
   setTimeout(() => {
-    if (SIGN_IN_ROUTE.test(location.pathname)) return;
-    // Another tab signed in while this one was hidden: reload when it comes back, so typing is not thrown away.
-    if (document.hidden) document.addEventListener('visibilitychange', reloadNow, { once: true });
-    else reloadNow();
+    if (!SIGN_IN_ROUTE.test(location.pathname)) leaveWhenReady();
   }, 0);
 }
 
+let known = false;
+const accountListeners = new Set<() => void>();
+
+/** Fires on every real account change (not on the first owner read of a page load, a guest included). */
+export function onAccountChange(listener: () => void): void {
+  accountListeners.add(listener);
+}
+
 export function bindSocialOwner(accountId: string | null): void {
+  const first = !known;
+  known = true;
   if (accountId === owner) return;
   owner = accountId;
   for (const l of listeners) l();
+  if (!first) for (const l of accountListeners) l();
   if (accountId === null || typeof window === 'undefined') return;
   if (lastAccount !== null && lastAccount !== accountId) accountSwitched();
   lastAccount = accountId;

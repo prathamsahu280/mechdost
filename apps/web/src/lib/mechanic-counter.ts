@@ -1,5 +1,6 @@
 import type { UstaadLevel } from '@mechdost/shared/ustaad/codes';
 import { AUTH_MODE } from '@/lib/auth/mode';
+import { onAccountChange } from '@/lib/ustaad/social-owner';
 
 /**
  * What a signed-in mechanic sees on the header chip, the account menu head and the home "Mechanic counter" (founder
@@ -67,6 +68,9 @@ export function forgetMechanicCard(): void {
   cardPromise = null;
   cardLocale = null;
 }
+
+// Another person: nothing of the previous one is kept (the page also loads fully again, `social-owner.ts`).
+onAccountChange(forgetMechanicCard);
 
 /** Everything the home counter shows; each part fails on its own (an empty list, a missing rank), never the band. */
 export async function loadMechanicCounter(locale: string): Promise<MechanicCounter> {

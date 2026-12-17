@@ -9,6 +9,7 @@ import { localePath } from '@/lib/locale-path';
 import type { Job } from '@/lib/ustaad/client';
 import { HOME_REFRESH_EVENT, agoParts, countBadge, pickWaiting, pullState } from '@/lib/ustaad/home-live';
 import { initialSocial, rememberSocial } from '@/lib/ustaad/social-cache';
+import { onAccountChange } from '@/lib/ustaad/social-owner';
 import { UstaadIcon } from '../shell/icons';
 
 /**
@@ -44,6 +45,11 @@ async function loadHome(locale: string): Promise<HomeData> {
   rememberSocial(locale, 'home:data', data);
   return data;
 }
+
+// Another person: the shared request of the previous one is dropped.
+onAccountChange(() => {
+  inflight = null;
+});
 
 function refreshHome(locale: string): void {
   inflight ??= loadHome(locale).finally(() => {

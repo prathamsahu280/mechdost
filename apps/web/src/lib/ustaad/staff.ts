@@ -10,6 +10,7 @@ import { ConsoleCapsDto, type ConsoleCaps } from '@mechdost/shared/ustaad/dto/co
 import type { StaffItemTarget } from '@mechdost/shared/ustaad/dto/staff-items';
 import { useSession } from '@/demo/session';
 import { adminApi } from '@/lib/admin-api';
+import { onAccountChange } from './social-owner';
 
 let pending: Promise<ConsoleCaps | null> | null = null;
 
@@ -22,6 +23,9 @@ function loadCaps(locale: string): Promise<ConsoleCaps | null> {
 export function resetUstaadStaffCaps(): void {
   pending = null;
 }
+
+// Another person: the previous one's capabilities are forgotten at once.
+onAccountChange(resetUstaadStaffCaps);
 
 /** The staff member's network capabilities, or null for members (and while unknown). */
 export function useUstaadStaffCaps(locale: string): ConsoleCaps | null {

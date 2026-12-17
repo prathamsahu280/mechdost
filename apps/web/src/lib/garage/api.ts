@@ -6,6 +6,7 @@ import {
   type ReminderPrefsInput,
 } from '@mechdost/shared/garage';
 import { authed, type ApiResult, type Schema } from '../orders-api';
+import { onAccountChange } from '../ustaad/social-owner';
 import { EARLY_LEAD_DAYS, vehicleFromApi } from './from-api';
 import type { GarageDto, PaperInput, ReminderPrefsDto, ServiceLogInput } from './types';
 
@@ -67,6 +68,11 @@ export async function fetchGarage(locale: string): Promise<ApiResult<GarageDto>>
 /** How long an early garage request may stand in for the first load (I7, 2026-11-29). */
 const PRIMED_MS = 10_000;
 let primed: { locale: string; at: number; pending: Promise<ApiResult<GarageDto>> } | null = null;
+
+// Another person: the early request of the previous one is dropped (the first read of a page load keeps it).
+onAccountChange(() => {
+  primed = null;
+});
 
 /**
  * Start the garage request before React mounts (simulation I7: it started 620-720 ms after navigation, after
