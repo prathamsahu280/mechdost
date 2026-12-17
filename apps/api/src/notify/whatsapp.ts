@@ -67,7 +67,7 @@ export function createWhatsAppAdapter(
       ];
       // Picture welcomes (2026-12-17): an image header by https link. The queue names the picture (`payload.image`); the reader's
       // language picks the file. A missing or unknown name is refused for good: never a message sent without its picture.
-      if ('header' in template && template.header === 'image') {
+      if ('header' in template) {
         const variant = row.payload.image;
         if (!isWelcomeImageVariant(variant)) throw new ChannelError('permanent', 'bad_image');
         components.unshift({
