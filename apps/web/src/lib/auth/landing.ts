@@ -39,3 +39,12 @@ export function landingKind(path: string, next: string | null): 'next' | 'networ
   if (path === '/' || path === '/hi') return 'home';
   return 'portal';
 }
+
+/**
+ * After a sign-in that switched the account of this page load: where to go with a hard navigation (a full load, so
+ * nothing of the other account survives), or null for the normal in-app navigation. The target is re-checked with
+ * `safeNext` (same site only, no open redirect).
+ */
+export function hardLandingTarget(to: string, switched: boolean): string | null {
+  return switched ? safeNext(to) : null;
+}
