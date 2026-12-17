@@ -63,5 +63,3 @@ export const USTAAD_RATE_RULES = {
    */
   staffMemberCards: { name: 'ustaad_staff_member_cards', limit: 200, windowSeconds: DAY, failClosed: true },
 } as const satisfies Record<string, RateRule>;
-
-export type UstaadRateRuleKey = keyof typeof USTAAD_RATE_RULES;
