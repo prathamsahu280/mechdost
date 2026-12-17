@@ -35,7 +35,9 @@ const labels = (name: string) => byName(name).variants.map((v) => v.model);
 
 /** Product ID -> the category slug a person decided (the hand-checked mapping of all 100 pages). */
 const EXPECTED: Record<string, string> = {};
-const put = (slug: string, ids: string) => ids.split(' ').forEach((id) => (EXPECTED[id] = slug));
+const put = (slug: string, ids: string) => {
+  for (const id of ids.split(' ')) EXPECTED[id] = slug;
+};
 put(
   'motorcycle-oil',
   '96282 12501 13103 13104 13102 13795 13796 13806 13810 13790 15401 15402 15403 15404 16501 16704 16705 16706 16708 96290 96280 96292 96291 37105 48899 48901 57550 57803 58002',
@@ -118,7 +120,7 @@ describe('Motul plan: pages, names and duplicates', () => {
     expect(motulName('MOTUL 7100 4T 10W30')).toBe('Motul 7100 4T 10W-30');
     expect(motulName('MOTUL DASHBOARD AND CAR SHINE')).toBe('Motul Dashboard and Car Shine');
     expect(motulName('MOTUL LHM+')).toBe('Motul LHM+');
-    expect(plan.products.some((p) => /OTEC/.test(p.name))).toBe(false);
+    expect(plan.products.some((p) => p.name.includes('OTEC'))).toBe(false);
     expect(byName('Motul 4000 Protec 10W-30').description).toMatch(/OTEC/);
   });
 });
@@ -343,7 +345,9 @@ describe('Motul plan: texts, Hindi, GST', () => {
     for (const p of plan.products) {
       const text = `${p.description} ${p.highlights.join(' ')}`;
       for (const [, std] of text.matchAll(/\b(API [A-Z]{2}-?\d?|JASO M[AB]2?|ACEA [A-E]\d|ILSAC GF-\d)/g)) {
-        const stated = `${products.find((r) => (p.spec.motulProductIds as string[]).includes(r['Product ID'] ?? ''))?.Standards ?? ''}`;
+        const stated =
+          products.find((r) => (p.spec.motulProductIds as string[]).includes(r['Product ID'] ?? ''))
+            ?.Standards ?? '';
         const known = `${stated} ${p.description}`;
         expect(known).toContain(std);
       }

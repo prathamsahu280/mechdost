@@ -23,7 +23,7 @@ export async function withdrawImport(
   if (!url || url.includes('<')) throw new Error('DATABASE_URL is missing or still a placeholder');
   const { db, sql } = createDb(url, { max: 2 });
   try {
-    const out = await run(db as unknown as Tx, { write: apply, staffUserId });
+    const out = await run(db, { write: apply, staffUserId });
     process.stdout.write(
       `${apply ? 'ARCHIVED' : 'WOULD ARCHIVE'} ${String(out.withdrawn.length)} ${brand} products:\n${out.withdrawn.map((w) => `  ${w.slug} (${w.status})`).join('\n')}\n${apply ? '' : 'Run again with --apply --yes --staff-user <uuid> to archive them. Prices stay (an archived product is not orderable).\n'}`,
     );

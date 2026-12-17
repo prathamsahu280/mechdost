@@ -76,7 +76,7 @@ describe('the bot finds Motul products', () => {
     const hits = await find('engine oil 10w30', '2W');
     const seven = hits.find((h) => h.name === 'Motul 7100 4T 10W-30');
     expect(seven).toMatchObject({ brand: 'Motul', mrpRupees: 1160, priceRupees: 1044, orderableNow: true });
-    expect(hits.every((h) => /10W-30/.test(h.name))).toBe(true);
+    expect(hits.every((h) => h.name.includes('10W-30'))).toBe(true);
   });
 
   it('"chain lube" finds the Motul C2 chain lube; Hindi words find Motul too', async () => {

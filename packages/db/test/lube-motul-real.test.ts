@@ -42,7 +42,7 @@ describe.skipIf(!present)('the real Motul folder', () => {
     expect(files).toHaveLength(110);
     expect(new Set(files).size).toBe(110);
     expect(files.every((f) => existsSync(`${DIR}/${f}`))).toBe(true);
-    const wrong = products.filter((r) => /Wrong product in photo/.test(r['Picture note'] ?? ''));
+    const wrong = products.filter((r) => (r['Picture note'] ?? '').includes('Wrong product in photo'));
     expect(wrong).toHaveLength(4);
     for (const w of wrong) {
       const owner = plan?.products.find((p) =>

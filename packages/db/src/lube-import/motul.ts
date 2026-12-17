@@ -6,7 +6,6 @@ import { join, posix } from 'node:path';
 import { planLubeItems, type LubeBrand } from './build';
 import { mergePacks, pictureHashIn } from './adapter';
 import { ALLOWED_LATIN } from './hindi-allowed';
-import type { LubeCategory } from './kinds';
 import { MOTUL_BRAND_HI, motulNameHi } from './motul-hindi';
 import {
   MOTUL_FAMILIES,
@@ -100,7 +99,7 @@ export function motulRule(row: CsvRow, name: string): MotulRule {
   const range = row.Range ?? '';
   const fail = () =>
     new Error(`Motul "${name}" (${row['Product ID'] ?? ''}): no category rule for "${cat}" / "${range}"`);
-  if (/Engine Lubricants/.test(cat)) {
+  if (cat.includes('Engine Lubricants')) {
     if (/\bAgri\b/i.test(name)) return { category: 'tractor-agri-oils' };
     if (/\bTekma\b/i.test(name)) return { category: 'heavy-duty-oils' };
     if (range === 'Motorcycle and scooter') return { category: 'motorcycle-oil' };
@@ -196,7 +195,10 @@ export function planMotul(input: MotulPlanInput): MotulPlan {
     for (const x of ids) taken.add(x);
     groups.push({
       ids,
-      rows: ids.flatMap((x) => byId.get(x)?.row ?? []),
+      rows: ids.flatMap((x) => {
+        const page = byId.get(x);
+        return page ? [page.row] : [];
+      }),
       why: merge && ids.length > 1 ? merge.why : null,
       name: merge?.name,
     });
@@ -307,7 +309,7 @@ export function planMotul(input: MotulPlanInput): MotulPlan {
           .map((x) => x.label)
           .join(
             ', ',
-          )}): ${packRows.find((p) => inPaise(p['MRP (Rs)'] ?? '') === null)?.['Price note'] || 'not in the price list'}; shown as price on request.`,
+          )}): ${packRows.find((p) => inPaise(p['MRP (Rs)'] ?? '') === null)?.['Price note'] ?? 'not in the price list'}; shown as price on request.`,
       );
 
     // Photos.
@@ -399,7 +401,7 @@ export function planMotul(input: MotulPlanInput): MotulPlan {
       listedCategory: cleanSpecText(primary.Category ?? ''),
       name,
       nameHi: motulNameHi(name),
-      category: rule.category as LubeCategory,
+      category: rule.category,
       vehicleTypes,
       typeEn: rule.typeEn,
       typeHi: rule.typeHi,
