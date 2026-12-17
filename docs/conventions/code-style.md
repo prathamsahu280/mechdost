@@ -54,3 +54,17 @@ results to response DTOs. Dependencies are injected through `AppDeps` so tests r
 - **Optimise deliberately**: index every foreign key and every query filter; single round-trip conditional
   updates instead of read-then-write; cursor pagination; no N+1 (batch or join); measure before micro-tuning.
 - **Tests sit next to their package** (`test/*.test.ts`), named after behaviour, not functions.
+
+## Finding dead code (`npx knip`)
+
+Knip is **not** a dependency (dependency policy): run it ad hoc with `npx knip` (or `pnpm dlx knip`) from the repo
+root; `knip.json` holds the settings. It is quiet about the known false alarms: hooks in `.claude/settings.json`,
+the per-feature Playwright configs and their `*.shots.ts` / audit files, scripts run by hand (`apps/web/scripts`,
+`packages/db/scripts`, the PDF sample CLI), `.d.mts` pairs, `docs/**`, `@sentry/cli` (Dockerfiles), `@fontsource/*`
+(imported by path), the `openssl` binary and the intentional alias exports. Exports used only inside their own file
+are not reported.
+
+Whatever knip still prints is a **candidate, not a verdict**. Before deleting, check static, dynamic and string-built
+imports, package scripts, Playwright and Vitest globs, tests that read source as text, `.github`, Dockerfiles, docs
+and runbooks that tell a person to run it, and `git log` (was it superseded, or is it meant to be wired up?). An
+unused safety check, "needs support" notice or sign-out clean-up may be a bug, not dead code: report it instead.

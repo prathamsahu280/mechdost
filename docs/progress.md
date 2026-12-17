@@ -12,6 +12,10 @@
 
 **Waiting on the founder:** free delivery has no minimum order (a Rs 62 part ships free); VKWY 63000 fits Hero or TVS; customer picture welcome as marketing, or a plainer text; HSN 8482 / 8714 with the accountant; the photo letter to SKF; "stop notifications" from his phone; the new admin signed in; the price sheet; Shourya Enterprises and next-day delivery.
 
+## 2026-12-17 - chore/dead-code (builder; not pushed)
+
+Dead-code audit from `npx knip`: removed only what was proven unused (see the commits on `chore/dead-code`): the `applyCorrection` stub, the three old stacked partner lists (`AdminShopsApi`, `AdminWorkshopsApi`, `AdminMechanicsApi`), `GarageHistory`, a dozen unused helpers, constants and type aliases, and 10 locale strings only they used. Added a root `knip.json` (quiet about the known false alarms) and documented `npx knip` in `docs/conventions/code-style.md`. **Not removed, to decide:** `forgetMechanicCard` and `resetUstaadStaffCaps` (never called when a session ends without a page reload, see the report: possible stale mechanic card or staff capabilities on a shared tab).
+
 ## 2026-12-17 - fix/bot-next (builder; not pushed)
 
 - From origin/main + fix/skf-4022-text. Hindi/English part words reach the SKF names (migration 0166 + vocab defaults + stop words), part-match bulb/lamp whole words, `nearMatches` strict about unrecognisable products, welcome send-time re-check of the admin switch and Meta approval. Targeted tests, prettier, lint, typecheck only; full suites next session. Migration number 0166 may need renumbering if another branch takes it.
