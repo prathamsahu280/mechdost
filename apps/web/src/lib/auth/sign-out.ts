@@ -109,9 +109,24 @@ export function forgetAccountOnDevice(): void {
   }
   // The Mechanic Network keeps the last stories/feed answers in tab memory: they are this member's, so the next person
   // on this tab must not see them (security review 2026-11-30, social-cache.ts). Dynamic import keeps the button light.
-  void import('../ustaad/social-cache').then((m) => {
-    m.forgetSocial();
-  });
+  void import('../ustaad/social-cache')
+    .then((m) => {
+      m.forgetSocial();
+    })
+    .catch(() => undefined);
+  // The mechanic card (level, Hunar Points) and the staff capabilities are this person's too, and a session that ended
+  // elsewhere does not reload the page: nothing of the person may show to a guest. Another person signing in later in
+  // the same page load gets a full load (`social-owner.ts`).
+  void import('../mechanic-counter')
+    .then((m) => {
+      m.forgetMechanicCard();
+    })
+    .catch(() => undefined);
+  void import('../ustaad/staff')
+    .then((m) => {
+      m.resetUstaadStaffCaps();
+    })
+    .catch(() => undefined);
 }
 
 /**

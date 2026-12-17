@@ -59,6 +59,8 @@ describe('network list memory is cleared with the account', () => {
   it('sign-out and session end (forgetAccountOnDevice) call forgetSocial', () => {
     const signOut = read('../src/lib/auth/sign-out.ts');
     const body = signOut.slice(signOut.indexOf('export function forgetAccountOnDevice'));
-    expect(body).toMatch(/import\('\.\.\/ustaad\/social-cache'\)\.then\(\(m\) => \{\s*m\.forgetSocial\(\);/);
+    expect(body).toMatch(
+      /import\('\.\.\/ustaad\/social-cache'\)\s*\.then\(\(m\) => \{\s*m\.forgetSocial\(\);/,
+    );
   });
 });

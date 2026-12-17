@@ -18,7 +18,7 @@ function loadCaps(locale: string): Promise<ConsoleCaps | null> {
   return pending;
 }
 
-/** Test hook: forget the cached answer (a new sign-in in the same tab). */
+/** Forget the cached answer (sign-out and a session that ended, `forgetAccountOnDevice`). */
 export function resetUstaadStaffCaps(): void {
   pending = null;
 }
