@@ -7439,3 +7439,7 @@ The model's safety caveats are kept as written or replaced by one fixed translat
 - **Customer prices:** only `--prices on --discount <percent off MRP>` (no default: the founder has not chosen), whole rupees, half up (shared `roundHalfUpDiv`), never above the MRP, live packs with an MRP only; same staff check, `price.set` audit and never-overwrite-an-admin-change rule as the SKF importer (now the shared `importListPrices`; `withdrawBrandImport` is shared too).
 - **Never archives:** other Motul products stay (`archiveOthers: false`, listed as `otherProductsOfTheBrandLeftAlone`); the demo seed has a Motul product. Rollback: `--withdraw`.
 - Event `admin_motul_imported` (spec 12); runbook `catalogue-import.md` "Motul import"; `motulProductIds` and `otherSkus` are private spec keys.
+
+## 2026-12-17 - Meta approved two renamed templates (UTILITY, en + hi)
+
+`quote_price_reminder_v2` and `ustaad_message_request_v4` replace `quote_price_reminder` and `ustaad_message_request_v3` (retired, never reused); the Hindi bodies are exactly what was submitted, English and parameters unchanged. `ustaad_verification_update_v3`: approved but its Hindi is MARKETING, so the catalogue keeps `_v2`. Deploy first, then `wa:templates --status --save` (runbook), so the approval gate never blocks in between.

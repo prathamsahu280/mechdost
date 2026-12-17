@@ -161,7 +161,7 @@ describe('send gate', () => {
 describe('quote templates reach Meta (2026-11-16 merge: quote catalogue entries had no Meta copy)', () => {
   it('builds every catalogue template with a body, a sample per variable and a button when it links', () => {
     const built = buildMetaTemplates();
-    for (const name of ['quote_price_ready', 'quote_reply', 'quote_price_reminder', 'quote_closed'])
+    for (const name of ['quote_price_ready', 'quote_reply', 'quote_price_reminder_v2', 'quote_closed'])
       for (const language of ['en', 'hi'])
         expect(
           built.some((t) => t.payload.name === name && t.payload.language === language),
@@ -175,7 +175,7 @@ describe('quote templates reach Meta (2026-11-16 merge: quote catalogue entries 
 
 describe('Mechanic Network templates reworded for UTILITY (2026-12-01; Meta had classed the first wording MARKETING)', () => {
   const reworded = {
-    'ustaad.message_request': 'ustaad_message_request_v3', // _v3 2026-12-08: English _v2 stayed MARKETING
+    'ustaad.message_request': 'ustaad_message_request_v4', // _v4 2026-12-17 (Hindi reworded); _v3 retired
     'ustaad.question_answered': 'ustaad_answer_received_v2',
     'ustaad.account_notice': 'ustaad_account_update_v2',
   } as const;

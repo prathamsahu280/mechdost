@@ -3877,3 +3877,7 @@ Done: one switch for Account and WhatsApp ("STOP/START NOTIFICATIONS", en/hi/Hin
 ## 2026-12-17 Picture welcomes (branch feat/wa-welcome-photo, from origin/main)
 
 Built: catalogue entries `account.welcome_photo` and `account.mechanic_welcome` (image header, footer, static button), picture links served from `apps/web/public/wa/welcome/`, image header at send time, customer order picture > fuller > plain under one dedupe key, mechanic welcome queued once on a first join, one shared gate list (`WELCOME_TEMPLATE_KEYS`), admin labels and preview with the picture, typed analytics, docs. Both events default OFF; template CLI skips image templates. Not run: the full suites (RAM short), hindi-coverage and the browser check of the admin preview. No schema change.
+
+## 2026-12-17 Template names switched (branch chore/wa-template-names, from origin/main 776f414f9)
+
+Names and Hindi bodies switched for `quote.expiring` and `ustaad.message_request`; two old names retired; verification update stays `_v2`. After deploy run `wa:templates --status --save` (runbook). Gates: see the report of this task.

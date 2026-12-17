@@ -494,3 +494,7 @@ Two welcomes with a picture header, approved by the founder and submitted to Met
 ### Welcome send-time check (2026-12-17)
 
 `welcomeStillAllowed` re-reads, at send time, the admin event switch and Meta's approval for the recipient's language (`whatsAppEnabledFor`) as well as the category and marketing consent, for every welcome key: a welcome switched off or paused after the row was queued is skipped (`welcome_not_allowed`).
+
+## Template names switched 2026-12-17 (`quote_price_reminder_v2`, `ustaad_message_request_v4`)
+
+Meta approved both replacements as UTILITY in English and Hindi (checked 2026-12-17 15:39). `quote.expiring` now sends `quote_price_reminder_v2` and `ustaad.message_request` sends `ustaad_message_request_v4`; the Hindi bodies in `notify-templates` are exactly what was submitted ("आपके बल्क कोट {{1}} की अंतिम कीमत तैयार है और आपके जवाब का इंतज़ार है। यह कीमत कल तक मान्य है।" and "आपके MechDost उस्ताद अड्डा अकाउंट में {{1}} मैसेज रिक्वेस्ट आपके जवाब का इंतज़ार कर रही हैं।"); English, the parameters and their order, and the buttons are unchanged. `quote_price_reminder` and `ustaad_message_request_v3` join `RETIRED_WHATSAPP_TEMPLATE_NAMES` (never reuse them). `ustaad_verification_update_v3` was approved but its Hindi came back MARKETING: the catalogue stays on `ustaad_verification_update_v2` and nothing switches. A row already in the outbox holds the EVENT key, not the Meta name, so it is sent under whichever name the running code maps the event to: rows queued before the deploy go out under the new name after it, with no rewrite.
