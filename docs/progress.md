@@ -1,3 +1,17 @@
+## NOW: resume list, 2026-12-17 07:50 (PC shuts down at 08:20)
+
+**Live last night, each checked on the live site (head ca1694bd6, no migration):** cannot-open reply and cards for the known vehicle type (fbda0e5a2), bot leftovers and spacing (5bf131b2a), near match is the part asked for (98726abe9), SKF import (dde0602f2) and 21 SKF parts with prices (VKWY 63000 held), picture welcome messages with both switches OFF (ca1694bd6).
+
+**Next, in this order:**
+
+1. **`fix/bot-next`** (code head 95c793be1): reviewed SHIP, full suites green (db 2853, api 3476, web 4299, shared). Apply migration **0166** by hand first (safe with the live code; rollback = delete the 22 rows with `created_by is null`), push, then test live "स्प्लेंडर के लिए चेन सेट चाहिए".
+2. **Welcome messages:** Meta status of `account_welcome_photo` (already changed to MARKETING by Meta) and `mechanic_welcome` (UTILITY). When approved: `pnpm wa:templates --status --save`, send both to the founder, switch on only when he says so.
+3. **Egress:** the 40-minute reading on 2026-12-17 covered deploy warm-ups, so it proves nothing. Measure at least 2 quiet hours with no release.
+4. `quote_price_reminder_v2`, `ustaad_message_request_v4`, `ustaad_verification_update_v3`: switch the code to them only when both languages are approved as UTILITY.
+5. Every session: the Meta name "Mechdost" (still AVAILABLE_WITHOUT_REVIEW).
+
+**Waiting on the founder:** free delivery has no minimum order (a Rs 62 part ships free); VKWY 63000 fits Hero or TVS; customer picture welcome as marketing, or a plainer text; HSN 8482 / 8714 with the accountant; the photo letter to SKF; "stop notifications" from his phone; the new admin signed in; the price sheet; Shourya Enterprises and next-day delivery.
+
 ## 2026-12-17 - fix/bot-next (builder; not pushed)
 
 - From origin/main + fix/skf-4022-text. Hindi/English part words reach the SKF names (migration 0166 + vocab defaults + stop words), part-match bulb/lamp whole words, `nearMatches` strict about unrecognisable products, welcome send-time re-check of the admin switch and Meta approval. Targeted tests, prettier, lint, typecheck only; full suites next session. Migration number 0166 may need renumbering if another branch takes it.
@@ -33,7 +47,7 @@
 - Internal-talk guard (prompt, context line, `internal` outgoing fix), PIN answer with a product, website unmatched-part flow, personal-id and trouble follow-ups. Spec 18 "Live findings 2026-12-16", decisions entry. Tests: `assistant-live-1.test.ts`, outgoing, part-numbers, sales; both evals extended.
 - `wip/one-day-product-page` merged with origin/main; browser pass (en/hi, light/dark, 390/1440, axe, overflow), hindi-coverage and the JS budget (product page 177.5 KB gz) run.
 
-## NOW: resume list, 2026-12-16 07:10 (PC shut down at 07:40)
+## Earlier resume list, 2026-12-16 07:10 (PC shut down at 07:40)
 
 **Live tonight, each checked on the live site:** WhatsApp bot (4e570a924), new admin Option B (dbc47f6ca), small bundle (743bfe6e6: price history, wishlist heart, network tabs, lower egress, "1 day" on product pages, notification bell back in the admin). Migration 0164 is applied. Rollback target: dbc47f6ca (the new trigger can stay).
 
