@@ -259,3 +259,5 @@ per request version, never cancels. With the setting off the 2026-12-09 rule app
 ### 2026-12-15 (Q-AUDIT-1 item 3)
 
 Switching roadside off is the "Take roadside jobs" switch; the opt-in always needs at least one vehicle type (1-3), one problem type and a radius of 1-50 km (API 400). The workshop form names the missing list (`roadside.err_optInVehicles`, `err_optInProblems`, `err_optInRadius`) before sending.
+
+Signed-out visitors (2026-12-18): the sign-in wall lists what happens next (location, vehicle and problem, advance with full refund if nobody can reach you, pay the rest after the work) above the sign-in button.

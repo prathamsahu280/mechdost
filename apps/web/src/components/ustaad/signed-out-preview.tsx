@@ -90,6 +90,17 @@ export async function UstaadPreviewFrame({
       aria-labelledby="ustaad-preview-title"
       className="u-preview mx-auto grid w-full max-w-2xl grid-cols-[minmax(0,1fr)] gap-3 overflow-x-clip px-4 nav:pb-4 tab:px-0"
     >
+      {/* Founder 2026-12-18: the made-up members must not pass for real ones, so the preview says so in plain sight
+          (not aria-hidden, not blurred) before any post. */}
+      <p
+        data-example-note
+        className="flex items-start gap-2 rounded-2xl border border-line-card bg-surface-alt p-3 text-sm text-muted"
+      >
+        <span className={`${CHIP} shrink-0 border border-line-card bg-surface text-ink`}>
+          {t('exampleTag')}
+        </span>
+        <span>{t('exampleNote')}</span>
+      </p>
       <article {...POST_PROPS} className={POST}>
         <SampleHeader name={t('p1Name')} subtitle={t('p1Role')} />
         <AskPost t={t} locked />
@@ -142,8 +153,8 @@ export async function UstaadPreviewFrame({
 const CHIP = 'rounded-full px-2.5 py-1 text-xs font-bold';
 const COUNT = 'inline-flex items-center gap-1.5';
 const LOCK = `${CHIP} inline-flex items-center gap-1 bg-ink text-surface`;
-/** The avatar letter: the name's first character (a Devanagari consonant without its vowel sign). */
-const initial = (name: string) => Array.from(name)[0] ?? '';
+/** The avatar letter: the name's last character ("Mechanic A" gives A; Devanagari gives its consonant). */
+const initial = (name: string) => Array.from(name).at(-1) ?? '';
 const KIND_KEY = { ask: 'askKind', fix: 'fixKind', job: 'jobKind', tip: 'tipKind' } as const;
 
 /** "Join to …" lock chip laid over a held-back part. */

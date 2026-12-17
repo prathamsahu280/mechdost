@@ -163,3 +163,5 @@ keep it out of the main menu for now; we will share the link directly ... should
   `e2e/raipur-page.spec.ts` (390 and 1440, light and dark, both languages, switch, touch targets, axe); `/raipur` added to the
   hindi-coverage crawl; state-audit rows `RAIPUR-PAGE`.
 - **Open items:** `docs/questions-for-user.md` Q-RAIPUR-1 .. Q-RAIPUR-5.
+
+Signed-out visitors (2026-12-18): the request page lists what the form asks (products and quantities, name, mobile and PIN code, optional business note) and what happens next above the sign-in button; the return link keeps `?product=` / `?from=cart`.

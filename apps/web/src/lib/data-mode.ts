@@ -12,9 +12,10 @@ export const DATA_MODE: 'api' | 'demo' = process.env.NEXT_PUBLIC_DATA_MODE === '
 export const SHOW_DEMO_CONTROLS = DATA_MODE === 'demo' && process.env.NEXT_PUBLIC_AUTH_MODE !== 'firebase';
 
 /**
- * Features that exist only in the browser demo, with no API yet: bulk quotes (spec 19), MechDost Coins (spec 20) and
- * customer reviews. In real mode they are hidden everywhere (links, account and admin sections, pages) so nothing a
- * customer types is kept only on their device. Decision 2026-11-14 (launch).
+ * The browser-demo versions of features that now also run on the API: MechDost Coins (spec 20), the demo
+ * review store and the demo bulk-quote store. Bulk quotes (`/v1/quotes`, see `QUOTES_ON_API` below) and reviews
+ * (`/v1/reviews`, `/v1/my-reviews`, `/v1/admin/reviews`) have real routes; only their browser stores are gated here,
+ * so in real mode nothing a customer types is kept only on their device. Decision 2026-11-14 (launch).
  */
 export const BROWSER_ONLY_FEATURES = SHOW_DEMO_CONTROLS;
 

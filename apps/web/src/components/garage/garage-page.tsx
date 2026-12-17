@@ -248,6 +248,7 @@ export function GaragePage() {
         title={t('g_signedOutTitle')}
         body={blocked ? null : t('g_signedOutBody')}
         welcome
+        needs={{ title: t('needsTitle'), items: [t('needs1'), t('needs2')] }}
         action={{
           href: loginHref(prefix, `${prefix}/garage${window.location.search}`),
           label: t('g_signIn'),
