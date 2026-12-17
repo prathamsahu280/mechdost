@@ -8260,7 +8260,7 @@
     "needs1": "You share your location: use GPS or type your PIN code.",
     "needs2": "You choose your vehicle type and what happened. You can skip the problem.",
     "needs3": "You see an advance before you confirm. If we can't find a mechanic, the request is cancelled and your advance is refunded after our team approves it.",
-    "needs4": "A verified mechanic or workshop comes to you. After the work you pay only what is left after the advance."
+    "needs4": "A verified mechanic comes to you. After the work you pay only what is left after the advance."
   },
   "segments": {
     "two_wheeler": "Two-wheeler",
