@@ -209,6 +209,13 @@ export interface ServerEventProps
     productsArchived: number;
     packsCreated: number;
   };
+  /** The Motul lubricant and care import wrote products (CLI `pnpm db:import:motul`, 2026-12-17); other Motul products are never archived. */
+  admin_motul_imported: {
+    productsCreated: number;
+    productsUpdated: number;
+    productsArchived: number;
+    packsCreated: number;
+  };
   /** A brand or product range was switched off/on in Admin → Catalogue → Brands and ranges (hides its products). */
   admin_group_switched: {
     kind: 'brand' | 'range';

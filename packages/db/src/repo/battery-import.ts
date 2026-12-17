@@ -42,7 +42,8 @@ export interface BatteryImportConfig {
     | 'admin_hp_imported'
     | 'admin_bpcl_imported'
     | 'admin_servo_imported'
-    | 'admin_skf_imported';
+    | 'admin_skf_imported'
+    | 'admin_motul_imported';
   /** Brands (slugs) whose old products this import archives too (Apollo: Vredestein). Never anything else. */
   alsoArchiveBrands?: readonly string[];
   /** Slugs of existing products that are never archived although they are not in the plan (HP Racer4: it has orders). */
@@ -72,6 +73,8 @@ export interface BatteryRunResult {
   results: Map<string, BatteryRowResult>;
   /** Old products of the brand archived (or to be archived in a dry run). */
   archived: { slug: string; name: string; status: string }[];
+  /** Brands with `archiveOthers: false` (SKF, Motul): the brand's products that are not in the plan and are left alone. */
+  untouched?: { slug: string; name: string; status: string }[];
 }
 
 const LOCK = sql`select pg_advisory_xact_lock(hashtextextended('catalogue:create', 0))`;
@@ -537,8 +540,13 @@ async function execute(
   // Archive every other product of the brand (except the ones the config keeps).
   const keep = new Set(cfg.keepSlugs ?? []);
   const archived: BatteryRunResult['archived'] = [];
+  const untouched: NonNullable<BatteryRunResult['untouched']> = [];
   for (const row of brandRows) {
-    if (cfg.archiveOthers === false) break;
+    if (cfg.archiveOthers === false) {
+      if (!matched.has(row.id) && row.status !== 'archived')
+        untouched.push({ slug: row.slug, name: row.name, status: row.status });
+      continue;
+    }
     if (matched.has(row.id) || row.status === 'archived' || keep.has(row.slug)) continue;
     archived.push({ slug: row.slug, name: row.name, status: row.status });
     counts.productsArchived += 1;
@@ -566,7 +574,7 @@ async function execute(
       },
     });
   }
-  return { counts, results, archived };
+  return { counts, results, archived, ...(cfg.archiveOthers === false ? { untouched } : {}) };
 }
 
 /** Read-only: what `applyBatteryImport` would do (the dry run). Never writes. */

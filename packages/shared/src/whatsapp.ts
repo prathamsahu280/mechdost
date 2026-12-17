@@ -99,7 +99,8 @@ export const WHATSAPP_TEMPLATES = {
     // Meta approved quote_price_ending but recategorised it MARKETING (about 7.5 times the price; status read
     // 2026-11-29): "ends within a day" read as urgency. quote_price_reminder is a plain reminder about the customer's own
     // open quote; the event is sent only after Meta approves this name (status gate), so the marketing one is never used.
-    name: 'quote_price_reminder',
+    // _v2 (2026-12-17): Meta approved the plainer Hindi text as UTILITY; the first `quote_price_reminder` is retired.
+    name: 'quote_price_reminder_v2',
     category: 'utility',
     params: ['quoteCode'],
     urlParam: 'quoteCode',
@@ -277,7 +278,8 @@ export const WHATSAPP_TEMPLATES = {
   },
   'ustaad.message_request': {
     // _v3 (2026-12-08): Meta kept classing the English _v2 as MARKETING (about 7.5x the price).
-    name: 'ustaad_message_request_v3',
+    // _v4 (2026-12-17): the Hindi was reworded and approved as UTILITY in both languages; _v3 is retired.
+    name: 'ustaad_message_request_v4',
     category: 'utility',
     params: ['count'],
     audience: 'customer',
@@ -450,6 +452,9 @@ export const RETIRED_WHATSAPP_TEMPLATE_NAMES = [
   'ustaad_verification_update',
   // 2026-12-08: English classed MARKETING; replaced by `_v3`.
   'ustaad_message_request_v2',
+  // 2026-12-17: replaced by `quote_price_reminder_v2` and `ustaad_message_request_v4` (Hindi reworded, UTILITY in both languages).
+  'quote_price_reminder',
+  'ustaad_message_request_v3',
 ] as const;
 
 export type WhatsAppTemplateKey = keyof typeof WHATSAPP_TEMPLATES;

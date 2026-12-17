@@ -12,6 +12,10 @@
 
 **Waiting on the founder:** free delivery has no minimum order (a Rs 62 part ships free); VKWY 63000 fits Hero or TVS; customer picture welcome as marketing, or a plainer text; HSN 8482 / 8714 with the accountant; the photo letter to SKF; "stop notifications" from his phone; the new admin signed in; the price sheet; Shourya Enterprises and next-day delivery.
 
+## 2026-12-17 - feat/motul-import (builder; not pushed)
+
+- `pnpm db:import:motul` for the Motul folder: 92 products (80 live, 12 draft with reasons) from 100 pages (7 merged, 1 left out), pack SKU = Motul SKU, MRP from the price list, English and Hindi texts, 110 checked pictures, hand-checked categories (none new), `--prices on --discount <percent>` (off by default, same staff check, audit and never-overwrite rule as SKF), `--withdraw`, never archives other Motul products, never opens the dealer price file. Shared code: `withdrawBrandImport` and `importListPrices` (SKF now uses them), lube `build.ts` takes pack SKU, barcode, gallery photos and an explicit base oil. Tests: `lube-motul-plan`, `lube-motul-import`, `lube-motul-real`, `assistant-motul`. Nothing pushed, no database or storage touched. Founder questions: Q-MOTUL-1.
+
 ## 2026-12-17 - chore/dead-code (builder; not pushed)
 
 Dead-code audit from `npx knip`: removed only what was proven unused (see the commits on `chore/dead-code`): the `applyCorrection` stub, the three old stacked partner lists (`AdminShopsApi`, `AdminWorkshopsApi`, `AdminMechanicsApi`), `GarageHistory`, a dozen unused helpers, constants and type aliases, and 10 locale strings only they used. Added a root `knip.json` (quiet about the known false alarms) and documented `npx knip` in `docs/conventions/code-style.md`. **Not removed, to decide:** `forgetMechanicCard` and `resetUstaadStaffCaps` (never called when a session ends without a page reload, see the report: possible stale mechanic card or staff capabilities on a shared tab).
@@ -3873,3 +3877,7 @@ Done: one switch for Account and WhatsApp ("STOP/START NOTIFICATIONS", en/hi/Hin
 ## 2026-12-17 Picture welcomes (branch feat/wa-welcome-photo, from origin/main)
 
 Built: catalogue entries `account.welcome_photo` and `account.mechanic_welcome` (image header, footer, static button), picture links served from `apps/web/public/wa/welcome/`, image header at send time, customer order picture > fuller > plain under one dedupe key, mechanic welcome queued once on a first join, one shared gate list (`WELCOME_TEMPLATE_KEYS`), admin labels and preview with the picture, typed analytics, docs. Both events default OFF; template CLI skips image templates. Not run: the full suites (RAM short), hindi-coverage and the browser check of the admin preview. No schema change.
+
+## 2026-12-17 Template names switched (branch chore/wa-template-names, from origin/main 776f414f9)
+
+Names and Hindi bodies switched for `quote.expiring` and `ustaad.message_request`; two old names retired; verification update stays `_v2`. After deploy run `wa:templates --status --save` (runbook). Gates: see the report of this task.

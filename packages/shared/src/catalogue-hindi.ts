@@ -18,6 +18,7 @@ const BRANDS = [
   'Mahindra',
   'Kelvinn',
   'SKF',
+  'Motul',
   'Cerafence',
   'Elvi',
 ];

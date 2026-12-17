@@ -1,0 +1,117 @@
+source_row,product_type,range,model,name,slug,sku,category,mrp_rupees,warranty_months,fitment_vehicles,picture,photo_kind,status,result
+4,speciality-oils,Hydraulic Fluids,1 L,Motul LHM+,motul-lhm-plus,MOTUL-101186,speciality-oils,,,0,pictures/Car/LHM+.jpg,model,live,planned
+5,motorcycle-oil,Engine Lubricants,1 L,Motul 3000 4T Plus 10W-40,motul-3000-4t-plus-10w-40,MOTUL-115340,motorcycle-oil,614,,0,pictures/Motorcycle and scooter/MOTUL 3000 4T PLUS 10W40.jpg,model,live,planned
+6,motorcycle-oil,"300V Factory Line - Racing, Engine Lubricants",1 L,Motul 300V 4T 10W-40,motul-300v-4t-10w-40,MOTUL-115147,motorcycle-oil,1550,,0,pictures/Motorcycle and scooter/MOTUL 300V 4T 10W40.jpg,model,live,planned
+7,motorcycle-oil,"300V Factory Line - Racing, Engine Lubricants",1 L,Motul 300V 4T 15W-50,motul-300v-4t-15w-50,MOTUL-115148,motorcycle-oil,1550,,0,pictures/Motorcycle and scooter/MOTUL 300V 4T 15W50.jpg,model,live,planned
+8,motorcycle-oil,"300V - Competition, Engine Lubricants, 300V Factory Line - Racing",1 L,Motul 300V FL Road Racing 5W-30,motul-300v-fl-road-racing-5w-30,MOTUL-115240,motorcycle-oil,,,0,pictures/Car/MOTUL 300V FL ROAD RACING 5W30.jpg,model,live,planned
+9,motorcycle-oil,Engine Lubricants,900 ml,Motul 3100 Gold 4T 10W-30,motul-3100-gold-4t-10w-30,MOTUL-115249,motorcycle-oil,656,,0,pictures/Motorcycle and scooter/MOTUL 3100 GOLD 4T 10W30 (13795).jpg,model,live,planned
+9,motorcycle-oil,Engine Lubricants,1 L,Motul 3100 Gold 4T 10W-30,motul-3100-gold-4t-10w-30,MOTUL-115131,motorcycle-oil,712,,0,pictures/Motorcycle and scooter/MOTUL 3100 GOLD 4T 10W30 (13795).jpg,model,live,planned
+11,motorcycle-oil,Engine Lubricants,2.5 L,Motul 3100 Gold 4T 15W-50,motul-3100-gold-4t-15w-50,MOTUL-115285,motorcycle-oil,1822,,0,pictures/Motorcycle and scooter/MOTUL 3100 GOLD 4T 15W50.jpg,model,live,planned
+12,motorcycle-oil,Engine Lubricants,1 L,Motul 3100 Gold 4T 20W-50,motul-3100-gold-4t-20w-50,MOTUL-115134,motorcycle-oil,722,,0,pictures/Motorcycle and scooter/MOTUL 3100 GOLD 4T 20W50.jpg,model,live,planned
+12,motorcycle-oil,Engine Lubricants,1.2 L,Motul 3100 Gold 4T 20W-50,motul-3100-gold-4t-20w-50,MOTUL-115203,motorcycle-oil,851,,0,pictures/Motorcycle and scooter/MOTUL 3100 GOLD 4T 20W50.jpg,model,live,planned
+13,motorcycle-oil,Engine Lubricants,900 ml,Motul 3100 Gold 4T 5W-30,motul-3100-gold-4t-5w-30,MOTUL-115136,motorcycle-oil,657,,0,pictures/Motorcycle and scooter/MOTUL 3100 GOLD 4T 5W30.jpg,model,live,planned
+13,motorcycle-oil,Engine Lubricants,1 L,Motul 3100 Gold 4T 5W-30,motul-3100-gold-4t-5w-30,MOTUL-115135,motorcycle-oil,712,,0,pictures/Motorcycle and scooter/MOTUL 3100 GOLD 4T 5W30.jpg,model,live,planned
+14,car-engine-oil,Engine Lubricants,1 L,Motul 4000 Motion Plus 15W-40,motul-4000-motion-plus-15w-40,MOTUL-115181,car-engine-oil,,,0,pictures/Car/MOTUL 4000 MOTION PLUS 15W40.jpg,model,live,planned
+15,car-engine-oil,Engine Lubricants,3.5 L,Motul 4000 Protec 10W-30,motul-4000-protec-10w-30,MOTUL-115325,car-engine-oil,2076,,0,pictures/Car/MOTUL 4000 OTEC 10W30.jpg,model,live,planned
+16,car-engine-oil,Engine Lubricants,3.5 L,Motul 4000 Protec 15W-40,motul-4000-protec-15w-40,MOTUL-115322,car-engine-oil,2084,,0,pictures/Car/MOTUL 4000 OTEC 15W40.jpg,model,live,planned
+17,car-engine-oil,Engine Lubricants,3 L,Motul 4000 Protec 20W-50,motul-4000-protec-20w-50,MOTUL-115327,car-engine-oil,1695,,0,pictures/Car/MOTUL 4000 OTEC 20W50.jpg,model,live,planned
+18,car-engine-oil,Engine Lubricants,3.5 L,Motul 4100 Ecomile 10W-40,motul-4100-ecomile-10w-40,MOTUL-115319,car-engine-oil,2712,,0,pictures/Car/MOTUL 4100 ECOMILE 10W40.jpg,model,live,planned
+19,car-engine-oil,Engine Lubricants,3.5 L,Motul 4100 Ecomile 5W-30,motul-4100-ecomile-5w-30,MOTUL-115312,car-engine-oil,2273,,0,pictures/Car/MOTUL 4100 ECOMILE 5W30.jpg,model,live,planned
+20,car-engine-oil,Engine Lubricants,1 L,Motul 4100 Power 5W-30,motul-4100-power-5w-30,MOTUL-115187,car-engine-oil,,,0,pictures/Car/MOTUL 4100 POWER SAE 5W30.jpg,model,live,planned
+21,motorcycle-oil,Engine Lubricants,1 L,Motul 5100 4T 10W-30,motul-5100-4t-10w-30,MOTUL-116655,motorcycle-oil,784,,0,pictures/Motorcycle and scooter/MOTUL 5100 4T 10W30.jpg,model,live,planned
+22,motorcycle-oil,Engine Lubricants,1 L,Motul 5100 4T 10W-40,motul-5100-4t-10w-40,MOTUL-116656,motorcycle-oil,784,,0,pictures/Motorcycle and scooter/MOTUL 5100 4T 10W40.jpg,model,live,planned
+23,motorcycle-oil,Engine Lubricants,1 L,Motul 5100 4T 10W-50,motul-5100-4t-10w-50,MOTUL-116657,motorcycle-oil,784,,0,pictures/Motorcycle and scooter/MOTUL 5100 4T 10W50.jpg,model,live,planned
+24,motorcycle-oil,Engine Lubricants,1 L,Motul 5100 4T 15W-50,motul-5100-4t-15w-50,MOTUL-116658,motorcycle-oil,784,,0,pictures/Motorcycle and scooter/MOTUL 5100 4T 15W50.jpg,model,live,planned
+26,motorcycle-oil,Engine Lubricants,1 L,Motul 7100 4T 10W-30,motul-7100-4t-10w-30,MOTUL-116659,motorcycle-oil,1160,,0,pictures/Motorcycle and scooter/MOTUL 7100 4T 10W30.jpg,model,live,planned
+27,motorcycle-oil,Engine Lubricants,1 L,Motul 7100 4T 10W-40,motul-7100-4t-10w-40,MOTUL-116660,motorcycle-oil,1160,,0,pictures/Motorcycle and scooter/MOTUL 7100 4T 10W40.jpg,model,live,planned
+28,motorcycle-oil,Engine Lubricants,1 L,Motul 7100 4T 10W-50,motul-7100-4t-10w-50,MOTUL-116661,motorcycle-oil,1160,,0,pictures/Motorcycle and scooter/MOTUL 7100 4T 10W50.jpg,model,live,planned
+28,motorcycle-oil,Engine Lubricants,1.5 L,Motul 7100 4T 10W-50,motul-7100-4t-10w-50,MOTUL-116662,motorcycle-oil,1720,,0,pictures/Motorcycle and scooter/MOTUL 7100 4T 10W50.jpg,model,live,planned
+28,motorcycle-oil,Engine Lubricants,1.7 L,Motul 7100 4T 10W-50,motul-7100-4t-10w-50,MOTUL-116644,motorcycle-oil,1930,,0,pictures/Motorcycle and scooter/MOTUL 7100 4T 10W50.jpg,model,live,planned
+29,motorcycle-oil,Engine Lubricants,1 L,Motul 7100 4T 20W-50,motul-7100-4t-20w-50,MOTUL-116664,motorcycle-oil,1160,,0,pictures/Motorcycle and scooter/MOTUL 7100 4T 20W50.jpg,model,live,planned
+29,motorcycle-oil,Engine Lubricants,1.25 L,Motul 7100 4T 20W-50,motul-7100-4t-20w-50,MOTUL-116642,motorcycle-oil,1450,,0,pictures/Motorcycle and scooter/MOTUL 7100 4T 20W50.jpg,model,live,planned
+29,motorcycle-oil,Engine Lubricants,1.5 L,Motul 7100 4T 20W-50,motul-7100-4t-20w-50,MOTUL-116663,motorcycle-oil,1720,,0,pictures/Motorcycle and scooter/MOTUL 7100 4T 20W50.jpg,model,live,planned
+30,car-engine-oil,Engine Lubricants,3.5 L,Motul 8000 Perfomax 5W-40,motul-8000-perfomax-5w-40,MOTUL-115299,car-engine-oil,3639,,0,pictures/Car/MOTUL 8000 PERFOMAX 5W40.jpg,model,live,planned
+31,car-engine-oil,Engine Lubricants,3.5 L,Motul 8000 Perfomax 0W-20,motul-8000-perfomax-0w-20,MOTUL-115304,car-engine-oil,3519,,0,pictures/Car/MOTUL 8000 PERFORMAX 0W20.jpg,model,live,planned
+32,car-engine-oil,Engine Lubricants,3.5 L,Motul 8000 Perfomax 5W-30,motul-8000-perfomax-5w-30,MOTUL-115301,car-engine-oil,3508,,0,pictures/Car/MOTUL 8000 PERFORMAX 5W30 (16932).jpg,model,live,planned
+35,car-engine-oil,Engine Lubricants,3.5 L,Motul 8000 SUV 5W-30,motul-8000-suv-5w-30,MOTUL-115308,car-engine-oil,3339,,0,pictures/Car/MOTUL 8000 SUV 5W30.jpg,model,live,planned
+37,tractor-agri-oils,"Engine Lubricants, Agriculture",10 L,Motul Agri Plus 20W-40,motul-agri-plus-20w-40,MOTUL-115350,tractor-agri-oils,4385,,0,"pictures/Truck, bus and farm/MOTUL AGRI PLUS 20W40.jpg",model,live,planned
+39,tractor-agri-oils,"Engine Lubricants, Agriculture",7.5 L,Motul Agri Turbo 15W-40,motul-agri-turbo-15w-40,MOTUL-115344,tractor-agri-oils,3850,,0,"pictures/Truck, bus and farm/MOTUL AGRI TURBO 15W40.jpg",model,live,planned
+40,tractor-agri-oils,"Engine Lubricants, Agriculture",8.5 L,Motul Agri Turbo 20W-40,motul-agri-turbo-20w-40,MOTUL-115346,tractor-agri-oils,4280,,0,"pictures/Truck, bus and farm/MOTUL AGRI TURBO 20W40.jpg",model,live,planned
+41,diesel-engine-oil,Engine Lubricants,2.5 L,Motul APP 15W-40 (Auto Power Plus),motul-app-15w-40-auto-power-plus,MOTUL-115151,diesel-engine-oil,1167,,0,pictures/Car/MOTUL APP 15W40.jpg,model,live,planned
+41,diesel-engine-oil,Engine Lubricants,3 L,Motul APP 15W-40 (Auto Power Plus),motul-app-15w-40-auto-power-plus,MOTUL-115152,diesel-engine-oil,1382,,0,pictures/Car/MOTUL APP 15W40.jpg,model,live,planned
+42,coolants,Coolants & Antifreezes,1 L,Motul Auto Cool Longlife Premium,motul-auto-cool-longlife-premium,MOTUL-115452,coolants,460,,0,pictures/Car/MOTUL AUTO COOL LONGLIFE PREMIUM.jpg,model,live,planned
+43,cleaners-shampoos,Maintenance & Care,150 ml,Motul C1 Chain Clean,motul-c1-chain-clean,MOTUL-115472,cleaners-shampoos,281,,0,pictures/Motorcycle and scooter/MOTUL C1 CHAIN CLEAN.jpg,model,live,planned
+43,cleaners-shampoos,Maintenance & Care,400 ml,Motul C1 Chain Clean,motul-c1-chain-clean,MOTUL-115455,cleaners-shampoos,596,,0,pictures/Motorcycle and scooter/MOTUL C1 CHAIN CLEAN.jpg,model,live,planned
+45,care-greases,Maintenance & Care,150 ml,Motul C2 Chain Lube Road,motul-c2-chain-lube-road,MOTUL-115245,care-greases,292,,0,pictures/Motorcycle and scooter/MOTUL C2 CHAIN LUBE ROAD.jpg,model,live,planned
+46,greases,Greases,150 ml,Motul C5 Chain Paste,motul-c5-chain-paste,MOTUL-115501,greases,575,,0,pictures/Motorcycle and scooter/MOTUL C5 CHAIN PASTE.jpg,model,live,planned
+47,cleaners-shampoos,Maintenance & Care,1 L,Motul Car & Bike Shampoo,motul-car-bike-shampoo,MOTUL-115487,cleaners-shampoos,595,,0,pictures/Car/MOTUL CAR & BIKE SHAMPOO.jpg,model,live,planned
+50,car-engine-oil,Engine Lubricants,1 L,Motul CNG Expert 15W-50,motul-cng-expert-15w-50,MOTUL-115153,car-engine-oil,473,,0,pictures/Car/MOTUL CNG EXPERT 15W50.jpg,model,live,planned
+51,car-engine-oil,Engine Lubricants,1 L,Motul CNG Expert 20W-50,motul-cng-expert-20w-50,MOTUL-115428,car-engine-oil,449,,0,pictures/Car/MOTUL CNG EXPERT 20W50.jpg,model,live,planned
+52,car-engine-oil,Engine Lubricants,1 L,Motul CNG Power Plus 20W-50,motul-cng-power-plus-20w-50,MOTUL-115211,car-engine-oil,441,,0,pictures/Car/MOTUL CNGPP 20W50.jpg,model,live,planned
+54,polishes-waxes,Maintenance & Care,500 ml,Motul Dashboard and Car Shine,motul-dashboard-and-car-shine,MOTUL-115490,polishes-waxes,,,0,pictures/Car/MOTUL DASHBOARD AND CAR SHINE.jpg,model,live,planned
+55,speciality-oils,Additives,200 ml,Motul Diesel System Clean Plus,motul-diesel-system-clean-plus,MOTUL-115484,speciality-oils,615,,0,pictures/Car/MOTUL DIESEL SYSTEM CLEAN PLUS.jpg,model,live,planned
+56,brake-fluid-fork-oil,Brake Fluids,100 ml,Motul DOT 4 Brake Fluid,motul-dot-4-brake-fluid,MOTUL-115443,brake-fluid-fork-oil,72,,0,pictures/Car/MOTUL DOT 4 BRAKE FLUID.jpg,model,live,planned
+57,tractor-agri-oils,"Engine Lubricants, Agriculture",7.5 L,Motul DS Agri 20W-40 CH-4,motul-ds-agri-20w-40-ch-4,MOTUL-115155,tractor-agri-oils,,,0,"pictures/Truck, bus and farm/MOTUL DS AGRI 20W40 CH-4.jpg",model,live,planned
+58,polishes-waxes,Maintenance & Care,250 ml,Motul E5 Shine & Go,motul-e5-shine-go,MOTUL-115491,polishes-waxes,275,,0,pictures/Motorcycle and scooter/MOTUL E5 SHINE & GO.jpg,model,live,planned
+59,cleaners-shampoos,Maintenance & Care,400 ml,Motul Electrical Contact Cleaner,motul-electrical-contact-cleaner,MOTUL-115503,cleaners-shampoos,565,,0,pictures/Car/MOTUL ELECTRICAL CONTACT CLEANER.jpg,model,live,planned
+60,car-care-products,Maintenance & Care,100 ml,Motul Engine Care Kit,motul-engine-care-kit,MOTUL-115499,car-care-products,,,0,pictures/Car/MOTUL ENGINE CARE KIT.jpg,model,live,planned
+61,speciality-oils,Additives,50 ml,Motul Engine Flush,motul-engine-flush,MOTUL-115459,speciality-oils,215,,0,pictures/Car/MOTUL ENGINE FLUSH.jpg,model,live,planned
+61,speciality-oils,Additives,250 ml,Motul Engine Flush,motul-engine-flush,MOTUL-115460,speciality-oils,629,,0,pictures/Car/MOTUL ENGINE FLUSH.jpg,model,live,planned
+63,brake-fluid-fork-oil,Shock & Fork Lubricants,1 L,Motul Fork Oil Factory Line Light/Medium 7.5W,motul-fork-oil-factory-line-light-medium-7-5w,MOTUL-114077,brake-fluid-fork-oil,,,0,pictures/Motorcycle and scooter/MOTUL FORK OIL FACTORY LINE LIGHT-MEDIUM 7.5W.jpg,model,live,planned
+65,gear-oils,Transmission Fluids,1 L,Motul Gear Mega 80W-90,motul-gear-mega-80w-90,MOTUL-115380,gear-oils,534,,0,"pictures/Truck, bus and farm/MOTUL GEAR MEGA 80W90.jpg",model,live,planned
+66,tractor-agri-oils,Transmission Fluids,5 L,Motul Gear Mega UTTO,motul-gear-mega-utto,MOTUL-115375,tractor-agri-oils,2545,,0,"pictures/Truck, bus and farm/MOTUL GEAR MEGA UTTO.jpg",model,live,planned
+67,cleaners-shampoos,Maintenance & Care,500 ml,Motul Glass Clean,motul-glass-clean,MOTUL-115489,cleaners-shampoos,,,0,pictures/Car/MOTUL GLASS CLEAN.jpg,model,live,planned
+68,motorcycle-oil,Engine Lubricants,800 ml,Motul GP Matic 4T 10W-40,motul-gp-matic-4t-10w-40,MOTUL-113819,motorcycle-oil,,,0,pictures/Motorcycle and scooter/MOTUL GP MATIC 4T 10W-40.jpg,model,live,planned
+69,motorcycle-oil,Engine Lubricants,1 L,Motul GP Power 4T 10W-40,motul-gp-power-4t-10w-40,MOTUL-113478,motorcycle-oil,,,0,pictures/Motorcycle and scooter/MOTUL GP POWER 4T 10W-40.jpg,model,live,planned
+70,motorcycle-oil,Engine Lubricants,1 L,Motul GP Ultimate 4T 10W-50,motul-gp-ultimate-4t-10w-50,MOTUL-114596,motorcycle-oil,995,,0,pictures/Motorcycle and scooter/MOTUL GP ULTIMATE 4T 10W-50.jpg,model,live,planned
+70,motorcycle-oil,Engine Lubricants,1.5 L,Motul GP Ultimate 4T 10W-50,motul-gp-ultimate-4t-10w-50,MOTUL-114597,motorcycle-oil,1466,,0,pictures/Motorcycle and scooter/MOTUL GP ULTIMATE 4T 10W-50.jpg,model,live,planned
+70,motorcycle-oil,Engine Lubricants,1.7 L,Motul GP Ultimate 4T 10W-50,motul-gp-ultimate-4t-10w-50,MOTUL-114598,motorcycle-oil,1611,,0,pictures/Motorcycle and scooter/MOTUL GP ULTIMATE 4T 10W-50.jpg,model,live,planned
+71,motorcycle-oil,,1 L,Motul GP Ultimate 4T 10W-40,motul-gp-ultimate-4t-10w-40,MOTUL-113422,motorcycle-oil,995,,0,pictures/Motorcycle and scooter/MOTUL GP ULTIMATE 4T 10W40.jpg,model,live,planned
+72,motorcycle-oil,Engine Lubricants,1.5 L,Motul H-Tech 100 4T 10W-50,motul-h-tech-100-4t-10w-50,MOTUL-115248,motorcycle-oil,,,0,pictures/Motorcycle and scooter/MOTUL H-TECH 100 4T 10W50.jpg,model,live,planned
+73,cleaners-shampoos,Maintenance & Care,200 ml,Motul Helmet Care Kit,motul-helmet-care-kit,MOTUL-115498,cleaners-shampoos,327,,0,pictures/Motorcycle and scooter/MOTUL HELMET CARE KIT.jpg,model,live,planned
+74,coolants,Coolants & Antifreezes,1 L,Motul Inugel Expert,motul-inugel-expert,MOTUL-115444,coolants,328,,0,pictures/Car/MOTUL INUGEL EXPERT.jpg,model,live,planned
+75,greases,,3 kg,Motul Irix Long Life Grease-Red Gel,motul-irix-long-life-grease-red-gel,MOTUL-115448,greases,1984,,0,pictures/Greases/MOTUL IRIX LONG LIFE GREASE-RED GEL.jpg,model,live,planned
+75,greases,,5 kg,Motul Irix Long Life Grease-Red Gel,motul-irix-long-life-grease-red-gel,MOTUL-115447,greases,3390,,0,pictures/Greases/MOTUL IRIX LONG LIFE GREASE-RED GEL.jpg,model,live,planned
+76,greases,,200 g,Motul Irix Multi Service AP3,motul-irix-multi-service-ap3,MOTUL-115435,greases,128,,0,pictures/Greases/MOTUL IRIX MULTI SERVICE AP3.jpg,model,live,planned
+76,greases,,500 g,Motul Irix Multi Service AP3,motul-irix-multi-service-ap3,MOTUL-115434,greases,320,,0,pictures/Greases/MOTUL IRIX MULTI SERVICE AP3.jpg,model,live,planned
+76,greases,,1 kg,Motul Irix Multi Service AP3,motul-irix-multi-service-ap3,MOTUL-115433,greases,629,,0,pictures/Greases/MOTUL IRIX MULTI SERVICE AP3.jpg,model,live,planned
+77,cleaners-shampoos,Maintenance & Care,100 ml,Motul Leather Clean & Shine,motul-leather-clean-shine,MOTUL-115488,cleaners-shampoos,,,0,pictures/Car/MOTUL LEATHER CLEAN & SHINE.jpg,model,live,planned
+79,cleaners-shampoos,Maintenance & Care,100 ml,Motul M2 Helmet Interior Clean,motul-m2-helmet-interior-clean,MOTUL-115493,cleaners-shampoos,183,,0,pictures/Motorcycle and scooter/MOTUL M2 HELMET INTERIOR CLEAN.jpg,model,live,planned
+79,cleaners-shampoos,Maintenance & Care,250 ml,Motul M2 Helmet Interior Clean,motul-m2-helmet-interior-clean,MOTUL-115439,cleaners-shampoos,,,0,pictures/Motorcycle and scooter/MOTUL M2 HELMET INTERIOR CLEAN.jpg,model,live,planned
+82,coolants,Coolants & Antifreezes,1 L,Motul Motocool Expert,motul-motocool-expert,MOTUL-115440,coolants,580,,0,pictures/Motorcycle and scooter/MOTUL MOTOCOOL EXPERT.jpg,model,live,planned
+83,gear-oils,Transmission Fluids,1 L,Motul Multi CVTF,motul-multi-cvtf,MOTUL-115197,gear-oils,1425,,0,pictures/Car/MOTUL MULTI CVTF.jpg,model,live,planned
+84,gear-oils,Transmission Fluids,1 L,Motul Multi DCTF,motul-multi-dctf,MOTUL-115198,gear-oils,1505,,0,pictures/Car/MOTUL MULTI DCTF.jpg,model,live,planned
+85,cleaners-shampoos,Maintenance & Care,400 ml,Motul P2 Brake Clean,motul-p2-brake-clean,MOTUL-115494,cleaners-shampoos,670,,0,pictures/Motorcycle and scooter/MOTUL P2 BRAKE CLEAN.jpg,model,live,planned
+86,speciality-oils,Additives,200 ml,Motul Petrol System Clean Plus,motul-petrol-system-clean-plus,MOTUL-115485,speciality-oils,650,,0,pictures/Car/MOTUL PETROL SYSTEM CLEAN PLUS.jpg,model,live,planned
+87,aerosol-sprays,Maintenance & Care,200 ml,Motul Rat Repellent,motul-rat-repellent,MOTUL-115495,aerosol-sprays,494,,0,pictures/Car/MOTUL RAT REPELLENT.jpg,model,live,planned
+89,motorcycle-oil,Engine Lubricants,900 ml,Motul Run 4T 20W-40,motul-run-4t-20w-40,MOTUL-115139,motorcycle-oil,496,,0,pictures/Motorcycle and scooter/MOTUL RUN 4T 20W40.jpg,model,live,planned
+89,motorcycle-oil,Engine Lubricants,1 L,Motul Run 4T 20W-40,motul-run-4t-20w-40,MOTUL-115140,motorcycle-oil,536,,0,pictures/Motorcycle and scooter/MOTUL RUN 4T 20W40.jpg,model,live,planned
+90,motorcycle-oil,Engine Lubricants,1 L,Motul Run 4T 20W-50,motul-run-4t-20w-50,MOTUL-115143,motorcycle-oil,548,,0,pictures/Motorcycle and scooter/MOTUL RUN 4T 20W50.jpg,model,live,planned
+91,motorcycle-oil,Engine Lubricants,800 ml,Motul Scooter Expert 4T 10W-30,motul-scooter-expert-4t-10w-30,MOTUL-116653,motorcycle-oil,556,,0,pictures/Motorcycle and scooter/MOTUL SCOOTER EXPERT 4T 10W-30.jpg,model,live,planned
+92,motorcycle-oil,Engine Lubricants,600 ml,Motul Scooter Expert LE 4T 5W-30,motul-scooter-expert-le-4t-5w-30,MOTUL-115216,motorcycle-oil,441,,0,pictures/Motorcycle and scooter/MOTUL SCOOTER EXPERT LE 4T 5W30.jpg,model,live,planned
+92,motorcycle-oil,Engine Lubricants,800 ml,Motul Scooter Expert LE 4T 5W-30,motul-scooter-expert-le-4t-5w-30,MOTUL-115144,motorcycle-oil,,,0,pictures/Motorcycle and scooter/MOTUL SCOOTER EXPERT LE 4T 5W30.jpg,model,live,planned
+93,motorcycle-oil,Engine Lubricants,800 ml,Motul Scooter LE 4T 10W-30,motul-scooter-le-4t-10w-30,MOTUL-115145,motorcycle-oil,482,,0,pictures/Motorcycle and scooter/MOTUL SCOOTER LE 4T 10W30.jpg,model,live,planned
+94,heavy-duty-oils,Engine Lubricants,15 L,Motul Tekma Mega Fleet LD 15W-40,motul-tekma-mega-fleet-ld-15w-40,MOTUL-115394,heavy-duty-oils,,,0,"pictures/Truck, bus and farm/MOTUL TEKMA MEGA FLEET LD 15W40.jpg",model,live,planned
+95,heavy-duty-oils,Engine Lubricants,1 L,Motul Tekma Multi 15W-40,motul-tekma-multi-15w-40,MOTUL-115167,heavy-duty-oils,498,,0,"pictures/Truck, bus and farm/MOTUL TEKMA MULTI 15W40 (69135).jpg",model,live,planned
+95,heavy-duty-oils,Engine Lubricants,3 L,Motul Tekma Multi 15W-40,motul-tekma-multi-15w-40,MOTUL-115217,heavy-duty-oils,1360,,0,"pictures/Truck, bus and farm/MOTUL TEKMA MULTI 15W40 (69135).jpg",model,live,planned
+95,heavy-duty-oils,Engine Lubricants,5 L,Motul Tekma Multi 15W-40,motul-tekma-multi-15w-40,MOTUL-115222,heavy-duty-oils,2333,,0,"pictures/Truck, bus and farm/MOTUL TEKMA MULTI 15W40 (69135).jpg",model,live,planned
+95,heavy-duty-oils,Engine Lubricants,15 L,Motul Tekma Multi 15W-40,motul-tekma-multi-15w-40,MOTUL-115223,heavy-duty-oils,6799,,0,"pictures/Truck, bus and farm/MOTUL TEKMA MULTI 15W40 (69135).jpg",model,live,planned
+97,heavy-duty-oils,Engine Lubricants,1 L,Motul Tekma Multi 20W-40,motul-tekma-multi-20w-40,MOTUL-115243,heavy-duty-oils,,,0,"pictures/Truck, bus and farm/MOTUL TEKMA MULTI 20W40.jpg",model,live,planned
+98,heavy-duty-oils,Engine Lubricants,3 L,Motul Tekma Mega Turbo 15W-40,motul-tekma-mega-turbo-15w-40,MOTUL-115358,heavy-duty-oils,1508,,0,"pictures/Truck, bus and farm/MOTUL TEKMA TURBO 15W40.jpg",model,live,planned
+100,car-engine-oil,Engine Lubricants,1 L,Motul X-Tec Plus 5W-40,motul-x-tec-plus-5w-40,MOTUL-115200,car-engine-oil,,,0,pictures/Car/MOTUL X-TEC PLUS 5W40.jpg,model,live,planned
+101,gear-oils,Transmission Fluids,120 ml,Motul Scooter Gear 80W-90,motul-scooter-gear-80w-90,MOTUL-116643,gear-oils,87,,0,pictures/Motorcycle and scooter/SCOOTER GEAR 80W-90.jpg,model,live,planned
+2,cleaners-shampoos,Maintenance & Care,20 L,Motul Bioclean Liquid,motul-bioclean-liquid,MOTUL-110903,cleaners-shampoos,,,0,,model,draft: generic_photo_only,planned
+3,motorcycle-oil,Engine Lubricants,Standard pack,Motul GP Power 4T 10W-30,motul-gp-power-4t-10w-30,MOTUL-GP-POWER-4T-10W-30-STANDARD-PACK,motorcycle-oil,,,0,,model,draft: bulk_only,planned
+25,motorcycle-oil,Engine Lubricants,1.2 L,Motul 7100 4T 10W-30,motul-7100-4t-10w-30-2,MOTUL-116645,motorcycle-oil,,,0,,model,draft: no_photo_on_site,planned
+36,tractor-agri-oils,"Engine Lubricants, Agriculture",7.5 L,Motul Agri Plus 15W-40,motul-agri-plus-15w-40,MOTUL-115351,tractor-agri-oils,3420,,0,,model,draft: photo_of_another_product,planned
+38,tractor-agri-oils,"Engine Lubricants, Agriculture",7.5 L,Motul Agri Super 15W-40,motul-agri-super-15w-40,MOTUL-115343,tractor-agri-oils,3940,,0,,model,draft: photo_of_another_product,planned
+44,care-greases,Maintenance & Care,300 g,Motul C1-C2 Chain Maintenance Kit,motul-c1-c2-chain-maintenance-kit,MOTUL-115458,care-greases,520,,0,,model,draft: unclear_packs,planned
+44,care-greases,Maintenance & Care,800 ml,Motul C1-C2 Chain Maintenance Kit,motul-c1-c2-chain-maintenance-kit,MOTUL-115478,care-greases,1126,,0,,model,draft: unclear_packs,planned
+48,cloths-accessories,Maintenance & Care,1 pc,Motul Car Care Car Body Microfiber,motul-car-care-car-body-microfiber,MOTUL-116601,cloths-accessories,,,0,,model,draft: no_photo_on_site,planned
+62,care-greases,Maintenance & Care,750 ml,Motul EZ Lube Workshop,motul-ez-lube-workshop,MOTUL-116636,care-greases,,,0,,model,draft: no_photo_on_site,planned
+78,cleaners-shampoos,Maintenance & Care,250 ml,Motul M1 Helmet & Visor Clean,motul-m1-helmet-visor-clean,MOTUL-115438,cleaners-shampoos,,,0,,model,draft: photo_of_another_product,planned
+80,aerosol-sprays,Maintenance & Care,300 ml,Motul MC Care P3 Tyre Repair,motul-mc-care-p3-tyre-repair,MOTUL-116599,aerosol-sprays,695,,0,,model,draft: no_photo_on_site,planned
+81,care-greases,Maintenance & Care,400 ml,Motul MC Care P4 EZ Lube,motul-mc-care-p4-ez-lube,MOTUL-116635,care-greases,443,,0,,model,draft: no_photo_on_site,planned
+81,care-greases,Maintenance & Care,500 ml,Motul MC Care P4 EZ Lube,motul-mc-care-p4-ez-lube,MOTUL-116637,care-greases,,,0,,model,draft: no_photo_on_site,planned
+88,brake-fluid-fork-oil,Brake Fluids,500 ml,Motul RBF 660 Factory Line,motul-rbf-660-factory-line,MOTUL-115463,brake-fluid-fork-oil,,,0,,model,draft: photo_of_another_product,planned
+99,,Gardening,,Motul Timber 150,,,,,,0,,,skipped: not_automotive,skipped

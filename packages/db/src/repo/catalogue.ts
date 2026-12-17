@@ -853,6 +853,8 @@ const PRIVATE_SPEC_KEYS: ReadonlySet<string> = new Set([
   'sourceDocs',
   'packSources',
   'photoFlags',
+  'motulProductIds',
+  'otherSkus',
 ]);
 
 /**

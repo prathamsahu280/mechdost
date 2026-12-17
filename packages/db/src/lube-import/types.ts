@@ -11,6 +11,10 @@ export interface LubePack {
   mrpPaise: number | null;
   /** The text as the source wrote it ("1 Litre", "Rs. 354/-"). */
   sourceText: string;
+  /** The maker's own SKU for the pack (Motul): used as the variant SKU instead of one made from name and size. */
+  sku?: string;
+  /** EAN / GTIN as printed (13 digits), or null. */
+  barcode?: string | null;
 }
 
 export interface LubeText {
@@ -20,7 +24,16 @@ export interface LubeText {
 
 /** Why a product with no usable picture is planned as a draft (user ruling 2026-11-25: a generic photo is never used). */
 export type DraftReason =
-  'generic_photo_only' | 'photo_of_another_product' | 'no_photo_on_site' | 'no_photo_file';
+  | 'generic_photo_only'
+  | 'photo_of_another_product'
+  | 'no_photo_on_site'
+  | 'no_photo_file'
+  /** Motul: every listed pack is a bulk pack no customer orders. */
+  | 'bulk_only'
+  /** Motul: the page lists no pack with a readable size. */
+  | 'no_usable_pack'
+  /** Motul: the listed packs contradict each other, so the founder must say which one is sold. */
+  | 'unclear_packs';
 
 /** One product (one oil, one grade) read from a maker's CSV, before it is planned. */
 export interface LubeItem {
@@ -46,6 +59,12 @@ export interface LubeItem {
   packs: LubePack[];
   /** Picture path relative to the source folder, or null when the page has none. */
   photoFile: string | null;
+  /** Replaces the category name at the start of the short summary (Motul: scooter oils sit in the motorcycle category). */
+  summaryLabel?: LubeText;
+  /** Further pictures of the same product (gallery order, after `photoFile`); only used when the main photo is. */
+  extraPhotoFiles?: string[];
+  /** The base oil the source states (`mineral`, `semi_synthetic`, `synthetic`); null = not stated. Unset = read from the text. */
+  baseType?: string | null;
   draftReason: DraftReason | null;
   /** How many products the maker's site shows this picture on (1 = its own). */
   photoSharedBy: number;
