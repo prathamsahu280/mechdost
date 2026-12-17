@@ -1031,3 +1031,7 @@ Settings, Catalogue: `catalogue.price_history_enabled` (global, default on; en +
 ## Admin Home in real sign-in (2026-12-16)
 
 Home is one component (`admin-ia/home.tsx`) in both modes. Real sign-in reads `GET /v1/admin/overview` and `/overview/feed` through `ApiQueues` (`admin-ia/queues.tsx`, state in `queues-state.ts`: `loading`, `ok`, `failed`, plus `stale` and `feedFailed`). Home never says "all clear" unless the value loaded and the role reads at least one attention queue (`homeMode`). Audit rows `API-ADM-HOME` cover loading, empty, busy, failed, feed failed and the seven roles at 390, 768, 1024 and 1366 px, both themes and languages. Tests: `admin-ia-home-state.test.ts`, `admin-real-design-guard.test.ts`.
+
+## Workshop applications in Partners › Applications (2026-12-17, Q111)
+
+A workshop (`garage`) application card shows owner or manager, vehicles (`appVehicle_*`) and details, with **Approve** (`POST /v1/admin/partner-applications/{code}/approve-workshop`, `partners:approve`, `version` check, city scope 404) and **Reject** (reason code). Approve creates the workshop unpublished (complete and publish it under Partners › Workshops) and makes the applicant its `workshop_owner`; the applicant is told by WhatsApp, bell and email like other partners. Click id `admin_application_workshop_approved`. Tests: `apps/api/test/workshop-application.test.ts`, `packages/db/test/workshop-applications.test.ts`.
