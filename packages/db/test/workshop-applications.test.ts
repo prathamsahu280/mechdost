@@ -353,7 +353,7 @@ describe('the applicant is told, like every other partner kind (founder 2026-12-
       const id = await user();
       await db
         .update(s.users)
-        .set({ email: `owner-${id.slice(0, 8)}@example.com` })
+        .set({ email: `owner-${String(n)}@example.com` })
         .where(eq(s.users.id, id));
       return id;
     };
