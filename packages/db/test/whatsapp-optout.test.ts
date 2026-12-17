@@ -34,6 +34,7 @@ import {
   whatsAppRowStillWanted,
   type Tx,
 } from '../src/repo';
+import { WELCOME_TEMPLATE_KEYS } from '@mechdost/shared/account-welcome';
 import * as s from '../src/schema';
 import { createTestDb, TEST_KEYRING, type TestDb } from '../src/testing';
 
@@ -1364,5 +1365,134 @@ describe('the analytics event can never undo a number-only opt-out or an adoptio
     expect(ident.kind).toBe('partner');
     const mech = await partnerIdentity(t(), p.userId, ['mechanic']);
     expect(mech.kind).toBe('mechanic');
+  });
+});
+
+describe('every welcome template passes the same send-time gate', () => {
+  it.each(WELCOME_TEMPLATE_KEYS.map((k) => [k] as const))(
+    '%s: counted as a welcome, and MARKETING needs the consent',
+    async (key) => {
+      expect(isWelcomeEvent(key)).toBe(true);
+      const p = await person();
+      await saveWhatsAppTemplateStatuses(t(), { [key]: { en: 'approved', hi: 'approved' } }, new Date(), {
+        [key]: { en: 'marketing', hi: 'marketing' },
+      });
+      expect(
+        await welcomeStillAllowed(t(), { recipientUserId: p.userId, locale: 'en', templateKey: key }),
+      ).toBe(false);
+      await saveWhatsAppTemplateStatuses(t(), { [key]: { en: 'approved', hi: 'approved' } }, new Date(), {
+        [key]: { en: 'utility', hi: 'utility' },
+      });
+      expect(
+        await welcomeStillAllowed(t(), { recipientUserId: p.userId, locale: 'en', templateKey: key }),
+      ).toBe(true);
+      await saveWhatsAppTemplateStatuses(t(), { [key]: { en: 'approved', hi: 'approved' } }, new Date());
+      // Unknown category counts as marketing (fail closed).
+      expect(
+        await welcomeStillAllowed(t(), { recipientUserId: p.userId, locale: 'en', templateKey: key }),
+      ).toBe(false);
+    },
+  );
+});
+
+describe('customer welcome order: picture welcome, then the fuller one, then the plain one; at most one per account', () => {
+  type St = 'off' | 'utility' | 'marketing' | 'pending';
+  const keys = ['account.welcome_photo', 'account.welcome', 'account.ready'] as const;
+  let n3 = 0;
+
+  async function signUpWith(states: Record<(typeof keys)[number], St>, consent: boolean) {
+    const statuses: Record<string, { en: string; hi: string }> = {};
+    const categories: Record<string, { en: string; hi: string }> = {};
+    for (const key of keys) {
+      const v = states[key];
+      for (const locale of ['en', 'hi'] as const)
+        await db
+          .insert(s.notificationTemplates)
+          .values({ key, channel: 'whatsapp', locale, body: 'x {{1}}', enabled: v !== 'off' })
+          .onConflictDoUpdate({
+            target: [
+              s.notificationTemplates.key,
+              s.notificationTemplates.channel,
+              s.notificationTemplates.locale,
+            ],
+            set: { enabled: v !== 'off' },
+          });
+      const st = v === 'pending' ? 'pending' : 'approved';
+      statuses[key] = { en: st, hi: st };
+      const cat = v === 'marketing' ? 'marketing' : 'utility';
+      categories[key] = { en: cat, hi: cat };
+    }
+    await saveWhatsAppTemplateStatuses(t(), statuses, new Date(), categories);
+    await db.execute(sql`delete from notification_outbox`);
+    n3 += 1;
+    const u = await ensureUser(t(), {
+      firebaseUid: `fb-photo-${String(n3)}`,
+      phone: `+91977007${String(1000 + n3)}`,
+      email: null,
+      emailVerified: false,
+    });
+    if (consent)
+      await db.insert(s.consents).values({
+        userId: u.id,
+        purpose: 'marketing',
+        granted: true,
+        noticeVersion: 'v',
+        source: 'account_privacy',
+      });
+    const fresh = (await db.select().from(s.users).where(eq(s.users.id, u.id)))[0]!;
+    await updateProfile(t(), {
+      userId: u.id,
+      expectedVersion: fresh.version,
+      patch: { name: 'Photo Person' },
+    });
+    return db
+      .select()
+      .from(s.notificationOutbox)
+      .where(
+        sql`${s.notificationOutbox.templateKey} in ('account.welcome_photo','account.welcome','account.ready','account.mechanic_welcome')`,
+      );
+  }
+
+  const all = (v: St): Record<(typeof keys)[number], St> => ({
+    'account.welcome_photo': v,
+    'account.welcome': v,
+    'account.ready': v,
+  });
+  const cases: [string, Record<(typeof keys)[number], St>, boolean, string[]][] = [
+    ['all three on and utility: the picture welcome only', all('utility'), false, ['account.welcome_photo']],
+    [
+      'picture one is marketing without consent: falls to the fuller one only if allowed, else the plain one',
+      { ...all('utility'), 'account.welcome_photo': 'marketing', 'account.welcome': 'marketing' },
+      false,
+      ['account.ready'],
+    ],
+    [
+      'picture one is marketing with consent: it still goes, alone',
+      { ...all('utility'), 'account.welcome_photo': 'marketing' },
+      true,
+      ['account.welcome_photo'],
+    ],
+    [
+      'picture one off: the fuller one',
+      { ...all('utility'), 'account.welcome_photo': 'off' },
+      false,
+      ['account.welcome'],
+    ],
+    [
+      'picture one not approved yet: the fuller one',
+      { ...all('utility'), 'account.welcome_photo': 'pending' },
+      false,
+      ['account.welcome'],
+    ],
+    ['all off', all('off'), false, []],
+    ['all marketing, no consent', all('marketing'), false, []],
+    ['all marketing, consent: the picture welcome only', all('marketing'), true, ['account.welcome_photo']],
+  ];
+  it.each(cases)('%s', async (_n, states, consent, expected) => {
+    const rows = await signUpWith(states, consent);
+    expect(rows.map((r) => r.templateKey)).toEqual(expected);
+    if (expected[0] === 'account.welcome_photo')
+      expect(rows[0]?.payload).toMatchObject({ name: 'Photo', image: 'key' });
+    for (const r of rows) expect(r.dedupeKey).toMatch(/^account\.welcome:.+:whatsapp$/);
   });
 });

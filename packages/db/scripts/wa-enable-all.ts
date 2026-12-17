@@ -11,6 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { eq } from 'drizzle-orm';
+import { WELCOME_TEMPLATE_KEYS } from '@mechdost/shared/account-welcome';
 import { WHATSAPP_TEMPLATES } from '@mechdost/shared/whatsapp';
 import { createDb } from '../src/client';
 import { users } from '../src/schema';
@@ -26,7 +27,7 @@ const LOCALES = ['en', 'hi'] as const;
 const REWORDED = new Set(['ustaad.message_request', 'ustaad.question_answered', 'ustaad.account_notice']);
 
 // Never switched on by this script: the lead turns the welcome on after a test (founder 2026-12-15, default off).
-const LEFT_OFF = new Set(['account.welcome', 'account.ready']);
+const LEFT_OFF = new Set<string>(WELCOME_TEMPLATE_KEYS);
 
 type Tree = Record<string, unknown>;
 const tpl = (locale: string): Tree =>

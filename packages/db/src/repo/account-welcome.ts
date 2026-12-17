@@ -1,5 +1,10 @@
 import { and, eq, gt, sql } from 'drizzle-orm';
-import { welcomeName } from '@mechdost/shared/account-welcome';
+import {
+  CUSTOMER_WELCOME_ORDER,
+  WELCOME_TEMPLATE_KEYS,
+  welcomeName,
+  type WelcomeTemplateKey,
+} from '@mechdost/shared/account-welcome';
 import type { WhatsAppLocale } from '@mechdost/shared/whatsapp';
 import { whatsAppTemplateCategory, WhatsAppStatusSetting } from '@mechdost/shared/whatsapp-meta';
 import { users } from '../schema';
@@ -30,10 +35,11 @@ export const WELCOME_EVENT = 'account.welcome' as const;
 /** The plain welcome (founder 2026-12-16): used when the fuller one cannot be sent. */
 export const READY_EVENT = 'account.ready' as const;
 /** In order of preference; a new account gets at most one, under one dedupe key. */
-const WELCOME_EVENTS = [WELCOME_EVENT, READY_EVENT] as const;
+const WELCOME_EVENTS = CUSTOMER_WELCOME_ORDER;
 
 /** Is this outbox template one of the welcome messages? (The dispatcher re-checks only those at send time.) */
-export const isWelcomeEvent = (templateKey: string): boolean => WELCOME_EVENTS.some((e) => e === templateKey);
+export const isWelcomeEvent = (templateKey: string): boolean =>
+  WELCOME_TEMPLATE_KEYS.some((e) => e === templateKey);
 
 /** The welcome email may follow a late email verification only this long after sign-up (a new account, not an old one). */
 export const WELCOME_EMAIL_WINDOW_DAYS = 7;
@@ -48,7 +54,7 @@ export async function welcomeCategoryAllows(
   tx: Tx,
   userId: string,
   locale: WhatsAppLocale,
-  event: (typeof WELCOME_EVENTS)[number],
+  event: WelcomeTemplateKey,
 ): Promise<boolean> {
   const row = await getGlobalSetting(tx, WHATSAPP_TEMPLATE_STATUS_KEY);
   const parsed = WhatsAppStatusSetting.safeParse(row?.value);
@@ -108,7 +114,11 @@ export async function queueWelcomeAfterSignUp(
       event,
       dedupeKey: `${WELCOME_EVENT}:${input.userId}:whatsapp`,
       to: { userId: input.userId, phone: u.phone, locale },
-      payload: { name: welcomeName(u.name, locale) },
+      // The picture welcome carries which picture (the key); the others have no image header and ignore it.
+      payload: {
+        name: welcomeName(u.name, locale),
+        ...(event === 'account.welcome_photo' ? { image: 'key' } : {}),
+      },
     });
     if (whatsapp) {
       await recordServerEvent(tx, 'account_welcome_queued', {
@@ -173,7 +183,7 @@ export async function welcomeStillAllowed(
   tx: Tx,
   row: { recipientUserId: string | null; locale: string; templateKey: string },
 ): Promise<boolean> {
-  const event = WELCOME_EVENTS.find((e) => e === row.templateKey);
+  const event = WELCOME_TEMPLATE_KEYS.find((e) => e === row.templateKey);
   if (!event) return true;
   if (row.recipientUserId === null) return false;
   return welcomeCategoryAllows(tx, row.recipientUserId, row.locale === 'hi' ? 'hi' : 'en', event);

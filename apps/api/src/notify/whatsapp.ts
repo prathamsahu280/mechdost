@@ -19,6 +19,7 @@ import {
 } from '@mechdost/shared/whatsapp-autoreply';
 import type { OutboxRow } from '@mechdost/db/repo';
 import type { StaffWaActionName } from '@mechdost/shared/staff-wa';
+import { isWelcomeImageVariant, welcomeImageUrl } from '@mechdost/shared/whatsapp-welcome-image';
 import { ChannelError, type ChannelAdapter } from './dispatcher';
 import { signStaffWaToken } from './staff-wa-token';
 
@@ -64,6 +65,18 @@ export function createWhatsAppAdapter(
       const components: unknown[] = [
         { type: 'body', parameters: values.map((text) => ({ type: 'text', text })) },
       ];
+      // Picture welcomes (2026-12-17): an image header by https link. The queue names the picture (`payload.image`); the reader's
+      // language picks the file. A missing or unknown name is refused for good: never a message sent without its picture.
+      if ('header' in template && template.header === 'image') {
+        const variant = row.payload.image;
+        if (!isWelcomeImageVariant(variant)) throw new ChannelError('permanent', 'bad_image');
+        components.unshift({
+          type: 'header',
+          parameters: [
+            { type: 'image', image: { link: welcomeImageUrl(variant, row.locale === 'hi' ? 'hi' : 'en') } },
+          ],
+        });
+      }
       // Staff alerts (2026-12-10): button 0 is the quick reply carrying the signed one-time action token, button 1 the View link.
       let urlIndex = '0';
       if ('action' in template) {

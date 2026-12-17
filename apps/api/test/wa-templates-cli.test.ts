@@ -13,6 +13,8 @@ const ENV = {
   WHATSAPP_API_VERSION: 'v23.0',
 };
 const CATALOGUE_COUNT = Object.keys(WHATSAPP_TEMPLATES).length;
+/** Image-header templates are submitted by hand (Meta's upload handle), never by this command. */
+const IMAGE_TEMPLATE_COUNT = Object.values(WHATSAPP_TEMPLATES).filter((t) => 'header' in t).length;
 
 interface Call {
   method: string;
@@ -166,7 +168,8 @@ describe('--submit', () => {
     const code = await runWaTemplates(['--submit', '--yes'], ENV, h.deps);
     expect(code).toBe(0);
     const posts = h.calls.filter((c) => c.method === 'POST');
-    expect(posts).toHaveLength(CATALOGUE_COUNT * 2 - 1);
+    expect(posts).toHaveLength((CATALOGUE_COUNT - IMAGE_TEMPLATE_COUNT) * 2 - 1);
+    expect(h.text()).toContain('skipped account_welcome_photo/en: image header');
     expect(h.calls.every((c) => c.method === 'GET' || c.method === 'POST')).toBe(true);
     expect(posts.every((c) => c.url.endsWith('/112233445566778/message_templates'))).toBe(true);
     expect(
