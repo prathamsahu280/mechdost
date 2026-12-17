@@ -58,6 +58,26 @@ export const DEFAULT_SEARCH_VOCAB: readonly SearchVocabEntry[] = [
   ...e('synonym', 'hi', ['engine'], 'इंजन'),
   ...e('synonym', 'hinglish', ['car'], 'gaadi', 'gadi'),
   ...e('synonym', 'hinglish', ['bike'], 'baik'),
+  // Part words (2026-12-17): Hindi "सेट" is a kit, "वायर" a cable, "कोन" a race; Hindi part names reach English-only names.
+  ...e('synonym', 'hi', ['kit', 'किट'], 'सेट'),
+  ...e('synonym', 'hi', ['cable', 'केबल'], 'वायर', 'तार'),
+  ...e('synonym', 'hi', ['race', 'रेस'], 'कोन'),
+  ...e('synonym', 'en', ['kit'], 'set'),
+  ...e('synonym', 'en', ['cable'], 'wire', 'wires'),
+  ...e('synonym', 'en', ['race'], 'cone'),
+  ...e('synonym', 'hi', ['chain'], 'चेन'),
+  ...e('synonym', 'hi', ['sprocket'], 'स्प्रोकेट'),
+  ...e('synonym', 'hi', ['kit'], 'किट'),
+  ...e('synonym', 'hi', ['pad'], 'पैड'),
+  ...e('synonym', 'hi', ['shoe'], 'शू'),
+  ...e('synonym', 'hi', ['plate'], 'प्लेट'),
+  ...e('synonym', 'hi', ['clutch'], 'क्लच'),
+  ...e('synonym', 'hi', ['cable'], 'केबल'),
+  ...e('synonym', 'hi', ['accelerator'], 'एक्सीलरेटर'),
+  ...e('synonym', 'hi', ['race'], 'रेस'),
+  ...e('synonym', 'hi', ['wheel'], 'व्हील'),
+  ...e('synonym', 'hi', ['bearing'], 'बेयरिंग', 'बियरिंग'),
+  ...e('synonym', 'hi', ['steering'], 'स्टीयरिंग'),
 
   // Vehicle intent. 2W / 3W / 4W are the catalogue's types; trucks, buses and tractors are only a text hint.
   ...e('vehicle', 'en', ['2W'], 'bike', 'bikes', 'motorcycle', 'motorbike', 'scooter', 'scooty', 'moped'),
@@ -190,6 +210,12 @@ export const SEARCH_STOP_WORDS: ReadonlySet<string> = new Set([
   'को',
   'लिए',
   'और',
+  // Asking words (2026-12-17: "स्प्लेंडर के लिए चेन सेट चाहिए" found nothing because "चाहिए" had to match).
+  'चाहिए',
+  'चाहिये',
+  'chahiye',
+  'chahie',
+  'chaiye',
 ]);
 
 /** Ranking weights, shared by the SQL (`packages/db/src/repo/search.ts`) and the demo ranker; documented in spec 02. */
