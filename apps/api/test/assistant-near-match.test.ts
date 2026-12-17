@@ -98,6 +98,7 @@ beforeAll(async () => {
     ['tyres', 'Tyres'],
     ['lubricants', 'Lubricants'],
     ['batteries', 'Batteries'],
+    ['spare-parts', 'Spare parts'],
   ] as const) {
     const [c] = await db.insert(s.categories).values({ slug, name, nameHi: name }).returning();
     cats[slug] = c?.id ?? '';
@@ -119,12 +120,14 @@ beforeAll(async () => {
     brand: string,
     types: ('2W' | '4W')[],
     spec: string,
+    nameHi?: string,
   ) => {
     const [p] = await db
       .insert(s.products)
       .values({
         slug,
         name,
+        ...(nameHi ? { nameHi } : {}),
         brandId: brands[brand] ?? '',
         categoryId: cats[cat] ?? '',
         hsn: '4011',
@@ -143,6 +146,15 @@ beforeAll(async () => {
   await add('a3', 'Actisteer F7 90/90-12', 'tyres', 'apollo', ['2W'], 'Tyre for Honda Activa');
   await add('a4', 'ActiZIP F2 90/100-10', 'tyres', 'apollo', ['2W'], 'Tyre for Honda Activa');
   await add('bc', 'Brake Cleaner 500 ml', 'lubricants', 'wurth', [], 'Brake cleaner spray');
+  await add(
+    'skf-chain',
+    'SKF Chain & Sprocket Kit VKWJ 60013 for Hero Splendor',
+    'spare-parts',
+    'apollo',
+    ['2W'],
+    'VKWJ 60013 · Chain & Sprocket Kit',
+    'SKF चेन और स्प्रोकेट किट VKWJ 60013 हीरो स्प्लेंडर के लिए',
+  );
   await add('eb', 'Xplore XLTZ4A 3Ah', 'batteries', 'exide', ['2W'], 'Battery for Honda Activa');
   await add(
     'eo',
@@ -313,5 +325,20 @@ describe('the cards sentence goes; a real caveat stays (no close product shown)'
     expect(guardUnmatchedReply(said, 'en', input).text).toContain(
       'Please check them with a mechanic before fitting.',
     );
+  });
+});
+
+describe('Hindi part words find the SKF parts on the bot too (2026-12-17)', () => {
+  it.each(['स्प्लेंडर के लिए चेन सेट चाहिए', 'चेन किट', 'chain sprocket', 'chain set'])('%s', async (q) => {
+    for (const locale of ['hi', 'en'] as const) {
+      const hits = await data.searchProducts({
+        query: q,
+        vehicle: null,
+        locale,
+        pincode: null,
+        vehicleType: '2W',
+      });
+      expect(hits.map((h) => h.slug)).toContain('skf-chain');
+    }
   });
 });
