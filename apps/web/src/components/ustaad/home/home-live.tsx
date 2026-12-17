@@ -9,7 +9,7 @@ import { localePath } from '@/lib/locale-path';
 import type { Job } from '@/lib/ustaad/client';
 import { HOME_REFRESH_EVENT, agoParts, countBadge, pickWaiting, pullState } from '@/lib/ustaad/home-live';
 import { initialSocial, rememberSocial } from '@/lib/ustaad/social-cache';
-import { onAccountChange } from '@/lib/ustaad/social-owner';
+import { onAccountChange, socialOwner } from '@/lib/ustaad/social-owner';
 import { UstaadIcon } from '../shell/icons';
 
 /**
@@ -25,14 +25,15 @@ interface HomeData {
 }
 
 const listeners = new Set<(d: HomeData) => void>();
-let inflight: Promise<HomeData> | null = null;
+let inflight: Promise<HomeData | null> | null = null;
 
 function remembered(locale: string): HomeData {
   const r = initialSocial(locale, 'home:data');
   return r.state === 'ok' ? (r.data as HomeData) : { questions: null, jobs: null };
 }
 
-async function loadHome(locale: string): Promise<HomeData> {
+async function loadHome(locale: string): Promise<HomeData | null> {
+  const asked = socialOwner();
   const { ustaadClient } = await import('@/lib/ustaad/client');
   const c = await ustaadClient(locale);
   // One after the other: the API shares one pool per request (outage 2026-11-29 rule applies to the browser too).
@@ -42,7 +43,9 @@ async function loadHome(locale: string): Promise<HomeData> {
     questions: q.ok ? { items: q.data.items, more: q.data.nextCursor !== null } : null,
     jobs: j.ok ? { items: j.data.items, more: j.data.next !== null } : null,
   };
-  rememberSocial(locale, 'home:data', data);
+  // Asked for by another account: not kept, not shown.
+  if (socialOwner() !== asked) return null;
+  rememberSocial(locale, 'home:data', data, asked);
   return data;
 }
 
@@ -51,12 +54,20 @@ onAccountChange(() => {
   inflight = null;
 });
 
-function refreshHome(locale: string): void {
-  inflight ??= loadHome(locale).finally(() => {
-    inflight = null;
-  });
-  void inflight.then((d) => {
-    for (const l of listeners) l(d);
+export function subscribeHome(listener: (d: HomeData) => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function refreshHome(locale: string): void {
+  const own = (inflight ??= loadHome(locale).finally(() => {
+    // Only this request's own slot: another account's newer request stays.
+    if (inflight === own) inflight = null;
+  }));
+  void own.then((d) => {
+    if (d) for (const l of listeners) l(d);
   });
 }
 

@@ -284,3 +284,80 @@ describe('caches are cleared at once on every real owner change, not on the firs
     expect(takePrimedGarage('en', Date.now() + 20_000)).toBeNull();
   });
 });
+
+describe('an answer asked for by one account never reaches the next', () => {
+  const empty = { items: [], nextCursor: null, next: null };
+
+  async function home() {
+    const waiting: (() => void)[] = [];
+    let questions = 0;
+    vi.doMock('@/lib/ustaad/client', () => ({
+      ustaadClient: () =>
+        Promise.resolve({
+          sample: false,
+          questions: () => {
+            questions += 1;
+            const mine = questions;
+            return new Promise((resolve) => {
+              waiting.push(() => {
+                resolve({ ok: true, data: { ...empty, items: [{ id: `answer-${String(mine)}` }] } });
+              });
+            });
+          },
+          jobs: () => Promise.resolve({ ok: true, data: empty }),
+        }),
+    }));
+    const o = await owner();
+    const cache = await import('@/lib/ustaad/social-cache');
+    const h = await import('@/components/ustaad/home/home-live');
+    const seen: string[] = [];
+    h.subscribeHome((d) => seen.push(JSON.stringify(d)));
+    return { o, cache, h, seen, waiting, started: () => questions };
+  }
+
+  it("A's Home answer, finishing after B is the owner, is neither remembered nor shown", async () => {
+    const { o, cache, h, seen, waiting } = await home();
+    o.bindSocialOwner('a');
+    h.refreshHome('en');
+    await vi.waitFor(() => {
+      expect(waiting).toHaveLength(1);
+    });
+    o.bindSocialOwner('b');
+    waiting[0]?.();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(seen.join()).not.toContain('answer-1');
+    expect(JSON.stringify(cache.initialSocial('en', 'home:data'))).not.toContain('answer-1');
+  });
+
+  it("A's finishing request does not clear B's own request", async () => {
+    const { o, h, seen, waiting, started } = await home();
+    o.bindSocialOwner('a');
+    h.refreshHome('en');
+    await vi.waitFor(() => {
+      expect(waiting).toHaveLength(1);
+    });
+    o.bindSocialOwner('b');
+    h.refreshHome('en'); // B's request
+    await vi.waitFor(() => {
+      expect(waiting).toHaveLength(2);
+    });
+    waiting[0]?.(); // A's finishes first and must not clear B's slot
+    await vi.advanceTimersByTimeAsync(20);
+    h.refreshHome('en'); // joins B's request, starts no third one
+    expect(started()).toBe(2);
+    waiting[1]?.();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(seen.join()).toContain('answer-2');
+    expect(seen.join()).not.toContain('answer-1');
+  });
+
+  it('rememberSocial refuses an answer whose owner is not the current one', async () => {
+    const o = await owner();
+    const cache = await import('@/lib/ustaad/social-cache');
+    o.bindSocialOwner('b');
+    cache.rememberSocial('en', 'stories', [1], 'a');
+    expect(cache.initialSocial('en', 'stories').state).toBe('loading');
+    cache.rememberSocial('en', 'stories', [2], 'b');
+    expect(cache.initialSocial('en', 'stories').state).toBe('ok');
+  });
+});
