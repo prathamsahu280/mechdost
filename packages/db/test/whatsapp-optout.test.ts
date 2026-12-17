@@ -9,6 +9,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import {
   adoptNumberOptOut,
+  setWhatsAppUpdates,
+  websiteTime,
   grantRole,
   syncRbacCatalogue,
   isWelcomeEvent,
@@ -1530,5 +1532,61 @@ describe('customer welcome order: picture welcome, then the fuller one, then the
     if (expected[0] === 'account.welcome_photo')
       expect(rows[0]?.payload).toMatchObject({ name: 'Photo', image: 'key' });
     for (const r of rows) expect(r.dedupeKey).toMatch(/^account\.welcome:.+:whatsapp$/);
+  });
+});
+
+describe('website changes keep full precision and order; off wins a tie only against a WhatsApp message (2026-12-18)', () => {
+  const sec = Math.floor((Date.now() - 60_000) / 1000) * 1000;
+  const web = (p: { userId: string }, on: boolean, ms: number) =>
+    setWhatsAppUpdates(t(), p.userId, on, 'account', new Date(sec + ms));
+  const state = async (p: { userId: string; phone: string }) => ({
+    on: (await getNoticePreferences(t(), p.userId)).whatsappUpdates,
+    off: await numberOptedOut(t(), p.phone),
+  });
+
+  it('off then on inside one second (different milliseconds): the later request wins, both records', async () => {
+    const p = await person();
+    await web(p, false, 100);
+    await web(p, true, 200);
+    expect(await state(p)).toEqual({ on: true, off: false });
+    await web(p, false, 300);
+    expect(await state(p)).toEqual({ on: false, off: true });
+  });
+
+  it('50 toggles in one second end on the last one, even in the same millisecond', async () => {
+    const p = await person();
+    for (let i = 0; i < 50; i += 1) await web(p, i % 2 === 1, 10 + Math.floor(i / 5));
+    expect(await state(p)).toEqual({ on: true, off: false });
+  });
+
+  it('a website change older than the stored one is still stale', async () => {
+    const p = await person();
+    await web(p, false, 500);
+    expect((await web(p, true, 400)).stale).toBe(true);
+    expect((await state(p)).on).toBe(false);
+  });
+
+  it('a WhatsApp stop in the same second as a website "on": off wins; a website "on" after a WhatsApp stop in the same second: off wins', async () => {
+    const a = await person();
+    await web(a, true, 250);
+    expect(
+      (
+        await applyWhatsAppOptMessage(t(), {
+          phone: a.phone,
+          message: 'stop_notifications',
+          at: new Date(sec),
+        })
+      ).stale,
+    ).toBe(false);
+    expect((await state(a)).on).toBe(false);
+    const b = await person();
+    await applyWhatsAppOptMessage(t(), { phone: b.phone, message: 'stop_notifications', at: new Date(sec) });
+    await web(b, true, 700);
+    expect((await state(b)).on).toBe(false);
+  });
+
+  it('a website time is never a whole second', () => {
+    expect(websiteTime(new Date(sec)).getTime() % 1000).toBe(1);
+    expect(websiteTime(new Date(sec + 5)).getTime()).toBe(sec + 5);
   });
 });

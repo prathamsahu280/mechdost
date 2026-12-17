@@ -9,6 +9,7 @@ import { VEHICLE_LABEL_KEY, type VehicleType } from '@mechdost/shared/vehicles';
 import { Bike, Car, Truck, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { demoAvailability, demoCreate, demoOpenCode, demoStep } from '@/demo/roadside';
+import { GuestNeeds } from '@/components/ui/guest-needs';
 import { useSession } from '@/demo/session';
 import { track } from '@/lib/analytics';
 import { DATA_MODE } from '@/lib/data-mode';
@@ -229,6 +230,7 @@ export function RoadsideRequest() {
     return (
       <div className="rounded-card border border-line-card bg-surface p-6 shadow-card">
         <p className="text-muted">{t('signInFirst')}</p>
+        <GuestNeeds title={t('needsTitle')} items={[t('needs1'), t('needs2'), t('needs3'), t('needs4')]} />
         <Link
           href={`${base}/login?next=${encodeURIComponent(`${base}/roadside`)}`}
           className={`${primary} mt-4`}

@@ -3,6 +3,7 @@
 import { BellRing, ClipboardList, Gauge } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { GuestNeeds } from '@/components/ui/guest-needs';
 import { VehicleArt } from './g-art';
 
 type Action = { label: string; href: string } | { label: string; onClick: () => void };
@@ -22,12 +23,15 @@ export function GGate({
   action,
   alert = false,
   welcome = false,
+  needs,
 }: {
   title: string;
   body: string | null;
   action: Action;
   alert?: boolean;
   welcome?: boolean;
+  /** "What you will need" for a signed-out guest, shown above the sign-in button. */
+  needs?: { title: string; items: readonly string[] };
 }) {
   const t = useTranslations('garage');
   const perks = [
@@ -60,6 +64,7 @@ export function GGate({
       >
         <h2 className="font-heading text-xl font-extrabold tab:text-2xl">{title}</h2>
         {body ? <p className="max-w-md text-sm text-(--g-soft) tab:text-base">{body}</p> : null}
+        {needs ? <GuestNeeds title={needs.title} items={needs.items} tone="dark" /> : null}
         {'href' in action ? (
           <Link href={action.href} className="g-btn g-btn-go g-press w-full max-w-xs">
             {action.label}

@@ -18,6 +18,10 @@
 
 **Waiting on the founder:** free delivery has no minimum order (a Rs 62 part ships free); VKWY 63000 fits Hero or TVS; customer picture welcome as marketing, or a plainer text; HSN 8482 / 8714 with the accountant; the photo letter to SKF; "stop notifications" from his phone; the new admin signed in; the price sheet; Shourya Enterprises and next-day delivery.
 
+## 2026-12-18 - fix/guest-walls (builder; not pushed)
+
+- Guest sign-in walls on `/quotes/new`, `/roadside`, `/garage` list what you will need (en + hi); quote wall keeps the product in the return link. Mechanic Network preview marked "Example" with neutral names. Stale review comments fixed. Decisions 2026-12-18; test `apps/web/test/guest-walls.test.ts`.
+
 ## 2026-12-17 - feat/motul-import (builder; not pushed)
 
 - `pnpm db:import:motul` for the Motul folder: 92 products (80 live, 12 draft with reasons) from 100 pages (7 merged, 1 left out), pack SKU = Motul SKU, MRP from the price list, English and Hindi texts, 110 checked pictures, hand-checked categories (none new), `--prices on --discount <percent>` (off by default, same staff check, audit and never-overwrite rule as SKF), `--withdraw`, never archives other Motul products, never opens the dealer price file. Shared code: `withdrawBrandImport` and `importListPrices` (SKF now uses them), lube `build.ts` takes pack SKU, barcode, gallery photos and an explicit base oil. Tests: `lube-motul-plan`, `lube-motul-import`, `lube-motul-real`, `assistant-motul`. Nothing pushed, no database or storage touched. Founder questions: Q-MOTUL-1.
