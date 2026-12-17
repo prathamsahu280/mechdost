@@ -211,7 +211,12 @@ describe('another account signs in while a payment is under way (review 2026-12-
     }
     vi.stubGlobal('window', { Razorpay: Switching });
     fakeApi({ place: placed });
-    expect(await payOnline(INPUT)).toMatchObject({ ok: false, reason: 'cancelled' });
+    // The window succeeded: the customer has paid, so never "cancelled" (the webhook confirms it).
+    expect(await payOnline(INPUT)).toEqual({
+      ok: false,
+      reason: 'not_confirmed',
+      orderCode: 'MD-RPR-2026-DDDDDD',
+    });
     expect(verifyCalls()).toHaveLength(0);
   });
 

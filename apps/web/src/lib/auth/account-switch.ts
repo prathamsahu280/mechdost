@@ -41,11 +41,12 @@ function reloadSoon(): void {
 /** Typing counts for this long; the reload never waits longer than TYPING_CAP_MS in total. */
 const TYPING_MS = 30_000;
 const TYPING_CAP_MS = 120_000;
-/** A payment that never settles holds the reload for this long at most (counted from the switch). */
+/** A payment that never settles holds the reload for this long at most (from the later of the switch and its start). */
 const PAYMENT_CAP_MS = 600_000;
 let wanted = 0;
 let listening = false;
 let paying = 0;
+let payStart = 0;
 let lastInput = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -56,6 +57,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
  */
 export async function inPayment<T>(run: () => Promise<T>, succeeded: (result: T) => boolean): Promise<T> {
   paying += 1;
+  payStart = Date.now();
   let paid = false;
   try {
     const result = await run();
@@ -74,9 +76,11 @@ export async function inPayment<T>(run: () => Promise<T>, succeeded: (result: T)
 function check(): void {
   if (!wanted) return;
   const now = Date.now();
-  if (paying > 0 && now < wanted + PAYMENT_CAP_MS) {
+  // The cap counts from the later of the switch and the payment's start: a payment begun later gets its full time.
+  const payUntil = Math.max(wanted, payStart) + PAYMENT_CAP_MS;
+  if (paying > 0 && now < payUntil) {
     clearTimeout(timer);
-    timer = setTimeout(check, wanted + PAYMENT_CAP_MS - now);
+    timer = setTimeout(check, payUntil - now);
     return;
   }
   const typingUntil = Math.min(lastInput + TYPING_MS, wanted + TYPING_CAP_MS);

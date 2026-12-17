@@ -62,7 +62,7 @@ async function checkoutQuoteInner(input: QuoteCheckoutInput): Promise<QuoteCheck
     rzp.open();
   });
   if (outcome === 'cancelled' || outcome === 'failed') return { ok: false, reason: outcome };
-  if (accountChanged()) return { ok: false, reason: 'cancelled' };
+  if (accountChanged()) return { ok: false, reason: 'not_confirmed' };
 
   // Money may already be taken: from here a failure is "not confirmed yet", never "unavailable".
   const { verifyQuotePayment } = await import('@/lib/quote-api');

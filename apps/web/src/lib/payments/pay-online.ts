@@ -295,7 +295,7 @@ async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {
     if (success === 'cancelled' || success === 'failed')
       return { ok: false, reason: success, orderCode: placed.code };
     // Another account is signed in now: the verification (with that token) never runs for it.
-    if (accountChanged()) return { ok: false, reason: 'cancelled', orderCode: placed.code };
+    if (accountChanged()) return { ok: false, reason: 'not_confirmed', orderCode: placed.code };
 
     // 4. The API verifies (signature, then a server fetch) before the order counts as paid.
     // Money may already be taken here: a failure from now on is "not confirmed yet", never "unavailable".

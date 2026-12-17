@@ -604,6 +604,22 @@ describe('a payment that never settles (10-minute cap)', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it('a payment started later gets its full 10 minutes from its own start', async () => {
+    hidden = true;
+    const o = await owner();
+    o.bindSocialOwner('a');
+    o.bindSocialOwner('b');
+    await settle();
+    await vi.advanceTimersByTimeAsync(8 * MIN);
+    void never(o);
+    hidden = false;
+    fire('visibilitychange');
+    await vi.advanceTimersByTimeAsync(9 * MIN + 50_000);
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   it('a hidden tab that comes back after the cap reloads at once', async () => {
     hidden = true;
     const o = await owner();

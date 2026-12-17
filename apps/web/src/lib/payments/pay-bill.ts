@@ -95,7 +95,7 @@ async function payBillInner(input: { code: string; locale: string }): Promise<Pa
       rzp.open();
     });
     if (success === 'cancelled' || success === 'failed') return { ok: false, reason: success };
-    if (accountChanged()) return { ok: false, reason: 'cancelled' };
+    if (accountChanged()) return { ok: false, reason: 'not_confirmed' };
     // Money may already be taken: from here a failure is "not confirmed yet", never "unavailable".
     const verified = await fetch(`${API}/v1/payments/razorpay/verify`, {
       method: 'POST',
