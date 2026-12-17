@@ -12,8 +12,6 @@ let path = '/';
 let hidden = false;
 const handlers: Record<string, (() => void)[]> = {};
 let active: { tagName: string; type?: string; value?: string; isContentEditable?: boolean } | null = null;
-let fields: { value: string }[] = [];
-let paymentWindow = false;
 const fire = (type: string) => {
   for (const l of handlers[type] ?? []) l();
 };
@@ -27,10 +25,8 @@ beforeEach(() => {
   reload.mockClear();
   path = '/';
   hidden = false;
-  for (const k of Object.keys(handlers)) delete handlers[k];
+  for (const k of Object.keys(handlers)) handlers[k] = [];
   active = null;
-  fields = [];
-  paymentWindow = false;
   stamp = null;
   vi.stubGlobal('window', {});
   vi.stubGlobal('location', {
@@ -46,8 +42,6 @@ beforeEach(() => {
     get activeElement() {
       return active;
     },
-    querySelector: () => (paymentWindow ? {} : null),
-    querySelectorAll: () => fields,
     addEventListener: (t: string, l: () => void) => {
       (handlers[t] ??= []).push(l);
     },
@@ -377,49 +371,59 @@ describe('an answer asked for by one account never reaches the next', () => {
 });
 
 describe('a visible tab waits while the person is paying or typing', () => {
+  const field = { tagName: 'INPUT', type: 'text', value: 'prefilled by the previous person' };
   const switchTo = async (route = '/') => {
     path = route;
     const o = await owner();
-    o.bindSocialOwner('a');
+    o.bindSocialOwner('a'); // first read: starts listening for typing
     o.bindSocialOwner('b');
     await settle();
     return o;
   };
 
-  it('on checkout: no reload until the route leaves it', async () => {
-    const o = await switchTo('/checkout');
-    expect(reload).not.toHaveBeenCalled();
+  it('a prefilled form with a focused field and no typing reloads at once (also on checkout)', async () => {
+    active = field;
+    await switchTo('/checkout');
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a payment in flight waits; when it ends unpaid the reload runs, once', async () => {
+    const o = await owner();
+    o.bindSocialOwner('a');
+    o.payInFlight(true);
+    o.bindSocialOwner('b');
+    await settle();
     fire('visibilitychange');
     fire('focusout');
     await settle();
     expect(reload).not.toHaveBeenCalled();
-    path = '/hi/checkout';
-    o.noteRoute('/hi/checkout');
-    await settle();
-    expect(reload).not.toHaveBeenCalled();
-    path = '/account';
-    o.noteRoute('/account');
+    o.payInFlight(false, true);
+    o.payInFlight(false, true);
     await settle();
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('with a payment window open: no reload until it is closed and the route changes', async () => {
-    paymentWindow = true;
-    const o = await switchTo('/orders/MD-1');
+  it('after a successful payment the move to the order page does it (the end alone does not)', async () => {
+    const o = await owner();
+    o.bindSocialOwner('a');
+    o.payInFlight(true);
+    o.bindSocialOwner('b');
+    await settle();
+    o.payInFlight(false, false);
+    await settle();
     expect(reload).not.toHaveBeenCalled();
-    paymentWindow = false;
-    path = '/account';
-    o.noteRoute('/account');
+    path = '/orders/MD-1';
+    o.noteRoute('/orders/MD-1');
     await settle();
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('with a field focused: waits for a blur with nothing typed, then reloads once', async () => {
-    active = { tagName: 'INPUT', type: 'text', value: '' };
-    await switchTo();
-    expect(reload).not.toHaveBeenCalled();
-    active = { tagName: 'INPUT', type: 'text', value: '' }; // moved to another field: still waiting
-    fire('focusout');
+  it('typing in a focused field waits; a blur with nothing more typed reloads once', async () => {
+    const o = await owner();
+    o.bindSocialOwner('a');
+    active = field;
+    fire('input');
+    o.bindSocialOwner('b');
     await settle();
     expect(reload).not.toHaveBeenCalled();
     active = null;
@@ -429,10 +433,14 @@ describe('a visible tab waits while the person is paying or typing', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('unsent text in any field keeps it waiting, until the tab is hidden', async () => {
-    fields = [{ value: 'half a message' }];
-    await switchTo();
-    fire('focusout');
+  it('moving to the next field keeps waiting; hiding the tab reloads', async () => {
+    const o = await owner();
+    o.bindSocialOwner('a');
+    active = field;
+    fire('input');
+    o.bindSocialOwner('b');
+    await settle();
+    fire('focusout'); // focus moved on to another field
     await settle();
     expect(reload).not.toHaveBeenCalled();
     hidden = true;
@@ -441,15 +449,31 @@ describe('a visible tab waits while the person is paying or typing', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('a content-editable element counts as typing', async () => {
-    active = { tagName: 'DIV', isContentEditable: true };
-    await switchTo();
+  it('once the 30 seconds without typing run out it reloads, with a single timer and no polling', async () => {
+    const o = await owner();
+    o.bindSocialOwner('a');
+    active = field;
+    fire('input');
+    o.bindSocialOwner('b');
+    await settle();
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.advanceTimersByTimeAsync(29_000);
     expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('waiting uses events only: no timer is left running', async () => {
-    active = { tagName: 'TEXTAREA', value: '' };
-    await switchTo();
-    expect(vi.getTimerCount()).toBe(0);
+  it('never waits longer than 2 minutes in total, however long the person keeps typing', async () => {
+    const o = await owner();
+    o.bindSocialOwner('a');
+    active = field;
+    fire('input');
+    o.bindSocialOwner('b');
+    for (let i = 0; i < 14; i += 1) {
+      fire('input');
+      await vi.advanceTimersByTimeAsync(10_000);
+    }
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(o.accountSwitchPending()).toBe(true);
   });
 });

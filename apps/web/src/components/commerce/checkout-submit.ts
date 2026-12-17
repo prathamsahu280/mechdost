@@ -20,6 +20,7 @@ import type { AppliedCoupon } from '@/lib/coupon-api';
 import type { useCartPricing } from '@/lib/use-cart-pricing';
 import type { AddressFieldKey } from '../ui/address-fields';
 import { firstTouchProps } from '@/lib/first-touch';
+import { payInFlight } from '@/lib/ustaad/social-owner';
 
 export type Field = 'name' | 'phone' | AddressFieldKey | 'gstin' | 'businessName' | 'consent';
 
@@ -156,19 +157,27 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
     setSubmitting(true);
     attemptKey.current ??= crypto.randomUUID().replace(/-/g, '');
     const { placeCodOrder } = await import('@/lib/orders-api');
-    const res = await placeCodOrder(
-      locale,
-      {
-        address: orderAddress(details),
-        lines: priced.map(({ product, qty }) => ({ sku: product.sku, qty })),
-        expectedTotalPaise: quote.totalPaise - couponDiscount - coinDiscount,
-        business,
-        coins: coinDiscount > 0 ? redemption.coins : 0,
-        // An automatic offer is not sent: the server finds it again (never stacked with a code, 2026-11-16).
-        couponCode: coupon?.source === 'code' ? coupon.coupon.code : null,
-      },
-      attemptKey.current,
-    );
+    // The order request holds back the account-switch reload (`social-owner.ts`).
+    payInFlight(true);
+    let res: Awaited<ReturnType<typeof placeCodOrder>> | undefined;
+    try {
+      res = await placeCodOrder(
+        locale,
+        {
+          address: orderAddress(details),
+          lines: priced.map(({ product, qty }) => ({ sku: product.sku, qty })),
+          expectedTotalPaise: quote.totalPaise - couponDiscount - coinDiscount,
+          business,
+          coins: coinDiscount > 0 ? redemption.coins : 0,
+          // An automatic offer is not sent: the server finds it again (never stacked with a code, 2026-11-16).
+          couponCode: coupon?.source === 'code' ? coupon.coupon.code : null,
+        },
+        attemptKey.current,
+      );
+    } finally {
+      // A placed order moves to the order page, which runs the pending reload; any other end runs it now.
+      payInFlight(false, !res?.ok);
+    }
     setSubmitting(false);
     if (res.ok) {
       track('purchase_submitted', {

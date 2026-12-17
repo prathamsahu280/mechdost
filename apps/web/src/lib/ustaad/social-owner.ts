@@ -42,32 +42,43 @@ function reloadSoon(): void {
   }, wait);
 }
 
-const PAYING = /^(\/hi)?\/checkout/;
-const TEXT_FIELDS =
-  'input:not([type=hidden],[type=checkbox],[type=radio],[type=button],[type=submit],[type=file]),textarea';
-let wanted = false;
+/** Typing counts for this long; the reload never waits longer than TYPING_CAP_MS in total. */
+const TYPING_MS = 30_000;
+const TYPING_CAP_MS = 120_000;
+let wanted = 0;
 let listening = false;
+let paying = false;
+let lastInput = 0;
+let timer: ReturnType<typeof setTimeout> | undefined;
 
-/** A field has the focus, or any text field holds unsent text. */
-function typing(): boolean {
-  const a = document.activeElement as { tagName?: string; type?: string; isContentEditable?: boolean } | null;
-  if (a && (a.isContentEditable || a.tagName === 'TEXTAREA')) return true;
-  if (a?.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|reset|image|file)$/.test(a.type ?? ''))
-    return true;
-  for (const f of document.querySelectorAll<HTMLInputElement>(TEXT_FIELDS)) if (f.value) return true;
-  return false;
+/** True from just before a payment window opens or an order is placed until it ends (`pay-online.ts`, checkout). */
+export function payInFlight(on: boolean, reload = true): void {
+  paying = on;
+  // An unpaid end runs the pending reload; after a payment the normal move to the order page does it.
+  if (!on && reload) check();
 }
 
-/** The wanted reload happens at the first of these: not paying, nothing typed or focused, the tab hidden. */
+/** The reload happens at the first of these: nothing is paid or typed, the tab hidden, 30 s without typing, the cap. */
 function check(): void {
-  if (!wanted) return;
-  if (PAYING.test(location.pathname) || document.querySelector('.razorpay-container')) return;
-  if (!document.hidden && typing()) return;
+  if (!wanted || paying) return;
+  const now = Date.now();
+  const typingUntil = Math.min(lastInput + TYPING_MS, wanted + TYPING_CAP_MS);
+  const a = document.activeElement as { isContentEditable?: boolean; tagName?: string; type?: string } | null;
+  const field =
+    !!a &&
+    (a.isContentEditable === true ||
+      a.tagName === 'TEXTAREA' ||
+      (a.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|reset|image|file)$/.test(a.type ?? '')));
+  if (field && !document.hidden && now < typingUntil) {
+    clearTimeout(timer);
+    timer = setTimeout(check, typingUntil - now);
+    return;
+  }
   reloadSoon();
 }
 
 function leaveWhenReady(): void {
-  wanted = true;
+  wanted ||= Date.now();
   if (!listening) {
     listening = true;
     // Events only, no polling. A blur is judged after the focus has moved on (to the next field, or nowhere).
@@ -111,6 +122,14 @@ export function bindSocialOwner(accountId: string | null): void {
   if (!first) for (const l of accountListeners) l();
   if (accountId === null || typeof window === 'undefined') return;
   if (lastAccount !== null && lastAccount !== accountId) accountSwitched();
+  if (lastAccount === null)
+    document.addEventListener(
+      'input',
+      () => {
+        lastInput = Date.now();
+      },
+      true,
+    );
   lastAccount = accountId;
 }
 
