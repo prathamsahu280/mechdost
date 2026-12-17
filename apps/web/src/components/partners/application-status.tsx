@@ -4,7 +4,10 @@ import { BadgeCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { APPLICATION_STAGES } from '@/demo/store';
+import { useEffect, useState } from 'react';
+import { useSession } from '@/demo/session';
+import { APPLICATION_STAGES, useHydrated } from '@/demo/store';
+import { StatusResult, type ApplicationStatusView } from './status-result';
 import { updateApplication, useApplications } from '@/demo/partner-store';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
@@ -16,40 +19,71 @@ export function ApplicationStatus({ code }: { code: string }) {
 }
 
 /**
- * Real sign-in builds: the API has no public status lookup yet (applicants have no account until approval), so
- * the page confirms the reference and says how the team gets in touch, instead of showing invented progress.
+ * Real sign-in builds (founder 2026-12-17, decisions 2026-11-15 item 7): the signed-in applicant sees the review timeline
+ * of this reference, asked of the same actor-scoped lookup as `/partners/status` with the account's own verified phone
+ * (a reference of someone else answers "not found", the same as a wrong one). Signed out: sign in with the phone used
+ * to apply, or use the one-time-code lookup. Only the stage comes back, never contact details or the reviewer.
  */
 function ReceivedApi({ code }: { code: string }) {
   const t = useTranslations('apply');
   const t2 = useTranslations('shopTier2');
+  const locale = useLocale();
+  const hydrated = useHydrated();
+  const session = useSession();
   const isNew = useSearchParams().get('new') === '1';
-  const base = useLocale() === 'hi' ? '/hi' : '';
+  const base = locale === 'hi' ? '/hi' : '';
+  const [view, setView] = useState<ApplicationStatusView | 'missing' | null>(null);
+
+  useEffect(() => {
+    if (!session || !code) return;
+    let live = true;
+    void Promise.all([import('@/lib/shop-tools-api'), import('@/lib/auth/firebase-client')]).then(
+      async ([{ lookupApplication }, { currentIdToken }]) => {
+        const token = await currentIdToken(locale);
+        const r = token ? await lookupApplication(locale, code, token) : null;
+        if (live) setView(r?.ok ? r.data : 'missing');
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [session, code, locale]);
+
+  const next = encodeURIComponent(`${base}/partners/applications/${code}`);
   return (
-    <section className="max-w-2xl rounded-card border border-line-card bg-surface p-6 shadow-card">
+    <div className="grid max-w-2xl gap-6">
       {isNew && code ? (
-        <div
-          role="status"
-          className="animate-page-in mb-6 flex gap-3 rounded-tile bg-success-bg p-5 text-success"
-        >
+        <div role="status" className="animate-page-in flex gap-3 rounded-tile bg-success-bg p-5 text-success">
           <BadgeCheck aria-hidden="true" className="size-6 shrink-0" />
           <p className="font-heading font-bold">{t('received')}</p>
         </div>
       ) : null}
-      <p className="text-sm text-ink">{code ? t('api_statusBody', { code }) : t('notFound')}</p>
-      <p className="mt-2 text-sm text-muted">{t('api_statusOffline')}</p>
-      <Link
-        href={`${base}/partners/status`}
-        className="mt-3 inline-block text-sm font-bold text-ink underline"
-      >
-        {t2('statusLink')}
-      </Link>
-      <Link
-        href={`${base}/partners`}
-        className="press mt-5 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white"
-      >
-        {t('back')}
-      </Link>
-    </section>
+      {view && view !== 'missing' ? <StatusResult view={view} /> : null}
+      <section className="rounded-card border border-line-card bg-surface p-6 shadow-card">
+        <p className="text-sm text-ink">{code ? t('api_statusBody', { code }) : t('notFound')}</p>
+        {!hydrated || (session && view === null) ? (
+          <div className="skeleton mt-4 h-24 w-full rounded-card" aria-hidden="true" />
+        ) : null}
+        {hydrated && !session ? (
+          <div className="mt-4 grid gap-3">
+            <p className="text-sm text-muted">{t('statusSignIn')}</p>
+            <Link
+              href={`${base}/login?next=${next}`}
+              className="press inline-flex min-h-11 items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white"
+            >
+              {t('mechSignInCta')}
+            </Link>
+          </div>
+        ) : null}
+        {view === 'missing' ? <p className="mt-4 text-sm text-muted">{t('statusNotYours')}</p> : null}
+        <Link
+          href={`${base}/partners/status`}
+          className="mt-4 inline-block text-sm font-bold text-ink underline"
+        >
+          {t2('statusLink')}
+        </Link>
+      </section>
+    </div>
   );
 }
 

@@ -153,7 +153,7 @@ export const WorkshopApplicationSchema = z
   .strict()
   .refine((a) => new Set(a.vehicles).size === a.vehicles.length, {
     path: ['vehicles'],
-    message: 'DUPLICATE',
+    error: 'DUPLICATE',
   });
 export type WorkshopApplication = z.infer<typeof WorkshopApplicationSchema>;
 

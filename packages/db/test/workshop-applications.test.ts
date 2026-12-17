@@ -6,10 +6,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import {
+  approveMechanicApplication,
   approveWorkshopApplication,
   grantRole,
   myWorkshopApplication,
   rejectApplication,
+  submitMechanicApplication,
   submitWorkshopApplication,
   syncRbacCatalogue,
   workshopFleetOf,
@@ -344,6 +346,63 @@ describe('the applicant is told, like every other partner kind (founder 2026-12-
     expect(bells).toHaveLength(1);
     // The email goes out only when the account has an address; this one has none, like most mechanics.
     expect(await outbox('email', 'application_approved', app.id)).toHaveLength(0);
+  });
+
+  it('with an address on the account, approval and rejection each queue their email once (workshop and mechanic alike)', async () => {
+    const withEmail = async () => {
+      const id = await user();
+      await db
+        .update(s.users)
+        .set({ email: `owner-${id.slice(0, 8)}@example.com` })
+        .where(eq(s.users.id, id));
+      return id;
+    };
+    const decided = async (kind: 'garage' | 'mechanic', decision: 'approve' | 'reject') => {
+      const userId = await withEmail();
+      const r =
+        kind === 'garage'
+          ? await submit({}, userId)
+          : await submitMechanicApplication(t(), {
+              userId,
+              name: 'Raju Sahu',
+              pincode: '492004',
+              specialities: ['two_wheeler', 'engine'],
+              yearsClaimed: 5,
+              serviceRadiusKm: 5,
+            });
+      const version = await versionOf(r.code);
+      if (decision === 'reject')
+        await rejectApplication(t(), {
+          scope: ALL,
+          code: r.code,
+          expectedVersion: version,
+          staffUserId: f.staff,
+          reasonCode: 'other',
+        });
+      else if (kind === 'garage')
+        await approveWorkshopApplication(t(), {
+          scope: ALL,
+          code: r.code,
+          expectedVersion: version,
+          staffUserId: f.staff,
+        });
+      else
+        await approveMechanicApplication(t(), {
+          scope: ALL,
+          code: r.code,
+          expectedVersion: version,
+          staffUserId: f.staff,
+        });
+      const app = await rowOf(r.code);
+      return outbox(
+        'email',
+        decision === 'approve' ? 'application_approved' : 'application_rejected',
+        app.id,
+      );
+    };
+    for (const kind of ['garage', 'mechanic'] as const)
+      for (const decision of ['approve', 'reject'] as const)
+        expect(await decided(kind, decision), `${kind} ${decision}`).toHaveLength(1);
   });
 
   it('rejection sends the rejection email path only, never the approval WhatsApp', async () => {

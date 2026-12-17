@@ -869,7 +869,7 @@ export function partnerMechanicRoutes(deps: AppDeps, cache: SessionCache) {
  * verification, is credited back), and a few per address an hour on top, so one network cannot flood the review queue.
  */
 const WORKSHOP_APPLY_PER_USER: RateRule = { name: 'workshop_apply_user', limit: 1, windowSeconds: 86_400 };
-const WORKSHOP_APPLY_PER_IP: RateRule = { name: 'workshop_apply_ip', limit: 10, windowSeconds: 3600 };
+const WORKSHOP_APPLY_PER_IP: RateRule = { name: 'workshop_apply_ip', limit: 30, windowSeconds: 3600 };
 
 /**
  * "Apply as a workshop", signed in (founder 2026-12-17, Q111: the form is on the page, not a WhatsApp hand-off). The same
