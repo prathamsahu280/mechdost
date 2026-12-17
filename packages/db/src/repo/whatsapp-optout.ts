@@ -196,11 +196,28 @@ export const cappedAt = (at: Date, now: Date = new Date()): Date => (at.getTime(
  */
 const newerAt = (stored: SQL, incoming: SQL) =>
   sql`(case when date_trunc('second', ${stored}) = ${stored} or date_trunc('second', ${incoming}) = ${incoming} then date_trunc('second', ${stored}) < date_trunc('second', ${incoming}) else ${stored} < ${incoming} end)`;
+/**
+ * Website-to-website (2026-12-18 fix): the same person's own website changes keep full precision and order, so the LATER request
+ * wins even within one millisecond or second (off-then-on ends on). Only a stored time that is a whole second (a WhatsApp message
+ * from Meta) is compared at seconds, where off wins a tie. Website times are never a whole second (`websiteTime`).
+ */
+const websiteWins = (stored: SQL, incoming: SQL, incomingOn: SQL, storedOn: SQL) =>
+  sql`(case when date_trunc('second', ${stored}) = ${stored} then (date_trunc('second', ${stored}) < date_trunc('second', ${incoming}) or (date_trunc('second', ${stored}) = date_trunc('second', ${incoming}) and not ${incomingOn} and ${storedOn})) else ${stored} <= ${incoming} end)`;
+
+/** A website time is never a whole second, so it can be told from a Meta time: a zero millisecond part becomes 1 ms. */
+export const websiteTime = (at: Date): Date => (at.getTime() % 1000 === 0 ? new Date(at.getTime() + 1) : at);
+
 const tiedAt = (stored: SQL, incoming: SQL) =>
   sql`(case when date_trunc('second', ${stored}) = ${stored} or date_trunc('second', ${incoming}) = ${incoming} then date_trunc('second', ${stored}) = date_trunc('second', ${incoming}) else ${stored} = ${incoming} end)`;
 
 /** Writes the number's choice when newer (equal: off wins); true when it was applied. */
-async function applyNumberChoice(tx: Tx, phone: string, off: boolean, at: Date): Promise<boolean> {
+async function applyNumberChoice(
+  tx: Tx,
+  phone: string,
+  off: boolean,
+  at: Date,
+  website = false,
+): Promise<boolean> {
   const index = numberIndex(phone);
   const rows = await tx
     .insert(whatsappOptouts)
@@ -208,14 +225,27 @@ async function applyNumberChoice(tx: Tx, phone: string, off: boolean, at: Date):
     .onConflictDoUpdate({
       target: whatsappOptouts.numberIndex,
       set: { off, decidedAt: sql`greatest(${whatsappOptouts.decidedAt}, excluded.decided_at)` },
-      setWhere: sql`${newerAt(sql`${whatsappOptouts.decidedAt}`, sql`excluded.decided_at`)} or (${tiedAt(sql`${whatsappOptouts.decidedAt}`, sql`excluded.decided_at`)} and excluded.off and not ${whatsappOptouts.off})`,
+      setWhere: website
+        ? websiteWins(
+            sql`${whatsappOptouts.decidedAt}`,
+            sql`excluded.decided_at`,
+            sql`not excluded.off`,
+            sql`not ${whatsappOptouts.off}`,
+          )
+        : sql`${newerAt(sql`${whatsappOptouts.decidedAt}`, sql`excluded.decided_at`)} or (${tiedAt(sql`${whatsappOptouts.decidedAt}`, sql`excluded.decided_at`)} and excluded.off and not ${whatsappOptouts.off})`,
     })
     .returning({ index: whatsappOptouts.numberIndex });
   return rows.length > 0;
 }
 
 /** Writes the account's WhatsApp choice when newer (equal: off wins); true when it was applied. */
-async function applyPreferenceChoice(tx: Tx, userId: string, on: boolean, at: Date): Promise<boolean> {
+async function applyPreferenceChoice(
+  tx: Tx,
+  userId: string,
+  on: boolean,
+  at: Date,
+  website = false,
+): Promise<boolean> {
   const rows = await tx
     .insert(notificationPreferences)
     .values({ userId, channel: 'whatsapp', category: 'transactional', enabled: on, decidedAt: at })
@@ -229,7 +259,9 @@ async function applyPreferenceChoice(tx: Tx, userId: string, on: boolean, at: Da
         enabled: on,
         decidedAt: sql`greatest(${notificationPreferences.decidedAt}, excluded.decided_at)`,
       },
-      setWhere: sql`${notificationPreferences.decidedAt} is null or ${newerAt(sql`${notificationPreferences.decidedAt}`, sql`excluded.decided_at`)} or (${tiedAt(sql`${notificationPreferences.decidedAt}`, sql`excluded.decided_at`)} and not excluded.enabled and ${notificationPreferences.enabled})`,
+      setWhere: website
+        ? sql`${notificationPreferences.decidedAt} is null or ${websiteWins(sql`${notificationPreferences.decidedAt}`, sql`excluded.decided_at`, sql`excluded.enabled`, sql`${notificationPreferences.enabled}`)}`
+        : sql`${notificationPreferences.decidedAt} is null or ${newerAt(sql`${notificationPreferences.decidedAt}`, sql`excluded.decided_at`)} or (${tiedAt(sql`${notificationPreferences.decidedAt}`, sql`excluded.decided_at`)} and not excluded.enabled and ${notificationPreferences.enabled})`,
     })
     .returning({ userId: notificationPreferences.userId });
   return rows.length > 0;
@@ -254,8 +286,9 @@ export async function setWhatsAppUpdates(
   // Serialise one person's choices (two taps, a tap and a WhatsApp message): keeps `before` honest for the event.
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`wa-pref:${userId}`}, 0))`);
   const before = await whatsAppUpdatesOn(tx, userId);
-  const when = cappedAt(at);
-  if (!(await applyPreferenceChoice(tx, userId, on, when)))
+  const web = source === 'account';
+  const when = web ? websiteTime(cappedAt(at)) : cappedAt(at);
+  if (!(await applyPreferenceChoice(tx, userId, on, when, web)))
     return { changed: false, stale: true, lossKinds: [] };
   const [u] = await tx
     .select({ phone: users.phone, verified: users.phoneVerifiedAt })
@@ -264,7 +297,7 @@ export async function setWhatsAppUpdates(
     .limit(1);
   if (u?.phone && u.verified) {
     try {
-      await applyNumberChoice(tx, u.phone, !on, when);
+      await applyNumberChoice(tx, u.phone, !on, when, web);
     } catch (err) {
       if (!(err instanceof NumberIndexKeyMissing)) throw err;
     }
