@@ -84,7 +84,13 @@ beforeEach(async () => {
   await statuses('approved', 'utility');
 });
 
+/** A new account each time: leave the shared fixture member out of it. */
+const fresh = async () => {
+  await db.execute(sql`delete from ustaad_members where user_id = ${f.customer}`);
+};
+
 describe('mechanic welcome', () => {
+  beforeEach(fresh);
   it('is queued once when a new member joins: first name, the picture chosen by the account id, language of the account', async () => {
     await joinUstaad(t(), { userId: f.customer }, join(), { via: 'ustaad' });
     const r = await rows();
@@ -108,10 +114,6 @@ describe('mechanic welcome', () => {
 });
 
 describe('mechanic welcome gates', () => {
-  async function fresh() {
-    // A new account each time: leave the shared fixture member out of it.
-    await db.execute(sql`delete from ustaad_members where user_id = ${f.customer}`);
-  }
   it('default off: no enabled event, nothing queued', async () => {
     await fresh();
     await enable(false);

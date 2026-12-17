@@ -299,7 +299,7 @@ describe('sign-up and the welcome message', () => {
     await updateProfile(t(), { userId: u.id, expectedVersion: fresh.version, patch: { name: 'Ravi K' } });
     expect(await welcomes()).toHaveLength(1);
     expect((await events('account_welcome_queued', u.id)).rows.map((r) => r.props)).toEqual([
-      { channel: 'whatsapp' },
+      { channel: 'whatsapp', template: 'account.welcome' },
     ]);
   });
 
