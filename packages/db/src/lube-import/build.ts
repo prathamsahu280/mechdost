@@ -18,6 +18,8 @@ export interface LubeBrand {
   slug: string;
   /** The name products start with and the writer's brand row ("HP", "BPCL MAK"). */
   name: string;
+  /** The brand in Devanagari for the Hindi texts ("मोटुल"); without it the Latin name is used. */
+  nameHi?: string;
 }
 
 export interface LubeBuildOptions {
@@ -134,7 +136,7 @@ export function planLubeItems(items: readonly LubeItem[], opts: LubeBuildOptions
       const label = pack?.label ?? 'Standard pack';
       if (labels.has(label)) continue;
       labels.add(label);
-      let sku = skuBase(opts.brand.name, item.name.replace(/\+/g, ' PLUS '), label);
+      let sku = pack?.sku ?? skuBase(opts.brand.name, item.name.replace(/\+/g, ' PLUS '), label);
       if (skus.has(sku)) {
         skuCollisions += 1;
         sku = `${sku.slice(0, 58)}-${String(skuCollisions)}`;
@@ -147,7 +149,7 @@ export function planLubeItems(items: readonly LubeItem[], opts: LubeBuildOptions
         weightG: null,
         netQuantity: pack?.net ?? { qty: 1, unit: 'piece' },
         options: { label },
-        barcode: null,
+        barcode: pack?.barcode ?? null,
         partNumbers: [],
       });
       if ((pack?.mrpPaise ?? null) === null) priceOnRequest.push({ slug, name: item.name, sku });
@@ -157,16 +159,20 @@ export function planLubeItems(items: readonly LubeItem[], opts: LubeBuildOptions
 
     // Facts: what the product page and the compare table show first.
     const stds = standardsOf(`${item.specsMet} ${item.name}`);
-    const base = [
-      'car-engine-oil',
-      'motorcycle-oil',
-      'diesel-engine-oil',
-      'heavy-duty-oils',
-      'gear-oils',
-      'tractor-agri-oils',
-    ].includes(item.category)
-      ? baseTypeOf(item)
-      : null;
+    const statedBase = item.baseType;
+    const base =
+      statedBase !== undefined
+        ? statedBase
+        : [
+              'car-engine-oil',
+              'motorcycle-oil',
+              'diesel-engine-oil',
+              'heavy-duty-oils',
+              'gear-oils',
+              'tractor-agri-oils',
+            ].includes(item.category)
+          ? baseTypeOf(item)
+          : null;
     const facts: Fact[] = [];
     const fact = (key: string, labelEn: string, labelHi: string, valueEn: string, valueHi = valueEn) =>
       facts.push({ key, labelEn, labelHi, valueEn, valueHi });
@@ -192,7 +198,8 @@ export function planLubeItems(items: readonly LubeItem[], opts: LubeBuildOptions
     const typeEn = item.typeEn ?? info.typeEn;
     const typeHi = item.typeHi ?? info.typeHi;
     const descEn = [`${item.name}: ${typeEn} by ${opts.brand.name}.`];
-    const descHi = [`${item.nameHi}: ${opts.brand.name} का ${typeHi}।`];
+    const brandHi = opts.brand.nameHi ?? opts.brand.name;
+    const descHi = [`${item.nameHi}: ${brandHi} का ${typeHi}।`];
     if (short) {
       descEn.push(short.en);
       descHi.push(short.hi);
@@ -237,14 +244,12 @@ export function planLubeItems(items: readonly LubeItem[], opts: LubeBuildOptions
 
     const photos: PlannedPhoto[] =
       item.photoFile && item.draftReason === null
-        ? [
-            {
-              file: item.photoFile,
-              sourceUrl: item.sourceDocs.pictureUrl.slice(0, 500),
-              alt: item.name,
-              altHi: item.nameHi,
-            },
-          ]
+        ? [item.photoFile, ...(item.extraPhotoFiles ?? [])].map((file, i) => ({
+            file,
+            sourceUrl: i === 0 ? item.sourceDocs.pictureUrl.slice(0, 500) : '',
+            alt: item.name,
+            altHi: item.nameHi,
+          }))
         : [];
     const draft = photos.length === 0;
     if (draft) {
@@ -263,7 +268,7 @@ export function planLubeItems(items: readonly LubeItem[], opts: LubeBuildOptions
       range: {
         slug: slugify(`${opts.brand.slug} ${category.slug}`),
         name: `${opts.brand.name} ${category.name}`,
-        nameHi: `${opts.brand.name} ${category.nameHi}`,
+        nameHi: `${brandHi} ${category.nameHi}`,
       },
       category,
       name: item.name,

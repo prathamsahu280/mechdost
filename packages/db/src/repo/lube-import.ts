@@ -5,6 +5,7 @@ import {
   type BatteryImportConfig,
   type BatteryRunResult,
 } from './battery-import';
+import { withdrawBrandImport } from './brand-import-tools';
 import type { Tx } from './orders';
 
 /**
@@ -62,3 +63,29 @@ export const applyBpclImport = (
   plan: readonly PlannedProduct[],
   opts: { staffUserId: string },
 ): Promise<BatteryRunResult> => applyBatteryImport(db, BPCL_IMPORT, plan, opts);
+
+/**
+ * The Motul import (founder 2026-12-17, runbook `catalogue-import.md` "Motul import"). Like SKF it NEVER archives a Motul
+ * product that is not in the plan (`archiveOthers: false`): nothing but the plan's own products is ever touched, and
+ * `pnpm db:import:motul --withdraw` is the way back. No other brand is touched either.
+ */
+export const MOTUL_IMPORT: BatteryImportConfig = {
+  brand: { slug: 'motul', name: 'Motul' },
+  specSource: 'motul',
+  auditSource: 'motul_import',
+  event: 'admin_motul_imported',
+  archiveOthers: false,
+};
+
+export const diffMotulImport = (db: Tx, plan: readonly PlannedProduct[]): Promise<BatteryRunResult> =>
+  diffBatteryImport(db, MOTUL_IMPORT, plan);
+export const applyMotulImport = (
+  db: Tx,
+  plan: readonly PlannedProduct[],
+  opts: { staffUserId: string },
+): Promise<BatteryRunResult> => applyBatteryImport(db, MOTUL_IMPORT, plan, opts);
+export const withdrawMotulImport = (
+  db: Tx,
+  opts: { write: boolean; staffUserId: string },
+): Promise<{ withdrawn: { slug: string; name: string; status: string }[] }> =>
+  withdrawBrandImport(db, MOTUL_IMPORT, opts);

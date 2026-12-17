@@ -17,7 +17,14 @@ export type LubeCategory =
   | 'coolants'
   | 'brake-fluid-fork-oil'
   | 'tractor-agri-oils'
-  | 'speciality-oils';
+  | 'speciality-oils'
+  // Accessories (Motul care products, 2026-12-17): the existing children of `accessories`.
+  | 'cleaners-shampoos'
+  | 'car-care-products'
+  | 'cloths-accessories'
+  | 'care-greases'
+  | 'polishes-waxes'
+  | 'aerosol-sprays';
 
 export interface LubeCategoryInfo {
   category: PlannedCategory;
@@ -72,6 +79,12 @@ export const LUBE_CATEGORIES: Readonly<Record<LubeCategory, LubeCategoryInfo>> =
     '3403',
     [],
   ),
+  'cleaners-shampoos': info('cleaners-shampoos', 'cleaner or shampoo', 'क्लीनर या शैम्पू', '3402', []),
+  'car-care-products': info('car-care-products', 'car care product', 'कार केयर प्रोडक्ट', '3402', []),
+  'cloths-accessories': info('cloths-accessories', 'cloth', 'कपड़ा', '6307', []),
+  'care-greases': info('care-greases', 'lubricant spray', 'लुब्रिकेंट स्प्रे', '3403', []),
+  'polishes-waxes': info('polishes-waxes', 'polish or shine spray', 'पॉलिश या शाइन स्प्रे', '3405', []),
+  'aerosol-sprays': info('aerosol-sprays', 'aerosol spray', 'एरोसोल स्प्रे', '3808', []),
 };
 
 /** GST on lubricating oils, greases, coolants and brake fluid is 18 % (as for Castrol in the catalogue-v2 import). */

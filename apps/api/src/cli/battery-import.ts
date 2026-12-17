@@ -17,6 +17,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createDb } from '@mechdost/db';
 import type { BatteryPlan, PlannedPhoto, PlannedProduct, RowResult } from '@mechdost/db/battery-import';
+import { parseDiscountPercent } from '@mechdost/db/lube-import';
 import type { PriceSheetRow } from '@mechdost/db/price-sheet';
 import {
   batteryPhotoStates,
@@ -80,12 +81,14 @@ export interface BatteryCliBrand<P extends BatteryPlan> {
   /** Extra numbers for the printed summary. */
   summaryExtras?(plan: P): Record<string, unknown>;
   /** A plain-words summary printed after a plan-only or dry run (SKF: categories, prices, skipped rows, odd prices). */
-  founderSummary?(plan: P): string;
+  founderSummary?(plan: P, opts: { discountBp?: number }): string;
+  /** The brand's customer prices are "MRP less a percent" (Motul): `--prices on` then needs `--discount <percent>`. */
+  acceptsDiscount?: boolean;
   /**
    * The brand's own prices as admin city prices, set only with `--prices on` through the admin price rules
    * (`importCityPrices`: MRP cap, shop floor, version check, `price.set` audit). Default off.
    */
-  priceRows?(plan: P): PriceSheetRow[];
+  priceRows?(plan: P, opts: { discountBp?: number }): PriceSheetRow[];
   /** The brand's own way to set those prices (SKF: never overwrites an admin change unless `--prices overwrite`). Default `importCityPrices`. */
   importPrices?(
     db: Tx,
@@ -119,6 +122,8 @@ interface Args {
   statusDir: string;
   /** `--prices on|overwrite`: also set the brand's prices (default off). `overwrite` replaces a price an admin changed. */
   prices: 'off' | 'on' | 'overwrite';
+  /** `--discount 10`: percent off the MRP for the brand's customer prices (basis points); with `--prices on`. */
+  discountBp?: number;
   /** Staff account (phone) that holds `prices:write` for the city; required with `--prices on`. Never printed. */
   staffPhone?: string;
   city: string;
@@ -159,7 +164,8 @@ function parseArgs(argv: string[], brand: { folder: string }): Args {
       const v = next();
       if (v !== 'on' && v !== 'off') throw new Error('--packs-mrp takes on or off');
       a.packsMrp = v === 'on';
-    } else if (flag === '--prices') {
+    } else if (flag === '--discount') a.discountBp = parseDiscountPercent(next());
+    else if (flag === '--prices') {
       const v = next();
       if (v !== 'on' && v !== 'off' && v !== 'overwrite')
         throw new Error('--prices takes on, off or overwrite');
@@ -238,6 +244,22 @@ export async function runBatteryImport<P extends BatteryPlan>(brand: BatteryCliB
     throw new Error('Refusing a real import with NODE_ENV=production unless ALLOW_PROD_IMPORT=yes');
   if (args.prices !== 'off' && brand.priceRows === undefined)
     throw new Error(`--prices is not used by the ${brand.name} import`);
+  if (args.discountBp !== undefined && brand.acceptsDiscount !== true)
+    throw new Error(`--discount is not used by the ${brand.name} import`);
+  if (brand.acceptsDiscount === true && args.prices !== 'off' && args.discountBp === undefined)
+    throw new Error(
+      '--prices needs --discount <percent off the MRP>, e.g. --discount 10 (the founder chooses the discount; there is no default)',
+    );
+  if (
+    brand.acceptsDiscount === true &&
+    args.discountBp !== undefined &&
+    args.prices === 'off' &&
+    !args.planOnly &&
+    !args.dryRun
+  )
+    throw new Error(
+      '--discount only sets prices together with --prices on; add --prices on, or leave --discount out',
+    );
   if (args.hold.length > 0 && brand.acceptsHold !== true)
     throw new Error(`--hold is not used by the ${brand.name} import`);
   if (args.packs !== undefined && brand.acceptsPacks !== true)
@@ -279,7 +301,8 @@ export async function runBatteryImport<P extends BatteryPlan>(brand: BatteryCliB
   if (args.planOnly) {
     writeStatus(brand, args, plan, 'plan only');
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
-    if (brand.founderSummary) process.stdout.write(`\n${brand.founderSummary(plan)}\n`);
+    if (brand.founderSummary)
+      process.stdout.write(`\n${brand.founderSummary(plan, { discountBp: args.discountBp })}\n`);
     return;
   }
 
@@ -302,10 +325,11 @@ export async function runBatteryImport<P extends BatteryPlan>(brand: BatteryCliB
       process.stdout.write(
         `${JSON.stringify({ ...summary, dryRun: true, diff: diff.counts, toArchive: diff.archived.map((a) => a.slug) }, null, 2)}\n`,
       );
-      if (brand.founderSummary) process.stdout.write(`\n${brand.founderSummary(plan)}\n`);
+      if (brand.founderSummary)
+        process.stdout.write(`\n${brand.founderSummary(plan, { discountBp: args.discountBp })}\n`);
       if (brand.priceRows)
         process.stdout.write(
-          `\nPrices: ${args.prices === 'off' ? 'OFF' : args.prices.toUpperCase()}${priceStaff ? ' (staff account checked)' : ''} (--prices on sets ${String(brand.priceRows(plan).length)} admin prices in ${args.city} after the products are written, through the admin price rules).\n`,
+          `\nPrices: ${args.prices === 'off' ? 'OFF' : args.prices.toUpperCase()}${priceStaff ? ' (staff account checked)' : ''} (--prices on sets ${String(brand.priceRows(plan, { discountBp: args.discountBp }).length)} admin prices in ${args.city} after the products are written, through the admin price rules).\n`,
         );
       return;
     }
@@ -335,7 +359,7 @@ export async function runBatteryImport<P extends BatteryPlan>(brand: BatteryCliB
       archived: result.archived.length,
     };
     if (args.prices !== 'off' && brand.priceRows) {
-      const rows = brand.priceRows(plan);
+      const rows = brand.priceRows(plan, { discountBp: args.discountBp });
       const outcomes = await tx.transaction((t) => {
         const input = { rows, cityCode: args.city, staffUserId, overwrite: args.prices === 'overwrite' };
         return brand.importPrices ? brand.importPrices(t, input) : importCityPrices(t, input);
