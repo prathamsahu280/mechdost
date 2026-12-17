@@ -1,3 +1,7 @@
+## 2026-12-17 - feat/workshop-apply (builder; not pushed)
+
+- Founder: "does apply as a workshop take u directly to whatsapp instead of giving the form right there?" Built: real signed-in workshop application (`POST/GET /v1/me/workshop-application`, same table, `PA-` code, audit, event, staff notice), admin `approve-workshop` creating the workshop unpublished + `workshop_owner` grant, reject via the existing path, applicant WhatsApp/bell/email on approval and email on rejection (tested), status page `/partners/applications/PA-…` for every kind now shows the signed-in applicant's review timeline (same actor-scoped lookup as `/partners/status`; signed out asks to sign in). Hand-off removed. **Migration 0167** (nullable `vehicle_types`; additive, safe before the code). Docs: specs 07, 08, 12, 13, 14, decisions 2026-12-17, Q111. Not pushed, not deployed. For the founder: workshop applying needs sign-in (no guest form); an owner and a manager both get the owner role on approval.
+
 ## NOW: resume list, 2026-12-17 07:50 (PC shuts down at 08:20)
 
 **Live last night, each checked on the live site (head ca1694bd6, no migration):** cannot-open reply and cards for the known vehicle type (fbda0e5a2), bot leftovers and spacing (5bf131b2a), near match is the part asked for (98726abe9), SKF import (dde0602f2) and 21 SKF parts with prices (VKWY 63000 held), picture welcome messages with both switches OFF (ca1694bd6).

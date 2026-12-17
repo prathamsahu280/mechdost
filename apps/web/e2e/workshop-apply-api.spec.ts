@@ -35,12 +35,15 @@ interface Server {
   post: { status: number; code: string } | null;
   posts: Record<string, unknown>[];
   phoneWasSent: boolean;
+  /** The answer of the status lookup: a stage, or null for "not found for this account". */
+  stage: 'new' | 'in_review' | 'approved' | 'rejected' | null;
 }
 const server = (over: Partial<Server> = {}): Server => ({
   mine: { application: null, labourPromiseDays: null },
   post: null,
   posts: [],
   phoneWasSent: false,
+  stage: 'in_review',
   ...over,
 });
 
@@ -76,6 +79,10 @@ async function boot(
     if (path === '/me/notifications' && method === 'GET')
       return json({ notices: [], nextCursor: null, unread: 0 });
     if (path === '/me/notifications/unread-count') return json({ unread: 0 });
+    if (path === '/partner-applications/status' && method === 'POST')
+      return s.stage
+        ? json({ code: CODE, kind: 'garage', stage: s.stage, updatedAt: new Date(NOW).toISOString() })
+        : json({ error: { code: 'NOT_FOUND', message: 'NOT_FOUND' } }, 404);
     if (path === '/me/workshop-application' && method === 'GET') return json(s.mine);
     if (path === '/me/workshop-application' && method === 'POST') {
       const body = req.postDataJSON() as Record<string, unknown>;
@@ -247,6 +254,36 @@ test.describe('apply as a workshop (real mode)', () => {
     await page.goto('/partners/apply/garage');
     await expect(page.getByText('Your last application was not approved.')).toBeVisible();
     await expect(page.locator('#apply-name')).toBeVisible();
+  });
+
+  test('the status page of any reference: signed out asks to sign in; signed in shows the review timeline', async ({
+    page,
+  }) => {
+    await boot(page, server(), { signedIn: false });
+    await page.goto(`/partners/applications/${CODE}`);
+    await expect(page.getByRole('link', { name: 'Sign in to apply' })).toHaveAttribute(
+      'href',
+      new RegExp(`/login\\?next=`),
+    );
+    await expect(page.getByText('Online status tracking')).toHaveCount(0);
+  });
+
+  test('signed in: the timeline shows the stage; a reference that is not theirs says so', async ({
+    page,
+  }) => {
+    const s = server();
+    await boot(page, s);
+    await page.goto(`/partners/applications/${CODE}`);
+    await expect(page.getByRole('heading', { name: /workshop/i }).first()).toBeVisible();
+    await expect(
+      page
+        .getByRole('list')
+        .filter({ hasText: /review/i })
+        .first(),
+    ).toBeVisible();
+    s.stage = null;
+    await page.reload();
+    await expect(page.getByText('We could not find this application for your account.')).toBeVisible();
   });
 
   for (const locale of ['en', 'hi'] as const)
