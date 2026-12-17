@@ -1143,3 +1143,8 @@ L-RSA-MECH-2 · 2026-12-10 · tooling · drizzle-kit names the new snapshot afte
 - A contact sheet of all pictures caught four swapped labels (Agri Plus / Agri Super / Turbo, helmet cleaner showing a fork oil, RBF 660 showing RBF 600) that the CSV notes also marked; keep looking at every picture.
 - Shared code for a new brand: extend `build.ts` (pack SKU, barcode, gallery, explicit base) instead of copying; generalise `withdraw` and list prices once two brands need them.
 - L-OILCLASS-1218 · 2026-12-18 · assistant/search · A vehicle TYPE (2W) is not enough for oils: motorcycle and scooter oils differ (JASO MA vs MB). Carry the class from the catalogue model's body, filter before the 5-row page, and never ask the engine question when the product itself names the class.
+
+## 2026-12-17 Workshop application
+
+- L-HANDOFF-1217 · 2026-12-17 · partners · A "hand-off to support" stop-gap hides a missing endpoint: when the row, CHECKs and reviewer UI already exist for a kind (garage had column, index, list and reject), the real path is mostly the missing submit and approve; look for those precedents (mechanic application, Garage Malik fast track) before designing.
+- L-SNAPSHOT-1217 · 2026-12-17 · migrations · `drizzle-kit generate` names files by journal idx and overwrites an old snapshot of the same number; rename the new migration and snapshot to the next tag (0167) and set `when` above the latest by hand.

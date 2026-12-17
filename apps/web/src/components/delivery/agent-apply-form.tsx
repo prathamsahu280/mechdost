@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState, type SyntheticEvent } from 'react';
 import { useSession } from '@/demo/session-state';
+import { ApplyPrep } from '@/components/partners/apply-prep';
 import { useHydrated } from '@/demo/store';
 import { adminApi, type ResponseSchema } from '@/lib/admin-api';
 import { LocalLink } from '@/components/ui/local-link';
@@ -156,7 +157,8 @@ export function AgentApplyForm() {
     const prefix = locale === 'hi' ? '/hi' : '';
     const here = `${prefix}/partners/apply/delivery_agent`;
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
+        <ApplyPrep kind="delivery_agent" />
         <p className="text-[15px] text-ink">{t('signIn')}</p>
         <Link
           href={`${prefix}/login?next=${encodeURIComponent(here)}`}

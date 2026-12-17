@@ -4,6 +4,7 @@ import {
   SellerApplicationSchema,
   WORKSHOP_APPLICANT_ROLES,
   WorkshopApplicantRoleSchema,
+  WorkshopApplicationSchema,
   isWorkshopApplicantRole,
 } from '../src/partners';
 
@@ -80,5 +81,37 @@ describe('workshop applicant role (founder 2026-12-06)', () => {
       expect(WorkshopApplicantRoleSchema.safeParse(bad).success, String(bad)).toBe(false);
     expect(isWorkshopApplicantRole('manager')).toBe(true);
     expect(isWorkshopApplicantRole('mechanic')).toBe(false);
+  });
+});
+
+describe('WorkshopApplicationSchema (founder 2026-12-17: the workshop applies on the page)', () => {
+  const ok = {
+    name: 'Raju Sahu',
+    business: 'Sahu Auto Works',
+    pincode: '492004',
+    applicantRole: 'owner',
+    vehicles: ['2W', 'EV'],
+    details: 'Two-wheeler service and repair, 12 years in Raipur.',
+    labourPromise: true,
+    consent: true,
+  };
+  it('accepts the form payload, with or without the labour promise tick', () => {
+    expect(WorkshopApplicationSchema.safeParse(ok).success).toBe(true);
+    const { labourPromise: _l, ...without } = ok;
+    expect(WorkshopApplicationSchema.safeParse(without).success).toBe(true);
+  });
+  it.each([
+    ['short name', { name: 'R' }],
+    ['no business', { business: '' }],
+    ['bad PIN', { pincode: '012345' }],
+    ['unknown role', { applicantRole: 'cleaner' }],
+    ['no vehicles', { vehicles: [] }],
+    ['unknown vehicle', { vehicles: ['5W'] }],
+    ['duplicate vehicle', { vehicles: ['2W', '2W'] }],
+    ['short details', { details: 'too short' }],
+    ['no consent', { consent: false }],
+    ['a typed phone (the account phone is used)', { phone: '9876543210' }],
+  ])('refuses %s', (_n, patch) => {
+    expect(WorkshopApplicationSchema.safeParse({ ...ok, ...patch }).success).toBe(false);
   });
 });

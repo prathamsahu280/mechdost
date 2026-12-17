@@ -1255,7 +1255,7 @@ Design: `docs/superpowers/specs/2026-11-15-support-next-tier-design.md` items 1 
 - **The refund from a ticket needs both `tickets:reply` and `refunds:initiate`** (support agents and ops have both). Cost if wrong: a role with only one cannot use the button; they use the refunds screen.
 - **Staff cannot attach photos** (items 1 to 3 are customer evidence). Cost if wrong: staff describe in words.
 - **No new notification template**: `ticket_received` and the `staff.new_ticket` bell fire on a new thread, `ticket_reply` and `ticket_resolved` as before. A customer message on an existing thread does not bell staff yet (pre-existing gap for every ticket). Cost if wrong: a reply waits in the inbox until someone looks; follow-up with inbox tools (item 4).
-- **Rate limits:** threads 20 an hour, photo uploads 20 per 10 minutes, payout destination 10 an hour, per customer.
+- **Rate limits:** threads 20 an hour, photo uploads 20 per 10 minutes, payout destination 30 an hour, per customer.
 
 ## 2026-11-15 — Repository public for now (Q113)
 
@@ -7443,6 +7443,16 @@ The model's safety caveats are kept as written or replaced by one fixed translat
 ## 2026-12-17 - Meta approved two renamed templates (UTILITY, en + hi)
 
 `quote_price_reminder_v2` and `ustaad_message_request_v4` replace `quote_price_reminder` and `ustaad_message_request_v3` (retired, never reused); the Hindi bodies are exactly what was submitted, English and parameters unchanged. `ustaad_verification_update_v3`: approved but its Hindi is MARKETING, so the catalogue keeps `_v2`. Deploy first, then `wa:templates --status --save` (runbook), so the approval gate never blocks in between.
+
+## 2026-12-17 - Workshop application is real, on the page (founder: "does apply as a workshop take u directly to whatsapp instead of giving the form right there?")
+
+Closes the 2026-12-09 stop-gap (Q111, application part). Decisions:
+
+- **Same path as the other kinds, signed in like the mechanic application.** `POST /v1/me/workshop-application` writes a `partner_applications` row (kind `garage`, source `public`, `PA-` code, `new` status, `version`, audit, `partner_application_submitted`, staff "new application" notice). The phone is the account's verified phone (never typed). No Turnstile: a signed-in, phone-verified account is the check (as for mechanics and delivery agents); limits are one accepted application a day per account, 30 tries an hour per address, failures credited back. Idempotency: the partial unique index `partner_applications_one_open_garage_uq` plus an advisory lock make a double send one row (409 `APPLICATION_OPEN`, the page then shows that application). Cost if wrong: a workshop owner must sign in first; a guest form with Turnstile would be one more route (seller style) if the founder wants it.
+- **Labour promise:** while the admin has it on, the tick is required by the API (422 `LABOUR_PROMISE_REQUIRED`) and the form asks it (`GET /v1/me/workshop-application` returns `labourPromiseDays`); acceptance is kept in the audit row.
+- **Approval creates the workshop** (`approveWorkshopApplication` → `createWorkshop`): unpublished, location not verified, empty menu, the PIN's centre/area, default hours, vehicle types from the application (`EV` becomes `ev_basic`; older applications list every type); the applicant gets `workshop_owner` for it (owner and manager alike; staff vetted them). The applicant gets the same "Partner approved" WhatsApp (`partner.application_approved`), bell notice and email as other kinds, in the approval transaction; a rejection gets the rejection email only. Reject uses the existing reason-code path.
+- **Migration 0167** adds nullable `partner_applications.vehicle_types` (+ CHECK): additive, safe before the code ships.
+- **Removed:** `WorkshopSupportHandoff`, `workshopApplyViaSupport`, `apply.garageSupport*`. The other kinds have no "questions?" line, so none was added.
 
 ## 2026-12-18 - Guest sign-in walls list what you will need; the Mechanic Network preview is labelled an example
 

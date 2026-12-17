@@ -14,6 +14,7 @@ import {
   LOCATION_SOURCES,
   MECHANIC_SERVICE_RADII_KM,
   WORKSHOP_APPLICANT_ROLES,
+  WORKSHOP_APPLICATION_VEHICLES,
 } from './partner-codes';
 import {
   USTAAD_MAX_SPECIALITIES,
@@ -130,8 +131,46 @@ export type MyMechanicApplication = z.infer<typeof MyMechanicApplicationSchema>;
 export const MechanicApplicationReceivedSchema = z.object({ code: z.string(), status: z.string() });
 export type MechanicApplicationReceived = z.infer<typeof MechanicApplicationReceivedSchema>;
 
-/**
- * "Are you the workshop's owner or manager?" (founder 2026-12-06): required on a workshop application. The workshop
- * application is still a demo-store form (no `POST` for it yet, Q111); the future endpoint validates with this.
- */
+/** "Are you the workshop's owner or manager?" (founder 2026-12-06): required on a workshop application. */
 export const WorkshopApplicantRoleSchema = z.enum(WORKSHOP_APPLICANT_ROLES);
+
+/**
+ * "Apply as a workshop", signed in (founder 2026-12-17: the form is right on the page, not a WhatsApp hand-off; Q111).
+ * The phone is the account's verified one and is never typed. `labourPromise` is the tick for the admin's labour promise
+ * (the API requires it while the promise is on). The only free text is `details` (what the workshop does).
+ */
+export const WorkshopApplicationSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100),
+    business: z.string().trim().min(2).max(160),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/),
+    applicantRole: WorkshopApplicantRoleSchema,
+    vehicles: z.array(z.enum(WORKSHOP_APPLICATION_VEHICLES)).min(1).max(WORKSHOP_APPLICATION_VEHICLES.length),
+    details: z.string().trim().min(20).max(2500),
+    labourPromise: z.boolean().optional(),
+    consent: z.literal(true),
+  })
+  .strict()
+  .refine((a) => new Set(a.vehicles).size === a.vehicles.length, {
+    path: ['vehicles'],
+    error: 'DUPLICATE',
+  });
+export type WorkshopApplication = z.infer<typeof WorkshopApplicationSchema>;
+
+/** The answer to a workshop application: its reference and status. */
+export const WorkshopApplicationReceivedSchema = z.object({ code: z.string(), status: z.string() });
+export type WorkshopApplicationReceived = z.infer<typeof WorkshopApplicationReceivedSchema>;
+
+/** The caller's latest workshop application (the apply page shows its status instead of a second form). */
+export const MyWorkshopApplicationSchema = z.object({
+  application: z
+    .object({
+      code: z.string(),
+      status: z.enum(['new', 'in_review', 'approved', 'rejected']),
+      createdAt: z.string(),
+    })
+    .nullable(),
+  /** The admin's labour promise in days while it is on, else null: the form shows the acceptance tick only then. */
+  labourPromiseDays: z.number().int().nullable(),
+});
+export type MyWorkshopApplication = z.infer<typeof MyWorkshopApplicationSchema>;

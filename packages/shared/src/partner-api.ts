@@ -6,7 +6,7 @@
  * Loaded only by dynamically imported API screens, never by demo pages (JS budget, spec 16).
  */
 import { z } from 'zod';
-import { WORKSHOP_APPLICANT_ROLES } from './partner-codes';
+import { WORKSHOP_APPLICANT_ROLES, WORKSHOP_APPLICATION_VEHICLES } from './partner-codes';
 import { APPLICATION_STATES, INVITE_STATES, PRICE_REQUEST_STATES } from './state';
 
 const Iso = z.string();
@@ -102,12 +102,16 @@ export const ApplicationDetail = z.object({
   details: z.string().nullable().default(null),
   /** Workshop applications (founder 2026-12-06): "owner or manager?" as a code; null on older rows and other kinds. */
   applicantRole: z.enum(WORKSHOP_APPLICANT_ROLES).nullable().default(null),
+  /** Workshop applications (founder 2026-12-17): the vehicles it services (`2W`, `3W`, `4W`, `EV`); null on older rows. */
+  vehicleTypes: z.array(z.enum(WORKSHOP_APPLICATION_VEHICLES)).nullable().default(null),
   reasonCode: z.string().nullable(),
   createdAt: Iso,
 });
 export type ApplicationDetailDto = z.infer<typeof ApplicationDetail>;
 
 export const ApplicationApproved = z.object({ shopId: z.string() });
+/** `POST /v1/admin/partner-applications/{code}/approve-workshop`. */
+export const WorkshopApproved = z.object({ workshopId: z.string(), slug: z.string() });
 export const StatusAnswer = z.object({ status: z.string() });
 
 /** `POST /v1/admin/partner-invites` (the link is shown once). */

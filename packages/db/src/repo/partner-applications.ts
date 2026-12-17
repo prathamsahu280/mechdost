@@ -8,6 +8,10 @@ import {
   type SellerApplication,
   type WorkshopApplicantRole,
 } from '@mechdost/shared/partners';
+import {
+  WORKSHOP_APPLICATION_VEHICLES,
+  type WorkshopApplicationVehicle,
+} from '@mechdost/shared/partner-codes';
 import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { USTAAD_SEGMENT_CODES, USTAAD_WORK_CODES } from '@mechdost/shared/ustaad/codes';
 import { applicationMachine, type ApplicationStatus } from '@mechdost/shared/state';
@@ -397,7 +401,7 @@ async function createShop(
   return shop.id;
 }
 
-async function lockApplication(tx: Tx, scope: CityScope, code: string) {
+export async function lockApplication(tx: Tx, scope: CityScope, code: string) {
   const [row] = rowsOf<{
     id: string;
     status: ApplicationStatus;
@@ -667,7 +671,7 @@ export async function approveMechanicApplication(
   });
 }
 
-async function decide(
+export async function decide(
   tx: Tx,
   app: { id: string; status: ApplicationStatus; version: number; city_id: string },
   to: 'approved' | 'rejected',
@@ -676,6 +680,8 @@ async function decide(
   note: string | null = null,
   convertedShopId: string | null = null,
   channel?: 'whatsapp',
+  /** An approved workshop application: the workshop it became and the account that now owns it. */
+  workshop?: { id: string; ownerUserId: string | null },
 ) {
   const updated = await tx
     .update(partnerApplications)
@@ -685,6 +691,7 @@ async function decide(
       reasonCode,
       reviewNote: note,
       ...(convertedShopId ? { convertedShopId } : {}),
+      ...(workshop ? { convertedWorkshopId: workshop.id, ownerUserId: workshop.ownerUserId } : {}),
     })
     .where(
       and(
@@ -705,7 +712,12 @@ async function decide(
     entity: 'partner_application',
     entityId: app.id,
     before: { status: app.status },
-    after: { status: to, reasonCode, ...(channel ? { channel } : {}) },
+    after: {
+      status: to,
+      reasonCode,
+      ...(channel ? { channel } : {}),
+      ...(workshop ? { workshopId: workshop.id } : {}),
+    },
   });
   await recordServerEvent(tx, 'partner_application_decided', {
     userId: staffUserId,
@@ -827,6 +839,8 @@ export interface ApplicationDetail {
   details: string | null;
   /** Workshop applications (founder 2026-12-06): `owner` or `manager`; null on older rows and other kinds. */
   applicantRole: WorkshopApplicantRole | null;
+  /** Workshop applications (founder 2026-12-17): the vehicle codes it services; null on older rows and other kinds. */
+  vehicleTypes: WorkshopApplicationVehicle[] | null;
   reasonCode: string | null;
   createdAt: string;
 }
@@ -865,6 +879,7 @@ export async function getApplication(
     service_radius_km: number | null;
     details: string | null;
     applicant_role: string | null;
+    vehicle_types: string[] | null;
     created_at: string;
     city_id: string;
   }>(
@@ -913,6 +928,11 @@ export async function getApplication(
       : null,
     details: a.details,
     applicantRole: isWorkshopApplicantRole(a.applicant_role) ? a.applicant_role : null,
+    vehicleTypes: a.vehicle_types
+      ? a.vehicle_types.filter((v): v is WorkshopApplicationVehicle =>
+          (WORKSHOP_APPLICATION_VEHICLES as readonly string[]).includes(v),
+        )
+      : null,
     reasonCode: a.reason_code,
     createdAt: new Date(a.created_at).toISOString(),
   };

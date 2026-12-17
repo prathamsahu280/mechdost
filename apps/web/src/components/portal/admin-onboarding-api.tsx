@@ -19,6 +19,7 @@ import {
   InvitePage,
   PriceRequestPage,
   StatusAnswer,
+  WorkshopApproved,
   type ApplicationDetailDto,
   type ApplicationRowDto,
   type InviteRowDto,
@@ -233,6 +234,25 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
     decidedNow();
   }
 
+  /** Founder 2026-12-17: approving a workshop creates it (unpublished) and makes the applicant its owner. */
+  async function approveWorkshop() {
+    if (!detail) return;
+    setApproving(true);
+    const res = await adminApi(
+      locale,
+      `/admin/partner-applications/${a.code}/approve-workshop`,
+      WorkshopApproved,
+      { method: 'POST', body: { version: detail.version } },
+    );
+    setApproving(false);
+    if (!res.ok) {
+      setError(errorText(res.code));
+      return;
+    }
+    track('click', { id: 'admin_application_workshop_approved', path: window.location.pathname });
+    decidedNow();
+  }
+
   /** After approve or reject: the card shows the decision, the list shows the new status. */
   function decidedNow() {
     setMode('idle');
@@ -337,6 +357,16 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
                     >
                       {approving ? t('appApprovingMechanic') : t('appApprove')}
                     </button>
+                  ) : a.kind === 'garage' ? (
+                    <button
+                      type="button"
+                      disabled={approving}
+                      aria-describedby={`${field}-help`}
+                      onClick={() => void approveWorkshop()}
+                      className={`${portalPrimary} w-full`}
+                    >
+                      {approving ? t('appApprovingWorkshop') : t('appApprove')}
+                    </button>
                   ) : null}
                   <button
                     data-disclosure-trigger={`reject-${a.code}`}
@@ -349,9 +379,13 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
                     {t('rejectApplication')}
                   </button>
                 </div>
-                {a.kind === 'seller' || a.kind === 'mechanic' ? (
+                {a.kind === 'seller' || a.kind === 'mechanic' || a.kind === 'garage' ? (
                   <p id={`${field}-help`} className="mt-2 text-xs text-muted">
-                    {a.kind === 'seller' ? t('appApproveHelpSeller') : t('appApproveHelpMechanic')}
+                    {a.kind === 'seller'
+                      ? t('appApproveHelpSeller')
+                      : a.kind === 'mechanic'
+                        ? t('appApproveHelpMechanic')
+                        : t('appApproveHelpWorkshop')}
                   </p>
                 ) : null}
               </div>
@@ -471,6 +505,12 @@ function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind:
                 </dd>
               </div>
             ) : null}
+            {kind === 'garage' && a.vehicleTypes ? (
+              <Chips
+                label={t('appVehicles')}
+                items={a.vehicleTypes.map((v) => (v === 'EV' ? t('appVehicleEV') : t(`appVehicle_${v}`)))}
+              />
+            ) : null}
             {kind === 'seller' ? (
               <div>
                 <dt className="inline font-bold">{t('appProducts')}:</dt>{' '}
@@ -479,6 +519,11 @@ function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind:
             ) : null}
           </dl>
           {kind === 'seller' ? <AdminApplicationProducts lines={a.productList} /> : null}
+          {kind === 'garage' && a.details ? (
+            <p data-user-content className="mt-2 text-sm whitespace-pre-line text-ink">
+              {a.details}
+            </p>
+          ) : null}
         </>
       )}
       {a.duplicateGstin ? (
