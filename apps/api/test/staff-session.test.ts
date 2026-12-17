@@ -44,9 +44,17 @@ async function person(role: 'ops_manager' | 'super_admin' | null) {
     place: null,
   });
   let t = 0;
-  /** An ID token of this sign-in (a new string and sign-in time each call so no cached session is reused). */
+  const usedAuthTimes = new Set<number>();
+  /**
+   * An ID token of this sign-in (a new string and sign-in time each call so no cached session is reused). The session
+   * cache key holds the sign-in time, so two calls must never share one: `now - t` alone repeated when the wall clock
+   * ticked a second between two calls (CI flake 2026-12-18), so a taken time is stepped back until it is free.
+   */
   const token = (over: { authTime?: number; staff2fa?: boolean } = {}) => {
     t += 1;
+    let authTime = (over.authTime ?? nowSec()) - t;
+    while (usedAuthTimes.has(authTime)) authTime -= 1;
+    usedAuthTimes.add(authTime);
     return ctx.verifier.add(`ss-token-${id}-${String(t).padStart(4, '0')}-abcdefghij`, {
       firebaseUid,
       phone,
@@ -55,7 +63,7 @@ async function person(role: 'ops_manager' | 'super_admin' | null) {
       signInProvider: 'custom',
       sessionKey: started.publicId,
       staff2fa: over.staff2fa ?? true,
-      authTime: (over.authTime ?? nowSec()) - t, // distinct per call: the session cache key includes it
+      authTime,
     });
   };
   const setLastActive = (at: Date) =>
@@ -273,6 +281,17 @@ describe('revocation still applies at once', () => {
     const p = await person('ops_manager');
     expect((await admin(p.token())).status).toBe(200);
     await revokeAllUserSessions(ctx.db, p.user.id, 'password_changed');
+    const r = await admin(p.token());
+    expect(r.status).toBe(401);
+    expect(await code(r)).toBe('SESSION_ENDED');
+  });
+
+  it('holds when the clock ticks a second between the two requests (regression: shared cache key, flake 2026-12-18)', async () => {
+    const p = await person('ops_manager');
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+    expect((await admin(p.token())).status).toBe(200);
+    await revokeAllUserSessions(ctx.db, p.user.id, 'password_changed');
+    vi.setSystemTime(Date.now() + 1000);
     const r = await admin(p.token());
     expect(r.status).toBe(401);
     expect(await code(r)).toBe('SESSION_ENDED');

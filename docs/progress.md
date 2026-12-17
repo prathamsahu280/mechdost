@@ -18,6 +18,10 @@
 
 **Waiting on the founder:** free delivery has no minimum order (a Rs 62 part ships free); VKWY 63000 fits Hero or TVS; customer picture welcome as marketing, or a plainer text; HSN 8482 / 8714 with the accountant; the photo letter to SKF; "stop notifications" from his phone; the new admin signed in; the price sheet; Shourya Enterprises and next-day delivery.
 
+## 2026-12-18 - fix/staff-session-flake (builder; not pushed)
+
+- CI flake in `staff-session.test.ts` "password change ends the staff session at once" (run 50149199073): **test artefact, not a security bug.** The test helper made each token's sign-in time `now - t`; when the wall clock ticked one second between two calls the two tokens had the same sign-in time, so the same session-cache key, and the second request was answered from the cached (pre-revocation) session. The test revokes through the repository and does not call `cache.invalidateUser`; every production revoke route does (`sessions.ts`, `password.ts`, `devices.ts`, `admin-staff.ts`), and the cache is a bounded TTL by design. No app code changed. Helper now never reuses a sign-in time; regression test ticks the clock a second between the requests (failed before, passes after).
+
 ## 2026-12-18 - fix/guest-walls (builder; not pushed)
 
 - Guest sign-in walls on `/quotes/new`, `/roadside`, `/garage` list what you will need (en + hi); quote wall keeps the product in the return link. Mechanic Network preview marked "Example" with neutral names. Stale review comments fixed. Decisions 2026-12-18; test `apps/web/test/guest-walls.test.ts`.
