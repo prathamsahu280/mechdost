@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import type { ProductBoostInput } from '@mechdost/shared/product-boosts';
 import { createTestDb, type TestDb } from '../src/testing';
+import type { CityScope } from '../src/repo/routing';
 import * as s from '../src/schema';
 import {
   createBoost,
@@ -85,9 +86,11 @@ beforeAll(async () => {
     })
     .returning();
   await db.insert(s.shopPincodes).values({ shopId: shop!.id, pincode: '492001', shippingPaise: 4000 });
-  [{ id: staff }] = (await db.insert(s.users).values({ firebaseUid: 'fb-boost-staff' }).returning()) as [
-    { id: string },
-  ];
+  const [staffRow] = await db
+    .insert(s.users)
+    .values({ firebaseUid: 'fb-boost-staff' })
+    .returning({ id: s.users.id });
+  staff = staffRow?.id ?? '';
   const [cat] = await db.insert(s.categories).values({ slug: 'engine-oil', name: 'Engine oil' }).returning();
   oilCat = cat!.id;
   const [brand] = await db.insert(s.brands).values({ slug: 'servo', name: 'Servo' }).returning();
@@ -235,7 +238,7 @@ describe('boost repository', () => {
   });
 
   it('keeps a city scope: a foreign city or an all-cities boost is 404 for a city manager', async () => {
-    const scope = { all: false, cityIds: [rpr] } as const;
+    const scope: CityScope = { all: false, cityIds: [rpr] };
     await expect(
       createBoost(t(), { staffUserId: staff, scope, input: input({ cityId: bsp }) }),
     ).rejects.toMatchObject({ status: 404 });

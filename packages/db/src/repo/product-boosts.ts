@@ -1,6 +1,5 @@
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import {
-  BOOST_PIN_POINTS,
   BOOST_PINS_PER_CATEGORY,
   BOOST_RANK_POINTS,
   BOOST_WEIGHT_MAX,
@@ -352,7 +351,7 @@ const inForce = (pa: string, cityIdSql: SQL): SQL =>
 
 /**
  * The rank term of the boosts in force (added to a search rank, `float8`). A boost adds `weight/100` of
- * `BOOST_RANK_POINTS`; a pin adds `BOOST_PIN_POINTS` (above every text and attribute hit). Several boosts of a product
+ * `BOOST_RANK_POINTS`; in a text search a pin counts as a full-strength boost (review 2026-12-18: a pin must not top an unrelated query such as "Castrol 10W-40"); it goes first only in its category listing (`pinnedSql`, mixed order). Several boosts of a product
  * count once (the strongest). Rules, so a paid or staff lift never beats what the customer asked for:
  *  - only a product that can be bought now is lifted (`hasOffer`);
  *  - `fits` (the vehicle condition of the search, when the customer named a vehicle type) must hold: a boosted product
@@ -366,7 +365,7 @@ export function activeBoostRankSql(
 ): SQL {
   const pa = opts.productAlias ?? 'p';
   return sql`(case when ${opts.hasOffer} and ${opts.fits ?? sql`true`} then coalesce((
-      select max(case when bx.kind = 'pin' then ${BOOST_PIN_POINTS}::float8
+      select max(case when bx.kind = 'pin' then ${BOOST_RANK_POINTS}::float8
         else bx.weight::float8 / 100.0 * ${BOOST_RANK_POINTS}::float8 end)
       from product_boosts bx where ${inForce(pa, cityIdSql)}), 0::float8) else 0::float8 end)`;
 }
