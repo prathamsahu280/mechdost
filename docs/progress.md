@@ -3899,3 +3899,7 @@ Names and Hindi bodies switched for `quote.expiring` and `ustaad.message_request
 ## 2026-12-18 Workshops tab Example preview (branch feat/workshops-preview)
 
 Empty workshop result now shows three labelled Example cards + note (server-rendered slot, no client JS); tests in `apps/web/test/workshop-example-preview.test.ts`; not pushed.
+
+## 2026-12-18 - feat/ranking-core (builder; not pushed)
+
+- Ranking v2 part 1: one product score (match, fit, delivery, popularity, quality) for search, lists, home rows and the assistant; table `product_popularity` (migration **0168**, apply by hand before the code), hourly worker refresh, five admin weights `catalogue.rank_weight_*` (en + hi labels), `prefer_vehicle` query parameter on `GET /catalogue/products`, `boostSql` hook for the pins/Sponsored change. Golden set + popularity tests in packages/db. Spec 02 "Ranking v2", decisions 2026-12-18. Not done: web passes `prefer_vehicle` from My Garage; pins/Sponsored (other branch).

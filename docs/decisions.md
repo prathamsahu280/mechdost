@@ -7467,3 +7467,11 @@ Founder ("fix them all", audit of the live site as a guest): (1) `/quotes/new`, 
 ## 2026-12-18 - Workshops tab kept with an Example preview while no workshops are published
 
 - **Founder 2026-12-18:** "yes the workshops tab, add the preview". The empty result of the workshop finder (api mode) shows a labelled Example note and three made-up cards under its one primary action; cards are static (no links or booking), English + Hindi in `workshopExample`. Area names omit "Raipur" (customer-copy ruling B). The preview is a server component passed into the client finder as a slot (`emptyPreview`), so it adds no client JS. No extra roadside link: the page already shows the roadside card at the top where roadside is on. Spec 06 updated.
+
+## 2026-12-18 - Ranking v2: one product score
+
+- **Founder 2026-12-18:** "we need a proper algo when showing products". Approved factors: fits the vehicle, delivers fast, popularity (plus the text match and listing quality). Applies to search results, shop and category lists, home rows and the assistant (which reads the same catalogue). Ties: popularity, with admin pins marked "Sponsored" when paid (the pins are a separate change; this one leaves the hook `boostSql`).
+- **Rules:** fit is a tier (popularity never lifts a non-fitting product over a fitting one; weight 0 turns it off); products no shop delivers to the PIN rank below deliverable ones; no history means a neutral prior (0.3), so new products are seen; margin and dealer price are never inputs. Weights are admin settings (`catalogue.rank_weight_*`).
+- **Popularity:** new table `product_popularity` (migration 0168, per product and city), recomputed hourly by the worker from orders (not cancelled/rejected/returned), cart adds and views of the last 30 days, 10-day half-life.
+- **Changes the decision of 2026-12-06 (mixed default order):** products still go brand round-robin, buyable first, but a brand's products now go best score first and a round is ordered by score; a brand can appear twice in a row at a round boundary (was never). Reason: a popular product should not wait behind a weak product of another brand.
+- **Open:** the web does not yet pass `prefer_vehicle` (the My Garage vehicle) to the list API; the carts have no city, so a cart add counts in the customer's default shipping city.

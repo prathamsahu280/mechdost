@@ -83,6 +83,7 @@ export * from './price-requests';
 export * from './agreements';
 export * from './admin-prices';
 export * from './sell-on-order';
+export * from './ranking';
 export * from './assistant-delivery';
 export * from './price-sheet-import';
 export * from './workshops';

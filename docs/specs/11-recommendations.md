@@ -73,3 +73,7 @@ Design and details: `docs/superpowers/specs/2026-11-25-shopping-personalisation-
   only: client events carry no city).
 - **Still not built:** checkout and order-confirmation slots, fitment source, bundles, best-sellers fallback, per-slot
   pin/exclude, co-view.
+
+## Ranking v2 cross-reference (2026-12-18)
+
+The order of products in the search, the lists, the home rows and the assistant's picks is one score (match, fit, delivery, popularity, quality; admin weights): see `docs/specs/02-catalogue-search.md` "Ranking v2". The "bought together" counts here are a separate, per-product feature and do not feed that score.

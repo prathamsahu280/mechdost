@@ -18,6 +18,7 @@ import { activeSegmentNames } from './vehicle-segments';
 import { decodeCursor, encodeCursor, type CursorKind } from './cursor';
 import { localized } from './localized';
 import { firstPhotoLateral, photoCdnStem } from './first-photo-sql';
+import { popularityJoin, rankingScore, rankingWeights } from './ranking';
 import { buildSearchSql, parseCatalogueQuery, sizeMatchCondition } from './search-sql';
 import type { Tx } from './orders';
 import { findRemotePlace } from './remote-delivery';
@@ -147,6 +148,11 @@ export interface CatalogueQuery {
   /** Only these products (recommendations read cards for ids they already ranked; at most 48). */
   productIds?: readonly string[] | null;
   sort?: CatalogueSort | null;
+  /**
+   * The vehicle type the customer is known to drive (e.g. the My Garage vehicle): a soft preference for the ranking
+   * (Ranking v2), never a filter. `vehicleType` (a filter) and the query's own vehicle word count too.
+   */
+  preferVehicleType?: VehicleType | null;
   /**
    * The IST day (`YYYY-MM-DD`) that seeds the mixed default order (decision 2026-12-06); default today in IST.
    * Tests pin it; a cursor carries the day it was made on, so paging across midnight keeps one order.
@@ -557,58 +563,50 @@ const MIX_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MIX_KEY = /^(\d{4}-\d{2}-\d{2})\|(\d{1,19})$/;
 
 /**
- * The mixed default order (decision 2026-12-06: no search, no explicit sort): products that can be bought now come
- * first; inside that, the list goes round-robin across brands (round n = every brand's n-th best product). The
- * brands take their turns in ONE fixed order for the day, built so neighbouring brands sit in different top-level
- * categories (a brand counts under the top category most of its listed products are in). Because every round walks
- * the same brand order, two neighbours share a brand only when a single brand is left. A brand's own products go
- * photo first, then turn by turn across its sub-categories. Ties are a hash seeded by the IST day, so the order is
- * stable all day, changes daily, and is never "uploaded last first". Works on the filtered rows of `ranked` (aliases
- * from the listing query), a few small window passes over at most the live catalogue; one bigint per row:
+ * The default order (no search, no explicit sort): decision 2026-12-06 (a mix, never "uploaded last first") on top of
+ * the Ranking v2 score (decision 2026-12-18, spec 02): products that can be bought now come first; inside that, a
+ * brand's own products go best score first and the list goes round-robin across brands (round n = every brand's n-th
+ * best product). Inside a round the best scores come first; products whose scores agree to two decimals alternate
+ * between top-level categories and brands, and ties are a hash seeded by the IST day, so the order is stable all day,
+ * changes daily, and never follows upload order. A brand therefore appears once per round (at most twice in a row,
+ * where one round ends and the next begins). Works on the filtered rows of `ranked` (aliases from the listing query),
+ * a few small window passes over at most the live catalogue; one bigint per row:
  *
- *   bit 62 not buyable · bits 42-61 round · bits 0-41 the brand's place in the day's brand order
+ *   bit 62 not buyable · bits 42-61 round · bits 0-41 the place inside the round
  *
- * so keyset paging on (key, id) works like every other sort. Paging stays exact while the catalogue does not
- * change; an edit mid-browse can move a few rows, like a price change does for the price sort.
+ * so keyset paging on (key, id) works like every other sort. Paging stays exact while the catalogue and the hourly
+ * popularity do not change; an edit or a refresh mid-browse can move a few rows, like a price change does.
  */
 function mixedOrderCtes(day: string): SQL {
   const h = (col: SQL): SQL => sql`hashtext(${day} || ${col}::text)`;
   return sql`,
-    mix_turn as (
-      select r.*, row_number() over (partition by r.mix_buyable, r.mix_brand, r.mix_photo, r.mix_leaf
-        order by ${h(sql`r.id`)}, r.id) as mix_turn
+    mix_round as (
+      select r.*, row_number() over (partition by r.mix_buyable, r.mix_brand
+        order by r.mix_score desc, ${h(sql`r.id`)}, r.id) as mix_round
       from ranked r
     ),
-    mix_round as (
-      select m.*, row_number() over (partition by m.mix_buyable, m.mix_brand
-        order by m.mix_photo desc, m.mix_turn, ${h(sql`m.mix_leaf`)}, m.id) as mix_round
-      from mix_turn m
+    mix_turn as (
+      select m.*, round(m.mix_score::numeric, 2) as mix_bucket,
+        row_number() over (partition by m.mix_buyable, m.mix_round, m.mix_top, round(m.mix_score::numeric, 2)
+          order by ${h(sql`m.mix_brand`)}, m.id) as mix_cat_turn
+      from mix_round m
     ),
-    mix_brand_top as (
-      select r.mix_brand as b_id, mode() within group (order by r.mix_top) as b_top from ranked r group by r.mix_brand
-    ),
-    mix_brand_slot as (
-      select b.*, row_number() over (partition by b.b_top order by ${h(sql`b.b_id`)}, b.b_id) as b_slot
-      from mix_brand_top b
-    ),
-    mix_brand_pos as (
-      select b.b_id, row_number() over (order by b.b_slot, ${h(sql`b.b_top`)}, b.b_top, ${h(sql`b.b_id`)}, b.b_id)
-        as b_pos
-      from mix_brand_slot b
+    mix_pos as (
+      select t.*, row_number() over (partition by t.mix_buyable, t.mix_round
+        order by t.mix_bucket desc, t.mix_cat_turn, ${h(sql`t.mix_top`)}, ${h(sql`t.mix_brand`)}, t.id) as mix_pos
+      from mix_turn t
     ),
     ordered as (
       select m.*, ((case when m.mix_buyable then 0 else 1 end)::bigint << 62)
         | (least(m.mix_round, 1048575)::bigint << 42)
-        | least(bp.b_pos, 4398046511103)::bigint as sort_key
-      from mix_round m join mix_brand_pos bp on bp.b_id = m.mix_brand
+        | least(m.mix_pos, 4398046511103)::bigint as sort_key
+      from mix_pos m
     )`;
 }
 
-/** The extra `ranked` columns the mixed order needs (product aliases p, c, o). */
-const MIX_COLUMNS = sql`p.brand_id as mix_brand, c.id as mix_leaf, coalesce(c.parent_id, c.id) as mix_top,
-  (o.price is not null) as mix_buyable,
-  exists (select 1 from product_photos mp where mp.product_id = p.id and mp.status = 'approved'
-    and mp.deleted_at is null) as mix_photo`;
+/** The extra `ranked` columns the mixed order needs (product aliases p, c, o); `score` is the Ranking v2 listing score. */
+const mixColumns = (score: SQL): SQL => sql`p.brand_id as mix_brand, coalesce(c.parent_id, c.id) as mix_top,
+  (o.price is not null) as mix_buyable, ${score} as mix_score`;
 
 type ListSort = CatalogueSort | 'mixed';
 
@@ -622,6 +620,10 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
   const soo = await sellOnOrderSettings(db, place.cityId);
 
   const search = q ? buildSearchSql(await parseCatalogueQuery(db, q)) : null;
+  // Ranking v2: the one score of the default listing and of a search (admin weights, a short process cache).
+  const ranksByScore = sort === 'mixed' || sort === 'relevance';
+  const weights = ranksByScore ? await rankingWeights(db) : null;
+  const fitType = query.preferVehicleType ?? query.vehicleType ?? search?.parsed.vehicleType ?? null;
   const filters: SQL[] = [productVisible('p')];
   if (search) filters.push(search.match);
   if (query.category)
@@ -665,7 +667,10 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
   const key: Record<ListSort, { expr: SQL; type: SQL; kind: CursorKind; dir: 'asc' | 'desc' }> = {
     mixed: { expr: sql`null::bigint`, type: sql`bigint`, kind: 'text', dir: 'asc' },
     relevance: {
-      expr: search ? search.rank(sql`o.price is not null`) : sql`0::float8`,
+      expr:
+        search && weights
+          ? rankingScore(weights, { matchRank: search.rank(sql`o.price is not null`), fitType })
+          : sql`0::float8`,
       type: sql`float8`,
       kind: 'number',
       dir: 'desc',
@@ -708,11 +713,12 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
         (select count(distinct mv.mrp_paise) > 1 from product_variants mv where mv.product_id = p.id and mv.status = 'active') as mrp_varies,
         (select count(*) from product_variants sv where sv.product_id = p.id and sv.status = 'active') as size_count,
         o.price, o.sku, o.mrp, o.mrp_exempt, o.net_qty, o.net_unit, o.shipping, o.lead_days, o.kind as offer_kind,
-        ${sort === 'mixed' ? MIX_COLUMNS : sql`${k.expr} as sort_key`}
+        ${sort === 'mixed' && weights ? mixColumns(rankingScore(weights, { fitType })) : sql`${k.expr} as sort_key`}
       from products p
       join brands b on b.id = p.brand_id
       join categories c on c.id = p.category_id
       ${offerLateral(place, sql`v.product_id = p.id`, soo)}
+      ${ranksByScore ? popularityJoin(place.cityId) : sql``}
       where ${sql.join(filters, sql` and `)}
     )${sort === 'mixed' ? mixedOrderCtes(mixDay) : sql`, ordered as (select * from ranked)`},
     pg as (

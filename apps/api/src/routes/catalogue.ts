@@ -102,6 +102,8 @@ const products = createRoute({
       brand: Slug.optional(),
       /** Only products tagged for this vehicle type (decision 2026-11-12). */
       vehicle: z.enum(VEHICLE_TYPES).optional(),
+      /** Ranking v2: the vehicle type the customer drives (their My Garage vehicle): fitting products rank first; never a filter. */
+      prefer_vehicle: z.enum(VEHICLE_TYPES).optional(),
       /** Comma-separated vehicle segments (any of; design 2026-11-25), e.g. `truck_bus,tractor_farm`. */
       segment: SegmentListParam.optional().openapi({ example: 'truck_bus' }),
       q: z.string().trim().max(CATALOGUE_QUERY_MAX).optional(),
@@ -213,6 +215,7 @@ export function catalogueRoutes(deps: AppDeps) {
             category: query.category ?? null,
             brand: query.brand ?? null,
             vehicleType: query.vehicle ?? null,
+            preferVehicleType: query.prefer_vehicle ?? null,
             segments: query.segment ?? null,
             q: query.q ?? null,
             sort: query.sort ?? null,
