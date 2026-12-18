@@ -7,7 +7,7 @@ import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { describe, expect, it } from 'vitest';
 import { guessPartKind } from '../src/assistant/part-kind';
 import { nextQuestion, threadFacts } from '../src/assistant/thread-facts';
-import { forTwoWheelerClass, oilClassOf } from '../src/assistant/vehicle-type';
+import { engineOilsFirst, forTwoWheelerClass, oilClassOf } from '../src/assistant/vehicle-type';
 
 const item = (
   make: string,
@@ -274,5 +274,30 @@ describe('review 2026-12-18: only ENGINE oils are judged; the wide read is for e
   );
   it.each(['motul 3100 10w40', '7100 motul 10w40'])('"%s" is a bike oil', (text) => {
     expect(nextQuestion(guessPartKind(text), threadFacts([text], ITEMS), null)).toBeNull();
+  });
+});
+
+describe('engine-oil questions show engine oils only (live 2026-12-18: gear and fork oil cards for "oil for my bike")', () => {
+  const p = (name: string, category = 'Engine oil') => ({ name, spec: null, category });
+  const hits = [
+    p('GULF GLIDE SCOOTER GEAR OIL 80W-90', 'Lubricants'),
+    p('Motul Fork Oil Factory Line Light/Medium 7.5W', 'Lubricants'),
+    p('Motul 3000 4T Plus 10W-40'),
+    p('GULF PRIDE SCOOTER PLUS 10W-30'),
+    p('Motul मोटुल फ़ोर्क ऑयल फ़ैक्टरी लाइन लाइट/मीडियम 7.5W', 'लुब्रिकेंट'),
+  ];
+  it('drops fork and gear oils for a plain oil question, in English and Hindi names', () => {
+    expect(engineOilsFirst(hits, 'oil for my bike').map((h) => h.name)).toEqual([
+      'Motul 3000 4T Plus 10W-40',
+      'GULF PRIDE SCOOTER PLUS 10W-30',
+    ]);
+    expect(engineOilsFirst(hits, 'Activa ke liye motul oil')).toHaveLength(2);
+  });
+  it('keeps the list for a fork, gear or brake oil question', () => {
+    expect(engineOilsFirst(hits, 'fork oil for pulsar')).toHaveLength(5);
+    expect(engineOilsFirst(hits, 'gear oil')).toHaveLength(5);
+  });
+  it('keeps the list when no engine oil was found', () => {
+    expect(engineOilsFirst(hits.slice(0, 2), 'oil for my bike')).toHaveLength(2);
   });
 });

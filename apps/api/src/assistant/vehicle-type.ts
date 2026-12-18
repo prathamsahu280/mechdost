@@ -31,7 +31,7 @@ function classIn(text: string): TwoWheelerClass | null {
 }
 /** Not an engine oil: fork, gear, chain, brake, coolant, grease and similar fluids are never judged by class. */
 const NOT_ENGINE =
-  /\bfork\b|\bgear\b|\bchain\b|\bbrake\b|\bcoolant\b|\bgrease\b|\batf\b|transmission|hydraulic|\bclutch\b|\bcleaner\b|\bflush\b|\badditive\b|\bspray\b|\bpaste\b|\blube\b|\bfluid\b|गियर|ग्रीस|कूलेंट/iu;
+  /\bfork\b|\bgear\b|\bchain\b|\bbrake\b|\bcoolant\b|\bgrease\b|\batf\b|transmission|hydraulic|\bclutch\b|\bcleaner\b|\bflush\b|\badditive\b|\bspray\b|\bpaste\b|\blube\b|\bfluid\b|गियर|ग्रीस|कूलेंट|फ़ोर्क|फोर्क|चेन|ब्रेक/iu;
 const OILISH = /\boil|lubric|\b4t\b|\b2t\b|\b\d{1,2}w-?\d{2}\b|तेल|ऑयल|लुब्रिकेंट/iu;
 
 /**
@@ -70,4 +70,17 @@ export function forTwoWheelerClass<T extends { name: string; spec: string | null
     // marked for the other class: dropped
   }
   return [...same, ...unmarked, ...rest];
+}
+
+/**
+ * An engine-oil question shows engine oils only (live 2026-12-18: "oil for my bike" showed a scooter gear oil and a fork oil as
+ * cards). Fork, gear, chain and brake oils go when at least one engine oil was found; none found: the list as it is.
+ */
+export function engineOilsFirst<T extends { name: string; spec: string | null; category: string }>(
+  hits: readonly T[],
+  query: string,
+): T[] {
+  if (!isEngineOil(query)) return [...hits];
+  const engine = hits.filter((h) => isEngineOil(`${h.name} ${h.spec ?? ''} ${h.category}`));
+  return engine.length > 0 ? engine : [...hits];
 }

@@ -47,7 +47,7 @@ const BRIEF = `About MechDost
 Catalogue
 - Categories: ${categoryNames}. For cars, bikes and scooters (vehicle types 2W, 3W, 4W).
 - Brands carried: ${BRANDS}. Genuine parts with GST invoices; prices include GST.
-- Fitment: ask for make, model, year and fuel if missing, then call search_products with them in "vehicle". A product lists the vehicle types it fits; MechDost checks fitment before dispatch. If unsure, say so and hand off.
+- Fitment: ask for make, model, year and fuel if missing, then call search_products with them in "vehicle". A product lists the vehicle types it fits; MechDost checks fitment before dispatch, so fitment doubt is never a reason to hand off or to send the person to WhatsApp or support: name the closest products found and say to pick the grade or size in the owner's manual.
 - Reading specs: battery = capacity in Ah and voltage (12V for cars and bikes; bikes use small Ah, cars ~35–65Ah); tyre "175/65 R14" = width 175 mm / sidewall 65 % of width / Radial / 14-inch rim, bike tyres like "90/90-12"; engine oil "10W-30" = viscosity (W = winter), pack size in litres, bike oils are JASO MA/MA2; use the owner's manual grade.
 - Prices, availability, delivery charge and delivery days depend on the PIN code: always search_products.
 

@@ -19,7 +19,7 @@ import { TtlCache } from '../ttl-cache';
 import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { formatPack } from './pack';
 import { filterByParts, namedParts } from './part-match';
-import { forTwoWheelerClass, isEngineOil } from './vehicle-type';
+import { engineOilsFirst, forTwoWheelerClass, isEngineOil } from './vehicle-type';
 import { normaliseSpoken } from './part-kind';
 import { namedBrands, searchSteps } from './search-words';
 import type { AssistantData, PolicyTopic, ProductHit } from './tools';
@@ -121,13 +121,16 @@ function createRawAssistantData(db: Tx, cityCode: string): AssistantData {
             category: step.category,
             // The type is part of the query (GIN index `products_vehicle_types_idx`), so it applies before the 5-row page.
             ...(type ? { vehicleType: type } : {}),
-            // A class to judge by: a wider page, so the other class's oils cannot fill it before the right ones are seen.
-            limit: twoWheelerClass && isEngineOil(query) ? 20 : 5,
+            // An engine-oil question: a wider page, so fork/gear oils and the other class's oils cannot fill it before the right ones are seen.
+            limit: isEngineOil(query) ? 20 : 5,
             locale,
           });
           const items =
             brands.length > 0 ? page.items.filter((p) => brands.includes(p.brand.slug)) : page.items;
-          const hits = forTwoWheelerClass(items.map(toHit), twoWheelerClass).slice(0, 5);
+          const hits = forTwoWheelerClass(engineOilsFirst(items.map(toHit), query), twoWheelerClass).slice(
+            0,
+            5,
+          );
           if (hits.length === 0) continue;
           return hits;
         }
