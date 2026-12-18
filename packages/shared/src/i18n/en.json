@@ -6416,6 +6416,7 @@
       "shop_went_live": "Shop went live",
       "auth_staff_signed_in": "Staff signed in",
       "payment_captured_needs_refund": "Payment captured, needs a refund",
+      "payment_expired_stale_amount": "Payment order closed, amount changed",
       "customer_block_expired_closed": "Customer block ended",
       "auth_locked": "Sign-in locked"
     },

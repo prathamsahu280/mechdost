@@ -211,6 +211,8 @@ export async function applyRazorpayPayment(
         entityId: fact.providerOrderId,
         after: { expectedPaise: p.amountPaise, gotPaise: fact.amountPaise, currency: fact.currency },
       });
+      // Real money was taken for a different amount: queue it for a refund like any other captured-but-unusable payment.
+      if (fact.status === 'captured') await flagForRefund(tx, fact, p.groupCode);
       return { outcome: 'mismatch' as const };
     }
 

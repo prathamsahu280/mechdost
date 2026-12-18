@@ -128,6 +128,7 @@ export const ACTION_CODES = [
   'partner_invite.sent',
   'payment.amount_mismatch',
   'payment.captured_needs_refund',
+  'payment.expired_stale_amount',
   'payment.paid',
   'pincode.added',
   'pincode.seeded',

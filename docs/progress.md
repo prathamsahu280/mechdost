@@ -3911,3 +3911,7 @@ Empty workshop result now shows three labelled Example cards + note (server-rend
 ## 2026-12-18 - feat/ranking-core (builder; not pushed)
 
 - Ranking v2 part 1: one product score (match, fit, delivery, popularity, quality) for search, lists, home rows and the assistant; table `product_popularity` (migration **0168**, apply by hand before the code), hourly worker refresh, five admin weights `catalogue.rank_weight_*` (en + hi labels), `prefer_vehicle` query parameter on `GET /catalogue/products`, `boostSql` hook for the pins/Sponsored change. Golden set + popularity tests in packages/db. Spec 02 "Ranking v2", decisions 2026-12-18. Not done: web passes `prefer_vehicle` from My Garage; pins/Sponsored (other branch).
+
+## 2026-12-18 - fix/audit-money (builder; not pushed)
+
+- Fixed: captured-mismatch refund flag (group, bill, roadside), stale open bill/roadside order closed and replaced, `markRefundPaid` four-eyes + unique UTR (migration 0170, journal idx 163), QA Turnstile bypass removed. Details in decisions.md 2026-12-18. Apply 0170 by hand live (safe, additive; skips itself on duplicate references).

@@ -6416,6 +6416,7 @@
       "shop_went_live": "दुकान चालू हुई",
       "auth_staff_signed_in": "स्टाफ़ ने साइन-इन किया",
       "payment_captured_needs_refund": "भुगतान मिला, रिफ़ंड चाहिए",
+      "payment_expired_stale_amount": "भुगतान ऑर्डर बंद, राशि बदली",
       "customer_block_expired_closed": "ग्राहक का ब्लॉक समाप्त हुआ",
       "auth_locked": "साइन-इन लॉक हुआ"
     },

@@ -51,7 +51,7 @@ Plan `docs/superpowers/plans/2026-11-12-razorpay-checkout-backend.md`; user chos
   - Each `x-razorpay-event-id` is recorded once (`webhook_events`).
   - It handles `payment.captured`, `payment.authorized`, `payment.failed` and `order.paid`, applied inline (one small transaction; pg-boss later).
 - **Payment facts** (`applyRazorpayPayment`):
-  - The payment row is locked, and the amount and currency must match (otherwise audit `payment.amount_mismatch`, no change).
+  - The payment row is locked, and the amount and currency must match (otherwise audit `payment.amount_mismatch`, no change; a CAPTURED mismatch is also audited `payment.captured_needs_refund` once per payment so ops refunds it; an open bill/roadside order whose amount no longer equals the payable is closed as `payment.expired_stale_amount` and replaced).
   - The state is monotonic through `paymentMachine`: a failure after paid is a no-op, and a failed UPI attempt can still be paid later.
   - Events `payment_captured` / `payment_failed`.
 - **Unpaid online orders:**

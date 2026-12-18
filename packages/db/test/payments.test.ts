@@ -132,6 +132,13 @@ describe('Razorpay payment facts', () => {
         sql`${s.auditLog.action} = 'payment.amount_mismatch' and ${s.auditLog.entityId} = ${providerOrderId}`,
       );
     expect(audit).toHaveLength(1);
+    const needs = await db
+      .select()
+      .from(s.auditLog)
+      .where(
+        sql`${s.auditLog.action} = 'payment.captured_needs_refund' and ${s.auditLog.entityId} = ${providerOrderId}`,
+      );
+    expect(needs).toHaveLength(1);
   });
 
   it('a failure arriving after the capture leaves the order paid (out-of-order webhooks)', async () => {

@@ -723,6 +723,10 @@ export const refunds = pgTable(
     index().on(t.status, t.createdAt),
     // CSV exports (design 2026-11-15): refunds in an IST window, keyset-paged on (created_at, id).
     index('refunds_created_id_idx').on(t.createdAt, t.id),
+    // One bank/UPI reference (UTR) pays one manual refund (case-insensitive; migration 0170).
+    uniqueIndex('refunds_manual_reference_uq')
+      .on(sql`lower(${t.manualReference})`)
+      .where(sql`${t.mode} = 'bank_upi' and ${t.manualReference} is not null`),
     // The worker's retry sweep touches only approved refunds that are due.
     index('refunds_dispatch_due_idx')
       .on(t.nextAttemptAt)

@@ -2,6 +2,8 @@ import {
   ConflictError,
   applyRazorpayPayment,
   onlineGroupOfUser,
+  expireStaleBillPayment,
+  expireStaleRsaPayment,
   openPaymentForBill,
   openPaymentForRsa,
   payableRsaOfUser,
@@ -160,7 +162,12 @@ export async function ensureBillRazorpayOrder(
   input: { userId: string; code: string },
 ): Promise<CheckoutHandle> {
   const bill = await payableBillOfUser(db, input);
-  const open = await openPaymentForBill(db, bill.billId);
+  let open = await openPaymentForBill(db, bill.billId);
+  // The bill changed after this order was made: close it (a late capture is queued for a refund) and start afresh.
+  if (open && open.amountPaise !== bill.totalPaise) {
+    await expireStaleBillPayment(db, bill.billId, bill.totalPaise);
+    open = await openPaymentForBill(db, bill.billId);
+  }
   if (open)
     return {
       keyId: gateway.keyId,
@@ -199,7 +206,12 @@ export async function ensureRsaRazorpayOrder(
   input: { userId: string; code: string; purpose: RsaPaymentPurpose },
 ): Promise<CheckoutHandle> {
   const due = await payableRsaOfUser(db, input);
-  const open = await openPaymentForRsa(db, due.requestId, input.purpose);
+  let open = await openPaymentForRsa(db, due.requestId, input.purpose);
+  // The snapshot changed after this order was made: close it (a late capture is queued for a refund) and start afresh.
+  if (open && open.amountPaise !== due.amountPaise) {
+    await expireStaleRsaPayment(db, due.requestId, input.purpose, due.amountPaise);
+    open = await openPaymentForRsa(db, due.requestId, input.purpose);
+  }
   if (open)
     return {
       keyId: gateway.keyId,

@@ -994,6 +994,51 @@ describe('cash on delivery: paid out by hand (Q104)', () => {
     expect((await customerRefundsByOrder(t(), customer, [sub.id])).get(sub.id)?.[0]?.status).toBe('refunded');
   });
 
+  it('four-eyes: the staff who asked for a manual refund cannot mark it paid', async () => {
+    const sub = await deliveredCod();
+    const { refund } = await createStaffRefund(t(), input(sub.code));
+    const approved = await approveRefund(t(), {
+      scope: ALL,
+      staffUserId: bob,
+      refundId: refund.id,
+      expectedVersion: refund.version,
+    });
+    await expect(
+      markRefundPaid(t(), {
+        scope: ALL,
+        staffUserId: alice,
+        refundId: refund.id,
+        expectedVersion: approved.version,
+        reference: '512345678901',
+      }),
+    ).rejects.toMatchObject({ code: 'FOUR_EYES' });
+    const [still] = await db.select().from(s.refunds).where(eq(s.refunds.id, refund.id));
+    expect(still?.status).toBe('approved');
+  });
+
+  it('one UTR pays one refund: the same reference (any case) on a second refund is REFERENCE_USED', async () => {
+    const pay = async (reference: string) => {
+      const sub = await deliveredCod();
+      const { refund } = await createStaffRefund(t(), input(sub.code));
+      const approved = await approveRefund(t(), {
+        scope: ALL,
+        staffUserId: bob,
+        refundId: refund.id,
+        expectedVersion: refund.version,
+      });
+      return markRefundPaid(t(), {
+        scope: ALL,
+        staffUserId: bob,
+        refundId: refund.id,
+        expectedVersion: approved.version,
+        reference,
+      });
+    };
+    await pay('UTRSAME12345');
+    await expect(pay('utrsame12345')).rejects.toMatchObject({ code: 'REFERENCE_USED' });
+    expect((await pay('UTRSAME99999')).manualReference).toBe('UTRSAME99999');
+  });
+
   it('cannot be marked paid before an approval, nor can a Razorpay refund be marked paid by hand', async () => {
     const sub = await deliveredCod();
     const { refund } = await createStaffRefund(t(), input(sub.code));

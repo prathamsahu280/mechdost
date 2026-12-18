@@ -39,7 +39,7 @@ import {
 import { cancelPendingOrderRewards } from './coins';
 import { releaseCouponIfOrderRefunded } from './coupons';
 import { decodeCursor, encodeCursor, pageSize } from './cursor';
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
+import { ConflictError, ForbiddenError, NotFoundError, pgCode, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { syncOrderSavingsSafely } from './savings';
 import { issueCreditNoteForRefund } from './credit-notes';
@@ -1562,6 +1562,9 @@ export async function markRefundPaid(
     throw new ValidationError('Enter the UTR or bank reference (letters and digits)', 'REFUND_REFERENCE');
   return db.transaction(async (tx) => {
     const r = await loadInScope(tx, input.scope, input.refundId);
+    // Four-eyes, like approval: whoever asked for the refund cannot also mark it paid.
+    if (r.requestedBy === input.staffUserId)
+      throw new ForbiddenError('Another staff member must mark a refund you asked for as paid', 'FOUR_EYES');
     const [row] = await tx
       .select({
         mode: refunds.mode,
@@ -1576,6 +1579,19 @@ export async function markRefundPaid(
       throw new ConflictError('Razorpay refunds are paid by Razorpay', 'NOT_MANUAL');
     if (row.status !== 'approved')
       throw new ConflictError('The refund must be approved before it is paid', 'NOT_APPROVED');
+    // One UTR pays one refund (case-insensitive); the unique index is the backstop under a race.
+    const [used] = await tx
+      .select({ id: refunds.id })
+      .from(refunds)
+      .where(
+        and(
+          eq(refunds.mode, 'bank_upi'),
+          sql`lower(${refunds.manualReference}) = lower(${input.reference})`,
+          sql`${refunds.id} <> ${r.id}`,
+        ),
+      )
+      .limit(1);
+    if (used) throw new ConflictError('That reference is already used on another refund', 'REFERENCE_USED');
     const rows = await tx
       .update(refunds)
       .set({ status: 'processed', manualReference: input.reference, settledAt: sql`now()` })
@@ -1587,7 +1603,12 @@ export async function markRefundPaid(
           eq(refunds.version, input.expectedVersion),
         ),
       )
-      .returning({ id: refunds.id });
+      .returning({ id: refunds.id })
+      .catch((err: unknown) => {
+        if (pgCode(err) === '23505')
+          throw new ConflictError('That reference is already used on another refund', 'REFERENCE_USED');
+        throw err;
+      });
     if (rows.length === 0) throw new ConflictError('The refund changed; reload it', 'STALE_REFUND');
     refundMachine.assert('approved', 'processed', 'admin');
     await afterProcessed(

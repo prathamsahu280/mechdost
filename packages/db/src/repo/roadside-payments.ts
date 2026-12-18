@@ -96,6 +96,44 @@ export async function openPaymentForRsa(
 }
 
 /**
+ * Close an open roadside Razorpay order whose amount no longer equals what is payable now (the snapshot changed).
+ * Conditional on the open status; audited. A capture that still arrives is a `mismatch` queued for a refund.
+ */
+export async function expireStaleRsaPayment(
+  db: Tx,
+  requestId: string,
+  purpose: RsaPaymentPurpose,
+  currentPaise: number,
+): Promise<number> {
+  const closed = await db
+    .update(payments)
+    .set({ status: 'expired' })
+    .where(
+      and(
+        eq(payments.rsaRequestId, requestId),
+        eq(payments.purpose, purpose),
+        inArray(payments.status, [...OPEN]),
+        ne(payments.amountPaise, currentPaise),
+      ),
+    )
+    .returning({
+      id: payments.id,
+      providerOrderId: payments.providerOrderId,
+      amountPaise: payments.amountPaise,
+    });
+  for (const c of closed)
+    await db.insert(auditLog).values({
+      actorUserId: null,
+      actorRole: 'system',
+      action: 'payment.expired_stale_amount',
+      entity: 'payment',
+      entityId: c.id,
+      after: { providerOrderId: c.providerOrderId, orderPaise: c.amountPaise, currentPaise },
+    });
+  return closed.length;
+}
+
+/**
  * Store the Razorpay order before the client sees it. The request row is locked (the same lock a cash mark, a capture
  * and a cancel take) and the amount is compared with the snapshot again: a changed bill gives `PAYABLE_CHANGED`. Two
  * overlapping clicks: the unique open-order index lets the first stored order win and the second gets it back.
@@ -184,6 +222,8 @@ export async function applyRsaPayment(
       entityId: fact.providerOrderId,
       after: { expectedPaise: payment.amountPaise, gotPaise: fact.amountPaise, currency: fact.currency },
     });
+    // Real money was taken for a different amount: queue it for a refund (idempotent per Razorpay payment id).
+    if (fact.status === 'captured') await flagForRefund(tx, fact, r.code);
     return { outcome: 'mismatch' };
   }
 

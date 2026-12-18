@@ -37,7 +37,6 @@ import { createFirebaseVerifier } from './auth/firebase-verifier';
 import { createAuthHttp } from './auth/keepalive-http';
 import { openGeoIp } from './auth/geoip';
 import { createFirebasePasswordAuthority } from './auth/password-authority';
-import { qaTurnstileBypassFromEnv } from './auth/qa-turnstile-bypass';
 import { createTurnstileVerifier } from './auth/turnstile';
 import { httpRazorpay } from './payments/razorpay';
 import { ConfigError, loadConfig } from './config';
@@ -93,8 +92,6 @@ const dbHealth = createDbHealth({
   },
 });
 const stopDbProbe = dbHealth.start();
-// TEMPORARY QA Turnstile bypass (decision 2026-11-27): throws here (no start) on a bad window; a no-op when unset.
-const withQaBypass = qaTurnstileBypassFromEnv(process.env, db);
 /** Kept-alive connections for the sign-in path (Cloudflare, Identity Toolkit), warmed by `POST /v1/auth/warm`. */
 const authHttp = createAuthHttp();
 // Open connections at boot and keep two warm: the first request after a pause no longer pays a TLS + SCRAM handshake.
@@ -253,9 +250,7 @@ const app = createApp({
     projectId: config.firebaseProjectId,
     keyFile: config.firebaseKeyFile,
   }),
-  turnstile: config.turnstileSecret
-    ? withQaBypass(createTurnstileVerifier(config.turnstileSecret, authHttp))
-    : null,
+  turnstile: config.turnstileSecret ? createTurnstileVerifier(config.turnstileSecret, authHttp) : null,
   razorpay: config.razorpay ? httpRazorpay(config.razorpay.keyId, config.razorpay.keySecret) : null,
   sentryIssues: config.sentryIssues ? createSentryIssuesClient(config.sentryIssues) : null,
   photoStorage,

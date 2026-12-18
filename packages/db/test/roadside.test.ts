@@ -39,6 +39,7 @@ import {
   markRsaEnRoute,
   openRsaBillDispute,
   openPaymentForRsa,
+  expireStaleRsaPayment,
   overrideRsaArrival,
   payableRsaOfUser,
   recordRsaRazorpayOrder,
@@ -380,6 +381,15 @@ describe('creating a request', () => {
 });
 
 describe('paying the advance', () => {
+  it('an open order whose amount no longer equals the snapshot is closed and a fresh one can open', async () => {
+    const r = await create();
+    const a = await order(r.code, 'rsa_advance');
+    expect(await expireStaleRsaPayment(t(), await idOf(r.code), 'rsa_advance', a.amountPaise)).toBe(0);
+    expect(await expireStaleRsaPayment(t(), await idOf(r.code), 'rsa_advance', a.amountPaise + 100)).toBe(1);
+    expect(await openPaymentForRsa(t(), await idOf(r.code), 'rsa_advance')).toBeNull();
+    expect((await order(r.code, 'rsa_advance')).providerOrderId).not.toBe(a.providerOrderId);
+  });
+
   it('store one Razorpay order for the snapshot amount, reuse it, and go live only when captured', async () => {
     const r = await create();
     const a = await order(r.code, 'rsa_advance');
@@ -387,8 +397,20 @@ describe('paying the advance', () => {
     expect(b.providerOrderId).toBe(a.providerOrderId);
     expect(a.amountPaise).toBe(50_000);
     expect((await row(r.code)).status).toBe('awaiting_payment');
-    // A different amount is never applied.
-    expect(await applyRazorpayPayment(t(), fact(a.providerOrderId, 49_900))).toEqual({ outcome: 'mismatch' });
+    // A different amount is never applied; the captured money is queued for a refund (once per payment).
+    const wrong = fact(a.providerOrderId, 49_900);
+    expect(await applyRazorpayPayment(t(), wrong)).toEqual({ outcome: 'mismatch' });
+    expect(await applyRazorpayPayment(t(), wrong)).toEqual({ outcome: 'mismatch' });
+    const queued = await db
+      .select()
+      .from(s.auditLog)
+      .where(
+        and(
+          eq(s.auditLog.action, 'payment.captured_needs_refund'),
+          eq(s.auditLog.entityId, a.providerOrderId),
+        ),
+      );
+    expect(queued).toHaveLength(1);
     expect(await applyRazorpayPayment(t(), fact(a.providerOrderId, 50_000, { status: 'failed' }))).toEqual({
       outcome: 'failed',
     });

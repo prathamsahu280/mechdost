@@ -33,6 +33,7 @@ import {
   suggestWorkshopsForRequest,
   setWorkshopStanding,
   getAdminWorkshop,
+  expireStaleBillPayment,
   type Tx,
 } from '../src/repo';
 import * as s from '../src/schema';
@@ -289,6 +290,33 @@ describe('online payment of the service bill', () => {
     expect(bill.paidAt).toBeNull();
     const audit = await db.select().from(s.auditLog).where(eq(s.auditLog.action, 'payment.amount_mismatch'));
     expect(audit.some((a) => a.entityId === order.providerOrderId)).toBe(true);
+    // The wrong-amount CAPTURE is real money: queued for a refund once per payment (replay adds nothing).
+    const wrong = capture(order.providerOrderId, b.totalPaise - 100, 'pay_bill_wrong1');
+    await applyRazorpayPayment(t(), wrong);
+    await applyRazorpayPayment(t(), wrong);
+    const needs = await db
+      .select()
+      .from(s.auditLog)
+      .where(eq(s.auditLog.action, 'payment.captured_needs_refund'));
+    expect(needs.filter((a) => a.entityId === order.providerOrderId)).toHaveLength(3); // -100, USD, wrong1: one per payment
+    expect(
+      needs.filter((a) => (a.after as { providerPaymentId: string }).providerPaymentId === 'pay_bill_wrong1'),
+    ).toHaveLength(1);
+  });
+
+  it('an open order whose amount no longer equals the bill is closed; a fresh order can be opened', async () => {
+    const b = await billed();
+    const order = await openOrder(b.code);
+    expect(await expireStaleBillPayment(t(), order.billId, b.totalPaise)).toBe(0);
+    expect(await expireStaleBillPayment(t(), order.billId, b.totalPaise + 500)).toBe(1);
+    const [p] = await db
+      .select()
+      .from(s.payments)
+      .where(eq(s.payments.providerOrderId, order.providerOrderId));
+    expect(p?.status).toBe('expired');
+    // A new order can now be opened,
+    const fresh = await openOrder(b.code);
+    expect(fresh.providerOrderId).not.toBe(order.providerOrderId);
   });
 
   it('an unknown order id is parked, not an error', async () => {

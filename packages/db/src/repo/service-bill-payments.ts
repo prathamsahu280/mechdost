@@ -71,6 +71,47 @@ export async function openPaymentForBill(db: Tx, billId: string): Promise<BillPa
 }
 
 /**
+ * Close an open Razorpay order of a bill whose amount no longer equals the bill's current total (the bill changed after
+ * the order was created). Conditional on the open status (the version trigger bumps `version`); audited. A capture
+ * that still arrives for it is a `mismatch` and is queued for a refund. Returns how many orders were closed.
+ */
+export async function expireStaleBillPayment(
+  db: Tx,
+  billId: string,
+  currentTotalPaise: number,
+): Promise<number> {
+  const closed = await db
+    .update(payments)
+    .set({ status: 'expired' })
+    .where(
+      and(
+        eq(payments.billId, billId),
+        inArray(payments.status, [...OPEN]),
+        ne(payments.amountPaise, currentTotalPaise),
+      ),
+    )
+    .returning({
+      id: payments.id,
+      providerOrderId: payments.providerOrderId,
+      amountPaise: payments.amountPaise,
+    });
+  for (const c of closed)
+    await db.insert(auditLog).values({
+      actorUserId: null,
+      actorRole: 'system',
+      action: 'payment.expired_stale_amount',
+      entity: 'payment',
+      entityId: c.id,
+      after: {
+        providerOrderId: c.providerOrderId,
+        orderPaise: c.amountPaise,
+        currentPaise: currentTotalPaise,
+      },
+    });
+  return closed.length;
+}
+
+/**
  * Store the Razorpay order before the client sees it. The request row is locked (the same lock "paid at the workshop"
  * and a capture take) and the bill is read again: a bill settled meanwhile gives `BILL_NOT_PAYABLE`, and the amount
  * must equal the bill's total. Two overlapping clicks: the unique open-order index lets the first stored order win,
@@ -181,6 +222,8 @@ export async function applyBillPayment(
       entityId: fact.providerOrderId,
       after: { expectedPaise: payment.amountPaise, gotPaise: fact.amountPaise, currency: fact.currency },
     });
+    // Real money was taken for a different amount: queue it for a refund (idempotent per Razorpay payment id).
+    if (fact.status === 'captured') await flagForRefund(tx, fact, r.code);
     return { outcome: 'mismatch' };
   }
 
