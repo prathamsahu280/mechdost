@@ -4,7 +4,7 @@
 
 ## 2026-12-18 - feat/ranking-boosts (builder; not pushed)
 
-- Founder: product ranking part 2. Built: migration 0169 `product_boosts` + `product_boost_events`, repo `product-boosts.ts` (create, update with version, soft end, pin limit under an advisory lock, `activeBoostRankSql`, `pinnedSql`, `sponsoredProductIds`), boost term in `listCatalogue` relevance and pins on category pages, `sponsored` on cards and the product read, admin API `/v1/admin/product-boosts` (`products:publish`), admin Catalogue -> Product ranking, Sponsored card badge (en + hi). Docs: specs 02, 08, 12, decisions, Q-BOOST-1. Journal idx 162 / 0169 (0168 is the ranking-core branch: merge the journal by hand).
+- Founder: product ranking part 2. Built: migration 0169 `product_boosts` + `product_boost_events`, repo `product-boosts.ts` (create, update with version, soft end, pin limit under an advisory lock, `activeBoostRankSql`, `pinnedSql`, `sponsoredProductIds`), boost term in `listCatalogue` relevance and pins on category pages, `sponsored` on cards and the product read, admin API `/v1/admin/product-boosts` (`products:publish`), admin Catalogue -> Product ranking, Sponsored card badge (en + hi). Docs: specs 02, 08, 12, decisions, Q-BOOST-1. Journal idx 161 / 0169 (0168 is the ranking-core branch: on merge renumber this entry to idx 162 by hand, the journal test needs gapless idx).
 
 ## NOW: resume list, 2026-12-17 07:50 (PC shuts down at 08:20)
 
