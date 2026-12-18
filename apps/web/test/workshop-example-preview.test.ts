@@ -39,19 +39,21 @@ describe('workshop example preview', () => {
     expect(html).not.toMatch(/Example|Raipur|Telibandha/);
   });
 
-  it('shows only when nothing is found, and the roadside link only when roadside is on', () => {
+  it('shows only when nothing is found, rendered on the server by the page (no client code)', () => {
     const src = read('../src/components/workshops/workshop-finder-api.tsx');
     const noneBlock = src.slice(src.indexOf('{noneFound ? ('), src.indexOf('{list.length > 0 ? ('));
-    expect(src.match(/<WorkshopExamplePreview/g)).toHaveLength(1);
-    expect(noneBlock).toContain('<WorkshopExamplePreview />');
-    expect(noneBlock).toMatch(/\{roadside \? \([\s\S]*finder_empty_roadside[\s\S]*t\('roadsideHelp'\)/);
+    expect(src.match(/\{emptyPreview\}/g)).toHaveLength(1);
+    expect(noneBlock).toContain('{emptyPreview}');
+    expect(src).not.toContain('WorkshopExamplePreview');
     expect(src).not.toMatch(/'Example|>Example</); // wording lives in the locale files
-    expect(read('../src/app/[locale]/workshops/page.tsx')).toContain('roadside={roadside.enabled}');
+    expect(read('../src/app/[locale]/workshops/page.tsx')).toContain(
+      'emptyPreview={<WorkshopExamplePreview />}',
+    );
+    expect(read('../src/components/workshops/workshop-example-preview.tsx')).not.toContain("'use client'");
   });
 
-  it('has Hindi for every new key and the roadside link never says workshop', () => {
+  it('has Hindi for every new key', () => {
     for (const bundle of [en, hi]) {
-      expect(bundle.finder.roadsideHelp).not.toMatch(/workshop|वर्कशॉप/i);
       expect(Object.keys(bundle.finder.example).sort()).toEqual([
         'a',
         'b',

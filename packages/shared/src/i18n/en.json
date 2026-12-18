@@ -1304,8 +1304,7 @@
         "s1": "AC service",
         "s2": "Wheel alignment"
       }
-    },
-    "roadsideHelp": "Need help on the road? Get roadside help"
+    }
   },
   "workshop": {
     "api_chooseCancel": "Close this form",

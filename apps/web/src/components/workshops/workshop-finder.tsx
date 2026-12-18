@@ -3,7 +3,7 @@
 import { BadgeCheck, LocateFixed, MapPin, Star, Truck, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState, type ReactNode } from 'react';
 import { VEHICLE_LABEL_KEY, VEHICLE_TYPES, isVehicleType, type VehicleType } from '@mechdost/shared/vehicles';
 import {
   DEMO_WORKSHOPS,
@@ -36,10 +36,10 @@ type VehicleFilter = 'any' | VehicleType;
 type Origin = { lat: number; lng: number; source: 'gps' | 'pin'; pin?: string; area?: string } | null;
 
 /** The workshop finder: on the API in real data mode, else the demo data. */
-export function WorkshopFinder({ roadside = false }: { roadside?: boolean } = {}) {
+export function WorkshopFinder({ emptyPreview }: { emptyPreview?: ReactNode } = {}) {
   return DATA_MODE === 'api' ? (
     <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
-      <WorkshopFinderApi roadside={roadside} />
+      <WorkshopFinderApi emptyPreview={emptyPreview} />
     </Suspense>
   ) : (
     <DemoWorkshopFinder />

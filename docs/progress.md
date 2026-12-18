@@ -3898,4 +3898,4 @@ Names and Hindi bodies switched for `quote.expiring` and `ustaad.message_request
 
 ## 2026-12-18 Workshops tab Example preview (branch feat/workshops-preview)
 
-Empty workshop result now shows three labelled Example cards + note, optional roadside link; tests in `apps/web/test/workshop-example-preview.test.ts`; not pushed.
+Empty workshop result now shows three labelled Example cards + note (server-rendered slot, no client JS); tests in `apps/web/test/workshop-example-preview.test.ts`; not pushed.

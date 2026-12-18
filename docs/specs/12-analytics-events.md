@@ -557,7 +557,7 @@ The network analytics roll-up reads the network tables and `ustaad_member_active
 Client clicks through `data-track` (no properties, no ids): `ustaad_header_name` (network name in the network header,
 typed in `USTAAD_CLIENT_EVENT_SCHEMAS`), `account_orders_more`, `account_services_more`, `account_quotes_more`
 ("Show more" on the account lists), `finder_empty_let_mechdost_choose`, `finder_empty_book_at_workshop`,
-`finder_empty_show_all` (the one action of the empty workshop result). `finder_empty_roadside` (2026-12-18: quiet link under it, only where roadside is on).
+`finder_empty_show_all` (the one action of the empty workshop result).
 
 - **"Verified since" chip (2026-12-03):** static text on finder cards and the workshop page, no action, so no new event;
   the admin switch change is recorded by the settings audit like every operational setting. Click ids unchanged.

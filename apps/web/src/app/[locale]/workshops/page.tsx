@@ -6,6 +6,7 @@ import { publishedRoadside } from '@/lib/site-config-content';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { Container, PageIntro } from '@/components/ui/page-intro';
 import { WorkshopFinder } from '@/components/workshops/workshop-finder';
+import { WorkshopExamplePreview } from '@/components/workshops/workshop-example-preview';
 import type { Locale } from '@/i18n/routing';
 import { DATA_MODE } from '@/lib/data-mode';
 import { alternatesFor, openGraphFor } from '@/lib/seo';
@@ -66,7 +67,8 @@ export default async function WorkshopsPage() {
               : ['finder', 'map']
           }
         >
-          <WorkshopFinder roadside={roadside.enabled} />
+          {/* Example cards for the empty result, rendered here on the server: no client code (founder 2026-12-18). */}
+          <WorkshopFinder emptyPreview={<WorkshopExamplePreview />} />
         </ClientMessages>
       </div>
       <ul className="card-rows mt-12 grid gap-4 tab:grid-cols-3">
