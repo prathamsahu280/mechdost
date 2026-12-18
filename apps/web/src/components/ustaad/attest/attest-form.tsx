@@ -334,10 +334,7 @@ export function AttestForm({ token }: { token: string }) {
               {loc === 'finding' ? (
                 t('locationFinding')
               ) : loc === 'found' ? (
-                <>
-                  <span aria-hidden="true">✓ </span>
-                  {t('locationDone')}
-                </>
+                <>{t('locationDone')}</>
               ) : loc === 'denied' ? (
                 t('locationDenied')
               ) : loc === 'unavailable' ? (

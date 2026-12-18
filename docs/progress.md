@@ -1,3 +1,7 @@
+## 2026-12-18 - fix/audit-web (builder; not pushed)
+
+- Workshops example preview: ratings and review counts removed, hidden in home mode, admin switch `workshops.example_preview` (new public API read `/v1/workshop-example-preview`). Tick glyphs replaced in 9 files and the guard widened. Rejected workshop applicants can re-apply at once (limiter reset). Tests: web 4362, shared 2023, api workshop-application and example-preview suites.
+
 ## 2026-12-18 - fix/search-scooter-oil (builder; not pushed)
 
 - Search ranking: a typed vehicle word (scooter/scooty/स्कूटर) found as a whole word in the product name adds `vehicleWordInName` 1.8; in an oil query that names no other oil kind, fork/gear/brake/chain/coolant/grease/ATF/transmission names get `oilKindDemotion` -2.5. Test `packages/db/test/smart-search-oil-ranking.test.ts`. No migration.

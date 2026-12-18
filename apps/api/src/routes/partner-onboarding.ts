@@ -865,7 +865,7 @@ export function partnerMechanicRoutes(deps: AppDeps, cache: SessionCache) {
 }
 
 /**
- * One accepted workshop application a day per account (a failed attempt, such as a PIN not served or a missing
+ * One accepted workshop application a day per account (cleared when staff reject it; a failed attempt, such as a PIN not served or a missing
  * verification, is credited back), and a few per address an hour on top, so one network cannot flood the review queue.
  */
 const WORKSHOP_APPLY_PER_USER: RateRule = { name: 'workshop_apply_user', limit: 1, windowSeconds: 86_400 };
@@ -922,6 +922,10 @@ export function partnerWorkshopRoutes(deps: AppDeps, cache: SessionCache) {
       async (c) => {
         const userId = c.get('auth').user.id;
         await enforceRate(c, deps.rateLimiter, WORKSHOP_APPLY_PER_IP, c.get('clientIp'));
+        // A rejected applicant may apply again right away (2026-12-18 audit): the one-a-day count was spent on the
+        // application staff turned down, so it is cleared; a new or approved application keeps the limit.
+        if ((await myWorkshopApplication(deps.db, userId))?.status === 'rejected')
+          await deps.rateLimiter.reset(WORKSHOP_APPLY_PER_USER, userId);
         const r = await enforceRateRefundable(c, deps.rateLimiter, WORKSHOP_APPLY_PER_USER, userId, () => {
           const { consent, ...form } = c.req.valid('json');
           return submitWorkshopApplication(deps.db, { userId, ...form, consent });

@@ -351,8 +351,8 @@ export function WorkshopFinderApi({ emptyPreview }: { emptyPreview?: ReactNode }
           >
             {home ? h('bookAtWorkshop') : w('api_chooseSubmit')}
           </button>
-          {/* Example cards while nothing is published here (founder 2026-12-18); server-rendered by the page, labelled, no links. */}
-          {emptyPreview}
+          {/* Example cards while nothing is published here (founder 2026-12-18); server-rendered by the page (only if the admin switch is on), labelled, no links, no ratings, never for home visits. */}
+          {home ? null : emptyPreview}
         </div>
       ) : null}
 

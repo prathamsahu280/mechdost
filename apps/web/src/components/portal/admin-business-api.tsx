@@ -358,7 +358,7 @@ function Details({
         t('admin_contact'),
         [app.contactName, app.contactPhone, app.contactEmail].filter(Boolean).join(' · '),
       )}
-      {row(t('admin_signedIn'), app.signedIn ? '✓' : t('admin_signedOut'))}
+      {row(t('admin_signedIn'), app.signedIn ? t('admin_signedInYes') : t('admin_signedOut'))}
       {app.tradeAccount
         ? row(
             t('admin_tradeAccount', { status: t(`admin_account_${app.tradeAccount.status}`) }),

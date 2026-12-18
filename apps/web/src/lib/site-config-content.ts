@@ -103,6 +103,16 @@ export async function publishedRoadside(): Promise<{ enabled: boolean; alwaysOpe
 }
 
 /**
+ * The admin switch `workshops.example_preview` (2026-12-18): show the labelled example cards on the Workshops tab when no
+ * workshop is nearby. The browser demo shows them; real mode asks the API (cached 60 s, tag `workshops`) and a failed
+ * answer hides them (no invented content on a guess). Server Components only.
+ */
+export async function publishedWorkshopExamplePreview(): Promise<boolean> {
+  if (DATA_MODE !== 'api') return true;
+  return field(await readJson('/v1/workshop-example-preview', {}, 'workshops'), 'enabled') === true;
+}
+
+/**
  * Who may open the Ustaad Network (`ustaad.access`, founder 2026-11-26): `off` makes every `/ustaad` page a real 404;
  * `staff_preview` (the default) and `open` render the shell and let the client gate decide (the API is the boundary).
  * The browser demo has no API: it is always the staff preview. An unreachable API counts as `off` (fail closed).

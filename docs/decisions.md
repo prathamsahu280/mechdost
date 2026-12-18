@@ -7482,3 +7482,9 @@ Founder ("fix them all", audit of the live site as a guest): (1) `/quotes/new`, 
 - **Decided:** `product_boosts` (migration 0169): boost (strength 1..100) or pin (top of its category, at most 3 overlapping per category and city, held by an advisory lock), per city or all cities, with a start and end; `sponsored` is true exactly for reason code `sponsored` and shows the tag. The boost is its own term in the search relevance and never lifts a product that does not fit a vehicle type named in the search. Needs `products:publish`; city-scoped grants only touch their own cities; soft end; append-only events and audit rows.
 - **Why not a unique index for the pin limit:** an index cannot say "at most 3"; count-then-insert races; the per-category advisory lock serialises pin writes.
 - **Open:** policy wording about paid placement (Q-BOOST-1); the customer's saved vehicle feeding the fit rule (the catalogue query has no vehicle yet).
+
+## 2026-12-18 - Web audit fixes (workshop preview, tick glyphs, workshop re-apply)
+
+- **Example cards:** the Workshops tab preview drops invented star ratings and review counts (keeps Example chip, name, area, two services, price range), never shows in home-visit mode, and is controlled by the admin switch `workshops.example_preview` (default on). Spec 06 updated.
+- **Ticks:** bullets are a dot (`•`), garage checklist "done" is a coloured chip plus a screen-reader word ("Done:"), the signed-in row says Yes, the approved line badge uses a dot, the location line is its own text. The guard test `no-selection-tick.test.ts` now lists these files as tick-free; only the Ustaad step and level marks keep `✓` (meaning step done).
+- **Workshop application limit:** the one-a-day per-account count is cleared when the applicant's latest application was rejected, so they can re-apply at once; a new or approved application keeps the limit.

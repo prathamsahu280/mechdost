@@ -108,7 +108,7 @@ export function Hero({ region }: { region: string }) {
                 key={placement}
                 placement={placement}
                 as="li"
-                className="before:mr-2 before:font-bold before:text-accent-light before:content-['✓']"
+                className="before:mr-2 before:font-bold before:text-accent-light before:content-['•']"
               />
             ))}
           </ul>

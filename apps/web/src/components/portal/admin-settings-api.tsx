@@ -166,6 +166,7 @@ const SETTING_HELP = {
   'garage.own_photo_hidden_block_days': 'help_garage_own_photo_hidden_block_days',
   'garage.bay_light_cord': 'help_garage_bay_light_cord',
   'workshops.verified_since_chip': 'help_workshops_verified_since_chip',
+  'workshops.example_preview': 'help_workshops_example_preview',
   'checkout.receipt_print_animation': 'help_checkout_receipt_print_animation',
   'orders.coins_earned_animation': 'help_orders_coins_earned_animation',
   'motion.wrong_code_shake': 'help_motion_wrong_code_shake',

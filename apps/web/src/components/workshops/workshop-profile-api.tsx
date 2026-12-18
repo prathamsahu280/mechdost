@@ -84,11 +84,11 @@ export async function WorkshopProfileApi({ workshop: w }: { workshop: PublicWork
           <TrustLine
             placement="workshop"
             as="li"
-            className="before:mr-1.5 before:font-bold before:text-accent-light before:content-['✓']"
+            className="before:mr-1.5 before:font-bold before:text-accent-light before:content-['•']"
           />
           <LabourPromise
             days={w.labourPromiseDays}
-            className="before:mr-1.5 before:font-bold before:text-accent-light before:content-['✓']"
+            className="before:mr-1.5 before:font-bold before:text-accent-light before:content-['•']"
           />
           {w.home ? (
             <li className="flex items-center gap-2">

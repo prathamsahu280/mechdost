@@ -421,7 +421,7 @@ export default async function ProductPage({ params }: Props) {
                 <TrustLine
                   placement="product"
                   brand={product.brand}
-                  className="mt-3 text-sm font-bold text-ink before:mr-2 before:text-success before:content-['✓']"
+                  className="mt-3 text-sm font-bold text-ink before:mr-2 before:text-success before:content-['•']"
                 />
               }
               extras={extras}
@@ -478,7 +478,7 @@ export default async function ProductPage({ params }: Props) {
                 <TrustLine
                   placement="product"
                   brand={product.brand}
-                  className="mt-3 text-sm font-bold text-ink before:mr-2 before:text-success before:content-['✓']"
+                  className="mt-3 text-sm font-bold text-ink before:mr-2 before:text-success before:content-['•']"
                 />
               )}
 
