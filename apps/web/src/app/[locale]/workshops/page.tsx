@@ -66,7 +66,7 @@ export default async function WorkshopsPage() {
               : ['finder', 'map']
           }
         >
-          <WorkshopFinder />
+          <WorkshopFinder roadside={roadside.enabled} />
         </ClientMessages>
       </div>
       <ul className="card-rows mt-12 grid gap-4 tab:grid-cols-3">

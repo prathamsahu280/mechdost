@@ -36,10 +36,10 @@ type VehicleFilter = 'any' | VehicleType;
 type Origin = { lat: number; lng: number; source: 'gps' | 'pin'; pin?: string; area?: string } | null;
 
 /** The workshop finder: on the API in real data mode, else the demo data. */
-export function WorkshopFinder() {
+export function WorkshopFinder({ roadside = false }: { roadside?: boolean } = {}) {
   return DATA_MODE === 'api' ? (
     <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
-      <WorkshopFinderApi />
+      <WorkshopFinderApi roadside={roadside} />
     </Suspense>
   ) : (
     <DemoWorkshopFinder />

@@ -1280,7 +1280,32 @@
     "mapAttribution": "Map data © OpenStreetMap contributors",
     "directions": "Get directions",
     "notTakingBookings": "Not taking new bookings right now",
-    "pinUnknown": "We don't know this PIN code yet, so workshops are not sorted by distance. Check the number or use your location."
+    "pinUnknown": "We don't know this PIN code yet, so workshops are not sorted by distance. Check the number or use your location.",
+    "example": {
+      "tag": "Example",
+      "note": "This is an example of how workshops will look. Workshops in your area are joining soon.",
+      "cardLabel": "Example workshop, not a real one: {name}",
+      "range": "Services {from} to {to}",
+      "a": {
+        "name": "Example Auto Care",
+        "area": "Telibandha",
+        "s1": "General service",
+        "s2": "Brake check"
+      },
+      "b": {
+        "name": "Example Two-Wheeler Clinic",
+        "area": "Shankar Nagar",
+        "s1": "Bike service",
+        "s2": "Oil change"
+      },
+      "c": {
+        "name": "Example Car Works",
+        "area": "Pandri",
+        "s1": "AC service",
+        "s2": "Wheel alignment"
+      }
+    },
+    "roadsideHelp": "Need help on the road? Get roadside help"
   },
   "workshop": {
     "api_chooseCancel": "Close this form",
@@ -8345,7 +8370,7 @@
       "p3Role": "Workshop owner",
       "p3Text": "We are hiring for our service bay.",
       "p3JobTitle": "Two-wheeler mechanic needed",
-      "p3JobPlace": "Telibandha, Raipur",
+      "p3JobPlace": "Telibandha",
       "p3JobPay": "₹16,000–20,000 a month",
       "p3JobType": "Full time",
       "p3JobExp": "2+ years experience",

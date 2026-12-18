@@ -19,6 +19,7 @@ import { BookingFormApi } from './booking-form-api';
 import { HomeAddressPicker, ServiceModeSwitch, useHomeAddresses } from './home-mode-fields';
 import { lookupPincode, PincodeChoices, type PinChoice } from './pincode-choices';
 import { PinAreaInput } from '../ui/pin-area-input';
+import { WorkshopExamplePreview } from './workshop-example-preview';
 import type { MapPoint } from './workshop-map';
 
 const WorkshopMap = lazy(() => import('./workshop-map').then((m) => ({ default: m.WorkshopMap })));
@@ -37,7 +38,7 @@ type Results =
  * `GET /v1/workshops` (bookable only, PostGIS, nearest first) filtered by vehicle type and EV in the API; list +
  * map; "Let MechDost choose" below the results books without picking a workshop (admin routes it).
  */
-export function WorkshopFinderApi() {
+export function WorkshopFinderApi({ roadside = false }: { roadside?: boolean } = {}) {
   const t = useTranslations('finder');
   const w = useTranslations('workshop');
   const r = useTranslations('request');
@@ -351,6 +352,20 @@ export function WorkshopFinderApi() {
           >
             {home ? h('bookAtWorkshop') : w('api_chooseSubmit')}
           </button>
+          {/* Quiet secondary link, only where the city has roadside help (spec 22); never names a workshop. */}
+          {roadside ? (
+            <p className="mt-3">
+              <Link
+                href={`${base}/roadside`}
+                data-track="finder_empty_roadside"
+                className="inline-flex min-h-11 items-center text-sm font-bold text-ink underline underline-offset-4"
+              >
+                {t('roadsideHelp')}
+              </Link>
+            </p>
+          ) : null}
+          {/* Example cards while nothing is published here (founder 2026-12-18); labelled, no links. */}
+          <WorkshopExamplePreview />
         </div>
       ) : null}
 

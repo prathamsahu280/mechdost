@@ -3895,3 +3895,7 @@ Built: catalogue entries `account.welcome_photo` and `account.mechanic_welcome` 
 ## 2026-12-17 Template names switched (branch chore/wa-template-names, from origin/main 776f414f9)
 
 Names and Hindi bodies switched for `quote.expiring` and `ustaad.message_request`; two old names retired; verification update stays `_v2`. After deploy run `wa:templates --status --save` (runbook). Gates: see the report of this task.
+
+## 2026-12-18 Workshops tab Example preview (branch feat/workshops-preview)
+
+Empty workshop result now shows three labelled Example cards + note, optional roadside link; tests in `apps/web/test/workshop-example-preview.test.ts`; not pushed.

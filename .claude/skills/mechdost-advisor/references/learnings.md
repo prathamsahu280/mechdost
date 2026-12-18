@@ -1148,3 +1148,5 @@ L-RSA-MECH-2 · 2026-12-10 · tooling · drizzle-kit names the new snapshot afte
 
 - L-HANDOFF-1217 · 2026-12-17 · partners · A "hand-off to support" stop-gap hides a missing endpoint: when the row, CHECKs and reviewer UI already exist for a kind (garage had column, index, list and reject), the real path is mostly the missing submit and approve; look for those precedents (mechanic application, Garage Malik fast track) before designing.
 - L-SNAPSHOT-1217 · 2026-12-17 · migrations · `drizzle-kit generate` names files by journal idx and overwrites an old snapshot of the same number; rename the new migration and snapshot to the next tag (0167) and set `when` above the latest by hand.
+
+L-ws-preview · 2026-12-18 · i18n · customer-copy ruling B forbids "Raipur" in customer copy, even in made-up example areas -> use the locality only; web vitest includes only test/**/*.test.ts (no .tsx), so render tests use createElement.

@@ -338,3 +338,7 @@ A remote Chhattisgarh PIN may request a service only when a bookable workshop se
 15 km search radius of the PIN centre (PostGIS); the request's city is that workshop's. Else 422
 `SERVICE_NO_WORKSHOP_NEARBY` ("No workshop near you yet", call or WhatsApp support) and nothing is stored. Switch
 `service.remote_pincodes_enabled`.
+
+## Workshops tab preview (2026-12-18, founder: "yes the workshops tab, add the preview")
+
+While no workshop is published near the customer, the empty result (api mode, `noneFound`) keeps its one primary action ("Let MechDost choose" / "Book at a workshop" in home mode) and now also shows a labelled **Example** preview: a note ("This is an example of how workshops will look. Workshops in your area are joining soon.") and three made-up cards (`finder.example.*`, `workshop-example-preview.tsx`): an Example chip, name, area, rating, two services, a "Services Rs x to Rs y" range. Cards have no link, button or booking and an `aria-label` that says they are examples. A quiet text link to /roadside ("Need help on the road? Get roadside help", `data-track="finder_empty_roadside"`) shows only when roadside is enabled for the city (`publishedRoadside()`, passed down as a prop) and never says workshop. The idle state (before a location) and the demo finder are unchanged. Test: `apps/web/test/workshop-example-preview.test.ts`.
