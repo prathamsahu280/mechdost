@@ -54,13 +54,14 @@ describe('workshop example preview', () => {
 
   it('has Hindi for every new key', () => {
     for (const bundle of [en, hi]) {
-      expect(Object.keys(bundle.finder.example).sort()).toEqual([
+      expect(Object.keys(bundle.workshopExample).sort()).toEqual([
         'a',
         'b',
         'c',
         'cardLabel',
         'note',
         'range',
+        'rating',
         'tag',
       ]);
     }

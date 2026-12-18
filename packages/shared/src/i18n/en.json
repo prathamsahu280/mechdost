@@ -1280,31 +1280,7 @@
     "mapAttribution": "Map data © OpenStreetMap contributors",
     "directions": "Get directions",
     "notTakingBookings": "Not taking new bookings right now",
-    "pinUnknown": "We don't know this PIN code yet, so workshops are not sorted by distance. Check the number or use your location.",
-    "example": {
-      "tag": "Example",
-      "note": "This is an example of how workshops will look. Workshops in your area are joining soon.",
-      "cardLabel": "Example workshop, not a real one: {name}",
-      "range": "Services {from} to {to}",
-      "a": {
-        "name": "Example Auto Care",
-        "area": "Telibandha",
-        "s1": "General service",
-        "s2": "Brake check"
-      },
-      "b": {
-        "name": "Example Two-Wheeler Clinic",
-        "area": "Shankar Nagar",
-        "s1": "Bike service",
-        "s2": "Oil change"
-      },
-      "c": {
-        "name": "Example Car Works",
-        "area": "Pandri",
-        "s1": "AC service",
-        "s2": "Wheel alignment"
-      }
-    }
+    "pinUnknown": "We don't know this PIN code yet, so workshops are not sorted by distance. Check the number or use your location."
   },
   "workshop": {
     "api_chooseCancel": "Close this form",
@@ -14764,5 +14740,30 @@
     "delivery_agent_need_4": "No documents now.",
     "delivery_agent_next_1": "MechDost calls you about your application.",
     "delivery_agent_next_2": "If you are invited, you sign in again and upload your PAN card, driving licence and vehicle RC."
+  },
+  "workshopExample": {
+    "tag": "Example",
+    "note": "This is an example of how workshops will look. Workshops in your area are joining soon.",
+    "cardLabel": "Example workshop, not a real one: {name}",
+    "range": "Services {from} to {to}",
+    "a": {
+      "name": "Example Auto Care",
+      "area": "Telibandha",
+      "s1": "General service",
+      "s2": "Brake check"
+    },
+    "b": {
+      "name": "Example Two-Wheeler Clinic",
+      "area": "Shankar Nagar",
+      "s1": "Bike service",
+      "s2": "Oil change"
+    },
+    "c": {
+      "name": "Example Car Works",
+      "area": "Pandri",
+      "s1": "AC service",
+      "s2": "Wheel alignment"
+    },
+    "rating": "{rating} ★ ({count} reviews)"
   }
 }
