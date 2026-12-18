@@ -42,6 +42,7 @@ import {
   expireDueCoins,
   notifyServedWaitlist,
   recomputeCopurchase,
+  refreshProductPopularity,
   recordDailyPricesIfChanged,
   buildUstaadZoneCounts,
   expireUstaadJobs,
@@ -890,6 +891,28 @@ const copurchaseTimer = setInterval(() => {
   if (istHour === 3) recomputeCopurchaseNow();
 }, 3_600_000);
 copurchaseTimer.unref();
+// Ranking v2 (founder 2026-12-18, spec 02): the hourly popularity score per product and city (orders, cart adds and views of
+// the last 30 days, 10-day half-life) that the catalogue ranking reads by primary key. One set-based transaction under an
+// advisory lock (two workers never overlap; a repeat gives the same rows), first run 2 minutes after start.
+let refreshingPopularity = false;
+const refreshPopularityNow = () => {
+  if (refreshingPopularity) return;
+  refreshingPopularity = true;
+  void refreshProductPopularity(db)
+    .then((r) => {
+      if (r.ran) log('info', 'product_popularity_refreshed', { rows: r.rows });
+    })
+    .catch((err: unknown) => {
+      log('error', 'product_popularity_failed', safeError(err));
+    })
+    .finally(() => {
+      refreshingPopularity = false;
+    });
+};
+const popularityStart = setTimeout(refreshPopularityNow, 120_000);
+popularityStart.unref();
+const popularityTimer = setInterval(refreshPopularityNow, 3_600_000);
+popularityTimer.unref();
 // Daily price history (decision 2026-11-26 "Your savings"; Consumer Protection E-Commerce amendment from 1 Jan 2027):
 // each live pack's printed MRP and the LOWEST customer price seen that IST day (a later run may lower it, never raise
 // it; migration 0164). Checked hourly and at start, and skipped when no price input changed since the last run of the day
@@ -1443,6 +1466,8 @@ function shutdown(signal: string) {
   clearInterval(growthTimer);
   clearInterval(ustaadAnalyticsTimer);
   clearInterval(priceTimer);
+  clearTimeout(popularityStart);
+  clearInterval(popularityTimer);
   clearTimeout(priceStart);
   clearInterval(exportTimer);
   clearInterval(waitlistTimer);

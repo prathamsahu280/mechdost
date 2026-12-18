@@ -17,6 +17,7 @@ import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { cachedLookup, forgetLookups } from './lookup-cache';
 import { forgetSellOnOrderSettings } from './sell-on-order';
+import { affectsRanking, forgetRankingWeights } from './ranking';
 import type { Tx } from './orders';
 
 /**
@@ -273,6 +274,7 @@ export async function saveOperationalSetting(
   // The catalogue reads the sell-on-order switch through a short process cache: this process sees the edit at once.
   if (affectsSellOnOrder(input.key)) forgetSellOnOrderSettings();
   if (input.key === PRICE_HISTORY_KEY) forgetLookups(PRICE_HISTORY_CACHE);
+  if (affectsRanking(input.key)) forgetRankingWeights();
   return saved;
 }
 
@@ -281,6 +283,7 @@ export async function clearCitySetting(db: Tx, input: Parameters<typeof clearSet
   await clearSetting(db, input);
   if (affectsSellOnOrder(input.key)) forgetSellOnOrderSettings();
   if (input.key === PRICE_HISTORY_KEY) forgetLookups(PRICE_HISTORY_CACHE);
+  if (affectsRanking(input.key)) forgetRankingWeights();
 }
 
 export async function cityIdByCode(db: Tx, code: string): Promise<string> {

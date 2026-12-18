@@ -47,3 +47,4 @@ export * from './whatsapp-ai';
 // Growth analytics roll-up (founder 2026-12-01, migration 0135).
 export * from './analytics';
 export * from './ustaad-analytics';
+export * from './ranking';

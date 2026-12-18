@@ -145,13 +145,14 @@ describe('mixed default order', () => {
     expect(new Set(page.items.map(brandOf))).toEqual(new Set(['amaron', 'mrf']));
   });
 
-  it('never puts one brand twice in a row while another brand is left (several days)', async () => {
+  it('never puts one brand three times in a row while another brand is left (several days; Ranking v2: two at a round boundary)', async () => {
     for (const mixDay of ['2026-12-06', '2026-12-07', '2026-12-08', '2027-01-15', '2027-03-02']) {
       const items = await allPages({ mixDay }, 48);
-      for (let i = 0; i + 1 < items.length; i += 1) {
-        if (brandOf(items[i]!) !== brandOf(items[i + 1]!)) continue;
+      for (let i = 0; i + 2 < items.length; i += 1) {
+        const [a, b, c] = [items[i]!, items[i + 1]!, items[i + 2]!];
+        if (brandOf(a) !== brandOf(b) || brandOf(b) !== brandOf(c)) continue;
         // Allowed only in a tail where a single brand remains (inside one availability tier).
-        const rest = items.slice(i).filter((c) => (c.offer !== null) === (items[i]!.offer !== null));
+        const rest = items.slice(i).filter((x) => (x.offer !== null) === (a.offer !== null));
         expect(new Set(rest.map(brandOf)).size, `${mixDay} at ${String(i)}`).toBe(1);
       }
     }

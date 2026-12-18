@@ -27,6 +27,16 @@ export const OPERATIONAL_SETTINGS = {
    * at checkout and decrement on accept, as before. Global only.
    */
   'inventory.track_stock': { kind: 'boolean', default: false, globalOnly: true },
+  /**
+   * Ranking v2 (founder 2026-12-18, spec 02 "Ranking v2"): how much each factor counts when products are ordered for a
+   * search, a shop or category page, the home rows and the chat assistant. 0 = the factor is off, 100 = full weight.
+   * Match is the text-search relevance; fit is "fits the known vehicle"; delivery is "a shop delivers it to the PIN, and fast".
+   */
+  'catalogue.rank_weight_match': { kind: 'int', min: 0, max: 100, default: 100, globalOnly: true },
+  'catalogue.rank_weight_fit': { kind: 'int', min: 0, max: 100, default: 100, globalOnly: true },
+  'catalogue.rank_weight_delivery': { kind: 'int', min: 0, max: 100, default: 60, globalOnly: true },
+  'catalogue.rank_weight_popularity': { kind: 'int', min: 0, max: 100, default: 40, globalOnly: true },
+  'catalogue.rank_weight_quality': { kind: 'int', min: 0, max: 100, default: 20, globalOnly: true },
   /** Largest cash-on-delivery order total (paise). */
   'checkout.cod_cap_paise': { kind: 'int', min: 0, max: 10_000_000, default: 500_000 },
   /**
