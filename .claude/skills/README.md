@@ -21,6 +21,9 @@ How they are used is a hard rule (CLAUDE.md rule 11, "Skill usage protocol"): th
 | [`notifications-messaging`](notifications-messaging/SKILL.md)   | Notifications: in-app, email, SMS and WhatsApp templates, the outbox, DLT, delivery webhooks.                                                   |
 | [`next-intl-hindi`](next-intl-hindi/SKILL.md)                   | Any user-facing text, translation, locale routing, number/date formatting, Devanagari typography.                                               |
 | [`serwist-pwa`](serwist-pwa/SKILL.md)                           | Service worker, offline support, install prompt, manifest, web push.                                                                            |
+| [`release-and-deploy`](release-and-deploy/SKILL.md)             | Shipping to production: migrations by hand, push, watch the run, post-deploy checks, rollback, DB-pool lessons.                                 |
+| [`catalogue-import`](catalogue-import/SKILL.md)                 | Brand imports and price sheets: dry run first, no dealer prices, Hindi names, HSN/GST defaults.                                                 |
+| [`bot-live-test`](bot-live-test/SKILL.md)                       | Testing the AI assistant: eval scripts and read-only live probes (English, Hindi, Hinglish).                                                    |
 
 ## Self-improving skills
 

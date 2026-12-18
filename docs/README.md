@@ -105,6 +105,7 @@ Read `../CLAUDE.md` first (hard rules). Then:
 - `research/repo-review-2026-11-11.md` — whole-repo review: bugs and breakable flows (B1–B16), architecture/launch readiness (A1–A12), tooling/CI/skills (T1–T15), launch blockers, features to pull forward (2026-11-11).
 - `conventions/data-for-ml.md` — hard rule 16: ML/AI-ready data collection.
 - `runbooks/collaborator-setup.md` — new collaborator setup: run the site, Claude Code project skills (auto-loaded from `.claude/skills/`), public skills, plugins and MCP servers to install.
+- `../.claude/skills/README.md` — project skills index; since 2026-12-18 includes `release-and-deploy`, `catalogue-import` and `bot-live-test`.
 - `runbooks/payments.md` — Razorpay keys, how to try online payment end to end (quote → place → Checkout → verify), the webhook (Q75), unpaid-order expiry (2026-11-12).
 - `runbooks/photos.md` — job photos: the private `service-photos` bucket (created by the API on start), how pictures are served, limits, orphans, first live check (2026-11-15).
 - `runbooks/ustaad.md` — Ustaad Network moderation and legal duties: grievance desk, 24×7 rota, clocks, takedown fast path, agency requests (72 h), POCSO steps, CERT-In 6 h / DPDP 72 h incident runbook with en + hi templates, ICT logs, archive purge, rules reminder, tabletop drill (2026-11-26, task F3).

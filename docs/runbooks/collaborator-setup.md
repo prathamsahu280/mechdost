@@ -26,7 +26,7 @@ Before every commit: `pnpm check` (format, typecheck, lint, unit tests). End-to-
 
 Opening the repo in Claude Code loads, with nothing to install:
 
-- **`CLAUDE.md`**: the 15 hard rules and the skill usage protocol. Read it once yourself.
+- **`CLAUDE.md`**: the 16 hard rules and the skill usage protocol. Read it once yourself.
 - **Project skills** in `.claude/skills/`: `mechdost-advisor`, `website-testing` and six domain skills. See [`.claude/skills/README.md`](../../.claude/skills/README.md).
 - **`.mcp.json`**: the Supabase MCP for the **dev** project (optional). It signs in with a Supabase account via `/mcp`, not with `.env` keys, so it only works if the owner adds you to the project; without it, use `pnpm db:*` scripts with the shared `.env`. No keys are stored in the repo.
 
@@ -50,7 +50,7 @@ npx skills add currents-dev/playwright-best-practices-skill
 npx skills add addyosmani/web-quality-skills             # web-quality-audit, performance, core-web-vitals, accessibility, seo, best-practices
 npx skills add laguagu/claude-code-nextjs-skills         # nextjs-seo
 npx skills add maplibre/maplibre-agent-skills            # maplibre-fonts-glyphs
-npx skills add mattpocock/skills                         # grill-me, domain-modeling
+npx skills add mattpocock/skills                         # domain-modeling (grill-me is not used)
 npx skills add google/skills                             # cloud-run-basics (deploy work only)
 ```
 
@@ -93,9 +93,10 @@ claude mcp add --scope user cloud-run -- npx -y @google-cloud/cloud-run-mcp     
 
 ## Skills, plugins and MCP servers (moved from CLAUDE.md, 2026-11-11)
 
-- Workflow (superpowers): `brainstorming` before new features · `writing-plans` before multi-step work · `grill-me` before schema/RBAC/payment designs · `test-driven-development` when implementing · `systematic-debugging` on bugs · `verification-before-completion` before "done" · `requesting-code-review` after features · `domain-modeling` for GLOSSARY/ADRs.
+- Workflow (superpowers): `brainstorming` before new features · `writing-plans` before multi-step work · `domain-modeling` before schema/RBAC/payment designs · `test-driven-development` when implementing · `systematic-debugging` on bugs · `verification-before-completion` before "done" · `requesting-code-review` after features · `domain-modeling` for GLOSSARY/ADRs.
 - UI: `ui-ux-pro-max` (search guidelines/stack rules per component), `frontend-design`, `web-design-guidelines` (pre-PR audit), `shadcn` + `shadcn-component-discovery` (check registries before building) + `shadcn-component-review` (after), `vercel-react-best-practices`.
 - Backend/data: `hono`, `supabase-postgres-best-practices` (before any schema change), `turborepo`, `cloud-run-basics`.
 - Quality: `playwright-best-practices`, `vitest`, `core-web-vitals`, `performance`, `accessibility`, `seo`, `nextjs-seo`, `web-quality-audit`, `best-practices`, plugins `code-review`, `security-guidance`, `claude-security`, `accessibility-agents`.
-- Project-local (in `.claude/skills/`, written 2026-10-31): `mechdost-advisor` (loads docs, checks decisions/specs/design, researches improvements, flags drift; **self-improving** via `references/learnings.md`), `website-testing` (runs/triages all suites; knows e-commerce bug classes; self-improving), `firebase-phone-auth-rbac`, `razorpay-payments`, `drizzle-postgis-supabase`, `notifications-messaging`, `serwist-pwa`, `next-intl-hindi`.
+- Project-local (in `.claude/skills/`, written 2026-10-31): `mechdost-advisor` (loads docs, checks decisions/specs/design, researches improvements, flags drift; **self-improving** via `references/learnings.md`), `website-testing` (runs/triages all suites; knows e-commerce bug classes; self-improving), `firebase-phone-auth-rbac`, `razorpay-payments`, `drizzle-postgis-supabase`, `notifications-messaging`, `serwist-pwa`, `next-intl-hindi`, and (2026-12-18) `release-and-deploy` (migrations by hand, push, watch, post-deploy checks, rollback, DB-pool lessons), `catalogue-import` (brand and price-sheet imports: dry run, no dealer prices, Hindi, HSN/GST) and `bot-live-test` (assistant evals and read-only live probes).
+- **Installed globally but NOT for this project:** `vercel:*` skills and agents, `cloud-run-basics` and the cloud-run MCP. Deploy is Docker on the AWS server via GitHub Actions and GHCR (`docs/runbooks/deploy.md`); ignore them.
 - MCP: playwright, chrome-devtools, shadcn (after `components.json`), cloud-run; context7/supabase/vercel/github/firebase via plugins. Razorpay MCP later.
