@@ -275,11 +275,12 @@ Test: Actions → Uptime watchdog → Run workflow (dry run ticked by default). 
 **Why:** until 2026-12-01 every deploy recreated the `web` and `api` containers in place, so visitors got about a minute of 502s (one deploy: 43 × 502 in Caddy's log between 07:30 and 07:32 UTC). Now each app has two slots, **blue** and **green**; the new release starts in the idle slot, and Caddy is switched over only once it is healthy.
 
 1. **Trigger:** `CI` finishes green on `main`, and `Deploy` starts (`workflow_run`). A manual run (`workflow_dispatch`) takes an optional `ref`.
-   - Since 2026-11-14, CI also builds both Docker images without pushing them (job "Docker images (build only)"). A broken Dockerfile now fails CI on every push and pull request, and never reaches the deploy.
+   - Since 2026-11-14, CI also builds both Docker images (job "Docker images (build only)"). A broken Dockerfile fails CI on every push and pull request, and never reaches the deploy.
+   - **Since 2026-12-18 (faster releases, see § 4.3):** on a push to `main` that CI job also **pushes** `:<sha>` of both images (same build arguments and Sentry secret as Deploy, never `:main`) and writes the layer cache, next to the tests. Pull requests and manual runs still only build.
 2. **Job `images`:**
    - checks out the exact tested commit;
-   - builds `apps/api/Dockerfile` and `apps/web/Dockerfile` with the GitHub Actions cache;
-   - pushes `:<sha>` and `:main` to GHCR with the job's own token (no stored registry password).
+   - if both `:<sha>` images already exist in GHCR (built by CI), only moves `:main` to them (about a minute); otherwise (manual run for an old commit, lean CI profile, CI image job failed) builds `apps/api/Dockerfile` and `apps/web/Dockerfile` with the GitHub Actions cache and pushes `:<sha>` and `:main`, as before;
+   - uses the job's own token (no stored registry password).
 3. **Job `deploy`** (only with `DEPLOY_ENABLED=true`) runs over SSH with the deploy key and the pinned host key:
    1. stops with a clear error if `/opt/mechdost/.env` is missing;
    2. copies `deploy/compose.yml`, `deploy/Caddyfile`, `deploy/supabase-ca-2021.crt`, `deploy/set-env.sh`, `deploy/release.sh` and the folder `deploy/errors/` to `/opt/mechdost/`;
@@ -294,9 +295,33 @@ Test: Actions → Uptime watchdog → Run workflow (dry run ticked by default). 
 5. **Caddy** (`deploy/Caddyfile`) in front: `lb_try_duration 20s` / `lb_try_interval 250ms` make a request wait up to 20 s for an upstream instead of failing; `dial_timeout 2s` and passive `fail_duration 5s` skip a dead upstream; the API also has an active check on `/health` every 5 s. If a 502/503/504 still happens, the website answers with `deploy/errors/updating.html` ("Updating MechDost", English + Hindi, reloads itself every 5 s, no external files) and the API with a small JSON body, both with `Retry-After: 5`.
 6. **Stack stays up (2026-11-16):** 45 s later the job checks again: every service `running` and the worker logged `worker_started`, else it fails and prints only the worker's event names (the Actions logs are public; read the log itself on the server).
 7. **Public check:** a last, non-blocking step requests `https://mechdost.com/` from GitHub, to show whether the site is reachable from the internet.
-8. **Warm the page cache:** a non-blocking step runs `node apps/web/scripts/warm-cache.mjs` (GET only, one page a second, 8 minutes at most) so the first visit to each shop and product page after the deploy is not a full render (spec 16, incident 2026-11-22). A failure here never fails the deploy.
+8. **Warm the page cache:** since 2026-12-18 its own job `warm` (after `deploy`, no secrets, never fails the release), so the next release is not held back by it. It runs `node apps/web/scripts/warm-cache.mjs` (GET only, one page a second, 8 minutes at most) so the first visit to each shop and product page after the deploy is not a full render (spec 16, incident 2026-11-22). A failure here never fails the deploy.
 
-**Concurrency:** one deploy at a time (`deploy-production` group); a second one waits.
+**Concurrency:** one deploy at a time (`deploy-production` group, set on the `deploy` job since 2026-12-18, not on the whole run); a second one waits, a third replaces the second. The warm-up runs outside it.
+
+### 4.3 Timings and caches (faster releases, 2026-12-18)
+
+**Measured before (runs of 2026-12-18, push to site live):** CI 23 to 35 min (the `check` job alone 22 to 35 min: Prettier 1 min, typecheck + lint + all tests 20 to 31 min, production build 1.5 to 2 min; the api and db suites run their files one after the other, about 15 min each; browser suites 15 min: build 2 + Playwright 6 to 7 + state audit 5), then Deploy 19 min (images 7.5 to 8 min: API 2.2, website 4.5 to 4.8; deploy job 11.5 min: SSH release 2.3, **page warm-up 8**). Install was already cached (6 s). About 42 to 55 min in all.
+
+**Now:** CI jobs run side by side and the longest one sets the time.
+
+| CI job                 | What it runs                                                              | Expected        |
+| ---------------------- | ------------------------------------------------------------------------- | --------------- |
+| `check`                | Prettier, typecheck + lint of every package, unit tests of web and shared | 7 to 9 min      |
+| `build`                | `turbo run build`                                                         | 2 min           |
+| `unit-shards` (8 jobs) | api and db vitest, each in 4 slices (`--shard=i/4`)                       | 4 to 5 min each |
+| `e2e-demo` (3 shards)  | the five browser spec files, `--shard=i/3`                                | 5 to 6 min each |
+| `e2e-audit`            | UI state audit (report-only) and JS budget                                | 8 min           |
+| `images` (web, api)    | build, on main also push `:<sha>`                                         | 3 to 5 min      |
+| `web-real-mode`        | real sign-in build                                                        | 2 min           |
+
+Expected CI about **9 to 10 min**, Deploy about **4 to 5 min** (images re-tag 1 min, release 2.5 min, 45 s settle, smoke), so push to live **about 14 to 16 min**, then the warm-up runs on its own. Every gate still runs and no test was removed or weakened. The lean profile (`CI_PROFILE=lean`) keeps its single `check` job and is unchanged.
+
+**Caches:** pnpm store (`actions/setup-node` `cache: pnpm`, was already on); Docker layers in the GitHub Actions cache, scopes `web` and `api`, `mode=max`, written by CI on main pushes and by Deploy when it has to build (GHA cache limit 10 GB per repository, oldest evicted first; chosen over a GHCR registry cache because the images are small enough for it and it needs no extra package, switch to `type=registry,ref=ghcr.io/prathamsahu280/mechdost-web:buildcache,mode=max` if evictions show up as slow builds); Playwright Chromium (`~/.cache/ms-playwright`, key = lockfile) on every profile. Not done on purpose: turbo cache (task inputs change with every push, so little reuse), Next.js build cache outside the lean profile (it would add a few hundred MB to every run and push the Docker layers out of the 10 GB), and a `pnpm fetch` Dockerfile layer (no longer on the critical path; untestable on the founder's PC).
+
+**Bust a cache:** change `pnpm-lock.yaml` (pnpm and Chromium keys), or in the repository's Actions page, Caches, delete `buildx-*`/`index-*` entries (Docker layers), or `gh cache delete --all`. A full cache miss costs one slow run, nothing else.
+
+**Things to know:** (1) CI now needs `packages: write` on the `images` job and the Sentry secret on main pushes (same ones Deploy used; pull requests get neither). (2) `:<sha>` images may exist for commits whose tests failed; only `:<sha>` is pushed and the server only pulls the sha a green Deploy names, so they are never run. (3) Check names changed (`Browser suites (demo mode) 1/3`, `Unit tests (api 1/4)`, ...): if a branch protection rule lists required checks, update it. (4) Keep the build arguments of CI's `images` job and Deploy's identical, or Deploy misses the cache and rebuilds. **Roll back:** `git revert` the commit that introduced § 4.3 (both workflows); nothing outside the two workflow files changed.
 
 **Memory budget (server 1.9 GB RAM + 2 GB swap).** Container limits in `deploy/compose.yml`: web 512 MB, API 448 MB, worker 256 MB, srh 160 MB, Caddy 128 MB, Redis 96 MB = 1,600 MB; measured use before this change about 1.4 GB.
 
@@ -406,9 +431,39 @@ The quote check reads a customer's PDF with poppler, never with a model (spec 18
 - **Check after a deploy:** `docker compose exec api sh -c 'pdftoppm -v; prlimit --version'` prints both versions.
 - **Without poppler** (a development machine): a PDF is answered `PDF_UNREADABLE` ("send a photo"); photos and typed text work.
 
-### 7.1 QA Turnstile bypass (REMOVED 2026-12-18)
+### 7.1 QA Turnstile bypass (TEMPORARY, decision 2026-11-27)
 
-The temporary bypass code and its three env names were deleted (decision 2026-12-18). If the server `.env` still has `QA_TURNSTILE_BYPASS_*` lines, delete them; the API ignores them.
+A narrow, time-boxed bypass of the "are you human" check for the QA test accounts only (founder ruling R3, plan
+`docs/qa/ustaad-simulation-plan-2026-11-27.md` § 2.2). Code: `apps/api/src/auth/qa-turnstile-bypass.ts`, one call in
+`apps/api/src/server.ts`. Applies to password sign-in (`/v1/auth/password`) and Ustaad join (`/v1/ustaad/join`) only;
+rate limits, lockouts, passwords, the staff phone code and permissions are unchanged.
+
+**Build the allowlist (lead, on the repo machine; never paste raw values into a log, issue or chat):** pick a fresh key
+of at least 32 characters. Put the subjects in a local file outside the repo, one per line, in the canonical form the
+API hashes: `phone:+91XXXXXXXXXX` (E.164), `email:<lower-case address>` or `user:<users.id uuid>`. Then, in **Git
+Bash** (bash syntax; checked 2026-11-27 against `qaBypassHash`):
+
+```
+QA_KEY='<key>' node -e "const c=require('node:crypto');const f=require('node:fs');console.log(f.readFileSync(process.argv[1],'utf8').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>c.createHmac('sha256',process.env.QA_KEY).update(l).digest('hex')).join(','))" <path-to-local-file>
+```
+
+This is exactly `qaBypassHash` (a unit test pins the canonical form). At most 30 entries. Each account needs its
+phone line (sign-in) and its `user:` line (join).
+
+**Turn on:** in `/opt/mechdost/.env` set `QA_TURNSTILE_BYPASS_IDS=<hashes>`, `QA_TURNSTILE_BYPASS_KEY=<key>`,
+`QA_TURNSTILE_BYPASS_UNTIL=<start + 6 h, ISO-8601 UTC ending in Z>` (more than 12 h ahead, or a malformed value, and the
+API refuses to start: the new container exits and restarts in a loop, so the API is down until you fix the value and
+restart — check the window before restarting). Restart the API
+(`docker compose --profile api up -d api` in `/opt/mechdost`, or the normal deploy) and confirm the log line
+`qa_turnstile_bypass_on {until, entries}`. Each use logs `qa_turnstile_bypass_used` and writes one `audit_log` row
+`security.turnstile_bypassed` (route, subject kind, user id or the first 8 hex of the identifier hash, request id).
+
+**Turn off:** delete the three lines, restart the API, confirm `qa_turnstile_bypass_off`. After `UNTIL` it is off by
+itself (a restart then logs `qa_turnstile_bypass_expired`: clear the lines; only some of the three set logs
+`qa_turnstile_bypass_incomplete` and stays off). Record both times in the run's settings ledger. The founder chose to keep the code dormant (decision 2026-11-28), so it is not reverted; to remove it later: `git revert` the bypass commit, or by hand: delete
+`apps/api/src/auth/qa-turnstile-bypass.ts` **and** `apps/api/test/qa-turnstile-bypass.test.ts`, unwrap the verifier in
+`server.ts`, drop the three names from `.env.example`, `deploy/env.server.example` and this section (the `verifyFor`
+interface can stay).
 
 ## 8. Troubleshooting
 

@@ -23,7 +23,8 @@ export interface TurnstileVerifier {
   /** True when Cloudflare accepts `token`; throws when Cloudflare cannot answer (the caller fails closed). */
   verify(token: string, ip: string): Promise<boolean>;
   /**
-   * The same check with the subject named (no token = false). Plain verifiers ignore the subject.
+   * The same check with the subject named (no token = false). Plain verifiers ignore the subject; only the temporary
+   * QA wrapper (`qa-turnstile-bypass.ts`) reads it.
    */
   verifyFor(input: VerifyForInput): Promise<boolean>;
 }
