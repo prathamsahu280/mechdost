@@ -5,6 +5,7 @@ import {
   SEARCH_WEIGHTS as W,
   compactAlnum,
   matchWords,
+  NON_ENGINE_OIL_WORDS,
   modelCodePattern,
   parseSearchQuery,
   tyreSizeKeys,
@@ -166,7 +167,26 @@ export function buildSearchSql(parsed: ParsedQuery): SearchSql {
           : sql`false`;
   }
 
+  // The product NAME (either language) as a regex over whole words; computed for the ranked page only.
+  const nameHay = sql`(p.name || ' ' || coalesce(p.name_hi, ''))`;
+  const wholeWord = (terms: readonly string[]): string =>
+    `(^|[^[:alnum:]])(${terms.join('|')})([^[:alnum:]]|$)`;
+  const vehicleTerms = parsed.vehicleNameWords.filter((t) => LEXEME.test(t));
+  const vehicleInName = vehicleTerms.length > 0 ? sql`${nameHay} ~* ${wholeWord(vehicleTerms)}` : null;
+  // Oil query that names no other oil kind: fork / gear / brake ... oils go below engine oils.
+  const queryWords = [...words, ...words.flatMap((w) => parsed.expansions[w] ?? [])];
+  const oilQuery = queryWords.includes('oil');
+  const asksOtherKind = queryWords.some((w) => NON_ENGINE_OIL_WORDS.includes(w));
+  const otherKindInName =
+    oilQuery && !asksOtherKind ? sql`${nameHay} ~* ${wholeWord(NON_ENGINE_OIL_WORDS)}` : null;
+
   const boosts = (hasOffer: SQL): SQL[] => [
+    ...(vehicleInName
+      ? [sql`(case when ${vehicleInName} then ${W.vehicleWordInName}::float8 else 0 end)`]
+      : []),
+    ...(otherKindInName
+      ? [sql`(case when ${otherKindInName} then ${W.oilKindDemotion}::float8 else 0 end)`]
+      : []),
     ...attrs.map((a) => sql`(case when ${a.cond} then ${a.weight}::float8 else 0 end)`),
     ...(parts.length > 0 ? [sql`(case when ${anyPart} then ${W.partNumber}::float8 else 0 end)`] : []),
     ...codes.map((c) => sql`(case when ${c.cond} then ${W.modelCodeInName}::float8 else 0 end)`),

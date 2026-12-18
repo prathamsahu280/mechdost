@@ -1150,3 +1150,5 @@ L-RSA-MECH-2 · 2026-12-10 · tooling · drizzle-kit names the new snapshot afte
 - L-SNAPSHOT-1217 · 2026-12-17 · migrations · `drizzle-kit generate` names files by journal idx and overwrites an old snapshot of the same number; rename the new migration and snapshot to the next tag (0167) and set `when` above the latest by hand.
 
 L-ws-preview · 2026-12-18 · i18n · customer-copy ruling B forbids "Raipur" in customer copy, even in made-up example areas -> use the locality only; web vitest includes only test/**/*.test.ts (no .tsx), so render tests use createElement.
+
+L-oil-rank-1218 · 2026-12-18 · search · "scooter oil" put a bike oil and gear oils first: the vehicle word is removed from the text and only gave every 2W product the same boost, and a name that says "oil" already scores ~1 more in the text rank → name-word boosts must be larger than that gap (1.8), and kind demotions larger than the name boost (-2.5); test with live-name fixtures.

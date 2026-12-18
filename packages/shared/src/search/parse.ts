@@ -1,7 +1,7 @@
 import { isVehicleSegment, type VehicleSegment } from '../vehicle-segments';
 import { isVehicleType, type VehicleType } from '../vehicles';
 import { normalisePack, normaliseViscosity, partNumberOf, type PackSize } from './normalise';
-import { DEFAULT_SEARCH_VOCAB, SEARCH_STOP_WORDS, type SearchVocabEntry } from './vocab';
+import { DEFAULT_SEARCH_VOCAB, SCOOTER_FORMS, SEARCH_STOP_WORDS, type SearchVocabEntry } from './vocab';
 
 /** What the search box text means (spec 02 "Smart search"): attributes, intents, synonym expansions, leftover words. */
 export interface ParsedQuery {
@@ -20,6 +20,11 @@ export interface ParsedQuery {
   vehicleType: VehicleType | null;
   /** The vehicle word when the catalogue has no such type (a plain-word `vehicle` entry). */
   vehicleWord: string | null;
+  /**
+   * The typed vehicle word that left the text ("scooter" in "scooter oil") and its spellings in other scripts: a product
+   * that carries one of them in its NAME ranks above one that merely fits that vehicle (founder 2026-12-18).
+   */
+  vehicleNameWords: string[];
   /** The vehicle segment a word named ("truck", "tractor", "JCB": design 2026-11-25); the word is removed from `text`. */
   segment: VehicleSegment | null;
   /**
@@ -116,6 +121,7 @@ export function parseSearchQuery(
     partNumbers: [],
     vehicleType: null,
     vehicleWord: null,
+    vehicleNameWords: [],
     segment: null,
     segmentWords: [],
     categorySlug: null,
@@ -193,6 +199,8 @@ export function parseSearchQuery(
     const target = hit.entry.expandsTo[0] ?? '';
     if (isVehicleType(target)) {
       out.vehicleType = target;
+      const typed = hit.words.join(' ');
+      out.vehicleNameWords = SCOOTER_FORMS.includes(typed) ? [...SCOOTER_FORMS] : [typed];
       words = [...words.slice(0, i), ...words.slice(i + hit.words.length)];
     } else if (target) {
       out.vehicleWord = target;

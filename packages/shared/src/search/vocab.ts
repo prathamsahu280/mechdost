@@ -219,6 +219,31 @@ export const SEARCH_STOP_WORDS: ReadonlySet<string> = new Set([
 ]);
 
 /** Ranking weights, shared by the SQL (`packages/db/src/repo/search.ts`) and the demo ranker; documented in spec 02. */
+/** Spellings of "scooter" in the typed query and in product names (English and Hindi, founder 2026-12-18). */
+export const SCOOTER_FORMS: readonly string[] = ['scooter', 'scooty', 'स्कूटर', 'स्कूटी'];
+
+/**
+ * Oil kinds that are not an engine oil. In an oil query that names none of them they are ranked below engine oils
+ * (`oilKindDemotion`); a query that names one ("scooter gear oil", "fork oil") is never demoted.
+ */
+export const NON_ENGINE_OIL_WORDS: readonly string[] = [
+  'fork',
+  'gear',
+  'brake',
+  'chain',
+  'coolant',
+  'grease',
+  'atf',
+  'transmission',
+  'फोर्क',
+  'फ़ोर्क',
+  'गियर',
+  'ब्रेक',
+  'चेन',
+  'कूलेंट',
+  'ग्रीस',
+];
+
 export const SEARCH_WEIGHTS = {
   /** A query word found in the product name or brand. */
   wordInName: 1,
@@ -242,4 +267,15 @@ export const SEARCH_WEIGHTS = {
   segmentIntent: 1.5,
   categoryIntent: 0.4,
   inStock: 0.2,
+  /**
+   * The typed vehicle word ("scooter") found as a whole word in the product NAME. Large on purpose: a name that says
+   * "oil" already scores about 1 more in the text rank, and that must not lift "Motul 3000 4T" above "Motul Scooter LE"
+   * (founder 2026-12-18, live queries "scooter oil", "motul scooter").
+   */
+  vehicleWordInName: 1.8,
+  /**
+   * A fork / gear / brake / chain / coolant / grease / ATF product in an oil query that does not ask for one:
+   * larger than the name boost, so "Scooter Gear Oil" sits below engine oils for "scooter oil" (founder 2026-12-18).
+   */
+  oilKindDemotion: -2.5,
 } as const;
