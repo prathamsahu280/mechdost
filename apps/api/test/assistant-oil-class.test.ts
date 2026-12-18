@@ -300,4 +300,38 @@ describe('engine-oil questions show engine oils only (live 2026-12-18: gear and 
   it('keeps the list when no engine oil was found', () => {
     expect(engineOilsFirst(hits.slice(0, 2), 'oil for my bike')).toHaveLength(2);
   });
+  it('keeps a bike oil whose summary says wet clutch or gearbox, and classes it as motorcycle', () => {
+    const wet = {
+      name: 'Motul 3000 4T Plus 10W-40',
+      spec: 'JASO MA2, wet clutch safe, protects the gearbox',
+      category: 'Engine oil',
+    };
+    expect(
+      engineOilsFirst(
+        [hits[1], wet, hits[3]].filter((h) => h !== undefined),
+        'oil for my bike',
+      ),
+    ).toHaveLength(2);
+    expect(oilClassOf(wet)).toBe('motorcycle');
+  });
+  it('an oil-filter question is not an engine-oil question, and filters are never engine oils', () => {
+    const filter = { name: 'Mann W 712/95', spec: null, category: 'Filters' };
+    expect(
+      engineOilsFirst(
+        [filter, hits[2]].filter((h) => h !== undefined),
+        'oil filter for swift',
+      ),
+    ).toHaveLength(2);
+    expect(
+      engineOilsFirst(
+        [p('Bosch Oil Filter F002'), hits[2]].filter((h) => h !== undefined),
+        'oil for swift',
+      ),
+    ).toHaveLength(1);
+  });
+  it('brake oil, 10w30 and Hindi questions', () => {
+    expect(engineOilsFirst(hits, 'brake oil')).toHaveLength(5);
+    expect(engineOilsFirst(hits, '10w30')).toHaveLength(2);
+    expect(engineOilsFirst(hits, 'बाइक के लिए इंजन ऑयल')).toHaveLength(2);
+  });
 });

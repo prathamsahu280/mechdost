@@ -15,8 +15,19 @@ export function forVehicleType<T extends { fitsVehicleTypes: readonly string[] }
   return hits.filter((h) => h.fitsVehicleTypes.includes(vehicleType));
 }
 
-/** An engine oil (not a fork, gear, chain or brake fluid, coolant or grease). */
+/** An engine-oil question or text (not a fork, gear, chain or brake fluid, coolant, grease or a filter). */
 export const isEngineOil = (text: string): boolean => OILISH.test(text) && !NOT_ENGINE.test(text);
+
+/**
+ * An engine-oil PRODUCT: oil-like by name, summary or category, and not a fork/gear/brake oil or filter by NAME. The summary is not
+ * searched for loose words there (bike oils say "wet clutch safe" or "protects the gearbox"), only for a product KIND (coolant, fork oil).
+ */
+const NOT_ENGINE_KIND =
+  /\bfork\s*oil|\bgear\s*oil|\bchain\s*(lube|spray|clean)|\bbrake\s*fluid|\bcoolant\b|\bgrease\b|\batf\b|transmission\s*(oil|fluid)|\bfilters?\b|कूलेंट|ग्रीस|फ़िल्टर|फिल्टर/iu;
+export const isEngineOilProduct = (h: { name: string; spec: string | null; category: string }): boolean =>
+  OILISH.test(`${h.name} ${h.spec ?? ''} ${h.category}`) &&
+  !NOT_ENGINE.test(h.name) &&
+  !NOT_ENGINE_KIND.test(`${h.spec ?? ''} ${h.category}`);
 
 export type TwoWheelerClass = 'motorcycle' | 'scooter';
 
@@ -31,7 +42,7 @@ function classIn(text: string): TwoWheelerClass | null {
 }
 /** Not an engine oil: fork, gear, chain, brake, coolant, grease and similar fluids are never judged by class. */
 const NOT_ENGINE =
-  /\bfork\b|\bgear\b|\bchain\b|\bbrake\b|\bcoolant\b|\bgrease\b|\batf\b|transmission|hydraulic|\bclutch\b|\bcleaner\b|\bflush\b|\badditive\b|\bspray\b|\bpaste\b|\blube\b|\bfluid\b|गियर|ग्रीस|कूलेंट|फ़ोर्क|फोर्क|चेन|ब्रेक/iu;
+  /\bfork\b|\bgear\b|\bchain\b|\bbrake\b|\bcoolant\b|\bgrease\b|\batf\b|transmission|hydraulic|\bclutch\b|\bcleaner\b|\bflush\b|\badditive\b|\bspray\b|\bpaste\b|\blube\b|\bfluid\b|\bfilters?\b|गियर|ग्रीस|कूलेंट|फ़ोर्क|फोर्क|चेन|ब्रेक|फ़िल्टर|फिल्टर/iu;
 const OILISH = /\boil|lubric|\b4t\b|\b2t\b|\b\d{1,2}w-?\d{2}\b|तेल|ऑयल|लुब्रिकेंट/iu;
 
 /**
@@ -43,8 +54,7 @@ export function oilClassOf(h: {
   spec: string | null;
   category: string;
 }): TwoWheelerClass | null {
-  const all = `${h.name} ${h.spec ?? ''} ${h.category}`;
-  if (!isEngineOil(all)) return null;
+  if (!isEngineOilProduct(h)) return null;
   // The NAME decides first (Gulf Pride Scooter, Activ Scooter, Scootech, GP Matic). The generic category summary "Motorcycle oil" is
   // on scooter oils too, so it is no evidence; a specific summary (Motul "Scooter oil", JASO MA2, wet clutch) is.
   return classIn(h.name) ?? classIn((h.spec ?? '').replace(GENERIC_SUMMARY, ' '));
@@ -66,7 +76,7 @@ export function forTwoWheelerClass<T extends { name: string; spec: string | null
   for (const h of hits) {
     const c = oilClassOf(h);
     if (c === cls) same.push(h);
-    else if (c === null) (isEngineOil(`${h.name} ${h.spec ?? ''} ${h.category}`) ? unmarked : rest).push(h);
+    else if (c === null) (isEngineOilProduct(h) ? unmarked : rest).push(h);
     // marked for the other class: dropped
   }
   return [...same, ...unmarked, ...rest];
@@ -81,6 +91,6 @@ export function engineOilsFirst<T extends { name: string; spec: string | null; c
   query: string,
 ): T[] {
   if (!isEngineOil(query)) return [...hits];
-  const engine = hits.filter((h) => isEngineOil(`${h.name} ${h.spec ?? ''} ${h.category}`));
+  const engine = hits.filter(isEngineOilProduct);
   return engine.length > 0 ? engine : [...hits];
 }
