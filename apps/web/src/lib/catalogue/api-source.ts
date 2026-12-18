@@ -173,7 +173,8 @@ function onOrderOf(
 }
 
 /** A card as the list API sends it; the product page's own payload has no `matchedSizes` (no search behind it). */
-type ApiCard = Omit<CatalogueCard, 'matchedSizes'> & Partial<Pick<CatalogueCard, 'matchedSizes'>>;
+type ApiCard = Omit<CatalogueCard, 'matchedSizes' | 'sponsored'> &
+  Partial<Pick<CatalogueCard, 'matchedSizes' | 'sponsored'>>;
 
 export function apiCard(c: ApiCard): CardView {
   return {
@@ -204,6 +205,7 @@ export function apiCard(c: ApiCard): CardView {
     highlights: c.highlights,
     rating: c.rating,
     popular: false,
+    sponsored: c.sponsored ?? false,
     photo: c.photo,
   };
 }

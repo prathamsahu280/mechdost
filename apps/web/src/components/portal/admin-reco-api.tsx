@@ -496,7 +496,7 @@ export function AdminRecoApi() {
 }
 
 /** A small radio group (no ARIA widget needed: native radios in a fieldset). */
-function KindChoice<K extends string>({
+export function KindChoice<K extends string>({
   name,
   value,
   options,
@@ -536,7 +536,7 @@ function KindChoice<K extends string>({
  * The product picker of the rule form: a search box and a Find button (no combobox), then the results as buttons;
  * the chosen product is named under the box. Searches `GET /admin/recommendation-products?q=` (catalogue staff only).
  */
-function ProductPicker({
+export function ProductPicker({
   id,
   picked,
   onPick,

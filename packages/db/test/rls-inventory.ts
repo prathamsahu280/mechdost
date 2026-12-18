@@ -222,6 +222,9 @@ const USTAAD_NONE = [
   'ustaad_save_collections',
   'ustaad_saved_items',
   'ustaad_whatsapp_holds',
+  // Product ranking boosts and their append-only history (migration 0169): API only.
+  'product_boosts',
+  'product_boost_events',
   // Staff WhatsApp approve/route tokens and their tap log (migration 0157): API and worker only.
   'staff_whatsapp_actions',
   'staff_whatsapp_action_events',

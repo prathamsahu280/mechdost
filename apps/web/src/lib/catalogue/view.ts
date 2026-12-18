@@ -44,6 +44,8 @@ export interface CardView {
   highlights: string[];
   rating: { avg: number; count: number } | null;
   popular: boolean;
+  /** A paid placement is on now: the card shows the "Sponsored" tag (spec 02). Absent = false. */
+  sponsored?: boolean;
   photo: CataloguePhoto | null;
 }
 

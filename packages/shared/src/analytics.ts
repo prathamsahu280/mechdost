@@ -569,6 +569,14 @@ export interface ServerEventProps
   admin_coupon_paused: { couponId: string; paused: boolean };
   /** Recommendations (spec 11, 2026-11-15): rule ids and enums only. */
   admin_reco_rule_saved: { ruleId: string; action: 'created' | 'updated' | 'deleted'; active: boolean };
+  /** Product ranking boosts (spec 02, 2026-12-18): ids, codes and flags only, never the sponsor's name. */
+  admin_product_boost_saved: {
+    boostId: string;
+    productId: string;
+    action: 'created' | 'updated' | 'ended';
+    kind: 'boost' | 'pin';
+    sponsored: boolean;
+  };
   /** The nightly co-purchase job finished (a count, never who bought). */
   copurchase_computed: { pairs: number };
   /** Privacy (DPDP, 2026-11-15): a consent switched in Account -> Privacy (marketing has its own event above). */

@@ -107,6 +107,14 @@ export function ProductCard({
               {t('bestseller')}
             </span>
           ) : null}
+          {product.sponsored ? (
+            <span
+              data-slot="card-sponsored"
+              className="rounded-lg border border-line-card bg-surface px-2 py-0.5 text-[11px] font-bold text-muted"
+            >
+              {t('sponsored')}
+            </span>
+          ) : null}
           {segment ? (
             <span
               data-slot="card-segment"

@@ -60,6 +60,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             'adminPeople',
             // Admin -> Catalogue rules for "goes well with" and Settings -> PIN waiting list (design 2026-11-15).
             'adminReco',
+            'adminBoosts',
             'adminDemand',
             // Real-sign-in (API) admin screens (audit 2026-11-16).
             'adminEmails',

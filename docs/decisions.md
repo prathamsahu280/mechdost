@@ -7475,3 +7475,10 @@ Founder ("fix them all", audit of the live site as a guest): (1) `/quotes/new`, 
 - **Popularity:** new table `product_popularity` (migration 0168, per product and city), recomputed hourly by the worker from orders (not cancelled/rejected/returned), cart adds and views of the last 30 days, 10-day half-life.
 - **Changes the decision of 2026-12-06 (mixed default order):** products still go brand round-robin, buyable first, but a brand's products now go best score first and a round is ordered by score; a brand can appear twice in a row at a round boundary (was never). Reason: a popular product should not wait behind a weak product of another brand.
 - **Open:** the web does not yet pass `prefer_vehicle` (the My Garage vehicle) to the list API; the carts have no city, so a cart add counts in the customer's default shipping city.
+
+## 2026-12-18 - Product ranking boosts and the Sponsored tag
+
+- **Founder:** admin can pin or push products; paid placements carry a "Sponsored" tag (his choice among the options).
+- **Decided:** `product_boosts` (migration 0169): boost (strength 1..100) or pin (top of its category, at most 3 overlapping per category and city, held by an advisory lock), per city or all cities, with a start and end; `sponsored` is true exactly for reason code `sponsored` and shows the tag. The boost is its own term in the search relevance and never lifts a product that does not fit a vehicle type named in the search. Needs `products:publish`; city-scoped grants only touch their own cities; soft end; append-only events and audit rows.
+- **Why not a unique index for the pin limit:** an index cannot say "at most 3"; count-then-insert races; the per-category advisory lock serialises pin writes.
+- **Open:** policy wording about paid placement (Q-BOOST-1); the customer's saved vehicle feeding the fit rule (the catalogue query has no vehicle yet).

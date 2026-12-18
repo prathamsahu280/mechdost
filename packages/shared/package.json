@@ -40,6 +40,8 @@
     "./privacy-api": "./src/privacy-api.ts",
     "./recommendations": "./src/recommendations.ts",
     "./recommendation-limits": "./src/recommendation-limits.ts",
+    "./product-boosts": "./src/product-boosts.ts",
+    "./product-boost-limits": "./src/product-boost-limits.ts",
     "./recently-viewed": "./src/recently-viewed.ts",
     "./recently-viewed-api": "./src/recently-viewed-api.ts",
     "./waitlist": "./src/waitlist.ts",
