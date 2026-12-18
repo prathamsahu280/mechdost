@@ -456,7 +456,9 @@ describe('golden: Hinglish and Hindi', () => {
   });
   it('"बाइक तेल"', async () => {
     const r = await top({ q: 'बाइक तेल', locale: 'hi' }, 3);
-    expect(r[0]).toBe('motul-scooter-10w30');
+    // An oil named for bikes first (the typed vehicle word in the name, fix/search-scooter-oil), two-wheeler oils only.
+    expect(r[0]).toBe('castrol-activ-bike-20w40');
+    expect(r).toContain('motul-scooter-10w30');
     expect(r.every((x) => !x.includes('car'))).toBe(true);
   });
   it('"कार इंजन ऑयल"', async () => {
