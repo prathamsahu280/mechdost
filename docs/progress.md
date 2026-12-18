@@ -3914,4 +3914,4 @@ Empty workshop result now shows three labelled Example cards + note (server-rend
 
 ## 2026-12-18 - fix/audit-money (builder; not pushed)
 
-- Fixed: captured-mismatch refund flag (group, bill, roadside), stale open bill/roadside order closed and replaced, `markRefundPaid` four-eyes + unique UTR (migration 0170, journal idx 163), QA Turnstile bypass removed. Details in decisions.md 2026-12-18. Apply 0170 by hand live (safe, additive; skips itself on duplicate references).
+- Fixed: captured-mismatch refund flag (group, bill, roadside), stale open bill/roadside order closed and replaced, `markRefundPaid` four-eyes + unique UTR (migration 0170, journal idx 163); QA Turnstile bypass kept dormant (founder asked). Details in decisions.md 2026-12-18. Apply 0170 by hand live (safe, additive; skips itself on duplicate references).
