@@ -218,7 +218,6 @@ export const SEARCH_STOP_WORDS: ReadonlySet<string> = new Set([
   'chaiye',
 ]);
 
-/** Ranking weights, shared by the SQL (`packages/db/src/repo/search.ts`) and the demo ranker; documented in spec 02. */
 /** Spellings of "scooter" in the typed query and in product names (English and Hindi, founder 2026-12-18). */
 export const SCOOTER_FORMS: readonly string[] = ['scooter', 'scooty', 'स्कूटर', 'स्कूटी'];
 
@@ -244,6 +243,7 @@ export const NON_ENGINE_OIL_WORDS: readonly string[] = [
   'ग्रीस',
 ];
 
+/** Ranking weights, shared by the SQL (`packages/db/src/repo/search.ts`) and the demo ranker (the demo ranker in `score.ts` has no `vehicleWordInName` / `oilKindDemotion`: demo data only); documented in spec 02. */
 export const SEARCH_WEIGHTS = {
   /** A query word found in the product name or brand. */
   wordInName: 1,
