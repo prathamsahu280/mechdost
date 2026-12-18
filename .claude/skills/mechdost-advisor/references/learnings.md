@@ -1150,3 +1150,5 @@ L-RSA-MECH-2 · 2026-12-10 · tooling · drizzle-kit names the new snapshot afte
 - L-SNAPSHOT-1217 · 2026-12-17 · migrations · `drizzle-kit generate` names files by journal idx and overwrites an old snapshot of the same number; rename the new migration and snapshot to the next tag (0167) and set `when` above the latest by hand.
 
 L-ws-preview · 2026-12-18 · i18n · customer-copy ruling B forbids "Raipur" in customer copy, even in made-up example areas -> use the locality only; web vitest includes only test/**/*.test.ts (no .tsx), so render tests use createElement.
+
+L-rank-1218 · 2026-12-18 · db/ranking · drizzle snake_case does not split before digits (`orders30d` became `orders30d`, not `orders_30d`): name such columns explicitly (`integer('orders_30d')`); vitest in this repo hides console output (assert on a joined string to see data); a ranking "tier" (fit) must be sized from the other terms' maximum, not from a fixed weight, or an admin raising other weights can break the guarantee.
