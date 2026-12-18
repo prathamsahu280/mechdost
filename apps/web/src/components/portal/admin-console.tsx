@@ -243,6 +243,12 @@ const AdminRecoApi = dynamic(() => import('./admin-reco-api').then((m) => m.Admi
   loading: () => <div className="skeleton h-64 rounded-card" aria-hidden="true" />,
 });
 
+/** Real sign-in: Catalogue → Product ranking, boosts and Sponsored (spec 02, 2026-12-18); demo builds never load it. */
+const AdminBoostsApi = dynamic(() => import('./admin-boosts-api').then((m) => m.AdminBoostsApi), {
+  ssr: false,
+  loading: () => <div className="skeleton h-64 rounded-card" aria-hidden="true" />,
+});
+
 /** Real sign-in: Admin → My Garage (2026-11-29); demo builds never load it. */
 // Catalogue → Vehicles (founder 2026-12-01): makes, models and the queue of typed vehicles; real sign-in only.
 const AdminVehiclesApi = dynamic(() => import('./admin-vehicles-api').then((m) => m.AdminVehiclesApi), {
@@ -421,6 +427,7 @@ function CatalogueSection() {
     ...(real ? [{ id: 'synonyms', label: shell('part_synonyms') }] : []),
     ...(real ? [{ id: 'vehicles', label: shell('part_vehicles') }] : []),
     ...(real ? [{ id: 'reco', label: shell('part_reco') }] : []),
+    ...(real ? [{ id: 'boosts', label: shell('part_boosts') }] : []),
   ]);
   return (
     <div className="space-y-6">
@@ -433,6 +440,11 @@ function CatalogueSection() {
       {real ? (
         <Part id="reco">
           <AdminRecoApi />
+        </Part>
+      ) : null}
+      {real ? (
+        <Part id="boosts">
+          <AdminBoostsApi />
         </Part>
       ) : null}
     </div>

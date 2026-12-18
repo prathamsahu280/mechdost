@@ -852,7 +852,8 @@
     "sizesAvailable": "Sizes available: {sizes}",
     "sizeOpened": "Showing size {size}, the one you were looking for.",
     "sizeGroupRim": "{rim} inch",
-    "sizeGroupOther": "Other sizes"
+    "sizeGroupOther": "Other sizes",
+    "sponsored": "Sponsored"
   },
   "compare": {
     "toggle": "Compare",
@@ -14627,7 +14628,8 @@
     "colStatus": "Status",
     "colAge": "Asked",
     "openDetails": "Open details",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "part_boosts": "Product ranking"
   },
   "areaSearch": {
     "label": "PIN code or area name",
@@ -14765,5 +14767,56 @@
       "s2": "Wheel alignment"
     },
     "rating": "{rating} ★ ({count} reviews)"
+  },
+  "adminBoosts": {
+    "title": "Product ranking",
+    "intro": "Lift or pin products in the search order for a period. A paid placement shows a \"Sponsored\" tag to customers. A boost never lifts a product above one that fits the customer's vehicle when it does not.",
+    "empty": "No boosts yet. Add one to lift a product.",
+    "new": "Add a boost",
+    "edit": "Edit",
+    "editNamed": "Edit the boost of {name}",
+    "end": "End now",
+    "endNamed": "End the boost of {name} now",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Saved.",
+    "ended": "The boost has ended.",
+    "loadError": "The boosts could not be loaded. Try again.",
+    "groupActive": "Active now",
+    "groupUpcoming": "Starting later",
+    "groupEnded": "Ended",
+    "kind": "What to do",
+    "kindBoost": "Boost (lift in the order)",
+    "kindPin": "Pin (top of its category)",
+    "city": "City",
+    "allCities": "All cities",
+    "weight": "Strength (1 to 100)",
+    "weightHelp": "A pin always uses 100. At most 3 products can be pinned in a category at one time.",
+    "sponsored": "Paid placement (customers see a Sponsored tag)",
+    "sponsorNote": "Who paid (internal, never shown)",
+    "startsAt": "Starts",
+    "endsAt": "Ends",
+    "reason": "Reason",
+    "note": "Note (internal, optional)",
+    "reason_promotion": "Promotion",
+    "reason_new_launch": "New launch",
+    "reason_clearance": "Clearance",
+    "reason_sponsored": "Sponsored (paid)",
+    "reason_other": "Other",
+    "statusActive": "Active",
+    "statusUpcoming": "Upcoming",
+    "statusEnded": "Ended",
+    "line": "{kind} · {city} · {from} to {to}",
+    "lineSponsored": "Sponsored",
+    "kindShortBoost": "Boost {weight}",
+    "kindShortPin": "Pin",
+    "err_product": "Find and choose a product first.",
+    "err_window": "The end must be after the start.",
+    "err_sponsor": "Write who paid for a sponsored placement.",
+    "err_STALE_BOOST": "This boost changed meanwhile. Reload and try again.",
+    "err_PIN_LIMIT": "This category already has 3 pinned products in that period.",
+    "err_UNKNOWN_PRODUCT": "That product or city does not exist.",
+    "err_BOOST_INVALID": "The boost is not valid.",
+    "err_other": "Could not save the boost. Please try again."
   }
 }

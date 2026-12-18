@@ -21,6 +21,7 @@ import { firstPhotoLateral, photoCdnStem } from './first-photo-sql';
 import { buildSearchSql, parseCatalogueQuery, sizeMatchCondition } from './search-sql';
 import type { Tx } from './orders';
 import { findRemotePlace } from './remote-delivery';
+import { activeBoostRankSql, pinnedSql, sponsoredProductIds } from './product-boosts';
 import { onOrderPackOk, sellOnOrderSettings, type SellOnOrderSettings } from './sell-on-order';
 import { num, numOrNull, rowsOf } from './sql-rows';
 
@@ -107,6 +108,8 @@ export interface CatalogueCard {
   offer: CatalogueOffer | null;
   rating: { avg: number; count: number } | null;
   photo: CataloguePhoto | null;
+  /** A paid placement is in force for this product in the city (the "Sponsored" tag; spec 02). `toCard` says false; `listCatalogue` and the product read fill it in. */
+  sponsored: boolean;
 }
 
 export interface CataloguePhoto {
@@ -412,6 +415,7 @@ export function toCard(r: CardRow, locale: CatalogueLocale, soo?: SellOnOrderSet
     brand: { slug: r.brand_slug, name: r.brand_name },
     category: { slug: r.category_slug, name: localized(r.category_name, r.category_name_hi, locale) },
     specSummary: r.spec_summary === null ? null : localized(r.spec_summary, r.spec_summary_hi, locale),
+    sponsored: false,
     highlights: locale === 'hi' && highlightsHi.length > 0 ? highlightsHi : (r.highlights ?? []),
     vehicleTypes: vehicleTypesOf(r.vehicle_types),
     segments: (r.segments ?? []).flatMap((x) =>
@@ -571,7 +575,7 @@ const MIX_KEY = /^(\d{4}-\d{2}-\d{2})\|(\d{1,19})$/;
  * so keyset paging on (key, id) works like every other sort. Paging stays exact while the catalogue does not
  * change; an edit mid-browse can move a few rows, like a price change does for the price sort.
  */
-function mixedOrderCtes(day: string): SQL {
+function mixedOrderCtes(day: string, pins: boolean): SQL {
   const h = (col: SQL): SQL => sql`hashtext(${day} || ${col}::text)`;
   return sql`,
     mix_turn as (
@@ -598,7 +602,7 @@ function mixedOrderCtes(day: string): SQL {
     ),
     ordered as (
       select m.*, ((case when m.mix_buyable then 0 else 1 end)::bigint << 62)
-        | (least(m.mix_round, 1048575)::bigint << 42)
+        | ((case when ${pins ? sql`m.mix_pin` : sql`false`} then 0 else least(m.mix_round, 1048575) end)::bigint << 42)
         | least(bp.b_pos, 4398046511103)::bigint as sort_key
       from mix_round m join mix_brand_pos bp on bp.b_id = m.mix_brand
     )`;
@@ -665,7 +669,15 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
   const key: Record<ListSort, { expr: SQL; type: SQL; kind: CursorKind; dir: 'asc' | 'desc' }> = {
     mixed: { expr: sql`null::bigint`, type: sql`bigint`, kind: 'text', dir: 'asc' },
     relevance: {
-      expr: search ? search.rank(sql`o.price is not null`) : sql`0::float8`,
+      // The boosts in force are their own term (spec 02 "Boosts and Sponsored"); a vehicle type in the request limits the lift to products that fit it.
+      expr: search
+        ? sql`(${search.rank(sql`o.price is not null`)} + ${activeBoostRankSql(sql`${place.cityId}::uuid`, {
+            hasOffer: sql`o.price is not null`,
+            fits: search.parsed.vehicleType
+              ? sql`(p.vehicle_types @> array[${search.parsed.vehicleType}]::text[] or cardinality(p.vehicle_types) = 0)`
+              : null,
+          })})::float8`
+        : sql`0::float8`,
       type: sql`float8`,
       kind: 'number',
       dir: 'desc',
@@ -680,6 +692,8 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
     price_desc: { expr: sql`coalesce(o.price, -1)`, type: sql`bigint`, kind: 'number', dir: 'desc' },
   };
   const k = key[sort];
+  // Pins hold the top of a category page in the mixed order (a pin means "top of its category"); other lists have no category to pin in.
+  const pinsOnTop = sort === 'mixed' && Boolean(query.category);
   const raw = query.cursor ? decodeCursor(query.cursor, k.kind) : null;
   let cursor = raw;
   let mixDay = query.mixDay ?? istDay();
@@ -708,13 +722,13 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
         (select count(distinct mv.mrp_paise) > 1 from product_variants mv where mv.product_id = p.id and mv.status = 'active') as mrp_varies,
         (select count(*) from product_variants sv where sv.product_id = p.id and sv.status = 'active') as size_count,
         o.price, o.sku, o.mrp, o.mrp_exempt, o.net_qty, o.net_unit, o.shipping, o.lead_days, o.kind as offer_kind,
-        ${sort === 'mixed' ? MIX_COLUMNS : sql`${k.expr} as sort_key`}
+        ${sort === 'mixed' ? sql`${MIX_COLUMNS}${pinsOnTop ? sql`, (o.price is not null and ${pinnedSql(sql`${place.cityId}::uuid`)}) as mix_pin` : sql``}` : sql`${k.expr} as sort_key`}
       from products p
       join brands b on b.id = p.brand_id
       join categories c on c.id = p.category_id
       ${offerLateral(place, sql`v.product_id = p.id`, soo)}
       where ${sql.join(filters, sql` and `)}
-    )${sort === 'mixed' ? mixedOrderCtes(mixDay) : sql`, ordered as (select * from ranked)`},
+    )${sort === 'mixed' ? mixedOrderCtes(mixDay, pinsOnTop) : sql`, ordered as (select * from ranked)`},
     pg as (
       select r.*, r.sort_key::text as sort_key_text from ordered r where ${after} order by ${order} limit ${limit + 1}
     )
@@ -727,7 +741,12 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
   const facets = query.cursor
     ? []
     : await segmentFacets(db, place, facetFilters, query.availableOnly === true, query.locale, soo);
-  const items = page.map((r) => toCard(r, query.locale, soo));
+  const sponsoredIds = await sponsoredProductIds(
+    db,
+    place.cityId,
+    page.map((r) => r.id),
+  );
+  const items = page.map((r) => ({ ...toCard(r, query.locale, soo), sponsored: sponsoredIds.has(r.id) }));
   await markOneDay(
     db,
     { cityId: place.cityId, locale: query.locale },
@@ -991,8 +1010,10 @@ export async function getCatalogueProduct(
     { cityId: place.cityId, locale: opts.locale },
     variantViews.flatMap((v) => (v.offer ? [v.offer] : [])),
   );
+  const sponsored = (await sponsoredProductIds(db, place.cityId, [p.id])).has(p.id);
   return {
     ...base,
+    sponsored,
     description: p.description === null ? null : localized(p.description, p.description_hi, opts.locale),
     compatibility:
       p.compatibility === null ? null : localized(p.compatibility, p.compatibility_hi, opts.locale),

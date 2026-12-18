@@ -124,6 +124,7 @@ export * from './exports';
 export * from './service-photos';
 export * from './recently-viewed';
 export * from './recommendations';
+export * from './product-boosts';
 export * from './privacy';
 export * from './pincode-waitlist';
 export { uuidv7 } from '../schema/_common';

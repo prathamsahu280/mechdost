@@ -13,6 +13,7 @@ import {
 
 const card: CatalogueCard = {
   slug: 'castrol-activ-4t-20w40-900ml',
+  sponsored: false,
   name: 'Activ 4T 20W40 900 ml',
   brand: { slug: 'castrol', name: 'Castrol' },
   category: { slug: 'lubricants', name: 'Lubricants' },

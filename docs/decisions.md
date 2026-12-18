@@ -7467,3 +7467,10 @@ Founder ("fix them all", audit of the live site as a guest): (1) `/quotes/new`, 
 ## 2026-12-18 - Workshops tab kept with an Example preview while no workshops are published
 
 - **Founder 2026-12-18:** "yes the workshops tab, add the preview". The empty result of the workshop finder (api mode) shows a labelled Example note and three made-up cards under its one primary action; cards are static (no links or booking), English + Hindi in `workshopExample`. Area names omit "Raipur" (customer-copy ruling B). The preview is a server component passed into the client finder as a slot (`emptyPreview`), so it adds no client JS. No extra roadside link: the page already shows the roadside card at the top where roadside is on. Spec 06 updated.
+
+## 2026-12-18 - Product ranking boosts and the Sponsored tag
+
+- **Founder:** admin can pin or push products; paid placements carry a "Sponsored" tag (his choice among the options).
+- **Decided:** `product_boosts` (migration 0169): boost (strength 1..100) or pin (top of its category, at most 3 overlapping per category and city, held by an advisory lock), per city or all cities, with a start and end; `sponsored` is true exactly for reason code `sponsored` and shows the tag. The boost is its own term in the search relevance and never lifts a product that does not fit a vehicle type named in the search. Needs `products:publish`; city-scoped grants only touch their own cities; soft end; append-only events and audit rows.
+- **Why not a unique index for the pin limit:** an index cannot say "at most 3"; count-then-insert races; the per-category advisory lock serialises pin writes.
+- **Open:** policy wording about paid placement (Q-BOOST-1); the customer's saved vehicle feeding the fit rule (the catalogue query has no vehicle yet).

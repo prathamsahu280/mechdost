@@ -57,6 +57,7 @@ export function auditCard(i: number, locale: AuditLocale): CatalogueCard {
   const t = COPY[locale];
   return {
     slug: auditSlug(i),
+    sponsored: false,
     name: auditProductName(i, locale),
     brand: { slug: 'castrol', name: AUDIT_BRAND },
     category: { slug: 'lubricants', name: t.category },
@@ -133,6 +134,7 @@ export function auditProduct(i: number, locale: AuditLocale): CatalogueProduct {
   const t = COPY[locale];
   return {
     slug: auditSlug(i),
+    sponsored: false,
     name: auditProductName(i, locale),
     brand: { slug: 'castrol', name: AUDIT_BRAND },
     category: { slug: 'lubricants', name: t.category },

@@ -727,3 +727,7 @@ Server events, codes only (no number, no text): `notification_preference_changed
 **Picture welcomes (2026-12-17, spec 10).** `account_welcome_queued {channel: whatsapp|email, template?: account.welcome_photo|account.welcome|account.ready|account.mechanic_welcome, image?: key|garage|parts}`: which welcome was queued and, for the picture welcomes, which picture. Codes only, once per account.
 
 **2026-12-17 (workshop application):** `partner_application_submitted` now also fires for kind `garage` with source `public` (signed-in form). Click ids: `partner_application_garage` (form sent), `admin_application_workshop_approved`; the old `partner_application_garage_whatsapp` / `_call` are retired with the hand-off.
+
+## Product ranking boosts (2026-12-18)
+
+Server event (same transaction as the change; ids, codes and flags only, never the sponsor's name): `admin_product_boost_saved {boostId, productId, action created|updated|ended, kind boost|pin, sponsored}`. Click ids via `data-track`: `admin_boost_new`, `admin_boost_save`, `admin_boost_cancel`, `admin_boost_edit`, `admin_boost_end`. The Sponsored label is a server-rendered card badge with no client event yet.

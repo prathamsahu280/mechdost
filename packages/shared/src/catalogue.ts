@@ -82,6 +82,8 @@ const cardFields = {
   mrpVaries: z.boolean(),
   /** Active sizes (variants); more than one = "from ₹X · N sizes" on the card (user 2026-11-24). */
   sizeCount: z.number().int().min(1).default(1),
+  /** A paid placement is on now (spec 02 "Boosts and Sponsored"): the card says "Sponsored". An unpaid boost never sets it. */
+  sponsored: z.boolean().default(false),
 };
 
 export const CatalogueCardSchema = z.object({

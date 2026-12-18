@@ -1035,3 +1035,7 @@ Home is one component (`admin-ia/home.tsx`) in both modes. Real sign-in reads `G
 ## Workshop applications in Partners › Applications (2026-12-17, Q111)
 
 A workshop (`garage`) application card shows owner or manager, vehicles (`appVehicle_*`) and details, with **Approve** (`POST /v1/admin/partner-applications/{code}/approve-workshop`, `partners:approve`, `version` check, city scope 404) and **Reject** (reason code). Approve creates the workshop unpublished (complete and publish it under Partners › Workshops) and makes the applicant its `workshop_owner`; the applicant is told by WhatsApp, bell and email like other partners. Click id `admin_application_workshop_approved`. Tests: `apps/api/test/workshop-application.test.ts`, `packages/db/test/workshop-applications.test.ts`.
+
+## Product ranking (2026-12-18, spec 02 "Boosts and Sponsored")
+
+Catalogue -> Product ranking (real sign-in, `products:publish`): list of active, upcoming and ended boosts; inline form (product picker, city or all cities, boost or pin, strength, start and end, reason code, "Paid placement" checkbox with an internal "who paid" note); "End now" per boost. A paid placement shows a Sponsored tag to customers. English and Hindi, tokens only, no ticks for state, one primary action. Click ids: `admin_boost_new`, `admin_boost_save`, `admin_boost_cancel`, `admin_boost_edit`, `admin_boost_end`.

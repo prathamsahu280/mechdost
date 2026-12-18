@@ -101,6 +101,7 @@ import { servicePhotoRoutes } from './routes/service-photos';
 import { workshopAdminRoutes, workshopPublicRoutes } from './routes/workshops';
 import { reviewPublicRoutes, reviewRoutes } from './routes/reviews';
 import { recommendationRoutes } from './routes/recommendations';
+import { productBoostRoutes } from './routes/product-boosts';
 import { recentlyViewedRoutes } from './routes/recently-viewed';
 import { deviceRoutes } from './routes/devices';
 import { meAccessRoutes } from './routes/me-access';
@@ -275,6 +276,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', quotePhotoRoutes(deps));
   v1.route('/', reviewPublicRoutes(deps));
   v1.route('/', recommendationRoutes(deps, sessions));
+  v1.route('/', productBoostRoutes(deps, sessions));
   v1.route('/', recentlyViewedRoutes(deps, sessions));
   v1.route('/', deviceRoutes(deps, sessions));
   // Admin → My account → Your access (founder 2026-12-08): the caller's own staff roles and staff sign-ins.

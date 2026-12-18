@@ -1535,3 +1535,7 @@ Checked against SKF India's public combined price list of May 2023 (part numbers
 4. **Pack-less prices:** 18 packs of live products have no MRP (not in Motul's price list: for example 300V FL Road Racing, GP Matic, GP Power 10W-40, Tekma Multi 20W-40, X-Tec Plus). They show "Price on request". Send the MRPs and they become orderable.
 5. **Names:** I used the label and price list spelling where the website differs (Protec, Perfomax, Tekma Mega Turbo, Auto Power Plus). OK?
 6. **Other Motul products already live?** The dry run lists Motul products that are in the catalogue but not in this import (`otherProductsOfTheBrandLeftAlone`); they are never touched. Check it for duplicates before the real run.
+
+## Q-BOOST-1 (2026-12-18): wording about paid placement in the policies
+
+Paid placements now show a "Sponsored" tag on the product card (English "Sponsored", Hindi "प्रायोजित"). The E-Commerce Rules 2020 ask a marketplace to disclose the main parameters of how products are ranked and any paid promotion. Proposed sentence for the Terms or a "How we rank" help page: "Products are shown by how well they match what you searched for, whether they can be delivered to you now and whether they fit your vehicle. Some products are paid placements; they carry the label Sponsored and never rank above a product that fits your vehicle when they do not." Default used meanwhile: the tag only; published policy text unchanged. Please approve or change the wording (and the Hindi).
