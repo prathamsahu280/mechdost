@@ -69,3 +69,9 @@ Single connection — concurrency suites must also run on real Postgres (`TEST_D
 - `pnpm run generate -- --name=x` does not pass `--name` through the `&&` chain; call drizzle-kit directly to name it.
 - PGlite/pglite-postgis versions must match exactly; release-age policy blocks the newest ones.
 - Passwords in URLs must be percent-encoded.
+
+## Pooler (Supavisor transaction mode)
+
+- The app connects through the Supabase transaction pooler: `prepare: false` and **`max_pipeline: 0`** (`POOLER_MAX_PIPELINE`). postgres.js pipelining (even `max_pipeline: 1`) sends a second query down a busy connection and the pooler sometimes never answers it; root cause proven 2026-12-14, fix 5218f125c. Never raise it.
+- Never change pool settings (lifetime, idle, size, TLS, pipeline, prepare) or wrap or recycle connections without a written risk note and a watched soak on the live server (at least 2 h, p95 and 5xx) with an instant rollback. See `release-and-deploy`.
+- `/health` and `/ready` must include a DB round-trip; test connection behaviour in a throwaway container on the server, not from the office PC.
