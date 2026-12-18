@@ -245,6 +245,11 @@ export const WRITE_RULES: readonly WriteRule[] = [
   { path: /^\/v1\/admin\/price-requests(\/|$)/, tags: ['catalogue'], why: 'shop price requests approved' },
   { path: /^\/v1\/admin\/shops(\/|$)/, tags: ['catalogue'], why: 'shop pause/suspend hides its offers' },
   { path: /^\/v1\/admin\/recommendation-rules(\/|$)/, tags: ['catalogue'], why: 'goes-well-with rules' },
+  {
+    path: /^\/v1\/admin\/product-boosts(\/|$)/,
+    tags: ['catalogue'],
+    why: 'boosts, pins and the Sponsored tag change listings',
+  },
   { path: /^\/v1\/admin\/coupons(\/|$)/, tags: ['catalogue'], why: 'offers shown with products' },
   { path: /^\/v1\/admin\/orders(\/|$)/, tags: ['catalogue'], why: 'reject/reroute releases stock' },
   {
