@@ -239,7 +239,12 @@ describe('admin: approve and reject a workshop application', () => {
       .from(s.partnerApplications)
       .where(eq(s.partnerApplications.code, code));
     expect(row).toMatchObject({ status: 'rejected', reasonCode: 'not_a_business' });
-    expect((await apply(who.headers)).status).not.toBe(409);
+    // The one-a-day limit was spent on the rejected application: the applicant can apply again at once (audit 2026-12-18).
+    const again = await apply(who.headers);
+    expect(again.status).toBe(201);
+    expect(again.body.code).not.toBe(code);
+    // A new application is open again: the daily limit is back in force.
+    expect([409, 429]).toContain((await apply(who.headers)).status);
   });
 
   it('role leak: anonymous 401, a customer 403, support or finance 403, a city manager of another city 404', async () => {

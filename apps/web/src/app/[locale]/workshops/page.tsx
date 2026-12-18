@@ -2,7 +2,7 @@ import { NotebookText, Search, ThumbsUp } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { RoadsideCard } from '@/components/roadside/roadside-promo';
-import { publishedRoadside } from '@/lib/site-config-content';
+import { publishedRoadside, publishedWorkshopExamplePreview } from '@/lib/site-config-content';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { Container, PageIntro } from '@/components/ui/page-intro';
 import { WorkshopFinder } from '@/components/workshops/workshop-finder';
@@ -43,7 +43,10 @@ const PROMISES = [
 /** Workshop finder (spec 06): location first, then nearby verified workshops. Demo data until the API ships. */
 export default async function WorkshopsPage() {
   const t = await getTranslations('pages.workshops');
-  const roadside = await publishedRoadside();
+  const [roadside, examplePreview] = await Promise.all([
+    publishedRoadside(),
+    publishedWorkshopExamplePreview(),
+  ]);
   return (
     <Container className="py-10 tab:py-14">
       <PageIntro eyebrow={t('eyebrow')} line1={t('titleLine1')} line2={t('titleLine2')} lead={t('lead')} />
@@ -67,8 +70,8 @@ export default async function WorkshopsPage() {
               : ['finder', 'map']
           }
         >
-          {/* Example cards for the empty result, rendered here on the server: no client code (founder 2026-12-18). */}
-          <WorkshopFinder emptyPreview={<WorkshopExamplePreview />} />
+          {/* Example cards for the empty result, rendered here on the server (no client code) when the admin switch `workshops.example_preview` is on (founder 2026-12-18). */}
+          <WorkshopFinder emptyPreview={examplePreview ? <WorkshopExamplePreview /> : undefined} />
         </ClientMessages>
       </div>
       <ul className="card-rows mt-12 grid gap-4 tab:grid-cols-3">

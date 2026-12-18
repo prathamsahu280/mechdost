@@ -157,9 +157,9 @@ export default async function WorkshopPage({ params }: Props) {
           <TrustLine
             placement="workshop"
             as="li"
-            className="before:mr-1.5 before:font-bold before:text-accent-light before:content-['✓']"
+            className="before:mr-1.5 before:font-bold before:text-accent-light before:content-['•']"
           />
-          <LabourPromise className="before:mr-1.5 before:font-bold before:text-accent-light before:content-['✓']" />
+          <LabourPromise className="before:mr-1.5 before:font-bold before:text-accent-light before:content-['•']" />
         </ul>
       </header>
 

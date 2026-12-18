@@ -2,6 +2,10 @@
 
 - Founder approved faster releases. Measured (runs 50269170704, 50230392575, 50224719962, 50272876966, 50234867155): CI 23 to 35 min (api + db vitest about 15 min each, sequential files; browser job 15 min), Deploy 19 min (images 8, SSH release 2.3, warm-up 8 holding the lock). Changed `.github/workflows/ci.yml` and `deploy.yml` only: api/db tests in 4 shards each (8 jobs), build job, 3 Playwright shards, state-audit + JS budget job, Chromium cache everywhere, CI pushes `:<sha>` images on main, Deploy re-tags when present (else builds), warm-up as its own job, lock on the `deploy` job. Expected push to live about 14 to 16 min (was 42 to 55). Docs: deploy.md § 4.3, decisions 2026-12-18. YAML parses; actionlint not available offline, not run on GitHub yet (first push to main is the real test). Roll back: revert the commit.
 
+## 2026-12-18 - fix/audit-web (builder; not pushed)
+
+- Workshops example preview: ratings and review counts removed, hidden in home mode, admin switch `workshops.example_preview` (new public API read `/v1/workshop-example-preview`). Tick glyphs replaced in 9 files and the guard widened. Rejected workshop applicants can re-apply at once (limiter reset). Tests: web 4362, shared 2023, api workshop-application and example-preview suites.
+
 ## 2026-12-18 - fix/search-scooter-oil (builder; not pushed)
 
 - Search ranking: a typed vehicle word (scooter/scooty/स्कूटर) found as a whole word in the product name adds `vehicleWordInName` 1.8; in an oil query that names no other oil kind, fork/gear/brake/chain/coolant/grease/ATF/transmission names get `oilKindDemotion` -2.5. Test `packages/db/test/smart-search-oil-ranking.test.ts`. No migration.

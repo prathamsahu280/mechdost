@@ -705,7 +705,7 @@ function NewRequestApi({
 }
 
 const LINE_TONE = {
-  approved: { badge: 'bg-success-bg text-success', mark: '✓' },
+  approved: { badge: 'bg-success-bg text-success', mark: '●' },
   pending: { badge: 'bg-warning-bg text-warning', mark: '…' },
   declined: { badge: 'bg-pill text-muted', mark: '✕' },
 } as const;

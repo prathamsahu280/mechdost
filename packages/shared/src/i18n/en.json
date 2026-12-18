@@ -4097,6 +4097,7 @@
     "api_set_garage_vehicle_photos_enabled": "My Vehicles: real vehicle photos",
     "api_set_garage_bay_light_cord": "My Vehicles: pull the cord for the bay light",
     "api_set_workshops_verified_since_chip": "Workshops: “Verified since” year",
+    "api_set_workshops_example_preview": "Workshops: example cards when none nearby",
     "api_set_checkout_receipt_print_animation": "Checkout: receipt that prints on “Order placed”",
     "api_set_orders_coins_earned_animation": "Orders: coin rolls out of “Delivered”",
     "api_set_motion_wrong_code_shake": "Sign-in and payment: the field shakes on a wrong code or failed payment",
@@ -7656,6 +7657,7 @@
     "admin_note": "Note from the applicant",
     "admin_contact": "Contact",
     "admin_signedIn": "Signed in account",
+    "admin_signedInYes": "Yes",
     "admin_signedOut": "Not signed in (a lead)",
     "admin_tradeAccount": "Trade account: {status}",
     "admin_account_verified": "verified",
@@ -7928,6 +7930,7 @@
     "help_delivery_low_rating_alert_x10": "Staff get one alert when an agent drops below it.",
     "help_delivery_low_rating_min_count": "A few early ratings do not trigger an alert.",
     "help_workshops_verified_since_chip": "Shows “Verified since” with the year MechDost verified the workshop's location, on workshop cards and pages. Off shows “Location checked” without a year.",
+    "help_workshops_example_preview": "Shows three labelled example workshop cards (no ratings, no reviews) under “no workshop near you” on the Workshops tab, so the page is not empty. Off shows only the message. Never shown for home visits.",
     "help_checkout_receipt_print_animation": "After the customer taps Place order, the receipt prints with a soft printer sound, tears off and stays as a card they can save as a PDF or share. Off shows the plain “Thank you! Your order is placed.” banner.",
     "help_orders_coins_earned_animation": "When a delivered order earns MechDost Coins, the tick in its Delivered badge turns into a coin that rolls into the Coins row and shows +coins once per order (soft sound only right after the customer’s own tap). Off shows the same Coins rows without motion or sound.",
     "help_motion_wrong_code_shake": "A wrong sign-in, sign-up or staff code makes only the code field shake briefly; a failed online payment makes only its message shake. The error text and what screen readers hear stay the same. Off: nothing moves, the error simply appears. Never moves when the device asks for reduced motion.",
@@ -13602,6 +13605,7 @@
     "g_logNone": "Nothing here yet.",
     "g_detailsTitle": "Details",
     "g_setup": "Garage set-up",
+    "g_setupDone": "Done: ",
     "g_s_details": "Details",
     "g_s_km": "Km this month",
     "g_s_ins": "Insurance",
@@ -14776,8 +14780,7 @@
       "area": "Pandri",
       "s1": "AC service",
       "s2": "Wheel alignment"
-    },
-    "rating": "{rating} ★ ({count} reviews)"
+    }
   },
   "adminBoosts": {
     "title": "Product ranking",

@@ -1,12 +1,12 @@
-import { MapPin, Star } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { formatPrice } from '@/lib/format';
 
-/** Made-up workshops (founder 2026-12-18). Prices in integer paise; names, areas and services live in the `workshopExample` locale keys (its own namespace, so the client finder bundle does not carry them). */
+/** Made-up workshops (founder 2026-12-18; no ratings or review counts, audit 2026-12-18). Prices in integer paise; names, areas and services live in the `workshopExample` locale keys (its own namespace, so the client finder bundle does not carry them). */
 const EXAMPLES = [
-  { id: 'a', rating: '4.6', reviews: 24, fromPaise: 59_900, toPaise: 349_900 },
-  { id: 'b', rating: '4.4', reviews: 17, fromPaise: 29_900, toPaise: 199_900 },
-  { id: 'c', rating: '4.7', reviews: 31, fromPaise: 79_900, toPaise: 549_900 },
+  { id: 'a', fromPaise: 59_900, toPaise: 349_900 },
+  { id: 'b', fromPaise: 29_900, toPaise: 199_900 },
+  { id: 'c', fromPaise: 79_900, toPaise: 549_900 },
 ] as const;
 
 const CHIP = 'rounded-lg bg-pill px-2 py-1 text-[11px] font-bold text-ink';
@@ -40,7 +40,7 @@ export function WorkshopExamplePreview() {
                 data-consistency-exempt="example card, no actions"
                 className="flex h-full flex-col rounded-card border border-line-card bg-surface p-5 shadow-card"
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full border border-line-card bg-surface-alt px-2 py-0.5 text-xs font-bold text-muted">
@@ -53,11 +53,6 @@ export function WorkshopExamplePreview() {
                       <span>{t(`${ex.id}.area`)}</span>
                     </p>
                   </div>
-                  <p className="flex shrink-0 items-center gap-1 rounded-lg bg-success-bg px-2 py-1 text-xs font-bold text-success">
-                    <Star aria-hidden="true" className="size-4 fill-current" />
-                    {ex.rating}
-                    <span className="sr-only">{t('rating', { rating: ex.rating, count: ex.reviews })}</span>
-                  </p>
                 </div>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   <li className={CHIP}>{t(`${ex.id}.s1`)}</li>

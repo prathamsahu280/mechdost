@@ -304,7 +304,6 @@ export function GShelf({ vehicle }: { vehicle: GarageVehicleDto }) {
               <span className="text-[13.5px] font-semibold leading-snug">{t(s.label)}</span>
               <span className="text-[12px] font-bold text-(--g-ok)">
                 {/* The vehicle type never breaks at its hyphen ("two-" / "wheeler" at 768 px, simulation r2). */}
-                ✓{' '}
                 {t.rich('g_shelfFor', {
                   type,
                   k: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,

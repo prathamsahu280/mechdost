@@ -300,6 +300,17 @@ const changeDecide = createRoute({
   },
 });
 
+const examplePreview = createRoute({
+  method: 'get',
+  path: '/workshop-example-preview',
+  tags: ['workshops'],
+  summary: 'Whether the Workshops tab shows its labelled example cards when none is nearby (admin switch)',
+  responses: {
+    200: json(z.object({ enabled: z.boolean() }), 'Switch'),
+    ...errorResponses,
+  },
+});
+
 /** Public reads: per-IP limit on top of the global one. */
 export function workshopPublicRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
@@ -307,7 +318,15 @@ export function workshopPublicRoutes(deps: AppDeps) {
     '/workshops/*',
     rateLimit(deps.rateLimiter, WORKSHOPS_RATE, (c) => c.get('clientIp')),
   );
+  app.use(
+    '/workshop-example-preview',
+    rateLimit(deps.rateLimiter, WORKSHOPS_RATE, (c) => c.get('clientIp')),
+  );
   return app
+    .openapi(examplePreview, async (c) => {
+      c.header('Cache-Control', CACHE);
+      return c.json({ enabled: await globalFlagSetting(deps.db, 'workshops.example_preview') }, 200);
+    })
     .openapi(nearby, async (c) => {
       const q = c.req.valid('query');
       const r = await findNearbyWorkshops(deps.db, {

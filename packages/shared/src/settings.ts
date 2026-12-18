@@ -264,6 +264,11 @@ export const OPERATIONAL_SETTINGS = {
    */
   'workshops.verified_since_chip': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * The labelled example cards under "no workshop near you" on the Workshops tab (founder 2026-12-18; no ratings or
+   * review counts since the audit of 2026-12-18). Off: the empty state is the message and its one next action only.
+   */
+  'workshops.example_preview': { kind: 'boolean', default: true, globalOnly: true },
+  /*
    * The order-placed receipt that prints, then tears itself (founder 2026-12-04, receipt A). Off: the success screen
    * is the plain "Thank you! Your order is placed." banner as before. Also the founder's live off-switch.
    */

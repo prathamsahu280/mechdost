@@ -27,18 +27,13 @@ it('scans the source tree', () => {
 });
 const rel = (f: string) => relative(SRC, f).replaceAll('\\', '/');
 
-/** Files that may contain the literal glyph, and what it means there (never "this option is selected"). */
+/**
+ * Files that may contain the literal glyph, and what it means there (never "this option is selected"). Audit 2026-12-18:
+ * bullets, the garage checklist, the signed-in row, the approved badge and the location line no longer use it (bullets are
+ * a dot, done is a word or a colour with a screen-reader word), so only the Ustaad step and level marks remain.
+ */
 const GLYPH_OK: Record<string, string> = {
-  'app/[locale]/shop/[slug]/page.tsx': 'feature bullets (before:content)',
-  'app/[locale]/workshops/[slug]/page.tsx': 'feature bullets',
-  'components/workshops/workshop-profile-api.tsx': 'feature bullets',
-  'components/home/hero.tsx': 'feature bullets',
   'app/[locale]/garage/garage.css': 'none expected; kept out of the list on purpose',
-  'components/garage/g-details.tsx': 'setup checklist: step done',
-  'components/garage/g-road.tsx': 'shelf item matches the vehicle',
-  'components/portal/admin-business-api.tsx': 'signed-in fact row',
-  'components/portal/workshop-portal-api.tsx': 'approved status badge',
-  'components/ustaad/attest/attest-form.tsx': 'location found (success text)',
   'components/ustaad/card/level-sheet.tsx': 'level reached (done)',
   'components/ustaad/card/verification-progress.tsx': 'verification step done',
 };
@@ -77,6 +72,21 @@ describe('no tick marks the selected state (founder 2026-12-13)', { timeout: 30_
   it('a literal tick glyph appears only in files whose tick means done, matched or a bullet', () => {
     const bad = files.filter((f) => /[✓✔☑]/.test(readFileSync(f, 'utf8')) && !(rel(f) in GLYPH_OK)).map(rel);
     expect(bad).toEqual([]);
+  });
+
+  it('the audited files (2026-12-18) carry no tick glyph at all', () => {
+    for (const name of [
+      'app/[locale]/shop/[slug]/page.tsx',
+      'app/[locale]/workshops/[slug]/page.tsx',
+      'components/workshops/workshop-profile-api.tsx',
+      'components/home/hero.tsx',
+      'components/garage/g-details.tsx',
+      'components/garage/g-road.tsx',
+      'components/portal/admin-business-api.tsx',
+      'components/portal/workshop-portal-api.tsx',
+      'components/ustaad/attest/attest-form.tsx',
+    ])
+      expect(readFileSync(join(SRC, name), 'utf8'), name).not.toMatch(/[✓✔☑]/);
   });
 
   it('no CSS draws a tick on a pressed, checked, selected or current control', () => {

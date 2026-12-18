@@ -182,6 +182,13 @@ export const READ_POLICIES: readonly ReadPolicy[] = [
     defaults: LOCALE_EN,
   },
   {
+    name: 'workshop-example-preview',
+    path: /^\/v1\/workshop-example-preview$/,
+    ttlSeconds: 60,
+    tags: ['workshops'],
+    params: [],
+  },
+  {
     name: 'ustaad-access',
     path: /^\/v1\/ustaad-access$/,
     ttlSeconds: 60,

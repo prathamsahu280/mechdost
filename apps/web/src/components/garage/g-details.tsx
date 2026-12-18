@@ -210,7 +210,7 @@ export function GSetup({ vehicle, now }: { vehicle: GarageVehicleDto; now: Date 
         <ul>
           {items.map((i) => (
             <li key={i.key} data-done={i.done ? 'true' : 'false'}>
-              {i.done ? '✓ ' : ''}
+              {i.done ? <span className="sr-only">{t('g_setupDone')}</span> : null}
               {loose(`g_s_${i.key}`)}
             </li>
           ))}
