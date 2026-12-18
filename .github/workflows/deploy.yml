@@ -19,9 +19,8 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
+# Releases are serialised by the group on the `deploy` job below (not the whole run): the page-cache warm-up after a
+# release runs outside it, so the next release is not held back by eight minutes of warming (2026-12-18).
 
 env:
   REGISTRY: ghcr.io
@@ -52,13 +51,37 @@ jobs:
           persist-credentials: false
       - id: sha
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      # Faster releases (2026-12-18): CI builds and pushes both images for the commit (tag = commit sha) next to its
+      # tests, with the same build arguments. When they are both there, only move the `main` tag; otherwise (a manual
+      # run for an old commit, the lean CI profile, a failed CI image job) build here exactly as before.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Images already built by CI?
+        id: built
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          if docker buildx imagetools inspect "$API_IMAGE:$SHA" >/dev/null 2>&1 \
+             && docker buildx imagetools inspect "$WEB_IMAGE:$SHA" >/dev/null 2>&1; then
+            echo 'present=true' >> "$GITHUB_OUTPUT"
+            echo "both images for $SHA exist: re-tagging, no rebuild"
+          else
+            echo 'present=false' >> "$GITHUB_OUTPUT"
+            echo "no CI-built images for $SHA: building here"
+          fi
+      - name: Tag the CI-built images as main
+        if: steps.built.outputs.present == 'true'
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          docker buildx imagetools create -t "$API_IMAGE:main" "$API_IMAGE:$SHA"
+          docker buildx imagetools create -t "$WEB_IMAGE:main" "$WEB_IMAGE:$SHA"
       - name: Build and push the API image
+        if: steps.built.outputs.present != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -79,6 +102,7 @@ jobs:
           cache-from: type=gha,scope=api
           cache-to: type=gha,scope=api,mode=max
       - name: Build and push the website image
+        if: steps.built.outputs.present != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -126,6 +150,10 @@ jobs:
     if: vars.DEPLOY_ENABLED == 'true'
     # Deploy secrets live in the protected `production` environment, which only accepts the main branch.
     environment: production
+    # One release at a time; a newer waiting release replaces an older waiting one (as the whole-run group did).
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -222,14 +250,26 @@ jobs:
         continue-on-error: true
         run: |
           curl -fsS -o /dev/null -w 'https://mechdost.com %{http_code}\n' --max-time 20 https://mechdost.com/
-      # A new web container starts with an empty page cache, so the first visit to each shop and product page is a
-      # full render (spec 16, budget incident 2026-11-22). Visit them once, slowly (GET only, one page a second,
-      # inside the API's rate limit, 8 minutes at most) so customers and crawlers meet warm pages.
-      - name: Warm the page cache (never fails the deploy)
-        continue-on-error: true
-        timeout-minutes: 10
-        # Lean CI profile (docs/runbooks/ci-minutes.md): half the budget, runner minutes are billed once private.
-        run: node apps/web/scripts/warm-cache.mjs https://mechdost.com --max-seconds ${{ vars.CI_PROFILE == 'lean' && 240 || 480 }}
       - name: Remove the key
         if: always()
         run: rm -f ~/.ssh/deploy_key
+
+  # A new web container starts with an empty page cache, so the first visit to each shop and product page is a
+  # full render (spec 16, budget incident 2026-11-22). Visit them once, slowly (GET only, one page a second,
+  # inside the API's rate limit, 8 minutes at most) so customers and crawlers meet warm pages. Its own job since
+  # 2026-12-18: it needs no secrets and must not hold the release lock, so the next release can start at once.
+  warm:
+    needs: [images, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.images.outputs.sha }}
+          persist-credentials: false
+      - name: Warm the page cache (never fails the release)
+        continue-on-error: true
+        # Lean CI profile (docs/runbooks/ci-minutes.md): half the budget, runner minutes are billed once private.
+        run: node apps/web/scripts/warm-cache.mjs https://mechdost.com --max-seconds ${{ vars.CI_PROFILE == 'lean' && 240 || 480 }}

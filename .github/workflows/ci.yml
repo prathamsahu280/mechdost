@@ -127,11 +127,25 @@ jobs:
         run: pnpm format:check
 
       # $TURBO_SCOPE is empty (all packages) unless the lean scope step set it.
-      - name: Typecheck, lint (zero warnings), unit tests
+      # Lean: everything in this one job, as before. Not lean (faster releases, 2026-12-18): types and lint for every
+      # package here, the fast unit suites (web, shared) here, and the two heavy database suites (api, db: ~15 minutes
+      # each when run in one piece) as parallel shards in the `unit-shards` job. Same tests, same zero-warning lint.
+      - name: Typecheck, lint (zero warnings), unit tests (lean profile)
+        if: vars.CI_PROFILE == 'lean'
         run: pnpm exec turbo run typecheck lint test --concurrency=2 $TURBO_SCOPE
 
+      - name: Typecheck, lint (zero warnings)
+        if: vars.CI_PROFILE != 'lean'
+        run: pnpm exec turbo run typecheck lint --concurrency=2
+
+      - name: Unit tests (web, shared; api and db run in unit-shards)
+        if: vars.CI_PROFILE != 'lean'
+        run: pnpm exec turbo run test --filter='!@mechdost/api' --filter='!@mechdost/db' --concurrency=2
+
       # Build-only failures (server/client boundary, prerender) pass typecheck and tests (learnings L26, T30).
-      - name: Production build
+      # Lean: here. Not lean: the `build` job runs it in parallel with the steps above.
+      - name: Production build (lean profile)
+        if: vars.CI_PROFILE == 'lean'
         run: pnpm exec turbo run build --concurrency=2 $TURBO_SCOPE
 
       # Report-only for now: a fix may need a release older than the 3-day minimum age (Q67).
@@ -139,9 +153,66 @@ jobs:
         run: pnpm audit --audit-level=high
         continue-on-error: true
 
-  # The deploy builds these images only after CI passes, so a broken Dockerfile used to surface as a failed
-  # deploy (2026-11-14: a literal "\n" in an ENV continuation). Built here without pushing, for every change.
-  # Reads the deploy's layer cache but never writes it (a pull request cannot change what production builds from).
+  # Production build of every package, in parallel with `check` (not lean: lean keeps it inside `check`).
+  build:
+    name: Production build
+    needs: gate
+    if: >-
+      ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.run == 'true') &&
+      github.event_name != 'schedule' && vars.CI_PROFILE != 'lean' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      - name: Production build
+        run: pnpm exec turbo run build --concurrency=2
+
+  # The api and db suites run their test files one after the other (one PGlite template per run), 15 minutes each in
+  # one piece. Vitest's own --shard splits the files into four slices that run on four runners at once; every file
+  # still runs exactly once. Not lean (lean runs everything inside `check`).
+  unit-shards:
+    name: Unit tests (${{ matrix.pkg }} ${{ matrix.shard }}/4)
+    needs: gate
+    if: >-
+      ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.run == 'true') &&
+      github.event_name != 'schedule' && vars.CI_PROFILE != 'lean' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        pkg: [api, db]
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      - name: Vitest shard ${{ matrix.shard }}/4 of @mechdost/${{ matrix.pkg }}
+        run: pnpm --filter @mechdost/${{ matrix.pkg }} exec vitest run --shard=${{ matrix.shard }}/4
+
+  # Docker images. On a push to main (faster releases, 2026-12-18) this job is the release build: it builds both images
+  # exactly as the Deploy workflow would (same build arguments, Sentry source maps included), pushes them to GHCR
+  # tagged with the commit only (never `:main`: Deploy moves that tag after CI is green and the server only ever
+  # pulls a commit tag), and writes the layer cache. It runs next to the test jobs, so by the time they pass the images
+  # already exist and Deploy only re-tags them (about a minute instead of eight). A broken Dockerfile still fails CI.
+  # Pull requests and manual runs build only (no push, no secrets, no cache write: a pull request cannot change what
+  # production builds from) and read the same layer cache.
   images:
     name: Docker images (build only)
     needs: gate
@@ -152,6 +223,11 @@ jobs:
       (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     strategy:
       fail-fast: false
       matrix:
@@ -161,16 +237,40 @@ jobs:
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Build the ${{ matrix.image }} image
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: env.PUBLISH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build the api image
+        if: matrix.image == 'api'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: apps/${{ matrix.image }}/Dockerfile
-          push: false
+          file: apps/api/Dockerfile
+          push: ${{ env.PUBLISH == 'true' }}
           provenance: false
-          cache-from: type=gha,scope=${{ matrix.image }}
-          # The same public settings as the deploy (repository variables, never secrets), so CI builds what
-          # production builds. The API image declares none of these and ignores them.
+          # Same build arguments and secret as .github/workflows/deploy.yml (a different value would miss its cache).
+          build-args: |
+            SENTRY_RELEASE=${{ env.PUBLISH == 'true' && github.sha || '' }}
+            SENTRY_ORG=${{ env.PUBLISH == 'true' && vars.SENTRY_ORG || '' }}
+            SENTRY_PROJECT_API=${{ env.PUBLISH == 'true' && vars.SENTRY_PROJECT_API || '' }}
+            SENTRY_URL=${{ vars.SENTRY_URL || 'https://de.sentry.io' }}
+          secrets: ${{ env.PUBLISH == 'true' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
+          tags: ${{ env.PUBLISH == 'true' && format('ghcr.io/prathamsahu280/mechdost-api:{0}', github.sha) || '' }}
+          cache-from: type=gha,scope=api
+          cache-to: ${{ env.PUBLISH == 'true' && 'type=gha,scope=api,mode=max' || '' }}
+      - name: Build the web image
+        if: matrix.image == 'web'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: ${{ env.PUBLISH == 'true' }}
+          provenance: false
+          # Same build arguments and secret as .github/workflows/deploy.yml (public settings: repository variables,
+          # never secrets). Keep the two lists identical.
           build-args: |
             NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL }}
             NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
@@ -182,6 +282,11 @@ jobs:
             NEXT_PUBLIC_SATELLITE_TILES=${{ vars.NEXT_PUBLIC_SATELLITE_TILES }}
             NEXT_PUBLIC_SATELLITE_ATTRIBUTION=${{ vars.NEXT_PUBLIC_SATELLITE_ATTRIBUTION }}
             NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+            NEXT_PUBLIC_SENTRY_RELEASE=${{ env.PUBLISH == 'true' && github.sha || '' }}
+            NEXT_PUBLIC_SENTRY_ENVIRONMENT=production
+            SENTRY_ORG=${{ env.PUBLISH == 'true' && vars.SENTRY_ORG || '' }}
+            SENTRY_PROJECT_WEB=${{ env.PUBLISH == 'true' && vars.SENTRY_PROJECT_WEB || '' }}
+            SENTRY_URL=${{ vars.SENTRY_URL || 'https://de.sentry.io' }}
             NEXT_PUBLIC_RAZORPAY_KEY_ID=${{ vars.NEXT_PUBLIC_RAZORPAY_KEY_ID }}
             NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
             NEXT_PUBLIC_FIREBASE_API_KEY=${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
@@ -190,6 +295,10 @@ jobs:
             NEXT_PUBLIC_FIREBASE_APP_ID=${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
             NEXT_PUBLIC_FIREBASE_VAPID_KEY=${{ vars.NEXT_PUBLIC_FIREBASE_VAPID_KEY }}
             NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=${{ vars.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          secrets: ${{ env.PUBLISH == 'true' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
+          tags: ${{ env.PUBLISH == 'true' && format('ghcr.io/prathamsahu280/mechdost-web:{0}', github.sha) || '' }}
+          cache-from: type=gha,scope=web
+          cache-to: ${{ env.PUBLISH == 'true' && 'type=gha,scope=web,mode=max' || '' }}
 
   # The launch configuration (real sign-in, data from the API) builds differently from the demo build: pages that
   # render without an intl provider or read the locale from the wrong place pass the demo build and fail here
@@ -232,8 +341,63 @@ jobs:
           NEXT_PUBLIC_APP_URL: http://localhost:3101
         run: pnpm --filter @mechdost/web build
 
+  # Faster releases (2026-12-18): the suites run in three shards (Playwright splits by test, the files are fully
+  # parallel), each on its own runner with its own build; the state audit and the JS budget are the next job.
   e2e-demo:
-    name: Browser suites (demo mode)
+    name: Browser suites (demo mode) ${{ matrix.shard }}/3
+    needs: gate
+    if: >-
+      ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.run == 'true') &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
+      (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the web (demo data)
+        run: pnpm --filter @mechdost/web build
+
+      # The downloaded Chromium is cached on every profile (key: lockfile, so a Playwright bump refetches it); the
+      # system libraries are still installed each run.
+      - name: Playwright browsers cache
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Chromium for Playwright
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then
+            pnpm --filter @mechdost/web exec playwright install-deps chromium
+          else
+            pnpm --filter @mechdost/web exec playwright install --with-deps chromium
+          fi
+
+      # Shell + demo flows (incl. axe) and the Hindi coverage gate (hard rule 10).
+      - name: Playwright (shard ${{ matrix.shard }}/3)
+        run: pnpm --filter @mechdost/web exec playwright test e2e/shell.spec.ts e2e/demo-flows.spec.ts e2e/hindi-coverage.spec.ts e2e/ustaad-photo-swipe.spec.ts e2e/ustaad-shell.spec.ts --shard=${{ matrix.shard }}/3
+
+  e2e-audit:
+    name: UI state audit and JS budget
     needs: gate
     if: >-
       ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.run == 'true') &&
@@ -260,10 +424,10 @@ jobs:
       - name: Build the web (demo data)
         run: pnpm --filter @mechdost/web build
 
-      # Lean only: keep the downloaded Chromium between nightly runs; the system libraries are still installed.
-      - name: Playwright browsers cache (lean profile)
+      # The downloaded Chromium is cached on every profile (key: lockfile, so a Playwright bump refetches it); the
+      # system libraries are still installed each run.
+      - name: Playwright browsers cache
         id: pw-cache
-        if: vars.CI_PROFILE == 'lean'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -276,10 +440,6 @@ jobs:
           else
             pnpm --filter @mechdost/web exec playwright install --with-deps chromium
           fi
-
-      # Shell + demo flows (incl. axe) and the Hindi coverage gate (hard rule 10).
-      - name: Playwright
-        run: pnpm --filter @mechdost/web exec playwright test e2e/shell.spec.ts e2e/demo-flows.spec.ts e2e/hindi-coverage.spec.ts e2e/ustaad-photo-swipe.spec.ts e2e/ustaad-shell.spec.ts
 
       # UI state audit, per-push subset (the `core` items of docs/qa/ui-state-checklist.md, ~5 min); the full
       # workflow runs every item. Bugs already filed (e2e/state-audit/known-issues.ts) are annotations here.
