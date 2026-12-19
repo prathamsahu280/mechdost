@@ -7502,3 +7502,7 @@ Founder ("fix them all", audit of the live site as a guest): (1) `/quotes/new`, 
 - **Example cards:** the Workshops tab preview drops invented star ratings and review counts (keeps Example chip, name, area, two services, price range), never shows in home-visit mode, and is controlled by the admin switch `workshops.example_preview` (default on). Spec 06 updated.
 - **Ticks:** bullets are a dot (`•`), garage checklist "done" is a coloured chip plus a screen-reader word ("Done:"), the signed-in row says Yes, the approved line badge uses a dot, the location line is its own text. The guard test `no-selection-tick.test.ts` now lists these files as tick-free; only the Ustaad step and level marks keep `✓` (meaning step done).
 - **Workshop application limit:** the one-a-day per-account count is cleared when the applicant's latest application was rejected, so they can re-apply at once; a new or approved application keeps the limit.
+
+## 2026-12-19 - "My Vehicles" everywhere
+
+- **Founder 2026-12-19:** "make it My Vehicles everywhere". The header icon labels, the phone tab bar, account and garage headings and the workshop-portal menu now read "My Vehicles" (hi "मेरे वाहन"); was "Vehicles", "My vehicles", "My Garage". Checked live at 320/390/1280/1440 px: the desktop bar is icon-only with labels, fits on one line; on 320 px phones the tab label wraps to two lines inside the tab, one line from 360 px up.
