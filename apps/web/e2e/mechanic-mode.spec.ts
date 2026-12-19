@@ -24,7 +24,7 @@ const dock = (page: Page) => page.getByRole('navigation', { name: 'Quick navigat
 
 async function expectCustomerChrome(page: Page, isMobile: boolean) {
   if (isMobile) {
-    await expect(dock(page).getByRole('link', { name: 'Vehicles' })).toBeVisible();
+    await expect(dock(page).getByRole('link', { name: 'My Vehicles' })).toBeVisible();
     await expect(dock(page).getByRole('link', { name: 'Orders' })).toHaveCount(0);
   } else {
     await expect(main(page).getByRole('link', { name: 'Workshops' })).toBeVisible();
@@ -67,7 +67,7 @@ test.describe('mechanic mode: the demo mechanic', () => {
     await page.goto('/');
     if (isMobile) {
       await expect(dock(page).getByRole('link', { name: 'Orders' })).toBeVisible();
-      await expect(dock(page).getByRole('link', { name: 'Vehicles' })).toHaveCount(0);
+      await expect(dock(page).getByRole('link', { name: 'My Vehicles' })).toHaveCount(0);
       await expect(dock(page).getByRole('link', { name: 'SOS' })).toHaveCount(0);
       await expect(dock(page).getByRole('link', { name: 'Network' })).toBeVisible();
       // The level chip fits beside the avatar on a phone, with no sideways scroll (360 and 390 px).
@@ -79,7 +79,7 @@ test.describe('mechanic mode: the demo mechanic', () => {
         );
       }
     } else {
-      for (const hidden of ['Workshops', 'For business', 'Vehicles', 'Mechanics'])
+      for (const hidden of ['Workshops', 'For business', 'My Vehicles', 'Mechanics'])
         await expect(main(page).getByRole('link', { name: hidden, exact: true })).toHaveCount(0);
       for (const shown of ['Mechanic Network', 'Jobs', 'Orders'])
         await expect(main(page).getByRole('link', { name: shown, exact: true })).toBeVisible();

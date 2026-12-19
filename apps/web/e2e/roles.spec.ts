@@ -235,7 +235,7 @@ test.describe('account (spec 01)', () => {
   test('vehicles and addresses can be added, made default and removed', async ({ page }) => {
     await signIn(page, '9876543210');
     await page
-      .getByRole('link', { name: /My vehicles/ })
+      .getByRole('link', { name: /My Vehicles/ })
       .first()
       .click();
     await expect(page.getByText('Honda Activa 6G')).toBeVisible();
