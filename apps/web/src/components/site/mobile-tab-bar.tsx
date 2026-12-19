@@ -41,7 +41,7 @@ export function MobileTabBar({ label, items }: { label: string; items: readonly 
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 data-track={`tab_${item.key}`}
-                className={`flex min-h-[52px] flex-col items-center justify-center gap-[4px] rounded-2xl ${five ? 'px-0 max-[359px]:text-[11px]' : 'px-1'} text-center text-[11px] leading-tight font-bold transition-colors duration-200 ${
+                className={`flex min-h-[52px] flex-col items-center justify-center gap-[4px] rounded-2xl ${five ? 'px-0 max-[359px]:text-[11px] max-[359px]:tracking-[-0.03em]' : 'px-1'} text-center text-[11px] leading-tight font-bold transition-colors duration-200 ${
                   active
                     ? 'bg-accent-soft text-accent-soft-text'
                     : item.emphasis
@@ -52,6 +52,7 @@ export function MobileTabBar({ label, items }: { label: string; items: readonly 
                 <span aria-hidden="true" className="flex">
                   {item.icon}
                 </span>
+                {/* Under 360 px the five labels are 58 px wide: "Workshops" was cut by 2 px; tighter tracking fits it (2026-12-19). */}
                 <span>{item.label}</span>
               </Link>
             </li>
