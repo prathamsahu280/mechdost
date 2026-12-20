@@ -810,3 +810,4 @@ T-OPS-LOCALHOST · 2026-12-03 · ops alerts / email · The test alert email (`pn
 ## 2026-12-20 Auto-loading lists change what older e2e tests see
 
 - T-AUTOLOAD · 2026-12-20 · once a list loads the next page on its own, tests that count the first page or click "Load more" race the observer: they delete `IntersectionObserver` in an init script (the fallback path), and the auto path has its own tests. A source-slicing test (`load-more.test.ts`) broke when `loadMore()` gained a parameter: anchor on the name only.
+- L-SVC-T1 · 2026-12-20 · a new admin-managed list needs: a PGlite test of the migration seed (count, Hindi everywhere), a version conflict test, a permission test that includes a lower-scope staff role (city manager), a public-cache policy + write rule (`public-cache-rules.test.ts` fails otherwise), and the Hindi crawl of its public pages (add the route to `hindi-coverage.spec.ts` and `audit.spec.ts`).

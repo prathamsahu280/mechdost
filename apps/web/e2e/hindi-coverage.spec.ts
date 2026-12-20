@@ -151,6 +151,7 @@ const PUBLIC_PAGES = [
   '/shop?segment=two_wheeler', // the Kind of vehicle chips, the shop's only vehicle filter (2026-11-26)
   '/shop?q=बैटरी',
   '/workshops',
+  '/workshops/services/oil_change', // the per-service page (2026-12-20)
   '/offers',
   '/cart',
   '/checkout',

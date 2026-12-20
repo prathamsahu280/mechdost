@@ -21,8 +21,15 @@ import { authed, call, type ApiResult } from './orders-api';
 const loc = (locale: string) => (locale === 'hi' ? 'hi' : 'en');
 
 export type NearbyQuery =
-  | { pincode: string; vehicleType?: VehicleType; ev?: boolean }
-  | { lat: number; lng: number; vehicleType?: VehicleType; ev?: boolean; mode?: 'workshop' | 'home' };
+  | { pincode: string; vehicleType?: VehicleType; ev?: boolean; service?: string }
+  | {
+      lat: number;
+      lng: number;
+      vehicleType?: VehicleType;
+      ev?: boolean;
+      mode?: 'workshop' | 'home';
+      service?: string;
+    };
 
 /** Bookable workshops near a point or a PIN code, nearest first (public; 422 `PINCODE_UNKNOWN`). */
 export function fetchNearbyWorkshops(locale: string, q: NearbyQuery): Promise<ApiResult<NearbyWorkshops>> {
@@ -35,6 +42,7 @@ export function fetchNearbyWorkshops(locale: string, q: NearbyQuery): Promise<Ap
   }
   if (q.vehicleType) p.set('vehicleType', q.vehicleType);
   if (q.ev) p.set('ev', 'true');
+  if (q.service) p.set('service', q.service);
   return call(`/workshops?${p.toString()}`, NearbyWorkshopsDto);
 }
 

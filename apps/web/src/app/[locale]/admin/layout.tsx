@@ -19,6 +19,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <ClientMessages
           namespaces={[
             'portal',
+            // Admin → Services → Service types (the workshop service list, 2026-12-20).
+            'adminServiceTypes',
             // The admin shell (side tree, header, palette) and the brand logo in its top bar.
             'common',
             'adminShell',

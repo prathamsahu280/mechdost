@@ -2,6 +2,7 @@
 
 import { BadgeCheck, Home, LocateFixed, MapPin, Star, Truck, Zap } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import type { PublicWorkshop } from '@mechdost/shared/service-api';
 import type { ServiceMode } from '@mechdost/shared/state';
@@ -37,17 +38,36 @@ type Results =
  * `GET /v1/workshops` (bookable only, PostGIS, nearest first) filtered by vehicle type and EV in the API; list +
  * map; "Let MechDost choose" below the results books without picking a workshop (admin routes it).
  */
-export function WorkshopFinderApi({ emptyPreview }: { emptyPreview?: ReactNode } = {}) {
+export function WorkshopFinderApi({
+  emptyPreview,
+  serviceNames = {},
+}: {
+  emptyPreview?: ReactNode;
+  /** Service key → name in this language (the admin's list), so `?service=` can be narrowed and named. */
+  serviceNames?: Readonly<Record<string, string>>;
+} = {}) {
   const t = useTranslations('finder');
   const w = useTranslations('workshop');
   const r = useTranslations('request');
   const m = useTranslations('map');
   const h = useTranslations('homeService');
+  const sv = useTranslations('serviceGrid');
   const locale = useLocale();
   const mapRef = useRef<HTMLDivElement>(null);
   const [pin, setPin] = useState('');
   const [choices, setChoices] = useState<PinChoice[]>([]);
-  const [vehicle, setVehicle] = useState<VehicleFilter>('any');
+  const params = useSearchParams();
+  const router = useRouter();
+  // A service tile narrows the finder: `?service=<key>&vehicle=2W|4W` (a Home tile, the sheet or a shared link).
+  const serviceParam = params.get('service');
+  const service = serviceParam !== null && Object.hasOwn(serviceNames, serviceParam) ? serviceParam : null;
+  const vehicleParam = params.get('vehicle');
+  const [vehicle, setVehicle] = useState<VehicleFilter>(
+    vehicleParam !== null && isVehicleType(vehicleParam) ? vehicleParam : 'any',
+  );
+  useEffect(() => {
+    if (vehicleParam !== null && isVehicleType(vehicleParam)) setVehicle(vehicleParam);
+  }, [vehicleParam]);
   const [evOnly, setEvOnly] = useState(false);
   const [gps, setGps] = useState<{ lat: number; lng: number } | null>(null);
   const [origin, setOrigin] = useState<Origin>(null);
@@ -55,7 +75,8 @@ export function WorkshopFinderApi({ emptyPreview }: { emptyPreview?: ReactNode }
   const [locationError, setLocationError] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [results, setResults] = useState<Results>({ kind: 'idle' });
-  const [choosing, setChoosing] = useState(false);
+  // "Not sure what is wrong?" arrives with `?describe=1`: the describe form is open at once.
+  const [choosing, setChoosing] = useState(params.get('describe') === '1');
   const [mode, setMode] = useState<ServiceMode>('workshop');
   const [addressId, setAddressId] = useState('');
   const signedIn = signedInForBooking(useSession()?.role);
@@ -68,7 +89,11 @@ export function WorkshopFinderApi({ emptyPreview }: { emptyPreview?: ReactNode }
   // Device location wins over a typed PIN (it is more precise; the PIN it fills in does not search again).
   const searchPin = gps ? '' : pin;
   const query = useMemo((): NearbyQuery | null => {
-    const filters = { ...(vehicle === 'any' ? {} : { vehicleType: vehicle }), ev: evOnly };
+    const filters = {
+      ...(vehicle === 'any' ? {} : { vehicleType: vehicle }),
+      ev: evOnly,
+      ...(service ? { service } : {}),
+    };
     // Home visits: the pinned address decides, with each workshop's own travel radius (no PIN or GPS search).
     if (home)
       return homeAddress?.lat !== undefined && homeAddress.lat !== null && homeAddress.lng !== null
@@ -77,7 +102,7 @@ export function WorkshopFinderApi({ emptyPreview }: { emptyPreview?: ReactNode }
     if (gps) return { ...gps, ...filters };
     if (/^[1-9]\d{5}$/.test(searchPin)) return { pincode: searchPin, ...filters };
     return null;
-  }, [gps, searchPin, vehicle, evOnly, home, homeAddress]);
+  }, [gps, searchPin, vehicle, evOnly, home, homeAddress, service]);
 
   const search = useCallback(
     async (q: NearbyQuery) => {
@@ -173,6 +198,59 @@ export function WorkshopFinderApi({ emptyPreview }: { emptyPreview?: ReactNode }
     setResults({ kind: 'idle' });
     track('service_mode_selected', { mode: next });
   };
+
+  // "Let MechDost choose" sits on top once a service is picked (founder 2026-12-20), else below the results as before.
+  const chooseBlock = home ? (
+    <p className="mt-8 rounded-card border border-line-card bg-surface p-5 text-sm text-muted">
+      {h('homeLetMechdost')}
+    </p>
+  ) : (
+    <section
+      aria-labelledby="choose-title"
+      className="mt-8 rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6"
+    >
+      <h2 id="choose-title" className="font-heading text-lg font-extrabold text-ink">
+        {w('api_chooseTitle')}
+      </h2>
+      <p className="mt-1 text-sm text-muted">{w('api_chooseIntro')}</p>
+      {choosing ? (
+        <div className="mt-5 max-w-xl">
+          <BookingFormApi
+            key={pin}
+            workshop={null}
+            pincode={/^[1-9]\d{5}$/.test(pin) ? pin : ''}
+            origin={gps}
+            defaultConcern={
+              service && params.get('describe') !== '1' ? (serviceNames[service] ?? undefined) : undefined
+            }
+          />
+          <button
+            type="button"
+            data-panel-cancel="finder-choose"
+            data-track="finder_let_mechdost_choose_cancel"
+            onClick={() => {
+              setChoosing(false);
+            }}
+            className="press mt-3 inline-flex min-h-11 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
+          >
+            {w('api_chooseCancel')}
+          </button>
+        </div>
+      ) : noneFound ? null : (
+        <button
+          type="button"
+          data-track="finder_let_mechdost_choose"
+          data-disclosure-trigger="finder-choose"
+          onClick={() => {
+            setChoosing(true);
+          }}
+          className="press mt-4 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
+        >
+          {w('api_chooseOpen')}
+        </button>
+      )}
+    </section>
+  );
 
   return (
     <div>
@@ -284,6 +362,31 @@ export function WorkshopFinderApi({ emptyPreview }: { emptyPreview?: ReactNode }
         ) : null}
       </section>
 
+      {service && !home ? (
+        <p
+          data-service-filter={service}
+          className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card bg-accent-soft px-4 py-2 text-sm font-bold text-accent-soft-text"
+        >
+          <span>{sv('filterShowing', { name: serviceNames[service] ?? service })}</span>
+          <button
+            type="button"
+            onClick={() => {
+              track('service_filter_cleared', { serviceKey: service });
+              const next = new URLSearchParams(params.toString());
+              next.delete('service');
+              next.delete('describe');
+              const qs = next.toString();
+              router.replace(qs ? `?${qs}` : window.location.pathname, { scroll: false });
+            }}
+            className="press inline-flex min-h-11 items-center underline underline-offset-4"
+          >
+            {sv('filterClear')}
+          </button>
+        </p>
+      ) : null}
+
+      {service ? chooseBlock : null}
+
       <div className="mt-6" aria-live="polite">
         {results.kind === 'idle' ? (
           <p className="rounded-card border border-line-card bg-surface p-6 text-muted">
@@ -393,7 +496,8 @@ export function WorkshopFinderApi({ emptyPreview }: { emptyPreview?: ReactNode }
               <li key={ws.slug} id={`workshop-${ws.slug}`} className="scroll-mt-32">
                 <WorkshopCardApi
                   workshop={ws}
-                  href={`${base}/workshops/${ws.slug}${pinQuery}`}
+                  serviceKey={home ? null : service}
+                  href={`${base}/workshops/${ws.slug}${pinQuery}${service && !home ? `${pinQuery ? '&' : '?'}service=${service}` : ''}`}
                   active={selected === ws.slug}
                   showFee={home}
                   onShowOnMap={() => {
@@ -411,66 +515,22 @@ export function WorkshopFinderApi({ emptyPreview }: { emptyPreview?: ReactNode }
         </div>
       ) : null}
 
-      {home ? (
-        <p className="mt-8 rounded-card border border-line-card bg-surface p-5 text-sm text-muted">
-          {h('homeLetMechdost')}
-        </p>
-      ) : (
-        <section
-          aria-labelledby="choose-title"
-          className="mt-8 rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6"
-        >
-          <h2 id="choose-title" className="font-heading text-lg font-extrabold text-ink">
-            {w('api_chooseTitle')}
-          </h2>
-          <p className="mt-1 text-sm text-muted">{w('api_chooseIntro')}</p>
-          {choosing ? (
-            <div className="mt-5 max-w-xl">
-              <BookingFormApi
-                key={pin}
-                workshop={null}
-                pincode={/^[1-9]\d{5}$/.test(pin) ? pin : ''}
-                origin={gps}
-              />
-              <button
-                type="button"
-                data-panel-cancel="finder-choose"
-                data-track="finder_let_mechdost_choose_cancel"
-                onClick={() => {
-                  setChoosing(false);
-                }}
-                className="press mt-3 inline-flex min-h-11 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
-              >
-                {w('api_chooseCancel')}
-              </button>
-            </div>
-          ) : noneFound ? null : (
-            <button
-              type="button"
-              data-track="finder_let_mechdost_choose"
-              data-disclosure-trigger="finder-choose"
-              onClick={() => {
-                setChoosing(true);
-              }}
-              className="press mt-4 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
-            >
-              {w('api_chooseOpen')}
-            </button>
-          )}
-        </section>
-      )}
+      {service ? null : chooseBlock}
     </div>
   );
 }
 
 function WorkshopCardApi({
   workshop: ws,
+  serviceKey,
   href,
   active,
   showFee,
   onShowOnMap,
 }: {
   workshop: PublicWorkshop;
+  /** The service the finder is narrowed to: the card shows this workshop's own estimate range for it. */
+  serviceKey: string | null;
   href: string;
   active: boolean;
   /** Home mode: the visit fee is the price that matters, shown on the card before booking. */
@@ -480,7 +540,9 @@ function WorkshopCardApi({
   const t = useTranslations('finder');
   const w = useTranslations('workshop');
   const h = useTranslations('homeService');
+  const sv = useTranslations('serviceGrid');
   const from = fromPaise(ws.services);
+  const line = serviceKey ? ws.services.find((x) => x.key === serviceKey) : undefined;
   return (
     <article
       className={`group flex h-full flex-col rounded-card border bg-surface p-5 shadow-card transition-[box-shadow,border-color] duration-[var(--duration-base)] hover:shadow-card-hover ${
@@ -550,7 +612,15 @@ function WorkshopCardApi({
           .join(' · ')}
       </p>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
-        {from !== null ? (
+        {serviceKey ? (
+          <p className="text-sm font-bold text-ink">
+            {line
+              ? sv('estimateLabel', {
+                  range: sv('range', { low: formatPrice(line.lowPaise), high: formatPrice(line.highPaise) }),
+                })
+              : sv('estimateNone')}
+          </p>
+        ) : from !== null ? (
           <p className="text-sm font-bold text-ink">{t('from', { price: formatPrice(from) })}</p>
         ) : null}
         {showFee && ws.home ? (

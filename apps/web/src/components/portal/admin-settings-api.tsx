@@ -168,6 +168,7 @@ const SETTING_HELP = {
   'garage.bay_light_cord': 'help_garage_bay_light_cord',
   'workshops.verified_since_chip': 'help_workshops_verified_since_chip',
   'workshops.example_preview': 'help_workshops_example_preview',
+  'ui.button_shine': 'help_ui_button_shine',
   'checkout.receipt_print_animation': 'help_checkout_receipt_print_animation',
   'orders.coins_earned_animation': 'help_orders_coins_earned_animation',
   'motion.wrong_code_shake': 'help_motion_wrong_code_shake',

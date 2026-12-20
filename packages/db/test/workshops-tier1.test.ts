@@ -72,7 +72,7 @@ async function request(workshop = 'main', userId = f.customer) {
     vehicleType: '2W',
     vehicleId: null,
     vehicle: 'Honda Activa 6G',
-    serviceKeys: ['routine2w'],
+    serviceKeys: ['general_service'],
     concern: null,
     pincode: '492001',
     lat: null,
@@ -519,7 +519,7 @@ describe('"My workshop" self-edit', () => {
         slotCapacity: 3,
         menu: [
           {
-            key: 'routine2w',
+            key: 'general_service',
             title: 'General service (2W)',
             titleHi: 'जनरल सर्विस (2W)',
             lowPaise: 90_000,
@@ -534,8 +534,11 @@ describe('"My workshop" self-edit', () => {
     expect(out.version).toBeGreaterThan(profile!.workshop.version);
     const w = await getAdminWorkshop(t(), { all: true }, W.other!.id);
     expect(w).toMatchObject({ name: 'Sharma Motors', nameHi: 'शर्मा मोटर्स', busy: true });
-    expect(w.menu.find((m) => m.key === 'routine2w')).toMatchObject({ lowPaise: 90_000, highPaise: 160_000 });
-    expect(w.menu.find((m) => m.key === 'diagnosis')?.active).toBe(false);
+    expect(w.menu.find((m) => m.key === 'general_service')).toMatchObject({
+      lowPaise: 90_000,
+      highPaise: 160_000,
+    });
+    expect(w.menu.find((m) => m.key === 'inspection_diagnosis')?.active).toBe(false);
     const [after] = await getWorkshopProfiles(t(), [W.other!.id]);
     expect(after?.slotCapacity).toBe(3);
     const audit = await db.select().from(s.auditLog).where(eq(s.auditLog.action, 'workshop.profile_saved'));

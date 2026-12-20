@@ -731,3 +731,7 @@ Server events, codes only (no number, no text): `notification_preference_changed
 ## Product ranking boosts (2026-12-18)
 
 Server event (same transaction as the change; ids, codes and flags only, never the sponsor's name): `admin_product_boost_saved {boostId, productId, action created|updated|ended, kind boost|pin, sponsored}`. Click ids via `data-track`: `admin_boost_new`, `admin_boost_save`, `admin_boost_cancel`, `admin_boost_edit`, `admin_boost_end`. The Sponsored label is a server-rendered card badge with no client event yet.
+
+## Workshop services grid (2026-12-20)
+
+Client events (typed in `CLIENT_EVENT_SCHEMAS`, codes and enums only): `service_tile_clicked { serviceKey, surface: workshops|workshops_all|service_page, position, popular }`, `service_sheet_opened { serviceKey, vehicleType: 2W|4W }`, `service_find_workshops { serviceKey, vehicleType, via: sheet|page }`, `service_full_details_opened { serviceKey }`, `service_group_selected { group }`, `service_vehicle_selected { vehicleType }`, `service_filter_cleared { serviceKey }`. `data-track` ids: `home_service_<key>` (Home tile), `home_services_view_all`, `services_not_sure`. Edits in the admin editor log `click` ids `admin_service_type_saved` / `admin_service_type_added`.

@@ -117,6 +117,7 @@ export const SETTING_LABEL = {
   'garage.bay_light_cord': 'api_set_garage_bay_light_cord',
   'workshops.verified_since_chip': 'api_set_workshops_verified_since_chip',
   'workshops.example_preview': 'api_set_workshops_example_preview',
+  'ui.button_shine': 'api_set_ui_button_shine',
   'checkout.receipt_print_animation': 'api_set_checkout_receipt_print_animation',
   'orders.coins_earned_animation': 'api_set_orders_coins_earned_animation',
   'motion.wrong_code_shake': 'api_set_motion_wrong_code_shake',

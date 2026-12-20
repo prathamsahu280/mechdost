@@ -637,3 +637,77 @@ export const workshopChangeRequests = pgTable(
     index().on(t.status, t.createdAt),
   ],
 );
+
+/**
+ * The canonical list of workshop services (founder 2026-12-20, option E): what the tiles on the Workshops tab and the
+ * Home page show, and what a workshop's menu line (`workshop_services.key`) points at. Admin-managed (`content:write`),
+ * English and Hindi on every text. Estimate ranges are typical figures per vehicle class, never a price; both bounds
+ * or neither. Rows are switched off (`active = false`), never deleted: menus and requests keep the key.
+ */
+export const serviceTypes = pgTable(
+  'service_types',
+  {
+    id: id(),
+    key: text().notNull().unique(),
+    /** care | fix | tyrebat | comfort: the chips under "All services". */
+    grp: text().notNull(),
+    vehicleTypes: text().array().notNull(),
+    /** Lucide icon name from a fixed set (`SERVICE_TYPE_ICONS`) and a calm tone from the design system. */
+    icon: text().notNull(),
+    tone: text().notNull(),
+    name: text().notNull(),
+    nameHi: text().notNull(),
+    description: text().notNull(),
+    descriptionHi: text().notNull(),
+    includedEn: text().array().notNull(),
+    includedHi: text().array().notNull(),
+    est2wMinPaise: bigint({ mode: 'number' }),
+    est2wMaxPaise: bigint({ mode: 'number' }),
+    est4wMinPaise: bigint({ mode: 'number' }),
+    est4wMaxPaise: bigint({ mode: 'number' }),
+    minutesLow: integer().notNull(),
+    minutesHigh: integer().notNull(),
+    /** 1..6 = a popular tile (Home row and the first block); null = only under "All services". */
+    popularOrder: smallint(),
+    sortOrder: smallint().notNull().default(0),
+    active: boolean().notNull().default(true),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    version: version(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check(
+      'service_types_key_format',
+      sql`${t.key} ~ '^[a-z0-9]+(_[a-z0-9]+)*$' and char_length(${t.key}) <= 40`,
+    ),
+    check('service_types_group_valid', sql`${t.grp} in ('care','fix','tyrebat','comfort')`),
+    check(
+      'service_types_vehicle_types_valid',
+      sql`cardinality(${t.vehicleTypes}) > 0 and ${t.vehicleTypes} <@ array['2W','4W']::text[]`,
+    ),
+    check(
+      'service_types_hindi_present',
+      sql`char_length(${t.nameHi}) > 0 and char_length(${t.descriptionHi}) > 0 and cardinality(${t.includedHi}) > 0 and cardinality(${t.includedEn}) > 0`,
+    ),
+    check(
+      'service_types_est_2w',
+      sql`(${t.est2wMinPaise} is null and ${t.est2wMaxPaise} is null) or (${t.est2wMinPaise} >= 0 and ${t.est2wMaxPaise} >= ${t.est2wMinPaise})`,
+    ),
+    check(
+      'service_types_est_4w',
+      sql`(${t.est4wMinPaise} is null and ${t.est4wMaxPaise} is null) or (${t.est4wMinPaise} >= 0 and ${t.est4wMaxPaise} >= ${t.est4wMinPaise})`,
+    ),
+    check(
+      'service_types_minutes',
+      sql`${t.minutesLow} between 5 and 10080 and ${t.minutesHigh} between ${t.minutesLow} and 10080`,
+    ),
+    check('service_types_popular_range', sql`${t.popularOrder} is null or ${t.popularOrder} between 1 and 6`),
+    // One service per popular slot (only active ones compete; an inactive row frees its slot in the editor).
+    uniqueIndex('service_types_popular_uq')
+      .on(t.popularOrder)
+      .where(sql`${t.popularOrder} is not null and ${t.active}`),
+    index('service_types_list_idx').on(t.active, t.sortOrder),
+    index().on(t.createdBy),
+  ],
+);

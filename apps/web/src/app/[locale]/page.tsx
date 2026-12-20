@@ -7,6 +7,7 @@ import { OrderRoute } from '@/components/home/order-route';
 import { ProductRange } from '@/components/home/product-range';
 import { PartnerTeaser } from '@/components/home/partner-teaser';
 import { ServiceSection } from '@/components/home/service-section';
+import { PopularServicesRow } from '@/components/workshops/services/popular-services-row';
 import { TopWorkshops } from '@/components/home/top-workshops';
 import { VehicleTiles } from '@/components/home/vehicle-tiles';
 import { TrustStrip } from '@/components/home/trust-strip';
@@ -89,7 +90,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
     ),
     products: <ProductRange cards={range} />,
     route: <OrderRoute />,
-    service: <ServiceSection region={region} />,
+    // The six popular workshop services (founder 2026-12-20) sit above the "Know the work" band, in the same section switch.
+    service: (
+      <>
+        <PopularServicesRow locale={locale} />
+        <ServiceSection region={region} />
+      </>
+    ),
     workshops: <TopWorkshops region={region} />,
     faq: <Faq />,
     partners: <PartnerTeaser />,

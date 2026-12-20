@@ -82,7 +82,7 @@ const WORKSHOP = {
   published: true,
   menu: [
     {
-      key: 'routine2w',
+      key: 'general_service',
       title: 'General service (2W)',
       titleHi: 'जनरल सर्विस (2W)',
       lowPaise: 80_000,
@@ -188,7 +188,7 @@ describe('service requests API', () => {
     workshopSlug: WORKSHOP.slug,
     vehicleType: '2W',
     vehicle: 'Honda Activa 6G',
-    serviceKeys: ['routine2w'],
+    serviceKeys: ['general_service'],
     pincode: '492001',
     preferredDate: TODAY,
     preferredSlot: 'morning',
@@ -261,7 +261,13 @@ describe('service requests API', () => {
       `/workshop/requests/${code}/estimates`,
       {
         lines: [
-          { description: 'Labour', serviceKey: 'routine2w', qty: 1, unitPaise: 80_000, gstRateBp: 1800 },
+          {
+            description: 'Labour',
+            serviceKey: 'general_service',
+            qty: 1,
+            unitPaise: 80_000,
+            gstRateBp: 1800,
+          },
           { description: 'Air filter', qty: 1, unitPaise: 35_000, gstRateBp: 2800 },
         ],
       },

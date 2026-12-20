@@ -18,7 +18,7 @@ export interface Fixture {
 
 export const MENU: CreateWorkshopInput['menu'] = [
   {
-    key: 'diagnosis',
+    key: 'inspection_diagnosis',
     title: 'Inspection & diagnosis',
     titleHi: 'जाँच और निदान',
     included: null,
@@ -31,7 +31,7 @@ export const MENU: CreateWorkshopInput['menu'] = [
     active: true,
   },
   {
-    key: 'routine2w',
+    key: 'general_service',
     title: 'General service (2W)',
     titleHi: 'जनरल सर्विस (2W)',
     included: null,

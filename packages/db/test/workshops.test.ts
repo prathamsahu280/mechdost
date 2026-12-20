@@ -72,7 +72,7 @@ describe('nearby workshops', () => {
     const [first, second, third] = r.workshops;
     expect(first!.distanceKm).toBeLessThan(second!.distanceKm);
     expect(second!.distanceKm).toBeLessThan(third!.distanceKm);
-    expect(first!.services.map((m) => m.key)).toEqual(['diagnosis', 'routine2w']);
+    expect(first!.services.map((m) => m.key)).toEqual(['inspection_diagnosis', 'general_service']);
     const tight = await nearby({ radiusKm: 5 });
     expect(tight.workshops.map((w) => w.slug)).toEqual([W.near!.slug, W.mid!.slug]);
   });
@@ -137,10 +137,10 @@ describe('admin workshops', () => {
     expect(after).toMatchObject({ locationVerified: false, published: false, gstRegistered: true });
     expect(after.version).toBe(saved.version);
     expect(after.menu.map((m) => [m.key, m.active])).toEqual([
-      ['diagnosis', true],
-      ['routine2w', false],
+      ['inspection_diagnosis', true],
+      ['general_service', false],
     ]);
-    expect(after.missingHindi).toEqual(['menu.diagnosis.title']);
+    expect(after.missingHindi).toEqual(['menu.inspection_diagnosis.title']);
     await expect(
       updateWorkshop(t(), {
         scope: { all: true },

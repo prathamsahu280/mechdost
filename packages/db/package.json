@@ -41,6 +41,7 @@
     "seed:ustaad-starter": "tsx src/seed-ustaad-starter.ts",
     "seed:garage-parts": "tsx src/seed-garage-parts.ts",
     "seed:assistant-faqs": "tsx src/seed-assistant-faqs.ts",
+    "seed:service-types": "tsx src/seed-service-types.ts",
     "seed:vehicles": "tsx src/seed-vehicles.ts",
     "catalogue:vehicles:build": "tsx scripts/build-vehicle-catalogue.ts",
     "grant-role": "tsx src/grant-role.ts",

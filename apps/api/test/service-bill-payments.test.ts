@@ -107,7 +107,7 @@ const WORKSHOP = (slug: string, lat: number) => ({
   published: true,
   menu: [
     {
-      key: 'routine2w',
+      key: 'general_service',
       title: 'General service (2W)',
       titleHi: 'जनरल सर्विस (2W)',
       lowPaise: 80_000,
@@ -138,7 +138,7 @@ async function billed(): Promise<{ code: string; version: number; totalPaise: nu
       workshopSlug: 'bp-main',
       vehicleType: '2W',
       vehicle: 'Honda Activa 6G',
-      serviceKeys: ['routine2w'],
+      serviceKeys: ['general_service'],
       pincode: '492001',
       preferredDate: TODAY,
       preferredSlot: 'morning',
@@ -168,7 +168,9 @@ async function billed(): Promise<{ code: string; version: number; totalPaise: nu
   expect(tooFar.status).toBe(400);
   await step(owner, `/workshop/requests/${code}/vehicle-received`, { odometerKm: 12_345 });
   await step(owner, `/workshop/requests/${code}/estimates`, {
-    lines: [{ description: 'Labour', serviceKey: 'routine2w', qty: 1, unitPaise: 80_000, gstRateBp: 1800 }],
+    lines: [
+      { description: 'Labour', serviceKey: 'general_service', qty: 1, unitPaise: 80_000, gstRateBp: 1800 },
+    ],
   });
   const detail = await call(customer, 'GET', `/service-requests/${code}`);
   const items = (detail.body.estimate as { items: { id: string }[] }).items;
@@ -321,7 +323,7 @@ describe('Pay online on the service bill', () => {
         workshopSlug: 'bp-main',
         vehicleType: '2W',
         vehicle: 'Honda Activa 6G',
-        serviceKeys: ['routine2w'],
+        serviceKeys: ['general_service'],
         pincode: '492001',
         preferredDate: TODAY,
         preferredSlot: 'morning',

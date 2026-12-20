@@ -274,6 +274,11 @@ export const OPERATIONAL_SETTINGS = {
    */
   'workshops.example_preview': { kind: 'boolean', default: true, globalOnly: true },
   /*
+   * The calm shine on the primary button of the service tiles' sheet and pages (founder 2026-12-20): one soft sweep every 6 s,
+   * off under reduced motion. Off: the button is plain. Carried by the public `GET /v1/service-types` answer.
+   */
+  'ui.button_shine': { kind: 'boolean', default: true, globalOnly: true },
+  /*
    * The order-placed receipt that prints, then tears itself (founder 2026-12-04, receipt A). Off: the success screen
    * is the plain "Thank you! Your order is placed." banner as before. Also the founder's live off-switch.
    */

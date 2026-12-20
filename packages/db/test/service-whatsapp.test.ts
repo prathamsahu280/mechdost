@@ -47,7 +47,7 @@ async function request(over: Partial<CreateServiceRequestInput> = {}) {
       vehicleType: '2W',
       vehicleId: null,
       vehicle: 'Honda Activa 6G',
-      serviceKeys: ['routine2w'],
+      serviceKeys: ['general_service'],
       concern: null,
       pincode: '492001',
       lat: null,
@@ -91,7 +91,9 @@ async function fullJob() {
   v = (await receiveVehicle(t(), { ...step(r.code, v), odometerKm: 12_000 })).version;
   const sent = await sendEstimate(t(), {
     ...step(r.code, v),
-    lines: [{ description: 'Labour', serviceKey: 'routine2w', qty: 1, unitPaise: 80_000, gstRateBp: 1800 }],
+    lines: [
+      { description: 'Labour', serviceKey: 'general_service', qty: 1, unitPaise: 80_000, gstRateBp: 1800 },
+    ],
   });
   const [line] = (await getMyServiceRequest(t(), f.customer, r.code, 'en')).estimate?.items ?? [];
   v = (

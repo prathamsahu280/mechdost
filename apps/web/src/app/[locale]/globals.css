@@ -1940,3 +1940,93 @@ html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .tab\:p-5 {
 html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .mt-4 {
   margin-top: 0.5rem;
 }
+
+/* ---------- Service tiles: sheet and the calm shine (founder 2026-12-20, option E) ----------
+ * The shine is one soft sweep (about 1 s of every 6 s) over the primary button: transform only, nothing moves in the layout,
+ * gone under prefers-reduced-motion and when the admin switch `ui.button_shine` is off (data-shine="off" on the section).
+ * One shine per screen, on the main booking action only. */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(120deg, transparent, rgb(255 255 255 / 0.2), transparent);
+  transform: translateX(-130%);
+  animation: md-shine 6s ease-in-out 1.2s infinite;
+  will-change: transform;
+}
+@keyframes md-shine {
+  0% {
+    transform: translateX(-130%);
+  }
+  16%,
+  100% {
+    transform: translateX(300%);
+  }
+}
+[data-shine='off'] .btn-shine::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-shine::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* The services block holds both vehicle classes in its markup; the section's data-vehicle shows one (no client re-render). */
+#services[data-vehicle='2W'] [data-only='4W'],
+#services[data-vehicle='4W'] [data-only='2W'] {
+  display: none;
+}
+
+/* The sheet: a bottom sheet on phones, a side panel from 1024 px (a native dialog: focus trap, Escape, backdrop). */
+.service-sheet {
+  margin: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 88dvh;
+  overscroll-behavior: contain;
+}
+.service-sheet::backdrop {
+  background: rgb(6 16 30 / 0.55);
+}
+.service-sheet[open] {
+  animation: md-sheet-up 0.28s var(--ease-out, ease-out);
+}
+@keyframes md-sheet-up {
+  from {
+    transform: translateY(32px);
+    opacity: 0.4;
+  }
+}
+@media (min-width: 1024px) {
+  .service-sheet {
+    margin: 0 0 0 auto;
+    width: 460px;
+    max-height: none;
+    height: 100dvh;
+  }
+  .service-sheet[open] {
+    animation-name: md-sheet-in;
+  }
+}
+@keyframes md-sheet-in {
+  from {
+    transform: translateX(32px);
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .service-sheet[open] {
+    animation: none;
+  }
+}

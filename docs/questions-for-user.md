@@ -1541,3 +1541,7 @@ Checked against SKF India's public combined price list of May 2023 (part numbers
 Paid placements now show a "Sponsored" tag on the product card (English "Sponsored", Hindi "प्रायोजित"). The E-Commerce Rules 2020 ask a marketplace to disclose the main parameters of how products are ranked and any paid promotion. Proposed sentence for the Terms or a "How we rank" help page: "Products are shown by how well they match what you searched for, whether they can be delivered to you now and whether they fit your vehicle. Some products are paid placements; they carry the label Sponsored and never rank above a product that fits your vehicle when they do not." Default used meanwhile: the tag only; published policy text unchanged. Please approve or change the wording (and the Hindi).
 
 - **Audit question 6 (refund four-eyes for your own refunds): ANSWERED 2026-12-20** - owner override built on branch feat/refund-owner-override (setting `refunds.owner_override`, default on; super admin only; logged as self-approved).
+
+## Q-SERVICES-1 (2026-12-20): estimate ranges on the service tiles - CLOSED
+
+Founder 2026-12-20: "we will show cost after inspection for now". Migration 0171 and the seed list carry **no estimate ranges**; every sheet, service page and filtered card shows "Cost after inspection" (Hindi "जाँच के बाद खर्च"). The admin adds a range per service later in Admin > Services > Service types. Still open: whether accident repair and EV check show from day one (they are on; switch off in the same screen).

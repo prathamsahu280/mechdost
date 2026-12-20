@@ -136,7 +136,13 @@ const WorkshopFields = {
 export const CreateWorkshopSchema = z
   .object({
     ...WorkshopFields,
-    slug: z.string().min(3).max(80).regex(WORKSHOP_SLUG_RE),
+    // `services` is the per-service page's path (`/workshops/services/<key>`): no workshop may take it.
+    slug: z
+      .string()
+      .min(3)
+      .max(80)
+      .regex(WORKSHOP_SLUG_RE)
+      .refine((s) => s !== 'services', { error: 'reserved slug' }),
     menu: z.array(MenuItemSchema).max(MAX_MENU_ITEMS).default([]),
   })
   .strict();

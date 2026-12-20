@@ -101,7 +101,7 @@ afterAll(async () => {
 describe('typicalPrices', () => {
   it('returns a p25 to p75 range only for a service with enough evidence, outliers and noise left out', async () => {
     const out = await typicalPrices(t(), { cityId: f.raipur, minSamples: 10 });
-    const oil = out.get('oil');
+    const oil = out.get('oil_change');
     expect(oil).toBeDefined();
     expect(oil?.sample).toBe(10); // the typo, the declined, the old and the Bhilai lines are not in it
     expect(oil?.lowPaise).toBe(76_000);
@@ -112,12 +112,12 @@ describe('typicalPrices', () => {
     const out = await typicalPrices(t(), { cityId: f.raipur, minSamples: 10 });
     expect(out.has('brake')).toBe(false); // 12 lines, 2 workshops
     expect(out.has('clutch')).toBe(false); // 9 lines
-    expect(out.has('wash')).toBe(false); // the 10th line came from a suspended workshop
+    expect(out.has('wash_detailing')).toBe(false); // the 10th line came from a suspended workshop
   });
 
   it('the admin minimum can only raise the floor of 10', async () => {
     expect((await typicalPrices(t(), { cityId: f.raipur, minSamples: 1 })).has('clutch')).toBe(false);
-    expect((await typicalPrices(t(), { cityId: f.raipur, minSamples: 11 })).has('oil')).toBe(false);
+    expect((await typicalPrices(t(), { cityId: f.raipur, minSamples: 11 })).has('oil_change')).toBe(false);
   });
 
   it('is city scoped', async () => {

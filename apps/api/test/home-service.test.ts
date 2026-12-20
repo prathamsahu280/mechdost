@@ -90,7 +90,7 @@ const WORKSHOP = {
   published: true,
   menu: [
     {
-      key: 'routine2w',
+      key: 'general_service',
       title: 'General service (2W)',
       titleHi: 'जनरल सर्विस (2W)',
       lowPaise: 80_000,
@@ -190,7 +190,7 @@ describe('workshop home settings (portal)', () => {
       homeService: true,
       homeRadiusKm: 5,
       homeVisitFeePaise: 9900,
-      homeServiceKeys: ['routine2w'],
+      homeServiceKeys: ['general_service'],
       version,
     };
     expect((await call(stranger, 'PUT', `/workshop/home-settings/${workshopId}`, body)).status).toBe(404);
@@ -227,7 +227,7 @@ describe('home booking and the arrival code', () => {
     workshopSlug: WORKSHOP.slug,
     vehicleType: '2W',
     vehicle: 'Honda Activa 6G',
-    serviceKeys: ['routine2w'],
+    serviceKeys: ['general_service'],
     pincode: '492001',
     preferredDate: TODAY,
     preferredSlot: 'morning',

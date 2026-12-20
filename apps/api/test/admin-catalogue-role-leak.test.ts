@@ -38,7 +38,7 @@ const WORKSHOP = {
   published: true,
   menu: [
     {
-      key: 'routine2w',
+      key: 'general_service',
       title: 'General service (2W)',
       titleHi: 'जनरल सर्विस (2W)',
       lowPaise: 80_000,

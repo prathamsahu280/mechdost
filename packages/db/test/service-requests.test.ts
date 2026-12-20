@@ -61,7 +61,7 @@ let keyN = 0;
 
 const LINES: SendEstimateInput['lines'] = [
   { description: 'Engine oil 1 L', serviceKey: null, qty: 1, unitPaise: 45_000, gstRateBp: 1800 },
-  { description: 'Labour', serviceKey: 'routine2w', qty: 1, unitPaise: 80_000, gstRateBp: 1800 },
+  { description: 'Labour', serviceKey: 'general_service', qty: 1, unitPaise: 80_000, gstRateBp: 1800 },
   { description: 'Brake pads', serviceKey: null, qty: 2, unitPaise: 32_050, gstRateBp: 2800 },
 ];
 
@@ -75,7 +75,7 @@ async function request(over: Partial<CreateServiceRequestInput> = {}, userId = f
       vehicleType: '2W',
       vehicleId: null,
       vehicle: 'Honda Activa 6G',
-      serviceKeys: ['routine2w'],
+      serviceKeys: ['general_service'],
       concern: null,
       pincode: '492001',
       lat: null,

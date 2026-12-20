@@ -4,12 +4,18 @@ import { LocalLink } from './local-link';
 
 const VARIANTS = {
   primary: 'bg-accent-button text-white hover:bg-accent-button-hover',
+  /** The primary button with the calm shine (founder 2026-12-20); one per screen, on the main booking action only. */
+  shine: 'bg-accent-button text-white hover:bg-accent-button-hover btn-shine',
   outlineOnDark: 'border border-white/40 text-white hover:bg-white/10',
   whatsapp: 'bg-whatsapp text-white hover:brightness-95',
   quiet: 'text-ink underline-offset-4 hover:underline px-0',
 } as const;
 
 type Variant = keyof typeof VARIANTS;
+
+/** The same shine for a plain `<button>` (see `.btn-shine` in globals.css). */
+export const PRIMARY_SHINE =
+  'press inline-flex min-h-11 items-center justify-center gap-2 rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover btn-shine focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 const base =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-button px-5 text-sm font-bold transition-colors duration-200';

@@ -87,6 +87,7 @@ import { adminQuoteRoutes, quotePhotoRoutes, quoteRoutes } from './routes/quotes
 import { workshopPortalRoutes } from './routes/workshop-portal';
 import { roadsideRoutes } from './routes/roadside';
 import { adminRoadsideRoutes } from './routes/admin-roadside';
+import { adminServiceTypeRoutes } from './routes/admin-service-types';
 import { mechanicRoadsideRoutes } from './routes/mechanic-roadside';
 import { workshopRoadsideRoutes } from './routes/workshop-roadside';
 import {
@@ -261,6 +262,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', workshopRoadsideRoutes(deps, sessions));
   v1.route('/', mechanicRoadsideRoutes(deps, sessions));
   v1.route('/', adminRoadsideRoutes(deps, sessions));
+  v1.route('/', adminServiceTypeRoutes(deps, sessions));
   // Delivery agents (spec 24).
   v1.route('/', deliveryPublicRoutes(deps));
   v1.route('/', deliveryAgentRoutes(deps, sessions));

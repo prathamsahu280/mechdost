@@ -1,3 +1,4 @@
+import { LEGACY_SERVICE_KEYS } from '@mechdost/shared/service-types-core';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { cities, estimateItems, estimates, garageParts, serviceRequests, users, workshops } from '../schema';
 import { vehiclePhotoSignals } from '../schema/garage';
@@ -56,9 +57,13 @@ export async function typicalPrices(
   );
   const byKey = new Map<string, FairPriceRow[]>();
   for (const r of rows) {
-    const list = byKey.get(r.service_key) ?? [];
+    // Old free-text keys count with their canonical key, so the benchmark does not split (service types, 2026-12-20).
+    const key = Object.hasOwn(LEGACY_SERVICE_KEYS, r.service_key)
+      ? (LEGACY_SERVICE_KEYS[r.service_key] ?? r.service_key)
+      : r.service_key;
+    const list = byKey.get(key) ?? [];
     list.push({ unitPaise: num(r.unit_paise), workshopId: r.workshop_id });
-    byKey.set(r.service_key, list);
+    byKey.set(key, list);
   }
   const out = new Map<string, TypicalPrice>();
   for (const [serviceKey, lines] of byKey) {
