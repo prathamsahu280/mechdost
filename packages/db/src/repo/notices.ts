@@ -134,6 +134,14 @@ async function preferenceOn(
   return row?.enabled ?? category !== 'promotional';
 }
 
+/**
+ * Whether promotional messages may reach the person at all: the marketing consent stands AND the promotional switch is on (the
+ * Account → Notifications "promotions" choice writes both). Used by the promotional email gate (`queueEmail`) and the cart reminders.
+ */
+export async function promotionsAllowed(tx: Tx, userId: string): Promise<boolean> {
+  return (await hasMarketingConsent(tx, userId)) && (await preferenceOn(tx, userId, 'inapp', 'promotional'));
+}
+
 async function hasLiveDevice(tx: Tx, userId: string): Promise<boolean> {
   const [row] = await tx
     .select({ id: pushDevices.id })

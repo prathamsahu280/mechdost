@@ -2,6 +2,7 @@
 
 - Growth 6 and 8 built (founder 2026-12-21): cart reminders (bell/push 3 h, email else WhatsApp 24 h, max 2 per cart, quiet hours, stop on order/empty/opt-out), price-drop and back-in-stock alerts (product-page link, `/alerts/new`, Account → Alerts, consent purpose `price_alerts`), one shared fatigue budget (3 per week, `repo/engagement.ts`). Worker timer `engagement` (10 min). Spec 10, 12, decisions 2026-12-21, whatsapp-templates runbook, Q-ENGAGE-1.
 - **Migration 0173_cart_reminder_price_alerts: lead applies by hand before the deploy** (two new tables, index on carts, two CHECK lists widened). 11 new settings (`notifications.*`, all global; WhatsApp cart step OFF). Three new email templates and three WhatsApp templates (`cart_saved` MARKETING, `price_drop_alert`, `back_in_stock_alert`; NOT submitted to Meta).
+- **Security-review fix (2026-12-21):** cart reminders are promotional: `cart.reminder` is category `promotional` (marketing consent, promotional switch, weekly promo cap in `queueNotice`), `queueEmail` refuses any promotional template without `promotionsAllowed`, the sweep filters on the consent; price/stock alerts need only the `price_alerts` purpose (re-checked in the send transaction). Tests per branch in `cart-reminders.test.ts` and `price-alerts.test.ts`.
 - Next: lead merges with the next release; submit the WhatsApp templates when decided; consider the signed one-click email unsubscribe.
 
 ## 2026-12-21 01:30 - release 2 (one analytics range, Speak to type on Sarvam, utility picture welcome, sign-up offers opt-in, WhatsApp prompts)

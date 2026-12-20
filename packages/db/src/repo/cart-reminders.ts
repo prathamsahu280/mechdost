@@ -17,7 +17,7 @@ import {
 } from './engagement';
 import { cityPackPrice } from './catalogue';
 import { recordServerEvent } from './events';
-import { hasMarketingConsent, queueNotice } from './notices';
+import { hasMarketingConsent, promotionsAllowed, queueNotice } from './notices';
 import type { Tx } from './orders';
 import { packTitle } from './price-alerts';
 import { globalFlagSetting, globalIntSetting } from './settings-admin';
@@ -91,6 +91,8 @@ async function candidates(
       where c.status = 'active' and c.updated_at <= ${input.to.toISOString()}::timestamptz and c.updated_at >= ${input.from.toISOString()}::timestamptz
         and (${after === null}::boolean or (c.updated_at, c.id) > (${(after?.at ?? new Date(0)).toISOString()}::timestamptz, ${after?.id ?? '00000000-0000-0000-0000-000000000000'}::uuid))
         and exists (select 1 from cart_items ci where ci.cart_id = c.id)
+        and coalesce((select m.granted from consents m where m.user_id = c.user_id and m.purpose = 'marketing'
+                      order by m.created_at desc, m.id desc limit 1), false)
         and not exists (select 1 from orders o where o.user_id = c.user_id and o.placed_at > c.updated_at)
       order by c.updated_at, c.id
       limit ${input.batch}`),
@@ -185,6 +187,9 @@ async function remindCart(tx: Tx, c: Candidate, now: Date, result: CartSweepResu
   )
     return;
   if (!(await cartRemindersOn(tx, c.userId))) return;
+  // Promotional: nothing goes without the marketing consent and the promotional switch (the bell and push, the email and the WhatsApp
+  // step are each checked again where they are queued).
+  if (!(await promotionsAllowed(tx, c.userId))) return;
   if (!(await hasEngagementBudget(tx, c.userId, now))) {
     result.capped += 1;
     return;

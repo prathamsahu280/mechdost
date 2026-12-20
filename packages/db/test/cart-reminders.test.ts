@@ -9,7 +9,14 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
-import { runCartReminderSweep, saveNotificationTemplate, saveOperationalSetting, type Tx } from '../src/repo';
+import {
+  queueEmail,
+  runCartReminderSweep,
+  saveNotificationTemplate,
+  saveOperationalSetting,
+  setNoticePreferences,
+  type Tx,
+} from '../src/repo';
 import * as s from '../src/schema';
 import { createTestDb, type TestDb } from '../src/testing';
 
@@ -29,7 +36,7 @@ const NIGHT = new Date('2026-12-21T16:00:00Z'); // 21:30 IST
 const hoursBefore = (at: Date, h: number) => new Date(at.getTime() - h * 3_600_000);
 
 async function shopper(
-  opts: { email?: boolean; language?: string; marketing?: boolean } = {},
+  opts: { email?: boolean; language?: string; marketing?: boolean; promotions?: boolean } = {},
 ): Promise<string> {
   n += 1;
   const [u] = await db
@@ -42,10 +49,9 @@ async function shopper(
       ...(opts.email ? { email: `cr-${String(n)}@example.com`, emailVerifiedAt: new Date() } : {}),
     })
     .returning();
-  if (opts.marketing)
-    await db
-      .insert(s.consents)
-      .values({ userId: u!.id, purpose: 'marketing', granted: true, noticeVersion: 'v1', source: 'prompt' });
+  // A cart reminder is promotional: the person agreed to promotions (marketing consent and the promotional switch) unless a test says not.
+  if (opts.promotions ?? opts.marketing ?? true)
+    await setNoticePreferences(t(), u!.id, { promotions: true }, 'v1', 'prompt');
   return u!.id;
 }
 
@@ -165,7 +171,7 @@ describe('the two steps', () => {
 
   it('with no verified email and the WhatsApp step off, the second step sends nothing and is not retried', async () => {
     await clear();
-    const u = await shopper({ marketing: true });
+    const u = await shopper();
     const cart = await cartOf(u, 4);
     await sweep();
     await ageCart(cart, 30);
@@ -192,8 +198,8 @@ describe('the two steps', () => {
         staffUserId: staffId,
       });
     await setSetting('notifications.cart_reminder_whatsapp_enabled', true);
-    const consented = await shopper({ marketing: true });
-    const plain = await shopper();
+    const consented = await shopper();
+    const plain = await shopper({ promotions: false });
     const carts = [await cartOf(consented, 4), await cartOf(plain, 4)];
     await sweep();
     for (const cart of carts) {
@@ -303,5 +309,95 @@ describe('when nothing is sent', () => {
     await sweep();
     const [row] = await bell(u);
     expect(row!.title).toMatch(/[ऀ-ॿ]/);
+  });
+});
+
+describe('consent gates (security review 2026-12-21): a promotional message never goes without the promotions agreement', () => {
+  const agedTwice = async (u: string) => {
+    const cart = await cartOf(u, 4);
+    await sweep();
+    await ageCart(cart, 30);
+    await db.execute(
+      sql`update engagement_sends set sent_at = ${hoursBefore(NOON, 25).toISOString()}::timestamptz where ref_id = ${cart}::uuid`,
+    );
+    await sweep();
+  };
+
+  it('no marketing consent: no bell, no push row, no email, no WhatsApp, no send record', async () => {
+    await clear();
+    const u = await shopper({ email: true, promotions: false });
+    await agedTwice(u);
+    expect(await bell(u)).toHaveLength(0);
+    expect(await mail(u)).toHaveLength(0);
+    expect(await wa(u)).toHaveLength(0);
+    expect(await db.select().from(s.engagementSends)).toHaveLength(0);
+    expect(
+      await db.select().from(s.notificationOutbox).where(eq(s.notificationOutbox.recipientUserId, u)),
+    ).toHaveLength(0);
+  });
+
+  it('consent given but the promotional switch off: nothing on any channel', async () => {
+    await clear();
+    const u = await shopper({ email: true });
+    await db
+      .update(s.notificationPreferences)
+      .set({ enabled: false })
+      .where(
+        and(eq(s.notificationPreferences.userId, u), eq(s.notificationPreferences.category, 'promotional')),
+      );
+    await agedTwice(u);
+    expect(await bell(u)).toHaveLength(0);
+    expect(await mail(u)).toHaveLength(0);
+  });
+
+  it('consent withdrawn later: the second step is not sent', async () => {
+    await clear();
+    const u = await shopper({ email: true });
+    const cart = await cartOf(u, 4);
+    await sweep();
+    expect(await bell(u)).toHaveLength(1);
+    await setNoticePreferences(t(), u, { promotions: false }, 'v1', 'account_notifications');
+    await ageCart(cart, 30);
+    await db.execute(
+      sql`update engagement_sends set sent_at = ${hoursBefore(NOON, 25).toISOString()}::timestamptz where ref_id = ${cart}::uuid`,
+    );
+    await sweep();
+    expect(await mail(u)).toHaveLength(0);
+  });
+
+  it('with the agreement: the bell once and the email once (a push row only with a device)', async () => {
+    await clear();
+    const u = await shopper({ email: true });
+    await agedTwice(u);
+    expect(await bell(u)).toHaveLength(1);
+    expect(await mail(u)).toHaveLength(1);
+    await sweep();
+    expect(await bell(u)).toHaveLength(1);
+    expect(await mail(u)).toHaveLength(1);
+  });
+
+  it('the email queue itself refuses a promotional template for a person without the agreement, whoever calls', async () => {
+    await clear();
+    const u = await shopper({ email: true, promotions: false });
+    const ok = await queueEmail(t(), {
+      template: 'cart_reminder',
+      entityId: u,
+      version: 1,
+      userId: u,
+      payload: { items: 'x', total: 'y' },
+    });
+    expect(ok).toBe(false);
+    expect(await mail(u)).toHaveLength(0);
+    await setNoticePreferences(t(), u, { promotions: true }, 'v1', 'account_notifications');
+    expect(
+      await queueEmail(t(), {
+        template: 'cart_reminder',
+        entityId: u,
+        version: 1,
+        userId: u,
+        payload: { items: 'x', total: 'y' },
+      }),
+    ).toBe(true);
+    expect(await mail(u)).toHaveLength(1);
   });
 });

@@ -325,7 +325,9 @@ export const NOTICE_CATALOGUE = {
   // Cart reminders and alerts (founder 2026-12-21): only item names the person already sees on the page the notice opens
   // (never a price: lock-screen rule); the email carries the prices. One sender, `repo/engagement-sweep.ts`.
   'cart.reminder': def({
-    category: 'reminders',
+    // A cart reminder is promotional: the bell and push need the marketing consent, the promotional switch and the weekly
+    // promotions cap (`queueNotice`), whatever the caller does (security review 2026-12-21).
+    category: 'promotional',
     entity: 'account',
     audience: 'customer',
     text: ['names'],

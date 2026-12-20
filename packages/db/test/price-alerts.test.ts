@@ -16,6 +16,7 @@ import {
   getAlertState,
   listMyAlerts,
   runPriceAlertSweep,
+  setNoticePreferences,
   saveOperationalSetting,
   stopAllAlerts,
   type Tx,
@@ -260,6 +261,50 @@ describe('price drop sender', () => {
       .from(s.priceAlertSubscriptions)
       .where(eq(s.priceAlertSubscriptions.id, a.id));
     expect(row!.status).toBe('cancelled');
+    await setPrice(basePrice);
+  });
+});
+
+describe('the alert purpose is the only consent that counts', () => {
+  it('a request with no price_alerts consent on record sends nothing, even with the marketing consent', async () => {
+    await clearSends();
+    const u = await person({ email: true });
+    await setNoticePreferences(t(), u, { promotions: true }, 'v1', 'account_notifications');
+    // An open request with no consent row at all (consents are append-only, so it is inserted this way).
+    const [a] = await db
+      .insert(s.priceAlertSubscriptions)
+      .values({
+        userId: u,
+        variantId,
+        cityId,
+        kind: 'price_drop',
+        basePricePaise: basePrice,
+        noticeVersion: 'x',
+        expiresAt: new Date(DAY.getTime() + 86_400_000),
+      })
+      .returning();
+    const low = Math.floor((basePrice * 80) / 100);
+    await record(istDateString(DAY), low);
+    await setPrice(low);
+    await sweep();
+    expect(await noticesOf(u, 'alert.price_drop')).toHaveLength(0);
+    const [row] = await db
+      .select()
+      .from(s.priceAlertSubscriptions)
+      .where(eq(s.priceAlertSubscriptions.id, a!.id));
+    expect(row!.status).toBe('cancelled');
+    await setPrice(basePrice);
+  });
+
+  it('the marketing agreement is not needed: only the alert purpose, given by asking', async () => {
+    await clearSends();
+    const u = await person({ email: true });
+    await ask(u, 'price_drop');
+    const low = Math.floor((basePrice * 80) / 100);
+    await record(istDateString(DAY), low);
+    await setPrice(low);
+    await sweep();
+    expect(await noticesOf(u, 'alert.price_drop')).toHaveLength(1);
     await setPrice(basePrice);
   });
 });
