@@ -20,6 +20,8 @@ const ALL_ACCOUNT_SECTIONS = [
   'addresses',
   // Saved products (design 2026-11-15 item 5): real sign-in only, the list lives on the server.
   'wishlist',
+  // Price-drop and back-in-stock alerts and cart reminders (founder 2026-12-21): real sign-in only, the list lives on the server.
+  'alerts',
   // The bell's choices and this device's push (spec 10, 2026-11-15): real sign-in only, it reads the API.
   'notifications',
   // Consents per purpose, data download, account deletion request (DPDP, design 2026-11-15): real sign-in only.
@@ -106,6 +108,7 @@ const REAL_SIGN_IN_ONLY: readonly string[] = [
   'coupons',
   'exports',
   'wishlist',
+  'alerts',
   'ustaad',
   'account',
 ];

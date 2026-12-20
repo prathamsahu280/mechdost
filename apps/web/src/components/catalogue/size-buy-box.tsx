@@ -1,6 +1,7 @@
 'use client';
 
 import { CheckCircle2, Clock, MessageCircle, Truck } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { track } from '@/lib/analytics';
 import { signal } from '@/lib/compare/signal';
@@ -89,6 +90,7 @@ export function SizeBuyBox({
   delivery,
   showSellerNote,
   history,
+  alert,
 }: {
   slug: string;
   sizes: readonly SizeOption[];
@@ -108,6 +110,8 @@ export function SizeBuyBox({
   history?:
     | { initial: PriceHistoryResponse | null | undefined; city: string; labels: PriceHistoryLabels }
     | undefined;
+  /** "Alert me" link (founder 2026-12-21): the page's alert path with its query, and the two link texts; absent = none. */
+  alert?: { path: string; drop: string; stock: string } | undefined;
 }) {
   const [sku, setSku] = useState(defaultSku);
   const [fit, setFit] = useState<{ sku: string; vehicle: string } | null>(null);
@@ -340,6 +344,16 @@ export function SizeBuyBox({
             </a>
           )}
           {buyable && showSellerNote ? <SellerNote text={labels.sellerCannotOrder} className="mt-3" /> : null}
+          {alert && (buyable || !current.priceOnRequest) ? (
+            <Link
+              prefetch={false}
+              href={`${alert.path}&sku=${encodeURIComponent(current.sku)}&kind=${buyable ? 'price_drop' : 'back_in_stock'}`}
+              data-track={buyable ? 'product_alert_drop' : 'product_alert_stock'}
+              className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-ink underline underline-offset-4"
+            >
+              {buyable ? alert.drop : alert.stock}
+            </Link>
+          ) : null}
         </div>
       </div>
     </div>

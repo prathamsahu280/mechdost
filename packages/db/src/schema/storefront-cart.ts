@@ -31,6 +31,10 @@ export const carts = pgTable(
     uniqueIndex('carts_one_active_per_user')
       .on(t.userId)
       .where(sql`${t.status} = 'active'`),
+    // The reminder sweep (migration 0173): active carts by last change.
+    index('carts_active_updated_idx')
+      .on(t.updatedAt, t.id)
+      .where(sql`${t.status} = 'active'`),
   ],
 );
 

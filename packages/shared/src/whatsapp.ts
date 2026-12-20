@@ -260,6 +260,31 @@ export const WHATSAPP_TEMPLATES = {
     urlParam: 'vehicleId',
     audience: 'customer',
   },
+  // Cart reminders and alerts (founder 2026-12-21; spec 10 "Cart reminders and alerts"). Not submitted to Meta yet: each is sent only
+  // after Meta approves its name and staff switch the event on (the cart step also needs its own admin switch, default off).
+  // cart.reminder is MARKETING (cart recovery is marketing under WhatsApp policy): only to a person with the marketing consent, one
+  // count and a static button, no price, no discount. The two alerts answer the customer's own request (price_alerts consent);
+  // they carry the product name from the catalogue (never user text) and the button opens that product.
+  'cart.reminder': {
+    name: 'cart_saved',
+    category: 'marketing',
+    params: ['count'],
+    audience: 'customer',
+  },
+  'alert.price_drop': {
+    name: 'price_drop_alert',
+    category: 'utility',
+    params: ['product'],
+    urlParam: 'slug',
+    audience: 'customer',
+  },
+  'alert.back_in_stock': {
+    name: 'back_in_stock_alert',
+    category: 'utility',
+    params: ['product'],
+    urlParam: 'slug',
+    audience: 'customer',
+  },
   // Mechanic Network notices (founder 2026-12-01; spec 23 section 12). Sent only through `sendUstaadWhatsApp`, which applies the
   // cooldown policy (`ustaad/whatsapp-policy.ts`). Likes, Kaam ka, follows and new posts never use WhatsApp. Static buttons
   // (no URL variable), so no `urlParam`; params are a count or a word from a fixed list, never member-written text.

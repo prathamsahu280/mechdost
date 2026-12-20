@@ -16,7 +16,8 @@ type QuoteEvent = keyof typeof en.quote;
 describe('WhatsApp templates (decision 2026-11-02: Meta direct, cheapest)', () => {
   it('every template is utility at launch, with Meta-valid names and listed params', () => {
     for (const [key, t] of Object.entries(WHATSAPP_TEMPLATES)) {
-      expect(t.category, key).toBe('utility');
+      // The cart reminder is the one marketing template (cart recovery is marketing under WhatsApp policy, founder 2026-12-21).
+      expect(t.category, key).toBe(key === 'cart.reminder' ? 'marketing' : 'utility');
       expect(t.name).toMatch(/^[a-z0-9_]{1,512}$/);
       // Only the verification-approved notice has no variable (static text and button; Meta takes no sample for it).
       if (key !== 'ustaad.verified') expect(t.params.length).toBeGreaterThan(0);
@@ -26,6 +27,8 @@ describe('WhatsApp templates (decision 2026-11-02: Meta direct, cheapest)', () =
       if (
         'urlParam' in t &&
         t.urlParam !== 'vehicleId' &&
+        // The alerts' button opens the product by its slug; the text names the product (2026-12-21).
+        t.urlParam !== 'slug' &&
         t.urlParam !== 'dashboard' &&
         !(key === 'staff.application_new' && t.urlParam === 'code')
       )

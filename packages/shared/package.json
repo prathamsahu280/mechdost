@@ -45,6 +45,7 @@
     "./recently-viewed": "./src/recently-viewed.ts",
     "./recently-viewed-api": "./src/recently-viewed-api.ts",
     "./waitlist": "./src/waitlist.ts",
+    "./engagement": "./src/engagement.ts",
     "./contact-mask": "./src/contact-mask.ts",
     "./admin-people-api": "./src/admin-people-api.ts",
     "./exports": "./src/exports.ts",

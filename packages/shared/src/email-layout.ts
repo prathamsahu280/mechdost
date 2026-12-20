@@ -10,6 +10,8 @@ export interface EmailBody {
   /** Plain-text paragraphs; a single line break inside one is kept. */
   paragraphs: string[];
   action: { label: string; url: string } | null;
+  /** Cart reminders and alerts: the footer's "stop these messages" link (founder 2026-12-21). */
+  stopUrl?: string | null;
 }
 
 export interface EmailLayoutOptions {
@@ -34,6 +36,7 @@ const FOOTER = {
     support: 'Need help? Call or WhatsApp MechDost support on',
     why: 'You are getting this email because of activity on your MechDost account.',
     grievance: 'Grievance contact:',
+    stop: 'Stop these messages:',
   },
   hi: {
     genuine: 'छत्तीसगढ़ भर में असली पार्ट्स की डिलीवरी।',
@@ -41,6 +44,7 @@ const FOOTER = {
     support: 'मदद चाहिए? MechDost सहायता को कॉल या WhatsApp करें:',
     why: 'आपको यह ईमेल आपके MechDost खाते की गतिविधि के कारण मिल रहा है।',
     grievance: 'शिकायत संपर्क:',
+    stop: 'ये संदेश बंद करें:',
   },
 } as const;
 
@@ -70,6 +74,7 @@ export function renderEmailLayout(
     `${f.support} ${EMAIL_SUPPORT_PHONE}`,
     ...(grievance ? [`${f.grievance} ${grievance}`] : []),
     f.why,
+    ...(content.stopUrl ? [`${f.stop} ${content.stopUrl}`] : []),
   ];
   const text = [
     content.heading,
@@ -89,10 +94,13 @@ export function renderEmailLayout(
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 8px"><tr><td style="border-radius:9px;background:${BUTTON}"><a href="${escapeHtml(content.action.url)}" style="display:inline-block;padding:13px 22px;border-radius:9px;background:${BUTTON};color:#ffffff;font-size:16px;font-weight:700;text-decoration:none;${font}">${escapeHtml(content.action.label)}</a></td></tr></table>`
     : '';
   const footer = footerLines
-    .map(
-      (l) =>
-        `<p class="muted" style="margin:0 0 6px;font-size:12px;line-height:1.5;color:#5d6b7e">${escapeHtml(l)}</p>`,
-    )
+    .map((l) => {
+      const stop = content.stopUrl && l === `${f.stop} ${content.stopUrl}`;
+      const inner = stop
+        ? `${escapeHtml(f.stop)} <a href="${escapeHtml(content.stopUrl ?? '')}" style="color:#5d6b7e;text-decoration:underline">${escapeHtml(content.stopUrl ?? '')}</a>`
+        : escapeHtml(l);
+      return `<p class="muted" style="margin:0 0 6px;font-size:12px;line-height:1.5;color:#5d6b7e">${inner}</p>`;
+    })
     .join('');
   const base = options.webBaseUrl?.replace(/\/$/, '') ?? '';
   const brand = base

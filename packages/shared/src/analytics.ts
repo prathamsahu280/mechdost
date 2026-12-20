@@ -551,6 +551,32 @@ export interface ServerEventProps
     dismissCount: number;
   };
   /**
+   * Cart reminders and price / back-in-stock alerts (2026-12-21; spec 10, 12). Codes, ids and counts only: never a price, a name or a
+   * message text. `channels` = where it went (`in_app` also means push, `email`, `whatsapp`; empty = the step was skipped for
+   * lack of a channel). `alert_opened` is not an event of its own: the link carries `utm_campaign=price_alert|stock_alert|cart_reminder`
+   * and the page view records it.
+   */
+  cart_reminder_sent: { cartId: string; step: 1 | 2; channels: string[]; lines: number };
+  price_alert_subscribed: {
+    alertId: string;
+    kind: 'price_drop' | 'back_in_stock';
+    variantId: string;
+    source: string;
+  };
+  price_alert_cancelled: {
+    alertId: string;
+    kind: 'price_drop' | 'back_in_stock';
+    by: 'customer' | 'expiry' | 'stop_all' | 'unavailable';
+  };
+  price_alert_sent: {
+    alertId: string;
+    kind: 'price_drop' | 'back_in_stock';
+    variantId: string;
+    channels: string[];
+    dropPercent: number | null;
+  };
+  price_alerts_stopped: { cancelled: number };
+  /**
    * The person switched a notification channel on or off (spec 10, 2026-12-15): codes only. `source` = the Account screen,
    * a WhatsApp message ("STOP NOTIFICATIONS" / "START NOTIFICATIONS"), or a WhatsApp opt-out that was waiting for the
    * account (a number with no account that signed up later).
@@ -604,7 +630,7 @@ export interface ServerEventProps
   copurchase_computed: { pairs: number };
   /** Privacy (DPDP, 2026-11-15): a consent switched in Account -> Privacy (marketing has its own event above). */
   consent_changed: {
-    purpose: 'marketing' | 'analytics' | 'personalisation' | 'garage_ai';
+    purpose: 'marketing' | 'analytics' | 'personalisation' | 'garage_ai' | 'price_alerts';
     granted: boolean;
     noticeVersion: string;
   };

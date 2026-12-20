@@ -5,6 +5,7 @@ import { SessionEndedNotice } from '../auth/session-ended-notice';
 import {
   BadgeCheck,
   Bell,
+  BellRing,
   Coins,
   CreditCard,
   Heart,
@@ -94,6 +95,8 @@ const AddressesApi = lazy(() => import('./account-api-sections').then((m) => ({ 
 const WishlistApi = lazy(() =>
   import('./wishlist-section-api').then((m) => ({ default: m.WishlistSectionApi })),
 );
+// Price-drop and back-in-stock alerts and cart reminders (founder 2026-12-21), real sign-in only, loaded when the section opens.
+const AlertsApi = lazy(() => import('./alerts-section-api').then((m) => ({ default: m.AlertsSectionApi })));
 const ProfileApi = lazy(() => import('./customer-profile').then((m) => ({ default: m.CustomerProfileApi })));
 // Consents, data download and the deletion request (design 2026-11-15 item 6), real sign-in only.
 const PrivacySectionApi = lazy(() =>
@@ -126,6 +129,7 @@ const SECTION_ICON: Record<AccountSection, { icon: LucideIcon; tone: IconTone }>
   support: { icon: LifeBuoy, tone: 'rose' },
   addresses: { icon: MapPin, tone: 'teal' },
   wishlist: { icon: Heart, tone: 'rose' },
+  alerts: { icon: BellRing, tone: 'plum' },
   notifications: { icon: Bell, tone: 'plum' },
   privacy: { icon: Lock, tone: 'slate' },
   profile: { icon: UserRound, tone: 'blue' },
@@ -349,6 +353,11 @@ export function AccountSectionBody({
       {section === 'wishlist' && AUTH_MODE === 'firebase' ? (
         <Suspense fallback={sectionFallback}>
           <WishlistApi />
+        </Suspense>
+      ) : null}
+      {section === 'alerts' && AUTH_MODE === 'firebase' ? (
+        <Suspense fallback={sectionFallback}>
+          <AlertsApi />
         </Suspense>
       ) : null}
       {section === 'profile' ? (

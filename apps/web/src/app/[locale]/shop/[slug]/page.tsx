@@ -1,5 +1,6 @@
 import { Ban, CheckCircle2, Clock, MessageCircle, ShieldCheck, Truck } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache, Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
@@ -190,6 +191,17 @@ export default async function ProductPage({ params }: Props) {
           initial: historyInitial.kind === 'failed' ? undefined : historyInitial.data,
           city: CITY,
           labels: historyLabels,
+        }
+      : undefined;
+  // "Alert me when the price drops" / "Notify me when back in stock" (founder 2026-12-21): a plain link to the ask page, real data and
+  // real sign-in only; the page itself says when the admin has alerts switched off.
+  const alertT = await getTranslations('alerts');
+  const alertLinks =
+    DATA_MODE === 'api' && process.env.NEXT_PUBLIC_AUTH_MODE === 'firebase'
+      ? {
+          path: `${localePath('/alerts/new', locale)}?${new URLSearchParams({ slug: product.slug }).toString()}`,
+          drop: alertT('linkDrop'),
+          stock: alertT('linkStock'),
         }
       : undefined;
   const galleryPhotos = product.photos?.length ? product.photos : product.photo ? [product.photo] : [];
@@ -433,6 +445,7 @@ export default async function ProductPage({ params }: Props) {
               locale={locale}
               showSellerNote
               history={history}
+              alert={alertLinks}
               trust={
                 <TrustLine
                   placement="product"
@@ -581,6 +594,16 @@ export default async function ProductPage({ params }: Props) {
                   )}
                   {/* Only a signed-in shop account sees it (they browse, they do not buy; user 2026-11-22). */}
                   {price ? <SellerNote text={cartNs('sellerCannotOrder')} className="mt-3" /> : null}
+                  {alertLinks && !onRequest ? (
+                    <Link
+                      prefetch={false}
+                      href={`${alertLinks.path}&sku=${encodeURIComponent(product.sku ?? '')}&kind=${price ? 'price_drop' : 'back_in_stock'}`}
+                      data-track={price ? 'product_alert_drop' : 'product_alert_stock'}
+                      className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-ink underline underline-offset-4"
+                    >
+                      {price ? alertLinks.drop : alertLinks.stock}
+                    </Link>
+                  ) : null}
                 </div>
               </div>
             </>

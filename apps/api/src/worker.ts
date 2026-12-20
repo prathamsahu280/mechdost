@@ -23,6 +23,8 @@ import {
   globalFlagSetting,
   readStatusCounts,
   runGarageReminderSweep,
+  runCartReminderSweep,
+  runPriceAlertSweep,
   bridgeInboundWhatsApp,
   emailOverrideFor,
   ensureEventPartitions,
@@ -630,6 +632,37 @@ const garageReminderTimer = setInterval(() => {
     });
 }, 600_000);
 garageReminderTimer.unref();
+
+// Cart reminders and price / back-in-stock alerts (founder 2026-12-21; spec 10): every 10 minutes, daytime IST only (the sweeps do
+// nothing between 21:00 and 09:00, except ending old alert requests). Each cart or alert is its own transaction under the person's
+// row lock; the unique send keys and the shared weekly budget make a retry or a second worker harmless.
+let sweepingEngagement = false;
+const engagementTimer = setInterval(() => {
+  if (sweepingEngagement) return;
+  sweepingEngagement = true;
+  void boundedShared('engagement', async (pool) => ({
+    cart: await runCartReminderSweep(pool),
+    alerts: await runPriceAlertSweep(pool),
+  }))
+    .then(({ cart, alerts }) => {
+      if (cart.sent > 0 || alerts.sent > 0 || alerts.expired > 0)
+        log('info', 'engagement_swept', {
+          cartSent: cart.sent,
+          cartEmails: cart.emails,
+          cartCapped: cart.capped,
+          alertsSent: alerts.sent,
+          alertsCapped: alerts.capped,
+          alertsExpired: alerts.expired,
+        });
+    })
+    .catch((err: unknown) => {
+      log('error', 'engagement_failed', safeError(err));
+    })
+    .finally(() => {
+      sweepingEngagement = false;
+    });
+}, 600_000);
+engagementTimer.unref();
 
 // Unpaid online orders (Razorpay, plan 2026-11-12): after `checkout.online_payment_minutes` of the order's city the
 // order is cancelled and its stock goes back on sale. Every 60 s; one transaction per group.
@@ -1446,6 +1479,7 @@ function shutdown(signal: string) {
   clearInterval(holdTimer);
   clearInterval(ticketCloseTimer);
   clearInterval(garageReminderTimer);
+  clearInterval(engagementTimer);
   clearInterval(pauseTimer);
   clearInterval(paymentTimer);
   if (refundTimer) clearInterval(refundTimer);

@@ -584,3 +584,7 @@ The product page, sizes and card lines say **"Delivery within 24 hours in {city}
 - **Empty result:** a search with no match already shows one next action, "Ask us on WhatsApp", with the query prefilled (`shop_empty_whatsapp`); with filters on, the page keeps the chips above it.
 - **Code:** server component `shop-filters.tsx` (fields, chips), client `shop-filter-sheet.tsx` (the button only) and lazy `shop-filter-dialog.tsx` (form to URL, `filter_applied` event, soft navigation). `ShopBrowser` carries `refine` in its state so search, category chips and sort keep the filters.
 - **Tests:** `packages/db/test/catalogue.test.ts` (brands any-of, price bounds, brand counts, paging under filters), `apps/api/test/catalogue.test.ts` (params and 400s), `apps/web/test/shop-refine.test.ts` (URL parse and write).
+
+## Price-drop and back-in-stock alerts (2026-12-21)
+
+Built: a small secondary link under the buy button, "Alert me when the price drops" (the pack has a price) or "Notify me when back in stock" (no price, not price on request), opens the ask page `/alerts/new`. Rules, data, settings and channels are in spec 10 "Cart reminders and price / back-in-stock alerts". The link is a plain `next/link` (no script of the ask flow on the product page; JS budget in spec 16).

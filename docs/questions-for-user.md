@@ -1562,3 +1562,13 @@ Paid placements now show a "Sponsored" tag on the product card (English "Sponsor
 ## Q-SERVICES-1 (2026-12-20): estimate ranges on the service tiles - CLOSED
 
 Founder 2026-12-20: "we will show cost after inspection for now". Migration 0171 and the seed list carry **no estimate ranges**; every sheet, service page and filtered card shows "Cost after inspection" (Hindi "जाँच के बाद खर्च"). The admin adds a range per service later in Admin > Services > Service types. Still open: whether accident repair and EV check show from day one (they are on; switch off in the same screen).
+
+## Q-ENGAGE-1 (2026-12-21): cart reminders and alerts, what we assumed
+
+Built on branch `feat/cart-reminder-price-alerts` (spec 10 "Cart reminders and price / back-in-stock alerts"). Defaults used meanwhile, change any with a word:
+
+1. **Email else WhatsApp** for the second cart step (never both); the WhatsApp step stays OFF until you approve a template (`cart_saved`, MARKETING, not submitted). Fine?
+2. **Weekly budget 3** across cart, price and stock messages (admin setting). Was 2 in the research draft. Fine?
+3. **Email unsubscribe** today is a link to Account → Alerts (sign-in needed). A signed one-click link that works without signing in is a small extra build. Want it before launch?
+4. **WhatsApp alert templates** (`price_drop_alert`, `back_in_stock_alert`, UTILITY candidates) need submitting to Meta by hand; Meta may class them MARKETING. Submit now or wait?
+5. **Cart prices** use the city of the newest saved address (else Raipur). Guests are not reminded (sign-in only, as decided).

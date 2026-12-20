@@ -110,6 +110,7 @@ import { passwordRoutes } from './routes/password';
 import { resumeRoutes } from './routes/auth-resume';
 import { privacyRoutes } from './routes/privacy';
 import { pincodeWaitlistRoutes } from './routes/pincode-waitlist';
+import { priceAlertRoutes } from './routes/price-alerts';
 import { adminUstaadConsoleRoutes } from './routes/admin-ustaad-console';
 import { adminUstaadMonthRoutes } from './routes/admin-ustaad-month';
 import { adminUstaadModerationRoutes } from './routes/admin-ustaad-moderation';
@@ -285,6 +286,7 @@ export function createApp(deps: AppDeps) {
   v1.route('/', meAccessRoutes(deps, sessions));
   v1.route('/', privacyRoutes(deps, sessions));
   v1.route('/', pincodeWaitlistRoutes(deps, sessions));
+  v1.route('/', priceAlertRoutes(deps, sessions));
   v1.route('/', reviewRoutes(deps, sessions));
   v1.route('/', pincodePublicRoutes(deps));
   v1.route('/', localityPublicRoutes(deps));

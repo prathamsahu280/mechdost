@@ -129,6 +129,7 @@ export function composeEmail(
     heading,
     paragraphs,
     action: path && label ? { label: fill(label, params), url: `${base}${localePath(locale, path)}` } : null,
+    stopUrl: def.stop ? `${base}${localePath(locale, '/account/alerts')}` : null,
   };
 }
 

@@ -27,7 +27,7 @@ describe('Meta template payloads built from the catalogue', () => {
         const p = all.find((t) => t.key === key && t.payload.language === language);
         expect(p, `${key}/${language}`).toBeDefined();
         expect(p?.payload.name).toBe(WHATSAPP_TEMPLATES[key].name);
-        expect(p?.payload.category).toBe('UTILITY');
+        expect(p?.payload.category).toBe(key === 'cart.reminder' ? 'MARKETING' : 'UTILITY');
       }
     }
   });

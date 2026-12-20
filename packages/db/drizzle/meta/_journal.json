@@ -1163,6 +1163,13 @@
       "when": 1799500000000,
       "tag": "0172_whatsapp_prompt_state",
       "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1799600000000,
+      "tag": "0173_cart_reminder_price_alerts",
+      "breakpoints": true
     }
   ]
 }

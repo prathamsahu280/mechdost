@@ -15,6 +15,9 @@ import {
 
 const placeholdersIn = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? '');
 const SAMPLE = {
+  names: 'Bosch brake pad and 2 more',
+  product: 'Bosch brake pad',
+  slug: 'bosch-brake-pad',
   orderCode: 'MD-RPR-2026-4K7Q2M',
   requestCode: 'SR-RPR-2026-4M8T2B',
   quoteCode: 'QT-RPR-2026-7H2K9P',

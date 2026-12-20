@@ -73,6 +73,8 @@ export const REAL_ACCOUNT_SECTIONS = [
   'addresses',
   // Saved products (design 2026-11-15 item 5): real sign-in only.
   'wishlist',
+  // Price-drop and back-in-stock alerts and cart reminders (founder 2026-12-21): real sign-in only.
+  'alerts',
   // The bell's choices and this device's push (bell + push merge 2026-11-15): real sign-in only.
   'notifications',
   // Consents, data download and the deletion request (design 2026-11-15 item 6): real sign-in only.

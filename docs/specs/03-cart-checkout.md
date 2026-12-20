@@ -459,3 +459,7 @@ pack, and `placeOrder` reserves nothing (no `reservations` rows, `on_hand` / `re
 - **Code and weight:** `DeliveryCheck` (client, a button until used) loads `delivery-panel.tsx` on first use or when a PIN is remembered, so the page JS grows by the button only (spec 16). The box reserves 8.5 rem so nothing shifts (CLS). Real data mode only (`API_UI_PREVIEW=1` shows the button on demo data for budget runs and screenshots).
 - **Not done:** prefill from the signed-in customer's default address (a sign-in read on every product page would add JS/requests; the device PIN covers a returning customer; queue if wanted).
 - **Tests:** `packages/shared/test/delivery-estimate.test.ts`, `apps/web/test/delivery-text.test.ts`, `packages/db/test/sell-on-order-orders.test.ts` (quote fields).
+
+## Cart reminders (2026-12-21)
+
+The saved server cart now drives at most two reminders per abandoned cart (bell/push, then email or WhatsApp; quiet hours, stop on order or an emptied cart, the person's own switch in Account → Alerts). Rules and settings: spec 10 "Cart reminders and price / back-in-stock alerts". The `checkout_abandoned` event stays specified only: the sender reads the cart's last change, not a session.

@@ -62,6 +62,13 @@
     "service_due": "Reminder from My Vehicles: a service or part check for one of your vehicles is due around {{1}}. Tap below to see what needs attention.",
     "km_update": "Reminder from My Vehicles: the km reading of one of your vehicles was last updated on {{1}}. Tap below to add today's reading so your service and part reminders stay right."
   },
+  "cart": {
+    "reminder": "You have {{1}} item(s) saved in your MechDost cart. Nothing is ordered yet. Tap below to open your cart when you are ready."
+  },
+  "alert": {
+    "price_drop": "The price of {{1}}, which you asked us to watch, is now lower. Tap below to see it. This is the one message for your request.",
+    "back_in_stock": "Good news: {{1}}, which you asked us to watch, can be ordered again. Tap below to see it. This is the one message for your request."
+  },
   "ustaad": {
     "verified": "Good news: your MechDost Mechanic Network verification is approved. You are now a verified member. Tap below to open the network.",
     "verification_update": "Update on your MechDost Mechanic Network verification: {{1}}. Tap below to see your status and what to do next.",

@@ -44,6 +44,9 @@ const ustaadQuestion = (p: Record<string, string>) => `/ustaad/q/${enc(p.questio
 const ustaadStanding = () => '/ustaad/me/standing';
 const ustaadJob = (p: Record<string, string>) => `/ustaad/jobs/${enc(p.jobCode ?? '')}`;
 
+const product = (p: Record<string, string>) =>
+  `/shop/${enc(p.slug ?? '')}?utm_source=notification&utm_medium=inapp&utm_campaign=${enc(p.campaign ?? 'alert')}`;
+
 const garage = (p: Record<string, string>) =>
   `/account/garage${p.vehicleId ? `?vehicle=${enc(p.vehicleId)}` : ''}`;
 
@@ -318,6 +321,29 @@ export const NOTICE_CATALOGUE = {
     audience: 'customer',
     text: ['vehicle'],
     link: garage,
+  }),
+  // Cart reminders and alerts (founder 2026-12-21): only item names the person already sees on the page the notice opens
+  // (never a price: lock-screen rule); the email carries the prices. One sender, `repo/engagement-sweep.ts`.
+  'cart.reminder': def({
+    category: 'reminders',
+    entity: 'account',
+    audience: 'customer',
+    text: ['names'],
+    link: at('/cart?utm_source=notification&utm_medium=inapp&utm_campaign=cart_reminder'),
+  }),
+  'alert.price_drop': def({
+    category: 'reminders',
+    entity: 'account',
+    audience: 'customer',
+    text: ['product'],
+    link: product,
+  }),
+  'alert.back_in_stock': def({
+    category: 'reminders',
+    entity: 'account',
+    audience: 'customer',
+    text: ['product'],
+    link: product,
   }),
   // Staff decisions on an owner's flag (admin My Garage, 2026-11-29): the owner hears the outcome, the workshop hears
   // when one of its entries was voided. Names only the vehicle make and model, never a plate, reading or reason text.

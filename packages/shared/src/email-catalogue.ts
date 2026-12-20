@@ -30,6 +30,8 @@ export interface EmailTemplateDef {
   /** Path (without the /hi prefix) the button opens; null = no button. */
   button: ((p: Record<string, string>) => string) | null;
   sample: Record<string, string>;
+  /** The footer carries a "stop these messages" link to Account → Alerts (cart reminders and alerts). */
+  stop?: true;
   en: EmailCopy;
   hi: EmailCopy;
 }
@@ -788,6 +790,78 @@ export const EMAIL_CATALOGUE = {
       heading: 'सर्विस का समय हो गया',
       body: '{vehicle} की अगली सर्विस का समय है।\n\nआख़िरी सर्विस कब हुई थी यह देखने के लिए मेरे वाहन खोलें, और चाहें तो वर्कशॉप बुक करें।',
       button: 'मेरे वाहन खोलें',
+    },
+  }),
+  // ----- Cart reminders and alerts (founder 2026-12-21) ----------------------------------------------------
+  /** The second cart reminder (the first is the bell and push): the real items and today's prices, no discount, no urgency. */
+  cart_reminder: def({
+    purpose: 'promotions',
+    category: 'promotional',
+    audience: T.customer,
+    text: ['items'],
+    params: ['items', 'total'],
+    button: () => '/cart?utm_source=email&utm_medium=notification&utm_campaign=cart_reminder',
+    sample: { items: '• Bosch brake pad × 1: ₹450\n• Castrol 10W-30 × 2: ₹1,240', total: '₹1,690' },
+    stop: true,
+    en: {
+      subject: 'Your MechDost cart is saved',
+      heading: 'Your cart is saved',
+      body: "You left these in your cart. Prices are today's prices:\n{items}\n\nWhen you are ready, open your cart to check the total and delivery for your PIN code. Nothing has been ordered.",
+      button: 'Open my cart',
+    },
+    hi: {
+      subject: 'आपका MechDost कार्ट सुरक्षित है',
+      heading: 'आपका कार्ट सुरक्षित है',
+      body: 'आपने ये सामान कार्ट में छोड़ा था। दाम आज के हैं:\n{items}\n\nजब चाहें कार्ट खोलकर कुल रकम और अपने पिन कोड पर डिलीवरी देख लें। अभी कुछ ऑर्डर नहीं हुआ है।',
+      button: 'मेरा कार्ट खोलें',
+    },
+  }),
+  /** The price of a pack the customer asked about fell at least the admin percent below the price when they asked. */
+  alert_price_drop: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.customer,
+    text: ['product', 'was', 'now'],
+    params: ['product', 'was', 'now', 'slug'],
+    button: (p) =>
+      `/shop/${enc(p.slug ?? '')}?utm_source=email&utm_medium=notification&utm_campaign=price_alert`,
+    sample: { product: 'Bosch brake pad', was: '₹500', now: '₹450', slug: 'bosch-brake-pad' },
+    stop: true,
+    en: {
+      subject: 'Price drop: {product}',
+      heading: 'The price dropped',
+      body: 'You asked us to tell you when the price of {product} drops.\n\nIt was {was} when you asked. It is {now} now.\n\nThis is the one message for this request.',
+      button: 'See the price',
+    },
+    hi: {
+      subject: 'दाम घटे: {product}',
+      heading: 'दाम घट गया',
+      body: 'आपने कहा था कि {product} का दाम घटे तो बताएँ।\n\nजब आपने पूछा था तब यह {was} था। अब {now} है।\n\nइस माँग के लिए यही एक संदेश है।',
+      button: 'दाम देखें',
+    },
+  }),
+  /** A pack the customer asked about can be ordered again. */
+  alert_back_in_stock: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.customer,
+    text: ['product'],
+    params: ['product', 'slug'],
+    button: (p) =>
+      `/shop/${enc(p.slug ?? '')}?utm_source=email&utm_medium=notification&utm_campaign=stock_alert`,
+    sample: { product: 'Bosch brake pad', slug: 'bosch-brake-pad' },
+    stop: true,
+    en: {
+      subject: 'Available again: {product}',
+      heading: 'It is available again',
+      body: 'You asked us to tell you when {product} can be ordered again. It can be ordered now.\n\nThis is the one message for this request.',
+      button: 'View the product',
+    },
+    hi: {
+      subject: 'फिर उपलब्ध: {product}',
+      heading: 'अब फिर उपलब्ध है',
+      body: 'आपने कहा था कि {product} फिर से ऑर्डर हो सके तो बताएँ। अब ऑर्डर हो सकता है।\n\nइस माँग के लिए यही एक संदेश है।',
+      button: 'प्रोडक्ट देखें',
     },
   }),
   /** Monthly "update your km" (founder 2026-11-30): the last odometer reading of the vehicle is a month old. */

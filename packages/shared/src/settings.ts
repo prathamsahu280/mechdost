@@ -191,6 +191,44 @@ export const OPERATIONAL_SETTINGS = {
     default: 60,
     globalOnly: true,
   },
+  /*
+   * Cart reminders and price / back-in-stock alerts (founder 2026-12-21; spec 10 "Cart reminders and alerts"). Site-wide. One shared
+   * fatigue budget (`engagement_per_week`) counts every such message a person gets, whatever the channel.
+   */
+  /** A signed-in customer who left items in the cart gets a bell/push reminder, then one email. Off: none. */
+  'notifications.cart_reminders_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  /** The second reminder goes by email to a verified address. */
+  'notifications.cart_reminder_email_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  /** The second reminder may go on WhatsApp (only to people with the marketing consent and no verified email); off until a template is approved. */
+  'notifications.cart_reminder_whatsapp_enabled': { kind: 'boolean', default: false, globalOnly: true },
+  /** Hours after the last cart change before the first reminder. */
+  'notifications.cart_reminder_first_hours': { kind: 'int', min: 1, max: 48, default: 3, globalOnly: true },
+  /** Hours after the last cart change before the second reminder. */
+  'notifications.cart_reminder_second_hours': {
+    kind: 'int',
+    min: 2,
+    max: 168,
+    default: 24,
+    globalOnly: true,
+  },
+  /** Most reminders for one abandoned cart (1 or 2). */
+  'notifications.cart_reminder_max': { kind: 'int', min: 1, max: 2, default: 2, globalOnly: true },
+  /** Price-drop and back-in-stock alerts on the product page. Off: no new alerts and none sent. */
+  'notifications.price_alerts_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  /** An alert fires when the price is at least this percent below the price when the customer asked. */
+  'notifications.price_alert_drop_percent': { kind: 'int', min: 1, max: 90, default: 5, globalOnly: true },
+  /** An alert request ends by itself after this many days. */
+  'notifications.price_alert_expiry_days': { kind: 'int', min: 7, max: 365, default: 90, globalOnly: true },
+  /** Most active alert requests one person may hold. */
+  'notifications.price_alert_max_per_person': {
+    kind: 'int',
+    min: 1,
+    max: 100,
+    default: 20,
+    globalOnly: true,
+  },
+  /** The fatigue budget: most cart, price and stock messages one person gets in 7 days (0 = none). Order, booking and safety messages are outside it. */
+  'notifications.engagement_per_week': { kind: 'int', min: 0, max: 14, default: 3, globalOnly: true },
   /** A shop is reminded this many minutes before an order offer expires; 0 turns the reminder off. */
   'notifications.offer_expiry_reminder_min': { kind: 'int', min: 0, max: 60, default: 5, globalOnly: true },
   /** Smallest bulk quote, in units across all its products (spec 19, Q20 default 10). */

@@ -227,6 +227,9 @@ const USTAAD_NONE = [
   'product_boost_events',
   // The occasional WhatsApp opt-in card's per-person state (migration 0172): API only.
   'whatsapp_prompt_state',
+  // Cart reminder sends and price/stock alert requests (migration 0173): API and worker only.
+  'engagement_sends',
+  'price_alert_subscriptions',
   // Workshop service types (migration 0171, founder 2026-12-20): admin-managed list, read through the API only.
   'service_types',
   // Staff WhatsApp approve/route tokens and their tap log (migration 0157): API and worker only.

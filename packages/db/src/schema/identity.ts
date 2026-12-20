@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { GARAGE_AI_CONSENT_PURPOSE, GARAGE_PAINTS } from '@mechdost/shared/garage/codes';
+import { PRICE_ALERTS_CONSENT_PURPOSE } from '@mechdost/shared/engagement';
 import { PICTURE_SOURCES } from '@mechdost/shared/garage';
 import { USTAAD_CONSENT_PURPOSES } from '@mechdost/shared/ustaad/codes';
 import {
@@ -187,7 +188,7 @@ export const consents = pgTable(
     check(
       'consents_purpose_valid',
       // Ustaad Network purposes (spec 23 § 13) added by migration ustaad_foundations; the list is the shared one.
-      sql`${t.purpose} in ('account','marketing','analytics','personalisation','location','share_with_partner','whatsapp','${sql.raw(GARAGE_AI_CONSENT_PURPOSE)}',${sql.raw(USTAAD_CONSENT_PURPOSES.map((p) => `'${p}'`).join(','))})`,
+      sql`${t.purpose} in ('account','marketing','analytics','personalisation','location','share_with_partner','whatsapp','${sql.raw(PRICE_ALERTS_CONSENT_PURPOSE)}','${sql.raw(GARAGE_AI_CONSENT_PURPOSE)}',${sql.raw(USTAAD_CONSENT_PURPOSES.map((p) => `'${p}'`).join(','))})`,
     ),
     index().on(t.userId, t.purpose, t.createdAt),
   ],
@@ -215,7 +216,7 @@ export const notificationPreferences = pgTable(
     check('notif_pref_channel_valid', sql`${t.channel} in ('inapp','email','sms','whatsapp','push')`),
     check(
       'notif_pref_category_valid',
-      sql`${t.category} in ('transactional','promotional','reminders','price_alerts')`,
+      sql`${t.category} in ('transactional','promotional','reminders','price_alerts','cart_reminders')`,
     ),
   ],
 );

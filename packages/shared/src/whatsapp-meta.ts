@@ -91,6 +91,8 @@ const SAMPLE: Record<string, string> = {
   vehicleId: '0193f2a4-7c1e-7b2a-9d3e-5f6a7b8c9d0e',
   reason: 'we need a few more details',
   count: '3',
+  product: 'Bosch brake pad',
+  slug: 'bosch-brake-pad',
   notice: 'one of your posts was removed',
   level: 'Critical',
   what: 'Resend emails this month',
@@ -217,6 +219,23 @@ export const META_TEMPLATE_COPY: Record<
   },
   'garage.km_update': {
     button: { label: { en: 'Update the km', hi: 'किलोमीटर अपडेट करें' }, path: '/garage?vehicle={{1}}' },
+  },
+  // Cart reminders and alerts (founder 2026-12-21): the opt-out phrase in the footer, like the welcomes.
+  'cart.reminder': {
+    footer: WELCOME_CHROME.footer,
+    button: {
+      label: { en: 'Open my cart', hi: 'मेरा कार्ट खोलें' },
+      path: '/cart?utm_source=whatsapp&utm_medium=notification&utm_campaign=cart_reminder',
+      pathHi: '/hi/cart?utm_source=whatsapp&utm_medium=notification&utm_campaign=cart_reminder',
+    },
+  },
+  'alert.price_drop': {
+    footer: WELCOME_CHROME.footer,
+    button: { label: { en: 'See the price', hi: 'दाम देखें' }, path: '/shop/{{1}}' },
+  },
+  'alert.back_in_stock': {
+    footer: WELCOME_CHROME.footer,
+    button: { label: { en: 'View the product', hi: 'प्रोडक्ट देखें' }, path: '/shop/{{1}}' },
   },
   // Mechanic Network: static buttons (no variable in the URL).
   'ustaad.verified': { button: { label: { en: 'Open the network', hi: 'अड्डा खोलें' }, path: '/ustaad' } },

@@ -267,3 +267,15 @@ The approval gate reads the saved status of the EVENT (`notifications.whatsapp_t
 1. **Deploy first.** Until the next save the stored status of `quote.expiring` and `ustaad.message_request` is still the old name's (approved), so the gate stays open and the sender already uses the new names, which Meta has approved: nothing is blocked in between.
 2. **Right after the deploy run `pnpm --filter @mechdost/api wa:templates --status --save`.** With the new code it maps the new names, stores their statuses (approved, en + hi) and live categories, and lists the old names as "not in catalogue". A save made BEFORE the deploy (old code) is harmless: it still maps the old names. Never save with the new code while the new names are missing or pending on Meta: the events would be stored as missing and the gate would block them (fail closed).
 3. Do NOT run `wa-enable-all` for this rename: it would switch events an admin turned off back on. The Hindi text shown in Admin -> Notifications for `quote.expiring` can be updated there by hand if wanted; the message itself is the Meta template.
+
+## Cart reminder and alert templates (2026-12-21, catalogue only, NOT submitted)
+
+Built with the cart reminders and price / back-in-stock alerts (spec 10). They exist in `packages/shared/src/whatsapp.ts`, `whatsapp-meta.ts` and `notify-templates/{en,hi}.json`, so `pnpm wa:templates` (dry run) lists them; each sends only after Meta approves its name, `--status --save` has run and staff switch the event on in Admin → Notifications → WhatsApp. The cart step also needs the setting `notifications.cart_reminder_whatsapp_enabled` (off).
+
+| Event / template name                         | Category                      | Params               | Button                                        | Notes                                                                                                          |
+| --------------------------------------------- | ----------------------------- | -------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `cart.reminder` / `cart_saved`                | MARKETING                     | `{{1}}` item count   | static: Open my cart (UTM `cart_reminder`)    | Only to people with the marketing consent and no verified email; footer names the "stop notifications" phrase. |
+| `alert.price_drop` / `price_drop_alert`       | UTILITY (may be reclassified) | `{{1}}` product name | dynamic: See the price (`/shop/{{1}}` = slug) | The customer's own request; no price in the text (lock screen).                                                |
+| `alert.back_in_stock` / `back_in_stock_alert` | UTILITY (may be reclassified) | `{{1}}` product name | dynamic: View the product (`/shop/{{1}}`)     | Same.                                                                                                          |
+
+If Meta classes the two alerts MARKETING, they would reach only people with the marketing consent (the sender still needs `queueWhatsApp` gates); decide then whether to keep them.

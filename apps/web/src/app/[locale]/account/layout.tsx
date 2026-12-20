@@ -30,6 +30,8 @@ export default async function AccountLayout({ children }: { children: ReactNode 
           'bell',
           // The occasional WhatsApp opt-in card (spec 10, 2026-12-20).
           'waPrompt',
+          // Price-drop and back-in-stock alerts and cart reminders (founder 2026-12-21).
+          'alerts',
           'homeService',
           // Addresses → "Use my location" offers the nearest PINs to pick from (simulation B11, 2026-11-29).
           'finder',
