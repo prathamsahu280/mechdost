@@ -23,6 +23,15 @@ test.skip(process.env.E2E_DATA_MODE !== 'api', 'needs a data-mode api build and 
 test.describe('catalogue on the API', () => {
   test.skip(process.env.E2E_API_DOWN === '1', 'API-down run checks only the retry message');
 
+  // The manual "Load more" tests below run the fallback path (no IntersectionObserver); seamless loading has its own
+  // tests at the end of this block (founder 2026-12-20).
+  test.beforeEach(async ({ page }, info) => {
+    if (info.title.startsWith('seamless')) return;
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(window, 'IntersectionObserver');
+    });
+  });
+
   test('listing shows the API cards with prices for Raipur', async ({ page, request }) => {
     const res = await request.get(`${API}/v1/catalogue/products?locale=en&city=RPR&limit=8`);
     const body = (await res.json()) as { items: { name: string; brand: { name: string } }[] };
@@ -95,6 +104,34 @@ test.describe('catalogue on the API', () => {
     await expect(page.locator('article')).toHaveCount(16, SLOW);
     await page.locator('article').nth(12).getByRole('heading', { level: 3 }).getByRole('link').click();
     await expect(page).toHaveURL(/\/shop\/[a-z0-9-]+$/, SLOW);
+    await page.goBack();
+    await expect(page.locator('article')).toHaveCount(16, SLOW);
+  });
+
+  test('seamless loading: scrolling near the end loads the next page, no duplicates, 3 pages then the button', async ({
+    page,
+  }) => {
+    await page.goto('/shop');
+    await expect(page.locator('article').first()).toBeVisible(SLOW);
+    // The page size is 8 in this run: the first page may already have loaded the next one by the time we look.
+    await page.mouse.wheel(0, 100_000);
+    await expect(page.locator('article')).toHaveCount(16, SLOW);
+    await expect(page.getByRole('status').filter({ hasText: 'more products loaded' }).first()).toBeAttached();
+    const slugs = await page
+      .locator('article h3 a')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+    expect(new Set(slugs).size).toBe(slugs.length);
+    // Focus stays where it was: an automatic page never moves it to a card.
+    await expect(page.locator('li:focus')).toHaveCount(0);
+    expect(new URL(page.url()).searchParams.get('pages')).not.toBeNull();
+  });
+
+  test('seamless loading: Back from a product keeps the loaded pages', async ({ page }) => {
+    await page.goto('/shop');
+    await page.mouse.wheel(0, 100_000);
+    await expect(page.locator('article')).toHaveCount(16, SLOW);
+    await page.locator('article h3 a').nth(10).click();
+    await expect(page).toHaveURL(/\/shop\/[^/?]+/, SLOW);
     await page.goBack();
     await expect(page.locator('article')).toHaveCount(16, SLOW);
   });

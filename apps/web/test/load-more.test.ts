@@ -75,7 +75,7 @@ describe('Load more never blanks the page (user video 2026-11-23: the list becam
   const browser = src('src/components/catalogue/shop-browser.tsx');
   it('adds the new cards inside a transition, so a card part that is still loading keeps the old page on screen', () => {
     const fn = browser.slice(
-      browser.indexOf('async function loadMore()'),
+      browser.indexOf('async function loadMore('),
       browser.indexOf('function onSearch('),
     );
     expect(fn).toMatch(/startTransition\(\(\) => \{[\s\S]*setMore\(/);
