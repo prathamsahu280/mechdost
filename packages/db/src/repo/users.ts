@@ -1,12 +1,14 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { isStaffGrant, type SignInIdentifier } from '@mechdost/shared/auth';
 import type { Grant } from '@mechdost/shared/rbac';
+import { WHATSAPP_OFFERS_NOTICE_VERSION } from '@mechdost/shared/whatsapp-prompt';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import { auditLog, users } from '../schema';
 import { ConflictError, pgCode, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
 import { queueWelcomeAfterSignUp, queueWelcomeEmailAfterVerification } from './account-welcome';
+import { setNoticePreferences } from './notices';
 import { adoptNumberOptOut } from './whatsapp-optout';
 import { loadGrants } from './rbac';
 import { freezeUstaadPerksAfterCredentialChange } from './ustaad/profile';
@@ -186,12 +188,25 @@ export interface ProfilePatch {
 }
 
 /**
+ * The sign-up checkbox "Send me offers and deals on WhatsApp" (founder 2026-12-20; spec 01, 12): only the profile step that saves
+ * the FIRST name of a new account counts (a later save, or an old account, ignores it, so the box cannot be used to grant
+ * consent on someone else's behalf or to re-grant after a withdrawal). Ticked: the marketing consent row (append-only, source
+ * `signup`, the notice version of this wording) through the same function as the Account switch. Unticked: nothing is recorded
+ * but the choice event. Never pre-ticked.
+ */
+async function recordSignUpOffersChoice(tx: Tx, userId: string, optedIn: boolean): Promise<void> {
+  await recordServerEvent(tx, 'signup_offers_choice', { userId, props: { optedIn } });
+  if (optedIn)
+    await setNoticePreferences(tx, userId, { promotions: true }, WHATSAPP_OFFERS_NOTICE_VERSION, 'signup');
+}
+
+/**
  * Self-service profile edit. Optimistic concurrency: the client sends the `version` it last saw; a stale
  * version (another tab/device saved first) ⇒ ConflictError, never a silent overwrite.
  */
 export async function updateProfile(
   db: Tx,
-  args: { userId: string; expectedVersion: number; patch: ProfilePatch },
+  args: { userId: string; expectedVersion: number; patch: ProfilePatch; offersOptIn?: boolean },
 ): Promise<UserRecord> {
   const fields = Object.keys(args.patch);
   if (fields.length === 0) throw new ValidationError('Nothing to update', 'EMPTY_PATCH');
@@ -222,11 +237,13 @@ export async function updateProfile(
     // Field names only: the new name is personal data and never goes into analytics (hard rule 16).
     await recordServerEvent(tx, 'profile_updated', { userId: args.userId, props: { fields } });
     // The sign-up's profile step (the first name saved on a new account) completes the sign-up: the welcome goes now, once.
-    if (args.patch.name !== undefined)
-      await queueWelcomeAfterSignUp(tx, {
-        userId: args.userId,
-        hadName: (prior?.name ?? '').trim() !== '',
-      });
+    if (args.patch.name !== undefined) {
+      const hadName = (prior?.name ?? '').trim() !== '';
+      // The offers choice first, so the welcome below sees the consent (a ticked box lets the marketing-category welcomes go).
+      if (!hadName && args.offersOptIn !== undefined)
+        await recordSignUpOffersChoice(tx, args.userId, args.offersOptIn);
+      await queueWelcomeAfterSignUp(tx, { userId: args.userId, hadName });
+    }
     return row;
   });
 }

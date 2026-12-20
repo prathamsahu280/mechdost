@@ -1164,3 +1164,10 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - L-SVC-3 · 2026-12-20 · tests · tightening a key space (menu keys must come from a list) touches every fixture that invents keys: rename fixtures once (perl on `'diagnosis'`, `'routine2w'`), exclude other meanings of the same word (`refusal: 'diagnosis'`), and re-sort assertions that compared an order.
 - L-SVC-4 · 2026-12-20 · web · three guard tests catch new UI at once: `panel-dismiss` (a panel opener needs `data-disclosure-trigger` and a `data-panel-cancel` button), `ui-consistency` (no `className="size-5"` alone on an icon: add `shrink-0`), the RLS inventory (`test/rls-inventory.ts` lists every new table) → add all three while writing the component, not after.
 - L-SVC-5 · 2026-12-20 · tooling · `npx tsc`/`npx vitest` from a package folder resolves wrongly in a fresh worktree; use `pnpm typecheck` / `pnpm exec vitest run`. A fresh worktree needs `pnpm install --frozen-lockfile --offline` first (about 40 s).
+
+## 2026-12-20 Utility picture welcome, offers opt-in, WhatsApp prompts
+
+- L-WELCOME-1220 · 2026-12-20 · whatsapp · "Default on" for one welcome means taking it out of the `LEFT_OFF` set of `wa-enable-all` (rows are the switch: no row = off); keep the "derived from the one list" guard test and add the default-on list beside it.
+- L-PROMPT-1220 · 2026-12-20 · prompts · card state (last shown, "Not now" count, rest) cannot live in the analytics event store (partitioned, pruned) or `notification_preferences`: a tiny table was the honest answer. The STOP floor must read BOTH records (preference row and number entry) and treat unknown time / missing index key as recent.
+- L-PGLITE-ORDER-1220 · 2026-12-20 · tests · a minimal delivered order in a PGlite test: `set session_replication_role = replica` for the FKs, code `MD-RPR-2026-NNNNNN` (base32 class), `shop_id` required once status is past placed.
+- L-NAMESPACE-1220 · 2026-12-20 · settings · admin setting keys group by prefix (`notifications.`); a brief's `notify.` name should follow the registry and be reported.

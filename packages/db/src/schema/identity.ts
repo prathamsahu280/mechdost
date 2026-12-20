@@ -220,6 +220,34 @@ export const notificationPreferences = pgTable(
   ],
 );
 
+/**
+ * Where each person stands with the occasional "get WhatsApp updates / offers" card (founder 2026-12-20; spec 10 "WhatsApp opt-in
+ * prompts"). One row per person and kind (`updates` = order and booking updates, `offers` = offers and deals), written only by
+ * the API in the person's own request. The card is shown at most once per interval, stops for a long time after "Not now" a few
+ * times, and never returns for a person who has accepted. Not consent (consent rows are `consents` / `notification_preferences`).
+ */
+export const whatsappPromptState = pgTable(
+  'whatsapp_prompt_state',
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text().notNull(),
+    lastShownAt: ts(),
+    /** "Not now" taps since the last stop period; at the admin limit the card rests until `snoozeUntil` and this resets to 0. */
+    dismissCount: integer().notNull().default(0),
+    snoozeUntil: ts(),
+    acceptedAt: ts(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.kind] }),
+    check('whatsapp_prompt_state_kind_valid', sql`${t.kind} in ('updates','offers')`),
+    check('whatsapp_prompt_state_dismiss_count', sql`${t.dismissCount} >= 0`),
+  ],
+);
+
 export const addresses = pgTable(
   'addresses',
   {

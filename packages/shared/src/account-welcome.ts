@@ -23,15 +23,25 @@ export function welcomeName(fullName: string | null | undefined, locale: WhatsAp
 export const WELCOME_TEMPLATE_KEYS = [
   'account.welcome_photo',
   'account.welcome',
+  'account.ready_photo',
   'account.ready',
   'account.mechanic_welcome',
 ] as const;
 export type WelcomeTemplateKey = (typeof WELCOME_TEMPLATE_KEYS)[number];
 
+/**
+ * Welcomes whose admin event switch starts ON (founder 2026-12-20): plain account information that Meta approved as UTILITY, so
+ * it starts as soon as Meta approves it. `wa-enable-all` creates and enables these; every other welcome stays off.
+ */
+export const WELCOME_DEFAULT_ON_KEYS = [
+  'account.ready_photo',
+] as const satisfies readonly WelcomeTemplateKey[];
+
 /** The new CUSTOMER's welcome, in order of preference (the mechanic welcome is never queued for a customer). */
 export const CUSTOMER_WELCOME_ORDER = [
   'account.welcome_photo',
   'account.welcome',
+  'account.ready_photo',
   'account.ready',
 ] as const satisfies readonly WelcomeTemplateKey[];
 

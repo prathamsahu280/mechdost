@@ -531,7 +531,25 @@ export interface ServerEventProps
   push_sent: { kind: string };
   push_failed: { code: string };
   /** The person turned promotions on or off (marketing consent, DPDP). */
-  marketing_consent_changed: { granted: boolean; noticeVersion: string };
+  marketing_consent_changed: {
+    granted: boolean;
+    noticeVersion: string;
+    /** Where the choice was made (2026-12-20): the Account switches, the sign-up checkbox or the opt-in card. Absent on older rows. */
+    source?: 'account' | 'signup' | 'prompt';
+  };
+  /** The sign-up checkbox "Send me offers and deals on WhatsApp" (2026-12-20; spec 01, 12): the choice made, ticked or not. Never pre-ticked. */
+  signup_offers_choice: { optedIn: boolean };
+  /**
+   * The occasional WhatsApp opt-in card (2026-12-20; spec 10, 12): shown once (it starts the interval), accepted (the switch or
+   * consent was turned on) or dismissed ("Not now"; `dismissCount` is the taps since the last rest period). Codes only.
+   */
+  whatsapp_prompt_shown: { kind: 'updates' | 'offers'; surface: 'order' | 'account' };
+  whatsapp_prompt_accepted: { kind: 'updates' | 'offers'; surface: 'order' | 'account' };
+  whatsapp_prompt_dismissed: {
+    kind: 'updates' | 'offers';
+    surface: 'order' | 'account';
+    dismissCount: number;
+  };
   /**
    * The person switched a notification channel on or off (spec 10, 2026-12-15): codes only. `source` = the Account screen,
    * a WhatsApp message ("STOP NOTIFICATIONS" / "START NOTIFICATIONS"), or a WhatsApp opt-out that was waiting for the
@@ -546,7 +564,12 @@ export interface ServerEventProps
   account_welcome_queued: {
     channel: 'whatsapp' | 'email';
     /** Which welcome (2026-12-17): the picture welcome, the fuller one, the plain one or the mechanic welcome; absent on the email. */
-    template?: 'account.welcome_photo' | 'account.welcome' | 'account.ready' | 'account.mechanic_welcome';
+    template?:
+      | 'account.welcome_photo'
+      | 'account.welcome'
+      | 'account.ready_photo'
+      | 'account.ready'
+      | 'account.mechanic_welcome';
     /** The picture the picture welcomes carried: key (customers), garage or parts (mechanics). */
     image?: 'key' | 'garage' | 'parts';
   };

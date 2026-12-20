@@ -62,9 +62,15 @@ export const ProfilePatchDto = z
       .pipe(z.string().min(NAME_MIN).max(NAME_MAX))
       .optional(),
     language: z.enum(['en', 'hi']).optional(),
+    /**
+     * The sign-up checkbox "Send me offers and deals on WhatsApp" (2026-12-20): sent with the FIRST name of a new account, ticked or
+     * not (the choice is recorded either way); ignored on any later save. Only with a name.
+     */
+    offersOptIn: z.boolean().optional(),
   })
   .strict()
-  .refine((b) => b.name !== undefined || b.language !== undefined, { error: 'Nothing to update' });
+  .refine((b) => b.name !== undefined || b.language !== undefined, { error: 'Nothing to update' })
+  .refine((b) => b.offersOptIn === undefined || b.name !== undefined, { error: 'offersOptIn needs a name' });
 
 // ── Addresses ─────────────────────────────────────────────────────────────────────────────────────────────────
 

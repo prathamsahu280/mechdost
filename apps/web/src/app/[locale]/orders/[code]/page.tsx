@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { OrderView } from '@/components/commerce/order-view';
 import { OrderViewApi } from '@/components/commerce/order-view-api';
 import { ClientMessages } from '@/components/ui/client-messages';
+import { WhatsAppPromptSlot } from '@/components/notices/whatsapp-prompt-slot';
 import { Container } from '@/components/ui/page-intro';
 import { withCode } from '@/components/ui/code-text';
 import type { Locale } from '@/i18n/routing';
@@ -46,6 +47,7 @@ export default async function OrderPage({ params }: Props) {
                   'account.coinsRule3',
                   'cart',
                   'demo',
+                  'waPrompt',
                   'reviews',
                   'supportThread',
                   'refunds',
@@ -79,6 +81,10 @@ export default async function OrderPage({ params }: Props) {
               <OrderView code={safe} savingsOverride={savingsOverride} />
             )}
           </Suspense>
+          {/* The occasional WhatsApp opt-in card (spec 10): below the order, real mode only, one card at most. */}
+          <div className="mt-6">
+            <WhatsAppPromptSlot surface="order" />
+          </div>
         </ClientMessages>
       </div>
     </Container>

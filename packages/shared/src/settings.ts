@@ -165,6 +165,32 @@ export const OPERATIONAL_SETTINGS = {
   // Welcome email to a new account with a verified address (founder 2026-12-15; default OFF until the lead turns it on after a test).
   'notifications.welcome_email': { kind: 'boolean', default: false, globalOnly: true },
   'notifications.promo_per_week': { kind: 'int', min: 0, max: 14, default: 2, globalOnly: true },
+  /*
+   * The occasional "get WhatsApp updates / offers" card (founder 2026-12-20; spec 10 "WhatsApp opt-in prompts"). Site-wide. A
+   * person who switched WhatsApp updates off ("stop notifications" or the website switch) in the last 90 days is never asked,
+   * whatever these say (a fixed floor in code, `WHATSAPP_PROMPT_STOP_RESPECT_DAYS`).
+   */
+  'notifications.optin_prompt_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  /** The card shows at most once in this many days per person and kind. */
+  'notifications.optin_prompt_interval_days': {
+    kind: 'int',
+    min: 1,
+    max: 365,
+    default: 14,
+    globalOnly: true,
+  },
+  /** After this many "Not now" taps the card rests for `optin_prompt_snooze_days`. */
+  'notifications.optin_prompt_dismiss_limit': { kind: 'int', min: 1, max: 10, default: 2, globalOnly: true },
+  /** The rest period after the dismiss limit, in days. */
+  'notifications.optin_prompt_snooze_days': { kind: 'int', min: 1, max: 365, default: 90, globalOnly: true },
+  /** The offers card (after a delivered order) shows at most once in this many days per person. */
+  'notifications.optin_offers_interval_days': {
+    kind: 'int',
+    min: 1,
+    max: 365,
+    default: 60,
+    globalOnly: true,
+  },
   /** A shop is reminded this many minutes before an order offer expires; 0 turns the reminder off. */
   'notifications.offer_expiry_reminder_min': { kind: 'int', min: 0, max: 60, default: 5, globalOnly: true },
   /** Smallest bulk quote, in units across all its products (spec 19, Q20 default 10). */

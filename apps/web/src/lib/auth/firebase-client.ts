@@ -603,7 +603,7 @@ export async function fetchMe(forceRefresh = false): Promise<ApiMe | 'blocked' |
 /** Save name and language after sign-up (`PATCH /v1/me`, compare-and-set on `version`). */
 export async function saveProfile(
   me: ApiMe,
-  patch: { name: string; language: 'en' | 'hi' },
+  patch: { name: string; language: 'en' | 'hi'; offersOptIn?: boolean },
 ): Promise<ApiMe | null> {
   const token = await auth?.currentUser?.getIdToken();
   if (!token) return null;

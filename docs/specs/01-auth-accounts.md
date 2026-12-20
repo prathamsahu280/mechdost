@@ -143,6 +143,10 @@ Nothing about the checks changes: the second factor, the API's checks of the pho
 
 User: "in my vehicle theres no option to edit the already added vehicles". Each vehicle card has Edit (pencil) beside Remove; the edit form opens in place of that card, prefilled (type, make, model, year, fuel, registration, odometer), with Save and Cancel — one form open at a time. Same checks as adding. Demo store `updateVehicle`; API `PATCH /me/vehicles/:id` when the account area moves to the API. Analytics `click` id `vehicle_edited`. Test `e2e/qa-regressions.spec.ts` "account: a saved vehicle can be edited".
 
+## Sign-up offers checkbox (2026-12-20, founder)
+
+The profile step of sign-up (name, email, password) has an unticked checkbox "Send me offers and deals on WhatsApp" with the line "At most two a week. Turn off any time in Account." (en + hi, `auth.offersOptIn`). Never pre-ticked. The choice is sent with the first name save (`PATCH /v1/me`, optional `offersOptIn`, only with a name; ignored on any later save). Ticked records the marketing consent (append-only row, source `signup`); the details, the consent rule and the events are in spec 10 "Utility picture welcome and occasional WhatsApp opt-in cards" and spec 12.
+
 ## Email verification to order (setting, 2026-11-14)
 
 User: "make it admin-configurable".

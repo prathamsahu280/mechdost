@@ -10,7 +10,7 @@ import {
 import { WHATSAPP_TEMPLATES } from '../src/whatsapp';
 import { mechanicWelcomeImage, welcomeImageUrl } from '../src/whatsapp-welcome-image';
 
-/** The two picture welcomes the founder approved and submitted to Meta on 2026-12-17 (UTILITY, en + hi). */
+/** The picture welcomes the founder approved and submitted to Meta on 2026-12-17 (UTILITY, en + hi). */
 const U = (p: string, c: string) =>
   `https://mechdost.com${p}?utm_source=whatsapp&utm_medium=notification&utm_campaign=${c}`;
 
@@ -28,6 +28,21 @@ const EXPECTED = {
       footer: 'बंद करने के लिए "stop notifications" लिखें',
       button: 'मेरी गाड़ी जोड़ें',
       url: U('/hi/garage', 'welcome'),
+    },
+  },
+  'account.ready_photo': {
+    name: 'account_ready_photo',
+    en: {
+      body: '*Hi {{1}}, your MechDost account is ready*\n\nYour account was created with this number. You will get updates about your orders and workshop bookings on this chat.',
+      footer: 'Reply "stop notifications" to turn these off',
+      button: 'Open my account',
+      url: U('/account', 'welcome'),
+    },
+    hi: {
+      body: '*नमस्ते {{1}}, आपका MechDost खाता तैयार है*\n\nआपका खाता इसी नंबर से बना है। आपके ऑर्डर और वर्कशॉप बुकिंग की जानकारी इसी चैट पर मिलेगी।',
+      footer: 'बंद करने के लिए "stop notifications" लिखें',
+      button: 'मेरा खाता खोलें',
+      url: U('/hi/account', 'welcome'),
     },
   },
   'account.mechanic_welcome': {

@@ -207,6 +207,22 @@ describe('profile and limits', () => {
     expect((await call(me, 'PATCH', '/me', { version: 2, phone: '+919000000000' })).status).toBe(400);
   });
 
+  it('PATCH /me with the sign-up offers box: ticked records the consent, only with a name, only the first time', async () => {
+    const me = await person('12');
+    expect((await call(me, 'PATCH', '/me', { version: 1, language: 'hi', offersOptIn: true })).status).toBe(
+      400,
+    );
+    expect(
+      (await call(me, 'PATCH', '/me', { version: 1, name: 'Asha Rao', offersOptIn: 'yes' })).status,
+    ).toBe(400);
+    const ok = await call(me, 'PATCH', '/me', { version: 1, name: 'Asha Rao', offersOptIn: true });
+    expect(ok.status).toBe(200);
+    expect(JSON.stringify(ok.body)).not.toContain('offersOptIn');
+    const rows = (await ctx.db.select().from(s.consents)).filter((c) => c.userId === me.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ purpose: 'marketing', granted: true, source: 'signup' });
+  });
+
   it('limits writes per customer per hour', async () => {
     const me = await person('11');
     for (let i = 0; i < ACCOUNT_WRITE_RATE.limit; i++)

@@ -1,3 +1,7 @@
+## 2026-12-20 - feat/wa-welcome-utility-optin (builder; not pushed)
+
+- Founder 2026-12-20: (A) utility picture welcome `account_ready_photo` (catalogue `account.ready_photo`, en + hi, default ON, third in the customer welcome order, `pnpm wa:templates` dry run shows it), (B) unticked sign-up box "Send me offers and deals on WhatsApp" (consent row source `signup`, first name save only, `PATCH /v1/me offersOptIn`), (C) occasional WhatsApp opt-in cards on the order page and Account (API `GET/POST /v1/me/whatsapp-prompt`, 5 admin settings `notifications.optin_*`, 90-day STOP floor, events `whatsapp_prompt_*`, `signup_offers_choice`). **Migration 0172 `whatsapp_prompt_state`: lead applies by hand before the deploy.** Next: lead submits `account_ready_photo` to Meta (image template, by hand), saves status after approval, runs `wa-enable-all`. Decisions 2026-12-20, specs 10/01/12, runbook whatsapp-templates.
+
 ## 2026-12-20 - release/svc-copy-1220 (services sheet wording)
 
 With no estimate range, the services sheet and service page label the cost box "Cost" (not "Estimated cost") and the note reads "The workshop inspects your vehicle and sends a line-by-line estimate. You approve every line before any work starts." (Hindi too). With a range, the old wording stays. `inspectNoteKey` in service-facts.tsx; test `apps/web/test/service-cost-note.test.ts`. Live 2026-12-20 once the deploy passes (services grid itself LIVE d4fe4ad6f, 18:20 IST).

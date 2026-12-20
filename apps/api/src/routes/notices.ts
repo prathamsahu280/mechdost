@@ -11,7 +11,9 @@ import {
   restoreNotices,
   revokePushDevice,
   setNoticePreferences,
+  respondToWhatsAppPrompt,
   unreadNoticeCount,
+  whatsAppPromptFor,
 } from '@mechdost/db/repo';
 import {
   MARKETING_NOTICE_VERSION,
@@ -30,6 +32,12 @@ import {
   PushDeviceCreateDto,
   PushDeviceDto,
 } from '@mechdost/shared/notice-api';
+import {
+  WHATSAPP_PROMPT_SURFACES,
+  WhatsAppPromptRespondDto,
+  WhatsAppPromptResultDto,
+  WhatsAppPromptViewDto,
+} from '@mechdost/shared/whatsapp-prompt';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate } from '../middleware/auth';
 import { rateLimit, RATE_RULES } from '../middleware/rate-limit';
@@ -164,6 +172,27 @@ const patchPrefsRoute = createRoute({
   responses: { 200: json(NoticePreferencesViewDto, 'Saved'), ...errorResponses },
 });
 
+const getPromptRoute = createRoute({
+  method: 'get',
+  path: '/me/whatsapp-prompt',
+  tags,
+  summary:
+    'Which WhatsApp opt-in card (if any) to show on this page: at most one, decided by the server (spec 10)',
+  security,
+  request: { query: z.object({ surface: z.enum(WHATSAPP_PROMPT_SURFACES) }) },
+  responses: { 200: json(WhatsAppPromptViewDto, 'The card to show, or none'), ...errorResponses },
+});
+const postPromptRoute = createRoute({
+  method: 'post',
+  path: '/me/whatsapp-prompt',
+  tags,
+  summary:
+    'The person saw, accepted or dismissed the WhatsApp opt-in card (accepting turns the switch or consent on)',
+  security,
+  request: body(WhatsAppPromptRespondDto),
+  responses: { 200: json(WhatsAppPromptResultDto, 'Recorded'), ...errorResponses },
+});
+
 /** Browser family from the User-Agent, so a device list can say "Chrome" without keeping the full string. */
 export function uaFamily(header: string | undefined): 'chrome' | 'firefox' | 'safari' | 'edge' | 'other' {
   const ua = header ?? '';
@@ -183,6 +212,7 @@ export function noticeRoutes(deps: AppDeps, cache: SessionCache) {
     '/me/push-devices',
     '/me/push-devices/*',
     '/me/notification-preferences',
+    '/me/whatsapp-prompt',
   ]) {
     app.use(path, authenticate(deps, cache));
     app.use(
@@ -201,7 +231,12 @@ export function noticeRoutes(deps: AppDeps, cache: SessionCache) {
     '/me/notifications/*',
     rateLimit(deps.rateLimiter, NOTICE_READ_RATE, (c) => c.get('auth').user.id),
   );
-  for (const path of ['/me/push-devices', '/me/push-devices/*', '/me/notification-preferences'])
+  for (const path of [
+    '/me/push-devices',
+    '/me/push-devices/*',
+    '/me/notification-preferences',
+    '/me/whatsapp-prompt',
+  ])
     app.on(
       ['POST', 'PATCH', 'DELETE'],
       path,
@@ -246,6 +281,14 @@ export function noticeRoutes(deps: AppDeps, cache: SessionCache) {
       return c.json({ removed: true as const }, 200);
     })
     .openapi(getPrefsRoute, async (c) => c.json(await prefsView(user(c)), 200))
+    .openapi(getPromptRoute, async (c) => {
+      const kind = await whatsAppPromptFor(deps.db, user(c), c.req.valid('query').surface);
+      return c.json({ prompt: kind === null ? null : { kind } }, 200);
+    })
+    .openapi(postPromptRoute, async (c) => {
+      await respondToWhatsAppPrompt(deps.db, user(c), c.req.valid('json'));
+      return c.json({ ok: true as const }, 200);
+    })
     .openapi(patchPrefsRoute, async (c) => {
       // One transaction: the preference, its number entry, the consent row, the audit row and any staff notice commit together.
       const change = c.req.valid('json');

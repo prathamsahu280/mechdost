@@ -611,7 +611,7 @@ export async function setNoticePreferences(
   userId: string,
   change: Partial<NoticePreferences>,
   noticeVersion: string,
-  source: 'account_notifications' | 'account_privacy' = 'account_notifications',
+  source: 'account_notifications' | 'account_privacy' | 'signup' | 'prompt' = 'account_notifications',
 ): Promise<NoticePreferences> {
   if (change.pushTransactional !== undefined) {
     await upsertPreference(tx, userId, 'push', 'transactional', change.pushTransactional);
@@ -631,7 +631,11 @@ export async function setNoticePreferences(
       });
       await recordServerEvent(tx, 'marketing_consent_changed', {
         userId,
-        props: { granted: change.promotions, noticeVersion },
+        props: {
+          granted: change.promotions,
+          noticeVersion,
+          source: source === 'signup' || source === 'prompt' ? source : 'account',
+        },
       });
     }
     await upsertPreference(tx, userId, 'push', 'promotional', change.promotions);

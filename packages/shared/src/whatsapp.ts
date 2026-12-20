@@ -429,6 +429,20 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'customer',
     header: 'image',
   },
+  /**
+   * The utility picture welcome for a new customer (founder 2026-12-20): Meta reclassified `account_welcome_photo` and
+   * `account_welcome` as MARKETING, so they only reach people with the marketing consent and Meta's per-user marketing cap blocks
+   * repeats (131049). This one is plain account information: the key picture, one sentence, the opt-out footer and an "Open my
+   * account" button; no emoji, no promotion, no vehicle nudge. Third in the customer order (`CUSTOMER_WELCOME_ORDER`), before
+   * the text-only `account.ready`. Name chosen new: never reuse a retired name.
+   */
+  'account.ready_photo': {
+    name: 'account_ready_photo',
+    category: 'utility',
+    params: ['name'],
+    audience: 'customer',
+    header: 'image',
+  },
   /** The picture welcome for a new Mechanic Network member (same submission): a garage or parts picture, "Verify my profile". */
   'account.mechanic_welcome': {
     name: 'mechanic_welcome',
