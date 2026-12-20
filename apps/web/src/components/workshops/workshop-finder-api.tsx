@@ -19,6 +19,7 @@ import { fromPaise, serviceErrorKey } from '@/lib/service-views';
 import { BookingFormApi } from './booking-form-api';
 import { HomeAddressPicker, ServiceModeSwitch, useHomeAddresses } from './home-mode-fields';
 import { lookupPincode, PincodeChoices, type PinChoice } from './pincode-choices';
+import { KindTile } from '../ui/kind-tile';
 import { PinAreaInput } from '../ui/pin-area-input';
 import type { MapPoint } from './workshop-map';
 
@@ -436,7 +437,17 @@ export function WorkshopFinderApi({
       {/* Empty result: one message and its one next action (design-system empty states; audit 2026-12-02). */}
       {noneFound ? (
         <div className="mt-4 rounded-card border border-line-card bg-surface p-6">
-          <p className="text-muted">{home ? h('homeNone') : w('api_noneNearby')}</p>
+          {home ? (
+            <p className="text-muted">{h('homeNone')}</p>
+          ) : (
+            <div className="flex items-start gap-4">
+              <KindTile kind="workshop" size="lg" />
+              <div className="min-w-0">
+                <h3 className="font-heading text-lg font-extrabold text-ink">{w('api_noneTitle')}</h3>
+                <p className="mt-1 text-muted">{w('api_noneNearby')}</p>
+              </div>
+            </div>
+          )}
           <button
             type="button"
             data-track={home ? 'finder_empty_book_at_workshop' : 'finder_empty_let_mechdost_choose'}
