@@ -13,10 +13,12 @@ import { cityPackPrice } from './catalogue';
 import { queueEmail } from './email-notifications';
 import {
   claimEngagementStep,
+  claimOrRollBack,
   hasEngagementBudget,
   hasPriceAlertsConsent,
   lockPerson,
   setEngagementChannels,
+  SWEEP_BUDGET_MS,
 } from './engagement';
 import { recordServerEvent } from './events';
 import { queueNotice } from './notices';
@@ -49,6 +51,8 @@ export interface AlertSweepResult {
   capped: number;
   noHistory: number;
   noConsent: number;
+  noChannel: number;
+  stoppedEarly: boolean;
 }
 
 const EMPTY: AlertSweepResult = {
@@ -61,6 +65,8 @@ const EMPTY: AlertSweepResult = {
   capped: 0,
   noHistory: 0,
   noConsent: 0,
+  noChannel: 0,
+  stoppedEarly: false,
 };
 
 interface Open {
@@ -100,9 +106,23 @@ async function expireDue(db: Tx, now: Date): Promise<number> {
   return rows.length;
 }
 
-async function openAfter(db: Tx, cursor: string | null, batch: number): Promise<Open[]> {
+interface Cursor {
+  at: Date;
+  id: string;
+}
+
+/**
+ * The open requests, least recently visited first (`updated_at`, which the sweep refreshes on every visit: no extra column), so a
+ * long list is covered over successive runs instead of always restarting at the same rows.
+ */
+async function openAfter(
+  db: Tx,
+  cursor: Cursor | null,
+  batch: number,
+): Promise<(Open & { updatedAt: Date })[]> {
   const rows = rowsOf<{
     id: string;
+    updated_at: Date | string;
     user_id: string;
     variant_id: string;
     city_id: string;
@@ -115,14 +135,16 @@ async function openAfter(db: Tx, cursor: string | null, batch: number): Promise<
     phone_verified_at: Date | null;
   }>(
     await db.execute(sql`
-      select a.id, a.user_id, a.variant_id, a.city_id, a.kind, a.base_price_paise as base, u.language, u.email,
+      select a.id, a.updated_at, a.user_id, a.variant_id, a.city_id, a.kind, a.base_price_paise as base, u.language, u.email,
         u.email_verified_at, u.phone, u.phone_verified_at
       from price_alert_subscriptions a join users u on u.id = a.user_id and u.status = 'active' and u.deleted_at is null
-      where a.status = 'active' and (${cursor}::uuid is null or a.id > ${cursor}::uuid)
-      order by a.id limit ${batch}`),
+      where a.status = 'active'
+        and (${cursor === null}::boolean or (a.updated_at, a.id) > (${(cursor?.at ?? new Date(0)).toISOString()}::timestamptz, ${cursor?.id ?? '00000000-0000-0000-0000-000000000000'}::uuid))
+      order by a.updated_at, a.id limit ${batch}`),
   );
   return rows.map((r) => ({
     id: r.id,
+    updatedAt: new Date(r.updated_at),
     userId: r.user_id,
     variantId: r.variant_id,
     cityId: r.city_id,
@@ -198,7 +220,21 @@ async function fire(tx: Tx, a: Open, current: number, now: Date, result: AlertSw
   }
   const pack = await packRow(tx, a.variantId);
   if (!pack) return;
-  // Claim the request (one conditional UPDATE), then the step: a retry or a second worker finds neither.
+  // Claim the request (one conditional UPDATE), then the step, in a savepoint: when no channel takes the message (bell capped or off,
+  // no verified email, no WhatsApp) the claim is rolled back and the request stays open for the next pass (bounded by its end date and
+  // the weekly budget), instead of being spent without a message.
+  const sent = await claimOrRollBack(tx, (sp) => claimAndQueue(sp, a, pack, current, now, result));
+  if (!sent) result.noChannel += 1;
+}
+
+async function claimAndQueue(
+  tx: Tx,
+  a: Open,
+  pack: NonNullable<Awaited<ReturnType<typeof packRow>>>,
+  current: number,
+  now: Date,
+  result: AlertSweepResult,
+): Promise<boolean> {
   const claimed = await tx
     .update(priceAlertSubscriptions)
     .set({
@@ -208,10 +244,10 @@ async function fire(tx: Tx, a: Open, current: number, now: Date, result: AlertSw
     })
     .where(and(eq(priceAlertSubscriptions.id, a.id), eq(priceAlertSubscriptions.status, 'active')))
     .returning({ id: priceAlertSubscriptions.id });
-  if (claimed.length === 0) return;
+  if (claimed.length === 0) return true;
   const dedupeKey = `alert:${a.id}:1`;
   if (!(await claimEngagementStep(tx, { dedupeKey, userId: a.userId, kind: a.kind, refId: a.id, step: 1 })))
-    return;
+    return true;
   const locale = a.language === 'hi' ? 'hi' : 'en';
   const kind = a.kind === 'price_drop' ? ('alert.price_drop' as const) : ('alert.back_in_stock' as const);
   const campaign = a.kind === 'price_drop' ? 'price_alert' : 'stock_alert';
@@ -250,12 +286,11 @@ async function fire(tx: Tx, a: Open, current: number, now: Date, result: AlertSw
     }))
   )
     channels.push('whatsapp');
+  if (channels.length === 0) return false;
   await setEngagementChannels(tx, dedupeKey, channels);
-  if (channels.length > 0) {
-    result.sent += 1;
-    if (mailed) result.emails += 1;
-    if (channels.includes('whatsapp')) result.whatsapps += 1;
-  }
+  result.sent += 1;
+  if (mailed) result.emails += 1;
+  if (channels.includes('whatsapp')) result.whatsapps += 1;
   await recordServerEvent(tx, 'price_alert_sent', {
     userId: a.userId,
     props: {
@@ -267,13 +302,16 @@ async function fire(tx: Tx, a: Open, current: number, now: Date, result: AlertSw
         a.kind === 'price_drop' && a.basePaise !== null ? dropPercentOf(a.basePaise, current) : null,
     },
   });
+  return true;
 }
 
 export async function runPriceAlertSweep(
   db: Tx,
-  opts: { now?: Date; batch?: number; maxBatches?: number } = {},
+  opts: { now?: Date; batch?: number; maxBatches?: number; budgetMs?: number; clock?: () => number } = {},
 ): Promise<AlertSweepResult> {
   const now = opts.now ?? new Date();
+  const clock = opts.clock ?? Date.now;
+  const deadline = clock() + (opts.budgetMs ?? SWEEP_BUDGET_MS);
   const result: AlertSweepResult = { ...EMPTY };
   if (!(await globalFlagSetting(db, 'notifications.price_alerts_enabled')))
     return { ...result, skipped: 'off' };
@@ -284,11 +322,17 @@ export async function runPriceAlertSweep(
   const priceOf = new Map<string, number | null>();
   const recordOf = new Map<string, number | null>();
   const batch = opts.batch ?? 200;
-  let cursor: string | null = null;
-  for (let i = 0; i < (opts.maxBatches ?? 10); i += 1) {
+  const visited: string[] = [];
+  let cursor: Cursor | null = null;
+  outer: for (let i = 0; i < (opts.maxBatches ?? 10); i += 1) {
     const page = await openAfter(db, cursor, batch);
     for (const a of page) {
-      cursor = a.id;
+      if (clock() >= deadline) {
+        result.stoppedEarly = true;
+        break outer;
+      }
+      cursor = { at: a.updatedAt, id: a.id };
+      visited.push(a.id);
       result.checked += 1;
       const key = `${a.variantId}|${a.cityId}`;
       if (!priceOf.has(key)) priceOf.set(key, await cityPackPrice(db, a.cityId, a.variantId));
@@ -308,5 +352,13 @@ export async function runPriceAlertSweep(
     }
     if (page.length < batch) break;
   }
+  // Visited requests go to the back of the line (still-open ones only: a fired or cancelled row is left alone).
+  if (visited.length > 0)
+    await db.execute(sql`
+      update price_alert_subscriptions set updated_at = clock_timestamp()
+      where status = 'active' and id in (${sql.join(
+        visited.map((v) => sql`${v}::uuid`),
+        sql`, `,
+      )})`);
   return result;
 }
