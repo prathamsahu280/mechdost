@@ -5,7 +5,7 @@ import { formatPrice } from '@/lib/format';
 
 export type ServiceVehicle = '2W' | '4W';
 
-/** "Estimated cost" and "Usual time" boxes: no price, a typical range; none declared reads "Cost: Cost after inspection". */
+/** "Estimated cost" and "Usual time" boxes: no price, a typical range; none declared is labelled "Cost" and reads "Cost after inspection". */
 export function ServiceFacts({
   service,
   vehicle,

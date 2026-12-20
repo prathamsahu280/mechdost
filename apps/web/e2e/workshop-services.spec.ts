@@ -15,7 +15,8 @@ test.describe('workshop services grid', () => {
     await popular.filter({ hasText: 'Oil change' }).click();
     const sheet = page.getByRole('dialog', { name: 'Oil change' });
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByText('Estimated cost').filter({ visible: true })).toBeVisible();
+    await expect(sheet.getByText('Cost', { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(sheet.getByText(/sends a line-by-line estimate/).filter({ visible: true })).toBeVisible();
     // No estimate at launch (founder 2026-12-20): the box says so, never a made-up figure.
     await expect(sheet.getByText('Cost after inspection').filter({ visible: true })).toBeVisible();
     await expect(sheet.getByText('₹')).toHaveCount(0);
@@ -58,7 +59,7 @@ test.describe('workshop services grid', () => {
   test('the service page, the Home row and Hindi', async ({ page }) => {
     await page.goto('/workshops/services/brakes');
     await expect(page.getByRole('heading', { level: 1, name: 'Brake service' })).toBeVisible();
-    await expect(page.getByText('Estimated cost')).toBeVisible();
+    await expect(page.getByText('Cost', { exact: true })).toBeVisible();
     expect((await page.request.get('/workshops/services/nope')).status()).toBe(404);
 
     await page.goto('/');
