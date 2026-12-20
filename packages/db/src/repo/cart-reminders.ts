@@ -10,9 +10,11 @@ import { queueEmail } from './email-notifications';
 import {
   cartRemindersOn,
   claimEngagementStep,
+  claimOrRollBack,
   hasEngagementBudget,
   lockPerson,
   personCityId,
+  SWEEP_BUDGET_MS,
   setEngagementChannels,
 } from './engagement';
 import { cityPackPrice } from './catalogue';
@@ -47,6 +49,7 @@ export interface CartSweepResult {
   whatsapps: number;
   capped: number;
   noChannel: number;
+  stoppedEarly: boolean;
 }
 
 const EMPTY: CartSweepResult = {
@@ -57,6 +60,7 @@ const EMPTY: CartSweepResult = {
   whatsapps: 0,
   capped: 0,
   noChannel: 0,
+  stoppedEarly: false,
 };
 
 interface Candidate {
@@ -72,7 +76,7 @@ interface Candidate {
 
 async function candidates(
   tx: Tx,
-  input: { from: Date; to: Date; after: { at: Date; id: string } | null; batch: number },
+  input: { from: Date; to: Date; after: { at: Date; id: string } | null; batch: number; max: number },
 ): Promise<Candidate[]> {
   const after = input.after;
   const rows = rowsOf<{
@@ -93,6 +97,8 @@ async function candidates(
         and exists (select 1 from cart_items ci where ci.cart_id = c.id)
         and coalesce((select m.granted from consents m where m.user_id = c.user_id and m.purpose = 'marketing'
                       order by m.created_at desc, m.id desc limit 1), false)
+        and (select count(*) from engagement_sends es
+             where es.ref_id = c.id and es.kind = 'cart_reminder' and es.sent_at >= c.updated_at) < ${input.max}
         and not exists (select 1 from orders o where o.user_id = c.user_id and o.placed_at > c.updated_at)
       order by c.updated_at, c.id
       limit ${input.batch}`),
@@ -199,6 +205,20 @@ async function remindCart(tx: Tx, c: Candidate, now: Date, result: CartSweepResu
   const lines = await pricedLines(tx, c.id, cityId);
   if (lines.length === 0) return;
   const epoch = Math.floor(c.updatedAt.getTime() / 1000);
+  // Claim and queue in a savepoint: if no channel takes the message (promo cap, no verified email, no WhatsApp) the claim is rolled
+  // back and the step stays due for the next pass (bounded by the cart window and the weekly budget), not spent without a message.
+  const sent = await claimOrRollBack(tx, (sp) => claimAndQueue(sp, c, step, lines, epoch, result));
+  if (!sent) result.noChannel += 1;
+}
+
+async function claimAndQueue(
+  tx: Tx,
+  c: Candidate,
+  step: 1 | 2,
+  lines: PricedLine[],
+  epoch: number,
+  result: CartSweepResult,
+): Promise<boolean> {
   const dedupeKey = `cart_reminder:${c.id}:${String(epoch)}:${String(step)}`;
   if (
     !(await claimEngagementStep(tx, {
@@ -209,7 +229,7 @@ async function remindCart(tx: Tx, c: Candidate, now: Date, result: CartSweepResu
       step,
     }))
   )
-    return;
+    return true;
   const locale = c.language === 'hi' ? 'hi' : 'en';
   const channels: string[] = [];
   if (step === 1) {
@@ -250,11 +270,8 @@ async function remindCart(tx: Tx, c: Candidate, now: Date, result: CartSweepResu
     )
       channels.push('whatsapp');
   }
+  if (channels.length === 0) return false;
   await setEngagementChannels(tx, dedupeKey, channels);
-  if (channels.length === 0) {
-    result.noChannel += 1;
-    return;
-  }
   result.sent += 1;
   if (channels.includes('email')) result.emails += 1;
   if (channels.includes('whatsapp')) result.whatsapps += 1;
@@ -262,6 +279,7 @@ async function remindCart(tx: Tx, c: Candidate, now: Date, result: CartSweepResu
     userId: c.userId,
     props: { cartId: c.id, step, channels, lines: lines.length },
   });
+  return true;
 }
 
 /**
@@ -270,14 +288,17 @@ async function remindCart(tx: Tx, c: Candidate, now: Date, result: CartSweepResu
  */
 export async function runCartReminderSweep(
   db: Tx,
-  opts: { now?: Date; batch?: number; maxBatches?: number } = {},
+  opts: { now?: Date; batch?: number; maxBatches?: number; budgetMs?: number; clock?: () => number } = {},
 ): Promise<CartSweepResult> {
   const now = opts.now ?? new Date();
+  const clock = opts.clock ?? Date.now;
+  const deadline = clock() + (opts.budgetMs ?? SWEEP_BUDGET_MS);
   const result: CartSweepResult = { ...EMPTY };
   if (!(await globalFlagSetting(db, 'notifications.cart_reminders_enabled')))
     return { ...result, skipped: 'off' };
   if (inEngagementQuietHours(now)) return { ...result, skipped: 'quiet' };
   const first = await globalIntSetting(db, 'notifications.cart_reminder_first_hours');
+  const max = await globalIntSetting(db, 'notifications.cart_reminder_max');
   const batch = opts.batch ?? 100;
   let after: { at: Date; id: string } | null = null;
   for (let i = 0; i < (opts.maxBatches ?? 10); i += 1) {
@@ -286,8 +307,13 @@ export async function runCartReminderSweep(
       to: new Date(now.getTime() - first * HOUR_MS),
       after,
       batch,
+      max,
     });
     for (const c of page) {
+      if (clock() >= deadline) {
+        result.stoppedEarly = true;
+        return result;
+      }
       await db.transaction((tx) => remindCart(tx, c, now, result));
       result.carts += 1;
       after = { at: c.updatedAt, id: c.id };

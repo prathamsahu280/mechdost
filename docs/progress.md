@@ -1,3 +1,5 @@
+- 2026-12-21 fix/engagement-followups (builder, not pushed, no migration): review findings of release 4 fixed: no spent step without a message, no starvation, 60 s budget, FOR NO KEY UPDATE, List-Unsubscribe header.
+
 ## 2026-12-21 - feat/cart-reminder-price-alerts (builder; not pushed)
 
 - Growth 6 and 8 built (founder 2026-12-21): cart reminders (bell/push 3 h, email else WhatsApp 24 h, max 2 per cart, quiet hours, stop on order/empty/opt-out), price-drop and back-in-stock alerts (product-page link, `/alerts/new`, Account → Alerts, consent purpose `price_alerts`), one shared fatigue budget (3 per week, `repo/engagement.ts`). Worker timer `engagement` (10 min). Spec 10, 12, decisions 2026-12-21, whatsapp-templates runbook, Q-ENGAGE-1.

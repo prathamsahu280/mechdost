@@ -155,6 +155,9 @@ export function createEmailAdapter(
             subject,
             text,
             html,
+            // Mail with a "stop these" line (cart reminders, alerts) also says so in the header, so the mail app can offer
+            // "Unsubscribe". The one-click POST variant is not sent: it needs an endpoint that accepts a POST without a sign-in.
+            ...(composed.stopUrl ? { headers: { 'List-Unsubscribe': `<${composed.stopUrl}>` } } : {}),
             ...(attachment
               ? {
                   attachments: [

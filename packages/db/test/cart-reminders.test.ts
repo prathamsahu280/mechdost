@@ -169,7 +169,7 @@ describe('the two steps', () => {
     expect(await mail(u)).toHaveLength(1);
   });
 
-  it('with no verified email and the WhatsApp step off, the second step sends nothing and is not retried', async () => {
+  it('with no verified email and the WhatsApp step off, the second step is not spent: no send record, and it goes once an email is verified', async () => {
     await clear();
     const u = await shopper();
     const cart = await cartOf(u, 4);
@@ -182,7 +182,69 @@ describe('the two steps', () => {
     expect(r.sent).toBe(0);
     expect(r.noChannel).toBe(1);
     expect(await wa(u)).toHaveLength(0);
-    expect((await sweep()).noChannel).toBe(0);
+    // The claim was rolled back: only the first step's record exists, and the step is tried again at the next pass.
+    const rows = await db.select().from(s.engagementSends).where(eq(s.engagementSends.refId, cart));
+    expect(rows.map((x) => x.step)).toEqual([1]);
+    expect((await sweep()).noChannel).toBe(1);
+    await db.execute(
+      sql`update users set email = ${`late-${u}@example.com`}, email_verified_at = now() where id = ${u}::uuid`,
+    );
+    const late = await sweep();
+    expect(late.sent).toBe(1);
+    expect(late.emails).toBe(1);
+    expect(await mail(u)).toHaveLength(1);
+    expect((await sweep()).sent).toBe(0);
+  });
+
+  it('a cart that already had the most reminders does not hold a place in the batch (a fresh cart behind it is still reached)', async () => {
+    await clear();
+    const done = await shopper({ email: true });
+    const fresh = await shopper();
+    const doneCart = await cartOf(done, 30);
+    await cartOf(fresh, 4);
+    // Two sends at or after the cart's last change (the default maximum is 2).
+    for (const step of [1, 2] as const)
+      await db.insert(s.engagementSends).values({
+        dedupeKey: `m:${doneCart}:${String(step)}`,
+        userId: done,
+        kind: 'cart_reminder',
+        refId: doneCart,
+        step,
+        channels: ['in_app'],
+        sentAt: hoursBefore(NOON, 20),
+      });
+    const r = await runCartReminderSweep(t(), { now: NOON, batch: 1, maxBatches: 1 });
+    expect(r.carts).toBe(1);
+    expect(r.sent).toBe(1);
+    expect(await bell(fresh)).toHaveLength(1);
+  });
+
+  it('stops after its time budget and says so', async () => {
+    await clear();
+    for (let i = 0; i < 3; i += 1) await cartOf(await shopper(), 4);
+    let tick = 0;
+    const r = await runCartReminderSweep(t(), {
+      now: NOON,
+      batch: 50,
+      budgetMs: 10,
+      clock: () => {
+        tick += 6;
+        return tick;
+      },
+    });
+    expect(r.stoppedEarly).toBe(true);
+    expect(r.carts).toBeLessThan(3);
+    expect((await runCartReminderSweep(t(), { now: NOON, batch: 50 })).stoppedEarly).toBe(false);
+  });
+
+  it('two sweeps at once send the step once (the person lock and the claim)', async () => {
+    await clear();
+    const u = await shopper();
+    await cartOf(u, 4);
+    await Promise.all([sweep(), sweep()]);
+    expect(await bell(u)).toHaveLength(1);
+    const rows = await db.select().from(s.engagementSends).where(eq(s.engagementSends.userId, u));
+    expect(rows).toHaveLength(1);
   });
 
   it('WhatsApp is the fallback only with the admin switch, the template on and the marketing consent', async () => {

@@ -42,6 +42,18 @@ const adapter = (fetchImpl: typeof fetch) =>
   );
 
 describe('email adapter (Resend)', () => {
+  it('a mail with a "stop these" line carries List-Unsubscribe to that page; other mail has no such header', async () => {
+    const promo = fakeResend();
+    await adapter(promo.fetchImpl).send(
+      row({ templateKey: 'cart_reminder', payload: sampleEmailParams('cart_reminder') }),
+    );
+    const body = JSON.parse(promo.calls[0]!.init.body as string) as { headers?: Record<string, string> };
+    expect(body.headers).toEqual({ 'List-Unsubscribe': '<https://mechdost.com/account/alerts>' });
+    const plain = fakeResend();
+    await adapter(plain.fetchImpl).send(row());
+    expect(JSON.parse(plain.calls[0]!.init.body as string)).not.toHaveProperty('headers');
+  });
+
   it('sends the invite from updates@ with support@ as reply-to and the dedupe key as idempotency key', async () => {
     const resend = fakeResend();
     expect(await adapter(resend.fetchImpl).send(row())).toEqual({ providerId: 'email_123' });

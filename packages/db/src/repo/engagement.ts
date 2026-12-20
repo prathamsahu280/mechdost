@@ -22,9 +22,15 @@ import { rowsOf } from './sql-rows';
  */
 export { inEngagementQuietHours, ENGAGEMENT_QUIET_FROM_HOUR_IST };
 
+/** Wall-clock limit of one cart or alert run (the worker's shared sweep deadline is 120 s; past it the pool is recycled). */
+export const SWEEP_BUDGET_MS = 60_000;
+
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Locks the person's row for this transaction (serialises their budget); false = no such active person. */
+/**
+ * Locks the person's row for this transaction (serialises their budget); false = no such active person. `FOR NO KEY UPDATE` conflicts
+ * with itself (so two workers still queue up) but not with the foreign-key checks of inserts that reference the user.
+ */
 export async function lockPerson(tx: Tx, userId: string): Promise<boolean> {
   const rows = rowsOf<{ id: string }>(
     await tx.execute(
@@ -133,4 +139,23 @@ export async function personCityId(tx: Tx, userId: string): Promise<string | nul
     await tx.execute(sql`select id from cities where status = 'live' order by created_at, id limit 1`),
   );
   return first?.id ?? null;
+}
+
+class NothingQueued extends Error {}
+
+/**
+ * Runs a claim-and-queue step in a savepoint of the caller's transaction: `work` returns false when nothing could be queued on any
+ * channel, and then everything it did (the claim, the send-log row) is rolled back, so the step is not spent and the next pass
+ * tries again. Returns what `work` returned.
+ */
+export async function claimOrRollBack(tx: Tx, work: (sp: Tx) => Promise<boolean>): Promise<boolean> {
+  try {
+    await tx.transaction(async (sp) => {
+      if (!(await work(sp))) throw new NothingQueued();
+    });
+    return true;
+  } catch (err) {
+    if (err instanceof NothingQueued) return false;
+    throw err;
+  }
 }

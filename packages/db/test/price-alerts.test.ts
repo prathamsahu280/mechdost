@@ -190,6 +190,92 @@ describe('price drop sender', () => {
     await setPrice(basePrice);
   });
 
+  it('is not spent when no channel takes the message: the request stays open and goes at a later pass', async () => {
+    await clearSends();
+    const u = await person();
+    const a = await ask(u, 'price_drop');
+    await setPrice(Math.floor((basePrice * 90) / 100));
+    await record(istDateString(DAY), Math.floor((basePrice * 90) / 100));
+    // The bell is already taken for this request (same dedupe key), and there is no verified email or WhatsApp.
+    await db.execute(sql`update users set phone_verified_at = null where id = ${u}::uuid`);
+    await db.insert(s.notifications).values({
+      userId: u,
+      category: 'reminders',
+      kind: 'alert.price_drop',
+      priority: 'info',
+      entityType: 'account',
+      entityId: a.id,
+      dedupeKey: `alert.price_drop:${a.id}:v1`,
+      title: 'x',
+      body: 'x',
+      link: '/en/shop',
+    });
+    const held = await sweep();
+    expect(held.sent).toBe(0);
+    expect(held.noChannel).toBe(1);
+    const [open] = await db
+      .select()
+      .from(s.priceAlertSubscriptions)
+      .where(eq(s.priceAlertSubscriptions.id, a.id));
+    expect(open).toMatchObject({ status: 'active', firedAt: null, firedPricePaise: null });
+    expect(await db.select().from(s.engagementSends).where(eq(s.engagementSends.refId, a.id))).toHaveLength(
+      0,
+    );
+    // A verified email appears: the same request goes out now.
+    await db.execute(
+      sql`update users set email = ${`late-${u}@example.com`}, email_verified_at = now() where id = ${u}::uuid`,
+    );
+    const done = await sweep();
+    expect(done.sent).toBe(1);
+    expect(done.emails).toBe(1);
+    await setPrice(basePrice);
+  });
+
+  it('visits every open request over successive runs, least recently visited first', async () => {
+    await clearSends();
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i += 1) ids.push((await ask(await person({ email: true }), 'price_drop')).id);
+    // Distinct, old visit times (the sweep refreshes the one it visits).
+    await db.execute(
+      sql`alter table price_alert_subscriptions disable trigger price_alert_subscriptions_touch_updated_at`,
+    );
+    for (const [i, id] of ids.entries())
+      await db.execute(
+        sql`update price_alert_subscriptions set updated_at = ${`2026-01-0${String(i + 1)}T00:00:00Z`}::timestamptz where id = ${id}::uuid`,
+      );
+    await db.execute(
+      sql`alter table price_alert_subscriptions enable trigger price_alert_subscriptions_touch_updated_at`,
+    );
+    const visitedCount = async () =>
+      (
+        await db.execute(
+          sql`select count(*)::int as n from price_alert_subscriptions where updated_at > '2026-06-01T00:00:00Z'::timestamptz`,
+        )
+      ).rows[0] as { n: number };
+    for (let run = 1; run <= 3; run += 1) {
+      const r = await runPriceAlertSweep(t(), { now: DAY, batch: 1, maxBatches: 1 });
+      expect(r.checked).toBe(1);
+      expect((await visitedCount()).n).toBe(run);
+    }
+  });
+
+  it('stops after its time budget and says so', async () => {
+    await clearSends();
+    for (let i = 0; i < 3; i += 1) await ask(await person({ email: true }), 'price_drop');
+    let tick = 0;
+    const r = await runPriceAlertSweep(t(), {
+      now: DAY,
+      batch: 50,
+      budgetMs: 10,
+      clock: () => {
+        tick += 6;
+        return tick;
+      },
+    });
+    expect(r.stoppedEarly).toBe(true);
+    expect(r.checked).toBeLessThan(3);
+  });
+
   it('never claims a drop the same-day record contradicts (the live price dipped, the record did not)', async () => {
     await clearSends();
     const u = await person();
