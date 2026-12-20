@@ -24,13 +24,13 @@ const TEXT = {
   en: {
     history: 'Price history',
     lowest: 'Lowest price in the last 30 days',
-    oneDay: /Delivery in 1 day/,
+    oneDay: /Delivery within 24 hours/,
     save: 'Save',
   },
   hi: {
     history: 'पुरानी कीमतें',
     lowest: 'पिछले 30 दिनों की सबसे कम कीमत',
-    oneDay: /1 दिन में डिलीवरी/,
+    oneDay: /24 घंटे के अंदर डिलीवरी/,
     save: 'रखें',
   },
 } as const;

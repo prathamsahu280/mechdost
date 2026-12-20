@@ -396,7 +396,7 @@ export const OPERATIONAL_SETTINGS = {
   /*
    * The PIN codes that get 1-day delivery (founder 2026-12-15: "we deliver in 1 day on specific raipur pincodes"). The
    * assistant answers a PIN in this list with 1 day for parts our shop has listed, and answers a delivery question with
-   * words only ("selected Raipur PIN codes"); it never prints this list. Default: the five Raipur PIN codes served today.
+   * words only ("in Raipur"); it never prints this list. Default: the five Raipur PIN codes served today.
    */
   'delivery.one_day_pincodes': {
     kind: 'pincodes',

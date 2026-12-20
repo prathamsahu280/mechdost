@@ -18,6 +18,36 @@ export interface SupportHours {
 export const DEFAULT_SUPPORT_HOURS: SupportHours = { startMinute: 540, endMinute: 1260 };
 export const DEFAULT_FIRST_REPLY_MINUTES = 120;
 
+/** The two admin settings behind the public "Support: 9 am – 9 pm, every day" line (founder 2026-12-20). */
+export const SUPPORT_HOURS_KEYS = ['support.hours_start_minute', 'support.hours_end_minute'] as const;
+
+export function isSupportHoursKey(key: string): boolean {
+  return (SUPPORT_HOURS_KEYS as readonly string[]).includes(key);
+}
+
+/** The hours the public `GET /v1/site/support-hours` answered; a missing, malformed or impossible answer is the default. */
+export function readSupportHours(body: unknown): SupportHours {
+  if (typeof body !== 'object' || body === null) return DEFAULT_SUPPORT_HOURS;
+  const b = body as Record<string, unknown>;
+  return typeof b.startMinute === 'number' && typeof b.endMinute === 'number'
+    ? sanitiseHours({ startMinute: b.startMinute, endMinute: b.endMinute })
+    : DEFAULT_SUPPORT_HOURS;
+}
+
+/**
+ * A minute after IST midnight as a short clock in words: English "9 am", "9:30 pm"; Hindi "सुबह 9 बजे", "रात 9:30 बजे".
+ * 1440 (closing at midnight) reads as 12 at night. Pure, so the footer and the pages say it the same way.
+ */
+export function clockWords(minute: number, locale: 'en' | 'hi'): string {
+  const hour24 = Math.floor(minute / 60) % 24;
+  const min = minute % 60;
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  const clock = min === 0 ? String(hour12) : `${String(hour12)}:${String(min).padStart(2, '0')}`;
+  if (locale === 'en') return `${clock} ${hour24 < 12 ? 'am' : 'pm'}`;
+  const part = hour24 < 4 ? 'रात' : hour24 < 12 ? 'सुबह' : hour24 < 16 ? 'दोपहर' : hour24 < 19 ? 'शाम' : 'रात';
+  return `${part} ${clock} बजे`;
+}
+
 /** Hours that cannot work (empty or inverted window) fall back to the defaults instead of looping or never ending. */
 export function sanitiseHours(hours: SupportHours): SupportHours {
   const ok =

@@ -186,6 +186,7 @@ describe('ruling B: coverage copy says Chhattisgarh', () => {
       'checkout.pincodeHint', // PIN check facts
       'checkout.errService',
       'policies.terms.changesBody', // jurisdiction: the courts at Raipur
+      'policies.delivery.pinBody', // the 24-hour promise is a Raipur fact (founder 2026-12-20)
     ]);
     for (const [loc, tree, re] of [
       ['en', en, /Raipur/],

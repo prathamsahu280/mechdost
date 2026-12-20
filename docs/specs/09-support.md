@@ -183,3 +183,7 @@ Ustaad → Appeals.
 
 - A deletion request without a note opens with a system first message (`DELETION_DEFAULT_NOTE`, en + hi by the customer's language), so the thread is never empty.
 - A roadside bill question (`rsa_bill_dispute`) opens only through `POST /v1/roadside/requests/{code}/dispute` (ownership, `billDisputeEnabled` per city, one open per bill); `POST /v1/support/tickets` refuses that kind with 422 `USE_ROADSIDE_DISPUTE`.
+
+### Public support hours (2026-12-20, founder)
+
+Customers now see the support hours, **9 am to 9 pm, every day**, as "Support: 9 am – 9 pm, every day" (Hindi "सहायता: सुबह 9 बजे – रात 9 बजे, हर दिन") in the footer help card, Account → Support, the guest support page and Company and contact. The hours are the admin settings `support.hours_start_minute` and `support.hours_end_minute` (the same ones the first-reply clock uses), read through the public `GET /v1/site/support-hours` (cached; a save refreshes the website's `site-layout` tag), formatted by `clockWords` in `packages/shared/src/support-sla.ts`. Server-rendered; the account page gets the sentence from the contact provider. Tests: `apps/api/test/site-support-hours.test.ts`, `apps/web/test/support-hours-line.test.ts`.

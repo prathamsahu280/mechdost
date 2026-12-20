@@ -69,7 +69,7 @@ describe('the delivery answer (founder 2026-12-15)', () => {
       const r = deliveryReply(style, null, null, ONE_DAY);
       expect(r.kind).toBe('ask');
       for (const pin of ONE_DAY) expect(r.text).not.toContain(pin);
-      expect(r.text).toMatch(style === 'hi' ? /1 दिन/u : style === 'en' ? /1 day/u : /1 din/u);
+      expect(r.text).toMatch(style === 'hi' ? /24 घंटे/u : style === 'en' ? /24 hours/u : /24 ghante/u);
     },
   );
 

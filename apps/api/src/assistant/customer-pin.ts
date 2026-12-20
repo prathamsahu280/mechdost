@@ -2,7 +2,7 @@
  * The customer's PIN code, worked out by ONE rule for every path (fixed delivery answer, model answer, last outgoing check,
  * WhatsApp and website). Final review 2026-12-16: three places guessed it in their own way, so an older or saved PIN in the
  * 1-day list could win over the new one the customer had just written, and a false "1 day" went out. Doubt means "not known":
- * the reply then says "selected Raipur PIN codes" in words, which is always true.
+ * the reply then says "in Raipur" in words, which is always true.
  */
 
 const DEVANAGARI_DIGITS = '०१२३४५६७८९';

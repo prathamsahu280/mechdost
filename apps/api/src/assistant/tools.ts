@@ -266,7 +266,7 @@ export interface ToolOutcome {
   exact?: boolean;
 }
 
-/** "1 day", "2 days" or "2-4 days" for a hit's delivery, or null when the offer carries none. */
+/** "within 24 hours" (a 1-day shop offer), "2 days" or "2-4 days" for a hit's delivery, or null when the offer carries none. */
 /** The days range of the products among `hits` that we order in, or null. */
 export function onOrderRange(
   hits: readonly Pick<ProductHit, 'deliveryKind' | 'leadDaysMin' | 'leadDaysMax'>[],
@@ -290,7 +290,7 @@ export function deliveryText(
       ? days(h.leadDaysMin)
       : `${String(h.leadDaysMin)}-${days(h.leadDaysMax)}`;
   if (h.deliveryKind !== 'on_order' && typeof h.leadDays === 'number' && h.leadDays >= 1)
-    return days(h.leadDays);
+    return h.leadDays === 1 ? 'within 24 hours' : days(h.leadDays);
   return null;
 }
 

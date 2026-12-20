@@ -58,7 +58,7 @@ describe("the customer's PIN is one value, and doubt never gives a 1-day promise
       'It will be delivered in 1 day.',
       ctx({ pin: resolvePin([message], IN) }),
     ).text;
-    expect(out).toContain('selected Raipur PIN codes');
+    expect(out).toContain('in Raipur');
   });
 
   it.each(['bearing 6309 hai? deliver to 560001', 'Exide battery 35Ah ka rate? deliver to 560001'])(

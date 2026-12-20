@@ -12,7 +12,9 @@ import {
   saveHomeLayout,
   mechanicsRoadsideOnAnywhere,
   saveSearchNav,
+  supportSla,
 } from '@mechdost/db/repo';
+import { sanitiseHours } from '@mechdost/shared/support-sla';
 import { COMPANY_FIELDS, COMPANY_MAX, type CompanyField } from '@mechdost/shared/company';
 import { MECHANIC_MODE_KEYS } from '@mechdost/shared/mechanic-mode';
 import { MOTION_SWITCHES, MOTION_SWITCH_NAMES, type MotionSwitches } from '@mechdost/shared/motion-switches';
@@ -293,6 +295,28 @@ const publicMechanicMode = createRoute({
   },
 });
 
+/**
+ * Support hours (founder 2026-12-20: "9 am to 9 pm, every day", shown to customers): the two admin settings the first-reply
+ * clock already uses, as minutes after IST midnight. No sign-in, no personal data; the website formats them in the visitor's
+ * language in the footer and on the support pages.
+ */
+const publicSupportHours = createRoute({
+  method: 'get',
+  path: '/site/support-hours',
+  tags: ['content'],
+  summary: 'When support is open, minutes after IST midnight, every day (admin settings)',
+  responses: {
+    200: json(
+      z
+        .object({ startMinute: z.number().int(), endMinute: z.number().int() })
+        .strict()
+        .openapi('SupportHours'),
+      'Support hours',
+    ),
+    ...errorResponses,
+  },
+});
+
 /** Public reads: cacheable for a minute in browsers, five at the CDN. */
 const cacheable = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600';
 
@@ -340,6 +364,11 @@ export function siteConfigPublicRoutes(deps: AppDeps) {
         { enabled, landing: landingNetwork ? ('network' as const) : ('home' as const), roadside },
         200,
       );
+    })
+    .openapi(publicSupportHours, async (c) => {
+      const { hours } = await supportSla(deps.db);
+      c.header('Cache-Control', cacheable);
+      return c.json(sanitiseHours(hours), 200);
     });
 }
 

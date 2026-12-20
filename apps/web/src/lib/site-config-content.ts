@@ -12,6 +12,7 @@ import {
   type MotionSwitches,
 } from '@mechdost/shared/motion-switches';
 import { readMechanicMode, type MechanicModeView } from '@mechdost/shared/mechanic-mode';
+import { DEFAULT_SUPPORT_HOURS, readSupportHours, type SupportHours } from '@mechdost/shared/support-sla';
 import { DATA_MODE } from '@/lib/data-mode';
 
 /**
@@ -85,6 +86,15 @@ export async function publishedMechanicMode(): Promise<MechanicModeView> {
       roadside: false,
     };
   return readMechanicMode(await readJson('/v1/site/mechanic-mode', {}, 'site-layout'));
+}
+
+/**
+ * When support is open (admin settings `support.hours_*`, founder 2026-12-20), IST minutes, every day. Cached under the
+ * `site-layout` tag the API refreshes on a save; the demo build, a failed or a malformed answer are 9 am to 9 pm.
+ */
+export async function publishedSupportHours(): Promise<SupportHours> {
+  if (DATA_MODE !== 'api') return DEFAULT_SUPPORT_HOURS;
+  return readSupportHours(await readJson('/v1/site/support-hours', {}, 'site-layout'));
 }
 
 /**

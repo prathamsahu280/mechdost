@@ -81,7 +81,7 @@ const HANDWRITTEN: string[] = [
   'Aapki gaadi ka model batayein to main fitment check karne mein madad kar sakta hoon.',
   'Support ke liye 7978776551 par call karein ya "agent" likhein.',
   'Brake pad ₹650 ka hai; disc rotor ₹2,100 ka.',
-  'Delivery 1 din mein hogi, chune hue Raipur PIN code mein.'.replace(', chune hue Raipur PIN code mein', ''),
+  'Delivery 1 din mein hogi, Raipur mein.'.replace(', Raipur mein', ''),
   'Ye bearing aam taur par wheel mein lagta hai, par fitment pakka nahi hai',
   'Kaunsi gaadi aur model ke liye chahiye?',
   // Hindi.

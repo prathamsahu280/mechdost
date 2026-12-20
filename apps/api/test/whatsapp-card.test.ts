@@ -102,11 +102,13 @@ describe('product pick card', () => {
     expect(body).not.toMatch(/Price:|MRP|save/u);
   });
 
-  it('unknown delivery days → the generic delivery line; 1 day is singular', () => {
+  it('unknown delivery days → the generic delivery line; 1 day is within 24 hours', () => {
     expect(formatWhatsAppPick({ ...detail, leadDays: null }, 'en', O).body).toContain(
       '🚚 Delivered to your door; we confirm the time at checkout',
     );
-    expect(formatWhatsAppPick({ ...detail, leadDays: 1 }, 'en', O).body).toContain('about 1 day\n');
+    expect(formatWhatsAppPick({ ...detail, leadDays: 1 }, 'en', O).body).toContain(
+      'Delivery within 24 hours\n',
+    );
   });
 
   it.each([

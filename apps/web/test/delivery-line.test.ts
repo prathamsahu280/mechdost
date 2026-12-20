@@ -38,7 +38,7 @@ describe('the size picker follows the same line', () => {
     onRequest: '',
     outOfStock: '',
     delivery: (d) => `Delivery in ${String(d)} days`,
-    deliveryOneDay: (city) => `Delivery in 1 day in selected ${city} PIN codes`,
+    deliveryOneDay: (city) => `Delivery within 24 hours in ${city}`,
     deliveryOnOrder: (a, b) => `${String(a)}-${String(b)} days`,
     askHref: () => '',
   };
@@ -54,8 +54,8 @@ describe('the size picker follows the same line', () => {
     shippingPaise: 0,
     pack: null,
   };
-  it('one day in selected PIN codes', () => {
-    expect(sizeOptions([v], text)[0]?.deliveryText).toBe('Delivery in 1 day in selected Raipur PIN codes');
+  it('one day says within 24 hours in the city', () => {
+    expect(sizeOptions([v], text)[0]?.deliveryText).toBe('Delivery within 24 hours in Raipur');
   });
   it('plain days otherwise, nothing for an unmarked 1 day', () => {
     expect(sizeOptions([{ ...v, oneDayCity: null, leadDays: 3 }], text)[0]?.deliveryText).toBe(

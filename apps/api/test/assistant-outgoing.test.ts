@@ -24,13 +24,13 @@ describe('"tomorrow" in Hinglish and Hindi is a 1-day claim like the English one
     ['hinglish', 'Aapko kal mil jayega.'],
     ['hinglish', 'Aapka order kal pahunch jayega.'],
     ['hi', 'आपको कल मिल जाएगा।'],
-  ] as const)('%s: %s is said for the selected Raipur PIN codes when no PIN is known', (style, text) => {
+  ] as const)('%s: %s is said for the in Raipur when no PIN is known', (style, text) => {
     const out = finalizeOutgoing(
       text,
       ctx({ style, unmatched: null, hasProducts: true, customerText: 'battery' }),
     );
     expect(out.fixes).toContain('one_day');
-    expect(out.text).toMatch(/chune hue Raipur|चुने हुए रायपुर/u);
+    expect(out.text).toMatch(/Raipur mein|रायपुर में/u);
   });
 });
 
@@ -171,11 +171,11 @@ describe('"1 day" is only promised where a PIN is known to be in the list (found
   it.each([
     [
       'The Exide battery is ₹4,321, available to order with 1 day delivery. Which model?',
-      'The Exide battery is ₹4,321, available to order with 1 day delivery in selected Raipur PIN codes. Which model?',
+      'The Exide battery is ₹4,321, available to order with 1 day delivery in Raipur. Which model?',
     ],
-    ['Delivery in 1 day.', 'Delivery in 1 day in selected Raipur PIN codes.'],
-    ['It reaches you in about 1 day.', 'It reaches you in about 1 day in selected Raipur PIN codes.'],
-    ['Order now for one-day delivery.', 'Order now for one-day delivery in selected Raipur PIN codes.'],
+    ['Delivery in 1 day.', 'Delivery in 1 day in Raipur.'],
+    ['It reaches you in about 1 day.', 'It reaches you in about 1 day in Raipur.'],
+    ['Order now for one-day delivery.', 'Order now for one-day delivery in Raipur.'],
   ])('en, no PIN known: "%s"', (text, expected) => {
     const out = guest(text);
     expect(out.text).toBe(expected);
@@ -184,15 +184,15 @@ describe('"1 day" is only promised where a PIN is known to be in the list (found
   it('hinglish and Hindi say it in words too', () => {
     expect(
       guest('Ye order ke liye available hai, delivery 1 din mein hogi.', { style: 'hinglish' }).text,
-    ).toBe('Ye order ke liye available hai, delivery 1 din mein hogi (chune hue Raipur PIN code mein).');
-    expect(guest('डिलीवरी 1 दिन में होगी।', { style: 'hi' }).text).toContain('(चुने हुए रायपुर पिन कोड में)');
+    ).toBe('Ye order ke liye available hai, delivery 1 din mein hogi (Raipur mein).');
+    expect(guest('डिलीवरी 1 दिन में होगी।', { style: 'hi' }).text).toContain('(रायपुर में)');
   });
   it('leaves it alone once the customer gave a PIN, or the account has a saved one', () => {
     const text = 'Available to order with 1 day delivery.';
     expect(guest(text, { pin: '492001' }).text).toBe(text);
   });
   it('is idempotent and never touches other day counts or the PIN words themselves', () => {
-    const words = 'Delivery in 1 day in selected Raipur PIN codes.';
+    const words = 'Delivery in 1 day in Raipur.';
     expect(guest(words).text).toBe(words);
     expect(guest(words).fixes).toEqual([]);
     expect(guest('Delivery usually in 2-4 days.').text).toBe('Delivery usually in 2-4 days.');
@@ -229,7 +229,7 @@ describe("the 1-day promise needs the customer's real PIN in the list and a shop
     'We deliver to 492010. The time depends on the part: the product page shows the exact days before you order.';
 
   it('no PIN known: the claim is said for the selected PIN codes', () => {
-    expect(run(claim, { pin: null }).text).toContain('in selected Raipur PIN codes');
+    expect(run(claim, { pin: null }).text).toContain('in Raipur');
   });
   it('a PIN in the list and a shop product: the model words stand', () => {
     expect(run(claim, { pin: '492001' }).text).toBe(claim);
@@ -250,7 +250,7 @@ describe("the 1-day promise needs the customer's real PIN in the list and a shop
     expect(r.text).toBe('Yes, 1 day for listed parts; other parts 2-4 days.');
   });
   it('without a replacement the claim is qualified, never left bare', () => {
-    expect(run(claim, { pin: '492010' }).text).toContain('in selected Raipur PIN codes');
+    expect(run(claim, { pin: '492010' }).text).toContain('in Raipur');
   });
   it.each([
     ['en', 'Delivery is next day.', 'next day'],
@@ -260,13 +260,15 @@ describe("the 1-day promise needs the customer's real PIN in the list and a shop
     ['hinglish', 'Delivery ek din mein hogi.', 'ek din'],
     ['hinglish', 'Delivery kal tak ho jayegi.', 'kal tak'],
     ['hinglish', 'Delivery agle din milegi.', 'agle din'],
+    ['hinglish', 'Delivery 24 ghante ke andar hogi.', '24 ghante'],
+    ['hi', 'डिलीवरी 24 घंटे में होगी।', '24 घंटे'],
     ['hi', 'डिलीवरी एक दिन में होगी।', 'एक दिन'],
     ['hi', 'डिलीवरी १ दिन में होगी।', '१ दिन'],
     ['hi', 'डिलीवरी अगले दिन होगी।', 'अगले दिन'],
   ] as const)('%s: "%s" is a 1-day claim and is said for the selected PIN codes', (style, text, _phrase) => {
     const r = run(text, { style });
     expect(r.fixes).toContain('one_day');
-    expect(r.text).toMatch(/selected Raipur PIN codes|chune hue Raipur|चुने हुए रायपुर/u);
+    expect(r.text).toMatch(/in Raipur|Raipur mein|रायपुर में/u);
   });
   it.each([
     'Refund in 1 day.',

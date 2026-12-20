@@ -14,9 +14,28 @@ const BUILT_IN: SupportContact = {
   whatsapp: site.whatsappNumber,
 };
 const Ctx = createContext<SupportContact>(BUILT_IN);
+/** "Support: 9 am – 9 pm, every day", already in the page's language (built on the server from the admin's hours). */
+const HoursCtx = createContext<string | null>(null);
 
-export function ContactProvider({ contact, children }: { contact: SupportContact; children: ReactNode }) {
-  return <Ctx.Provider value={contact}>{children}</Ctx.Provider>;
+export function ContactProvider({
+  contact,
+  supportHours = null,
+  children,
+}: {
+  contact: SupportContact;
+  supportHours?: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <Ctx.Provider value={contact}>
+      <HoursCtx.Provider value={supportHours}>{children}</HoursCtx.Provider>
+    </Ctx.Provider>
+  );
+}
+
+/** The support-hours sentence, or null where no provider set it (tests, the demo shell). */
+export function useSupportHours(): string | null {
+  return useContext(HoursCtx);
 }
 
 export function useContact(): SupportContact {

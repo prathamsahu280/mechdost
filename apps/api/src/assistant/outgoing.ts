@@ -198,11 +198,12 @@ export type OutgoingFix =
   'follow_up' | 'pin_list' | 'denial' | 'stock' | 'invite' | 'empty' | 'one_day' | 'price' | 'internal';
 
 const IN_WORDS = {
-  en: ' in selected Raipur PIN codes',
-  hinglish: ' (chune hue Raipur PIN code mein)',
-  hi: ' (चुने हुए रायपुर पिन कोड में)',
+  en: ' in Raipur',
+  hinglish: ' (Raipur mein)',
+  hi: ' (रायपुर में)',
 } as const;
-const WORDS_MARK = /selected Raipur PIN|chune hue Raipur|चुने हुए रायपुर/iu;
+/** The place is already said in the sentence (founder 2026-12-20: "within 24 hours in Raipur"; the old "selected PIN codes" wording too). */
+const WORDS_MARK = /in Raipur|Raipur mein|रायपुर में|selected Raipur PIN|chune hue Raipur|चुने हुए रायपुर/iu;
 
 /**
  * A promise of a follow-up that nobody keeps (lead 2026-12-16, conversation 12: "our team can help you match it"). Nobody calls
@@ -283,7 +284,7 @@ const DELIVERY_HI = /डिलीवरी|पहुँच|पहुंच|म�
 const PROMISE_EN =
   /\b(?:(?:in|within|by)\s+)?(?:about\s+)?(?:(?:a|1|one)[- ](?:working\s+)?day|(?:next|same)[- ]day|(?:24|twenty[- ]four)\s*(?:hours?|hrs?)|tomorrow|overnight)\b(?:\s+delivery)?/giu;
 const PROMISE_HINGLISH =
-  /\b(?:(?:1|ek)\s+din\b(?:\s+(?:mein|me|ki))?(?:\s+(?:delivery|hogi|hoga))?|kal\s+(?:tak|hi)|kal(?=\s+(?:mil|pahunch|aa|ho))|agle\s+din|ek\s+din\s+mein)(?=[\s.,!?]|$)/giu;
+  /\b(?:(?:1|ek)\s+din\b(?:\s+(?:mein|me|ki))?(?:\s+(?:delivery|hogi|hoga))?|(?:24|chaubis)\s*ghant[ea](?:\s+(?:ke\s+andar|mein|me))?|kal\s+(?:tak|hi)|kal(?=\s+(?:mil|pahunch|aa|ho))|agle\s+din|ek\s+din\s+mein)(?=[\s.,!?]|$)/giu;
 const PROMISE_HI =
   /(?<![\d०-९])(?:(?:1|१|एक)\s+दिन(?:\s+(?:में|की))?(?:\s+(?:डिलीवरी|होगी))?|अगले\s+दिन|कल\s+तक|कल(?=\s+(?:मिल|पहुँच|पहुंच|आ|हो))|(?:24|२४)\s+घंटे)/gu;
 
@@ -305,7 +306,7 @@ export function hasOneDayClaim(text: string): boolean {
     .some((line) => splitSentences(line).some((s) => oneDayClaim(s) && !WORDS_MARK.test(s)));
 }
 
-/** With no PIN known (or none in the list), the promise is said for the selected Raipur PIN codes, in words. */
+/** With no PIN known (or none in the list), the promise is said for Raipur, in words. */
 function qualifyOneDay(sentence: string): string {
   if (WORDS_MARK.test(sentence) || !oneDayClaim(sentence)) return sentence;
   let out = sentence;
