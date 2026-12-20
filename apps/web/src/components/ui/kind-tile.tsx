@@ -1,11 +1,13 @@
 import type { CSSProperties } from 'react';
+import type { ServiceGlyph } from '@/lib/icon-tones';
 import type { PlaceholderKind } from '@/lib/picture-frame';
+import type { IconTone } from '@/lib/icon-tones';
 
 /** The category icon sprite (Phosphor fill, MIT, plus our front-facing tyre); bump `v` when the file changes. */
-export const ICON_SPRITE = '/icons/category-icons.svg?v=2';
+export const ICON_SPRITE = '/icons/category-icons.svg?v=3';
 
 /** A drawing of the sprite: the category families, vehicles and workshop, plus "all categories" and the cart. */
-export type SpriteKind = PlaceholderKind | 'all' | 'cart';
+export type SpriteKind = PlaceholderKind | ServiceGlyph | 'all' | 'cart';
 
 /**
  * Tile and glyph sizes, token radii (input 8, button 9, inset 12, dialog 18, hero 24 px). The 56 px tile's 32 px
@@ -28,12 +30,15 @@ export type KindTileSize = keyof typeof SIZE;
  */
 export function KindTile({
   kind,
+  tone,
   size = 'md',
   appear = false,
   index = 0,
   className = '',
 }: {
   kind: SpriteKind;
+  /** Service tiles: the service's colour tone picks the category hue (globals.css `data-tone`); omit for the drawing's own hue. */
+  tone?: IconTone;
   size?: KindTileSize;
   /** Settle the glyph in once (lightly staggered by `index`, capped at 8 in CSS). */
   appear?: boolean;
@@ -46,6 +51,7 @@ export function KindTile({
       aria-hidden="true"
       data-slot="icon-tile"
       data-kind={kind}
+      {...(tone ? { 'data-tone': tone } : {})}
       {...(appear ? { 'data-appear': '' } : {})}
       {...(px === 32 ? { 'data-consistency-exempt': 'icon tile artwork, not a control icon' } : {})}
       style={appear && index > 0 ? ({ '--icon-i': String(index) } as CSSProperties) : undefined}

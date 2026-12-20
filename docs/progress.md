@@ -6,6 +6,10 @@ Sarvam key in server + local env (`GARAGE_STT_PROVIDER=sarvam`, `GARAGE_AI_ENABL
 
 Founder: "wheres the shine on the workshop page". The calm shine (`btn-shine`, admin switch `ui.button_shine`) now also sits on the finder's "Let MechDost choose" / no-workshop booking button and the booking form's Book button (`booking-form-api.tsx`); `/workshops` `#finder` and the workshop page carry `data-shine` from the setting. Cards' "View" stay plain. CSS class only, no new client JS.
 
+## 2026-12-20 - fix/service-icons-sprite (builder; not pushed)
+
+- Service tiles (Home row, Workshops grid, sheet, service page, admin form preview) now use `KindTile` with the category sprite and Phosphor fill glyphs instead of lucide outlines (decisions 2026-12-20 "Service icons use the category sprite style"). Admin icon names unchanged. Files: `service-icon.tsx`, `kind-tile.tsx` (`tone` prop), `icon-tile.tsx`, `icon-tones.ts` (`SERVICE_GLYPHS`), `globals.css` (data-kind + data-tone hues), sprite `?v=3`, `admin-service-types.tsx` (preview), `no-emoji-icons.test.ts`.
+
 ## 2026-12-20 - release/svc-copy-1220 (services sheet wording)
 
 With no estimate range, the services sheet and service page label the cost box "Cost" (not "Estimated cost") and the note reads "The workshop inspects your vehicle and sends a line-by-line estimate. You approve every line before any work starts." (Hindi too). With a range, the old wording stays. `inspectNoteKey` in service-facts.tsx; test `apps/web/test/service-cost-note.test.ts`. Live 2026-12-20 once the deploy passes (services grid itself LIVE d4fe4ad6f, 18:20 IST).

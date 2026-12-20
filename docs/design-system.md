@@ -445,7 +445,7 @@ but doesn't hurt our eyes".
   (`--color-cat-*`), lighter top (78 % hue + 22 % white) with a radial sheen, inner highlight, 2 px darker bottom lip,
   soft hue shadow (black in dark), white Phosphor fill glyph (sprite `public/icons/category-icons.svg`, MIT) with a 1 px
   cast shadow; our own front-facing tyre. Hover / focus: tile lifts 2 px, sheen fades in, glyph 1.06 / rolls 36° /
-  turns −12°. Component `KindTile` (sprite `<use>`, hue and touch from CSS `data-kind`); `IconTile` for lucide tiles.
+  turns −12°. Workshop services use the same tile: their icon name maps to a sprite drawing (`service-icon.tsx`) and their tone to a category hue (`data-tone`), never lucide (2026-12-20). Component `KindTile` (sprite `<use>`, hue and touch from CSS `data-kind`); `IconTile` for lucide tiles.
   Lucide tiles keep the calm tint below.
 - **Content icons = the duotone icon tile** (`components/ui/icon-tile.tsx`): a tinted tile, a crisp line drawing, and a
   soft fill of the drawing's body (20 % opacity). Sizes: `xs` 24 px tile / 16 px drawing (chips, rounded-md), `sm` 32 /

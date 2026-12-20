@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { HOME_ICON_KEYS } from '@mechdost/shared/site-layout';
 import { POLICY_ICON_KEYS } from '@mechdost/shared/policy';
 import { PLACEHOLDER_KINDS } from '../src/lib/picture-frame';
-import { CATEGORY_HUES } from '../src/lib/icon-tones';
+import { SERVICE_ICONS } from '../src/components/workshops/services/service-icon';
+import { SERVICE_TYPE_ICONS, SERVICE_TYPE_TONES } from '@mechdost/shared/service-types-core';
+import { CATEGORY_HUES, SERVICE_GLYPHS } from '../src/lib/icon-tones';
 import { POLICY_ICON } from '../src/components/ui/policy-icon';
 import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
@@ -127,14 +129,14 @@ describe('the icon set stays complete', () => {
 
   it('the sprite has one symbol per drawing, carries the licence note and no script', () => {
     const sprite = readFileSync(join(ROOT, 'apps/web/public/icons/category-icons.svg'), 'utf8');
-    for (const k of [...PLACEHOLDER_KINDS, 'all', 'cart'])
+    for (const k of [...PLACEHOLDER_KINDS, ...SERVICE_GLYPHS, 'all', 'cart'])
       expect(sprite).toContain(`<symbol id="${k}" viewBox="0 0 256 256">`);
     expect(sprite).toMatch(/Phosphor Icons[^>]*MIT License/);
     expect(sprite).not.toMatch(/<script|on\w+=|<image|<foreignObject/i);
     expect(readFileSync(join(ROOT, 'apps/web/public/icons/PHOSPHOR-LICENSE.txt'), 'utf8')).toMatch(
       /MIT License/,
     );
-    expect(sprite.length).toBeLessThan(12_000);
+    expect(sprite.length).toBeLessThan(20_000);
   });
 
   it('every category hue has a token, light and dark share it', () => {
@@ -144,11 +146,24 @@ describe('the icon set stays complete', () => {
 
   it('every drawing of the sprite has its colour in CSS (data-kind) from a category token', () => {
     const css = readFileSync(join(ROOT, 'apps/web/src/app/[locale]/globals.css'), 'utf8');
-    for (const k of [...PLACEHOLDER_KINDS, 'all', 'cart']) {
+    for (const k of [...PLACEHOLDER_KINDS, ...SERVICE_GLYPHS, 'all', 'cart']) {
       const rule = new RegExp(`\\[data-kind='${k}'\\] \\{\\s*--hue: var\\(--color-[a-z-]+\\);`);
       expect(css, k).toMatch(rule);
     }
     for (const h of CATEGORY_HUES) expect(css).toContain(`var(--color-cat-${h})`);
+  });
+
+  it('every service icon name draws a sprite symbol and every service tone has a hue; no lucide in services', () => {
+    const sprite = readFileSync(join(ROOT, 'apps/web/public/icons/category-icons.svg'), 'utf8');
+    const css = readFileSync(join(ROOT, 'apps/web/src/app/[locale]/globals.css'), 'utf8');
+    for (const name of SERVICE_TYPE_ICONS) {
+      expect(sprite, name).toContain(`<symbol id="${SERVICE_ICONS[name]}" viewBox="0 0 256 256">`);
+    }
+    for (const t of SERVICE_TYPE_TONES)
+      expect(css, t).toMatch(new RegExp(`\\[data-tone='${t}'\\] \\{\\s*--hue: var\\(--color-cat-[a-z]+\\);`));
+    expect(
+      readFileSync(join(ROOT, 'apps/web/src/components/workshops/services/service-icon.tsx'), 'utf8'),
+    ).not.toContain('lucide-react');
   });
 
   it('every policy icon name has an icon and an admin label in English and Hindi', () => {
