@@ -10,7 +10,9 @@ import { addDays, TRAFFIC_GROUPS } from './growth';
 import { istStartOfDay } from './time';
 
 export const AUDIENCE_RANGES = ['today', 'yesterday', '7d', '30d'] as const;
-export type AudienceRange = (typeof AUDIENCE_RANGES)[number];
+export type AudiencePreset = (typeof AUDIENCE_RANGES)[number];
+/** A preset, or `custom` for an explicit `from`/`to` (founder 2026-12-20: one date range for the whole Analytics tab). */
+export type AudienceRange = AudiencePreset | 'custom';
 
 /** Sign-in role buckets (the account's current roles; staff wins, then shop, workshop, mechanic, delivery). */
 export const AUDIENCE_ROLES = ['customer', 'shop', 'workshop', 'mechanic', 'delivery', 'staff'] as const;
@@ -23,11 +25,18 @@ export const AUDIENCE_TOP_LIMIT = 10;
 const Count = z.number().int().min(0);
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
-export const AudienceQuerySchema = z.object({ range: z.enum(AUDIENCE_RANGES).optional() }).strict();
+/** Either a preset `range`, or an explicit `from` + `to` (IST days, at most 180 days: checked by the route). */
+export const AudienceQuerySchema = z
+  .object({ range: z.enum(AUDIENCE_RANGES).optional(), from: Day.optional(), to: Day.optional() })
+  .strict()
+  .refine((q) => (q.from === undefined) === (q.to === undefined), { error: 'from and to go together' })
+  .refine((q) => q.range === undefined || q.from === undefined, {
+    error: 'use range or from/to, not both',
+  });
 export type AudienceQuery = z.infer<typeof AudienceQuerySchema>;
 
 export const AudienceDto = z.object({
-  range: z.enum(AUDIENCE_RANGES),
+  range: z.enum([...AUDIENCE_RANGES, 'custom']),
   from: Day,
   to: Day,
   /** `hour` for one day (24 IST hours, 0–23), `day` for 7 and 30 days. */
@@ -58,14 +67,18 @@ export const AudienceDto = z.object({
 });
 export type Audience = z.infer<typeof AudienceDto>;
 
-/** IST days and instants of a range at `now`: today and yesterday are one day; 7d and 30d end today. */
+/**
+ * IST days and instants of a range at `now`: today and yesterday are one day; 7d and 30d end today; `custom` is the
+ * given inclusive days.
+ */
 export function audienceWindow(
   range: AudienceRange,
   today: string,
+  custom?: { from: string; to: string },
 ): { from: string; to: string; days: number; fromInstant: Date; toInstant: Date } {
-  const to = range === 'yesterday' ? addDays(today, -1) : today;
-  const days = range === '7d' ? 7 : range === '30d' ? 30 : 1;
-  const from = addDays(to, -(days - 1));
+  const to = custom?.to ?? (range === 'yesterday' ? addDays(today, -1) : today);
+  const from = custom?.from ?? addDays(to, -((range === '7d' ? 7 : range === '30d' ? 30 : 1) - 1));
+  const days = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
   return {
     from,
     to,

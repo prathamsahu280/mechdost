@@ -34,7 +34,7 @@ function useAudienceToday(locale: string): Audience | null {
     if (!enabled) return;
     let live = true;
     void import('@/lib/admin-analytics-api')
-      .then(({ fetchAudience }) => fetchAudience(locale, 'today'))
+      .then(({ fetchAudience }) => fetchAudience(locale, { range: 'today' }))
       .then((res) => {
         if (live && res.ok) setAudience(res.data);
       });

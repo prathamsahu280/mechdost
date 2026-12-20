@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  analyticsPreset,
+  audienceRequestFor,
   chartTicks,
   durationParts,
   formatCount,
   funnelRows,
   localName,
+  matchPreset,
+  rangeLabel,
   rangePreset,
   reasonLabelKey,
   sharePercent,
@@ -92,5 +96,39 @@ describe('admin analytics view helpers', () => {
     expect(localName({ name: 'Sharma Auto Parts', nameHi: 'शर्मा ऑटो पार्ट्स' }, 'hi')).toBe('शर्मा ऑटो पार्ट्स');
     expect(localName({ name: 'Sharma Auto Parts', nameHi: null }, 'hi')).toBe('Sharma Auto Parts');
     expect(localName({ name: 'Sharma Auto Parts', nameHi: 'शर्मा' }, 'en')).toBe('Sharma Auto Parts');
+  });
+
+  it('one range for the whole tab: the five presets in IST days (founder 2026-12-20)', () => {
+    expect(analyticsPreset('today', NOW)).toEqual({ from: '2026-11-14', to: '2026-11-14' });
+    expect(analyticsPreset('yesterday', NOW)).toEqual({ from: '2026-11-13', to: '2026-11-13' });
+    expect(analyticsPreset(7, NOW)).toEqual({ from: '2026-11-08', to: '2026-11-14' });
+    // 00:10 IST on the 15th is still the 14th in UTC: the IST day wins.
+    expect(analyticsPreset('today', new Date('2026-11-14T18:40:00Z'))).toEqual({
+      from: '2026-11-15',
+      to: '2026-11-15',
+    });
+    expect(matchPreset({ from: '2026-11-13', to: '2026-11-13' }, NOW)).toBe('yesterday');
+    expect(matchPreset({ from: '2026-08-17', to: '2026-11-14' }, NOW)).toBe(90);
+    expect(matchPreset({ from: '2026-11-01', to: '2026-11-05' }, NOW)).toBeNull();
+  });
+
+  it('asks the Audience API for its preset when it has one, else for the same dates', () => {
+    expect(audienceRequestFor(analyticsPreset('yesterday', NOW), NOW)).toEqual({ range: 'yesterday' });
+    expect(audienceRequestFor(analyticsPreset('today', NOW), NOW)).toEqual({ range: 'today' });
+    expect(audienceRequestFor(analyticsPreset(7, NOW), NOW)).toEqual({ range: '7d' });
+    expect(audienceRequestFor(analyticsPreset(30, NOW), NOW)).toEqual({ range: '30d' });
+    expect(audienceRequestFor(analyticsPreset(90, NOW), NOW)).toEqual({
+      from: '2026-08-17',
+      to: '2026-11-14',
+    });
+    expect(audienceRequestFor({ from: '2026-11-01', to: '2026-11-05' }, NOW)).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-05',
+    });
+  });
+
+  it('writes the active range in words', () => {
+    expect(rangeLabel('2026-12-20', '2026-12-20', 'en')).toBe('20 Dec 2026');
+    expect(rangeLabel('2026-11-21', '2026-12-20', 'en')).toMatch(/21 Nov\s*[–-]\s*20 Dec 2026/);
   });
 });

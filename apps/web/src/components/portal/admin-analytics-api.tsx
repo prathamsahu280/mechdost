@@ -23,10 +23,14 @@ import {
   formatCount,
   funnelRows,
   localName,
+  analyticsPreset,
+  ANALYTICS_PRESETS,
+  matchPreset,
+  rangeLabel,
   rangePreset,
   reasonLabelKey,
   sharePercent,
-  type RangePreset,
+  type AnalyticsPreset,
 } from '@/lib/admin-analytics-view';
 import { formatPrice } from '@/lib/format';
 import { DailyBars, DataTable } from './analytics-charts';
@@ -46,12 +50,15 @@ const AudienceSection = lazy(() =>
   import('./admin-audience-api').then((m) => ({ default: m.AdminAudienceApi })),
 );
 
-const PRESETS: readonly RangePreset[] = [7, 30, 90];
 const PRESET_LABEL = {
+  today: 'analytics_api_range_today',
+  yesterday: 'analytics_api_range_yesterday',
   7: 'analytics_api_preset_7',
   30: 'analytics_api_preset_30',
   90: 'analytics_api_preset_90',
 } as const;
+
+const AUDIENCE_TRACK = { today: 'today', yesterday: 'yesterday', 7: '7d', 30: '30d', 90: 'custom' } as const;
 
 interface Query {
   city: string | null;
@@ -121,6 +128,7 @@ export function AdminAnalyticsApi() {
   }
 
   const today = rangePreset(7, new Date()).to;
+  const activePreset: AnalyticsPreset | null = matchPreset(query, new Date());
   const n = (v: number) => formatCount(v, locale);
   const pct = (v: number | null) =>
     v === null ? t('analytics_api_none') : t('analytics_api_percent', { n: v });
@@ -132,11 +140,6 @@ export function AdminAnalyticsApi() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-6">
-      {tab === 'overview' && showAudience ? (
-        <Suspense fallback={<div className="skeleton h-40 rounded-card" aria-hidden="true" />}>
-          <AudienceSection />
-        </Suspense>
-      ) : null}
       {tab === 'growth' ? null : (
         <form
           onSubmit={onSubmit}
@@ -144,23 +147,24 @@ export function AdminAnalyticsApi() {
           className={`${adminCard} space-y-4`}
         >
           <AdminToolbar label={t('analytics_api_filters')}>
-            {PRESETS.map((days) => {
-              const preset = rangePreset(days, new Date());
-              const on = query.from === preset.from && query.to === preset.to;
+            {ANALYTICS_PRESETS.map((key) => {
+              const on = activePreset === key;
               return (
                 <button
-                  key={days}
+                  key={String(key)}
                   type="button"
                   aria-pressed={on}
-                  data-track={`admin_analytics_preset_${String(days)}`}
+                  data-track={`admin_analytics_preset_${String(key)}`}
                   onClick={() => {
-                    apply({ ...draft, ...preset });
+                    apply({ ...draft, ...analyticsPreset(key, new Date()) });
+                    if (showAudience)
+                      track('admin_audience_view', { range: AUDIENCE_TRACK[key], from: 'analytics' });
                   }}
                   className={`press min-h-11 rounded-button px-5 text-sm font-bold ${
                     on ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'
                   }`}
                 >
-                  {t(PRESET_LABEL[days])}
+                  {t(PRESET_LABEL[key])}
                 </button>
               );
             })}
@@ -217,6 +221,9 @@ export function AdminAnalyticsApi() {
               {t('analytics_api_apply')}
             </button>
           </div>
+          <p className="text-sm text-muted" data-testid="analytics-range-label">
+            {t('analytics_api_showing', { range: rangeLabel(query.from, query.to, locale) })}
+          </p>
           {rangeError ? (
             <p id="analytics-range-error" role="alert" className="text-sm font-bold text-error">
               {t('analytics_api_err_range')}
@@ -224,6 +231,12 @@ export function AdminAnalyticsApi() {
           ) : null}
         </form>
       )}
+
+      {tab === 'overview' && showAudience ? (
+        <Suspense fallback={<div className="skeleton h-40 rounded-card" aria-hidden="true" />}>
+          <AudienceSection from={query.from} to={query.to} />
+        </Suspense>
+      ) : null}
 
       <AdminToolbar label={w('admin_tabs')}>
         {tabs.map((id) => (

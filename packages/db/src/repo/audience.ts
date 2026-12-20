@@ -55,14 +55,17 @@ const ROLE_BUCKETS: readonly (readonly [AudienceRole, readonly string[]])[] = [
 
 export async function audienceReport(
   db: Tx,
-  input: { range: AudienceRange; now: Date; timeoutMs?: number },
+  input: { range: AudienceRange; custom?: { from: string; to: string }; now: Date; timeoutMs?: number },
 ): Promise<Audience> {
   return readOnlyReport(db, (tx) => audienceIn(tx, input), input.timeoutMs);
 }
 
-async function audienceIn(db: Tx, input: { range: AudienceRange; now: Date }): Promise<Audience> {
+async function audienceIn(
+  db: Tx,
+  input: { range: AudienceRange; custom?: { from: string; to: string }; now: Date },
+): Promise<Audience> {
   const today = istDateString(input.now);
-  const w = audienceWindow(input.range, today);
+  const w = audienceWindow(input.range, today, input.custom);
   const s0 = ts(w.fromInstant);
   const s1 = ts(w.toInstant);
   const lookback = ts(istStartOfDay(addDays(w.from, -NEW_VISITOR_LOOKBACK_DAYS)));
@@ -142,6 +145,9 @@ async function audienceIn(db: Tx, input: { range: AudienceRange; now: Date }): P
           and not exists (select 1 from staff_users s where s.user_id = e.user_id)`),
     );
     activeUsers = num(a?.n ?? 0);
+  } else if (input.range === 'custom') {
+    // The rolling 7/30-day figures only exist for those windows: a custom range shows none.
+    activeUsers = null;
   } else {
     const [a] = rowsOf<Record<string, unknown>>(
       await db.execute(sql`

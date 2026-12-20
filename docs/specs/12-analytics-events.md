@@ -43,7 +43,7 @@ visitors = distinct `anonymous_id` of `page_view`, visits = distinct `session_id
 `/shop/<slug>`, searches, distinct visitors with `add_to_cart` / `begin_checkout`; top searches grouped by the
 normalised scrubbed phrase and shown only when ≥ 3 distinct visitors typed it. Only `source` web/app events count.
 Because client events carry **no `city_id`**, this traffic is site-wide and shown only to staff with an all-cities
-analytics grant. Click ids added: `admin_analytics_preset_{7|30|90}`, `admin_analytics_apply`, `admin_analytics_retry`.
+analytics grant. Click ids added: `admin_analytics_preset_{today|yesterday|7|30|90}`, `admin_analytics_apply`, `admin_analytics_retry`.
 Next: `city_id` on web events (from the chosen city/PIN), then per-city traffic; rollups when volume needs them.
 
 ## Rules
@@ -527,7 +527,7 @@ Research and metric definitions: `docs/research/startup-analytics.md`. Spec 08 "
 - **Device and bots at ingest:** `POST /v1/events` reads the User-Agent header already in memory. Bots, crawlers, headless browsers, Lighthouse, link previews, HTTP libraries and an empty UA get `202 {stored: 0}` and nothing is stored (`isLikelyBotUserAgent`, `packages/shared/src/devices.ts`). Stored rows get `device = {kind: mobile|tablet|desktop|other}` (never the UA). Same database and Redis calls per batch as before (guard test in `apps/api/test/events.test.ts`).
 - **Roll-up table `analytics_daily`** (migration 0135, additive, not applied): `(period day|week|month, day, metric, dim all|device|source|section, dim_value) -> value bigint`, primary key on those five; RLS on, no client access; version/updated_at triggers. Metric keys `GROWTH_METRICS` (`packages/shared/src/growth.ts`); cohort rows are keyed by the cohort day. Written only by the worker (03:30 to 06:00 IST), read only by the growth API. Size about 400 rows a day (~13 MB a year).
 - **Exclusions:** visitor ids that completed a staff sign-in (client `auth_signin_completed actor=staff`, 90-day lookback) and users holding any staff role. Consent: web events exist only for visitors who allowed analytics, so visitor metrics are consented visitors (sign-ups count everyone; Q-GROWTH-1).
-- **Admin events:** `admin_analytics_tab {tab: overview|workshops|growth}`, `admin_growth_view {preset, granularity}`, `admin_growth_export {rows}`, `admin_audience_view {range: today|yesterday|7d|30d, from: analytics|overview}` (Visitors and sign-ins, 2026-12-03; it reads the existing `page_view` and server `auth_signin_completed` rows, no new event is recorded).
+- **Admin events:** `admin_analytics_tab {tab: overview|workshops|growth}`, `admin_growth_view {preset, granularity}`, `admin_growth_export {rows}`, `admin_audience_view {range: today|yesterday|7d|30d|custom, from: analytics|overview}` (Visitors and sign-ins, 2026-12-03; it reads the existing `page_view` and server `auth_signin_completed` rows, no new event is recorded).
 
 ## Vehicle picker events (2026-12-01)
 

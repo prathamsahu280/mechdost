@@ -6,7 +6,8 @@ import {
   type AdminOverview,
   type AnalyticsDashboard,
 } from '@mechdost/shared/admin-analytics-api';
-import { AudienceDto, type Audience, type AudienceRange } from '@mechdost/shared/admin-audience-api';
+import { AudienceDto, type Audience } from '@mechdost/shared/admin-audience-api';
+import type { AudienceRequest } from '@/lib/admin-analytics-view';
 import { adminApi, type AdminResult } from './admin-api';
 
 /**
@@ -33,6 +34,9 @@ export function fetchAdminOverview(locale: string): Promise<AdminResult<AdminOve
 }
 
 /** Admin → Analytics → Visitors and sign-ins (founder 2026-12-03); 403 `ALL_CITIES_REQUIRED` for city-scoped staff. */
-export function fetchAudience(locale: string, range: AudienceRange): Promise<AdminResult<Audience>> {
-  return adminApi(locale, `/admin/analytics/audience?range=${range}`, AudienceDto);
+export function fetchAudience(locale: string, request: AudienceRequest): Promise<AdminResult<Audience>> {
+  const p = new URLSearchParams(
+    'range' in request ? { range: request.range } : { from: request.from, to: request.to },
+  );
+  return adminApi(locale, `/admin/analytics/audience?${p.toString()}`, AudienceDto);
 }
