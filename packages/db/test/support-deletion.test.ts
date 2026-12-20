@@ -154,7 +154,7 @@ describe('requesting deletion', () => {
         vehicleType: '2W',
         vehicleId: null,
         vehicle: 'Honda Activa 6G',
-        serviceKeys: ['routine2w'],
+        serviceKeys: ['general_service'],
         concern: null,
         pincode: '492001',
         lat: null,

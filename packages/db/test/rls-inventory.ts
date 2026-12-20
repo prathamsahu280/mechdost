@@ -225,6 +225,8 @@ const USTAAD_NONE = [
   // Product ranking boosts and their append-only history (migration 0169): API only.
   'product_boosts',
   'product_boost_events',
+  // Workshop service types (migration 0171, founder 2026-12-20): admin-managed list, read through the API only.
+  'service_types',
   // Staff WhatsApp approve/route tokens and their tap log (migration 0157): API and worker only.
   'staff_whatsapp_actions',
   'staff_whatsapp_action_events',

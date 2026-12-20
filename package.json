@@ -24,6 +24,7 @@
     "db:seed:ustaad-starter": "pnpm --filter @mechdost/db seed:ustaad-starter",
     "db:seed:garage-parts": "pnpm --filter @mechdost/db seed:garage-parts",
     "db:seed:assistant-faqs": "pnpm --filter @mechdost/db seed:assistant-faqs",
+    "db:seed:service-types": "pnpm --filter @mechdost/db seed:service-types",
     "db:seed:vehicles": "pnpm --filter @mechdost/db seed:vehicles",
     "db:grant-role": "pnpm --filter @mechdost/db grant-role",
     "db:ustaad:map-mechanic-applications": "pnpm --filter @mechdost/db ustaad:map-mechanic-applications",

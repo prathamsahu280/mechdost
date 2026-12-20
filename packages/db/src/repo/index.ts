@@ -87,6 +87,7 @@ export * from './ranking';
 export * from './assistant-delivery';
 export * from './price-sheet-import';
 export * from './workshops';
+export * from './service-types';
 export * from './service-requests';
 export * from './pincodes';
 export * from './remote-delivery';

@@ -428,7 +428,7 @@ describe('workshop inspection route', () => {
         published: true,
         menu: [
           {
-            key: 'routine2w',
+            key: 'general_service',
             title: 'General service (2W)',
             titleHi: 'जनरल सर्विस (2W)',
             included: null,

@@ -119,7 +119,7 @@ async function bookedRequest(vehicleId: string | null) {
       vehicleType: '2W',
       vehicleId,
       vehicle: 'Hero Splendor',
-      serviceKeys: ['routine2w'],
+      serviceKeys: ['general_service'],
       concern: null,
       pincode: '492001',
       lat: null,

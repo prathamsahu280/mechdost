@@ -12,6 +12,7 @@ import {
   getPublicWorkshop,
   globalFlagSetting,
   listAdminWorkshops,
+  listPublicServiceTypes,
   listWorkshopChanges,
   setWorkshopStanding,
   updateWorkshop,
@@ -28,6 +29,7 @@ import {
   WorkshopMemberSchema,
   WorkshopStandingSchema,
 } from '@mechdost/shared/service-requests';
+import { ServiceTypesDto } from '@mechdost/shared/service-types';
 import { VEHICLE_TYPES } from '@mechdost/shared/vehicles';
 import type { SessionCache } from '../auth/session-cache';
 import { Forbidden } from '../errors';
@@ -311,11 +313,25 @@ const examplePreview = createRoute({
   },
 });
 
+const serviceTypesList = createRoute({
+  method: 'get',
+  path: '/service-types',
+  tags: ['workshops'],
+  summary:
+    'The active workshop service types in the asked language (tiles, sheet, service pages), plus the shine switch',
+  request: { query: z.object({ locale: Locale }) },
+  responses: { 200: json(ServiceTypesDto, 'Services'), ...errorResponses },
+});
+
 /** Public reads: per-IP limit on top of the global one. */
 export function workshopPublicRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use(
     '/workshops/*',
+    rateLimit(deps.rateLimiter, WORKSHOPS_RATE, (c) => c.get('clientIp')),
+  );
+  app.use(
+    '/service-types',
     rateLimit(deps.rateLimiter, WORKSHOPS_RATE, (c) => c.get('clientIp')),
   );
   app.use(
@@ -326,6 +342,14 @@ export function workshopPublicRoutes(deps: AppDeps) {
     .openapi(examplePreview, async (c) => {
       c.header('Cache-Control', CACHE);
       return c.json({ enabled: await globalFlagSetting(deps.db, 'workshops.example_preview') }, 200);
+    })
+    .openapi(serviceTypesList, async (c) => {
+      c.header('Cache-Control', CACHE);
+      const [services, buttonShine] = await Promise.all([
+        listPublicServiceTypes(deps.db, c.req.valid('query').locale),
+        globalFlagSetting(deps.db, 'ui.button_shine'),
+      ]);
+      return c.json({ services, buttonShine }, 200);
     })
     .openapi(nearby, async (c) => {
       const q = c.req.valid('query');

@@ -75,7 +75,7 @@ const workshop = (slug: string, lat: number) => ({
   published: true,
   menu: [
     {
-      key: 'routine2w',
+      key: 'general_service',
       title: 'General service (2W)',
       titleHi: 'जनरल सर्विस (2W)',
       lowPaise: 80_000,
@@ -105,7 +105,7 @@ async function book(slug: string) {
       workshopSlug: slug,
       vehicleType: '2W',
       vehicle: 'Honda Activa 6G',
-      serviceKeys: ['routine2w'],
+      serviceKeys: ['general_service'],
       pincode: '492001',
       preferredDate: openDate(1),
       preferredSlot: 'morning',
@@ -181,7 +181,7 @@ describe('My workshop (API)', () => {
       hours: { open: '08:00', close: '20:00', days: [1, 2, 3, 4, 5, 6] },
       menu: [
         {
-          key: 'routine2w',
+          key: 'general_service',
           title: 'General service (2W)',
           titleHi: 'जनरल सर्विस (2W)',
           lowPaise: 90_000,

@@ -82,7 +82,7 @@ async function confirmed(over: { workshop?: string } = {}) {
       vehicleType: '2W',
       vehicleId: null,
       vehicle: 'Honda Activa 6G',
-      serviceKeys: ['routine2w'],
+      serviceKeys: ['general_service'],
       concern: null,
       pincode: '492001',
       lat: null,
@@ -204,7 +204,9 @@ async function inProgress() {
   let v = (await receiveVehicle(t(), { ...step(r.code, r.version), odometerKm: odo() })).version;
   const sent = await sendEstimate(t(), {
     ...step(r.code, v),
-    lines: [{ description: 'Labour', serviceKey: 'routine2w', qty: 1, unitPaise: 80_000, gstRateBp: 1800 }],
+    lines: [
+      { description: 'Labour', serviceKey: 'general_service', qty: 1, unitPaise: 80_000, gstRateBp: 1800 },
+    ],
   });
   v = sent.version;
   const view = await getMyServiceRequest(t(), f.customer, r.code, 'en');
@@ -399,7 +401,7 @@ async function homeJob() {
         homeService: true,
         homeRadiusKm: 5,
         homeVisitFeePaise: 9_900,
-        homeServiceKeys: ['routine2w'],
+        homeServiceKeys: ['general_service'],
         version: w.version,
       },
     });
@@ -426,7 +428,7 @@ async function homeJob() {
       vehicleType: '2W',
       vehicleId: null,
       vehicle: 'Honda Activa 6G',
-      serviceKeys: ['routine2w'],
+      serviceKeys: ['general_service'],
       concern: null,
       pincode: '492001',
       lat: 21.2514,

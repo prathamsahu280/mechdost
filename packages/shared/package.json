@@ -144,6 +144,8 @@
     "./wishlist-api": "./src/wishlist-api.ts",
     "./workshop-ranking": "./src/workshop-ranking.ts",
     "./service-requests": "./src/service-requests.ts",
+    "./service-types": "./src/service-types.ts",
+    "./service-types-seed": "./src/service-types-seed.ts",
     "./service-api": "./src/service-api.ts",
     "./free-delivery": "./src/free-delivery.ts",
     "./savings": "./src/savings.ts",

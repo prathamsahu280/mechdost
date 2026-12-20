@@ -189,6 +189,15 @@ export const READ_POLICIES: readonly ReadPolicy[] = [
     params: [],
   },
   {
+    // Workshop service types (founder 2026-12-20): the tiles, the sheet and the service pages; the shine switch rides along.
+    name: 'service-types',
+    path: /^\/v1\/service-types$/,
+    ttlSeconds: 60,
+    tags: ['workshops'],
+    params: ['locale'],
+    defaults: LOCALE_EN,
+  },
+  {
     name: 'ustaad-access',
     path: /^\/v1\/ustaad-access$/,
     ttlSeconds: 60,
@@ -247,6 +256,11 @@ export const WRITE_RULES: readonly WriteRule[] = [
     web: ['catalogue', 'workshops', 'roadside-city', 'ustaad-access', 'content'],
   },
   // ── Catalogue: products, variants, prices, stock, photos, categories, brands, groups, offers, shops.
+  {
+    path: /^\/v1\/admin\/service-types(\/|$)/,
+    tags: ['workshops'],
+    why: 'the service tiles and service pages',
+  },
   { path: /^\/v1\/admin\/catalogue(\/|$)/, tags: ['catalogue'], why: 'products, categories, brands, photos' },
   { path: /^\/v1\/admin\/prices(\/|$)/, tags: ['catalogue'], why: 'admin city and PIN prices' },
   { path: /^\/v1\/admin\/price-requests(\/|$)/, tags: ['catalogue'], why: 'shop price requests approved' },

@@ -1371,6 +1371,23 @@ export const CLIENT_EVENT_SCHEMAS = {
     .object({ index: z.number().int().min(0).max(23), count: z.number().int().min(1).max(24) })
     .strict(),
   service_mode_selected: z.object({ mode: z.enum(['workshop', 'home']) }).strict(),
+  // Workshop services grid (founder 2026-12-20, spec 06 / spec 12): service keys are admin-managed codes, never free text.
+  service_tile_clicked: z
+    .object({
+      serviceKey: id,
+      surface: z.enum(['workshops', 'workshops_all', 'service_page']),
+      position: z.number().int().min(0).max(40),
+      popular: z.boolean(),
+    })
+    .strict(),
+  service_sheet_opened: z.object({ serviceKey: id, vehicleType: z.enum(['2W', '4W']) }).strict(),
+  service_find_workshops: z
+    .object({ serviceKey: id, vehicleType: z.enum(['2W', '4W']), via: z.enum(['sheet', 'page']) })
+    .strict(),
+  service_full_details_opened: z.object({ serviceKey: id }).strict(),
+  service_group_selected: z.object({ group: z.enum(['care', 'fix', 'tyrebat', 'comfort']) }).strict(),
+  service_vehicle_selected: z.object({ vehicleType: z.enum(['2W', '4W']) }).strict(),
+  service_filter_cleared: z.object({ serviceKey: id }).strict(),
   booking_confirmed: z.object({ code: id, workshop: id, demo: z.boolean() }).strict(),
   booking_cancelled: z.object({ code: id, workshop: id, reasonCode: id }).strict(),
   // Workshops tier 1 (spec 06): the customer asked to move a booking; the workshop opened "My workshop" or saved it.

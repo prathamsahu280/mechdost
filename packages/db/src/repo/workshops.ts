@@ -9,6 +9,7 @@ import type { VehicleType } from '@mechdost/shared/vehicles';
 import { auditLog, partnerStatusEvents, pincodes, workshops, workshopServices } from '../schema';
 import { ConflictError, ForbiddenError, mapPgError, NotFoundError, pgCode, ValidationError } from './errors';
 import { recordServerEvent } from './events';
+import { assertMenuKeysKnown } from './service-types';
 import { localized } from './localized';
 import type { Tx } from './orders';
 import { assertHomeFeeWithinCap } from './home-settings';
@@ -373,6 +374,8 @@ export async function saveMenu(tx: Tx, workshopId: string, menu: readonly MenuIt
   const keys = menu.map((m) => m.key);
   if (new Set(keys).size !== keys.length)
     throw new ValidationError('Menu keys must be unique', 'MENU_KEY_DUPLICATE');
+  // Services come from the admin-managed list (`service_types`); a line the workshop already has may stay.
+  await assertMenuKeysKnown(tx, workshopId, keys);
   // Lines left out are switched off, not deleted: requests keep their snapshot and the key stays reserved.
   await tx
     .update(workshopServices)

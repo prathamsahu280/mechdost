@@ -58,7 +58,7 @@ let addressId = '';
 let keyN = 0;
 
 const LINES = [
-  { description: 'Labour', serviceKey: 'routine2w', qty: 1, unitPaise: 80_000, gstRateBp: 1800 },
+  { description: 'Labour', serviceKey: 'general_service', qty: 1, unitPaise: 80_000, gstRateBp: 1800 },
 ];
 
 async function setHome(
@@ -74,7 +74,7 @@ async function setHome(
       homeService: over.on ?? true,
       homeRadiusKm: over.radius ?? 5,
       homeVisitFeePaise: over.fee ?? 9_900,
-      homeServiceKeys: over.keys ?? ['routine2w', 'diagnosis'],
+      homeServiceKeys: over.keys ?? ['general_service', 'inspection_diagnosis'],
       version: w.version,
     },
   });
@@ -109,7 +109,7 @@ async function book(over: Partial<CreateServiceRequestInput> = {}, workshop = 'h
       vehicleType: '2W',
       vehicleId: null,
       vehicle: 'Honda Activa 6G',
-      serviceKeys: ['routine2w'],
+      serviceKeys: ['general_service'],
       concern: null,
       pincode: '492001',
       lat: null,
@@ -207,9 +207,12 @@ describe('home listing (own radius, PostGIS)', () => {
     const r = await findNearbyWorkshops(t(), { at: HOME, radiusKm: 15, mode: 'home', locale: 'en' });
     const w = r.workshops.find((x) => x.slug === W.home!.slug);
     expect(w?.home).toEqual({ radiusKm: 5, visitFeePaise: 9_900 });
-    expect(w?.services.filter((m) => m.homeAvailable).map((m) => m.key)).toEqual(
-      ['diagnosis', 'routine2w'].sort(),
-    );
+    expect(
+      w?.services
+        .filter((m) => m.homeAvailable)
+        .map((m) => m.key)
+        .sort(),
+    ).toEqual(['inspection_diagnosis', 'general_service'].sort());
   });
 
   it('returns an empty list (not an error) when nobody travels that far', async () => {
@@ -249,7 +252,7 @@ describe('workshop home settings', () => {
           homeService: true,
           homeRadiusKm: 5,
           homeVisitFeePaise: 25_000,
-          homeServiceKeys: ['routine2w'],
+          homeServiceKeys: ['general_service'],
           version: w.version,
         },
       }),
@@ -274,7 +277,7 @@ describe('workshop home settings', () => {
       homeService: true,
       homeRadiusKm: 5,
       homeVisitFeePaise: 9_900,
-      homeServiceKeys: ['routine2w'],
+      homeServiceKeys: ['general_service'],
       version: w.version,
     };
     await expect(
@@ -345,7 +348,7 @@ describe('booking at home', () => {
   it('refuses a workshop that is too far, off, or does not do the service at home', async () => {
     await expect(book({}, 'far')).rejects.toMatchObject({ code: 'WORKSHOP_OUT_OF_RADIUS' });
     await expect(book({}, 'off')).rejects.toMatchObject({ code: 'HOME_NOT_OFFERED' });
-    await expect(book({ serviceKeys: ['routine2w'] }, 'noserv')).rejects.toMatchObject({
+    await expect(book({ serviceKeys: ['general_service'] }, 'noserv')).rejects.toMatchObject({
       code: 'SERVICE_NOT_AT_HOME',
     });
     await expect(book({ serviceKeys: [] })).rejects.toMatchObject({ code: 'SERVICE_REQUIRED' });
@@ -366,7 +369,7 @@ describe('booking at home', () => {
       vehicleType: '2W',
       vehicleId: null,
       vehicle: 'Honda Activa 6G',
-      serviceKeys: ['routine2w'],
+      serviceKeys: ['general_service'],
       concern: null,
       pincode: '492001',
       lat: null,
@@ -581,7 +584,7 @@ describe('visit fee on the bill', () => {
 
   it('an unregistered workshop adds the fee with no GST', async () => {
     const w = await getAdminWorkshop(t(), { all: true }, W.plain!.id);
-    await setHome('plain', { keys: ['routine2w'] });
+    await setHome('plain', { keys: ['general_service'] });
     expect(w.gstRegistered).toBe(false);
     keyN += 1;
     const r = await book({}, 'plain');
@@ -641,7 +644,7 @@ describe('visit fee on the bill', () => {
         vehicleType: '2W',
         vehicleId: null,
         vehicle: 'Hero Splendor',
-        serviceKeys: ['routine2w'],
+        serviceKeys: ['general_service'],
         concern: null,
         pincode: '492001',
         lat: null,
