@@ -1343,7 +1343,8 @@
     "api_finderStart": "Enter your PIN code or use your location to see verified workshops near you.",
     "api_finderLoading": "Finding workshops near you…",
     "api_retry": "Try again",
-    "api_noneNearby": "No verified workshop near this location yet. Let MechDost choose and we will find one for you.",
+    "api_noneTitle": "Workshops near you are joining soon",
+    "api_noneNearby": "We are checking and verifying workshops in your area. Until they are listed, tell us what your vehicle needs and our team will arrange a trusted workshop for you.",
     "api_chooseTitle": "Let MechDost choose",
     "api_chooseIntro": "Not sure which workshop? Tell us the vehicle and the problem. MechDost picks a verified workshop near you, and it proposes a time and expected cost.",
     "api_chooseOpen": "Describe what you need"

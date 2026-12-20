@@ -10,9 +10,10 @@ const devanagari = /[ऀ-ॿ]/;
 describe('workshops: empty result has one next action, no sort line, equal paired buttons', () => {
   const finder = read('components/workshops/workshop-finder-api.tsx');
   it('the empty card carries one button (book at a workshop / let MechDost choose)', () => {
-    expect(finder).toMatch(
-      /\{noneFound \? \(\s*<div[^>]*>\s*<p[^>]*>\{home \? h\('homeNone'\) : w\('api_noneNearby'\)\}/,
-    );
+    // 2026-12-21: the workshop case has a title + line with the workshop tile ("joining soon"); still one button.
+    expect(finder).toMatch(/\{noneFound \? \(\s*<div[^>]*>\s*\{home \? \(\s*<p[^>]*>\{h\('homeNone'\)\}/);
+    expect(finder).toContain("{w('api_noneTitle')}");
+    expect(finder).toContain("{w('api_noneNearby')}");
     expect(finder).toContain("{home ? h('bookAtWorkshop') : w('api_chooseSubmit')}");
     // The "Let MechDost choose" opener below is not repeated while the empty card offers it.
     expect(finder).toContain(') : noneFound ? null : (');
