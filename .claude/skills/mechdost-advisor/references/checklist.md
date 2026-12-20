@@ -152,6 +152,40 @@ Full rulebook with "MechDost check" lines and the live-site gap list: `docs/rese
 - ⚠️ Workshop booking: location first, honest cost ("after inspection" plus a typical range), what is included, "you approve every line" (Baymard total-cost finding).
 - ⚠️ A phone-number-only path for booking and roadside help (guest-checkout logic; deferred item in memory).
 
+### E-commerce visual UI rules (research 2026-12-21)
+
+Full rulebook, live-site gap list and top 5 changes: `docs/research/ecommerce-ui-design-rules.md`.
+
+- ⚠️ One biggest element per screen, ≤ 3 text sizes per group, space between groups larger than inside (NN/g visual hierarchy).
+- ⚠️ Buy box order: title, fit chip, price/MRP/saving, delivery, stock, one accent button; trust facts beside it (Baymard auto-parts 2026).
+- ⚠️ One filled accent button per screen/section; everything else outline or text (NN/g, design-system rule 2).
+- ⚠️ Sticky mobile buy bar ≤ 64 px, never stacked with the dock and the assistant/SOS (Baymard mobile, Material).
+- ⚠️ First mobile screen: fixed layers (header + dock + privacy card + floats) ≤ 50 % of the viewport (own screenshot 2026-12-21).
+- ⚠️ Hindi: body ≥ 16 px on phones, leading 1.5–1.7, headings ≥ 1.3, no uppercase or negative tracking; no 12 px price/fit/button text (Noto Devanagari guidance, `lang(hi)` CSS).
+- ⚠️ Latin digits and ₹ in prices, tabular figures in price columns and tables.
+- ⚠️ Text ≥ 4.5:1, graphics and component borders ≥ 3:1, both themes; every new tone/badge pair joins `tokens.test.ts` (WCAG 1.4.3, 1.4.11).
+- ⚠️ Colour never the only signal (selected, fit, stock, error): add a word, weight or border change; no ticks (WCAG 1.4.1, founder).
+- ⚠️ Dark mode follows the OS, bg never pure black, photos keep a neutral plate (NN/g dark mode).
+- ⚠️ One icon family per role: lucide line = utility, `KindTile` 3D = categories/kinds, `IconTile` duotone = content cards; never mix in one row/band (Q-ICON-1, founder 2026-12).
+- ⚠️ Icon sizes only 16/17/18/20/24, hit area ≥ 44 px (WCAG 2.5.8 min 24 px).
+- ⚠️ Icon + word for primary nav and non-universal symbols; icon-only just search, cart, close, menu, back (NN/g).
+- ⚠️ Part photos on one neutral plate, `object-contain`, fixed ratio, padding, consistent angle (Baymard auto-parts comparison cues).
+- ⚠️ LCP image: in initial HTML, not lazy, `fetchpriority="high"` on one image only, AVIF/WebP, width/height (web.dev optimize-lcp).
+- ⚠️ Card = one hit area + one inner action; fixed slots keep rows aligned; no status text inside cards (Baymard tap areas, design-system).
+- ⚠️ Product names clamp to 2–3 lines, never one-line ellipsis (long part names hide fitment).
+- ⚠️ Price: selling price largest, MRP muted strikethrough only where it is the printed MRP, saving in words; 30-day price history backs it (E-Commerce Amendment Rules 2027).
+- ⚠️ Badges ≤ 4 kinds, one pill shape, ≤ 2 per card, none over the photo's key area.
+- ⚠️ Delivery chip in the same row on every card/PDP; plain text + icon (Indian quick-commerce pattern, observed).
+- ⚠️ Buttons 44–48 px (sticky 56), sentence-case verb labels; loading replaces the label at the same width.
+- ⚠️ A calm sheen only on the main booking CTA, one per page, transform/opacity, off under reduced motion (founder preference).
+- ⚠️ Forms: visible labels above fields, 16 px input text, border ≥ 3:1, error text with the fix, ≤ 6 fields per step (WCAG 1.4.11, NN/g, Baymard).
+- ⚠️ Motion 100–150 ms micro, 200–250 standard, ≤ 400 large; transform/opacity only; all off under `prefers-reduced-motion` (Material motion, WCAG 2.3.3).
+- ⚠️ Skeletons match the final card size; empty state = one tile, one sentence, one action; search no-results offers help (Baymard: 88 % give none).
+- ⚠️ Trust strip: 3 short facts with icons beside the buy box; payment marks at checkout only; real workshop photos and review counts over badges.
+- ⚠️ Bottom dock: ≤ 5 items, icon + word (Hindi ≥ 13 px), active = tint pill + weight, safe-area padding, scroll-padding for content below.
+- ⚠️ Admin density: 13–14 px, 40 px rows, sticky headers, status pills with words, tabular numbers; admin never reuses customer card shadows.
+- ⚠️ Every new visual rule that can be tested gets a guard test (icon scale, Hindi min size, token pairs), not just a doc line.
+
 ## Performance & scalability (spec 16, rule 6, 7)
 
 - ❌ Assumes a single city, single shop per order, or single server (in-memory state that must be shared).
