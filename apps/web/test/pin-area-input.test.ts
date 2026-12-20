@@ -143,3 +143,19 @@ describe('a picked area never locks the PIN (founder 2026-12-13)', () => {
     expect(src).not.toMatch(/\bdisabled=/);
   });
 });
+
+describe('the keyboard (T) button stays inside the field (founder 2026-12-21: "goes off the input box")', () => {
+  const src = readFileSync(
+    join(fileURLToPath(new URL('.', import.meta.url)), '../src/components/ui/pin-area-input.tsx'),
+    'utf8',
+  );
+  it('the button is centred on a box that holds only the input and itself, not the area line below', () => {
+    const box = src.indexOf('<div className="relative">\n        <input');
+    const button = src.indexOf('<Type aria-hidden');
+    const close = src.indexOf('</div>', button);
+    const areaLine = src.indexOf('data-pin-area');
+    expect(box).toBeGreaterThan(-1);
+    expect(button).toBeGreaterThan(box);
+    expect(areaLine).toBeGreaterThan(close);
+  });
+});

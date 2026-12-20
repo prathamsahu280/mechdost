@@ -157,61 +157,65 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
 
   return (
     <div className="relative">
-      <input
-        {...rest}
-        ref={inputRef}
-        style={API_MODE ? { paddingInlineEnd: 44 } : undefined}
-        role="combobox"
-        aria-autocomplete={API_MODE ? 'list' : undefined}
-        aria-expanded={showList}
-        aria-controls={showList ? listId : undefined}
-        aria-activedescendant={showList && active >= 0 ? optionId(active) : undefined}
-        autoComplete={text === null ? rest.autoComplete : 'off'}
-        enterKeyHint={showList ? 'search' : undefined}
-        inputMode={API_MODE && textKeys ? 'text' : 'numeric'}
-        aria-describedby={
-          [rest['aria-describedby'], API_MODE ? `${listId}-hint` : ''].filter((v) => v).join(' ') || undefined
-        }
-        value={text ?? value}
-        placeholder={API_MODE ? t('placeholder') : rest.placeholder}
-        maxLength={text === null ? undefined : 40}
-        onChange={(e) => {
-          change(e.currentTarget.value);
-        }}
-        onKeyDown={onKeyDown}
-        onBlur={() => {
-          // Let a tap on an option land first; a blur otherwise just closes the list.
-          setTimeout(() => {
-            setOpen(false);
-          }, 120);
-        }}
-        onFocus={() => {
-          if (text !== null) setOpen(true);
-        }}
-        className={className}
-      />
-      {API_MODE ? (
-        <button
-          type="button"
-          aria-pressed={textKeys}
-          aria-label={textKeys ? t('toNumber') : t('toText')}
-          title={textKeys ? t('toNumber') : t('toText')}
-          onClick={() => {
-            const next = !textKeys;
-            setTextKeys(next);
-            if (!next && text !== null) {
-              setText(null);
-              onPinChange('');
-            }
-            // The keypad only changes when the field is re-focused with the new mode.
-            inputRef.current?.blur();
-            inputRef.current?.focus();
+      {/* The input and its keyboard button share their own box, so the area line below never moves the button (founder 2026-12-21). */}
+      <div className="relative">
+        <input
+          {...rest}
+          ref={inputRef}
+          style={API_MODE ? { paddingInlineEnd: 44 } : undefined}
+          role="combobox"
+          aria-autocomplete={API_MODE ? 'list' : undefined}
+          aria-expanded={showList}
+          aria-controls={showList ? listId : undefined}
+          aria-activedescendant={showList && active >= 0 ? optionId(active) : undefined}
+          autoComplete={text === null ? rest.autoComplete : 'off'}
+          enterKeyHint={showList ? 'search' : undefined}
+          inputMode={API_MODE && textKeys ? 'text' : 'numeric'}
+          aria-describedby={
+            [rest['aria-describedby'], API_MODE ? `${listId}-hint` : ''].filter((v) => v).join(' ') ||
+            undefined
+          }
+          value={text ?? value}
+          placeholder={API_MODE ? t('placeholder') : rest.placeholder}
+          maxLength={text === null ? undefined : 40}
+          onChange={(e) => {
+            change(e.currentTarget.value);
           }}
-          className={`absolute end-1 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-input text-muted ${textKeys ? 'bg-pill text-ink' : 'hover:bg-pill'}`}
-        >
-          <Type aria-hidden="true" size={18} />
-        </button>
-      ) : null}
+          onKeyDown={onKeyDown}
+          onBlur={() => {
+            // Let a tap on an option land first; a blur otherwise just closes the list.
+            setTimeout(() => {
+              setOpen(false);
+            }, 120);
+          }}
+          onFocus={() => {
+            if (text !== null) setOpen(true);
+          }}
+          className={className}
+        />
+        {API_MODE ? (
+          <button
+            type="button"
+            aria-pressed={textKeys}
+            aria-label={textKeys ? t('toNumber') : t('toText')}
+            title={textKeys ? t('toNumber') : t('toText')}
+            onClick={() => {
+              const next = !textKeys;
+              setTextKeys(next);
+              if (!next && text !== null) {
+                setText(null);
+                onPinChange('');
+              }
+              // The keypad only changes when the field is re-focused with the new mode.
+              inputRef.current?.blur();
+              inputRef.current?.focus();
+            }}
+            className={`absolute end-1 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-input text-muted ${textKeys ? 'bg-pill text-ink' : 'hover:bg-pill'}`}
+          >
+            <Type aria-hidden="true" size={18} />
+          </button>
+        ) : null}
+      </div>
       {API_MODE ? (
         <span id={`${listId}-hint`} className="sr-only">
           {t('hint')}
