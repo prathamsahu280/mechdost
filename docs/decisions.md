@@ -7506,3 +7506,10 @@ Founder ("fix them all", audit of the live site as a guest): (1) `/quotes/new`, 
 ## 2026-12-19 - "My Vehicles" everywhere
 
 - **Founder 2026-12-19:** "make it My Vehicles everywhere". The header icon labels, the phone tab bar, account and garage headings and the workshop-portal menu now read "My Vehicles" (hi "मेरे वाहन"); was "Vehicles", "My vehicles", "My Garage". Checked live at 320/390/1280/1440 px: the desktop bar is icon-only with labels, fits on one line; on 320 px phones the tab label wraps to two lines inside the tab, one line from 360 px up.
+
+## 2026-12-20 - Lighter shop pages and seamless list loading
+
+- **Founder 2026-12-20:** "Faster shop pages ... Yes, do it", then "progressive loading ... so the customer doesn't have to click the load more products", and "search around it first ... how to keep customers hooked".
+- **Lighter pages:** the ⓘ quick-details popover of each card is built in the browser on first use from a slim `CardInfo`; shop HTML raw -27 to -33%, gzip -14 to -21% (spec 16 "Lighter shop pages"). Costs: the ⓘ needs JS (like the cart button), +1.8 KB gz of shop JS.
+- **Seamless loading:** research (Baymard, NN/g, Google Search, Addy Osmani) supports a button as the end state and real crawlable `?pages=N` links; so the founder's cap of about 3 automatic pages, the button fallback and a skeleton at the end all stay, and we added data-saver off and no automatic retry. No separate idle prefetch (the 1.5-screen margin does it; an extra fetch doubles API reads on pages nobody scrolls). Spec 02 "Seamless loading".
+- No change to caching rules, DB pool, ranking, sponsored tags, prices or Hindi text; no new dependency.

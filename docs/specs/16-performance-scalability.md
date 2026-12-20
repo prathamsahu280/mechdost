@@ -562,3 +562,22 @@ The combined release of 2026-12-09 put `/checkout` at 182.4 KB gz (CI, demo buil
 mode only) and the order page's `ReceiptCard` are lazy chunks with skeletons that keep their place. Result: `/checkout`
 175.7, `/orders/...?new=1` 176.7 KB gz. **Run `node apps/web/scripts/measure-js.mjs` locally against a production build
 before pushing merges that touch checkout, cart or the order page.**
+
+## Lighter shop pages (2026-12-20)
+
+Founder approved "Faster shop pages". Measured on a production build of `main` against the live API (`NEXT_PUBLIC_DATA_MODE=api`, port 3917, no sign-in build, so no wishlist hearts), 24 cards per page, `curl`, gzip level 9:
+
+| Page                 | HTML raw before → after    | gzip before → after      |
+| -------------------- | -------------------------- | ------------------------ |
+| /shop                | 794,870 → 540,283 B (-32%) | 81,129 → 63,768 B (-21%) |
+| /hi/shop             | 902,146 → 632,457 B (-30%) | 90,273 → 73,006 B (-19%) |
+| /shop?category=tyres | 788,795 → 526,610 B (-33%) | 75,693 → 61,009 B (-19%) |
+| /shop?q=castrol      | 752,210 → 547,269 B (-27%) | 68,713 → 59,130 B (-14%) |
+
+Live site today (with sign-in build): /shop 800,026 raw, 77,885 gzip, /hi/shop 921,176 / 90,326. First-load JS of /shop: 698,123 → 704,745 B raw, 221,893 → 223,727 B gzip (+1.8 KB gz for the lazy popover and the seamless-loading rules; budget unchanged in kind). Brotli was not measured (the local server does not compress with it).
+
+What made it heavy: each card carried its ⓘ quick-details popover as a hidden, fully rendered element tree: about 4.5 KB in the HTML plus 3.3 KB in the flight payload, per card (24 cards ≈ 190 KB raw). The HTML also repeats everything in the flight payload, which is why raw sizes are far above what travels (gzip) — the 850 KB figure is the raw size.
+
+Change: `ProductInfoButton` (server) now passes only a slim `CardInfo` (`lib/catalogue/card-info.ts`, under 700 B of JSON per card, guarded by `test/card-info.test.ts`) to the client island `ProductInfoPopover`, which builds the popover on first pointer-down / focus / touch (or a held click for assistive tech) and then uses the native Popover API as before (light dismiss, Esc, focus return; focus moves to the close button on open). Same look, copy, ids, `data-track="product_info_<slug>"`. Behaviour difference: the ⓘ now needs JavaScript (before hydration it does nothing; the cart and wishlist buttons already behave that way).
+
+Not done (measured, small gain on the wire): the per-card label strings of the cart, compare and wishlist buttons (about 1.5 KB of flight data per card, near-free after gzip), and the 10-entry `srcSet` of each picture. Candidates if raw size matters again.
