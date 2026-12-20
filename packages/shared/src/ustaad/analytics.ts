@@ -104,6 +104,18 @@ export interface UstaadServerEventProps {
   ustaad_connection_changed: { connectionId: string; to: Of<typeof USTAAD_CONNECTION_STATUSES> };
   ustaad_member_blocked: { memberId: string; on: boolean };
   ustaad_member_muted: { memberId: string; on: boolean };
+  /**
+   * Speak to type through Sarvam AI (founder 2026-12-20): one clip sent. Counts and codes only, never the audio or the
+   * words. `seconds` = what was metered (the longer of the measured and the vendor's own length).
+   */
+  ustaad_dictation_transcribed: {
+    memberId: string;
+    provider: string;
+    status: 'ok' | 'nothing_heard' | 'failed';
+    seconds: number;
+    words: number;
+    ms: number;
+  };
   ustaad_message_thread_changed: { threadId: string; to: Of<typeof USTAAD_THREAD_STATUSES> };
   ustaad_message_sent: { threadId: string; kind: Of<typeof MESSAGE_KINDS>; held: boolean };
   ustaad_dm_read_by_staff: { threadId: string; reason: string };
@@ -251,6 +263,7 @@ export const USTAAD_SERVER_EVENTS = [
   'admin_ustaad_access_changed',
   'ustaad_month_winner_picked',
   'ustaad_month_consent_answered',
+  'ustaad_dictation_transcribed',
 ] as const satisfies readonly (keyof UstaadServerEventProps)[];
 
 const count = z.number().int().min(0).max(100_000);
@@ -313,7 +326,12 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
    * note = a recorded voice note. Screen codes and counts only, never the words.
    */
   ustaad_voice_started: z
-    .object({ screen: z.enum(USTAAD_VOICE_SCREENS), mode: z.enum(['dictation', 'note']) })
+    .object({
+      screen: z.enum(USTAAD_VOICE_SCREENS),
+      mode: z.enum(['dictation', 'note']),
+      /** Who turns the speech into text (dictation only): the phone's own service or Sarvam AI via MechDost. */
+      engine: z.enum(['browser', 'sarvam']).optional(),
+    })
     .strict(),
   ustaad_voice_stopped: z
     .object({
@@ -321,6 +339,7 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
       mode: z.enum(['dictation', 'note']),
       reason: z.enum(['user', 'silence', 'max', 'error']),
       seconds: z.number().int().min(0).max(600),
+      engine: z.enum(['browser', 'sarvam']).optional(),
     })
     .strict(),
   /** Dictated words were put in the field (`words` = count), or a recorded note was kept. */
@@ -329,6 +348,7 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
       screen: z.enum(USTAAD_VOICE_SCREENS),
       mode: z.enum(['dictation', 'note']),
       words: count.optional(),
+      engine: z.enum(['browser', 'sarvam']).optional(),
     })
     .strict(),
   /** The mic could not turn speech into text here: what the member got instead, and why. */
@@ -336,7 +356,7 @@ export const USTAAD_CLIENT_EVENT_SCHEMAS = {
     .object({
       screen: z.enum(USTAAD_VOICE_SCREENS),
       to: z.enum(['voice_note', 'keyboard']),
-      reason: z.enum(['unsupported', 'denied', 'no_speech', 'error']),
+      reason: z.enum(['unsupported', 'denied', 'no_speech', 'error', 'limit']),
     })
     .strict(),
   /** The author sent a voice note or video with a typed summary and/or captions (founder 2026-11-27 night). */

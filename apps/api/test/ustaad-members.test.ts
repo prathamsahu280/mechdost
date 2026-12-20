@@ -157,7 +157,7 @@ describe('staff_preview (the default)', () => {
       member: null,
       staffPreview: true,
       staffReadOnly: true,
-      voice: { first: true, dictation: false },
+      voice: { first: true, dictation: false, cloud: false },
     });
     expect((await call(communityManager, 'GET', '/ustaad/me')).status).toBe(200);
     const noTwoStep = await person({ role: 'ops_manager', staff2fa: false });
@@ -234,9 +234,13 @@ describe('open', () => {
       .update(s.ustaadMembers)
       .set({ track: 'ustaad', level: 'ustaad_pending', verificationState: 'unverified' });
     // Voice first (2026-12-08): layout on, Speak to type OFF by default (Q-VOICE-1); the screens follow a switch at once.
-    expect(me.body.voice).toEqual({ first: true, dictation: false });
+    expect(me.body.voice).toEqual({ first: true, dictation: false, cloud: false });
     await ctx.db.insert(s.settings).values({ key: 'ustaad.media.dictation', value: true });
-    expect((await call(mechanic, 'GET', '/ustaad/me')).body.voice).toEqual({ first: true, dictation: true });
+    expect((await call(mechanic, 'GET', '/ustaad/me')).body.voice).toEqual({
+      first: true,
+      dictation: true,
+      cloud: false,
+    });
     await ctx.db.delete(s.settings).where(eq(s.settings.key, 'ustaad.media.dictation'));
     expect((await call(mechanic, 'POST', '/ustaad/join', JOIN)).body.error.code).toBe(
       'USTAAD_ALREADY_MEMBER',

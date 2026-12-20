@@ -26,6 +26,7 @@ import {
   requireUstaadMember,
 } from '../../middleware/ustaad-member';
 import { rateLimit, rateLimitRefunding } from '../../middleware/rate-limit';
+import { dictationCloudOn } from '../../ustaad/dictation';
 import { USTAAD_RATE_RULES } from '../../rate-limit/ustaad-rules';
 import type { AppDeps, AppEnv } from '../../types';
 import { validationHook } from '../../validation';
@@ -38,7 +39,7 @@ const Me = z
     staffPreview: z.boolean(),
     staffReadOnly: z.boolean(),
     canAnswer: z.boolean().optional(),
-    voice: z.object({ first: z.boolean(), dictation: z.boolean() }).optional(),
+    voice: z.object({ first: z.boolean(), dictation: z.boolean(), cloud: z.boolean().optional() }).optional(),
   })
   .openapi('UstaadMe');
 
@@ -120,6 +121,8 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
         ...ANSWER_RULE_KEYS,
         'ustaad.media.voice_first',
         'ustaad.media.dictation',
+        'ustaad.media.dictation_per_member_day',
+        'ustaad.media.dictation_daily_minutes',
       ]);
       return c.json(
         {
@@ -133,6 +136,8 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
             first: s['ustaad.media.voice_first'] !== false,
             // Off by default until the founder answers Q-VOICE-1.
             dictation: s['ustaad.media.dictation'] === true,
+            // Sarvam speech-to-text: the key is set and both caps are above 0 (founder 2026-12-20).
+            cloud: dictationCloudOn(deps.speechToText, s),
           },
         },
         200,

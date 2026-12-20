@@ -1239,6 +1239,26 @@ Q-VOICE-1; the founder turns it on in Admin → Ustaad → Posts). With dictatio
   settled words appended after the typed text with one space, never past the field's `maxLength`. Tap again or Escape
   stops. Nothing is recorded or uploaded by MechDost; the browser maker's speech service hears the sound (one-time note
   under the button). Text goes through smart correction on send like typed text.
+- **Speak to type through Sarvam AI (founder 2026-12-20).** When the admin switch is on **and** the server has the Sarvam
+  speech key (`GARAGE_STT_PROVIDER=sarvam` + `SARVAM_API_KEY`, the adapter of the My Garage voice job card) **and** both
+  caps below are above 0, `GET /ustaad/me` answers `voice.cloud: true` and the Speak button records one clip instead of
+  using the browser's recogniser: `lib/ustaad/dictation-cloud.ts` (dynamic import on the first press; mono 24 kbps
+  opus/webm or mp4 on iPhone, the voice-note recorder's formats), a visible countdown of 30 s that stops itself, no clip
+  under 0.7 s is sent, one request per clip and no retry (a retry could be billed twice), nothing cached or stored.
+  The clip goes to `POST /v1/ustaad/dictation` (multipart `file` + `seconds` claim; members only, same guards as the
+  other member routes): audio ≤ 256 KB and ≤ 30 s measured **from the container** (the claim can only raise the
+  reservation), burst 8 a minute, then two atomic counters in the rate limiter: clips per member per day
+  (`ustaad.media.dictation_per_member_day`, default 20) and **site-wide audio seconds per day** reserved before the call
+  (`ustaad.media.dictation_daily_minutes`, default 120; at INR 0.49 a minute at most about INR 59 a day). A refusal
+  before the vendor works (4xx) gives the reservation back; a 5xx or timeout keeps it (may have been billed); the
+  vendor's own length, when shorter, gives the difference back. Answer `{ text, remainingToday }`; the member sees "N left
+  today" only when 3 or fewer. Language: Sarvam `hi-IN` + `codemix` on every page (Hinglish is the main case; English
+  part names and brands stay in Latin letters) with the usual brand names as keyterms. The words are put in the field at
+  the cursor end, editable, never posted automatically. Off, no key or a cap at 0: the endpoint is the generic 404 and the
+  web uses the browser speech as before; a 502/429 at run time shows a message (never silently re-sent to the browser's
+  service, which would be a different privacy promise). The first-use note says the voice goes to Sarvam AI, an Indian
+  company, and MechDost keeps neither sound nor words. Audio and transcript are never stored or logged; the server event
+  `ustaad_dictation_transcribed { memberId, provider, status, seconds, words, ms }` carries counts only.
 - **Support:** Chrome / Edge (Android, desktop), Safari on iPhone and Mac 14.5+ (Siri / Dictation must be allowed in
   the phone settings; continuous sessions end early, hence one utterance), recent Samsung Internet. Firefox: none.
   Fallback: no recogniser → on ask / answer the Speak button is hidden (the recorder is there), elsewhere the tap
@@ -1721,6 +1741,7 @@ spec 15). A member's city comes from their area/PIN; joining from an unenabled c
 | scam phrases (table)                                                                                                                                                                                          | registration fee, pay to join, deposit required, advance for uniform, security deposit, training fee |                                                                                                                                                             |
 | `jobs.expiry_days`                                                                                                                                                                                            | 30                                                                                                   | 7–90                                                                                                                                                        |
 | `media.voice_first` / `media.dictation`                                                                                                                                                                       | on / off                                                                                             | voice first layout (§ 10c) / Speak to type buttons (off until the founder answers Q-VOICE-1); dictation only while voice first is on                        |
+| `media.dictation_per_member_day` / `media.dictation_daily_minutes`                                                                                                                                            | 20 / 120                                                                                             | Speak to type through Sarvam AI (2026-12-20): clips per member a day, site-wide audio minutes a day; 0 = the Sarvam path is off                             |
 | `qa.voice_max_s` / `notify_ustaads` / `widen_after_h` / `auto_close_days` / `best_per_week` / `apprentice_can_answer`                                                                                         | 120 / 10 / 24 / 60 / 5 / off                                                                         | bounded                                                                                                                                                     |
 | `learn.self_mark_daily_cap`                                                                                                                                                                                   | 5                                                                                                    | 0–50                                                                                                                                                        |
 | `limits.*`                                                                                                                                                                                                    | § 8 table                                                                                            | bounded                                                                                                                                                     |

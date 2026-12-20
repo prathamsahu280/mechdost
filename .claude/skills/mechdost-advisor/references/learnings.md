@@ -1175,3 +1175,10 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - L-DELIV24-1 · 2026-12-20 · copy · a promise phrase lives in four layers (locale strings, assistant fixed answers/FAQ seed/system prompt, the outgoing guard regexes that detect and qualify the promise, and tests that assert the old words). Change the guard's detector and qualifier together with the strings, or a new phrase ("24 ghante") slips past the check; grep `-i "1 day|next day|selected .* PIN"` over src, seeds and tests, not only the locale files.
 - L-DELIV24-2 · 2026-12-20 · web · a small admin setting that must reach a server component and a client panel: one public cached API read under the existing `site-layout` tag + `revalidateWeb` on save (like mechanic mode), a pure formatter in shared (`clockWords`), and a string handed down through the existing context provider (no new client JS).
 - L-RANGE-1 · 2026-12-20 · admin UX · two date pickers on one page (Audience box + dashboard) made 'Yesterday' on top leave the funnel on 30 days, and the founder read it as hardcoded data → one page, one date range: a single control owns the period, every section takes it as a prop, and the active range is written in words near the top.
+
+## 2026-12-20 - Speak to type through Sarvam AI (feat/ustaad-dictation-sarvam)
+
+- A second feature can reuse an existing vendor adapter (`garage-ai/stt.ts`) and its container-measured length check (`voice-audio.ts`) without touching the first feature's budgets: meter with the rate limiter's weighted `hit` (seconds) plus `credit`, not the garage AI reservation.
+- Cost caps as admin settings (per-member clips, site-wide minutes, 0 = off) belong in the same change as the endpoint; the `/me` flag (`voice.cloud`) lets the web choose the engine without a failing first request.
+- Never fall back from a vendor error to a different processor silently (privacy promise differs); fall back only on "feature not available" (404) before audio is recorded.
+- A button that goes busy should use `aria-disabled`, not `disabled`, or keyboard focus is lost mid-flow.

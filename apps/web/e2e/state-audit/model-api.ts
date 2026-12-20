@@ -2153,7 +2153,7 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     code: 'API-USTAAD-CREATE',
     page: 'Ustaad composer (/ustaad/create, ?story=1)',
     component:
-      'Kind tiles and quick start (voice first: Speak a full-width accent tile above Take photo / Video), Speak to type (56 px) beside the text box, recorder / photos (up to the live admin limit, before-after roles) / video / PDF / poll / link, smart correction, tag picker (max 5), upload progress, posted and held notes, API errors in words',
+      'Kind tiles and quick start (voice first: Speak a full-width accent tile above Take photo / Video), Speak to type (56 px) beside the text box (through Sarvam AI when the server has the key: recording with a 30 s countdown, sending, words added with a left-today line only when 3 or fewer, too short, microphone blocked, daily limit, site full, failed; otherwise the phone speech service), recorder / photos (up to the live admin limit, before-after roles) / video / PDF / poll / link, smart correction, tag picker (max 5), upload progress, posted and held notes, API errors in words',
     path: (r) => (r.mode === 'story' ? '/ustaad/create?story=1' : '/ustaad/create'),
     scope: 'main',
     strategy: 'pairwise',

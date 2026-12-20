@@ -109,6 +109,49 @@ Mark each touched item ✅ / ⚠️ / ❌. Anything ❌ blocks implementation un
   guard: `data-disclosure-trigger`/`data-panel-cancel` in `apps/web/test/panel-dismiss.test.ts` + e2e
   `toBeFocused()` after each swap).
 
+### E-commerce rules (research 2026-12-20)
+
+Full rulebook with "MechDost check" lines and the live-site gap list: `docs/research/ecommerce-ux-rules.md`.
+
+- ⚠️ Vehicle picker visible on home and shop; saved vehicle drives list, PDP, search, cart (Baymard auto-parts benchmark 2026).
+- ⚠️ Fitment is a verdict ("Fits / Does not fit / Check fit") from one authoritative record, never guessed (Baymard, Inchoo).
+- ⚠️ Part numbers (OE, brand, cross-ref) near the title and searchable; exact matches rank first (Baymard search).
+- ⚠️ Total cost incl. delivery, GST and COD fee near the buy button and in the cart; no surprise at checkout (Baymard: 39–40% abandon on extra costs).
+- ⚠️ Delivery as a date plus a PIN check on the PDP, not "N days" (Baymard checkout).
+- ⚠️ Return/fault policy summarised on the PDP in plain words, with replace-or-refund said once (Baymard: 60% look there).
+- ⚠️ Price block = price, MRP, saving %, per-unit price, GST note; MRP must be provable (CCPA dark-pattern guidelines).
+- ⚠️ Filters: brand, price, spec (grade/capacity/size), in stock, vehicle; sorts: price, rating, best-selling, newest (Baymard list).
+- ⚠️ Applied filters as removable chips plus "Clear all"; multi-select allowed; mobile filters in a bottom sheet (Baymard list).
+- ⚠️ Variants folded into one card ("from ₹X · N sizes"); unit price when pack sizes differ (Baymard list).
+- ⚠️ Search handles part numbers, Hindi/Hinglish, abbreviations (5w40) and misspellings; autocomplete 4–8 items on mobile (Baymard search, autocomplete).
+- ⚠️ No dead-end "no results": spelling help, nearby categories, WhatsApp/request-a-part (Baymard mobile).
+- ⚠️ Search also answers delivery/returns/COD questions (Baymard: 66% of sites fail).
+- ⚠️ Guest checkout first, account after the order; phone OTP inline, not a separate page (Baymard: 18% abandon on forced account).
+- ⚠️ Fewest fields (ideal 12–14); pincode first; hide address line 2; say why the phone is needed (Baymard checkout).
+- ⚠️ Mark optional AND required fields; inline validation on blur with a plain fix; keep typed input (Baymard, NN/g errors).
+- ⚠️ Pay methods (UPI first, cards, COD with cap/fee) visible before the pay step; failed payment keeps the cart and offers retry (Baymard, Razorpay India notes).
+- ⚠️ Completed checkout steps collapse to summaries; total visible at every step; button says the action and amount (Baymard checkout).
+- ⚠️ No pre-ticked boxes, fake urgency/scarcity or drip pricing (E-Commerce Rules 4(9), CCPA dark patterns 2023).
+- ⚠️ No auto-rotating carousel; vital items never only in slides (Baymard).
+- ⚠️ Add to cart has a persistent confirmation with Continue/View cart; stock shown before adding (NN/g product pages).
+- ⚠️ 3–5 images per product, one in context, zoom; the placeholder is not a product image (Baymard).
+- ⚠️ Collapsed vertical sections on the PDP, never horizontal tabs (Baymard: 29% still use tabs).
+- ⚠️ Reviews: count + average, verified tag, sort, owner replies; empty state shows another trust line, not "0" (NN/g, Baymard).
+- ⚠️ Guests can save/compare without an account (Baymard: 89% of sites don't allow it).
+- ⚠️ Cart recommendations are compatibility-based (oil→filter), few and relevant (Baymard, NN/g).
+- ⚠️ Company identity, GSTIN, WhatsApp and phone reachable on every page; stand-alone Returns and Shipping links in the footer (Baymard footer research).
+- ⚠️ Order tracking: plain statuses, timeline, a human contact; delivery code shown only to the customer (Baymard accounts).
+- ⚠️ Faulty-part claim startable from the order page with a reason code and photo (Baymard returns tips).
+- ⚠️ WhatsApp opt-in: per category, unticked, in the user's language, one-tap stop; outside the 24 h window templates only (WhatsApp Business policy).
+- ⚠️ Ask for notification permission after value is shown (first order/tracking), soft-ask first, never on first load, back off after a decline (OneSignal docs; vendor claims, treat as directional).
+- ⚠️ Marketing messages capped (admin setting, about 1 a week), transactional always allowed (hard rule 8; practitioner guidance).
+- ⚠️ Hindi switch visible in the header, choice remembered, content translated not just chrome (Flipkart Hindi, Meesho).
+- ⚠️ Low-data design: compressed transfer + image bytes measured on throttled 4G/low-end Android; LCP/CLS gates hold (web.dev CWV case studies, Google Building for Billions).
+- ⚠️ Tap targets ≥ 44 px, no hover-only, keyboard for autocomplete; errors by text not colour alone (WCAG 2.2, NN/g, Baymard).
+- ⚠️ Floating chat/SOS never covers Add to cart or the autocomplete list on mobile (Baymard autocomplete, chat guidance).
+- ⚠️ Workshop booking: location first, honest cost ("after inspection" plus a typical range), what is included, "you approve every line" (Baymard total-cost finding).
+- ⚠️ A phone-number-only path for booking and roadside help (guest-checkout logic; deferred item in memory).
+
 ## Performance & scalability (spec 16, rule 6, 7)
 
 - ❌ Assumes a single city, single shop per order, or single server (in-memory state that must be shared).

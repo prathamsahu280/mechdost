@@ -25,6 +25,7 @@ import { SEEDED_ACCOUNTS } from '../src/demo/session';
 // Sentry, PostHog: the error-report and analytics providers named in the privacy notice (decision 2026-11-14).
 // iPhone: the device's own name in the "Add to Home Screen" push steps (bell and push, 2026-11-15).
 // Cloudflare, Supabase, Resend: the providers named on Admin → Usage & limits (2026-11-26).
+// Sarvam: the speech-to-text company named in the Speak to type notice and its admin help (founder 2026-12-20).
 const OUR_BRANDS = [
   'MechDost',
   // Uptime: the fleet programme's brand name, "MechDost Uptime" (/business/fleets, design 2026-11-22).
@@ -38,6 +39,7 @@ const OUR_BRANDS = [
   'Cloudflare',
   'Supabase',
   'Resend',
+  'Sarvam',
   // DigiLocker, mParivahan: the government document apps named in My Garage's papers note (2026-11-29).
   'DigiLocker',
   'mParivahan',

@@ -329,6 +329,11 @@ voice_note|keyboard, reason: unsupported|denied|no_speech|error }`. `mode` is `d
 (`USTAAD_VOICE_SCREENS`). Counts and codes only, never the words. Controls: `ustaad_voice_dictate`,
 `ustaad_voice_stop`.
 
+**2026-12-20 (Speak to type through Sarvam AI):** `ustaad_voice_started/stopped/used` take an optional `engine:
+browser|sarvam` (dictation only); `ustaad_voice_fallback.reason` adds `limit` (daily or site cap reached). Server event
+`ustaad_dictation_transcribed { memberId, provider, status: ok|nothing_heard|failed, seconds, words, ms }`: counts and
+codes only, never the audio or the words.
+
 **2026-11-27 (QA batch A, spec 23 § 21h):** `ustaad_job_applicants_viewed { count }` — the employer opened the
 applicants list of their job (rows on the first page). Moves on an application stay the server's
 `ustaad_application_moved`.

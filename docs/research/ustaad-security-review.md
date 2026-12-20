@@ -236,6 +236,7 @@ Legend: **[P]** = primary document cited (still read at search level only); **[S
 - **SR-25** Hashtags match `^[\p{L}\p{N}_]{1,40}$` after NFC. Blocked-tag list (illegal modification, abuse). At most 10 per post.
 - **SR-26** No UGC is rendered with `dangerouslySetInnerHTML`. The CSP has nonces and no `unsafe-inline`.
 - **SR-27** Smart correction never auto-applies a change that alters a digit, unit, part code or protected term. The original is stored and shown one tap away. Auto-fixed text carries an "edited" marker.
+- **SR-28a (2026-12-20)** Speak to type sends the member's **audio** (at most 30 s, one clip at a time) to Sarvam AI, an Indian processor, through our server only: the Sarvam key never reaches the browser, the clip is measured from its container and size-capped before it is sent, never stored, never logged, and the first-use note says so. Spend is bounded by atomic per-member and site-wide daily counters reserved before the call (`ustaad.media.dictation_per_member_day`, `dictation_daily_minutes`). The privacy policy page (admin content) should list Sarvam AI as the voice processor.
 - **SR-28** Any text sent to a third-party processor (STT, LLM) has phone numbers, plates and names redacted, goes only to a contracted processor in an India region (or on-device), and is logged without the content.
 
 **Location**
