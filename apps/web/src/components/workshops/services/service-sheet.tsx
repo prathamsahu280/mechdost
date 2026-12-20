@@ -5,7 +5,7 @@ import { PRIMARY_SHINE } from '@/components/ui/button-link';
 import { IconTile } from '@/components/ui/icon-tile';
 import { LocalLink } from '@/components/ui/local-link';
 import { SERVICE_ICONS } from './service-icon';
-import { ServiceFactsBoth, ServiceIncluded } from './service-facts';
+import { inspectNoteKey, ServiceFactsBoth, ServiceIncluded } from './service-facts';
 
 /**
  * One service's sheet (option E), rendered on the server as a closed native dialog (no client code per service): a
@@ -44,7 +44,7 @@ export function ServiceSheet({ service }: { service: PublicServiceType }) {
         <ServiceFactsBoth service={service} className="mt-4" />
         <h3 className="mt-5 mb-3 font-heading text-sm font-extrabold text-ink">{t('included')}</h3>
         <ServiceIncluded items={service.included} />
-        <p className="mt-5 text-sm text-muted">{t('inspectNote')}</p>
+        <p className="mt-5 text-sm text-muted">{t(inspectNoteKey(service, service.vehicleTypes))}</p>
         <button type="button" data-service-find={service.key} className={`${PRIMARY_SHINE} mt-4 w-full`}>
           {t('find')}
         </button>

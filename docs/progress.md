@@ -1,3 +1,7 @@
+## 2026-12-20 - release/svc-copy-1220 (services sheet wording)
+
+With no estimate range, the services sheet and service page label the cost box "Cost" (not "Estimated cost") and the note reads "The workshop inspects your vehicle and sends a line-by-line estimate. You approve every line before any work starts." (Hindi too). With a range, the old wording stays. `inspectNoteKey` in service-facts.tsx; test `apps/web/test/service-cost-note.test.ts`. Live 2026-12-20 once the deploy passes (services grid itself LIVE d4fe4ad6f, 18:20 IST).
+
 ## 2026-12-20 - feat/refund-owner-override (builder; not pushed)
 
 - Refund owner override built (decision 2026-12-20): `markRefundPaid(isSuperAdmin)` + setting `refunds.owner_override` (default on), event/audit flag `fourEyesOverride`, Admin refund panel note (en + hi), tests in db and api refund suites. No migration. Next: lead merges with the next release.

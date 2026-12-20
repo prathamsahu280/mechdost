@@ -6,7 +6,7 @@ import type { PublicServiceType } from '@mechdost/shared/service-types';
 import { PRIMARY_SHINE } from '@/components/ui/button-link';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
-import { ServiceFacts } from './service-facts';
+import { inspectNoteKey, ServiceFacts } from './service-facts';
 import { useServiceVehicle, VehicleSwitch } from './vehicle-switch';
 
 /** The service page's side card: the bike / car switch, the estimate and time, and the one primary action. */
@@ -28,7 +28,7 @@ export function ServicePageActions({ service, shine }: { service: PublicServiceT
         />
       ) : null}
       <ServiceFacts service={service} vehicle={eligible} />
-      <p className="text-sm text-muted">{t('inspectNote')}</p>
+      <p className="text-sm text-muted">{t(inspectNoteKey(service, [eligible]))}</p>
       <button
         type="button"
         onClick={() => {

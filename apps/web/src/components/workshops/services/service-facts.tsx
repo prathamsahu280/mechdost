@@ -5,7 +5,7 @@ import { formatPrice } from '@/lib/format';
 
 export type ServiceVehicle = '2W' | '4W';
 
-/** "Estimated cost" and "Usual time" boxes: no price, a typical range; none declared reads "Cost after inspection". */
+/** "Estimated cost" and "Usual time" boxes: no price, a typical range; none declared reads "Cost: Cost after inspection". */
 export function ServiceFacts({
   service,
   vehicle,
@@ -27,7 +27,7 @@ export function ServiceFacts({
   return (
     <dl className={`grid grid-cols-2 gap-3 ${className}`}>
       <div className="min-w-0 rounded-inset bg-surface-alt px-3 py-2.5">
-        <dt className="text-xs text-muted">{t('estCost')}</dt>
+        <dt className="text-xs text-muted">{t(est ? 'estCost' : 'costLabel')}</dt>
         <dd className="mt-0.5 font-heading text-base font-extrabold text-ink tabular-nums">
           {est
             ? t('range', { low: formatPrice(est.minPaise), high: formatPrice(est.maxPaise) })
@@ -62,6 +62,14 @@ export function ServiceFactsBoth({
       ))}
     </>
   );
+}
+
+/** The line under the facts: "This is an estimate…" only when some vehicle has a figure, else the inspect-first line. */
+export function inspectNoteKey(
+  service: Pick<PublicServiceType, 'est2w' | 'est4w'>,
+  vehicles: readonly ServiceVehicle[],
+) {
+  return vehicles.some((v) => estimateFor(service, v)) ? 'inspectNote' : 'inspectNoteNone';
 }
 
 /** What is included: a dotted list (never ticks). */
