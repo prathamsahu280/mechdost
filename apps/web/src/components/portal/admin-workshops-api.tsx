@@ -10,6 +10,7 @@ import {
   type AdminWorkshop,
 } from '@mechdost/shared/service-api';
 import { VEHICLE_TYPES, type VehicleType } from '@mechdost/shared/vehicles';
+import { ServiceTypesDto } from '@mechdost/shared/service-types';
 import { useCallback, useEffect, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { adminApi } from '@/lib/admin-api';
 import {
@@ -367,6 +368,7 @@ const FIELD_ERROR_API: Record<string, string> = {
   SLUG_TAKEN: 'slug',
   PINCODE_NOT_SERVED: 'pincode',
   MENU_KEY_DUPLICATE: 'menu',
+  SERVICE_KEY_UNKNOWN: 'menu',
   FEE_ABOVE_CAP: 'homeVisitFee',
 };
 
@@ -390,6 +392,13 @@ export function WorkshopEditor({
   const [apiError, setApiError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [nothing, setNothing] = useState(false);
+  // The menu key is picked from the admin's service list (spec 06 "Service types"); the API refuses anything else.
+  const [serviceKeys, setServiceKeys] = useState<string[]>([]);
+  useEffect(() => {
+    void adminApi(locale, '/service-types?locale=en', ServiceTypesDto).then((r) => {
+      if (r.ok) setServiceKeys(r.data.services.map((x) => x.key));
+    });
+  }, [locale]);
   const fid = (k: string) => `ws-${original?.id ?? 'new'}-${k.replace(/\./g, '-')}`;
 
   const set = <K extends keyof WorkshopForm>(k: K, v: WorkshopForm[K]) => {
@@ -596,6 +605,11 @@ export function WorkshopEditor({
       ) : null}
 
       <fieldset id={fid('menu')} tabIndex={-1}>
+        <datalist id="ws-service-keys">
+          {serviceKeys.map((k) => (
+            <option key={k} value={k} />
+          ))}
+        </datalist>
         <legend className="font-heading font-bold text-ink">{t('ws_api_menu')}</legend>
         {bad('menu') ? <p className="text-xs font-bold text-error">{t('ws_api_menuInvalid')}</p> : null}
         <ol className="mt-2 space-y-3">
@@ -612,6 +626,7 @@ export function WorkshopEditor({
                   id={fid(p(apiKey))}
                   value={m[k]}
                   maxLength={max}
+                  list={k === 'key' ? 'ws-service-keys' : undefined}
                   aria-invalid={bad(p(apiKey)) ? true : undefined}
                   onChange={(e) => {
                     setRow(i, { [k]: e.target.value });

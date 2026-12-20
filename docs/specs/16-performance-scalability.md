@@ -565,4 +565,4 @@ before pushing merges that touch checkout, cart or the order page.**
 
 ## Service types (2026-12-20)
 
-Public read `GET /v1/service-types?locale=` is cached 60 s under tag `workshops` (policy `service-types` in `apps/api/src/cache/public-cache-rules.ts`); `/v1/admin/service-types` writes clear that tag and the website's `workshops` tag. The Home row is server-rendered links (no client code); the Workshops tab adds one client island (`ServiceGrid` + sheet, 16 lucide icons). Measured JS: see `docs/progress.md` 2026-12-20.
+Public read `GET /v1/service-types?locale=` is cached 60 s under tag `workshops` (policy `service-types` in `apps/api/src/cache/public-cache-rules.ts`); `/v1/admin/service-types` writes clear that tag and the website's `workshops` tag. The Home row is server-rendered links (no client code). The Workshops tab block is server-rendered too (tiles, sheets for every service, both vehicle classes; CSS `data-vehicle` / `[data-only]` shows one) with a single small client controller; client files import `service-types-core.ts`, never `service-types.ts` (Zod). Measured (demo build, gzip): `/workshops` 178.3 → 179.3 KB, Home 176.8 → 176.8 KB.

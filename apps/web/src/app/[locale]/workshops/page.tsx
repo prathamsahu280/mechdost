@@ -58,9 +58,7 @@ export default async function WorkshopsPage({ params }: Props) {
       {/* Services first (founder 2026-12-20, option E): popular tiles, "Not sure", all services by group. */}
       {serviceTypes && serviceTypes.services.length > 0 ? (
         <div className="mt-8">
-          <ClientMessages namespaces={['serviceGrid']}>
-            <ServiceGrid services={serviceTypes.services} shine={serviceTypes.buttonShine} />
-          </ClientMessages>
+          <ServiceGrid services={serviceTypes.services} shine={serviceTypes.buttonShine} locale={locale} />
         </div>
       ) : null}
       {/* Roadside help (spec 22, user 2026-11-24: "really hard to find"); only where the city has it. It never says "workshop". */}

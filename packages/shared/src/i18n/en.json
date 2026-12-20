@@ -1520,7 +1520,8 @@
     "api_err_SLUG_TAKEN": "That web address is already used. Choose another.",
     "api_err_STALE_WORKSHOP": "Someone changed this workshop meanwhile. The latest is loaded; check it and save again.",
     "api_err_SAME_STANDING": "The workshop already has this status.",
-    "api_err_generic": "That did not work. Try again in a moment."
+    "api_err_generic": "That did not work. Try again in a moment.",
+    "api_err_SERVICE_KEY_UNKNOWN": "Pick services from the MechDost list."
   },
   "demo": {
     "controls": "Demo controls",
@@ -3983,7 +3984,7 @@
     "ws_api_menu": "Service menu",
     "ws_api_menuInvalid": "Check the marked menu lines.",
     "ws_api_menuActive": "Offered",
-    "ws_api_menuKey": "Code (e.g. oil-change)",
+    "ws_api_menuKey": "Service key (pick from the list)",
     "ws_api_menuVehicle": "For vehicle",
     "ws_api_menuVehicleAll": "Every vehicle serviced",
     "ws_api_menuTitle": "Service (English)",

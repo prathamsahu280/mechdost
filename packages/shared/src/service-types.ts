@@ -5,47 +5,21 @@
  * Money is integer paise; estimates are typical ranges shown as "Estimated cost", never as a price.
  */
 import { z } from 'zod';
-import { VEHICLE_TYPES } from './vehicles';
 import { VersionInt } from './version';
 
-export const SERVICE_TYPE_KEY_RE = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
-export const SERVICE_TYPE_GROUPS = ['care', 'fix', 'tyrebat', 'comfort'] as const;
-export type ServiceTypeGroup = (typeof SERVICE_TYPE_GROUPS)[number];
-/** Fixed icon set (lucide names the web maps to components); the admin picks from it. */
-export const SERVICE_TYPE_ICONS = [
-  'clipboard-list',
-  'droplet',
-  'disc',
-  'battery-charging',
-  'circle-dot',
-  'scan-search',
-  'snowflake',
-  'move-horizontal',
-  'zap',
-  'cog',
-  'hammer',
-  'sparkles',
-  'plug',
-  'wrench',
-  'gauge',
-  'car',
-] as const;
-export type ServiceTypeIcon = (typeof SERVICE_TYPE_ICONS)[number];
-/** The calm icon tones of the design system (`ICON_TONES`); no new colours. */
-export const SERVICE_TYPE_TONES = [
-  'slate',
-  'amber',
-  'green',
-  'blue',
-  'teal',
-  'plum',
-  'rose',
-  'olive',
-] as const;
-export type ServiceTypeTone = (typeof SERVICE_TYPE_TONES)[number];
-export const SERVICE_TYPE_VEHICLES = ['2W', '4W'] as const;
-/** Home page row and the first block of the Workshops tab. */
-export const POPULAR_SLOTS = 6;
+import {
+  POPULAR_SLOTS,
+  SERVICE_TYPE_GROUPS,
+  SERVICE_TYPE_ICONS,
+  SERVICE_TYPE_KEY_RE,
+  SERVICE_TYPE_TONES,
+  SERVICE_TYPE_VEHICLES,
+  type ServiceTypeGroup,
+  type ServiceTypeIcon,
+  type ServiceTypeTone,
+} from './service-types-core';
+
+export * from './service-types-core';
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
 const paise = z.number().int().min(0).max(100_000_000);
@@ -164,13 +138,3 @@ export type UpdateServiceTypeInput = z.infer<typeof UpdateServiceTypeBody>;
 export const ServiceTypeKeyParam = z.object({
   key: z.string().min(2).max(40).regex(SERVICE_TYPE_KEY_RE),
 });
-
-/** Estimate range for a vehicle type; 3W and anything unknown have none ("Cost after inspection"). */
-export function estimateFor(
-  s: Pick<PublicServiceType, 'est2w' | 'est4w'>,
-  vehicle: (typeof VEHICLE_TYPES)[number] | 'any',
-): { minPaise: number; maxPaise: number } | null {
-  if (vehicle === '2W') return s.est2w;
-  if (vehicle === '4W') return s.est4w;
-  return null;
-}

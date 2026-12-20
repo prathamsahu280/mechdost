@@ -10,7 +10,9 @@ import { Container } from '@/components/ui/page-intro';
 import { SERVICE_ICONS } from '@/components/workshops/services/service-icon';
 import { ServiceIncluded } from '@/components/workshops/services/service-facts';
 import { ServicePageActions } from '@/components/workshops/services/service-page-actions';
-import type { Locale } from '@/i18n/routing';
+import { routing, type Locale } from '@/i18n/routing';
+import { DATA_MODE } from '@/lib/data-mode';
+import { SERVICE_TYPE_SEEDS } from '@mechdost/shared/service-types-seed';
 import { localePath } from '@/lib/locale-path';
 import { alternatesFor, metaDescription, openGraphFor } from '@/lib/seo';
 import { publishedServiceTypes } from '@/lib/service-types';
@@ -19,6 +21,12 @@ import { breadcrumbLd, serviceLd } from '@/lib/structured-data';
 
 interface Props {
   params: Promise<{ locale: Locale; key: string }>;
+}
+
+/** Real mode prerenders nothing (the admin's list decides; a page is built on its first visit and kept 60 s); the demo build prerenders the starting list. */
+export function generateStaticParams() {
+  if (DATA_MODE === 'api') return [];
+  return routing.locales.flatMap((locale) => SERVICE_TYPE_SEEDS.map((s) => ({ locale, key: s.key })));
 }
 
 /** The admin's list, read once per request for the metadata and the page (cached 60 s by the fetch). */

@@ -1982,6 +1982,12 @@ html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .mt-4 {
   }
 }
 
+/* The services block holds both vehicle classes in its markup; the section's data-vehicle shows one (no client re-render). */
+#services[data-vehicle='2W'] [data-only='4W'],
+#services[data-vehicle='4W'] [data-only='2W'] {
+  display: none;
+}
+
 /* The sheet: a bottom sheet on phones, a side panel from 1024 px (a native dialog: focus trap, Escape, backdrop). */
 .service-sheet {
   margin: auto 0 0;

@@ -9,7 +9,6 @@ import { SERVICE_TYPE_SEEDS } from '@mechdost/shared/service-types-seed';
 import {
   assertMenuKeysKnown,
   createServiceType,
-  getPublicServiceType,
   listAdminServiceTypes,
   listPublicServiceTypes,
   seedServiceTypes,
@@ -50,7 +49,7 @@ describe('service types', () => {
         'inspection_diagnosis',
       ]),
     );
-    const en = await getPublicServiceType(t(), 'oil_change', 'en');
+    const en = (await listPublicServiceTypes(t(), 'en')).find((x) => x.key === 'oil_change');
     expect(en?.name).toBe('Oil change');
     expect(en?.est4w).toEqual({ minPaise: 120_000, maxPaise: 350_000 });
   });
@@ -90,7 +89,6 @@ describe('service types', () => {
       body: { expectedVersion: cur.version, active: false },
     });
     expect((await listPublicServiceTypes(t(), 'en')).some((x) => x.key === 'ev_check')).toBe(false);
-    expect(await getPublicServiceType(t(), 'ev_check', 'en')).toBeNull();
     expect((await listAdminServiceTypes(t())).some((x) => x.key === 'ev_check')).toBe(true);
   });
 

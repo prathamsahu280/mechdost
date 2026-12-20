@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
-import { estimateFor, type PublicServiceType } from '@mechdost/shared/service-types';
+import { estimateFor } from '@mechdost/shared/service-types-core';
+import type { PublicServiceType } from '@mechdost/shared/service-types';
 import { formatPrice } from '@/lib/format';
 
 export type ServiceVehicle = '2W' | '4W';
@@ -38,6 +39,28 @@ export function ServiceFacts({
         <dd className="mt-0.5 font-heading text-base font-extrabold text-ink tabular-nums">{time}</dd>
       </div>
     </dl>
+  );
+}
+
+/**
+ * The same boxes for the server-rendered sheet: one block per vehicle class the service covers, the section's
+ * `data-vehicle` (globals.css `[data-only]`) shows the chosen one. No client code.
+ */
+export function ServiceFactsBoth({
+  service,
+  className = '',
+}: {
+  service: PublicServiceType;
+  className?: string;
+}) {
+  return (
+    <>
+      {service.vehicleTypes.map((v) => (
+        <div key={v} data-only={v}>
+          <ServiceFacts service={service} vehicle={v} className={className} />
+        </div>
+      ))}
+    </>
   );
 }
 

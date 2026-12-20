@@ -131,6 +131,7 @@ export function AdminServiceTypes() {
         <button
           type="button"
           className={portalPrimary}
+          data-disclosure-trigger="service-type"
           onClick={() => {
             setEditing('new');
           }}
@@ -169,6 +170,7 @@ export function AdminServiceTypes() {
               <button
                 type="button"
                 className={portalQuiet}
+                data-disclosure-trigger="service-type"
                 onClick={() => {
                   setEditing(s);
                 }}
@@ -315,9 +317,14 @@ function EditPanel({
       onClose={onClose}
       title={current ? t('panelEdit', { name: current.name }) : t('panelAdd')}
       footer={
-        <button type="submit" form="service-type-form" disabled={busy} className={portalPrimary}>
-          {t('save')}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" form="service-type-form" disabled={busy} className={portalPrimary}>
+            {t('save')}
+          </button>
+          <button type="button" data-panel-cancel="service-type" onClick={onClose} className={portalQuiet}>
+            {t('cancel')}
+          </button>
+        </div>
       }
     >
       <form

@@ -49,20 +49,6 @@ export async function listPublicServiceTypes(db: Tx, locale: 'en' | 'hi'): Promi
   return rows.map((r) => publicShape(r, locale === 'hi'));
 }
 
-/** One active service for its page (404 when off or unknown). */
-export async function getPublicServiceType(
-  db: Tx,
-  key: string,
-  locale: 'en' | 'hi',
-): Promise<PublicServiceType | null> {
-  const [r] = await db
-    .select()
-    .from(serviceTypes)
-    .where(and(eq(serviceTypes.key, key), eq(serviceTypes.active, true)))
-    .limit(1);
-  return r ? publicShape(r, locale === 'hi') : null;
-}
-
 function adminShape(r: Row, workshopCount: number): AdminServiceType {
   return {
     id: r.id,

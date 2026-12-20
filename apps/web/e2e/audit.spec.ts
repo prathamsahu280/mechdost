@@ -12,6 +12,7 @@ const BASE_PAGES = [
   '/shop',
   '/shop?category=batteries',
   '/workshops',
+  '/workshops/services/oil_change', // the per-service page (2026-12-20)
   '/cart',
   '/checkout',
   '/account',
