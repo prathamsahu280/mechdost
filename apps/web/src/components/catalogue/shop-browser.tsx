@@ -226,6 +226,9 @@ export function ShopBrowser({
     io.observe(el);
     return () => {
       io.disconnect();
+      // A new page or listing moves the sentinel: forget the old "near" until this observer reports (review
+      // 2026-12-20: a stale true fetched up to three pages back to back without scrolling).
+      setNear(false);
     };
   }, [server, nextCursor]);
 
@@ -728,7 +731,8 @@ export function ShopBrowser({
           </ul>
           {server && nextCursor ? <div ref={sentinel} aria-hidden="true" className="h-px" /> : null}
           {server ? (
-            <div className="mt-6 flex flex-col items-center gap-2">
+            // min-h-11: the space of the Load more link stays when auto-loading hides it after hydration (no shift).
+            <div className="mt-6 flex min-h-11 flex-col items-center gap-2">
               <p role="status" className="sr-only">
                 {announcement}
               </p>

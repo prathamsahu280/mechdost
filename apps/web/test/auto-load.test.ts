@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AUTO_PAGES_PER_RUN, shouldAutoLoad, type AutoLoadInput } from '../src/lib/catalogue/auto-load';
 
@@ -30,5 +32,19 @@ describe('seamless loading rules', () => {
     expect(AUTO_PAGES_PER_RUN).toBe(3);
     expect(shouldAutoLoad({ ...base, autoPagesInRun: 2 })).toBe(true);
     expect(shouldAutoLoad({ ...base, autoPagesInRun: 3 })).toBe(false);
+  });
+});
+
+describe('auto-load sentinel guard (review 2026-12-20)', () => {
+  const shop = readFileSync(join(__dirname, '..', 'src/components/catalogue/shop-browser.tsx'), 'utf8');
+  it('forgets "near" when the observer is replaced, so a new page cannot chain loads without scrolling', () => {
+    const effect = shop.slice(
+      shop.indexOf('new IntersectionObserver('),
+      shop.indexOf('}, [server, nextCursor]);'),
+    );
+    expect(effect).toMatch(/io\.disconnect\(\);[\s\S]*setNear\(false\)/);
+  });
+  it('keeps the space of the Load more link when auto-loading hides it (no layout shift)', () => {
+    expect(shop).toMatch(/mt-6 flex min-h-11 flex-col items-center gap-2/);
   });
 });
