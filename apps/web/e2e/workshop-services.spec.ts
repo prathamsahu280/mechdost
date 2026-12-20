@@ -16,7 +16,9 @@ test.describe('workshop services grid', () => {
     const sheet = page.getByRole('dialog', { name: 'Oil change' });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByText('Estimated cost').filter({ visible: true })).toBeVisible();
-    await expect(sheet.getByText('₹350 – ₹700')).toBeVisible();
+    // No estimate at launch (founder 2026-12-20): the box says so, never a made-up figure.
+    await expect(sheet.getByText('Cost after inspection').filter({ visible: true })).toBeVisible();
+    await expect(sheet.getByText('₹')).toHaveCount(0);
     await expect(sheet.getByRole('button', { name: 'Find workshops near me' })).toBeVisible();
     await expect(sheet.getByRole('link', { name: 'Full details' })).toHaveAttribute(
       'href',
@@ -28,12 +30,19 @@ test.describe('workshop services grid', () => {
     // Car: the estimate follows the vehicle, and car-only services appear under "Comfort and looks".
     await page.getByRole('button', { name: 'Car', exact: true }).click();
     await popular.filter({ hasText: 'Oil change' }).click();
-    await expect(sheet.getByText('₹1,200 – ₹3,500')).toBeVisible();
+    await expect(sheet.getByText('Cost after inspection').filter({ visible: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Comfort and looks' }).click();
     await expect(page.getByRole('button', { name: 'AC service' })).toBeVisible();
     await page.getByRole('button', { name: 'Regular care' }).click();
     await expect(page.getByRole('button', { name: 'AC service' })).toHaveCount(0);
+  });
+
+  test('an inherited property name in ?service= is not a service', async ({ page }) => {
+    for (const bad of ['constructor', 'toString', '__proto__'])
+      await page.goto(`/workshops?service=${bad}&vehicle=2W`);
+    await expect(page.locator('[data-service-filter]')).toHaveCount(0);
+    await expect(page.locator('#services')).toBeVisible();
   });
 
   test('the primary action writes the service into the address', async ({ page }) => {

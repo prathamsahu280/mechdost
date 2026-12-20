@@ -60,11 +60,13 @@ describe('service type seeds (founder 2026-12-20)', () => {
     expect(seedPublicServiceTypes('hi')[0]?.name).toBe('सामान्य सर्विस');
   });
 
-  it('an estimate is per vehicle class; a car-only service has none for a bike; 3W has none', () => {
-    const ac = seedPublicServiceTypes('en').find((s) => s.key === 'ac');
-    expect(ac && estimateFor(ac, '2W')).toBeNull();
-    expect(ac && estimateFor(ac, '4W')).toEqual({ minPaise: 80_000, maxPaise: 450_000 });
-    expect(ac && estimateFor(ac, '3W')).toBeNull();
+  it('starts with no estimate, so every service reads "Cost after inspection"; a range follows its vehicle class', () => {
+    const all = seedPublicServiceTypes('en');
+    expect(all.every((s) => estimateFor(s, '2W') === null && estimateFor(s, '4W') === null)).toBe(true);
+    const ac = { est2w: null, est4w: { minPaise: 80_000, maxPaise: 450_000 } };
+    expect(estimateFor(ac, '2W')).toBeNull();
+    expect(estimateFor(ac, '4W')).toEqual({ minPaise: 80_000, maxPaise: 450_000 });
+    expect(estimateFor(ac, '3W')).toBeNull();
   });
 
   it('an edit must name the version and refuses unknown fields and a reversed range', () => {
@@ -77,5 +79,14 @@ describe('service type seeds (founder 2026-12-20)', () => {
       UpdateServiceTypeBody.safeParse({ minutesLow: 60, minutesHigh: 30, expectedVersion: 1 }).success,
     ).toBe(false);
     expect(UpdateServiceTypeBody.safeParse({ name: 'Xy', expectedVersion: 1 }).success).toBe(true);
+  });
+});
+
+describe('reserved workshop slug', () => {
+  it('"services" is refused (it is the path of the per-service pages)', async () => {
+    const { CreateWorkshopSchema } = await import('../src/service-requests');
+    const shape = CreateWorkshopSchema.shape.slug;
+    expect(shape.safeParse('services').success).toBe(false);
+    expect(shape.safeParse('services-hub').success).toBe(true);
   });
 });

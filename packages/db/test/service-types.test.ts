@@ -51,7 +51,8 @@ describe('service types', () => {
     );
     const en = (await listPublicServiceTypes(t(), 'en')).find((x) => x.key === 'oil_change');
     expect(en?.name).toBe('Oil change');
-    expect(en?.est4w).toEqual({ minPaise: 120_000, maxPaise: 350_000 });
+    expect(en?.est4w).toBeNull();
+    expect(hi.every((x) => x.est2w === null && x.est4w === null)).toBe(true);
   });
 
   it('the seed command adds nothing twice and keeps an edited row', async () => {

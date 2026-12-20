@@ -60,7 +60,7 @@ export function WorkshopFinderApi({
   const router = useRouter();
   // A service tile narrows the finder: `?service=<key>&vehicle=2W|4W` (a Home tile, the sheet or a shared link).
   const serviceParam = params.get('service');
-  const service = serviceParam !== null && serviceParam in serviceNames ? serviceParam : null;
+  const service = serviceParam !== null && Object.hasOwn(serviceNames, serviceParam) ? serviceParam : null;
   const vehicleParam = params.get('vehicle');
   const [vehicle, setVehicle] = useState<VehicleFilter>(
     vehicleParam !== null && isVehicleType(vehicleParam) ? vehicleParam : 'any',
