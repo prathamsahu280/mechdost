@@ -480,7 +480,7 @@ export function BookingFormApi({
       <button
         type="submit"
         disabled={submitting}
-        className="press inline-flex min-h-12 w-full items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover disabled:opacity-70"
+        className="press inline-flex min-h-12 w-full items-center justify-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover disabled:opacity-70 btn-shine"
       >
         {submitting ? t('submitting') : choose ? t('api_chooseSubmit') : t('submit')}
       </button>

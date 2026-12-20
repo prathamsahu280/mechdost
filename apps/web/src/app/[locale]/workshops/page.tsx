@@ -63,7 +63,11 @@ export default async function WorkshopsPage({ params }: Props) {
       ) : null}
       {/* Roadside help (spec 22, user 2026-11-24: "really hard to find"); only where the city has it. It never says "workshop". */}
       {roadside.enabled ? <RoadsideCard track="workshops_roadside" className="mt-8" /> : null}
-      <div id="finder" className="mt-8 scroll-mt-24">
+      <div
+        id="finder"
+        data-shine={serviceTypes?.buttonShine === false ? 'off' : 'on'}
+        className="mt-8 scroll-mt-24"
+      >
         {/* Real data mode also books from here ("Let MechDost choose") and explains API errors. */}
         <ClientMessages
           namespaces={

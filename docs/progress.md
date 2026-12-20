@@ -1,3 +1,7 @@
+## 2026-12-20 - fix/book-shine (shine on the visible booking buttons)
+
+Founder: "wheres the shine on the workshop page". The calm shine (`btn-shine`, admin switch `ui.button_shine`) now also sits on the finder's "Let MechDost choose" / no-workshop booking button and the booking form's Book button (`booking-form-api.tsx`); `/workshops` `#finder` and the workshop page carry `data-shine` from the setting. Cards' "View" stay plain. CSS class only, no new client JS.
+
 ## 2026-12-20 - release/svc-copy-1220 (services sheet wording)
 
 With no estimate range, the services sheet and service page label the cost box "Cost" (not "Estimated cost") and the note reads "The workshop inspects your vehicle and sends a line-by-line estimate. You approve every line before any work starts." (Hindi too). With a range, the old wording stays. `inspectNoteKey` in service-facts.tsx; test `apps/web/test/service-cost-note.test.ts`. Live 2026-12-20 once the deploy passes (services grid itself LIVE d4fe4ad6f, 18:20 IST).

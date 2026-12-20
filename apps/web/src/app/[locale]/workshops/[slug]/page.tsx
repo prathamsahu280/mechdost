@@ -23,6 +23,7 @@ import { alternatesFor, metaDescription, openGraphFor } from '@/lib/seo';
 import { localePath } from '@/lib/locale-path';
 import { breadcrumbLd, workshopLd } from '@/lib/structured-data';
 import { JsonLd } from '@/components/site/json-ld';
+import { publishedServiceTypes } from '@/lib/service-types';
 import { fetchWorkshopProfile } from '@/lib/workshops-api-source';
 
 interface Props {
@@ -86,14 +87,20 @@ function workshopCrumbs(
 export default async function WorkshopPage({ params }: Props) {
   const { slug, locale: pageLocale } = await params;
   if (DATA_MODE === 'api') {
-    const w = await loadApi(slug, pageLocale);
+    const [w, serviceTypes] = await Promise.all([
+      loadApi(slug, pageLocale),
+      publishedServiceTypes(pageLocale),
+    ]);
     if (!w) notFound();
     const nav = await getTranslations('nav');
     const path = localePath(`/workshops/${slug}`, pageLocale);
     return (
       <>
         <JsonLd data={[workshopLd(w, path), breadcrumbLd(workshopCrumbs(nav, w.name, path, pageLocale))]} />
-        <WorkshopProfileApi workshop={w} />
+        {/* The Book button shines (admin switch ui.button_shine, founder 2026-12-20); `contents` keeps the layout. */}
+        <div data-shine={serviceTypes?.buttonShine === false ? 'off' : 'on'} className="contents">
+          <WorkshopProfileApi workshop={w} />
+        </div>
       </>
     );
   }

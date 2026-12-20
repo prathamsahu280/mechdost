@@ -1944,7 +1944,8 @@ html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .mt-4 {
 /* ---------- Service tiles: sheet and the calm shine (founder 2026-12-20, option E) ----------
  * The shine is one soft sweep (about 1 s of every 6 s) over the primary button: transform only, nothing moves in the layout,
  * gone under prefers-reduced-motion and when the admin switch `ui.button_shine` is off (data-shine="off" on the section).
- * One shine per screen, on the main booking action only. */
+ * One shine per screen, on the main booking action only: the services sheet and service page button, the finder's
+ * "Let MechDost choose" (or its no-workshop booking button) and the Book button of the booking form (2026-12-20). */
 .btn-shine {
   position: relative;
   overflow: hidden;
