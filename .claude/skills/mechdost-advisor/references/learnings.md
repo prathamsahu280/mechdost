@@ -1182,3 +1182,10 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - Cost caps as admin settings (per-member clips, site-wide minutes, 0 = off) belong in the same change as the endpoint; the `/me` flag (`voice.cloud`) lets the web choose the engine without a failing first request.
 - Never fall back from a vendor error to a different processor silently (privacy promise differs); fall back only on "feature not available" (404) before audio is recorded.
 - A button that goes busy should use `aria-disabled`, not `disabled`, or keyboard focus is lost mid-flow.
+
+## 2026-12-20 Utility picture welcome, offers opt-in, WhatsApp prompts
+
+- L-WELCOME-1220 · 2026-12-20 · whatsapp · "Default on" for one welcome means taking it out of the `LEFT_OFF` set of `wa-enable-all` (rows are the switch: no row = off); keep the "derived from the one list" guard test and add the default-on list beside it.
+- L-PROMPT-1220 · 2026-12-20 · prompts · card state (last shown, "Not now" count, rest) cannot live in the analytics event store (partitioned, pruned) or `notification_preferences`: a tiny table was the honest answer. The STOP floor must read BOTH records (preference row and number entry) and treat unknown time / missing index key as recent.
+- L-PGLITE-ORDER-1220 · 2026-12-20 · tests · a minimal delivered order in a PGlite test: `set session_replication_role = replica` for the FKs, code `MD-RPR-2026-NNNNNN` (base32 class), `shop_id` required once status is past placed.
+- L-NAMESPACE-1220 · 2026-12-20 · settings · admin setting keys group by prefix (`notifications.`); a brief's `notify.` name should follow the registry and be reported.

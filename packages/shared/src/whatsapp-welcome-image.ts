@@ -39,6 +39,7 @@ export const WELCOME_CHROME = {
   },
   button: {
     'account.welcome_photo': { en: 'Add my vehicle', hi: 'मेरी गाड़ी जोड़ें' },
+    'account.ready_photo': { en: 'Open my account', hi: 'मेरा खाता खोलें' },
     'account.mechanic_welcome': { en: 'Verify my profile', hi: 'प्रोफ़ाइल सत्यापित करें' },
   },
 } as const satisfies {

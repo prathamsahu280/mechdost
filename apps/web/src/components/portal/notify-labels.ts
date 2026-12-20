@@ -6,6 +6,7 @@ export const EVENT_LABEL = {
   'account.welcome_photo': 'notify_ev_account_welcome_photo',
   'account.mechanic_welcome': 'notify_ev_account_mechanic_welcome',
   'account.ready': 'notify_ev_account_ready',
+  'account.ready_photo': 'notify_ev_account_ready_photo',
   'order.confirmed': 'notify_ev_order_confirmed',
   'order.out_for_delivery': 'notify_ev_order_out_for_delivery',
   'order.rejected': 'notify_ev_order_rejected',

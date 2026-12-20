@@ -133,6 +133,15 @@ export const META_TEMPLATE_COPY: Record<
       pathHi: '/hi/garage?utm_source=whatsapp&utm_medium=notification&utm_campaign=welcome',
     },
   },
+  // The utility picture welcome (founder 2026-12-20): same chrome, the button opens the account page.
+  'account.ready_photo': {
+    footer: WELCOME_CHROME.footer,
+    button: {
+      label: WELCOME_CHROME.button['account.ready_photo'],
+      path: '/account?utm_source=whatsapp&utm_medium=notification&utm_campaign=welcome',
+      pathHi: '/hi/account?utm_source=whatsapp&utm_medium=notification&utm_campaign=welcome',
+    },
+  },
   'account.mechanic_welcome': {
     footer: WELCOME_CHROME.footer,
     button: {

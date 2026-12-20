@@ -38,6 +38,11 @@ export const WELCOME_EVENT = 'account.welcome' as const;
 export const READY_EVENT = 'account.ready' as const;
 /** In order of preference; a new account gets at most one, under one dedupe key. */
 const WELCOME_EVENTS = CUSTOMER_WELCOME_ORDER;
+/** The customer welcomes with an image header: both carry the key picture. */
+const HAS_KEY_IMAGE: ReadonlySet<string> = new Set<WelcomeTemplateKey>([
+  'account.welcome_photo',
+  'account.ready_photo',
+]);
 
 /** Is this outbox template one of the welcome messages? (The dispatcher re-checks only those at send time.) */
 export const isWelcomeEvent = (templateKey: string): boolean =>
@@ -107,8 +112,9 @@ export async function queueWelcomeAfterSignUp(
     .limit(1);
   if (!u?.phone || !u.phoneVerifiedAt) return none;
   const locale: WhatsAppLocale = u.language === 'hi' ? 'hi' : 'en';
-  // At most ONE welcome, under one dedupe key: the fuller one if it is on, approved and allowed (as Meta counts it as marketing,
-  // that needs the person's marketing consent), else the plain one if it is on, approved and allowed (utility, or consent).
+  // At most ONE welcome, under one dedupe key, in this order: the fuller picture welcome and the text welcome (Meta counts them as
+  // marketing: they go only if Meta approved them as utility or the person gave the marketing consent), then the utility picture
+  // welcome, then the plain text one (each: switch on, approved in the language, allowed).
   let whatsapp = false;
   for (const event of WELCOME_EVENTS) {
     if (!(await welcomeCategoryAllows(tx, input.userId, locale, event))) continue;
@@ -119,7 +125,7 @@ export async function queueWelcomeAfterSignUp(
       // The picture welcome carries which picture (the key); the others have no image header and ignore it.
       payload: {
         name: welcomeName(u.name, locale),
-        ...(event === 'account.welcome_photo' ? { image: 'key' } : {}),
+        ...(HAS_KEY_IMAGE.has(event) ? { image: 'key' } : {}),
       },
     });
     if (whatsapp) {
@@ -128,7 +134,7 @@ export async function queueWelcomeAfterSignUp(
         props: {
           channel: 'whatsapp',
           template: event,
-          ...(event === 'account.welcome_photo' ? { image: 'key' as const } : {}),
+          ...(HAS_KEY_IMAGE.has(event) ? { image: 'key' as const } : {}),
         },
       });
       break;

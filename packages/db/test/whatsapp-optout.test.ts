@@ -850,10 +850,12 @@ describe('the welcome is re-checked against the admin switch and Meta approval a
   );
 });
 
-describe('at most one welcome: the fuller account.welcome, else the plain account.ready', () => {
+describe('at most one welcome: the fuller account.welcome, then the utility picture welcome, else the plain account.ready', () => {
   interface Cfg {
     welcome: 'off' | 'utility' | 'marketing' | 'pending';
     ready: 'off' | 'utility' | 'marketing' | 'pending';
+    /** The utility picture welcome `account.ready_photo` (default off in these cases). */
+    photo?: 'off' | 'utility' | 'marketing' | 'pending';
     consent: boolean;
   }
   let seq = 0;
@@ -864,6 +866,7 @@ describe('at most one welcome: the fuller account.welcome, else the plain accoun
     for (const [key, v] of [
       ['account.welcome', c.welcome],
       ['account.ready', c.ready],
+      ['account.ready_photo', c.photo ?? 'off'],
     ] as const) {
       for (const locale of ['en', 'hi'] as const)
         await db
@@ -918,7 +921,7 @@ describe('at most one welcome: the fuller account.welcome, else the plain accoun
       .where(
         and(
           eq(s.notificationOutbox.channel, 'whatsapp'),
-          sql`${s.notificationOutbox.templateKey} in ('account.welcome','account.ready')`,
+          sql`${s.notificationOutbox.templateKey} in ('account.welcome','account.ready','account.ready_photo')`,
         ),
       );
     return rows.map((r) => r.templateKey);
@@ -964,6 +967,41 @@ describe('at most one welcome: the fuller account.welcome, else the plain accoun
       [],
     ],
     ['neither approved', { welcome: 'pending', ready: 'pending', consent: true }, []],
+    [
+      'fuller one marketing, no consent, utility picture welcome on: the utility picture welcome (not the plain one)',
+      { welcome: 'marketing', ready: 'utility', photo: 'utility', consent: false },
+      ['account.ready_photo'],
+    ],
+    [
+      'the picture welcome is marketing too (Meta), no consent: the utility picture welcome',
+      { welcome: 'off', ready: 'utility', photo: 'utility', consent: false },
+      ['account.ready_photo'],
+    ],
+    [
+      'utility picture welcome off: falls back to the plain one',
+      { welcome: 'marketing', ready: 'utility', photo: 'off', consent: false },
+      ['account.ready'],
+    ],
+    [
+      'utility picture welcome not approved yet: the plain one',
+      { welcome: 'off', ready: 'utility', photo: 'pending', consent: false },
+      ['account.ready'],
+    ],
+    [
+      'utility picture welcome recategorised to marketing, no consent: the plain one',
+      { welcome: 'off', ready: 'utility', photo: 'marketing', consent: false },
+      ['account.ready'],
+    ],
+    [
+      'fuller one marketing with consent: it still wins over the utility picture welcome',
+      { welcome: 'marketing', ready: 'utility', photo: 'utility', consent: true },
+      ['account.welcome'],
+    ],
+    [
+      'all four on and utility: only the first (picture welcome rules the order)',
+      { welcome: 'utility', ready: 'utility', photo: 'utility', consent: false },
+      ['account.welcome'],
+    ],
   ];
   it.each(cases)('%s', async (_name, cfg, expected) => {
     expect(await signUpWith(cfg)).toEqual(expected);

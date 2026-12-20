@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@/i18n/routing';
+import { WhatsAppPromptSlot } from '@/components/notices/whatsapp-prompt-slot';
 import { AccountSectionBody } from '@/components/account/account-area';
 import { publishedSavings } from '@/lib/savings-content';
 import { RECENT_MAX } from '@mechdost/shared/recently-viewed';
@@ -26,6 +27,8 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   return (
     <div className="grid min-w-0 gap-6">
       <AccountSectionBody section="overview" savingsOverride={savings['savings.account'] ?? null} />
+      {/* The occasional WhatsApp opt-in card (spec 10): one card at most, real mode only; the API decides whether it shows. */}
+      <WhatsAppPromptSlot surface="account" />
       {/* Recently viewed with Clear and the "remember on this device" switch (personalisation phase 2); signed in only. */}
       <RecentlyViewedLazy
         surface="account"

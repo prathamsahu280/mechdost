@@ -740,3 +740,7 @@ Server event (same transaction as the change; ids, codes and flags only, never t
 ## Workshop services grid (2026-12-20)
 
 Client events (typed in `CLIENT_EVENT_SCHEMAS`, codes and enums only): `service_tile_clicked { serviceKey, surface: workshops|workshops_all|service_page, position, popular }`, `service_sheet_opened { serviceKey, vehicleType: 2W|4W }`, `service_find_workshops { serviceKey, vehicleType, via: sheet|page }`, `service_full_details_opened { serviceKey }`, `service_group_selected { group }`, `service_vehicle_selected { vehicleType }`, `service_filter_cleared { serviceKey }`. `data-track` ids: `home_service_<key>` (Home tile), `home_services_view_all`, `services_not_sure`. Edits in the admin editor log `click` ids `admin_service_type_saved` / `admin_service_type_added`.
+
+## WhatsApp opt-in cards and the sign-up offers box (2026-12-20, spec 10)
+
+Server events (codes only, `userId` = the pseudonymous account id): `signup_offers_choice { optedIn }` (the sign-up checkbox, recorded ticked or not, with the first name save), `whatsapp_prompt_shown { kind: updates|offers, surface: order|account }` (the card appeared; it starts the interval), `whatsapp_prompt_accepted { kind, surface }`, `whatsapp_prompt_dismissed { kind, surface, dismissCount }` ("Not now"; the count since the last rest period). `marketing_consent_changed` has a new optional `source: account|signup|prompt`. `account_welcome_queued.template` also takes `account.ready_photo`.

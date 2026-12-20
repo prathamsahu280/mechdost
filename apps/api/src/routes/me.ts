@@ -55,8 +55,13 @@ export function meRoutes(deps: AppDeps, cache: SessionCache) {
     })
     .openapi(patchMe, async (c) => {
       const auth = c.get('auth');
-      const { version, ...patch } = c.req.valid('json');
-      const user = await updateProfile(deps.db, { userId: auth.user.id, expectedVersion: version, patch });
+      const { version, offersOptIn, ...patch } = c.req.valid('json');
+      const user = await updateProfile(deps.db, {
+        userId: auth.user.id,
+        expectedVersion: version,
+        patch,
+        ...(offersOptIn === undefined ? {} : { offersOptIn }),
+      });
       cache.invalidateUser(user.id);
       return c.json(toMe({ ...auth, user }, (await getTradeProfile(deps.db, user.id)).status), 200);
     });

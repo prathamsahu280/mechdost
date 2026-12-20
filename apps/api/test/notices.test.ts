@@ -292,6 +292,59 @@ describe('push devices and choices', () => {
   });
 });
 
+describe('the WhatsApp opt-in card (spec 10)', () => {
+  it('needs a signed-in person, and strict bodies', async () => {
+    expect((await call(null, 'GET', '/me/whatsapp-prompt?surface=account')).status).toBe(401);
+    expect((await call(null, 'POST', '/me/whatsapp-prompt', {})).status).toBe(401);
+    const a = await person('20');
+    expect((await call(a, 'GET', '/me/whatsapp-prompt?surface=checkout')).status).toBe(400);
+    expect((await call(a, 'GET', '/me/whatsapp-prompt')).status).toBe(400);
+    const bad = { kind: 'updates', surface: 'order', action: 'shown' };
+    expect((await call(a, 'POST', '/me/whatsapp-prompt', { ...bad, userId: 'x' })).status).toBe(400);
+    expect((await call(a, 'POST', '/me/whatsapp-prompt', { ...bad, surface: 'checkout' })).status).toBe(400);
+    expect((await call(a, 'POST', '/me/whatsapp-prompt', { ...bad, action: 'accept-all' })).status).toBe(400);
+  });
+
+  it('a person with updates on and no delivered order is shown nothing; "stop notifications" long ago shows the updates card; accepting turns it on', async () => {
+    const a = await person('21');
+    expect((await call(a, 'GET', '/me/whatsapp-prompt?surface=account')).body).toEqual({ prompt: null });
+    await ctx.db.insert(s.notificationPreferences).values({
+      userId: a.id,
+      channel: 'whatsapp',
+      category: 'transactional',
+      enabled: false,
+      decidedAt: new Date(Date.now() - 200 * 24 * 60 * 60 * 1000),
+    });
+    expect((await call(a, 'GET', '/me/whatsapp-prompt?surface=order')).body).toEqual({
+      prompt: { kind: 'updates' },
+    });
+    const shown = await call(a, 'POST', '/me/whatsapp-prompt', {
+      kind: 'updates',
+      surface: 'order',
+      action: 'shown',
+    });
+    expect(shown.status).toBe(200);
+    expect((await call(a, 'GET', '/me/whatsapp-prompt?surface=order')).body).toEqual({ prompt: null });
+    const acc = await call(a, 'POST', '/me/whatsapp-prompt', {
+      kind: 'updates',
+      surface: 'order',
+      action: 'accept',
+    });
+    expect(acc.body).toEqual({ ok: true });
+    const prefs = NoticePreferencesViewDto.parse((await call(a, 'GET', '/me/notification-preferences')).body);
+    expect(prefs.whatsappUpdates).toBe(true);
+  });
+
+  it("another person's state is never touched: each answer is for the signed-in person only", async () => {
+    const a = await person('22');
+    const b = await person('23');
+    await call(a, 'POST', '/me/whatsapp-prompt', { kind: 'offers', surface: 'account', action: 'dismiss' });
+    const rows = await ctx.db.select().from(s.whatsappPromptState);
+    expect(rows.filter((r) => r.userId === a.id)).toHaveLength(1);
+    expect(rows.filter((r) => r.userId === b.id)).toHaveLength(0);
+  });
+});
+
 describe('browser family from the User-Agent', () => {
   it('names the family and keeps nothing else', () => {
     expect(uaFamily('Mozilla/5.0 Chrome/130.0 Safari/537.36')).toBe('chrome');

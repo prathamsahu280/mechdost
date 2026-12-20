@@ -163,6 +163,7 @@ export * from './roadside-responder';
 export * from './roadside-messages';
 export * from './whatsapp-send';
 export * from './whatsapp-optout';
+export * from './whatsapp-prompt';
 export * from './optout-key';
 export * from './account-welcome';
 export * from './ustaad-correction';

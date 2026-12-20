@@ -1095,7 +1095,9 @@ export function LoginFlow() {
       // The one-time verification email (from the API, linking to /auth/action). A failed send is not fatal: the
       // account area offers "send again".
       await r.resendVerification(locale);
-      const saved = (await r.saveProfile(me, { name, language })) ?? me;
+      // The offers box is never pre-ticked: an absent box in the form data is an explicit "no" (recorded as the choice only).
+      const saved =
+        (await r.saveProfile(me, { name, language, offersOptIn: data.get('offersOptIn') === 'on' })) ?? me;
       void import('@/lib/cart-sync').then((m) => m.mergeAtSignIn(locale === 'hi' ? 'hi' : 'en'));
       // New accounts land on the home page (founder 2026-12-02): mark this device so it greets the account and reminds
       // it to verify its email (`components/home/welcome-reminder.tsx`).
@@ -1546,6 +1548,22 @@ export function LoginFlow() {
           />
           {fieldError('login-email')}
           {newPasswordFields}
+          {/* Offers on WhatsApp (founder 2026-12-20): a real checkbox, never pre-ticked; ticking records the marketing consent. */}
+          <div className="mt-5">
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm font-bold text-ink">
+              <input
+                type="checkbox"
+                name="offersOptIn"
+                defaultChecked={false}
+                aria-describedby="login-offers-help"
+                className="mt-0.5 size-5 shrink-0 accent-accent-button"
+              />
+              <span>{t('offersOptIn')}</span>
+            </label>
+            <p id="login-offers-help" className="ml-8 max-w-prose text-sm font-normal text-muted">
+              {t('offersOptInHelp')}
+            </p>
+          </div>
           {securityCheck}
           {formError}
           {submit(t('create'), t('verifying'))}
