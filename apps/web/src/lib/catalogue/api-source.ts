@@ -43,6 +43,11 @@ export interface CatalogueQuery {
   limit?: number;
   /** Only products with a buyable offer (the API's `available=true`). */
   availableOnly?: boolean;
+  /** Only products of any of these brands (slugs; founder 2026-12-21). */
+  brands?: readonly string[];
+  /** Offer price bounds in integer paise (inclusive). */
+  minPaise?: number;
+  maxPaise?: number;
   /** A shared link starts again at page 1 on a bad cursor; "Load more" must fail instead (review B6). */
   restartOnBadCursor?: boolean;
 }
@@ -82,9 +87,12 @@ async function get(url: URL, next: { revalidate: number; tags: string[] }): Prom
   return fetch(url.toString(), { next, signal: AbortSignal.timeout(left) });
 }
 
-export async function fetchCataloguePage(
-  query: CatalogueQuery,
-): Promise<{ items: CardView[]; nextCursor: string | null; segmentFacets: SegmentFacet[] }> {
+export async function fetchCataloguePage(query: CatalogueQuery): Promise<{
+  items: CardView[];
+  nextCursor: string | null;
+  segmentFacets: SegmentFacet[];
+  brandFacets: { slug: string; name: string; count: number }[];
+}> {
   const url = new URL(`${base()}/v1/catalogue/products`);
   url.searchParams.set('locale', query.locale);
   url.searchParams.set('city', CITY);
@@ -97,6 +105,9 @@ export async function fetchCataloguePage(
   if (segment) url.searchParams.set('segment', segment);
   if (query.cursor) url.searchParams.set('cursor', query.cursor);
   if (query.availableOnly) url.searchParams.set('available', 'true');
+  if (query.brands && query.brands.length > 0) url.searchParams.set('brands', query.brands.join(','));
+  if (query.minPaise !== undefined) url.searchParams.set('price_min', String(query.minPaise));
+  if (query.maxPaise !== undefined) url.searchParams.set('price_max', String(query.maxPaise));
 
   let res = await get(url, { revalidate: CATALOGUE_REVALIDATE_S, tags: ['catalogue'] });
   if (res.status === 422 && query.cursor && query.restartOnBadCursor !== false) {
@@ -106,7 +117,12 @@ export async function fetchCataloguePage(
   }
   if (!res.ok) throw new Error(`catalogue API ${String(res.status)}`);
   const page = CataloguePageSchema.parse(await res.json());
-  return { items: page.items.map(apiCard), nextCursor: page.nextCursor, segmentFacets: page.facets.segments };
+  return {
+    items: page.items.map(apiCard),
+    nextCursor: page.nextCursor,
+    segmentFacets: page.facets.segments,
+    brandFacets: page.facets.brands,
+  };
 }
 
 /** Visible categories (top level and sub-categories) in the page language; the shop resolves a sub-category slug. */

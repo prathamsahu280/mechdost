@@ -266,7 +266,7 @@ describe('the listing: filter, facets, card tags', () => {
     expect(byCode.not_vehicle).toBe(1);
     // Choosing a segment does not change the counts of the others.
     const filtered = await list({ segments: ['truck_bus'] });
-    expect(filtered.facets).toEqual(all.facets);
+    expect(filtered.facets.segments).toEqual(all.facets.segments);
     // A category narrows them.
     const tyres = await list({ category: 'farm-tyres' });
     expect(Object.fromEntries(tyres.facets.segments.map((f) => [f.code, f.count]))).toMatchObject({

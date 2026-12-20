@@ -84,6 +84,24 @@ describe('catalogue API', () => {
     expect(JSON.stringify(body)).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/); // no uuids at all
   });
 
+  it('refine filters: brands, price bounds in paise, brand counts (founder 2026-12-21)', async () => {
+    const get = async (qs: string) =>
+      (await (await ctx.app.request(`/v1/catalogue/products?${qs}`)).json()) as {
+        items: { slug: string }[];
+        facets: { brands: { slug: string; name: string; count: number }[] };
+      };
+    const hit = await get('brands=exide&price_min=90000&price_max=110000&available=true');
+    expect(hit.items.map((i) => i.slug)).toEqual(['exide-xltz4a']);
+    expect(hit.facets.brands).toEqual([{ slug: 'exide', name: 'Exide', count: 1 }]);
+    expect((await get('brands=castrol')).items).toEqual([]);
+    expect((await get('price_max=50000')).items).toEqual([]);
+    for (const bad of ['brands=Bad Slug', 'price_min=-1', 'price_max=1.5', 'price_min=99999999999']) {
+      expect((await ctx.app.request(`/v1/catalogue/products?${bad}`)).status, bad).toBe(400);
+    }
+    const many = Array.from({ length: 13 }, (_, i) => `b${String(i)}`).join(',');
+    expect((await ctx.app.request(`/v1/catalogue/products?brands=${many}`)).status).toBe(400);
+  });
+
   it('validates the query strictly', async () => {
     for (const bad of [
       'pincode=12345',

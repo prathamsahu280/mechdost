@@ -115,7 +115,7 @@ describe('vehicle segments (design 2026-11-25)', () => {
       items: [],
       nextCursor: null,
     });
-    expect(page.facets).toEqual({ segments: [] });
+    expect(page.facets).toEqual({ segments: [], brands: [] });
   });
 
   it('the admin patch is strict and bounded', () => {

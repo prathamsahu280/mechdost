@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { legacyVehicleRedirect, shopUrl, type ShopState } from '../src/lib/catalogue/shop-state';
+import { legacyVehicleRedirect, shopUrl, type ShopState, NO_REFINE } from '../src/lib/catalogue/shop-state';
 
 const src = (f: string) => readFileSync(join(__dirname, '..', 'src', f), 'utf8');
 
@@ -43,7 +43,14 @@ describe('old ?vehicle= links', () => {
 
 describe('the shop has no vehicle-type select any more', () => {
   it('the shop URL never writes ?vehicle=', () => {
-    const s: ShopState = { query: '', category: undefined, sub: undefined, sort: 'popular', segments: [] };
+    const s: ShopState = {
+      query: '',
+      category: undefined,
+      sub: undefined,
+      sort: 'popular',
+      segments: [],
+      refine: NO_REFINE,
+    };
     expect(shopUrl('/shop', s)).toBe('/shop');
     expect(Object.keys(s)).not.toContain('vehicle');
   });

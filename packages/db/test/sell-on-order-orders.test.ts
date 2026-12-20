@@ -135,7 +135,10 @@ describe('checkout of sell-on-order lines', () => {
       subtotalPaise: 2 * BARE_PRICE,
       shippingPaise: 4_000, // partners.default_shipping_paise default
       leadDays: 4, // the promise's upper end
+      leadDaysMin: 2, // the delivery estimate says "by 23-25 Dec" from the window (founder 2026-12-21)
+      oneDay: false,
     });
+    expect(q.istDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(q.totalPaise).toBe(2 * BARE_PRICE + 4_000 + q.codFeePaise);
   });
 
@@ -151,6 +154,10 @@ describe('checkout of sell-on-order lines', () => {
     const q = await quoteCheckout(t(), { pincode: PIN, lines: [{ sku: STOCKED_SKU, qty: 1 }], locale: 'en' });
     expect(q.lines[0]).toMatchObject({ sellOnOrder: false, issue: null });
     expect(q.groups[0]?.sellOnOrder).toBe(false);
+    // A shop group never carries the sell-on-order window; `oneDay` follows the admin's one-day PIN list and the 1-day lead.
+    const g = q.groups[0];
+    expect(g?.leadDaysMin).toBeNull();
+    expect(g?.oneDay).toBe(g?.leadDays === 1);
   });
 
   it('a mixed cart makes a shop sub-order and one unassigned sell-on-order sub-order; only the shop line holds stock', async () => {

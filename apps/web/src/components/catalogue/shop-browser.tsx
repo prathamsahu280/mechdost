@@ -38,7 +38,7 @@ import type * as DemoCatalogueModule from '@/demo/catalogue';
 import type { SortKey } from '@/demo/catalogue';
 import { CATEGORY_SLUGS, SHOP_CATEGORY_KEYS, categoryFromSlug } from '@/demo/categories';
 import { track } from '@/lib/analytics';
-import { shopUrl, type ShopState } from '@/lib/catalogue/shop-state';
+import { NO_REFINE, refineCount, shopUrl, type ShopState } from '@/lib/catalogue/shop-state';
 import { useWhatsappLink } from '@/components/site/contact-provider';
 import { parseSegmentParam, type VehicleSegment } from '@mechdost/shared/vehicle-segments';
 import { activeDemoSegments, useDemoSegments } from '@/demo/segments';
@@ -62,6 +62,7 @@ function listingState(q: ListingQuery, known: State): State {
     sub,
     sort: q.sort === 'price_asc' || q.sort === 'price_desc' ? q.sort : 'popular',
     segments: q.segments,
+    refine: q.refine,
   };
 }
 
@@ -79,6 +80,8 @@ function stateFrom(p: Pick<URLSearchParams, 'get'>, known: State): State {
     sub,
     sort: SORTS.find((s) => s === sort) ?? 'popular',
     segments: parseSegmentParam(p.get('segment')),
+    // The refine filters come with the server render (`initial`); the browser never parses them (JS budget).
+    refine: known.refine,
   };
 }
 
@@ -141,6 +144,7 @@ export function ShopBrowser({
   demoFirst,
   roadside,
   emptyExtra,
+  filters,
 }: {
   basePath: string;
   initial: State;
@@ -152,6 +156,8 @@ export function ShopBrowser({
   demoFirst?: DemoListing;
   /** The roadside card (server-rendered), only passed where the city has roadside on; shown for breakdown searches. */
   roadside?: ReactNode;
+  /** The refine filters row (sheet button, applied chips, "Clear all"), server-rendered; API data mode only. */
+  filters?: ReactNode;
   /** Shown under "nothing found" (personalisation phase 2: the lazy recently viewed list, server-passed). */
   emptyExtra?: ReactNode;
 }) {
@@ -164,7 +170,7 @@ export function ShopBrowser({
   const [state, setState] = useState<State>(initial);
   const [draft, setDraft] = useState(initial.query);
   // A new server render with other filters (header link, Back, a shared URL) resets the controls to match.
-  const initialKey = `${initial.query}|${initial.category ?? ''}|${initial.sub?.slug ?? ''}|${initial.sort}|${initial.segments.join(',')}`;
+  const initialKey = shopUrl('', initial);
   const [shownKey, setShownKey] = useState(initialKey);
   if (shownKey !== initialKey) {
     setShownKey(initialKey);
@@ -510,7 +516,8 @@ export function ShopBrowser({
     state.category !== undefined ||
     state.sub !== undefined ||
     state.sort !== 'popular' ||
-    state.segments.length > 0;
+    state.segments.length > 0 ||
+    refineCount(state.refine) > 0;
 
   return (
     <div>
@@ -659,6 +666,8 @@ export function ShopBrowser({
         }}
       />
 
+      {filters}
+
       {/* A search that means "stuck on the road" shows the roadside card above the results (spec 22, 2026-11-24). */}
       {roadside && matchesRoadsideIntent(state.query) ? <div className="mt-6">{roadside}</div> : null}
 
@@ -692,6 +701,7 @@ export function ShopBrowser({
                 sub: undefined,
                 sort: 'popular',
                 segments: [],
+                refine: NO_REFINE,
               });
             }}
             className="min-h-10 text-sm font-bold text-accent-soft-text underline-offset-4 hover:underline"

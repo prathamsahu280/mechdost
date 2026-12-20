@@ -744,3 +744,7 @@ Client events (typed in `CLIENT_EVENT_SCHEMAS`, codes and enums only): `service_
 ## WhatsApp opt-in cards and the sign-up offers box (2026-12-20, spec 10)
 
 Server events (codes only, `userId` = the pseudonymous account id): `signup_offers_choice { optedIn }` (the sign-up checkbox, recorded ticked or not, with the first name save), `whatsapp_prompt_shown { kind: updates|offers, surface: order|account }` (the card appeared; it starts the interval), `whatsapp_prompt_accepted { kind, surface }`, `whatsapp_prompt_dismissed { kind, surface, dismissCount }` ("Not now"; the count since the last rest period). `marketing_consent_changed` has a new optional `source: account|signup|prompt`. `account_welcome_queued.template` also takes `account.ready_photo`.
+
+## PIN delivery check and shop filters (2026-12-21)
+
+Client events (typed in `CLIENT_EVENT_SCHEMAS`; counts, codes and booleans only, never the PIN, a brand or a price): `pin_check_submitted { surface: product|cart, result: ok|not_serviceable|unavailable|error, promise: within_24h|date|range|none, cod, free }` (one per check the customer asked for; a remembered PIN's quiet first answer sends none) and `filter_applied { surface: shop, brands (0-12), price, stock }` (the sheet's "Show products"). Click ids via `data-track`: `shop_filters_open`, `shop_filter_remove_brand`, `shop_filter_remove_price`, `shop_filter_remove_stock`, `shop_filter_clear_all`, `delivery_check_open_product`, `delivery_check_open_cart`, `delivery_check_whatsapp`.

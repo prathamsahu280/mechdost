@@ -16,7 +16,14 @@ import {
 import type { Locale } from '@/i18n/routing';
 import { fetchCataloguePage, fetchCatalogueCategories, fetchDidYouMean } from '@/lib/catalogue/api-source';
 import { demoCard } from '@/lib/catalogue/demo-source';
-import { legacyVehicleRedirect, resolveCategoryParam } from '@/lib/catalogue/shop-state';
+import {
+  legacyVehicleRedirect,
+  parseRefine,
+  refineQuery,
+  resolveCategoryParam,
+} from '@/lib/catalogue/shop-state';
+import { deliveryCheckOn } from '@/lib/delivery/labels';
+import { ShopFilters, type BrandOption } from '@/components/catalogue/shop-filters';
 import { permanentRedirect } from 'next/navigation';
 import type { CardView } from '@/lib/catalogue/view';
 import { DATA_MODE } from '@/lib/data-mode';
@@ -38,6 +45,11 @@ type Search = Promise<{
   /** Retired 2W/3W/4W select (founder 2026-11-26): old links are sent on to the matching `segment`. */
   vehicle?: string | string[];
   segment?: string | string[];
+  /** Refine filters (founder 2026-12-21): `brand=a,b` (or repeated without JavaScript), `min`, `max` in rupees, `stock=1`. */
+  brand?: string | string[];
+  min?: string | string[];
+  max?: string | string[];
+  stock?: string | string[];
   pages?: string | string[];
 }>;
 
@@ -126,10 +138,16 @@ export default async function ShopPage({ searchParams }: Props) {
     sub: resolved.sub,
     sort,
     segments: parseSegmentParam(sp.segment),
+    refine: parseRefine((name) =>
+      name === 'brand'
+        ? [sp.brand ?? []].flat().join(',')
+        : first(name === 'min' ? sp.min : name === 'max' ? sp.max : sp.stock),
+    ),
   };
   let cards: Record<string, ReactNode>;
   let server: ServerListing | undefined;
   let demoFirst: DemoListing | undefined;
+  let filters: ReactNode;
   if (DATA_MODE === 'api') {
     // A failure throws to the shop's error boundary.
     const query: ListingQuery = {
@@ -138,11 +156,13 @@ export default async function ShopPage({ searchParams }: Props) {
       category: initial.sub?.slug ?? (initial.category ? CATEGORY_SLUGS[initial.category] : null),
       sort: sort === 'popular' ? null : sort,
       segments: [...initial.segments],
+      refine: initial.refine,
     };
     const pages = pagesParam(first(sp.pages));
     const items: CardView[] = [];
     let cursor: string | null = null;
     let segmentFacets: SegmentChip[] = [];
+    let brandFacets: BrandOption[] = [];
     for (let n = 0; n < pages; n++) {
       const page = await fetchCataloguePage({
         locale,
@@ -150,9 +170,13 @@ export default async function ShopPage({ searchParams }: Props) {
         category: query.category ?? undefined,
         sort: query.sort ?? undefined,
         segments: query.segments,
+        ...refineQuery(query.refine),
         cursor: cursor ?? undefined,
       });
-      if (n === 0) segmentFacets = page.segmentFacets;
+      if (n === 0) {
+        segmentFacets = page.segmentFacets;
+        brandFacets = page.brandFacets;
+      }
       for (const item of page.items) if (!items.some((i) => i.slug === item.slug)) items.push(item);
       cursor = page.nextCursor;
       if (!cursor) break;
@@ -170,6 +194,7 @@ export default async function ShopPage({ searchParams }: Props) {
       didYouMean,
       segmentFacets,
     };
+    filters = <ShopFilters basePath={localePath('/shop', locale)} state={initial} brands={brandFacets} />;
   } else {
     cards = Object.fromEntries(
       DEMO_PRODUCTS.map((p) => [p.slug, <ProductCard key={p.slug} product={demoCard(p, locale)} />]),
@@ -189,6 +214,9 @@ export default async function ShopPage({ searchParams }: Props) {
         ? pool
         : pool.filter((p) => demoSegmentsOf(p).some((s) => initial.segments.includes(s)));
     demoFirst = { slugs: shown.map((p) => p.slug), segmentCounts };
+    // Demo data cannot filter by brand or price; the preview switch (budget runs, screenshots) shows the controls anyway.
+    if (deliveryCheckOn())
+      filters = <ShopFilters basePath={localePath('/shop', locale)} state={initial} brands={[]} />;
   }
   const c = await getTranslations('catalogue');
   const roadside = await publishedRoadside();
@@ -208,6 +236,7 @@ export default async function ShopPage({ searchParams }: Props) {
           sourcingMessage={wa('sourcing')}
           whatsappNote={footer('whatsappNote')}
           server={server}
+          filters={filters}
           demoFirst={demoFirst}
           roadside={
             roadside.enabled ? <RoadsideCard track="shop_search_roadside" title="shopCardTitle" /> : undefined

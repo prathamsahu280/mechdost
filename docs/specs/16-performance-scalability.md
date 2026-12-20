@@ -585,3 +585,7 @@ Not done (measured, small gain on the wire): the per-card label strings of the c
 ## Service types (2026-12-20)
 
 Public read `GET /v1/service-types?locale=` is cached 60 s under tag `workshops` (policy `service-types` in `apps/api/src/cache/public-cache-rules.ts`); `/v1/admin/service-types` writes clear that tag and the website's `workshops` tag. The Home row is server-rendered links (no client code). The Workshops tab block is server-rendered too (tiles, sheets for every service, both vehicle classes; CSS `data-vehicle` / `[data-only]` shows one) with a single small client controller; client files import `service-types-core.ts`, never `service-types.ts` (Zod). Measured (demo build, gzip): `/workshops` 178.3 → 179.3 KB, Home 176.8 → 176.8 KB.
+
+## PIN delivery check and shop filters: page JS (2026-12-21)
+
+Both ship as a button plus lazy chunks (`delivery-panel`, `shop-filter-dialog`), so the first-load JS grows by the two buttons only. Measured with `scripts/measure-js.mjs` on a production build with `API_UI_PREVIEW=1` (shows the buttons on demo data; their weight is then in the numbers) - see the table in `docs/progress.md` (2026-12-21). `/shop` and the cart had under 1 KB of headroom, so the browser never parses the refine filters (they come with the server render) and the dialog is fetched on first press or on pointer/focus. The delivery box reserves its height (8.5 rem) so nothing shifts when a remembered PIN answers. New server-side work: one grouped read (`brandFacets`) on the first page of a listing, indexed (`brands`, `products.brand_id`).

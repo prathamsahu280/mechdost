@@ -12,6 +12,7 @@ import { Container } from '@/components/ui/page-intro';
 import type { Locale } from '@/i18n/routing';
 import { DATA_MODE } from '@/lib/data-mode';
 import { savingsLineText } from '@mechdost/shared/content';
+import { deliveryLabelsIfOn } from '@/lib/delivery/labels';
 import { publishedSavings } from '@/lib/savings-content';
 
 export async function generateMetadata({
@@ -42,11 +43,12 @@ async function CartSuggestions({ locale }: { locale: Locale }) {
 /** Cart (spec 03) — demo store until the server cart with re-pricing ships in Phase 1. */
 export default async function CartPage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;
-  const [t, ts, published, recent] = await Promise.all([
+  const [t, ts, published, recent, delivery] = await Promise.all([
     getTranslations('cart'),
     getTranslations('savings'),
     publishedSavings(locale),
     recentLabels(),
+    deliveryLabelsIfOn(),
   ]);
   // "Your savings" estimate (decision 2026-11-26): wording resolved here, so the cart ships no extra i18n or fetch.
   const savings = {
@@ -63,7 +65,7 @@ export default async function CartPage({ params }: { params: Promise<{ locale: L
       <TrustLine placement="checkout" className="mt-3 max-w-prose text-[15px] text-muted" />
       <div className="mt-8">
         <ClientMessages namespaces={['cart', 'catalogue', 'quote', 'categories', 'checkout']}>
-          <CartView savings={savings} />
+          <CartView savings={savings} delivery={delivery} />
         </ClientMessages>
       </div>
       {/* "Add before checkout" (spec 11): a Server Component under the cart, real data mode only. */}

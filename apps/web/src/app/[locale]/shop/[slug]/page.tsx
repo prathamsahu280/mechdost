@@ -9,6 +9,8 @@ import { CITY } from '@/lib/catalogue/api-source';
 import { fetchPriceHistory } from '@/lib/catalogue/price-history-source';
 import { priceHistoryLabels } from '@/lib/catalogue/price-history-labels';
 import { SizeBuyBox, type SizeBuyBoxLabels } from '@/components/catalogue/size-buy-box';
+import { DeliveryCheck } from '@/components/delivery/delivery-check';
+import { deliveryLabelsIfOn } from '@/lib/delivery/labels';
 import { sizeOptions } from '@/lib/catalogue/size-options';
 import { SellerNote } from '@/components/commerce/seller-note';
 import { CompareToggle } from '@/components/catalogue/compare-toggle';
@@ -151,23 +153,37 @@ export default async function ProductPage({ params }: Props) {
   // slow read leaves the link out; it never breaks the page.
   const historySku = product.defaultSku ?? product.variants[0]?.sku ?? product.sku ?? '';
   const historyOn = DATA_MODE === 'api' && historySku !== '' && product.price !== null;
-  const [recent, t, c, r, footer, cmp, w, nav, cartNs, contact, historyInitial, historyLabels] =
-    await Promise.all([
-      recentLabels(),
-      getTranslations('catalogue'),
-      getTranslations('categories'),
-      getTranslations('reviews'),
-      getTranslations('footer'),
-      getTranslations('compare'),
-      getTranslations('storefront'),
-      getTranslations('nav'),
-      getTranslations('cart'),
-      contactFacts(),
-      historyOn
-        ? fetchPriceHistory(product.slug, historySku)
-        : Promise.resolve({ kind: 'ok', data: null } as const),
-      historyOn ? priceHistoryLabels() : Promise.resolve(null),
-    ]);
+  const [
+    recent,
+    t,
+    c,
+    r,
+    footer,
+    cmp,
+    w,
+    nav,
+    cartNs,
+    contact,
+    historyInitial,
+    historyLabels,
+    deliveryTexts,
+  ] = await Promise.all([
+    recentLabels(),
+    getTranslations('catalogue'),
+    getTranslations('categories'),
+    getTranslations('reviews'),
+    getTranslations('footer'),
+    getTranslations('compare'),
+    getTranslations('storefront'),
+    getTranslations('nav'),
+    getTranslations('cart'),
+    contactFacts(),
+    historyOn
+      ? fetchPriceHistory(product.slug, historySku)
+      : Promise.resolve({ kind: 'ok', data: null } as const),
+    historyOn ? priceHistoryLabels() : Promise.resolve(null),
+    deliveryLabelsIfOn(),
+  ]);
   const history =
     historyLabels && (historyInitial.kind === 'failed' || (historyInitial.data?.days.length ?? 0) > 0)
       ? {
@@ -425,6 +441,7 @@ export default async function ProductPage({ params }: Props) {
                 />
               }
               extras={extras}
+              delivery={deliveryTexts ? { labels: deliveryTexts, productName: fullName } : undefined}
             />
           ) : (
             <>
@@ -508,6 +525,18 @@ export default async function ProductPage({ params }: Props) {
                   {t('fitNote')}
                 </li>
               </ul>
+
+              {deliveryTexts && price && product.sku ? (
+                <div className="mt-4 max-w-md">
+                  <DeliveryCheck
+                    surface="product"
+                    labels={deliveryTexts}
+                    locale={locale}
+                    lines={[{ sku: product.sku, qty: 1 }]}
+                    productName={fullName}
+                  />
+                </div>
+              ) : null}
 
               {/* "☐ Compare" right above the main action, the same control as on the cards (user ruling 2026-11-15,
               "Checkbox style"; UI review 2026-11-14: it must not sit below the fold on phones). */}
