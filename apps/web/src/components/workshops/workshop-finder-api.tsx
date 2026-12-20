@@ -450,7 +450,7 @@ export function WorkshopFinderApi({
                 document.getElementById('choose-title')?.scrollIntoView({ block: 'start' });
               });
             }}
-            className="press mt-4 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover btn-shine"
+            className={`press mt-4 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover${choosing ? '' : ' btn-shine'}`}
           >
             {home ? h('bookAtWorkshop') : w('api_chooseSubmit')}
           </button>

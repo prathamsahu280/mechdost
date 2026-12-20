@@ -286,7 +286,7 @@ const PROMISE_EN =
 const PROMISE_HINGLISH =
   /\b(?:(?:1|ek)\s+din\b(?:\s+(?:mein|me|ki))?(?:\s+(?:delivery|hogi|hoga))?|(?:24|chaubis)\s*ghant[ea](?:\s+(?:ke\s+andar|mein|me))?|kal\s+(?:tak|hi)|kal(?=\s+(?:mil|pahunch|aa|ho))|agle\s+din|ek\s+din\s+mein)(?=[\s.,!?]|$)/giu;
 const PROMISE_HI =
-  /(?<![\d०-९])(?:(?:1|१|एक)\s+दिन(?:\s+(?:में|की))?(?:\s+(?:डिलीवरी|होगी))?|अगले\s+दिन|कल\s+तक|कल(?=\s+(?:मिल|पहुँच|पहुंच|आ|हो))|(?:24|२४)\s+घंटे)/gu;
+  /(?<![\d०-९])(?:(?:1|१|एक)\s+दिन(?:\s+(?:में|की))?(?:\s+(?:डिलीवरी|होगी))?|अगले\s+दिन|कल\s+तक|कल(?=\s+(?:मिल|पहुँच|पहुंच|आ|हो))|(?:24|२४)\s+घंटे(?:\s+के\s+अंदर)?)/gu;
 
 /** The sentence promises delivery in a day (about delivery, not a refund or a reply time). */
 function oneDayClaim(sentence: string): boolean {
@@ -395,7 +395,8 @@ export function finalizeOutgoing(text: string, ctx: OutgoingContext): { text: st
       })
       .filter((s) => s.trim() === '' || !drop(s, false))
       .flatMap((s) => {
-        if (!oneDayClaim(s) || WORDS_MARK.test(s)) return [s];
+        // "in Raipur" does not make a 1-day claim true for a product we order in (review 2026-12-20).
+        if (!oneDayClaim(s) || (WORDS_MARK.test(s) && !ctx.onOrder)) return [s];
         // A 1-day claim stands only for a PIN in the list and a product a shop has listed; otherwise it is the PIN's own answer
         // when we have it (once), else said for the selected PIN codes.
         if (pin !== null && inList && !ctx.onOrder) return [s];

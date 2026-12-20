@@ -262,6 +262,7 @@ describe("the 1-day promise needs the customer's real PIN in the list and a shop
     ['hinglish', 'Delivery agle din milegi.', 'agle din'],
     ['hinglish', 'Delivery 24 ghante ke andar hogi.', '24 ghante'],
     ['hi', 'डिलीवरी 24 घंटे में होगी।', '24 घंटे'],
+    ['hi', 'डिलीवरी 24 घंटे के अंदर होगी।', '24 घंटे के अंदर'],
     ['hi', 'डिलीवरी एक दिन में होगी।', 'एक दिन'],
     ['hi', 'डिलीवरी १ दिन में होगी।', '१ दिन'],
     ['hi', 'डिलीवरी अगले दिन होगी।', 'अगले दिन'],
@@ -395,6 +396,11 @@ describe('a product we order in: its real days, not "1 day in selected PIN codes
     const r = run(`Price ₹650. ${claim}`, { style });
     expect(r.text).toBe(`Price ₹650. ${expected}`);
     expect(r.text).not.toMatch(/selected Raipur|chune hue|चुने हुए/u);
+  });
+  it('"in Raipur" does not save a 1-day claim on a product we order in (review 2026-12-20)', () => {
+    const r = run('Price ₹650. We deliver tomorrow in Raipur.', { style: 'en' });
+    expect(r.text).toBe('Price ₹650. Delivery usually in 2-4 days.');
+    expect(r.fixes).toContain('one_day');
   });
   it('a known PIN answer still wins when there is one', () => {
     expect(
@@ -599,5 +605,13 @@ describe('only the internal clause is cut; caveats, safety words and prices stay
     const out = run('Exide Mileage 35Ah costs ₹4,321, which I could not verify with a tool.');
     expect(out).toMatch(/₹4,321/u);
     expect(out).not.toMatch(/tool/u);
+  });
+});
+
+describe('Hindi qualifier goes after the whole 24-hour phrase (review 2026-12-20)', () => {
+  it('"24 घंटे के अंदर" stays together', () => {
+    const r = finalizeOutgoing('डिलीवरी 24 घंटे के अंदर होगी।', ctx({ style: 'hi' }));
+    expect(r.text).toContain('24 घंटे के अंदर (रायपुर में)');
+    expect(r.text).not.toContain('24 घंटे (रायपुर में) के अंदर');
   });
 });
