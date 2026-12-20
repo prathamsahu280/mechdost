@@ -818,3 +818,5 @@ T-OPS-LOCALHOST · 2026-12-03 · ops alerts / email · The test alert email (`pn
 - Budget tests must sit on the boundary: with 8 clips of 10 s against a 60 s budget the refund path is only proven if the unrefunded sum would have exceeded it (6 clips exactly fit and prove nothing).
 - Billing classification tests: vendor 4xx (none) refunds, timeout/5xx (unknown) keeps; assert by what a following clip can still do, not by reading counters.
 - Real MediaRecorder/microphone paths are not covered by Playwright in CI; the pure helpers (countdown, min clip, error mapping) and source guards (dynamic import only, no retry) stand in. A real-phone check stays on the lead's list.
+
+- T-IST-NIGHT · 2026-12-21 · tests/clock · admin-analytics custom-range test built "90 days ago" in UTC but "today" in IST, so it failed only between 00:00 and 05:30 IST (91 days) and passed in the builder's daytime run → build both ends of a date range in IST (or freeze the clock with vi.setSystemTime at a night-time instant) in every range test.

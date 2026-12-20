@@ -331,7 +331,8 @@ describe('GET /admin/analytics/audience (founder 2026-12-03)', () => {
     expect(day.range).toBe('custom');
     expect(day.bucket).toBe('hour');
     expect(day.series).toHaveLength(24);
-    const from90 = new Date(Date.now() - 89 * 86_400_000).toISOString().slice(0, 10);
+    // IST dates on both ends (a UTC "90 days ago" is one day off between 00:00 and 05:30 IST).
+    const from90 = new Date(Date.now() + 330 * 60_000 - 89 * 86_400_000).toISOString().slice(0, 10);
     const ninety = AudienceDto.parse(await (await get(`?from=${from90}&to=${today()}`)).json());
     expect(ninety.range).toBe('custom');
     expect(ninety.bucket).toBe('day');
