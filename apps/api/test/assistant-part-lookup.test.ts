@@ -97,7 +97,7 @@ describe('availability wording (stock tracking is off, decision 2026-12-10)', ()
 
 describe('delivery of one product (spec 18 "Delivery answers")', () => {
   it('a shop offer says its real days; sell on order says its range', () => {
-    expect(deliveryText({ deliveryKind: 'shop', leadDays: 1 })).toBe('1 day');
+    expect(deliveryText({ deliveryKind: 'shop', leadDays: 1 })).toBe('within 24 hours');
     expect(deliveryText({ deliveryKind: 'shop', leadDays: 2 })).toBe('2 days');
     expect(deliveryText({ deliveryKind: 'on_order', leadDays: null, leadDaysMin: 2, leadDaysMax: 4 })).toBe(
       '2-4 days',
@@ -111,7 +111,7 @@ describe('delivery of one product (spec 18 "Delivery answers")', () => {
       hit({ slug: 'b', deliveryKind: 'on_order', leadDays: null, leadDaysMin: 2, leadDaysMax: 4 }),
     ]);
     const r = await run(data, '6203');
-    expect(r.content).toContain('"delivery":"1 day"');
+    expect(r.content).toContain('"delivery":"within 24 hours"');
     expect(r.content).toContain('"delivery":"2-4 days"');
   });
 });

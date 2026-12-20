@@ -6,7 +6,7 @@ import hi from '@mechdost/shared/i18n/hi.json';
 
 /**
  * Delivery answers (founder 2026-12-15, spec 18 "Delivery answers"). A plain delivery question gets a fixed answer in the
- * customer's language: 1 day in selected Raipur PIN codes for parts our shop has listed, said in WORDS (the PIN list is
+ * customer's language: within 24 hours in Raipur for parts our shop has listed, said in WORDS (the PIN list is
  * an admin setting and is never printed); a PIN the customer gives is answered from the list and from the same promise
  * the site shows (`pinDelivery`). Nothing here names a day count except the admin's own ranges.
  */

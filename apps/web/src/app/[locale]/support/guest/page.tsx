@@ -6,6 +6,7 @@ import { LocalLink } from '@/components/ui/local-link';
 import { Container, PageIntro } from '@/components/ui/page-intro';
 import { routing, type Locale } from '@/i18n/routing';
 import { alternatesFor } from '@/lib/seo';
+import { supportHoursLine } from '@/lib/support-hours';
 
 interface Props {
   params: Promise<{ locale: Locale }>;
@@ -22,8 +23,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** Support without an account (spec 09): write to MechDost with a reference and a private key, or check a request. */
-export default async function GuestSupportPage() {
+export default async function GuestSupportPage({ params }: Props) {
+  const { locale } = await params;
   const t = await getTranslations('supportGuest');
+  const hours = await supportHoursLine(locale);
   return (
     <Container className="py-10 tab:py-14">
       <LocalLink
@@ -33,7 +36,10 @@ export default async function GuestSupportPage() {
         ← {t('signInInstead')}
       </LocalLink>
       <div className="mt-5 grid gap-8 nav:grid-cols-[1fr_minmax(0,640px)] nav:items-start">
-        <PageIntro eyebrow={t('eyebrow')} line1={t('title')} lead={t('intro')} />
+        <div>
+          <PageIntro eyebrow={t('eyebrow')} line1={t('title')} lead={t('intro')} />
+          <p className="mt-3 text-sm font-semibold text-ink">{hours}</p>
+        </div>
         <ClientMessages namespaces={['supportGuest', 'support', 'supportThread']}>
           <GuestSupport />
         </ClientMessages>

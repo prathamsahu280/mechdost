@@ -47,7 +47,16 @@ const linkClass =
  * Q15) and the language and dark-mode buttons; then the policy links, privacy choices, credits and copyright.
  * Server-only apart from the two buttons. Link lists become admin-editable navigation in Phase 1 (rule 8, spec 08).
  */
-export function Footer({ roadside = false, contact }: { roadside?: boolean; contact: SupportContact }) {
+export function Footer({
+  roadside = false,
+  contact,
+  supportHours,
+}: {
+  roadside?: boolean;
+  contact: SupportContact;
+  /** "Support: 9 am – 9 pm, every day", built on the server from the admin's hours. */
+  supportHours?: string;
+}) {
   const t = useTranslations('footer');
   const consent = useTranslations('consent');
   const wa = useTranslations('whatsapp');
@@ -211,6 +220,7 @@ export function Footer({ roadside = false, contact }: { roadside?: boolean; cont
                 {t('call')}
               </a>
             </div>
+            {supportHours ? <p className="mt-3 text-sm font-semibold text-ink">{supportHours}</p> : null}
           </section>
 
           <div className="grid grid-cols-2 gap-x-[24px] gap-y-8 tab:grid-cols-3 min-[1100px]:grid-cols-[repeat(4,minmax(0,1fr))_minmax(210px,1.35fr)]">

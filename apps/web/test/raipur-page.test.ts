@@ -22,7 +22,7 @@ describe('copy', () => {
   });
 
   it('keeps the founder text in Hindi', () => {
-    expect(hi.raipur.title).toBe('पार्ट्स का ऑर्डर WhatsApp पर। डिलीवरी अगले दिन।');
+    expect(hi.raipur.title).toBe('पार्ट्स का ऑर्डर WhatsApp पर। 24 घंटे के अंदर डिलीवरी।');
     expect(hi.raipur.offerBig).toBe('पहले ऑर्डर पर ₹100 की छूट');
     expect(hi.raipur.why1).toBe('100% असली पार्ट्स');
     expect(hi.raipur.waText).toBe('Namaste MechDost, mujhe parts order karna hai');

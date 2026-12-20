@@ -1217,16 +1217,16 @@ describe('registered or not, delivery answers and the invite plan (founder 2026-
     [
       'en',
       'how many days will delivery take?',
-      /1 day in selected Raipur PIN codes/u,
+      /24 hours in Raipur/u,
       /Register free on the website to get your order delivered/u,
     ],
     [
       'hinglish',
       'delivery kitne din mein hogi?',
-      /1 din mein/u,
+      /24 ghante ke andar/u,
       /Order ghar tak mangwane ke liye website par free register karein/u,
     ],
-    ['hi', 'कितने दिन में डिलीवरी होगी?', /1 दिन में/u, /ऑर्डर घर तक मँगवाने के लिए वेबसाइट पर मुफ़्त रजिस्टर करें/u],
+    ['hi', 'कितने दिन में डिलीवरी होगी?', /24 घंटे के अंदर/u, /ऑर्डर घर तक मँगवाने के लिए वेबसाइट पर मुफ़्त रजिस्टर करें/u],
   ])(
     '%s: an unregistered customer gets the delivery answer, then a delivery invite; no PIN list',
     async (l, q, answer, invite) => {
@@ -1248,9 +1248,9 @@ describe('registered or not, delivery answers and the invite plan (founder 2026-
   );
 
   it.each([
-    ['en', 'how many days will delivery take?', /1 day in selected Raipur PIN codes/u],
-    ['hinglish', 'delivery kitne din mein hogi?', /1 din mein/u],
-    ['hi', 'कितने दिन में डिलीवरी होगी?', /1 दिन में/u],
+    ['en', 'how many days will delivery take?', /24 hours in Raipur/u],
+    ['hinglish', 'delivery kitne din mein hogi?', /24 ghante ke andar/u],
+    ['hi', 'कितने दिन में डिलीवरी होगी?', /24 घंटे के अंदर/u],
   ])(
     '%s: a registered customer gets the same answer and is never asked to register',
     async (_l, q, answer) => {
@@ -1270,7 +1270,7 @@ describe('registered or not, delivery answers and the invite plan (founder 2026-
     await on(x);
     await x.deliver('919811100241', { text: 'do you deliver to my area?' });
     await x.tick();
-    expect(x.sent[0]!.body).toMatch(/1 day in selected Raipur PIN codes/u);
+    expect(x.sent[0]!.body).toMatch(/24 hours in Raipur/u);
   });
 
   it('a PIN in the 1-day list gets 1 day; a PIN outside never does; the PIN is read from a later message', async () => {
@@ -1280,14 +1280,14 @@ describe('registered or not, delivery answers and the invite plan (founder 2026-
     await x.tick();
     await x.deliver('919811100251', { text: '492001' });
     await x.tick(later(1));
-    expect(x.sent[1]!.body).toContain('Yes, we deliver to 492001 in 1 day');
+    expect(x.sent[1]!.body).toContain('Yes, we deliver to 492001 within 24 hours');
     expect(x.sent[1]!.body).toContain('2-4 days');
     const y = await setup();
     await on(y);
     await y.deliver('919811100252', { text: 'do you deliver to 492010?' });
     await y.tick();
     expect(y.sent[0]!.body).toContain('492010');
-    expect(y.sent[0]!.body).not.toMatch(/\b1 day\b/u);
+    expect(y.sent[0]!.body).not.toMatch(/\b1 day\b|within 24 hours/u);
     expect(y.data.deliveryCalls).toContain('492010');
   });
 
@@ -1881,7 +1881,7 @@ describe('review round 2 (founder 2026-12-15): thread facts, language, 1 day, pr
     },
   );
 
-  it('with no PIN known a model text that says "1 day delivery" says it for the selected Raipur PIN codes', async () => {
+  it('with no PIN known a model text that says "1 day delivery" says it for the in Raipur', async () => {
     const x = await setup({
       script: [{ text: 'The Exide Mileage is Rs 4321 with 1 day delivery. Which car model is it for?' }],
     });
@@ -1892,7 +1892,7 @@ describe('review round 2 (founder 2026-12-15): thread facts, language, 1 day, pr
     const body = x.sent[0]!.body;
     expect(body).toContain('₹4,321');
     expect(body).not.toMatch(/Rs 4321/u);
-    expect(body).toContain('1 day delivery in selected Raipur PIN codes');
+    expect(body).toContain('1 day delivery in Raipur');
   });
 
   it('with a PIN given by the customer the offer time is left as the model says', async () => {
@@ -2066,7 +2066,7 @@ describe('review of 7dc949726: the PIN is worked out once, a product we order in
     await x.tick();
     const body = x.sent[0]!.body;
     expect(body).toContain('Delivery usually in 2-4 days.');
-    expect(body).not.toMatch(/1 day|selected Raipur/u);
+    expect(body).not.toMatch(/1 day|24 hours|selected Raipur/u);
   });
 
   it('trouble in the last three messages: a later delivery question is not answered with the fixed 1-day line, and no invite', async () => {
@@ -2078,7 +2078,7 @@ describe('review of 7dc949726: the PIN is worked out once, a product we order in
     await x.deliver(who, { text: 'kitne din mein aayega?' });
     await x.tick(new Date(Date.now() + 5_000));
     for (const m of x.sent) {
-      expect(m.body).not.toContain('chune hue Raipur');
+      expect(m.body).not.toContain('Raipur mein');
       expect(m.body).not.toContain('utm_content=signup');
     }
   });

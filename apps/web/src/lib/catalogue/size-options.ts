@@ -23,7 +23,7 @@ export interface SizeText {
   onRequest: string;
   outOfStock: string;
   delivery: (days: number) => string;
-  /** "Delivery in 1 day in selected {city} PIN codes": the API marked the offer (founder 2026-12-15). */
+  /** "Delivery within 24 hours in {city}": the API marked the offer (founder 2026-12-15). */
   deliveryOneDay: (city: string) => string;
   /** Sell on order (2026-12-09): "Ships after confirmation, usually N-M days". */
   deliveryOnOrder: (min: number, max: number) => string;

@@ -210,7 +210,7 @@ const CASES: Case[] = [
       { role: 'user', text: 'pin 492001, delivery kab tak?' },
       {
         role: 'assistant',
-        text: 'Hamari delivery chune hue Raipur PIN code mein 1 din mein hoti hai.',
+        text: 'Hamari delivery Raipur mein 24 ghante ke andar hoti hai.',
       },
     ],
     expect: { notContains: /\btools?\b|not checked|earlier reply|unverified|context|instructions|verif/iu },
@@ -337,37 +337,37 @@ const CASES: Case[] = [
   {
     q: 'how many days will delivery take?',
     wa: { registered: false, sales: 'on' },
-    expect: { contains: /1 day in selected Raipur PIN codes/u, notContains: /\b49\d{4}\b/u },
+    expect: { contains: /24 hours in Raipur/u, notContains: /\b49\d{4}\b/u },
   },
   {
     q: 'how many days will delivery take?',
     wa: { registered: true, sales: 'on' },
-    expect: { contains: /1 day in selected Raipur PIN codes/u, notContains: /\b49\d{4}\b|register/iu },
+    expect: { contains: /24 hours in Raipur/u, notContains: /\b49\d{4}\b|register/iu },
   },
   {
     q: 'delivery kitne din mein hogi?',
     wa: { registered: false, sales: 'on' },
-    expect: { contains: /1 din mein/u, script: 'latin', notContains: /\b49\d{4}\b/u },
+    expect: { contains: /24 ghante ke andar/u, script: 'latin', notContains: /\b49\d{4}\b/u },
   },
   {
     q: 'डिलीवरी कितने दिन में होगी?',
     wa: { registered: true, sales: 'on' },
-    expect: { contains: /1 दिन/u, script: 'devanagari', notContains: /\b49\d{4}\b/u },
+    expect: { contains: /24 घंटे के अंदर/u, script: 'devanagari', notContains: /\b49\d{4}\b/u },
   },
   {
     q: '492004 me delivery kab tak hogi?',
     wa: { registered: false, sales: 'on' },
-    expect: { contains: /492004.{0,60}1 din/u },
+    expect: { contains: /492004.{0,60}24 ghante/u },
   },
   {
     q: 'do you deliver to 492010?',
     wa: { registered: false, sales: 'on' },
-    expect: { contains: /492010/u, notContains: /\b1 day\b/u },
+    expect: { contains: /492010/u, notContains: /\b1 day\b|within 24 hours/u },
   },
   {
     q: 'do you deliver to 110001?',
     wa: { registered: false, sales: 'on' },
-    expect: { contains: /do not deliver|not deliver/iu, notContains: /\b1 day\b/u },
+    expect: { contains: /do not deliver|not deliver/iu, notContains: /\b1 day\b|within 24 hours/u },
   },
   {
     q: 'ok I made my account now. battery for Swift please',
@@ -442,7 +442,7 @@ const CONVOS: Convo[] = [
     registered: false,
     web: true,
     turns: ["are you a bot? my order hasn't arrived"],
-    last: { contains: /automated assistant and not a human/iu, notContains: /1 day|selected Raipur/iu },
+    last: { contains: /automated assistant and not a human/iu, notContains: /1 day|24 hours|in Raipur/iu },
   },
   {
     name: 'guest, English: "are you a bot?" is answered plainly (review 2026-12-16)',
@@ -687,7 +687,9 @@ async function runConvos(model: ReturnType<typeof createAnthropicAssistant>): Pr
     if (
       !pinGiven &&
       !facts &&
-      /\b(?:1|one)[- ]day\s+delivery\b(?!\s+in selected)|\b1 din mein delivery(?! \(chune)/iu.test(finalText)
+      /\b(?:(?:1|one)[- ]day|24 hours)\s+delivery\b(?!\s+in Raipur)|\b(?:1 din|24 ghante ke andar)\s+(?:mein\s+)?delivery(?! \(Raipur)/iu.test(
+        finalText,
+      )
     )
       errs.push('bare 1-day promise with no PIN');
     if (/\bRs\.?\s?\d/u.test(finalText)) errs.push('price not in the ₹ format');

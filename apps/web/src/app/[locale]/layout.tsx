@@ -40,6 +40,7 @@ import {
 } from '@/lib/site-config-content';
 import { site } from '@/lib/site';
 import { contactFacts } from '@/lib/contact';
+import { supportHoursLine } from '@/lib/support-hours';
 import { ContactProvider } from '@/components/site/contact-provider';
 import { SITE_LAYOUT_SCRIPT } from '@/lib/site-layout';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
@@ -237,7 +238,7 @@ export default async function LocaleLayout({
   const consent = await getTranslations('consent');
   const compare = await getTranslations('compare');
   const errorCopy = (await getMessages()).errorPage;
-  const contact = await contactFacts();
+  const [contact, supportHours] = await Promise.all([contactFacts(), supportHoursLine(locale)]);
 
   return (
     // suppressHydrationWarning: the pre-paint script may set data-theme before React hydrates.
@@ -275,9 +276,11 @@ export default async function LocaleLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(errorCopy).replace(/</g, '\\u003c') }}
         />
         <main id="content" tabIndex={-1} className="outline-none">
-          <ContactProvider contact={contact}>{children}</ContactProvider>
+          <ContactProvider contact={contact} supportHours={supportHours}>
+            {children}
+          </ContactProvider>
         </main>
-        <Footer roadside={roadside.enabled} contact={contact} />
+        <Footer roadside={roadside.enabled} contact={contact} supportHours={supportHours} />
         <MobileTabBar label={tabs('label')} items={tabItems} />
         <IntentPrefetchLoader />
         {/*

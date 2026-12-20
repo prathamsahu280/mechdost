@@ -8,6 +8,7 @@ import { alternatesFor } from '@/lib/seo';
 import { GrievanceOfficer } from '@/components/site/company-legal';
 import { companyFactsFor } from '@/lib/company-facts';
 import { contactFacts, whatsappLinkFor } from '@/lib/contact';
+import { supportHoursLine } from '@/lib/support-hours';
 
 interface Props {
   params: Promise<{ locale: Locale }>;
@@ -34,6 +35,7 @@ export default async function CompanyPage({ params }: Props) {
   const wa = await getTranslations('whatsapp');
   const own = await companyFactsFor(locale);
   const contact = await contactFacts();
+  const supportHours = await supportHoursLine(locale);
   const siteCompany = await getTranslations('siteCompany');
   const facts = [
     { label: t('companyLabel'), value: own.company },
@@ -73,6 +75,7 @@ export default async function CompanyPage({ params }: Props) {
                 {t('whatsapp')}
               </a>
             </dd>
+            <dd className="mt-1 text-sm text-muted">{supportHours}</dd>
           </div>
         </dl>
         <section

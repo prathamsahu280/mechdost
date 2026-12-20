@@ -31,6 +31,7 @@ import { RefundDestinationApi } from '@/components/support/refund-destination-ap
 import { PhotoPicker, ThreadOpenerApi } from '@/components/support/thread-opener-api';
 import { DeletionRequestApi } from '@/components/support/deletion-request-api';
 import { sendPhotoMessage, threadErrorKey } from '@/lib/support-thread-api';
+import { useSupportHours } from '@/components/site/contact-provider';
 import { portalCard, portalField, portalPrimary, portalQuiet } from '@/components/portal/portal-styles';
 
 /** A support-specific message, or a common one from `portal.api_common_err_*`. */
@@ -85,6 +86,7 @@ export function SupportSectionApi({
   const t = useTranslations('support');
   const p = useTranslations('portal');
   const locale = useLocale();
+  const supportHours = useSupportHours();
   const labels = useTicketLabels();
   const problemText = useProblemText();
   const [tickets, setTickets] = useState<SupportTicketDto[] | null>(null);
@@ -177,6 +179,9 @@ export function SupportSectionApi({
           {t('title')}
         </h2>
         <p className="mt-1 max-w-prose text-sm text-muted">{t('intro')}</p>
+        {supportHours ? (
+          <p className="mt-1 max-w-prose text-sm font-semibold text-ink">{supportHours}</p>
+        ) : null}
         <p className="mt-2 max-w-prose rounded-lg bg-private-bg p-3 text-sm text-private">
           {t('policyNote')}
         </p>

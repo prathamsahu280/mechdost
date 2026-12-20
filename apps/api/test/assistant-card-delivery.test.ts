@@ -17,9 +17,9 @@ const detail = (over: Partial<AssistantProductDetail> = {}): AssistantProductDet
 
 describe('card delivery line (founder 2026-12-15)', () => {
   it.each([
-    ['en', /1-day delivery in selected Raipur PIN codes/u],
-    ['hi', /चुने हुए रायपुर पिन कोड में 1 दिन/u],
-    ['hinglish', /Chune hue Raipur PIN code mein 1 din/u],
+    ['en', /Delivery within 24 hours in Raipur/u],
+    ['hi', /रायपुर में 24 घंटे के अंदर/u],
+    ['hinglish', /Raipur mein 24 ghante ke andar/u],
   ] as const)('%s: a shop offer with no known PIN says it in words, not a flat 2 days', (style, re) => {
     const line = cardDeliveryLine(detail(), style, { oneDayAreas: true });
     expect(line).toMatch(re);
@@ -29,7 +29,7 @@ describe('card delivery line (founder 2026-12-15)', () => {
   it("with the PIN known the offer's real days are shown", () => {
     expect(
       cardDeliveryLine(detail({ leadDays: 1 }), 'en', { pincode: '492001', oneDayAreas: true }),
-    ).toContain('1 day');
+    ).toContain('within 24 hours');
     expect(
       cardDeliveryLine(detail({ leadDays: 2 }), 'en', { pincode: '492010', oneDayAreas: true }),
     ).toContain('2 days');
@@ -48,7 +48,7 @@ describe('card delivery line (founder 2026-12-15)', () => {
 
   it('is the line of the whole card', () => {
     const card = formatWhatsAppPick(detail(), 'en', 'https://mechdost.com', { oneDayAreas: true });
-    expect(card.body).toContain('1-day delivery in selected Raipur PIN codes');
+    expect(card.body).toContain('Delivery within 24 hours in Raipur');
     expect(card.body).not.toMatch(/in stock/iu);
   });
 });

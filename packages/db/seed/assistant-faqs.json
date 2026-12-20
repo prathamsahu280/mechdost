@@ -40,9 +40,9 @@
       "hinglish": ["delivery kitne din me hogi", "order kab tak aayega", "kab tak milega saman"]
     },
     "answer": {
-      "en": "Delivery days depend on the part and your PIN code. Enter your PIN code on the product page to see the exact number of days before you order.",
-      "hi": "डिलीवरी के दिन पार्ट और आपके पिन कोड पर निर्भर करते हैं। ऑर्डर से पहले प्रोडक्ट पेज पर पिन कोड डालकर दिनों की सही संख्या देखें।",
-      "hinglish": "Delivery ke din part aur aapke PIN code par depend karte hain. Order se pehle product page par PIN code daalkar din ki sahi ginti dekh lein."
+      "en": "Parts we have listed are delivered within 24 hours in Raipur. Other parts are ordered in for you and take a few days; the product page shows the exact days before you order.",
+      "hi": "हमारी सूची वाले पार्ट रायपुर में 24 घंटे के अंदर पहुँचते हैं। बाकी पार्ट आपके लिए मँगवाए जाते हैं और उनमें कुछ दिन लगते हैं; ऑर्डर से पहले प्रोडक्ट पेज पर सही दिन दिख जाते हैं।",
+      "hinglish": "Hamare listed parts Raipur mein 24 ghante ke andar pahunchte hain. Baaki parts aapke liye mangwaye jaate hain aur unmein kuch din lagte hain; order se pehle product page par sahi din dikh jaate hain."
     },
     "link": {
       "href": "/policies/delivery",
