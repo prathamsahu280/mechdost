@@ -83,7 +83,9 @@ export function deliveryFee(q: {
   subtotalPaise: number;
   groups: readonly { freeDeliveryMinPaise?: number | null }[];
 }): { feePaise: number; free: boolean; freeAbovePaise: number | null } {
-  const mins = q.groups.flatMap((g) => (g.freeDeliveryMinPaise == null ? [] : [g.freeDeliveryMinPaise]));
+  const mins = q.groups.flatMap((g) =>
+    g.freeDeliveryMinPaise === null || g.freeDeliveryMinPaise === undefined ? [] : [g.freeDeliveryMinPaise],
+  );
   const free = q.shippingPaise === 0;
   return {
     feePaise: q.shippingPaise,

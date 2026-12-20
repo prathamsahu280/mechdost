@@ -679,9 +679,9 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
   }
   // Price bounds are on the offer price the card shows (`o.price`, a bigint in paise): integers only, bound as parameters.
   const priceBounds: SQL[] = [];
-  if (query.minPricePaise != null)
+  if (typeof query.minPricePaise === 'number')
     priceBounds.push(sql`o.price >= ${Math.trunc(query.minPricePaise)}::bigint`);
-  if (query.maxPricePaise != null)
+  if (typeof query.maxPricePaise === 'number')
     priceBounds.push(sql`o.price <= ${Math.trunc(query.maxPricePaise)}::bigint`);
   filters.push(...priceBounds);
   facetFilters.push(...priceBounds);

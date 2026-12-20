@@ -172,6 +172,20 @@ export default function DeliveryPanel({
             >
               {labels.submit}
             </button>
+            {remembered !== null ? (
+              <button
+                type="button"
+                data-panel-cancel="delivery-pin"
+                data-track="delivery_check_cancel"
+                onClick={() => {
+                  setInvalid(false);
+                  setEditing(false);
+                }}
+                className="press inline-flex min-h-11 shrink-0 items-center rounded-button px-3 text-sm font-bold text-ink hover:bg-pill"
+              >
+                {labels.cancel}
+              </button>
+            ) : null}
           </div>
           {invalid ? (
             <p id={`${field}-error`} role="alert" className="mt-1 text-xs font-bold text-error">
@@ -188,6 +202,7 @@ export default function DeliveryPanel({
           </span>
           <button
             type="button"
+            data-disclosure-trigger="delivery-pin"
             onClick={() => {
               setDraft(pin ?? '');
               setEditing(true);

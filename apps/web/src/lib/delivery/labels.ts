@@ -12,6 +12,7 @@ export const DELIVERY_LABEL_KEYS = [
   'pinLabel',
   'pinPlaceholder',
   'submit',
+  'cancel',
   'checking',
   'pinInvalid',
   'within24h',

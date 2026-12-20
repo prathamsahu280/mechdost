@@ -1,3 +1,9 @@
+## 2026-12-21 - feat/pin-delivery-filters (builder; not pushed)
+
+- Founder decision from the e-commerce UX research: (2) **delivery date and total cost before checkout** and (3) **better shop filters**. Built on the checkout quote (no new endpoint): product page and cart "Deliver to [PIN] · Change" (date in words from the server's IST day, charge or Free delivery, total, COD, UPI; not serviceable gives Ask us on WhatsApp; honest no-date when the data has none; only a served PIN is remembered). Shop: brand (multi), price range, in stock in a native-dialog sheet, chips with remove links, URL `brand`/`min`/`max`/`stock`, API `brands`/`price_min`/`price_max`, `facets.brands`. Specs 02, 03, 12, 15, 16 and decisions 2026-12-21 updated; PENDING row 35 (spec filters skipped, data not structured); state-model views API-SHOP-REFINE, API-PRODUCT-DELIVERY, API-CART-DELIVERY. No migration.
+- **JS (gz, `scripts/measure-js.mjs`, production build with `API_UI_PREVIEW=1` so the buttons are in the page):** see the table in the final report and spec 16; `/shop` 179.5 to 179.9, product page 179.2 to 179.6, `/cart` 179.3 to 179.8 (gate 180).
+- **Lead to do:** rebase is done onto `0c6f5de8e`; run the full CI; nothing to apply by hand (no migration, no seed). Queue for the founder: prefill the PIN from the default address (not built), "Show N products" live count (label is "Show products"), spec filters.
+
 ## 2026-12-20 night - Sarvam on, delivery 1 day in all Raipur PINs, advisor pass
 
 Sarvam key in server + local env (`GARAGE_STT_PROVIDER=sarvam`, `GARAGE_AI_ENABLED=true`, live at the next deploy; then flip `garage_ai.voice_card_enabled`). Voice card intro names Sarvam. 16 Raipur PINs moved to 1-day lead (audited). In flight: `fix/service-icons-sprite` (done), `fix/book-shine` (done, this branch), `fix/delivery-support-wording`, `feat/ustaad-dictation-sarvam`, `fix/analytics-one-range` (agents). Decisions entry of the same date.

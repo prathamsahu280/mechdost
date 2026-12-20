@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { track } from '@/lib/analytics';
+import { useKeyboardLift } from '@/lib/use-keyboard-lift';
 
 export interface ShopFilterDialogProps {
   basePath: string;
@@ -31,6 +32,8 @@ export default function ShopFilterDialog({
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const titleId = useId();
+  // The price fields open the phone keyboard: lift the sheet by its height and keep it inside the visible area.
+  useKeyboardLift(ref, '--f-kb', '--f-vvh');
   useEffect(() => {
     const el = ref.current;
     if (el && !el.open) el.showModal();
@@ -43,7 +46,7 @@ export default function ShopFilterDialog({
       onClick={(e) => {
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
-      className="m-0 mt-auto max-h-[92%] w-full max-w-none overflow-auto rounded-t-[18px] border border-line bg-surface p-[18px] pb-[22px] text-ink backdrop:bg-[#0a142499] md:m-auto md:max-w-[560px] md:rounded-[18px] md:p-[22px]"
+      className="m-0 mt-auto mb-[var(--f-kb,0px)] max-h-[min(92%,var(--f-vvh,100%))] w-full max-w-none overflow-auto rounded-t-[18px] border border-line bg-surface p-[18px] pb-[22px] text-ink backdrop:bg-[#0a142499] md:m-auto md:max-w-[560px] md:rounded-[18px] md:p-[22px]"
     >
       <form
         action={basePath}

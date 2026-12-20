@@ -14950,6 +14950,7 @@
     "pinLabel": "Delivery PIN code",
     "pinPlaceholder": "6-digit PIN code",
     "submit": "Check",
+    "cancel": "Cancel",
     "checking": "Checking…",
     "pinInvalid": "Enter a 6-digit PIN code.",
     "within24h": "Delivery within 24 hours",
