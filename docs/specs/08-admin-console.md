@@ -1039,3 +1039,7 @@ A workshop (`garage`) application card shows owner or manager, vehicles (`appVeh
 ## Product ranking (2026-12-18, spec 02 "Boosts and Sponsored")
 
 Catalogue -> Product ranking (real sign-in, `products:publish`): list of active, upcoming and ended boosts; inline form (product picker, city or all cities, boost or pin, strength, start and end, reason code, "Paid placement" checkbox with an internal "who paid" note); "End now" per boost. A paid placement shows a Sponsored tag to customers. English and Hindi, tokens only, no ticks for state, one primary action. Click ids: `admin_boost_new`, `admin_boost_save`, `admin_boost_cancel`, `admin_boost_edit`, `admin_boost_end`.
+
+## Service types (2026-12-20)
+
+Admin > Services > **Service types** (a part of the Services section, `?tab=types`): the list the Workshops tab, the Home row, the finder and workshop menus use. Per service: English and Hindi name, one line and included items, group, vehicles (bike/scooter, car), icon and colour from fixed sets, typical estimate range per vehicle class (clear it for "Cost after inspection"), usual time, popular tile 1 to 6 (each number once), order, on/off, and how many workshops list it. Needs `content:publish`; edits use the row version and are audited; a service is switched off, never deleted. The shine on the service button is the switch `ui.button_shine` (Admin > Settings > Services).

@@ -1,0 +1,40 @@
+import {
+  BatteryCharging,
+  Car,
+  CircleDot,
+  ClipboardList,
+  Cog,
+  Disc3,
+  Droplet,
+  Gauge,
+  Hammer,
+  MoveHorizontal,
+  Plug,
+  ScanSearch,
+  Snowflake,
+  Sparkles,
+  Wrench,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
+import type { ServiceTypeIcon } from '@mechdost/shared/service-types';
+
+/** The admin's icon names (`SERVICE_TYPE_ICONS`) as lucide components. */
+export const SERVICE_ICONS: Readonly<Record<ServiceTypeIcon, LucideIcon>> = {
+  'clipboard-list': ClipboardList,
+  droplet: Droplet,
+  disc: Disc3,
+  'battery-charging': BatteryCharging,
+  'circle-dot': CircleDot,
+  'scan-search': ScanSearch,
+  snowflake: Snowflake,
+  'move-horizontal': MoveHorizontal,
+  zap: Zap,
+  cog: Cog,
+  hammer: Hammer,
+  sparkles: Sparkles,
+  plug: Plug,
+  wrench: Wrench,
+  gauge: Gauge,
+  car: Car,
+};

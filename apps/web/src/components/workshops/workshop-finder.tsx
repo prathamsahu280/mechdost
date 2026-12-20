@@ -36,10 +36,16 @@ type VehicleFilter = 'any' | VehicleType;
 type Origin = { lat: number; lng: number; source: 'gps' | 'pin'; pin?: string; area?: string } | null;
 
 /** The workshop finder: on the API in real data mode, else the demo data. */
-export function WorkshopFinder({ emptyPreview }: { emptyPreview?: ReactNode } = {}) {
+export function WorkshopFinder({
+  emptyPreview,
+  serviceNames,
+}: {
+  emptyPreview?: ReactNode;
+  serviceNames?: Readonly<Record<string, string>>;
+} = {}) {
   return DATA_MODE === 'api' ? (
     <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
-      <WorkshopFinderApi emptyPreview={emptyPreview} />
+      <WorkshopFinderApi emptyPreview={emptyPreview} serviceNames={serviceNames} />
     </Suspense>
   ) : (
     <DemoWorkshopFinder />

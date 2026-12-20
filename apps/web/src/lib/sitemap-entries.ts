@@ -6,6 +6,7 @@ import { DATA_MODE } from './data-mode';
 import { localePath } from './locale-path';
 import { absoluteUrl } from './seo';
 import { fetchCityWorkshops } from './workshops-api-source';
+import { publishedServiceTypes } from './service-types';
 
 /**
  * What `sitemap.xml` lists (decisions 2026-11-17 "SEO"): every public page that has a canonical tag, in both
@@ -135,11 +136,17 @@ export function entriesFor(
   }));
 }
 
+/** The per-service pages (founder 2026-12-20): the admin's active list, or the starting list in the demo build. */
+async function serviceKeys(): Promise<string[]> {
+  return ((await publishedServiceTypes('en'))?.services ?? []).map((s) => s.key);
+}
+
 export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
-  const [products, workshops, subCategories] = await Promise.all([
+  const [products, workshops, subCategories, services] = await Promise.all([
     productSlugs(),
     workshopSlugs(),
     liveSubCategoryPaths(),
+    serviceKeys(),
   ]);
   return [
     ...entriesFor('/', { changeFrequency: 'daily', priority: 1 }),
@@ -153,6 +160,9 @@ export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
     ...subCategories.flatMap((p) => entriesFor(p, { changeFrequency: 'daily', priority: 0.7 })),
     ...[...new Set(products)].flatMap((slug) =>
       entriesFor(`/shop/${slug}`, { changeFrequency: 'daily', priority: 0.7 }),
+    ),
+    ...services.flatMap((key) =>
+      entriesFor(`/workshops/services/${key}`, { changeFrequency: 'weekly', priority: 0.6 }),
     ),
     ...[...new Set(workshops)].flatMap((slug) =>
       entriesFor(`/workshops/${slug}`, { changeFrequency: 'weekly', priority: 0.7 }),

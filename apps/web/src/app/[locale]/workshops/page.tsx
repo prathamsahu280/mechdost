@@ -5,11 +5,13 @@ import { RoadsideCard } from '@/components/roadside/roadside-promo';
 import { publishedRoadside, publishedWorkshopExamplePreview } from '@/lib/site-config-content';
 import { ClientMessages } from '@/components/ui/client-messages';
 import { Container, PageIntro } from '@/components/ui/page-intro';
+import { ServiceGrid } from '@/components/workshops/services/service-grid';
 import { WorkshopFinder } from '@/components/workshops/workshop-finder';
 import { WorkshopExamplePreview } from '@/components/workshops/workshop-example-preview';
 import type { Locale } from '@/i18n/routing';
 import { DATA_MODE } from '@/lib/data-mode';
 import { alternatesFor, openGraphFor } from '@/lib/seo';
+import { publishedServiceTypes } from '@/lib/service-types';
 import { site } from '@/lib/site';
 import { IconTile } from '@/components/ui/icon-tile';
 
@@ -41,18 +43,29 @@ const PROMISES = [
 ] as const;
 
 /** Workshop finder (spec 06): location first, then nearby verified workshops. Demo data until the API ships. */
-export default async function WorkshopsPage() {
+export default async function WorkshopsPage({ params }: Props) {
+  const { locale } = await params;
   const t = await getTranslations('pages.workshops');
-  const [roadside, examplePreview] = await Promise.all([
+  const [roadside, examplePreview, serviceTypes] = await Promise.all([
     publishedRoadside(),
     publishedWorkshopExamplePreview(),
+    publishedServiceTypes(locale),
   ]);
+  const serviceNames = Object.fromEntries((serviceTypes?.services ?? []).map((s) => [s.key, s.name]));
   return (
     <Container className="py-10 tab:py-14">
       <PageIntro eyebrow={t('eyebrow')} line1={t('titleLine1')} line2={t('titleLine2')} lead={t('lead')} />
-      {/* Roadside help at the top (spec 22, user 2026-11-24: "really hard to find"); only where the city has it. */}
+      {/* Services first (founder 2026-12-20, option E): popular tiles, "Not sure", all services by group. */}
+      {serviceTypes && serviceTypes.services.length > 0 ? (
+        <div className="mt-8">
+          <ClientMessages namespaces={['serviceGrid']}>
+            <ServiceGrid services={serviceTypes.services} shine={serviceTypes.buttonShine} />
+          </ClientMessages>
+        </div>
+      ) : null}
+      {/* Roadside help (spec 22, user 2026-11-24: "really hard to find"); only where the city has it. It never says "workshop". */}
       {roadside.enabled ? <RoadsideCard track="workshops_roadside" className="mt-8" /> : null}
-      <div className="mt-8">
+      <div id="finder" className="mt-8 scroll-mt-24">
         {/* Real data mode also books from here ("Let MechDost choose") and explains API errors. */}
         <ClientMessages
           namespaces={
@@ -66,12 +79,16 @@ export default async function WorkshopsPage() {
                   'homeService',
                   'accountApi',
                   'vehiclePicker',
+                  'serviceGrid',
                 ]
               : ['finder', 'map']
           }
         >
           {/* Example cards for the empty result, rendered here on the server (no client code) when the admin switch `workshops.example_preview` is on (founder 2026-12-18). */}
-          <WorkshopFinder emptyPreview={examplePreview ? <WorkshopExamplePreview /> : undefined} />
+          <WorkshopFinder
+            emptyPreview={examplePreview ? <WorkshopExamplePreview /> : undefined}
+            serviceNames={serviceNames}
+          />
         </ClientMessages>
       </div>
       <ul className="card-rows mt-12 grid gap-4 tab:grid-cols-3">

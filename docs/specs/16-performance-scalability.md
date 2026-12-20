@@ -562,3 +562,7 @@ The combined release of 2026-12-09 put `/checkout` at 182.4 KB gz (CI, demo buil
 mode only) and the order page's `ReceiptCard` are lazy chunks with skeletons that keep their place. Result: `/checkout`
 175.7, `/orders/...?new=1` 176.7 KB gz. **Run `node apps/web/scripts/measure-js.mjs` locally against a production build
 before pushing merges that touch checkout, cart or the order page.**
+
+## Service types (2026-12-20)
+
+Public read `GET /v1/service-types?locale=` is cached 60 s under tag `workshops` (policy `service-types` in `apps/api/src/cache/public-cache-rules.ts`); `/v1/admin/service-types` writes clear that tag and the website's `workshops` tag. The Home row is server-rendered links (no client code); the Workshops tab adds one client island (`ServiceGrid` + sheet, 16 lucide icons). Measured JS: see `docs/progress.md` 2026-12-20.

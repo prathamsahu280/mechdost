@@ -2217,6 +2217,80 @@ export const REAL_MODE_VIEWS = [
     notShownFor: ['workshops that do not do home visits'],
   },
   {
+    code: 'SVC-GRID',
+    page: 'Workshops tab (/workshops), demo and real data',
+    component:
+      'Services block: bike/scooter or car switch, six popular tiles, "Not sure what is wrong?" strip, "All services" group chips over a compact tile set',
+    file: 'src/components/workshops/services/service-grid.tsx',
+    reach: 'open /workshops (the block is the first thing under the heading)',
+    states: ['bike', 'car', 'group-chip-selected', 'hindi', 'list-unavailable-hidden', 'reduced-motion'],
+    notShownFor: ['a city whose service list cannot be read (the block is left out)'],
+  },
+  {
+    code: 'SVC-SHEET',
+    page: 'Workshops tab (/workshops), service sheet',
+    component:
+      'Service sheet: name, one line, estimated cost and usual time, what is included (dots), estimate note, "Find workshops near me" with the shine, "Full details"',
+    file: 'src/components/workshops/services/service-sheet.tsx',
+    reach: 'open /workshops → tap a tile (or arrive with ?open=<key> from a Home tile)',
+    states: [
+      'open-with-estimate',
+      'open-cost-after-inspection',
+      'escape-closes',
+      'focus-returns',
+      'shine-off',
+    ],
+    notShownFor: [],
+  },
+  {
+    code: 'SVC-FILTER',
+    page: 'Workshops tab finder (/workshops?service=&vehicle=), real data',
+    component:
+      'Finder narrowed to a service: "Showing workshops for X" with "Show all workshops", Let MechDost choose above the results, cards labelled "Estimate"',
+    file: 'src/components/workshops/workshop-finder-api.tsx',
+    reach: 'open /workshops → tap a tile → "Find workshops near me" → enter a PIN',
+    states: ['filter-chip', 'estimate-on-card', 'cost-after-inspection', 'cleared', 'describe-open'],
+    notShownFor: ['home visits (the filter chip is not shown in home mode)'],
+  },
+  {
+    code: 'SVC-HOME-ROW',
+    page: 'Home (/)',
+    component: 'Six popular service tiles above "Know the work", links into the Workshops tab',
+    file: 'src/components/workshops/services/popular-services-row.tsx',
+    reach: 'open / and scroll to "Book a workshop service"',
+    states: ['six-tiles', 'hindi', 'list-unavailable-hidden'],
+    notShownFor: ['mechanic mode (the whole service section is hidden)'],
+  },
+  {
+    code: 'SVC-PAGE',
+    page: 'Service page (/workshops/services/<key>)',
+    component:
+      'Per-service page: included list, how it works, estimate card with the vehicle switch and "Find workshops near me"',
+    file: 'src/components/workshops/services/service-page-actions.tsx',
+    reach: 'open /workshops/services/oil_change, or "Full details" in a sheet',
+    states: ['bike', 'car', 'car-only-service', 'unknown-key-404', 'hindi'],
+    notShownFor: [],
+  },
+  {
+    code: 'API-SVC-TYPES-ADMIN',
+    page: 'Admin → Services → Service types, real sign-in',
+    component:
+      'Service types editor: list with popular slot and workshop count, side panel with English and Hindi texts, ranges, group, vehicles, icon, colour, order, on/off',
+    file: 'src/components/portal/admin-service-types.tsx',
+    reach: 'sign in as marketing or super admin → /admin/services?tab=types → Edit or Add a service',
+    states: [
+      'loading',
+      'list',
+      'empty',
+      'edit-panel',
+      'add-panel',
+      'error-stale',
+      'error-taken',
+      'error-forbidden',
+    ],
+    notShownFor: ['staff without content:publish (the list answers 403)'],
+  },
+  {
     code: 'API-HOME-LISTING',
     page: 'Workshop finder (/workshops), real sign-in',
     component:

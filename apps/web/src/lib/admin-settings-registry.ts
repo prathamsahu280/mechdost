@@ -102,6 +102,8 @@ const KEY_CATEGORY: Partial<Record<string, SettingsCategoryId>> = {
   // The workshop "Verified since {year}" chip (2026-12-03) sits with the other workshop settings.
   'workshops.verified_since_chip': 'service',
   'workshops.example_preview': 'service',
+  // The shine on the service tiles' primary button (2026-12-20) sits with the workshop settings.
+  'ui.button_shine': 'service',
   // The cart count bump (2026-12-05, motion switch `cartCountBump`) sits with the add-to-cart flight.
   'cart.count_animation': 'catalogue',
   'catalogue.wishlist_heart_animation': 'catalogue',

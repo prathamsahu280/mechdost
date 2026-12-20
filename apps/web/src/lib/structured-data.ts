@@ -153,6 +153,21 @@ export function productLd(product: ProductView, path: string, categoryName: stri
   };
 }
 
+/** A workshop service (the per-service page): name, one line, area served. No price: the page shows an estimate range only. */
+export function serviceLd(opts: { name: string; description: string; path: string; region: string }): Json {
+  return {
+    '@context': CONTEXT,
+    '@type': 'Service',
+    '@id': `${absoluteUrl(opts.path)}#service`,
+    name: opts.name,
+    description: opts.description,
+    url: absoluteUrl(opts.path),
+    serviceType: opts.name,
+    provider: { '@type': 'Organization', name: 'MechDost', url: siteOrigin() },
+    areaServed: { '@type': 'City', name: opts.region },
+  };
+}
+
 /** A verified workshop as a local business (real data only). Contact numbers stay private (masked relay, spec 06). */
 export function workshopLd(w: PublicWorkshop, path: string): Json {
   const prices = w.services.flatMap((s) => [s.lowPaise, s.highPaise]).filter((p) => p > 0);

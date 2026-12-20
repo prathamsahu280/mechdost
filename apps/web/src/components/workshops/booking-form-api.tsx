@@ -74,10 +74,13 @@ export function BookingFormApi({
   workshop,
   pincode: initialPin,
   origin = null,
+  defaultConcern,
 }: {
   workshop: BookingWorkshop | null;
   pincode?: string;
   origin?: { lat: number; lng: number } | null;
+  /** "Let MechDost choose" after a service tile: the service's name starts the concern (the customer may change it). */
+  defaultConcern?: string;
 }) {
   const t = useTranslations('workshop');
   const r = useTranslations('request');
@@ -97,7 +100,9 @@ export function BookingFormApi({
   const choose = workshop === null;
   const types = workshop ? workshop.vehicleTypes : [...VEHICLE_TYPES];
   const [vehicleType, setVehicleType] = useState<VehicleType>(types[0] ?? '2W');
-  const [selected, setSelected] = useState<string[]>([]);
+  // A service tile sends `?service=<key>` with the workshop link: that menu line starts ticked (kept only when the menu has it).
+  const serviceFromLink = query.get('service');
+  const [selected, setSelected] = useState<string[]>(serviceFromLink ? [serviceFromLink] : []);
   // Vehicle picker (founder 2026-12-01): catalogue make and model, "Other" to type, My Garage chips when signed in.
   const [pick, setPick] = useState<VehiclePick | null>(null);
   const signedIn = signedInForBooking(useSession()?.role);
@@ -393,6 +398,7 @@ export function BookingFormApi({
         <textarea
           {...aria('concern')}
           name="concern"
+          defaultValue={defaultConcern}
           rows={3}
           maxLength={500}
           placeholder={t('concernPlaceholder')}

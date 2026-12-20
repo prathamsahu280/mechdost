@@ -8,6 +8,7 @@ import { MoreMenu } from './admin-ia/more-menu';
 import { SidePanel } from './admin-ia/side-panel';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminHeaderActions } from './admin-page-header';
+import { AdminServiceTypes } from './admin-service-types';
 import {
   ServiceCancelledDto,
   ServiceChangedDto,
@@ -67,9 +68,18 @@ export function serviceMatches(r: ServiceRequestSummary, flags: readonly string[
 
 export function ServiceRoutingApi() {
   const t = useTranslations('portal');
+  const types = useTranslations('adminServiceTypes');
+  // The service request views and the service list are the section's declared parts (`?tab=<view>`).
+  useSectionParts([
+    ...VIEWS.map((v) => ({ id: v, label: t(`ws_api_view_${v}`) })),
+    { id: 'types', label: types('tab') },
+  ]);
+  return useSubSections().active === 'types' ? <AdminServiceTypes /> : <ServiceQueue />;
+}
+
+function ServiceQueue() {
+  const t = useTranslations('portal');
   const locale = useLocale();
-  // The service request views are the section's declared parts (`?tab=<view>`).
-  useSectionParts(VIEWS.map((v) => ({ id: v, label: t(`ws_api_view_${v}`) })));
   const part = useSubSections().active;
   const view: View = VIEWS.find((v) => v === part) ?? 'needs_routing';
   // Whether this person holds `service:cancel` (the API says so on every page; it still enforces it on the write).
