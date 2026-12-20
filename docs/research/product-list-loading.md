@@ -19,7 +19,7 @@ Sources were read on 2026-12-20; where a page was paywalled or only an excerpt w
 
 ## What we built (spec 02 "Seamless loading")
 
-1. **Auto-load stays capped at 3 pages per run, then the button returns.** The sources agree that a button is the safe end state (footer reachable, closer reading). Three automatic pages of 24 put about 96 products on screen, inside Baymard's 50–150 desktop range; each click starts a new run of three. This follows the research and the founder's spec alike, so no change.
+1. **Auto-load is capped at 2 pages per run, then the button returns** (founder 2026-12-20; it was 3 in the first draft). The sources agree that a button is the safe end state (footer reachable, closer reading). Three automatic pages of 24 put about 96 products on screen, inside Baymard's 50–150 desktop range; each click starts a new run of three. This follows the research and the founder's spec alike, so no change.
 2. **The button is always a real link** to the next `?pages=N` (already so): Google follows it, a click without JS works, and JS-less browsers keep the old behaviour. While auto-loading is active the link is visually hidden but still in the page and keyboard-reachable (it becomes visible on focus).
 3. **Page size stays 24 per load** (inside Baymard's mobile 15–30).
 4. **Skeleton cards** (4, card-sized, `aria-hidden`, `motion-safe` pulse only) appear at the end of the list while a page loads, so nothing above moves (CLS), no spinner.

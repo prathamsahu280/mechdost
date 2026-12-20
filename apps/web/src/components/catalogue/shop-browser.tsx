@@ -1,6 +1,12 @@
 'use client';
 
-import { AUTO_LOAD_MARGIN, AUTO_PAGES_PER_RUN, shouldAutoLoad } from '@/lib/catalogue/auto-load';
+import {
+  AUTO_PAGES_PER_RUN,
+  loadingProfile,
+  readDeviceSignals,
+  shouldAutoLoad,
+  type LoadingProfile,
+} from '@/lib/catalogue/auto-load';
 import { appendFresh, withPages } from '@/lib/catalogue/load-more';
 import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
 import { MessageCircle } from 'lucide-react';
@@ -125,11 +131,6 @@ interface SuggestProps {
   handle: Ref<SuggestHandle>;
 }
 
-function saveData(): boolean {
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return connection?.saveData === true;
-}
-
 export function ShopBrowser({
   basePath,
   initial,
@@ -200,6 +201,9 @@ export function ShopBrowser({
   const [auto, setAuto] = useState<{ key: string; n: number }>({ key: '', n: 0 });
   const [canObserve, setCanObserve] = useState(false);
   const [near, setNear] = useState(false);
+  // Adaptive loading: read once per visit from the network and the device (null until the browser has run).
+  const profile = useRef<LoadingProfile | null>(null);
+  const [perRun, setPerRun] = useState(AUTO_PAGES_PER_RUN);
   const sentinel = useRef<HTMLDivElement>(null);
   const appended = more?.key === listingKey ? more : null;
   // Read after an await: the values of the render that is current then, not of the one that started it.
@@ -209,11 +213,15 @@ export function ShopBrowser({
   });
   const nextCursor = appended ? appended.nextCursor : (server?.nextCursor ?? null);
   const autoN = auto.key === listingKey ? auto.n : 0;
-  const autoActive = canObserve && autoN < AUTO_PAGES_PER_RUN && loadState !== 'failed';
+  const autoActive = canObserve && autoN < perRun && loadState !== 'failed';
 
   useEffect(() => {
     const el = sentinel.current;
-    if (!server || !nextCursor || typeof IntersectionObserver === 'undefined' || saveData()) return;
+    if (!server || !nextCursor || typeof IntersectionObserver === 'undefined') return;
+    profile.current ??= loadingProfile(readDeviceSignals());
+    const p = profile.current;
+    if (!p.auto) return;
+    setPerRun(p.pagesPerRun);
     setCanObserve(true);
     if (!el) return;
     const io = new IntersectionObserver(
@@ -221,7 +229,7 @@ export function ShopBrowser({
         const last = entries[entries.length - 1];
         if (last) setNear(last.isIntersecting);
       },
-      { rootMargin: AUTO_LOAD_MARGIN },
+      { rootMargin: p.margin },
     );
     io.observe(el);
     return () => {
@@ -240,13 +248,14 @@ export function ShopBrowser({
         loadState,
         navigating,
         autoPagesInRun: autoN,
+        pagesPerRun: perRun,
       })
     ) {
       setAuto({ key: listingKey, n: autoN + 1 });
       void loadMore(true);
     }
     // loadMore reads the current render's values; the rule's inputs are the dependencies.
-  }, [near, nextCursor, loadState, navigating, autoN, listingKey]);
+  }, [near, nextCursor, loadState, navigating, autoN, listingKey, perRun]);
 
   // Back keeps your place (personalisation phase 2): a chunk loaded after mount saves and restores the scroll.
   useEffect(() => {

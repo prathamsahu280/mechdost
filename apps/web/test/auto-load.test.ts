@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AUTO_PAGES_PER_RUN, shouldAutoLoad, type AutoLoadInput } from '../src/lib/catalogue/auto-load';
+import {
+  AUTO_PAGES_PER_RUN,
+  loadingProfile,
+  shouldAutoLoad,
+  type AutoLoadInput,
+} from '../src/lib/catalogue/auto-load';
 
 const base: AutoLoadInput = {
   hasNext: true,
@@ -28,10 +33,35 @@ describe('seamless loading rules', () => {
   it('waits while a filter change is under way', () => {
     expect(shouldAutoLoad({ ...base, navigating: true })).toBe(false);
   });
-  it('hands over to the button after three automatic pages', () => {
-    expect(AUTO_PAGES_PER_RUN).toBe(3);
-    expect(shouldAutoLoad({ ...base, autoPagesInRun: 2 })).toBe(true);
-    expect(shouldAutoLoad({ ...base, autoPagesInRun: 3 })).toBe(false);
+  it('hands over to the button after two automatic pages (founder 2026-12-20)', () => {
+    expect(AUTO_PAGES_PER_RUN).toBe(2);
+    expect(shouldAutoLoad({ ...base, autoPagesInRun: 1 })).toBe(true);
+    expect(shouldAutoLoad({ ...base, autoPagesInRun: 2 })).toBe(false);
+  });
+  it('uses the per-device cap when given', () => {
+    expect(shouldAutoLoad({ ...base, autoPagesInRun: 1, pagesPerRun: 1 })).toBe(false);
+  });
+});
+
+describe('adaptive loading profile (network and device)', () => {
+  it('is the button only on data saver or 2G', () => {
+    expect(loadingProfile({ saveData: true, effectiveType: '4g' }).auto).toBe(false);
+    expect(loadingProfile({ effectiveType: '2g' }).auto).toBe(false);
+    expect(loadingProfile({ effectiveType: 'slow-2g' }).auto).toBe(false);
+  });
+  it('asks later and once on a slow network or a low-end phone', () => {
+    for (const s of [{ effectiveType: '3g' }, { downlinkMbps: 0.8 }, { deviceMemoryGb: 2 }, { cores: 2 }])
+      expect(loadingProfile(s)).toEqual({ auto: true, margin: '80% 0px', pagesPerRun: 1 });
+  });
+  it('asks earlier on a fast network with a capable phone', () => {
+    expect(loadingProfile({ effectiveType: '4g', deviceMemoryGb: 8, cores: 8 })).toEqual({
+      auto: true,
+      margin: '250% 0px',
+      pagesPerRun: 2,
+    });
+  });
+  it('uses the standard profile when the browser tells nothing (Safari, Firefox)', () => {
+    expect(loadingProfile({})).toEqual({ auto: true, margin: '150% 0px', pagesPerRun: 2 });
   });
 });
 

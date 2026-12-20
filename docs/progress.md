@@ -4,7 +4,7 @@
 
 ## 2026-12-20 - perf/lighter-shop-pages (builder; not pushed)
 
-- Shop cards no longer carry hidden popovers (slim `CardInfo`, popover built on demand): /shop HTML raw 795 KB to 540 KB, gzip 81 KB to 64 KB (spec 16). Seamless list loading (3 automatic pages, skeletons, button fallback, Save-Data off), research in `docs/research/product-list-loading.md`, spec 02, decisions 2026-12-20. Unit tests added (`card-info`, `auto-load`); API-mode e2e updated and extended but NOT run (needs the seeded API). Next: run `e2e/catalogue-api.spec.ts` with the API, check the page on a phone.
+- Shop cards no longer carry hidden popovers (slim `CardInfo`, popover built on demand): /shop HTML raw 795 KB to 540 KB, gzip 81 KB to 64 KB (spec 16). Seamless list loading (2 automatic pages then the button, adaptive to network and device, skeletons, Save-Data and 2G button only), research in `docs/research/product-list-loading.md`, spec 02, decisions 2026-12-20. Unit tests added (`card-info`, `auto-load`); API-mode e2e updated and extended but NOT run (needs the seeded API). Next: run `e2e/catalogue-api.spec.ts` with the API, check the page on a phone.
 
 ## 2026-12-18 - ci/faster-releases (builder; not pushed)
 
