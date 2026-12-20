@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveCategoryParam, shopUrl } from '../src/lib/catalogue/shop-state';
+import { resolveCategoryParam, shopUrl, NO_REFINE } from '../src/lib/catalogue/shop-state';
 
 const categories = [
   { slug: 'lubricants', parentSlug: null, name: 'Lubricants' },
@@ -37,6 +37,7 @@ describe('shopUrl', () => {
         sub,
         sort: 'popular',
         segments: [],
+        refine: NO_REFINE,
       }),
     ).toBe('/shop?category=car-engine-oil');
     expect(
@@ -46,6 +47,7 @@ describe('shopUrl', () => {
         sub: undefined,
         sort: 'popular',
         segments: [],
+        refine: NO_REFINE,
       }),
     ).toBe('/shop?category=lubricants');
   });

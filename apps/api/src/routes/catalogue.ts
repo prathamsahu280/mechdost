@@ -2,6 +2,7 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { VEHICLE_TYPES } from '@mechdost/shared/vehicles';
 import { CatalogueSegmentsSchema, SegmentListParam } from '@mechdost/shared/vehicle-segments-api';
 import {
+  BRANDS_FILTER_MAX,
   CATALOGUE_PAGE_MAX,
   CATALOGUE_QUERY_MAX,
   CATALOGUE_SORTS,
@@ -59,6 +60,15 @@ const Slug = z.string().regex(CATALOGUE_SLUG_RE);
 
 // The DTOs live in @mechdost/shared/catalogue (one definition for API and web); importing @hono/zod-openapi
 // first gives them `.openapi()` for the component names.
+/** Highest price bound a request may name (₹ 1 crore in paise): keeps the bigint comparison in range. */
+const PRICE_PARAM_MAX = 1_000_000_000;
+const BrandListParam = z
+  .string()
+  .trim()
+  .max(400)
+  .transform((v) => v.split(',').filter((x) => x !== ''))
+  .pipe(z.array(Slug).max(BRANDS_FILTER_MAX));
+
 const Page = CataloguePageSchema.openapi('CataloguePage');
 const Product = CatalogueProductSchema.openapi('CatalogueProduct');
 const Category = CatalogueCategorySchema.openapi('CatalogueCategory');
@@ -100,6 +110,11 @@ const products = createRoute({
       pincode: Pincode,
       category: Slug.optional(),
       brand: Slug.optional(),
+      /** Comma-separated brand slugs (any of; founder 2026-12-21), e.g. `castrol,motul`. */
+      brands: BrandListParam.optional().openapi({ example: 'castrol,motul' }),
+      /** Offer price bounds in integer paise (inclusive; founder 2026-12-21). */
+      price_min: z.coerce.number().int().min(0).max(PRICE_PARAM_MAX).optional(),
+      price_max: z.coerce.number().int().min(0).max(PRICE_PARAM_MAX).optional(),
       /** Only products tagged for this vehicle type (decision 2026-11-12). */
       vehicle: z.enum(VEHICLE_TYPES).optional(),
       /** Ranking v2: the vehicle type the customer drives (their My Garage vehicle): fitting products rank first; never a filter. */
@@ -214,6 +229,9 @@ export function catalogueRoutes(deps: AppDeps) {
             pincode: query.pincode ?? null,
             category: query.category ?? null,
             brand: query.brand ?? null,
+            brands: query.brands ?? null,
+            minPricePaise: query.price_min ?? null,
+            maxPricePaise: query.price_max ?? null,
             vehicleType: query.vehicle ?? null,
             preferVehicleType: query.prefer_vehicle ?? null,
             segments: query.segment ?? null,

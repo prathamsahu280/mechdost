@@ -16,7 +16,7 @@ import { smartSearchProducts } from '../src/demo/smart-search';
 import { HOME_SECTIONS } from '../src/lib/site-layout';
 import { HOME_SEGMENT_CODES, homeSegmentTiles } from '../src/lib/catalogue/home-segments';
 import { demoCard } from '../src/lib/catalogue/demo-source';
-import { shopUrl, type ShopState } from '../src/lib/catalogue/shop-state';
+import { NO_REFINE, shopUrl, type ShopState } from '../src/lib/catalogue/shop-state';
 
 const base: ShopState = {
   query: '',
@@ -24,6 +24,7 @@ const base: ShopState = {
   sub: undefined,
   sort: 'popular',
   segments: [],
+  refine: NO_REFINE,
 };
 
 describe('the shop URL', () => {

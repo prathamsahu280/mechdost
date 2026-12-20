@@ -10,6 +10,8 @@ import { SellerNote } from '@/components/commerce/seller-note';
 import type { PriceHistoryResponse } from '@mechdost/shared/price-history-api';
 import type { PriceHistoryLabels } from '@/lib/catalogue/price-history-labels';
 import { PriceHistoryLink } from './price-history-link';
+import { DeliveryCheck } from '@/components/delivery/delivery-check';
+import type { DeliveryLabels } from '@/lib/delivery/labels';
 
 /**
  * One size of a product, with every text already translated and formatted on the server (no i18n runtime and no
@@ -84,6 +86,7 @@ export function SizeBuyBox({
   locale,
   trust,
   extras,
+  delivery,
   showSellerNote,
   history,
 }: {
@@ -98,6 +101,8 @@ export function SizeBuyBox({
   trust: ReactNode;
   /** Server-rendered compare and wishlist controls (one place, above the main action). */
   extras: ReactNode;
+  /** The delivery date and cost check (founder 2026-12-21); absent = not shown. */
+  delivery?: { labels: DeliveryLabels; productName: string } | undefined;
   showSellerNote: boolean;
   /** Price history (founder 2026-12-15): the default size's answer from the server and the texts; absent = no link. */
   history?:
@@ -294,6 +299,18 @@ export function SizeBuyBox({
       </ul>
       {!buyable && !current.priceOnRequest ? (
         <p className="mt-3 text-sm text-muted">{labels.unavailable}</p>
+      ) : null}
+
+      {delivery && buyable ? (
+        <div className="mt-4 max-w-md">
+          <DeliveryCheck
+            surface="product"
+            labels={delivery.labels}
+            locale={locale}
+            lines={[{ sku: current.sku, qty: 1 }]}
+            productName={`${delivery.productName} (${current.label})`}
+          />
+        </div>
       ) : null}
 
       <div className="mt-5 max-w-md">

@@ -185,3 +185,7 @@ script and counts are in the 2026-12-13 decision.
   A suggestion reads "Mowa · 492014 (Saddu)"; courier or unserved PINs say so underneath. Picking fills the PIN and the usual
   PIN lookup (city, state, delivery promise) runs as if it was typed.
 - **Load:** `pnpm db:seed:pincode-localities [--dry-run] [--update]` (add-only; `--update` skips rows an admin edited).
+
+## Delivery check by PIN (2026-12-21)
+
+The "Deliver to [PIN]" check on the product page and in the cart (spec 03) uses the checkout quote, so it follows every PIN rule above: an inactive or unknown PIN is "we do not deliver there yet", a Chhattisgarh PIN no city serves is courier with the admin's courier window, `cod_allowed` and `free_delivery_min_paise` (PIN, then shop, then city) decide the COD and free-delivery lines. "Within 24 hours" is said only for a PIN in `delivery.one_day_pincodes`.

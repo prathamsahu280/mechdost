@@ -45,6 +45,8 @@ import { findRemotePlace } from './remote-delivery';
 import { num, numOrNull, rowsOf } from './sql-rows';
 import type { CatalogueLocale } from './catalogue';
 import { sellOnOrderSettings } from './sell-on-order';
+import { globalPincodesSetting } from './settings-admin';
+import { istDayOf } from '@mechdost/shared/delivery-estimate';
 
 /**
  * The group key of the sell-on-order sub-order in `InternalQuote.groupShops` (founder 2026-12-09): all its lines have
@@ -139,6 +141,13 @@ export interface QuoteGroup {
   taxPaise: number;
   totalPaise: number;
   leadDays: number;
+  /** Sell on order only: the least days of the admin's "usually min-max days" window; null for a shop group. */
+  leadDaysMin: number | null;
+  /**
+   * A shop group the admin's one-day list covers for this PIN and whose lead time is 1 day: the only case "within 24 hours"
+   * may be said (decision 2026-12-15). Never set for sell-on-order or courier.
+   */
+  oneDay: boolean;
 }
 
 export interface CheckoutQuote {
@@ -146,6 +155,8 @@ export interface CheckoutQuote {
   /** GST state code of the delivery PIN (place of supply), e.g. '22' for Chhattisgarh. */
   deliveryStateCode: string;
   pincode: string;
+  /** Today in IST (`YYYY-MM-DD`), the server's clock: the date the delivery estimate counts from, never the device's. */
+  istDay: string;
   /** How it is delivered: by the city's shops (`local`) or by courier to a PIN no city serves yet (`courier`). */
   delivery: { mode: 'local' | 'courier'; daysMin: number | null; daysMax: number | null };
   lines: QuoteLine[];
@@ -700,6 +711,8 @@ export async function quoteInternal(
         taxPaise: 0,
         totalPaise: 0,
         leadDays: 0,
+        leadDaysMin: src.onOrder ? soo.daysMin : null,
+        oneDay: false,
       });
     }
     const group = groups[g];
@@ -764,6 +777,12 @@ export async function quoteInternal(
     g.totalPaise = g.subtotalPaise + g.shippingPaise;
     return base - g.shippingPaise;
   });
+  // "Within 24 hours" only where the admin's one-day PIN list says so and the shop's lead time is 1 day.
+  if (!place.remote) {
+    const oneDayPins = await globalPincodesSetting(db, 'delivery.one_day_pincodes');
+    for (const g of groups)
+      g.oneDay = !g.sellOnOrder && g.leadDays === 1 && oneDayPins.includes(input.pincode);
+  }
   const subtotal = groups.reduce((a, g) => a + g.subtotalPaise, 0);
   const shipping = groups.reduce((a, g) => a + g.shippingPaise, 0);
   const tax = groups.reduce((a, g) => a + g.taxPaise, 0);
@@ -790,6 +809,7 @@ export async function quoteInternal(
       cityCode: place.city_code,
       deliveryStateCode: place.state_gst_code,
       pincode: input.pincode,
+      istDay: istDayOf(new Date()),
       delivery: terms
         ? { mode: 'courier' as const, daysMin: terms.daysMin, daysMax: terms.daysMax }
         : { mode: 'local' as const, daysMin: null, daysMax: null },

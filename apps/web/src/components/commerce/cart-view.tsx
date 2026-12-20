@@ -17,6 +17,9 @@ import {
 } from '@/demo/cart-store';
 import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
 import { DEFAULT_PIN, useCartPricing } from '@/lib/use-cart-pricing';
+import { usePin } from '@/lib/delivery/pin-store';
+import type { DeliveryLabels } from '@/lib/delivery/labels';
+import { DeliveryCheck } from '../delivery/delivery-check';
 import { formatPrice } from '@/lib/format';
 import { track } from '@/lib/analytics';
 import { cartUnitCount } from '@/lib/cart-count';
@@ -32,9 +35,12 @@ const prefix = (locale: string) => (locale === 'hi' ? '/hi' : '');
 /** Cart (spec 03) on the demo store: quantities 1–99, remove, live totals, a delivery-charges hint, one primary action. */
 export function CartView({
   savings = null,
+  delivery = null,
 }: {
   /** "Your savings" estimate label and note, resolved on the server (admin wording); null = not shown. */
   savings?: { label: string; note: string; split: string } | null;
+  /** The delivery check's words (founder 2026-12-21); null = not shown (demo data has no PIN rules). */
+  delivery?: DeliveryLabels | null;
 } = {}) {
   const t = useTranslations('cart');
   const c = useTranslations('catalogue');
@@ -42,9 +48,11 @@ export function CartView({
   const cat = useTranslations('categories');
   const locale = useLocale();
   const lines = useCart();
-  // Real data mode: the API prices the cart at the Raipur-centre PIN; checkout re-prices at the PIN typed there.
+  // Real data mode: the API prices the cart at the last PIN the customer checked here or on a product page (kept on this
+  // device; only a PIN we deliver to is kept), else at the Raipur-centre PIN; checkout re-prices at the PIN typed there.
   // (Not the saved address: reading the session here would pull the demo account store into /cart, JS budget.)
-  const pricing = useCartPricing(lines, DEFAULT_PIN, locale);
+  const remembered = usePin();
+  const pricing = useCartPricing(lines, remembered ?? DEFAULT_PIN, locale);
   const { priced, issues, subtotalPaise, deliveryPaise, totalPaise } = pricing;
   const checkoutT = useTranslations('checkout');
   const seller = useIsSeller();
@@ -256,6 +264,16 @@ export function CartView({
         <h2 id="summary" className="font-heading text-lg font-extrabold text-ink">
           {t('summary')}
         </h2>
+        {delivery && !seller ? (
+          <div className="mt-3 border-b border-line pb-3">
+            <DeliveryCheck
+              surface="cart"
+              labels={delivery}
+              locale={locale}
+              lines={lines.flatMap((l) => (l.sku ? [{ sku: l.sku, qty: l.qty }] : []))}
+            />
+          </div>
+        ) : null}
         <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between">
             <dt className="text-muted">{t('subtotal')}</dt>

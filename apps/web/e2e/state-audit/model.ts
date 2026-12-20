@@ -2355,4 +2355,67 @@ export const REAL_MODE_VIEWS = [
     states: ['closed', 'open-empty', 'open-missing', 'waiting', 'accepted', 'declined', 'error'],
     notShownFor: ['jobs booked at the workshop', 'before arrival'],
   },
+  {
+    code: 'API-SHOP-REFINE',
+    page: 'Shop (/shop), real data',
+    component:
+      'Refine filters (founder 2026-12-21): Filters button, native-dialog sheet (bottom sheet on phones) with brand pills + counts, price from/to, in stock; applied-filter chips with remove links; Clear all',
+    file: 'src/components/catalogue/shop-filters.tsx',
+    reach:
+      '/shop with real data → Filters → pick a brand, a price range and In stock → Show products; chips appear under the search form',
+    states: [
+      'closed-no-filters',
+      'closed-with-chips',
+      'open-empty',
+      'open-brand-chosen',
+      'open-price-filled',
+      'open-no-brands-for-list',
+      'chosen-brand-count-0',
+      'no-results-with-filters',
+    ],
+    notShownFor: ['demo data (no brand or price filtering)'],
+  },
+  {
+    code: 'API-PRODUCT-DELIVERY',
+    page: 'Product page (/shop/{slug}), real data',
+    component:
+      '"Check delivery date and cost" under the price: PIN field, date (or 24-hour wording), delivery charge or free, total with delivery, cash on delivery and UPI lines, not-serviceable and unavailable answers with Ask us on WhatsApp',
+    file: 'src/components/delivery/delivery-panel.tsx',
+    reach:
+      '/shop/{slug} with real data → Check delivery date and cost → type a 6-digit PIN → Check; a remembered PIN loads on its own',
+    states: [
+      'prompt-only',
+      'form-empty',
+      'form-invalid-pin',
+      'checking',
+      'ok-date',
+      'ok-range-sell-on-order',
+      'ok-within-24h',
+      'ok-free-delivery',
+      'ok-no-date-promised',
+      'not-serviceable',
+      'unavailable',
+      'error-retry',
+      'remembered-pin-prefilled',
+    ],
+    notShownFor: ['parts with no price (on request)', 'demo data'],
+  },
+  {
+    code: 'API-CART-DELIVERY',
+    page: 'Cart (/cart), real data',
+    component:
+      'Delivery check in the cart summary: PIN, delivery date for the whole cart, cash on delivery and UPI lines; the cart is priced at the checked PIN (default PIN when it is not served)',
+    file: 'src/components/commerce/cart-view.tsx',
+    reach: '/cart with a cart → summary card → Check delivery date and cost → type a PIN → Check',
+    states: [
+      'prompt-only',
+      'ok-date',
+      'ok-range-mixed-cart',
+      'no-date-promised',
+      'not-serviceable-priced-at-default',
+      'remembered-pin-reprices-cart',
+      'seller-account-hidden',
+    ],
+    notShownFor: ['empty cart', 'shop accounts (they cannot order)', 'demo data'],
+  },
 ] as const;

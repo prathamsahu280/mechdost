@@ -149,6 +149,7 @@
     "./service-types-seed": "./src/service-types-seed.ts",
     "./service-api": "./src/service-api.ts",
     "./free-delivery": "./src/free-delivery.ts",
+    "./delivery-estimate": "./src/delivery-estimate.ts",
     "./savings": "./src/savings.ts",
     "./savings-band": "./src/savings-band.ts",
     "./savings-api": "./src/savings-api.ts",

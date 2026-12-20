@@ -129,11 +129,25 @@ export interface SegmentFacet {
   count: number;
 }
 
+export interface BrandFacet {
+  slug: string;
+  name: string;
+  count: number;
+}
+
+/** Most brands the filter lists (largest first); the rest are reachable by search. */
+export const BRAND_FACETS_MAX = 40;
+/** Most brands one request may filter by. */
+export const BRANDS_FILTER_MAX = 12;
+
 export interface CataloguePage {
   place: CataloguePlace;
   items: CatalogueCard[];
-  /** Live product count per active segment for this search, category and brand, ignoring the segment filter (first page only). */
-  facets: { segments: SegmentFacet[] };
+  /**
+   * Live product count per active segment for this search, category and brand, ignoring the segment filter, and per
+   * brand ignoring the brand filter (first page only; both follow the price and stock filters).
+   */
+  facets: { segments: SegmentFacet[]; brands: BrandFacet[] };
   /** Opaque cursor for the next page; null on the last page. */
   nextCursor: string | null;
 }
@@ -143,6 +157,11 @@ export interface CatalogueQuery {
   pincode?: string | null;
   category?: string | null;
   brand?: string | null;
+  /** Only products of any of these brands (slugs; at most `BRANDS_FILTER_MAX`; founder 2026-12-21). */
+  brands?: readonly string[] | null;
+  /** Offer price bounds in paise (inclusive); a product with no price never passes a bound. */
+  minPricePaise?: number | null;
+  maxPricePaise?: number | null;
   /** Only products tagged for this vehicle type. */
   vehicleType?: VehicleType | null;
   /** Only products in any of these vehicle segments (design 2026-11-25). */
@@ -658,6 +677,26 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
     filters.push(sql`o.price is not null`);
     facetFilters.push(sql`o.price is not null`);
   }
+  // Price bounds are on the offer price the card shows (`o.price`, a bigint in paise): integers only, bound as parameters.
+  const priceBounds: SQL[] = [];
+  if (query.minPricePaise != null)
+    priceBounds.push(sql`o.price >= ${Math.trunc(query.minPricePaise)}::bigint`);
+  if (query.maxPricePaise != null)
+    priceBounds.push(sql`o.price <= ${Math.trunc(query.maxPricePaise)}::bigint`);
+  filters.push(...priceBounds);
+  facetFilters.push(...priceBounds);
+  // The brand counts keep every filter but the brand one; the segment counts and the list keep it.
+  const brandFacetFilters = [...filters];
+  const brands = (query.brands ?? []).slice(0, BRANDS_FILTER_MAX);
+  if (brands.length > 0) {
+    const anyOf = sql`b.slug in (${sql.join(
+      brands.map((x) => sql`${x}`),
+      sql`, `,
+    )})`;
+    filters.push(anyOf);
+    facetFilters.push(anyOf);
+  }
+  const needsOffer = query.availableOnly === true || priceBounds.length > 0;
 
   // Which sizes the words named, only for the rows of the page (the subquery runs after the page is cut, and the
   // trigram index on `size_compact` keeps it cheap); `null` when the query names no size.
@@ -746,9 +785,12 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
   const rows = rowsOf<CardRow>(result);
   const page = rows.slice(0, limit);
   const last = page.at(-1);
-  const facets = query.cursor
-    ? []
-    : await segmentFacets(db, place, facetFilters, query.availableOnly === true, query.locale, soo);
+  const [segmentCounts, brandCounts] = query.cursor
+    ? [[], []]
+    : await Promise.all([
+        segmentFacets(db, place, facetFilters, needsOffer, query.locale, soo),
+        brandFacets(db, place, brandFacetFilters, needsOffer, soo),
+      ]);
   const sponsoredIds = await sponsoredProductIds(
     db,
     place.cityId,
@@ -762,7 +804,7 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
   );
   return {
     place,
-    facets: { segments: facets },
+    facets: { segments: segmentCounts, brands: brandCounts },
     items,
     nextCursor:
       rows.length > limit && last
@@ -772,6 +814,33 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
           })
         : null,
   };
+}
+
+/**
+ * Live product counts per brand under `filters` (the listing's own filters without the brand one; aliases p, b, c, and
+ * `o` when `needsOffer`): the biggest `BRAND_FACETS_MAX` first, then by name. One indexed grouped read.
+ */
+async function brandFacets(
+  db: Tx,
+  place: CataloguePlace,
+  filters: readonly SQL[],
+  needsOffer: boolean,
+  soo: SellOnOrderSettings,
+): Promise<BrandFacet[]> {
+  const rows = rowsOf<{ slug: string; name: string; n: unknown }>(
+    await db.execute(
+      sql`select b.slug, b.name, count(*) as n
+        from products p
+        join brands b on b.id = p.brand_id
+        join categories c on c.id = p.category_id
+        ${needsOffer ? offerLateral(place, sql`v.product_id = p.id`, soo) : sql``}
+        where ${sql.join([...filters], sql` and `)}
+        group by b.slug, b.name
+        order by n desc, b.name, b.slug
+        limit ${BRAND_FACETS_MAX}`,
+    ),
+  );
+  return rows.map((r) => ({ slug: r.slug, name: r.name, count: num(r.n) }));
 }
 
 /**

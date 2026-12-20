@@ -14,6 +14,11 @@ export const CheckoutQuoteDto = z.object({
   cityCode: z.string(),
   deliveryStateCode: z.string(),
   pincode: z.string(),
+  /** Today in IST (YYYY-MM-DD) by the server's clock, the day the delivery estimate counts from; absent from an older API. */
+  istDay: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
   /** Local delivery or courier to a PIN no city serves yet (decision 2026-12-09); absent from an older API = local. */
   delivery: z
     .object({
@@ -65,6 +70,10 @@ export const CheckoutQuoteDto = z.object({
       taxPaise: z.number().int(),
       totalPaise: z.number().int(),
       leadDays: z.number().int(),
+      /** Sell on order: the least days of the window (null for a shop group); absent from an older API. */
+      leadDaysMin: z.number().int().nullable().optional(),
+      /** "Within 24 hours" is allowed for this group (admin one-day PIN list + 1-day lead); absent from an older API. */
+      oneDay: z.boolean().optional(),
       /** Sell on order (2026-12-09): no shop yet; `seller` is empty and the order ships after confirmation. */
       sellOnOrder: z.boolean().optional(),
     }),

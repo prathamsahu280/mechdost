@@ -1426,6 +1426,28 @@ export const CLIENT_EVENT_SCHEMAS = {
       reason: z.enum(['outside_state', 'unknown', 'switched_off']).optional(),
     })
     .strict(),
+  // Delivery date and cost check on the product page and in the cart (founder 2026-12-21, spec 03): which surface, what came
+  // back, what was promised (never the PIN): a date, a date range, "within 24 hours", or no date; whether cash on delivery
+  // and free delivery were shown.
+  pin_check_submitted: z
+    .object({
+      surface: z.enum(['product', 'cart']),
+      result: z.enum(['ok', 'not_serviceable', 'unavailable', 'error']),
+      promise: z.enum(['within_24h', 'date', 'range', 'none']),
+      cod: z.boolean(),
+      free: z.boolean(),
+    })
+    .strict(),
+  // Shop refine filters (founder 2026-12-21, spec 02): applied from the filter sheet (how many brands, whether a price range
+  // and "in stock" were on). Removing a chip or "Clear all" are click ids (`shop_filter_remove_*`, `shop_filter_clear_all`). Counts only.
+  filter_applied: z
+    .object({
+      surface: z.enum(['shop']),
+      brands: z.number().int().min(0).max(12),
+      price: z.boolean(),
+      stock: z.boolean(),
+    })
+    .strict(),
   // Area-name search in a PIN field (decision 2026-12-13): how long the typed text was and how many suggestions came back
   // (never the text itself), and which kind of suggestion was picked.
   locality_search: z

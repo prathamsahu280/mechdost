@@ -202,6 +202,71 @@ describe('prices', () => {
   });
 });
 
+describe('refine filters: brands, price range, in stock (founder 2026-12-21)', () => {
+  beforeAll(async () => {
+    const live = await product('castrol-live', {
+      name: 'Castrol Live oil',
+      brandId: F.castrol!,
+      categoryId: F.lubricants!,
+    });
+    await offer(F.near!, live.variantId, 40000);
+    F.liveProduct = live.productId;
+    F.liveVariant = live.variantId;
+  });
+
+  afterAll(async () => {
+    // The later describes count products: take this one out again.
+    await db.delete(s.shopInventory).where(eq(s.shopInventory.variantId, F.liveVariant!));
+    await db.delete(s.productVariants).where(eq(s.productVariants.id, F.liveVariant!));
+    await db.delete(s.products).where(eq(s.products.id, F.liveProduct!));
+  });
+
+  it('several brands are an "any of" filter; an unknown brand matches nothing', async () => {
+    const both = await listCatalogue(t(), { ...base, brands: ['exide', 'castrol'], availableOnly: true });
+    expect(both.items.map((i) => i.slug).sort()).toEqual(['castrol-live', 'exide-xltz4a']);
+    const one = await listCatalogue(t(), { ...base, brands: ['castrol'], availableOnly: true });
+    expect(one.items.map((i) => i.slug)).toEqual(['castrol-live']);
+    expect((await listCatalogue(t(), { ...base, brands: ['nope'] })).items).toEqual([]);
+  });
+
+  it('min and max price bound the offer price (paise); a product with no price never passes a price bound', async () => {
+    const mid = await listCatalogue(t(), { ...base, minPricePaise: 50000, maxPricePaise: 100000 });
+    expect(mid.items.map((i) => i.slug)).toEqual(['exide-xltz4a']); // 95 000, not the 40 000 oil
+    const cheap = await listCatalogue(t(), { ...base, maxPricePaise: 45000 });
+    expect(cheap.items.map((i) => i.slug)).toEqual(['castrol-live']);
+    const none = await listCatalogue(t(), { ...base, minPricePaise: 1 });
+    expect(none.items.every((i) => i.offer !== null)).toBe(true);
+  });
+
+  it('brand counts ignore the brand filter itself but follow price and stock; first page only', async () => {
+    const all = await listCatalogue(t(), { ...base, availableOnly: true });
+    expect(all.facets.brands).toEqual([
+      { slug: 'castrol', name: 'Castrol', count: 1 },
+      { slug: 'exide', name: 'Exide', count: 1 },
+    ]);
+    const picked = await listCatalogue(t(), { ...base, availableOnly: true, brands: ['exide'] });
+    expect(picked.facets.brands.map((b) => b.slug)).toEqual(['castrol', 'exide']);
+    const priced = await listCatalogue(t(), { ...base, maxPricePaise: 45000, brands: ['exide'] });
+    expect(priced.facets.brands).toEqual([{ slug: 'castrol', name: 'Castrol', count: 1 }]);
+  });
+
+  it('keeps cursor paging under the filters', async () => {
+    const q = {
+      ...base,
+      availableOnly: true,
+      brands: ['exide', 'castrol'],
+      sort: 'price_asc',
+      limit: 1,
+    } as const;
+    const first = await listCatalogue(t(), q);
+    expect(first.items.map((i) => i.slug)).toEqual(['castrol-live']);
+    expect(first.nextCursor).not.toBeNull();
+    const second = await listCatalogue(t(), { ...q, cursor: first.nextCursor });
+    expect(second.items.map((i) => i.slug)).toEqual(['exide-xltz4a']);
+    expect(second.facets.brands).toEqual([]);
+  });
+});
+
 describe('part-number lookup (WhatsApp photo lookup)', () => {
   it('finds a live product by a normalised part number; unknown numbers, bad input and drafts return nothing', async () => {
     const [hit] = await findProductsByPartNumbers(t(), { numbers: ['XLTZ4A'] });

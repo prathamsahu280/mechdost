@@ -13,6 +13,9 @@ const top = topIndex > 0 ? Number(process.argv[topIndex + 1]) : 8;
 const PAGES = [
   '/',
   '/shop',
+  // Refine filters on (founder 2026-12-21): the page with chips, and the Hindi list.
+  '/shop?brand=castrol&min=100&stock=1',
+  '/hi/shop',
   '/shop/castrol-activ-4t-20w40-900ml',
   '/shop/car-tyre-185-65-r15',
   '/compare?p=castrol-activ-4t-20w40-900ml,motul-3100-4t-10w30-1l,hp-racer4-20w40-900ml',

@@ -735,3 +735,7 @@ Server event (same transaction as the change; ids, codes and flags only, never t
 ## Workshop services grid (2026-12-20)
 
 Client events (typed in `CLIENT_EVENT_SCHEMAS`, codes and enums only): `service_tile_clicked { serviceKey, surface: workshops|workshops_all|service_page, position, popular }`, `service_sheet_opened { serviceKey, vehicleType: 2W|4W }`, `service_find_workshops { serviceKey, vehicleType, via: sheet|page }`, `service_full_details_opened { serviceKey }`, `service_group_selected { group }`, `service_vehicle_selected { vehicleType }`, `service_filter_cleared { serviceKey }`. `data-track` ids: `home_service_<key>` (Home tile), `home_services_view_all`, `services_not_sure`. Edits in the admin editor log `click` ids `admin_service_type_saved` / `admin_service_type_added`.
+
+## PIN delivery check and shop filters (2026-12-21)
+
+Client events (typed in `CLIENT_EVENT_SCHEMAS`; counts, codes and booleans only, never the PIN, a brand or a price): `pin_check_submitted { surface: product|cart, result: ok|not_serviceable|unavailable|error, promise: within_24h|date|range|none, cod, free }` (one per check the customer asked for; a remembered PIN's quiet first answer sends none) and `filter_applied { surface: shop, brands (0-12), price, stock }` (the sheet's "Show products"). Click ids via `data-track`: `shop_filters_open`, `shop_filter_remove_brand`, `shop_filter_remove_price`, `shop_filter_remove_stock`, `shop_filter_clear_all`, `delivery_check_open_product`, `delivery_check_open_cart`, `delivery_check_whatsapp`.

@@ -80,6 +80,8 @@ const Quote = z
     /** GST state code of the delivery PIN (place of supply), e.g. '22'. */
     deliveryStateCode: z.string(),
     pincode: z.string(),
+    /** Today in IST (YYYY-MM-DD), the server's clock: the day the delivery estimate counts from. */
+    istDay: z.string(),
     /** `courier`: a PIN no city serves yet, delivered by courier in about `daysMin` to `daysMax` days. */
     delivery: z.object({
       mode: z.enum(['local', 'courier']),
@@ -112,9 +114,13 @@ const Quote = z
         seller: z.string(),
         subtotalPaise: z.number().int(),
         shippingPaise: z.number().int(),
+        /** The free-delivery minimum that applied (paise); null = delivery is never free for this group. */
+        freeDeliveryMinPaise: z.number().int().nullable(),
         taxPaise: z.number().int(),
         totalPaise: z.number().int(),
         leadDays: z.number().int(),
+        leadDaysMin: z.number().int().nullable(),
+        oneDay: z.boolean(),
         sellOnOrder: z.boolean(),
       }),
     ),

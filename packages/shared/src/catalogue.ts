@@ -97,12 +97,20 @@ export const CatalogueCardSchema = z.object({
     .default([]),
 });
 
+export const BrandFacetSchema = z.object({ slug: z.string(), name: z.string(), count: z.number().int() });
+
 export const CataloguePageSchema = z.object({
   place: CataloguePlaceSchema,
   items: z.array(CatalogueCardSchema),
   nextCursor: z.string().nullable(),
   /** Per-segment counts for the current search and category (first page only; empty on later pages). */
-  facets: z.object({ segments: z.array(SegmentFacetSchema) }).default({ segments: [] }),
+  facets: z
+    .object({
+      segments: z.array(SegmentFacetSchema),
+      /** Per-brand counts for the current filters except the brand one (first page only; absent from an older API). */
+      brands: z.array(BrandFacetSchema).default([]),
+    })
+    .default({ segments: [], brands: [] }),
 });
 
 export const CatalogueProductSchema = z.object({

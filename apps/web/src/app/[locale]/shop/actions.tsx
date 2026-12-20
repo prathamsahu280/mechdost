@@ -5,6 +5,7 @@ import { ProductCard } from '@/components/catalogue/product-card';
 import { routing, type Locale } from '@/i18n/routing';
 import { fetchCataloguePage, type ApiSort } from '@/lib/catalogue/api-source';
 import { DATA_MODE } from '@/lib/data-mode';
+import { NO_REFINE, parseRefine, refineQuery, type ShopRefine } from '@/lib/catalogue/shop-state';
 import { isVehicleSegment, VEHICLE_SEGMENTS, type VehicleSegment } from '@mechdost/shared/vehicle-segments';
 
 /** What the shop listing asks the API for; the same values the page reads from its URL. */
@@ -15,6 +16,8 @@ export interface ListingQuery {
   sort: ApiSort | null;
   /** Only products in any of these vehicle segments (design 2026-11-25). */
   segments: VehicleSegment[];
+  /** Brands, price range and in stock (founder 2026-12-21). */
+  refine: ShopRefine;
 }
 
 const SORTS: readonly ApiSort[] = ['relevance', 'newest', 'price_asc', 'price_desc'];
@@ -33,6 +36,21 @@ function parse(input: ListingQuery, cursor: string): ListingQuery {
     !input.segments.every(isVehicleSegment)
   )
     throw new Error('bad segments');
+  // The refine filters go back through the URL parser: only valid slugs and whole rupees get through.
+  const r: Partial<ShopRefine> = typeof input.refine === 'object' ? input.refine : NO_REFINE;
+  const refine = parseRefine((name) =>
+    name === 'brand'
+      ? Array.isArray(r.brands)
+        ? r.brands.filter((b) => typeof b === 'string').join(',')
+        : null
+      : name === 'min'
+        ? String(r.minRupees ?? '')
+        : name === 'max'
+          ? String(r.maxRupees ?? '')
+          : r.inStock === true
+            ? '1'
+            : null,
+  );
   if (typeof cursor !== 'string' || cursor.length === 0 || cursor.length > 512) throw new Error('bad cursor');
   return {
     locale,
@@ -40,6 +58,7 @@ function parse(input: ListingQuery, cursor: string): ListingQuery {
     category: input.category,
     sort: input.sort,
     segments: input.segments,
+    refine,
   };
 }
 
@@ -60,6 +79,7 @@ export async function loadMoreCards(
     category: query.category ?? undefined,
     sort: query.sort ?? undefined,
     segments: query.segments,
+    ...refineQuery(query.refine),
     cursor,
     restartOnBadCursor: false,
   });
