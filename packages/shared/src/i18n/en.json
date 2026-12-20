@@ -13946,7 +13946,7 @@
     "msgPlain": "Standard wording. Names and work come from the records.",
     "msgNoSend": "Sending from here is not switched on yet: copy the text and send it yourself.",
     "voiceTitle": "Voice job card",
-    "voiceIntro": "Speak the job (up to 30 seconds). Prices are never taken from speech: add them in the estimate.",
+    "voiceIntro": "Speak the job (up to 30 seconds). Prices are never taken from speech: add them in the estimate. Your recording goes to Sarvam AI (an Indian company) only to turn it into text; MechDost does not keep it.",
     "voiceRecord": "Record a note",
     "voiceStop": "Stop recording",
     "voiceRecording": "Recording {seconds} s",

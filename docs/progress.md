@@ -1,3 +1,7 @@
+## 2026-12-20 night - Sarvam on, delivery 1 day in all Raipur PINs, advisor pass
+
+Sarvam key in server + local env (`GARAGE_STT_PROVIDER=sarvam`, `GARAGE_AI_ENABLED=true`, live at the next deploy; then flip `garage_ai.voice_card_enabled`). Voice card intro names Sarvam. 16 Raipur PINs moved to 1-day lead (audited). In flight: `fix/service-icons-sprite` (done), `fix/book-shine` (done, this branch), `fix/delivery-support-wording`, `feat/ustaad-dictation-sarvam`, `fix/analytics-one-range` (agents). Decisions entry of the same date.
+
 ## 2026-12-20 - fix/book-shine (shine on the visible booking buttons)
 
 Founder: "wheres the shine on the workshop page". The calm shine (`btn-shine`, admin switch `ui.button_shine`) now also sits on the finder's "Let MechDost choose" / no-workshop booking button and the booking form's Book button (`booking-form-api.tsx`); `/workshops` `#finder` and the workshop page carry `data-shine` from the setting. Cards' "View" stay plain. CSS class only, no new client JS.
