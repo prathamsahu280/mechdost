@@ -9701,7 +9701,11 @@
       "lbl_media_voice_first": "Voice first",
       "help_media_voice_first": "On = the mic is the biggest button on every typing screen. Off = the earlier layout.",
       "lbl_media_dictation": "Speak to type",
-      "help_media_dictation": "Shows a Speak button that turns speech into text in the box, using the phone's own speech service. Nothing is recorded by MechDost.",
+      "help_media_dictation": "Shows a Speak button that turns speech into text in the box. When the Sarvam AI key is set on the server, the sound (30 seconds at most) goes to Sarvam AI, an Indian company, and is not kept by MechDost; otherwise the phone's own speech service is used.",
+      "lbl_media_dictation_per_member_day": "Speak to type clips per member per day",
+      "help_media_dictation_per_member_day": "Most clips one member can send a day. 0 turns Speak to type through Sarvam AI off (the phone's own speech service takes over).",
+      "lbl_media_dictation_daily_minutes": "Speak to type minutes a day, whole site",
+      "help_media_dictation_daily_minutes": "Audio minutes sent to Sarvam AI a day across all members (about INR 0.49 a minute: 120 minutes is about INR 59 a day at most). 0 turns it off.",
       "lbl_media_doc_max_mb": "Largest document",
       "help_media_doc_max_mb": "Size of one PDF or document.",
       "lbl_media_image_max_mb": "Largest photo",
@@ -11516,7 +11520,14 @@
       "useKeyboard": "This browser cannot write what you say. Tap the mic on your phone keyboard, or type.",
       "useVoiceNote": "This browser cannot write what you say, so record a voice note instead.",
       "failed": "Could not turn speech into text. Try again or type.",
-      "privacy": "Your phone's speech service turns your words into text. MechDost does not keep the sound."
+      "privacy": "Your phone's speech service turns your words into text. MechDost does not keep the sound.",
+      "privacyCloud": "Your voice goes to Sarvam AI, an Indian company, to be turned into text. MechDost does not keep the sound or the words it hears.",
+      "cloudListening": "Recording… {n, plural, one {# second} other {# seconds}} left. Tap Stop when you are done.",
+      "sending": "Turning your speech into text…",
+      "tooShort": "That was too short. Tap Speak and say a little more.",
+      "limit": "You have used all of today's Speak to type. Type instead, or try tomorrow.",
+      "budget": "Speak to type is full for today. Type instead, or try tomorrow.",
+      "left": "{n, plural, =0 {No Speak to type left today.} one {# Speak to type left today.} other {# Speak to type left today.}}"
     },
     "board": {
       "title": "Top Ustaads",

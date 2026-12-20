@@ -189,6 +189,23 @@ export const MeResponseDto = z.object({
    * Admin switches `ustaad.media.voice_first` and `ustaad.media.dictation` (founder 2026-12-08). Absent = both on
    * (an older API, the browser demo).
    */
-  voice: z.object({ first: z.boolean(), dictation: z.boolean() }).optional(),
+  voice: z
+    .object({
+      first: z.boolean(),
+      dictation: z.boolean(),
+      /**
+       * Speak to type goes through Sarvam AI on the server (founder 2026-12-20): the admin switch is on, the speech key
+       * is set, and both daily caps are above 0. Absent or false = the browser's own speech service.
+       */
+      cloud: z.boolean().optional(),
+    })
+    .optional(),
 });
 export type MeResponse = z.infer<typeof MeResponseDto>;
+
+/** `POST /ustaad/dictation` answer (founder 2026-12-20): the words heard (may be empty) and the member's clips left today. */
+export const DictationResponseDto = z.object({
+  text: z.string().max(1000),
+  remainingToday: z.number().int().min(0).max(200),
+});
+export type DictationResponse = z.infer<typeof DictationResponseDto>;

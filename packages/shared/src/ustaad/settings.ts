@@ -128,6 +128,14 @@ export const USTAAD_SETTINGS = {
    * Only read while `voice_first` is on.
    */
   'ustaad.media.dictation': bool(false),
+  /**
+   * Speak to type through Sarvam AI (founder 2026-12-20: "use Sarvam", better Hindi and Hinglish; about INR 0.49 a
+   * minute). Clips are at most 30 s. Clips one member may send a day; 0 = server dictation off.
+   * Only read while `ustaad.media.dictation` is on and the speech key is set on the server.
+   */
+  'ustaad.media.dictation_per_member_day': int(0, 200, 20),
+  /** Site-wide audio minutes a day sent to Sarvam (a clip counts its measured seconds); 0 = server dictation off. */
+  'ustaad.media.dictation_daily_minutes': int(0, 5000, 120),
   'ustaad.media.doc_max_mb': int(1, 5, 5),
   'ustaad.media.image_max_mb': int(1, 3, 3),
   'ustaad.media.member_quota_mb': int(50, 5000, 500),

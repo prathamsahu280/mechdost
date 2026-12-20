@@ -1,3 +1,8 @@
+## 2026-12-20 - feat/ustaad-dictation-sarvam (builder; not pushed)
+
+- Founder chose Sarvam for Mechanic Network Speak to type. Built `POST /v1/ustaad/dictation` (reuses the garage voice card's Sarvam adapter), settings `ustaad.media.dictation_per_member_day` (20) and `ustaad.media.dictation_daily_minutes` (120), `voice.cloud` on `GET /ustaad/me`, recorder + 30 s countdown + upload in a dynamically imported `lib/ustaad/dictation-cloud.ts`, EN + HI strings and notice, server event `ustaad_dictation_transcribed`, `engine` tag on the voice client events. No migration. Still OFF until the founder flips `ustaad.media.dictation` (Q-VOICE-1). Tests: api `ustaad-dictation.test.ts` (fake STT: auth, off, caps, size, billing refund/keep), web `ustaad-voice-first.test.ts`.
+- **Lead to do:** merge with the next release; set the switch when ready; check the privacy policy page lists Sarvam AI as the voice processor; try it on a real phone (iPhone Safari records mp4, Android webm).
+
 ## 2026-12-20 - release/svc-copy-1220 (services sheet wording)
 
 With no estimate range, the services sheet and service page label the cost box "Cost" (not "Estimated cost") and the note reads "The workshop inspects your vehicle and sends a line-by-line estimate. You approve every line before any work starts." (Hindi too). With a range, the old wording stays. `inspectNoteKey` in service-facts.tsx; test `apps/web/test/service-cost-note.test.ts`. Live 2026-12-20 once the deploy passes (services grid itself LIVE d4fe4ad6f, 18:20 IST).

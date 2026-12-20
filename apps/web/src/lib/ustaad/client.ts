@@ -120,7 +120,7 @@ export interface UstaadClient {
       staffReadOnly?: boolean | undefined;
       canAnswer?: boolean | undefined;
       /** Voice first switches (founder 2026-12-08); absent = both on. */
-      voice?: { first: boolean; dictation: boolean } | undefined;
+      voice?: { first: boolean; dictation: boolean; cloud?: boolean | undefined } | undefined;
     }>
   >;
   questions(

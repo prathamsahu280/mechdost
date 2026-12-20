@@ -19,6 +19,7 @@ import { errorResponses } from '../schemas';
 import { json } from '../service-schemas';
 import { ustaadMediaRoutes } from './media';
 import { ustaadCorrectRoutes } from './correct';
+import { ustaadDictationRoutes } from './dictation';
 import { ustaadFeedRoutes, ustaadShareTeaserRoutes } from './feed';
 import { ustaadSavedRoutes } from './saved';
 import { ustaadMineRoutes } from './mine';
@@ -78,6 +79,7 @@ export function ustaadRoutes(deps: AppDeps, sessions: SessionCache, access: Usta
   app.route('/', ustaadRecognitionRoutes(deps));
   app.route('/', ustaadLocalRoutes(deps));
   app.route('/', ustaadCorrectRoutes(deps));
+  app.route('/', ustaadDictationRoutes(deps));
   app.route('/', ustaadReportRoutes(deps));
   return app;
 }

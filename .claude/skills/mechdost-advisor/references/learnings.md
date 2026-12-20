@@ -1164,3 +1164,10 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - L-SVC-3 · 2026-12-20 · tests · tightening a key space (menu keys must come from a list) touches every fixture that invents keys: rename fixtures once (perl on `'diagnosis'`, `'routine2w'`), exclude other meanings of the same word (`refusal: 'diagnosis'`), and re-sort assertions that compared an order.
 - L-SVC-4 · 2026-12-20 · web · three guard tests catch new UI at once: `panel-dismiss` (a panel opener needs `data-disclosure-trigger` and a `data-panel-cancel` button), `ui-consistency` (no `className="size-5"` alone on an icon: add `shrink-0`), the RLS inventory (`test/rls-inventory.ts` lists every new table) → add all three while writing the component, not after.
 - L-SVC-5 · 2026-12-20 · tooling · `npx tsc`/`npx vitest` from a package folder resolves wrongly in a fresh worktree; use `pnpm typecheck` / `pnpm exec vitest run`. A fresh worktree needs `pnpm install --frozen-lockfile --offline` first (about 40 s).
+
+## 2026-12-20 - Speak to type through Sarvam AI (feat/ustaad-dictation-sarvam)
+
+- A second feature can reuse an existing vendor adapter (`garage-ai/stt.ts`) and its container-measured length check (`voice-audio.ts`) without touching the first feature's budgets: meter with the rate limiter's weighted `hit` (seconds) plus `credit`, not the garage AI reservation.
+- Cost caps as admin settings (per-member clips, site-wide minutes, 0 = off) belong in the same change as the endpoint; the `/me` flag (`voice.cloud`) lets the web choose the engine without a failing first request.
+- Never fall back from a vendor error to a different processor silently (privacy promise differs); fall back only on "feature not available" (404) before audio is recorded.
+- A button that goes busy should use `aria-disabled`, not `disabled`, or keyboard focus is lost mid-flow.

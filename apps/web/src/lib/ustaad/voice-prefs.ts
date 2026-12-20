@@ -11,16 +11,19 @@ export interface VoicePrefs {
   first: boolean;
   /** Speak to type buttons (only while `first` is on; off by default until the founder answers Q-VOICE-1). */
   dictation: boolean;
+  /** Speak to type goes through Sarvam AI on the server (founder 2026-12-20); false = the browser's own speech service. */
+  cloud: boolean;
 }
 
 /** The defaults: voice-first layout on, Speak to type off (lead 2026-12-08, Q-VOICE-1). */
-const DEFAULT: VoicePrefs = { first: true, dictation: false };
+const DEFAULT: VoicePrefs = { first: true, dictation: false, cloud: false };
 
 /** From the membership answer; anything missing means the defaults (older API, a failed read). */
 export function voicePrefsFrom(me: { voice?: MeResponse['voice'] } | null): VoicePrefs {
   const v = me?.voice;
   if (!v) return DEFAULT;
-  return { first: v.first, dictation: v.first && v.dictation };
+  const dictation = v.first && v.dictation;
+  return { first: v.first, dictation, cloud: dictation && v.cloud === true };
 }
 
 let cached: { at: number; prefs: Promise<VoicePrefs> } | null = null;
@@ -49,7 +52,10 @@ export function useVoicePrefs(): VoicePrefs {
   useEffect(() => {
     let live = true;
     void loadPrefs(locale).then((p) => {
-      if (live) setPrefs((cur) => (cur.first === p.first && cur.dictation === p.dictation ? cur : p));
+      if (live)
+        setPrefs((cur) =>
+          cur.first === p.first && cur.dictation === p.dictation && cur.cloud === p.cloud ? cur : p,
+        );
     });
     return () => {
       live = false;

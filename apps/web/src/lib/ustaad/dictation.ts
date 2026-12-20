@@ -54,3 +54,39 @@ export function dictationErrorKind(code: string): DictationProblem {
 export function dictationSupported(w: object): boolean {
   return 'SpeechRecognition' in w || 'webkitSpeechRecognition' in w;
 }
+
+/**
+ * Speak to type through Sarvam AI (founder 2026-12-20). The phone records one short clip, the API turns it into text.
+ * Spend is kept small on purpose: a clip is at most 30 s (the recorder stops itself and shows the seconds left), a clip
+ * under 0.7 s is never sent, and one clip is one request (never retried: a retry could be billed twice).
+ */
+export const CLOUD_MAX_SECONDS = 30;
+export const CLOUD_MIN_CLIP_MS = 700;
+/** Show "N left today" only when it is few. */
+export const CLOUD_LOW_LEFT = 3;
+
+/** Whole seconds left of the 30, never below 0 (the visible countdown). */
+export function cloudSecondsLeft(elapsedMs: number): number {
+  return Math.max(0, CLOUD_MAX_SECONDS - Math.floor(elapsedMs / 1000));
+}
+
+/** Whether a finished clip is worth sending: long enough, and it holds sound chunks at all. */
+export function cloudClipWorthSending(durationMs: number, chunks: number): boolean {
+  return chunks > 0 && durationMs >= CLOUD_MIN_CLIP_MS;
+}
+
+export type CloudProblem =
+  'denied' | 'unsupported' | 'too_short' | 'no_speech' | 'limit' | 'budget' | 'off' | 'failed';
+
+/** The API's refusal to the short set the button shows (404 = the server path is off: use the browser's speech). */
+export function cloudProblemFor(status: number, code: string): CloudProblem {
+  if (status === 404) return 'off';
+  if (code === 'DICTATION_DAILY_LIMIT') return 'limit';
+  if (code === 'DICTATION_BUDGET') return 'budget';
+  return 'failed';
+}
+
+/** The "N left today" line, only when few are left. */
+export function cloudShowLeft(remaining: number): boolean {
+  return remaining <= CLOUD_LOW_LEFT;
+}

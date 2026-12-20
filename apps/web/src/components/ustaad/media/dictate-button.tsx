@@ -5,25 +5,56 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { UstaadVoiceScreen } from '@mechdost/shared/ustaad/analytics';
 import { track } from '@/lib/analytics';
-import { appendDictated, dictationSupported, speechLangFor, wordCount } from '@/lib/ustaad/dictation';
+import {
+  appendDictated,
+  CLOUD_MAX_SECONDS,
+  cloudShowLeft,
+  dictationSupported,
+  speechLangFor,
+  wordCount,
+  type CloudProblem,
+} from '@/lib/ustaad/dictation';
 import type { DictationEnd, DictationSession, startDictation } from '@/lib/ustaad/dictation-engine';
+import type { cloudRecordingSupported, startCloudDictation } from '@/lib/ustaad/dictation-cloud';
 import { useVoicePrefs } from '@/lib/ustaad/voice-prefs';
 
 /** One utterance at most this long; the member presses Speak again for more. */
 const MAX_SECONDS = 60;
 const PRIVACY_SEEN = 'mechdost.ustaad.dictation_note';
+/** The Sarvam notice is its own note, so members who saw the browser one see the new words once (founder 2026-12-20). */
+const PRIVACY_SEEN_CLOUD = 'mechdost.ustaad.dictation_note_sarvam';
 
 interface Engine {
   startDictation: typeof startDictation;
 }
+interface CloudEngine {
+  startCloudDictation: typeof startCloudDictation;
+  cloudRecordingSupported: typeof cloudRecordingSupported;
+}
 let engine: Promise<Engine> | null = null;
+let cloudEngine: Promise<CloudEngine> | null = null;
 /** The engine loads on demand (spec 23 § 17): prefetched on pointer-down or focus, so a tap starts at once. */
 function loadEngine(): Promise<Engine> {
   engine ??= import('@/lib/ustaad/dictation-engine');
   return engine;
 }
+/** The recorder and upload for Speak to type through Sarvam AI: also only on the first press. */
+function loadCloud(): Promise<CloudEngine> {
+  cloudEngine ??= import('@/lib/ustaad/dictation-cloud');
+  return cloudEngine;
+}
 
-type Msg = 'added' | 'noSpeech' | 'denied' | 'useKeyboard' | 'useVoiceNote' | 'failed';
+type Msg =
+  | 'added'
+  | 'noSpeech'
+  | 'denied'
+  | 'useKeyboard'
+  | 'useVoiceNote'
+  | 'failed'
+  | 'sending'
+  | 'tooShort'
+  | 'limit'
+  | 'budget';
 
 const BASE =
   'press inline-flex shrink-0 touch-manipulation select-none items-center justify-center gap-2 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus';
@@ -75,7 +106,12 @@ export function DictateButton({
   const [live, setLive] = useState(false);
   const [interim, setInterim] = useState('');
   const [msg, setMsg] = useState<{ kind: Msg; n?: number } | null>(null);
-  const [privacy, setPrivacy] = useState(false);
+  const [privacy, setPrivacy] = useState<'browser' | 'cloud' | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [leftToday, setLeftToday] = useState<number | null>(null);
+  // The server path said it is off (404) after a clip: the browser's own speech is used from then on.
+  const cloudOff = useRef(false);
   const session = useRef<DictationSession | null>(null);
   const latest = useRef(value);
   latest.current = value;
@@ -86,9 +122,10 @@ export function DictateButton({
   // null until known: with `hideWhenUnsupported` the button keeps its space but is invisible (not focusable, not in
   // the accessibility tree) until then, so nothing moves on supporting browsers and no button vanishes under focus.
   const [supported, setSupported] = useState<boolean | null>(null);
+  const cloudWanted = prefs.cloud;
   useEffect(() => {
-    setSupported(dictationSupported(window));
-  }, []);
+    setSupported(dictationSupported(window) || (cloudWanted && typeof MediaRecorder !== 'undefined'));
+  }, [cloudWanted]);
   // a11y review 2026-12-08: Escape stops listening also while the member is correcting the text in the field (the
   // field keeps its own Escape, e.g. closing the search list).
   useEffect(() => {
@@ -135,8 +172,98 @@ export function DictateButton({
     }, 150);
   }
 
+  /** Speak to type through Sarvam AI (founder 2026-12-20): record up to 30 s, send once, put the words in the field. */
+  async function startCloud(mod: CloudEngine) {
+    words.current = 0;
+    let problem: CloudProblem | null = null;
+    let remaining = Number.POSITIVE_INFINITY;
+    const s = await mod.startCloudDictation(locale, {
+      onTick: setSecondsLeft,
+      onSending: () => {
+        setLive(false);
+        setBusy(true);
+        setSecondsLeft(null);
+        setMsg({ kind: 'sending' });
+      },
+      onText: (text, left) => {
+        remaining = left;
+        words.current = wordCount(text);
+        const next = appendDictated(latest.current, text, maxLength);
+        latest.current = next;
+        onChange(next);
+      },
+      onProblem: (p) => {
+        problem = p;
+      },
+      onEnd: (why) => {
+        session.current = null;
+        setLive(false);
+        setBusy(false);
+        setSecondsLeft(null);
+        track('ustaad_voice_stopped', {
+          screen,
+          mode: 'dictation',
+          engine: 'sarvam',
+          reason: why,
+          seconds: Math.min(600, Math.round((Date.now() - startedAt.current) / 1000)),
+        });
+        if (words.current > 0) {
+          track('ustaad_voice_used', { screen, mode: 'dictation', engine: 'sarvam', words: words.current });
+          setLeftToday(cloudShowLeft(remaining) ? remaining : null);
+          if (variant === 'round') {
+            setMsg(null);
+            fieldRef.current?.focus();
+            return;
+          }
+          setMsg({ kind: 'added', n: words.current });
+          return;
+        }
+        const p: CloudProblem | null = problem;
+        if (p === 'denied' || p === 'unsupported') fallback('denied');
+        else if (p === 'off') {
+          cloudOff.current = true;
+          fallback('error');
+        } else if (p === 'failed') fallback('error');
+        else if (p === 'limit' || p === 'budget') {
+          track('ustaad_voice_fallback', { screen, to: 'keyboard', reason: 'limit' });
+          setMsg({ kind: p });
+        } else if (p === 'no_speech') {
+          track('ustaad_voice_fallback', { screen, to: 'keyboard', reason: 'no_speech' });
+          setMsg({ kind: 'noSpeech' });
+        } else if (p === 'too_short') setMsg({ kind: 'tooShort' });
+        else setMsg(null);
+      },
+    });
+    if (!s) {
+      fallback('denied');
+      return;
+    }
+    session.current = s;
+    startedAt.current = Date.now();
+    setSecondsLeft(CLOUD_MAX_SECONDS);
+    setLive(true);
+    setMsg(null);
+    setLeftToday(null);
+    track('ustaad_voice_started', { screen, mode: 'dictation', engine: 'sarvam' });
+    try {
+      if (localStorage.getItem(PRIVACY_SEEN_CLOUD) === null) {
+        setPrivacy('cloud');
+        localStorage.setItem(PRIVACY_SEEN_CLOUD, '1');
+      }
+    } catch {
+      // Private mode: the note is simply shown again next time.
+    }
+  }
+
   async function start() {
     setMsg(null);
+    if (cloudWanted && !cloudOff.current) {
+      const mod = await loadCloud();
+      if (mod.cloudRecordingSupported()) {
+        await startCloud(mod);
+        return;
+      }
+    }
     if (!dictationSupported(window)) {
       fallback('unsupported');
       return;
@@ -199,7 +326,7 @@ export function DictateButton({
     track('ustaad_voice_started', { screen, mode: 'dictation' });
     try {
       if (localStorage.getItem(PRIVACY_SEEN) === null) {
-        setPrivacy(true);
+        setPrivacy('browser');
         localStorage.setItem(PRIVACY_SEEN, '1');
       }
     } catch {
@@ -208,6 +335,7 @@ export function DictateButton({
   }
 
   function press() {
+    if (busy) return;
     if (session.current) {
       session.current.stop();
       return;
@@ -216,7 +344,11 @@ export function DictateButton({
   }
 
   const word = live ? t('stop') : t('speak');
-  const status = msg ? (msg.kind === 'added' ? t('added', { n: msg.n ?? 0 }) : t(msg.kind)) : '';
+  const status = msg
+    ? msg.kind === 'added'
+      ? `${t('added', { n: msg.n ?? 0 })}${leftToday === null ? '' : ` ${t('left', { n: leftToday })}`}`
+      : t(msg.kind)
+    : '';
   const privacyId = `${statusId}-privacy`;
   // Round (search): the lines sit under the whole row, after the Search button, so the row never reflows.
   const below = variant === 'round' ? 'order-last basis-full' : '';
@@ -231,8 +363,10 @@ export function DictateButton({
         data-track={live ? 'ustaad_voice_stop' : 'ustaad_voice_dictate'}
         data-slot="dictate-button"
         data-voice-mic={variant}
-        onPointerDown={() => void loadEngine()}
-        onFocus={() => void loadEngine()}
+        onPointerDown={() => void (cloudWanted ? loadCloud() : loadEngine())}
+        onFocus={() => void (cloudWanted ? loadCloud() : loadEngine())}
+        aria-disabled={busy}
+        aria-busy={busy}
         onClick={press}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && session.current) {
@@ -240,7 +374,7 @@ export function DictateButton({
             session.current.stop();
           }
         }}
-        className={`${BASE} ${live ? LIVE : IDLE} ${pending ? 'invisible' : ''} ${
+        className={`${BASE} ${live ? LIVE : IDLE} ${pending ? 'invisible' : ''} ${busy ? 'opacity-70' : ''} ${
           variant === 'round'
             ? 'size-14 rounded-full'
             : 'min-h-14 w-full rounded-button px-5 text-base min-[480px]:w-fit'
@@ -261,19 +395,23 @@ export function DictateButton({
         id={statusId}
         role="status"
         className={`text-sm leading-relaxed empty:sr-only ${
-          msg && msg.kind !== 'added' ? 'font-bold text-error' : 'text-muted'
+          msg && msg.kind !== 'added' && msg.kind !== 'sending' ? 'font-bold text-error' : 'text-muted'
         } ${below}`}
       >
         {status}
       </p>
       {live ? (
         <p aria-hidden="true" data-user-content className={`text-sm break-words text-ink ${below}`}>
-          {interim ? t('heard', { text: interim }) : t('listening')}
+          {secondsLeft !== null
+            ? t('cloudListening', { n: secondsLeft })
+            : interim
+              ? t('heard', { text: interim })
+              : t('listening')}
         </p>
       ) : null}
       {privacy ? (
         <p id={privacyId} className={`text-sm leading-relaxed text-muted ${below}`}>
-          {t('privacy')}
+          {privacy === 'cloud' ? t('privacyCloud') : t('privacy')}
         </p>
       ) : null}
     </div>
