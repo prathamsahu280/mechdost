@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { sql, type SQL } from 'drizzle-orm';
 import { freeStock } from './stock-mode';
 import { adminPriceJoins, CUSTOMER_PRICE } from './admin-price-sql';
@@ -740,7 +741,10 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
   const k = key[sort];
   // Pins hold the top of a category page in the mixed order (a pin means "top of its category"); other lists have no category to pin in.
   const pinsOnTop = sort === 'mixed' && Boolean(query.category);
-  const raw = query.cursor ? decodeCursor(query.cursor, k.kind) : null;
+  // A cursor made under other filters (a stale link, a changed chip) would page through the wrong list: start over.
+  const fingerprint = filterFingerprint(query, sort);
+  const decoded = query.cursor ? decodeCursor(query.cursor, k.kind) : null;
+  const raw = decoded && (decoded.f === undefined || decoded.f === fingerprint) ? decoded : null;
   let cursor = raw;
   let mixDay = query.mixDay ?? istDay();
   if (sort === 'mixed') {
@@ -785,7 +789,7 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
   const rows = rowsOf<CardRow>(result);
   const page = rows.slice(0, limit);
   const last = page.at(-1);
-  const [segmentCounts, brandCounts] = query.cursor
+  const [segmentCounts, brandCounts] = raw
     ? [[], []]
     : await Promise.all([
         segmentFacets(db, place, facetFilters, needsOffer, query.locale, soo),
@@ -811,9 +815,31 @@ export async function listCatalogue(db: Tx, query: CatalogueQuery): Promise<Cata
         ? encodeCursor({
             k: sort === 'mixed' ? `${mixDay}|${last.sort_key_text}` : last.sort_key_text,
             id: last.id,
+            f: fingerprint,
           })
         : null,
   };
+}
+
+/** Eight hex characters naming the filters, place, sort and language a catalogue cursor was made under. */
+export function filterFingerprint(query: CatalogueQuery, sort: string): string {
+  const parts = [
+    query.cityCode,
+    query.pincode ?? '',
+    query.category ?? '',
+    query.brand ?? '',
+    [...(query.brands ?? [])].sort().join(','),
+    String(query.minPricePaise ?? ''),
+    String(query.maxPricePaise ?? ''),
+    query.vehicleType ?? '',
+    query.preferVehicleType ?? '',
+    [...(query.segments ?? [])].sort().join(','),
+    query.q ?? '',
+    sort,
+    query.availableOnly ? '1' : '0',
+    query.locale,
+  ];
+  return createHash('sha1').update(parts.join('\u0001')).digest('hex').slice(0, 8);
 }
 
 /**

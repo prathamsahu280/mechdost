@@ -421,7 +421,11 @@ jobs:
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
-      - name: Build the web (demo data)
+      # API_UI_PREVIEW=1 turns the PIN delivery check and the shop filters on over the demo data (release 3 review
+      # 2026-12-21), so the budget below measures the weight production ships, not the demo build with them off.
+      - name: Build the web (demo data, delivery check + filters shown)
+        env:
+          API_UI_PREVIEW: '1'
         run: pnpm --filter @mechdost/web build
 
       # The downloaded Chromium is cached on every profile (key: lockfile, so a Playwright bump refetches it); the
@@ -455,6 +459,8 @@ jobs:
       # Product-page JS budget (spec 16, hard rule 6): < 180 KB gzip.
       - name: JS budget
         working-directory: apps/web
+        env:
+          API_UI_PREVIEW: '1'
         run: |
           pnpm exec next start --port 3100 &
           for i in $(seq 1 60); do curl -sf http://localhost:3100 >/dev/null && break; sleep 1; done

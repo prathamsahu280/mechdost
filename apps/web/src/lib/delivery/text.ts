@@ -27,3 +27,13 @@ export function promiseText(p: DeliveryPromise, labels: DeliveryLabels, locale: 
       return null;
   }
 }
+
+/** Short-lived answers kept per tab so a re-opened page or a back-and-forth does not ask again (one minute). */
+export const QUOTE_MEMO_MS = 60_000;
+
+/**
+ * Whether the panel is showing an answer for the customer's PIN. While it is, the page's general delivery line
+ * ("Delivery within 24 hours in Raipur") is hidden, so the two never disagree (review 2026-12-21).
+ */
+export const showsAnswer = (outcome: string | null, editing: boolean): boolean =>
+  !editing && (outcome === 'ok' || outcome === 'unavailable' || outcome === 'not_serviceable');

@@ -291,7 +291,7 @@ export function SizeBuyBox({
           {current.availabilityText}
         </li>
         {current.deliveryText ? (
-          <li className="flex items-center gap-2 text-ink">
+          <li data-delivery-generic className="flex items-center gap-2 text-ink">
             <Truck aria-hidden="true" className="size-4 shrink-0 text-muted" />
             {current.deliveryText}
           </li>

@@ -11,7 +11,6 @@ import { appendFresh, withPages } from '@/lib/catalogue/load-more';
 import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
 import { MessageCircle } from 'lucide-react';
 import { KindTile } from '../ui/kind-tile';
-import { matchesRoadsideIntent } from '@mechdost/shared/roadside-intent';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -143,6 +142,7 @@ export function ShopBrowser({
   server,
   demoFirst,
   roadside,
+  roadsideNow,
   emptyExtra,
   filters,
 }: {
@@ -156,6 +156,8 @@ export function ShopBrowser({
   demoFirst?: DemoListing;
   /** The roadside card (server-rendered), only passed where the city has roadside on; shown for breakdown searches. */
   roadside?: ReactNode;
+  /** Whether the server render's own search already means "stuck on the road" (the intent words load only on a new search). */
+  roadsideNow?: boolean;
   /** The refine filters row (sheet button, applied chips, "Clear all"), server-rendered; API data mode only. */
   filters?: ReactNode;
   /** Shown under "nothing found" (personalisation phase 2: the lazy recently viewed list, server-passed). */
@@ -169,6 +171,19 @@ export function ShopBrowser({
   const locale = useLocale();
   const [state, setState] = useState<State>(initial);
   const [draft, setDraft] = useState(initial.query);
+  // The roadside word list is a lazy chunk (spec 16 budget): the server says whether the first search matches, and a
+  // later search asks the chunk.
+  const [intent, setIntent] = useState({ query: initial.query, hit: roadsideNow === true });
+  useEffect(() => {
+    if (!roadside || state.query === intent.query) return;
+    let live = true;
+    void import('@mechdost/shared/roadside-intent').then((m) => {
+      if (live) setIntent({ query: state.query, hit: m.matchesRoadsideIntent(state.query) });
+    });
+    return () => {
+      live = false;
+    };
+  }, [roadside, state.query, intent.query]);
   // A new server render with other filters (header link, Back, a shared URL) resets the controls to match.
   const initialKey = shopUrl('', initial);
   const [shownKey, setShownKey] = useState(initialKey);
@@ -669,7 +684,7 @@ export function ShopBrowser({
       {filters}
 
       {/* A search that means "stuck on the road" shows the roadside card above the results (spec 22, 2026-11-24). */}
-      {roadside && matchesRoadsideIntent(state.query) ? <div className="mt-6">{roadside}</div> : null}
+      {roadside && intent.query === state.query && intent.hit ? <div className="mt-6">{roadside}</div> : null}
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <p role="status" className="text-sm font-bold text-ink">

@@ -106,8 +106,17 @@ export async function globalPhonesSetting(db: Tx, key: SettingKey): Promise<stri
   return [...spec.default];
 }
 
+/** The PIN code lists are read through a 30 s process cache (the quote and the catalogue read them per request); a save here drops it. */
+const PINCODES_CACHE = 'pincodes-settings';
+const PINCODES_TTL_MS = 30_000;
+
 /** A whole-site PIN code list (`kind: 'pincodes'`): the admin's global value when valid, else the registry default. */
-export async function globalPincodesSetting(db: Tx, key: SettingKey): Promise<string[]> {
+export function globalPincodesSetting(db: Tx, key: SettingKey): Promise<string[]> {
+  if (OPERATIONAL_SETTINGS[key].kind !== 'pincodes') return Promise.resolve([]);
+  return cachedLookup(db, PINCODES_CACHE, key, { ttlMs: PINCODES_TTL_MS }, () => readGlobalPincodes(db, key));
+}
+
+async function readGlobalPincodes(db: Tx, key: SettingKey): Promise<string[]> {
   const spec = OPERATIONAL_SETTINGS[key];
   if (spec.kind !== 'pincodes') return [];
   const [row] = await db
@@ -274,6 +283,7 @@ export async function saveOperationalSetting(
   // The catalogue reads the sell-on-order switch through a short process cache: this process sees the edit at once.
   if (affectsSellOnOrder(input.key)) forgetSellOnOrderSettings();
   if (input.key === PRICE_HISTORY_KEY) forgetLookups(PRICE_HISTORY_CACHE);
+  if (OPERATIONAL_SETTINGS[input.key].kind === 'pincodes') forgetLookups(PINCODES_CACHE);
   if (affectsRanking(input.key)) forgetRankingWeights();
   return saved;
 }
@@ -283,6 +293,7 @@ export async function clearCitySetting(db: Tx, input: Parameters<typeof clearSet
   await clearSetting(db, input);
   if (affectsSellOnOrder(input.key)) forgetSellOnOrderSettings();
   if (input.key === PRICE_HISTORY_KEY) forgetLookups(PRICE_HISTORY_CACHE);
+  if (OPERATIONAL_SETTINGS[input.key].kind === 'pincodes') forgetLookups(PINCODES_CACHE);
   if (affectsRanking(input.key)) forgetRankingWeights();
 }
 

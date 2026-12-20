@@ -7,8 +7,9 @@ import type { CheckoutQuote } from '@mechdost/shared/checkout-api';
 import { useWhatsappLink } from '@/components/site/contact-provider';
 import { track } from '@/lib/analytics';
 import type { DeliveryLabels } from '@/lib/delivery/labels';
-import { savePin, usePin } from '@/lib/delivery/pin-store';
-import { fill, promiseText } from '@/lib/delivery/text';
+import { savePin } from '@/lib/delivery/pin-save';
+import { usePin } from '@/lib/delivery/pin-store';
+import { fill, promiseText, QUOTE_MEMO_MS, showsAnswer } from '@/lib/delivery/text';
 import { formatPrice } from '@/lib/format';
 
 export interface DeliveryPanelProps {
@@ -19,13 +20,33 @@ export interface DeliveryPanelProps {
   lines: readonly { sku: string; qty: number }[] | undefined;
   /** Product page: the name for the WhatsApp message. */
   productName?: string;
-  /** The PIN field is shown at once (no PIN remembered yet, or "Change" was pressed). */
-  startEditing: boolean;
 }
 
 type Answer = { key: string; quote: CheckoutQuote | null; error: string | null } | null;
 
 const PIN = /^[1-9]\d{5}$/;
+
+const MEMO_PREFIX = 'mechdost-quote:';
+
+/** A quote asked for the same PIN and lines in the last minute, from this tab's session storage. */
+function memoRead(key: string): Answer {
+  try {
+    const raw = window.sessionStorage.getItem(MEMO_PREFIX + key);
+    if (!raw) return null;
+    const hit = JSON.parse(raw) as { at: number; quote: CheckoutQuote };
+    return Date.now() - hit.at < QUOTE_MEMO_MS ? { key, quote: hit.quote, error: null } : null;
+  } catch {
+    return null;
+  }
+}
+
+function memoWrite(key: string, quote: CheckoutQuote): void {
+  try {
+    window.sessionStorage.setItem(MEMO_PREFIX + key, JSON.stringify({ at: Date.now(), quote }));
+  } catch {
+    // Storage blocked or full: the next view simply asks again.
+  }
+}
 
 /** The checkout quote for `lines` at `pin` (the same prices and PIN rules an order uses); null while it is on its way. */
 function useQuote(pin: string | null, lines: DeliveryPanelProps['lines'], locale: string): Answer {
@@ -34,6 +55,11 @@ function useQuote(pin: string | null, lines: DeliveryPanelProps['lines'], locale
   const key = `${pin ?? ''}|${body}|${locale}`;
   useEffect(() => {
     if (!pin || body === '') return;
+    const memo = memoRead(key);
+    if (memo) {
+      setAnswer(memo);
+      return;
+    }
     let live = true;
     // A cart changing quantities asks again after a short pause, like the cart's own pricing.
     const timer = window.setTimeout(() => {
@@ -43,6 +69,7 @@ function useQuote(pin: string | null, lines: DeliveryPanelProps['lines'], locale
           return { sku, qty: Number(qty) };
         });
         const res = await quoteCart(locale, pin, asked);
+        if (res.ok) memoWrite(key, res.data);
         if (live)
           setAnswer(res.ok ? { key, quote: res.data, error: null } : { key, quote: null, error: res.code });
       });
@@ -60,19 +87,12 @@ function useQuote(pin: string | null, lines: DeliveryPanelProps['lines'], locale
  * before checkout. Everything comes from the checkout quote (the same prices and PIN rules the order uses), so nothing
  * here is promised that checkout would not honour. Loaded on first use (its own chunk, spec 16 budget).
  */
-export default function DeliveryPanel({
-  surface,
-  labels,
-  locale,
-  lines,
-  productName,
-  startEditing,
-}: DeliveryPanelProps) {
+export default function DeliveryPanel({ surface, labels, locale, lines, productName }: DeliveryPanelProps) {
   const remembered = usePin();
   // The PIN being checked: the remembered one at first, then whatever the customer types. Only a PIN we deliver to is
   // remembered (the cart is priced at it), so a mistyped one never breaks the cart.
   const [pin, setPin] = useState<string | null>(remembered);
-  const [editing, setEditing] = useState(startEditing || remembered === null);
+  const [editing, setEditing] = useState(remembered === null);
   const [draft, setDraft] = useState(remembered ?? '');
   const [invalid, setInvalid] = useState(false);
   const field = useId();
@@ -143,7 +163,11 @@ export default function DeliveryPanel({
   const row = 'flex items-center gap-2';
 
   return (
-    <div className="min-h-[8.5rem]" data-delivery-check={surface}>
+    <div
+      className="min-h-[8.5rem]"
+      data-delivery-check={surface}
+      data-delivery-answered={showsAnswer(outcome, editing) ? '' : undefined}
+    >
       {editing ? (
         <form onSubmit={submit} noValidate>
           <label htmlFor={field} className="text-xs font-bold text-muted">

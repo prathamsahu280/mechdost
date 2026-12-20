@@ -23,7 +23,6 @@ import { DeliveryCheck } from '../delivery/delivery-check';
 import { formatPrice } from '@/lib/format';
 import { track } from '@/lib/analytics';
 import { cartUnitCount } from '@/lib/cart-count';
-import { savingsBand } from '@mechdost/shared/savings-band';
 import { savingsSplitText } from '@/lib/savings-split';
 import { CartLinePhoto } from './cart-line-photo';
 import { KindTile } from '../ui/kind-tile';
@@ -62,11 +61,14 @@ export function CartView({
   // One view event per estimate shown (band, never the amount; decision 2026-11-26).
   useEffect(() => {
     if (saving <= 0) return;
-    track('savings_viewed', {
-      surface: 'cart',
-      state: 'estimate',
-      band: savingsBand(saving),
-      excluded: Math.min(savingExcluded, 99),
+    // The band table loads only for the event (page JS budget).
+    void import('@mechdost/shared/savings-band').then(({ savingsBand }) => {
+      track('savings_viewed', {
+        surface: 'cart',
+        state: 'estimate',
+        band: savingsBand(saving),
+        excluded: Math.min(savingExcluded, 99),
+      });
     });
   }, [saving, savingExcluded]);
 

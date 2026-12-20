@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
  * PIN delivery check and shop refine filters (founder 2026-12-21; specs 02, 03). Both are real-data features: the
  * build must be made with `API_UI_PREVIEW=1 NEXT_PUBLIC_API_URL=http://127.0.0.1:4999` (the demo data has no PIN rules
  * and cannot filter by brand), and the server must run with `API_UI_PREVIEW=1` too. The quote API is answered here by a
- * route mock, so no API or database is needed. Without that build the suite is skipped (CI builds the demo only).
+ * route mock, so no API or database is needed. Without that build the suite is skipped; the CI job that measures the JS budget builds with the flag (the delivery check
+ * is part of the weight it gates), the browser shards build the plain demo.
  */
 const PREVIEW = process.env.API_UI_PREVIEW === '1';
 test.skip(!PREVIEW, 'needs a build with API_UI_PREVIEW=1 and NEXT_PUBLIC_API_URL set');
@@ -122,6 +123,19 @@ test.describe('delivery check on the product page', () => {
     await page.reload();
     await expect(page.locator('[data-delivery-check="product"]')).toContainText('Deliver to 492001');
     await expect(page.locator('[data-delivery-check="product"]')).toContainText('Get it by Wed, 23 Dec');
+  });
+
+  test('a 2-day PIN shows no 24-hour line', async ({ page }) => {
+    await mockQuote(page);
+    await page.goto(PRODUCT);
+    const generic = page.locator('[data-delivery-generic]');
+    await page.locator('[data-track="delivery_check_open_product"]').click();
+    const box = page.locator('[data-delivery-check="product"]');
+    await box.getByLabel('Delivery PIN code').fill('492001');
+    await box.getByRole('button', { name: 'Check' }).click();
+    await expect(box).toContainText('Get it by Wed, 23 Dec');
+    await expect(generic).toBeHidden();
+    await expect(page.getByText('Delivery within 24 hours in')).toBeHidden();
   });
 
   test('a 1-day offer in the admin list says within 24 hours; a bare 1 day promises no date', async ({

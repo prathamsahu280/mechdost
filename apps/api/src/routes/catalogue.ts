@@ -105,29 +105,34 @@ const products = createRoute({
   tags: ['catalogue'],
   summary: 'Live products: search, filters, price for a PIN (nearest covering shop) or "From ₹" for the city',
   request: {
-    query: z.object({
-      city: City,
-      pincode: Pincode,
-      category: Slug.optional(),
-      brand: Slug.optional(),
-      /** Comma-separated brand slugs (any of; founder 2026-12-21), e.g. `castrol,motul`. */
-      brands: BrandListParam.optional().openapi({ example: 'castrol,motul' }),
-      /** Offer price bounds in integer paise (inclusive; founder 2026-12-21). */
-      price_min: z.coerce.number().int().min(0).max(PRICE_PARAM_MAX).optional(),
-      price_max: z.coerce.number().int().min(0).max(PRICE_PARAM_MAX).optional(),
-      /** Only products tagged for this vehicle type (decision 2026-11-12). */
-      vehicle: z.enum(VEHICLE_TYPES).optional(),
-      /** Ranking v2: the vehicle type the customer drives (their My Garage vehicle): fitting products rank first; never a filter. */
-      prefer_vehicle: z.enum(VEHICLE_TYPES).optional(),
-      /** Comma-separated vehicle segments (any of; design 2026-11-25), e.g. `truck_bus,tractor_farm`. */
-      segment: SegmentListParam.optional().openapi({ example: 'truck_bus' }),
-      q: z.string().trim().max(CATALOGUE_QUERY_MAX).optional(),
-      sort: z.enum(CATALOGUE_SORTS).optional(),
-      available: z.enum(['true', 'false']).optional(),
-      cursor: z.string().max(200).optional(),
-      limit: z.coerce.number().int().min(1).max(CATALOGUE_PAGE_MAX).optional(),
-      locale: Locale,
-    }),
+    query: z
+      .object({
+        city: City,
+        pincode: Pincode,
+        category: Slug.optional(),
+        brand: Slug.optional(),
+        /** Comma-separated brand slugs (any of; founder 2026-12-21), e.g. `castrol,motul`. */
+        brands: BrandListParam.optional().openapi({ example: 'castrol,motul' }),
+        /** Offer price bounds in integer paise (inclusive; founder 2026-12-21). */
+        price_min: z.coerce.number().int().min(0).max(PRICE_PARAM_MAX).optional(),
+        price_max: z.coerce.number().int().min(0).max(PRICE_PARAM_MAX).optional(),
+        /** Only products tagged for this vehicle type (decision 2026-11-12). */
+        vehicle: z.enum(VEHICLE_TYPES).optional(),
+        /** Ranking v2: the vehicle type the customer drives (their My Garage vehicle): fitting products rank first; never a filter. */
+        prefer_vehicle: z.enum(VEHICLE_TYPES).optional(),
+        /** Comma-separated vehicle segments (any of; design 2026-11-25), e.g. `truck_bus,tractor_farm`. */
+        segment: SegmentListParam.optional().openapi({ example: 'truck_bus' }),
+        q: z.string().trim().max(CATALOGUE_QUERY_MAX).optional(),
+        sort: z.enum(CATALOGUE_SORTS).optional(),
+        available: z.enum(['true', 'false']).optional(),
+        cursor: z.string().max(200).optional(),
+        limit: z.coerce.number().int().min(1).max(CATALOGUE_PAGE_MAX).optional(),
+        locale: Locale,
+      })
+      .refine((q) => q.price_min === undefined || q.price_max === undefined || q.price_min <= q.price_max, {
+        error: 'price_min cannot be above price_max',
+        path: ['price_max'],
+      }),
   },
   responses: {
     200: json(Page, 'One page of products'),

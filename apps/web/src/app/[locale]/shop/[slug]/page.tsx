@@ -511,7 +511,7 @@ export default async function ProductPage({ params }: Props) {
                   {availabilityLabel(t, product.availability)}
                 </li>
                 {delivery ? (
-                  <li className="flex items-center gap-2 text-ink">
+                  <li data-delivery-generic className="flex items-center gap-2 text-ink">
                     <Truck aria-hidden="true" className="size-4 text-muted" />
                     {delivery.kind === 'on_order'
                       ? t('deliveryOnOrder', { min: delivery.min, max: delivery.max })

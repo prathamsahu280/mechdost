@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { matchesRoadsideIntent } from '@mechdost/shared/roadside-intent';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { ProductCard } from '@/components/catalogue/product-card';
 import { ShopBrowser, type DemoListing, type ServerListing } from '@/components/catalogue/shop-browser';
@@ -241,6 +242,7 @@ export default async function ShopPage({ searchParams }: Props) {
           roadside={
             roadside.enabled ? <RoadsideCard track="shop_search_roadside" title="shopCardTitle" /> : undefined
           }
+          roadsideNow={roadside.enabled && matchesRoadsideIntent(initial.query)}
           emptyExtra={<RecentlyViewedLazy surface="search_empty" locale={locale} labels={recent} />}
         />
       </ClientMessages>

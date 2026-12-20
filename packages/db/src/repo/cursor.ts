@@ -8,6 +8,8 @@ import { ValidationError } from './errors';
 export interface Keyset {
   k: string;
   id: string;
+  /** Optional short fingerprint of the list's filters (the catalogue): a cursor of other filters is not honoured. */
+  f?: string;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -44,7 +46,9 @@ export function decodeCursor(raw: string, kind: CursorKind = 'text', maxKeyLengt
       UUID.test(parsed.id) &&
       keyFits(parsed.k, kind)
     )
-      return { k: parsed.k, id: parsed.id };
+      return 'f' in parsed && typeof parsed.f === 'string' && /^[0-9a-f]{8}$/.test(parsed.f)
+        ? { k: parsed.k, id: parsed.id, f: parsed.f }
+        : { k: parsed.k, id: parsed.id };
   } catch {
     // fall through
   }

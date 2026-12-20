@@ -2,7 +2,8 @@
  * Client JS budget check (spec 16, hard rule 6: product page JS < 180 KB gzip). Loads each page in headless
  * Chromium against a running production server and sums the transferred (compressed) size of every script,
  * then lists the biggest chunks. Usage: `pnpm --filter @mechdost/web exec next build && next start --port 3100`,
- * then `node scripts/measure-js.mjs [baseUrl] [--top N]`. Exits 1 if a page is over budget.
+ * then `node scripts/measure-js.mjs [baseUrl] [--top N]`. Build and start with `API_UI_PREVIEW=1` so the PIN delivery
+ * check and the shop filters (live in production) are part of what is measured; the header prints the mode. Exits 1 if a page is over budget.
  */
 import { chromium } from '@playwright/test';
 
@@ -32,6 +33,9 @@ const PAGES = [
  */
 const REPORT_ONLY = new Set();
 
+console.log(
+  `JS budget ${BUDGET_KB} KB gz  mode: DATA_MODE=${process.env.DATA_MODE ?? '(default demo)'} API_UI_PREVIEW=${process.env.API_UI_PREVIEW ?? '(unset)'}  base ${base}`,
+);
 const browser = await chromium.launch();
 let over = false;
 for (const path of PAGES) {

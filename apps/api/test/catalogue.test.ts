@@ -98,6 +98,12 @@ describe('catalogue API', () => {
     for (const bad of ['brands=Bad Slug', 'price_min=-1', 'price_max=1.5', 'price_min=99999999999']) {
       expect((await ctx.app.request(`/v1/catalogue/products?${bad}`)).status, bad).toBe(400);
     }
+    // A range whose lower bound is above its upper bound is a validation error, not an empty list.
+    const inverted = await ctx.app.request('/v1/catalogue/products?price_min=200000&price_max=100000');
+    expect(inverted.status).toBe(400);
+    expect((await ctx.app.request('/v1/catalogue/products?price_min=100000&price_max=100000')).status).toBe(
+      200,
+    );
     const many = Array.from({ length: 13 }, (_, i) => `b${String(i)}`).join(',');
     expect((await ctx.app.request(`/v1/catalogue/products?brands=${many}`)).status).toBe(400);
   });
@@ -131,6 +137,21 @@ describe('catalogue API', () => {
       expect(((await res.json()) as ErrorJson).error.code, sort).toBe('INVALID_CURSOR');
     }
     expect((await ctx.app.request('/v1/catalogue/products?city=XYZ')).status).toBe(404);
+  });
+
+  it('a cursor made under other filters starts the list over (a stale link never pages the wrong list)', async () => {
+    const id = '01890000-0000-7000-8000-000000000000';
+    const cursor = (extra: Record<string, string>) =>
+      Buffer.from(JSON.stringify({ k: '9999999', id, ...extra })).toString('base64url');
+    const slugs = async (c: string) => {
+      const res = await ctx.app.request(`/v1/catalogue/products?pincode=492001&sort=price_asc&cursor=${c}`);
+      expect(res.status).toBe(200);
+      return ((await res.json()) as { items: { slug: string }[] }).items.map((i) => i.slug);
+    };
+    // Honoured (no fingerprint = an older cursor): the only product is before the key, so the page is empty.
+    expect(await slugs(cursor({}))).toEqual([]);
+    // Another list's fingerprint: ignored, the first page comes back.
+    expect(await slugs(cursor({ f: 'deadbeef' }))).toEqual(['exide-xltz4a']);
   });
 
   it('serves a product page with the seller, and categories', async () => {
