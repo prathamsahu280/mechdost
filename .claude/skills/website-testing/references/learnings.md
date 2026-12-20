@@ -806,3 +806,7 @@ T-OPS-LOCALHOST · 2026-12-03 · ops alerts / email · The test alert email (`pn
 ## 2026-12-18 Test tokens must never share a cache key (flake class)
 
 - T-TOKENKEY · 2026-12-18 · CI run 50149199073 · a test minted "fresh" tokens as `Date.now() - counter`; when the second ticked between two calls the sign-in times collided, the API session cache (keyed on uid + sign-in time) served the pre-revocation session and "password change ends the session" saw 200 instead of 401 · when a test needs a new cache entry per call, make the key input unique by construction (a used-set, not clock arithmetic), and when the real path invalidates the cache (route calls `invalidateUser`), say so in the test; prove such a flake with a fake clock that ticks between the calls, never with retries.
+
+## 2026-12-20 Auto-loading lists change what older e2e tests see
+
+- T-AUTOLOAD · 2026-12-20 · once a list loads the next page on its own, tests that count the first page or click "Load more" race the observer: they delete `IntersectionObserver` in an init script (the fallback path), and the auto path has its own tests. A source-slicing test (`load-more.test.ts`) broke when `loadMore()` gained a parameter: anchor on the name only.

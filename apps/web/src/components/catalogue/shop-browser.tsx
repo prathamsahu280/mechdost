@@ -1,5 +1,6 @@
 'use client';
 
+import { AUTO_LOAD_MARGIN, AUTO_PAGES_PER_RUN, shouldAutoLoad } from '@/lib/catalogue/auto-load';
 import { appendFresh, withPages } from '@/lib/catalogue/load-more';
 import { CATEGORY_KEY_KIND } from '@/lib/picture-frame';
 import { MessageCircle } from 'lucide-react';
@@ -124,6 +125,11 @@ interface SuggestProps {
   handle: Ref<SuggestHandle>;
 }
 
+function saveData(): boolean {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return connection?.saveData === true;
+}
+
 export function ShopBrowser({
   basePath,
   initial,
@@ -189,6 +195,12 @@ export function ShopBrowser({
   const [announcement, setAnnouncement] = useState('');
   const firstNew = useRef<HTMLLIElement>(null);
   const [focusSlug, setFocusSlug] = useState<string | null>(null);
+  // Seamless loading (founder 2026-12-20): pages fetched without a click in this run (reset by a click or a new
+  // listing), whether the browser can watch the sentinel, and whether it is within the margin.
+  const [auto, setAuto] = useState<{ key: string; n: number }>({ key: '', n: 0 });
+  const [canObserve, setCanObserve] = useState(false);
+  const [near, setNear] = useState(false);
+  const sentinel = useRef<HTMLDivElement>(null);
   const appended = more?.key === listingKey ? more : null;
   // Read after an await: the values of the render that is current then, not of the one that started it.
   const latest = useRef({ listingKey, navigating });
@@ -196,6 +208,42 @@ export function ShopBrowser({
     latest.current = { listingKey, navigating };
   });
   const nextCursor = appended ? appended.nextCursor : (server?.nextCursor ?? null);
+  const autoN = auto.key === listingKey ? auto.n : 0;
+  const autoActive = canObserve && autoN < AUTO_PAGES_PER_RUN && loadState !== 'failed';
+
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!server || !nextCursor || typeof IntersectionObserver === 'undefined' || saveData()) return;
+    setCanObserve(true);
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const last = entries[entries.length - 1];
+        if (last) setNear(last.isIntersecting);
+      },
+      { rootMargin: AUTO_LOAD_MARGIN },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+    };
+  }, [server, nextCursor]);
+
+  useEffect(() => {
+    if (
+      shouldAutoLoad({
+        hasNext: nextCursor !== null,
+        sentinelNear: near,
+        loadState,
+        navigating,
+        autoPagesInRun: autoN,
+      })
+    ) {
+      setAuto({ key: listingKey, n: autoN + 1 });
+      void loadMore(true);
+    }
+    // loadMore reads the current render's values; the rule's inputs are the dependencies.
+  }, [near, nextCursor, loadState, navigating, autoN, listingKey]);
 
   // Back keeps your place (personalisation phase 2): a chunk loaded after mount saves and restores the scroll.
   useEffect(() => {
@@ -373,8 +421,9 @@ export function ShopBrowser({
     window.history.pushState(null, '', urlFor(basePath, next));
   }
 
-  async function loadMore() {
+  async function loadMore(automatic = false) {
     if (!server || !nextCursor || loadState === 'loading' || navigating) return;
+    if (!automatic) setAuto({ key: listingKey, n: 0 });
     setLoadState('loading');
     setAnnouncement('');
     const startedFor = listingKey;
@@ -398,7 +447,8 @@ export function ShopBrowser({
           nextCursor: page.nextCursor,
           pages,
         });
-        setFocusSlug(fresh[0]?.slug ?? null);
+        // Focus never jumps for pages that arrive on their own.
+        setFocusSlug(automatic ? null : (fresh[0]?.slug ?? null));
       });
       // Only the address changes (shareable; a fresh load of it renders the N pages once): the cards are already
       // here, so no server re-render of the whole list (370 KB at 5 pages, measured 2026-11-22). Built from the
@@ -410,7 +460,10 @@ export function ShopBrowser({
       );
       setLoadState('idle');
       setAnnouncement(c('loadedMore', { count: fresh.length }));
-      track('click', { id: 'shop_load_more', path: window.location.pathname });
+      track('click', {
+        id: automatic ? 'shop_load_more_auto' : 'shop_load_more',
+        path: window.location.pathname,
+      });
     } catch {
       setLoadState('failed');
       setAnnouncement(c('loadMoreFailed'));
@@ -654,7 +707,26 @@ export function ShopBrowser({
                 </li>
               ),
             )}
+            {loadState === 'loading'
+              ? [0, 1, 2, 3].map((n) => (
+                  <li
+                    key={`skeleton-${n}`}
+                    aria-hidden="true"
+                    data-slot="card-skeleton"
+                    style={{ display: 'block' }}
+                    className="min-h-[26rem]"
+                  >
+                    <div className="h-full rounded-card border border-line-card bg-surface p-3 shadow-card motion-safe:animate-pulse">
+                      <div className="aspect-[4/3] rounded-inset bg-surface-alt" />
+                      <div className="mt-4 h-3 w-1/3 rounded-lg bg-surface-alt" />
+                      <div className="mt-3 h-4 w-4/5 rounded-lg bg-surface-alt" />
+                      <div className="mt-6 h-6 w-1/2 rounded-lg bg-surface-alt" />
+                    </div>
+                  </li>
+                ))
+              : null}
           </ul>
+          {server && nextCursor ? <div ref={sentinel} aria-hidden="true" className="h-px" /> : null}
           {server ? (
             <div className="mt-6 flex flex-col items-center gap-2">
               <p role="status" className="sr-only">
@@ -681,7 +753,7 @@ export function ShopBrowser({
                     e.preventDefault();
                     void loadMore();
                   }}
-                  className="press inline-flex min-h-11 items-center rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill aria-disabled:cursor-wait aria-disabled:opacity-70"
+                  className={`${autoActive ? 'sr-only focus:not-sr-only ' : ''}press inline-flex min-h-11 items-center rounded-button border border-input-border bg-surface px-5 text-sm font-bold text-ink hover:bg-pill aria-disabled:cursor-wait aria-disabled:opacity-70`}
                 >
                   {loadState === 'loading' ? c('loadingMore') : c('loadMore')}
                 </a>

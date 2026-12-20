@@ -2,6 +2,10 @@
 
 - Refund owner override built (decision 2026-12-20): `markRefundPaid(isSuperAdmin)` + setting `refunds.owner_override` (default on), event/audit flag `fourEyesOverride`, Admin refund panel note (en + hi), tests in db and api refund suites. No migration. Next: lead merges with the next release.
 
+## 2026-12-20 - perf/lighter-shop-pages (builder; not pushed)
+
+- Shop cards no longer carry hidden popovers (slim `CardInfo`, popover built on demand): /shop HTML raw 795 KB to 540 KB, gzip 81 KB to 64 KB (spec 16). Seamless list loading (3 automatic pages, skeletons, button fallback, Save-Data off), research in `docs/research/product-list-loading.md`, spec 02, decisions 2026-12-20. Unit tests added (`card-info`, `auto-load`); API-mode e2e updated and extended but NOT run (needs the seeded API). Next: run `e2e/catalogue-api.spec.ts` with the API, check the page on a phone.
+
 ## 2026-12-18 - ci/faster-releases (builder; not pushed)
 
 - Founder approved faster releases. Measured (runs 50269170704, 50230392575, 50224719962, 50272876966, 50234867155): CI 23 to 35 min (api + db vitest about 15 min each, sequential files; browser job 15 min), Deploy 19 min (images 8, SSH release 2.3, warm-up 8 holding the lock). Changed `.github/workflows/ci.yml` and `deploy.yml` only: api/db tests in 4 shards each (8 jobs), build job, 3 Playwright shards, state-audit + JS budget job, Chromium cache everywhere, CI pushes `:<sha>` images on main, Deploy re-tags when present (else builds), warm-up as its own job, lock on the `deploy` job. Expected push to live about 14 to 16 min (was 42 to 55). Docs: deploy.md § 4.3, decisions 2026-12-18. YAML parses; actionlint not available offline, not run on GitHub yet (first push to main is the real test). Roll back: revert the commit.
