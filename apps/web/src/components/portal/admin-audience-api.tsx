@@ -2,26 +2,24 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AUDIENCE_RANGES, type Audience, type AudienceRange } from '@mechdost/shared/admin-audience-api';
-import { track } from '@/lib/analytics';
-import { formatCount } from '@/lib/admin-analytics-view';
+import type { Audience } from '@mechdost/shared/admin-audience-api';
+import { audienceRequestFor, formatCount, rangeLabel } from '@/lib/admin-analytics-view';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import { DailyBars, DataTable } from './analytics-charts';
 import { adminCard } from './admin-ui';
-import { AdminToolbar } from './admin-page-header';
 import { portalPrimary } from './portal-styles';
 
 /**
- * Admin → Analytics → Visitors and sign-ins (founder 2026-12-03): today by default, or yesterday, 7 or 30 IST days.
+ * Admin → Analytics → Visitors and sign-ins (founder 2026-12-03). The period comes from the page's one range control
+ * (founder 2026-12-20): today, yesterday, 7, 30, 90 IST days or custom dates; this box has no picker of its own.
  * Visitors (unique devices that allowed analytics), page views, new vs returning, sign-ins with the role split, new
  * accounts, active users, an hourly or daily chart of visitors and of sign-ins (two charts, one measure each), top
  * pages and where visitors came from. `GET /v1/admin/analytics/audience` (two-minute cache). Site-wide data: a
  * city-scoped staff member gets 403 `ALL_CITIES_REQUIRED` and the section is not shown at all.
  */
-export function AdminAudienceApi() {
+export function AdminAudienceApi({ from, to }: { from: string; to: string }) {
   const t = useTranslations('portal');
   const locale = useLocale();
-  const [range, setRange] = useState<AudienceRange>('today');
   const [data, setData] = useState<Audience | null>(null);
   const [error, setError] = useState<CommonErrorKey | null>(null);
   const [hidden, setHidden] = useState(false);
@@ -29,11 +27,11 @@ export function AdminAudienceApi() {
   const seq = useRef(0);
 
   const load = useCallback(
-    async (r: AudienceRange) => {
+    async (f: string, tt: string) => {
       const mine = ++seq.current;
       setLoading(true);
       const { fetchAudience } = await import('@/lib/admin-analytics-api');
-      const res = await fetchAudience(locale, r);
+      const res = await fetchAudience(locale, audienceRequestFor({ from: f, to: tt }, new Date()));
       if (mine !== seq.current) return;
       setLoading(false);
       if (!res.ok) {
@@ -48,8 +46,8 @@ export function AdminAudienceApi() {
   );
 
   useEffect(() => {
-    void load(range);
-  }, [load, range]);
+    void load(from, to);
+  }, [load, from, to]);
 
   if (hidden) return null;
 
@@ -59,28 +57,9 @@ export function AdminAudienceApi() {
         <h2 id="admin-audience-title" className="font-heading text-lg font-extrabold text-ink">
           {t('analytics_api_aud_title')}
         </h2>
+        <p className="mt-1 text-sm font-bold text-ink">{rangeLabel(from, to, locale)}</p>
         <p className="mt-1 max-w-prose text-sm text-muted">{t('analytics_api_aud_note')}</p>
       </div>
-      <AdminToolbar label={t('analytics_api_aud_period')}>
-        {AUDIENCE_RANGES.map((r) => (
-          <button
-            key={r}
-            type="button"
-            aria-pressed={range === r}
-            data-track={`admin_audience_range_${r}`}
-            onClick={() => {
-              setRange(r);
-              track('admin_audience_view', { range: r, from: 'analytics' });
-            }}
-            className={`press min-h-11 rounded-button px-5 text-sm font-bold ${
-              range === r ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'
-            }`}
-          >
-            {t(`analytics_api_aud_range_${r}`)}
-          </button>
-        ))}
-      </AdminToolbar>
-
       {error ? (
         <div role="alert" className="space-y-3">
           <p className="text-sm font-bold text-error">{t(error)}</p>
@@ -89,7 +68,7 @@ export function AdminAudienceApi() {
             data-track="admin_audience_retry"
             className={portalPrimary}
             onClick={() => {
-              void load(range);
+              void load(from, to);
             }}
           >
             {t('api_common_retry')}
@@ -142,7 +121,11 @@ export function AudienceView({ data, loading = false }: { data: Audience; loadin
           value={data.totals.activeUsers === null ? '—' : n(data.totals.activeUsers)}
           sub={
             data.totals.activeUsers === null
-              ? t('analytics_api_aud_active_pending')
+              ? t(
+                  data.range === 'custom'
+                    ? 'analytics_api_aud_active_custom'
+                    : 'analytics_api_aud_active_pending',
+                )
               : hourly
                 ? t('analytics_api_aud_active_live')
                 : t('analytics_api_aud_active_rolling')

@@ -1,3 +1,7 @@
+## 2026-12-20 - fix/analytics-one-range (builder; not pushed)
+
+- Admin → Analytics → Overview now has ONE range control (Today, Yesterday, 7, 30, 90 days, custom dates, city) driving the Audience box and the dashboard; active range shown in words. Audience API accepts `from`/`to` (180-day cap). No migration; API changed (additive). Spec 08, spec 12, decisions updated. Tests: apps/web admin-analytics-view, apps/api admin-analytics (custom range).
+
 ## 2026-12-20 - release/svc-copy-1220 (services sheet wording)
 
 With no estimate range, the services sheet and service page label the cost box "Cost" (not "Estimated cost") and the note reads "The workshop inspects your vehicle and sends a line-by-line estimate. You approve every line before any work starts." (Hindi too). With a range, the old wording stays. `inspectNoteKey` in service-facts.tsx; test `apps/web/test/service-cost-note.test.ts`. Live 2026-12-20 once the deploy passes (services grid itself LIVE d4fe4ad6f, 18:20 IST).

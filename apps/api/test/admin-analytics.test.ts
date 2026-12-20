@@ -323,4 +323,23 @@ describe('GET /admin/analytics/audience (founder 2026-12-03)', () => {
     expect(week.to).toBe(today());
     expect((await ctx.app.request(audience('?range=90d'), { headers: admin.headers })).status).toBe(400);
   });
+
+  it('answers a custom from/to (hourly for one day, daily otherwise) and refuses bad ranges', async () => {
+    const admin = await person('super_admin');
+    const get = (q: string) => ctx.app.request(audience(q), { headers: admin.headers });
+    const day = AudienceDto.parse(await (await get(`?from=${today()}&to=${today()}`)).json());
+    expect(day.range).toBe('custom');
+    expect(day.bucket).toBe('hour');
+    expect(day.series).toHaveLength(24);
+    const from90 = new Date(Date.now() - 89 * 86_400_000).toISOString().slice(0, 10);
+    const ninety = AudienceDto.parse(await (await get(`?from=${from90}&to=${today()}`)).json());
+    expect(ninety.range).toBe('custom');
+    expect(ninety.bucket).toBe('day');
+    expect(ninety.series).toHaveLength(90);
+    expect(ninety.totals.activeUsers).toBeNull();
+    expect((await get(`?from=2026-01-01&to=${today()}`)).status).toBe(400);
+    expect((await get(`?from=${today()}`)).status).toBe(400);
+    expect((await get(`?range=7d&from=${today()}&to=${today()}`)).status).toBe(400);
+    expect((await get('?from=2026-02-30&to=2026-03-01')).status).toBe(400);
+  });
 });

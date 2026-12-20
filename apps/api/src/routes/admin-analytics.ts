@@ -19,7 +19,12 @@ import {
   AnalyticsDashboardDto,
   FEED_LIMIT,
 } from '@mechdost/shared/admin-analytics-api';
-import { AudienceDto, AudienceQuerySchema, type Audience } from '@mechdost/shared/admin-audience-api';
+import {
+  AudienceDto,
+  AudienceQuerySchema,
+  type Audience,
+  type AudienceRange,
+} from '@mechdost/shared/admin-audience-api';
 import { GrowthDto, GrowthQuerySchema, type Growth } from '@mechdost/shared/growth-api';
 import { istDateString } from '@mechdost/shared/time';
 import { resolveAnalyticsRange } from '@mechdost/shared/analytics-range';
@@ -291,11 +296,25 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
       // Web events carry no city: a city-scoped staff member is refused rather than shown every city's traffic.
       if (!cityScopeFrom(c.get('auth').grants, 'analytics:read').all)
         throw Forbidden('ALL_CITIES_REQUIRED', 'Audience figures cover every city');
-      const range = c.req.valid('query').range ?? 'today';
+      const q = c.req.valid('query');
       const now = new Date();
+      let range: AudienceRange = q.range ?? 'today';
+      let custom: { from: string; to: string } | undefined;
+      if (q.from !== undefined && q.to !== undefined) {
+        const r = resolveAnalyticsRange({ from: q.from, to: q.to }, now);
+        if (!r.ok)
+          throw new ApiError(
+            400,
+            r.code,
+            r.code === 'RANGE_TOO_LONG' ? 'The range is longer than 180 days' : 'The date range is not valid',
+          );
+        range = 'custom';
+        custom = { from: r.fromDate, to: r.toDate };
+      }
       // Keyed by the IST day too, so "today" never serves yesterday's answer after midnight.
-      const data = await audience.getOrLoad(JSON.stringify([range, istDateString(now)]), () =>
-        audienceReport(deps.db, { range, now }),
+      const data = await audience.getOrLoad(
+        JSON.stringify([range, custom?.from ?? null, custom?.to ?? null, istDateString(now)]),
+        () => audienceReport(deps.db, { range, custom, now }),
       );
       c.header('Cache-Control', CACHE_HEADER);
       return c.json(data, 200);

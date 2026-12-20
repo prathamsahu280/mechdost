@@ -19,6 +19,57 @@ export function rangePreset(days: RangePreset, now: Date): { from: string; to: s
   return { from: shiftDate(to, -(days - 1)), to };
 }
 
+/** The one range control of Admin → Analytics (founder 2026-12-20): these five presets, or custom dates. */
+export type AnalyticsPreset = 'today' | 'yesterday' | RangePreset;
+export const ANALYTICS_PRESETS: readonly AnalyticsPreset[] = ['today', 'yesterday', 7, 30, 90];
+
+/** The IST days of a preset: today and yesterday are one day, the others end today. */
+export function analyticsPreset(preset: AnalyticsPreset, now: Date): { from: string; to: string } {
+  if (preset === 'today') {
+    const d = istDateString(now);
+    return { from: d, to: d };
+  }
+  if (preset === 'yesterday') {
+    const d = shiftDate(istDateString(now), -1);
+    return { from: d, to: d };
+  }
+  return rangePreset(preset, now);
+}
+
+/** The preset whose days are exactly `from`..`to`, or null for a custom range. */
+export function matchPreset(range: { from: string; to: string }, now: Date): AnalyticsPreset | null {
+  return (
+    ANALYTICS_PRESETS.find((p) => {
+      const r = analyticsPreset(p, now);
+      return r.from === range.from && r.to === range.to;
+    }) ?? null
+  );
+}
+
+/**
+ * What to ask the Audience API for: its own preset when the range is one of today / yesterday / 7 / 30 days (cached
+ * per preset), explicit from/to otherwise (90 days, custom).
+ */
+export type AudienceRequest = { range: 'today' | 'yesterday' | '7d' | '30d' } | { from: string; to: string };
+const AUDIENCE_PRESET = { today: 'today', yesterday: 'yesterday', 7: '7d', 30: '30d' } as const;
+export function audienceRequestFor(range: { from: string; to: string }, now: Date): AudienceRequest {
+  const m = matchPreset(range, now);
+  return m !== null && m !== 90 ? { range: AUDIENCE_PRESET[m] } : { from: range.from, to: range.to };
+}
+
+/** "20 Dec 2026" for one day, "21 Nov – 20 Dec 2026" for a range (IST calendar days, locale aware). */
+export function rangeLabel(from: string, to: string, locale: string): string {
+  const f = new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+    numberingSystem: 'latn',
+  });
+  const at = (d: string) => new Date(`${d}T12:00:00+05:30`);
+  return from === to ? f.format(at(from)) : f.formatRange(at(from), at(to));
+}
+
 /** Whole percentage of `part` in `whole`; null when `whole` is 0 (no "0 %" from nothing). */
 export function sharePercent(part: number, whole: number): number | null {
   return whole > 0 ? Math.round((part * 100) / whole) : null;
