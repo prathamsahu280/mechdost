@@ -16,6 +16,9 @@ const pill =
   'press inline-flex min-h-11 items-center gap-2 rounded-pill border px-4 text-[13px] font-bold whitespace-nowrap transition-colors duration-[var(--duration-base)]';
 const idle = 'border-line-card bg-surface text-ink hover:bg-pill';
 const on = 'border-accent-soft bg-accent-soft text-accent-soft-text';
+
+/** A brand the facets no longer list (another filter leaves it empty) still reads as a name: castrol-power1 → Castrol Power1. */
+const slugLabel = (slug: string) => slug.replace(/-/g, ' ').replace(/\b\p{L}/gu, (c) => c.toUpperCase());
 /** A toggle pill on a hidden checkbox: the chosen one is a colour, never a tick (founder rule). */
 const toggle = `${pill} ${idle} cursor-pointer has-[:checked]:border-accent-soft has-[:checked]:bg-accent-soft has-[:checked]:text-accent-soft-text has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent`;
 const field =
@@ -40,13 +43,13 @@ export async function ShopFilters({
   const r = state.refine;
   const count = refineCount(r);
   const without = (patch: Partial<ShopRefine>) => shopUrl(basePath, { ...state, refine: { ...r, ...patch } });
-  const nameOf = (slug: string) => brands.find((b) => b.slug === slug)?.name ?? slug;
+  const nameOf = (slug: string) => brands.find((b) => b.slug === slug)?.name ?? slugLabel(slug);
   // A brand that is chosen stays in the list even when another filter now leaves it with no product.
   const options: BrandOption[] = [
     ...brands,
     ...r.brands
       .filter((slug) => !brands.some((b) => b.slug === slug))
-      .map((slug) => ({ slug, name: slug, count: 0 })),
+      .map((slug) => ({ slug, name: slugLabel(slug), count: 0 })),
   ];
   const hasPrice = r.minRupees !== null || r.maxRupees !== null;
   const priceChip = hasPrice
