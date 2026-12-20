@@ -11,11 +11,21 @@ import {
   SERVICE_TYPE_TONES,
   type AdminServiceType,
 } from '@mechdost/shared/service-types';
+import { KindTile } from '@/components/ui/kind-tile';
+import { SERVICE_ICONS } from '@/components/workshops/services/service-icon';
 import { adminApi } from '@/lib/admin-api';
 import { track } from '@/lib/analytics';
 import { SidePanel } from './admin-ia/side-panel';
 import { AdminHeaderActions } from './admin-page-header';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
+
+/** The picked icon and colour as the customer sees them (decorative; the two selects carry the names). */
+function ServiceTilePreview({ icon, tone }: { icon: string; tone: string }) {
+  const name = SERVICE_TYPE_ICONS.find((i) => i === icon);
+  const hue = SERVICE_TYPE_TONES.find((x) => x === tone);
+  if (!name || !hue) return null;
+  return <KindTile kind={SERVICE_ICONS[name]} tone={hue} size="lg" />;
+}
 
 const rupees = (paise: number | undefined) => (paise === undefined ? '' : String(paise / 100));
 
@@ -412,6 +422,7 @@ function EditPanel({
         {select('tone', t('fTone'), d.tone, SERVICE_TYPE_TONES, (v) => {
           set('tone', v);
         })}
+        <ServiceTilePreview icon={d.icon} tone={d.tone} />
         <fieldset className="grid grid-cols-2 gap-3">
           <legend className="mb-1 text-xs font-bold text-muted">{t('fEst2w')}</legend>
           {field(

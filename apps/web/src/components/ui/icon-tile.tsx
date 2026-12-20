@@ -30,14 +30,14 @@ export type IconGlyph = SpriteKind | LucideIcon;
  */
 export function IconTile({
   glyph,
-  tone = 'neutral',
+  tone,
   size = 'md',
   appear = false,
   index = 0,
   className = '',
 }: {
   glyph: IconGlyph;
-  /** Tint of a lucide tile. Category drawings always use their own colour. */
+  /** Tint of a lucide tile. A category drawing keeps its own colour unless a tone is passed (workshop services). */
   tone?: IconTone;
   size?: IconTileSize;
   appear?: boolean;
@@ -46,7 +46,16 @@ export function IconTile({
   className?: string;
 }) {
   if (typeof glyph === 'string')
-    return <KindTile kind={glyph} size={size} appear={appear} index={index} className={className} />;
+    return (
+      <KindTile
+        kind={glyph}
+        {...(tone ? { tone } : {})}
+        size={size}
+        appear={appear}
+        index={index}
+        className={className}
+      />
+    );
   const s = SIZE[size];
   const Icon = glyph;
   return (
@@ -57,7 +66,7 @@ export function IconTile({
       {...(appear ? { 'data-appear': '' } : {})}
       {...(s.px === 32 ? { 'data-consistency-exempt': 'icon tile artwork, not a control icon' } : {})}
       style={appear && index > 0 ? ({ '--icon-i': String(index) } as CSSProperties) : undefined}
-      className={`icon-tile grid shrink-0 place-items-center ${s.tile} ${TONE_CLASS[tone]} ${className}`}
+      className={`icon-tile grid shrink-0 place-items-center ${s.tile} ${TONE_CLASS[tone ?? 'neutral']} ${className}`}
     >
       <Icon className="icon-art" width={s.px} height={s.px} strokeWidth={s.stroke} focusable="false" />
     </span>

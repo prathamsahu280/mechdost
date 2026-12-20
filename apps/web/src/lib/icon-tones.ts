@@ -43,3 +43,19 @@ export const CATEGORY_HUES = [
   'blue',
   'cyan',
 ] as const;
+
+/** Sprite drawings used only by workshop services (Phosphor fill, same sprite as the categories). */
+export const SERVICE_GLYPHS = [
+  'clipboard',
+  'inspect',
+  'snowflake',
+  'alignment',
+  'lightning',
+  'gear',
+  'hammer',
+  'sparkle',
+  'plug',
+  'gauge',
+  'wrench',
+] as const;
+export type ServiceGlyph = (typeof SERVICE_GLYPHS)[number];
