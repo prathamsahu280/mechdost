@@ -601,6 +601,71 @@ describe('settling an unsure refund by hand (spec 05, decision 2026-11-16)', () 
     expect((await json<ErrorJson>(res)).error.code).toBe('FOUR_EYES');
   });
 
+  describe('owner override over HTTP (founder 2026-12-20)', () => {
+    /** `asker` raises a refund, someone else approves it, and it is turned into a hand-paid (bank/UPI) refund. */
+    const manualApproved = async (asker: Record<string, string>, approver: Record<string, string>) => {
+      const o = await paidOrder();
+      n += 1;
+      const asked = await ctx.app.request('/v1/admin/refunds', {
+        method: 'POST',
+        headers: { ...asker, 'idempotency-key': `refunds-api-override-${String(n)}-abcdef` },
+        body: JSON.stringify({
+          orderCode: o.sub,
+          amountPaise: 1000,
+          source: 'part_refund',
+          reasonCode: 'goodwill',
+        }),
+      });
+      expect(asked.status).toBe(201);
+      const r = await json<RefundJson>(asked);
+      expect((await approve(approver, r)).status).toBe(200);
+      await ctx.db
+        .update(s.refunds)
+        .set({
+          mode: 'bank_upi',
+          status: 'approved',
+          providerRefundId: null,
+          paymentId: null,
+          destinationEnc: 'v1.k1.AAAAAAAAAAAAAAAA.abc.AAAAAAAAAAAAAAAAAAAAAA',
+        })
+        .where(eq(s.refunds.id, r.id));
+      const [row] = await ctx.db.select().from(s.refunds).where(eq(s.refunds.id, r.id));
+      return { id: r.id, version: row!.version };
+    };
+    const pay = (headers: Record<string, string>, r: { id: string; version: number }, reference: string) =>
+      ctx.app.request(`/v1/admin/refunds/${r.id}/mark-paid`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ version: r.version, reference }),
+      });
+
+    it('a super admin pays their own refund, logged as self-approved', async () => {
+      const r = await manualApproved(boss, finance);
+      const res = await pay(boss, r, 'OVR123456789');
+      expect(res.status).toBe(200);
+      const ev = await ctx.db.select().from(s.refundEvents).where(eq(s.refundEvents.refundId, r.id));
+      expect(ev.find((e) => e.kind === 'processed')?.payload).toMatchObject({ fourEyesOverride: true });
+    });
+
+    it('finance keeps four-eyes on their own refunds', async () => {
+      const f = await manualApproved(finance, boss);
+      const res = await pay(finance, f, 'OVR123456780');
+      expect(res.status).toBe(403);
+      expect((await json<ErrorJson>(res)).error.code).toBe('FOUR_EYES');
+    });
+
+    it('a second person pays with no override flag, and a used reference is still 409', async () => {
+      const r = await manualApproved(boss, finance);
+      expect((await pay(finance, r, 'OVR123456782')).status).toBe(200);
+      const ev = await ctx.db.select().from(s.refundEvents).where(eq(s.refundEvents.refundId, r.id));
+      expect(ev.find((e) => e.kind === 'processed')?.payload).not.toHaveProperty('fourEyesOverride');
+      const again = await manualApproved(boss, finance);
+      const dup = await pay(boss, again, 'ovr123456782');
+      expect(dup.status).toBe(409);
+      expect((await json<ErrorJson>(dup)).error.code).toBe('REFERENCE_USED');
+    });
+  });
+
   it('the Overview counts waiting and needs-checking refunds for finance', async () => {
     await unsureRefund();
     const ov = await json<{ refundsWaiting: number | null; refundsNeedChecking: number | null }>(

@@ -243,6 +243,7 @@ export function adminRefundRoutes(deps: AppDeps, cache: SessionCache) {
         refundId: c.req.valid('param').id,
         expectedVersion: b.version,
         reference: b.reference,
+        isSuperAdmin: c.get('auth').grants.some((g) => g.role === 'super_admin'),
         ...(keyring() ? { keyring: keyring() } : {}),
       });
       return c.json(r, 200);

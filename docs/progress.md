@@ -1,3 +1,7 @@
+## 2026-12-20 - feat/refund-owner-override (builder; not pushed)
+
+- Refund owner override built (decision 2026-12-20): `markRefundPaid(isSuperAdmin)` + setting `refunds.owner_override` (default on), event/audit flag `fourEyesOverride`, Admin refund panel note (en + hi), tests in db and api refund suites. No migration. Next: lead merges with the next release.
+
 ## 2026-12-18 - ci/faster-releases (builder; not pushed)
 
 - Founder approved faster releases. Measured (runs 50269170704, 50230392575, 50224719962, 50272876966, 50234867155): CI 23 to 35 min (api + db vitest about 15 min each, sequential files; browser job 15 min), Deploy 19 min (images 8, SSH release 2.3, warm-up 8 holding the lock). Changed `.github/workflows/ci.yml` and `deploy.yml` only: api/db tests in 4 shards each (8 jobs), build job, 3 Playwright shards, state-audit + JS budget job, Chromium cache everywhere, CI pushes `:<sha>` images on main, Deploy re-tags when present (else builds), warm-up as its own job, lock on the `deploy` job. Expected push to live about 14 to 16 min (was 42 to 55). Docs: deploy.md § 4.3, decisions 2026-12-18. YAML parses; actionlint not available offline, not run on GitHub yet (first push to main is the real test). Roll back: revert the commit.

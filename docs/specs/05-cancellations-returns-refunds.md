@@ -203,3 +203,7 @@ The no returns or exchanges policy is unchanged; this is about a parcel the agen
   method). Coins and coupon are restored in both cases. Stock goes back to the shop on hand-back.
 - A customer unreachable on the first attempt, then returned without a retry, counts as not the customer's fault (full
   refund): default as built, queued as a founder question.
+
+### Owner override (decision 2026-12-20)
+
+`markRefundPaid` keeps four-eyes (403 `FOUR_EYES` for whoever asked) except that a `super_admin` may pay their own refund while the global admin setting `refunds.owner_override` is on (default on). The override is explicit: `refund_events` (kind `processed`) payload `fourEyesOverride: true`, `actorRole: super_admin`, and the `refund.processed` audit row has `actor_role = super_admin` and `after.fourEyesOverride`. Approval and settling stay strict four-eyes. The Admin refund panel tells the requester that only the owner can mark it paid and that it is logged as self-approved (en + hi `ownerOverrideNote`). Tests: `packages/db/test/refunds.test.ts` and `apps/api/test/refunds.test.ts` ("owner override").

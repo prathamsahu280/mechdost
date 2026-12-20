@@ -147,6 +147,11 @@ export const OPERATIONAL_SETTINGS = {
    * 2026-11-15: every refund needs approval, so a waiting customer must not be forgotten).
    */
   'refunds.approval_sla_hours': { kind: 'int', min: 1, max: 720, default: 24 },
+  /**
+   * Owner override (founder 2026-12-20, audit question 6): on, a super admin may mark a refund they asked for as paid
+   * (everyone else keeps four-eyes). It is recorded as `fourEyesOverride` on the refund event and the audit row.
+   */
+  'refunds.owner_override': { kind: 'boolean', default: true, globalOnly: true },
   /*
    * Notifications (spec 10, design 2026-11-15 bell and push). Site-wide: a person's bell does not depend on a city.
    */

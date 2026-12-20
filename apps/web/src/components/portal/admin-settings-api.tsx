@@ -99,6 +99,7 @@ const SETTING_HELP = {
   'orders.acceptance_timeout_min': 'help_orders_acceptance_timeout_min',
   'orders.closed_shop_grace_min': 'help_orders_closed_shop_grace_min',
   'refunds.approval_sla_hours': 'help_refunds_approval_sla_hours',
+  'refunds.owner_override': 'help_refunds_owner_override',
   'notifications.retention_days': 'help_notifications_retention_days',
   'notifications.info_clear_days': 'help_notifications_info_clear_days',
   'notifications.push_prompt_snooze_days': 'help_notifications_push_prompt_snooze_days',

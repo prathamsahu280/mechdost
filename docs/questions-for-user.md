@@ -1539,3 +1539,5 @@ Checked against SKF India's public combined price list of May 2023 (part numbers
 ## Q-BOOST-1 (2026-12-18): wording about paid placement in the policies
 
 Paid placements now show a "Sponsored" tag on the product card (English "Sponsored", Hindi "प्रायोजित"). The E-Commerce Rules 2020 ask a marketplace to disclose the main parameters of how products are ranked and any paid promotion. Proposed sentence for the Terms or a "How we rank" help page: "Products are shown by how well they match what you searched for, whether they can be delivered to you now and whether they fit your vehicle. Some products are paid placements; they carry the label Sponsored and never rank above a product that fits your vehicle when they do not." Default used meanwhile: the tag only; published policy text unchanged. Please approve or change the wording (and the Hindi).
+
+- **Audit question 6 (refund four-eyes for your own refunds): ANSWERED 2026-12-20** - owner override built on branch feat/refund-owner-override (setting `refunds.owner_override`, default on; super admin only; logged as self-approved).

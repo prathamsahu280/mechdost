@@ -47,6 +47,7 @@ export const SETTING_LABEL = {
   'orders.acceptance_timeout_min': 'api_set_orders_acceptance_timeout_min',
   'orders.closed_shop_grace_min': 'api_set_orders_closed_shop_grace_min',
   'refunds.approval_sla_hours': 'api_set_refunds_approval_sla_hours',
+  'refunds.owner_override': 'api_set_refunds_owner_override',
   'notifications.retention_days': 'api_set_notifications_retention_days',
   'notifications.info_clear_days': 'api_set_notifications_info_clear_days',
   'notifications.push_prompt_snooze_days': 'api_set_notifications_push_prompt_snooze_days',

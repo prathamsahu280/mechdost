@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { loadKeyring } from '../src/crypto';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import {
@@ -1014,6 +1014,101 @@ describe('cash on delivery: paid out by hand (Q104)', () => {
     ).rejects.toMatchObject({ code: 'FOUR_EYES' });
     const [still] = await db.select().from(s.refunds).where(eq(s.refunds.id, refund.id));
     expect(still?.status).toBe('approved');
+  });
+
+  describe('owner override (founder 2026-12-20)', () => {
+    const askedAndApproved = async () => {
+      await db.update(s.shopInventory).set({ onHand: 500 });
+      const sub = await deliveredCod();
+      const { refund } = await createStaffRefund(t(), input(sub.code));
+      const approved = await approveRefund(t(), {
+        scope: ALL,
+        staffUserId: bob,
+        refundId: refund.id,
+        expectedVersion: refund.version,
+      });
+      return { refund, approved };
+    };
+
+    it('a super admin may mark their own refund paid; event and audit carry the override', async () => {
+      const { refund, approved } = await askedAndApproved();
+      const paid = await markRefundPaid(t(), {
+        scope: ALL,
+        staffUserId: alice,
+        refundId: refund.id,
+        expectedVersion: approved.version,
+        reference: '712345678901',
+        isSuperAdmin: true,
+      });
+      expect(paid.status).toBe('processed');
+      const ev = await db.select().from(s.refundEvents).where(eq(s.refundEvents.refundId, refund.id));
+      const processed = ev.find((e) => e.kind === 'processed');
+      expect(processed?.payload).toMatchObject({ fourEyesOverride: true, actorRole: 'super_admin' });
+      const audit = await db
+        .select()
+        .from(s.auditLog)
+        .where(and(eq(s.auditLog.entityId, refund.id), eq(s.auditLog.action, 'refund.processed')));
+      expect(audit[0]?.actorRole).toBe('super_admin');
+      expect(audit[0]?.after).toMatchObject({ fourEyesOverride: true });
+    });
+
+    it('without the super-admin role the requester still gets FOUR_EYES', async () => {
+      const { refund, approved } = await askedAndApproved();
+      await expect(
+        markRefundPaid(t(), {
+          scope: ALL,
+          staffUserId: alice,
+          refundId: refund.id,
+          expectedVersion: approved.version,
+          reference: '712345678902',
+          isSuperAdmin: false,
+        }),
+      ).rejects.toMatchObject({ code: 'FOUR_EYES' });
+    });
+
+    it('with the admin switch off, even a super admin gets FOUR_EYES', async () => {
+      const { refund, approved } = await askedAndApproved();
+      await db.insert(s.settings).values({ key: 'refunds.owner_override', value: false });
+      try {
+        await expect(
+          markRefundPaid(t(), {
+            scope: ALL,
+            staffUserId: alice,
+            refundId: refund.id,
+            expectedVersion: approved.version,
+            reference: '712345678903',
+            isSuperAdmin: true,
+          }),
+        ).rejects.toMatchObject({ code: 'FOUR_EYES' });
+      } finally {
+        await db.delete(s.settings).where(eq(s.settings.key, 'refunds.owner_override'));
+      }
+    });
+
+    it('a second person paying carries no override flag; a used reference is still REFERENCE_USED', async () => {
+      const first = await askedAndApproved();
+      await markRefundPaid(t(), {
+        scope: ALL,
+        staffUserId: bob,
+        refundId: first.refund.id,
+        expectedVersion: first.approved.version,
+        reference: '712345678904',
+        isSuperAdmin: true,
+      });
+      const ev = await db.select().from(s.refundEvents).where(eq(s.refundEvents.refundId, first.refund.id));
+      expect(ev.find((e) => e.kind === 'processed')?.payload).not.toHaveProperty('fourEyesOverride');
+      const second = await askedAndApproved();
+      await expect(
+        markRefundPaid(t(), {
+          scope: ALL,
+          staffUserId: alice,
+          refundId: second.refund.id,
+          expectedVersion: second.approved.version,
+          reference: '712345678904',
+          isSuperAdmin: true,
+        }),
+      ).rejects.toMatchObject({ code: 'REFERENCE_USED' });
+    });
   });
 
   it('one UTR pays one refund: the same reference (any case) on a second refund is REFERENCE_USED', async () => {

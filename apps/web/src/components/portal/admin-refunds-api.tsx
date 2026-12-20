@@ -662,6 +662,7 @@ function RefundBody({
         <form id="refund-pay-form" onSubmit={onSubmitPaid} className="mt-5" noValidate>
           <h3 className="font-heading text-base font-extrabold text-ink">{t('payTitle')}</h3>
           <p className="mt-1 text-sm text-muted">{t('payIntro')}</p>
+          {refund.requestedBy ? <p className="mt-1 text-sm text-muted">{t('ownerOverrideNote')}</p> : null}
           {!destination ? (
             <button type="button" onClick={onShowDestination} className={`${portalQuiet} mt-3`}>
               {t('showDestination')}

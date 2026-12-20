@@ -7506,3 +7506,9 @@ Founder ("fix them all", audit of the live site as a guest): (1) `/quotes/new`, 
 ## 2026-12-19 - "My Vehicles" everywhere
 
 - **Founder 2026-12-19:** "make it My Vehicles everywhere". The header icon labels, the phone tab bar, account and garage headings and the workshop-portal menu now read "My Vehicles" (hi "मेरे वाहन"); was "Vehicles", "My vehicles", "My Garage". Checked live at 320/390/1280/1440 px: the desktop bar is icon-only with labels, fits on one line; on 320 px phones the tab label wraps to two lines inside the tab, one line from 360 px up.
+
+## 2026-12-20 - Refund four-eyes: owner override
+
+- **Founder 2026-12-20 (audit question 6):** "Owner override: you (super admin) can mark your own refunds paid; it is logged in the audit log." Since 2026-12-18 the staff member who asked for a refund could not mark it paid (403 `FOUR_EYES`). Now a `super_admin` may, **only on `markRefundPaid`** (hand-paid bank/UPI refunds); everyone else keeps four-eyes, and approving and settling are unchanged (the requester still cannot approve or settle their own).
+- Admin switch `refunds.owner_override` (global, default on, Admin settings). Off: even a super admin gets `FOUR_EYES`. The role comes from the API grants; the repository reads the switch.
+- Recorded: the `processed` refund event payload carries `fourEyesOverride: true` and `actorRole: 'super_admin'`; the `refund.processed` audit row has `actor_role = super_admin` and `after.fourEyesOverride = true`. A second person paying leaves no flag. `REFERENCE_USED`, amount asserts and the version-conditional UPDATE are untouched. No migration.

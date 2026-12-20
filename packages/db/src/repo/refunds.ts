@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { formatINR } from '@mechdost/shared/money';
 import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
+import { globalFlagSetting } from './settings-admin';
 import {
   customerRefundStatus,
   type AdminRefund,
@@ -97,7 +98,9 @@ async function recordRefundEvent(
     from: RefundStatus | null;
     to: RefundStatus;
     actor: EventActor;
-    payload?: Record<string, string | number | null>;
+    payload?: Record<string, string | number | boolean | null>;
+    /** Role written on the audit row; defaults to staff (admin actor) or system. */
+    auditRole?: 'staff' | 'super_admin';
   },
 ): Promise<void> {
   await tx.insert(refundEvents).values({
@@ -122,7 +125,7 @@ async function recordRefundEvent(
     await resolveNotices(tx, { kinds: ['refund.failed'], entityIds: [input.refund.id] });
   await tx.insert(auditLog).values({
     actorUserId: input.actor.id,
-    actorRole: input.actor.type === 'admin' ? 'staff' : 'system',
+    actorRole: input.actor.type === 'admin' ? (input.auditRole ?? 'staff') : 'system',
     action: `refund.${input.kind}`,
     entity: 'refund',
     entityId: input.refund.id,
@@ -1229,7 +1232,8 @@ async function afterProcessed(
   r: { id: string; orderId: string | null; billId?: string | null; amountPaise: number; createdAt: Date },
   from: RefundStatus,
   actor: EventActor,
-  payload: Record<string, string | number | null>,
+  payload: Record<string, string | number | boolean | null>,
+  auditRole?: 'staff' | 'super_admin',
 ): Promise<void> {
   const days = Math.max(0, Math.floor((Date.now() - r.createdAt.getTime()) / 86_400_000));
   await recordRefundEvent(tx, {
@@ -1239,6 +1243,7 @@ async function afterProcessed(
     to: 'processed',
     actor,
     payload: { amountPaise: r.amountPaise, ...payload },
+    ...(auditRole ? { auditRole } : {}),
   });
   // Paperwork for an invoiced order (the savepoint inside keeps a failure from undoing the settled money).
   if (r.orderId)
@@ -1556,14 +1561,20 @@ export async function markRefundPaid(
     expectedVersion: number;
     reference: string;
     keyring?: Keyring;
+    /** The caller holds `super_admin` (resolved by the API). With `refunds.owner_override` on, they may pay their own refund. */
+    isSuperAdmin?: boolean;
   },
 ): Promise<AdminRefund> {
   if (!/^[A-Za-z0-9]{6,35}$/.test(input.reference))
     throw new ValidationError('Enter the UTR or bank reference (letters and digits)', 'REFUND_REFERENCE');
   return db.transaction(async (tx) => {
     const r = await loadInScope(tx, input.scope, input.refundId);
-    // Four-eyes, like approval: whoever asked for the refund cannot also mark it paid.
-    if (r.requestedBy === input.staffUserId)
+    // Four-eyes, like approval: whoever asked for the refund cannot also mark it paid. Owner override (founder
+    // 2026-12-20): a super admin may, while the admin switch `refunds.owner_override` is on; it is recorded as such.
+    const ownRefund = r.requestedBy === input.staffUserId;
+    const override =
+      ownRefund && input.isSuperAdmin === true && (await globalFlagSetting(tx, 'refunds.owner_override'));
+    if (ownRefund && !override)
       throw new ForbiddenError('Another staff member must mark a refund you asked for as paid', 'FOUR_EYES');
     const [row] = await tx
       .select({
@@ -1616,7 +1627,10 @@ export async function markRefundPaid(
       { id: r.id, orderId: r.orderId, amountPaise: r.amountPaise, createdAt: row.createdAt },
       'approved',
       { type: 'admin', id: input.staffUserId },
-      { reference: input.reference },
+      override
+        ? { reference: input.reference, fourEyesOverride: true, actorRole: 'super_admin' }
+        : { reference: input.reference },
+      override ? 'super_admin' : undefined,
     );
     return viewOf(tx, r.id, input.staffUserId, input.keyring);
   });
