@@ -605,6 +605,21 @@ describe('the profile and the staff override', () => {
     const code = await live();
     expect((await suggestRsaResponders(t(), ALL, code)).map((x) => x.workshopId)).not.toContain(m.appId);
   });
+
+  it('a mechanic whose PIN is not in our list is listed for an RPR city manager and staff can switch it off', async () => {
+    const m = await addMechanic('Unlisted Mistri', { pincode: '495999' });
+    const scope = { all: false, cityIds: [f.raipur] };
+    const listed = await listAdminMechanicRsa(t(), { scope });
+    expect(listed[m.code]).toMatchObject({ enabled: true });
+    await staffSwitchMechanicRsaOff(t(), {
+      scope,
+      code: m.code,
+      reason: 'Customer complaint',
+      expectedVersion: listed[m.code]!.version,
+      staffUserId: f.staff,
+    });
+    expect((await getMechanicRsaProfiles(t(), m.userId))[0]!.enabled).toBe(false);
+  });
 });
 
 describe('integrity', () => {

@@ -46,6 +46,28 @@ export async function mechanicPlaceFor(tx: Tx, pincode: string): Promise<Mechani
   return rpr ? { cityId: rpr.city_id, cityCode: rpr.code, stateCode: rpr.state_code, known: false } : null;
 }
 
+/**
+ * The city of a partner application for scoping and routing: the PIN's city, else its fulfilment city, else RPR (a
+ * Chhattisgarh PIN with no `pincodes` row; founder 2026-12-10 and 2026-12-21, the PIN is plain input). The one place
+ * this rule lives: needs `pincodes p` left-joined on the application's PIN.
+ */
+export const APPLICATION_CITY_SQL = sql`coalesce(p.city_id, p.fulfilment_city_id, (select id from cities where code = 'RPR'))`;
+
+/** True for a Chhattisgarh PIN (490xxx to 497xxx). */
+export const isChhattisgarhPincode = (pincode: string): boolean => CG_PIN_RE.test(pincode);
+
+/**
+ * The "areas you serve" list of a partner application (founder 2026-12-21): duplicates dropped, at most 30, every PIN a
+ * Chhattisgarh PIN, else `PINCODE_OUTSIDE_REGION`. Pure; the list is only kept for staff to read.
+ */
+export function cleanServicePincodes(list: readonly string[] | undefined): string[] {
+  const unique = [...new Set(list ?? [])];
+  if (unique.length > 30) throw new ValidationError('At most 30 areas', 'SERVICE_PINCODES_MAX');
+  if (!unique.every((p) => isPincode(p) && CG_PIN_RE.test(p)))
+    throw new ValidationError('MechDost is in Chhattisgarh for now', 'PINCODE_OUTSIDE_REGION');
+  return unique;
+}
+
 /** The place, or `PINCODE_OUTSIDE_REGION` (422). */
 export async function requireMechanicPlace(tx: Tx, pincode: string): Promise<MechanicPlace> {
   const place = await mechanicPlaceFor(tx, pincode);

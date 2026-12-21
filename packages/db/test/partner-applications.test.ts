@@ -16,6 +16,7 @@ import {
   createInvite,
   getApplication,
   linkApplicantOwner,
+  listApplications,
   listInvites,
   openInvite,
   rejectApplication,
@@ -110,6 +111,54 @@ describe('public seller applications', () => {
       .from(s.notificationOutbox)
       .where(eq(s.notificationOutbox.dedupeKey, `application_received:${row!.id}:v1:email`));
     expect(mail).toHaveLength(0);
+  });
+
+  it('a shop application takes any Chhattisgarh PIN, served or not; a PIN outside is refused', async () => {
+    const ok = await submitSellerApplication(t(), {
+      application: { ...application(), pincode: '495999' },
+      source: 'public',
+      keyring,
+    });
+    expect(ok.code).toBeTruthy();
+    await expect(
+      submitSellerApplication(t(), {
+        application: { ...application(), pincode: '110001' },
+        source: 'public',
+        keyring,
+      }),
+    ).rejects.toMatchObject({ code: 'PINCODE_OUTSIDE_REGION' });
+  });
+
+  it('a shop application keeps the areas it serves (deduped); a PIN outside Chhattisgarh refuses the whole application', async () => {
+    const ok = await submitSellerApplication(t(), {
+      application: { ...application(), servicePincodes: ['492001', '495999', '492001'] },
+      source: 'public',
+      keyring,
+    });
+    const detail = await getApplication(t(), ALL, ok.code, keyring);
+    expect(detail.servicePincodes.map((p) => [p.pincode, p.known])).toEqual([
+      ['492001', true],
+      ['495999', false],
+    ]);
+    await expect(
+      submitSellerApplication(t(), {
+        application: { ...application(), servicePincodes: ['110001'] },
+        source: 'public',
+        keyring,
+      }),
+    ).rejects.toMatchObject({ code: 'PINCODE_OUTSIDE_REGION' });
+  });
+
+  it('an application with an unlisted Chhattisgarh PIN is in the list for an RPR city manager and for everyone', async () => {
+    const r = await submitSellerApplication(t(), {
+      application: application({ pincode: '495999', phone: '+919812345600' }),
+      source: 'public',
+      keyring,
+    });
+    const mine = await listApplications(t(), { all: false, cityIds: [cityOf()] }, {});
+    expect(mine.items.find((i) => i.code === r.code)).toMatchObject({ pincode: '495999', cityId: cityOf() });
+    expect((await listApplications(t(), ALL, {})).items.some((i) => i.code === r.code)).toBe(true);
+    expect((await getApplication(t(), ALL, r.code, keyring)).pincode).toBe('495999');
   });
 
   it('flags a GSTIN that another application already used; refuses unknown products', async () => {

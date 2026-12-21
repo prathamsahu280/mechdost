@@ -392,6 +392,13 @@ export function appsCardsMocks(c: AuditCase): Mock[] {
               : null,
           applicantRole: kind === 'garage' ? 'owner' : null,
           vehicleTypes: kind === 'garage' ? ['2W', 'EV'] : null,
+          servicePincodes:
+            kind === 'garage'
+              ? [
+                  { pincode: '492001', area: 'Telibandha', areaHi: 'तेलीबांधा', known: true },
+                  { pincode: '495999', area: null, areaHi: null, known: false },
+                ]
+              : [],
         } satisfies Dto<typeof ApplicationDetail>,
       }),
     },

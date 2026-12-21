@@ -11,6 +11,8 @@ import {
   type UstaadSpecialityCode,
 } from '@mechdost/shared/ustaad/codes';
 import { Choice, Group } from '@/components/ustaad/join/choice';
+import { PinAreaInput } from '@/components/ui/pin-area-input';
+import { ServicePincodesField } from './service-pincodes-field';
 import { ApplyPrep } from './apply-prep';
 import { useSession } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
@@ -28,23 +30,17 @@ import {
 } from '@/lib/mechanic-apply';
 
 type Loaded = { state: 'loading' } | { state: 'ready'; app: MyMechanicApplication['application'] };
-interface PinOption {
-  pincode: string;
-  area: string | null;
-}
 
 const primary =
   'press inline-flex min-h-12 items-center justify-center rounded-button bg-accent-button px-5 text-base font-bold text-white hover:bg-accent-button-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
 const input =
   'mt-1 min-h-11 w-full rounded-input border border-input-border bg-surface px-3 text-[15px] text-ink placeholder:text-muted aria-[invalid=true]:border-error';
-/** Launch city; the PIN list is the city's own (spec 15). */
-const CITY = 'RPR';
 
 /**
  * "Apply as a mechanic", signed in (founder 2026-11-30: the Mechanic Network is for workshops and approved mechanics).
  * Founder 2026-12-01: experience, skills and the working area are SELECTED, never typed. Vehicle types and kinds of
  * work are the network's own chips (same codes and labels as the join flow), years are chosen from a list, the base
- * area is a PIN chosen from the city's list and the travel radius is 2 / 5 / 10 / 20 km; the only free text is an
+ * area is a PIN the mechanic types (any Chhattisgarh PIN, 2026-12-21; or an area name) and the travel radius is 2 / 5 / 10 / 20 km; the only free text is an
  * optional short note. The application is tied to the account and its verified phone (`POST /v1/me/mechanic-application`),
  * so no phone field. Already applied → its status, never a second form; approved → the way into the network;
  * rejected → apply again. Inline errors, focus on the first one, one primary action.
@@ -57,7 +53,6 @@ export function MechanicApplicationForm() {
   const session = useSession();
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
   const [draft, setDraft] = useState<MechanicDraft>(emptyMechanicDraft);
-  const [pins, setPins] = useState<PinOption[]>([]);
   const [errors, setErrors] = useState<Partial<Record<MechanicField, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,10 +63,6 @@ export function MechanicApplicationForm() {
     void import('@/lib/mechanic-application-api').then(async ({ myMechanicApplication }) => {
       const r = await myMechanicApplication(locale);
       if (live) setLoaded({ state: 'ready', app: r.ok ? r.data.application : null });
-    });
-    void import('@/lib/city-pincodes-api').then(async ({ cityPincodes }) => {
-      const r = await cityPincodes(CITY, locale);
-      if (live && r.ok) setPins(r.data);
     });
     return () => {
       live = false;
@@ -154,7 +145,7 @@ export function MechanicApplicationForm() {
     setBusy(false);
     if (!r.ok) {
       const failure = mechanicSubmitError(r);
-      if (failure.key === 'mechErrPincodeNotServed' || failure.key === 'mechErrPincodeOutside') {
+      if (failure.key === 'mechErrPincodeOutside') {
         setErrors({ pincode: t(failure.key) });
         document.getElementById('mech-pincode')?.focus();
         return;
@@ -270,43 +261,30 @@ export function MechanicApplicationForm() {
         </div>
         <div>
           <label htmlFor="mech-pincode" className="text-sm font-bold text-ink">
-            {pins.length > 0 ? t('mechAreaLabel') : t('pincode')}
+            {t('mechAreaLabel')}
           </label>
-          {pins.length > 0 ? (
-            <select
-              {...aria('pincode', 'mech-pincode')}
-              name="pincode"
-              value={draft.pincode}
-              autoComplete="postal-code"
-              onChange={(e) => {
-                set('pincode', e.target.value);
-              }}
-              className={input}
-            >
-              <option value="">{t('mechPincodeChoose')}</option>
-              {pins.map((p) => (
-                <option key={p.pincode} value={p.pincode}>
-                  {p.area ? `${p.area} · ${p.pincode}` : p.pincode}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              {...aria('pincode', 'mech-pincode')}
-              name="pincode"
-              inputMode="numeric"
-              autoComplete="postal-code"
-              maxLength={6}
-              value={draft.pincode}
-              onChange={(e) => {
-                set('pincode', e.target.value.replace(/\D/g, ''));
-              }}
-              className={input}
-            />
-          )}
+          <PinAreaInput
+            {...aria('pincode', 'mech-pincode')}
+            aria-required="true"
+            name="pincode"
+            autoComplete="postal-code"
+            value={draft.pincode}
+            onPinChange={(pin) => {
+              set('pincode', pin);
+            }}
+            className={input}
+          />
           {err('pincode', 'mech-pincode')}
         </div>
       </div>
+
+      <ServicePincodesField
+        value={draft.servicePincodes}
+        onChange={(next) => {
+          set('servicePincodes', next);
+        }}
+        idPrefix="mech-areas"
+      />
 
       <Group id="mech-radius" legend={t('mechRadiusLegend')} error={errors.serviceRadiusKm}>
         <div className="flex flex-wrap gap-3">

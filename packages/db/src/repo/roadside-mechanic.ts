@@ -2,6 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import type { RsaProblemType } from '@mechdost/shared/rsa';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 import { auditLog, rsaMechanicResponders } from '../schema';
+import { APPLICATION_CITY_SQL } from './mechanic-region';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { flagSetting } from './checkout';
@@ -54,7 +55,7 @@ export async function mechanicIdsOf(db: Tx, userId: string): Promise<string[]> {
 /** The city of a mechanic application (the PIN's own city, or the city that fulfils a remote PIN). */
 async function mechanicCityId(db: Tx, applicationId: string): Promise<string | null> {
   const [r] = rowsOf<{ city_id: string | null }>(
-    await db.execute(sql`select coalesce(p.city_id, p.fulfilment_city_id) as city_id
+    await db.execute(sql`select ${APPLICATION_CITY_SQL} as city_id
       from partner_applications a left join pincodes p on p.pincode = a.pincode
       where a.id = ${applicationId}::uuid`),
   );
@@ -90,7 +91,7 @@ export async function getMechanicRsaProfiles(db: Tx, userId: string): Promise<Me
     problem_types: string[] | null;
     version: unknown;
   }>(
-    await db.execute(sql`select a.id, a.name, a.pincode, a.standing, coalesce(p.city_id, p.fulfilment_city_id) as city_id,
+    await db.execute(sql`select a.id, a.name, a.pincode, a.standing, ${APPLICATION_CITY_SQL} as city_id,
         mr.enabled, mr.available_now, mr.vehicle_types, mr.problem_types, mr.version
       from partner_applications a
       left join pincodes p on p.pincode = a.pincode
@@ -202,7 +203,7 @@ export async function listAdminMechanicRsa(
   if (!input.scope.all && input.scope.cityIds.length === 0) return {};
   const cityFilter = input.scope.all
     ? sql``
-    : sql`and coalesce(p.city_id, p.fulfilment_city_id) in (${sql.join(
+    : sql`and ${APPLICATION_CITY_SQL} in (${sql.join(
         input.scope.cityIds.map((id) => sql`${id}::uuid`),
         sql`, `,
       )})`;
@@ -217,7 +218,7 @@ export async function listAdminMechanicRsa(
     await db.execute(sql`select a.code, mr.enabled, mr.available_now, mr.vehicle_types, mr.problem_types, mr.version
       from rsa_mechanic_responders mr
       join partner_applications a on a.id = mr.application_id
-      join pincodes p on p.pincode = a.pincode
+      left join pincodes p on p.pincode = a.pincode
       where a.kind = 'mechanic' and a.status = 'approved' ${cityFilter}
       order by a.code limit 500`),
   );
@@ -246,8 +247,8 @@ export async function staffSwitchMechanicRsaOff(
 ): Promise<{ version: number }> {
   return db.transaction(async (tx) => {
     const [a] = rowsOf<{ id: string; city_id: string | null }>(
-      await tx.execute(sql`select a.id, coalesce(p.city_id, p.fulfilment_city_id) as city_id
-        from partner_applications a join pincodes p on p.pincode = a.pincode
+      await tx.execute(sql`select a.id, ${APPLICATION_CITY_SQL} as city_id
+        from partner_applications a left join pincodes p on p.pincode = a.pincode
         where a.code = ${input.code} and a.kind = 'mechanic' and a.status = 'approved' for share of a`),
     );
     const inScope = a && (input.scope.all || (a.city_id !== null && input.scope.cityIds.includes(a.city_id)));

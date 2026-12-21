@@ -1,3 +1,4 @@
+import { isChhattisgarhPin } from './service-pincodes';
 import { MECHANIC_SERVICE_RADII_KM, type MechanicServiceRadiusKm } from '@mechdost/shared/partner-codes';
 import type { MechanicApplication } from '@mechdost/shared/partners';
 import {
@@ -18,6 +19,8 @@ export interface MechanicDraft {
   /** Kept as the chosen option text until submit (an empty choice is not 0). */
   yearsClaimed: string;
   serviceRadiusKm: MechanicServiceRadiusKm | null;
+  /** The "areas you serve" PINs besides the base PIN (founder 2026-12-21). */
+  servicePincodes: string[];
   note: string;
   consent: boolean;
 }
@@ -27,6 +30,7 @@ export type MechanicField =
 export type MechanicErrorKey =
   | 'errName'
   | 'errPincode'
+  | 'mechErrPincodeOutside'
   | 'mechErrSkills'
   | 'mechErrSkillsMax'
   | 'mechErrYears'
@@ -43,6 +47,7 @@ export function emptyMechanicDraft(): MechanicDraft {
     specialities: [],
     yearsClaimed: '',
     serviceRadiusKm: null,
+    servicePincodes: [],
     note: '',
     consent: false,
   };
@@ -53,6 +58,7 @@ export function mechanicErrors(d: MechanicDraft): Partial<Record<MechanicField, 
   const e: Partial<Record<MechanicField, MechanicErrorKey>> = {};
   if (d.name.trim().length < 2) e.name = 'errName';
   if (!/^[1-9]\d{5}$/.test(d.pincode)) e.pincode = 'errPincode';
+  else if (!isChhattisgarhPin(d.pincode)) e.pincode = 'mechErrPincodeOutside';
   const has = (codes: readonly UstaadSpecialityCode[]) => codes.some((c) => d.specialities.includes(c));
   if (!has(USTAAD_SEGMENT_CODES) || !has(USTAAD_WORK_CODES)) e.specialities = 'mechErrSkills';
   else if (d.specialities.length > USTAAD_MAX_SPECIALITIES) e.specialities = 'mechErrSkillsMax';
@@ -73,6 +79,7 @@ export function mechanicBody(d: MechanicDraft): MechanicApplication {
     specialities: [...new Set(d.specialities)],
     yearsClaimed: Number(d.yearsClaimed),
     serviceRadiusKm: d.serviceRadiusKm ?? MECHANIC_SERVICE_RADII_KM[0],
+    ...(d.servicePincodes.length > 0 ? { servicePincodes: d.servicePincodes } : {}),
     ...(note ? { note } : {}),
   };
 }
@@ -80,7 +87,6 @@ export function mechanicBody(d: MechanicDraft): MechanicApplication {
 /** The message to show for a failed submit: a locale key plus its values (codes come from the API, never its text). */
 export interface MechanicSubmitError {
   key:
-    | 'mechErrPincodeNotServed'
     | 'mechErrPincodeOutside'
     | 'mechErrPhone'
     | 'mechErrOpen'
@@ -96,7 +102,6 @@ export function mechanicSubmitError(failure: {
   code: string;
   retryAfterSeconds?: number;
 }): MechanicSubmitError {
-  if (failure.code === 'PINCODE_NOT_SERVED') return { key: 'mechErrPincodeNotServed' };
   if (failure.code === 'PINCODE_OUTSIDE_REGION') return { key: 'mechErrPincodeOutside' };
   if (failure.code === 'VERIFICATION_REQUIRED') return { key: 'mechErrPhone' };
   if (failure.code === 'APPLICATION_OPEN') return { key: 'mechErrOpen' };

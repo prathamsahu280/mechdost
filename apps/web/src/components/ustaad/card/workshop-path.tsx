@@ -7,10 +7,11 @@ import { WORKSHOP_APPLICANT_ROLES, isWorkshopApplicantRole } from '@mechdost/sha
 import type { WorkshopPath } from '@mechdost/shared/ustaad/dto/verification';
 import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
+import { isChhattisgarhPin } from '@/lib/service-pincodes';
 import { btnBase, btnFillPrimary, btnOutline, panel } from './styles';
 
 type Field = 'garageName' | 'pincode' | 'applicantRole' | 'consent';
-const KNOWN_ERRORS = ['APPLICATION_OPEN', 'PINCODE_NOT_SERVED', 'USTAAD_LEVEL_REQUIRED'] as const;
+const KNOWN_ERRORS = ['APPLICATION_OPEN', 'PINCODE_OUTSIDE_REGION', 'USTAAD_LEVEL_REQUIRED'] as const;
 const STATUS_KEYS = ['new', 'in_review', 'approved', 'rejected'] as const;
 
 /**
@@ -131,6 +132,7 @@ export function WorkshopPathScreen() {
     const next: Partial<Record<Field, string>> = {};
     if (text('garageName').length < 2) next.garageName = t('errName');
     if (!/^[1-9]\d{5}$/.test(text('pincode'))) next.pincode = t('errPincode');
+    else if (!isChhattisgarhPin(text('pincode'))) next.pincode = t('errPincodeOutside');
     if (!isWorkshopApplicantRole(role)) next.applicantRole = t('errRole');
     if (data.get('consent') !== 'on') next.consent = t('errConsent');
     setErrors(next);

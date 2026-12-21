@@ -1566,7 +1566,6 @@
     "mechPending": "हमें आपका आवेदन {code} मिल गया है। हमारी टीम जाँच करके आपको बताएगी।",
     "mechRejected": "आपका पिछला आवेदन मंज़ूर नहीं हुआ। आप और जानकारी के साथ फिर आवेदन कर सकते हैं।",
     "mechPhoneNote": "हम आपके खाते का मोबाइल नंबर इस्तेमाल करते हैं, इसलिए यहाँ फ़ोन नंबर न लिखें।",
-    "mechErrPincodeNotServed": "हम अभी इस पिन कोड पर सेवा नहीं देते।",
     "mechErrPincodeOutside": "मेकदोस्त अभी छत्तीसगढ़ में है। छत्तीसगढ़ का पिन कोड डालें।",
     "mechErrPhone": "पहले अपना मोबाइल नंबर पक्का करें।",
     "mechErrGeneric": "कुछ गड़बड़ हो गई। फिर कोशिश करें।",
@@ -1671,8 +1670,17 @@
     "statusSignIn": "अपना आवेदन कहाँ तक पहुँचा, यह देखने के लिए उसी मोबाइल नंबर से साइन इन करें जिससे आपने आवेदन किया था।",
     "statusNotYours": "यह आवेदन आपके खाते में नहीं मिला। जिस मोबाइल नंबर से आवेदन किया था उसी से साइन इन करें, या रेफरेंस जाँचें।",
     "mechSkillsTitle": "आप किस काम में माहिर हैं",
-    "mechPincodeChoose": "अपना इलाका चुनें",
-    "mechAreaLabel": "आपका मुख्य इलाका (पिन कोड)",
+    "servicePinsLabel": "जिन इलाकों में आप सेवा देते हैं (वैकल्पिक)",
+    "servicePinsHint": "हर इलाके का पिन कोड या इलाके का नाम जोड़ें। एक साथ कई जोड़ने के लिए पिन कोड की सूची पेस्ट करें।",
+    "servicePinsAdd": "जोड़ें",
+    "servicePinsRemove": "{pin} हटाएँ",
+    "servicePinsList": "आपके सेवा इलाके",
+    "servicePinsCount": "{max} में से {count} इलाके जुड़े",
+    "servicePinsAdded": "{count, plural, one {# इलाका जुड़ा} other {# इलाके जुड़े}}",
+    "servicePinsOutside": "{pins} छत्तीसगढ़ में नहीं है। मेकदोस्त अभी छत्तीसगढ़ में है।",
+    "servicePinsInvalid": "6 अंकों का पिन कोड डालें।",
+    "servicePinsMax": "आप अधिकतम {max} इलाके जोड़ सकते हैं।",
+    "mechAreaLabel": "आपका पिन कोड या इलाके का नाम",
     "mechYearsChoose": "साल चुनें",
     "mechYearsOption": "{n, plural, =0 {इस काम में नए} one {# साल} other {# साल}}",
     "mechRadiusLegend": "इस इलाके से आप कितनी दूर तक जा सकते हैं",
@@ -1687,7 +1695,8 @@
     "applicantRole": "क्या आप वर्कशॉप के मालिक हैं या मैनेजर?",
     "applicantRole_owner": "मालिक",
     "applicantRole_manager": "मैनेजर",
-    "errApplicantRole": "मालिक या मैनेजर चुनें।"
+    "errApplicantRole": "मालिक या मैनेजर चुनें।",
+    "api_errPincodeOutside": "मेकदोस्त अभी छत्तीसगढ़ में है। छत्तीसगढ़ का पिन कोड डालें।"
   },
   "reviews": {
     "title": "रेटिंग और रिव्यू",
@@ -4203,6 +4212,8 @@
     "appMechWork": "काम",
     "appMechYears": "अनुभव",
     "appMechYearsValue": "{count, plural, one {# साल} other {# साल}}",
+    "appServiceAreas": "आवेदक जिन इलाकों में सेवा देता है",
+    "appAreaUnknown": "पिन {pin}, इलाका अज्ञात (डिलीवरी सूची में नहीं)",
     "appMechAreas": "इलाके",
     "appMechNote": "उनके शब्दों में",
     "api_content_saveDraft": "ड्राफ़्ट सहेजें",
@@ -4316,7 +4327,8 @@
     "api_set_notifications_push_softask_enabled": "सूचनाओं के लिए पॉप-अप शीट से पूछें",
     "api_set_notifications_push_softask_max_dismiss": "सूचना पॉप-अप 90 दिन रुकने से पहले \"अभी नहीं\" की गिनती",
     "api_set_notifications_push_softask_general_min_pages": "आम सूचना पॉप-अप से पहले कितने पन्ने देखे जाएँ",
-    "api_set_notifications_push_softask_general_min_seconds": "आम सूचना पॉप-अप से पहले साइट पर कितने सेकंड"
+    "api_set_notifications_push_softask_general_min_seconds": "आम सूचना पॉप-अप से पहले साइट पर कितने सेकंड",
+    "api_on_errNoCentre": "अनुमोदन से पहले एडमिन › इलाके में इस पिन कोड का नक्शा केंद्र जोड़ें।"
   },
   "shopGiveUp": {
     "action": "यह ऑर्डर पूरा नहीं कर सकते",
@@ -8879,10 +8891,11 @@
       "errRole": "मालिक या मैनेजर चुनो।",
       "errConsent": "भेजने से पहले सहमति पर टिक करो।",
       "err_APPLICATION_OPEN": "आप वर्कशॉप की अर्ज़ी पहले ही भेज चुके हैं।",
-      "err_PINCODE_NOT_SERVED": "इस पिन कोड पर अभी हम सेवा नहीं देते।",
       "err_USTAAD_LEVEL_REQUIRED": "यह ऊँचे लेवल पर खुलता है।",
       "err_generic": "भेज नहीं पाए। इंटरनेट देखो और फिर कोशिश करो।",
-      "loading": "लोड हो रहा है…"
+      "loading": "लोड हो रहा है…",
+      "err_PINCODE_OUTSIDE_REGION": "मेकदोस्त अभी छत्तीसगढ़ में है। छत्तीसगढ़ का पिन कोड डालें।",
+      "errPincodeOutside": "मेकदोस्त अभी छत्तीसगढ़ में है। छत्तीसगढ़ का पिन कोड डालें।"
     },
     "card": {
       "title": "मेरा कार्ड",

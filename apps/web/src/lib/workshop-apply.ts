@@ -10,6 +10,8 @@ export interface WorkshopFormValues {
   name: string;
   business: string;
   pincode: string;
+  /** The "areas you serve" PINs besides the base PIN (founder 2026-12-21). */
+  servicePincodes?: readonly string[];
   applicantRole: WorkshopApplicantRole;
   vehicles: readonly WorkshopApplicationVehicle[];
   details: string;
@@ -23,6 +25,9 @@ export function workshopApplicationBody(v: WorkshopFormValues): WorkshopApplicat
     name: v.name.trim(),
     business: v.business.trim(),
     pincode: v.pincode,
+    ...(v.servicePincodes && v.servicePincodes.length > 0
+      ? { servicePincodes: [...new Set(v.servicePincodes)] }
+      : {}),
     applicantRole: v.applicantRole,
     vehicles: [...new Set(v.vehicles)],
     details: v.details.trim(),

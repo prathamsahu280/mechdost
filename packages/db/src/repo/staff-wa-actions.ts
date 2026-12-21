@@ -23,6 +23,7 @@ import {
 import { loadGrants } from './rbac';
 import { cityScopeFrom, routeOrder, type CityScope } from './routing';
 import type { Tx } from './orders';
+import { APPLICATION_CITY_SQL } from './mechanic-region';
 import { rowsOf } from './sql-rows';
 
 /**
@@ -326,8 +327,8 @@ async function act(
       pincode: string;
       city_id: string;
     }>(
-      await tx.execute(sql`select a.code, a.status, a.version, a.kind, a.pincode, p.city_id
-        from partner_applications a join pincodes p on p.pincode = a.pincode where a.id = ${a.entityId}`),
+      await tx.execute(sql`select a.code, a.status, a.version, a.kind, a.pincode, ${APPLICATION_CITY_SQL} as city_id
+        from partner_applications a left join pincodes p on p.pincode = a.pincode where a.id = ${a.entityId}`),
     );
     if (!app) return refusal('not_found', null);
     if (!inScope(app.city_id)) return refusal('out_of_scope', app.city_id);

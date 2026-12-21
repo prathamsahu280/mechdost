@@ -363,3 +363,5 @@ CHECKs added to `vehicles` and `media_objects` are NOT VALID then VALIDATE, unde
   (`pincode-localities-seed.ts`, advisory lock; `--update` skips `admin_edited`), read by `searchLocalities`.
 
 **Workshop applications (2026-12-17, migration 0167):** nullable `partner_applications.vehicle_types` (`2W`/`3W`/`4W`/`EV`, CHECK, kind `garage` only). One open application per account (partial unique index + advisory lock); approval is one transaction: state machine + version compare-and-set, one workshop (`createWorkshop`), one role grant, `converted_workshop_id` and `owner_user_id` set, audit, event and applicant notices in the outbox.
+
+**Partner application areas (2026-12-21, migration 0175):** `partner_applications.service_pincodes text[] not null default '{}'` with CHECK (at most 30, each six digits). Read-only for staff; deduped by the Zod schema and re-checked (Chhattisgarh) in the repo.

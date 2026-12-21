@@ -127,6 +127,25 @@ describe('the PIN is plain input for a mechanic (founder 2026-12-10)', () => {
     expect(await cityCodeOf(a.code)).toBe('RPR');
   });
 
+  it('keeps the areas served, deduped; a PIN outside Chhattisgarh in the list is refused', async () => {
+    const a = await submitMechanicApplication(t(), {
+      userId: await user(),
+      ...base,
+      specialities,
+      servicePincodes: ['492001', '492004', '492001'],
+    });
+    const [row] = await db.select().from(s.partnerApplications).where(eq(s.partnerApplications.code, a.code));
+    expect(row?.servicePincodes).toEqual(['492001', '492004']);
+    await expect(
+      submitMechanicApplication(t(), {
+        userId: await user(),
+        ...base,
+        specialities,
+        servicePincodes: ['110001'],
+      }),
+    ).rejects.toMatchObject({ code: 'PINCODE_OUTSIDE_REGION' });
+  });
+
   it('a PIN outside Chhattisgarh is refused with PINCODE_OUTSIDE_REGION', async () => {
     await expect(
       submitMechanicApplication(t(), { userId: await user(), ...base, pincode: '110001', specialities }),

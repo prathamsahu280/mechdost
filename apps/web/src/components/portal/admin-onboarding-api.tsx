@@ -45,7 +45,11 @@ import { UstaadMechanicNotice } from './admin-ustaad/ustaad-mechanic-notice';
  * Same layout and copy as the demo screens; loaded with `next/dynamic` only when AUTH_MODE is firebase.
  */
 type OwnErrorKey =
-  'api_on_errNotSeller' | 'api_on_errInviteOpen' | 'api_on_errInviteCity' | 'api_on_errNotLive';
+  | 'api_on_errNotSeller'
+  | 'api_on_errInviteOpen'
+  | 'api_on_errInviteCity'
+  | 'api_on_errNotLive'
+  | 'api_on_errNoCentre';
 
 /** An API error code → a message: the screen's own codes first, then the shared ones. */
 export function useErrorText() {
@@ -246,7 +250,7 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
     );
     setApproving(false);
     if (!res.ok) {
-      setError(errorText(res.code));
+      setError(errorText(res.code, { PINCODE_NO_CENTRE: 'api_on_errNoCentre' }));
       return;
     }
     track('click', { id: 'admin_application_workshop_approved', path: window.location.pathname });
@@ -427,6 +431,7 @@ function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind:
   const source = a.location?.source;
   const reason = APPLICATION_REJECT_REASONS.find((r) => r === a.reasonCode);
   const m = a.mechanic;
+  const locale = useLocale();
   // Network codes → the join flow's own en/hi labels (unknown codes shown as sent).
   const specLabel = (code: string) =>
     SPECIALITIES.includes(code) ? tj(`spec_${code as UstaadSpecialityCode}`) : code;
@@ -526,6 +531,21 @@ function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind:
           ) : null}
         </>
       )}
+      {a.servicePincodes.length > 0 ? (
+        <dl className="mt-2 space-y-1 text-sm text-ink">
+          <Chips
+            label={t('appServiceAreas')}
+            items={a.servicePincodes.map((p) => {
+              const name = locale === 'hi' && p.areaHi ? p.areaHi : p.area;
+              return name
+                ? `${name} · ${p.pincode}`
+                : p.known
+                  ? p.pincode
+                  : t('appAreaUnknown', { pin: p.pincode });
+            })}
+          />
+        </dl>
+      ) : null}
       {a.duplicateGstin ? (
         <p role="note" className="mt-2 rounded-lg bg-warning-bg px-3 py-2 text-sm font-bold text-warning">
           {t('api_on_duplicateGstin')}

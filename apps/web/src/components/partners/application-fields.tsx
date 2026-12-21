@@ -2,6 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 import { useState, type SyntheticEvent } from 'react';
+import { PinAreaInput } from '@/components/ui/pin-area-input';
+import { ServicePincodesField } from './service-pincodes-field';
+import { isChhattisgarhPin } from '@/lib/service-pincodes';
 import { type PartnerKind } from '@/demo/store';
 import { useSiteSettings } from '@/demo/site-config';
 import { VEHICLE_LABEL_KEY } from '@mechdost/shared/vehicles';
@@ -24,6 +27,8 @@ export interface ApplicationValues {
   phone: string;
   business: string;
   pincode: string;
+  /** The "areas you serve" PINs besides the base PIN (founder 2026-12-21). */
+  servicePincodes: string[];
   vehicles: string[];
   details: string;
   applicantRole: string;
@@ -62,6 +67,8 @@ export function ApplicationFields({
   const needsLabourPromise = kind === 'garage' && (labourPromiseOn ?? labourPromiseDays > 0);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [pin, setPin] = useState('');
+  const [servicePins, setServicePins] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const needsVehicles = kind !== 'seller';
   // Founder 2026-12-06: a workshop application says whether the applicant owns or manages the workshop (a code).
@@ -85,6 +92,7 @@ export function ApplicationFields({
     if (showPhone && !/^[6-9]\d{9}$/.test(phone)) next.phone = t('errPhone');
     if (businessRequired && value('business').length < 2) next.business = t('errBusiness');
     if (!/^[1-9]\d{5}$/.test(value('pincode'))) next.pincode = t('errPincode');
+    else if (!isChhattisgarhPin(value('pincode'))) next.pincode = t('mechErrPincodeOutside');
     if (asksApplicantRole && !isWorkshopApplicantRole(applicantRole))
       next.applicantRole = t('errApplicantRole');
     if (needsVehicles && vehicles.length === 0) next.vehicles = t('errVehicles');
@@ -105,6 +113,7 @@ export function ApplicationFields({
       phone,
       business: value('business'),
       pincode: value('pincode'),
+      servicePincodes: servicePins,
       vehicles,
       details: value('details'),
       applicantRole: typeof applicantRole === 'string' ? applicantRole : '',
@@ -186,17 +195,22 @@ export function ApplicationFields({
           <label htmlFor="apply-pincode" className="text-sm font-bold text-ink">
             {t('pincode')}
           </label>
-          <input
+          <PinAreaInput
             {...aria('pincode')}
-            name="pincode"
-            inputMode="numeric"
+            aria-required="true"
             autoComplete="postal-code"
-            maxLength={6}
+            value={pin}
+            onPinChange={setPin}
             className={input}
           />
+          <input type="hidden" name="pincode" value={pin} />
           {err('pincode')}
         </div>
       </div>
+
+      {kind === 'garage' ? (
+        <ServicePincodesField value={servicePins} onChange={setServicePins} idPrefix="apply-areas" />
+      ) : null}
 
       {asksApplicantRole ? (
         <fieldset {...aria('applicantRole')} tabIndex={-1}>

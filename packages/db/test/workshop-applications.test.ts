@@ -8,6 +8,7 @@ import { and, eq } from 'drizzle-orm';
 import {
   approveMechanicApplication,
   approveWorkshopApplication,
+  getApplication,
   grantRole,
   myWorkshopApplication,
   rejectApplication,
@@ -19,6 +20,8 @@ import {
   type SubmitWorkshopInput,
   type Tx,
 } from '../src/repo';
+import { randomBytes } from 'node:crypto';
+import { loadKeyring } from '../src/crypto';
 import * as s from '../src/schema';
 import { createTestDb, type TestDb } from '../src/testing';
 import { seedServiceFixture, type Fixture } from './service-fixture';
@@ -29,6 +32,11 @@ let f: Fixture;
 let reviewer = '';
 const t = () => db as unknown as Tx;
 const ALL = { all: true } as const;
+const keyring = loadKeyring({
+  DATA_ENCRYPTION_KEYS: `k1:${randomBytes(32).toString('base64')}`,
+  DATA_ENCRYPTION_KEY_ID: 'k1',
+  DATA_INDEX_KEY: randomBytes(32).toString('base64'),
+});
 let n = 0;
 
 async function user(opts: { verified?: boolean } = {}): Promise<string> {
@@ -112,8 +120,31 @@ describe('submitWorkshopApplication', () => {
     });
   });
 
-  it('refuses a PIN MechDost does not serve (422)', async () => {
-    await expect(submit({ pincode: '495999' })).rejects.toMatchObject({ code: 'PINCODE_NOT_SERVED' });
+  it('accepts a Chhattisgarh PIN that is not on the served list (partners type their own PIN)', async () => {
+    const r = await submit({ pincode: '495999' });
+    expect((await rowOf(r.code)).pincode).toBe('495999');
+  });
+
+  it('saves the areas served, deduped; staff see area names where known and "unknown" otherwise', async () => {
+    const r = await submit({ servicePincodes: ['492001', '495999', '492001'] });
+    expect((await rowOf(r.code)).servicePincodes).toEqual(['492001', '495999']);
+    const d = await getApplication(t(), ALL, r.code, keyring);
+    expect(d.servicePincodes.map((p) => [p.pincode, p.known])).toEqual([
+      ['492001', true],
+      ['495999', false],
+    ]);
+  });
+
+  it('refuses a served-area list with a PIN outside Chhattisgarh or more than 30 PINs (the schema refuses it)', async () => {
+    await expect(submit({ servicePincodes: ['492001', '110001'] })).rejects.toMatchObject({
+      code: 'PINCODE_OUTSIDE_REGION',
+    });
+    const many = Array.from({ length: 31 }, (_, i) => String(490000 + i));
+    await expect(submit({ servicePincodes: many })).rejects.toMatchObject({ code: 'APPLICATION_INVALID' });
+  });
+
+  it('refuses a PIN outside Chhattisgarh (422)', async () => {
+    await expect(submit({ pincode: '110001' })).rejects.toMatchObject({ code: 'PINCODE_OUTSIDE_REGION' });
   });
 
   it('one open application per account; a rejected one can be followed by a new one', async () => {

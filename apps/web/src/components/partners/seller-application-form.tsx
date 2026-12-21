@@ -12,6 +12,8 @@ import { AUTH_MODE } from '@/lib/auth/mode';
 import { PhonePrefix } from '@/components/ui/phone-prefix';
 import { applyErrorView, type ApplyFormError } from '@/lib/partner-onboarding-view';
 import { LocationPicker } from './location-picker';
+import { ServicePincodesField } from './service-pincodes-field';
+import { isChhattisgarhPin } from '@/lib/service-pincodes';
 import { ProductPicker } from './product-picker';
 import { addressPartErrors, composeAddressLine } from '@mechdost/shared/address-parts';
 import { AddressFields } from '../ui/address-fields';
@@ -69,6 +71,7 @@ export function SellerApplicationForm({
   const router = useRouter();
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [servicePins, setServicePins] = useState<string[]>([]);
   const [gstStatus, setGstStatus] = useState<'registered' | 'enrolled'>('registered');
   const [location, setLocation] = useState<Location | null>(null);
   const [products, setProducts] = useState<string[]>([]);
@@ -109,6 +112,7 @@ export function SellerApplicationForm({
       addressLine: composeAddressLine(value('house'), value('street')),
       ...(value('landmark') ? { landmark: value('landmark') } : {}),
       pincode: value('pincode'),
+      ...(servicePins.length > 0 ? { servicePincodes: servicePins } : {}),
       location,
       productSlugs: products,
       consent: data.get('consent') === 'on',
@@ -120,8 +124,10 @@ export function SellerApplicationForm({
       pincode: candidate.pincode,
     });
     const parsed = SellerApplicationSchema.safeParse(candidate);
-    if (!parsed.success || partErrors.length > 0) {
+    const outside = /^[1-9]\d{5}$/.test(candidate.pincode) && !isChhattisgarhPin(candidate.pincode);
+    if (!parsed.success || partErrors.length > 0 || outside) {
       const bad = new Set<string>(partErrors);
+      if (outside) bad.add('pincode');
       if (!parsed.success) for (const i of parsed.error.issues) bad.add(String(i.path[0] ?? ''));
       // The composed line failed on its own (too short together): name the house box.
       if (bad.has('addressLine') && !bad.has('street')) bad.add('house');
@@ -132,6 +138,7 @@ export function SellerApplicationForm({
       if (!gstOk) bad.add('gstNumber');
       const next: Partial<Record<Field, string>> = {};
       for (const f of FIELD_ORDER) if (bad.has(f)) next[f] = messages[f];
+      if (next.pincode && /^[1-9]\d{5}$/.test(candidate.pincode)) next.pincode = t('mechErrPincodeOutside');
       setErrors(next);
       const first = FIELD_ORDER.find((f) => next[f]);
       if (first) document.getElementById(`seller-${first}`)?.focus();
@@ -373,6 +380,8 @@ export function SellerApplicationForm({
           }}
         />
       </fieldset>
+
+      <ServicePincodesField value={servicePins} onChange={setServicePins} idPrefix="seller-areas" />
 
       <div id="seller-location" tabIndex={-1}>
         <p className="text-sm font-bold text-ink">{t('locationLabel')}</p>

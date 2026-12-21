@@ -40,8 +40,8 @@ describe('the real workshop application (founder 2026-12-17, Q111)', () => {
     expect(workshopSubmitError({ status: 422, code: 'LABOUR_PROMISE_REQUIRED' }).key).toBe(
       'labourPromiseRequired',
     );
-    expect(workshopSubmitError({ status: 422, code: 'PINCODE_NOT_SERVED' }).key).toBe(
-      'mechErrPincodeNotServed',
+    expect(workshopSubmitError({ status: 422, code: 'PINCODE_OUTSIDE_REGION' }).key).toBe(
+      'mechErrPincodeOutside',
     );
     expect(workshopSubmitError({ status: 409, code: 'APPLICATION_OPEN' }).key).toBe('mechErrOpen');
     expect(workshopSubmitError({ status: 403, code: 'VERIFICATION_REQUIRED' }).key).toBe('mechErrPhone');
