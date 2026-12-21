@@ -41,3 +41,33 @@ queued in `docs/questions-for-user.md`). Rewrites render with `react-dom/server`
 
 `packages/db/test/{amaron,exide,tatagreen}-plan.test.ts` read `Desktop/autoparts` (9 skipped tests in CI): the founder has
 not signed off the imports, so they stay as they are.
+
+## 4. Merged (44 files into 11, no test removed)
+
+| New file                                   | Former files                                                                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/test/ops-small.test.ts`          | ops-heartbeat-stuck, ops-readings-ai-cap, sweep-watch, backoff, version-cap, photo-queue, errors                        |
+| `apps/api/test/auth-small.test.ts`         | auth-ip-limit-first, custom-token-local, middleware-bypass, sentry-v11-smoke, rate-limit-refund, ustaad-media-rate-rule |
+| `packages/db/test/catalogue-small.test.ts` | catalogue-fuzz, catalogue-photo-hole, search-hindi-parts                                                                |
+| `packages/db/test/schema-small.test.ts`    | client-egress, garage-no-parallel-db, migration-journal-order, optout-schema-sync, status-report                        |
+| `packages/db/test/orders-small.test.ts`    | cod-dc-batch, delivery-offer-expiry, purge-test-workshops, ustaad-qa-answer-rule                                        |
+| `packages/db/test/battery-imports.test.ts` | amaron-import, exide-import, battery-import-variants                                                                    |
+| `packages/db/test/tyre-imports.test.ts`    | tyre-import, apollo-import, apollo-plan                                                                                 |
+| `packages/db/test/lube-imports.test.ts`    | lube-import, lube-hp-packs, lube-motul-import, lube-motul-plan, lube-motul-real, lube-servo-plan                        |
+| `packages/db/test/catalogue-v2.test.ts`    | catalogue-v2-import, catalogue-v2-plan, catalogue-v2-hindi                                                              |
+| `packages/db/test/price-sheet.test.ts`     | price-sheet-import, price-sheet-parse                                                                                   |
+| `packages/db/test/skf.test.ts`             | skf-import, skf-plan                                                                                                    |
+
+Tried and reverted: merging api files that seed their own rows (shop orders, cart cap, admin prices, workshop-verified-since,
+minimal-body-sweep) into two files: they share one PGlite per file, so `states.code` and user phone numbers collided.
+Not merged: `tatagreen-import` (its `csvRows` helper import clashes with the exide one) and the three plan tests that read
+`Desktop/autoparts`.
+
+## 5. Faster, same proof
+
+| Test                               | Before | What changed                                                                             |
+| ---------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
+| api `auth-signin-speed` (9 tests)  | 34 s   | virtual clock instead of real 400 ms waits; still asserts at most 6 serial outside calls |
+| api `auth-password-catchup` (4)    | 13 s   | 5 ms polls; one 250 ms wait for the "nothing is sent" cases                              |
+| shared `zero-downtime-deploy` (23) | 12.6 s | dry runs async, side by side, identical runs shared                                      |
+| api `build-bundle`                 | 4.3 s  | unchanged: it is a real build and syntax check, not slow                                 |

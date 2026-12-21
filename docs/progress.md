@@ -1,3 +1,7 @@
+## 2026-12-22 - chore/test-cleanup (builder; not pushed)
+
+Founder approved the test audit ("Yes, do all of it"). Branch `chore/test-cleanup` from `origin/main`, one commit per step: (1) `pnpm test:affected` local gate (`scripts/test-affected.mjs`; CLAUDE.md, website-testing `commands.md`); (2) web: UI-pinning tests rewritten to rendered behaviour (`ustaad-card-parts.test.ts`, real redirects), 29 brittle files deleted (table in `docs/qa/test-audit-2026-12-22.md`), `ustaad-shell.spec.ts` date read from `en.json`; (3) 44 small api/db test files merged into 11; (4) slow tests faster (`auth-signin-speed` virtual clock, `auth-password-catchup`, `zero-downtime-deploy`). Decision entry 2026-12-22 in `docs/decisions.md`; open questions in `docs/questions-for-user.md`. Left alone: the 3 `Desktop/autoparts` plan tests, shared-PGlite spike (unsafe, see decision).
+
 ## 2026-12-21 - perf/budget-headroom (builder; not pushed)
 
 - r7 failed the CI JS gate (product pages and `/cart` 180.0; the release itself added ~0.1 KB, pages were already at 179.5-179.9). Cuts: demo `LocalReviews`, Hindi product text (`localize-product.ts`), cart demo catalogue, customer-blocks read split. Local after: max 179.3 (`/shop`, orders), product 177.6, cart 174.7, workshops 175.9. Spec 16 "Budget headroom (2026-12-21)". Vitest all pass, tsc/eslint/prettier clean.
