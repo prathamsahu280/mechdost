@@ -123,9 +123,7 @@ export function WorkshopApplyApi() {
         }
       }
       const message = failure.values ? t(failure.key, failure.values) : t(failure.key);
-      return failure.key === 'mechErrPincodeNotServed' || failure.key === 'mechErrPincodeOutside'
-        ? { message, field: 'pincode' }
-        : { message };
+      return failure.key === 'mechErrPincodeOutside' ? { message, field: 'pincode' } : { message };
     }
     track('click', { id: 'partner_application_garage', path: window.location.pathname });
     router.push(`${localePath(`/partners/applications/${r.data.code}`, locale)}?new=1`);

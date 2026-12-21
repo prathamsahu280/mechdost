@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState, type SyntheticEvent } from 'react';
 import { PinAreaInput } from '@/components/ui/pin-area-input';
 import { ServicePincodesField } from './service-pincodes-field';
+import { isChhattisgarhPin } from '@/lib/service-pincodes';
 import { type PartnerKind } from '@/demo/store';
 import { useSiteSettings } from '@/demo/site-config';
 import { VEHICLE_LABEL_KEY } from '@mechdost/shared/vehicles';
@@ -91,6 +92,7 @@ export function ApplicationFields({
     if (showPhone && !/^[6-9]\d{9}$/.test(phone)) next.phone = t('errPhone');
     if (businessRequired && value('business').length < 2) next.business = t('errBusiness');
     if (!/^[1-9]\d{5}$/.test(value('pincode'))) next.pincode = t('errPincode');
+    else if (!isChhattisgarhPin(value('pincode'))) next.pincode = t('mechErrPincodeOutside');
     if (asksApplicantRole && !isWorkshopApplicantRole(applicantRole))
       next.applicantRole = t('errApplicantRole');
     if (needsVehicles && vehicles.length === 0) next.vehicles = t('errVehicles');

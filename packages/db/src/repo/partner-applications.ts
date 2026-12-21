@@ -1,5 +1,6 @@
 import { stockTracked, UNTRACKED_ON_HAND } from './stock-mode';
 import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { publicCode } from '@mechdost/shared/ids';
 import {
   APPLICATION_REJECT_REASONS,
@@ -36,7 +37,7 @@ import { queueApplicationEmail } from './email-events';
 import { notifyApplicationDecided } from './partner-approval-notify';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
 import { newShopDeliveryMode } from './delivery-common';
-import { cleanServicePincodes, requireMechanicPlace } from './mechanic-region';
+import { APPLICATION_CITY_SQL, cleanServicePincodes, requireMechanicPlace } from './mechanic-region';
 import { productVisible } from './visibility';
 import { recordServerEvent } from './events';
 import { queueStaffNotice, resolveNotices } from './notices';
@@ -338,7 +339,7 @@ async function createShop(
   }>(
     await tx.execute(sql`select a.shop_name, a.shop_name_hi, a.business, a.phone, a.email, a.address_line, a.pincode,
         a.gst_status, a.kyc_enc, ST_X(a.location::geometry) as lng, ST_Y(a.location::geometry) as lat,
-        coalesce(p.city_id, p.fulfilment_city_id, (select id from cities where code = 'RPR')) as city_id,
+        ${APPLICATION_CITY_SQL} as city_id,
         coalesce(p.state_id, (select state_id from cities where code = 'RPR')) as state_id
       from partner_applications a left join pincodes p on p.pincode = a.pincode where a.id = ${input.applicationId}`),
   );
@@ -408,7 +409,7 @@ export async function lockApplication(tx: Tx, scope: CityScope, code: string) {
     city_id: string;
     kind: string;
   }>(
-    await tx.execute(sql`select a.id, a.status, a.version, coalesce(p.city_id, p.fulfilment_city_id, (select id from cities where code = 'RPR')) as city_id, a.kind from partner_applications a
+    await tx.execute(sql`select a.id, a.status, a.version, ${APPLICATION_CITY_SQL} as city_id, a.kind from partner_applications a
       left join pincodes p on p.pincode = a.pincode where a.code = ${code} for update of a`),
   );
   if (!row || (!scope.all && !scope.cityIds.includes(row.city_id)))
@@ -888,7 +889,7 @@ export async function getApplication(
     city_id: string;
   }>(
     await db.execute(sql`select a.*, ST_Y(a.location::geometry) as lat, ST_X(a.location::geometry) as lng,
-      coalesce(p.city_id, p.fulfilment_city_id, (select id from cities where code = 'RPR')) as city_id
+      ${APPLICATION_CITY_SQL} as city_id
       from partner_applications a left join pincodes p on p.pincode = a.pincode where a.code = ${code}`),
   );
   if (!a || (!scope.all && !scope.cityIds.includes(a.city_id)))
@@ -970,6 +971,9 @@ export async function listApplications(
   },
 ) {
   const limit = Math.min(Math.max(opts.limit ?? 30, 1), 100);
+  // Left join: a Chhattisgarh PIN that is not in `pincodes` still lists (city falls back like everywhere, founder 2026-12-21).
+  const p = alias(pincodes, 'p');
+  const cityOf = sql<string>`${APPLICATION_CITY_SQL}`;
   const rows = await db
     .select({
       id: partnerApplications.id,
@@ -982,18 +986,15 @@ export async function listApplications(
       pincode: partnerApplications.pincode,
       gstStatus: partnerApplications.gstStatus,
       createdAt: partnerApplications.createdAt,
-      cityId: pincodes.cityId,
+      cityId: cityOf,
     })
     .from(partnerApplications)
-    .innerJoin(pincodes, eq(pincodes.pincode, partnerApplications.pincode))
+    .leftJoin(p, eq(p.pincode, partnerApplications.pincode))
     .where(
       and(
         scope.all
           ? undefined
-          : inArray(
-              pincodes.cityId,
-              scope.cityIds.length ? scope.cityIds : ['00000000-0000-0000-0000-000000000000'],
-            ),
+          : inArray(cityOf, scope.cityIds.length ? scope.cityIds : ['00000000-0000-0000-0000-000000000000']),
         opts.status ? eq(partnerApplications.status, opts.status) : undefined,
         opts.before
           ? or(

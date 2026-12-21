@@ -11,6 +11,7 @@ import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
 import type { CityScope } from './routing';
+import { APPLICATION_CITY_SQL } from './mechanic-region';
 import { num, rowsOf } from './sql-rows';
 
 /**
@@ -49,7 +50,7 @@ export interface AdminMechanicRow {
  * A mechanic's city for scoping: the PIN's city, else its fulfilment city, else RPR (a Chhattisgarh PIN with no row;
  * founder 2026-12-10, the PIN is plain input). Needs `pincodes p` left-joined in the query.
  */
-const MECHANIC_CITY_SQL = sql`coalesce(p.city_id, p.fulfilment_city_id, (select id from cities where code = 'RPR'))`;
+const MECHANIC_CITY_SQL = APPLICATION_CITY_SQL; // one shared rule (mechanic-region.ts)
 
 const asStanding = (v: string): MechanicStanding => (v === 'paused' || v === 'suspended' ? v : 'approved');
 const asReason = (v: string | null): PartnerStandingReason | null =>

@@ -27,7 +27,7 @@ describe('applyErrorView (seller form on the API)', () => {
   });
 
   it('PIN, product and invite-city refusals land on their field with a specific message', () => {
-    expect(applyErrorView('PINCODE_NOT_SERVED').fields).toEqual({ pincode: 'api_errPincodeNotServed' });
+    expect(applyErrorView('PINCODE_OUTSIDE_REGION').fields).toEqual({ pincode: 'api_errPincodeOutside' });
     expect(applyErrorView('INVITE_CITY').fields).toEqual({ pincode: 'api_errInviteCity' });
     expect(applyErrorView('PRODUCTS').fields).toEqual({ productSlugs: 'api_errProductsGone' });
   });

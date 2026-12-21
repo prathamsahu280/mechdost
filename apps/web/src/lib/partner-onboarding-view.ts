@@ -18,7 +18,8 @@ export type ApplyFormError =
   | 'inviteNotFound';
 
 /** Keys in the `apply` namespace that replace a field's usual message for an API answer. */
-export type ApplyFieldError = 'api_errPincodeNotServed' | 'api_errProductsGone' | 'api_errInviteCity';
+export type ApplyFieldError =
+  'api_errPincodeNotServed' | 'api_errPincodeOutside' | 'api_errProductsGone' | 'api_errInviteCity';
 
 export interface ApplyErrorView {
   /** Field name → a specific message key, or null for the field's usual message. */
@@ -41,8 +42,9 @@ const INVITE: Record<string, ApplyFormError> = {
 export function applyErrorView(code: string, fields: readonly string[] = []): ApplyErrorView {
   if (code === 'APPLICATION_INVALID' && fields.length > 0)
     return { fields: Object.fromEntries(fields.map((f) => [f, null])), form: null };
-  if (code === 'PINCODE_NOT_SERVED' || code === 'COVERAGE')
-    return { fields: { pincode: 'api_errPincodeNotServed' }, form: null };
+  // Partners type their own PIN (founder 2026-12-21): only a PIN outside Chhattisgarh is refused; COVERAGE is the invite's delivery area.
+  if (code === 'PINCODE_OUTSIDE_REGION') return { fields: { pincode: 'api_errPincodeOutside' }, form: null };
+  if (code === 'COVERAGE') return { fields: { pincode: 'api_errPincodeNotServed' }, form: null };
   if (code === 'INVITE_CITY') return { fields: { pincode: 'api_errInviteCity' }, form: null };
   if (code === 'PRODUCTS') return { fields: { productSlugs: 'api_errProductsGone' }, form: null };
   const invite = INVITE[code];

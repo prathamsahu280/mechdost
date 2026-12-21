@@ -16,6 +16,7 @@ import {
   createInvite,
   getApplication,
   linkApplicantOwner,
+  listApplications,
   listInvites,
   openInvite,
   rejectApplication,
@@ -146,6 +147,18 @@ describe('public seller applications', () => {
         keyring,
       }),
     ).rejects.toMatchObject({ code: 'PINCODE_OUTSIDE_REGION' });
+  });
+
+  it('an application with an unlisted Chhattisgarh PIN is in the list for an RPR city manager and for everyone', async () => {
+    const r = await submitSellerApplication(t(), {
+      application: application({ pincode: '495999', phone: '+919812345600' }),
+      source: 'public',
+      keyring,
+    });
+    const mine = await listApplications(t(), { all: false, cityIds: [cityOf()] }, {});
+    expect(mine.items.find((i) => i.code === r.code)).toMatchObject({ pincode: '495999', cityId: cityOf() });
+    expect((await listApplications(t(), ALL, {})).items.some((i) => i.code === r.code)).toBe(true);
+    expect((await getApplication(t(), ALL, r.code, keyring)).pincode).toBe('495999');
   });
 
   it('flags a GSTIN that another application already used; refuses unknown products', async () => {

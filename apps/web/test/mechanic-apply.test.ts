@@ -118,9 +118,6 @@ describe('what the form sends is always accepted by the API schema (live bug 202
 
 describe('a failed submit says what to do (live bug 2026-12-09)', () => {
   it('maps the API codes to their own messages', () => {
-    expect(mechanicSubmitError({ status: 422, code: 'PINCODE_NOT_SERVED' }).key).toBe(
-      'mechErrPincodeNotServed',
-    );
     expect(mechanicSubmitError({ status: 422, code: 'PINCODE_OUTSIDE_REGION' }).key).toBe(
       'mechErrPincodeOutside',
     );
@@ -139,6 +136,14 @@ describe('a failed submit says what to do (live bug 2026-12-09)', () => {
       key: 'mechErrRateHours',
       values: { hours: 24 },
     });
+  });
+});
+
+describe('the base PIN is checked on the page too (founder 2026-12-21)', () => {
+  it('a PIN outside Chhattisgarh gets the outside message, a bad one the usual one', () => {
+    expect(mechanicErrors({ ...filled, pincode: '110001' }).pincode).toBe('mechErrPincodeOutside');
+    expect(mechanicErrors({ ...filled, pincode: '49200' }).pincode).toBe('errPincode');
+    expect(mechanicErrors({ ...filled, pincode: '495999' }).pincode).toBeUndefined();
   });
 });
 

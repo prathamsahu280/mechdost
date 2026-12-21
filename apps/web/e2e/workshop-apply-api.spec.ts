@@ -194,15 +194,17 @@ test.describe('apply as a workshop (real mode)', () => {
     expect(s.phoneWasSent).toBe(false);
   });
 
-  test('a PIN MechDost does not serve lands on the PIN field; the same form can be sent again', async ({
+  test('a PIN the server says is outside Chhattisgarh lands on the PIN field; the same form can be sent again', async ({
     page,
   }) => {
-    const s = server({ post: { status: 422, code: 'PINCODE_NOT_SERVED' } });
+    const s = server({ post: { status: 422, code: 'PINCODE_OUTSIDE_REGION' } });
     await boot(page, s);
     await page.goto('/partners/apply/garage');
     await fill(page, { pincode: '495999' });
     await submit(page).click();
-    await expect(page.locator('#apply-pincode-error')).toHaveText('We do not serve this PIN code yet.');
+    await expect(page.locator('#apply-pincode-error')).toHaveText(
+      'MechDost is in Chhattisgarh for now. Enter a Chhattisgarh PIN code.',
+    );
     await expect(page.locator('#apply-pincode')).toBeFocused();
     s.post = null;
     await submit(page).click();

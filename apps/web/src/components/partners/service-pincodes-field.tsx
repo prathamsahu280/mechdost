@@ -52,7 +52,8 @@ export function ServicePincodesField({
 
   function onEnter(e: KeyboardEvent<HTMLDivElement>) {
     // The suggestion list uses Enter to pick; only an Enter it left alone adds the PIN.
-    if (e.key !== 'Enter' || e.defaultPrevented) return;
+    // A tap on the Add button runs its own click; only Enter typed in the field adds.
+    if (e.key !== 'Enter' || e.defaultPrevented || e.target instanceof HTMLButtonElement) return;
     e.preventDefault();
     if (pin !== '') add(pin);
   }

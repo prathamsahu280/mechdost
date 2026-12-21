@@ -45,7 +45,11 @@ import { UstaadMechanicNotice } from './admin-ustaad/ustaad-mechanic-notice';
  * Same layout and copy as the demo screens; loaded with `next/dynamic` only when AUTH_MODE is firebase.
  */
 type OwnErrorKey =
-  'api_on_errNotSeller' | 'api_on_errInviteOpen' | 'api_on_errInviteCity' | 'api_on_errNotLive';
+  | 'api_on_errNotSeller'
+  | 'api_on_errInviteOpen'
+  | 'api_on_errInviteCity'
+  | 'api_on_errNotLive'
+  | 'api_on_errNoCentre';
 
 /** An API error code → a message: the screen's own codes first, then the shared ones. */
 export function useErrorText() {
@@ -246,7 +250,7 @@ function ApplicationCard({ row: a, onChanged }: { row: ApplicationRowDto; onChan
     );
     setApproving(false);
     if (!res.ok) {
-      setError(errorText(res.code));
+      setError(errorText(res.code, { PINCODE_NO_CENTRE: 'api_on_errNoCentre' }));
       return;
     }
     track('click', { id: 'admin_application_workshop_approved', path: window.location.pathname });

@@ -1566,7 +1566,6 @@
     "mechPending": "We have your application {code}. Our team will check it and tell you.",
     "mechRejected": "Your last application was not approved. You can apply again with more details.",
     "mechPhoneNote": "We use the mobile number of your account, so do not write phone numbers here.",
-    "mechErrPincodeNotServed": "We do not serve this PIN code yet.",
     "mechErrPincodeOutside": "MechDost is in Chhattisgarh for now. Enter a Chhattisgarh PIN code.",
     "mechErrPhone": "Verify your mobile number first.",
     "mechErrGeneric": "Something went wrong. Try again.",
@@ -1696,7 +1695,8 @@
     "applicantRole": "Are you the workshop's owner or manager?",
     "applicantRole_owner": "Owner",
     "applicantRole_manager": "Manager",
-    "errApplicantRole": "Choose owner or manager."
+    "errApplicantRole": "Choose owner or manager.",
+    "api_errPincodeOutside": "MechDost is in Chhattisgarh for now. Enter a Chhattisgarh PIN code."
   },
   "reviews": {
     "title": "Ratings & reviews",
@@ -4327,7 +4327,8 @@
     "api_set_notifications_push_softask_enabled": "Ask for notifications with the pop-up sheet",
     "api_set_notifications_push_softask_max_dismiss": "\"Not now\" answers before the notification pop-up rests 90 days",
     "api_set_notifications_push_softask_general_min_pages": "Pages a visitor browses before the general notification pop-up",
-    "api_set_notifications_push_softask_general_min_seconds": "Seconds on the site before the general notification pop-up"
+    "api_set_notifications_push_softask_general_min_seconds": "Seconds on the site before the general notification pop-up",
+    "api_on_errNoCentre": "Add this PIN code's map centre in Admin › Areas before approving."
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",
@@ -8890,10 +8891,11 @@
       "errRole": "Pick owner or manager.",
       "errConsent": "Tick to agree before sending.",
       "err_APPLICATION_OPEN": "You have already sent a workshop application.",
-      "err_PINCODE_NOT_SERVED": "We do not serve this PIN code yet.",
       "err_USTAAD_LEVEL_REQUIRED": "This opens at a higher level.",
       "err_generic": "Could not send. Check your internet and try again.",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "err_PINCODE_OUTSIDE_REGION": "MechDost is in Chhattisgarh for now. Enter a Chhattisgarh PIN code.",
+      "errPincodeOutside": "MechDost is in Chhattisgarh for now. Enter a Chhattisgarh PIN code."
     },
     "card": {
       "title": "My card",
