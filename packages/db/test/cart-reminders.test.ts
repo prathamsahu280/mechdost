@@ -169,7 +169,7 @@ describe('the two steps', () => {
     expect(await mail(u)).toHaveLength(1);
   });
 
-  it('with no verified email and the WhatsApp step off, the second step is not spent: no send record, and it goes once an email is verified', async () => {
+  it('with no verified email and the WhatsApp step off, the second step is not spent and the cart is skipped: no send record, and it goes once an email is verified', async () => {
     await clear();
     const u = await shopper();
     const cart = await cartOf(u, 4);
@@ -178,14 +178,14 @@ describe('the two steps', () => {
     await db.execute(
       sql`update engagement_sends set sent_at = ${hoursBefore(NOON, 25).toISOString()}::timestamptz where ref_id = ${cart}::uuid`,
     );
+    // Nobody can receive the second step, so the cart is not even a candidate (it cannot crowd out newer carts).
     const r = await sweep();
     expect(r.sent).toBe(0);
-    expect(r.noChannel).toBe(1);
+    expect(r.carts).toBe(0);
     expect(await wa(u)).toHaveLength(0);
-    // The claim was rolled back: only the first step's record exists, and the step is tried again at the next pass.
     const rows = await db.select().from(s.engagementSends).where(eq(s.engagementSends.refId, cart));
     expect(rows.map((x) => x.step)).toEqual([1]);
-    expect((await sweep()).noChannel).toBe(1);
+    expect((await sweep()).carts).toBe(0);
     await db.execute(
       sql`update users set email = ${`late-${u}@example.com`}, email_verified_at = now() where id = ${u}::uuid`,
     );
@@ -217,6 +217,41 @@ describe('the two steps', () => {
     expect(r.carts).toBe(1);
     expect(r.sent).toBe(1);
     expect(await bell(fresh)).toHaveLength(1);
+  });
+
+  it('a cart nobody can reach does not take the place of a newer one in the batch', async () => {
+    await clear();
+    const stuck = await shopper();
+    const fresh = await shopper();
+    const stuckCart = await cartOf(stuck, 30);
+    await cartOf(fresh, 4);
+    // The stuck cart had its bell already; step 2 has no channel (no email, WhatsApp off).
+    await db.insert(s.engagementSends).values({
+      dedupeKey: `st:${stuckCart}:1`,
+      userId: stuck,
+      kind: 'cart_reminder',
+      refId: stuckCart,
+      step: 1,
+      channels: ['in_app'],
+      sentAt: hoursBefore(NOON, 20),
+    });
+    const r = await runCartReminderSweep(t(), { now: NOON, batch: 1, maxBatches: 1 });
+    expect(r.carts).toBe(1);
+    expect(await bell(fresh)).toHaveLength(1);
+  });
+
+  it('pages through carts whose last change share one microsecond without repeating any', async () => {
+    await clear();
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i += 1) ids.push(await cartOf(await shopper(), 4));
+    await db.execute(sql`alter table carts disable trigger carts_touch_updated_at`);
+    await db.execute(
+      sql`update carts set updated_at = ${hoursBefore(NOON, 4).toISOString()}::timestamptz + interval '123456 microseconds'`,
+    );
+    await db.execute(sql`alter table carts enable trigger carts_touch_updated_at`);
+    const r = await runCartReminderSweep(t(), { now: NOON, batch: 2, maxBatches: 5 });
+    expect(r.carts).toBe(5);
+    expect(r.sent).toBe(5);
   });
 
   it('stops after its time budget and says so', async () => {

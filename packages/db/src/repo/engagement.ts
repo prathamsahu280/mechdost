@@ -34,7 +34,7 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export async function lockPerson(tx: Tx, userId: string): Promise<boolean> {
   const rows = rowsOf<{ id: string }>(
     await tx.execute(
-      sql`select id from users where id = ${userId}::uuid and status = 'active' and deleted_at is null for update`,
+      sql`select id from users where id = ${userId}::uuid and status = 'active' and deleted_at is null for no key update`,
     ),
   );
   return rows.length === 1;

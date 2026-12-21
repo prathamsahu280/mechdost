@@ -259,6 +259,65 @@ describe('price drop sender', () => {
     }
   });
 
+  it('pages through more requests than one batch that share one microsecond, and every run visits different ones', async () => {
+    await clearSends();
+    for (let i = 0; i < 5; i += 1) await ask(await person({ email: true }), 'price_drop');
+    const same = async () => {
+      await db.execute(
+        sql`alter table price_alert_subscriptions disable trigger price_alert_subscriptions_touch_updated_at`,
+      );
+      await db.execute(
+        sql`update price_alert_subscriptions set updated_at = '2026-01-01 00:00:00.123456+00'::timestamptz`,
+      );
+      await db.execute(
+        sql`alter table price_alert_subscriptions enable trigger price_alert_subscriptions_touch_updated_at`,
+      );
+    };
+    const visited = async () =>
+      (
+        (
+          await db.execute(
+            sql`select count(*)::int as n from price_alert_subscriptions where updated_at > '2026-06-01T00:00:00Z'::timestamptz`,
+          )
+        ).rows[0] as { n: number }
+      ).n;
+    await same();
+    // One run, three pages of 2: five distinct requests, none twice.
+    expect((await runPriceAlertSweep(t(), { now: DAY, batch: 2, maxBatches: 5 })).checked).toBe(5);
+    expect(await visited()).toBe(5);
+    await same();
+    for (const total of [2, 4, 5]) {
+      await runPriceAlertSweep(t(), { now: DAY, batch: 2, maxBatches: 1 });
+      expect(await visited()).toBe(total);
+    }
+  });
+
+  it('refreshes the visit time of the requests it looked at even when a later one fails', async () => {
+    await clearSends();
+    for (let i = 0; i < 2; i += 1) await ask(await person({ email: true }), 'price_drop');
+    await db.execute(
+      sql`update price_alert_subscriptions set updated_at = '2026-01-01T00:00:00Z'::timestamptz`,
+    );
+    let n = 0;
+    await expect(
+      runPriceAlertSweep(t(), {
+        now: DAY,
+        batch: 50,
+        clock: () => {
+          n += 1;
+          if (n > 2) throw new Error('boom');
+          return n;
+        },
+      }),
+    ).rejects.toThrow('boom');
+    const [row] = (
+      await db.execute(
+        sql`select count(*)::int as n from price_alert_subscriptions where updated_at > '2026-06-01T00:00:00Z'::timestamptz`,
+      )
+    ).rows as { n: number }[];
+    expect(row?.n).toBeGreaterThan(0);
+  });
+
   it('stops after its time budget and says so', async () => {
     await clearSends();
     for (let i = 0; i < 3; i += 1) await ask(await person({ email: true }), 'price_drop');

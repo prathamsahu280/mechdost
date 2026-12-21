@@ -87,6 +87,9 @@ export const priceAlertSubscriptions = pgTable(
     index('price_alert_active_idx')
       .on(t.kind, t.variantId)
       .where(sql`${t.status} = 'active'`),
+    index('price_alert_subs_active_visit_idx')
+      .on(t.updatedAt, t.id)
+      .where(sql`${t.status} = 'active'`),
     index('price_alert_user_idx').on(t.userId, t.createdAt.desc()),
     index('price_alert_expiry_idx')
       .on(t.expiresAt)

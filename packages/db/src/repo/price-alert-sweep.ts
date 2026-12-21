@@ -106,8 +106,9 @@ async function expireDue(db: Tx, now: Date): Promise<number> {
   return rows.length;
 }
 
+/** The position in the visit order. `at` is the database's own text of `updated_at` (microseconds): a JS Date would cut it to milliseconds. */
 interface Cursor {
-  at: Date;
+  at: string;
   id: string;
 }
 
@@ -119,10 +120,10 @@ async function openAfter(
   db: Tx,
   cursor: Cursor | null,
   batch: number,
-): Promise<(Open & { updatedAt: Date })[]> {
+): Promise<(Open & { updatedAtText: string })[]> {
   const rows = rowsOf<{
     id: string;
-    updated_at: Date | string;
+    updated_at_text: string;
     user_id: string;
     variant_id: string;
     city_id: string;
@@ -135,16 +136,16 @@ async function openAfter(
     phone_verified_at: Date | null;
   }>(
     await db.execute(sql`
-      select a.id, a.updated_at, a.user_id, a.variant_id, a.city_id, a.kind, a.base_price_paise as base, u.language, u.email,
+      select a.id, a.updated_at::text as updated_at_text, a.user_id, a.variant_id, a.city_id, a.kind, a.base_price_paise as base, u.language, u.email,
         u.email_verified_at, u.phone, u.phone_verified_at
       from price_alert_subscriptions a join users u on u.id = a.user_id and u.status = 'active' and u.deleted_at is null
       where a.status = 'active'
-        and (${cursor === null}::boolean or (a.updated_at, a.id) > (${(cursor?.at ?? new Date(0)).toISOString()}::timestamptz, ${cursor?.id ?? '00000000-0000-0000-0000-000000000000'}::uuid))
+        and (${cursor === null}::boolean or (a.updated_at, a.id) > (${cursor?.at ?? '1970-01-01 00:00:00+00'}::timestamptz, ${cursor?.id ?? '00000000-0000-0000-0000-000000000000'}::uuid))
       order by a.updated_at, a.id limit ${batch}`),
   );
   return rows.map((r) => ({
     id: r.id,
-    updatedAt: new Date(r.updated_at),
+    updatedAtText: r.updated_at_text,
     userId: r.user_id,
     variantId: r.variant_id,
     cityId: r.city_id,
@@ -324,41 +325,45 @@ export async function runPriceAlertSweep(
   const batch = opts.batch ?? 200;
   const visited: string[] = [];
   let cursor: Cursor | null = null;
-  outer: for (let i = 0; i < (opts.maxBatches ?? 10); i += 1) {
-    const page = await openAfter(db, cursor, batch);
-    for (const a of page) {
-      if (clock() >= deadline) {
-        result.stoppedEarly = true;
-        break outer;
-      }
-      cursor = { at: a.updatedAt, id: a.id };
-      visited.push(a.id);
-      result.checked += 1;
-      const key = `${a.variantId}|${a.cityId}`;
-      if (!priceOf.has(key)) priceOf.set(key, await cityPackPrice(db, a.cityId, a.variantId));
-      const current = priceOf.get(key) ?? null;
-      if (current === null) continue;
-      if (a.kind === 'price_drop') {
-        if (a.basePaise === null || !priceDropReached(a.basePaise, current, percent)) continue;
-        if (!recordOf.has(key)) recordOf.set(key, await latestRecordedPaise(db, a.variantId, a.cityId, now));
-        const recorded = recordOf.get(key) ?? null;
-        if (recorded === null) {
-          result.noHistory += 1;
-          continue;
+  try {
+    outer: for (let i = 0; i < (opts.maxBatches ?? 10); i += 1) {
+      const page = await openAfter(db, cursor, batch);
+      for (const a of page) {
+        if (clock() >= deadline) {
+          result.stoppedEarly = true;
+          break outer;
         }
-        if (!priceDropReached(a.basePaise, recorded, percent)) continue;
+        cursor = { at: a.updatedAtText, id: a.id };
+        visited.push(a.id);
+        result.checked += 1;
+        const key = `${a.variantId}|${a.cityId}`;
+        if (!priceOf.has(key)) priceOf.set(key, await cityPackPrice(db, a.cityId, a.variantId));
+        const current = priceOf.get(key) ?? null;
+        if (current === null) continue;
+        if (a.kind === 'price_drop') {
+          if (a.basePaise === null || !priceDropReached(a.basePaise, current, percent)) continue;
+          if (!recordOf.has(key))
+            recordOf.set(key, await latestRecordedPaise(db, a.variantId, a.cityId, now));
+          const recorded = recordOf.get(key) ?? null;
+          if (recorded === null) {
+            result.noHistory += 1;
+            continue;
+          }
+          if (!priceDropReached(a.basePaise, recorded, percent)) continue;
+        }
+        await db.transaction((tx) => fire(tx, a, current, now, result));
       }
-      await db.transaction((tx) => fire(tx, a, current, now, result));
+      if (page.length < batch) break;
     }
-    if (page.length < batch) break;
+  } finally {
+    // Visited requests go to the back of the line (still-open ones only: a fired or cancelled row is left alone).
+    if (visited.length > 0)
+      await db.execute(sql`
+        update price_alert_subscriptions set updated_at = clock_timestamp()
+        where status = 'active' and id in (${sql.join(
+          visited.map((v) => sql`${v}::uuid`),
+          sql`, `,
+        )})`);
   }
-  // Visited requests go to the back of the line (still-open ones only: a fired or cancelled row is left alone).
-  if (visited.length > 0)
-    await db.execute(sql`
-      update price_alert_subscriptions set updated_at = clock_timestamp()
-      where status = 'active' and id in (${sql.join(
-        visited.map((v) => sql`${v}::uuid`),
-        sql`, `,
-      )})`);
   return result;
 }
