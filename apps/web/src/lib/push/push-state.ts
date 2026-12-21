@@ -167,3 +167,26 @@ export function engagementReached(args: {
 }
 /** A visit counts as a second visit when the last one began less than this long ago (and the session is new). */
 export const SOFTASK_RETURN_WINDOW_MS = 7 * 86_400_000;
+
+/** A click on a modal `<dialog>` is a backdrop click only when the point lies outside the dialog's box (its own padding is inside). Pure. */
+export function clickOutsideBox(
+  x: number,
+  y: number,
+  box: { left: number; right: number; top: number; bottom: number },
+): boolean {
+  return x < box.left || x > box.right || y < box.top || y > box.bottom;
+}
+
+/**
+ * What a close does to the memory. "Got it" on the Add-to-Home-Screen help is not a refusal: it keeps the count and uses the
+ * normal snooze only (no 90-day rest). Every "Not now", Esc and backdrop close counts. Pure.
+ */
+export function dismissalFor(
+  how: 'not_now' | 'esc' | 'backdrop' | 'ios_done',
+  count: number,
+  maxDismiss: number,
+  snoozeDays: number,
+): { count: number; restDays: number } {
+  if (how === 'ios_done') return { count: Math.max(0, Math.floor(count)), restDays: snoozeDays };
+  return nextDismissal(count, maxDismiss, snoozeDays);
+}
