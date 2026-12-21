@@ -172,8 +172,9 @@ test.describe('Policies for the Mechanic Network', () => {
     await page.goto('/policies/privacy');
     await expect(page.getByRole('heading', { name: 'Mechanic Network: what mechanics share' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Smart correction of what you type' })).toBeVisible();
-    // The notice was last changed on 28 November 2026 (device list added).
-    await expect(page.getByText(/^Last updated: 28 November 2026/)).toBeVisible();
+    // The notice was last changed on 21 December 2026 (voice to text through Sarvam AI added).
+    await expect(page.getByRole('heading', { name: 'Voice to text' })).toBeVisible();
+    await expect(page.getByText(/^Last updated: 21 December 2026/)).toBeVisible();
     await expect(page.getByText('To be announced')).toBeVisible();
     await expect(page.getByRole('link', { name: 'support@mechdost.com' })).toBeVisible();
     await shot(page, 'privacy', 1440);
