@@ -7,7 +7,11 @@ describe('API limit settings', () => {
       signedInPerMinute: 300,
       guestPerIpPerMinute: 600,
       ipFloodPerMinute: 3000,
+      ssrPerMinute: 6000,
     });
+    expect(settingProblem('api.ssr_per_minute', 599)).toBe('range');
+    expect(settingProblem('api.ssr_per_minute', 600)).toBeNull();
+    expect(settingProblem('api.ssr_per_minute', 60_001)).toBe('range');
     expect(settingProblem('api.signed_in_per_minute', 59)).toBe('range');
     expect(settingProblem('api.signed_in_per_minute', 60)).toBeNull();
     expect(settingProblem('api.signed_in_per_minute', 5001)).toBe('range');
