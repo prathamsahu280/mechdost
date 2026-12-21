@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -20,7 +21,20 @@ const CUSTOMER = '9876543210';
 const SHOTS = process.env.USTAAD_SHOTS;
 // The "Last updated" line is read from the locale file, so changing a policy date never breaks this test.
 const en = JSON.parse(
-  readFileSync(join(process.cwd(), '..', '..', 'packages', 'shared', 'src', 'i18n', 'en.json'), 'utf8'),
+  readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      '..',
+      '..',
+      '..',
+      'packages',
+      'shared',
+      'src',
+      'i18n',
+      'en.json',
+    ),
+    'utf8',
+  ),
 ) as { policies: { privacy: { updated: string } } };
 
 // Port-proof consent (the storage fixture is for localhost:3100 only; T-SMALLTOUCH-1205).

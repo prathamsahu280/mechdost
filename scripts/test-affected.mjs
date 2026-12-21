@@ -40,13 +40,19 @@ try {
 } catch {
   base = 'main';
 }
-const changed = [
+const diffed = [
   ...new Set([
     ...git(['diff', '--name-only', `${base}...HEAD`]),
     ...git(['diff', '--name-only', 'HEAD']),
     ...git(['ls-files', '--others', '--exclude-standard']),
   ]),
-].filter((f) => existsSync(join(ROOT, f)));
+];
+const changed = diffed.filter((f) => existsSync(join(ROOT, f)));
+// A deleted or renamed source file cannot be mapped to its importers any more (they are found through the file), so
+// it forces the full run. Deleted test files are fine.
+const deletedSources = diffed.filter(
+  (f) => !existsSync(join(ROOT, f)) && !/\.test\.tsx?$/.test(f) && /\.(tsx?|mjs|css|json|sql)$/.test(f),
+);
 
 const PKGS = {
   shared: { dir: 'packages/shared', tests: 'test' },
@@ -69,11 +75,23 @@ const FULL_TRIGGERS = [
   /global-setup\.ts$/,
   /^\.github\/workflows\//,
   /^packages\/shared\/test\/(source-hygiene|tooling-hooks)/,
+  // Deploy, shared UI tokens, tooling and env: tests read these as text or through the build, not through imports.
+  /^deploy\//,
+  /^packages\/ui\//,
+  /^scripts\//,
+  /^\.env\.example$/,
+  /^\.claude\//,
+  /^\.githooks\//,
+  /(^|\/)Dockerfile[^/]*$/,
+  /(^|\/)docker-compose[^/]*$/,
+  /(^|\/)compose[^/]*\.ya?ml$/,
 ];
-const triggers = changed.filter((f) => FULL_TRIGGERS.some((re) => re.test(f)));
+const triggers = [...changed, ...deletedSources].filter(
+  (f) => deletedSources.includes(f) || FULL_TRIGGERS.some((re) => re.test(f)),
+);
 if (args.has('--full') || triggers.length) {
   console.log(
-    `[affected] ${args.has('--full') ? '--full' : `config/tooling changed (${triggers.join(', ')})`}: running everything`,
+    `[affected] ${args.has('--full') ? '--full' : `config/tooling changed or a source file was deleted (${triggers.join(', ')})`}: running everything`,
   );
   if (!args.has('--plan'))
     process.exit(spawnSync('pnpm', ['test'], { cwd: ROOT, stdio: 'inherit', shell: true }).status ?? 1);
@@ -162,6 +180,13 @@ const run = (cwd, argv) =>
 console.log(`[affected] base ${base}, ${changed.length} changed files`);
 for (const p of plan)
   console.log(`[affected] ${p.pkg}: related(${p.related.length}) + forced(${p.forced.length})`);
+const emptySmoke = Object.keys(PKGS).filter((pkg) => smokePick(pkg).length === 0);
+if (emptySmoke.length) {
+  console.error(
+    `[affected] SMOKE LIST RESOLVES TO ZERO FILES for: ${emptySmoke.join(', ')}. A smoke test was renamed or merged; update SMOKE in scripts/test-affected.mjs.`,
+  );
+  process.exit(2);
+}
 if (args.has('--plan')) {
   for (const pkg of Object.keys(PKGS)) console.log(`[affected] smoke ${pkg}: ${smokePick(pkg).length} files`);
   process.exit(0);
@@ -181,7 +206,7 @@ if (!args.has('--smoke')) {
 if (!args.has('--no-smoke')) {
   for (const pkg of Object.keys(PKGS)) {
     const pick = smokePick(pkg);
-    if (pick.length) track(run(PKGS[pkg].dir, ['run', ...pick]));
+    track(run(PKGS[pkg].dir, ['run', ...pick]));
   }
 }
 process.exit(failed ? 1 : 0);

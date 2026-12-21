@@ -3,6 +3,15 @@
 Source: the test audit of 2026-12-21 (9,272 vitest tests, 1,131 s on the founder PC). Decision entry in `docs/decisions.md`
 (2026-12-22 - Test clean-up and affected-only local gate). Local gate: `pnpm test:affected`; CI still runs everything.
 
+## 0. Restored after review (2026-12-22): kept, pending per-push replacement
+
+An independent review found the replacement only in the manual full state audit, or in non-core audit rows, so these 16
+files are back (restored from `origin/main`, all pass unchanged): undo-toast-portal, recently-viewed-layout,
+layout-shift-frames, staff-chrome, garage-css, garage-print-css, garage-names, ustaad-layout-fit, ustaad-home-tiles,
+ustaad-bench-motion, ustaad-post-header, ustaad-video-fixes, partner-kit-a11y, audit-batch-a-ui (CMP-EMPTY has no core
+row), audit-batch-1a, compare-photo. They stay until a core state-audit row or a Playwright check runs on every push for
+the same property. The table below still lists them for the record; read it with this section.
+
 ## 1. Brittle web files deleted (29 files, 186 tests)
 
 They read a source file and pinned Tailwind classes, JSX shapes or pixel sizes. Geometry, 24/44 px targets, overflow,

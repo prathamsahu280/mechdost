@@ -45,11 +45,11 @@ const pause = (ms: number) =>
 /** The catch-up runs after the answer is sent: poll briefly until `count` notices landed, then let a duplicate show. */
 async function settled(email: string, count: number) {
   for (let i = 0; i < 200 && (await notices(email)).length < count; i++) await pause(5);
-  await pause(25);
+  await pause(60);
   return notices(email);
 }
-/** For "nothing is sent": the catch-up of every sign-in made so far has had time to run (a database insert, ms). */
-const letCatchUpRun = () => pause(250);
+/** For "nothing is sent": the catch-up of every sign-in made so far has had time to run (a database insert, ms; 1 s leaves room on a loaded machine). */
+const letCatchUpRun = () => pause(1000);
 
 beforeAll(async () => {
   auth = new FakePasswordAuthority();
