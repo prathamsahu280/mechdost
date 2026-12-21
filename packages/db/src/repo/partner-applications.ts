@@ -73,11 +73,8 @@ export async function submitSellerApplication(
   if (!parsed.success) throw new ValidationError('Check the application', 'APPLICATION_INVALID');
   const app = parsed.data;
   return db.transaction(async (tx) => {
-    const [place] = rowsOf<{ city_id: string; code: string }>(
-      await tx.execute(sql`select c.id as city_id, c.code from pincodes p join cities c on c.id = p.city_id
-        where p.pincode = ${app.pincode}`),
-    );
-    if (!place) throw new ValidationError('We do not serve this PIN code yet', 'PINCODE_NOT_SERVED');
+    // Partners type their own PIN (founder 2026-12-21): any Chhattisgarh PIN is fine, served or not.
+    const place = await requireMechanicPlace(tx, app.pincode);
     const found = await tx
       .select({ id: products.id, slug: products.slug })
       .from(products)
@@ -94,7 +91,7 @@ export async function submitSellerApplication(
     let contacts = { name: app.name, email: app.email, phone: app.phone };
     if (input.source === 'invite') {
       const invite = await findOpenInvite(tx, input.inviteToken, true);
-      if (invite.cityId !== place.city_id)
+      if (invite.cityId !== place.cityId)
         throw new ValidationError('This invite is for another city', 'INVITE_CITY');
       // The invite proves these contacts (design: pre-verified); the form cannot change them (final review).
       contacts = { name: invite.name, email: invite.email, phone: invite.phone };
@@ -112,7 +109,7 @@ export async function submitSellerApplication(
       }
     }
 
-    const code = publicCode('PA', place.code);
+    const code = publicCode('PA', place.cityCode);
     const [row] = await tx
       .insert(partnerApplications)
       .values({
@@ -153,7 +150,7 @@ export async function submitSellerApplication(
       after: { code, source: input.source, status, products: found.length, duplicateGstin: duplicate },
     });
     await recordServerEvent(tx, 'partner_application_submitted', {
-      cityId: place.city_id,
+      cityId: place.cityId,
       props: {
         kind: 'seller',
         source: input.source,
@@ -166,7 +163,7 @@ export async function submitSellerApplication(
     if (status !== 'approved')
       await queueStaffNotice(tx, {
         kind: 'staff.new_application',
-        cityId: place.city_id,
+        cityId: place.cityId,
         entityId: row.id,
         version: 1,
       });

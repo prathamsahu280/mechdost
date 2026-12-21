@@ -123,8 +123,8 @@ export const ustaadEntryMocks = (): Mock[] => [
 // ── Apply as a mechanic, signed in (founder 2026-12-01: skills, experience and area are selected) ──────────────
 
 /**
- * `/partners/apply/mechanic`: no application yet, so the form shows. `pins=list` answers the city's PIN list (the area
- * is a select with area names), `pins=down` fails it (the PIN falls back to a typed field, never a crash).
+ * `/partners/apply/mechanic`: no application yet, so the form shows. `pins` is kept for the screenshot names; the PIN is always a typed field
+ * (founder 2026-12-21).
  */
 export const mechanicApplyMocks = (): Mock[] => [
   {

@@ -112,6 +112,22 @@ describe('public seller applications', () => {
     expect(mail).toHaveLength(0);
   });
 
+  it('a shop application takes any Chhattisgarh PIN, served or not; a PIN outside is refused', async () => {
+    const ok = await submitSellerApplication(t(), {
+      application: { ...application(), pincode: '495999' },
+      source: 'public',
+      keyring,
+    });
+    expect(ok.code).toBeTruthy();
+    await expect(
+      submitSellerApplication(t(), {
+        application: { ...application(), pincode: '110001' },
+        source: 'public',
+        keyring,
+      }),
+    ).rejects.toMatchObject({ code: 'PINCODE_OUTSIDE_REGION' });
+  });
+
   it('flags a GSTIN that another application already used; refuses unknown products', async () => {
     const r = await submitSellerApplication(t(), { application: application(), source: 'public', keyring });
     expect((await getApplication(t(), ALL, r.code, keyring)).duplicateGstin).toBe(true);

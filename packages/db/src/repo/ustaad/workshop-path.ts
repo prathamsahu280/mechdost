@@ -10,11 +10,11 @@ import type { WorkshopApplicantRole } from '@mechdost/shared/partner-codes';
 import type { UstaadLevel } from '@mechdost/shared/ustaad/codes';
 import type { ApplicationStatus } from '@mechdost/shared/state';
 import { auditLog, partnerApplications, users, ustaadMembers } from '../../schema';
-import { ConflictError, ForbiddenError, NotFoundError, pgCode, ValidationError } from '../errors';
+import { ConflictError, ForbiddenError, NotFoundError, pgCode } from '../errors';
 import { recordServerEvent } from '../events';
 import { queueStaffNotice } from '../notices';
 import type { Tx } from '../orders';
-import { rowsOf } from '../sql-rows';
+import { requireMechanicPlace } from '../mechanic-region';
 import { recordUstaadEvent } from './events';
 import { readUstaadSettingValues } from './settings';
 
@@ -90,7 +90,7 @@ export interface UstaadWorkshopApplyInput {
 
 /**
  * Send the pre-filled workshop application. 403 `USTAAD_LEVEL_REQUIRED` below the admin-set level (default Garage
- * Malik) or without a verification; 409 `APPLICATION_OPEN` when one is already open; 422 `PINCODE_NOT_SERVED`. The
+ * Malik) or without a verification; 409 `APPLICATION_OPEN` when one is already open; 422 `PINCODE_OUTSIDE_REGION`. The
  * phone is the account's verified phone (never typed), like the signed-in mechanic application.
  */
 export async function applyUstaadWorkshop(
@@ -115,12 +115,9 @@ export async function applyUstaadWorkshop(
       .limit(1);
     if (!u?.phone || !u.phoneVerifiedAt)
       throw new ForbiddenError('Verify your phone number to continue', 'VERIFICATION_REQUIRED');
-    const [place] = rowsOf<{ city_id: string; code: string }>(
-      await tx.execute(sql`select c.id as city_id, c.code from pincodes p join cities c on c.id = p.city_id
-        where p.pincode = ${input.pincode}`),
-    );
-    if (!place) throw new ValidationError('We do not serve this PIN code yet', 'PINCODE_NOT_SERVED');
-    const code = publicCode('PA', place.code);
+    // Partners type their own PIN (founder 2026-12-21): any Chhattisgarh PIN is fine, served or not.
+    const place = await requireMechanicPlace(tx, input.pincode);
+    const code = publicCode('PA', place.cityCode);
     // `details` is required for workshop applications: a fixed English line staff read, built from codes only.
     const details = `Mechanic Network fast track: ${m.level} member @${m.handle}, ${m.yearsClaimed} years claimed.`;
     const inserted = await tx
@@ -160,7 +157,7 @@ export async function applyUstaadWorkshop(
     });
     await recordServerEvent(tx, 'partner_application_submitted', {
       userId: actor.userId,
-      cityId: place.city_id,
+      cityId: place.cityId,
       props: { kind: 'garage', source: 'ustaad', gstStatus: 'none', products: 0, locationSource: 'none' },
     });
     await recordUstaadEvent(
@@ -183,7 +180,7 @@ export async function applyUstaadWorkshop(
     );
     await queueStaffNotice(tx, {
       kind: 'staff.new_application',
-      cityId: place.city_id,
+      cityId: place.cityId,
       entityId: row.id,
       version: 1,
     });

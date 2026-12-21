@@ -20,6 +20,7 @@ import type { Tx } from './orders';
 import { decide, lockApplication } from './partner-applications';
 import { grantRole } from './rbac';
 import type { CityScope } from './routing';
+import { requireMechanicPlace } from './mechanic-region';
 import { num, rowsOf } from './sql-rows';
 import { createWorkshop } from './workshops';
 
@@ -59,11 +60,8 @@ export async function submitWorkshopApplication(
     // The admin's labour promise (Q105): while it is on, a workshop accepts it when it applies.
     if ((await currentLabourPromiseDays(tx)) !== null && app.labourPromise !== true)
       throw new ValidationError('Accept the labour promise to apply', 'LABOUR_PROMISE_REQUIRED');
-    const [place] = rowsOf<{ city_id: string; code: string }>(
-      await tx.execute(sql`select c.id as city_id, c.code from pincodes p join cities c on c.id = p.city_id
-        where p.pincode = ${app.pincode}`),
-    );
-    if (!place) throw new ValidationError('We do not serve this PIN code yet', 'PINCODE_NOT_SERVED');
+    // Partners type their own PIN (founder 2026-12-21): any Chhattisgarh PIN is fine, served or not.
+    const place = await requireMechanicPlace(tx, app.pincode);
     const [open] = await tx
       .select({ id: partnerApplications.id })
       .from(partnerApplications)
@@ -76,7 +74,7 @@ export async function submitWorkshopApplication(
       )
       .limit(1);
     if (open) throw new ConflictError('You have already applied', 'APPLICATION_OPEN');
-    const code = publicCode('PA', place.code, now);
+    const code = publicCode('PA', place.cityCode, now);
     const inserted = await tx
       .insert(partnerApplications)
       .values({
@@ -122,12 +120,12 @@ export async function submitWorkshopApplication(
     });
     await recordServerEvent(tx, 'partner_application_submitted', {
       userId,
-      cityId: place.city_id,
+      cityId: place.cityId,
       props: { kind: 'garage', source: 'public', gstStatus: 'none', products: 0, locationSource: 'none' },
     });
     await queueStaffNotice(tx, {
       kind: 'staff.new_application',
-      cityId: place.city_id,
+      cityId: place.cityId,
       entityId: row.id,
       version: 1,
     });

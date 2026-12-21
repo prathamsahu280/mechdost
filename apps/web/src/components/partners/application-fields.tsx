@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState, type SyntheticEvent } from 'react';
+import { PinAreaInput } from '@/components/ui/pin-area-input';
 import { type PartnerKind } from '@/demo/store';
 import { useSiteSettings } from '@/demo/site-config';
 import { VEHICLE_LABEL_KEY } from '@mechdost/shared/vehicles';
@@ -62,6 +63,7 @@ export function ApplicationFields({
   const needsLabourPromise = kind === 'garage' && (labourPromiseOn ?? labourPromiseDays > 0);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [pin, setPin] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const needsVehicles = kind !== 'seller';
   // Founder 2026-12-06: a workshop application says whether the applicant owns or manages the workshop (a code).
@@ -186,14 +188,15 @@ export function ApplicationFields({
           <label htmlFor="apply-pincode" className="text-sm font-bold text-ink">
             {t('pincode')}
           </label>
-          <input
+          <PinAreaInput
             {...aria('pincode')}
-            name="pincode"
-            inputMode="numeric"
+            aria-required="true"
             autoComplete="postal-code"
-            maxLength={6}
+            value={pin}
+            onPinChange={setPin}
             className={input}
           />
+          <input type="hidden" name="pincode" value={pin} />
           {err('pincode')}
         </div>
       </div>

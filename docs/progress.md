@@ -1,3 +1,7 @@
+## 2026-12-21 - feat/partner-pin-entry (builder, not pushed, no migration)
+
+Partners type their own PIN: mechanic form select replaced by the PIN-or-area input, workshop application field likewise; shop application already used it; server accepts any Chhattisgarh PIN for shop, workshop, mechanic and Mechanic Network workshop applications (`PINCODE_OUTSIDE_REGION` otherwise). Decision entry added.
+
 ## 2026-12-21 05:50 - night wrap-up (PC shuts down 06:14)
 
 LIVE overnight: 0c6f5de8e (00:39), bc76c35d0 (01:41), 1757c1a20 (03:13), 32d6f4298 (04:15); 0 errors since. Held: release 5 = this branch `release/2026-12-21-r5` (engagement follow-ups, no migration), gates not run (low memory) — run gates + review + push first thing. Open for the founder: Shourya 24 h to the outer PINs (493111, 493221, 492101, 492002, 492018, 492003); which growth items next (6, 8, 10 built; #4 later) and the UI-study top 5; cart reminders only with marketing consent (Q-ENGAGE-1); privacy policy should list Sarvam AI (voice to text); area map while Workshops is empty; WhatsApp templates cart_saved / price_drop_alert / back_in_stock_alert not submitted; account_ready_photo pending at Meta. Speak to type is ON (founder: "turn on all the sarvam stuff").

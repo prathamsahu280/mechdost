@@ -140,11 +140,13 @@ describe('POST /v1/me/workshop-application', () => {
     expect(rows).toHaveLength(0);
   });
 
-  it('a PIN MechDost does not serve is 422 and a failed try does not use up the day', async () => {
+  it('a Chhattisgarh PIN off the served list is accepted; a PIN outside is 422 and does not use up the day', async () => {
+    const other = await login();
+    expect((await apply(other.headers, { ...FORM, pincode: '495999' })).status).toBe(201);
     const who = await login();
-    const bad = await apply(who.headers, { ...FORM, pincode: '495999' });
+    const bad = await apply(who.headers, { ...FORM, pincode: '110001' });
     expect(bad.status).toBe(422);
-    expect(bad.body.error.code).toBe('PINCODE_NOT_SERVED');
+    expect(bad.body.error.code).toBe('PINCODE_OUTSIDE_REGION');
     expect((await apply(who.headers)).status).toBe(201);
   });
 

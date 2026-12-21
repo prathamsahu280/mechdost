@@ -112,8 +112,13 @@ describe('submitWorkshopApplication', () => {
     });
   });
 
-  it('refuses a PIN MechDost does not serve (422)', async () => {
-    await expect(submit({ pincode: '495999' })).rejects.toMatchObject({ code: 'PINCODE_NOT_SERVED' });
+  it('accepts a Chhattisgarh PIN that is not on the served list (partners type their own PIN)', async () => {
+    const r = await submit({ pincode: '495999' });
+    expect((await rowOf(r.code)).pincode).toBe('495999');
+  });
+
+  it('refuses a PIN outside Chhattisgarh (422)', async () => {
+    await expect(submit({ pincode: '110001' })).rejects.toMatchObject({ code: 'PINCODE_OUTSIDE_REGION' });
   });
 
   it('one open application per account; a rejected one can be followed by a new one', async () => {
