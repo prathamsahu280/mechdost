@@ -44,6 +44,7 @@ import { supportHoursLine } from '@/lib/support-hours';
 import { ContactProvider } from '@/components/site/contact-provider';
 import { SITE_LAYOUT_SCRIPT } from '@/lib/site-layout';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
+import { ZOD_JITLESS_SCRIPT } from '@/lib/zod-jitless';
 import './globals.css';
 import { localePath } from '@/lib/locale-path';
 import { siteOrigin } from '@/lib/seo';
@@ -259,6 +260,8 @@ export default async function LocaleLayout({
         <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_INIT_SCRIPT }} />
         {/* Shows the placeholder in place of any product picture that fails to load (before React, no page JS). */}
         <script dangerouslySetInnerHTML={{ __html: IMG_FALLBACK_SCRIPT }} />
+        {/* Zod's `new Function` probe is blocked by our CSP and logs an eval error; jitless skips it (lib/zod-jitless.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: ZOD_JITLESS_SCRIPT }} />
       </head>
       <body>
         <a

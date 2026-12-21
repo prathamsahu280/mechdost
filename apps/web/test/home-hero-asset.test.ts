@@ -40,6 +40,8 @@ describe('home hero image', () => {
     expect(src).toContain("import heroImage from '../../../public/images/automotive-hero.jpg'");
     const tag = /<Image\s+src=\{heroImage\}[\s\S]*?\/>/.exec(src)?.[0] ?? '';
     expect(tag).toContain('preload');
+    // Next's `preload` adds the preload link but leaves the <img> at Low priority; PageSpeed 2026-12-21 flagged it.
+    expect(tag).toContain('fetchPriority="high"');
     expect(tag).toContain('placeholder="blur"');
     expect(tag).toContain('sizes=');
     expect(tag).toContain("alt={t('imageAlt')}");
