@@ -35,6 +35,8 @@
 			# The API's cache-refresh secret (egress pass 3 review): it normally travels on the private network
 			# (WEB_INTERNAL_URL), but a call through Caddy must never write it to the log.
 			request>headers>X-Revalidate-Secret delete
+			# The website server's trusted API header (SSR_API_SECRET, incident 2026-12-21): never in the log.
+			request>headers>X-Mechdost-Ssr delete
 			request>tls delete
 			resp_headers delete
 		}

@@ -1,3 +1,5 @@
+import 'server-only';
+
 /**
  * The website server's own calls to the API (Server Components, metadata, sitemap) all leave from one address, so the
  * API counts them in a separate, high bucket instead of the per-visitor guest limit (incident 2026-12-21: a crawl made
@@ -9,7 +11,7 @@
  */
 export const SSR_HEADER = 'x-mechdost-ssr';
 
-/** One retry after a short, jittered wait when the API says 429 (busy), before the caller treats it as a failure. */
+/** One retry of a read after a short, jittered wait when the API says 429 (busy), before the caller treats it as a failure. */
 const RETRY_MIN_MS = 250;
 const RETRY_SPREAD_MS = 150;
 
@@ -22,9 +24,9 @@ export function ssrApiHeaders(): Record<string, string> {
 type Fetcher = typeof fetch;
 
 /**
- * `fetch` for server-side API reads: adds the trusted header and, on a 429, tries once more after 250–400 ms.
- * The caller's own `signal` still applies to the first try; the retry gets the time left only if the caller passes a
- * fresh signal, so callers keep their timeouts (a retry never runs without one: the same signal is reused).
+ * `fetch` for server-side API READS: adds the trusted header and, on a 429, tries once more after 250–400 ms. Only
+ * GET and HEAD are retried (a write is never repeated here). The retry reuses the caller's own `signal`, so a page
+ * never waits longer than its time limit in all; an aborted signal means no retry.
  */
 export async function ssrFetch(
   url: string,
@@ -36,6 +38,8 @@ export async function ssrFetch(
   const withHeaders = { ...init, headers };
   const res = await fetcher(url, withHeaders);
   if (res.status !== 429) return res;
+  const method = (init.method ?? 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') return res;
   if (init.signal?.aborted) return res;
   await sleep(RETRY_MIN_MS + Math.floor(Math.random() * RETRY_SPREAD_MS));
   if (init.signal?.aborted) return res;

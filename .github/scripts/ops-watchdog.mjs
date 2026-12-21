@@ -52,7 +52,7 @@ export const HEALS_PER_INCIDENT = 2;
 /** Written next to the state file; run.sh (on the host) sees it and starts mechdost-nightly-restart.service. */
 export const HEAL_REQUEST_FILE = 'heal-requested';
 
-/** @typedef {{ failStreak: number, alerted: boolean, lastAlertAt: number | null, down: string[], heals: number, lastHealAt: number | null }} WatchState */
+/** @typedef {{ failStreak: number, alerted: boolean, lastAlertAt: number | null, down: string[], heals: number, lastHealAt: number | null, busyStreak: number, busyWarned: boolean }} WatchState */
 
 /** @returns {WatchState} */
 export const initialState = () => ({
@@ -62,6 +62,8 @@ export const initialState = () => ({
   down: [],
   heals: 0,
   lastHealAt: null,
+  busyStreak: 0,
+  busyWarned: false,
 });
 
 /** @returns {WatchState} */
@@ -75,6 +77,8 @@ export function parseState(text) {
       down: Array.isArray(s.down) ? s.down.filter((u) => typeof u === 'string').slice(0, 20) : [],
       heals: Number.isInteger(s.heals) && s.heals >= 0 ? s.heals : 0,
       lastHealAt: typeof s.lastHealAt === 'number' ? s.lastHealAt : null,
+      busyStreak: Number.isInteger(s.busyStreak) && s.busyStreak >= 0 ? s.busyStreak : 0,
+      busyWarned: s.busyWarned === true,
     };
   } catch {
     return initialState();
@@ -128,7 +132,7 @@ export const list = (v) =>
     .filter((x) => x !== '');
 
 /** The four template variables (≤ 60 characters, one line: Meta's rules for a variable). */
-export function message(kind, down) {
+export function message(kind, down, busyMinutes = 0) {
   const hosts = [...new Set(down.map((u) => new URL(u).host + new URL(u).pathname.replace(/\/$/, '')))];
   const what = (
     hosts.length > 0 ? `Not reachable: ${hosts.join(', ')}` : 'mechdost.com and api.mechdost.com'
@@ -139,6 +143,13 @@ export function message(kind, down) {
       what: 'Website and API reachable again',
       value: 'all checks answer',
       action: 'No action needed',
+    };
+  if (kind === 'busy')
+    return {
+      level: 'Warning',
+      what: `API answering 429 for ${String(busyMinutes)} minutes`,
+      value: 'busy, not down',
+      action: 'No restart. Check crawler or bot traffic',
     };
   if (kind === 'heal')
     return {
@@ -158,28 +169,36 @@ export function message(kind, down) {
   };
 }
 
-/** Trusted header for the API's own probes (incident 2026-12-21): only when the secret is set, only to api.mechdost.com. */
-export function probeHeaders(target, env = {}) {
-  const headers = { 'user-agent': 'mechdost-uptime-watchdog' };
-  if (env.SSR_API_SECRET && new URL(target).hostname === 'api.mechdost.com')
-    headers['x-mechdost-ssr'] = env.SSR_API_SECRET;
-  return headers;
-}
-
 /**
  * A 429 means the server answered and is busy: reachable, never a failure and never counted toward the auto-heal restart
  * (incident 2026-12-21: a crawl made the API answer 429 and the watchdog restarted a healthy stack).
  */
 export const isBusy = (status) => status === 429;
 
-async function probe(url, fetchImpl, env = {}) {
+/** Rounds in a row with a 429 before one "busy, not down" warning (rounds run every 2 minutes). Never a restart. */
+export const BUSY_ROUNDS_TO_WARN = 6;
+
+/**
+ * Busy tracking (pure): a round with any 429 extends the streak, a round without one resets it. One warning per streak.
+ * @param {{ busyStreak?: number, busyWarned?: boolean }} prev
+ * @param {{ busy?: boolean }[]} results
+ * @returns {{ busyStreak: number, busyWarned: boolean, warn: boolean }}
+ */
+export function nextBusy(prev, results) {
+  if (!results.some((r) => r.busy)) return { busyStreak: 0, busyWarned: false, warn: false };
+  const busyStreak = (prev.busyStreak ?? 0) + 1;
+  const warn = busyStreak >= BUSY_ROUNDS_TO_WARN && prev.busyWarned !== true;
+  return { busyStreak, busyWarned: prev.busyWarned === true || warn, warn };
+}
+
+async function probe(url, fetchImpl) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const { target, method } = probeRequest(url);
     try {
       const res = await fetchImpl(target, {
         method,
         redirect: 'follow',
-        headers: probeHeaders(target, env),
+        headers: { 'user-agent': 'mechdost-uptime-watchdog' },
         signal: AbortSignal.timeout(15_000),
       });
       await res.body?.cancel().catch(() => undefined);
@@ -308,13 +327,18 @@ export async function main(argv, env, { fetchImpl = fetch, out = console.log } =
     // first run
   }
   const urls = [...DEFAULT_URLS, ...list(env.WATCH_EXTRA_URLS).filter((u) => u.startsWith('https://'))];
-  const results = await Promise.all(urls.map((u) => probe(u, fetchImpl, env)));
+  const results = await Promise.all(urls.map((u) => probe(u, fetchImpl)));
   for (const r of results) out(`${r.busy ? 'BUSY' : r.ok ? 'ok  ' : 'FAIL'} ${r.status} ${r.url}`);
   const now = Date.now();
   const next = nextState(prev, results, now);
   const { state } = next;
+  const busy = nextBusy(prev, results);
+  state.busyStreak = busy.busyStreak;
+  state.busyWarned = busy.busyWarned;
   /** @type {null | 'down' | 'down-heal' | 'heal' | 'reminder' | 'up'} */
   let kind = next.send;
+  // A long run of 429s is a warning only (never a restart); a real alert of this round takes precedence.
+  if (!kind && busy.warn) kind = 'busy';
   // Only the host watchdog heals (run.sh sets WATCHDOG_AUTO_HEAL=1; `=0` in /etc/mechdost/watchdog.env turns it off). The
   // GitHub uptime workflow runs this same script and must never claim a restart it cannot do.
   if (env.WATCHDOG_AUTO_HEAL === '1' && shouldHeal(state, now)) {
@@ -328,11 +352,15 @@ export async function main(argv, env, { fetchImpl = fetch, out = console.log } =
   writeFileSync(file, JSON.stringify(state));
   out(`failStreak=${state.failStreak} alerted=${state.alerted} heals=${state.heals}`);
   if (!kind) return 0;
-  const r = await send(message(kind, state.down.length > 0 ? state.down : prev.down), env, {
-    fetchImpl,
-    dryRun,
-    out,
-  });
+  const r = await send(
+    message(kind, state.down.length > 0 ? state.down : prev.down, busy.busyStreak * 2),
+    env,
+    {
+      fetchImpl,
+      dryRun,
+      out,
+    },
+  );
   // An alert was due and no channel delivered it: fail the run, so GitHub's own failure email is a third channel.
   return dryRun || r.whatsapp === 'sent' || r.email === 'sent' ? 0 : 1;
 }

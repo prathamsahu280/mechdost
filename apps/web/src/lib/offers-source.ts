@@ -1,3 +1,4 @@
+import 'server-only';
 import { PublicOffersDto, type PublicOffer } from '@mechdost/shared/coupon-api';
 import type { Locale } from '@/i18n/routing';
 import { ssrFetch } from '@/lib/ssr-api';

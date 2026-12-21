@@ -1,3 +1,4 @@
+import 'server-only';
 import { NearbyWorkshopsDto, PublicWorkshopDto, type PublicWorkshop } from '@mechdost/shared/service-api';
 import { WORKSHOP_SLUG_RE } from '@mechdost/shared/service-requests';
 import type { Locale } from '@/i18n/routing';

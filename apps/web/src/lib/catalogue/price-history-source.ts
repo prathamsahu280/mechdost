@@ -1,3 +1,4 @@
+import 'server-only';
 import { PriceHistorySchema, type PriceHistoryResponse } from '@mechdost/shared/price-history-api';
 import { CATALOGUE_SLUG_RE } from '@mechdost/shared/catalogue';
 import { CITY } from './api-source';

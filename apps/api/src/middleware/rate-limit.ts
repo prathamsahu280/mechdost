@@ -25,14 +25,21 @@ export const RATE_RULES = {
 } as const satisfies Record<string, RateRule>;
 
 /**
- * Apply `rule` keyed by `key(c)`; on excess respond 429 with Retry-After and IETF RateLimit headers.
+ * Apply `rule` keyed by `key(c)` (`allowSsr`: see below); on excess respond 429 with Retry-After and IETF RateLimit headers.
  * Headers are set on success too so well-behaved clients can back off early.
  */
-export function rateLimit(limiter: RateLimiter, rule: RateRule, key: (c: Context<AppEnv>) => string) {
+export function rateLimit(
+  limiter: RateLimiter,
+  rule: RateRule,
+  key: (c: Context<AppEnv>) => string,
+  opts: { allowSsr?: boolean } = {},
+) {
   return createMiddleware<AppEnv>(async (c, next) => {
     const k = key(c);
-    // The website server's own reads share one address: they are counted in `api_ssr` (api-rate-limit), not per IP.
-    if (!(c.get('ssrTrusted') === true && k === c.get('clientIp'))) await enforceRate(c, limiter, rule, k);
+    // Only routes that opt in (public reads the website server itself calls) let a trusted server call through: it is
+    // already counted in `api_ssr` by the global limit. Every other route keeps its limit even with the header.
+    const viaSsr = opts.allowSsr === true && c.get('ssrTrusted') === true && k === c.get('clientIp');
+    if (!viaSsr) await enforceRate(c, limiter, rule, k);
     await next();
   });
 }

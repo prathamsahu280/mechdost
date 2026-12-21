@@ -1,3 +1,4 @@
+import 'server-only';
 import { formatSegmentParam, type VehicleSegment } from '@mechdost/shared/vehicle-segments';
 import type { SegmentFacet } from '@mechdost/shared/vehicle-segments-api';
 import {

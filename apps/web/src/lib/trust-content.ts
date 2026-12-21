@@ -1,3 +1,4 @@
+import 'server-only';
 import { isTrustKey, type TrustKey } from '@mechdost/shared/content';
 import { DATA_MODE } from '@/lib/data-mode';
 import { ssrFetch } from '@/lib/ssr-api';

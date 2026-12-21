@@ -1,3 +1,4 @@
+import 'server-only';
 import { ServiceTypesDto, type PublicServiceType, type ServiceTypes } from '@mechdost/shared/service-types';
 import { seedPublicServiceTypes } from '@mechdost/shared/service-types-seed';
 import { DATA_MODE } from '@/lib/data-mode';

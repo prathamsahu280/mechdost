@@ -1,3 +1,4 @@
+import 'server-only';
 import { SAVINGS_CONTENT_KEYS, type SavingsContentKey } from '@mechdost/shared/content';
 import { DATA_MODE } from '@/lib/data-mode';
 import { ssrFetch } from '@/lib/ssr-api';

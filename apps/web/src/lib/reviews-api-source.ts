@@ -1,3 +1,4 @@
+import 'server-only';
 import { PublicReviewsDto, type PublicReviews } from '@mechdost/shared/reviews-api';
 import type { ReviewTargetType } from '@mechdost/shared/reviews';
 import { ssrFetch } from '@/lib/ssr-api';

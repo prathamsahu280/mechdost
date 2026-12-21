@@ -1,3 +1,4 @@
+import 'server-only';
 import { readCompany, type CompanyDetails, EMPTY_COMPANY } from '@mechdost/shared/company';
 import { cleanPolicy, type PolicyDoc, type PolicyKey } from '@mechdost/shared/policy';
 import { DEFAULT_HOME_LAYOUT, readHomeLayout, type HomeLayout } from '@mechdost/shared/site-layout';

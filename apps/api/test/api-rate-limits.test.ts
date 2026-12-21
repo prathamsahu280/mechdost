@@ -212,7 +212,7 @@ describe('trusted website-server bucket (incident 2026-12-21)', () => {
 });
 
 describe('per-IP route limits and the trusted website server', () => {
-  it('a trusted call is not counted against a route limit keyed by the client address', async () => {
+  const build = (allowSsr: boolean) => {
     const limiter = new MemoryRateLimiter(() => 1_000_000);
     const app = new Hono<AppEnv>();
     app.onError(handleError);
@@ -223,13 +223,36 @@ describe('per-IP route limits and the trusted website server', () => {
     });
     app.use(
       '/r',
-      rateLimit(limiter, { name: 'route_ip', limit: 2, windowSeconds: 60 }, (c) => c.get('clientIp')),
+      rateLimit(limiter, { name: 'route_ip', limit: 2, windowSeconds: 60 }, (c) => c.get('clientIp'), {
+        allowSsr,
+      }),
     );
     app.get('/r', (c) => c.json({ ok: true }));
+    return app;
+  };
+
+  it('a route that opted in does not count a trusted call against its address limit', async () => {
+    const app = build(true);
     for (let i = 0; i < 6; i++)
       expect((await app.request('/r', { headers: { 'x-trusted': '1' } })).status).toBe(200);
     expect((await app.request('/r')).status).toBe(200);
     expect((await app.request('/r')).status).toBe(200);
     expect((await app.request('/r')).status).toBe(429);
+  });
+
+  it('a route that did not opt in keeps its limit even for a trusted call', async () => {
+    const app = build(false);
+    for (let i = 0; i < 2; i++)
+      expect((await app.request('/r', { headers: { 'x-trusted': '1' } })).status).toBe(200);
+    expect((await app.request('/r', { headers: { 'x-trusted': '1' } })).status).toBe(429);
+  });
+
+  it('a POST with the header takes the normal (guest) path', async () => {
+    const h = harness(LIMITS, SECRET);
+    h.app.post('/w', (c) => c.json({ ok: true }));
+    const post = () =>
+      h.app.request('/w', { method: 'POST', headers: { 'x-test-ip': '1.1.1.1', 'x-mechdost-ssr': SECRET } });
+    for (let i = 0; i < 8; i++) expect((await post()).status).toBe(200);
+    expect((await post()).status).toBe(429);
   });
 });

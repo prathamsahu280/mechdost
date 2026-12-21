@@ -23,8 +23,12 @@ export function apiRateLimit(
 
     // The website server's own reads (and the host watchdog's probes) carry the shared secret: they all arrive from one
     // address, so they are counted together in `api_ssr` (a high safety cap) instead of as one guest (incident
-    // 2026-12-21). A missing or wrong header is the normal path; the value is never logged or echoed.
-    if (ssrSecret && secretMatches(c.req.header(SSR_HEADER), ssrSecret)) {
+    // 2026-12-21). Reads only (GET/HEAD): a POST with the header takes the normal path. A missing or wrong header is the normal path; the value is never logged or echoed.
+    if (
+      ssrSecret &&
+      (c.req.method === 'GET' || c.req.method === 'HEAD') &&
+      secretMatches(c.req.header(SSR_HEADER), ssrSecret)
+    ) {
       c.set('ssrTrusted', true);
       const forwarded = BEARER.exec(c.req.header('authorization') ?? '')?.[1];
       if (!forwarded) {

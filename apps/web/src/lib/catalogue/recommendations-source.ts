@@ -1,3 +1,4 @@
+import 'server-only';
 import { RecommendationListDto, type RecoSlot } from '@mechdost/shared/recommendations';
 import type { Locale } from '@/i18n/routing';
 import { apiCard } from './api-source';

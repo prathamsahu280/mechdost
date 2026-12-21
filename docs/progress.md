@@ -1,7 +1,7 @@
 ## 2026-12-21 - fix/ssr-rate-limit (builder; not pushed) - incident fix
 
-- Trusted website-server bucket: `x-mechdost-ssr` header from `apps/web/src/lib/ssr-api.ts` (all 10 server fetchers), API `api-rate-limit` skips guest/flood and per-IP route limits for it and counts `api_ssr:web` (`api.ssr_per_minute`, default 6000, admin setting + EN/HI labels); `SSR_API_SECRET` in config, compose (web), `.env.example`, `deploy/env.server.example`; retry once on 429 (250-400 ms); watchdog: 429 = BUSY, never a failure, header on API probes.
-- **Lead must set `SSR_API_SECRET` (`openssl rand -hex 24`) in `/opt/mechdost/.env` BEFORE deploying; optional the same in `/etc/mechdost/watchdog.env`.** Docs: decisions 2026-12-21, spec 13, deploy 3.5, monitoring.
+- Trusted website-server bucket: `x-mechdost-ssr` header from `apps/web/src/lib/ssr-api.ts` (all 10 server fetchers), API `api-rate-limit` (GET/HEAD only) skips guest/flood for it and counts `api_ssr:web`; per-IP route limits relaxed only on opt-in public read routes (`allowSsr`) (`api.ssr_per_minute`, default 6000, admin setting + EN/HI labels); `SSR_API_SECRET` in config, compose (web), `.env.example`, `deploy/env.server.example`; retry once on 429 (250-400 ms); watchdog: 429 = BUSY, never a failure or heal, one warning after 6 busy rounds, no secret in the watchdog; Caddy log drops the header; `server-only` on the SSR modules.
+- **Lead must set `SSR_API_SECRET` (`openssl rand -hex 24`) in `/opt/mechdost/.env` BEFORE deploying; (not needed in the watchdog env).** Docs: decisions 2026-12-21, spec 13, deploy 3.5, monitoring.
 
 ## 2026-12-21 04:00 - release 4 (cart reminders, price-drop and back-in-stock alerts, weekly engagement budget)
 
