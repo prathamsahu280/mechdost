@@ -1573,3 +1573,11 @@ Built on branch `feat/cart-reminder-price-alerts` (spec 10 "Cart reminders and p
 4. **WhatsApp alert templates** (`price_drop_alert`, `back_in_stock_alert`, UTILITY candidates) need submitting to Meta by hand; Meta may class them MARKETING. Submit now or wait?
 5. **Cart prices** use the city of the newest saved address (else Raipur). Guests are not reminded (sign-in only, as decided).
 6. **Cart reminders need the promotions agreement.** Your wording was "default on for bell/push/email"; the security review says a cart reminder is promotional, so it now goes only to people who agreed to promotions (marketing consent and the promotions switch; the sign-up box, the WhatsApp offers card and Account → Notifications set it). That means fewer people get it. Keep it (safe), or treat the cart reminder as a service message for signed-in customers (needs a legal read)?
+
+## Test clean-up follow-ups (2026-12-22, builder `chore/test-cleanup`)
+
+Defaults used meanwhile, change any with a word:
+
+1. **A DOM test library for the web unit tests** (jsdom + Testing Library, dev-only). Today web tests render with `react-dom/server` only, so click and keyboard wiring (11 files listed in `docs/qa/test-audit-2026-12-22.md` § 2) is still checked by reading source. Adding the library needs the dependency review in `docs/research/security-vulnerabilities.md` and a lockfile change (so CI runs everything). Default: not added.
+2. **The 57 Playwright specs that no workflow runs**: run before each release (your answer, 2026-12-22). Needs a "release check" workflow or a documented local command; not built yet. Default: run by hand with `pnpm e2e` before a release.
+3. **The three importer plan tests** that read `Desktop/autoparts` (amaron, exide, tatagreen; 9 skipped in CI) are untouched until you sign off the imports; then they can be deleted.

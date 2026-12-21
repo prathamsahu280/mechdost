@@ -3,10 +3,11 @@
  * Guards the pieces that make a release invisible to visitors: two slots per app, Caddy retrying and switching by
  * file, the "updating" page, and the release script's order of steps (checked in its DRY_RUN mode).
  */
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 
 const root = join(__dirname, '..', '..', '..');
@@ -24,14 +25,22 @@ function hasBash(): boolean {
   }
 }
 
-function dryRun(files: Record<string, string>, env: Record<string, string>): string[] {
+const run = promisify(execFile);
+const dryRuns = new Map<string, Promise<string[]>>();
+
+/** Runs the real release script in DRY_RUN mode; async so cases run side by side, and cases that ask the same question share one run. */
+function dryRun(files: Record<string, string>, env: Record<string, string>): Promise<string[]> {
+  const key = JSON.stringify([files, env]);
+  const known = dryRuns.get(key);
+  if (known) return known;
   const dir = mkdtempSync(join(tmpdir(), 'md-release-'));
   for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), body);
-  const out = execFileSync('bash', [join(root, 'deploy', 'release.sh'), 'abc123'], {
+  const out = run('bash', [join(root, 'deploy', 'release.sh'), 'abc123'], {
     env: { PATH: process.env.PATH ?? '', STACK_DIR: dir, DRY_RUN: '1', ...env },
     encoding: 'utf8',
-  });
-  return out.split('\n');
+  }).then(({ stdout }) => stdout.split('\n'));
+  dryRuns.set(key, out);
+  return out;
 }
 
 describe('compose: blue and green slots', () => {
@@ -91,10 +100,10 @@ describe('deploy workflow hands the stack update to release.sh', () => {
 });
 
 // Each case spawns bash on the real script: 5–9 s on a loaded Windows machine, so the default 5 s limit flaked.
-describe.skipIf(!hasBash())('release.sh dry run', { timeout: 60_000 }, () => {
+describe.skipIf(!hasBash()).concurrent('release.sh dry run', { timeout: 60_000 }, () => {
   const env = '.env';
-  it('first release: starts the new slot before the old one stops, API before web, switch between', () => {
-    const out = dryRun({ [env]: 'COMPOSE_PROFILES=api\n' }, { MD_LEGACY: 'web,api' });
+  it('first release: starts the new slot before the old one stops, API before web, switch between', async () => {
+    const out = await dryRun({ [env]: 'COMPOSE_PROFILES=api\n' }, { MD_LEGACY: 'web,api' });
     const at = (needle: string, from = 0) => {
       const i = out.findIndex((l, n) => n >= from && l.includes(needle));
       expect(i, needle).toBeGreaterThan(-1);
@@ -109,8 +118,10 @@ describe.skipIf(!hasBash())('release.sh dry run', { timeout: 60_000 }, () => {
     expect(out.join('\n')).not.toMatch(/--remove-orphans/);
   });
 
-  it('switches the API only after its /ready answers (startup self-test, decision 2026-12-03); the website on /', () => {
-    const out = dryRun({ [env]: 'COMPOSE_PROFILES=api\n', '.slots': 'web=blue\napi=green\n' }, {}).join('\n');
+  it('switches the API only after its /ready answers (startup self-test, decision 2026-12-03); the website on /', async () => {
+    const out = (
+      await dryRun({ [env]: 'COMPOSE_PROFILES=api\n', '.slots': 'web=blue\napi=green\n' }, {})
+    ).join('\n');
     expect(out).toMatch(
       /wget -q -O \/dev\/null -T 10 http:\/\/api_blue:4000\/ready[\s\S]*slots\/api\.caddy: to api_blue/,
     );
@@ -118,8 +129,10 @@ describe.skipIf(!hasBash())('release.sh dry run', { timeout: 60_000 }, () => {
     expect(out).not.toContain('api_blue:4000/health');
   });
 
-  it('smoke-tests the new API slot (database reads + junk sign-in) after the switch and before the old slot stops', () => {
-    const out = dryRun({ [env]: 'COMPOSE_PROFILES=api\n', '.slots': 'web=blue\napi=green\n' }, {}).join('\n');
+  it('smoke-tests the new API slot (database reads + junk sign-in) after the switch and before the old slot stops', async () => {
+    const out = (
+      await dryRun({ [env]: 'COMPOSE_PROFILES=api\n', '.slots': 'web=blue\napi=green\n' }, {})
+    ).join('\n');
     expect(out).toMatch(
       /slots\/api\.caddy: to api_blue:4000[\s\S]*smoke api_blue: GET \/v1\/catalogue\/products\?limit=1, GET \/v1\/geo\/pincode\/492001, POST \/v1\/auth\/password[\s\S]*stop -t 30 api_green/,
     );
@@ -133,8 +146,10 @@ describe.skipIf(!hasBash())('release.sh dry run', { timeout: 60_000 }, () => {
     expect(read('apps/api/Dockerfile')).toMatch(/HEALTHCHECK[\s\S]*:4000\/ready/);
   });
 
-  it('later release: flips to the idle slot and stops the old one after a drain', () => {
-    const out = dryRun({ [env]: 'COMPOSE_PROFILES=api\n', '.slots': 'web=blue\napi=green\n' }, {}).join('\n');
+  it('later release: flips to the idle slot and stops the old one after a drain', async () => {
+    const out = (
+      await dryRun({ [env]: 'COMPOSE_PROFILES=api\n', '.slots': 'web=blue\napi=green\n' }, {})
+    ).join('\n');
     expect(out).toContain('up -d --no-deps --force-recreate api_blue');
     expect(out).toContain('up -d --no-deps --force-recreate web_green');
     expect(out).toMatch(/sleep 15[\s\S]*stop -t 30 api_green/);
@@ -155,8 +170,10 @@ describe.skipIf(!hasBash())('release.sh dry run', { timeout: 60_000 }, () => {
     ['COMPOSE_PROFILES=\n', false],
     ['COMPOSE_PROFILES=apix\n', false],
     ['', false],
-  ])('reads the API profile from the .env as written (%j)', (dotenv, on) => {
-    const out = dryRun({ [env]: dotenv, '.slots': 'web=blue\napi=green\n' }, { MD_API: '' }).join('\n');
+  ])('reads the API profile from the .env as written (%j)', async (dotenv, on) => {
+    const out = (await dryRun({ [env]: dotenv, '.slots': 'web=blue\napi=green\n' }, { MD_API: '' })).join(
+      '\n',
+    );
     if (on) {
       expect(out).toContain('up -d --no-deps --force-recreate api_blue');
       expect(out).toContain('up -d --no-deps worker');
@@ -165,9 +182,11 @@ describe.skipIf(!hasBash())('release.sh dry run', { timeout: 60_000 }, () => {
     }
   });
 
-  it('a CRLF .env with other lines still deploys the API', () => {
+  it('a CRLF .env with other lines still deploys the API', async () => {
     const dotenv = 'IMAGE_TAG=old\r\nCOMPOSE_PROFILES=api\r\nOTHER=1\r\n';
-    const out = dryRun({ [env]: dotenv, '.slots': 'web=blue\napi=green\n' }, { MD_API: '' }).join('\n');
+    const out = (await dryRun({ [env]: dotenv, '.slots': 'web=blue\napi=green\n' }, { MD_API: '' })).join(
+      '\n',
+    );
     expect(out).toContain('up -d --no-deps --force-recreate api_blue');
   });
 

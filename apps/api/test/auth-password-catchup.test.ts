@@ -38,15 +38,18 @@ const notices = async (email: string) =>
   (await ctx.db.select().from(s.notificationOutbox)).filter(
     (r) => r.recipient === email && r.templateKey === 'auth_password_changed',
   );
-/** The catch-up runs after the answer is sent: wait for it to land. */
+const pause = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+/** The catch-up runs after the answer is sent: poll briefly until `count` notices landed, then let a duplicate show. */
 async function settled(email: string, count: number) {
-  for (let i = 0; i < 100; i++) {
-    if ((await notices(email)).length >= count) break;
-    await new Promise((r) => setTimeout(r, 20));
-  }
-  await new Promise((r) => setTimeout(r, 60));
+  for (let i = 0; i < 200 && (await notices(email)).length < count; i++) await pause(5);
+  await pause(25);
   return notices(email);
 }
+/** For "nothing is sent": the catch-up of every sign-in made so far has had time to run (a database insert, ms). */
+const letCatchUpRun = () => pause(250);
 
 beforeAll(async () => {
   auth = new FakePasswordAuthority();
@@ -86,7 +89,8 @@ describe('password sign-in catch-up for the password-changed notice', () => {
     const fresh = await account('05');
     changed(fresh, 2 * MIN, 5 * MIN); // sign-up set the password a few minutes ago
     await signIn(fresh.email);
-    for (const a of [old, wrong, fresh]) expect(await settled(a.email, 1)).toHaveLength(0);
+    await letCatchUpRun();
+    for (const a of [old, wrong, fresh]) expect(await notices(a.email)).toHaveLength(0);
   });
 
   it('never slows or breaks the sign-in when Firebase cannot answer the catch-up', async () => {

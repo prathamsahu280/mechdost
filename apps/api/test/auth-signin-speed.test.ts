@@ -24,15 +24,50 @@ import {
   type ErrorJson,
 } from './helpers';
 
-// Each outside call costs D; the budget allows 6.5 serial calls. A larger D on shared CI runners keeps the 0.5 D
-// slack (scheduler noise) from ever reaching one more call (7 D), so the serial-call count is still what is proven.
-const D = process.env.CI ? 1000 : 400;
+// Each outside call costs D of VIRTUAL time: nothing really sleeps. `drive` below moves a virtual clock forward by D
+// whenever every call in flight is waiting on an outside call, so the virtual elapsed time is D times the number of
+// outside calls one after another (calls made together share one D). The budget allows 6.5 serial calls; the 0.5 D
+// slack is only for calls the driver saw one step apart, so the serial-call count is still what is proven. (Was real
+// 400 ms waits and wall-clock thresholds: 34 s a run and load-dependent; the property is unchanged.)
+const D = 400;
+let virtualNow = 0;
+const waiting: { at: number; release: () => void }[] = [];
 const wait = <T>(v: T) =>
   new Promise<T>((resolve) => {
-    setTimeout(() => {
-      resolve(v);
-    }, D);
+    waiting.push({
+      at: virtualNow + D,
+      release: () => {
+        resolve(v);
+      },
+    });
   });
+const realPause = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+/** Runs `run` and advances the virtual clock whenever it is only waiting on outside calls. Returns virtual ms. */
+async function drive<T>(run: () => Promise<T>): Promise<{ value: T; ms: number }> {
+  const start = virtualNow;
+  const state = { settled: false };
+  const result = run().finally(() => {
+    state.settled = true;
+  });
+  result.catch(() => undefined);
+  const done = () => state.settled;
+  while (!done()) {
+    // Let real work (database, hashing) and calls made together register before the clock moves.
+    await realPause(8);
+    if (done()) break;
+    if (waiting.length === 0) continue;
+    virtualNow = Math.min(...waiting.map((w) => w.at));
+    for (const due of waiting.filter((x) => x.at <= virtualNow)) {
+      waiting.splice(waiting.indexOf(due), 1);
+      due.release();
+    }
+  }
+  return { value: await result, ms: virtualNow - start };
+}
 
 class SlowLimiter implements RateLimiter {
   private readonly inner = new MemoryRateLimiter();
@@ -83,17 +118,18 @@ async function account(n: string, opts: { staff?: boolean } = {}) {
   return { user, firebaseUid, phone, email };
 }
 
-const signIn = (body: Record<string, unknown>, headers: Record<string, string> = {}) =>
+const signIn = async (body: Record<string, unknown>, headers: Record<string, string> = {}) =>
+  (await drive(async () => signInNow(body, headers))).value;
+const signInNow = async (body: Record<string, unknown>, headers: Record<string, string> = {}) =>
   ctx.app.request('/v1/auth/password', {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: ALLOWED_ORIGIN, ...headers },
     body: JSON.stringify({ turnstileToken: HUMAN, ...body }),
   });
 
-async function timed(run: () => Response | Promise<Response>) {
-  const at = performance.now();
-  const res = await run();
-  return { res, ms: performance.now() - at };
+async function timed(run: () => Promise<Response>) {
+  const { value, ms } = await drive(run);
+  return { res: value, ms };
 }
 
 beforeAll(async () => {
@@ -116,7 +152,7 @@ beforeAll(async () => {
 describe('password sign-in: time on the path', () => {
   it('a customer sign-in waits for at most six outside calls one after another (was seven)', async () => {
     const a = await account('01');
-    const { res, ms } = await timed(() => signIn({ identifier: a.phone, password: 'Raipur@2026' }));
+    const { res, ms } = await timed(() => signInNow({ identifier: a.phone, password: 'Raipur@2026' }));
     expect(res.status).toBe(200);
     // Global limit (both counters at once) · per-IP limit (first, on its own: security review 2026-12-03 M1) ·
     // Cloudflare beside the account lookup · failure count · Firebase password check · clearing the failures beside
@@ -133,7 +169,7 @@ describe('password sign-in: time on the path', () => {
       phone: a.phone,
     });
     const { res, ms } = await timed(() =>
-      signIn({ identifier: a.email, password: 'Raipur@2026' }, bearer(phone)),
+      signInNow({ identifier: a.email, password: 'Raipur@2026' }, bearer(phone)),
     );
     expect(((await res.json()) as { status: string }).status).toBe('signed_in');
     // One more step than the speed pass: the per-IP limit now decides before anything else (security review M1).
@@ -281,11 +317,14 @@ describe('password sign-in: what it answers', () => {
       signInThrottle: broken,
     });
     const minted = auth.issued.length;
-    const res = await other.app.request('/v1/auth/password', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ turnstileToken: HUMAN, identifier: a.email, password: 'Raipur@2026' }),
-    });
+    // The fake password check still takes a (virtual) call, so this request is driven too.
+    const { value: res } = await drive(async () =>
+      other.app.request('/v1/auth/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ turnstileToken: HUMAN, identifier: a.email, password: 'Raipur@2026' }),
+      }),
+    );
     expect(res.status).toBe(503);
     expect(auth.issued.length).toBe(minted);
     const rows = await ctx.db.select().from(s.userSessions);
