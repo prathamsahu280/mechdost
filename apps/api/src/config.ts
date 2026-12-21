@@ -114,6 +114,12 @@ const schema = z
      */
     REVALIDATE_SECRET: z.string().trim().min(32).max(200).optional(),
     /**
+     * Shared secret with the website server (`x-mechdost-ssr` header on its server-side API reads, also the host
+     * watchdog's probes): such calls are counted in their own `api_ssr` bucket instead of the per-visitor guest limit
+     * (incident 2026-12-21). Unset = no trusted bucket; every request is counted as before.
+     */
+    SSR_API_SECRET: z.string().trim().min(32).max(200).optional(),
+    /**
      * The website on the private network (compose alias `web-internal`, egress pass 3 review): the cache refresh goes
      * there so the secret never passes Caddy. Unset = `WEB_BASE_URL` (development).
      */
@@ -472,6 +478,7 @@ function toConfig(env: z.infer<typeof schema>) {
     publicApiUrl: env.PUBLIC_API_URL ?? null,
     webInternalUrl: env.WEB_INTERNAL_URL ?? null,
     revalidateSecret: env.REVALIDATE_SECRET ?? null,
+    ssrApiSecret: env.SSR_API_SECRET ?? null,
     ustaadShareSecret: env.USTAAD_SHARE_SECRET ?? null,
     ustaadLocationSecret: env.USTAAD_LOCATION_SECRET ?? null,
     whatsapp:

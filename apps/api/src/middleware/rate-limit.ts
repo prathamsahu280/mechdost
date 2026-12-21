@@ -30,7 +30,9 @@ export const RATE_RULES = {
  */
 export function rateLimit(limiter: RateLimiter, rule: RateRule, key: (c: Context<AppEnv>) => string) {
   return createMiddleware<AppEnv>(async (c, next) => {
-    await enforceRate(c, limiter, rule, key(c));
+    const k = key(c);
+    // The website server's own reads share one address: they are counted in `api_ssr` (api-rate-limit), not per IP.
+    if (!(c.get('ssrTrusted') === true && k === c.get('clientIp'))) await enforceRate(c, limiter, rule, k);
     await next();
   });
 }

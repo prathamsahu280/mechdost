@@ -14,6 +14,7 @@ import { SuggestResponseSchema } from '@mechdost/shared/search-api';
 import { categoryFromSlug } from '@/demo/catalogue';
 import type { Locale } from '@/i18n/routing';
 import type { CardView, ProductView, VariantView } from './view';
+import { ssrFetch } from '@/lib/ssr-api';
 
 /**
  * Catalogue from the MechDost API (data mode `api`, spec 02). Server-side only: imported from Server Components
@@ -72,7 +73,7 @@ export const CATALOGUE_REVALIDATE_S = 600;
 
 async function get(url: URL, next: { revalidate: number; tags: string[] }): Promise<Response> {
   const started = Date.now();
-  const res = await fetch(url.toString(), { next, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const res = await ssrFetch(url.toString(), { next, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (res.status !== 503) return res;
   // The API is busy with other list reads (503 BUSY, `Retry-After`): one more try after the wait it names, but only if it
   // still fits in this page's own time limit (a page never waits longer than `TIMEOUT_MS` in all).
@@ -84,7 +85,7 @@ async function get(url: URL, next: { revalidate: number; tags: string[] }): Prom
   await new Promise<void>((resolve) => {
     setTimeout(resolve, wait);
   });
-  return fetch(url.toString(), { next, signal: AbortSignal.timeout(left) });
+  return ssrFetch(url.toString(), { next, signal: AbortSignal.timeout(left) });
 }
 
 export async function fetchCataloguePage(query: CatalogueQuery): Promise<{

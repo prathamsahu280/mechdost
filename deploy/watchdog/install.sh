@@ -17,7 +17,7 @@ OPS_WA_PHONE_ID=
 OPS_WA_TO=+91xxxxxxxxxx
 RESEND_API_KEY=
 OPS_EMAIL_TO=you@example.com
-# Optional: OPS_WA_API_VERSION=v23.0  OPS_EMAIL_FROM="MechDost <noreply@mechdost.com>"  WATCH_EXTRA_URLS=https://...,https://...
+# Optional: SSR_API_SECRET=<same as the server .env> (probes use the API trusted bucket, never 429)  OPS_WA_API_VERSION=v23.0  OPS_EMAIL_FROM="MechDost <noreply@mechdost.com>"  WATCH_EXTRA_URLS=https://...,https://...
 ENV
   echo "created /etc/mechdost/watchdog.env: fill it in"
 fi

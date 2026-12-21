@@ -33,6 +33,8 @@ Nothing personal leaves: Sentry v11 (2026-11-30) is told to collect nothing on i
 
 A 429 `RATE_LIMITED` response carries `Retry-After` and `RateLimit-Limit/Remaining/Reset` (the rule that answered). The API log line has the route and status 429, no personal data. The limit that tripped is told by `RateLimit-Limit`: the signed-in number (default 300) means one account was too busy; the guest number (600) means one IP not signed in; the flood number (3000) means one IP overall. Change the numbers in Admin → Settings (API request limits); they apply on every instance within 45 seconds. Spec 13 "Global API limits".
 
+**Watchdog and 429 (2026-12-21):** the host watchdog and the GitHub uptime check treat HTTP 429 as "reachable, busy": the probe line reads `BUSY 429`, it is never a failure, never counts toward the two-failure alert and never asks for the auto-heal restart (a crawl once made the API answer 429 and a healthy stack was restarted). The API probes send `x-mechdost-ssr` when `SSR_API_SECRET` is set in `/etc/mechdost/watchdog.env` (same value as `/opt/mechdost/.env`), so they use the trusted `api_ssr` bucket. A busy `api_ssr` bucket shows as `RateLimit-Limit` equal to `api.ssr_per_minute` (default 6000).
+
 ## Settings
 
 | Variable                                                                      | Where                                     | Value                                                                                 |

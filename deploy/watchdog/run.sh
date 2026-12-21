@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # One watchdog round, called by mechdost-watchdog.service. Uses the host's Node when there is one, else a throwaway
 # node container (no install needed; the image is pulled once). State survives in /var/lib/mechdost-watchdog.
-# Never prints an env value.
+# Never prints an env value. SSR_API_SECRET (optional, in /etc/mechdost/watchdog.env, same value as the server's .env) lets the
+# probes of api.mechdost.com use the API's trusted bucket instead of the guest limit (incident 2026-12-21).
 #
 # Auto-heal (founder 2026-12-14): when the round asks for it (a `heal-requested` file next to the state, written by
 # ops-watchdog.mjs at most once per 30 min and twice per incident) this starts mechdost-nightly-restart.service: the
@@ -19,7 +20,7 @@ if command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(
 else
   docker run --rm --network host --read-only \
     -v "$DIR/ops-watchdog.mjs:/w/ops-watchdog.mjs:ro" -v "$(dirname "$STATE"):/state" \
-    -e OPS_WA_TOKEN -e OPS_WA_PHONE_ID -e OPS_WA_TO -e OPS_WA_API_VERSION -e RESEND_API_KEY -e OPS_EMAIL_TO -e OPS_EMAIL_FROM -e WATCH_EXTRA_URLS \
+    -e OPS_WA_TOKEN -e OPS_WA_PHONE_ID -e OPS_WA_TO -e OPS_WA_API_VERSION -e RESEND_API_KEY -e OPS_EMAIL_TO -e OPS_EMAIL_FROM -e WATCH_EXTRA_URLS -e SSR_API_SECRET \
     -e WATCHDOG_AUTO_HEAL \
     "${WATCHDOG_NODE_IMAGE:-node:24-alpine}" node /w/ops-watchdog.mjs check --state "/state/$(basename "$STATE")"
   rc=$?

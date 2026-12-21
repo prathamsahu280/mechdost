@@ -10,6 +10,8 @@ export interface WatchState {
 export interface ProbeResult {
   url: string;
   ok: boolean;
+  /** HTTP 429: the server answered and is busy (counted as reachable). */
+  busy?: boolean;
   status: number;
 }
 export interface WatchMessage {
@@ -26,6 +28,11 @@ export const HEALS_PER_INCIDENT: number;
 export const HEAL_REQUEST_FILE: string;
 export function shouldHeal(state: WatchState, now: number): boolean;
 export function probeRequest(url: string, now?: number): { target: string; method: 'GET' | 'HEAD' };
+export function probeHeaders(
+  target: string,
+  env?: Record<string, string | undefined>,
+): Record<string, string>;
+export function isBusy(status: number): boolean;
 export function initialState(): WatchState;
 export function parseState(text: string): WatchState;
 export function nextState(

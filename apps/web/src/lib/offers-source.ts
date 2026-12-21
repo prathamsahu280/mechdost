@@ -1,5 +1,6 @@
 import { PublicOffersDto, type PublicOffer } from '@mechdost/shared/coupon-api';
 import type { Locale } from '@/i18n/routing';
+import { ssrFetch } from '@/lib/ssr-api';
 
 /**
  * The public offers list from the API (spec 03 "Public offers", 2026-11-16). Server side only: imported by the
@@ -17,7 +18,7 @@ export async function fetchOffers(locale: Locale): Promise<PublicOffer[] | null>
   url.searchParams.set('city', CITY);
   url.searchParams.set('locale', locale);
   try {
-    const res = await fetch(url.toString(), {
+    const res = await ssrFetch(url.toString(), {
       next: { revalidate: 60, tags: ['offers'] },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

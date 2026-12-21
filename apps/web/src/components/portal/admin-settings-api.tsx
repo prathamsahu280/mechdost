@@ -148,6 +148,7 @@ const SETTING_HELP = {
   'api.signed_in_per_minute': 'help_api_signed_in_per_minute',
   'api.guest_per_ip_per_minute': 'help_api_guest_per_ip_per_minute',
   'api.ip_flood_per_minute': 'help_api_ip_flood_per_minute',
+  'api.ssr_per_minute': 'help_api_ssr_per_minute',
   'delivery.agents_enabled': 'help_delivery_agents_enabled',
   'delivery.offer_timeout_min': 'help_delivery_offer_timeout_min',
   'delivery.low_rating_min_count': 'help_delivery_low_rating_min_count',

@@ -153,6 +153,8 @@ ssh -t ubuntu@13.207.157.3 'chmod 600 /opt/mechdost/.env && nano /opt/mechdost/.
 
 **Optional, once real sign-in is live:** `REVALIDATE_SECRET` (32 or more random characters, for example `openssl rand -hex 24`). The API and the website must see the same value (`compose.yml` passes it to the web container from this file). With it, a published policy page, home layout or company detail shows on the website at once (the API calls the website's `/api/revalidate`); without it the change shows within 60 seconds. Rotating it is a normal edit of `.env` plus a redeploy of both.
 
+**Required from 2026-12-21: `SSR_API_SECRET`** (32 or more random characters, `openssl rand -hex 24`; set it with `set-env.sh` **before** the deploy that ships it). Same value for the API and the website (the API container reads `.env`; `compose.yml` passes it to the web containers). The website's server-side API reads send it as `x-mechdost-ssr`, so the API counts them in their own `api_ssr` bucket instead of one shared guest (incident 2026-12-21: a crawl made the API answer 429 to the website). Optional: the same value as `SSR_API_SECRET=` in `/etc/mechdost/watchdog.env` so the host watchdog's API probes use it too. Empty = the old behaviour. Server-only, never `NEXT_PUBLIC_`.
+
 **Public response cache (egress pass 3, decision 2026-12-08; spec 16 "Public response cache"):** on by default, no
 new secret. The API keeps public anonymous GET answers (catalogue, content, site settings, workshops, roadside city) in
 the same server Redis as the rate limits, through `srh` with `UPSTASH_REDIS_REST_URL`/`_TOKEN` (never the Upstash

@@ -158,17 +158,32 @@ export function message(kind, down) {
   };
 }
 
-async function probe(url, fetchImpl) {
+/** Trusted header for the API's own probes (incident 2026-12-21): only when the secret is set, only to api.mechdost.com. */
+export function probeHeaders(target, env = {}) {
+  const headers = { 'user-agent': 'mechdost-uptime-watchdog' };
+  if (env.SSR_API_SECRET && new URL(target).hostname === 'api.mechdost.com')
+    headers['x-mechdost-ssr'] = env.SSR_API_SECRET;
+  return headers;
+}
+
+/**
+ * A 429 means the server answered and is busy: reachable, never a failure and never counted toward the auto-heal restart
+ * (incident 2026-12-21: a crawl made the API answer 429 and the watchdog restarted a healthy stack).
+ */
+export const isBusy = (status) => status === 429;
+
+async function probe(url, fetchImpl, env = {}) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const { target, method } = probeRequest(url);
     try {
       const res = await fetchImpl(target, {
         method,
         redirect: 'follow',
-        headers: { 'user-agent': 'mechdost-uptime-watchdog' },
+        headers: probeHeaders(target, env),
         signal: AbortSignal.timeout(15_000),
       });
       await res.body?.cancel().catch(() => undefined);
+      if (isBusy(res.status)) return { url, ok: true, busy: true, status: res.status };
       if (res.ok || attempt === 1) return { url, ok: res.ok, status: res.status };
     } catch {
       if (attempt === 1) return { url, ok: false, status: 0 };
@@ -293,8 +308,8 @@ export async function main(argv, env, { fetchImpl = fetch, out = console.log } =
     // first run
   }
   const urls = [...DEFAULT_URLS, ...list(env.WATCH_EXTRA_URLS).filter((u) => u.startsWith('https://'))];
-  const results = await Promise.all(urls.map((u) => probe(u, fetchImpl)));
-  for (const r of results) out(`${r.ok ? 'ok  ' : 'FAIL'} ${r.status} ${r.url}`);
+  const results = await Promise.all(urls.map((u) => probe(u, fetchImpl, env)));
+  for (const r of results) out(`${r.busy ? 'BUSY' : r.ok ? 'ok  ' : 'FAIL'} ${r.status} ${r.url}`);
   const now = Date.now();
   const next = nextState(prev, results, now);
   const { state } = next;

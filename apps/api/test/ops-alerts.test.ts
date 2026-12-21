@@ -604,3 +604,41 @@ describe('host watchdog probes cost little egress and include an uncached read (
     expect(a).not.toContain('{now}');
   });
 });
+
+describe('watchdog and HTTP 429 (incident 2026-12-21)', () => {
+  it('429 is reachable-but-busy: never a failure, never counted toward the restart', async () => {
+    const { mkdtempSync, readFileSync, existsSync } = await import('node:fs');
+    const path = await import('node:path');
+    const os = await import('node:os');
+    const busy = (() => Promise.resolve(new Response('', { status: 429 }))) as unknown as typeof fetch;
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'wd-429-'));
+    const state = path.join(dir, 'state.json');
+    const out: string[] = [];
+    for (let i = 0; i < 4; i++)
+      await watchdog.main(
+        ['check', '--state', state],
+        { WATCHDOG_AUTO_HEAL: '1' },
+        {
+          fetchImpl: busy,
+          out: (l: string) => out.push(l),
+        },
+      );
+    expect(existsSync(path.join(dir, watchdog.HEAL_REQUEST_FILE))).toBe(false);
+    const st = watchdog.parseState(readFileSync(state, 'utf8'));
+    expect(st.failStreak).toBe(0);
+    expect(st.heals).toBe(0);
+    expect(out.join('\n')).toContain('BUSY 429');
+  });
+  it('the trusted header goes only to api.mechdost.com and only when the secret is set', () => {
+    const secret = 'watchdog-secret-0123456789-abcdefghij';
+    expect(
+      watchdog.probeHeaders('https://api.mechdost.com/ready', { SSR_API_SECRET: secret })['x-mechdost-ssr'],
+    ).toBe(secret);
+    expect(
+      watchdog.probeHeaders('https://mechdost.com/', { SSR_API_SECRET: secret })['x-mechdost-ssr'],
+    ).toBeUndefined();
+    expect(watchdog.probeHeaders('https://api.mechdost.com/ready', {})['x-mechdost-ssr']).toBeUndefined();
+    expect(watchdog.isBusy(429)).toBe(true);
+    expect(watchdog.isBusy(503)).toBe(false);
+  });
+});

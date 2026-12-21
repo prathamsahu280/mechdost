@@ -565,6 +565,8 @@ export const OPERATIONAL_SETTINGS = {
   'api.signed_in_per_minute': { kind: 'int', min: 60, max: 5_000, default: 300, globalOnly: true },
   'api.guest_per_ip_per_minute': { kind: 'int', min: 60, max: 5_000, default: 600, globalOnly: true },
   'api.ip_flood_per_minute': { kind: 'int', min: 300, max: 20_000, default: 3_000, globalOnly: true },
+  /** The website server's own calls (trusted header, decisions 2026-12-21): one shared bucket, high so a crawl never starves pages. */
+  'api.ssr_per_minute': { kind: 'int', min: 600, max: 60_000, default: 6_000, globalOnly: true },
   /*
    * Delivery agents (spec 24, design 2026-11-26). Per city; the dispatch mode is not a setting yet (only "admin
    * assigns" is built; `DELIVERY_DISPATCH_MODES`).
@@ -652,12 +654,15 @@ export interface ApiLimits {
   signedInPerMinute: number;
   guestPerIpPerMinute: number;
   ipFloodPerMinute: number;
+  /** Requests per minute for the website server's trusted calls (all together). */
+  ssrPerMinute: number;
 }
 
 export const API_LIMIT_KEYS = [
   'api.signed_in_per_minute',
   'api.guest_per_ip_per_minute',
   'api.ip_flood_per_minute',
+  'api.ssr_per_minute',
 ] as const satisfies readonly SettingKey[];
 export type ApiLimitKey = (typeof API_LIMIT_KEYS)[number];
 
@@ -674,6 +679,7 @@ export function apiLimitsFrom(raw: Partial<Record<ApiLimitKey, unknown>>): ApiLi
     signedInPerMinute: pick('api.signed_in_per_minute'),
     guestPerIpPerMinute: guest,
     ipFloodPerMinute: Math.max(pick('api.ip_flood_per_minute'), guest),
+    ssrPerMinute: pick('api.ssr_per_minute'),
   };
 }
 

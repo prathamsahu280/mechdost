@@ -1,5 +1,6 @@
 import { PublicReviewsDto, type PublicReviews } from '@mechdost/shared/reviews-api';
 import type { ReviewTargetType } from '@mechdost/shared/reviews';
+import { ssrFetch } from '@/lib/ssr-api';
 
 /**
  * Approved reviews from the MechDost API for Server Components (data mode `api`, spec 02 § Reviews). Server-side
@@ -23,7 +24,7 @@ export async function fetchPublicReviews(
   if (!api) return { ok: false, reason: 'error' };
   try {
     const url = `${api}/v1/reviews/${targetType}/${encodeURIComponent(slug)}?limit=${String(REVIEWS_ON_PAGE)}`;
-    const res = await fetch(url, {
+    const res = await ssrFetch(url, {
       next: { revalidate: 60, tags: ['reviews', `reviews:${targetType}:${slug}`] },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

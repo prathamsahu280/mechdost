@@ -1,5 +1,6 @@
 import { SAVINGS_CONTENT_KEYS, type SavingsContentKey } from '@mechdost/shared/content';
 import { DATA_MODE } from '@/lib/data-mode';
+import { ssrFetch } from '@/lib/ssr-api';
 
 /**
  * The admin's published "Your savings" wording (decision 2026-11-26) for Server Components, passed to the client
@@ -19,7 +20,7 @@ export async function publishedSavings(locale: string): Promise<PublishedSavings
     const url = new URL(`${base}/v1/content`);
     url.searchParams.set('locale', locale === 'hi' ? 'hi' : 'en');
     url.searchParams.set('city', CITY);
-    const res = await fetch(url.toString(), {
+    const res = await ssrFetch(url.toString(), {
       next: { revalidate: 60, tags: ['content'] },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

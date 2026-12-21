@@ -1,6 +1,7 @@
 import { PriceHistorySchema, type PriceHistoryResponse } from '@mechdost/shared/price-history-api';
 import { CATALOGUE_SLUG_RE } from '@mechdost/shared/catalogue';
 import { CITY } from './api-source';
+import { ssrFetch } from '@/lib/ssr-api';
 
 /** Short: a slow history must never hold up the product page; the browser loads it later (`failed`). */
 const TIMEOUT_MS = 800;
@@ -18,7 +19,7 @@ export async function fetchPriceHistory(slug: string, sku: string): Promise<Pric
     const url = new URL(`${base}/v1/catalogue/products/${slug}/price-history`);
     url.searchParams.set('sku', sku);
     url.searchParams.set('city', CITY);
-    const res = await fetch(url.toString(), {
+    const res = await ssrFetch(url.toString(), {
       next: { revalidate: 60, tags: ['catalogue'] },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

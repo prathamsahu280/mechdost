@@ -14,6 +14,7 @@ import {
 import { readMechanicMode, type MechanicModeView } from '@mechdost/shared/mechanic-mode';
 import { DEFAULT_SUPPORT_HOURS, readSupportHours, type SupportHours } from '@mechdost/shared/support-sla';
 import { DATA_MODE } from '@/lib/data-mode';
+import { ssrFetch } from '@/lib/ssr-api';
 
 /**
  * What the admin published, for Server Components only (design 2026-11-15 items 5, 6, 8): the home layout, the
@@ -32,7 +33,7 @@ async function readJson(path: string, params: Record<string, string>, tag: strin
   try {
     const url = new URL(`${base}${path}`);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-    const res = await fetch(url.toString(), {
+    const res = await ssrFetch(url.toString(), {
       next: { revalidate: 60, tags: [tag] },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

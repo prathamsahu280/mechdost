@@ -196,6 +196,7 @@ export function riskOfChange(
     case 'api.signed_in_per_minute':
     case 'api.guest_per_ip_per_minute':
     case 'api.ip_flood_per_minute':
+    case 'api.ssr_per_minute':
       return typeof to === 'number' && typeof from === 'number' && to < from ? 'risk_apiLimit' : null;
     default:
       return null;

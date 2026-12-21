@@ -1,6 +1,7 @@
 import { ServiceTypesDto, type PublicServiceType, type ServiceTypes } from '@mechdost/shared/service-types';
 import { seedPublicServiceTypes } from '@mechdost/shared/service-types-seed';
 import { DATA_MODE } from '@/lib/data-mode';
+import { ssrFetch } from '@/lib/ssr-api';
 
 /**
  * The workshop service types for Server Components (founder 2026-12-20, option E): the admin's list from the public API,
@@ -14,7 +15,7 @@ export async function publishedServiceTypes(locale: string): Promise<ServiceType
   const base = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '');
   if (DATA_MODE !== 'api' || !base) return { services: seedPublicServiceTypes(loc), buttonShine: true };
   try {
-    const res = await fetch(`${base}/v1/service-types?locale=${loc}`, {
+    const res = await ssrFetch(`${base}/v1/service-types?locale=${loc}`, {
       next: { revalidate: 60, tags: ['workshops'] },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
