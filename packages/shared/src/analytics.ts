@@ -1702,7 +1702,7 @@ export const CLIENT_EVENT_SCHEMAS = {
   push_softask_dismissed: z
     .object({
       moment: z.enum(['order', 'booking', 'account', 'general']),
-      how: z.enum(['not_now', 'esc', 'backdrop']),
+      how: z.enum(['not_now', 'esc', 'backdrop', 'ios_done']),
     })
     .strict(),
   push_permission_result: z.object({ result: z.enum(['granted', 'denied']) }).strict(),

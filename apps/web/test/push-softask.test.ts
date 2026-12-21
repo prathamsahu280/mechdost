@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { engagementReached, nextDismissal, softAskEligible } from '../src/lib/push/push-state';
+import {
+  clickOutsideBox,
+  dismissalFor,
+  engagementReached,
+  nextDismissal,
+  softAskEligible,
+} from '../src/lib/push/push-state';
 
 const base = {
   configured: true,
@@ -48,5 +54,18 @@ describe('general (engagement) moment', () => {
   });
   it('is not limited by the shown-before rule of the account moment', () => {
     expect(softAskEligible({ ...base, moment: 'general', shownBefore: true })).toBe(true);
+  });
+});
+
+describe('soft-ask closing rules (release review)', () => {
+  const box = { left: 0, right: 390, top: 400, bottom: 844 };
+  it('a tap on the dialog padding is not a backdrop tap; a point outside the box is', () => {
+    expect(clickOutsideBox(10, 410, box)).toBe(false);
+    expect(clickOutsideBox(200, 399, box)).toBe(true);
+    expect(clickOutsideBox(391, 500, box)).toBe(true);
+  });
+  it('"Got it" on the Home Screen help keeps the count and uses the normal snooze', () => {
+    expect(dismissalFor('ios_done', 1, 2, 14)).toEqual({ count: 1, restDays: 14 });
+    expect(dismissalFor('not_now', 1, 2, 14)).toEqual({ count: 0, restDays: 90 });
   });
 });

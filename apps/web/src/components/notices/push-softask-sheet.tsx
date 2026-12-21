@@ -10,9 +10,10 @@ import {
   SOFTASK_DELAY_MS,
   SOFTASK_RETURN_WINDOW_MS,
   clearPushSnooze,
+  clickOutsideBox,
+  dismissalFor,
   engagementReached,
   markSoftAskShown,
-  nextDismissal,
   probeBrowser,
   pushEnvironment,
   pushSnoozed,
@@ -94,7 +95,7 @@ function startCounter() {
     },
   };
 }
-type Closing = 'not_now' | 'esc' | 'backdrop';
+type Closing = 'not_now' | 'esc' | 'backdrop' | 'ios_done';
 
 /** The mock lock-screen notification: real UI, not a picture, in the site's own tokens. Decorative (the text above says it all). */
 function Preview({ moment, t }: { moment: SoftAskMoment; t: (key: string) => string }) {
@@ -264,8 +265,11 @@ function SheetBody({ moment, locale, t }: { moment: SoftAskMoment; locale: strin
   if (!open) return null;
 
   function dismiss(how: Closing) {
+    // While the browser's permission question is open (after Allow) Esc and the backdrop do nothing.
+    if (busy && how !== 'not_now') return;
     track('push_softask_dismissed', { moment, how });
-    const next = nextDismissal(
+    const next = dismissalFor(
+      how,
       softAskDismissedCount(),
       settings.current.maxDismiss,
       settings.current.snoozeDays,
@@ -301,11 +305,14 @@ function SheetBody({ moment, locale, t }: { moment: SoftAskMoment; locale: strin
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
+        if (busy) return;
         if (phase === 'done') setOpen(false);
         else dismiss('esc');
       }}
       onClick={(e) => {
-        if (e.target !== e.currentTarget) return;
+        if (e.target !== e.currentTarget || busy) return;
+        // A tap on the dialog's own padding is not a backdrop tap: only a point outside its box is.
+        if (!clickOutsideBox(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect())) return;
         if (phase === 'done') setOpen(false);
         else dismiss('backdrop');
       }}
@@ -375,7 +382,7 @@ function SheetBody({ moment, locale, t }: { moment: SoftAskMoment; locale: strin
 
               className={primary}
               onClick={() => {
-                dismiss('not_now');
+                dismiss('ios_done');
               }}
             >
               {t('iosDone')}
