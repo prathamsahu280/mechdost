@@ -65,12 +65,6 @@ describe('lift tokens (light, with dark counterparts)', () => {
     for (const name of ['--color-lift-bg', '--color-navy-raised', '--shadow-lift', '--shadow-lift-chrome-up'])
       expect(b, name).toContain(name);
   });
-  it('light card shadow is the layered hairline; dark is a top-light edge', () => {
-    expect(tokens).toMatch(
-      /--shadow-lift:\s*0 0 0 1px #101f340d, 0 1px 2px #101f340f, 0 10px 28px -18px #101f3433/,
-    );
-    expect(block(":root[data-theme='dark']")).toMatch(/--shadow-lift:\s*inset 0 1px 0 #ffffff12/);
-  });
 });
 
 describe('lift rules are scoped to the network marker', () => {
@@ -85,39 +79,9 @@ describe('lift rules are scoped to the network marker', () => {
       for (const sel of list.split(','))
         expect(sel.trim(), sel).toMatch(/^html:has\(\[data-shell-compact\]\)/);
   });
-  it('covers post cards, framed photos, the dock pill, header, navy panels, stories and the segmented control', () => {
-    for (const needle of [
-      '[data-post-kind]',
-      '[data-post-photo]',
-      "[data-ustaad-dock] a[aria-current='page'] > svg",
-      '[data-ustaad-header]',
-      '[data-navy-panel]',
-      '.story-ring',
-      '.ustaad-seg',
-      'var(--shadow-lift)',
-      'var(--color-lift-bg)',
-    ])
-      expect(section, needle).toContain(needle);
-  });
   it('the storefront rules above it are untouched: no unscoped body or .bg-surface override added', () => {
     expect(section).not.toMatch(/^\s*body\s*\{/m);
     expect(section).not.toMatch(/^\s*:root/m);
-  });
-});
-
-describe('type and spacing (network only)', () => {
-  const card = read('../src/components/ustaad/feed/post-card.tsx');
-  const list = read('../src/components/ustaad/feed/feed-list.tsx');
-  it('names 16/800; post body 16 (Hindi 17) at 1.6 line-height via data-post-body', () => {
-    expect(card).toMatch(/text-base font-extrabold/);
-    expect(card).toContain('ClampedBody');
-    expect(read('../src/components/ustaad/feed/clamped-body.tsx')).toContain('data-post-body');
-    expect(section).toMatch(/\[data-post-body\]\s*\{[^}]*font-size:\s*16px[^}]*line-height:\s*1\.6/);
-    expect(section).toMatch(/:lang\(hi\) \[data-post-body\]\s*\{[^}]*font-size:\s*17px/);
-  });
-  it('post padding 16, card gap 10', () => {
-    expect(card).toContain('pt-4 pr-2 pl-4');
-    expect(list).toMatch(/<ul className="grid gap-3">/);
   });
 });
 

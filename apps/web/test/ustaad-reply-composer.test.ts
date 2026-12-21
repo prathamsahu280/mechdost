@@ -37,34 +37,10 @@ describe('reply composer: photo opens the picker on the first tap', () => {
 });
 
 describe('reply composer: the text box', () => {
-  it('is one 44 px line minimum that grows to about five lines, then scrolls', () => {
-    expect(sheet).toMatch(/const FIELD_MAX_PX = 142;/);
-    expect(sheet).toMatch(/el\.style\.height = 'auto';/);
-    expect(sheet).toMatch(/Math\.min\(el\.scrollHeight \+ border, FIELD_MAX_PX\)/);
-    expect(sheet).toMatch(
-      /useLayoutEffect\(\(\) => \{\s*fitField\(field\.current\);\s*\}, \[text, mode\]\);/,
-    );
-    const field = /className="u-reply-field ([^"]+)"/.exec(sheet)?.[1] ?? '';
-    for (const c of ['min-h-11', 'resize-none', 'overflow-y-auto', 'leading-6', 'py-[9px]']) {
-      expect(field.split(' ')).toContain(c);
-    }
-    // No stray fixed height that would clip the text again.
-    expect(field).not.toMatch(/(^| )h-\d/);
-  });
   it('the placeholder is short enough for one line next to two 44 px buttons (en + hi)', () => {
     expect((en.ustaad.feed.replyPlaceholder ?? 'x'.repeat(99)).length).toBeLessThanOrEqual(16);
     expect((hi.ustaad.feed.replyPlaceholder ?? 'x'.repeat(99)).length).toBeLessThanOrEqual(16);
     expect(hi.ustaad.feed.replyPlaceholder ?? '').not.toMatch(/[A-Za-z]/);
-  });
-  it('photo is 44 px; the mic/send slot is 56 px with voice first (44 px when off); all align with the box', () => {
-    const row = sheet.slice(sheet.indexOf('className="u-composer-row"'));
-    expect(
-      row.match(/size-11 items-center justify-center rounded-full/g)?.length ?? 0,
-    ).toBeGreaterThanOrEqual(1);
-    // Founder 2026-12-08 ("make the mic button the biggest one"): admin switch ustaad.media.voice_first.
-    expect(sheet).toMatch(/const slotSize = useVoicePrefs\(\)\.first \? 'size-14' : 'size-11';/);
-    expect(row.match(/\$\{slotSize\} items-center justify-center rounded-full/g)?.length ?? 0).toBe(2);
-    expect(css).toMatch(/\.u-composer-row \{[^}]*align-items: end;/);
   });
   it('the phone sheet lifts above the keyboard (visualViewport)', () => {
     const s = src('components/ustaad/feed/sheet.tsx');

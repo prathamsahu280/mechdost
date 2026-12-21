@@ -16,19 +16,6 @@ const page = readFileSync(new URL('../src/app/[locale]/ustaad/u/[handle]/page.ts
 // Superseded by the approved redesign (founder 2026-11-30, docs/design/ustaad-2026-11-30 § Profile): the header is the
 // navy ID card with the metal rank plate (ustaad-redesign-me-profile.test.ts covers its parts).
 describe('profile header', () => {
-  it('shows the level as the metal rank plate on the navy ID card', () => {
-    expect(screen).toContain('className="u-id"');
-    expect(screen).toContain('<RankPlate level={p.member.level}');
-    expect(screen).not.toMatch(/rounded-full bg-pill px-2\.5 py-0\.5/);
-  });
-  it('names the member in the card heading and prints the handle', () => {
-    expect(screen).toMatch(/<h1 id="profile-name" className="u-id-name">/);
-    expect(screen).toContain('@{p.member.handle}');
-  });
-  it('keeps the counts as one list of numbers with words, inside the card', () => {
-    expect(screen).toContain('<IdStats');
-    expect(screen).not.toContain('bg-surface-alt');
-  });
   it('uses tokens only', () => {
     expect(screen).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(screen).not.toMatch(/\b(?:bg|text|border)-\[#/);

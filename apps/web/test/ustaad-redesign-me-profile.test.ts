@@ -10,22 +10,19 @@ import hi from '@mechdost/shared/i18n/hi.json';
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const profile = read('../src/components/ustaad/feed/profile-screen.tsx');
 const me = read('../src/components/ustaad/card/my-card.tsx');
-const parts = read('../src/components/ustaad/card/id-parts.tsx');
-const next = read('../src/components/ustaad/card/next-level.tsx');
 const choices = read('../src/components/ustaad/card/my-choices.tsx');
-const css = read('../src/app/[locale]/ustaad/ustaad-id.css');
 
+/**
+ * The card parts (rank plate, verified chip, stats, medals, next-level progress, helped note) are rendered and checked in
+ * `ustaad-card-parts.test.ts`. What stays here is wiring of the two screens that has no DOM harness yet.
+ */
 describe('the navy ID card on Me and Profile', () => {
-  it('both screens use the shared card parts (metal rank plate, verified chip, stats inside the card)', () => {
+  it('both screens use the shared card parts', () => {
     for (const s of [me, profile]) {
-      expect(s).toContain('className="u-id"');
       expect(s).toContain('<RankPlate');
       expect(s).toContain('<VerifiedChip');
       expect(s).toContain('<IdStats');
     }
-    // The rank plate wears the emblem metal of the level (Chhotu steel … Master enamel).
-    expect(parts).toContain('u-rank u-metal-${e.metal}');
-    expect(parts).toContain('emblemOf(level)');
   });
 
   it('the profile card shows Izzat and the held medals from the server, never a phone or garage', () => {
@@ -43,12 +40,9 @@ describe('the navy ID card on Me and Profile', () => {
 });
 
 describe('Profile actions and sections', () => {
-  it('one row Follow, Message, more; Connect sits in the more sheet', () => {
-    expect(profile).toContain('className="u-actions"');
+  it('Follow is a toggle button and Connect sits in the more sheet', () => {
     expect(profile).toContain('aria-pressed={rel.following}');
     expect(profile).toContain('{connectRow}');
-    expect(profile).not.toContain('col-span-3');
-    expect(css).toMatch(/\.u-actions \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\) 48px/);
   });
 
   it('Posts and About are real tabs (roles, selected state, arrow keys)', () => {
@@ -58,36 +52,13 @@ describe('Profile actions and sections', () => {
     expect(profile).toContain("e.key !== 'ArrowRight'");
     expect(profile).toContain('role="tabpanel"');
   });
-
-  it('two columns from 1024 px on both screens', () => {
-    expect(profile).toContain('min-[1024px]:grid-cols-[minmax(0,360px)_minmax(0,1fr)]');
-    expect(me).toContain('min-[1024px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]');
-  });
 });
 
-describe('progress and choices', () => {
-  it('next-level meters fill once (transform) and keep a native progress for assistive tech', () => {
-    expect(next).toContain('<progress id={id}');
-    expect(next).toContain('className="sr-only"');
-    expect(next).toContain('className="u-bar" aria-hidden="true"');
-    expect(css).toMatch(/\.u-bar > i \{[^}]*transform: scaleX\(var\(--p, 0\)\)/);
-    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
-  });
-
-  it('the emblem ladder sits inside the next-level panel', () => {
-    expect(me).toContain('emblems={<EmblemLadder card={card} inline />}');
-  });
-
-  it('My choices: a segmented control of real radios and switches that are real checkboxes', () => {
-    expect(choices).toContain('className="u-seg"');
+describe('My choices', () => {
+  it('is a segmented control of real radios and switches that are real checkboxes', () => {
     expect(choices).toContain('type="radio"');
     expect(choices).toContain('role="switch"');
     expect(choices).toContain('type="checkbox"');
-  });
-
-  it('the helped count is a big number with its words, hidden at zero', () => {
-    expect(next).toContain('className="u-helped"');
-    expect(next).toContain('if (n <= 0) return null;');
   });
 });
 

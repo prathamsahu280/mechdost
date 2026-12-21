@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -16,6 +18,10 @@ const DEMO_PASSWORD = 'Raipur@2026';
 const ADMIN = '9000000003';
 const CUSTOMER = '9876543210';
 const SHOTS = process.env.USTAAD_SHOTS;
+// The "Last updated" line is read from the locale file, so changing a policy date never breaks this test.
+const en = JSON.parse(
+  readFileSync(join(process.cwd(), '..', '..', 'packages', 'shared', 'src', 'i18n', 'en.json'), 'utf8'),
+) as { policies: { privacy: { updated: string } } };
 
 // Port-proof consent (the storage fixture is for localhost:3100 only; T-SMALLTOUCH-1205).
 test.beforeEach(async ({ page }) => {
@@ -172,9 +178,8 @@ test.describe('Policies for the Mechanic Network', () => {
     await page.goto('/policies/privacy');
     await expect(page.getByRole('heading', { name: 'Mechanic Network: what mechanics share' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Smart correction of what you type' })).toBeVisible();
-    // The notice was last changed on 21 December 2026 (voice to text through Sarvam AI added).
     await expect(page.getByRole('heading', { name: 'Voice to text' })).toBeVisible();
-    await expect(page.getByText(/^Last updated: 21 December 2026/)).toBeVisible();
+    await expect(page.getByText(en.policies.privacy.updated, { exact: true })).toBeVisible();
     await expect(page.getByText('To be announced')).toBeVisible();
     await expect(page.getByRole('link', { name: 'support@mechdost.com' })).toBeVisible();
     await shot(page, 'privacy', 1440);
