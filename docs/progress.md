@@ -1,4 +1,8 @@
-## 2026-12-21 - feat/partner-pin-entry (builder, not pushed, no migration)
+## 2026-12-21 - feat/partner-pin-entry (builder, not pushed; migration 0175, apply by hand before deploy)
+
+Second commit: "Areas you serve" chips on the shop, workshop and mechanic applications (`service_pincodes`, up to 30 Chhattisgarh PINs, shown to staff). Also fixed: applications with a Chhattisgarh PIN not in `pincodes` 404'd in admin review and WhatsApp staff buttons.
+
+### First commit
 
 Partners type their own PIN: mechanic form select replaced by the PIN-or-area input, workshop application field likewise; shop application already used it; server accepts any Chhattisgarh PIN for shop, workshop, mechanic and Mechanic Network workshop applications (`PINCODE_OUTSIDE_REGION` otherwise). Decision entry added.
 

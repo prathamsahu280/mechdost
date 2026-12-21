@@ -99,6 +99,7 @@ export function WorkshopApplyApi() {
         name: v.name,
         business: v.business,
         pincode: v.pincode,
+        servicePincodes: v.servicePincodes,
         applicantRole: v.applicantRole,
         vehicles: v.vehicles.filter(isVehicle),
         details: v.details,

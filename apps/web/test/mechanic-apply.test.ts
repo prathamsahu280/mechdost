@@ -22,6 +22,7 @@ const filled: MechanicDraft = {
   specialities: ['two_wheeler', 'engine'],
   yearsClaimed: '6',
   serviceRadiusKm: 5,
+  servicePincodes: [],
   note: '',
   consent: true,
 };
@@ -138,5 +139,13 @@ describe('a failed submit says what to do (live bug 2026-12-09)', () => {
       key: 'mechErrRateHours',
       values: { hours: 24 },
     });
+  });
+});
+
+describe('areas served in the body (founder 2026-12-21)', () => {
+  it('are sent only when there are some, and pass the shared schema', () => {
+    expect('servicePincodes' in mechanicBody(filled)).toBe(false);
+    const body = mechanicBody({ ...filled, servicePincodes: ['492001', '492004'] });
+    expect(MechanicApplicationSchema.parse(body).servicePincodes).toEqual(['492001', '492004']);
   });
 });

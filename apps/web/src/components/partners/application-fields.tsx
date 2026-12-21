@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState, type SyntheticEvent } from 'react';
 import { PinAreaInput } from '@/components/ui/pin-area-input';
+import { ServicePincodesField } from './service-pincodes-field';
 import { type PartnerKind } from '@/demo/store';
 import { useSiteSettings } from '@/demo/site-config';
 import { VEHICLE_LABEL_KEY } from '@mechdost/shared/vehicles';
@@ -25,6 +26,8 @@ export interface ApplicationValues {
   phone: string;
   business: string;
   pincode: string;
+  /** The "areas you serve" PINs besides the base PIN (founder 2026-12-21). */
+  servicePincodes: string[];
   vehicles: string[];
   details: string;
   applicantRole: string;
@@ -64,6 +67,7 @@ export function ApplicationFields({
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [pin, setPin] = useState('');
+  const [servicePins, setServicePins] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const needsVehicles = kind !== 'seller';
   // Founder 2026-12-06: a workshop application says whether the applicant owns or manages the workshop (a code).
@@ -107,6 +111,7 @@ export function ApplicationFields({
       phone,
       business: value('business'),
       pincode: value('pincode'),
+      servicePincodes: servicePins,
       vehicles,
       details: value('details'),
       applicantRole: typeof applicantRole === 'string' ? applicantRole : '',
@@ -200,6 +205,10 @@ export function ApplicationFields({
           {err('pincode')}
         </div>
       </div>
+
+      {kind === 'garage' ? (
+        <ServicePincodesField value={servicePins} onChange={setServicePins} idPrefix="apply-areas" />
+      ) : null}
 
       {asksApplicantRole ? (
         <fieldset {...aria('applicantRole')} tabIndex={-1}>

@@ -140,6 +140,24 @@ describe('POST /v1/me/workshop-application', () => {
     expect(rows).toHaveLength(0);
   });
 
+  it('saves the areas served; a PIN outside Chhattisgarh in the list is 422, more than 30 is 400', async () => {
+    const who = await login();
+    expect(
+      (await apply(who.headers, { ...FORM, servicePincodes: ['492001', '495999', '492001'] })).status,
+    ).toBe(201);
+    const rows = await ctx.db
+      .select()
+      .from(s.partnerApplications)
+      .where(eq(s.partnerApplications.applicantUserId, who.userId));
+    expect(rows[0]?.servicePincodes).toEqual(['492001', '495999']);
+    const other = await login();
+    const bad = await apply(other.headers, { ...FORM, servicePincodes: ['110001'] });
+    expect(bad.status).toBe(422);
+    expect(bad.body.error.code).toBe('PINCODE_OUTSIDE_REGION');
+    const many = Array.from({ length: 31 }, (_, i) => String(490000 + i));
+    expect((await apply(other.headers, { ...FORM, servicePincodes: many })).status).toBe(400);
+  });
+
   it('a Chhattisgarh PIN off the served list is accepted; a PIN outside is 422 and does not use up the day', async () => {
     const other = await login();
     expect((await apply(other.headers, { ...FORM, pincode: '495999' })).status).toBe(201);

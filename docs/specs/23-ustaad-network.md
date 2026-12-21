@@ -3659,3 +3659,5 @@ blocks a join (founder: the PIN is just an input for mechanics).
 
 - **Same-key race:** creating a post, story, comment, question, answer or job with an idempotency key that a concurrent call just used returns the first call's row (`withIdemReplay` re-runs the transaction once when `ustaad_*_idem_uq` fires), never 409 `UNIQUE_VIOLATION`. The question public-code retry runs in a savepoint.
 - **Upload caps:** `ustaad.media.uploads_per_day` (1-200) and `videos_per_day` are enforced by the repository's conditional counters; the route's `mediaUploads` rate rule (300/day) is only a flood guard above the setting's maximum. The unused `mediaVideos` rule is removed.
+
+> **2026-12-21:** the mechanic application also takes "Areas you serve" (chips, up to 30 Chhattisgarh PINs, `service_pincodes`; see spec 07). The member profile does not use it yet.

@@ -188,7 +188,7 @@ async function applicationAlerts(tx: Tx, applicationId: string): Promise<Alert[]
     await tx.execute(sql`select a.code, a.kind, a.name, a.phone, a.status, a.version, a.pincode, a.gst_status,
         a.specialities, p.locality, p.locality_hi, a.created_at,
         (select count(*) from partner_application_products x where x.application_id = a.id) as products
-      from partner_applications a join pincodes p on p.pincode = a.pincode where a.id = ${applicationId}`),
+      from partner_applications a left join pincodes p on p.pincode = a.pincode where a.id = ${applicationId}`),
   );
   // Other application kinds (trade, fleet, a rider) have their own screens and no button here: the bell is enough.
   if (!a || (a.status !== 'new' && a.status !== 'in_review')) return [];

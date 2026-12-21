@@ -672,6 +672,14 @@ export const partnerApplications = pgTable(
      * (the Garage Malik fast track); approval then lists every type and staff narrow it.
      */
     vehicleTypes: text().array(),
+    /**
+     * PIN codes of the areas the applicant says it serves, besides its own `pincode` (founder 2026-12-21; at most 30,
+     * six digits each). Staff copy them into shop coverage or the workshop's service area; never applied automatically.
+     */
+    servicePincodes: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     /** KYC details (PAN, GSTIN, bank/UPI for payouts) as encrypted JSON (`encryptField(…, 'partner_applications.kyc_enc')`). */
     kycEnc: text(),
     gstStatus: text(),
@@ -759,6 +767,10 @@ export const partnerApplications = pgTable(
     check(
       'partner_applications_applicant_role_valid',
       sql`${t.applicantRole} is null or (${t.kind} = 'garage' and ${t.applicantRole} in (${inList(WORKSHOP_APPLICANT_ROLES)}))`,
+    ),
+    check(
+      'partner_applications_service_pincodes_valid',
+      sql`cardinality(${t.servicePincodes}) <= 30 and (cardinality(${t.servicePincodes}) = 0 or array_to_string(${t.servicePincodes}, ',') ~ '^[1-9][0-9]{5}(,[1-9][0-9]{5})*$')`,
     ),
     check(
       'partner_applications_vehicle_types_valid',

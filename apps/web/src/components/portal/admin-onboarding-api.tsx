@@ -427,6 +427,7 @@ function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind:
   const source = a.location?.source;
   const reason = APPLICATION_REJECT_REASONS.find((r) => r === a.reasonCode);
   const m = a.mechanic;
+  const locale = useLocale();
   // Network codes → the join flow's own en/hi labels (unknown codes shown as sent).
   const specLabel = (code: string) =>
     SPECIALITIES.includes(code) ? tj(`spec_${code as UstaadSpecialityCode}`) : code;
@@ -526,6 +527,21 @@ function ApplicationDetails({ app: a, kind }: { app: ApplicationDetailDto; kind:
           ) : null}
         </>
       )}
+      {a.servicePincodes.length > 0 ? (
+        <dl className="mt-2 space-y-1 text-sm text-ink">
+          <Chips
+            label={t('appServiceAreas')}
+            items={a.servicePincodes.map((p) => {
+              const name = locale === 'hi' && p.areaHi ? p.areaHi : p.area;
+              return name
+                ? `${name} · ${p.pincode}`
+                : p.known
+                  ? p.pincode
+                  : t('appAreaUnknown', { pin: p.pincode });
+            })}
+          />
+        </dl>
+      ) : null}
       {a.duplicateGstin ? (
         <p role="note" className="mt-2 rounded-lg bg-warning-bg px-3 py-2 text-sm font-bold text-warning">
           {t('api_on_duplicateGstin')}

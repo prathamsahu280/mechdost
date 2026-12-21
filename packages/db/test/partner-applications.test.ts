@@ -128,6 +128,26 @@ describe('public seller applications', () => {
     ).rejects.toMatchObject({ code: 'PINCODE_OUTSIDE_REGION' });
   });
 
+  it('a shop application keeps the areas it serves (deduped); a PIN outside Chhattisgarh refuses the whole application', async () => {
+    const ok = await submitSellerApplication(t(), {
+      application: { ...application(), servicePincodes: ['492001', '495999', '492001'] },
+      source: 'public',
+      keyring,
+    });
+    const detail = await getApplication(t(), ALL, ok.code, keyring);
+    expect(detail.servicePincodes.map((p) => [p.pincode, p.known])).toEqual([
+      ['492001', true],
+      ['495999', false],
+    ]);
+    await expect(
+      submitSellerApplication(t(), {
+        application: { ...application(), servicePincodes: ['110001'] },
+        source: 'public',
+        keyring,
+      }),
+    ).rejects.toMatchObject({ code: 'PINCODE_OUTSIDE_REGION' });
+  });
+
   it('flags a GSTIN that another application already used; refuses unknown products', async () => {
     const r = await submitSellerApplication(t(), { application: application(), source: 'public', keyring });
     expect((await getApplication(t(), ALL, r.code, keyring)).duplicateGstin).toBe(true);

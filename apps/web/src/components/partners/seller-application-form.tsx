@@ -12,6 +12,7 @@ import { AUTH_MODE } from '@/lib/auth/mode';
 import { PhonePrefix } from '@/components/ui/phone-prefix';
 import { applyErrorView, type ApplyFormError } from '@/lib/partner-onboarding-view';
 import { LocationPicker } from './location-picker';
+import { ServicePincodesField } from './service-pincodes-field';
 import { ProductPicker } from './product-picker';
 import { addressPartErrors, composeAddressLine } from '@mechdost/shared/address-parts';
 import { AddressFields } from '../ui/address-fields';
@@ -69,6 +70,7 @@ export function SellerApplicationForm({
   const router = useRouter();
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [servicePins, setServicePins] = useState<string[]>([]);
   const [gstStatus, setGstStatus] = useState<'registered' | 'enrolled'>('registered');
   const [location, setLocation] = useState<Location | null>(null);
   const [products, setProducts] = useState<string[]>([]);
@@ -109,6 +111,7 @@ export function SellerApplicationForm({
       addressLine: composeAddressLine(value('house'), value('street')),
       ...(value('landmark') ? { landmark: value('landmark') } : {}),
       pincode: value('pincode'),
+      ...(servicePins.length > 0 ? { servicePincodes: servicePins } : {}),
       location,
       productSlugs: products,
       consent: data.get('consent') === 'on',
@@ -373,6 +376,8 @@ export function SellerApplicationForm({
           }}
         />
       </fieldset>
+
+      <ServicePincodesField value={servicePins} onChange={setServicePins} idPrefix="seller-areas" />
 
       <div id="seller-location" tabIndex={-1}>
         <p className="text-sm font-bold text-ink">{t('locationLabel')}</p>

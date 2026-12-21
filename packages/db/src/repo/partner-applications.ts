@@ -36,7 +36,7 @@ import { queueApplicationEmail } from './email-events';
 import { notifyApplicationDecided } from './partner-approval-notify';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
 import { newShopDeliveryMode } from './delivery-common';
-import { requireMechanicPlace } from './mechanic-region';
+import { cleanServicePincodes, requireMechanicPlace } from './mechanic-region';
 import { productVisible } from './visibility';
 import { recordServerEvent } from './events';
 import { queueStaffNotice, resolveNotices } from './notices';
@@ -122,6 +122,7 @@ export async function submitSellerApplication(
         shopName: app.shopName,
         shopNameHi: app.shopNameHi ?? null,
         pincode: app.pincode,
+        servicePincodes: cleanServicePincodes(app.servicePincodes),
         kycEnc: encryptField(JSON.stringify({ gstNumber: app.gstNumber }), input.keyring, KYC_AAD),
         gstStatus: app.gstStatus,
         gstinIndex,
@@ -337,8 +338,9 @@ async function createShop(
   }>(
     await tx.execute(sql`select a.shop_name, a.shop_name_hi, a.business, a.phone, a.email, a.address_line, a.pincode,
         a.gst_status, a.kyc_enc, ST_X(a.location::geometry) as lng, ST_Y(a.location::geometry) as lat,
-        p.city_id, p.state_id
-      from partner_applications a join pincodes p on p.pincode = a.pincode where a.id = ${input.applicationId}`),
+        coalesce(p.city_id, p.fulfilment_city_id, (select id from cities where code = 'RPR')) as city_id,
+        coalesce(p.state_id, (select state_id from cities where code = 'RPR')) as state_id
+      from partner_applications a left join pincodes p on p.pincode = a.pincode where a.id = ${input.applicationId}`),
   );
   if (!a) throw new NotFoundError('Application not found');
   const pins = await tx
@@ -406,8 +408,8 @@ export async function lockApplication(tx: Tx, scope: CityScope, code: string) {
     city_id: string;
     kind: string;
   }>(
-    await tx.execute(sql`select a.id, a.status, a.version, p.city_id, a.kind from partner_applications a
-      join pincodes p on p.pincode = a.pincode where a.code = ${code} for update of a`),
+    await tx.execute(sql`select a.id, a.status, a.version, coalesce(p.city_id, p.fulfilment_city_id, (select id from cities where code = 'RPR')) as city_id, a.kind from partner_applications a
+      left join pincodes p on p.pincode = a.pincode where a.code = ${code} for update of a`),
   );
   if (!row || (!scope.all && !scope.cityIds.includes(row.city_id)))
     throw new NotFoundError('Application not found');
@@ -539,6 +541,7 @@ export async function submitMechanicApplication(
     specialities: readonly string[];
     yearsClaimed: number;
     serviceRadiusKm: number;
+    servicePincodes?: readonly string[] | undefined;
     note?: string | undefined;
   },
 ): Promise<{ code: string; status: ApplicationStatus }> {
@@ -574,6 +577,7 @@ export async function submitMechanicApplication(
         phone: u.phone,
         email: u.email ?? null,
         pincode: input.pincode,
+        servicePincodes: cleanServicePincodes(input.servicePincodes),
         details: input.note ?? null,
         specialities: [...new Set(input.specialities)],
         yearsClaimed: input.yearsClaimed,
@@ -833,6 +837,8 @@ export interface ApplicationDetail {
     yearsExperience: number | null;
     areas: string[];
   } | null;
+  /** The areas the applicant says it serves (founder 2026-12-21): PIN, area name when we know it, never auto-applied. */
+  servicePincodes: { pincode: string; area: string | null; areaHi: string | null; known: boolean }[];
   details: string | null;
   /** Workshop applications (founder 2026-12-06): `owner` or `manager`; null on older rows and other kinds. */
   applicantRole: WorkshopApplicantRole | null;
@@ -877,11 +883,13 @@ export async function getApplication(
     details: string | null;
     applicant_role: string | null;
     vehicle_types: string[] | null;
+    service_pincodes: string[] | null;
     created_at: string;
     city_id: string;
   }>(
-    await db.execute(sql`select a.*, ST_Y(a.location::geometry) as lat, ST_X(a.location::geometry) as lng, p.city_id
-      from partner_applications a join pincodes p on p.pincode = a.pincode where a.code = ${code}`),
+    await db.execute(sql`select a.*, ST_Y(a.location::geometry) as lat, ST_X(a.location::geometry) as lng,
+      coalesce(p.city_id, p.fulfilment_city_id, (select id from cities where code = 'RPR')) as city_id
+      from partner_applications a left join pincodes p on p.pincode = a.pincode where a.code = ${code}`),
   );
   if (!a || (!scope.all && !scope.cityIds.includes(a.city_id)))
     throw new NotFoundError('Application not found');
@@ -889,6 +897,18 @@ export async function getApplication(
     ? ((JSON.parse(decryptField(a.kyc_enc, keyring, KYC_AAD)) as { gstNumber?: string }).gstNumber ?? null)
     : null;
   const picked = await applicationProductList(db, a.id);
+  const wanted = a.service_pincodes ?? [];
+  const known = wanted.length
+    ? rowsOf<{ pincode: string; locality: string | null; locality_hi: string | null }>(
+        await db.execute(
+          sql`select pincode, locality, locality_hi from pincodes where pincode in (${sql.join(
+            wanted.map((p) => sql`${p}`),
+            sql`, `,
+          )})`,
+        ),
+      )
+    : [];
+  const areaOf = new Map(known.map((k) => [k.pincode, k]));
   return {
     code: a.code,
     status: a.status,
@@ -923,6 +943,10 @@ export async function getApplication(
           areas: [a.pincode, ...(a.service_radius_km === null ? [] : [`${String(a.service_radius_km)} km`])],
         }
       : null,
+    servicePincodes: wanted.map((pincode) => {
+      const k = areaOf.get(pincode);
+      return { pincode, area: k?.locality ?? null, areaHi: k?.locality_hi ?? null, known: k !== undefined };
+    }),
     details: a.details,
     applicantRole: isWorkshopApplicantRole(a.applicant_role) ? a.applicant_role : null,
     vehicleTypes: a.vehicle_types

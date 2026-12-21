@@ -47,6 +47,18 @@ export const LocationSchema = z
   .strict();
 export type Location = z.infer<typeof LocationSchema>;
 
+/** Most "areas you serve" PINs on one application (founder 2026-12-21). */
+export const SERVICE_PINCODES_MAX = 30;
+
+/**
+ * The PIN codes a shop, workshop or mechanic says it serves, besides its own base PIN: six digits each, at most 30,
+ * duplicates dropped (order kept). Whether a PIN is in Chhattisgarh is checked by the API.
+ */
+export const ServicePincodesSchema = z
+  .array(z.string().regex(/^[1-9][0-9]{5}$/))
+  .max(SERVICE_PINCODES_MAX)
+  .transform((list) => [...new Set(list)]);
+
 export const SellerApplicationSchema = z
   .object({
     name: Text(2, 80),
@@ -60,6 +72,7 @@ export const SellerApplicationSchema = z
     addressLine: Text(5, 200),
     landmark: Text(2, 120).optional(),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/),
+    servicePincodes: ServicePincodesSchema.optional(),
     location: LocationSchema,
     productSlugs: z
       .array(z.string().regex(/^[a-z0-9][a-z0-9-]{0,119}$/))
@@ -96,6 +109,7 @@ export const MechanicApplicationSchema = z
     specialities: z.array(z.enum(USTAAD_SPECIALITY_CODES)).max(USTAAD_MAX_SPECIALITIES),
     yearsClaimed: z.number().int().min(0).max(60),
     serviceRadiusKm: z.literal([...MECHANIC_SERVICE_RADII_KM]),
+    servicePincodes: ServicePincodesSchema.optional(),
     note: z.string().trim().max(300).optional(),
   })
   .strict()
@@ -144,6 +158,7 @@ export const WorkshopApplicationSchema = z
     name: z.string().trim().min(2).max(100),
     business: z.string().trim().min(2).max(160),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/),
+    servicePincodes: ServicePincodesSchema.optional(),
     applicantRole: WorkshopApplicantRoleSchema,
     vehicles: z.array(z.enum(WORKSHOP_APPLICATION_VEHICLES)).min(1).max(WORKSHOP_APPLICATION_VEHICLES.length),
     details: z.string().trim().min(20).max(2500),

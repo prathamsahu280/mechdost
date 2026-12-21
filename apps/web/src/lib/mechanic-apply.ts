@@ -18,6 +18,8 @@ export interface MechanicDraft {
   /** Kept as the chosen option text until submit (an empty choice is not 0). */
   yearsClaimed: string;
   serviceRadiusKm: MechanicServiceRadiusKm | null;
+  /** The "areas you serve" PINs besides the base PIN (founder 2026-12-21). */
+  servicePincodes: string[];
   note: string;
   consent: boolean;
 }
@@ -43,6 +45,7 @@ export function emptyMechanicDraft(): MechanicDraft {
     specialities: [],
     yearsClaimed: '',
     serviceRadiusKm: null,
+    servicePincodes: [],
     note: '',
     consent: false,
   };
@@ -73,6 +76,7 @@ export function mechanicBody(d: MechanicDraft): MechanicApplication {
     specialities: [...new Set(d.specialities)],
     yearsClaimed: Number(d.yearsClaimed),
     serviceRadiusKm: d.serviceRadiusKm ?? MECHANIC_SERVICE_RADII_KM[0],
+    ...(d.servicePincodes.length > 0 ? { servicePincodes: d.servicePincodes } : {}),
     ...(note ? { note } : {}),
   };
 }

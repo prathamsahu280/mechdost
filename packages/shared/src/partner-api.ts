@@ -98,6 +98,17 @@ export const ApplicationDetail = z.object({
     })
     .nullable()
     .default(null),
+  /** The "areas you serve" the applicant listed besides its base PIN (founder 2026-12-21), each with the area name when it is on our PIN list (`known`). */
+  servicePincodes: z
+    .array(
+      z.object({
+        pincode: z.string(),
+        area: z.string().nullable(),
+        areaHi: z.string().nullable(),
+        known: z.boolean(),
+      }),
+    )
+    .default([]),
   /** The free-text note (a mechanic's optional note, or the old free-text answer). */
   details: z.string().nullable().default(null),
   /** Workshop applications (founder 2026-12-06): "owner or manager?" as a code; null on older rows and other kinds. */

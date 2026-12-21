@@ -12,6 +12,7 @@ import {
 } from '@mechdost/shared/ustaad/codes';
 import { Choice, Group } from '@/components/ustaad/join/choice';
 import { PinAreaInput } from '@/components/ui/pin-area-input';
+import { ServicePincodesField } from './service-pincodes-field';
 import { ApplyPrep } from './apply-prep';
 import { useSession } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
@@ -276,6 +277,14 @@ export function MechanicApplicationForm() {
           {err('pincode', 'mech-pincode')}
         </div>
       </div>
+
+      <ServicePincodesField
+        value={draft.servicePincodes}
+        onChange={(next) => {
+          set('servicePincodes', next);
+        }}
+        idPrefix="mech-areas"
+      />
 
       <Group id="mech-radius" legend={t('mechRadiusLegend')} error={errors.serviceRadiusKm}>
         <div className="flex flex-wrap gap-3">

@@ -20,7 +20,7 @@ import type { Tx } from './orders';
 import { decide, lockApplication } from './partner-applications';
 import { grantRole } from './rbac';
 import type { CityScope } from './routing';
-import { requireMechanicPlace } from './mechanic-region';
+import { cleanServicePincodes, requireMechanicPlace } from './mechanic-region';
 import { num, rowsOf } from './sql-rows';
 import { createWorkshop } from './workshops';
 
@@ -86,6 +86,7 @@ export async function submitWorkshopApplication(
         business: app.business,
         shopName: app.business,
         pincode: app.pincode,
+        servicePincodes: cleanServicePincodes(app.servicePincodes),
         details: app.details,
         applicantRole: app.applicantRole,
         vehicleTypes: [...app.vehicles],

@@ -115,3 +115,22 @@ describe('WorkshopApplicationSchema (founder 2026-12-17: the workshop applies on
     expect(WorkshopApplicationSchema.safeParse({ ...ok, ...patch }).success).toBe(false);
   });
 });
+
+describe('service pincodes (founder 2026-12-21)', () => {
+  const base = {
+    name: 'Raju Sahu',
+    business: 'Sahu Auto Works',
+    pincode: '492004',
+    applicantRole: 'owner',
+    vehicles: ['2W'],
+    details: 'Two-wheeler service and repair, twelve years in Raipur.',
+    consent: true,
+  } as const;
+  it('are six-digit strings, deduped, at most 30', () => {
+    const ok = WorkshopApplicationSchema.parse({ ...base, servicePincodes: ['492001', '492004', '492001'] });
+    expect(ok.servicePincodes).toEqual(['492001', '492004']);
+    expect(WorkshopApplicationSchema.safeParse({ ...base, servicePincodes: ['49200'] }).success).toBe(false);
+    const many = Array.from({ length: 31 }, (_, i) => String(490000 + i));
+    expect(WorkshopApplicationSchema.safeParse({ ...base, servicePincodes: many }).success).toBe(false);
+  });
+});

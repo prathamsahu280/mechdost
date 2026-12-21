@@ -1177,6 +1177,13 @@
       "when": 1799700000000,
       "tag": "0174_price_alert_visit_index",
       "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1799800000000,
+      "tag": "0175_application_service_pincodes",
+      "breakpoints": true
     }
   ]
 }
