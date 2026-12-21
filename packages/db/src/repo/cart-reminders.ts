@@ -67,6 +67,8 @@ interface Candidate {
   id: string;
   userId: string;
   updatedAt: Date;
+  /** The database's own text of `updated_at` (microseconds), used only to continue the paging. */
+  updatedAtText: string;
   language: string;
   email: string | null;
   emailVerified: boolean;
@@ -76,13 +78,22 @@ interface Candidate {
 
 async function candidates(
   tx: Tx,
-  input: { from: Date; to: Date; after: { at: Date; id: string } | null; batch: number; max: number },
+  input: {
+    from: Date;
+    to: Date;
+    after: { at: string; id: string } | null;
+    batch: number;
+    max: number;
+    email: boolean;
+    whatsapp: boolean;
+  },
 ): Promise<Candidate[]> {
   const after = input.after;
   const rows = rowsOf<{
     id: string;
     user_id: string;
     updated_at: Date | string;
+    updated_at_text: string;
     language: string;
     email: string | null;
     email_verified_at: Date | null;
@@ -90,15 +101,26 @@ async function candidates(
     phone_verified_at: Date | null;
   }>(
     await tx.execute(sql`
-      select c.id, c.user_id, c.updated_at, u.language, u.email, u.email_verified_at, u.phone, u.phone_verified_at
+      select c.id, c.user_id, c.updated_at, c.updated_at::text as updated_at_text, u.language, u.email, u.email_verified_at, u.phone, u.phone_verified_at
       from carts c join users u on u.id = c.user_id and u.status = 'active' and u.deleted_at is null
       where c.status = 'active' and c.updated_at <= ${input.to.toISOString()}::timestamptz and c.updated_at >= ${input.from.toISOString()}::timestamptz
-        and (${after === null}::boolean or (c.updated_at, c.id) > (${(after?.at ?? new Date(0)).toISOString()}::timestamptz, ${after?.id ?? '00000000-0000-0000-0000-000000000000'}::uuid))
+        and (${after === null}::boolean or (c.updated_at, c.id) > (${after?.at ?? '1970-01-01 00:00:00+00'}::timestamptz, ${after?.id ?? '00000000-0000-0000-0000-000000000000'}::uuid))
         and exists (select 1 from cart_items ci where ci.cart_id = c.id)
         and coalesce((select m.granted from consents m where m.user_id = c.user_id and m.purpose = 'marketing'
                       order by m.created_at desc, m.id desc limit 1), false)
         and (select count(*) from engagement_sends es
              where es.ref_id = c.id and es.kind = 'cart_reminder' and es.sent_at >= c.updated_at) < ${input.max}
+        -- Only people who can receive the step that is due (else the step would roll back and be retried every pass, crowding out
+        -- newer carts): the promotional bell switch must be on for either step; the second step also needs a verified email, or a
+        -- verified phone with the WhatsApp step on (the marketing consent is already required above).
+        and not exists (select 1 from notification_preferences np where np.user_id = c.user_id and np.channel = 'inapp'
+                        and np.category = 'cart_reminders' and np.enabled = false)
+        and exists (select 1 from notification_preferences np where np.user_id = c.user_id and np.channel = 'inapp'
+                    and np.category = 'promotional' and np.enabled = true)
+        and ((select count(*) from engagement_sends es
+              where es.ref_id = c.id and es.kind = 'cart_reminder' and es.sent_at >= c.updated_at) = 0
+             or (${input.email}::boolean and u.email_verified_at is not null)
+             or (${input.whatsapp}::boolean and u.phone is not null and u.phone_verified_at is not null))
         and not exists (select 1 from orders o where o.user_id = c.user_id and o.placed_at > c.updated_at)
       order by c.updated_at, c.id
       limit ${input.batch}`),
@@ -107,6 +129,7 @@ async function candidates(
     id: r.id,
     userId: r.user_id,
     updatedAt: new Date(r.updated_at),
+    updatedAtText: r.updated_at_text,
     language: r.language,
     email: r.email,
     emailVerified: r.email_verified_at !== null,
@@ -300,7 +323,9 @@ export async function runCartReminderSweep(
   const first = await globalIntSetting(db, 'notifications.cart_reminder_first_hours');
   const max = await globalIntSetting(db, 'notifications.cart_reminder_max');
   const batch = opts.batch ?? 100;
-  let after: { at: Date; id: string } | null = null;
+  let after: { at: string; id: string } | null = null;
+  const email = await globalFlagSetting(db, 'notifications.cart_reminder_email_enabled');
+  const whatsapp = await globalFlagSetting(db, 'notifications.cart_reminder_whatsapp_enabled');
   for (let i = 0; i < (opts.maxBatches ?? 10); i += 1) {
     const page = await candidates(db, {
       from: new Date(now.getTime() - CART_REMINDER_WINDOW_HOURS * HOUR_MS),
@@ -308,6 +333,8 @@ export async function runCartReminderSweep(
       after,
       batch,
       max,
+      email,
+      whatsapp,
     });
     for (const c of page) {
       if (clock() >= deadline) {
@@ -316,7 +343,7 @@ export async function runCartReminderSweep(
       }
       await db.transaction((tx) => remindCart(tx, c, now, result));
       result.carts += 1;
-      after = { at: c.updatedAt, id: c.id };
+      after = { at: c.updatedAtText, id: c.id };
     }
     if (page.length < batch) break;
   }
