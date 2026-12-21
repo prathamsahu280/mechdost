@@ -12,6 +12,7 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "e2e": "turbo run e2e",
+    "test:affected": "node scripts/test-affected.mjs",
     "db:generate": "pnpm --filter @mechdost/db generate",
     "db:migrate": "pnpm --filter @mechdost/db migrate",
     "db:seed": "pnpm --filter @mechdost/db seed",
