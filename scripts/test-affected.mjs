@@ -42,8 +42,8 @@ try {
 }
 const diffed = [
   ...new Set([
-    ...git(['diff', '--name-only', `${base}...HEAD`]),
-    ...git(['diff', '--name-only', 'HEAD']),
+    ...git(['diff', '--name-only', '--no-renames', `${base}...HEAD`]),
+    ...git(['diff', '--name-only', '--no-renames', 'HEAD']),
     ...git(['ls-files', '--others', '--exclude-standard']),
   ]),
 ];
@@ -202,6 +202,12 @@ if (!args.has('--smoke')) {
     if (p.related.length) track(run(p.dir, ['related', '--run', ...p.related]));
     if (p.forced.length) track(run(p.dir, ['run', ...p.forced]));
   }
+}
+if (args.has('--no-smoke') && !plan.some((p) => p.related.length || p.forced.length)) {
+  console.error(
+    'test-affected: nothing to run (no affected tests and --no-smoke). Refusing to pass with zero tests.',
+  );
+  process.exit(2);
 }
 if (!args.has('--no-smoke')) {
   for (const pkg of Object.keys(PKGS)) {
