@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { ClientMessages } from '@/components/ui/client-messages';
+import { PushSoftAskSlot } from '@/components/notices/push-softask-slot';
 import { Container } from '@/components/ui/page-intro';
 import { withCode } from '@/components/ui/code-text';
 import { RequestView } from '@/components/workshops/request-view';
@@ -42,6 +43,7 @@ export default async function ServiceRequestPage({ params }: Props) {
                   'photos',
                   'supportThread',
                   'workshopTier1',
+                  'softAsk',
                 ]
               : ['request', 'workshop', 'demo', 'trust']
           }
@@ -49,6 +51,8 @@ export default async function ServiceRequestPage({ params }: Props) {
           <Suspense>
             <RequestView code={safe} />
           </Suspense>
+          {/* The notification soft-ask sheet (spec 10, 2026-12-21): right after booking (?new=1), signed in only. */}
+          <PushSoftAskSlot moment="booking" />
         </ClientMessages>
       </div>
     </Container>

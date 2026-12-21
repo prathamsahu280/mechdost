@@ -1,3 +1,4 @@
+import { PushSoftAskGeneral } from '@/components/notices/push-softask-general';
 import { Ban, CheckCircle2, Clock, MessageCircle, ShieldCheck, Truck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -711,6 +712,7 @@ export default async function ProductPage({ params }: Props) {
         offerKind={product.price ? (product.onOrder ? 'on_order' : 'shop') : 'none'}
       />
       <RecentlyViewedLazy surface="product" locale={locale} labels={recent} currentSlug={product.slug} />
+      <PushSoftAskGeneral />
     </Container>
   );
 }

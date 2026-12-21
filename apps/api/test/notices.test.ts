@@ -272,6 +272,10 @@ describe('push devices and choices', () => {
       promotions: false,
       whatsappUpdates: true,
       promptSnoozeDays: 14,
+      softAskEnabled: true,
+      softAskMaxDismiss: 2,
+      softAskGeneralMinPages: 3,
+      softAskGeneralMinSeconds: 60,
     });
     expect(d.whatsappNumberMasked).toMatch(/^\+91 ••••• ••\d{3}$/);
     const on = await call(a, 'PATCH', '/me/notification-preferences', {

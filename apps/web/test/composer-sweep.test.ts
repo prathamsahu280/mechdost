@@ -87,6 +87,8 @@ describe('generic guards (every component)', () => {
       'components/ustaad/jobs/jobs-view.tsx': 'no text field in the sheet',
       // The price-history panel is text, a chart and buttons: no field for a keyboard to cover.
       'components/catalogue/price-history-panel.tsx': 'no text field in the sheet',
+      // The notification soft-ask is text, a preview and two buttons: no field for a keyboard to cover.
+      'components/notices/push-softask-sheet.tsx': 'no text field in the sheet',
     };
     const sheets = files.filter((f) => /<dialog[\s\S]{0,400}?className="[^"]*\bmt-auto\b/.test(f.text));
     for (const f of sheets) {

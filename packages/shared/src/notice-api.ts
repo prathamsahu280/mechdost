@@ -289,6 +289,12 @@ export const NoticePreferencesPatchDto = NoticePreferencesDto.partial()
 /** What the preferences screen needs: the choices plus how long "Not now" hides the push card. */
 export const NoticePreferencesViewDto = NoticePreferencesDto.extend({
   promptSnoozeDays: z.number().int().min(1).max(90),
+  /** The pre-permission "soft-ask" sheet: admin switch and how many "Not now" answers stop the asking (founder 2026-12-21). */
+  softAskEnabled: z.boolean(),
+  softAskMaxDismiss: z.number().int().min(1).max(5),
+  /** The general moment: page views and visible seconds in a session before it may show. */
+  softAskGeneralMinPages: z.number().int().min(1).max(20),
+  softAskGeneralMinSeconds: z.number().int().min(10).max(600),
   /** The number WhatsApp updates go to, masked (`+91 ••••• ••210`); null when the account has no verified number. */
   whatsappNumberMasked: z.string().max(40).nullable(),
 }).strict();

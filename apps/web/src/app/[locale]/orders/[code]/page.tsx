@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { OrderView } from '@/components/commerce/order-view';
 import { OrderViewApi } from '@/components/commerce/order-view-api';
 import { ClientMessages } from '@/components/ui/client-messages';
+import { PushSoftAskSlot } from '@/components/notices/push-softask-slot';
 import { WhatsAppPromptSlot } from '@/components/notices/whatsapp-prompt-slot';
 import { Container } from '@/components/ui/page-intro';
 import { withCode } from '@/components/ui/code-text';
@@ -48,6 +49,7 @@ export default async function OrderPage({ params }: Props) {
                   'cart',
                   'demo',
                   'waPrompt',
+                  'softAsk',
                   'reviews',
                   'supportThread',
                   'refunds',
@@ -85,6 +87,8 @@ export default async function OrderPage({ params }: Props) {
           <div className="mt-6">
             <WhatsAppPromptSlot surface="order" />
           </div>
+          {/* The notification soft-ask sheet (spec 10, 2026-12-21): only right after placing (?new=1), signed in, after ~1.5 s. */}
+          <PushSoftAskSlot moment="order" />
         </ClientMessages>
       </div>
     </Container>

@@ -189,6 +189,8 @@ const EXEMPT: Record<string, string> = {
     'opens the lazy price-history panel (catalogue/price-history-panel.tsx): a native modal <dialog> with a Close button, Escape, a tap outside and focus return to the link',
   'components/catalogue/shop-filter-sheet.tsx':
     'opens the lazy filter dialog (catalogue/shop-filter-dialog.tsx): a native modal <dialog> with a Close button, Escape, a tap outside and focus return to the button',
+  'components/notices/push-softask-sheet.tsx':
+    'opens itself once, at a value moment (no opener to return to): a native modal <dialog> whose "Not now" button, Escape and a tap outside all close it (e2e/state-audit/softask.shots.ts)',
   'components/account/account-payments.tsx':
     'opens the lazy CodRequestPanel (commerce/cod-request-panel.tsx), whose Close button carries data-panel-cancel="cod-request"; the opener here carries data-disclosure-trigger',
 };

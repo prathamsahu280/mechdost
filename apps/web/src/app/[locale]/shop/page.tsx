@@ -1,3 +1,4 @@
+import { PushSoftAskGeneral } from '@/components/notices/push-softask-general';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { matchesRoadsideIntent } from '@mechdost/shared/roadside-intent';
@@ -247,6 +248,7 @@ export default async function ShopPage({ searchParams }: Props) {
         />
       </ClientMessages>
       <p className="mt-6 text-xs text-muted">{c('inclusive')}</p>
+      <PushSoftAskGeneral />
     </Container>
   );
 }

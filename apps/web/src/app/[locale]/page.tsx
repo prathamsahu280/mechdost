@@ -1,3 +1,4 @@
+import { PushSoftAskGeneral } from '@/components/notices/push-softask-general';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { CategoryTiles } from '@/components/home/category-tiles';
@@ -120,6 +121,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
             </div>
           ))}
       </div>
+      <PushSoftAskGeneral />
     </>
   );
 }

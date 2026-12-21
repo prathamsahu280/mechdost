@@ -1,0 +1,34 @@
+// Builds the real-sign-in copy of the web WITH web push switched on (two fake public values) into apps/web/.next-softask,
+// for the soft-ask sheet's screenshots and checks (`playwright.softask.config.ts`). Same fake audit values as
+// `state-audit-api-build.mjs`; nothing here is a secret. Usage: node apps/web/scripts/softask-build.mjs (about 3 GB free RAM).
+import { spawnSync } from 'node:child_process';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const webDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const env = {
+  ...process.env,
+  NEXT_DIST_DIR: '.next-softask',
+  NEXT_PUBLIC_AUTH_MODE: 'firebase',
+  NEXT_PUBLIC_DATA_MODE: 'api',
+  NEXT_PUBLIC_API_URL: 'http://127.0.0.1:4100',
+  NEXT_PUBLIC_FIREBASE_API_KEY: 'audit-fake-api-key',
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: 'audit.invalid',
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'demo-audit',
+  NEXT_PUBLIC_FIREBASE_APP_ID: '1:000000000000:web:audit',
+  NEXT_PUBLIC_FIREBASE_VAPID_KEY: 'audit-fake-vapid-key',
+  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '000000000000',
+  NEXT_PUBLIC_APP_URL: 'http://localhost:3111',
+};
+for (const key of [
+  'NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST',
+  'NEXT_PUBLIC_SENTRY_DSN',
+  'NEXT_PUBLIC_TURNSTILE_SITE_KEY',
+])
+  delete env[key];
+const run = (args) => {
+  const r = spawnSync('pnpm', args, { cwd: webDir, stdio: 'inherit', env, shell: true });
+  if (r.status !== 0) process.exit(r.status ?? 1);
+};
+run(['exec', 'node', resolve(webDir, 'scripts', 'copy-map-worker.mjs')]);
+run(['exec', 'next', 'build']);

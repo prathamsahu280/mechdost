@@ -126,10 +126,14 @@ describe('client message bundles cover every client component', () => {
           if (/<NextIntlClientProvider(?![^>]*messages=)/.test(read(f))) all = true;
         }
       if (all) continue;
-      for (const [ns, via] of used)
+      // The soft-ask's general moment gets its text as props from a server component (no client provider on the browse pages: JS budget).
+      const propFed = read(page).includes('<PushSoftAskGeneral');
+      for (const [ns, via] of used) {
+        if (ns === 'softAsk' && propFed) continue;
         // A namespace is covered by itself or by any namespace it is part of (`pages` covers `pages.shop`).
         if (!ns.split('.').some((_, i, parts) => have.has(parts.slice(0, i + 1).join('.'))))
           missing.push(`${slash(page.slice(appDir.length + 1))}: ${ns} (used in ${slash(via)})`);
+      }
     }
     expect(missing).toEqual([]);
     // Walks every page's import graph: about 2 s alone, over 5 s while the whole suite runs in parallel.

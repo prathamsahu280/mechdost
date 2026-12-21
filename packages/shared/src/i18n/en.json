@@ -4311,7 +4311,11 @@
     "ws_api_routeNext": "Route next",
     "ws_api_openNext": "Open next",
     "ws_api_refresh": "Refresh",
-    "api_set_ui_button_shine": "Shine on the service buttons"
+    "api_set_ui_button_shine": "Shine on the service buttons",
+    "api_set_notifications_push_softask_enabled": "Ask for notifications with the pop-up sheet",
+    "api_set_notifications_push_softask_max_dismiss": "\"Not now\" answers before the notification pop-up rests 90 days",
+    "api_set_notifications_push_softask_general_min_pages": "Pages a visitor browses before the general notification pop-up",
+    "api_set_notifications_push_softask_general_min_seconds": "Seconds on the site before the general notification pop-up"
   },
   "shopGiveUp": {
     "action": "Can't fulfil this order",
@@ -5746,6 +5750,32 @@
     "doneUpdates": "Done. You will get your updates on WhatsApp.",
     "doneOffers": "Done. You will get offers on WhatsApp.",
     "failed": "Could not save. Try again."
+  },
+  "softAsk": {
+    "title": "Get updates the moment they happen",
+    "previewTag": "Example",
+    "previewNow": "now",
+    "previewOrder": "Your Castrol Activ 4T is out for delivery · arrives by 6 pm",
+    "previewBooking": "Your bike is ready at the workshop · bill ₹1,240",
+    "previewGeneric": "Order confirmed · we’ll tell you when it ships",
+    "benefit1": "Know when your order ships and when it arrives",
+    "benefit2": "See workshop estimates and approve them on time",
+    "benefit3": "Hear about payments, refunds and replies from support",
+    "promise": "Only order, booking and account updates. Offers only if you agree. Turn off any time.",
+    "allow": "Allow notifications",
+    "notNow": "Not now",
+    "working": "Turning on…",
+    "failed": "We couldn’t turn notifications on. You can try again in your account settings.",
+    "doneTitle": "Notifications are on",
+    "doneBody": "We’ll message you when something changes in your orders and bookings.",
+    "done": "Done",
+    "iosTitle": "Add MechDost to your Home Screen to get updates",
+    "iosStep1": "Tap the Share button in Safari.",
+    "iosStep2": "Choose Add to Home Screen, then open MechDost from there.",
+    "iosDone": "Got it",
+    "generalTitle": "Stay up to date with MechDost",
+    "generalBenefit3": "Hear when a price drops or a product is back in stock",
+    "previewEngaged": "Price drop · Castrol Activ 4T is now ₹410"
   },
   "bell": {
     "prefsWhatsappWarn": "Turning this off also stops {list}. You would not see new work on WhatsApp.",
@@ -8128,7 +8158,11 @@
     "help_roadside_mechanics_enabled": "On: approved mechanics who switched roadside on appear next to workshops when staff send a roadside request, and count as nearby help. Off: roadside works exactly as before (workshops only).",
     "help_roadside_open_all_state": "On: anyone with an active Chhattisgarh PIN code can ask for roadside help, even where no workshop is nearby. Staff then send it to a mechanic or workshop who can go; if nobody accepts, staff cancel it and the advance is refunded in full. Off: only PIN codes where a responder is nearby can ask.",
     "help_roadside_unassigned_alert_minutes": "A paid roadside request that is still waiting for a responder this many minutes after it needed routing alerts staff again. It is never cancelled automatically.",
-    "help_ui_button_shine": "A calm light sweep (about 1 second every 6 seconds) across the main button of the service sheet and service pages. Off under reduced motion either way. Off here makes the button plain."
+    "help_ui_button_shine": "A calm light sweep (about 1 second every 6 seconds) across the main button of the service sheet and service pages. Off under reduced motion either way. Off here makes the button plain.",
+    "help_notifications_push_softask_enabled": "On: after an order or a booking (and once on the account page) a signed-in person with notifications not yet decided sees a short sheet explaining the updates, then the browser's own question only if they tap Allow. Off: only the card in the notification settings.",
+    "help_notifications_push_softask_max_dismiss": "After a person taps \"Not now\" this many times on the notification sheet, it stops asking for 90 days. Each single \"Not now\" hides it for the days set above.",
+    "help_notifications_push_softask_general_min_pages": "The general notification sheet (browse pages, signed-in customers) shows only after this many page views in one visit. A second visit within 7 days needs 2 pages. Same Not now rules as the other moments.",
+    "help_notifications_push_softask_general_min_seconds": "The general notification sheet shows only after this many seconds with the site open and visible in one visit (both the pages and the seconds must be reached)."
   },
   "roadside": {
     "eyebrow": "Roadside help",

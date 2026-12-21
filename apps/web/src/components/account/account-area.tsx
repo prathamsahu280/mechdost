@@ -71,6 +71,7 @@ import { formatDate } from '@/lib/format';
 import { loginHref } from '@/lib/record-links';
 import { ACCOUNT_SECTIONS, type AccountSection } from '@/lib/sections';
 import { SaveTickLabel, useSaveTick } from '../ui/save-tick';
+import { PushSoftAskSlot } from '../notices/push-softask-slot';
 
 // Real data mode: coins from the API (spec 20), loaded only when the section opens (L103: React.lazy on customer pages).
 const CoinsSectionApi = lazy(() =>
@@ -108,7 +109,6 @@ const NoticeSettings = lazy(() =>
 );
 // Shop staff invite (design 2026-11-15, security review): the invitee accepts or declines; real sign-in only.
 const ShopInviteCard = lazy(() => import('./shop-invites-api').then((m) => ({ default: m.ShopInviteCard })));
-const PushPrompt = lazy(() => import('../notices/push-card').then((m) => ({ default: m.PushPrompt })));
 // Cash on delivery on request and payment options (founder ruling 2026-11-26), loaded when the section opens.
 const AccountPayments = lazy(() => import('./account-payments'));
 const sectionFallback = <div className="skeleton h-72 rounded-card" aria-hidden="true" />;
@@ -299,7 +299,8 @@ export function AccountSectionBody({
       {section === 'overview' && AUTH_MODE === 'firebase' ? (
         <Suspense fallback={null}>
           <ShopInviteCard />
-          <PushPrompt />
+          {/* Once, on the first account visit if the sheet was not met after an order or a booking (spec 10, 2026-12-21). */}
+          <PushSoftAskSlot moment="account" />
         </Suspense>
       ) : null}
       {section === 'notifications' ? (
