@@ -1,7 +1,9 @@
+import 'server-only';
 import { RecommendationListDto, type RecoSlot } from '@mechdost/shared/recommendations';
 import type { Locale } from '@/i18n/routing';
 import { apiCard } from './api-source';
 import type { CardView } from './view';
+import { ssrFetch } from '@/lib/ssr-api';
 
 /**
  * "Goes well with" from the MechDost API (spec 11, design 2026-11-15 item 4). Server-side only, like the rest of the
@@ -42,7 +44,7 @@ export async function fetchRecommendations(
   url.searchParams.set('city', CITY);
   url.searchParams.set('locale', locale);
   try {
-    const res = await fetch(url.toString(), {
+    const res = await ssrFetch(url.toString(), {
       next: { revalidate: 300, tags: ['catalogue'] },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

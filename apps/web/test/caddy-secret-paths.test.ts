@@ -53,6 +53,11 @@ describe('secret request headers never reach the access log (review 2026-12-08)'
     expect(block).toMatch(/^\s*request>headers>X-Revalidate-Secret delete$/m);
   });
 
+  it("drops X-Mechdost-Ssr (the website server's trusted API header) from every logged request", () => {
+    const block = /\(access_log\) \{[\s\S]*?\n\}/.exec(caddy)?.[0] ?? '';
+    expect(block).toMatch(/^\s*request>headers>X-Mechdost-Ssr delete$/m);
+  });
+
   it('the API sends that refresh over the private network, not through Caddy', () => {
     const compose = readFileSync(
       fileURLToPath(new URL('../../../deploy/compose.yml', import.meta.url)),

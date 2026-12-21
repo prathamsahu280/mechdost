@@ -183,7 +183,10 @@ export function createApp(deps: AppDeps) {
 
   const v1 = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   v1.use('*', timeout(REQUEST_TIMEOUT_MS));
-  v1.use('*', apiRateLimit(deps, new ApiLimitsProvider(() => readApiLimits(deps.db))));
+  v1.use(
+    '*',
+    apiRateLimit(deps, new ApiLimitsProvider(() => readApiLimits(deps.db)), deps.config.ssrApiSecret),
+  );
   // Public anonymous GETs from the shared cache (after the global per-IP limit, before the handlers).
   if (deps.publicCache) v1.use('*', publicCacheRead(deps.publicCache));
   v1.route('/', authRoutes(deps));

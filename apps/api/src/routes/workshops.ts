@@ -328,11 +328,11 @@ export function workshopPublicRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use(
     '/workshops/*',
-    rateLimit(deps.rateLimiter, WORKSHOPS_RATE, (c) => c.get('clientIp')),
+    rateLimit(deps.rateLimiter, WORKSHOPS_RATE, (c) => c.get('clientIp'), { allowSsr: true }),
   );
   app.use(
     '/service-types',
-    rateLimit(deps.rateLimiter, WORKSHOPS_RATE, (c) => c.get('clientIp')),
+    rateLimit(deps.rateLimiter, WORKSHOPS_RATE, (c) => c.get('clientIp'), { allowSsr: true }),
   );
   app.use(
     '/workshop-example-preview',

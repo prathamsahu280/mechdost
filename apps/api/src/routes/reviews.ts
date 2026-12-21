@@ -255,7 +255,7 @@ export function reviewPublicRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use(
     '/reviews/*',
-    rateLimit(deps.rateLimiter, PUBLIC_RATE, (c) => c.get('clientIp')),
+    rateLimit(deps.rateLimiter, PUBLIC_RATE, (c) => c.get('clientIp'), { allowSsr: true }),
   );
   return app.openapi(publicList, async (c) => {
     const { targetType, slug } = c.req.valid('param');

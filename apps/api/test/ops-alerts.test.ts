@@ -604,3 +604,63 @@ describe('host watchdog probes cost little egress and include an uncached read (
     expect(a).not.toContain('{now}');
   });
 });
+
+describe('watchdog and HTTP 429 (incident 2026-12-21)', () => {
+  it('429 is reachable-but-busy: never a failure, never counted toward the restart', async () => {
+    const { mkdtempSync, readFileSync, existsSync } = await import('node:fs');
+    const path = await import('node:path');
+    const os = await import('node:os');
+    const busy = (() => Promise.resolve(new Response('', { status: 429 }))) as unknown as typeof fetch;
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'wd-429-'));
+    const state = path.join(dir, 'state.json');
+    const out: string[] = [];
+    for (let i = 0; i < 4; i++)
+      await watchdog.main(
+        ['check', '--state', state],
+        { WATCHDOG_AUTO_HEAL: '1' },
+        {
+          fetchImpl: busy,
+          out: (l: string) => out.push(l),
+        },
+      );
+    expect(existsSync(path.join(dir, watchdog.HEAL_REQUEST_FILE))).toBe(false);
+    const st = watchdog.parseState(readFileSync(state, 'utf8'));
+    expect(st.failStreak).toBe(0);
+    expect(st.heals).toBe(0);
+    expect(out.join('\n')).toContain('BUSY 429');
+  });
+  it('a long run of 429s sends ONE busy warning (no restart), and a round without a 429 resets it', async () => {
+    const { mkdtempSync, readFileSync, existsSync } = await import('node:fs');
+    const path = await import('node:path');
+    const os = await import('node:os');
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'wd-busy-'));
+    const state = path.join(dir, 'state.json');
+    const mk = (status: number) =>
+      (() => Promise.resolve(new Response('', { status }))) as unknown as typeof fetch;
+    const sent: string[] = [];
+    const run = async (status: number) => {
+      const out: string[] = [];
+      await watchdog.main(
+        ['check', '--state', state, '--dry-run'],
+        { WATCHDOG_AUTO_HEAL: '1', OPS_WA_TO: PHONE },
+        {
+          fetchImpl: mk(status),
+          out: (l: string) => out.push(l),
+        },
+      );
+      sent.push(out.some((l) => /429 for \d+ minutes|Warning/.test(l)) ? 'warn' : '-');
+    };
+    for (let i = 0; i < 8; i++) await run(429);
+    expect(sent.filter((x) => x === 'warn')).toHaveLength(1);
+    expect(sent.indexOf('warn')).toBe(watchdog.BUSY_ROUNDS_TO_WARN - 1);
+    expect(existsSync(path.join(dir, watchdog.HEAL_REQUEST_FILE))).toBe(false);
+    expect(watchdog.parseState(readFileSync(state, 'utf8')).busyStreak).toBe(8);
+    await run(200);
+    expect(watchdog.parseState(readFileSync(state, 'utf8')).busyStreak).toBe(0);
+    expect(watchdog.message('busy', [], 12)).toMatchObject({
+      level: 'Warning',
+      what: 'API answering 429 for 12 minutes',
+    });
+    expect(watchdog.isBusy(503)).toBe(false);
+  });
+});

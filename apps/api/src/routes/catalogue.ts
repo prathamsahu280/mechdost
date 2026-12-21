@@ -176,11 +176,11 @@ export function catalogueRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use(
     '/catalogue/products',
-    rateLimit(deps.rateLimiter, CATALOGUE_RATE, (c) => c.get('clientIp')),
+    rateLimit(deps.rateLimiter, CATALOGUE_RATE, (c) => c.get('clientIp'), { allowSsr: true }),
   );
   app.use(
     '/catalogue/products/:slug/price-history',
-    rateLimit(deps.rateLimiter, CATALOGUE_RATE, (c) => c.get('clientIp')),
+    rateLimit(deps.rateLimiter, CATALOGUE_RATE, (c) => c.get('clientIp'), { allowSsr: true }),
   );
   const city = (code: string | undefined) => code ?? deps.config.defaultCityCode;
   // Different list requests (filters, sort, cursor) each take a database connection: at most a few at once, so the rest of

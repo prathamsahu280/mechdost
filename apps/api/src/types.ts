@@ -145,6 +145,8 @@ export interface AppEnv {
   Variables: {
     requestId: string;
     clientIp: string;
+    /** The request carried the website server's trusted header (`api-rate-limit`): per-IP route limits do not count it. */
+    ssrTrusted?: boolean;
     auth: AuthContext;
     /** The bearer token the global API limit already verified (no revocation check); `authenticate` reuses it. */
     verifiedToken?: { token: string; identity: VerifiedToken };

@@ -1,5 +1,7 @@
+import 'server-only';
 import { isTrustKey, type TrustKey } from '@mechdost/shared/content';
 import { DATA_MODE } from '@/lib/data-mode';
+import { ssrFetch } from '@/lib/ssr-api';
 
 /**
  * The admin's published trust lines ("genuine parts", design 2026-11-15) for Server Components. Real data mode reads
@@ -19,7 +21,7 @@ export async function publishedTrust(locale: string): Promise<PublishedTrust> {
     const url = new URL(`${base}/v1/content`);
     url.searchParams.set('locale', locale === 'hi' ? 'hi' : 'en');
     url.searchParams.set('city', CITY);
-    const res = await fetch(url.toString(), {
+    const res = await ssrFetch(url.toString(), {
       next: { revalidate: 60, tags: ['content'] },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

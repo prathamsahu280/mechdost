@@ -252,7 +252,7 @@ export function couponRoutes(deps: AppDeps, cache: SessionCache) {
   // Public offers list: anonymous, so an IP limit (cheap) before any query; cacheable at the edge.
   app.use(
     '/offers',
-    rateLimit(deps.rateLimiter, OFFERS_IP_RATE, (c) => c.get('clientIp')),
+    rateLimit(deps.rateLimiter, OFFERS_IP_RATE, (c) => c.get('clientIp'), { allowSsr: true }),
   );
 
   // Customer: one pattern per prefix (L54). Anonymous IP limit first (cheap), then sign-in, then the per-user limit.

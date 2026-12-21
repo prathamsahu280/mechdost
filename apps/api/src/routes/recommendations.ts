@@ -125,7 +125,7 @@ export function recommendationRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   app.use(
     '/recommendations',
-    rateLimit(deps.rateLimiter, RECO_RATE, (c) => c.get('clientIp')),
+    rateLimit(deps.rateLimiter, RECO_RATE, (c) => c.get('clientIp'), { allowSsr: true }),
   );
   for (const path of [
     '/admin/recommendation-rules',

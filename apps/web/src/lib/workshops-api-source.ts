@@ -1,6 +1,8 @@
+import 'server-only';
 import { NearbyWorkshopsDto, PublicWorkshopDto, type PublicWorkshop } from '@mechdost/shared/service-api';
 import { WORKSHOP_SLUG_RE } from '@mechdost/shared/service-requests';
 import type { Locale } from '@/i18n/routing';
+import { ssrFetch } from '@/lib/ssr-api';
 
 /**
  * Workshops from the MechDost API for Server Components (data mode `api`, spec 06). Every answer is parsed with the
@@ -23,7 +25,7 @@ export async function fetchWorkshopProfile(slug: string, locale: Locale): Promis
   if (!WORKSHOP_SLUG_RE.test(slug) || slug.length < 3 || slug.length > 80) return null;
   const url = new URL(`${base()}/v1/workshops/${encodeURIComponent(slug)}`);
   url.searchParams.set('locale', locale);
-  const res = await fetch(url.toString(), {
+  const res = await ssrFetch(url.toString(), {
     next: { revalidate: 60, tags: ['workshops'] }, // refreshed on workshop writes (egress pass 3)
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -40,7 +42,7 @@ export async function fetchCityWorkshops(locale: Locale): Promise<PublicWorkshop
     url.searchParams.set('lng', String(CITY_CENTRE.lng));
     url.searchParams.set('radiusKm', '50');
     url.searchParams.set('locale', locale);
-    const res = await fetch(url.toString(), {
+    const res = await ssrFetch(url.toString(), {
       next: { revalidate: 60, tags: ['workshops'] },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
