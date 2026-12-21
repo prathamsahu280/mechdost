@@ -32,6 +32,8 @@ const SECTIONS = [
   { key: 'photos', icon: 'camera' },
   { key: 'analytics', icon: 'chart' },
   { key: 'assistant', icon: 'bot' },
+  // Voice to text through Sarvam AI (2026-12-21): voice job card, Speak to type.
+  { key: 'voice', icon: 'bot' },
   { key: 'errors', icon: 'wrench' },
   { key: 'devices', icon: 'smartphone' },
   { key: 'safe', icon: 'lock' },
