@@ -1691,7 +1691,22 @@ export const CLIENT_EVENT_SCHEMAS = {
     .strict(),
   push_prompt_shown: z.object({ variant: z.enum(['normal', 'ios', 'denied']) }).strict(),
   push_prompt_answered: z.object({ answer: z.enum(['turn_on', 'not_now', 'ios_done']) }).strict(),
-  push_enabled: z.object({ source: z.enum(['card', 'settings']) }).strict(),
+  // The soft-ask sheet (founder 2026-12-21, spec 10): where it showed, and what the person did with it.
+  push_softask_shown: z
+    .object({
+      moment: z.enum(['order', 'booking', 'account', 'general']),
+      variant: z.enum(['normal', 'ios']),
+    })
+    .strict(),
+  push_softask_allowed: z.object({ moment: z.enum(['order', 'booking', 'account', 'general']) }).strict(),
+  push_softask_dismissed: z
+    .object({
+      moment: z.enum(['order', 'booking', 'account', 'general']),
+      how: z.enum(['not_now', 'esc', 'backdrop']),
+    })
+    .strict(),
+  push_permission_result: z.object({ result: z.enum(['granted', 'denied']) }).strict(),
+  push_enabled: z.object({ source: z.enum(['card', 'settings', 'softask']) }).strict(),
   push_disabled: z.object({ source: z.enum(['settings', 'sign_out']) }).strict(),
   // Service-area PIN codes (spec 15): what was done and, when switched off, the reason code. Never the area text.
   admin_pincode_change: z

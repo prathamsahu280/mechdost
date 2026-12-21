@@ -5,6 +5,7 @@ node_modules/
 # builds
 .next/
 .next-api/
+.next-softask/
 dist/
 build/
 out/

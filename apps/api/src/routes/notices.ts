@@ -3,6 +3,7 @@ import {
   clearReadNotices,
   dismissNotice,
   getNoticePreferences,
+  globalFlagSetting,
   globalIntSetting,
   listNotices,
   maskedWhatsAppNumber,
@@ -246,6 +247,13 @@ export function noticeRoutes(deps: AppDeps, cache: SessionCache) {
   const prefsView = async (userId: string) => ({
     ...(await getNoticePreferences(deps.db, userId)),
     promptSnoozeDays: await globalIntSetting(deps.db, 'notifications.push_prompt_snooze_days'),
+    softAskEnabled: await globalFlagSetting(deps.db, 'notifications.push_softask_enabled'),
+    softAskMaxDismiss: await globalIntSetting(deps.db, 'notifications.push_softask_max_dismiss'),
+    softAskGeneralMinPages: await globalIntSetting(deps.db, 'notifications.push_softask_general_min_pages'),
+    softAskGeneralMinSeconds: await globalIntSetting(
+      deps.db,
+      'notifications.push_softask_general_min_seconds',
+    ),
     whatsappNumberMasked: await maskedWhatsAppNumber(deps.db, userId),
   });
 

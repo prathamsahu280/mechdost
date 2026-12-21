@@ -28,6 +28,8 @@ export default async function AccountLayout({ children }: { children: ReactNode 
           'quote',
           'support',
           'bell',
+          // The notification soft-ask sheet (founder 2026-12-21).
+          'softAsk',
           // The occasional WhatsApp opt-in card (spec 10, 2026-12-20).
           'waPrompt',
           // Price-drop and back-in-stock alerts and cart reminders (founder 2026-12-21).

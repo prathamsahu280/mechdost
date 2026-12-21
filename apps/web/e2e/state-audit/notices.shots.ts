@@ -182,6 +182,10 @@ async function installNotices(page: Page, locale: 'en' | 'hi', empty: boolean) {
         whatsappUpdates: true,
         whatsappNumberMasked: '+91 ••••• ••210',
         promptSnoozeDays: 14,
+        softAskEnabled: true,
+        softAskMaxDismiss: 2,
+        softAskGeneralMinPages: 3,
+        softAskGeneralMinSeconds: 60,
       }),
     ),
   );

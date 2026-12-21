@@ -2103,3 +2103,28 @@ html[data-admin-ui][data-ia-density='compact'] [data-portal-section] .mt-4 {
     animation: none;
   }
 }
+
+/*
+ * The notification soft-ask sheet (founder 2026-12-21, spec 10; components/notices/push-softask-sheet.tsx): rises a little
+ * and fades in, the backdrop dims. No motion at all under prefers-reduced-motion.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .softask-sheet[open] {
+    animation: softask-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .softask-sheet[open]::backdrop {
+    animation: assistant-dim 200ms ease-out;
+  }
+}
+@keyframes softask-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+}
+
+/* The soft-ask sheet's title takes focus when the sheet opens (so no button shows a ring); plain text never draws the focus ring
+   (founder 2026-12-21). More specific than `html :focus-visible`; both buttons keep the ring when tabbed to. */
+html [data-softask-title]:focus-visible {
+  outline: none !important;
+}

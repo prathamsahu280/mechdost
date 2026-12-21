@@ -1,3 +1,4 @@
+import { PushSoftAskGeneral } from '@/components/notices/push-softask-general';
 import { NotebookText, Search, ThumbsUp } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
@@ -111,6 +112,7 @@ export default async function WorkshopsPage({ params }: Props) {
           </li>
         ))}
       </ul>
+      <PushSoftAskGeneral />
     </Container>
   );
 }

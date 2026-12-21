@@ -161,6 +161,24 @@ export const OPERATIONAL_SETTINGS = {
   'notifications.info_clear_days': { kind: 'int', min: 1, max: 365, default: 30, globalOnly: true },
   /** "Not now" on the push prompt hides it for this many days. */
   'notifications.push_prompt_snooze_days': { kind: 'int', min: 1, max: 90, default: 14, globalOnly: true },
+  /** The notification soft-ask sheet (founder 2026-12-21; spec 10): switch, and how many "Not now" answers end the asking for 90 days. */
+  'notifications.push_softask_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  'notifications.push_softask_max_dismiss': { kind: 'int', min: 1, max: 5, default: 2, globalOnly: true },
+  /** The general (engagement) moment of the soft-ask: page views and visible seconds in a session before it may show. */
+  'notifications.push_softask_general_min_pages': {
+    kind: 'int',
+    min: 1,
+    max: 20,
+    default: 3,
+    globalOnly: true,
+  },
+  'notifications.push_softask_general_min_seconds': {
+    kind: 'int',
+    min: 10,
+    max: 600,
+    default: 60,
+    globalOnly: true,
+  },
   /** Promotional notifications a person may get per week (needs their marketing consent too). */
   // Welcome email to a new account with a verified address (founder 2026-12-15; default OFF until the lead turns it on after a test).
   'notifications.welcome_email': { kind: 'boolean', default: false, globalOnly: true },

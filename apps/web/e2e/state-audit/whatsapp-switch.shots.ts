@@ -81,6 +81,10 @@ async function open(page: Page, c: AuditCase, stored: Stored) {
         whatsappUpdates: stored.whatsappUpdates,
         whatsappNumberMasked: '+91 ••••• ••210',
         promptSnoozeDays: 14,
+        softAskEnabled: true,
+        softAskMaxDismiss: 2,
+        softAskGeneralMinPages: 3,
+        softAskGeneralMinSeconds: 60,
       }),
     );
   });

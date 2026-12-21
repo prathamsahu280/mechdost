@@ -37,7 +37,12 @@ export function WhatsAppPromptCard({ surface }: { surface: WhatsAppPromptSurface
     void fetchWhatsAppPrompt(locale, surface).then((res) => {
       if (!live) return;
       // The push card has the same slot on the Account page: one prompt per page, and it is not counted as shown.
-      if (!res.ok || !res.data.prompt || document.getElementById('push-prompt-title')) {
+      if (
+        !res.ok ||
+        !res.data.prompt ||
+        document.getElementById('push-prompt-title') ||
+        document.querySelector('[data-push-softask]')
+      ) {
         setPhase({ step: 'hidden' });
         return;
       }
@@ -72,7 +77,11 @@ export function WhatsAppPromptCard({ surface }: { surface: WhatsAppPromptSurface
   }
 
   return (
-    <section aria-labelledby={titleId} className={`${card} flex flex-wrap items-start gap-4`}>
+    <section
+      aria-labelledby={titleId}
+      data-wa-prompt-card=""
+      className={`${card} flex flex-wrap items-start gap-4`}
+    >
       <div className="min-w-0 flex-1 basis-64">
         <h2 id={titleId} className="font-heading text-base font-extrabold text-ink">
           {kind === 'offers' ? t('offersTitle') : surface === 'order' ? t('orderTitle') : t('updatesTitle')}
