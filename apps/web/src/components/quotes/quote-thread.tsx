@@ -12,7 +12,7 @@ import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
 import { formatDate, formatPrice } from '@/lib/format';
 import { productNameFor } from '@/demo/i18n/localize';
-import { customerAllowed } from '@/demo/customer-blocks';
+import { customerAllowed } from '@/demo/customer-blocks-check';
 import { useSession } from '@/demo/session-state';
 import { SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
 

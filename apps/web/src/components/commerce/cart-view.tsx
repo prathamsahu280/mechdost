@@ -4,7 +4,7 @@ import { Minus, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { CATEGORY_KEYS, CATEGORY_SLUGS, findProduct } from '@/demo/catalogue';
+import { CATEGORY_KEYS, CATEGORY_SLUGS } from '@/demo/categories';
 import { useIsSeller } from '@/demo/session-state';
 import {
   cartNow,
@@ -74,10 +74,19 @@ export function CartView({
 
   // Demo data: a line saved by slug only (before sizes, user 2026-11-24) becomes the product's first size.
   useEffect(() => {
-    if (DATA_MODE === 'api') return;
-    const now = cartNow();
-    const next = upgradeLegacyLines(now, (slug) => findProduct(slug)?.sku);
-    if (next.some((l, i) => l.sku !== now[i]?.sku)) replaceCart(next);
+    if (DATA_MODE === 'api') return undefined;
+    // The demo catalogue is a lazy chunk (JS budget, spec 16): only a cart that holds a slug-only line needs it.
+    if (!cartNow().some((l) => !l.sku)) return undefined;
+    let live = true;
+    void import('@/demo/catalogue').then(({ findProduct }) => {
+      if (!live) return;
+      const now = cartNow();
+      const next = upgradeLegacyLines(now, (slug) => findProduct(slug)?.sku);
+      if (next.some((l, i) => l.sku !== now[i]?.sku)) replaceCart(next);
+    });
+    return () => {
+      live = false;
+    };
   }, [lines]);
 
   // Demo: the catalogue chunk is still arriving for a cart with lines; hold the place, never flash "empty".

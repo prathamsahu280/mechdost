@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { findProduct } from '../src/demo/catalogue';
-import { PRODUCT_HI } from '../src/demo/i18n/hi';
+import { PRODUCT_HI } from '../src/demo/i18n/hi-products';
 import { productRating } from '../src/demo/reviews';
 import { demoCard, demoProduct } from '../src/lib/catalogue/demo-source';
 

@@ -6,7 +6,7 @@ import type { ReviewTarget } from '@/demo/store';
 import { BROWSER_ONLY_FEATURES } from '@/lib/data-mode';
 import { formatDate } from '@/lib/format';
 import { ClientMessages } from '../ui/client-messages';
-import { LocalReviews } from './local-reviews';
+import { LocalReviewsLazy } from './local-reviews-lazy';
 import { StarRating } from './star-rating';
 
 /**
@@ -102,7 +102,7 @@ export async function ReviewsSection({
             ))}
           </ul>
           <ClientMessages namespaces={['reviews']}>
-            <LocalReviews target={target} slug={slug} />
+            <LocalReviewsLazy target={target} slug={slug} />
           </ClientMessages>
         </div>
       </div>

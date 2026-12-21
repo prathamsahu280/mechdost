@@ -4,7 +4,7 @@
  * 2026-11-03). `session.ts` re-exports everything here.
  */
 import { useSyncExternalStore } from 'react';
-import { customerAllowed } from './customer-blocks';
+import { customerAllowed } from './customer-blocks-check';
 import type { PasswordHash } from './passwords';
 import { demoStorage } from './cart-store';
 import { syncSignedInHint } from '@/lib/signed-in-hint';

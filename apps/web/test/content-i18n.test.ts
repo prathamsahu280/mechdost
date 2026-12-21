@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_PRODUCTS, searchProducts } from '../src/demo/catalogue';
-import { AREA_HI, PRODUCT_HI, SERVICE_HI, SHOP_HI, WORKSHOP_HI } from '../src/demo/i18n/hi';
+import { AREA_HI, SERVICE_HI, SHOP_HI, WORKSHOP_HI } from '../src/demo/i18n/hi';
+import { PRODUCT_HI } from '../src/demo/i18n/hi-products';
+import { localizeProduct } from '../src/demo/i18n/localize-product';
 import {
   localizeArea,
   localizeHours,
-  localizeProduct,
   localizeShop,
   localizeWorkshop,
   productNameFor,

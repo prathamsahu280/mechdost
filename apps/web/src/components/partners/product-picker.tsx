@@ -4,7 +4,7 @@ import { PackageCheck } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { CATEGORY_KEYS, DEMO_PRODUCTS } from '@/demo/catalogue';
-import { localizeProduct } from '@/demo/i18n/localize';
+import { localizeProduct } from '@/demo/i18n/localize-product';
 import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { productFullName } from '@/lib/product-name';

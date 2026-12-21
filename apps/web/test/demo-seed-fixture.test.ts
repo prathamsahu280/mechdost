@@ -16,7 +16,8 @@ import {
   VEHICLE_TYPES_OF_FIT,
   type CategoryKey,
 } from '../src/demo/catalogue';
-import { AREA_HI, PRODUCT_HI, SHOP_HI } from '../src/demo/i18n/hi';
+import { AREA_HI, SHOP_HI } from '../src/demo/i18n/hi';
+import { PRODUCT_HI } from '../src/demo/i18n/hi-products';
 import { DEMO_PRODUCT_SPECS } from '../src/demo/product-specs';
 import { DEMO_SHOPS } from '../src/demo/shops';
 import { PIN_CENTROIDS } from '../src/demo/workshops';

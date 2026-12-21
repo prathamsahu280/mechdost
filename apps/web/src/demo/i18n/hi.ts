@@ -10,8 +10,6 @@
  * 2026-11-02 "Localised content columns").
  */
 
-export { PRODUCT_HI, type ProductHi } from './hi-products';
-
 /** Workshop service catalogue, keyed by service key. */
 export interface ServiceHi {
   name: string;

@@ -13,7 +13,7 @@ import { checkoutErrorKey } from '@/lib/checkout-error';
 import { paymentNoteShakes } from '@/lib/payment-note-shake';
 import { priceCart } from '@/demo/cart-pricing';
 import { coinBalanceOf, redeemCoins } from '@/demo/coins';
-import { customerAllowed } from '@/demo/customer-blocks';
+import { customerAllowed } from '@/demo/customer-blocks-check';
 import { findAccount } from '@/demo/session-state';
 import { clearCart, type CartLine } from '@/demo/cart-store';
 import type { AppliedCoupon } from '@/lib/coupon-api';

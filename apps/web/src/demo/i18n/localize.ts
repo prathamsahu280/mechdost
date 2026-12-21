@@ -1,15 +1,15 @@
 /**
  * Locale-aware views of the demo content data (hard rule 10). Every helper returns the same shape it receives,
- * so components localise once at the top (`const p = localizeProduct(product, locale)`) and render as before.
+ * so components localise once at the top (`const w = localizeWorkshop(workshop, locale)`) and render as before. Products are in
+ * `localize-product.ts`: the Hindi product text is large, and a page that localises no product must not carry it (JS budget, spec 16).
  * English returns the input unchanged; Hindi overlays `./hi.ts` and falls back to the English value only for a
  * field that has no translation (the unit test fails in that case, so it never ships).
  *
  * Works in Server Components (`getLocale()` / `useLocale()`) and client components (`useLocale()`).
  */
-import type { DemoProduct } from '../catalogue';
 import type { DemoShop } from '../shops';
 import type { DemoService, DemoWorkshop } from '../workshops';
-import { AREA_HI, DAY_HI, PRODUCT_HI, SERVICE_HI, SHOP_HI, WORKSHOP_HI } from './hi';
+import { AREA_HI, DAY_HI, SERVICE_HI, SHOP_HI, WORKSHOP_HI } from './hi';
 
 const isHi = (locale: string) => locale === 'hi';
 
@@ -20,18 +20,6 @@ export function localizeArea(area: string, locale: string): string {
 /** "9:00 – 20:00 · Mon–Sat" → "9:00 – 20:00 · सोम–शनि". */
 export function localizeHours(hours: string, locale: string): string {
   return isHi(locale) ? hours.replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/g, (d) => DAY_HI[d] ?? d) : hours;
-}
-
-export function localizeProduct(product: DemoProduct, locale: string): DemoProduct {
-  const hi = isHi(locale) ? PRODUCT_HI[product.slug] : undefined;
-  if (!hi) return product;
-  return {
-    ...product,
-    name: hi.name ?? product.name,
-    spec: hi.spec,
-    compatibility: hi.compatibility,
-    highlights: [...hi.highlights],
-  };
 }
 
 export function localizeService<S extends Pick<DemoService, 'key' | 'name'> & Partial<DemoService>>(

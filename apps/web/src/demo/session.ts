@@ -17,7 +17,7 @@ import {
   recordFailure,
   type PasswordHash,
 } from './passwords';
-import { customerAllowed } from './customer-blocks';
+import { customerAllowed } from './customer-blocks-check';
 import { onboardedSellerApplications, shopSlugForApplication } from './shops';
 import { demoRoleFor, type RealMe } from '@/lib/auth/real-account';
 import { demoStorage } from './store';

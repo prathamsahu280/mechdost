@@ -7,7 +7,7 @@ import {
   type DemoProduct,
   type DemoSize,
 } from '@/demo/catalogue';
-import { localizeProduct } from '@/demo/i18n/localize';
+import { localizeProduct } from '@/demo/i18n/localize-product';
 import { DEMO_PRODUCT_SPECS } from '@/demo/product-specs';
 import { productRating } from '@/demo/reviews';
 import type { CardView, ProductView } from './view';

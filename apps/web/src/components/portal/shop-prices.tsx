@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type SyntheticEvent } from 'react';
 import { DEMO_PRODUCTS, type DemoProduct } from '@/demo/catalogue';
-import { localizeProduct } from '@/demo/i18n/localize';
+import { localizeProduct } from '@/demo/i18n/localize-product';
 import { listingOf, submitPriceRequest, usePriceRequestsVersion } from '@/demo/price-requests';
 import type { DemoShop } from '@/demo/shops';
 import { track } from '@/lib/analytics';
