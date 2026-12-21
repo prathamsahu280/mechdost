@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { INTENT } from '@/lib/intent-link';
 import {
   useCallback,
   useEffect,
@@ -139,6 +140,7 @@ export function AccountMenu({
     return (
       <>
         <Link
+          {...INTENT}
           href={`${prefix}/login`}
           data-track="header_sign_in"
           title={copy.signIn}

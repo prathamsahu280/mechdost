@@ -120,6 +120,7 @@ export function Hero({ region }: { region: string }) {
             alt={t('imageAlt')}
             fill
             preload
+            fetchPriority="high"
             placeholder="blur"
             sizes="(min-width: 1024px) 50vw, 100vw"
             className="object-cover"

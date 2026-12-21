@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { INTENT } from '@/lib/intent-link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { useCart, useHydrated } from '@/demo/cart-store';
@@ -41,6 +42,7 @@ export function CartPill({
     <>
       <CartSync locale={locale} onCartPage={onCartPage} />
       <Link
+        {...INTENT}
         href={href}
         data-track="header_cart"
         // Where an added product's picture lands (lib/cart-fly.ts, decision 2026-12-05).

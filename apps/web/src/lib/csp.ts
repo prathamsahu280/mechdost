@@ -4,6 +4,7 @@ import { SIGNED_IN_INIT_SCRIPT } from './signed-in-hint';
 import { IMG_FALLBACK_SCRIPT } from './item-placeholder';
 import { SITE_LAYOUT_SCRIPT } from './site-layout';
 import { THEME_INIT_SCRIPT } from './theme';
+import { ZOD_JITLESS_SCRIPT } from './zod-jitless';
 
 /**
  * Content-Security-Policy for every page (security research #21, ruling 2026-11-09). Static pages stay static, so
@@ -68,6 +69,7 @@ export const INLINE_SCRIPT_HASHES = [
   CONSENT_INIT_SCRIPT,
   SIGNED_IN_INIT_SCRIPT,
   IMG_FALLBACK_SCRIPT,
+  ZOD_JITLESS_SCRIPT,
 ].map((source) => `'sha256-${createHash('sha256').update(source).digest('base64')}'`);
 
 // Razorpay Standard Checkout (pay online, real-sign-in builds): checkout.js, its iframe and its API.

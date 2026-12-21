@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { INTENT } from '@/lib/intent-link';
 import { useEffect, useRef, useState } from 'react';
 import { onConsentOpen, openConsentChoices, saveConsent, useConsent } from '@/lib/consent';
 
@@ -112,6 +113,7 @@ export function ConsentBanner({ copy }: { copy: ConsentCopy }) {
       <p className="mt-1 text-[13px] leading-snug text-muted nav:mt-1.5 nav:text-sm nav:leading-relaxed">
         {copy.body}{' '}
         <Link
+          {...INTENT}
           href={copy.policyHref}
           className="inline-flex min-h-6 items-center font-bold text-ink underline underline-offset-4"
         >

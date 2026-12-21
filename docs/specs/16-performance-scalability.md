@@ -589,3 +589,7 @@ Public read `GET /v1/service-types?locale=` is cached 60 s under tag `workshops`
 ## PIN delivery check and shop filters: page JS (2026-12-21)
 
 Both ship as a button plus lazy chunks (`delivery-panel`, `shop-filter-dialog`), so the first-load JS grows by the two buttons only. Measured with `scripts/measure-js.mjs` on a production build with `API_UI_PREVIEW=1` (shows the buttons on demo data; their weight is then in the numbers) - see the table in `docs/progress.md` (2026-12-21). `/shop` and the cart had under 1 KB of headroom, so the browser never parses the refine filters (they come with the server render) and the dialog is fetched on first press or on pointer/focus. The delivery box reserves its height (8.5 rem) so nothing shifts when a remembered PIN answers. New server-side work: one grouped read (`brandFacets`) on the first page of a listing, indexed (`brands`, `products.brand_id`).
+
+## PageSpeed fixes (2026-12-21)
+
+Hero image `fetchPriority="high"`; header cart, sign-in and consent policy links prefetch on intent only (home post-load JS 55.3 → 4.8 KB gz; first-load page JS unchanged: / 177.1 → 177.2, /shop 179.5 → 179.6, product 179.8, cart 179.9 KB gz); zod runs jitless in the browser so the CSP never logs an eval error (`lib/zod-jitless.ts`). Skipped items and reasons: decisions.md "2026-12-21 – PageSpeed fixes (founder)".

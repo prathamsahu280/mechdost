@@ -1,3 +1,7 @@
+## 2026-12-21 - perf/pagespeed-safe (builder; not pushed)
+
+- PageSpeed fixes: hero fetchPriority high, cart/sign-in/consent links prefetch on intent (home post-load JS -50 KB), zod jitless head script (no CSP eval error). Skipped (reasons in decisions.md): legacy JS (Next polyfill-module), inlineCss, header-shrink animation. Not pushed; lead merges.
+
 ## 2026-12-21 04:00 - release 4 (cart reminders, price-drop and back-in-stock alerts, weekly engagement budget)
 
 Release 3 (1757c1a20, PIN delivery check + shop filters + review fixes + workshops "joining soon" + PIN-field T button) LIVE 03:13 IST, checked at 390 px (492001: within 24 hours, free delivery, total; generic line hidden; T button inside the field). `workshops.example_preview` OFF (audited). `ustaad.media.dictation` ON (audited). Release 4: **migration 0173 applied by hand** 03:55 (167 migrations; engagement_sends + price_alert_subscriptions RLS on; consents/notif_pref CHECKs widened and validated). Cart reminders are promotional on every channel (marketing consent + promotions switch), queued as Q-ENGAGE-1 item 6 for the founder (his brief said default on for bell/push/email). WhatsApp templates cart_saved / price_drop_alert / back_in_stock_alert NOT submitted. Follow-ups on fix/engagement-followups (agent): claim only when a channel queued, starvation, 60 s budget, lighter row lock, List-Unsubscribe. CI note for the morning: e2e-audit's state audit and Playwright steps run without API_UI_PREVIEW (mixed build).
