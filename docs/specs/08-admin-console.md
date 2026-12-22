@@ -37,6 +37,11 @@ still refuses every call). Opening another section's address shows one plain "no
 "try again" that cannot work. While the permissions load (and in the demo) every section is listed. Unsaved settings
 screens ask before an in-site link drops the edits (`useLeaveGuard`, SIM-B14).
 
+**Hidden from everyone else (founder 2026-12-22):** to anyone who is not staff every `/admin` address is the site's
+ordinary 404 (rules and table: spec 13 "The console does not exist for non-staff"). New console pages must call
+`guardAdminPage()` first in the page and in `generateMetadata`, export `ADMIN_METADATA` and set their tab title with
+`AdminTabTitle`. The console renders per request; shell links ask for the page on hover, focus or touch.
+
 ## Rules
 
 Every mutation audited; four-eyes on refunds/payouts/commission above threshold; content publish creates a version and revalidates; settings changes take effect for new transactions only; staff scoped by city see only their cities.
@@ -463,7 +468,7 @@ Signed-in catalogue staff see a small pencil "Edit {product}" button on every pr
 
 - **Who sees it:** exactly the holders of `products:write` (super_admin, catalogue_manager). Decided from a live `GET /v1/me` (its `permissions` list) in real sign-in; one request per signed-in account, shared by all cards; guests, customers, shops and workshops make no request. The stored session only says whether to ask. The demo has no server: the demo admin login shows it (the demo catalogue screen itself is a notice).
 - **Cached pages:** the server HTML has no button and no link to the editor; the client wrapper (`admin-edit-lazy.tsx`) renders nothing until hydration and loads the button chunk only for a staff session. Its inert props (slug, label, address) travel in the page data for everyone; they are public text, not staff data.
-- **Look:** 32 px round (44 px on touch), `Edit {name}` accessible name (en + hi), tooltip "Edit in the catalogue admin", same tab. Event `admin_storefront_edit_clicked { slug, from: card|product }` (spec 12).
+- **Look:** 32 px round (44 px on touch), `Edit {name}` accessible name (en + hi), tooltip the same text (2026-12-22: the link address is built in the staff-only chunk, so no public page carries a console address), same tab. Event `admin_storefront_edit_clicked { slug, from: card|product }` (spec 12).
 - **Tests:** `apps/web/test/admin-edit.test.ts`, `apps/api/test/admin-catalogue-role-leak.test.ts`, `apps/web/e2e/admin-edit.spec.ts`, audit rows `SHOP-CARD-ADMIN`, `SHOP-ADMIN-EDIT`, `PDP-ADMIN-EDIT`.
 
 ## Vehicle segments (2026-11-25, spec 02 "Vehicle segments")

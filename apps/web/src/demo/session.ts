@@ -21,7 +21,7 @@ import { customerAllowed } from './customer-blocks-check';
 import { onboardedSellerApplications, shopSlugForApplication } from './shops';
 import { demoRoleFor, type RealMe } from '@/lib/auth/real-account';
 import { demoStorage } from './store';
-import { clearUstaadReaderHint, writeSignedInHint } from '@/lib/signed-in-hint';
+import { clearUstaadReaderHint, writeSignedInHint, writeStaffHint } from '@/lib/signed-in-hint';
 import { partnerKindsFromRoles, partnerKindsOf, writePartnerHint } from '@/lib/partner-space';
 import { clearSessionEnded } from '@/lib/auth/session-ended-flag';
 import {
@@ -31,6 +31,7 @@ import {
   DEMO_PASSWORD,
   findAccount,
   isAccount,
+  isStaffAccount,
   SEEDED_ACCOUNTS,
   SESSION,
   sessionSnapshot,
@@ -73,7 +74,9 @@ function startSession(accountId: string) {
   writeSignedInHint(true);
   // Another account may sign in on this browser: the staff-reader menu guess belongs to the one before.
   clearUstaadReaderHint();
-  writePartnerHint(partnerKindsOf(accountsSnapshot().find((a) => a.id === accountId) ?? null));
+  const account = accountsSnapshot().find((a) => a.id === accountId) ?? null;
+  writeStaffHint(isStaffAccount(account));
+  writePartnerHint(partnerKindsOf(account));
   clearSessionEnded();
 }
 
@@ -287,8 +290,18 @@ export function markMechanicApproved(accountId: string): void {
 export function signOut() {
   demoStorage.write(SESSION, []);
   writeSignedInHint(false);
+  writeStaffHint(false);
   clearUstaadReaderHint();
   writePartnerHint([]);
+}
+
+/**
+ * The API no longer lists a staff role for this account (role revoked): this browser's copy follows, so `/admin` is
+ * "Page not found" here too. Presentation only; the API refused the calls already.
+ */
+export function dropStaffRole(me: RealMe): void {
+  updateSignedIn((a) => ({ ...a, role: demoRoleFor(me), partnerKinds: partnerKindsFromRoles(me.roles) }));
+  writeStaffHint(false);
 }
 
 /** Where each role lands after signing in. */

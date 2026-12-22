@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { adminApi } from '@/lib/admin-api';
 import { track } from '@/lib/analytics';
 import { AUTH_MODE } from '@/lib/auth/mode';
-import { meAllowsCatalogueEdit } from '@/lib/catalogue/admin-edit';
+import { adminEditPath, meAllowsCatalogueEdit } from '@/lib/catalogue/admin-edit';
+import { localePath } from '@/lib/locale-path';
 
 /**
  * The storefront "Edit" shortcut (user 2026-11-25; spec 08), loaded only for a staff session (`admin-edit-lazy.tsx`).
@@ -16,12 +17,9 @@ import { meAllowsCatalogueEdit } from '@/lib/catalogue/admin-edit';
  */
 export interface AdminEditProps {
   slug: string;
-  /** Locale-prefixed address, built on the server. */
-  href: string;
   locale: string;
   /** "Edit {product name}" in the page language, built on the server. */
   label: string;
-  tip: string;
   from: 'card' | 'product';
   /** Whose session this is; a different person signing in on the same tab asks again. */
   accountId: string;
@@ -46,7 +44,7 @@ function catalogueEditAllowed(accountId: string, locale: string): Promise<boolea
   return probe.answer;
 }
 
-export default function AdminEditButton({ slug, href, locale, label, tip, from, accountId }: AdminEditProps) {
+export default function AdminEditButton({ slug, locale, label, from, accountId }: AdminEditProps) {
   const [allowed, setAllowed] = useState(AUTH_MODE !== 'firebase');
   useEffect(() => {
     if (AUTH_MODE !== 'firebase') return undefined;
@@ -62,9 +60,10 @@ export default function AdminEditButton({ slug, href, locale, label, tip, from, 
   if (!allowed) return null;
   return (
     <NextLink
-      href={href}
+      // Built here, never on the server: no public page may carry an address of the console (founder 2026-12-22).
+      href={localePath(adminEditPath(slug), locale)}
       aria-label={label}
-      title={tip}
+      title={label}
       data-slot="admin-edit"
       onClick={() => {
         track('admin_storefront_edit_clicked', { slug, from });

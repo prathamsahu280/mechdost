@@ -218,6 +218,10 @@ export const SEEDED_ACCOUNTS: readonly DemoAccount[] = [
   },
 ];
 
+/** Staff per the API's answer: a live staff session, or a staff grant whose staff session ended (it signs in again). */
+export const isStaffAccount = (a: DemoAccount | null | undefined): boolean =>
+  a?.role === 'admin' || a?.staffSessionExpired === true;
+
 export const ACCOUNTS = 'mechdost-demo-accounts';
 export const SESSION = 'mechdost-demo-session';
 
@@ -282,8 +286,8 @@ export function sessionSnapshot(): DemoAccount | null {
     return cached.value;
   const value = blocked ? null : found;
   lastSession = { record, accounts, blocked, value };
-  // SIM-B1: the server-readable signed-in flag follows the session (once per page load).
-  syncSignedInHint(value !== null);
+  // SIM-B1: the server-readable signed-in and staff flags follow the session (once per page load).
+  syncSignedInHint(value !== null, isStaffAccount(value));
   // The remembered Mechanic Network lists belong to this account (lib/ustaad/social-cache.ts).
   bindSocialOwner(value?.id ?? null);
   syncPartnerHint(partnerKindsOf(value));

@@ -213,10 +213,10 @@ test('staff: the password alone stops at the phone code; with the code the admin
   const title = page.getByRole('heading', { name: 'Two-step verification' });
   await expect(title).toBeVisible(SLOW);
   await expect(page.getByText(`Staff accounts also need the code we sent to +91 ${phone10}.`)).toBeVisible();
-  // No staff session yet: the console asks the person to sign in (the API refuses staff calls anyway).
+  // No staff session yet: the console does not exist for this browser (founder 2026-12-22; the API refuses anyway).
   const other = await page.context().newPage();
   await other.goto('/admin');
-  await expect(other.getByRole('heading', { name: 'Sign in to continue' })).toBeVisible(SLOW);
+  await expect(other.getByRole('heading', { name: 'Page not found' })).toBeVisible(SLOW);
   await other.close();
 
   await page.getByLabel('One-time code').fill(await latestCode(request, e164, before));

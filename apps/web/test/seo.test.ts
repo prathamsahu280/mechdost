@@ -331,10 +331,10 @@ describe('sitemap and robots', () => {
     expect(robots().sitemap).toBe(absoluteUrl('/sitemap.xml'));
   });
 
+  // Not `/admin`: robots.txt is public and that address answers 404 (founder 2026-12-22, `admin-hidden.test.ts`).
   it('every noindex page sits under a blocked path', () => {
     const noindex = [
       '/account',
-      '/admin',
       '/cart',
       '/checkout',
       '/compare',

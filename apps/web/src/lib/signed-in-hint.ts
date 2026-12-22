@@ -7,10 +7,19 @@
  */
 export const SIGNED_IN_HINT = 'md-signed-in';
 
-export const signedInHintCookie = (on: boolean): string =>
-  on
-    ? `${SIGNED_IN_HINT}=1; path=/; max-age=31536000; samesite=lax; secure`
-    : `${SIGNED_IN_HINT}=; path=/; max-age=0; samesite=lax; secure`;
+/**
+ * "This browser's account is staff" (founder 2026-12-22: `/admin` must look like it does not exist). The server answers
+ * the ordinary 404 on `/admin` without it (`lib/admin-hidden.ts`, `proxy.ts`). A constant with no identity, written only
+ * for an account whose staff role came from the API (`GET /v1/me`), cleared at sign-out and when the role is gone. It is
+ * NEVER an auth boundary: anyone can set it by hand and then gets the console's public shell code, which itself shows
+ * "Page not found" (`admin-gate.tsx`); the API checks every `/v1/admin/*` call.
+ */
+export const STAFF_HINT = 'md-staff';
+
+const hintCookie = (name: string, on: boolean): string =>
+  `${name}=${on ? '1' : ''}; path=/; max-age=${on ? '31536000' : '0'}; samesite=lax; secure`;
+
+export const signedInHintCookie = (on: boolean): string => hintCookie(SIGNED_IN_HINT, on);
 
 export function writeSignedInHint(on: boolean): void {
   if (typeof document === 'undefined') return;
@@ -38,13 +47,26 @@ export function writeUstaadReaderHint(on: boolean): void {
     : `${USTAAD_READER_HINT}=; path=/; max-age=0; samesite=lax; secure`;
 }
 
+export function writeStaffHint(on: boolean): void {
+  if (typeof document !== 'undefined') document.cookie = hintCookie(STAFF_HINT, on);
+}
+
 let synced = false;
-/** Once per page load: a session from before the hint existed gets it; a stale hint without a session is cleared. */
-export function syncSignedInHint(signedIn: boolean): void {
+/**
+ * Once per page load: a session from before a hint existed gets it; a stale hint without a session is cleared. The
+ * staff hint is written again on every load, because Safari keeps a cookie written by a script for 7 days at most. Staff
+ * whose hint was missing (signed in before 2026-12-22, or more than 7 days away) and who opened an `/admin` address got
+ * the 404: with the hint back, that address is loaded once more. No loop: it needs a missing hint that is present after
+ * the write.
+ */
+export function syncSignedInHint(signedIn: boolean, staff: boolean): void {
   if (synced || typeof document === 'undefined') return;
   synced = true;
-  const has = document.cookie.split('; ').includes(`${SIGNED_IN_HINT}=1`);
-  if (has !== signedIn) writeSignedInHint(signedIn);
+  const has = (name: string) => document.cookie.split('; ').includes(`${name}=1`);
+  if (has(SIGNED_IN_HINT) !== signedIn) writeSignedInHint(signedIn);
+  const had = has(STAFF_HINT);
+  if (staff || had) writeStaffHint(staff);
+  if (!had && has(STAFF_HINT) && /^(\/hi)?\/admin(\/|$)/.test(location.pathname)) location.reload();
 }
 
 /** Server side: during the staff preview, in API mode, a request without the hint gets the real 404. */

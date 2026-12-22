@@ -8,7 +8,7 @@ import { useCart, useHydrated } from '@/demo/cart-store';
 import { afterLanding, badgeMotion } from '@/lib/cart-motion';
 import { cartUnitCount } from '@/lib/cart-count';
 import { motionOn } from '@/lib/motion';
-import { isPortalPath } from '@/lib/portal-path';
+import { usePortalRoute } from '@/lib/portal-path';
 
 /**
  * Header cart pill with a live count. `countText` holds server-translated variants for 0, 1 and many
@@ -28,6 +28,7 @@ export function CartPill({
 }) {
   const lines = useCart();
   const pathname = usePathname();
+  const portal = usePortalRoute();
   const locale = pathname === '/hi' || pathname.startsWith('/hi/') ? 'hi' : 'en';
   const onCartPage = /\/(cart|checkout)(\/|$)/.test(pathname);
   const count = cartUnitCount(lines);
@@ -37,7 +38,7 @@ export function CartPill({
     String(count),
   );
   // Partners and staff at work in a portal are not shopping (QA 2026-11-14, U16); the storefront keeps the cart.
-  if (isPortalPath(pathname)) return null;
+  if (portal) return null;
   return (
     <>
       <CartSync locale={locale} onCartPage={onCartPage} />

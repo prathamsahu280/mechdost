@@ -15,7 +15,7 @@ import type { AdminEditProps } from './admin-edit-button';
  */
 const Button = /* @__PURE__ */ lazy(() => import('./admin-edit-button'));
 
-export function AdminEditLazy(props: Omit<AdminEditProps, 'accountId'>) {
+export function CatalogueEditLazy(props: Omit<AdminEditProps, 'accountId'>) {
   const session = useSession();
   if (!session || !shouldProbeSession(session.role)) return null;
   return (

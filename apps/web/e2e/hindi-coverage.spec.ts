@@ -4,6 +4,7 @@ import { DEMO_WORKSHOPS } from '../src/demo/workshops';
 import { CODES, seedData } from './fixtures/demo-world';
 import { DELIVERY_CODES, DELIVERY_JOB_IDS, deliveryWorld } from './fixtures/delivery-world';
 import { ACCOUNT_SECTIONS, ADMIN_SECTIONS } from '../src/lib/sections';
+import { setStaffHint } from './helpers/staff-hint';
 import { latinOffenders } from '../test/hindi-allowlist';
 
 /**
@@ -381,6 +382,7 @@ test.describe('Hindi pages have no English left (hard rule 10)', () => {
         JSON.stringify([{ accountId: 'demo-admin', signedInAt: new Date().toISOString() }]),
       );
     });
+    await setStaffHint(page);
     const admin = await audit(page, ['/admin/delivery?seeded=1'], true);
     const failures = [...shop, ...customer, ...admin];
     expect(failures, report(failures)).toEqual([]);

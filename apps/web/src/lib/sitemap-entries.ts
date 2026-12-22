@@ -41,11 +41,11 @@ export const STATIC_PATHS: readonly string[] = [
 /**
  * Private screens: signed-in areas, portals, admin, cart and checkout, record pages reached by code or token. They
  * are also `noindex`; blocking them saves crawl budget and keeps codes out of search. Product images, scripts and
- * styles stay crawlable (concept bug: its robots.txt blocked product images).
+ * styles stay crawlable (concept bug: its robots.txt blocked product images). The staff console is left out on purpose:
+ * robots.txt is public, and that address answers 404 to everyone else (founder 2026-12-22).
  */
 export const PRIVATE_PATHS: readonly string[] = [
   '/account',
-  '/admin',
   '/partner/',
   '/partners/status',
   '/partners/invite/',
