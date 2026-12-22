@@ -142,14 +142,16 @@ export function createStructuredCall(
 ): StructuredCall {
   // No SDK retries: the one resend is ours (`sendToAnthropic`), the SDK's would pay for a dropped reply twice.
   const client = new Anthropic({ apiKey, maxRetries: 0, timeout: 25_000 });
-  async function send<R>(request: () => Promise<R>): Promise<R> {
+  /** `free`: a call that is never billed (token counting), so however it fails there is nothing to keep. */
+  async function send<R>(request: () => Promise<R>, free = false): Promise<R> {
     const sent = await sendToAnthropic(request);
     if (sent.ok) return sent.reply;
+    const billing = free ? 'none' : sent.billing;
     if (sent.error instanceof Anthropic.RateLimitError)
-      throw new GarageAiProviderError('rate_limited', 429, sent.billing);
+      throw new GarageAiProviderError('rate_limited', 429, billing);
     const status: unknown = sent.error instanceof Anthropic.APIError ? sent.error.status : undefined;
     const code = typeof status === 'number' ? status : undefined;
-    throw new GarageAiProviderError('provider_error', code, sent.billing);
+    throw new GarageAiProviderError('provider_error', code, billing);
   }
   async function call<T>(args: {
     model: string;
@@ -161,13 +163,15 @@ export function createStructuredCall(
   }): Promise<AiResult<T>> {
     try {
       if (args.maxInputTokens !== undefined) {
-        // Token counting is free and has its own rate limit; a refusal here costs nothing (billing 'none').
-        const counted = await send(() =>
-          client.messages.countTokens({
-            model: args.model,
-            system: [{ type: 'text', text: args.system }],
-            messages: [{ role: 'user', content: args.content }],
-          }),
+        // Token counting is free and has its own rate limit: a refusal or a failure here costs nothing (billing 'none').
+        const counted = await send(
+          () =>
+            client.messages.countTokens({
+              model: args.model,
+              system: [{ type: 'text', text: args.system }],
+              messages: [{ role: 'user', content: args.content }],
+            }),
+          true,
         );
         if (counted.input_tokens > args.maxInputTokens)
           throw new GarageAiProviderError('too_large', undefined, 'none');

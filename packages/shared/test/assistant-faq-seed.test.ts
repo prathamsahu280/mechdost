@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import en from '../src/i18n/en.json';
+import hi from '../src/i18n/hi.json';
 import {
   clusterQuestions,
   detectReplyStyle,
@@ -10,12 +12,41 @@ import {
 
 interface Seed {
   key: string;
+  topic: string;
+  answer: { en: string; hi: string; hinglish: string };
+  link: { href: string } | null;
   phrasings: { en: string[]; hi: string[]; hinglish: string[] };
 }
 const seed = JSON.parse(
   readFileSync(new URL('../../db/seed/assistant-faqs.json', import.meta.url), 'utf8'),
 ) as Seed[];
 const entries: FaqCandidate[] = seed.map((s) => ({ id: s.key, phrasings: s.phrasings }));
+
+describe('roadside help: a mechanic comes, never "a workshop" (founder)', () => {
+  const WORKSHOP = /workshop|garage|वर्कशॉप|वर्कशाप|गैराज|गैरेज/iu;
+  const roadside = seed.filter((s) => s.topic === 'roadside' || s.link?.href.startsWith('/roadside'));
+
+  it('no stored roadside answer names a workshop, in any language', () => {
+    expect(roadside.length).toBeGreaterThanOrEqual(4);
+    for (const s of roadside)
+      for (const text of Object.values(s.answer)) expect(text, s.key).not.toMatch(WORKSHOP);
+    const first = roadside.find((s) => s.key === 'roadside-what-is')?.answer;
+    expect(first?.en).toContain('A verified mechanic comes to you.');
+    expect(first?.hi).toContain('मैकेनिक आपके पास आता है');
+    expect(first?.hinglish).toContain('mechanic aapke paas aata hai');
+  });
+
+  it('nor does the sentence about it in the service policy, which the assistant can quote', () => {
+    for (const [body, mark] of [
+      [en.policies.service.pickupBody, 'Roadside help'],
+      [hi.policies.service.pickupBody, 'सड़क पर मदद'],
+    ] as const) {
+      const sentence = body.slice(body.indexOf(mark));
+      expect(body).toContain(mark);
+      expect(sentence).not.toMatch(WORKSHOP);
+    }
+  });
+});
 
 describe('FAQ seed against the free matcher (founder 2026-12-01: good 0-API answers)', () => {
   it('almost every seed phrasing finds its own entry', () => {

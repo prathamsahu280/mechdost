@@ -108,6 +108,11 @@ describe('locale messages', () => {
       // WhatsApp auto-reply texts for Hinglish messages (2026-12-06) and a phone-number example.
       'assistant.srv_wa_handoff_hinglish',
       'assistant.srv_wa_no_agent_hinglish',
+      'assistant.srv_wa_try_again_hinglish',
+      'assistant.srv_found_product_hinglish',
+      'assistant.srv_found_products_hinglish',
+      'assistant.srv_found_contact_hinglish',
+      'assistant.srv_roadside_call_hinglish',
       'assistant.srv_wa_media_hinglish',
       'assistant.srv_wa_signup_hinglish',
       'assistant.srv_wa_delivery_ask_plain_hinglish',

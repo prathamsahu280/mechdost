@@ -162,6 +162,21 @@ function lookupOf(items: readonly VehicleIndexItem[]): Map<string, string> {
   return map;
 }
 
+const MAKES = new WeakMap<readonly VehicleIndexItem[], Set<string>>();
+/** The phrase is, whole, a vehicle's name: a model, an alias, a make or a make with its model. */
+export function isVehicleName(items: readonly VehicleIndexItem[], phrase: string): boolean {
+  const q = phraseOf(phrase);
+  // Two letters ("to", "go", "lm") are a word more often than a model.
+  if (q.length < 3) return false;
+  let makes = MAKES.get(items);
+  if (!makes) {
+    makes = new Set(items.flatMap((i) => [i.make, i.makeHi ?? '', ...i.makeAliases].map(phraseOf)));
+    makes.delete('');
+    MAKES.set(items, makes);
+  }
+  return lookupOf(items).has(q) || makes.has(q);
+}
+
 /** The catalogue model the text names ("Hero Splendor"), or null. Exact model or alias matches only. */
 export function findVehicle(items: readonly VehicleIndexItem[], text: string): string | null {
   const lookup = lookupOf(items);

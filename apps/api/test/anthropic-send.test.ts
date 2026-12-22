@@ -37,11 +37,11 @@ const dropBeforeReply: RequestListener = (req, res) => {
   req.resume().on('end', () => res.destroy());
 };
 const fail =
-  (status: number, headers: Record<string, string> = {}): RequestListener =>
+  (status: number, headers: Record<string, string> = {}, type = 'api_error'): RequestListener =>
   (_req, res: ServerResponse) => {
     res
       .writeHead(status, { ...JSON_TYPE, ...headers })
-      .end(JSON.stringify({ type: 'error', error: { type: 'api_error', message: 'x' } }));
+      .end(JSON.stringify({ type: 'error', error: { type, message: 'x' } }));
   };
 
 const servers: Server[] = [];
@@ -73,7 +73,7 @@ afterEach(async () => {
   await Promise.all(servers.splice(0).map(close));
 });
 
-const structured = (meter = vi.fn()) =>
+const structured = (meter = vi.fn(), maxInputTokens?: number) =>
   createStructuredCall(
     'sk-test-key-0000000000',
     meter,
@@ -83,6 +83,7 @@ const structured = (meter = vi.fn()) =>
     maxTokens: 50,
     content: 'hello',
     schema: z.object({ ok: z.boolean() }).strict(),
+    ...(maxInputTokens === undefined ? {} : { maxInputTokens }),
   }).catch((e: unknown) => e);
 
 const assistant = () =>
@@ -129,6 +130,25 @@ describe('My Garage AI: billing of a failed call', () => {
     const s = await serve(fail(529));
     expect(await structured()).toMatchObject({ upstreamStatus: 529, billing: 'unknown' });
     expect(s.requests()).toBe(2);
+  });
+
+  it.each([
+    ['a 504', fail(504)],
+    ['a timeout_error under another status', fail(500, {}, 'timeout_error')],
+  ])('%s is a timeout: kept, and not sent again', async (_name, reply) => {
+    const s = await serve(reply, answer);
+    expect(await structured()).toMatchObject({ reason: 'provider_error', billing: 'unknown' });
+    expect(s.requests()).toBe(1);
+  });
+
+  it.each([
+    ['drops mid-reply', dropMidReply],
+    ['answers 500 twice', fail(500)],
+    ['answers 504', fail(504)],
+    ['answers 400', fail(400)],
+  ])('counting tokens is free: when it %s, everything is refunded', async (_name, reply) => {
+    await serve(reply);
+    expect(await structured(vi.fn(), 9_000)).toMatchObject({ reason: 'provider_error', billing: 'none' });
   });
 
   it('a refusal after a call that may have run never refunds it', async () => {

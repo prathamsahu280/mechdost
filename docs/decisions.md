@@ -7661,7 +7661,7 @@ and advisory results: `docs/research/security-vulnerabilities.md` "Dependency re
   the review of `@anthropic-ai/sdk` 1.23). Since 1.17 the SDK resends by itself when a reply breaks off half-way, and
   reports it like a connection that never opened: the call was paid twice, metered once, and My Garage AI refunded the
   reservation. The SDK's retries are now off and one resend is ours: after a connection that never opened, a 409, a 429
-  (waiting at most 5 s) or a 5xx (an error reply, not billed). A timeout or a lost connection is **not** resent any more:
+  (waiting at most 5 s) or a 5xx (we **assume** an error reply is not billed; Anthropic does not say so), never after a 504 or a `timeout_error`. A timeout or a lost connection is **not** resent any more:
   the person gets the usual hand-off or "try again" at once, and the reservation is kept. A reservation is refunded only
   when no attempt can have run. The speech adapters use the same "never opened" test. Cost of the choice: a brief network
   drop that the SDK used to hide now shows as one failed answer.
@@ -7674,6 +7674,29 @@ and advisory results: `docs/research/security-vulnerabilities.md` "Dependency re
 - **#23 `actions/setup-node` 7.2.0:** safe as is (SHA-pinned, release notes reviewed).
 - The five UI state audit `core` failures seen on #29 (ACC-OVERVIEW-FULL-004, WS-FINDER-003/004, PTN-APPLY-004,
   ADM-ORDERS-014) fail the same way on `main` (CI run 50897376979); the step is report-only. Not caused by the bumps.
+- **When the model provider fails, products are shown only for a message that is clearly about shopping** (reworked after
+  the review of the first version, which sent a sales list to anyone who named a product: "my battery order has not
+  arrived", "stuck on the highway, battery dead"). The test is positive: every word must be one we can explain (product,
+  brand, size, part number, vehicle, PIN, buying phrase, greeting) and nothing in the last messages may be unexplained;
+  one unknown word and the person gets the old reply with the support number. There is no list of complaints to maintain.
+  A wrong "no" costs one product list, a wrong "yes" sends an advert to someone in trouble. Consequences we accept:
+  "order", "warranty", "fitting", "urgent", "exchange" and advice questions get the support number.
+  - Every products-only reply also gives the support number (admin company settings), and the website shows the contact
+    button. Someone stuck on the road gets the stored roadside answer and the number.
+  - A part number, size, grade, capacity or brand in the message must be on the product shown. If it is not, the reply is
+    "I couldn't find that exact one yet" with no other product. If a vehicle model is named, the words are the existing
+    "closest options, please check that they fit".
+  - Release 2 widened the words it knows (best and cheapest, common spellings, "which one fits my Activa", offers, inch
+    sizes, a budget) without changing the rule. A budget shows only cards at or below it; a rim size, "air" filter or
+    product line ("Zapper") must be on the card. "Tyre punch" is a puncture and gets the roadside answer: Punch is the Tata
+    car only beside "Tata", "for" or "ke liye".
+  - **Roadside copy never says "workshop", always a mechanic** (founder's rule): corrected in the stored roadside answer
+    (EN, HI, Hinglish), the assistant's own briefing and the service policy sentence it can quote, with a test.
+  - "The 5 batteries we have" is no longer said when the search found five, because it stops at five (also for a cut-off
+    answer on the normal path).
+  - A provider failure never opens a support ticket or pauses the AI on that number, whatever `whatsapp.ai_tickets` says;
+    "agent" still does both. With tickets on, the reply says to send it again, type "agent" or call.
+  - Token counting is free, so any failure of it refunds the reservation.
 
 ## 2026-12-22 – Browser tests run before each release (founder)
 

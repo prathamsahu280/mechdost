@@ -65,6 +65,14 @@ const SPOKEN: readonly (readonly [RegExp, string])[] = [
   [/\b(?:baring|bering|bearin)\b/giu, 'bearing'],
   [/\b(?:batery|batry|batary)\b/giu, 'battery'],
   [/\b(?:enjin|engin)\b/giu, 'engine'],
+  [/\b(?:btao|btaao)\b/giu, 'batao'],
+  [/\b(?:tyer|tayer)(s?)\b/giu, 'tyre$1'],
+  // "Tayar" also means "ready" ("mera order tayar hai?"): a tyre only where one is being bought.
+  [
+    /(?<=\b(?:mrf|ceat|apollo|jk|(?:bike|car|gaadi|gadi|scooty|activa|aage|piche|peeche)\s+(?:ka|ke))\s+)tayar\b|\btayar\b(?=\s+(?:chahiye|dikhao|lena|price|rate|size|ka\s+(?:rate|price|daam|size)))/giu,
+    'tyre',
+  ],
+  [/बैट्री|बेटरी/gu, 'बैटरी'],
 ];
 
 export function normaliseSpoken(text: string): string {

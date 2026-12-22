@@ -19,6 +19,9 @@ export function categoryLabel(style: ReplyStyle, slug: string | null | undefined
   return key ? (style === 'hi' ? hi : en).categories[key] : null;
 }
 
+/** The catalogue search returns at most this many products (`data.ts`), so this many found may not be all of them. */
+const SEARCH_STOPS_AT = 5;
+
 type BodyKey = 'both' | 'category' | 'brand' | 'generic';
 
 /**
@@ -31,6 +34,11 @@ export function productListBody(
   style: ReplyStyle,
   facts: { brand: string | null; category: string | null; count: number },
 ): string {
+  // The search stops at five: five found is not "the 5 we have".
+  if (facts.count >= SEARCH_STOPS_AT)
+    return style === 'hinglish'
+      ? en.assistant.srv_found_products_hinglish
+      : (style === 'hi' ? hi : en).assistant.srv_found_products;
   const brand = brandDisplayName(facts.brand);
   const key = facts.category ? CATEGORY_KEYS[facts.category] : undefined;
   const names = (style === 'hi' ? hi : en).categories;
