@@ -35,7 +35,7 @@ const ask = (acceptLanguage: string, path = '/') =>
 const target = (res: Response) => res.headers.get('x-middleware-rewrite') ?? res.headers.get('location');
 
 describe('the proxy and Accept-Language', () => {
-  it('a 14 KB header costs the server milliseconds, not a stall', () => {
+  it('a 14 KB header costs the server about as much as reading it, not a stall', () => {
     ask('en'); // first call: module and data set-up
     const times = [1, 2, 3, 4, 5].map((seed) => {
       const header = longHeader(seed);
@@ -44,8 +44,16 @@ describe('the proxy and Accept-Language', () => {
       expect(target(ask(header))).toBe('https://mechdost.com/en');
       return performance.now() - started;
     });
-    // The fastest of five, so a busy machine cannot fail it; the vulnerable matcher needs far longer every time.
-    expect(Math.min(...times)).toBeLessThan(100);
+    // Measured against plain work on the same number of languages, because a fixed limit in milliseconds failed on a slow
+    // CI runner (129 ms, 2026-12-22). Fastest of five each: 4.16.3 takes 1.5 to 2 times the plain work, 4.16.2 takes
+    // 19 to 26 times.
+    const plain = [11, 12, 13, 14, 15].map((seed) => {
+      const tags = longHeader(seed).split(',');
+      const started = performance.now();
+      for (const tag of tags) new Intl.Locale(tag).maximize().toString();
+      return performance.now() - started;
+    });
+    expect(Math.min(...times) / Math.min(...plain)).toBeLessThan(8);
   });
 
   it('still picks the visitor language', () => {
