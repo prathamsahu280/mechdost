@@ -378,7 +378,7 @@ only action surface; no money, refund, role or setting change is reachable from 
   (`SELF_MODERATION` = refused), audit, events, the author's notice; a removal's media leave the live bucket as in the console.
   Publish works only when the alert showed everything, checked at the tap: the post is still `held`; no other open report
   (`needs_view`, reason `reports`); nothing readers would see outside the allow-list of `staff-wa-held-fields.ts` (`content`: the
-  original behind "see original", tags, links, polls, fix details, labels, file captions); its files are exactly the photo Meta accepted for this
+  original behind "see original", tags, links, polls, fix details, labels, file captions; or caught words that were cut off, masked or not recorded); its files are exactly the photo Meta accepted for this
   person (`shown_media_id`; `media`). An edit bumps the report version, so older buttons answer `changed`. The photo is read from
   the private bucket and uploaded to Meta by media id, never linked; never for a file or author with a child-safety flag, report or
   legal hold; it stays on staff phones and with Meta afterwards (accepted by the founder 2026-12-22). The other button of the same alert, after one was

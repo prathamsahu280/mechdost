@@ -1,7 +1,13 @@
 import en from './notify-templates/en.json';
 import hi from './notify-templates/hi.json';
 import { STAFF_WA_EXCERPT_MAX, type StaffWaReplyKey, type StaffWaViewReason } from './staff-wa';
-import { maskForStaffWhatsApp } from './ustaad/moderation';
+import {
+  maskForStaffWhatsApp,
+  normaliseForScreen,
+  phraseHit,
+  screenTriggers,
+  type ScreenLists,
+} from './ustaad/moderation';
 import type { WhatsAppLocale } from './whatsapp';
 
 /**
@@ -129,19 +135,74 @@ export function ustaadMediaWord(locale: WhatsAppLocale, media: HeldPostMediaCoun
 /**
  * The short piece of a held post an alert shows: contacts, UPI ids and number plates masked first (no number ever reaches a
  * staff phone, SR-38), then one line of at most `STAFF_WA_EXCERPT_MAX` characters. A post with photos, a video or a voice note
- * says so and how many: "text… (3 photos)".
+ * says so and how many: "text… (3 photos)". With `lists`, the piece starts further on ("…text") when the beginning does not
+ * show what the filter caught; `excerptShowsTriggers` then says whether all of it is readable.
  */
 export function ustaadExcerptWord(
   locale: WhatsAppLocale,
   text: string | null,
   media: HeldPostMediaCount,
+  lists?: ScreenLists,
 ): string {
   const words = ustaadWords(locale);
   const masked = maskForStaffWhatsApp(text ?? '');
   const note = ustaadMediaWord(locale, media);
-  if (note === '') return cleanParam(masked, words.noText, STAFF_WA_EXCERPT_MAX);
-  const suffix = ` (${note})`;
-  return cleanParam(masked, words.noText, STAFF_WA_EXCERPT_MAX - suffix.length) + suffix;
+  const suffix = note === '' ? '' : ` (${note})`;
+  const max = STAFF_WA_EXCERPT_MAX - suffix.length;
+  const piece = lists ? pieceAroundTriggers(masked, max, lists) : masked;
+  return cleanParam(piece, words.noText, max) + suffix;
+}
+
+const PLACEHOLDER = /\[(?:phone|number|upi|plate|email)\]/g;
+
+/** The masked text from the first word whose cut shows the most of what the filter caught (placeholders count as well). */
+function pieceAroundTriggers(masked: string, max: number, lists: ScreenLists): string {
+  if (cleanParam(masked, '', max) === masked) return masked;
+  // Only the phrases that hit at all are looked for in every window.
+  const t = normaliseForScreen(masked);
+  const near: ScreenLists = {
+    banned: lists.banned.filter((p) => phraseHit(t, p)),
+    scamPhrases: lists.scamPhrases.filter((p) => phraseHit(t, p)),
+    linkDomains: lists.linkDomains,
+  };
+  const score = (x: string) => new Set([...screenTriggers(x, near), ...(x.match(PLACEHOLDER) ?? [])]).size;
+  const all = score(masked);
+  let best = { piece: masked, score: score(cleanParam(masked, '', max)) };
+  for (const gap of masked.matchAll(/ /g)) {
+    if (best.score === all) break;
+    const piece = `…${masked.slice(gap.index + 1)}`;
+    const n = score(cleanParam(piece, '', max));
+    if (n > best.score) best = { piece, score: n };
+  }
+  return best.piece;
+}
+
+/**
+ * May someone who read only `excerpt` publish this text? Only when everything that stopped the post can be read there:
+ * every signal of the hold and every listed phrase, with nothing of the kind in the part that was cut off. Masked words count
+ * as not shown ("[upi]" says there is one, not what it asks). No recorded signals means the cause is unknown: no.
+ * A new member's photo (`new_account_media`) is judged by the photo rule, not here.
+ */
+export function excerptShowsTriggers(input: {
+  text: string | null;
+  excerpt: string;
+  hasMedia: boolean;
+  signals: readonly string[];
+  lists: ScreenLists;
+}): boolean {
+  if (input.signals.length === 0) return false;
+  const wordSignals = input.signals.filter((x) => x !== 'new_account_media');
+  const masked = maskForStaffWhatsApp(input.text ?? '');
+  if (masked === '') return wordSignals.length === 0;
+  const shown = (input.hasMedia ? input.excerpt.replace(/ \([^()]*\)$/, '') : input.excerpt)
+    .replace(/^…/, '')
+    .replace(/…$/, '');
+  const at = masked.indexOf(shown);
+  if (shown === '' || at < 0) return false;
+  const cutOff = [masked.slice(0, at), masked.slice(at + shown.length)];
+  if (cutOff.some((x) => screenTriggers(x, input.lists).length > 0)) return false;
+  const readable = new Set(screenTriggers(shown, input.lists));
+  return [...wordSignals, ...screenTriggers(input.text ?? '', input.lists)].every((x) => readable.has(x));
 }
 
 /** Rupees from integer paise: `₹4,250`, or `₹4,250.50` when there are paise. */

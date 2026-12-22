@@ -45,7 +45,7 @@ import {
   type UstaadActor,
   type UstaadMemberRow,
 } from './feed-common';
-import { closeUstaadHoldReport, openUstaadAutoHoldReport, screenUstaadContent } from './moderation';
+import { closeUstaadHoldReport, openUstaadAutoHoldReport, screenUstaadVerdict } from './moderation';
 import { ustaadScreenText, ustaadStoredOriginal } from './screen-text';
 import { ustaadLinkPreviewsFor } from './previews';
 import { readUstaadSettingValues } from './settings';
@@ -268,7 +268,7 @@ async function createUstaadPostOnce(
       original: input.bodyOriginal,
       correction: input.correction,
     });
-    const screen = await screenUstaadContent(tx, {
+    const { outcome: screen, signals } = await screenUstaadVerdict(tx, {
       kind: 'post',
       text,
       mediaIds: media.map((m) => m.id),
@@ -373,6 +373,7 @@ async function createUstaadPostOnce(
         targetId: row.id,
         authorId: me.id,
         kind: 'post',
+        signals,
       });
     return {
       id: row.id,

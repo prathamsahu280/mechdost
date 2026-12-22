@@ -274,6 +274,22 @@ export function screenTextSignals(text: string, lists: ScreenLists): ScreenSigna
   return [...out];
 }
 
+/**
+ * Everything in a text that can stop it, down to the phrase: each signal, and each listed phrase it hits. Used to check that what
+ * was caught is really readable in a shortened copy (the staff WhatsApp alert).
+ */
+export function screenTriggers(text: string, lists: ScreenLists): string[] {
+  const t = normaliseForScreen(text);
+  const hits = (name: string, phrases: readonly string[]) =>
+    phrases.filter((p) => phraseHit(t, p)).map((p) => `${name}:${p}`);
+  return [
+    ...screenTextSignals(text, lists),
+    ...hits('banned', lists.banned),
+    ...hits('scam', lists.scamPhrases),
+    ...hits('illegal', ILLEGAL_MODIFICATION_PHRASES),
+  ];
+}
+
 export type ScreenKind = 'post' | 'story' | 'comment' | 'question' | 'answer' | 'message' | 'job';
 export type ScreenOutcome = 'ok' | 'hold' | 'block';
 

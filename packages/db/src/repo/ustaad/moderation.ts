@@ -178,6 +178,11 @@ export async function explainUstaadScreen(
  * refuse on `block`, then call `openUstaadAutoHoldReport` with the new row's id so the hold reaches the queue.
  */
 export async function screenUstaadContent(tx: Tx, input: ScreenInput): Promise<ScreenOutcome> {
+  return (await screenUstaadVerdict(tx, input)).outcome;
+}
+
+/** `screenUstaadContent` with its signals: posts hand them to the hold report, so it records what really stopped the post. */
+export async function screenUstaadVerdict(tx: Tx, input: ScreenInput): Promise<ScreenVerdict> {
   const verdict = await explainUstaadScreen(tx, input);
   if (verdict.outcome === 'block') {
     // SIM-P15: say what to take out. A phone number wins over a plate; anything else stays the generic block.
@@ -187,7 +192,7 @@ export async function screenUstaadContent(tx: Tx, input: ScreenInput): Promise<S
     if (fix === 'plate')
       throw new ValidationError('A number plate cannot be shared here', 'USTAAD_CONTENT_PLATE');
   }
-  return verdict.outcome;
+  return verdict;
 }
 
 /**
@@ -204,6 +209,11 @@ export async function openUstaadAutoHoldReport(
     kind: ScreenKind;
     /** The caller's own scam check held it (D2's message fee phrases): count it as a scam hold. */
     scam?: boolean;
+    /**
+     * The signals of the caller's own screen. The recount below sees only the stored words (no poll options, no link title), so a
+     * caller that has the verdict passes it.
+     */
+    signals?: ScreenVerdict['signals'];
   },
 ): Promise<string | null> {
   const target = await loadUstaadTarget(tx, input.targetType, input.targetId);
@@ -221,12 +231,14 @@ export async function openUstaadAutoHoldReport(
     )
     .limit(1);
   if (open) return open.code;
-  const verdict = await explainUstaadScreen(tx, {
-    kind: input.kind,
-    text: target.text,
-    mediaIds: target.mediaIds,
-    authorId: input.authorId,
-  });
+  const verdict = input.signals
+    ? { signals: input.signals }
+    : await explainUstaadScreen(tx, {
+        kind: input.kind,
+        text: target.text,
+        mediaIds: target.mediaIds,
+        authorId: input.authorId,
+      });
   const source = input.scam ? 'auto_scam' : autoReportSource(verdict.signals);
   // SIM-B8: the caller's own fee-phrase check (a scam DM) is a job scam, not "abuse".
   const reason = input.scam ? 'job_scam' : autoReportReason(verdict.signals);
@@ -275,16 +287,8 @@ const openHoldReportOf = (postId: string): SQL | undefined =>
  */
 export async function refreshUstaadHoldReport(
   tx: Tx,
-  input: { postId: string; authorId: string },
+  input: { postId: string; signals: ScreenVerdict['signals'] },
 ): Promise<boolean> {
-  const target = await loadUstaadTarget(tx, 'post', input.postId);
-  if (!target) return false;
-  const verdict = await explainUstaadScreen(tx, {
-    kind: 'post',
-    text: target.text,
-    mediaIds: target.mediaIds,
-    authorId: input.authorId,
-  });
   const open = await tx
     .select({ id: ustaadReports.id, note: ustaadReports.note, reasonCode: ustaadReports.reasonCode })
     .from(ustaadReports)
@@ -293,15 +297,15 @@ export async function refreshUstaadHoldReport(
     .for('update');
   const rows = [];
   for (const r of open) {
-    const signals = [...new Set([...(r.note?.split(',').filter(Boolean) ?? []), ...verdict.signals])];
-    const softer = verdict.signals.length === 0 || isMoneyAsk(r);
+    const signals = [...new Set([...(r.note?.split(',').filter(Boolean) ?? []), ...input.signals])];
+    const softer = input.signals.length === 0 || isMoneyAsk(r);
     const [row] = await tx
       .update(ustaadReports)
       // The trigger bumps `version` on every update; that is the point of this write even when nothing else changes.
       .set({
         updatedAt: sql`now()`,
         note: signals.length > 0 ? signals.join(',') : r.note,
-        ...(softer ? {} : { reasonCode: autoReportReason(verdict.signals) }),
+        ...(softer ? {} : { reasonCode: autoReportReason(input.signals) }),
       })
       .where(eq(ustaadReports.id, r.id))
       .returning({ id: ustaadReports.id, cityId: ustaadReports.cityId, status: ustaadReports.status });
@@ -318,7 +322,7 @@ export async function refreshUstaadHoldReport(
       actorId: null,
       actorRole: 'system',
       cityId: row.cityId,
-      props: { signals: verdict.signals },
+      props: { signals: input.signals },
     });
     await closeStaffActions(tx, row.id);
     await queueStaffUstaadWhatsApp(tx, { kind: 'held_post', entityId: row.id });
@@ -326,9 +330,9 @@ export async function refreshUstaadHoldReport(
   return rows.length > 0;
 }
 
-/** A hold for a money ask: its reason, or a signal behind another reason (a plate or a banned part is named first). */
+/** A hold for a money ask, or for a cause nobody recorded (fail safe): its reason, or a signal behind another reason (a plate or a banned part is named first). */
 const isMoneyAsk = (r: { reasonCode: string; note: string | null }): boolean =>
-  r.reasonCode === 'job_scam' || autoReportReason(moneySignals(r.note)) === 'job_scam';
+  r.reasonCode === 'job_scam' || !r.note || autoReportReason(moneySignals(r.note)) === 'job_scam';
 const moneySignals = (note: string | null): string[] =>
   (note ?? '').split(',').filter((s) => ['scam_phrase', 'upi_id', 'pay_app', 'otp_ask'].includes(s));
 

@@ -15,6 +15,7 @@ import {
   actOnUstaadReport,
   approveUstaadVerification,
   claimHeldPhotoUpload,
+  createUstaadPost,
   createUstaadReport,
   decideUstaadAppeal,
   deleteUstaadPost,
@@ -128,6 +129,9 @@ async function member(cityId?: string): Promise<M> {
 
 const SCAM =
   'Pehle 200 rupay 9876543210@ybl pe bhejo, phir call karo 98765 43210 aur clutch plate le jao bhai';
+
+/** Held for words an alert can show in full, so Publish may work (a masked UPI id or number never can). */
+const READABLE = { body: 'Bullet ka silencer cut karwao, sasta kaam' };
 
 type PostFields = Partial<typeof s.ustaadPosts.$inferInsert>;
 
@@ -386,7 +390,7 @@ describe('held post alerts', () => {
 
 describe('Publish / Remove buttons', () => {
   it('Publish shows the post once; the other button and other staff then hear "already handled by"', async () => {
-    const { postId, report } = await heldPost(author);
+    const { postId, report } = await heldPost(author, { fields: READABLE });
     const first = await tap(cm, report.id, 'publish_held_post');
     expect(first.result).toBe('done');
     expect(first.reply?.key).toBe('published');
@@ -476,7 +480,7 @@ describe('Publish / Remove buttons', () => {
   });
 
   it('every tap is in the append-only history and the analytics', async () => {
-    const { report } = await heldPost(author);
+    const { report } = await heldPost(author, { fields: READABLE });
     expect((await tap(cm, report.id, 'publish_held_post')).result).toBe('done');
     const taps = await db
       .select()
@@ -647,7 +651,7 @@ describe('held post with a photo (founder 2026-12-22)', () => {
 
   it('one photo: the photo alert, and Publish works once that photo was really shown', async () => {
     const photo = await mediaOf(author);
-    const { postId, report } = await heldPost(author, { files: [photo] });
+    const { postId, report } = await heldPost(author, { files: [photo], fields: READABLE });
     const rows = await outboxFor(PHOTO, report.id);
     expect(rows).toHaveLength(3);
     expect(await outboxFor('staff.ustaad_held_post', report.id)).toHaveLength(0);
@@ -929,7 +933,9 @@ describe('the post changed after the alert (review 2026-12-22)', () => {
     expect((row!.payload as Record<string, string>).excerpt).not.toContain('kuch aur');
     expect((await tap(cm, b.report.id, 'publish_held_post')).result).toBe('needs_view');
     // The same words twice hide nothing.
-    const c = await heldPost(author, { fields: { bodyOriginal: SCAM, correction: 'auto' } });
+    const c = await heldPost(author, {
+      fields: { ...READABLE, bodyOriginal: READABLE.body, correction: 'auto' },
+    });
     expect((await tap(cm, c.report.id, 'publish_held_post')).result).toBe('done');
   });
 
@@ -1044,8 +1050,63 @@ describe('the post changed after the alert (review 2026-12-22)', () => {
       .insert(s.ustaadPolls)
       .values({ postId: poll.postId, closesAt: new Date(Date.now() + 86_400_000) });
     expect((await tap(cm, poll.report.id, 'publish_held_post')).result).toBe('needs_view');
-    const long = await heldPost(author, { fields: { body: `${SCAM} ${'lamba '.repeat(60)}` } });
+    const long = await heldPost(author, { fields: { body: `${READABLE.body} ${'lamba '.repeat(60)}` } });
     expect((await tap(cm, long.report.id, 'publish_held_post')).result).toBe('done');
+  });
+
+  it.each([
+    [
+      'caught words beyond the first 60 letters are quoted',
+      `${'badhiya kaam '.repeat(10)}silencer cut karwao`,
+      'done',
+    ],
+    ['caught words that are masked', 'Paise bhejo ramesh@ybl pe', 'needs_view'],
+    [
+      'two catches too far apart to show both',
+      `silencer cut ${'badhiya kaam '.repeat(10)}paise bhejo ramesh@ybl pe`,
+      'needs_view',
+    ],
+    [
+      'the same catch again in the part cut off',
+      `silencer cut ${'badhiya kaam '.repeat(10)}silencer cut karwao`,
+      'needs_view',
+    ],
+  ])('Publish needs what was caught to be readable in the alert: %s', async (_n, body, result) => {
+    const { postId, report } = await heldPost(author, { fields: { body } });
+    const [row] = await outboxFor('staff.ustaad_held_post', report.id);
+    const excerpt = (row!.payload as Record<string, string>).excerpt!;
+    expect(excerpt.length).toBeLessThanOrEqual(60);
+    if (result === 'done') expect(excerpt).toMatch(/^….*silencer cut/);
+    expect((await tap(cm, report.id, 'publish_held_post')).result).toBe(result);
+    expect((await postRow(postId)).status).toBe(result === 'done' ? 'visible' : 'held');
+  });
+
+  it('a hold whose cause nobody recorded: Publish asks for the console, and deleting the post keeps the report open', async () => {
+    const who = await member();
+    const { postId, report } = await heldPost(who, { fields: { body: 'Badhiya kaam bhai' } });
+    expect(report.note ?? '').toBe('');
+    expect((await tap(cm, report.id, 'publish_held_post')).result).toBe('needs_view');
+    await deleteUstaadPost(t(), who, postId);
+    expect((await reportRow(report.id)).status).toBe('open');
+  });
+
+  it('a money ask only in a poll option: the report records it, Publish is refused, deleting keeps the report open', async () => {
+    const who = await member();
+    const made = await createUstaadPost(t(), who, {
+      kind: 'poll',
+      body: 'Kaunsa tarika sahi hai?',
+      correction: 'none',
+      tags: [],
+      media: [],
+      idemKey: randomUUID(),
+      poll: { options: ['Paise bhejo ramesh@ybl pe', 'Baad me'], closesInHours: 24 },
+    } as never);
+    expect(made.status).toBe('held');
+    const [report] = await db.select().from(s.ustaadReports).where(eq(s.ustaadReports.targetId, made.id));
+    expect(report!.note).toContain('upi_id');
+    expect((await tap(cm, report!.id, 'publish_held_post')).result).toBe('needs_view');
+    await deleteUstaadPost(t(), who, made.id);
+    expect((await reportRow(report!.id)).status).toBe('open');
   });
 
   it('the right to decide is read at the tap: a removed role and the author themselves are refused', async () => {
@@ -1077,7 +1138,8 @@ describe('the post changed after the alert (review 2026-12-22)', () => {
         shopId: null,
       });
       const out = await tap({ id: own.userId, phone: u!.phone! }, b.report.id, action);
-      expect(out).toMatchObject({ result: 'no_permission', reply: { key: 'not_allowed' } });
+      // The author was never sent this alert, so Publish already stops there; Remove reaches the self-moderation rule.
+      expect(out.result).toBe(action === 'publish_held_post' ? 'needs_view' : 'no_permission');
     }
     expect((await postRow(b.postId)).status).toBe('held');
     await db.delete(s.userRoles).where(eq(s.userRoles.userId, own.userId));

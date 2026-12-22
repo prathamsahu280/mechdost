@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   alertWords,
   cleanParam,
+  excerptShowsTriggers,
   fillWords,
   istWhen,
   itemsWord,
@@ -197,6 +198,50 @@ describe('Mechanic Network staff alerts (founder 2026-12-22)', () => {
       expect(JSON.stringify({ url })).toContain('%3Fsection%3D');
       expect(url).not.toContain('%25');
     }
+  });
+
+  describe('an excerpt that must show what the filter caught', () => {
+    const none = { photos: 0, videos: 0, audio: 0, other: 0 };
+    const lists = { banned: ['gandagi'], scamPhrases: ['registration fee'], linkDomains: [] };
+    const far = 'badhiya kaam '.repeat(10);
+    const check = (text: string, signals: string[], media = none) => {
+      const excerpt = ustaadExcerptWord('en', text, media, lists);
+      expect(excerpt.length).toBeLessThanOrEqual(STAFF_WA_EXCERPT_MAX);
+      const hasMedia = media !== none;
+      return { excerpt, ok: excerptShowsTriggers({ text, excerpt, hasMedia, signals, lists }) };
+    };
+
+    it('a catch beyond the first 60 letters moves the excerpt to it', () => {
+      for (const media of [none, { ...none, photos: 2 }]) {
+        const r = check(`${far}registration fee do ${far}`, ['scam_phrase'], media);
+        expect(r.excerpt).toMatch(/^….*registration fee/);
+        expect(r.ok).toBe(true);
+      }
+      expect(check(`registration fee do ${far}`, ['scam_phrase']).excerpt).toMatch(/^registration fee do/);
+    });
+
+    it('masked, hidden, repeated or unknown catches do not count as shown', () => {
+      expect(check('paise bhejo ramesh@ybl pe', ['upi_id']).ok).toBe(false);
+      expect(check('call 98765 43210', ['phone_number']).ok).toBe(false);
+      expect(check(`registration fee ${far}gandagi`, ['scam_phrase', 'banned_word']).ok).toBe(false);
+      expect(check(`gandagi ${far}gandagi`, ['banned_word']).ok).toBe(false);
+      expect(check('registration fee do', []).ok).toBe(false);
+      expect(check('registration fee do', ['scam_phrase', 'link']).ok).toBe(false);
+      expect(
+        excerptShowsTriggers({
+          text: 'registration fee',
+          excerpt: '',
+          hasMedia: false,
+          signals: ['scam_phrase'],
+          lists,
+        }),
+      ).toBe(false);
+    });
+
+    it('a photo post held only because its author is new is judged by the photo', () => {
+      expect(check('Clutch badla', ['new_account_media'], { ...none, photos: 1 }).ok).toBe(true);
+      expect(check('', ['new_account_media'], { ...none, photos: 1 }).ok).toBe(true);
+    });
   });
 
   it('the held-post excerpt masks phone numbers and e-mail addresses and fits one parameter', () => {

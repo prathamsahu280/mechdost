@@ -9,7 +9,7 @@ import {
   type StaffWaResult,
   type StaffWaViewReason,
 } from '@mechdost/shared/staff-wa';
-import { istWhen } from '@mechdost/shared/staff-wa-words';
+import { excerptShowsTriggers, istWhen } from '@mechdost/shared/staff-wa-words';
 import { IllegalTransitionError } from '@mechdost/shared/state';
 import type { Keyring } from '../crypto';
 import {
@@ -21,6 +21,8 @@ import {
 } from '../schema';
 import { heldPostShowsMore } from './staff-wa-held-fields';
 import { heldPostFiles } from './staff-wa-photo';
+import { heldAlertExcerpt } from './staff-wa-ustaad';
+import { activeUstaadScreenLists } from './ustaad/word-lists';
 import { logStaffWaEvent, senderHashOf } from './staff-wa-tokens';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
@@ -463,18 +465,42 @@ async function act(
  */
 async function publishNeedsView(
   tx: Tx,
-  input: { postId: string; reportId: string; shownMediaId: string | null },
+  input: {
+    postId: string;
+    report: typeof ustaadReports.$inferSelect;
+    staffId: string;
+    shownMediaId: string | null;
+  },
 ): Promise<StaffWaViewReason | null> {
   const [other] = rowsOf<{ yes: boolean }>(
     await tx.execute(sql`select exists (select 1 from ustaad_reports r where r.target_type = 'post'
-      and r.target_id = ${input.postId} and r.id <> ${input.reportId} and r.status in ('open', 'in_review')) as yes`),
+      and r.target_id = ${input.postId} and r.id <> ${input.report.id} and r.status in ('open', 'in_review')) as yes`),
   );
   if (other?.yes !== false) return 'reports';
   const files = await heldPostFiles(tx, input.postId);
   if (await heldPostShowsMore(tx, input.postId, files)) return 'content';
   const shown = input.shownMediaId === null ? [] : [input.shownMediaId];
   const same = files.length === shown.length && files.every((f) => f.kind === 'image' && f.id === shown[0]);
-  return same ? null : 'media';
+  if (!same) return 'media';
+  // Cut at 60 characters is fine only while what the filter caught is readable in the words this person was really sent.
+  const [post] = await tx
+    .select({ body: ustaadPosts.body, fixSymptom: ustaadPosts.fixSymptom })
+    .from(ustaadPosts)
+    .where(eq(ustaadPosts.id, input.postId))
+    .limit(1);
+  const readable = excerptShowsTriggers({
+    text: post?.body ?? post?.fixSymptom ?? null,
+    excerpt:
+      (await heldAlertExcerpt(tx, {
+        reportId: input.report.id,
+        version: input.report.version,
+        staffId: input.staffId,
+      })) ?? '',
+    hasMedia: files.length > 0,
+    signals: input.report.note?.split(',').filter(Boolean) ?? [],
+    lists: await activeUstaadScreenLists(tx),
+  });
+  return readable ? null : 'content';
 }
 
 /**
@@ -520,7 +546,8 @@ async function actOnHeldPost(
   if (publish) {
     const why = await publishNeedsView(tx, {
       postId: r.targetId,
-      reportId: r.id,
+      report: r,
+      staffId: a.staffId,
       shownMediaId: a.shownMediaId,
     });
     if (why) return refusal('needs_view', r.cityId, why);

@@ -67,8 +67,11 @@ async function staff(name: string, language: 'en' | 'hi'): Promise<Person> {
   return { id: u!.id, phone };
 }
 
+/** Held for words the alert can show in full; a masked UPI id or number always sends Publish to the console. */
+const READABLE = 'Bullet ka silencer cut karwao';
+
 async function heldPost(
-  opts: { photo?: boolean } = {},
+  opts: { photo?: boolean; body?: string } = {},
 ): Promise<{ postId: string; reportId: string; version: number; mediaId: string }> {
   const [p] = await db
     .insert(s.ustaadPosts)
@@ -76,7 +79,7 @@ async function heldPost(
       authorId: memberId,
       cityId: raipur,
       kind: 'photo',
-      body: 'Pehle 200 rupay 9876543210@ybl pe bhejo',
+      body: opts.body ?? 'Pehle 200 rupay 9876543210@ybl pe bhejo',
       status: 'held',
       heldReasonCode: 'auto_screen',
     })
@@ -265,7 +268,7 @@ describe('held post alert send', () => {
 
 describe('held post buttons', () => {
   it('Publish acts once; the Remove of the same alert then answers who handled it', async () => {
-    const { postId, reportId } = await heldPost();
+    const { postId, reportId } = await heldPost({ body: READABLE });
     sent.length = 0;
     expect(await tapBy(cm, await payloadOf(cm, reportId, 'publish_held_post'))).toBe('done');
     expect(await postStatus(postId)).toBe('visible');
@@ -430,7 +433,7 @@ describe('held post alert with its photo (founder 2026-12-22)', () => {
   });
 
   it('uploads once for every recipient, sends by media id, records what was shown; Publish then works', async () => {
-    const post = await heldPost({ photo: true });
+    const post = await heldPost({ photo: true, body: READABLE });
     const r = await run(post);
     expect(r.sent).toBe(2);
     expect(r.uploads).toHaveLength(1);
@@ -547,7 +550,7 @@ describe('a tap always gets an answer (review 2026-12-22)', () => {
   });
 
   it('an unexpected error changes nothing, tells the person, and the button still works', async () => {
-    const { postId, reportId } = await heldPost();
+    const { postId, reportId } = await heldPost({ body: READABLE });
     const payload = await payloadOf(admin, reportId, 'publish_held_post');
     const failing = new Proxy(t(), {
       get: (target, key, receiver) =>

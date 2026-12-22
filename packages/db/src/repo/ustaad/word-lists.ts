@@ -25,13 +25,12 @@ export async function activeUstaadScreenLists(tx: Tx): Promise<ScreenLists> {
  * The words of a held post an alert quotes: normally `shown`; the original behind "see original" when it is the original that
  * the filter stopped (it has a signal the shown words lack), so staff read what was caught and not the harmless version.
  */
-export async function heldPostQuote(
-  tx: Tx,
+export function heldPostQuote(
+  lists: ScreenLists,
   shown: string | null,
   original: string | null,
-): Promise<string | null> {
+): string | null {
   if (!original || original === shown) return shown;
-  const lists = await activeUstaadScreenLists(tx);
   const seen = new Set<ScreenSignal>(screenTextSignals(shown ?? '', lists));
   const caught = screenTextSignals(original, lists).some((x) => x !== 'link' && !seen.has(x));
   return caught || !shown ? original : shown;

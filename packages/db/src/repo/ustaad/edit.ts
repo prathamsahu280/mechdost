@@ -29,12 +29,13 @@ import type { Tx } from '../orders';
 import { recordUstaadEvent } from './events';
 import { feedMember, feedWriter, type UstaadActor } from './feed-common';
 import { ustaadMediaViews } from './posts';
-import { openUstaadAutoHoldReport, refreshUstaadHoldReport, screenUstaadContent } from './moderation';
+import { openUstaadAutoHoldReport, refreshUstaadHoldReport, screenUstaadVerdict } from './moderation';
 import { ustaadScreenText, ustaadStoredOriginal } from './screen-text';
 
 export { listUstaadContentRevisions } from './revisions';
 
 type Screen = 'ok' | 'hold';
+type Signals = Awaited<ReturnType<typeof screenUstaadVerdict>>['signals'];
 type PostEdit = Extract<EditContent, { kind: 'post' }>;
 type QuestionEdit = Extract<EditContent, { kind: 'question' }>;
 type AnswerEdit = Extract<EditContent, { kind: 'answer' }>;
@@ -81,16 +82,16 @@ async function screenEdit(
   me: Member,
   parts: readonly (string | null | undefined)[],
   edit: { bodyOriginal?: string | undefined; correction: EditContent['correction'] },
-): Promise<Screen> {
-  const verdict = await screenUstaadContent(tx, {
+): Promise<{ screen: Screen; signals: Signals }> {
+  const { outcome, signals } = await screenUstaadVerdict(tx, {
     kind,
     text: ustaadScreenText({ parts, original: edit.bodyOriginal, correction: edit.correction }),
     mediaIds: [],
     authorId: me.id,
   });
-  if (verdict === 'block')
+  if (outcome === 'block')
     throw new ValidationError('This cannot be shared as it is', 'USTAAD_CONTENT_BLOCKED');
-  return verdict;
+  return { screen: outcome, signals };
 }
 
 async function nextRevisionNo(tx: Tx, kind: UstaadEditableKind, id: string): Promise<number> {
@@ -108,6 +109,8 @@ interface Replaced {
   cityId: string;
   previousStatus: string;
   screen: Screen;
+  /** What the first pass found in the new words. */
+  signals: Signals;
   words: Partial<typeof ustaadContentRevisions.$inferInsert>;
   nextStatus: string;
   fields: number;
@@ -155,7 +158,7 @@ async function recordEdit(tx: Tx, actor: UstaadActor, r: Replaced): Promise<numb
   // A post on hold: the open report moves to a new version first, so nobody decides on the words they saw before this edit.
   const refreshed =
     r.kind === 'post' && r.nextStatus === 'held'
-      ? await refreshUstaadHoldReport(tx, { postId: r.id, authorId: r.me.id })
+      ? await refreshUstaadHoldReport(tx, { postId: r.id, signals: r.signals })
       : false;
   if (r.screen === 'hold' && !refreshed)
     await openUstaadAutoHoldReport(tx, {
@@ -163,6 +166,7 @@ async function recordEdit(tx: Tx, actor: UstaadActor, r: Replaced): Promise<numb
       targetId: r.id,
       authorId: r.me.id,
       kind: r.kind,
+      signals: r.signals,
     });
   return revisionNo;
 }
@@ -251,7 +255,7 @@ async function editPost(
       status: p.status,
       editedAt: (p.editedAt ?? p.updatedAt).toISOString(),
     };
-  const screen = await screenEdit(
+  const { screen, signals } = await screenEdit(
     tx,
     'post',
     me,
@@ -282,6 +286,7 @@ async function editPost(
     cityId: p.cityId,
     previousStatus: p.status,
     screen,
+    signals,
     nextStatus,
     fields: [input.body, input.fixSymptom, input.fixCause, input.fixFix, input.pollOptions].filter(
       (x) => x !== undefined,
@@ -335,7 +340,7 @@ async function editQuestion(
       status: q.status,
       editedAt: (q.editedAt ?? q.updatedAt).toISOString(),
     };
-  const screen = await screenEdit(
+  const { screen, signals } = await screenEdit(
     tx,
     'question',
     me,
@@ -361,6 +366,7 @@ async function editQuestion(
     cityId: q.cityId,
     previousStatus: q.status,
     screen,
+    signals,
     nextStatus: q.status,
     fields: [input.title, input.body].filter((x) => x !== undefined).length,
     words: { title: q.title, body: q.body, bodyOriginal: q.bodyOriginal, correction: q.correction },
@@ -406,7 +412,7 @@ async function editAnswer(
       status: a.status,
       editedAt: (a.editedAt ?? a.updatedAt).toISOString(),
     };
-  const screen = await screenEdit(tx, 'answer', me, [words.body], input);
+  const { screen, signals } = await screenEdit(tx, 'answer', me, [words.body], input);
   const goesHeld = screen === 'hold' && a.status === 'visible';
   if (goesHeld) ustaadContentMachine.assert('visible', 'held', 'system');
   const nextStatus = goesHeld ? 'held' : a.status;
@@ -429,6 +435,7 @@ async function editAnswer(
     cityId: row.cityId,
     previousStatus: a.status,
     screen,
+    signals,
     nextStatus,
     fields: 1,
     words: { body: a.body, bodyOriginal: a.bodyOriginal, correction: a.correction },

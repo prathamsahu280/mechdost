@@ -32,6 +32,10 @@ vi.mock('../src/repo/ustaad/moderation', () => ({
     Promise.resolve(
       input.text?.includes('BLOCKME') ? 'block' : input.text?.includes('HOLDME') ? 'hold' : 'ok',
     ),
+  screenUstaadVerdict: (_tx: unknown, input: { text: string | null }) =>
+    Promise.resolve(
+      input.text?.includes('BLOCKME') ? 'block' : input.text?.includes('HOLDME') ? 'hold' : 'ok',
+    ).then((outcome) => ({ outcome, signals: [] })),
   openUstaadAutoHoldReport: (_tx: unknown, input: { targetId: string }) => {
     holds.opened.push(input.targetId);
     return Promise.resolve(null);

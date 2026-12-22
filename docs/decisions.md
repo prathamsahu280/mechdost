@@ -7702,6 +7702,11 @@ for a post with a photo or video" above.
   behind "see original" (when it differs), tags, poll, link or video, fix cause and fix, vehicle type and model, the AI and Sponsored labels, voice
   and video summaries, captions and before / after labels all send Publish to the console. Every column of a post and every table on it is
   classified; a new one fails the build and the test until someone decides. When the original is what the filter caught, the alert quotes it.
+- **What was caught must be readable** (security review, same day): the 60 letters start at the caught words when the beginning does not
+  show them ("…text"), and Publish works only if every signal and listed phrase can be read in the words that person was sent. Caught words
+  cut off or masked (`[upi]`, `[phone]`), or a hold with no recorded signal, send Publish to the console; harmless words cut off do not. So a
+  post held for a UPI id or a number is always published from the console. The hold report records the signals of the screen itself
+  (poll options and link titles included), and a report without signals stays open when the author deletes the post.
 - **An edit of a held post** moves its open automatic report to a new version in the same transaction, so a decision on the old words
   is refused in WhatsApp and in the console. The old buttons close ("changed") and a fresh alert goes: per person
   never two within 10 minutes and at most 3 per held post. An edit inside the 10 minutes leaves one waiting alert with the last words;

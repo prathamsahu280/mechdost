@@ -32,7 +32,7 @@ import { issueStaffAction, logStaffWaEvent, senderHashOf, withdrawStaffAction } 
 import { rowsOf } from './sql-rows';
 import { notifyUstaad } from './ustaad/notify';
 import { loadUstaadTarget } from './ustaad/targets';
-import { heldPostQuote } from './ustaad/word-lists';
+import { activeUstaadScreenLists, heldPostQuote } from './ustaad/word-lists';
 import { queueWhatsApp } from './whatsapp-send';
 
 /**
@@ -71,6 +71,24 @@ const PERMISSION: Record<StaffWaUstaadKind, Permission> = {
   verification: 'ustaad:verify',
   appeal: 'ustaad:moderate',
 };
+
+/** The outbox key of one person's alert about one version of an item (the tap reads back what that alert said). */
+const staffAlertKey = (event: string, a: { entityId: string; version: number; staffId: string }): string =>
+  `${event}:${a.entityId}:v${String(a.version)}:${a.staffId}:whatsapp`;
+
+/** The words of the post this person's alert quoted, or null when there is no such alert. */
+export async function heldAlertExcerpt(
+  tx: Tx,
+  a: { reportId: string; version: number; staffId: string },
+): Promise<string | null> {
+  const key = staffAlertKey(STAFF_WA_USTAAD_EVENT.held_post, { ...a, entityId: a.reportId });
+  const [row] = rowsOf<{ excerpt: string | null }>(
+    await tx.execute(
+      sql`select payload ->> 'excerpt' as excerpt from notification_outbox where dedupe_key = ${key}`,
+    ),
+  );
+  return row?.excerpt ?? null;
+}
 
 export async function queueStaffUstaadWhatsApp(
   tx: Tx,
@@ -129,7 +147,11 @@ export async function queueStaffUstaadWhatsApp(
     const ok = await queueWhatsApp(tx, {
       // Same key for both versions, so a person never gets the alert twice.
       event: photoOn[person.locale] ? STAFF_WA_HELD_PHOTO_EVENT : event,
-      dedupeKey: `${event}:${input.entityId}:v${String(alert.version)}:${person.id}:whatsapp`,
+      dedupeKey: staffAlertKey(event, {
+        entityId: input.entityId,
+        version: alert.version,
+        staffId: person.id,
+      }),
       to: { userId: person.id, phone: person.phone, locale: person.locale },
       ...(notBefore ? { notBefore } : {}),
       payload: {
@@ -280,7 +302,8 @@ async function heldPostAlert(tx: Tx, reportId: string): Promise<UstaadAlert | nu
   const media = { photos, videos, audio, other: files.length - photos - videos - audio };
   const photo = await heldPostPhoto(tx, { postId: r.targetId, authorId: p.author_id, files });
   const posted = new Date(p.created_at);
-  const quote = await heldPostQuote(tx, p.body ?? p.fix_symptom, p.body_original);
+  const lists = await activeUstaadScreenLists(tx);
+  const quote = heldPostQuote(lists, p.body ?? p.fix_symptom, p.body_original);
   return {
     cityId: r.cityId,
     memberUserId: m?.userId ?? null,
@@ -291,7 +314,7 @@ async function heldPostAlert(tx: Tx, reportId: string): Promise<UstaadAlert | nu
       name: ustaadNameWord(m?.displayName),
       city: cleanParam(city[locale]),
       why: cleanParam(ustaadReasonWord(locale, r.reasonCode)),
-      excerpt: ustaadExcerptWord(locale, quote, media),
+      excerpt: ustaadExcerptWord(locale, quote, media, lists),
       when: cleanParam(istWhen(locale, posted)),
     }),
   };
