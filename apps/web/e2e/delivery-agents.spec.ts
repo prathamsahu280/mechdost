@@ -6,6 +6,7 @@ import {
   PICKUP_CODE_READY,
   deliveryWorld,
 } from './fixtures/delivery-world';
+import { setStaffHint } from './helpers/staff-hint';
 
 /**
  * Delivery agents in the browser demo (spec 24): the agent's happy path (offer → accept → shop code + photo →
@@ -38,6 +39,7 @@ async function as(page: Page, accountId: string, path: string) {
       JSON.stringify([{ accountId: id, signedInAt: new Date().toISOString() }]),
     );
   }, accountId);
+  if (accountId === 'demo-admin') await setStaffHint(page);
   await page.goto(path);
 }
 
@@ -153,6 +155,8 @@ test.describe('delivery agents (demo)', () => {
       .click();
     await expect(page.getByText('Failed: Customer refused the parcel')).toBeVisible();
     await page.getByRole('button', { name: 'Send it back to the shop' }).click();
+    // Every admin decision now asks once ("What next? Yes, do it / Back") before it is saved.
+    await page.getByRole('button', { name: 'Yes, do it' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Decision saved.' })).toBeVisible();
 
     await as(page, 'demo-agent', `/partner/delivery/jobs/${DELIVERY_JOB_IDS.pickedUp}`);
@@ -216,6 +220,8 @@ test.describe('delivery agents (demo)', () => {
         .getByText('Picked up by Sunil (Motorcycle).'),
     ).toBeVisible();
 
+    // Who delivers is a shop setting now: its card is on the shop's profile tab.
+    await page.goto('/partner/shop/profile');
     await page.getByRole('button', { name: 'Ask to deliver ourselves' }).click();
     await page.getByLabel('We have our own delivery staff').check();
     await page.getByRole('button', { name: 'Send request' }).click();
@@ -227,7 +233,7 @@ test.describe('delivery agents (demo)', () => {
     await req.getByRole('button', { name: 'Approve' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Request approved.' })).toBeVisible();
 
-    await as(page, 'demo-shop-3', '/partner/shop');
+    await as(page, 'demo-shop-3', '/partner/shop/profile');
     await expect(page.getByText('You deliver your orders yourself.')).toBeVisible();
   });
 

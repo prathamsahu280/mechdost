@@ -6,6 +6,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { setStaffHint } from './helpers/staff-hint';
 import { buildCases, type AuditCase } from './state-audit/cases.ts';
 import { apiHooks } from './state-audit/api-mode/hooks.ts';
 import { AUDIT_API_ORIGIN } from './state-audit/api-mode/session.ts';
@@ -82,6 +83,7 @@ async function open(
   await page
     .context()
     .addCookies([{ name: 'md-signed-in', value: '1', url: test.info().project.use.baseURL ?? '' }]);
+  await setStaffHint(page);
   await page.goto(localised('/admin', locale));
   await settle(page);
 }

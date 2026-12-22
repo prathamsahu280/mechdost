@@ -1,6 +1,6 @@
 'use client';
 
-import { isPortalPath } from '@/lib/portal-path';
+import { usePortalRoute } from '@/lib/portal-path';
 import { MessageCircleQuestion } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -20,6 +20,7 @@ export function AssistantLauncher({ copy }: { copy: AssistantCopy }) {
   const [prefill, setPrefill] = useState('');
   const buttonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
+  const portal = usePortalRoute();
   // "Ask MechDost" from the header search (founder 2026-12-02): open with the typed words in the input.
   useEffect(() => {
     const onAsk = (e: Event) => {
@@ -43,7 +44,7 @@ export function AssistantLauncher({ copy }: { copy: AssistantCopy }) {
   }, [open]);
   // The assistant helps shoppers; in the partner and admin portals it covered working controls (QA 2026-11-14,
   // U10 / crawler F9). Hooks above run on every render; only the output stops here.
-  if (isPortalPath(pathname)) return null;
+  if (portal) return null;
   // Fetch the panel's chunk when a pointer or focus reaches the button, so the first open animates at once.
   const preload = () => void import('./assistant-panel');
 

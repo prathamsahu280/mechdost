@@ -32,8 +32,7 @@ import { RecentlyViewedLazy } from '@/components/personalisation/recently-viewed
 import { demoSimilar } from '@/lib/catalogue/demo-similar';
 import { recentLabels } from '@/lib/recent-labels';
 import { WishlistHeartLazy } from '@/components/catalogue/wishlist-lazy';
-import { AdminEditLazy } from '@/components/catalogue/admin-edit-lazy';
-import { adminEditPath } from '@/lib/catalogue/admin-edit';
+import { CatalogueEditLazy } from '@/components/catalogue/admin-edit-lazy';
 import { ReviewsApiSection, ReviewsApiSkeleton } from '@/components/reviews/reviews-api-section';
 import { ReviewsSection } from '@/components/reviews/reviews-section';
 import { StarRating } from '@/components/reviews/star-rating';
@@ -406,12 +405,10 @@ export default async function ProductPage({ params }: Props) {
             <h1 className="min-w-0 font-heading text-[clamp(28px,3vw,40px)] leading-tight font-extrabold tracking-[-0.02em] text-ink">
               {product.name}
             </h1>
-            <AdminEditLazy
+            <CatalogueEditLazy
               slug={product.slug}
-              href={localePath(adminEditPath(product.slug), locale)}
               locale={locale}
               label={t('adminEdit', { name: productFullName(product.brand, product.name) })}
-              tip={t('adminEditTip')}
               from="product"
             />
           </div>

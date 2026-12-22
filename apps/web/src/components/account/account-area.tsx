@@ -49,6 +49,7 @@ import {
   useSessionBlocked,
   type DemoAccount,
 } from '@/demo/session';
+import { useAccountKey } from '@/lib/auth/account-key';
 import { VehicleSummary } from './vehicles-demo';
 import { IconTile } from '../ui/icon-tile';
 import { AddressFields, type AddressFieldKey } from '../ui/address-fields';
@@ -169,6 +170,8 @@ export function AccountFrame({ intro, children }: { intro: ReactNode; children: 
   const session = useSession();
   const blocked = useSessionBlocked();
   const prefix = usePrefix();
+  // Another account on this page load remounts the section: orders, addresses, coins and the rest start empty.
+  const accountKey = useAccountKey(session?.id ?? null);
 
   if (!hydrated) return <div className="skeleton h-96 rounded-card" aria-hidden="true" />;
 
@@ -227,7 +230,9 @@ export function AccountFrame({ intro, children }: { intro: ReactNode; children: 
         <>
           {intro}
           <div className="mt-8 space-y-6">
-            <CustomerContext.Provider value={session}>{children}</CustomerContext.Provider>
+            <CustomerContext.Provider key={accountKey} value={session}>
+              {children}
+            </CustomerContext.Provider>
             <div className="flex flex-wrap gap-3">
               <Link href={`${prefix}${homeFor(session.role)}`} className={primary}>
                 {t('openPortal')}
@@ -260,7 +265,9 @@ export function AccountFrame({ intro, children }: { intro: ReactNode; children: 
       {intro}
       <div className="mt-8 grid gap-6 nav:grid-cols-[220px_minmax(0,1fr)] nav:items-start">
         <SectionNav current={section} />
-        <CustomerContext.Provider value={session}>{children}</CustomerContext.Provider>
+        <CustomerContext.Provider key={accountKey} value={session}>
+          {children}
+        </CustomerContext.Provider>
       </div>
     </>
   );

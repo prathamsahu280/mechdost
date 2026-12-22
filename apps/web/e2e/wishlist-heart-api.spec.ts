@@ -9,6 +9,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { CONSENT_NOTICE_VERSION } from '@mechdost/shared/privacy';
+import { setStaffHint } from './helpers/staff-hint';
 import { auditProductName } from './state-audit/api-mode/audit-products.ts';
 import { AUDIT_API_ORIGIN, mockFirebase, persistedUser } from './state-audit/api-mode/session.ts';
 
@@ -467,26 +468,34 @@ test.describe('another person signs in on the same browser', () => {
     const forB = new Server([item(5, 5)]);
     server.accounts['audit-customer-b'] = forB;
     await boot(page, server);
+    // Counted in the test process: the tab reloads itself on the switch, which would reset anything kept in the page.
+    let heard = false;
+    let seen = 0;
+    await page.exposeFunction('mdHeard', () => {
+      heard = true;
+    });
+    await page.exposeFunction('mdSeenA', () => {
+      seen += 1;
+    });
+    const aName = auditProductName(0, 'en');
+    await page.addInitScript((name) => {
+      const w = window as unknown as { mdHeard: () => void; mdSeenA: () => void };
+      const isB = (v: string | null) => (v ?? '').includes('demo-customer-b');
+      // From the moment this tab hears that the session is B (or loads with it), nothing of A may be on screen.
+      let told = isB(window.localStorage.getItem('mechdost-demo-session'));
+      window.addEventListener('storage', (e) => {
+        if (e.key !== 'mechdost-demo-session' || !isB(e.newValue)) return;
+        told = true;
+        w.mdHeard();
+      });
+      const look = () => {
+        if (told && document.querySelector('body')?.innerText.includes(name)) w.mdSeenA();
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }, aName);
     await page.goto('/account/wishlist');
     await expect(page.locator('main section ul > li')).toHaveCount(3);
-    const aName = auditProductName(0, 'en');
-    await page.evaluate((name) => {
-      const w = window as unknown as { __seenA: number; __heard: boolean };
-      w.__seenA = 0;
-      w.__heard = false;
-      const look = () => {
-        // From the moment this tab's own site session is B, nothing of A may be on screen, not for a frame.
-        w.__heard ||= (window.localStorage.getItem('mechdost-demo-session') ?? '').includes(
-          'demo-customer-b',
-        );
-        if (w.__heard && document.body.innerText.includes(name)) w.__seenA += 1;
-      };
-      const loop = () => {
-        look();
-        requestAnimationFrame(loop);
-      };
-      loop();
-    }, aName);
 
     // The second tab: B's Firebase user and site session replace A's in the shared storage.
     const other = await context.newPage();
@@ -499,14 +508,32 @@ test.describe('another person signs in on the same browser', () => {
       },
       {
         ...persistedUser('audit-customer-b', PHONE, NOW),
+        // B is a real account here: without it the site session would read as signed out, not as B.
+        'mechdost-demo-accounts': JSON.stringify([
+          {
+            id: 'demo-customer-b',
+            // As a real sign-in keeps it. Only the site session and localStorage change here, so after the reload this
+            // tab's Firebase still answers for A: nothing of A may be drawn then either.
+            authUid: 'audit-customer-b',
+            phone: '9000000099',
+            name: 'Second Person',
+            email: 'second.person@example.com',
+            role: 'customer',
+            partner: null,
+            language: 'en',
+            vehicles: [],
+            addresses: [],
+            createdAt: new Date(NOW).toISOString(),
+          },
+        ]),
         'mechdost-demo-session': JSON.stringify([
           { accountId: 'demo-customer-b', signedInAt: new Date(NOW).toISOString() },
         ]),
       },
     );
     await page.waitForTimeout(1_500);
-    const seen = await page.evaluate(() => (window as unknown as { __seenA: number }).__seenA);
-    expect(seen).toBe(0);
+    expect(heard, 'the tab heard the switch').toBe(true);
+    expect(seen, 'frames showing A’s product after the switch').toBe(0);
     // Nothing was sent to B's account by this tab, and A's list on the server is untouched.
     expect(forB.log).toEqual([]);
     expect(server.items).toHaveLength(3);
@@ -563,6 +590,7 @@ test.describe('the Undo message sits at the bottom', () => {
       test.skip(info.project.name === 'mobile', 'sizes are set here');
       await page.setViewportSize({ width: size.width, height: size.height });
       await boot(page, new Server([]), { role: 'ops_manager' });
+      await setStaffHint(page);
       await page.goto('/admin');
       // The admin's own bell: the site header's is on the page too until the admin frame hides it.
       await page

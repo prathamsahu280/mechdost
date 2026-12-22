@@ -48,3 +48,27 @@ export function landingKind(path: string, next: string | null): 'next' | 'networ
 export function hardLandingTarget(to: string, switched: boolean): string | null {
   return switched ? safeNext(to) : null;
 }
+
+/** An address of the staff console, in either language. */
+export const isConsolePath = (path: string): boolean => /^(\/hi)?\/admin([/?#]|$)/.test(path);
+
+/**
+ * Staff alert links are `/login?next=/admin/…` (decision 2026-12-22): someone who arrives with a live staff session goes
+ * straight on. Only for a confirmed session (an ended one needs the form, and would bounce between the two pages) and
+ * only into the console. Everyone else sees the ordinary sign-in page, whatever `next` says.
+ */
+export function staffForward(next: string | null, arrivedAsStaff: boolean, live: boolean): string | null {
+  const to = safeNext(next);
+  return arrivedAsStaff && live && to !== null && isConsolePath(to) ? to : null;
+}
+
+/**
+ * The address of the not-found page someone pressed "Sign in" on (founder 2026-12-22): the referrer, same site only.
+ * Every unknown address has that link, so it says nothing about which addresses exist; the sign-in then opens the
+ * address again and the server decides. Callers still pass the answer through `safeNext`.
+ */
+export function missingPage(): string | null {
+  if (typeof document === 'undefined' || !document.referrer) return null;
+  const url = new URL(document.referrer);
+  return url.origin === location.origin ? `${url.pathname}${url.search}` : null;
+}

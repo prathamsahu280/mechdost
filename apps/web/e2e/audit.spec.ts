@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CATEGORY_KEYS, CATEGORY_SLUGS, DEMO_PRODUCTS } from '../src/demo/catalogue';
 import { DEMO_WORKSHOPS } from '../src/demo/workshops';
+import { setStaffHint } from './helpers/staff-hint';
 
 /**
  * Exhaustive click-through audit (user, 2026-11-01: "test each and every button … and each and every render").
@@ -27,16 +28,9 @@ const BASE_PAGES = [
   '/policies/community-rules',
   '/policies/service-terms',
   '/policies/company',
-  '/admin/coins',
   '/login',
   '/quotes/new',
-  '/admin',
-  '/admin/orders',
-  '/admin/notifications',
-  '/admin/customers',
-  '/admin/support',
   '/account/support',
-  '/admin/layout',
   '/partner/shop',
   '/partner/workshop',
   '/partners',
@@ -44,6 +38,16 @@ const BASE_PAGES = [
   ...DEMO_PRODUCTS.slice(0, 6).map((p) => `/shop/${p.slug}`),
   ...DEMO_WORKSHOPS.map((w) => `/workshops/${w.slug}`),
 ];
+/** The console answers 404 to everyone else (founder 2026-12-22, `admin-hidden.spec.ts`): swept with a staff session. */
+const STAFF_PAGES = [
+  '/admin',
+  '/admin/orders',
+  '/admin/coins',
+  '/admin/notifications',
+  '/admin/customers',
+  '/admin/support',
+  '/admin/layout',
+].flatMap((p) => [p, `/hi${p}`]);
 const PAGES = [...BASE_PAGES, ...BASE_PAGES.map((p) => (p === '/' ? '/hi' : `/hi${p}`))];
 
 /**
@@ -72,6 +76,16 @@ function watchErrors(page: Page) {
   return errors;
 }
 
+async function seedStaff(page: Page) {
+  await setStaffHint(page);
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'mechdost-demo-session',
+      JSON.stringify([{ accountId: 'demo-admin', signedInAt: new Date().toISOString() }]),
+    );
+  });
+}
+
 async function scrollThrough(page: Page) {
   await page.evaluate(async () => {
     for (let y = 0; y < document.body.scrollHeight; y += 600) {
@@ -84,9 +98,10 @@ async function scrollThrough(page: Page) {
 
 test.describe('every page renders cleanly', () => {
   test.describe.configure({ mode: 'parallel' });
-  for (const path of PAGES) {
+  for (const path of [...PAGES, ...STAFF_PAGES]) {
     test(`no console errors, exceptions or hydration mismatches on ${path}`, async ({ page }) => {
       const errors = watchErrors(page);
+      if (STAFF_PAGES.includes(path)) await seedStaff(page);
       const res = await page.goto(path);
       expect(res?.status(), path).toBe(200);
       await page.waitForLoadState('networkidle');
@@ -130,6 +145,10 @@ test('every internal link on every page resolves', async ({ page, request }) => 
       // Licence-required map attribution; present only once the map has loaded, so the crawl sees it by timing.
     } else if (href.startsWith('tel:')) {
       if (href !== 'tel:+917978776551') broken.push(`bad phone link ${href}`);
+    } else if (href === 'mailto:support@mechdost.com') {
+      // The support address in the footer and policy pages.
+    } else if (/^https:\/\/(commons\.wikimedia|creativecommons)\.org\//.test(href)) {
+      // /photo-credits: the licence and source link of each free-licensed vehicle photo (required attribution).
     } else if (!href.startsWith('#')) {
       broken.push(`unexpected link ${href}`);
     }
@@ -195,13 +214,15 @@ test.describe('shop filters stay in sync and never jump', () => {
       (window as unknown as { __noReload: boolean }).__noReload = true;
     });
 
+    let checked = 0;
     for (const key of CATEGORY_KEYS) {
       const slug = CATEGORY_SLUGS[key];
-      const name = await page
-        .locator('#shop-category option')
-        .filter({ hasText: /./ })
-        .nth(CATEGORY_KEYS.indexOf(key) + 1)
-        .innerText();
+      // The chip's name is the dropdown option with this category's value (the option order is the admin's, not ours).
+      const option = page.locator(`#shop-category option[value="${slug}"]`);
+      // A category with no listed products (Bearings today) has no chip or option: nothing to keep in sync.
+      if ((await option.count()) === 0) continue;
+      checked++;
+      const name = await option.innerText();
       const chip = chips.getByRole('link', { name, exact: true });
       // Measure from where a real user taps: the chip fully on screen (not under the fixed mobile tab bar).
       await chip.evaluate((el) => {
@@ -220,6 +241,10 @@ test.describe('shop filters stay in sync and never jump', () => {
       ).toBeLessThan(2);
     }
 
+    // The loop must not pass by skipping everything.
+    // Nine demo categories, one of which (Bearings) lists nothing.
+    expect(checked, 'categories checked').toBeGreaterThanOrEqual(8);
+
     // Dropdown drives the chips too.
     await page.locator('#shop-category').selectOption('tyres');
     await expect(chips.locator('[aria-current="page"]')).toHaveAccessibleName('Tyres');
@@ -233,10 +258,16 @@ test.describe('shop filters stay in sync and never jump', () => {
     await page.locator('#shop-category').selectOption('');
     await page.getByLabel('Search products').fill('exide');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await expect(page.getByRole('article')).toHaveCount(3);
     await expect(page).toHaveURL(/q=exide/);
+    // Search narrows: fewer cards than the whole shop, and every card is an Exide one (the demo range grows).
+    const found = page.getByRole('article');
+    await expect(found.first()).toContainText(/exide/i);
+    const narrowed = await found.count();
+    expect(narrowed).toBeGreaterThan(0);
+    expect(narrowed).toBeLessThan(DEMO_PRODUCTS.length);
+    for (const text of await found.allInnerTexts()) expect(text).toMatch(/exide/i);
     await page.goBack();
-    await expect(page.getByRole('article')).not.toHaveCount(3);
+    await expect(found).not.toHaveCount(narrowed);
     await page.getByRole('button', { name: 'Clear filters' }).click();
     await expect(page).toHaveURL(/\/shop$/);
     await expect(page.getByRole('article')).toHaveCount(DEMO_PRODUCTS.length);

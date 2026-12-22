@@ -8,7 +8,12 @@ import type { Page } from '@playwright/test';
 export async function clickSignOut(page: Page): Promise<void> {
   const inAdmin = /^\/(hi\/)?admin(\/|$)/.test(new URL(page.url()).pathname);
   if (inAdmin) {
-    await page.getByRole('button', { name: /^(Sign out|साइन आउट)$/ }).click();
+    const out = page.getByRole('button', { name: /^(Sign out|साइन आउट)$/ });
+    // On a phone the shell keeps Sign out inside its Menu drawer.
+    const menu = page.getByRole('button', { name: /^(Menu|मेनू)$/ });
+    await out.or(menu).first().waitFor();
+    if (!(await out.isVisible())) await menu.click();
+    await out.click();
     return;
   }
   await page.locator('[data-track="header_account"]').click();

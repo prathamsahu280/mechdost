@@ -28,6 +28,9 @@ for (const key of [
   'NEXT_PUBLIC_TURNSTILE_SITE_KEY',
 ])
   delete env[key];
+// A made-up key for a test that signs in and answers the Cloudflare script itself (`e2e/admin-stuck.api.ts`).
+if (process.env.STATE_AUDIT_TURNSTILE_KEY)
+  env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = process.env.STATE_AUDIT_TURNSTILE_KEY;
 
 const run = (args) => {
   const r = spawnSync('pnpm', args, { cwd: webDir, stdio: 'inherit', env, shell: true });

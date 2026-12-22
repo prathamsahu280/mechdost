@@ -64,10 +64,14 @@ describe('sign-in profile hand-over to the admin frame', () => {
   it('wiring: the staff step prefetches the admin landing as soon as it opens', () => {
     const flow = src('src/components/auth/login-flow.tsx');
     const open = flow.indexOf('attempt.note({ codeStepMs: attempt.elapsed() });');
-    const prefetch = flow.indexOf("router.prefetch(afterSignInPath({ next, role: 'admin', locale }))");
+    const prefetch = flow.indexOf("router.prefetch(afterSignInPath({ next, role: 'admin', locale }), {");
     expect(open).toBeGreaterThan(0);
     expect(prefetch).toBeGreaterThan(open);
     expect(prefetch - open).toBeLessThan(800);
+    // The console renders per request and only with the staff hint (founder 2026-12-22): the hint is written first and
+    // the whole page is asked for, or the prefetch would fetch the 404 (or nothing).
+    expect(flow.slice(open, prefetch)).toContain('writeStaffHint(true);');
+    expect(flow.slice(prefetch, prefetch + 140)).toContain('PrefetchKind.FULL');
   });
 
   it('wiring: the code check never navigates before the token exchange (session-ended race)', () => {

@@ -213,9 +213,9 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
     await expect(page.getByRole('heading', { name: 'Two-step verification' })).toBeVisible();
     await page.getByLabel('One-time code').fill('000000');
     await expect(page.getByText('That code is not right.', { exact: false })).toBeVisible();
-    // No session yet: the console stays locked (the guard asks to sign in; no admin data shows).
+    // No session yet: the console does not exist for this browser (founder 2026-12-22).
     await page.goto('/admin');
-    await expect(page.getByRole('heading', { name: 'Sign in to continue' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
     await expect(page.getByText('Orders to route')).toBeHidden();
     await signIn(page, '9000000003');
     await expect(page).toHaveURL(/\/admin$/);
@@ -232,32 +232,10 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
 });
 
 test.describe('account (spec 01)', () => {
-  test('vehicles and addresses can be added, made default and removed', async ({ page }) => {
-    await signIn(page, '9876543210');
-    await page
-      .getByRole('link', { name: /My Vehicles/ })
-      .first()
-      .click();
-    await expect(page.getByText('Honda Activa 6G')).toBeVisible();
-    await page.getByRole('button', { name: /Add a vehicle/ }).click();
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText(/Fill in make, model and a year/)).toBeVisible();
-    await page.getByText('Car / SUV').click();
-    await page.getByLabel('Make').fill('Tata');
-    await page.getByLabel('Model').fill('Nexon EV');
-    await page.getByLabel('Year').fill('2024');
-    await page.getByLabel('Fuel').selectOption('ev');
-    await page.getByLabel(/Registration number/).fill('cg04 ev 1234');
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText('Tata Nexon EV')).toBeVisible();
-    await expect(page.getByText(/CG04 EV 1234/)).toBeVisible();
-    await page.getByRole('button', { name: 'Remove Tata Nexon EV' }).click();
-    await expect(page.getByText('Tata Nexon EV')).toHaveCount(0);
-
-    await page
-      .getByRole('link', { name: /Addresses/ })
-      .first()
-      .click();
+  test('addresses can be added and made default; the profile can be saved', async ({ page }) => {
+    // Vehicles left the account for My Garage (decision 2026-11-29; /account/vehicles redirects): their add, edit
+    // and remove flows are covered by garage-add, small-touches and qa-regressions.
+    await signIn(page, '9876543210', '/login?next=%2Faccount%2Faddresses');
     await page.getByRole('button', { name: /Add an address/ }).click();
     await page.getByLabel('Label').fill('Shop');
     await page.getByLabel('PIN code').fill('492001');
@@ -365,8 +343,9 @@ test.describe('order routing across roles (spec 04)', () => {
   });
 
   test('portals refuse the wrong role', async ({ page }) => {
+    // The console says nothing at all (`admin-hidden.spec.ts`); the partner portals name the account they need.
     await page.goto('/admin');
-    await expect(page.getByText('This area is for Admin accounts.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
     await signIn(page, '9876543210');
     await page.goto('/partner/shop');
     await expect(page.getByText('This area is for Shop owner accounts.')).toBeVisible();

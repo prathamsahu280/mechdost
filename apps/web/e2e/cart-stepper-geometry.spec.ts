@@ -164,7 +164,8 @@ test('a cart limit on a card is told in the tray, not inside the card', async ({
   const plus = card.getByRole('button', { name: `Add one more ${CASTROL.name}`, exact: false });
   await plus.scrollIntoViewIfNeeded();
   const before = await box(card);
-  await plus.click();
+  // aria-disabled (not disabled): it stays focusable and explains, so Playwright's enabled check must be skipped.
+  await plus.click({ force: true });
   const notice = page
     .getByRole('complementary', { name: 'Products to compare' })
     .locator('[data-slot="compare-notice"]');

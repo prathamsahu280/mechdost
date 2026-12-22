@@ -17,6 +17,12 @@ export interface RealMe {
 }
 
 /**
+ * A profile answer with the Firebase uid it was read with (added by the client, not sent by the API). Required to
+ * adopt a sign-in, so no sign-in path can leave the site session without its owner.
+ */
+export type SignedInMe = RealMe & { authUid: string };
+
+/**
  * Which screen a real account lands on (Q69 default). Staff → admin (the API only lists staff roles for a two-step
  * session); shop owners/staff → the shop portal (Stream C2, 2026-11-14); workshop owners/staff → the workshop
  * portal (Stream E, 2026-11-14), both on the API in real sign-in; delivery agents → the agent portal (spec 24);

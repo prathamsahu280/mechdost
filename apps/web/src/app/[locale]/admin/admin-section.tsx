@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import type { TrustPlacement } from '@mechdost/shared/content';
+import type { Metadata } from 'next';
+import { AdminTabTitle } from '@/components/portal/admin-gate';
 import { AdminConsole } from '@/components/portal/admin-console';
 import type { ContentDefaults } from '@/components/portal/admin-site';
 import type { NotifyDefaults } from '@/components/portal/admin-notifications';
@@ -8,6 +10,12 @@ import { WHATSAPP_TEMPLATES, type WhatsAppTemplateKey } from '@mechdost/shared/w
 import { whatsAppBodyText } from '@mechdost/shared/whatsapp-meta';
 import type { AdminSection } from '@/lib/sections';
 import { site } from '@/lib/site';
+
+/**
+ * Every console page's metadata names nothing: the server has only seen the staff hint, never proof (founder
+ * 2026-12-22). `AdminTabTitle` sets the real tab title once the browser's session is confirmed.
+ */
+export const ADMIN_METADATA: Metadata = { title: { absolute: 'MechDost' }, robots: { index: false } };
 
 /** Default text for every admin-editable content key, in both locales (the editor shows them side by side). */
 async function contentDefaults(): Promise<ContentDefaults> {
@@ -66,11 +74,15 @@ function notifyDefaults(): NotifyDefaults {
  * role from the demo session.
  */
 export async function AdminSectionContent({ section }: { section: AdminSection }) {
+  const t = await getTranslations('portal');
   return (
-    <AdminConsole
-      section={section}
-      contentDefaults={section === 'content' ? await contentDefaults() : undefined}
-      notifyDefaults={section === 'notifications' ? notifyDefaults() : undefined}
-    />
+    <>
+      <AdminTabTitle title={section === 'overview' ? t('adminTitle') : t(`nav_${section}`)} />
+      <AdminConsole
+        section={section}
+        contentDefaults={section === 'content' ? await contentDefaults() : undefined}
+        notifyDefaults={section === 'notifications' ? notifyDefaults() : undefined}
+      />
+    </>
   );
 }

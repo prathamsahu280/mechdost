@@ -76,10 +76,9 @@ describe('deep link', () => {
 });
 
 describe('copy and analytics', () => {
-  it('has the button label and tip in English and Hindi, with the product name in the label', () => {
+  it('has the button label in English and Hindi, with the product name in the label', () => {
     for (const lang of [en, hi]) {
       expect(lang.catalogue.adminEdit).toContain('{name}');
-      expect(lang.catalogue.adminEditTip.length).toBeGreaterThan(3);
     }
     expect(hi.catalogue.adminEdit).not.toBe(en.catalogue.adminEdit);
   });

@@ -7,8 +7,7 @@ import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { BRAND_LOGO, BRAND_LOGO_SIZE, BRAND_MARK, BRAND_MARK_SIZE } from '@/components/site/header';
-import { ButtonLink } from '@/components/ui/button-link';
-import { Container, EmptyState } from '@/components/ui/page-intro';
+import { NotFoundView } from '@/components/site/not-found-view';
 import { NeutralFrame } from '@/components/ustaad/common/shape-skeleton';
 import { UstaadIcon } from '@/components/ustaad/shell/icons';
 import { ThemeIconButton } from '@/components/site/theme-switch';
@@ -63,9 +62,8 @@ export default async function UstaadLayout({ children, params }: Props) {
   // SIM-B1: signed out during the staff preview → no shell and nothing of the network rendered. The Home answers with
   // the static placeholder (founder 2026-12-01); every other network page 404s itself (`guardUstaadPage`).
   if (ustaadHiddenOnServer(access, hint, DATA_MODE)) return <>{children}</>;
-  const [t, nf, common] = await Promise.all([
+  const [t, common] = await Promise.all([
     getTranslations({ locale, namespace: 'ustaad.shell' }),
-    getTranslations({ locale, namespace: 'pages.notFound' }),
     getTranslations({ locale, namespace: 'common' }),
   ]);
   const tabs: UstaadTab[] = USTAAD_TABS.map((tab) => {
@@ -81,23 +79,6 @@ export default async function UstaadLayout({ children, params }: Props) {
     };
   });
 
-  const notFoundView = (
-    <Container className="py-16">
-      <h1 className="font-heading text-[clamp(30px,3.4vw,44px)] font-extrabold tracking-[-0.03em] text-ink">
-        {nf('title')}
-      </h1>
-      <div className="mt-8">
-        <EmptyState
-          body={nf('body')}
-          action={
-            <ButtonLink href="/" data-track="not_found_home">
-              {nf('action')}
-            </ButtonLink>
-          }
-        />
-      </div>
-    </Container>
-  );
   // Open network, signed out: the same static placeholder as the staff-preview Home (founder 2026-12-01).
   // During the staff preview the gate sits outside the shell (it draws the placeholder only on the Home, where the
   // server does the same in API mode), so it takes the Home's own page frame.
@@ -267,7 +248,7 @@ export default async function UstaadLayout({ children, params }: Props) {
     <UstaadGate
       locale={locale}
       access={access}
-      notFound={notFoundView}
+      notFound={<NotFoundView />}
       signIn={signIn}
       entry={entry}
       preview={preview}

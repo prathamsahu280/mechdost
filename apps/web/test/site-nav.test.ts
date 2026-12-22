@@ -147,6 +147,6 @@ describe('"Ask MechDost" when nothing matches well', () => {
     const name = /ASSISTANT_ASK_EVENT = '([^']+)'/u.exec(palette)?.[1];
     expect(name).toBeTruthy();
     expect(launcher).toContain(`ASK_EVENT = '${name ?? ''}'`);
-    expect(palette).toContain('isPortalPath(');
+    expect(palette).toContain('usePortalRoute(');
   });
 });

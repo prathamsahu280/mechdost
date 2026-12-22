@@ -123,6 +123,8 @@ test.describe('proof of delivery', () => {
       .getByLabel('Reason (kept on the order)')
       .fill('Customer phone was off; delivery confirmed by call to the alternate number');
     await adminCard.getByRole('button', { name: 'Confirm delivery' }).click();
+    // Calm mode folds long notes away (founder 2026-12-10); the "Details" switch brings them back.
+    await page.getByRole('button', { name: 'Details', exact: true }).click();
     await expect(adminCard.getByText(/without the code: Customer phone was off/)).toBeVisible();
 
     await page.goto(`/orders/${order}`);

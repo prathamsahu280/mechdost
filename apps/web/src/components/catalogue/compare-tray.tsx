@@ -1,6 +1,6 @@
 'use client';
 
-import { isPortalPath } from '@/lib/portal-path';
+import { usePortalRoute } from '@/lib/portal-path';
 import NextLink from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -64,7 +64,8 @@ export function CompareTray({
   const origin = useRef<HTMLElement | null>(null);
   const tray = useRef<HTMLElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
-  const hidden = /\/(compare|checkout)\/?$/.test(pathname) || isPortalPath(pathname);
+  const portal = usePortalRoute();
+  const hidden = /\/(compare|checkout)\/?$/.test(pathname) || portal;
 
   // A new request opens its prompt; a change to the list or a new page closes whatever was open.
   useEffect(() => {

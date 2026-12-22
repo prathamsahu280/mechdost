@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { adoptRealAccount, DEMO_PASSWORD, sessionSnapshot, signInWithPassword } from '../src/demo/session';
-import { demoRoleFor, type RealMe } from '../src/lib/auth/real-account';
+import { demoRoleFor, type SignedInMe } from '../src/lib/auth/real-account';
 
 /** Minimal browser stand-in: the store needs localStorage and storage-event listeners only. */
 function fakeWindow() {
@@ -22,7 +22,8 @@ function fakeWindow() {
   });
 }
 
-const me = (over: Partial<RealMe> = {}): RealMe => ({
+const me = (over: Partial<SignedInMe> = {}): SignedInMe => ({
+  authUid: 'uid-ravi',
   name: 'Ravi Sahu',
   phone: '+919812345678',
   email: 'ravi@example.com',

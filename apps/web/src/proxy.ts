@@ -1,7 +1,9 @@
 import createMiddleware from 'next-intl/middleware';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { routing } from './i18n/routing';
+import { adminHidden, missingTwin, plainPath } from './lib/admin-hidden';
 import { cspFromEnv, isLoginPath } from './lib/csp';
+import { STAFF_HINT } from './lib/signed-in-hint';
 
 const intl = createMiddleware(routing);
 
@@ -10,10 +12,12 @@ const intl = createMiddleware(routing);
  * nonce goes in the request header Next reads while rendering that page (next-intl forwards request headers) and
  * replaces the site-wide policy in the response. Never an auth boundary (Next middleware bypass class, security
  * research #4).
+ *
+ * Every answer goes through `hideConsole`.
  */
 export default function proxy(request: NextRequest) {
-  if (process.env.NEXT_PUBLIC_AUTH_MODE !== 'firebase' || !isLoginPath(request.nextUrl.pathname))
-    return intl(request);
+  if (process.env.NEXT_PUBLIC_AUTH_MODE !== 'firebase' || !isLoginPath(plainPath(request.nextUrl.pathname)))
+    return hideConsole(request, intl(request));
   const nonce = btoa(crypto.randomUUID());
   const policy = cspFromEnv(nonce);
   const headers = new Headers(request.headers);
@@ -21,6 +25,23 @@ export default function proxy(request: NextRequest) {
   const response = intl(new NextRequest(request, { headers }));
   response.headers.set('Content-Security-Policy', policy);
   return response;
+}
+
+/**
+ * `/admin` without the staff hint (founder 2026-12-22) is routed to an address no page has, so the answer is the
+ * catch-all's own 404: the same status, headers, HTML and scripts as any unknown address. Decided from the address about
+ * to be served, not from the one typed: the language routing cleans addresses up (`/ad%09min` is served as `/admin`,
+ * review 2026-12-22) and may do so differently in its next version. The pages check again (`guardAdminPage`).
+ */
+function hideConsole(request: NextRequest, response: NextResponse): NextResponse {
+  if (!adminHidden(request.cookies.get(STAFF_HINT)?.value)) return response;
+  if (response.headers.has('location')) return response; // the language redirect, as on every address
+  const served = response.headers.get('x-middleware-rewrite');
+  const twin = missingTwin(served ? new URL(served).pathname : request.nextUrl.pathname);
+  if (!twin) return response;
+  const headers = new Headers(response.headers);
+  headers.delete('x-middleware-next');
+  return NextResponse.rewrite(new URL(`${twin}${request.nextUrl.search}`, request.url), { headers });
 }
 
 export const config = {
