@@ -511,6 +511,9 @@ test.describe('another person signs in on the same browser', () => {
         'mechdost-demo-accounts': JSON.stringify([
           {
             id: 'demo-customer-b',
+            // As a real sign-in keeps it. Only the site session and localStorage change here, so after the reload this
+            // tab's Firebase still answers for A: nothing of A may be drawn then either.
+            authUid: 'audit-customer-b',
             phone: '9000000099',
             name: 'Second Person',
             email: 'second.person@example.com',

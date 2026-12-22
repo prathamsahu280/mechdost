@@ -590,11 +590,13 @@ export function watchUid(locale: string, cb: (uid: string | null) => void): () =
  * right after sign-in the token is already fresh (sign-in speed pass 2026-11-23).
  */
 export async function fetchMe(forceRefresh = false): Promise<ApiMe | 'blocked' | null> {
-  const token = await auth?.currentUser?.getIdToken(forceRefresh);
-  if (!token) return null;
+  const user = auth?.currentUser;
+  const token = await user?.getIdToken(forceRefresh);
+  if (!user || !token) return null;
   const res = await api('/me', { token }).catch(() => null);
   if (!res) return null;
-  if (res.ok) return (await res.json()) as ApiMe;
+  // Whose answer this is: the site session keeps it, so per-account reads can be checked against Firebase.
+  if (res.ok) return { ...((await res.json()) as ApiMe), authUid: user.uid };
   const body = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
   const code = body.error?.code ?? '';
   return code === 'ACCOUNT_BLOCKED' || code === 'ACCOUNT_DEACTIVATED' ? 'blocked' : null;

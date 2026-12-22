@@ -8,6 +8,7 @@ import { customerAllowed } from './customer-blocks-check';
 import type { PasswordHash } from './passwords';
 import { demoStorage } from './cart-store';
 import { syncSignedInHint } from '@/lib/signed-in-hint';
+import { noteSiteUid } from '@/lib/auth/account-switch';
 import { bindSocialOwner } from '@/lib/ustaad/social-owner';
 import { partnerKindsOf, syncPartnerHint, type PartnerKind } from '@/lib/partner-space';
 import type { VehicleType } from '@mechdost/shared/vehicles';
@@ -58,6 +59,8 @@ export interface DemoAccount {
   partnerKinds?: PartnerKind[];
   /** A real account with a staff grant whose staff session expired (from `GET /v1/me`; founder 2026-12-02). */
   staffSessionExpired?: boolean;
+  /** A real account's Firebase uid (absent on demo accounts and on sign-ins from before 2026-12-22). */
+  authUid?: string;
   language: 'en' | 'hi';
   vehicles: DemoVehicle[];
   addresses: DemoAddress[];
@@ -286,6 +289,7 @@ export function sessionSnapshot(): DemoAccount | null {
   syncSignedInHint(value !== null);
   // The remembered Mechanic Network lists belong to this account (lib/ustaad/social-cache.ts).
   bindSocialOwner(value?.id ?? null);
+  noteSiteUid(value?.authUid);
   syncPartnerHint(partnerKindsOf(value));
   return value;
 }

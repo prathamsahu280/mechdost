@@ -13,6 +13,8 @@ export interface RealMe {
   language: string;
   /** `GET /v1/me`: a staff grant exists but its staff session expired (no permissions leak). */
   staffSessionExpired?: boolean;
+  /** The Firebase uid the answer was read with (added by the client, not sent by the API). */
+  authUid?: string;
   roles: { role: string; shopId: string | null; workshopId: string | null }[];
 }
 
