@@ -7664,3 +7664,12 @@ Held posts". Reported posts stay bell-only. Builds on the staff alerts of 2026-1
   nothing is queued and nothing fails; the bell still rings.
 - **Migration `0176_staff_wa_held_post_actions`**: widens the `staff_whatsapp_actions.action` CHECK. Apply by hand before deploy.
 - Analytics: `staff_wa_alert_sent` (`action` now also `publish_held_post` / `remove_held_post` / `open_link`), `staff_wa_action`.
+
+## 2026-12-22 – rejected applicants also get WhatsApp (founder)
+
+Follow-up to "2026-12-10 - Staff WhatsApp alerts and one-tap Approve / Route" and the approval notices of the same day, which kept a
+rejection email-only ("founder's call"). Founder, 2026-12-22: "Yes, WhatsApp on rejection". A rejected seller, workshop or mechanic
+application (not delivery agents) now also gets WhatsApp `partner.application_rejected` (UTILITY, en + hi, not yet submitted) and a
+bell notice of the same kind, in the decision's transaction, with the reason as plain words from the rejection code (never the staff
+note), the support number from Admin -> Company details and an "Apply again" button to the apply page of the kind. Same gates as the
+approval message. Text and button: spec 10 "Rejected applicants also get WhatsApp"; runbook whatsapp-templates.

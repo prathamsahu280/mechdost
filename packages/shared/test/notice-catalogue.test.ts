@@ -55,6 +55,8 @@ const SAMPLE = {
   // Application approved (founder 2026-12-10)
   kind: 'shop',
   applicationCode: 'PA-RPR-2026-7K3QWX',
+  // Application not approved (founder 2026-12-22): the reason words from the rejection code
+  reason: 'we already have an application for this business',
   // System health (2026-12-02)
   what: 'Server disk',
   level: 'Critical',

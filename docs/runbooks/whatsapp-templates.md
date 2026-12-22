@@ -300,3 +300,13 @@ English bodies:
 - appeal: "Mechanic Network appeal: {{1}} ({{2}}) appealed decision {{3}}, reason: {{4}}. Filed {{5}}. Tap Open to review to decide it (someone who took no part in the first decision)."
 
 Hindi bodies are in `packages/shared/src/notify-templates/hi.json` (`staff.ustaad_*`).
+
+## Partner rejection template (founder 2026-12-22, catalogue only, NOT submitted)
+
+| Event key                      | Meta name                      | Category | Placeholders                                     | Button                                                                                                           |
+| ------------------------------ | ------------------------------ | -------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `partner.application_rejected` | `partner_application_rejected` | UTILITY  | kind word, PA code, reason words, support number | URL "Apply again" / "फिर से आवेदन करें" `https://mechdost.com/partners/apply/{{1}}` (hi: `/hi/partners/apply/{{1}}`) |
+
+English: "Your MechDost {{1}} application {{2}} was not approved this time. Reason: {{3}}. You can apply again after fixing this, or call us on {{4}} for help." Hindi: "आपका MechDost {{1}} आवेदन {{2}} इस बार मंज़ूर नहीं हुआ। कारण: {{3}}। इसे ठीक करके आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।" Samples: shop, PA-RPR-2026-7K3QWX, "we do not serve your area yet", 7978776551; button sample
+`seller`. Submit together with the three Mechanic Network staff templates when the founder says yes (Q-STAFF-WA-USTAAD-1), then
+`--status --save` and switch the event on in Admin -> Notifications.

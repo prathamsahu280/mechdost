@@ -54,6 +54,7 @@
   },
   "partner": {
     "application_approved": "Your MechDost {{1}} application {{2}} is approved. Tap below to set up and start.",
+    "application_rejected": "Your MechDost {{1}} application {{2}} was not approved this time. Reason: {{3}}. You can apply again after fixing this, or call us on {{4}} for help.",
     "order_cancelled": "Order {{1}} was cancelled. Do not hand it over, and keep the items in your stock. Open the partner portal for details.",
     "new_service_request": "New service request {{1}} for your workshop. Open the partner portal to propose a time and an expected cost."
   },
@@ -189,5 +190,12 @@
     "someone": "a colleague",
     "published": "Published by you. The post is now visible.",
     "removed": "Removed by you. The member has been told."
+  },
+  "partnerRejectReason": {
+    "not_serviceable": "we do not serve your area yet",
+    "documents_invalid": "we could not verify the details you gave",
+    "duplicate": "we already have an application for this business",
+    "not_a_business": "we could not confirm it is a registered business",
+    "other": "we cannot take it forward right now"
   }
 }

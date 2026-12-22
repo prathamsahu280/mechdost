@@ -392,7 +392,7 @@ utility; params kind word + PA code; dynamic button "Open dashboard" = `https://
 `application_approved` (one template for all three kinds; portal and first step are phrases in the person's language). One helper,
 `notifyApplicationDecided`, is called by `decide()` and the invite pre-approval, so the admin approve, invite, mechanic approve and
 the staff WhatsApp Approve button all send; dedupe keys are per application; the standard gates apply (event switch, Meta approval
-per language, the user's WhatsApp switch). Rejection stays email only. Delivery agents are unchanged (`delivery.agent_invite`).
+per language, the user's WhatsApp switch). Rejection: see below (2026-12-22, WhatsApp + bell + email). Delivery agents are unchanged (`delivery.agent_invite`).
 English: "Your MechDost {{1}} application {{2}} is approved. Tap below to set up and start." Hindi: "आपका MechDost {{1}} आवेदन {{2}} मंज़ूर
 हो गया है। सेटअप करके शुरू करने के लिए नीचे दबाएँ।" Tests: `packages/db/test/partner-approval-notify.test.ts`,
 `packages/shared/test/partner-approval.test.ts`. Decision entry 2026-12-10.
@@ -575,3 +575,16 @@ queue's permission in the member's city with a verified phone and their staff-al
 `notifications.staff_wa_ustaad_*` (default on), the event switch in Admin -> Notifications -> Alerts to staff, Meta's approval per
 language, the person's WhatsApp switch and the number's opt-out. Before approval nothing is queued; the bell (`staff.ustaad_report`,
 `staff.ustaad_verification`, the new `staff.ustaad_appeal`) still rings. Templates: `docs/runbooks/whatsapp-templates.md`.
+
+## Rejected applicants also get WhatsApp (2026-12-22, founder)
+
+Founder: "Yes, WhatsApp on rejection" (most rejected mechanics have no email, so they heard nothing). On rejection of a seller,
+workshop or mechanic application (not delivery agents) `notifyApplicationDecided` now also queues WhatsApp
+`partner.application_rejected` (Meta `partner_application_rejected`, UTILITY, en + hi, **not yet submitted**) and a bell notice of
+the same kind (info; opens `/partners/apply/<kind>`), next to the email `application_rejected`, in the decision's transaction (a
+rolled-back decision tells nobody; dedupe per application). Params: kind word, PA code, the reason as plain words from the
+rejection CODE (`partnerRejectReason` in `notify-templates/{en,hi}.json`; never the staff note), the support number (Admin ->
+Company details, else 7978776551); button "Apply again" / "फिर से आवेदन करें" to `https://mechdost.com/partners/apply/{{1}}`
+(`/hi/...` for Hindi; suffix `seller`, `garage` or `mechanic`). Same gates as every partner message (event switch, Meta approval
+per language, the person's WhatsApp switch, the number's opt-out). English: "Your MechDost {{1}} application {{2}} was not approved this time. Reason: {{3}}. You can apply again after fixing this, or call us on {{4}} for help." Hindi: "आपका MechDost {{1}} आवेदन {{2}} इस बार मंज़ूर नहीं हुआ। कारण: {{3}}। इसे ठीक करके आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।" Tests:
+`packages/db/test/partner-approval-notify.test.ts`, `packages/shared/test/partner-rejected-template.test.ts`.

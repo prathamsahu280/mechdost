@@ -17,7 +17,7 @@ import type { EmailTemplateKey } from './email-templates';
 import en from './i18n/en.json';
 import hi from './i18n/hi.json';
 import type { NoticeCategory, NoticeEntityType } from './notice-api';
-import { approvalHomeOf } from './partner-approval';
+import { approvalHomeOf, isApprovalKind } from './partner-approval';
 
 /** `member` = an Ustaad Network member (spec 23 § 12). */
 export type NoticeAudience = 'customer' | 'partner' | 'staff' | 'member';
@@ -438,6 +438,14 @@ export const NOTICE_CATALOGUE = {
     audience: 'partner',
     text: ['kind', 'applicationCode'],
     link: (p) => approvalHomeOf(p.kindCode ?? ''),
+  }),
+  // The applicant's own application was not approved (founder 2026-12-22): the reason from its code; opens the apply page again.
+  'partner.application_rejected': def({
+    category: T,
+    entity: 'application',
+    audience: 'partner',
+    text: ['kind', 'applicationCode', 'reason'],
+    link: (p) => `/partners/apply/${isApprovalKind(p.kindCode ?? '') ? (p.kindCode ?? 'seller') : 'seller'}`,
   }),
   'partner.warning': def({
     category: T,

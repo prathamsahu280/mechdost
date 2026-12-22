@@ -4127,6 +4127,7 @@
     "notify_ev_delivery_offer": "New delivery job for an agent",
     "notify_ev_delivery_agent_invite": "Invitation to become a delivery agent",
     "notify_ev_partner_application_approved": "Application approved (shop, workshop or mechanic)",
+    "notify_ev_partner_application_rejected": "Application not approved (shop, workshop or mechanic)",
     "notify_ev_delivery_agent_application": "Application for a delivery agent received",
     "nav_delivery": "Delivery",
     "adminHeader_delivery": "Delivery agents: jobs waiting for an agent, applications, agents, shop requests and the city settings.",
@@ -5334,6 +5335,10 @@
       "title": "Your application is approved",
       "body": "Your {kind} application {applicationCode} is approved. Open your dashboard to set up and start."
     },
+    "partner_application_rejected": {
+      "title": "Your application was not approved",
+      "body": "Your {kind} application {applicationCode} was not approved this time: {reason}. You can apply again after fixing this."
+    },
     "partner_warning": {
       "title": "Notice about your shop",
       "body": "A warning was added to your shop. Open the portal to read it."
@@ -5816,6 +5821,7 @@
     "waEvent_order_routed": "New order for a shop",
     "waEvent_delivery_offer": "New delivery job for an agent",
     "waEvent_partner_application_approved": "Application approved (shop, workshop or mechanic)",
+    "waEvent_partner_application_rejected": "Application not approved (shop, workshop or mechanic)",
     "waEvent_delivery_agent_application": "Application for a delivery agent received",
     "waEvent_service_workshop_cancelled": "Booking cancelled for a workshop",
     "waEvent_partner_order_cancelled": "Accepted order cancelled (for the shop)",

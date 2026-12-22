@@ -4127,6 +4127,7 @@
     "notify_ev_delivery_offer": "एजेंट के लिए नया डिलीवरी काम",
     "notify_ev_delivery_agent_invite": "डिलीवरी एजेंट बनने का न्योता",
     "notify_ev_partner_application_approved": "आवेदन मंज़ूर होने की सूचना (दुकान, वर्कशॉप या मैकेनिक)",
+    "notify_ev_partner_application_rejected": "आवेदन मंज़ूर न होने की सूचना (दुकान, वर्कशॉप या मैकेनिक)",
     "notify_ev_delivery_agent_application": "डिलीवरी एजेंट आवेदन मिलने की सूचना",
     "nav_delivery": "डिलीवरी",
     "adminHeader_delivery": "डिलीवरी एजेंट: एजेंट का इंतज़ार करते काम, आवेदन, एजेंट, दुकानों के अनुरोध और शहर की सेटिंग्स।",
@@ -5334,6 +5335,10 @@
       "title": "आपका आवेदन मंज़ूर हो गया",
       "body": "आपका {kind} आवेदन {applicationCode} मंज़ूर हो गया है। सेटअप करके शुरू करने के लिए डैशबोर्ड खोलें।"
     },
+    "partner_application_rejected": {
+      "title": "आपका आवेदन मंज़ूर नहीं हुआ",
+      "body": "आपका {kind} आवेदन {applicationCode} इस बार मंज़ूर नहीं हुआ: {reason}। इसे ठीक करके आप फिर से आवेदन कर सकते हैं।"
+    },
     "partner_warning": {
       "title": "आपकी दुकान के बारे में सूचना",
       "body": "आपकी दुकान पर चेतावनी जोड़ी गई है। पढ़ने के लिए पोर्टल खोलें।"
@@ -5816,6 +5821,7 @@
     "waEvent_order_routed": "दुकान के लिए नया ऑर्डर",
     "waEvent_delivery_offer": "एजेंट के लिए नया डिलीवरी काम",
     "waEvent_partner_application_approved": "आवेदन मंज़ूर होने की सूचना (दुकान, वर्कशॉप या मैकेनिक)",
+    "waEvent_partner_application_rejected": "आवेदन मंज़ूर न होने की सूचना (दुकान, वर्कशॉप या मैकेनिक)",
     "waEvent_delivery_agent_application": "डिलीवरी एजेंट आवेदन मिलने की सूचना",
     "waEvent_service_workshop_cancelled": "वर्कशॉप की बुकिंग रद्द",
     "waEvent_partner_order_cancelled": "स्वीकार किया ऑर्डर रद्द हुआ (दुकान के लिए)",

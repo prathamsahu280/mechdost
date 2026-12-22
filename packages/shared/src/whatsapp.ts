@@ -196,6 +196,18 @@ export const WHATSAPP_TEMPLATES = {
     urlParam: 'dashboard',
     audience: 'partner',
   },
+  /**
+   * The applicant's own seller, workshop or mechanic application was not approved (founder 2026-12-22: "Yes, WhatsApp on
+   * rejection"). Kind word, code, the reason as plain words from the rejection CODE (never the staff note) and the support
+   * number; button "Apply again" to `/partners/apply/{{1}}` (`seller`, `garage` or `mechanic`). Delivery agents never get it.
+   */
+  'partner.application_rejected': {
+    name: 'partner_application_rejected',
+    category: 'utility',
+    params: ['kind', 'code', 'reason', 'supportPhone'],
+    urlParam: 'applyKind',
+    audience: 'partner',
+  },
   /** The reference of a rider application, sent to the signed-in applicant's own OTP-proved phone only (Q-DC-2; the code only, no typed text, no promo wording). */
   'delivery.agent_application': {
     name: 'partner_delivery_application',

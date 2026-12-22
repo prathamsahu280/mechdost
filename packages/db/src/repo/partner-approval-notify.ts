@@ -1,10 +1,13 @@
 import { and, eq, isNull } from 'drizzle-orm';
+import { EMAIL_SUPPORT_PHONE } from '@mechdost/shared/email-layout';
 import { approvalButtonSuffix, isApprovalKind } from '@mechdost/shared/partner-approval';
+import { rejectReasonWord } from '@mechdost/shared/partner-decision-words';
 import { kindWord } from '@mechdost/shared/staff-wa-words';
 import { partnerApplications, users } from '../schema';
 import { queueApplicationEmail } from './email-events';
 import { queueNotice } from './notices';
 import type { Tx } from './orders';
+import { getCompany } from './site-config';
 import { queueWhatsApp } from './whatsapp-send';
 
 /**
@@ -13,7 +16,10 @@ import { queueWhatsApp } from './whatsapp-send';
  * decision, so a rolled-back decision tells nobody and a retry tells once:
  * - approved seller, workshop or mechanic: WhatsApp `partner.application_approved`, a bell notice of the same kind and the
  *   email `application_approved` (when an address exists; most mechanics have none, so WhatsApp and the bell reach them);
- * - rejected: the email only (no WhatsApp for a rejection, founder's call);
+ * - rejected seller, workshop or mechanic (founder 2026-12-22, "Yes, WhatsApp on rejection"; it was email only before):
+ *   WhatsApp `partner.application_rejected` (kind word, code, the reason as plain words from the rejection CODE, never the
+ *   staff note, the support number, an "Apply again" button), a bell notice of the same kind and the email
+ *   `application_rejected`;
  * - delivery agents keep their own message (`delivery.agent_invite`) and are not handled here.
  * WhatsApp goes through `queueWhatsApp`, so the event switch, Meta's approval per language and the person's own WhatsApp
  * switch all apply. Recipient: the applicant's account (the one that applied, the shop owner, or the one holding this
@@ -70,8 +76,38 @@ export async function notifyApplicationDecided(
     locale,
   });
 
-  if (input.decision !== 'approved' || !isApprovalKind(app.kind)) return;
+  if (!isApprovalKind(app.kind)) return;
   const phone = holder?.phoneVerifiedAt && holder.phone ? holder.phone : app.phone;
+  if (input.decision === 'rejected') {
+    const kind = app.kind;
+    const support = (await getCompany(tx)).details.supportPhone || EMAIL_SUPPORT_PHONE;
+    await queueWhatsApp(tx, {
+      event: 'partner.application_rejected',
+      dedupeKey: `partner_application_rejected:${input.applicationId}:whatsapp`,
+      to: { userId: holder?.id ?? null, phone, locale },
+      payload: {
+        kind: kindWord(locale, kind),
+        code: app.code,
+        reason: rejectReasonWord(locale, input.reasonCode),
+        supportPhone: support,
+        applyKind: kind,
+      },
+    });
+    if (holder)
+      await queueNotice(tx, {
+        kind: 'partner.application_rejected',
+        userId: holder.id,
+        entityId: input.applicationId,
+        version: 1,
+        params: (l) => ({
+          kind: kindWord(l, kind),
+          applicationCode: app.code,
+          reason: rejectReasonWord(l, input.reasonCode),
+        }),
+        linkParams: { kindCode: kind },
+      });
+    return;
+  }
   await queueWhatsApp(tx, {
     event: 'partner.application_approved',
     dedupeKey: `partner_application_approved:${input.applicationId}:whatsapp`,

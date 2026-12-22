@@ -7,6 +7,7 @@ export const WA_EVENT_LABEL = {
   'delivery.offer': 'waEvent_delivery_offer',
   'delivery.agent_invite': 'waEvent_delivery_agent_invite',
   'partner.application_approved': 'waEvent_partner_application_approved',
+  'partner.application_rejected': 'waEvent_partner_application_rejected',
   'delivery.agent_application': 'waEvent_delivery_agent_application',
   'service.workshop_cancelled': 'waEvent_service_workshop_cancelled',
   'partner.order_cancelled': 'waEvent_partner_order_cancelled',

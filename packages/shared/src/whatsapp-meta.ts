@@ -113,6 +113,8 @@ const SAMPLE: Record<string, string> = {
   excerpt: 'Clutch plate badla, call [phone] for parts',
   reportCode: 'UR-RPR-2026-7K3QWX',
   proofs: 'workshop owner, certificate',
+  supportPhone: '7978776551',
+  applyKind: 'seller',
 };
 
 interface ButtonCopy {
@@ -205,6 +207,13 @@ export const META_TEMPLATE_COPY: Record<
   'delivery.agent_application': {},
   'partner.application_approved': {
     button: { label: { en: 'Open dashboard', hi: 'डैशबोर्ड खोलें' }, path: '/{{1}}' },
+  },
+  'partner.application_rejected': {
+    button: {
+      label: { en: 'Apply again', hi: 'फिर से आवेदन करें' },
+      path: '/partners/apply/{{1}}',
+      pathHi: '/hi/partners/apply/{{1}}',
+    },
   },
   'service.proposed': {
     button: { label: { en: 'Review proposal', hi: 'प्रस्ताव देखें' }, path: '/service/{{1}}' },

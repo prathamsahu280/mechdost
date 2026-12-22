@@ -26,6 +26,7 @@ export const EVENT_LABEL = {
   'delivery.agent_invite': 'notify_ev_delivery_agent_invite',
   'delivery.agent_application': 'notify_ev_delivery_agent_application',
   'partner.application_approved': 'notify_ev_partner_application_approved',
+  'partner.application_rejected': 'notify_ev_partner_application_rejected',
   'service.proposed': 'notify_ev_service_proposed',
   'service.ready': 'notify_ev_service_ready',
   'service.billed': 'notify_ev_service_billed',
@@ -101,6 +102,7 @@ export const SAMPLES: Record<string, string> = {
   reportCode: 'UR-RPR-2026-7K3QWX',
   level: 'Pakka',
   proofs: 'workshop owner, certificate',
+  supportPhone: '7978776551',
 };
 
 /** Hindi preview values where the English sample is a word, not a code (hindi-coverage, 2026-11-30). */

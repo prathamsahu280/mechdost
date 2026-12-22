@@ -1,7 +1,8 @@
 /**
  * Approval notices for seller, workshop and mechanic applications (founder 2026-12-10): on approval the applicant gets one
  * WhatsApp (when the gates allow), one bell notice (when they have an account) and the email (when an address exists), on
- * every approval path; a rejection is email only; delivery agents keep their own message; retries never duplicate.
+ * every approval path; a rejection (founder 2026-12-22) gets its own WhatsApp, bell and email with the reason from its code
+ * (never the staff note); delivery agents keep their own message; retries never duplicate.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -36,6 +37,7 @@ const keyring = loadKeyring({
 });
 const ALL = { all: true } as const;
 const EVENT = 'partner.application_approved';
+const REJECTED = 'partner.application_rejected';
 
 let db: TestDb;
 let client: Awaited<ReturnType<typeof createTestDb>>['client'];
@@ -91,6 +93,17 @@ const wa = (appId: string) =>
         eq(s.notificationOutbox.dedupeKey, `partner_application_approved:${appId}:whatsapp`),
       ),
     );
+const waRejected = (appId: string) =>
+  db
+    .select()
+    .from(s.notificationOutbox)
+    .where(
+      and(
+        eq(s.notificationOutbox.channel, 'whatsapp'),
+        eq(s.notificationOutbox.templateKey, REJECTED),
+        eq(s.notificationOutbox.dedupeKey, `partner_application_rejected:${appId}:whatsapp`),
+      ),
+    );
 const mails = (appId: string, template: string) =>
   db
     .select()
@@ -110,10 +123,10 @@ async function appOf(code: string) {
   return a!;
 }
 
-async function setSwitch(locale: 'en' | 'hi', enabled: boolean) {
+async function setSwitch(locale: 'en' | 'hi', enabled: boolean, key: string = EVENT) {
   await db
     .insert(s.notificationTemplates)
-    .values({ key: EVENT, channel: 'whatsapp', locale, body: 'x {{1}} {{2}}', enabled })
+    .values({ key, channel: 'whatsapp', locale, body: 'x {{1}} {{2}}', enabled })
     .onConflictDoUpdate({
       target: [s.notificationTemplates.key, s.notificationTemplates.channel, s.notificationTemplates.locale],
       set: { enabled },
@@ -128,6 +141,8 @@ beforeAll(async () => {
   cityId = (await db.select().from(s.cities).limit(1))[0]!.id;
   await setSwitch('en', true);
   await setSwitch('hi', true);
+  await setSwitch('en', true, REJECTED);
+  await setSwitch('hi', true, REJECTED);
 });
 
 afterAll(async () => {
@@ -348,7 +363,7 @@ describe('retries, gates, rejection and delivery agents', () => {
     }
   });
 
-  it('a rejection sends the email only (no WhatsApp, no approval bell)', async () => {
+  it('a rejection sends no approval WhatsApp and no approval bell (the rejection has its own, below)', async () => {
     const r = await submitSellerApplication(t(), {
       application: application(),
       source: 'public',
@@ -377,5 +392,140 @@ describe('retries, gates, rejection and delivery agents', () => {
     await notifyApplicationDecided(t(), { applicationId: a.id, decision: 'approved' });
     expect(await wa(a.id)).toHaveLength(0);
     expect(await mails(a.id, 'application_approved')).toHaveLength(0);
+    await notifyApplicationDecided(t(), { applicationId: a.id, decision: 'rejected', reasonCode: 'other' });
+    expect(await waRejected(a.id)).toHaveLength(0);
+    expect(await mails(a.id, 'application_rejected')).toHaveLength(0);
+  });
+});
+
+// ── Rejections (founder 2026-12-22: "Yes, WhatsApp on rejection") ──────────────────────────────────────────────
+
+describe('rejecting a seller, workshop or mechanic', () => {
+  const NOTE = 'Owner was rude on the call, number 98765 43210, do not approve';
+
+  async function rejectSeller(
+    reasonCode: 'duplicate' | 'not_serviceable' | 'other',
+    over: Partial<SellerApplication> = {},
+  ) {
+    const r = await submitSellerApplication(t(), {
+      application: application(over),
+      source: 'public',
+      keyring,
+    });
+    const detail = await getApplication(t(), ALL, r.code, keyring);
+    await rejectApplication(t(), {
+      scope: ALL,
+      code: r.code,
+      expectedVersion: detail.version,
+      staffUserId: staff,
+      reasonCode,
+      note: NOTE,
+    });
+    return appOf(r.code);
+  }
+
+  it('a seller gets one WhatsApp with the reason words from the code, the support number and the apply link', async () => {
+    const a = await rejectSeller('duplicate');
+    const rows = await waRejected(a.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ recipient: a.phone, locale: 'en' });
+    expect(rows[0]!.payload).toEqual({
+      kind: 'shop',
+      code: a.code,
+      reason: 'we already have an application for this business',
+      supportPhone: '7978776551',
+      applyKind: 'seller',
+    });
+    expect(await mails(a.id, 'application_rejected')).toHaveLength(1);
+  });
+
+  it('never carries the staff note', async () => {
+    const a = await rejectSeller('other');
+    const text = JSON.stringify((await waRejected(a.id))[0]!.payload);
+    expect(text).not.toContain('rude');
+    expect(text).not.toContain('98765');
+    expect((await waRejected(a.id))[0]!.payload).toMatchObject({
+      reason: 'we cannot take it forward right now',
+    });
+  });
+
+  it('a mechanic with an account gets the WhatsApp and the bell in Hindi, linking to the apply page', async () => {
+    const u = await account({ email: null, language: 'hi' });
+    const r = await submitMechanicApplication(t(), {
+      userId: u.id,
+      name: 'Raju Sahu',
+      pincode: '492004',
+      yearsClaimed: 10,
+      serviceRadiusKm: 2,
+      specialities: ['two_wheeler', 'engine'],
+    });
+    const a = await appOf(r.code);
+    await rejectApplication(t(), {
+      scope: ALL,
+      code: r.code,
+      expectedVersion: a.version,
+      staffUserId: staff,
+      reasonCode: 'not_serviceable',
+      note: NOTE,
+    });
+    const rows = await waRejected(a.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ recipientUserId: u.id, recipient: u.phone, locale: 'hi' });
+    expect(rows[0]!.payload).toMatchObject({
+      kind: 'मैकेनिक',
+      reason: 'हम अभी आपके इलाके में सेवा नहीं देते',
+      applyKind: 'mechanic',
+    });
+    const bell = await db
+      .select()
+      .from(s.notifications)
+      .where(and(eq(s.notifications.userId, u.id), eq(s.notifications.kind, REJECTED)));
+    expect(bell).toHaveLength(1);
+    expect(bell[0]!.link).toBe('/hi/partners/apply/mechanic');
+    expect(bell[0]!.body).toContain('हम अभी आपके इलाके में सेवा नहीं देते');
+    expect(bell[0]!.body).not.toContain('rude');
+  });
+
+  it('a retry tells once (WhatsApp, bell and email deduped)', async () => {
+    const a = await rejectSeller('duplicate');
+    await notifyApplicationDecided(t(), {
+      applicationId: a.id,
+      decision: 'rejected',
+      reasonCode: 'duplicate',
+    });
+    expect(await waRejected(a.id)).toHaveLength(1);
+    expect(await mails(a.id, 'application_rejected')).toHaveLength(1);
+  });
+
+  it('a rolled-back rejection tells nobody', async () => {
+    const r = await submitSellerApplication(t(), { application: application(), source: 'public', keyring });
+    const detail = await getApplication(t(), ALL, r.code, keyring);
+    await expect(
+      db.transaction(async (tx) => {
+        await rejectApplication(tx, {
+          scope: ALL,
+          code: r.code,
+          expectedVersion: detail.version,
+          staffUserId: staff,
+          reasonCode: 'duplicate',
+        });
+        throw new Error('roll back');
+      }),
+    ).rejects.toThrow('roll back');
+    const a = await appOf(r.code);
+    expect(a.status).not.toBe('rejected');
+    expect(await waRejected(a.id)).toHaveLength(0);
+    expect(await mails(a.id, 'application_rejected')).toHaveLength(0);
+  });
+
+  it('while the rejection WhatsApp is switched off (before Meta approves), the email still goes and nothing fails', async () => {
+    await setSwitch('en', false, REJECTED);
+    try {
+      const a = await rejectSeller('duplicate');
+      expect(await waRejected(a.id)).toHaveLength(0);
+      expect(await mails(a.id, 'application_rejected')).toHaveLength(1);
+    } finally {
+      await setSwitch('en', true, REJECTED);
+    }
   });
 });
