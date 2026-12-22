@@ -148,7 +148,7 @@ const FEE_PATTERNS: readonly RegExp[] = [
   /(पैसे|रुपये|रुपए)\s*(जमा|भेजो|भेजें|भेजना)/,
 ];
 /** Known UPI PSP handles: matched even when a full stop or more text follows. */
-const UPI_PSPS = [
+export const UPI_PSPS = [
   'ybl',
   'ibl',
   'axl',

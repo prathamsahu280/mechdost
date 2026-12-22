@@ -1184,6 +1184,20 @@
       "when": 1799800000000,
       "tag": "0175_application_service_pincodes",
       "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1799900000000,
+      "tag": "0176_staff_wa_held_post_actions",
+      "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1800000000000,
+      "tag": "0177_staff_wa_held_post_photo",
+      "breakpoints": true
     }
   ]
 }

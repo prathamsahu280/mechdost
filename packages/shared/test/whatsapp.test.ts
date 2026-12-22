@@ -30,6 +30,8 @@ describe('WhatsApp templates (decision 2026-11-02: Meta direct, cheapest)', () =
         // The alerts' button opens the product by its slug; the text names the product (2026-12-21).
         t.urlParam !== 'slug' &&
         t.urlParam !== 'dashboard' &&
+        // The rejection's "Apply again" opens the apply page of the kind; the text names the kind in words (2026-12-22).
+        t.urlParam !== 'applyKind' &&
         !(key === 'staff.application_new' && t.urlParam === 'code')
       )
         expect(t.params).toContain(t.urlParam);

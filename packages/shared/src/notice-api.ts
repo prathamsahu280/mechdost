@@ -91,6 +91,7 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'shop.offer_expiring': 'urgent',
   'partner.warning': 'action',
   'partner.application_approved': 'success',
+  'partner.application_rejected': 'info',
   // Ustaad Network (spec 23 § 12)
   'ustaad.question_waiting': 'action',
   'ustaad.answer_received': 'info',
@@ -125,6 +126,7 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'staff.ustaad_report_overdue': 'urgent',
   'staff.ustaad_media_budget': 'urgent',
   'staff.ustaad_verification': 'action',
+  'staff.ustaad_appeal': 'action',
   // Delivery agents (spec 24)
   'delivery.offer': 'urgent',
   'delivery.job_withdrawn': 'info',

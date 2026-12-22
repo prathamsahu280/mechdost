@@ -2,17 +2,30 @@ import { and, eq, gt, sql } from 'drizzle-orm';
 import {
   STAFF_WA_ACTIONS,
   STAFF_WA_TAPS_PER_MINUTE,
+  isHeldPostAction,
   replyKeyFor,
   type StaffWaActionName,
   type StaffWaReplyKey,
   type StaffWaResult,
   type StaffWaViewReason,
 } from '@mechdost/shared/staff-wa';
-import { istWhen } from '@mechdost/shared/staff-wa-words';
+import { excerptShowsTriggers, istWhen } from '@mechdost/shared/staff-wa-words';
+import { IllegalTransitionError } from '@mechdost/shared/state';
+import { holdSignalsOf } from '@mechdost/shared/ustaad/moderation';
 import type { Keyring } from '../crypto';
-import { staffWhatsappActionEvents, staffWhatsappActions, users } from '../schema';
+import {
+  staffWhatsappActionEvents,
+  staffWhatsappActions,
+  ustaadPosts,
+  ustaadReports,
+  users,
+} from '../schema';
+import { heldPostShowsMore } from './staff-wa-held-fields';
+import { heldPostFiles } from './staff-wa-photo';
+import { heldAlertExcerpt } from './staff-wa-ustaad';
+import { activeUstaadScreenLists } from './ustaad/word-lists';
 import { logStaffWaEvent, senderHashOf } from './staff-wa-tokens';
-import { ConflictError, NotFoundError, ValidationError } from './errors';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import {
   approveApplication,
@@ -25,6 +38,7 @@ import { cityScopeFrom, routeOrder, type CityScope } from './routing';
 import type { Tx } from './orders';
 import { APPLICATION_CITY_SQL } from './mechanic-region';
 import { rowsOf } from './sql-rows';
+import { actOnUstaadReport, type MediaRelocation } from './ustaad/moderation';
 
 /**
  * One-time tokens behind the Approve / Route buttons of the staff WhatsApp alerts, and the tap handler (founder 2026-12-10;
@@ -65,6 +79,8 @@ export interface StaffTapOutcome {
   reply: StaffReply | null;
   /** The sender's E.164 number and language, when they are a staff member (for the reply). */
   to: { phone: string; locale: 'en' | 'hi' } | null;
+  /** A removed held post: the media files the API moves out of the live bucket (as the console's Remove does). */
+  media?: MediaRelocation[];
 }
 
 const refuse = (
@@ -79,11 +95,16 @@ const refuse = (
 /** Maps a domain error from the shared action functions to the tap result. */
 function resultOfError(error: unknown): { result: StaffWaResult; reason?: StaffWaViewReason } | null {
   if (error instanceof NotFoundError) return { result: 'out_of_scope' };
+  // SELF_MODERATION: a staff member never decides on their own post (another one must).
+  if (error instanceof ForbiddenError) return { result: 'no_permission' };
   if (error instanceof ValidationError) return { result: 'needs_view', reason: 'coverage' };
+  // The item moved on between the alert and the tap.
+  if (error instanceof IllegalTransitionError) return { result: 'changed' };
   if (!(error instanceof ConflictError)) return null;
   switch (error.code) {
     case 'STALE_APPLICATION':
     case 'STALE_ORDER':
+    case 'STALE_REPORT':
       return { result: 'changed' };
     case 'NOT_ROUTABLE':
       return { result: 'already_handled' };
@@ -156,7 +177,11 @@ export async function handleStaffTap(db: Tx, input: StaffTapInput): Promise<Staf
   }
   const to = { phone: staff.phone, locale: staff.locale };
   const grants = await loadGrants(db, staff.id);
-  const permission = input.action === 'approve_application' ? 'partners:approve' : 'orders:route';
+  const permission = isHeldPostAction(input.action)
+    ? 'ustaad:moderate'
+    : input.action === 'approve_application'
+      ? 'partners:approve'
+      : 'orders:route';
   const scope = cityScopeFrom(grants, permission);
   if (!scope.all && scope.cityIds.length === 0) {
     await log('no_permission', { staffId: staff.id });
@@ -234,12 +259,24 @@ export async function handleStaffTap(db: Tx, input: StaffTapInput): Promise<Staf
       entityId: row.entityId,
       version: row.entityVersion,
       shopId: row.shopId,
+      shownMediaId: row.shownMediaId,
       scope,
       staffId: staff.id,
       locale: to.locale,
       keyring: input.keyring,
     });
-    return finish(tx, row.id, staff.id, senderHash, input.action, done.result, to, done.reply, done.cityId);
+    const outcome = await finish(
+      tx,
+      row.id,
+      staff.id,
+      senderHash,
+      input.action,
+      done.result,
+      to,
+      done.reply,
+      done.cityId,
+    );
+    return done.media?.length ? { ...outcome, media: done.media } : outcome;
   });
 }
 
@@ -272,28 +309,34 @@ interface ActResult {
   result: StaffWaResult;
   reply: StaffReply | null;
   cityId: string | null;
+  media?: MediaRelocation[];
 }
 
 /** Who handled an entity and when, for the "Already handled by" reply. */
 async function handledBy(
   tx: Tx,
-  entity: 'application' | 'order',
+  entity: 'application' | 'order' | 'report',
   id: string,
   locale: 'en' | 'hi',
 ): Promise<StaffReply> {
   const [row] =
-    entity === 'application'
+    entity === 'report'
       ? rowsOf<{ name: string | null; at: string | Date | null }>(
-          await tx.execute(sql`select u.name, a.updated_at as at from partner_applications a
-            left join users u on u.id = a.reviewed_by where a.id = ${id}`),
+          await tx.execute(sql`select u.name, r.decided_at as at from ustaad_reports r
+            left join users u on u.id = r.decided_by where r.id = ${id}`),
         )
-      : rowsOf<{ name: string | null; at: string | Date | null }>(
-          await tx.execute(sql`select u.name, l.created_at as at from audit_log l
+      : entity === 'application'
+        ? rowsOf<{ name: string | null; at: string | Date | null }>(
+            await tx.execute(sql`select u.name, a.updated_at as at from partner_applications a
+            left join users u on u.id = a.reviewed_by where a.id = ${id}`),
+          )
+        : rowsOf<{ name: string | null; at: string | Date | null }>(
+            await tx.execute(sql`select u.name, l.created_at as at from audit_log l
             left join users u on u.id = l.actor_user_id
             where l.entity = 'order' and l.entity_id = ${id}
               and l.action in ('order.routed', 'order.rerouted', 'order.rejected')
             order by l.created_at desc limit 1`),
-        );
+          );
   return handledReply(locale, row?.name ?? null, row?.at ? new Date(row.at) : null);
 }
 
@@ -304,6 +347,7 @@ async function act(
     entityId: string;
     version: number;
     shopId: string | null;
+    shownMediaId: string | null;
     scope: CityScope;
     staffId: string;
     locale: 'en' | 'hi';
@@ -317,6 +361,8 @@ async function act(
     cityId,
     reply: reason ? { key: 'needs_view', vars: {}, reason } : null,
   });
+
+  if (isHeldPostAction(a.action)) return actOnHeldPost(tx, a, inScope, refusal);
 
   if (a.action === 'approve_application') {
     const [app] = rowsOf<{
@@ -410,5 +456,118 @@ async function act(
     const mapped = resultOfError(error);
     if (!mapped) throw error;
     return refusal(mapped.result, order.city_id, mapped.reason);
+  }
+}
+
+/**
+ * Why Publish has to be done in the console, or null when the alert showed everything readers would see: another open report on
+ * the post, anything outside the allow-list of `staff-wa-held-fields.ts`, or files other than the one photo this person was
+ * really shown (`shown_media_id`, set when Meta accepted the photo message). Read now, from the post as it is.
+ */
+async function publishNeedsView(
+  tx: Tx,
+  input: {
+    postId: string;
+    report: typeof ustaadReports.$inferSelect;
+    staffId: string;
+    shownMediaId: string | null;
+  },
+): Promise<StaffWaViewReason | null> {
+  const [other] = rowsOf<{ yes: boolean }>(
+    await tx.execute(sql`select exists (select 1 from ustaad_reports r where r.target_type = 'post'
+      and r.target_id = ${input.postId} and r.id <> ${input.report.id} and r.status in ('open', 'in_review')) as yes`),
+  );
+  if (other?.yes !== false) return 'reports';
+  const files = await heldPostFiles(tx, input.postId);
+  if (await heldPostShowsMore(tx, input.postId, files)) return 'content';
+  const shown = input.shownMediaId === null ? [] : [input.shownMediaId];
+  const same = files.length === shown.length && files.every((f) => f.kind === 'image' && f.id === shown[0]);
+  if (!same) return 'media';
+  // Cut at 60 characters is fine only while what the filter caught is readable in the words this person was really sent.
+  const [post] = await tx
+    .select({ body: ustaadPosts.body, fixSymptom: ustaadPosts.fixSymptom })
+    .from(ustaadPosts)
+    .where(eq(ustaadPosts.id, input.postId))
+    .limit(1);
+  const readable = excerptShowsTriggers({
+    text: post?.body ?? post?.fixSymptom ?? null,
+    excerpt:
+      (await heldAlertExcerpt(tx, {
+        reportId: input.report.id,
+        version: input.report.version,
+        staffId: input.staffId,
+      })) ?? '',
+    hasMedia: files.length > 0,
+    signals: holdSignalsOf(input.report.note),
+    lists: await activeUstaadScreenLists(tx),
+  });
+  return readable ? null : 'content';
+}
+
+/**
+ * Publish (the console's Keep) or Remove a held Mechanic Network post through `actOnUstaadReport`, the console's own decision:
+ * scope, version, self-moderation, the post's move, audit, events and the member's notice are that code. Publish is refused when
+ * the alert did not show everything (`publishNeedsView`); Remove works for every held post.
+ */
+async function actOnHeldPost(
+  tx: Tx,
+  a: {
+    action: StaffWaActionName;
+    entityId: string;
+    version: number;
+    shownMediaId: string | null;
+    scope: CityScope;
+    staffId: string;
+    locale: 'en' | 'hi';
+  },
+  inScope: (cityId: string | null) => boolean,
+  refusal: (result: StaffWaResult, cityId: string | null, reason?: StaffWaViewReason) => ActResult,
+): Promise<ActResult> {
+  const [r] = await tx.select().from(ustaadReports).where(eq(ustaadReports.id, a.entityId)).limit(1);
+  if (r?.targetType !== 'post') return refusal('not_found', null);
+  if (!inScope(r.cityId)) return refusal('out_of_scope', r.cityId);
+  if (r.status !== 'open' && r.status !== 'in_review')
+    // Closed with nobody's name on it: the author deleted the post, so no colleague handled it.
+    return r.decidedBy === null
+      ? refusal('changed', r.cityId)
+      : {
+          result: 'already_handled',
+          cityId: r.cityId,
+          reply: await handledBy(tx, 'report', r.id, a.locale),
+        };
+  if (r.version !== a.version) return refusal('changed', r.cityId);
+  // The post itself may have moved without this report (its author hid it, another report's decision took it down).
+  const [post] = await tx
+    .select({ status: ustaadPosts.status })
+    .from(ustaadPosts)
+    .where(eq(ustaadPosts.id, r.targetId))
+    .limit(1);
+  if (post?.status !== 'held') return refusal('changed', r.cityId);
+  const publish = a.action === 'publish_held_post';
+  if (publish) {
+    const why = await publishNeedsView(tx, {
+      postId: r.targetId,
+      report: r,
+      staffId: a.staffId,
+      shownMediaId: a.shownMediaId,
+    });
+    if (why) return refusal('needs_view', r.cityId, why);
+  }
+  try {
+    const done = await actOnUstaadReport(tx, { userId: a.staffId, scope: a.scope }, r.code, {
+      action: publish ? 'keep' : 'remove',
+      reasonCode: r.reasonCode,
+      version: a.version,
+    });
+    return {
+      result: 'done',
+      cityId: r.cityId,
+      reply: { key: publish ? 'published' : 'removed', vars: {} },
+      media: done.media,
+    };
+  } catch (error) {
+    const mapped = resultOfError(error);
+    if (!mapped) throw error;
+    return refusal(mapped.result, r.cityId, mapped.reason);
   }
 }

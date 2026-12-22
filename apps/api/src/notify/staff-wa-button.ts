@@ -11,6 +11,8 @@ import type { Tx } from '@mechdost/db/repo';
 import { replyKeyFor, type StaffWaResult } from '@mechdost/shared/staff-wa';
 import { staffReply } from '@mechdost/shared/staff-wa-words';
 import { log, safeError } from '../logger';
+import type { MediaHost } from '../ustaad/media/host';
+import { moveUstaadMediaObjects } from '../ustaad/safety/evidence';
 import type { WhatsAppTextSender } from './whatsapp';
 import { verifyStaffWaToken } from './staff-wa-token';
 
@@ -30,6 +32,8 @@ export interface StaffButtonDeps {
   secret: string | null;
   keyring: Keyring;
   send: WhatsAppTextSender;
+  /** Moves a removed held post's media out of the live bucket (as the console's Remove does); null = counted as failed. */
+  mediaHost?: MediaHost | null;
   now?: () => number;
 }
 
@@ -54,17 +58,36 @@ export async function handleStaffButton(
   const checked = verifyStaffWaToken(deps.secret, tap.payload, nowSeconds);
   if (!checked.ok) return refuseUnsigned(checked.reason);
 
-  const outcome = await handleStaffTap(deps.db, {
-    senderDigits: tap.from,
-    nonce: checked.fields.nonce,
-    action: checked.fields.action,
-    entityId: checked.fields.entityId,
-    version: checked.fields.version,
-    shopId: checked.fields.shopId,
-    keyring: deps.keyring,
-  });
+  let outcome: Awaited<ReturnType<typeof handleStaffTap>>;
+  try {
+    outcome = await handleStaffTap(deps.db, {
+      senderDigits: tap.from,
+      nonce: checked.fields.nonce,
+      action: checked.fields.action,
+      entityId: checked.fields.entityId,
+      version: checked.fields.version,
+      shopId: checked.fields.shopId,
+      keyring: deps.keyring,
+    });
+  } catch (error) {
+    // Rolled back: nothing changed and the button still works. The person is told so (a tap is never met with silence); the
+    // webhook logs the error.
+    if (sender) await reply(deps, sender.phone, sender.locale, { key: 'failed', vars: {} });
+    throw error;
+  }
   if (outcome.result !== 'done') log('info', 'staff_wa_button_refused', { result: outcome.result });
-  if (outcome.reply && outcome.to) await reply(deps, outcome.to.phone, outcome.to.locale, outcome.reply);
+  // A removed held post: its files leave the live bucket now, after the decision committed. A failed move is logged there, never
+  // thrown (the decision stands), and the person is told to check the post in the console: nothing retries it by itself.
+  let answer = outcome.reply;
+  if (outcome.media?.length) {
+    const { failed } = await moveUstaadMediaObjects(
+      { db: deps.db, host: deps.mediaHost },
+      outcome.media,
+      'evidence',
+    );
+    if (failed > 0 && answer?.key === 'removed') answer = { key: 'removed_check', vars: {} };
+  }
+  if (answer && outcome.to) await reply(deps, outcome.to.phone, outcome.to.locale, answer);
   return outcome.result;
 }
 

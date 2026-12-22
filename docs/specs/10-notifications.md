@@ -392,7 +392,7 @@ utility; params kind word + PA code; dynamic button "Open dashboard" = `https://
 `application_approved` (one template for all three kinds; portal and first step are phrases in the person's language). One helper,
 `notifyApplicationDecided`, is called by `decide()` and the invite pre-approval, so the admin approve, invite, mechanic approve and
 the staff WhatsApp Approve button all send; dedupe keys are per application; the standard gates apply (event switch, Meta approval
-per language, the user's WhatsApp switch). Rejection stays email only. Delivery agents are unchanged (`delivery.agent_invite`).
+per language, the user's WhatsApp switch). Rejection: see below (2026-12-22, WhatsApp + bell + email). Delivery agents are unchanged (`delivery.agent_invite`).
 English: "Your MechDost {{1}} application {{2}} is approved. Tap below to set up and start." Hindi: "आपका MechDost {{1}} आवेदन {{2}} मंज़ूर
 हो गया है। सेटअप करके शुरू करने के लिए नीचे दबाएँ।" Tests: `packages/db/test/partner-approval-notify.test.ts`,
 `packages/shared/test/partner-approval.test.ts`. Decision entry 2026-12-10.
@@ -564,3 +564,35 @@ Founder: "make [notifications] like a prompt to a user so they have to accept th
 - **Admin settings (Settings → Notifications):** `notifications.push_softask_enabled` (default on, global) and `notifications.push_softask_max_dismiss` (1-5, default 2, global); both are returned to the browser in `GET /v1/me/notification-preferences` as `softAskEnabled`, `softAskMaxDismiss`. Off = only the settings card. English and Hindi strings: namespace `softAsk`.
 - **Analytics (spec 12):** `push_softask_shown {moment, variant}`, `push_softask_allowed {moment}`, `push_softask_dismissed {moment, how}`, `push_permission_result {result: granted|denied}`; `push_enabled` gets `source: softask`.
 - **JS:** the order/service/account pages carry only the ~0.5 KB slot; the sheet chunk loads only when this device could be asked and the page is a value moment. Screenshots/checks: `e2e/state-audit/softask.shots.ts` (`playwright.softask.config.ts`, build `scripts/softask-build.mjs`).
+
+## Mechanic Network staff alerts on WhatsApp (2026-12-22, founder)
+
+Three more staff alerts (audience `staff_alert`, UTILITY, en + hi, catalogue only until the lead submits them):
+`staff.ustaad_held_post` (Publish / Remove quick replies + "Open to review"), `staff.ustaad_verification` and
+`staff.ustaad_appeal` (link only). Queued with `queueWhatsApp` in the transaction of the hold, the verification request or the
+appeal (`packages/db/src/repo/staff-wa-ustaad.ts`), one outbox row per (event, item, version, person), to staff holding the
+queue's permission in the member's city with a verified phone and their staff-alert switch on. Gates: the per-kind setting
+`notifications.staff_wa_ustaad_*` (default on), the event switch in Admin -> Notifications -> Alerts to staff, Meta's approval per
+language, the person's WhatsApp switch and the number's opt-out. Before approval nothing is queued; the bell (`staff.ustaad_report`,
+`staff.ustaad_verification`, the new `staff.ustaad_appeal`) still rings. Templates: `docs/runbooks/whatsapp-templates.md`.
+
+**With the photo (same day).** `staff.ustaad_held_post_photo` is the held-post alert with an image header; it replaces the text version
+for a post with photos and no video, per language once Meta approved it, under the same switches and the same dedupe key. The worker
+(`apps/api/src/notify/held-photo.ts`) uploads the file once per alert and sends it by media id; any problem sends the text version
+once. The photo version sleeps
+until its own approval is on record (not submitted for now). Per person and held post: at most 3 alerts, never two within 10 minutes; an
+edit inside that window leaves one waiting alert with the last words. Right before a send the dispatcher drops a held-post alert whose report was decided or moved on (`alert_out_of_date`).
+The verification and appeal bells clear for everyone when the item is decided or withdrawn.
+
+## Rejected applicants also get WhatsApp (2026-12-22, founder)
+
+Founder: "Yes, WhatsApp on rejection" (most rejected mechanics have no email, so they heard nothing). On rejection of a seller,
+workshop or mechanic application (not delivery agents) `notifyApplicationDecided` now also queues WhatsApp
+`partner.application_rejected` (Meta `partner_application_rejected`, UTILITY, en + hi, **not yet submitted**) and a bell notice of
+the same kind (info; opens `/partners/apply/<kind>`), next to the email `application_rejected`, in the decision's transaction (a
+rolled-back decision tells nobody; dedupe per application). Params: kind word, PA code, the reason as plain words from the
+rejection CODE (`partnerRejectReason` in `notify-templates/{en,hi}.json`; never the staff note), the support number (Admin ->
+Company details, else 7978776551); button "Apply again" / "फिर से आवेदन करें" to `https://mechdost.com/partners/apply/{{1}}`
+(`/hi/...` for Hindi; suffix `seller`, `garage` or `mechanic`). Same gates as every partner message (event switch, Meta approval
+per language, the person's WhatsApp switch, the number's opt-out). English: "Your MechDost {{1}} application {{2}} was not approved this time. Reason: {{3}}. If something has changed you can apply again, or call us on {{4}} for help." Hindi: "आपका MechDost {{1}} आवेदन {{2}} इस बार मंज़ूर नहीं हुआ। कारण: {{3}}। अगर कुछ बदला है तो आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।" Tests:
+`packages/db/test/partner-approval-notify.test.ts`, `packages/shared/test/partner-rejected-template.test.ts`.

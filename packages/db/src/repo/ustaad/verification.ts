@@ -42,12 +42,14 @@ import {
 } from '../../schema';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import type { Tx } from '../orders';
+import { resolveNotices } from '../notices';
 import { recordUstaadEvent } from './events';
 import { recordIzzat } from './izzat';
 import { recomputeUstaadLevel } from './levels';
 import { notifyUstaad } from './notify';
 import { sendUstaadWhatsApp } from './whatsapp';
 import { readUstaadSettingValues } from './settings';
+import { alertUstaadStaffQueue } from '../staff-wa-ustaad';
 
 type VerificationRow = typeof ustaadVerifications.$inferSelect;
 type MemberRow = typeof ustaadMembers.$inferSelect;
@@ -165,6 +167,14 @@ export async function requestUstaadVerification(
         props: { memberId: m.id, proofs: [...new Set(input.proofs)] },
       },
     );
+    // The staff who decide verifications in the member's city: bell + WhatsApp (founder 2026-12-22). In this transaction.
+    await alertUstaadStaffQueue(tx, {
+      kind: 'verification',
+      entityId: row.id,
+      cityId: m.cityId,
+      version: row.version,
+      memberUserId: actor.userId,
+    });
     return viewOf(tx, row);
   });
 }
@@ -190,6 +200,7 @@ export async function withdrawUstaadVerification(
       .where(cas(v, input.expectedVersion))
       .returning();
     if (!row) throw stale();
+    await resolveVerificationBell(tx, v.id);
     await recordUstaadEvent(tx, {
       entityType: 'verification',
       entityId: v.id,
@@ -203,6 +214,10 @@ export async function withdrawUstaadVerification(
     return viewOf(tx, row);
   });
 }
+
+/** The staff bell of a request goes away for everyone once it is decided or withdrawn (founder 2026-12-22). */
+const resolveVerificationBell = (tx: Tx, verificationId: string) =>
+  resolveNotices(tx, { kinds: ['staff.ustaad_verification'], entityIds: [verificationId] });
 
 const cas = (v: VerificationRow, expectedVersion: number) =>
   and(
@@ -938,6 +953,7 @@ export async function approveUstaadVerification(
       .where(cas(v, input.expectedVersion))
       .returning();
     if (!row) throw stale();
+    await resolveVerificationBell(tx, v.id);
 
     const level = m.level as UstaadLevel;
     const path = levelRank(input.grantedLevel) > levelRank(level) ? levelPath(level, input.grantedLevel) : [];
@@ -1068,6 +1084,7 @@ export async function rejectUstaadVerification(
       .where(cas(v, input.expectedVersion))
       .returning();
     if (!row) throw stale();
+    await resolveVerificationBell(tx, v.id);
     // A pending member with no other open request goes back to "unverified" (they can ask again).
     if (m.verificationState === 'pending_verification')
       await tx

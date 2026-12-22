@@ -7731,3 +7731,117 @@ Found by the release browser pass (wishlist test): the reload that follows an ac
 - My Garage, the notices page, the account sections and the bell restart their state when the account changes (never for a guest signing in, a token refresh or a sign-out).
 - Every real sign-in stores its Firebase uid on the site session (`authUid`, required to adopt a sign-in). The wishlist is asked for and drawn only for that user. Sessions saved earlier are confirmed by the mobile number and the uid is kept under `mechdost-session-uid`: nobody is signed out, reloaded or shown a different screen.
 - Not covered: other per-account screens compare no uid on a fresh load (they read the API with the Firebase token, so they show the Firebase user's own data).
+
+## 2026-12-22 – Mechanic Network staff WhatsApp alerts (founder: verification, appeals, held posts)
+
+Founder, asked which other staff queues of the Mechanic Network should reach staff on WhatsApp: "Verification requests, Appeals,
+Held posts". Reported posts stay bell-only. Builds on the staff alerts of 2026-12-10.
+
+- **Three UTILITY templates (en + hi), audience `staff_alert`, not submitted yet**: `staff_ustaad_held_post`,
+  `staff_ustaad_verification`, `staff_ustaad_appeal` (keys `staff.ustaad_*`). Exact text: `docs/runbooks/whatsapp-templates.md`.
+- **Held post** (the word filter held a post: report source `auto_word` / `auto_scam`, target a post): quick replies **Publish**
+  and **Remove** plus a static "Open to review" link to `/admin/ustaad?section=holds`. Each button has its own one-time token
+  (`publish_held_post` / `remove_held_post`, codes `hp` / `hr`), entity = the hold report at its version. A tap calls
+  `actOnUstaadReport` (Keep / Remove), the console's own decision, so scope, version, self-moderation, audit, events, the
+  member's notice and the media move are the same; the second button, a colleague's button or a repeat answers "Already handled
+  by <name> at <time>". Publish for a post with a photo: see "held-post alert shows the photo" below.
+  Answers, comments, jobs, stories and messages that the filter holds stay bell-only (a message is private).
+- **Verification request** (a member asks for the badge, at the request) and **appeal** (a member files an appeal): bell +
+  WhatsApp with one static "Open to review" link (`?section=verify` / `?section=appeals`); no approve-by-WhatsApp (photos and IDs
+  need the console; an appeal needs someone who took no part). The bell kind `staff.ustaad_verification` existed but was never
+  raised; it now is, and a new bell kind `staff.ustaad_appeal` was added.
+- **Links go through sign-in (same day)**: `https://mechdost.com/login?next=%2Fadmin%2Fustaad%3Fsection%3Dholds` (Hindi:
+  `/hi/login?next=%2Fhi%2Fadmin%2F…`; also `verify`, `appeals`), because `/admin` will answer 404 to anyone the server cannot
+  recognise as staff. The automatic forward of an already signed-in staff member **depends on `feat/admin-hidden` being live**.
+- **Founder approved the wording of all four templates and their submission (2026-12-22)**; the lead submits after the review.
+- **Recipients**: the bell's rule (`STAFF_WITH`): `ustaad:moderate` (held post, appeal) or `ustaad:verify` (verification) in the
+  member's city or all cities, verified phone, own staff-alert switch on; the member themselves is never asked about their own
+  item. Language = theirs. Dedupe per (event, item, version, person). Quiet hours: none, like the other staff alerts.
+- **What the message carries**: display name, city, words from fixed lists (reason, level, proof kinds), time; a held post also
+  at most 60 characters of its text with phone numbers and e-mail addresses masked (`[phone]`, `[email]`); an appeal its report
+  code. Never a phone number, ID or certificate number, document or the appeal note.
+- **Admin control**: one switch per kind, default ON (`notifications.staff_wa_ustaad_held_post`, `_verification`, `_appeal`,
+  Admin -> Settings), on top of the event switch in Admin -> Notifications and Meta's approval per language. Before approval
+  nothing is queued and nothing fails; the bell still rings.
+- **Migration `0176_staff_wa_held_post_actions`**: widens the `staff_whatsapp_actions.action` CHECK. Apply by hand before deploy.
+- Analytics: `staff_wa_alert_sent` (`action` now also `publish_held_post` / `remove_held_post` / `open_link`), `staff_wa_action`.
+
+## 2026-12-22 – held-post alert shows the photo, and the review fixes (founder "ok build it")
+
+Asked "why cant whatsapp show the photo or video?", the founder chose the version that shows it. This replaces "Publish is refused
+for a post with a photo or video" above.
+
+- **What staff see.** Words only: text alert, Publish works. Exactly one photo: `staff_ustaad_held_post_photo` (UTILITY, en + hi,
+  image header; the same words, parameters and buttons) with that photo, Publish works. Several photos: the first photo and the
+  count in the excerpt ("3 photos"), Publish answers "open it in the console". A video, alone or with photos: text alert that says
+  "video" (no still frame of a video is stored today), Publish refused the same way. Remove works for every held post.
+- **Publish is decided at the tap, from the post as it is now.** Its files must be exactly the photo that person was really shown
+  (`staff_whatsapp_actions.shown_media_id`, written only after Meta accepted the photo message). A swapped, added or missing
+  photo, or a person who got the text version, is refused. Also refused: a link, a poll or fix details the alert did not
+  show, and another open report on the post. Words cut at 60 characters stay allowed.
+- **The held file never becomes public.** The worker reads it from the private bucket, makes a JPEG (long edge 1080, no EXIF or GPS),
+  uploads it once per alert to Meta (`staff_wa_photo_uploads`) and sends it by media id. No public or signed link exists; logs carry
+  codes only.
+- **Fallback.** Template not approved in that language, or the file cannot be read, converted or uploaded: the text alert, once,
+  no retry of the picture.
+- **Never sent as a picture:** any file of the post under a legal hold, not verified or flagged by the image-safety classifier
+  (`safety_flagged`; the score cannot tell an adult from a child); an open `minor` or `auto_safety` report on the post or its
+  author; an author with any file held for the law. Checked when queued and again before every send. **Limit:** no classifier is
+  connected (Q-U6, the default says "not checked"), so today only reports and holds can stop a picture, not its content.
+- **Copies stay behind (founder accepted, 2026-12-22):** a sent photo stays on the staff phones and with Meta (30 days in its media
+  store) even if the post is removed later.
+- **Switch:** the held-post switches rule both versions; the photo version is not listed on its own (`switchedBy`).
+- **Second review (same day), and the photo version sleeps.** The lead does not submit `staff_ustaad_held_post_photo` for now, because no
+  image-safety check exists yet. Until Meta's approval of it is on record ("never synced" counts as no) a post with a photo goes as
+  text that says "(1 photo)", nothing is uploaded, and Publish asks for the console. `pnpm wa:templates --submit` skips it unless named with
+  `--include staff_ustaad_held_post_photo`.
+- **Publish is an allow-list** (`staff-wa-held-fields.ts`): it works only if everything readers would see is in the alert. The original
+  behind "see original" (when it differs), poll, link or video, fix cause and fix, the AI, Sponsored, Pinned and Featured labels, voice
+  and video summaries, captions and before / after labels all send Publish to the console. Every column of a post and every table on it is
+  classified; a new one fails the build and the test until someone decides. When the original is what the filter caught, the alert quotes it.
+  **Loosened after the third review (lead):** vehicle type (fixed list), vehicle model (admin catalogue) and tags no longer block Publish,
+  because no member can write words in them. A tag passes only while it is live and made by us (starter list or an admin's console
+  edit). A hold already takes a pin or feature off (migration 0140), so Publish never brings "Pinned by MechDost" back.
+- **What was caught must be readable** (security review, same day): the 60 letters start at the caught words when the beginning does not
+  show them ("…text"), and Publish works only if every signal and listed phrase can be read in the words that person was sent. Caught words
+  cut off or masked (`[upi]`, `[phone]`), or a hold with no recorded signal, send Publish to the console; harmless words cut off do not. So a
+  post held for a UPI id or a number is always published from the console. The hold report records the signals of the screen itself
+  (poll options, link title and author included); a report whose note is empty or not made of known signals stays open when the author
+  deletes the post. Every occurrence must be readable, and a word the cut splits counts as cut off (a link never shows half its address).
+  Signals add up over edits, so a post whose catch was edited away is published from the console.
+- **An edit of a held post** moves its open automatic report to a new version in the same transaction, so a decision on the old words
+  is refused in WhatsApp and in the console. The old buttons close ("changed") and a fresh alert goes: per person
+  never two within 10 minutes and at most 3 per held post. An edit inside the 10 minutes leaves one waiting alert with the last words;
+  after the third alert only the bell and the console remain. An older alert a worker holds during an edit does not use up the maximum
+  (it is dropped at its own check), so the last words always get theirs; at worst a person gets a fourth. Queueing the same version twice
+  keeps the waiting alert. Dropped alerts (`alert_out_of_date`) are not failures in the figures or the ops alert.
+- **The author deletes a held post:** its open automatic report is dismissed by the system (new transition `open → dismissed` by
+  `system`), the bell clears, the buttons close. **Not for a money ask** (reason `job_scam`, or a fee phrase, UPI id, pay-app or OTP signal
+  behind another reason): that report and its bell stay, so staff can still warn; editing the scam away first does not soften it. A report in review (a ban waiting for its second person) stays.
+- **A handled item clears for everyone** (founder): the verification bell on approve, reject and withdraw; the appeal bell on the
+  decision. A staff member gets no bell about their own request or appeal.
+- **Masking for WhatsApp** is its own, stricter function (`maskForStaffWhatsApp`): spaces collapse first; phone and ID-like numbers
+  with any separators, UPI ids, number plates and e-mail addresses (also written "(at)"), in the text and in the display name. A run of ten or
+  more digits says `[phone]` only when written like an Indian mobile number, else `[number]` (tyre sizes, part numbers, prices). The word
+  filter's patterns are unchanged.
+- **Privacy policy (founder: "Yes, add it", then "Yes, use the fuller version")**: the built-in text now says that for a held post, a
+  verification request or an appeal, moderation staff may receive the member's name, city and a short summary (for a held post, part of its
+  text) on WhatsApp through Meta. That is what the three alerts carry; no photo while the photo version sleeps ("Last updated" 22 December
+  2026, both languages).
+- **A tap always gets an answer** (an unknown number or a flood still gets none): an error says nothing changed; a removal whose
+  files could not be moved says "check it in the console" and is logged. Nothing retries such a move by itself.
+- **Migrations, by hand before deploy:** `0176_staff_wa_held_post_actions` (rewritten as one atomic DO block) and
+  `0177_staff_wa_held_post_photo` (`shown_media_id`, `staff_wa_photo_uploads`).
+
+## 2026-12-22 – rejected applicants also get WhatsApp (founder)
+
+Follow-up to "2026-12-10 - Staff WhatsApp alerts and one-tap Approve / Route" and the approval notices of the same day, which kept a
+rejection email-only ("founder's call"). Founder, 2026-12-22: "Yes, WhatsApp on rejection". A rejected seller, workshop or mechanic
+application (not delivery agents) now also gets WhatsApp `partner.application_rejected` (UTILITY, en + hi, not yet submitted) and a
+bell notice of the same kind, in the decision's transaction, with the reason as plain words from the rejection code (never the staff
+note), the support number from Admin -> Company details and an "Apply again" button to the apply page of the kind. Same gates as the
+approval message. Text and button: spec 10 "Rejected applicants also get WhatsApp"; runbook whatsapp-templates.
+
+**Wording changed the same day (founder: "use the new version").** "You can apply again after fixing this" reads wrong when the reason
+is the area or a duplicate, so it is now "If something has changed you can apply again, or call us on {{4}} for help." (Hindi "अगर कुछ
+बदला है तो आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।"); the bell says the same without the number.

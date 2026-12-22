@@ -1,4 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { rejectReasonWord } from '../src/partner-decision-words';
+import {
+  istWhen,
+  kindWord,
+  ustaadExcerptWord,
+  ustaadLevelWord,
+  ustaadProofsWord,
+  ustaadReasonWord,
+} from '../src/staff-wa-words';
 import {
   RETIRED_WHATSAPP_TEMPLATE_NAMES,
   WHATSAPP_TEMPLATES,
@@ -46,6 +55,51 @@ describe('Meta template payloads built from the catalogue', () => {
       const buttons = t.payload.components.find((c) => c.type === 'BUTTONS');
       expect(Boolean(buttons)).toBe(Boolean(META_TEMPLATE_COPY[t.key].button));
     }
+  });
+
+  it('the staff alert and rejection samples are the words the code sends, in the language of the template', () => {
+    const sample = (key: WhatsAppTemplateKey, language: 'en' | 'hi') => {
+      const body = all
+        .find((t) => t.key === key && t.payload.language === language)
+        ?.payload.components.find((c) => c.type === 'BODY');
+      return body?.type === 'BODY' ? body.example?.body_text[0] : undefined;
+    };
+    const who = { en: ['Ravi Sahu', 'Raipur'], hi: ['रवि साहू', 'रायपुर'] };
+    const text = {
+      en: 'Clutch plate badla, call 98765 43210 for parts',
+      hi: 'क्लच प्लेट बदली, पार्ट के लिए 98765 43210 पर कॉल करें',
+    };
+    const none = { photos: 0, videos: 0, audio: 0, other: 0 };
+    for (const l of ['en', 'hi'] as const) {
+      const when = istWhen(l, new Date('2026-12-15T11:00:00Z'));
+      for (const key of ['staff.ustaad_held_post', 'staff.ustaad_held_post_photo'] as const)
+        expect(sample(key, l)).toEqual([
+          ...who[l],
+          ustaadReasonWord(l, 'spam'),
+          ustaadExcerptWord(l, text[l], none),
+          when,
+        ]);
+      expect(sample('staff.ustaad_verification', l)).toEqual([
+        ...who[l],
+        ustaadLevelWord(l, 'pakka'),
+        ustaadProofsWord(l, ['owner', 'certificate']),
+        when,
+      ]);
+      expect(sample('staff.ustaad_appeal', l)).toEqual([
+        ...who[l],
+        'UR-RPR-2026-7K3QWX',
+        ustaadReasonWord(l, 'abuse'),
+        when,
+      ]);
+      expect(sample('partner.application_rejected', l)).toEqual([
+        kindWord(l, 'seller'),
+        'PA-RPR-2026-7K3QWX',
+        rejectReasonWord(l, 'documents_invalid'),
+        '7978776551',
+      ]);
+    }
+    // The shared samples stay as they are for every other template.
+    expect(sample('staff.order_to_route', 'hi')?.join()).not.toContain('रायपुर');
   });
 
   it('has copy for every catalogue template', () => {

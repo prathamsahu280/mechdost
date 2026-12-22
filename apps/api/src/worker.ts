@@ -101,6 +101,8 @@ import { createFirebaseTransport, createPushAdapter } from './notify/push';
 import { createWhatsAppAdapter } from './notify/whatsapp';
 import { startRelay } from './live/relay';
 import { createRtdbPublisher } from './live/rtdb';
+import { createHeldPhotoSource } from './notify/held-photo';
+import { mediaHostFromConfig } from './ustaad/media/from-config';
 import { log, safeError } from './logger';
 import { backgroundInvalidator, publicCacheFromConfig } from './cache/from-config';
 import { startSentry } from './monitoring/sentry';
@@ -184,8 +186,18 @@ const publisher: LivePublisher =
 // ready, or if it fails, every tick runs as before (`backstop.ts`).
 const listen = { ready: false };
 const relay = startRelay({ db, publisher, shouldSweep: backstopGate(5, () => listen.ready) });
+const ustaadHost = mediaHostFromConfig(config.ustaadMedia);
 const adapters: ChannelAdapter[] = [
-  ...(config.whatsapp ? [createWhatsAppAdapter(config.whatsapp)] : []),
+  ...(config.whatsapp
+    ? [
+        createWhatsAppAdapter(config.whatsapp, {
+          // The photo of a held Mechanic Network post in the staff alert (2026-12-22); without a media store it goes as text.
+          heldPhoto: ustaadHost
+            ? createHeldPhotoSource({ db: mailLookups.db, host: ustaadHost, meta: config.whatsapp })
+            : null,
+        }),
+      ]
+    : []),
   ...(config.email
     ? [
         createEmailAdapter(config.email, {

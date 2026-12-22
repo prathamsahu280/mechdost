@@ -68,7 +68,8 @@ export const ustaadReportMachine = /* @__PURE__ */ defineMachine(
   [
     { from: 'open', to: 'in_review', by: ['admin'] },
     { from: 'open', to: 'actioned', by: ['admin'] },
-    { from: 'open', to: 'dismissed', by: ['admin'] },
+    // `system`: the author deleted the held post, so its automatic report has nothing left to decide (2026-12-22).
+    { from: 'open', to: 'dismissed', by: ['admin', 'system'] },
     { from: 'in_review', to: 'actioned', by: ['admin'] },
     { from: 'in_review', to: 'dismissed', by: ['admin'] },
     // The author appeals through a support ticket REQ-…; a different staff member decides (four-eyes).

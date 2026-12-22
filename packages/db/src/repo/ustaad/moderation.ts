@@ -43,6 +43,7 @@ import {
   clockFor,
   maskContactsInText,
   fixableBlockReason,
+  holdSignalsOf,
   screenDecision,
   screenTextSignals,
   type ScreenKind,
@@ -66,7 +67,6 @@ import {
   ustaadReportReporters,
   ustaadReports,
   ustaadStrikes,
-  ustaadWordLists,
 } from '../../schema';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import { resolveNotices, staffRecipients } from '../notices';
@@ -86,7 +86,10 @@ import {
 import { releaseUstaadHeldTarget } from './publish';
 import { keptStatusOf, loadUstaadTarget, moveUstaadTarget, type UstaadTarget } from './targets';
 import { ustaadVoucherLostTrust } from './verification';
+import { activeUstaadScreenLists } from './word-lists';
 import { sendUstaadWhatsApp } from './whatsapp';
+import { closeStaffActions } from '../staff-wa-tokens';
+import { queueStaffUstaadWhatsApp } from '../staff-wa-ustaad';
 import type { UstaadWaNoticeCode } from '@mechdost/shared/ustaad/whatsapp-policy';
 
 export type { ScreenKind, ScreenOutcome } from '@mechdost/shared/ustaad/moderation';
@@ -100,14 +103,6 @@ export interface ScreenInput {
   authorId: string;
 }
 
-async function activeWords(tx: Tx, list: 'banned' | 'scam_phrase' | 'link_domain'): Promise<string[]> {
-  const rows = await tx
-    .select({ phrase: ustaadWordLists.phrase })
-    .from(ustaadWordLists)
-    .where(and(eq(ustaadWordLists.list, list), eq(ustaadWordLists.active, true)));
-  return rows.map((r) => r.phrase);
-}
-
 /**
  * The verdict with its signals (for the auto report and the staff queue). Banned words, scam phrases, UPI ids, pay-app
  * and OTP asks, phone numbers, plates, links (new accounts, denied domains), illegal-modification phrases, media
@@ -118,11 +113,7 @@ export async function explainUstaadScreen(
   input: ScreenInput,
   now = new Date(),
 ): Promise<ScreenVerdict> {
-  const [banned, scamPhrases, linkDomains] = await Promise.all([
-    activeWords(tx, 'banned'),
-    activeWords(tx, 'scam_phrase'),
-    activeWords(tx, 'link_domain'),
-  ]);
+  const lists = await activeUstaadScreenLists(tx);
   // Spec 23 § 10a: the author's typed summary and video captions are screened like any typed text.
   const mediaText =
     input.mediaIds.length > 0
@@ -136,7 +127,7 @@ export async function explainUstaadScreen(
           .filter((x): x is string => x !== null)
       : [];
   const text = [input.text, ...mediaText].filter((x): x is string => !!x).join('\n');
-  const signals = text ? screenTextSignals(text, { banned, scamPhrases, linkDomains }) : [];
+  const signals = text ? screenTextSignals(text, lists) : [];
   const [me] = await tx
     .select({ joinedAt: ustaadMembers.joinedAt })
     .from(ustaadMembers)
@@ -188,6 +179,11 @@ export async function explainUstaadScreen(
  * refuse on `block`, then call `openUstaadAutoHoldReport` with the new row's id so the hold reaches the queue.
  */
 export async function screenUstaadContent(tx: Tx, input: ScreenInput): Promise<ScreenOutcome> {
+  return (await screenUstaadVerdict(tx, input)).outcome;
+}
+
+/** `screenUstaadContent` with its signals: posts hand them to the hold report, so it records what really stopped the post. */
+export async function screenUstaadVerdict(tx: Tx, input: ScreenInput): Promise<ScreenVerdict> {
   const verdict = await explainUstaadScreen(tx, input);
   if (verdict.outcome === 'block') {
     // SIM-P15: say what to take out. A phone number wins over a plate; anything else stays the generic block.
@@ -197,7 +193,7 @@ export async function screenUstaadContent(tx: Tx, input: ScreenInput): Promise<S
     if (fix === 'plate')
       throw new ValidationError('A number plate cannot be shared here', 'USTAAD_CONTENT_PLATE');
   }
-  return verdict.outcome;
+  return verdict;
 }
 
 /**
@@ -214,6 +210,11 @@ export async function openUstaadAutoHoldReport(
     kind: ScreenKind;
     /** The caller's own scam check held it (D2's message fee phrases): count it as a scam hold. */
     scam?: boolean;
+    /**
+     * The signals of the caller's own screen. The recount below sees only the stored words (no poll options, no link title), so a
+     * caller that has the verdict passes it.
+     */
+    signals?: ScreenVerdict['signals'];
   },
 ): Promise<string | null> {
   const target = await loadUstaadTarget(tx, input.targetType, input.targetId);
@@ -231,12 +232,14 @@ export async function openUstaadAutoHoldReport(
     )
     .limit(1);
   if (open) return open.code;
-  const verdict = await explainUstaadScreen(tx, {
-    kind: input.kind,
-    text: target.text,
-    mediaIds: target.mediaIds,
-    authorId: input.authorId,
-  });
+  const verdict = input.signals
+    ? { signals: input.signals }
+    : await explainUstaadScreen(tx, {
+        kind: input.kind,
+        text: target.text,
+        mediaIds: target.mediaIds,
+        authorId: input.authorId,
+      });
   const source = input.scam ? 'auto_scam' : autoReportSource(verdict.signals);
   // SIM-B8: the caller's own fee-phrase check (a scam DM) is a job scam, not "abuse".
   const reason = input.scam ? 'job_scam' : autoReportReason(verdict.signals);
@@ -261,7 +264,120 @@ export async function openUstaadAutoHoldReport(
     props: { target: target.type, signals: verdict.signals },
   });
   await notifyUstaadModerators(tx, 'staff.ustaad_report', row, 'new');
+  // A held post also reaches the moderators on WhatsApp with Publish / Remove (founder 2026-12-22). Answers, comments, jobs,
+  // stories and messages stay bell-only (a message is private and never leaves the console).
+  if (target.type === 'post') await queueStaffUstaadWhatsApp(tx, { kind: 'held_post', entityId: row.id });
   return row.code;
+}
+
+/** The open report of a post the word filter held; other automatic sources (child safety, legal) are never touched here. */
+const openHoldReportOf = (postId: string): SQL | undefined =>
+  and(
+    eq(ustaadReports.targetType, 'post'),
+    eq(ustaadReports.targetId, postId),
+    sql`${ustaadReports.reporterId} is null`,
+    inArray(ustaadReports.source, ['auto_word', 'auto_scam']),
+  );
+
+/**
+ * The author edited a post that is (or goes back) on hold: its open automatic report moves to a new version in the same
+ * transaction, with the reason of the new words when the filter finds one. So a decision made on the old words, in the console
+ * or by a button of the older WhatsApp alert, is refused as changed. The old buttons close and staff get a fresh alert, spaced
+ * and capped (`queueStaffUstaadWhatsApp`). A money ask stays one: editing the scam away never softens the reason, and the
+ * signals add up, so the console still says what was tried. Returns false when the post has no open automatic report.
+ */
+export async function refreshUstaadHoldReport(
+  tx: Tx,
+  input: { postId: string; signals: ScreenVerdict['signals'] },
+): Promise<boolean> {
+  const open = await tx
+    .select({ id: ustaadReports.id, note: ustaadReports.note, reasonCode: ustaadReports.reasonCode })
+    .from(ustaadReports)
+    .where(and(openHoldReportOf(input.postId), inArray(ustaadReports.status, ['open', 'in_review'])))
+    .orderBy(ustaadReports.id)
+    .for('update');
+  const rows = [];
+  for (const r of open) {
+    const signals = [...new Set([...(r.note?.split(',').filter(Boolean) ?? []), ...input.signals])];
+    const softer = input.signals.length === 0 || isMoneyAsk(r);
+    const [row] = await tx
+      .update(ustaadReports)
+      // The trigger bumps `version` on every update; that is the point of this write even when nothing else changes.
+      .set({
+        updatedAt: sql`now()`,
+        note: signals.length > 0 ? signals.join(',') : r.note,
+        ...(softer ? {} : { reasonCode: autoReportReason(input.signals) }),
+      })
+      .where(eq(ustaadReports.id, r.id))
+      .returning({ id: ustaadReports.id, cityId: ustaadReports.cityId, status: ustaadReports.status });
+    if (row) rows.push(row);
+  }
+  for (const row of rows) {
+    await recordUstaadEvent(tx, {
+      entityType: 'report',
+      entityId: row.id,
+      kind: 'hold_refreshed',
+      fromStatus: row.status,
+      toStatus: row.status,
+      reasonCode: 'content_edited',
+      actorId: null,
+      actorRole: 'system',
+      cityId: row.cityId,
+      props: { signals: input.signals },
+    });
+    await closeStaffActions(tx, row.id);
+    await queueStaffUstaadWhatsApp(tx, { kind: 'held_post', entityId: row.id });
+  }
+  return rows.length > 0;
+}
+
+/** A hold for a money ask: its reason, or a signal behind another reason (a plate or a banned part is named first). */
+const isMoneyAsk = (r: { reasonCode: string; note: string | null }): boolean =>
+  r.reasonCode === 'job_scam' || autoReportReason(moneySignals(r.note)) === 'job_scam';
+/** Deleting the post must not close it: a money ask, or a cause that is missing or not a known signal (fail safe). */
+const staysOpen = (r: { reasonCode: string; note: string | null }): boolean =>
+  holdSignalsOf(r.note) === null || isMoneyAsk(r);
+const moneySignals = (note: string | null): string[] =>
+  (note ?? '').split(',').filter((s) => ['scam_phrase', 'upi_id', 'pay_app', 'otp_ask'].includes(s));
+
+/**
+ * The author deleted a held post: its open automatic report is dismissed (nobody decided it), the bell clears and the WhatsApp
+ * buttons close. Three stay in the queue with their bell: a hold for a money ask (staff can still warn or restrict the author;
+ * deleting must not be a way out), a hold whose cause is not on record, and a report in review (a second staff member is being asked to confirm a ban on it).
+ * The buttons close either way: the post is gone, so a tap answers "changed".
+ */
+export async function closeUstaadHoldReport(tx: Tx, postId: string): Promise<void> {
+  ustaadReportMachine.assert('open', 'dismissed', 'system');
+  const open = await tx
+    .select({ id: ustaadReports.id, reasonCode: ustaadReports.reasonCode, note: ustaadReports.note })
+    .from(ustaadReports)
+    .where(and(openHoldReportOf(postId), eq(ustaadReports.status, 'open')))
+    .orderBy(ustaadReports.id)
+    .for('update');
+  for (const r of open) await closeStaffActions(tx, r.id);
+  const closing = open.filter((r) => !staysOpen(r)).map((r) => r.id);
+  if (closing.length === 0) return;
+  const rows = await tx
+    .update(ustaadReports)
+    .set({ status: 'dismissed', decidedAt: sql`now()` })
+    .where(and(inArray(ustaadReports.id, closing), eq(ustaadReports.status, 'open')))
+    .returning({ id: ustaadReports.id, cityId: ustaadReports.cityId });
+  for (const row of rows) {
+    await recordUstaadEvent(tx, {
+      entityType: 'report',
+      entityId: row.id,
+      kind: 'closed_author_deleted',
+      fromStatus: 'open',
+      toStatus: 'dismissed',
+      actorId: null,
+      actorRole: 'system',
+      cityId: row.cityId,
+    });
+    await resolveNotices(tx, {
+      kinds: ['staff.ustaad_report', 'staff.ustaad_report_overdue'],
+      entityIds: [row.id],
+    });
+  }
 }
 
 // ── Staff context and views ───────────────────────────────────────────────────────────────────────────────────
@@ -1395,6 +1511,8 @@ export async function decideUstaadAppeal(
       after: { status: body.outcome, report: r.code },
       reason: body.outcome,
     });
+    // The staff bell of this appeal goes away for everyone (founder 2026-12-22).
+    await resolveNotices(tx, { kinds: ['staff.ustaad_appeal'], entityIds: [r.id] });
     // SIM-P26: the appellant hears the outcome of their appeal (the reporter template was sent here before).
     await notifyAuthor(
       tx,

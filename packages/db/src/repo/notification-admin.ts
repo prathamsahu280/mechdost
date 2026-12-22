@@ -10,6 +10,7 @@ import {
   isWhatsAppTemplateKey,
   placeholderProblem,
   utilityTemplateProblem,
+  whatsAppSwitchKey,
   type WhatsAppLocale,
 } from '@mechdost/shared/whatsapp';
 import {
@@ -187,7 +188,8 @@ export async function whatsAppEnabledFor(db: Tx, key: string, locale: WhatsAppLo
     .from(notificationTemplates)
     .where(
       and(
-        eq(notificationTemplates.key, key),
+        // A variant (the held-post alert with its photo) follows the switch of the event it belongs to.
+        eq(notificationTemplates.key, whatsAppSwitchKey(key)),
         eq(notificationTemplates.channel, 'whatsapp'),
         eq(notificationTemplates.locale, locale),
       ),
@@ -196,6 +198,12 @@ export async function whatsAppEnabledFor(db: Tx, key: string, locale: WhatsAppLo
   if (!row?.enabled) return false;
   const synced = await getWhatsAppTemplateStatuses(db);
   return whatsAppTemplateApproved(synced?.templates ?? null, key, locale);
+}
+
+/** `whatsAppEnabledFor`, but only with Meta's approval on record: "never synced" means no here. For templates kept asleep. */
+export async function whatsAppApprovedFor(db: Tx, key: string, locale: WhatsAppLocale): Promise<boolean> {
+  const synced = await getWhatsAppTemplateStatuses(db);
+  return synced !== null && (await whatsAppEnabledFor(db, key, locale));
 }
 
 /**
@@ -345,9 +353,9 @@ export async function whatsAppUsage(
       sent: sql<number>`count(*) filter (where ${notificationOutbox.status} = 'sent')`.mapWith(Number),
       delivered: sql<number>`count(${notificationOutbox.deliveredAt})`.mapWith(Number),
       read: sql<number>`count(${notificationOutbox.readAt})`.mapWith(Number),
-      // Rows skipped because the person opted out are not delivery failures.
+      // Rows skipped on purpose (the person opted out, or a held-post alert the author's edit replaced) are not delivery failures.
       failed:
-        sql<number>`count(*) filter (where ${notificationOutbox.status} = 'failed' and coalesce(${notificationOutbox.lastError}, '') not in ('recipient_opted_out', 'welcome_not_allowed'))`.mapWith(
+        sql<number>`count(*) filter (where ${notificationOutbox.status} = 'failed' and coalesce(${notificationOutbox.lastError}, '') not in ('recipient_opted_out', 'welcome_not_allowed', 'alert_out_of_date'))`.mapWith(
           Number,
         ),
     })

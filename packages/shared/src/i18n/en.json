@@ -4138,6 +4138,7 @@
     "notify_ev_delivery_offer": "New delivery job for an agent",
     "notify_ev_delivery_agent_invite": "Invitation to become a delivery agent",
     "notify_ev_partner_application_approved": "Application approved (shop, workshop or mechanic)",
+    "notify_ev_partner_application_rejected": "Application not approved (shop, workshop or mechanic)",
     "notify_ev_delivery_agent_application": "Application for a delivery agent received",
     "nav_delivery": "Delivery",
     "adminHeader_delivery": "Delivery agents: jobs waiting for an agent, applications, agents, shop requests and the city settings.",
@@ -4295,6 +4296,9 @@
     "notify_ev_partner_order_cancelled": "Accepted order cancelled (for the shop)",
     "notify_ev_partner_new_service_request": "New service request for a workshop",
     "notify_ev_staff_roadside_to_route": "Staff alert: a roadside request needs a mechanic",
+    "notify_ev_staff_ustaad_held_post": "Staff alert: a network post is held for review",
+    "notify_ev_staff_ustaad_verification": "Staff alert: a network verification request",
+    "notify_ev_staff_ustaad_appeal": "Staff alert: a network appeal",
     "notify_ev_staff_order_back": "Staff alert: a shop gave an order back (Route or View)",
     "notify_audience_staff_alert": "To staff",
     "notify_group_customer": "Messages to customers",
@@ -4339,6 +4343,9 @@
     "api_set_notifications_push_softask_max_dismiss": "\"Not now\" answers before the notification pop-up rests 90 days",
     "api_set_notifications_push_softask_general_min_pages": "Pages a visitor browses before the general notification pop-up",
     "api_set_notifications_push_softask_general_min_seconds": "Seconds on the site before the general notification pop-up",
+    "api_set_notifications_staff_wa_ustaad_held_post": "WhatsApp staff alert: held network posts",
+    "api_set_notifications_staff_wa_ustaad_verification": "WhatsApp staff alert: network verification requests",
+    "api_set_notifications_staff_wa_ustaad_appeal": "WhatsApp staff alert: network appeals",
     "api_on_errNoCentre": "Add this PIN code's map centre in Admin › Areas before approving."
   },
   "shopGiveUp": {
@@ -4446,7 +4453,7 @@
       "rightsTitle": "Your choices and rights",
       "rightsBody": "Ask us to show, correct or delete your data, or withdraw a permission you gave. Deletion is confirmed by our support team first; order and invoice records are kept as long as tax law requires, then removed.",
       "help": "Questions, requests or complaints about your data? Call us:",
-      "updated": "Last updated: 21 December 2026 (voice to text added).",
+      "updated": "Last updated: 22 December 2026 (WhatsApp alerts to our moderation staff added).",
       "ustaadTitle": "Mechanic Network: what mechanics share",
       "ustaadBody": "The Mechanic Network is a part of MechDost only for people who repair vehicles. If you join, we keep your network profile: your name, area, the work you do, years of experience, level and Hunar Points, and your garage name only if you choose to show it. You can post voice notes, photos, short videos, PDF documents, links, polls and text, and ask and answer questions. Your phone number is never shown to other members.",
       "ustaadAudienceTitle": "Who sees what you post",
@@ -4456,7 +4463,7 @@
       "ustaadCorrectionTitle": "Smart correction of what you type",
       "ustaadCorrectionBody": "When smart correction is on, the text you type may be sent to an AI service that fixes spelling, which may process it outside India. Before it is sent, phone numbers, vehicle number plates, emails, PIN codes and member names are replaced by placeholders, and your name and member number are never sent. Voice notes are never sent anywhere and are never turned into text. You keep your original text, and you can turn smart correction off in Settings and my choices. Your text is not used to train our systems unless you agree to that separately.",
       "ustaadModerationTitle": "Reports, removal and appeals",
-      "ustaadModerationBody": "Any member can report a post, comment, profile, job or message. Our community managers check reports, may hold or remove content, and may warn, restrict or ban an account. You are told why, in your language, and you can appeal through MechDost support, where a different staff member decides. Some new posts with photos or videos are checked before they appear. Messages are private: staff read a message only when it has been reported, and each such reading is recorded.",
+      "ustaadModerationBody": "Any member can report a post, comment, profile, job or message. Our community managers check reports, may hold or remove content, and may warn, restrict or ban an account. You are told why, in your language, and you can appeal through MechDost support, where a different staff member decides. Some new posts with photos or videos are checked before they appear. If a post is held for review, or you ask for verification or appeal a decision, our moderation staff may receive your name, city and a short summary (for a held post, part of its text) on WhatsApp, through Meta. Messages are private: staff read a message only when it has been reported, and each such reading is recorded.",
       "ustaadRetentionTitle": "How long network data is kept",
       "ustaadRetentionBody": "Stories disappear after 24 hours and their files are deleted soon after. Removed content is kept out of sight for 180 days for complaints and the law, then deleted, unless the law requires us to keep it longer. Proof given for verification, such as a signboard photo or the garage owner's contact, is deleted 30 days after the decision; only the result and the date stay. If you leave the network your profile is hidden and you keep your MechDost account. To delete your data, ask us as described under Your choices and rights.",
       "ustaadConsentsTitle": "Your choices in the network",
@@ -5339,6 +5346,10 @@
       "title": "Your application is approved",
       "body": "Your {kind} application {applicationCode} is approved. Open your dashboard to set up and start."
     },
+    "partner_application_rejected": {
+      "title": "Your application was not approved",
+      "body": "Your {kind} application {applicationCode} was not approved this time: {reason}. If something has changed you can apply again."
+    },
     "partner_warning": {
       "title": "Notice about your shop",
       "body": "A warning was added to your shop. Open the portal to read it."
@@ -5532,8 +5543,12 @@
       "body": "Media storage is at {count}% of its budget."
     },
     "staff_ustaad_verification": {
-      "title": "Verification waiting",
-      "body": "A mechanic verification is ready for review."
+      "title": "Verification request",
+      "body": "A mechanic asked to be verified."
+    },
+    "staff_ustaad_appeal": {
+      "title": "Appeal waiting",
+      "body": "Report {reportCode} was appealed. Someone who took no part in the decision must decide it."
     },
     "account_cod_approved": {
       "title": "Cash on delivery approved",
@@ -5817,6 +5832,7 @@
     "waEvent_order_routed": "New order for a shop",
     "waEvent_delivery_offer": "New delivery job for an agent",
     "waEvent_partner_application_approved": "Application approved (shop, workshop or mechanic)",
+    "waEvent_partner_application_rejected": "Application not approved (shop, workshop or mechanic)",
     "waEvent_delivery_agent_application": "Application for a delivery agent received",
     "waEvent_service_workshop_cancelled": "Booking cancelled for a workshop",
     "waEvent_partner_order_cancelled": "Accepted order cancelled (for the shop)",
@@ -8189,7 +8205,10 @@
     "help_notifications_push_softask_enabled": "On: after an order or a booking (and once on the account page) a signed-in person with notifications not yet decided sees a short sheet explaining the updates, then the browser's own question only if they tap Allow. Off: only the card in the notification settings.",
     "help_notifications_push_softask_max_dismiss": "After a person taps \"Not now\" this many times on the notification sheet, it stops asking for 90 days. Each single \"Not now\" hides it for the days set above.",
     "help_notifications_push_softask_general_min_pages": "The general notification sheet (browse pages, signed-in customers) shows only after this many page views in one visit. A second visit within 7 days needs 2 pages. Same Not now rules as the other moments.",
-    "help_notifications_push_softask_general_min_seconds": "The general notification sheet shows only after this many seconds with the site open and visible in one visit (both the pages and the seconds must be reached)."
+    "help_notifications_push_softask_general_min_seconds": "The general notification sheet shows only after this many seconds with the site open and visible in one visit (both the pages and the seconds must be reached).",
+    "help_notifications_staff_wa_ustaad_held_post": "On: when the word filter holds a Mechanic Network post, community managers of that city get a WhatsApp with Publish and Remove buttons (once Meta approves the message and its switch in Notifications is on). Off: the bell only.",
+    "help_notifications_staff_wa_ustaad_verification": "On: when a mechanic asks for verification, staff who decide verifications in that city get a WhatsApp with a link to review it. Off: the bell only.",
+    "help_notifications_staff_wa_ustaad_appeal": "On: when a member appeals a moderation decision, community managers of that city get a WhatsApp with a link to review it. Off: the bell only."
   },
   "roadside": {
     "eyebrow": "Roadside help",

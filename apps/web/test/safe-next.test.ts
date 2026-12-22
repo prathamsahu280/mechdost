@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { safeNext } from '../src/demo/session';
+import { buildMetaTemplates } from '@mechdost/shared/whatsapp-meta';
+import { CONSOLE_SECTIONS } from '../src/lib/admin-ustaad-console';
 import { codeFailFor, passwordLinkedFor } from '../src/lib/auth/auth-errors';
 
 describe('post-login destination (review B1: open redirect)', () => {
@@ -55,5 +57,22 @@ describe('post-login destination: normalised paths (security review 2026-12-03, 
   it('still accepts ordinary paths', () => {
     expect(safeNext('/account/orders?tab=open#top')).toBe('/account/orders?tab=open#top');
     expect(safeNext('/a/../shop')).toBe('/shop');
+  });
+});
+
+describe('staff WhatsApp review links (2026-12-22)', () => {
+  it('the sign-in page accepts the decoded console path of every template link', () => {
+    const links = buildMetaTemplates()
+      .filter((x) => x.key.startsWith('staff.ustaad_'))
+      .flatMap((x) => x.payload.components)
+      .flatMap((c) => (c.type === 'BUTTONS' ? c.buttons : []))
+      .flatMap((b) => (b.type === 'URL' ? [new URL(b.url)] : []));
+    expect(links.length).toBeGreaterThanOrEqual(6);
+    for (const url of links) {
+      const next = safeNext(url.searchParams.get('next'));
+      const target = new URL(next ?? '', 'http://x');
+      expect(target.pathname).toBe(`${url.pathname.startsWith('/hi') ? '/hi' : ''}/admin/ustaad`);
+      expect(CONSOLE_SECTIONS).toContain(target.searchParams.get('section'));
+    }
   });
 });

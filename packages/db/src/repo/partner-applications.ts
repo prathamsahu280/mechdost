@@ -726,7 +726,7 @@ export async function decide(
     cityId: app.city_id,
     props: { decision: to, reasonCode, ...(channel ? { channel } : {}) },
   });
-  // Tell the applicant (spec 10; founder 2026-12-10): approved = WhatsApp + bell + email, rejected = email with the reason.
+  // Tell the applicant (spec 10; founder 2026-12-10, 2026-12-22): WhatsApp + bell + email, approved or rejected (reason from its code).
   await notifyApplicationDecided(tx, { applicationId: app.id, decision: to, reasonCode });
 }
 

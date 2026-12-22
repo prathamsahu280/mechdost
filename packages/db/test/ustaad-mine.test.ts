@@ -29,6 +29,7 @@ import { seedServiceFixture, type Fixture } from './service-fixture';
 
 vi.mock('../src/repo/ustaad/moderation', () => ({
   screenUstaadContent: () => Promise.resolve('ok'),
+  screenUstaadVerdict: () => Promise.resolve('ok').then((outcome) => ({ outcome, signals: [] })),
   openUstaadAutoHoldReport: () => Promise.resolve(null),
 }));
 

@@ -17,7 +17,7 @@ import type { EmailTemplateKey } from './email-templates';
 import en from './i18n/en.json';
 import hi from './i18n/hi.json';
 import type { NoticeCategory, NoticeEntityType } from './notice-api';
-import { approvalHomeOf } from './partner-approval';
+import { approvalHomeOf, isApprovalKind } from './partner-approval';
 
 /** `member` = an Ustaad Network member (spec 23 § 12). */
 export type NoticeAudience = 'customer' | 'partner' | 'staff' | 'member';
@@ -439,6 +439,14 @@ export const NOTICE_CATALOGUE = {
     text: ['kind', 'applicationCode'],
     link: (p) => approvalHomeOf(p.kindCode ?? ''),
   }),
+  // The applicant's own application was not approved (founder 2026-12-22): the reason from its code; opens the apply page again.
+  'partner.application_rejected': def({
+    category: T,
+    entity: 'application',
+    audience: 'partner',
+    text: ['kind', 'applicationCode', 'reason'],
+    link: (p) => `/partners/apply/${isApprovalKind(p.kindCode ?? '') ? (p.kindCode ?? 'seller') : 'seller'}`,
+  }),
   'partner.warning': def({
     category: T,
     entity: 'shop',
@@ -764,12 +772,21 @@ export const NOTICE_CATALOGUE = {
     text: ['count'],
     link: at('/admin/ustaad'),
   }),
+  // A member asked for verification (founder 2026-12-22: raised with the staff WhatsApp alert); opens the console's Verify.
   'staff.ustaad_verification': def({
     category: T,
     entity: 'ustaad',
     audience: 'staff',
     text: [],
-    link: at('/admin/ustaad'),
+    link: at('/admin/ustaad?section=verify'),
+  }),
+  // A member appealed a moderation decision (founder 2026-12-22); opens the console's Appeals.
+  'staff.ustaad_appeal': def({
+    category: T,
+    entity: 'ustaad',
+    audience: 'staff',
+    text: ['reportCode'],
+    link: at('/admin/ustaad?section=appeals'),
   }),
   // ----- Delivery agents (spec 24) ----------------------------------------------------------------------------
   'delivery.offer': def({

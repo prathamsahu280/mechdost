@@ -25,6 +25,11 @@ import { seedServiceFixture } from './service-fixture';
 vi.mock('../src/repo/ustaad/moderation', () => ({
   screenUstaadContent: (_tx: unknown, input: { text: string | null }) =>
     Promise.resolve(input.text?.includes('PAYFEE') ? 'hold' : 'ok'),
+  screenUstaadVerdict: (_tx: unknown, input: { text: string | null }) =>
+    Promise.resolve(input.text?.includes('PAYFEE') ? 'hold' : 'ok').then((outcome) => ({
+      outcome,
+      signals: [],
+    })),
   openUstaadAutoHoldReport: () => Promise.resolve(null),
 }));
 

@@ -1,3 +1,5 @@
+import type { StaffWaActionName } from './staff-wa';
+
 /**
  * WhatsApp via the Meta Cloud API directly (decision 2026-11-02, user: "i want the cheapest option";
  * docs/research/whatsapp.md). This file is the single catalogue of WhatsApp templates and the rules that keep
@@ -36,10 +38,20 @@ export interface WhatsAppTemplate {
    * `docs/decisions.md` 2026-12-10) and a View link (the `urlParam` suffix). Only these templates are sent with a token.
    */
   action?: StaffWaAction;
+  /**
+   * A second quick reply with its own one-time token (founder 2026-12-22: a held Mechanic Network post has Publish and Remove).
+   * Sent as button 1; the link is then button 2. Its nonce is `actionNonce2` in the payload.
+   */
+  action2?: StaffWaAction;
+  /**
+   * A variant of another event: it has no switch of its own in Admin -> Notifications and follows that event's switch and
+   * language (Meta still approves it by its own name).
+   */
+  switchedBy?: string;
 }
 
 /** What a tapped quick-reply button does (the token's action code is the short form in `STAFF_WA_ACTION_CODE`). */
-export type StaffWaAction = 'approve_application' | 'route_order';
+export type StaffWaAction = StaffWaActionName;
 
 export const WHATSAPP_TEMPLATES = {
   'order.confirmed': {
@@ -187,6 +199,18 @@ export const WHATSAPP_TEMPLATES = {
     category: 'utility',
     params: ['kind', 'code'],
     urlParam: 'dashboard',
+    audience: 'partner',
+  },
+  /**
+   * The applicant's own seller, workshop or mechanic application was not approved (founder 2026-12-22: "Yes, WhatsApp on
+   * rejection"). Kind word, code, the reason as plain words from the rejection CODE (never the staff note) and the support
+   * number; button "Apply again" to `/partners/apply/{{1}}` (`seller`, `garage` or `mechanic`). Delivery agents never get it.
+   */
+  'partner.application_rejected': {
+    name: 'partner_application_rejected',
+    category: 'utility',
+    params: ['kind', 'code', 'reason', 'supportPhone'],
+    urlParam: 'applyKind',
     audience: 'partner',
   },
   /** The reference of a rider application, sent to the signed-in applicant's own OTP-proved phone only (Q-DC-2; the code only, no typed text, no promo wording). */
@@ -421,6 +445,44 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'staff_alert',
   },
   /**
+   * Mechanic Network staff alerts (founder 2026-12-22: verification requests, appeals, held posts). Params are the member's
+   * display name, the city, words from fixed lists (level, proof, reason), a report code, a time and, for a held post only, at
+   * most 60 characters of its text with phone numbers and e-mail addresses masked. Never a phone number, an ID number or the
+   * appeal note. Verification and appeal open the console (static link); a held post has Publish and Remove quick replies.
+   */
+  'staff.ustaad_held_post': {
+    name: 'staff_ustaad_held_post',
+    category: 'utility',
+    params: ['name', 'city', 'why', 'excerpt', 'when'],
+    audience: 'staff_alert',
+    action: 'publish_held_post',
+    action2: 'remove_held_post',
+  },
+  // The same alert with the held photo on top (founder 2026-12-22). The picture is uploaded to Meta by media id at send time
+  // (`apps/api/src/notify/held-photo.ts`), never by link; when it cannot be, the text template above goes instead.
+  'staff.ustaad_held_post_photo': {
+    name: 'staff_ustaad_held_post_photo',
+    category: 'utility',
+    params: ['name', 'city', 'why', 'excerpt', 'when'],
+    audience: 'staff_alert',
+    action: 'publish_held_post',
+    action2: 'remove_held_post',
+    header: 'image',
+    switchedBy: 'staff.ustaad_held_post',
+  },
+  'staff.ustaad_verification': {
+    name: 'staff_ustaad_verification',
+    category: 'utility',
+    params: ['name', 'city', 'level', 'proofs', 'when'],
+    audience: 'staff_alert',
+  },
+  'staff.ustaad_appeal': {
+    name: 'staff_ustaad_appeal',
+    category: 'utility',
+    params: ['name', 'city', 'reportCode', 'why', 'when'],
+    audience: 'staff_alert',
+  },
+  /**
    * Welcome to a new account (founder 2026-12-15, submitted to Meta as utility). One param: the first name, or a neutral word
    * when there is none. A static button (Add your vehicle) with UTM marks. Queued once per account in the sign-up
    * transaction; sent only after Meta approves it as UTILITY (a MARKETING recategorisation needs the marketing consent), and
@@ -497,6 +559,13 @@ export const RETIRED_WHATSAPP_TEMPLATE_NAMES = [
 ] as const;
 
 export type WhatsAppTemplateKey = keyof typeof WHATSAPP_TEMPLATES;
+
+/** The event whose admin switch decides for this one: itself, or the event it is a variant of. */
+export function whatsAppSwitchKey(key: string): string {
+  if (!isWhatsAppTemplateKey(key)) return key;
+  const def = WHATSAPP_TEMPLATES[key];
+  return 'switchedBy' in def ? def.switchedBy : key;
+}
 
 export function isWhatsAppTemplateKey(key: string): key is WhatsAppTemplateKey {
   return Object.hasOwn(WHATSAPP_TEMPLATES, key);

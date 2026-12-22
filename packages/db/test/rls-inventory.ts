@@ -235,6 +235,8 @@ const USTAAD_NONE = [
   // Staff WhatsApp approve/route tokens and their tap log (migration 0157): API and worker only.
   'staff_whatsapp_actions',
   'staff_whatsapp_action_events',
+  // One upload to Meta per held-post photo alert (migration 0177): worker only.
+  'staff_wa_photo_uploads',
   // Customer assistant and AI cost (migration 0138): API and worker only.
   'ai_usage_events',
   'assistant_faqs',

@@ -8,8 +8,7 @@ import { addUsageCounts, ping } from '@mechdost/db/repo';
 import { loadKeyring, type Keyring } from '@mechdost/db/crypto';
 import { configureNumberIndex } from '@mechdost/db/repo';
 import { createApp } from './app';
-import { r2MediaHost } from './ustaad/media/r2';
-import { supabaseMediaHost } from './ustaad/media/supabase';
+import { mediaHostFromConfig } from './ustaad/media/from-config';
 import { countingMediaHost, countingPhotoStorage, createUsageCounter } from './usage/counter';
 import { apiMetrics } from './ops/api-metrics';
 import { startApiOps } from './ops/loops';
@@ -156,12 +155,8 @@ else
 const um = config.ustaadMedia;
 // Usage & limits (founder 2026-11-26): R2 calls are counted in memory (estimated Class A/B) and flushed every minute.
 const usageCounter = createUsageCounter();
-const mediaHost =
-  um.host === 'r2' && um.r2
-    ? countingMediaHost(r2MediaHost({ ...um.r2, buckets: um.buckets }), usageCounter)
-    : um.supabase
-      ? supabaseMediaHost({ ...um.supabase, buckets: um.buckets })
-      : null;
+const plainHost = mediaHostFromConfig(um);
+const mediaHost = plainHost?.id === 'r2' ? countingMediaHost(plainHost, usageCounter) : plainHost;
 if (um.host === 'r2' && !um.r2)
   log('warn', 'ustaad_media_r2_missing', { note: 'R2_* not set — using Supabase Storage' });
 if (!mediaHost) log('warn', 'ustaad_media_disabled', { note: 'no media host — Ustaad uploads answer 503' });

@@ -148,7 +148,7 @@ export async function createTestDb(opts: { codDefaults?: boolean; stockDefaults?
 export type TestDb = Awaited<ReturnType<typeof createTestDb>>['db'];
 
 /** Query helper for the API's tests, which do not depend on drizzle-orm themselves. */
-export { eq, sql } from 'drizzle-orm';
+export { and, eq, sql } from 'drizzle-orm';
 
 let eligibleSeq = 0;
 /**
