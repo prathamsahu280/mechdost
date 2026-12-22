@@ -19,6 +19,7 @@ import {
   ustaadReports,
   users,
 } from '../schema';
+import { heldPostShowsMore } from './staff-wa-held-fields';
 import { heldPostFiles } from './staff-wa-photo';
 import { logStaffWaEvent, senderHashOf } from './staff-wa-tokens';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
@@ -456,28 +457,21 @@ async function act(
 }
 
 /**
- * Why Publish has to be done in the console, or null when the alert showed all there is: another open report on the post, a link,
- * a poll, a second text field, or files other than the one photo this person was really shown (`shown_media_id`, set when Meta
- * accepted the photo message). Read now, from the post as it is; words cut at 60 characters are fine.
+ * Why Publish has to be done in the console, or null when the alert showed everything readers would see: another open report on
+ * the post, anything outside the allow-list of `staff-wa-held-fields.ts`, or files other than the one photo this person was
+ * really shown (`shown_media_id`, set when Meta accepted the photo message). Read now, from the post as it is.
  */
 async function publishNeedsView(
   tx: Tx,
   input: { postId: string; reportId: string; shownMediaId: string | null },
 ): Promise<StaffWaViewReason | null> {
-  const [p] = rowsOf<{ reports: boolean; more: boolean }>(
-    await tx.execute(sql`select
-        exists (select 1 from ustaad_reports r where r.target_type = 'post' and r.target_id = p.id
-          and r.id <> ${input.reportId} and r.status in ('open', 'in_review')) as reports,
-        (p.link_url is not null or p.video_id is not null or p.link_title is not null
-          or coalesce(p.fix_cause, '') <> '' or coalesce(p.fix_fix, '') <> ''
-          or (coalesce(p.body, '') <> '' and coalesce(p.fix_symptom, '') <> '')
-          or exists (select 1 from ustaad_polls q where q.post_id = p.id)) as more
-      from ustaad_posts p where p.id = ${input.postId}`),
+  const [other] = rowsOf<{ yes: boolean }>(
+    await tx.execute(sql`select exists (select 1 from ustaad_reports r where r.target_type = 'post'
+      and r.target_id = ${input.postId} and r.id <> ${input.reportId} and r.status in ('open', 'in_review')) as yes`),
   );
-  if (!p) return 'other';
-  if (p.reports) return 'reports';
-  if (p.more) return 'content';
+  if (other?.yes !== false) return 'reports';
   const files = await heldPostFiles(tx, input.postId);
+  if (await heldPostShowsMore(tx, input.postId, files)) return 'content';
   const shown = input.shownMediaId === null ? [] : [input.shownMediaId];
   const same = files.length === shown.length && files.every((f) => f.kind === 'image' && f.id === shown[0]);
   return same ? null : 'media';

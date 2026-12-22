@@ -32,6 +32,8 @@ export async function queueWhatsApp(
     dedupeKey: string;
     to: WhatsAppRecipient;
     payload: Record<string, string | number>;
+    /** Send no earlier than this; default: now. */
+    notBefore?: Date;
   },
 ): Promise<boolean> {
   const { to } = input;
@@ -56,6 +58,7 @@ export async function queueWhatsApp(
     recipient: to.phone,
     templateKey: input.event,
     locale: to.locale,
+    ...(input.notBefore ? { notBefore: input.notBefore } : {}),
     // The marker lets the dispatcher keep a support-thread reply while it re-checks the switch just before sending.
     payload: to.supportThread === true ? { ...input.payload, supportThread: 1 } : input.payload,
   });

@@ -23,16 +23,30 @@ export interface HeldPostFile {
   bucket: string;
   objectKey: string;
   legalHold: string | null;
+  /** Readers see words with this file (a typed summary, captions, a before / after label) that no alert shows. */
+  hasWords: boolean;
 }
 
 /** The files of a post, in the order the member put them. */
 export async function heldPostFiles(tx: Tx, postId: string): Promise<HeldPostFile[]> {
-  const rows = rowsOf<Omit<HeldPostFile, 'objectKey' | 'legalHold'> & { key: string; hold: string | null }>(
-    await tx.execute(sql`select m.id, m.kind, m.status, m.bucket, m.object_key as key, m.legal_hold as hold
+  const rows = rowsOf<
+    Omit<HeldPostFile, 'objectKey' | 'legalHold' | 'hasWords'> & {
+      key: string;
+      hold: string | null;
+      words: boolean;
+    }
+  >(
+    await tx.execute(sql`select m.id, m.kind, m.status, m.bucket, m.object_key as key, m.legal_hold as hold,
+        (coalesce(m.summary, '') <> '' or coalesce(m.captions, '') <> '' or pm.role is not null) as words
       from ustaad_post_media pm join ustaad_media m on m.id = pm.media_id
       where pm.post_id = ${postId} order by pm.position, m.id`),
   );
-  return rows.map(({ key, hold, ...r }) => ({ ...r, objectKey: key, legalHold: hold }));
+  return rows.map(({ key, hold, words, ...r }) => ({
+    ...r,
+    objectKey: key,
+    legalHold: hold,
+    hasWords: words,
+  }));
 }
 
 /** The photo an alert about this post may show, or null (see the file comment for what is never shown). */

@@ -7694,16 +7694,29 @@ for a post with a photo or video" above.
 - **Copies stay behind (founder accepted, 2026-12-22):** a sent photo stays on the staff phones and with Meta (30 days in its media
   store) even if the post is removed later.
 - **Switch:** the held-post switches rule both versions; the photo version is not listed on its own (`switchedBy`).
+- **Second review (same day), and the photo version sleeps.** The lead does not submit `staff_ustaad_held_post_photo` for now, because no
+  image-safety check exists yet. Until Meta's approval of it is on record ("never synced" counts as no) a post with a photo goes as
+  text that says "(1 photo)", nothing is uploaded, and Publish asks for the console. `pnpm wa:templates --submit` skips it unless named with
+  `--include staff_ustaad_held_post_photo`.
+- **Publish is an allow-list** (`staff-wa-held-fields.ts`): it works only if everything readers would see is in the alert. The original
+  behind "see original" (when it differs), tags, poll, link or video, fix cause and fix, vehicle type and model, the AI and Sponsored labels, voice
+  and video summaries, captions and before / after labels all send Publish to the console. Every column of a post and every table on it is
+  classified; a new one fails the build and the test until someone decides. When the original is what the filter caught, the alert quotes it.
 - **An edit of a held post** moves its open automatic report to a new version in the same transaction, so a decision on the old words
-  is refused in WhatsApp and in the console. The old buttons close ("changed") and a fresh alert goes, at most one per
-  post in 10 minutes after the first. An alert still waiting to be sent for an old version is dropped.
+  is refused in WhatsApp and in the console. The old buttons close ("changed") and a fresh alert goes: per person
+  never two within 10 minutes and at most 3 per held post. An edit inside the 10 minutes leaves one waiting alert with the last words;
+  after the third alert only the bell and the console remain. Dropped alerts (`alert_out_of_date`) are not failures in the figures or the ops alert.
 - **The author deletes a held post:** its open automatic report is dismissed by the system (new transition `open → dismissed` by
-  `system`), the bell clears, the buttons close. A report in review (a ban waiting for its second person) stays.
+  `system`), the bell clears, the buttons close. **Not for a money ask** (reason `job_scam`, or a fee phrase, UPI id, pay-app or OTP signal
+  behind another reason): that report and its bell stay, so staff can still warn; editing the scam away first does not soften it. A report in review (a ban waiting for its second person) stays.
 - **A handled item clears for everyone** (founder): the verification bell on approve, reject and withdraw; the appeal bell on the
   decision. A staff member gets no bell about their own request or appeal.
 - **Masking for WhatsApp** is its own, stricter function (`maskForStaffWhatsApp`): spaces collapse first; phone and ID-like numbers
-  with any separators, UPI ids, number plates and e-mail addresses, in the text and in the display name. The word filter's
-  patterns are unchanged.
+  with any separators, UPI ids, number plates and e-mail addresses (also written "(at)"), in the text and in the display name. A run of ten or
+  more digits says `[phone]` only when written like an Indian mobile number, else `[number]` (tyre sizes, part numbers, prices). The word
+  filter's patterns are unchanged.
+- **Privacy policy (founder: "Yes, add it")**: the built-in text now says a held post's text may reach community managers on WhatsApp
+  through Meta (text only; "Last updated" 22 December 2026, both languages).
 - **A tap always gets an answer** (an unknown number or a flood still gets none): an error says nothing changed; a removal whose
   files could not be moved says "check it in the console" and is logged. Nothing retries such a move by itself.
 - **Migrations, by hand before deploy:** `0176_staff_wa_held_post_actions` (rewritten as one atomic DO block) and

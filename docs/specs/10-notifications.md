@@ -579,7 +579,9 @@ language, the person's WhatsApp switch and the number's opt-out. Before approval
 **With the photo (same day).** `staff.ustaad_held_post_photo` is the held-post alert with an image header; it replaces the text version
 for a post with photos and no video, per language once Meta approved it, under the same switches and the same dedupe key. The worker
 (`apps/api/src/notify/held-photo.ts`) uploads the file once per alert and sends it by media id; any problem sends the text version
-once. Right before a send the dispatcher drops a held-post alert whose report was decided or moved on (`alert_out_of_date`).
+once. The photo version sleeps
+until its own approval is on record (not submitted for now). Per person and held post: at most 3 alerts, never two within 10 minutes; an
+edit inside that window leaves one waiting alert with the last words. Right before a send the dispatcher drops a held-post alert whose report was decided or moved on (`alert_out_of_date`).
 The verification and appeal bells clear for everyone when the item is decided or withdrawn.
 
 ## Rejected applicants also get WhatsApp (2026-12-22, founder)

@@ -200,6 +200,12 @@ export async function whatsAppEnabledFor(db: Tx, key: string, locale: WhatsAppLo
   return whatsAppTemplateApproved(synced?.templates ?? null, key, locale);
 }
 
+/** `whatsAppEnabledFor`, but only with Meta's approval on record: "never synced" means no here. For templates kept asleep. */
+export async function whatsAppApprovedFor(db: Tx, key: string, locale: WhatsAppLocale): Promise<boolean> {
+  const synced = await getWhatsAppTemplateStatuses(db);
+  return synced !== null && (await whatsAppEnabledFor(db, key, locale));
+}
+
 /**
  * The person's own switch for WhatsApp order and booking updates (`notification_preferences`, channel `whatsapp`,
  * category `transactional`). No row means on, like the other order and booking messages; a saved "off" wins.
@@ -347,9 +353,9 @@ export async function whatsAppUsage(
       sent: sql<number>`count(*) filter (where ${notificationOutbox.status} = 'sent')`.mapWith(Number),
       delivered: sql<number>`count(${notificationOutbox.deliveredAt})`.mapWith(Number),
       read: sql<number>`count(${notificationOutbox.readAt})`.mapWith(Number),
-      // Rows skipped because the person opted out are not delivery failures.
+      // Rows skipped on purpose (the person opted out, or a held-post alert the author's edit replaced) are not delivery failures.
       failed:
-        sql<number>`count(*) filter (where ${notificationOutbox.status} = 'failed' and coalesce(${notificationOutbox.lastError}, '') not in ('recipient_opted_out', 'welcome_not_allowed'))`.mapWith(
+        sql<number>`count(*) filter (where ${notificationOutbox.status} = 'failed' and coalesce(${notificationOutbox.lastError}, '') not in ('recipient_opted_out', 'welcome_not_allowed', 'alert_out_of_date'))`.mapWith(
           Number,
         ),
     })

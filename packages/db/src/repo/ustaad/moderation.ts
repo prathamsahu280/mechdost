@@ -66,7 +66,6 @@ import {
   ustaadReportReporters,
   ustaadReports,
   ustaadStrikes,
-  ustaadWordLists,
 } from '../../schema';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import { resolveNotices, staffRecipients } from '../notices';
@@ -86,9 +85,10 @@ import {
 import { releaseUstaadHeldTarget } from './publish';
 import { keptStatusOf, loadUstaadTarget, moveUstaadTarget, type UstaadTarget } from './targets';
 import { ustaadVoucherLostTrust } from './verification';
+import { activeUstaadScreenLists } from './word-lists';
 import { sendUstaadWhatsApp } from './whatsapp';
 import { closeStaffActions } from '../staff-wa-tokens';
-import { queueStaffUstaadWhatsApp, realertHeldPost } from '../staff-wa-ustaad';
+import { queueStaffUstaadWhatsApp } from '../staff-wa-ustaad';
 import type { UstaadWaNoticeCode } from '@mechdost/shared/ustaad/whatsapp-policy';
 
 export type { ScreenKind, ScreenOutcome } from '@mechdost/shared/ustaad/moderation';
@@ -102,14 +102,6 @@ export interface ScreenInput {
   authorId: string;
 }
 
-async function activeWords(tx: Tx, list: 'banned' | 'scam_phrase' | 'link_domain'): Promise<string[]> {
-  const rows = await tx
-    .select({ phrase: ustaadWordLists.phrase })
-    .from(ustaadWordLists)
-    .where(and(eq(ustaadWordLists.list, list), eq(ustaadWordLists.active, true)));
-  return rows.map((r) => r.phrase);
-}
-
 /**
  * The verdict with its signals (for the auto report and the staff queue). Banned words, scam phrases, UPI ids, pay-app
  * and OTP asks, phone numbers, plates, links (new accounts, denied domains), illegal-modification phrases, media
@@ -120,11 +112,7 @@ export async function explainUstaadScreen(
   input: ScreenInput,
   now = new Date(),
 ): Promise<ScreenVerdict> {
-  const [banned, scamPhrases, linkDomains] = await Promise.all([
-    activeWords(tx, 'banned'),
-    activeWords(tx, 'scam_phrase'),
-    activeWords(tx, 'link_domain'),
-  ]);
+  const lists = await activeUstaadScreenLists(tx);
   // Spec 23 § 10a: the author's typed summary and video captions are screened like any typed text.
   const mediaText =
     input.mediaIds.length > 0
@@ -138,7 +126,7 @@ export async function explainUstaadScreen(
           .filter((x): x is string => x !== null)
       : [];
   const text = [input.text, ...mediaText].filter((x): x is string => !!x).join('\n');
-  const signals = text ? screenTextSignals(text, { banned, scamPhrases, linkDomains }) : [];
+  const signals = text ? screenTextSignals(text, lists) : [];
   const [me] = await tx
     .select({ joinedAt: ustaadMembers.joinedAt })
     .from(ustaadMembers)
@@ -281,8 +269,9 @@ const openHoldReportOf = (postId: string): SQL | undefined =>
 /**
  * The author edited a post that is (or goes back) on hold: its open automatic report moves to a new version in the same
  * transaction, with the reason of the new words when the filter finds one. So a decision made on the old words, in the console
- * or by a button of the older WhatsApp alert, is refused as changed. The old buttons close and staff get a fresh alert, at
- * most one per `STAFF_WA_REALERT_MINUTES`. Returns false when the post has no open automatic report.
+ * or by a button of the older WhatsApp alert, is refused as changed. The old buttons close and staff get a fresh alert, spaced
+ * and capped (`queueStaffUstaadWhatsApp`). A money ask stays one: editing the scam away never softens the reason, and the
+ * signals add up, so the console still says what was tried. Returns false when the post has no open automatic report.
  */
 export async function refreshUstaadHoldReport(
   tx: Tx,
@@ -296,16 +285,28 @@ export async function refreshUstaadHoldReport(
     mediaIds: target.mediaIds,
     authorId: input.authorId,
   });
-  const reason = autoReportReason(verdict.signals);
-  const rows = await tx
-    .update(ustaadReports)
-    // The trigger bumps `version` on every update; that is the point of this write even when nothing else changes.
-    .set({
-      updatedAt: sql`now()`,
-      ...(verdict.signals.length > 0 ? { note: verdict.signals.join(','), reasonCode: reason } : {}),
-    })
+  const open = await tx
+    .select({ id: ustaadReports.id, note: ustaadReports.note, reasonCode: ustaadReports.reasonCode })
+    .from(ustaadReports)
     .where(and(openHoldReportOf(input.postId), inArray(ustaadReports.status, ['open', 'in_review'])))
-    .returning({ id: ustaadReports.id, cityId: ustaadReports.cityId, status: ustaadReports.status });
+    .orderBy(ustaadReports.id)
+    .for('update');
+  const rows = [];
+  for (const r of open) {
+    const signals = [...new Set([...(r.note?.split(',').filter(Boolean) ?? []), ...verdict.signals])];
+    const softer = verdict.signals.length === 0 || isMoneyAsk(r);
+    const [row] = await tx
+      .update(ustaadReports)
+      // The trigger bumps `version` on every update; that is the point of this write even when nothing else changes.
+      .set({
+        updatedAt: sql`now()`,
+        note: signals.length > 0 ? signals.join(',') : r.note,
+        ...(softer ? {} : { reasonCode: autoReportReason(verdict.signals) }),
+      })
+      .where(eq(ustaadReports.id, r.id))
+      .returning({ id: ustaadReports.id, cityId: ustaadReports.cityId, status: ustaadReports.status });
+    if (row) rows.push(row);
+  }
   for (const row of rows) {
     await recordUstaadEvent(tx, {
       entityType: 'report',
@@ -319,21 +320,39 @@ export async function refreshUstaadHoldReport(
       cityId: row.cityId,
       props: { signals: verdict.signals },
     });
-    await realertHeldPost(tx, row.id);
+    await closeStaffActions(tx, row.id);
+    await queueStaffUstaadWhatsApp(tx, { kind: 'held_post', entityId: row.id });
   }
   return rows.length > 0;
 }
 
+/** A hold for a money ask: its reason, or a signal behind another reason (a plate or a banned part is named first). */
+const isMoneyAsk = (r: { reasonCode: string; note: string | null }): boolean =>
+  r.reasonCode === 'job_scam' || autoReportReason(moneySignals(r.note)) === 'job_scam';
+const moneySignals = (note: string | null): string[] =>
+  (note ?? '').split(',').filter((s) => ['scam_phrase', 'upi_id', 'pay_app', 'otp_ask'].includes(s));
+
 /**
  * The author deleted a held post: its open automatic report is dismissed (nobody decided it), the bell clears and the WhatsApp
- * buttons close. A report already in review stays: a second staff member is being asked to confirm a ban on it.
+ * buttons close. Two stay in the queue with their bell: a hold for a money ask (staff can still warn or restrict the author;
+ * deleting must not be a way out) and a report in review (a second staff member is being asked to confirm a ban on it).
+ * The buttons close either way: the post is gone, so a tap answers "changed".
  */
 export async function closeUstaadHoldReport(tx: Tx, postId: string): Promise<void> {
   ustaadReportMachine.assert('open', 'dismissed', 'system');
+  const open = await tx
+    .select({ id: ustaadReports.id, reasonCode: ustaadReports.reasonCode, note: ustaadReports.note })
+    .from(ustaadReports)
+    .where(and(openHoldReportOf(postId), eq(ustaadReports.status, 'open')))
+    .orderBy(ustaadReports.id)
+    .for('update');
+  for (const r of open) await closeStaffActions(tx, r.id);
+  const closing = open.filter((r) => !isMoneyAsk(r)).map((r) => r.id);
+  if (closing.length === 0) return;
   const rows = await tx
     .update(ustaadReports)
     .set({ status: 'dismissed', decidedAt: sql`now()` })
-    .where(and(openHoldReportOf(postId), eq(ustaadReports.status, 'open')))
+    .where(and(inArray(ustaadReports.id, closing), eq(ustaadReports.status, 'open')))
     .returning({ id: ustaadReports.id, cityId: ustaadReports.cityId });
   for (const row of rows) {
     await recordUstaadEvent(tx, {
@@ -350,7 +369,6 @@ export async function closeUstaadHoldReport(tx: Tx, postId: string): Promise<voi
       kinds: ['staff.ustaad_report', 'staff.ustaad_report_overdue'],
       entityIds: [row.id],
     });
-    await closeStaffActions(tx, row.id);
   }
 }
 

@@ -7,8 +7,9 @@
  * and a post with photos are refused.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { and, eq, getTableColumns, inArray, is, sql } from 'drizzle-orm';
+import { PgTable, getTableConfig } from 'drizzle-orm/pg-core';
 import { loadKeyring } from '../src/crypto';
 import {
   actOnUstaadReport,
@@ -25,6 +26,8 @@ import {
   grantRole,
   handleStaffTap,
   heldPostAlertStillWanted,
+  opsOutboxFailedLastHour,
+  whatsAppUsage,
   issueStaffAction,
   joinUstaad,
   openUstaadAutoHoldReport,
@@ -37,6 +40,7 @@ import {
   withdrawUstaadVerification,
   type Tx,
 } from '../src/repo';
+import { HELD_POST_COLUMNS, HELD_POST_TABLES } from '../src/repo/staff-wa-held-fields';
 import * as s from '../src/schema';
 import { createTestDb, type TestDb } from '../src/testing';
 import { seedServiceFixture, type Fixture } from './service-fixture';
@@ -601,7 +605,40 @@ const openBells = async (kind: string, entityId: string) =>
       .where(and(eq(s.notifications.kind, kind), eq(s.notifications.entityId, entityId)))
   ).filter((b) => b.resolvedAt === null);
 
+const STATUS_KEY = 'notifications.whatsapp_template_status';
+const forgetStatuses = () => db.delete(s.settings).where(eq(s.settings.key, STATUS_KEY));
+const bothApproved = { en: 'approved', hi: 'approved' };
+
 describe('held post with a photo (founder 2026-12-22)', () => {
+  // The photo template is approved here; the live state (not submitted) is the "asleep" test below.
+  beforeEach(async () => {
+    const keys = ['staff.ustaad_held_post', 'staff.ustaad_verification', 'staff.ustaad_appeal', PHOTO];
+    await saveWhatsAppTemplateStatuses(t(), Object.fromEntries(keys.map((k) => [k, bothApproved])));
+  });
+  afterEach(forgetStatuses);
+
+  it.each(['not submitted', 'never synced'] as const)(
+    'asleep (%s): one text alert per person that says there is a photo, no upload, Publish refused',
+    async (how) => {
+      if (how === 'never synced') await forgetStatuses();
+      else await saveWhatsAppTemplateStatuses(t(), { 'staff.ustaad_held_post': bothApproved });
+      const { postId, report } = await heldPost(author, { photo: true });
+      expect(await outboxFor(PHOTO, report.id)).toHaveLength(0);
+      const rows = await outboxFor('staff.ustaad_held_post', report.id);
+      expect(rows.map((r) => r.recipientUserId).sort()).toEqual([admin.id, cm.id, ops.id].sort());
+      for (const r of rows)
+        expect((r.payload as Record<string, string>).excerpt).toMatch(/\(1 (photo|फ़ोटो)\)$/);
+      expect(await db.select().from(s.staffWaPhotoUploads)).not.toContainEqual(
+        expect.objectContaining({ reportId: report.id }),
+      );
+      expect(await tap(cm, report.id, 'publish_held_post')).toMatchObject({
+        result: 'needs_view',
+        reply: { reason: 'media' },
+      });
+      expect((await postRow(postId)).status).toBe('held');
+    },
+  );
+
   it('words only: the text alert, and nobody is told of a photo', async () => {
     const { report } = await heldPost(author);
     expect(await outboxFor(PHOTO, report.id)).toHaveLength(0);
@@ -702,7 +739,6 @@ describe('held post with a photo (founder 2026-12-22)', () => {
       expect(await outboxFor(PHOTO, off.report.id)).toHaveLength(0);
     } finally {
       await templates(['staff.ustaad_held_post'], true);
-      await db.delete(s.settings).where(eq(s.settings.key, 'notifications.whatsapp_template_status'));
     }
   });
 
@@ -815,19 +851,102 @@ describe('the post changed after the alert (review 2026-12-22)', () => {
     expect(await heldPostAlertStillWanted(t(), fresh[0]!.payload as Record<string, unknown>)).toBe(true);
   });
 
-  it('editing again and again sends one fresh alert, and every older button stays refused', async () => {
+  /** The worker sent every waiting alert of this report, `minutes` ago. */
+  const sentAgo = (reportId: string, minutes: number) =>
+    db.execute(sql`update notification_outbox set status = 'sent', sent_at = now() - make_interval(mins => ${minutes})
+      where dedupe_key like ${`staff.ustaad_held_post:${reportId}:%`} and status = 'pending'`);
+  const mineOf = async (who: Person, reportId: string) =>
+    (await outboxFor('staff.ustaad_held_post', reportId)).filter((r) => r.recipientUserId === who.id);
+
+  it('edits inside ten minutes leave one waiting alert with the last words, due ten minutes after the last one', async () => {
     const who = await member();
     const { postId, report } = await heldPost(who);
+    await sentAgo(report.id, 4);
     for (const n of [1, 2, 3]) await edit(who, postId, `Clutch plate badla, baar ${String(n)}`);
-    expect(await outboxFor('staff.ustaad_held_post', report.id)).toHaveLength(6);
+    const rows = await mineOf(cm, report.id);
+    const waiting = rows.filter((r) => r.status === 'pending');
+    expect(waiting).toHaveLength(1);
+    expect((waiting[0]!.payload as Record<string, string>).excerpt).toContain('baar 3');
+    const minutes = (waiting[0]!.nextAttemptAt.getTime() - Date.now()) / 60_000;
+    expect(minutes).toBeGreaterThan(5);
+    expect(minutes).toBeLessThan(7);
+    expect(await heldPostAlertStillWanted(t(), waiting[0]!.payload as Record<string, unknown>)).toBe(true);
+    // Replaced ones are closed as out of date, never sent and never counted as failures.
+    expect(rows.filter((r) => r.lastError === 'alert_out_of_date')).toHaveLength(2);
+    const { version } = await reportRow(report.id);
+    const live = (await tokens(report.id)).filter((x) => x.status === 'issued');
+    expect(new Set(live.map((x) => x.entityVersion))).toEqual(new Set([version]));
+    expect(live).toHaveLength(6);
+  });
+
+  it('at most three alerts per person for one post', async () => {
+    const who = await member();
+    const { postId, report } = await heldPost(who);
+    for (const n of [1, 2, 3, 4]) {
+      await sentAgo(report.id, 11);
+      await edit(who, postId, `Clutch plate badla, baar ${String(n)}`);
+    }
+    const rows = await mineOf(cm, report.id);
+    expect(rows).toHaveLength(3);
+    expect(rows.every((r) => r.status === 'sent')).toBe(true);
+    // Later edits still make the older buttons stale: the console has the current text.
     expect((await tokens(report.id)).every((x) => x.status === 'rejected')).toBe(true);
-    expect((await tap(admin, report.id, 'publish_held_post')).result).toBe('changed');
     expect((await postRow(postId)).status).toBe('held');
   });
 
-  it('the author deletes the post: the report closes, the bells clear, and both buttons answer "changed"', async () => {
+  it('dropped alerts are not failures in the admin figures or the ops alert', async () => {
+    const now = new Date();
+    const since = new Date(now.getTime() - 3_600_000);
     const who = await member();
-    const { postId, report } = await heldPost(who);
+    const { postId } = await heldPost(who);
+    const before = [(await whatsAppUsage(t(), { since })).failed, await opsOutboxFailedLastHour(t(), now)];
+    await edit(who, postId, 'Clutch plate badla');
+    expect([
+      (await whatsAppUsage(t(), { since })).failed,
+      await opsOutboxFailedLastHour(t(), new Date()),
+    ]).toEqual(before);
+  });
+
+  it('words hidden behind "see original": quoted when they are what was caught, and Publish is refused', async () => {
+    const { postId, report } = await heldPost(author, {
+      fields: {
+        body: 'Clutch plate badla, badhiya kaam',
+        bodyOriginal: 'Paise bhejo ramesh@ybl pe, 98765 43210',
+        correction: 'auto',
+      },
+    });
+    const rows = await outboxFor('staff.ustaad_held_post', report.id);
+    for (const r of rows)
+      expect((r.payload as Record<string, string>).excerpt).toBe('Paise bhejo [upi] pe, [phone]');
+    expect(await tap(cm, report.id, 'publish_held_post')).toMatchObject({
+      result: 'needs_view',
+      reply: { reason: 'content' },
+    });
+    expect((await postRow(postId)).status).toBe('held');
+    // The shown words were caught, the original adds nothing: the shown words are quoted, Publish is still refused.
+    const b = await heldPost(author, { fields: { bodyOriginal: 'kuch aur likha tha', correction: 'auto' } });
+    const [row] = await outboxFor('staff.ustaad_held_post', b.report.id);
+    expect((row!.payload as Record<string, string>).excerpt).not.toContain('kuch aur');
+    expect((await tap(cm, b.report.id, 'publish_held_post')).result).toBe('needs_view');
+    // The same words twice hide nothing.
+    const c = await heldPost(author, { fields: { bodyOriginal: SCAM, correction: 'auto' } });
+    expect((await tap(cm, c.report.id, 'publish_held_post')).result).toBe('done');
+  });
+
+  it('every column of a post, and every table on it, is classified: new ones fail here until someone decides', () => {
+    expect(Object.keys(HELD_POST_COLUMNS).sort()).toEqual(Object.keys(getTableColumns(s.ustaadPosts)).sort());
+    const onPosts = Object.values(s)
+      .filter((x) => is(x, PgTable))
+      .map((x) => getTableConfig(x))
+      .filter((c) => c.foreignKeys.some((k) => k.reference().foreignTable === s.ustaadPosts))
+      .map((c) => c.name);
+    expect(Object.keys(HELD_POST_TABLES).sort()).toEqual([...new Set(onPosts)].sort());
+  });
+
+  it('the author deletes a post held for its words: the report closes, the bells clear, both buttons answer "changed"', async () => {
+    const who = await member();
+    const { postId, report } = await heldPost(who, { fields: { body: 'silencer cut karwao' } });
+    expect(report.reasonCode).toBe('illegal_modification');
     expect(await openBells('staff.ustaad_report', report.id)).not.toHaveLength(0);
     await deleteUstaadPost(t(), who, postId);
     expect(await reportRow(report.id)).toMatchObject({ status: 'dismissed', decidedBy: null });
@@ -839,6 +958,39 @@ describe('the post changed after the alert (review 2026-12-22)', () => {
       });
     expect((await postRow(postId)).status).toBe('hidden_author');
   });
+
+  it.each([
+    ['a scam', 'Paise bhejo ramesh@ybl pe', undefined],
+    ['a scam behind another reason', 'silencer cut, paise bhejo ramesh@ybl pe', undefined],
+    ['a scam edited away first', 'Paise bhejo ramesh@ybl pe', 'silencer cut karwao'],
+  ])(
+    'deleting %s is no way out: the report and the bell stay, taps answer, staff can warn',
+    async (_n, body, later) => {
+      const who = await member();
+      const { postId, report } = await heldPost(who, { fields: { body } });
+      if (later) await edit(who, postId, later);
+      await deleteUstaadPost(t(), who, postId);
+      const open = await reportRow(report.id);
+      expect(open.status).toBe('open');
+      if (later) expect(open.reasonCode).toBe('job_scam');
+      expect(await openBells('staff.ustaad_report', report.id)).not.toHaveLength(0);
+      for (const action of ['publish_held_post', 'remove_held_post'] as const)
+        expect(await tap(cm, report.id, action)).toMatchObject({
+          result: 'changed',
+          reply: { key: 'changed' },
+        });
+      await actOnUstaadReport(t(), { userId: admin.id, scope: { all: true } }, report.code, {
+        action: 'warn',
+        reasonCode: 'job_scam',
+        version: open.version,
+      });
+      expect((await reportRow(report.id)).status).toBe('actioned');
+      expect((await postRow(postId)).status).toBe('hidden_author');
+      expect(
+        await db.select().from(s.ustaadStrikes).where(eq(s.ustaadStrikes.memberId, who.memberId)),
+      ).toHaveLength(1);
+    },
+  );
 
   it('a post that left the queue another way: both buttons get an answer, never a false success or silence', async () => {
     for (const action of ['publish_held_post', 'remove_held_post'] as const) {
@@ -874,6 +1026,9 @@ describe('the post changed after the alert (review 2026-12-22)', () => {
   it('something the alert does not show (link, poll, fix details): Publish asks for the console; long words do not', async () => {
     const more: PostFields[] = [
       { linkUrl: 'https://example.com/x' },
+      { segmentCode: 'car_suv' },
+      { aiGenerated: true },
+      { contentType: 'sponsored' },
       { template: 'fix_log', body: null, fixSymptom: 'Awaaz aati hai', fixFix: 'Call karo' },
       { template: 'fix_log', body: null, fixSymptom: 'Awaaz aati hai', fixCause: 'Bearing' },
     ];

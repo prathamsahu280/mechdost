@@ -303,7 +303,14 @@ path is percent-encoded exactly once, by `staffLogin` in `whatsapp-meta.ts`). Sa
 **Depends on `feat/admin-hidden` being live**: the sign-in page forwards a staff member who is already signed in to `next`
 automatically only from that release on. Someone signed out signs in and then lands on the section.
 
-**Photo version** (`staff_ustaad_held_post_photo`): the held photo is the header, uploaded to Meta by the worker at send time. `--submit`
+> **Apply migration `0177_staff_wa_held_post_photo` (after `0176_staff_wa_held_post_actions`) BEFORE the new API or worker starts.** The code
+> writes `staff_whatsapp_actions.shown_media_id` in every staff token insert. Without that column the insert fails and rolls back the whole
+> transaction it is in: **new orders waiting for routing and new partner applications would be lost**, not only the Mechanic Network alerts.
+> Check: `select column_name from information_schema.columns where table_name = 'staff_whatsapp_actions' and column_name = 'shown_media_id';`
+> must return one row before the deploy.
+
+**Photo version, kept asleep** (`staff_ustaad_held_post_photo`; not submitted: no image-safety check on uploads yet, Q-U6). `--submit` skips it
+unless you add `--include staff_ustaad_held_post_photo`. When it is used: the held photo is the header, uploaded to Meta by the worker at send time. `--submit`
 uploads the review sample itself (Meta's resumable upload: app id from the token, session, handle), always the MechDost brand picture
 `apps/web/public/brand/icons/og-image.png`, never member content. It has no switch of its own: it follows `staff.ustaad_held_post`.
 Until Meta approves it (`--status --save`) those posts go as text. Migration 0177 must be applied first. Log line

@@ -60,10 +60,12 @@ export const STAFF_WA_EXCERPT_MAX = 60;
 export const STAFF_WA_HELD_PHOTO_EVENT = 'staff.ustaad_held_post_photo';
 
 /**
- * An edit of a held post closes the buttons of the older alert and sends a fresh one, at most one per post in this many
- * minutes (a member editing again and again must not flood staff phones). In between, the console has the current text.
+ * An edit of a held post closes the buttons of the older alert and queues a fresh one. A person never gets two alerts of one post
+ * within this many minutes (an edit inside the window leaves one alert waiting, with the last words) and at most
+ * `STAFF_WA_HELD_ALERTS_MAX` in all; after that the console has the current text.
  */
 export const STAFF_WA_REALERT_MINUTES = 10;
+export const STAFF_WA_HELD_ALERTS_MAX = 3;
 
 /** How long a button stays usable after the alert was queued (single use inside this window). */
 export const STAFF_WA_TOKEN_TTL_HOURS = 24;

@@ -222,26 +222,54 @@ describe('Mechanic Network staff alerts (founder 2026-12-22)', () => {
   });
 
   it.each([
-    '98765 43210',
-    '98765  43210',
-    '९८७६५  ४३२१०',
-    '98765.43210',
-    '(98765) 43210',
-    '98765 - 43210',
-    '98765/43210',
-    '+91 (98765) 43-210',
-    '9.8.7.6.5.4.3.2.1.0',
-    '98765\n\n43210',
-    '0771 - 234 5678',
-    '1234 5678 9012',
-  ])('no number reaches a staff phone, in the text or in the name: %j', (number) => {
+    ...[
+      '9876543210',
+      '98765 43210',
+      '98765  43210',
+      '९८७६५  ४३२१०',
+      '98765.43210',
+      '(98765) 43210',
+      '98765 - 43210',
+      '98765/43210',
+      '987-654-3210',
+      '+91 (98765) 43-210',
+      '+91-98765-43210',
+      '0091 98765 43210',
+      '919876543210',
+      '09876543210',
+      '9.8.7.6.5.4.3.2.1.0',
+      '98765 ..... 43210',
+      '0771 - 234 5678',
+      '98765\n\n43210',
+    ].map((n) => [n, '[phone]'] as const),
+    ...[
+      '1234 5678 9012',
+      '90/90-18 100/90-18',
+      '94109-12000',
+      '2018 2019 2020 2021',
+      '9180 9190 9200',
+      '65000 75000',
+      '8500, 9500, 10500',
+    ].map((n) => [n, '[number]'] as const),
+  ])('no long number reaches a staff phone, in the text or in the name: %j becomes %s', (number, word) => {
     for (const out of [
       ustaadExcerptWord('en', `call ${number} now`, { photos: 0, videos: 0, audio: 0, other: 0 }),
       ustaadNameWord(`Raju ${number}`),
     ]) {
-      expect(out).toContain('[phone]');
+      expect(out).toContain(word);
       expect(out).not.toMatch(/[0-9०-९]/);
     }
+  });
+
+  it('a mention keeps the word before it; "(at)" and "(dot)" are read as written', () => {
+    expect(maskForStaffWhatsApp('shabash bhai @ramesh kaam badhiya')).toBe(
+      'shabash bhai @ramesh kaam badhiya',
+    );
+    expect(maskForStaffWhatsApp('bhejo ramesh @ybl pe')).toBe('bhejo [upi] pe');
+    expect(maskForStaffWhatsApp('bhejo ramesh @ okaxis')).toBe('bhejo [upi]');
+    expect(maskForStaffWhatsApp('bhejo ramesh (at) ybl pe')).toBe('bhejo [upi] pe');
+    expect(maskForStaffWhatsApp('likho raju[at]gmail(dot)com')).toBe('likho [email]');
+    expect(maskForStaffWhatsApp('tyre 90/90-18 chahiye')).toBe('tyre 90/90-18 chahiye');
   });
 
   it('UPI ids and number plates are masked too; ordinary words, prices and years stay', () => {

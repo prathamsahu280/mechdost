@@ -6,7 +6,7 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import sharp from 'sharp';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadKeyring } from '@mechdost/db/crypto';
 import * as s from '@mechdost/db/schema';
 import { and, createTestDb, eq, type TestDb } from '@mechdost/db/testing';
@@ -15,6 +15,7 @@ import {
   grantRole,
   issueStaffAction,
   openUstaadAutoHoldReport,
+  saveWhatsAppTemplateStatuses,
   syncRbacCatalogue,
   type OutboxRow,
   type Tx,
@@ -331,9 +332,28 @@ describe('held post alert with its photo (founder 2026-12-22)', () => {
     actionSecret: SECRET,
   };
   const logs: string[] = [];
-  afterEach(() => {
+  // Meta's approval of the photo template on record; without it the photo version sleeps (next test).
+  const approve = (...keys: string[]) =>
+    saveWhatsAppTemplateStatuses(
+      t(),
+      Object.fromEntries(keys.map((k) => [k, { en: 'approved', hi: 'approved' }])),
+    );
+  beforeEach(() => approve('staff.ustaad_held_post', 'staff.ustaad_held_post_photo'));
+  afterEach(async () => {
     setLogSink(() => undefined);
     logs.length = 0;
+    await db.delete(s.settings).where(eq(s.settings.key, 'notifications.whatsapp_template_status'));
+  });
+
+  it('photo template not submitted: one text alert each that names the photo, the file is never read or uploaded', async () => {
+    await approve('staff.ustaad_held_post');
+    const post = await heldPost({ photo: true });
+    const r = await run(post);
+    expect(r.sent).toBe(2);
+    expect(r.messages).toEqual([1, 2].map(() => ({ name: 'staff_ustaad_held_post', header: null })));
+    expect(r.reads).toHaveLength(0);
+    expect(r.uploads).toHaveLength(0);
+    expect(await tapBy(cm, await payloadOf(cm, post.reportId, 'publish_held_post'))).toBe('needs_view');
   });
 
   /** A run of the real dispatcher over this post's alerts, against a fake Meta and a fake private bucket. */
@@ -490,7 +510,7 @@ describe('held post alert with its photo (founder 2026-12-22)', () => {
 
   it('an alert whose post was decided meanwhile is dropped', async () => {
     const post = await heldPost({ photo: true });
-    expect(await tapBy(cm, await payloadOf(cm, post.reportId, 'remove_held_post'))).toBe('done');
+    expect(await tapBy(admin, await payloadOf(admin, post.reportId, 'remove_held_post'))).toBe('done');
     const r = await run(post);
     expect(r.messages).toHaveLength(0);
     expect(r.result.skipped).toBe(2);

@@ -428,8 +428,9 @@ export async function opsOutboxFailedLastHour(db: Tx, now: Date): Promise<number
     await db.execute(sql`
       select count(*) as n from notification_outbox
       where status = 'failed' and created_at >= ${new Date(now.getTime() - 3_600_000).toISOString()}::timestamptz
-        -- A person who opted out is not a delivery failure (WhatsApp updates switch, 2026-12-16).
-        and coalesce(last_error, '') not in ('recipient_opted_out', 'welcome_not_allowed')`),
+        -- A person who opted out is not a delivery failure (WhatsApp updates switch, 2026-12-16), nor is a held-post alert
+        -- dropped because the post was edited or decided first (2026-12-22).
+        and coalesce(last_error, '') not in ('recipient_opted_out', 'welcome_not_allowed', 'alert_out_of_date')`),
   );
   return Number(r?.n ?? 0);
 }

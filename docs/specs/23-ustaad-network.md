@@ -607,7 +607,8 @@ requested_level`, flips `counts_for_levels` on the member's answers, Hunar Point
 5. **Question:** `open → answered` (first visible answer) `→ solved` (best chosen) ; `open|answered → closed` (asker or
    inactivity `qa.auto_close_days`); any `→ removed`; `removed → previous` on appeal. Answer: `visible → removed →
 visible`, `visible → hidden_author`.
-6. **Report:** `open → in_review → actioned | dismissed` (`open → dismissed` also by the system when the author deletes a held post; an
+6. **Report:** `open → in_review → actioned | dismissed` (`open → dismissed` also by the system when the author deletes a held post, unless
+   it was held for a money ask; an
    edit of a held post bumps the version of its open automatic report); `actioned → appealed → upheld | overturned` (`upheld` = the
    decision stands, `overturned` = it is reversed; ruled 2026-11-26 F2) (appeal via a
    support ticket `REQ-…`, decided by a different staff member); an overdue clock raises `staff.ustaad_report_overdue`.

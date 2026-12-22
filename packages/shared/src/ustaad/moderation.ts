@@ -10,7 +10,7 @@
  * - Clocks: which clock a report gets and its due time from the admin settings; the overdue stage (50 % / 100 %).
  * - Four-eyes: which actions need a second staff member.
  */
-import { hasPayAppAsk, hasUpiId, normaliseDigits } from './local';
+import { UPI_PSPS, hasPayAppAsk, hasUpiId, normaliseDigits } from './local';
 import type { REPORT_CLOCKS, UstaadReportReason, UstaadReportSource } from './codes';
 
 export type UstaadClock = (typeof REPORT_CLOCKS)[number];
@@ -82,8 +82,8 @@ export function maskContactsInText(text: string): string {
     .replace(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, '[email]');
 }
 
-/** Between two digits or plate parts: up to four characters that are neither letters nor digits (spaces, dots, brackets, slashes…). */
-const GAP = '[^\\p{L}\\p{N}]{0,4}';
+/** Between two digits or plate parts: up to twelve characters that are neither letters nor digits (spaces, dots, brackets…). */
+const GAP = '[^\\p{L}\\p{N}]{0,12}';
 
 /** Registration state codes (MoRTH), so ordinary words ("rs 50 se 2000") never look like a plate. */
 const STATE_CODES =
@@ -112,25 +112,62 @@ const PLATE_SEPARATED = new RegExp(
 /**
  * Stricter masking for member text that leaves the console (the staff WhatsApp alerts): it stays on phones, so it hides too
  * much rather than too little. Kept apart from `PHONE_LIKE`, which also decides what the word filter holds. White space is
- * collapsed first, then in order: e-mail addresses, UPI ids, number plates (any case, any separators, Bharat series too), and
- * every run of ten or more digits whatever stands between them (`98765  43210`, `(98765) 43210`, `98765/43210`; ID numbers).
+ * collapsed and a written-out "(at)" / "(dot)" undone first, then in order: e-mail addresses, UPI ids, number plates (any
+ * case, any separators, Bharat series too), and every run of ten or more digits whatever stands between them. A run says
+ * `[phone]` only when it is written like an Indian mobile number; anything else (tyre sizes, part numbers, prices, years, ID
+ * numbers) is hidden too, as the neutral `[number]`.
  */
 const OUT_EMAIL = /[\p{L}\p{N}._%+-]+\s?@\s?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/giu;
-const OUT_UPI = /[\p{L}\p{N}._-]{2,}\s?@\s?[a-z][a-z0-9]+/giu;
+/** `name@bank`, `name @ bank`, and `name @bank` for a known bank handle; "bhai @ramesh" is a mention, so both words stay. */
+const OUT_UPI = new RegExp(
+  `[\\p{L}\\p{N}._-]{2,}(?:@\\s?[a-z][a-z0-9]+|\\s@\\s[a-z][a-z0-9]+|\\s@(?:${UPI_PSPS.join('|')})(?![a-z0-9]))`,
+  'giu',
+);
 const OUT_PLATE = new RegExp(
   `(?<![\\p{L}\\p{N}])(?:(?:${STATE_CODES})${GAP}[0-9]{1,2}${GAP}[a-z]{1,3}${GAP}[0-9]{4}|[0-9]{2}${GAP}bh${GAP}[0-9]{4}${GAP}[a-z]{1,2})(?![\\p{L}\\p{N}])`,
   'giu',
 );
 const OUT_DIGITS = new RegExp(`(?:\\+|\\()*[0-9](?:${GAP}[0-9]){9,}`, 'gu');
+/** How people group the ten digits of a mobile number: together, 5-5, 3-3-4, 4-3-3, 3-4-3, 2-4-4, 4-4-2, or one by one. */
+const MOBILE_GROUPS = new Set([
+  '10',
+  '5,5',
+  '3,3,4',
+  '4,3,3',
+  '3,4,3',
+  '2,4,4',
+  '4,4,2',
+  Array(10).fill(1).join(),
+]);
+
+/** Is this whole run of digits written like an Indian mobile number: 0, 91, +91 or 0091, then ten digits starting 6 to 9? */
+function mobileShaped(run: string): boolean {
+  const groups = run.match(/[0-9]+/g) ?? [];
+  const digits = groups.join('');
+  const prefix = /^(0091|91|0)?[6-9][0-9]{9}$/.exec(digits);
+  if (!prefix) return false;
+  const code = prefix[1] ?? '';
+  // `9180 9190 9200` is a price list: a bare 91 counts as the country code only on its own or before ten digits in one piece.
+  if (code === '91' && !run.includes('+') && groups.length > 1 && groups[0] !== '91') return false;
+  // With a country code or a leading 0 the ten digits may be split any way.
+  if (code !== '') return true;
+  if (!MOBILE_GROUPS.has(groups.map((g) => g.length).join())) return false;
+  if (groups.length === 1) return true;
+  // Without a code, `94109-12000` is a part number, and round figures (`65000 75000`) are prices.
+  if (groups.length === 2 && /^[0-9]{5}[-–—][0-9]{5}$/.test(run)) return false;
+  return !groups.every((g) => g.endsWith('0'));
+}
 
 export function maskForStaffWhatsApp(text: string): string {
   return normaliseDigits(text)
     .replace(/\s+/g, ' ')
     .trim()
+    .replace(/\s?[([{<]\s?at\s?[)\]}>]\s?/gi, '@')
+    .replace(/\s?[([{<]\s?dot\s?[)\]}>]\s?/gi, '.')
     .replace(OUT_EMAIL, '[email]')
     .replace(OUT_UPI, '[upi]')
     .replace(OUT_PLATE, '[plate]')
-    .replace(OUT_DIGITS, '[phone]');
+    .replace(OUT_DIGITS, (run) => (mobileShaped(run) ? '[phone]' : '[number]'));
 }
 
 /**

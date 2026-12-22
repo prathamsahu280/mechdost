@@ -19,6 +19,7 @@ import {
  *   (default) --dry-run   print what would be created; no network, no credentials
  *   --status [--save]     read the account's templates and print their approval status; --save stores it for the
  *                         worker's send gate (Admin → Notifications shows it)
+ *   --include <name>      with --submit: also a template that is kept asleep on purpose (`ASLEEP`)
  *   --submit --yes        create the missing templates (never edits or deletes an existing one); an image header listed in
  *                         `SAMPLE_IMAGE` gets its brand sample uploaded to Meta first
  * Credentials come from env by name only; the token is never printed (every output line is scrubbed).
@@ -40,6 +41,12 @@ export interface CliDeps {
  * The example picture Meta reviews with an image-header template: always a MechDost brand picture from the repo, never
  * anything a member posted. An image template that is not listed is submitted by hand (runbook, picture welcomes).
  */
+/**
+ * Built but not wanted yet: `--submit` leaves these out unless named with `--include`. The held-post photo version waits for an
+ * image-safety check on Mechanic Network uploads (Q-U6; lead 2026-12-22).
+ */
+const ASLEEP: ReadonlySet<WhatsAppTemplateKey> = new Set(['staff.ustaad_held_post_photo']);
+
 const SAMPLE_IMAGE: Partial<Record<WhatsAppTemplateKey, string>> = {
   'staff.ustaad_held_post_photo': 'apps/web/public/brand/icons/og-image.png',
 };
@@ -94,6 +101,7 @@ export async function runWaTemplates(
     save?: boolean;
     submit?: boolean;
     edit?: string;
+    include?: string[];
     yes?: boolean;
   };
   try {
@@ -105,6 +113,7 @@ export async function runWaTemplates(
         save: { type: 'boolean' },
         submit: { type: 'boolean' },
         edit: { type: 'string' },
+        include: { type: 'string', multiple: true },
         yes: { type: 'boolean' },
       },
       allowPositionals: false,
@@ -391,12 +400,19 @@ export async function runWaTemplates(
   // the template by hand (runbook whatsapp-templates.md, picture welcomes).
   const hasHeader = (t: (typeof wanted)[number]) =>
     t.payload.components.some((c) => c.type === 'HEADER') && !(SAMPLE_IMAGE[t.key] && deps.readSample);
-  const missing = missingTemplates(wanted, rows);
+  const asleep = (t: (typeof wanted)[number]) =>
+    ASLEEP.has(t.key) && !(values.include ?? []).includes(t.payload.name);
+  const absent = missingTemplates(wanted, rows);
+  for (const t of absent.filter(asleep))
+    say(
+      `skipped ${t.payload.name}/${t.payload.language}: kept asleep on purpose (--include ${t.payload.name})`,
+    );
+  const missing = absent.filter((t) => !asleep(t));
   for (const t of missing.filter(hasHeader))
     say(`skipped ${t.payload.name}/${t.payload.language}: image header (submit it by hand, see the runbook)`);
   const todo = missing.filter((t) => !hasHeader(t));
   if (todo.length === 0) {
-    say('Nothing to submit: every catalogue template already exists on Meta.');
+    say('Nothing to submit: every catalogue template already exists on Meta or was skipped above.');
     return 0;
   }
   let failed = 0;

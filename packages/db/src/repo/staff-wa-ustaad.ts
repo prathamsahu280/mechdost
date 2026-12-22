@@ -1,6 +1,7 @@
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Permission } from '@mechdost/shared/rbac';
 import {
+  STAFF_WA_HELD_ALERTS_MAX,
   STAFF_WA_HELD_PHOTO_EVENT,
   STAFF_WA_REALERT_MINUTES,
   STAFF_WA_USTAAD_EVENT,
@@ -19,24 +20,19 @@ import {
 } from '@mechdost/shared/staff-wa-words';
 import type { UstaadReportTarget } from '@mechdost/shared/ustaad/codes';
 import type { WhatsAppLocale } from '@mechdost/shared/whatsapp';
-import { cities, staffWhatsappActions, ustaadMembers, ustaadReports, ustaadVerifications } from '../schema';
+import { cities, ustaadMembers, ustaadReports, ustaadVerifications } from '../schema';
 import { recordServerEvent } from './events';
-import { whatsAppEnabledFor } from './notification-admin';
+import { whatsAppApprovedFor, whatsAppEnabledFor } from './notification-admin';
 import type { Tx } from './orders';
 import { staffRecipients } from './notices';
 import { globalFlagSetting } from './settings-admin';
 import { staffWhatsAppRecipients } from './staff-wa-alerts';
 import { heldPostFiles, heldPostPhoto } from './staff-wa-photo';
-import {
-  closeStaffActions,
-  issueStaffAction,
-  logStaffWaEvent,
-  senderHashOf,
-  withdrawStaffAction,
-} from './staff-wa-tokens';
+import { issueStaffAction, logStaffWaEvent, senderHashOf, withdrawStaffAction } from './staff-wa-tokens';
 import { rowsOf } from './sql-rows';
 import { notifyUstaad } from './ustaad/notify';
 import { loadUstaadTarget } from './ustaad/targets';
+import { heldPostQuote } from './ustaad/word-lists';
 import { queueWhatsApp } from './whatsapp-send';
 
 /**
@@ -100,13 +96,19 @@ export async function queueStaffUstaadWhatsApp(
     (p) => p.id !== alert.memberUserId,
   );
   const built = new Map<WhatsAppLocale, Record<string, string>>();
+  // The photo version stays asleep until Meta's approval of its own template is on record (never on "not synced yet").
   const photoOn: Record<WhatsAppLocale, boolean> = {
-    en: alert.photo === true && (await whatsAppEnabledFor(tx, STAFF_WA_HELD_PHOTO_EVENT, 'en')),
-    hi: alert.photo === true && (await whatsAppEnabledFor(tx, STAFF_WA_HELD_PHOTO_EVENT, 'hi')),
+    en: alert.photo === true && (await whatsAppApprovedFor(tx, STAFF_WA_HELD_PHOTO_EVENT, 'en')),
+    hi: alert.photo === true && (await whatsAppApprovedFor(tx, STAFF_WA_HELD_PHOTO_EVENT, 'hi')),
   };
   let queued = 0;
   for (const person of recipients) {
     if (!on[person.locale]) continue;
+    const notBefore =
+      input.kind === 'held_post'
+        ? await heldAlertTime(tx, { reportId: input.entityId, staffId: person.id })
+        : undefined;
+    if (notBefore === null) continue;
     let params = built.get(person.locale);
     if (!params) {
       params = alert.params(person.locale);
@@ -129,6 +131,7 @@ export async function queueStaffUstaadWhatsApp(
       event: photoOn[person.locale] ? STAFF_WA_HELD_PHOTO_EVENT : event,
       dedupeKey: `${event}:${input.entityId}:v${String(alert.version)}:${person.id}:whatsapp`,
       to: { userId: person.id, phone: person.phone, locale: person.locale },
+      ...(notBefore ? { notBefore } : {}),
       payload: {
         ...params,
         ...(first
@@ -167,23 +170,30 @@ export async function queueStaffUstaadWhatsApp(
 }
 
 /**
- * A held post was edited: the buttons of the older alert close (a tap answers "changed") and staff get a fresh alert with the
- * new words: at most one fresh alert per post in `STAFF_WA_REALERT_MINUTES` (the console always has the current text).
+ * When this person may get the alert of this held post (undefined = now), or null for never again: at most
+ * `STAFF_WA_HELD_ALERTS_MAX` alerts per post and person, never two within `STAFF_WA_REALERT_MINUTES`. An alert of an older version that has not gone out yet is
+ * dropped first, so an author who keeps editing leaves one waiting alert, with the last words, at the time the first of
+ * them was due (a later edit never pushes it back). A row a worker holds right now counts as sent.
  */
-export async function realertHeldPost(tx: Tx, reportId: string): Promise<void> {
-  const [recent] = await tx
-    .select({ versions: sql<number>`count(distinct ${staffWhatsappActions.entityVersion})::int` })
-    .from(staffWhatsappActions)
-    .where(
-      and(
-        eq(staffWhatsappActions.entityId, reportId),
-        gt(staffWhatsappActions.createdAt, sql`now() - make_interval(mins => ${STAFF_WA_REALERT_MINUTES})`),
-      ),
-    );
-  await closeStaffActions(tx, reportId);
-  // One version in the window is the first alert itself: its first edit always reaches staff.
-  if ((recent?.versions ?? 0) <= 1)
-    await queueStaffUstaadWhatsApp(tx, { kind: 'held_post', entityId: reportId });
+async function heldAlertTime(
+  tx: Tx,
+  input: { reportId: string; staffId: string },
+): Promise<Date | null | undefined> {
+  const mine = sql`channel = 'whatsapp' and recipient_user_id = ${input.staffId}
+    and dedupe_key like ${`${STAFF_WA_USTAAD_EVENT.held_post}:${input.reportId}:v%`}`;
+  await tx.execute(sql`update notification_outbox set status = 'failed', last_error = 'alert_out_of_date'
+    where id in (select id from notification_outbox
+      where ${mine} and status = 'pending' and claimed_at is null for update skip locked)`);
+  const [past] = rowsOf<{ n: number | string; wait: number | string | null }>(
+    await tx.execute(sql`select count(*) as n,
+        extract(epoch from max(coalesce(sent_at, claimed_at, created_at))
+          + make_interval(mins => ${STAFF_WA_REALERT_MINUTES}) - now()) as wait
+      from notification_outbox
+      where ${mine} and not (status = 'failed' and coalesce(last_error, '') = 'alert_out_of_date')`),
+  );
+  if (Number(past?.n ?? 0) >= STAFF_WA_HELD_ALERTS_MAX) return null;
+  const wait = Number(past?.wait ?? 0);
+  return wait > 0 ? new Date(Date.now() + wait * 1000) : undefined;
 }
 
 /**
@@ -254,10 +264,11 @@ async function heldPostAlert(tx: Tx, reportId: string): Promise<UstaadAlert | nu
     author_id: string;
     status: string;
     body: string | null;
+    body_original: string | null;
     fix_symptom: string | null;
     created_at: string | Date;
   }>(
-    await tx.execute(sql`select p.author_id, p.status, p.body, p.fix_symptom, p.created_at
+    await tx.execute(sql`select p.author_id, p.status, p.body, p.body_original, p.fix_symptom, p.created_at
       from ustaad_posts p where p.id = ${r.targetId}`),
   );
   if (p?.status !== 'held') return null;
@@ -269,6 +280,7 @@ async function heldPostAlert(tx: Tx, reportId: string): Promise<UstaadAlert | nu
   const media = { photos, videos, audio, other: files.length - photos - videos - audio };
   const photo = await heldPostPhoto(tx, { postId: r.targetId, authorId: p.author_id, files });
   const posted = new Date(p.created_at);
+  const quote = await heldPostQuote(tx, p.body ?? p.fix_symptom, p.body_original);
   return {
     cityId: r.cityId,
     memberUserId: m?.userId ?? null,
@@ -279,7 +291,7 @@ async function heldPostAlert(tx: Tx, reportId: string): Promise<UstaadAlert | nu
       name: ustaadNameWord(m?.displayName),
       city: cleanParam(city[locale]),
       why: cleanParam(ustaadReasonWord(locale, r.reasonCode)),
-      excerpt: ustaadExcerptWord(locale, p.body ?? p.fix_symptom, media),
+      excerpt: ustaadExcerptWord(locale, quote, media),
       when: cleanParam(istWhen(locale, posted)),
     }),
   };

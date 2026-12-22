@@ -21,6 +21,8 @@ export interface OutboxInput {
   templateKey: string;
   locale?: Locale;
   payload?: Record<string, string | number>;
+  /** Send no earlier than this; default: now. */
+  notBefore?: Date;
 }
 
 /** Idempotent: returns false when this dedupe key was already queued. */
@@ -35,6 +37,7 @@ export async function enqueueNotification(db: Tx, input: OutboxInput): Promise<b
       templateKey: input.templateKey,
       locale: input.locale ?? 'en',
       payload: input.payload ?? {},
+      ...(input.notBefore ? { nextAttemptAt: input.notBefore } : {}),
     })
     .onConflictDoNothing({ target: notificationOutbox.dedupeKey })
     .returning({ id: notificationOutbox.id });
