@@ -5,6 +5,7 @@ import { createContext, createElement, useContext, useEffect, useState, type Rea
 import type { AdminAction, AdminPanel, AdminPanelSection } from '@mechdost/shared/admin-access';
 import { AUTH_MODE } from './auth/mode';
 import { peekSignInMe } from './auth/signin-me';
+import { STAFF_ANSWER_LIMIT_MS } from './auth/staff-session';
 import {
   accessAfterRefresh,
   accessOf,
@@ -19,7 +20,8 @@ const AccessContext = createContext<AdminAccessState | null>(null);
 /**
  * One `GET /v1/me` for the whole admin frame (real sign-in only); the demo is `unknown` (everything listed). Right
  * after a sign-in the frame starts from the profile that answer carried (`signin-me.ts`, 2026-12-03), so the sections
- * load at once instead of after one more round trip; the live answer still replaces it.
+ * load at once instead of after one more round trip; the live answer still replaces it. A request that never ends counts
+ * as failed after the limit of the staff check (review 2026-12-22), so the section is never a skeleton for good.
  */
 function useLoadAccess(enabled: boolean): AdminAccessState {
   const locale = useLocale();
@@ -29,17 +31,22 @@ function useLoadAccess(enabled: boolean): AdminAccessState {
   useEffect(() => {
     if (!enabled || AUTH_MODE !== 'firebase') return;
     let live = true;
+    const limit = setTimeout(() => {
+      setAccess((prev) => accessAfterRefresh(prev, null));
+    }, STAFF_ANSWER_LIMIT_MS);
     void import('./admin-api').then(async ({ adminApi }) => {
       const res = await adminApi(locale, '/me', {
         safeParse: (v: unknown) => ({ success: true as const, data: accessOf(v) }),
       });
       if (!live) return;
+      clearTimeout(limit);
       const fresh = res.ok ? res.data : null;
       const denied = !res.ok && (res.status === 401 || res.status === 403);
       setAccess((prev) => accessAfterRefresh(prev, fresh, denied));
     });
     return () => {
       live = false;
+      clearTimeout(limit);
     };
   }, [enabled, locale]);
   return access;

@@ -415,6 +415,7 @@ Every `/admin` address answers the site's ordinary 404 (status, title, body, dat
 | Hint set by hand                            | wordless frame, then the not-found page; the hint is removed                                                                                            |
 | Staff signed in before the hint existed     | any page writes it (and again on every load: Safari keeps it 7 days); on `/admin` itself the page reloads once (never in a loop, also with cookies off) |
 | Staff session ended                         | hint kept; "Staff sign-in needed" card                                                                                                                  |
+| No answer from sign-in or `GET /v1/me`      | the console opens after 8 seconds at most, each panel with its own error; a late "ended" answer shows the card                                          |
 | Sign-out, or sign-in as a non-staff account | hint removed                                                                                                                                            |
 | Role revoked                                | the next `GET /v1/me` drops the local role and the hint                                                                                                 |
 | Role granted                                | the next staff sign-in (password + phone code) writes the hint; the 404's "Sign in" line leads there                                                    |

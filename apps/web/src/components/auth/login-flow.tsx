@@ -44,7 +44,7 @@ import {
   missingPage,
   staffForward,
 } from '@/lib/auth/landing';
-import { resetStaffSessionCheck, useStaffSessionState } from '@/lib/auth/staff-session';
+import { noteStaffSignIn, useStaffSessionState } from '@/lib/auth/staff-session';
 import { writeStaffHint } from '@/lib/signed-in-hint';
 import { accountSwitchPending } from '@/lib/auth/account-switch';
 import { landingSetting, mechanicModeOn } from '@/lib/mechanic-mode';
@@ -504,7 +504,7 @@ export function LoginFlow() {
     }
     // Real mode: fold the guest cart into the saved one. Started before the session flips so the header's sync waits for it.
     void import('@/lib/cart-sync').then((m) => m.mergeAtSignIn(locale === 'hi' ? 'hi' : 'en'));
-    resetStaffSessionCheck();
+    noteStaffSignIn(me);
     const account = adoptRealAccount(me);
     // The landing page starts from this answer instead of asking `/v1/me` again first (admin frame, 2026-12-03).
     seedSignInMe(me);
