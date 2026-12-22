@@ -1,5 +1,7 @@
 ## 2026-12-22 - chore/e2e-revival (builder; not pushed)
 
+- **One release-pass test is red on purpose (real bug):** `wishlist-heart-api` "A's list is never drawn after B signs in from another tab": with B a real account, A's product stays on screen for about 60 frames after the tab hears of the switch. Fix planned on `fix/account-switch-privacy` (not started). Review fixes applied: own output folders for the wishlist and workshop-apply runs, demo mode forced and build mode checked, ports re-checked per suite, stronger audit and consent counts, demo feed-post save listed in Saved.
+
 - Founder: "run them before each release" for the ~57 browser spec files CI never ran. All run now: `node apps/web/scripts/e2e-release.mjs` (before the release push; deploy.md § 4.4, ui-testing.md § 7) or the manual workflow `e2e-full`. About 25 files were stale against approved screens and were updated to assert behaviour; none retired. App fixes: demo Save-tick switch (`lib/motion.ts`), sample-data Mechanic Network send (`correctForSend`). Open: the demo Saved list does not show saved feed posts (known gap, noted in `ustaad-d.spec.ts`). Decision 2026-12-22 in decisions.md.
 - Checked 2026-12-22: full pass of both halves, red tests re-run green on a quieter PC, then the edited files a second time (455 passed, 3 compare-table hydration races fixed and re-run 16/16). Watch: `wishlist-heart-api` "A's list is never drawn after B signs in" failed once in 14 runs under load (one frame); package.json alias `e2e:release` not added (dependency branch owns the file).
 

@@ -90,7 +90,9 @@ test('the banner links to the privacy notice, in both languages', async ({ page 
   await expect(page).toHaveURL(/\/policies\/privacy$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Privacy');
   // The notice is editable content (admin CMS) and has grown: assert it has sections, not how many.
-  await expect(page.locator('main').getByRole('heading', { level: 2 }).first()).toBeVisible();
+  const sections = page.locator('main').getByRole('heading', { level: 2 });
+  await expect(sections.first()).toBeVisible();
+  expect(await sections.count()).toBeGreaterThanOrEqual(7);
   const axe = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
   expect(axe.violations).toEqual([]);
   // Best practice too: all content inside landmarks (the announcement bar is a labelled aside).

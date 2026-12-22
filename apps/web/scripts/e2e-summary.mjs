@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 const file = process.argv[2];
 if (!file || !existsSync(file)) {
   console.log('No report was written (the run stopped before the tests did).');
-  process.exit(0);
+  process.exit(1);
 }
 const report = JSON.parse(readFileSync(file, 'utf8'));
 const counts = { passed: 0, failed: 0, flaky: 0, skipped: 0 };

@@ -27,6 +27,9 @@ interface Row extends SavedItem {
   seq: number;
 }
 
+/** The words of sample feed posts saved from a post card (the feed lives in another demo module). */
+export const demoSavedPosts = new Map<string, DemoSavedText>();
+
 export function createDemoSaved(describe: (kind: UstaadSaveKind, id: string) => DemoSavedText | null) {
   const rows = new Map<string, Row>();
   const collections: (SaveCollection & { items: Set<string> })[] = [];
@@ -45,7 +48,11 @@ export function createDemoSaved(describe: (kind: UstaadSaveKind, id: string) => 
       const k = key(kind, id);
       if (on) {
         if (!rows.has(k)) {
-          const d = describe(kind, id) ?? { text: kind, textHi: null, code: null };
+          const d = (kind === 'post' ? demoSavedPosts.get(id) : describe(kind, id)) ?? {
+            text: kind,
+            textHi: null,
+            code: null,
+          };
           seq += 1;
           rows.set(k, {
             seq,

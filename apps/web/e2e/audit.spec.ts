@@ -199,12 +199,14 @@ test.describe('shop filters stay in sync and never jump', () => {
       (window as unknown as { __noReload: boolean }).__noReload = true;
     });
 
+    let checked = 0;
     for (const key of CATEGORY_KEYS) {
       const slug = CATEGORY_SLUGS[key];
       // The chip's name is the dropdown option with this category's value (the option order is the admin's, not ours).
       const option = page.locator(`#shop-category option[value="${slug}"]`);
       // A category with no listed products (Bearings today) has no chip or option: nothing to keep in sync.
       if ((await option.count()) === 0) continue;
+      checked++;
       const name = await option.innerText();
       const chip = chips.getByRole('link', { name, exact: true });
       // Measure from where a real user taps: the chip fully on screen (not under the fixed mobile tab bar).
@@ -223,6 +225,10 @@ test.describe('shop filters stay in sync and never jump', () => {
         `scroll jumped on ${slug}`,
       ).toBeLessThan(2);
     }
+
+    // The loop must not pass by skipping everything.
+    // Nine demo categories, one of which (Bearings) lists nothing.
+    expect(checked, 'categories checked').toBeGreaterThanOrEqual(8);
 
     // Dropdown drives the chips too.
     await page.locator('#shop-category').selectOption('tyres');

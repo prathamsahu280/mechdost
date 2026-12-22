@@ -87,12 +87,12 @@ test.describe('Ustaad feed and social (workstream D web)', () => {
     await poll.getByRole('button', { name: /Vote: Leak test pehle/ }).click();
     await expect(poll.getByText('Your vote')).toBeAttached();
     await expect(poll.getByText(/32 votes/)).toBeVisible();
-    // Saved shows it.
-    // (On a phone the sections bar is a drawer: open the page directly.)
-    await page.goto('/ustaad/saved');
+    // Saved shows it. A client-side visit: the sample data lives in the page. (On a phone, Saved is under Home's More.)
+    const saved = page.locator('a[href$="/ustaad/saved"]:visible');
+    if ((await saved.count()) === 0) await page.getByRole('button', { name: 'More', exact: true }).click();
+    await saved.first().click();
     await expect(page.getByRole('heading', { name: 'Saved', exact: true })).toBeVisible();
-    // KNOWN GAP (demo only): the sample-data Saved list does not resolve feed posts (saved through the social client,
-    // not `setSaved`), so the saved post is not listed in this preview; the real list has the `post` kind (spec 23 § 5).
+    await expect(page.getByText('Aaj ka kaam: Splendor self start fix')).toBeVisible();
     await shots(page, 'home', '/ustaad', 'article');
   });
 

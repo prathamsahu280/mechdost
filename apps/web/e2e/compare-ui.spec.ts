@@ -285,6 +285,17 @@ test('a question does not survive leaving the page', async ({ page }) => {
   await expect(confirmation(page)).toHaveCount(0);
 });
 
+// Accessibility follow-up (2026-12-22): focus lands on <body> after this client navigation. Kept as a fixme, not dropped.
+test.fixme('focus does not fall to <body> when a page with an open question is left', async ({ page }) => {
+  await seedStorage(page, { 'mechdost-compare': compareList('lubricants', [CASTROL.slug, MOTUL.slug]) });
+  await page.goto('/shop');
+  await tap(toggle(page, EXIDE.name));
+  await expect(confirmation(page)).toBeVisible();
+  await page.locator('main a[data-track^="product_"]').first().click();
+  await expect(page).toHaveURL(/\/shop\/[a-z0-9-]+$/);
+  await expect(page.locator('body')).not.toBeFocused();
+});
+
 test('Tab can leave the question; Escape anywhere keeps the list and returns focus', async ({ page }) => {
   await seedStorage(page, { 'mechdost-compare': compareList('lubricants', [CASTROL.slug, MOTUL.slug]) });
   await page.goto('/shop');
