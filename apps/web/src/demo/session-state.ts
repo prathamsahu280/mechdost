@@ -8,7 +8,6 @@ import { customerAllowed } from './customer-blocks-check';
 import type { PasswordHash } from './passwords';
 import { demoStorage } from './cart-store';
 import { syncSignedInHint } from '@/lib/signed-in-hint';
-import { noteSiteUid } from '@/lib/auth/account-switch';
 import { bindSocialOwner } from '@/lib/ustaad/social-owner';
 import { partnerKindsOf, syncPartnerHint, type PartnerKind } from '@/lib/partner-space';
 import type { VehicleType } from '@mechdost/shared/vehicles';
@@ -289,7 +288,6 @@ export function sessionSnapshot(): DemoAccount | null {
   syncSignedInHint(value !== null);
   // The remembered Mechanic Network lists belong to this account (lib/ustaad/social-cache.ts).
   bindSocialOwner(value?.id ?? null);
-  noteSiteUid(value?.authUid);
   syncPartnerHint(partnerKindsOf(value));
   return value;
 }

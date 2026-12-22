@@ -73,6 +73,7 @@ beforeEach(() => {
   });
   vi.stubGlobal('document', {
     hidden: false,
+    cookie: '',
     get activeElement() {
       return active;
     },
@@ -164,18 +165,6 @@ describe('the wishlist after another account appeared', () => {
     calls.shift()!.resolve(listOfA);
     expect(await page).toEqual({ ok: false, code: store.STALE_SESSION });
     expect(store.__stateForTest().slugs.size).toBe(0);
-  });
-
-  it('a fresh load whose site session is B asks nothing while Firebase still says A', async () => {
-    const o = await session();
-    o.noteSiteUid('uid-b');
-    o.bindSocialOwner('b');
-    const store = await import('../src/lib/wishlist-store');
-    await store.ensureWishlist('en');
-    expect(await store.fetchWishlist('en')).toEqual({ ok: false, code: store.STALE_SESSION });
-    expect(await store.setWishlisted('en', 'oil', true)).not.toBeNull();
-    expect(calls).toEqual([]);
-    expect(store.__stateForTest().uid).toBeNull();
   });
 
   it('asks for nothing and sends nothing afterwards', async () => {

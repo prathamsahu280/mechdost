@@ -1103,7 +1103,7 @@ export function LoginFlow() {
       // it to verify its email (`components/home/welcome-reminder.tsx`).
       const uid = await r.currentUid(locale);
       if (uid) writeWelcome(browserStore(), { uid, now: Date.now() });
-      setCreated({ account: adoptRealAccount({ ...me, ...saved, name }), email });
+      setCreated({ account: adoptRealAccount({ ...saved, name }), email });
       track('click', { id: 'sign_up', path: window.location.pathname });
       track('auth_signup_completed', { path: window.location.pathname, ...firstTouchProps() });
       goTo('signup-done');

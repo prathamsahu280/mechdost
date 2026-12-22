@@ -148,17 +148,6 @@ function accountSwitched(): void {
   }, 0);
 }
 
-let siteUid: string | undefined;
-/** The Firebase uid the site session belongs to, told by the session on every change. */
-export function noteSiteUid(uid: string | undefined): void {
-  siteUid = uid;
-}
-/**
- * May something be read or drawn for the Firebase user `uid`? Not once another account appeared in this page load, and
- * not while Firebase and the site session name different people.
- */
-export const mayActAs = (uid: string): boolean => !switched && (siteUid === undefined || siteUid === uid);
-
 const accountListeners = new Set<() => void>();
 
 /** Fires on every real account change (not on the first owner read of a page load, a guest included). */

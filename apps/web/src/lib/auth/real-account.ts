@@ -13,10 +13,14 @@ export interface RealMe {
   language: string;
   /** `GET /v1/me`: a staff grant exists but its staff session expired (no permissions leak). */
   staffSessionExpired?: boolean;
-  /** The Firebase uid the answer was read with (added by the client, not sent by the API). */
-  authUid?: string;
   roles: { role: string; shopId: string | null; workshopId: string | null }[];
 }
+
+/**
+ * A profile answer with the Firebase uid it was read with (added by the client, not sent by the API). Required to
+ * adopt a sign-in, so no sign-in path can leave the site session without its owner.
+ */
+export type SignedInMe = RealMe & { authUid: string };
 
 /**
  * Which screen a real account lands on (Q69 default). Staff → admin (the API only lists staff roles for a two-step

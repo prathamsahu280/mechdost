@@ -35,7 +35,7 @@ import { captchaTimeoutError, sendWithCaptchaRetry, warmVerifierUsable } from '.
 import { track } from '@/lib/analytics';
 import { readDeviceKey, saveDeviceKey } from './device-key';
 import { changeFailForApi, type ChangeFail } from './password-change';
-import type { RealMe } from './real-account';
+import type { SignedInMe } from './real-account';
 import { noteFirebaseUser } from './session-ended';
 import { parseServerTiming, serverTimingProps, type ServerTimingProps } from './server-timing';
 import { acquireToken, type ResumeOutcome } from './token-outcome';
@@ -493,7 +493,7 @@ export async function passwordSignIn(input: {
     resumeKey?: string;
     phone?: string;
     staffChallenge?: string;
-    me?: ApiMe;
+    me?: Omit<ApiMe, 'authUid'>;
     error?: { code?: string; details?: { retryAfterSeconds?: unknown } };
   };
   if (res.ok && body.status === 'staff_code' && body.phone)
@@ -511,9 +511,9 @@ export async function passwordSignIn(input: {
     const exchanged = await retryOnce(
       () =>
         signInWithCustomToken(a, customToken).then(
-          () => {
+          (signedIn) => {
             rememberDeviceKey(body.resumeKey);
-            return { ok: true as const };
+            return { ok: true as const, uid: signedIn.user.uid };
           },
           (err: unknown) => ({ ok: false as const, code: codeOf(err) }),
         ),
@@ -521,7 +521,8 @@ export async function passwordSignIn(input: {
     );
     if (!exchanged.ok) return { ok: false, reason: 'unavailable' };
     const timing = { exchangeMs: performance.now() - exchangeStarted, server };
-    return { ok: true, status: 'signed_in', timing, ...(body.me ? { me: body.me } : {}) };
+    const me = body.me ? { ...body.me, authUid: exchanged.uid } : undefined;
+    return { ok: true, status: 'signed_in', timing, ...(me ? { me } : {}) };
   }
   switch (body.error?.code) {
     case 'INVALID_CREDENTIALS':
@@ -545,7 +546,7 @@ export async function passwordSignIn(input: {
   }
 }
 
-export type ApiMe = RealMe & { version: number };
+export type ApiMe = SignedInMe & { version: number };
 
 /** The signed-in user's ID token for API calls (waits for Firebase to restore the session), or null. */
 export function currentIdToken(locale: string, forceRefresh = false): Promise<string | null> {
@@ -576,6 +577,9 @@ export async function currentUid(locale: string): Promise<string | null> {
   return a.currentUser?.uid ?? null;
 }
 
+/** The signed-in Firebase user's mobile number (`+91…`), once `currentUid` or `watchUid` answered. */
+export const signedInPhone = (): string | null => auth?.currentUser?.phoneNumber ?? null;
+
 /** Calls `cb` with the signed-in user's id now and whenever it changes (null = signed out). Returns the stop function. */
 export function watchUid(locale: string, cb: (uid: string | null) => void): () => void {
   return onAuthStateChanged(firebaseAuth(locale), (user) => {
@@ -596,7 +600,7 @@ export async function fetchMe(forceRefresh = false): Promise<ApiMe | 'blocked' |
   const res = await api('/me', { token }).catch(() => null);
   if (!res) return null;
   // Whose answer this is: the site session keeps it, so per-account reads can be checked against Firebase.
-  if (res.ok) return { ...((await res.json()) as ApiMe), authUid: user.uid };
+  if (res.ok) return { ...((await res.json()) as Omit<ApiMe, 'authUid'>), authUid: user.uid };
   const body = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
   const code = body.error?.code ?? '';
   return code === 'ACCOUNT_BLOCKED' || code === 'ACCOUNT_DEACTIVATED' ? 'blocked' : null;
@@ -614,7 +618,7 @@ export async function saveProfile(
     token,
     body: JSON.stringify({ ...patch, version: me.version }),
   }).catch(() => null);
-  return res?.ok ? ((await res.json()) as ApiMe) : null;
+  return res?.ok ? { ...((await res.json()) as Omit<ApiMe, 'authUid'>), authUid: me.authUid } : null;
 }
 
 /** Forgot password by phone: after `confirmPhoneCode`, set the new password on the account. */

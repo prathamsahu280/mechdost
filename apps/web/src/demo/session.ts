@@ -19,7 +19,7 @@ import {
 } from './passwords';
 import { customerAllowed } from './customer-blocks-check';
 import { onboardedSellerApplications, shopSlugForApplication } from './shops';
-import { demoRoleFor, type RealMe } from '@/lib/auth/real-account';
+import { demoRoleFor, type SignedInMe } from '@/lib/auth/real-account';
 import { demoStorage } from './store';
 import { clearUstaadReaderHint, writeSignedInHint } from '@/lib/signed-in-hint';
 import { partnerKindsFromRoles, partnerKindsOf, writePartnerHint } from '@/lib/partner-space';
@@ -241,7 +241,7 @@ export async function resetPasswordWithLink(
  * landing role from `GET /v1/me`. No password is stored here — it lives only in Firebase. Their vehicles and
  * addresses on this device are kept.
  */
-export function adoptRealAccount(me: RealMe): DemoAccount {
+export function adoptRealAccount(me: SignedInMe): DemoAccount {
   const phone = me.phone ? normalisePhone(me.phone) : null;
   if (!phone) throw new Error('a real account always has an Indian mobile number (phone sign-up)');
   // Only an account from an earlier real sign-in on this device; a seeded demo account with the same phone (the
@@ -257,7 +257,7 @@ export function adoptRealAccount(me: RealMe): DemoAccount {
     partner: null,
     partnerKinds: partnerKindsFromRoles(me.roles),
     ...(me.staffSessionExpired ? { staffSessionExpired: true } : {}),
-    ...(me.authUid ? { authUid: me.authUid } : {}),
+    authUid: me.authUid,
     language: me.language === 'hi' ? 'hi' : 'en',
     vehicles: existing?.vehicles ?? [],
     addresses: existing?.addresses ?? [],
