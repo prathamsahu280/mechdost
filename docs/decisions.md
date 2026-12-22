@@ -7862,3 +7862,10 @@ both. The rule of 2026-12-10 is unchanged and narrower than it was read for a da
 - STALE_SESSION is silent only while a switch is on its way; a Firebase user that differs from the site session is otherwise asked to sign in (hearts and wishlist page).
 - A sign-in over another account drops that account's recently viewed list, drafts and browser cart first, synchronously. If the site session cannot follow Firebase, Firebase is signed out again (and the other account signed out here too).
 - The admin console stays open after a lost role only when the API had confirmed the session; after an unanswered check a late answer can turn it into "Page not found".
+
+## 2026-12-22 – WhatsApp messages switched on: price drop, back in stock, cart reminder, picture welcome (founder)
+
+Meta approved all four and bills the two alerts as marketing (about ₹1 each instead of 14 paise). Founder: send the alerts to
+anyone who asked for that alert (the request is the consent), switch on the cart reminder (people who agreed to WhatsApp offers)
+and the picture welcome (`account.ready_photo`, once per new customer), "turn them all on". The held-post, badge, appeal and
+rejected-applicant messages are switched on too and start when Meta approves each language. The held-post photo version stays off.

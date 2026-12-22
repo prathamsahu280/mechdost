@@ -13,11 +13,13 @@ import {
 
 type QuoteEvent = keyof typeof en.quote;
 
+const MARKETING: ReadonlySet<string> = new Set(['cart.reminder', 'alert.price_drop', 'alert.back_in_stock']);
+
 describe('WhatsApp templates (decision 2026-11-02: Meta direct, cheapest)', () => {
   it('every template is utility at launch, with Meta-valid names and listed params', () => {
     for (const [key, t] of Object.entries(WHATSAPP_TEMPLATES)) {
-      // The cart reminder is the one marketing template (cart recovery is marketing under WhatsApp policy, founder 2026-12-21).
-      expect(t.category, key).toBe(key === 'cart.reminder' ? 'marketing' : 'utility');
+      // Marketing: the cart reminder (WhatsApp policy, 2026-12-21) and the two alerts, which Meta bills that way (2026-12-22).
+      expect(t.category, key).toBe(MARKETING.has(key) ? 'marketing' : 'utility');
       expect(t.name).toMatch(/^[a-z0-9_]{1,512}$/);
       // Only the verification-approved notice has no variable (static text and button; Meta takes no sample for it).
       if (key !== 'ustaad.verified') expect(t.params.length).toBeGreaterThan(0);

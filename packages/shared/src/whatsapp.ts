@@ -288,6 +288,7 @@ export const WHATSAPP_TEMPLATES = {
   // after Meta approves its name and staff switch the event on (the cart step also needs its own admin switch, default off).
   // cart.reminder is MARKETING (cart recovery is marketing under WhatsApp policy): only to a person with the marketing consent, one
   // count and a static button, no price, no discount. The two alerts answer the customer's own request (price_alerts consent);
+  // Meta bills them as MARKETING all the same (2026-12-22), and the founder keeps them for everyone who asked for that alert;
   // they carry the product name from the catalogue (never user text) and the button opens that product.
   'cart.reminder': {
     name: 'cart_saved',
@@ -297,14 +298,14 @@ export const WHATSAPP_TEMPLATES = {
   },
   'alert.price_drop': {
     name: 'price_drop_alert',
-    category: 'utility',
+    category: 'marketing',
     params: ['product'],
     urlParam: 'slug',
     audience: 'customer',
   },
   'alert.back_in_stock': {
     name: 'back_in_stock_alert',
-    category: 'utility',
+    category: 'marketing',
     params: ['product'],
     urlParam: 'slug',
     audience: 'customer',

@@ -26,6 +26,8 @@ import {
 
 const keys = Object.keys(WHATSAPP_TEMPLATES) as WhatsAppTemplateKey[];
 
+const MARKETING: ReadonlySet<string> = new Set(['cart.reminder', 'alert.price_drop', 'alert.back_in_stock']);
+
 describe('Meta template payloads built from the catalogue', () => {
   const all = buildMetaTemplates();
 
@@ -36,7 +38,7 @@ describe('Meta template payloads built from the catalogue', () => {
         const p = all.find((t) => t.key === key && t.payload.language === language);
         expect(p, `${key}/${language}`).toBeDefined();
         expect(p?.payload.name).toBe(WHATSAPP_TEMPLATES[key].name);
-        expect(p?.payload.category).toBe(key === 'cart.reminder' ? 'MARKETING' : 'UTILITY');
+        expect(p?.payload.category).toBe(MARKETING.has(key) ? 'MARKETING' : 'UTILITY');
       }
     }
   });
