@@ -470,8 +470,9 @@ export const WHATSAPP_TEMPLATES = {
     header: 'image',
     switchedBy: 'staff.ustaad_held_post',
   },
+  // Badge wording and a new name (2026-12-22): Meta rejected `staff_ustaad_verification`, see the retired names.
   'staff.ustaad_verification': {
-    name: 'staff_ustaad_verification',
+    name: 'staff_ustaad_badge_request',
     category: 'utility',
     params: ['name', 'city', 'level', 'proofs', 'when'],
     audience: 'staff_alert',
@@ -541,7 +542,7 @@ export const WHATSAPP_TEMPLATES = {
 } as const satisfies Record<string, WhatsAppTemplate>;
 
 /**
- * Template names Meta classified as MARKETING (2026-12-01) and that were replaced by the `_v2` names above. Meta cannot change
+ * Template names Meta classified as MARKETING (2026-12-01) or rejected, and that were replaced by the names above. Meta cannot change
  * a template's category, so these stay on the WABA unused: no catalogue entry points at them, so nothing ever sends them and
  * `wa:templates --status` lists them as "not in catalogue". Never reuse a retired name.
  */
@@ -556,6 +557,9 @@ export const RETIRED_WHATSAPP_TEMPLATE_NAMES = [
   // 2026-12-17: replaced by `quote_price_reminder_v2` and `ustaad_message_request_v4` (Hindi reworded, UTILITY in both languages).
   'quote_price_reminder',
   'ustaad_message_request_v3',
+  // 2026-12-22: rejected at once in en and hi, INCORRECT_CATEGORY ("verification" and "proof" read like a login code); replaced by
+  // `staff_ustaad_badge_request`.
+  'staff_ustaad_verification',
 ] as const;
 
 export type WhatsAppTemplateKey = keyof typeof WHATSAPP_TEMPLATES;

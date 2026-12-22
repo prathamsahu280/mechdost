@@ -137,13 +137,13 @@ const TEMPLATE_SAMPLES: Partial<
   'staff.ustaad_held_post': HELD_POST_SAMPLES,
   'staff.ustaad_held_post_photo': HELD_POST_SAMPLES,
   'staff.ustaad_verification': {
-    en: { when: '15 Dec, 4:30 pm', level: 'Pakka' },
+    en: { when: '15 Dec, 4:30 pm', level: 'Pakka', proofs: 'certificate' },
     hi: {
       name: 'रवि साहू',
       city: 'रायपुर',
       when: '15 दिस॰, 4:30 pm',
       level: 'पक्का',
-      proofs: 'वर्कशॉप मालिक, सर्टिफ़िकेट',
+      proofs: 'सर्टिफ़िकेट',
     },
   },
   'staff.ustaad_appeal': {
