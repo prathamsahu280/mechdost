@@ -181,10 +181,12 @@ async function currentAccount(locale: string): Promise<Account | null> {
   return bind(user && ours(user.uid, user.phone) ? user.uid : null);
 }
 
-/** Why there is no account to act for: nobody is signed in, or the signed-in one is not the site session's. */
-async function refusal(locale: string): Promise<string> {
-  return accountSwitchPending() || (await userNow(locale)) !== null ? STALE_SESSION : 'AUTH_REQUIRED';
-}
+/**
+ * Why there is no account to act for. Silent only while a switch is on its way to a fresh load; otherwise (nobody
+ * signed in, or Firebase names someone else, as after an abandoned sign-up with another number) the person is asked to
+ * sign in, so nobody is left on a loading screen.
+ */
+const refusal = (): string => (accountSwitchPending() ? STALE_SESSION : 'AUTH_REQUIRED');
 
 /** Read the list once per page load and account (later calls wait for the same request). */
 export async function ensureWishlist(locale: string): Promise<void> {
@@ -255,7 +257,7 @@ export async function fetchWishlist(
 ): Promise<{ ok: true; data: Wishlist; uid: string } | { ok: false; code: string }> {
   const acct = await currentAccount(locale);
   // After a switch, or while Firebase names someone else than the site session, nothing is asked for.
-  if (!acct) return { ok: false, code: await refusal(locale) };
+  if (!acct) return { ok: false, code: refusal() };
   const seen = acct.stamp;
   const res = await authed(locale, `/me/wishlist?${query(locale)}`, WishlistDto, { expectUid: acct.uid });
   if (!res.ok) return { ok: false, code: res.code };
@@ -346,7 +348,7 @@ async function press(
   // A heart pressed before the list was read waits for the account to be known; with nobody signed in it is refused.
   const acct = account ?? (await currentAccount(locale));
   if (accountSwitchPending()) return { code: STALE_SESSION, on: want === true };
-  if (!acct) return { code: await refusal(locale), on: want === true };
+  if (!acct) return { code: refusal(), on: want === true };
   if (forUid !== undefined && forUid !== acct.uid) return { code: STALE_SESSION, on: want === true };
   const on = want === 'toggle' ? !acct.slugs.has(slug) : want;
   acct.presses += 1;

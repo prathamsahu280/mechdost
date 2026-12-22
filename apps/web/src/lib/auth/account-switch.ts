@@ -173,11 +173,28 @@ export function accountGuard(): () => boolean {
  * Called by `bindSocialOwner` on every real owner change. `first` is the first read of the page load (it never fires
  * the account listeners). Order: listeners of the account change, then the switch bookkeeping.
  */
+/**
+ * No "Leave site?" question once the page is hidden (unsent drafts, unsaved settings): cancelling it would leave a
+ * blank page for good. Added when the first account of the page load is read, before any form adds its own: the browser
+ * only stops the listeners registered after this one.
+ */
+function muteLeaveQuestion(): void {
+  if (typeof window === 'undefined' || !('addEventListener' in window)) return;
+  window.addEventListener(
+    'beforeunload',
+    (event) => {
+      if (hidden) event.stopImmediatePropagation();
+    },
+    true,
+  );
+}
+
 export function noteAccount(accountId: string | null, first: boolean): void {
   current = accountId;
   if (!first) for (const l of accountListeners) l();
   if (accountId === null || typeof document === 'undefined') return;
   if (lastAccount !== null && lastAccount !== accountId) accountSwitched();
+  if (lastAccount === null) muteLeaveQuestion();
   if (lastAccount === null)
     document.addEventListener(
       'input',

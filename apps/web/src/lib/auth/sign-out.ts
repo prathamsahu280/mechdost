@@ -53,16 +53,10 @@ export async function forgetSavedFirebaseSession(): Promise<void> {
 }
 
 /**
- * Forget the signed-in account on this device without touching Firebase or the page: the site's own session, the
- * recently-viewed list, unsent drafts and (real mode) the cart, wishlist and live state. Shared by the sign-out button
- * and by "your session ended elsewhere" (`session-ended.ts`), which must not reload the page.
+ * What the signed-in account left in this browser's storage: cleared on sign-out, and when another person signs in
+ * over them without one (`login-flow.tsx`).
  */
-export function forgetAccountOnDevice(): void {
-  signOut();
-  // The device session key goes with the sign-in (decision 2026-11-29): nothing may resume a session after a sign-out.
-  forgetDeviceKey();
-  // The sign-in answer's profile kept for the landing page (`signin-me.ts`) goes too.
-  clearSignInMe();
+export function forgetAccountKeys(): void {
   // Recently viewed (personalisation phase 2) may hold the account's merged list: forget it and the merge mark, so the
   // next person on this browser neither sees it nor sends it to their account (shared devices). Inline keys (same as
   // `RECENT_KEY` in recently-viewed-store.ts and `MERGED_KEY` in recently-viewed-sync.ts; pinned by a test) so the
@@ -94,6 +88,20 @@ export function forgetAccountOnDevice(): void {
   } catch {
     // Storage blocked: no filters were kept.
   }
+}
+
+/**
+ * Forget the signed-in account on this device without touching Firebase or the page: the site's own session, the
+ * recently-viewed list, unsent drafts and (real mode) the cart, wishlist and live state. Shared by the sign-out button
+ * and by "your session ended elsewhere" (`session-ended.ts`), which must not reload the page.
+ */
+export function forgetAccountOnDevice(): void {
+  signOut();
+  // The device session key goes with the sign-in (decision 2026-11-29): nothing may resume a session after a sign-out.
+  forgetDeviceKey();
+  // The sign-in answer's profile kept for the landing page (`signin-me.ts`) goes too.
+  clearSignInMe();
+  forgetAccountKeys();
   if (AUTH_MODE === 'firebase') {
     // The saved cart and wishlist on this browser belong to the person who signed out (shared devices, security review
     // 2026-11-15): the browser cart goes at once, and the sync and wishlist state are reset so nothing reaches the

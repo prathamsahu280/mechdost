@@ -132,8 +132,9 @@ describe('a session saved before the uid was stored', () => {
     oldSession('9800000000');
     const store = await import('../src/lib/wishlist-store');
     await store.ensureWishlist('en');
-    expect(await store.fetchWishlist('en')).toEqual({ ok: false, code: store.STALE_SESSION });
-    expect(await store.setWishlisted('en', 'oil', true)).toBe(store.STALE_SESSION);
+    // No switch is on its way, so the person is asked to sign in rather than left on a loading screen.
+    expect(await store.fetchWishlist('en')).toEqual({ ok: false, code: 'AUTH_REQUIRED' });
+    expect(await store.setWishlisted('en', 'oil', true)).toBe('AUTH_REQUIRED');
     expect(calls).toEqual([]);
     expect(store.__stateForTest().uid).toBeNull();
     expect(data.has('mechdost-session-uid')).toBe(false);

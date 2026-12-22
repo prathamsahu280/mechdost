@@ -36,6 +36,7 @@ import { createAnnouncer } from '@/lib/auth/announcer';
 import { createSendSlot } from '@/lib/auth/background-send';
 import { warmSignInApi } from '@/lib/auth/warm-api';
 import { seedSignInMe } from '@/lib/auth/signin-me';
+import { forgetAccountKeys } from '@/lib/auth/sign-out';
 import {
   afterSignInPath,
   hardLandingTarget,
@@ -435,7 +436,24 @@ export function LoginFlow() {
     }
   }
 
+  /**
+   * Someone else signs in while another account is still signed in on this browser (no sign-out): the earlier one's
+   * recently viewed list, drafts and browser cart go before anything of theirs is merged into the new account. A guest
+   * signing in keeps their own list and cart.
+   */
+  function mergeCartFor(phone: string | null) {
+    const before = sessionSnapshot();
+    const other = before !== null && before.phone !== normalisePhone(phone ?? '');
+    if (other) forgetAccountKeys();
+    void import('@/lib/cart-sync').then(async (m) => {
+      if (other) await m.resetCartSync();
+      return m.mergeAtSignIn(locale === 'hi' ? 'hi' : 'en');
+    });
+  }
+
   function done(account: DemoAccount, event: string): Outcome {
+    // A over B without a sign-out (`account-switch.ts`): the same keys a sign-out clears.
+    if (accountSwitchPending()) forgetAccountKeys();
     // The move below is the only one: staff who arrived with an ended session have a live one now (`forward`).
     setArrivedAsStaff(false);
     track('click', { id: event, path: window.location.pathname });
@@ -503,7 +521,7 @@ export function LoginFlow() {
       return undefined;
     }
     // Real mode: fold the guest cart into the saved one. Started before the session flips so the header's sync waits for it.
-    void import('@/lib/cart-sync').then((m) => m.mergeAtSignIn(locale === 'hi' ? 'hi' : 'en'));
+    mergeCartFor(me.phone);
     noteStaffSignIn(me);
     const account = adoptRealAccount(me);
     // The landing page starts from this answer instead of asking `/v1/me` again first (admin frame, 2026-12-03).
@@ -1128,7 +1146,7 @@ export function LoginFlow() {
       // The offers box is never pre-ticked: an absent box in the form data is an explicit "no" (recorded as the choice only).
       const saved =
         (await r.saveProfile(me, { name, language, offersOptIn: data.get('offersOptIn') === 'on' })) ?? me;
-      void import('@/lib/cart-sync').then((m) => m.mergeAtSignIn(locale === 'hi' ? 'hi' : 'en'));
+      mergeCartFor(me.phone);
       // New accounts land on the home page (founder 2026-12-02): mark this device so it greets the account and reminds
       // it to verify its email (`components/home/welcome-reminder.tsx`).
       const uid = await r.currentUid(locale);
