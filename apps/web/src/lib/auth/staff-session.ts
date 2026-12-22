@@ -4,17 +4,10 @@ import { useEffect, useState } from 'react';
 import { dropStaffRole, useSession } from '@/demo/session';
 import { AUTH_MODE } from './mode';
 import { demoRoleFor, type RealMe } from './real-account';
+import { STAFF_ANSWER_LIMIT_MS } from './staff-limit';
 
 /** What the API said about a staff session. `unknown`: it did not answer (offline, no browser session), or not in time. */
 type StaffAnswer = 'live' | 'expired' | 'unknown';
-
-/**
- * The longest a console page waits for that answer. `fetch` has no time limit and the sign-in service gives up only
- * after 30 to 60 seconds, so a request that hung kept staff on an empty skeleton (review 2026-12-22). After it the
- * console opens as it does when the request fails (the API checks every call and each panel shows its own error), and a
- * later answer still counts.
- */
-export const STAFF_ANSWER_LIMIT_MS = 8000;
 
 /** `answer` when it comes; `inTime` the same, or `unknown` at the limit. One per page load, shared by every reader. */
 interface Check {

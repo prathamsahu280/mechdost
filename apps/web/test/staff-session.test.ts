@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { STAFF_ANSWER_LIMIT_MS } from '../src/lib/auth/staff-limit';
 
 const { fetchMe, currentIdToken, dropStaffRole } = vi.hoisted(() => ({
   fetchMe: vi.fn(),
@@ -76,11 +77,11 @@ describe('the staff-session answer of a page load', () => {
     vi.useFakeTimers();
     const seen = vi.fn();
     void s.askStaffSession().inTime.then(seen);
-    await vi.advanceTimersByTimeAsync(s.STAFF_ANSWER_LIMIT_MS - 1);
+    await vi.advanceTimersByTimeAsync(STAFF_ANSWER_LIMIT_MS - 1);
     expect(seen).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(seen).toHaveBeenCalledWith('unknown');
-    expect(s.STAFF_ANSWER_LIMIT_MS).toBeLessThanOrEqual(10_000);
+    expect(STAFF_ANSWER_LIMIT_MS).toBeLessThanOrEqual(10_000);
   });
 
   it('an answer after the limit still counts', async () => {
@@ -93,7 +94,7 @@ describe('the staff-session answer of a page load', () => {
     const s = await pageLoad();
     vi.useFakeTimers();
     const asked = s.askStaffSession();
-    await vi.advanceTimersByTimeAsync(s.STAFF_ANSWER_LIMIT_MS);
+    await vi.advanceTimersByTimeAsync(STAFF_ANSWER_LIMIT_MS);
     expect(await asked.inTime).toBe('unknown');
     answer(EXPIRED);
     expect(await asked.answer).toBe('expired');

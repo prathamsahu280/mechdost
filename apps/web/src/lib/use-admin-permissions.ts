@@ -5,7 +5,7 @@ import { createContext, createElement, useContext, useEffect, useState, type Rea
 import type { AdminAction, AdminPanel, AdminPanelSection } from '@mechdost/shared/admin-access';
 import { AUTH_MODE } from './auth/mode';
 import { peekSignInMe } from './auth/signin-me';
-import { STAFF_ANSWER_LIMIT_MS } from './auth/staff-session';
+import { STAFF_ANSWER_LIMIT_MS } from './auth/staff-limit';
 import {
   accessAfterRefresh,
   accessOf,

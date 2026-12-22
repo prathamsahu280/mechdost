@@ -8,7 +8,7 @@ import { AUDIT_API_ORIGIN, fakeIdToken } from './state-audit/api-mode/session.ts
 import { buildCases, type AuditCase } from './state-audit/cases.ts';
 import { seedFor } from './state-audit/harness.ts';
 
-/** `STAFF_ANSWER_LIMIT_MS` (`lib/auth/staff-session.ts`) plus the page load. */
+/** `STAFF_ANSWER_LIMIT_MS` (`lib/auth/staff-limit.ts`) plus the page load. */
 const OPEN_WITHIN = 8000 + 5000;
 const ME = `${AUDIT_API_ORIGIN}/v1/me`;
 const cors = {
