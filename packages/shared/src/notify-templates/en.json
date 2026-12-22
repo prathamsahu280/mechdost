@@ -88,7 +88,7 @@
     "roadside_to_route": "Roadside request {{1}} needs a mechanic. Open Roadside to send it to one.",
     "ustaad_held_post": "Mechanic Network post held for review: by {{1}} ({{2}}), reason: {{3}}. It says: {{4}}. Posted {{5}}. Tap Publish to show it, Remove to take it down, or Open to review to see it in full first.",
     "ustaad_held_post_photo": "Mechanic Network post held for review: by {{1}} ({{2}}), reason: {{3}}. It says: {{4}}. Posted {{5}}. Tap Publish to show it, Remove to take it down, or Open to review to see it in full first.",
-    "ustaad_verification": "Mechanic Network verification request from {{1}} ({{2}}) for the {{3}} level, proof: {{4}}. Asked {{5}}. Tap Open to review to check the proof and decide.",
+    "ustaad_verification": "Mechanic Network request to review: {{1}} ({{2}}) asked for the {{3}} badge and sent: {{4}}. Received {{5}}. Tap Open to review to check it and decide.",
     "ustaad_appeal": "Mechanic Network appeal: {{1}} ({{2}}) appealed decision {{3}}, reason: {{4}}. Filed {{5}}. Tap Open to review to decide it (someone who took no part in the first decision)."
   },
   "staffAlertWords": {

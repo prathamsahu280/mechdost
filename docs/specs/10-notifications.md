@@ -574,7 +574,9 @@ appeal (`packages/db/src/repo/staff-wa-ustaad.ts`), one outbox row per (event, i
 queue's permission in the member's city with a verified phone and their staff-alert switch on. Gates: the per-kind setting
 `notifications.staff_wa_ustaad_*` (default on), the event switch in Admin -> Notifications -> Alerts to staff, Meta's approval per
 language, the person's WhatsApp switch and the number's opt-out. Before approval nothing is queued; the bell (`staff.ustaad_report`,
-`staff.ustaad_verification`, the new `staff.ustaad_appeal`) still rings. Templates: `docs/runbooks/whatsapp-templates.md`.
+`staff.ustaad_verification`, the new `staff.ustaad_appeal`) still rings. Templates: `docs/runbooks/whatsapp-templates.md`. Meta refused
+`staff_ustaad_verification` (`INCORRECT_CATEGORY`, 2026-12-22), so `staff.ustaad_verification` now sends `staff_ustaad_badge_request`
+(badge wording, same parameters and button).
 
 **With the photo (same day).** `staff.ustaad_held_post_photo` is the held-post alert with an image header; it replaces the text version
 for a post with photos and no video, per language once Meta approved it, under the same switches and the same dedupe key. The worker

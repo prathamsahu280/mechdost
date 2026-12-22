@@ -7737,6 +7737,10 @@ Held posts". Reported posts stay bell-only. Builds on the staff alerts of 2026-1
 
 - **Three UTILITY templates (en + hi), audience `staff_alert`, not submitted yet**: `staff_ustaad_held_post`,
   `staff_ustaad_verification`, `staff_ustaad_appeal` (keys `staff.ustaad_*`). Exact text: `docs/runbooks/whatsapp-templates.md`.
+  **Update, same day:** Meta rejected `staff_ustaad_verification` in both languages at once (`INCORRECT_CATEGORY`), most likely because
+  "verification" and "proof" read like a login-code message. Founder: "Yes, use it and resend". The event now sends
+  `staff_ustaad_badge_request` ("Mechanic Network request to review: … asked for the … badge and sent: …"), same parameters and button; the
+  refused name is retired. The bell and the console keep the word verification.
 - **Held post** (the word filter held a post: report source `auto_word` / `auto_scam`, target a post): quick replies **Publish**
   and **Remove** plus a static "Open to review" link to `/admin/ustaad?section=holds`. Each button has its own one-time token
   (`publish_held_post` / `remove_held_post`, codes `hp` / `hr`), entity = the hold report at its version. A tap calls

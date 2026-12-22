@@ -291,7 +291,7 @@ applied first (the Publish / Remove tokens). The per-kind switches `notification
 | --------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `staff.ustaad_held_post` / `staff_ustaad_held_post`             | name, city, reason, excerpt (≤ 60, masked), posted at | quick reply Publish / पब्लिश करें, quick reply Remove / हटाएँ, link Open to review / जाँच के लिए खोलें (section `holds`, static) |
 | `staff.ustaad_held_post_photo` / `staff_ustaad_held_post_photo` | the same five                                         | the same three, plus an IMAGE header                                                                                     |
-| `staff.ustaad_verification` / `staff_ustaad_verification`       | name, city, level, proof kinds, asked at              | link Open to review (section `verify`, static)                                                                           |
+| `staff.ustaad_verification` / `staff_ustaad_badge_request`      | name, city, level, proof kinds, asked at              | link Open to review (section `verify`, static)                                                                           |
 | `staff.ustaad_appeal` / `staff_ustaad_appeal`                   | name, city, report code, reason, filed at             | link Open to review (section `appeals`, static)                                                                          |
 
 Button addresses (static; `/admin` is not linked directly because it answers 404 to anyone the server does not know as staff; the
@@ -319,10 +319,17 @@ Until Meta approves it (`--status --save`) those posts go as text. Migration 017
 English bodies:
 
 - held post (both versions): "Mechanic Network post held for review: by {{1}} ({{2}}), reason: {{3}}. It says: {{4}}. Posted {{5}}. Tap Publish to show it, Remove to take it down, or Open to review to see it in full first."
-- verification: "Mechanic Network verification request from {{1}} ({{2}}) for the {{3}} level, proof: {{4}}. Asked {{5}}. Tap Open to review to check the proof and decide."
+- badge request (event `staff.ustaad_verification`): "Mechanic Network request to review: {{1}} ({{2}}) asked for the {{3}} badge and sent: {{4}}. Received {{5}}. Tap Open to review to check it and decide."
 - appeal: "Mechanic Network appeal: {{1}} ({{2}}) appealed decision {{3}}, reason: {{4}}. Filed {{5}}. Tap Open to review to decide it (someone who took no part in the first decision)."
 
 Hindi bodies are in `packages/shared/src/notify-templates/hi.json` (`staff.ustaad_*`).
+
+**Refused name: `staff_ustaad_verification` (2026-12-22).** Submitted as UTILITY; Meta rejected both languages at once with
+`INCORRECT_CATEGORY`, most likely because "verification" and "proof" read like an authentication (login code) message. The founder approved
+new words, sent under the new name `staff_ustaad_badge_request`: same event, parameters and button. The old name is in
+`RETIRED_WHATSAPP_TEMPLATE_NAMES`; never reuse it. **Not submitted yet**: the lead runs `pnpm wa:templates` (dry run), `--submit --yes`,
+then after approval `--status --save` and switches the event on. Lesson: no "verification", "proof" or "code" in a utility template (nor
+सत्यापन, सबूत, कोड).
 
 ## Partner rejection template (founder 2026-12-22, wording approved, not submitted yet)
 

@@ -82,7 +82,7 @@ describe('Meta template payloads built from the catalogue', () => {
       expect(sample('staff.ustaad_verification', l)).toEqual([
         ...who[l],
         ustaadLevelWord(l, 'pakka'),
-        ustaadProofsWord(l, ['owner', 'certificate']),
+        ustaadProofsWord(l, ['certificate']),
         when,
       ]);
       expect(sample('staff.ustaad_appeal', l)).toEqual([
@@ -100,6 +100,18 @@ describe('Meta template payloads built from the catalogue', () => {
     }
     // The shared samples stay as they are for every other template.
     expect(sample('staff.order_to_route', 'hi')?.join()).not.toContain('रायपुर');
+  });
+
+  it('the badge request to staff has a new name and none of the words Meta read as a login code (2026-12-22)', () => {
+    expect(WHATSAPP_TEMPLATES['staff.ustaad_verification'].name).toBe('staff_ustaad_badge_request');
+    expect(RETIRED_WHATSAPP_TEMPLATE_NAMES).toContain('staff_ustaad_verification');
+    const built = all.filter((t) => t.key === 'staff.ustaad_verification');
+    expect(built.map((t) => t.payload.category)).toEqual(['UTILITY', 'UTILITY']);
+    // The words only: the button's address still names the console section (`section=verify`).
+    for (const t of built)
+      expect(JSON.stringify(t.payload.components).replace(/https:[^"]+/g, '')).not.toMatch(
+        /verif|proof|\bcode\b|otp|सत्यापन|सबूत|वेरिफ|कोड/i,
+      );
   });
 
   it('has copy for every catalogue template', () => {
