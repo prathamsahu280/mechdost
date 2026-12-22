@@ -17,6 +17,7 @@ import {
   claimHeldPhotoUpload,
   createUstaadPost,
   createUstaadReport,
+  createUstaadTag,
   decideUstaadAppeal,
   deleteUstaadPost,
   editUstaadContent,
@@ -37,6 +38,7 @@ import {
   rejectUstaadVerification,
   requestUstaadVerification,
   saveWhatsAppTemplateStatuses,
+  suggestUstaadTag,
   syncRbacCatalogue,
   withdrawUstaadVerification,
   type Tx,
@@ -194,13 +196,18 @@ const outbox = (event: string) =>
     .where(and(eq(s.notificationOutbox.channel, 'whatsapp'), eq(s.notificationOutbox.templateKey, event)));
 const outboxFor = async (event: string, entity: string) =>
   (await outbox(event)).filter((r) => r.dedupeKey.includes(entity));
-const tokens = (entityId: string) =>
-  db.select().from(s.staffWhatsappActions).where(eq(s.staffWhatsappActions.entityId, entityId));
+const tokens = (entityId: string, tx: Tx = t()) =>
+  tx.select().from(s.staffWhatsappActions).where(eq(s.staffWhatsappActions.entityId, entityId));
 
-async function tap(who: Person, entityId: string, action: 'publish_held_post' | 'remove_held_post') {
-  const row = (await tokens(entityId)).find((r) => r.staffId === who.id && r.action === action);
+async function tap(
+  who: Person,
+  entityId: string,
+  action: 'publish_held_post' | 'remove_held_post',
+  tx: Tx = t(),
+) {
+  const row = (await tokens(entityId, tx)).find((r) => r.staffId === who.id && r.action === action);
   if (!row) throw new Error('no token');
-  return handleStaffTap(t(), {
+  return handleStaffTap(tx, {
     senderDigits: who.phone.slice(1),
     nonce: row.nonce,
     action,
@@ -318,7 +325,10 @@ describe('held post alerts', () => {
     const again = await queueStaffUstaadWhatsApp(t(), { kind: 'held_post', entityId: report.id });
     expect(again).toBe(0);
     expect(await tokens(report.id)).toHaveLength(before);
-    expect(await outboxFor('staff.ustaad_held_post', report.id)).toHaveLength(3);
+    const rows = await outboxFor('staff.ustaad_held_post', report.id);
+    expect(rows).toHaveLength(3);
+    // Still waiting to go out, not dropped by the retry.
+    expect(rows.map((r) => [r.status, r.lastError])).toEqual(rows.map(() => ['pending', null]));
   });
 
   it('is written in the transaction of the hold: a rolled-back hold sends nothing', async () => {
@@ -898,6 +908,27 @@ describe('the post changed after the alert (review 2026-12-22)', () => {
     expect((await postRow(postId)).status).toBe('held');
   });
 
+  it('an edit while a worker holds the third alert: the last words still get theirs, ten minutes on', async () => {
+    const who = await member();
+    const { postId, report } = await heldPost(who);
+    for (const n of [1, 2]) {
+      await sentAgo(report.id, 11);
+      await edit(who, postId, `Clutch plate badla, baar ${String(n)}`);
+    }
+    // The worker has claimed the third one and not sent it yet.
+    await db.execute(sql`update notification_outbox set claimed_at = now(), claim_token = gen_random_uuid()
+      where dedupe_key like ${`staff.ustaad_held_post:${report.id}:%`} and status = 'pending'`);
+    await edit(who, postId, 'Clutch plate badla, aakhri baat');
+    const rows = await mineOf(cm, report.id);
+    expect(rows).toHaveLength(4);
+    const [last] = rows.filter((r) => r.status === 'pending' && r.claimedAt === null);
+    expect((last!.payload as Record<string, string>).excerpt).toContain('aakhri baat');
+    expect(last!.nextAttemptAt.getTime()).toBeGreaterThan(Date.now() + 8 * 60_000);
+    // The worker's own check drops the one it holds.
+    const [holding] = rows.filter((r) => r.status === 'pending' && r.claimedAt !== null);
+    expect(await heldPostAlertStillWanted(t(), holding!.payload as Record<string, unknown>)).toBe(false);
+  });
+
   it('dropped alerts are not failures in the admin figures or the ops alert', async () => {
     const now = new Date();
     const since = new Date(now.getTime() - 3_600_000);
@@ -1031,12 +1062,12 @@ describe('the post changed after the alert (review 2026-12-22)', () => {
 
   it('something the alert does not show (link, poll, fix details): Publish asks for the console; long words do not', async () => {
     const more: PostFields[] = [
-      { linkUrl: 'https://example.com/x' },
-      { segmentCode: 'car_suv' },
-      { aiGenerated: true },
-      { contentType: 'sponsored' },
-      { template: 'fix_log', body: null, fixSymptom: 'Awaaz aati hai', fixFix: 'Call karo' },
-      { template: 'fix_log', body: null, fixSymptom: 'Awaaz aati hai', fixCause: 'Bearing' },
+      { ...READABLE, linkUrl: 'https://example.com/x' },
+      { ...READABLE, aiGenerated: true },
+      { ...READABLE, contentType: 'sponsored' },
+      { ...READABLE, bodyOriginal: 'kuch aur likha tha', correction: 'auto' },
+      { template: 'fix_log', body: null, fixSymptom: READABLE.body, fixFix: 'Call karo' },
+      { template: 'fix_log', body: null, fixSymptom: READABLE.body, fixCause: 'Bearing' },
     ];
     for (const fields of more) {
       const { report } = await heldPost(author, { fields });
@@ -1045,7 +1076,7 @@ describe('the post changed after the alert (review 2026-12-22)', () => {
         reply: { reason: 'content' },
       });
     }
-    const poll = await heldPost(author);
+    const poll = await heldPost(author, { fields: READABLE });
     await db
       .insert(s.ustaadPolls)
       .values({ postId: poll.postId, closesAt: new Date(Date.now() + 86_400_000) });
@@ -1146,6 +1177,114 @@ describe('the post changed after the alert (review 2026-12-22)', () => {
     expect((await tap(cm, report!.id, 'publish_held_post')).result).toBe('needs_view');
     await deleteUstaadPost(t(), who, made.id);
     expect((await reportRow(report!.id)).status).toBe('open');
+  });
+
+  it('vehicle type, vehicle model and curated tags do not stop Publish: nobody can write words in them', async () => {
+    const [make] = await db
+      .insert(s.vehicleMakes)
+      .values({ name: 'Swu Motors', slug: 'swu-motors' })
+      .returning();
+    const [model] = await db
+      .insert(s.vehicleModels)
+      .values({
+        makeId: make!.id,
+        name: 'Swu 150',
+        slug: 'swu-150',
+        vehicleType: '2W',
+        body: 'motorcycle',
+        yearFrom: 2020,
+      })
+      .returning();
+    const { postId, report } = await heldPost(author, {
+      fields: { ...READABLE, segmentCode: 'car_suv', vehicleModelId: model!.id },
+    });
+    const [seeded] = await db
+      .insert(s.ustaadTags)
+      .values({ slug: 'swu_clutch', nameEn: 'Clutch', nameHi: 'क्लच', group: 'part' })
+      .returning();
+    const made = await createUstaadTag(t(), admin.id, {
+      slug: 'swu_brake',
+      nameEn: 'Brake',
+      nameHi: 'ब्रेक',
+      group: 'part',
+      aliases: [],
+      active: true,
+    });
+    await db.insert(s.ustaadPostTags).values([seeded!, made].map((g) => ({ postId, tagId: g.id })));
+    expect((await tap(cm, report.id, 'publish_held_post')).result).toBe('done');
+    expect((await postRow(postId)).status).toBe('visible');
+  });
+
+  it("a member's own tag never gets through: not on a post, and not past Publish if one were there", async () => {
+    const who = await member();
+    const slug = 'paise_bhejo_ramesh';
+    await suggestUstaadTag(t(), who, slug);
+    await expect(
+      createUstaadPost(t(), who, {
+        kind: 'text',
+        body: 'Clutch plate badla',
+        correction: 'none',
+        tags: [slug],
+        media: [],
+        idemKey: randomUUID(),
+      } as never),
+    ).rejects.toMatchObject({ code: 'USTAAD_TAG_UNKNOWN' });
+    // Rows the app cannot make today: a tag in a member's name, and one staff switched off.
+    for (const extra of [{ updatedBy: who.userId }, { active: false }]) {
+      const { postId, report } = await heldPost(author, { fields: READABLE });
+      const [tag] = await db
+        .insert(s.ustaadTags)
+        .values({
+          slug: `swu_${'updatedBy' in extra ? 'own' : 'off'}`,
+          nameEn: 'Paise bhejo',
+          nameHi: 'पैसे भेजो',
+          group: 'part',
+          ...extra,
+        })
+        .returning();
+      await db.insert(s.ustaadPostTags).values({ postId, tagId: tag!.id });
+      expect(await tap(cm, report.id, 'publish_held_post')).toMatchObject({
+        result: 'needs_view',
+        reply: { reason: 'content' },
+      });
+    }
+  });
+
+  it('a pin or a feature: the hold takes it off, Publish does not bring it back, and one that stayed asks for the console', async () => {
+    const who = await member();
+    const soon = new Date(Date.now() + 86_400_000);
+    const { postId } = await heldPost(who, {
+      fields: { ...READABLE, status: 'visible', heldReasonCode: null },
+    });
+    await db.update(s.ustaadReports).set({ status: 'dismissed' }).where(eq(s.ustaadReports.targetId, postId));
+    await db
+      .update(s.ustaadPosts)
+      .set({ pinnedAt: new Date(), pinnedBy: admin.id, featuredUntil: soon, featuredBy: admin.id })
+      .where(eq(s.ustaadPosts.id, postId));
+    await edit(who, postId, 'Bullet ka silencer cut karwao, naya kaam');
+    expect(await postRow(postId)).toMatchObject({ status: 'held', pinnedAt: null, featuredUntil: null });
+    const [report] = await db
+      .select()
+      .from(s.ustaadReports)
+      .where(and(eq(s.ustaadReports.targetId, postId), eq(s.ustaadReports.status, 'open')));
+    expect((await tap(cm, report!.id, 'publish_held_post')).result).toBe('done');
+    expect(await postRow(postId)).toMatchObject({ status: 'visible', pinnedAt: null, featuredUntil: null });
+
+    // The database refuses a pinned post on hold; without that rule (undone after each) Publish still stops.
+    for (const label of [{ pinnedAt: new Date() }, { featuredUntil: soon }]) {
+      const b = await heldPost(author, { fields: READABLE });
+      const setIt = (tx: Tx) => tx.update(s.ustaadPosts).set(label).where(eq(s.ustaadPosts.id, b.postId));
+      await expect(setIt(t())).rejects.toThrow();
+      await expect(
+        db.transaction(async (raw) => {
+          const tx = raw as unknown as Tx;
+          await tx.execute(sql`alter table ustaad_posts drop constraint ustaad_posts_pin_shape`);
+          await setIt(tx);
+          const out = await tap(cm, b.report.id, 'publish_held_post', tx);
+          throw new Error(`${out.result}:${out.reply?.reason ?? ''}`);
+        }),
+      ).rejects.toThrow('needs_view:content');
+    }
   });
 
   it('the right to decide is read at the tap: a removed role and the author themselves are refused', async () => {

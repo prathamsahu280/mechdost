@@ -7699,9 +7699,12 @@ for a post with a photo or video" above.
   text that says "(1 photo)", nothing is uploaded, and Publish asks for the console. `pnpm wa:templates --submit` skips it unless named with
   `--include staff_ustaad_held_post_photo`.
 - **Publish is an allow-list** (`staff-wa-held-fields.ts`): it works only if everything readers would see is in the alert. The original
-  behind "see original" (when it differs), tags, poll, link or video, fix cause and fix, vehicle type and model, the AI and Sponsored labels, voice
+  behind "see original" (when it differs), poll, link or video, fix cause and fix, the AI, Sponsored, Pinned and Featured labels, voice
   and video summaries, captions and before / after labels all send Publish to the console. Every column of a post and every table on it is
   classified; a new one fails the build and the test until someone decides. When the original is what the filter caught, the alert quotes it.
+  **Loosened after the third review (lead):** vehicle type (fixed list), vehicle model (admin catalogue) and tags no longer block Publish,
+  because no member can write words in them. A tag passes only while it is live and made by us (starter list or an admin's console
+  edit). A hold already takes a pin or feature off (migration 0140), so Publish never brings "Pinned by MechDost" back.
 - **What was caught must be readable** (security review, same day): the 60 letters start at the caught words when the beginning does not
   show them ("…text"), and Publish works only if every signal and listed phrase can be read in the words that person was sent. Caught words
   cut off or masked (`[upi]`, `[phone]`), or a hold with no recorded signal, send Publish to the console; harmless words cut off do not. So a
@@ -7712,7 +7715,9 @@ for a post with a photo or video" above.
 - **An edit of a held post** moves its open automatic report to a new version in the same transaction, so a decision on the old words
   is refused in WhatsApp and in the console. The old buttons close ("changed") and a fresh alert goes: per person
   never two within 10 minutes and at most 3 per held post. An edit inside the 10 minutes leaves one waiting alert with the last words;
-  after the third alert only the bell and the console remain. Dropped alerts (`alert_out_of_date`) are not failures in the figures or the ops alert.
+  after the third alert only the bell and the console remain. An older alert a worker holds during an edit does not use up the maximum
+  (it is dropped at its own check), so the last words always get theirs; at worst a person gets a fourth. Queueing the same version twice
+  keeps the waiting alert. Dropped alerts (`alert_out_of_date`) are not failures in the figures or the ops alert.
 - **The author deletes a held post:** its open automatic report is dismissed by the system (new transition `open → dismissed` by
   `system`), the bell clears, the buttons close. **Not for a money ask** (reason `job_scam`, or a fee phrase, UPI id, pay-app or OTP signal
   behind another reason): that report and its bell stay, so staff can still warn; editing the scam away first does not soften it. A report in review (a ban waiting for its second person) stays.

@@ -124,7 +124,7 @@ export async function queueStaffUstaadWhatsApp(
     if (!on[person.locale]) continue;
     const notBefore =
       input.kind === 'held_post'
-        ? await heldAlertTime(tx, { reportId: input.entityId, staffId: person.id })
+        ? await heldAlertTime(tx, { reportId: input.entityId, version: alert.version, staffId: person.id })
         : undefined;
     if (notBefore === null) continue;
     let params = built.get(person.locale);
@@ -192,22 +192,27 @@ export async function queueStaffUstaadWhatsApp(
 }
 
 /**
- * When this person may get the alert of this held post (undefined = now), or null for never again: at most
- * `STAFF_WA_HELD_ALERTS_MAX` alerts per post and person, never two within `STAFF_WA_REALERT_MINUTES`. An alert of an older version that has not gone out yet is
- * dropped first, so an author who keeps editing leaves one waiting alert, with the last words, at the time the first of
- * them was due (a later edit never pushes it back). A row a worker holds right now counts as sent.
+ * When this person may get the alert of this version of a held post (undefined = now), or null for never again: at most
+ * `STAFF_WA_HELD_ALERTS_MAX` alerts per post and person, never two within `STAFF_WA_REALERT_MINUTES`. A waiting alert of an
+ * older version is dropped first, so an author who keeps editing leaves one waiting alert, with the last words, at the time the
+ * first of them was due (a later edit never pushes it back). The waiting alert of this same version is left alone (a retry).
+ *
+ * An older row a worker holds right now counts for the spacing but not for the maximum: the worker re-reads the version just
+ * before it sends and drops it, and then the last words would never go. If it was already past that check, a person gets one more.
  */
 async function heldAlertTime(
   tx: Tx,
-  input: { reportId: string; staffId: string },
+  input: { reportId: string; version: number; staffId: string },
 ): Promise<Date | null | undefined> {
+  const event = STAFF_WA_USTAAD_EVENT.held_post;
+  const current = staffAlertKey(event, { ...input, entityId: input.reportId });
   const mine = sql`channel = 'whatsapp' and recipient_user_id = ${input.staffId}
-    and dedupe_key like ${`${STAFF_WA_USTAAD_EVENT.held_post}:${input.reportId}:v%`}`;
+    and dedupe_key like ${`${event}:${input.reportId}:v%`}`;
   await tx.execute(sql`update notification_outbox set status = 'failed', last_error = 'alert_out_of_date'
     where id in (select id from notification_outbox
-      where ${mine} and status = 'pending' and claimed_at is null for update skip locked)`);
+      where ${mine} and dedupe_key <> ${current} and status = 'pending' and claimed_at is null for update skip locked)`);
   const [past] = rowsOf<{ n: number | string; wait: number | string | null }>(
-    await tx.execute(sql`select count(*) as n,
+    await tx.execute(sql`select count(*) filter (where status <> 'pending' or dedupe_key = ${current}) as n,
         extract(epoch from max(coalesce(sent_at, claimed_at, created_at))
           + make_interval(mins => ${STAFF_WA_REALERT_MINUTES}) - now()) as wait
       from notification_outbox

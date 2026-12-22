@@ -11,10 +11,12 @@ import { rowsOf } from './sql-rows';
  *
  * - `alert`: the alert carries it (words cut at 60 characters are fine).
  * - `internal`: readers never see it, or it only says how the post is laid out or counted.
+ * - `curated`: readers see it and the alert does not, but nobody can write in it: a fixed list or rows only staff make (lead
+ *   2026-12-22), so it cannot carry words staff did not see. Publish stays possible.
  * - `reader`: readers see it and the alert does not: any value sends Publish to the console.
  * - `special`: has its own rule in `heldPostShowsMore`.
  */
-export type HeldFieldClass = 'alert' | 'internal' | 'reader' | 'special';
+export type HeldFieldClass = 'alert' | 'internal' | 'curated' | 'reader' | 'special';
 
 type PostRow = typeof ustaadPosts.$inferSelect;
 
@@ -34,8 +36,10 @@ export const HELD_POST_COLUMNS = {
   fixSymptom: 'special',
   fixCause: 'reader',
   fixFix: 'reader',
-  segmentCode: 'reader',
-  vehicleModelId: 'reader',
+  /** A code from `USTAAD_SEGMENT_CODES` (CHECK in the database). */
+  segmentCode: 'curated',
+  /** A row of the admin vehicle catalogue. */
+  vehicleModelId: 'curated',
   linkUrl: 'reader',
   videoProvider: 'reader',
   videoId: 'reader',
@@ -47,10 +51,14 @@ export const HELD_POST_COLUMNS = {
   heldReasonCode: 'internal',
   expiresAt: 'internal',
   editedAt: 'internal',
-  pinnedAt: 'internal',
+  /**
+   * "Pinned by MechDost" and "Featured" are labels in our name. The database clears both when a post is held (trigger and CHECK,
+   * migration 0140), so a held post has neither; if that ever changes, Publish must not bring the label back unseen.
+   */
+  pinnedAt: 'reader',
   pinUntil: 'internal',
   pinnedBy: 'internal',
-  featuredUntil: 'internal',
+  featuredUntil: 'reader',
   featuredBy: 'internal',
   idemKey: 'internal',
   version: 'internal',
@@ -63,7 +71,8 @@ export const HELD_POST_TABLES = {
   /** Compared file by file with the photo the person was shown (`publishNeedsView`). */
   ustaad_post_media: 'special',
   ustaad_polls: 'reader',
-  ustaad_post_tags: 'reader',
+  /** Tags come from the admin list; `heldPostShowsMore` still checks that staff made each one. */
+  ustaad_post_tags: 'special',
   // Written by others after the post is out, or numbers.
   ustaad_reactions: 'internal',
   ustaad_saves: 'internal',
@@ -96,7 +105,12 @@ export async function heldPostShowsMore(
   if (files.some((f) => f.hasWords)) return true;
   const [rows] = rowsOf<{ more: boolean }>(
     await tx.execute(sql`select (exists (select 1 from ustaad_polls where post_id = ${postId})
-      or exists (select 1 from ustaad_post_tags where post_id = ${postId})) as more`),
+      -- A tag passes only while it is live and ours: from the starter list (nobody's name on it) or last written by a person who
+      -- edits tags in the console (their audit rows stay when they leave).
+      or exists (select 1 from ustaad_post_tags pt join ustaad_tags g on g.id = pt.tag_id
+        where pt.post_id = ${postId} and not (g.active and g.merged_into_id is null
+          and (g.updated_by is null or exists (select 1 from audit_log a where a.actor_user_id = g.updated_by
+            and a.entity = 'ustaad_tag' and a.actor_role = 'staff'))))) as more`),
   );
   return rows?.more !== false;
 }

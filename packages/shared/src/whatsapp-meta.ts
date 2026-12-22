@@ -117,6 +117,45 @@ const SAMPLE: Record<string, string> = {
   applyKind: 'seller',
 };
 
+/**
+ * Samples of one template where the shared ones do not fit: the words the code really sends for it, in the template's language
+ * (`whatsapp-meta.test.ts` compares them with the locale files). Anything not named here falls back to `SAMPLE`.
+ */
+const HELD_POST_SAMPLES = {
+  en: { when: '15 Dec, 4:30 pm', why: 'spam or a contact number' },
+  hi: {
+    name: 'रवि साहू',
+    city: 'रायपुर',
+    when: '15 दिस॰, 4:30 pm',
+    why: 'स्पैम या संपर्क नंबर',
+    excerpt: 'क्लच प्लेट बदली, पार्ट के लिए [phone] पर कॉल करें',
+  },
+};
+const TEMPLATE_SAMPLES: Partial<
+  Record<WhatsAppTemplateKey, Record<WhatsAppLocale, Readonly<Record<string, string>>>>
+> = {
+  'staff.ustaad_held_post': HELD_POST_SAMPLES,
+  'staff.ustaad_held_post_photo': HELD_POST_SAMPLES,
+  'staff.ustaad_verification': {
+    en: { when: '15 Dec, 4:30 pm', level: 'Pakka' },
+    hi: {
+      name: 'रवि साहू',
+      city: 'रायपुर',
+      when: '15 दिस॰, 4:30 pm',
+      level: 'पक्का',
+      proofs: 'वर्कशॉप मालिक, सर्टिफ़िकेट',
+    },
+  },
+  'staff.ustaad_appeal': {
+    en: { when: '15 Dec, 4:30 pm', why: 'abusive words' },
+    hi: { name: 'रवि साहू', city: 'रायपुर', when: '15 दिस॰, 4:30 pm', why: 'गाली या बदतमीज़ी' },
+  },
+  'partner.application_rejected': {
+    en: { reason: 'we could not verify the details you gave' },
+    hi: { kind: 'दुकान', reason: 'आपके दिए विवरण की पुष्टि नहीं हो पाई' },
+  },
+};
+
 interface ButtonCopy {
   label: Record<WhatsAppLocale, string>;
   /** Staff alerts: the quick-reply button shown before the link (its payload is a signed token at send time). */
@@ -409,15 +448,15 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
       header?: 'image';
     } = WHATSAPP_TEMPLATES[key];
     for (const language of ['en', 'hi'] as const) {
+      const sampleOf = (param: string) =>
+        TEMPLATE_SAMPLES[key]?.[language][param] ?? SAMPLE[param] ?? 'sample';
       const components: MetaTemplatePayload['components'] = [
         // An image header goes first. Its example handle is Meta's own upload (made when the lead submits it), so it is not built here.
         ...(def.header === 'image' ? [{ type: 'HEADER' as const, format: 'IMAGE' as const }] : []),
         {
           type: 'BODY',
           text: whatsAppBodyText(key, language),
-          ...(def.params.length > 0
-            ? { example: { body_text: [def.params.map((p) => SAMPLE[p] ?? 'sample')] } }
-            : {}),
+          ...(def.params.length > 0 ? { example: { body_text: [def.params.map(sampleOf)] } } : {}),
         },
       ];
       const footer = META_TEMPLATE_COPY[key].footer;
@@ -425,7 +464,7 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
       const button = META_TEMPLATE_COPY[key].button;
       const buttonPath = button ? (language === 'hi' ? (button.pathHi ?? button.path) : button.path) : '';
       if (button && (def.urlParam || !buttonPath.includes('{{1}}'))) {
-        const sample = SAMPLE[def.urlParam ?? ''] ?? 'sample';
+        const sample = sampleOf(def.urlParam ?? '');
         components.push({
           type: 'BUTTONS',
           buttons: [
