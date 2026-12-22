@@ -7679,13 +7679,19 @@ and advisory results: `docs/research/security-vulnerabilities.md` "Dependency re
   arrived", "stuck on the highway, battery dead"). The test is positive: every word must be one we can explain (product,
   brand, size, part number, vehicle, PIN, buying phrase, greeting) and nothing in the last messages may be unexplained;
   one unknown word and the person gets the old reply with the support number. There is no list of complaints to maintain.
-  A wrong "no" costs one product list, a wrong "yes" sends an advert to someone in trouble. Consequences we accept: a
-  budget ("under 2000"), "order", "warranty", "fitting" and advice questions get the support number.
+  A wrong "no" costs one product list, a wrong "yes" sends an advert to someone in trouble. Consequences we accept:
+  "order", "warranty", "fitting", "urgent", "exchange" and advice questions get the support number.
   - Every products-only reply also gives the support number (admin company settings), and the website shows the contact
     button. Someone stuck on the road gets the stored roadside answer and the number.
   - A part number, size, grade, capacity or brand in the message must be on the product shown. If it is not, the reply is
     "I couldn't find that exact one yet" with no other product. If a vehicle model is named, the words are the existing
     "closest options, please check that they fit".
+  - Release 2 widened the words it knows (best and cheapest, common spellings, "which one fits my Activa", offers, inch
+    sizes, a budget) without changing the rule. A budget shows only cards at or below it; a rim size, "air" filter or
+    product line ("Zapper") must be on the card. "Tyre punch" is a puncture and gets the roadside answer: Punch is the Tata
+    car only beside "Tata", "for" or "ke liye".
+  - **Roadside copy never says "workshop", always a mechanic** (founder's rule): corrected in the stored roadside answer
+    (EN, HI, Hinglish), the assistant's own briefing and the service policy sentence it can quote, with a test.
   - "The 5 batteries we have" is no longer said when the search found five, because it stops at five (also for a cut-off
     answer on the normal path).
   - A provider failure never opens a support ticket or pauses the AI on that number, whatever `whatsapp.ai_tickets` says;

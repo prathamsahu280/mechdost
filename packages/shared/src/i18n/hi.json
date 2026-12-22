@@ -722,6 +722,8 @@
     "srv_found_products_hinglish": "Mujhe ye products mile. Daam dekhne aur order karne ke liye neeche koi product kholein.",
     "srv_found_contact": "कोई और मदद चाहिए तो MechDost को {phone} पर कॉल करें।",
     "srv_found_contact_hinglish": "Koi aur madad chahiye to MechDost ko {phone} par call karein.",
+    "srv_roadside_call": "या MechDost को {phone} पर कॉल करें।",
+    "srv_roadside_call_hinglish": "Ya MechDost ko {phone} par call karein.",
     "srv_wa_view_product": "प्रोडक्ट खोलें",
     "srv_wa_view_product_hinglish": "Product dekhein",
     "srv_wa_pick_price": "कीमत: {price}",
@@ -4496,7 +4498,7 @@
       "billTitle": "बिल चुकाना",
       "billBody": "काम पूरा होने पर आपको सिर्फ़ मंज़ूर किए गए काम का अंतिम बिल मिलता है, और आप वही बिल चुकाते हैं।",
       "pickupTitle": "वाहन उठवाना और रास्ते में मदद",
-      "pickupBody": "वाहन उठवाने की सुविधा सिर्फ़ वहीं है जहाँ वर्कशॉप यह देती है, और यह आपकी बुकिंग के लिए वर्कशॉप से तय होती है। अगर रास्ते में वाहन ख़राब हो जाए, तो सड़क पर मदद माँगें: जिन इलाक़ों में यह सेवा है, वहाँ एक जाँचा हुआ वर्कशॉप आपके पास आता है।",
+      "pickupBody": "वाहन उठवाने की सुविधा सिर्फ़ वहीं है जहाँ वर्कशॉप यह देती है, और यह आपकी बुकिंग के लिए वर्कशॉप से तय होती है। अगर रास्ते में वाहन ख़राब हो जाए, तो सड़क पर मदद माँगें: जिन इलाक़ों में यह सेवा है, वहाँ एक जाँचा हुआ मैकेनिक आपके पास आता है।",
       "help": "बुकिंग के बारे में सवाल? हमें कॉल करें:",
       "updated": "आख़िरी बदलाव 4 नवंबर 2026।"
     },

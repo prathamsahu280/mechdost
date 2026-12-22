@@ -432,12 +432,13 @@ Code alone answers, so products go out only when the message is clearly shopping
 | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Clearly shopping, and the products show every size, number and brand written                        | the products (list, card or website cards) under `srv_found_products` / `srv_found_product`, or `srv_fit_check` when a vehicle model is named; always `srv_found_contact` with the support number, and the contact button on the website |
 | Clearly shopping, but a size, part number, capacity or brand is on no product, or nothing was found | the miss flow's words and website link, with no product of another size or number                                                                                                                                                        |
-| Stuck on the road (`isStranded`)                                                                    | the stored roadside answer with its link, and the support number                                                                                                                                                                         |
+| Stuck on the road or a puncture (`isStranded`)                                                      | the stored roadside answer with its link, then `srv_roadside_call` ("Or call MechDost on …")                                                                                                                                             |
 | Anything else, or not sure                                                                          | as before: `srv_wa_no_agent` (tickets off), `srv_wa_try_again` (tickets on), `srv_handoff` with the contact button (website)                                                                                                             |
 
 **What "clearly shopping" means:** every word is explained: a product, brand, size, part number, vehicle (the real vehicle
-index), PIN with a delivery word, a buying phrase or a greeting. "My", "I", "you" count only inside a known phrase ("for my
-Activa", "do you have"). A statement ("battery acchi hai", "thanks for the battery") needs a question beside it. The last
+index), PIN with a delivery word, budget, a word of a found product's title, a buying phrase or a greeting. "My", "I", "you" count only inside a known phrase ("for my
+Activa", "do you have"); "lagti" and "fits" only with a named model and "which". A budget, a rim size in inches, "air" filter
+and a product line are checked on the card like a size. A statement ("battery acchi hai", "thanks for the battery") needs a question beside it. The last
 three earlier messages must read as shopping or small talk too, and no message of the conversation may be a complaint or a
 refusal (`salesAllowed`). To teach it a word, add it to the word lists **and** a row to the message table in
 `assistant-provider-failure.test.ts` (never add a complaint list). No ticket and no pause in any of these cases

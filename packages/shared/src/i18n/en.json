@@ -722,6 +722,8 @@
     "srv_found_products_hinglish": "Mujhe ye products mile. Daam dekhne aur order karne ke liye neeche koi product kholein.",
     "srv_found_contact": "Need anything else? Call MechDost on {phone}.",
     "srv_found_contact_hinglish": "Koi aur madad chahiye to MechDost ko {phone} par call karein.",
+    "srv_roadside_call": "Or call MechDost on {phone}.",
+    "srv_roadside_call_hinglish": "Ya MechDost ko {phone} par call karein.",
     "srv_wa_view_product": "View product",
     "srv_wa_view_product_hinglish": "Product dekhein",
     "srv_wa_pick_price": "Price: {price}",
@@ -4496,7 +4498,7 @@
       "billTitle": "Paying the bill",
       "billBody": "When the work is done you get a final bill with only the work you approved, and you pay that bill.",
       "pickupTitle": "Pickup and roadside help",
-      "pickupBody": "Vehicle pickup is available only where a workshop offers it, and is agreed with the workshop for your booking. If your vehicle breaks down on the road, ask for Roadside help: a verified workshop comes to you in covered areas.",
+      "pickupBody": "Vehicle pickup is available only where a workshop offers it, and is agreed with the workshop for your booking. If your vehicle breaks down on the road, ask for Roadside help: a verified mechanic comes to you in covered areas.",
       "help": "Questions about a booking? Call us:",
       "updated": "Last updated 4 November 2026."
     },

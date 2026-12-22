@@ -171,7 +171,8 @@ export const fixedText = (
     | 'srv_wa_media'
     | 'srv_found_product'
     | 'srv_found_products'
-    | 'srv_found_contact',
+    | 'srv_found_contact'
+    | 'srv_roadside_call',
   phone: string = EMAIL_SUPPORT_PHONE,
 ) =>
   (style === 'hinglish'
@@ -362,17 +363,25 @@ const SHOPPING_TURNS = 3;
 function shoppingRead(
   turns: readonly AnswerTurn[],
   vehicles: readonly VehicleIndexItem[],
-  confirmed: readonly string[],
+  known: NonNullable<Parameters<typeof readShopping>[2]>,
 ): ShoppingRead {
   const texts = turns.filter((m) => m.role === 'user').map((m) => m.text);
-  const last = readShopping(texts.at(-1) ?? '', vehicles, confirmed);
+  const last = readShopping(texts.at(-1) ?? '', vehicles, known);
   const before = texts.slice(0, -1);
-  const recent = before.slice(-SHOPPING_TURNS).map((t) => readShopping(t, vehicles));
+  const recent = before.slice(-SHOPPING_TURNS).map((t) => readShopping(t, vehicles, known));
   if (!last.explained || !recent.every((r) => r.explained) || !salesAllowed('', before))
     return { ...last, clear: false };
   if (last.product) return last;
   const about = recent.findLast((r) => r.product);
-  return about ? { ...about, clear: about.clear, vehicle: about.vehicle || last.vehicle } : last;
+  // "Exide battery", then "under 2000": the later message narrows the earlier one.
+  return about
+    ? {
+        ...about,
+        vehicle: about.vehicle || last.vehicle,
+        codes: [...about.codes, ...last.codes],
+        budget: last.budget ?? about.budget,
+      }
+    : last;
 }
 
 /** `AnswerResult.model` when the provider failed and the reply is the catalogue's own search results. */
@@ -618,7 +627,11 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
     });
     const userTexts = input.turns.filter((m) => m.role === 'user').map((m) => m.text);
     const vehicleItems = await (deps.data.vehicleIndex?.() ?? Promise.resolve([])).catch(() => []);
-    shopping = () => shoppingRead(input.turns, vehicleItems, confirmed ? personalIdTokens(last) : []);
+    shopping = () =>
+      shoppingRead(input.turns, vehicleItems, {
+        confirmed: confirmed ? personalIdTokens(last) : [],
+        titles: (pre?.cards ?? []).map((c) => c.title),
+      });
     // The thread's facts and part guess are worked out once per message, from a bounded number of recent texts.
     let threadMemo: ThreadFacts | null = null;
     const getThread = (): ThreadFacts => (threadMemo ??= threadFacts(userTexts, vehicleItems));
@@ -1115,7 +1128,7 @@ catalogue already searched for this message (search_products result; call search
         return {
           ...roadside,
           handoff: !whatsapp,
-          reply: `${roadside.reply}\n\n${fixedText(style, 'srv_found_contact', settings.supportPhone)}`,
+          reply: `${roadside.reply}\n\n${fixedText(style, 'srv_roadside_call', settings.supportPhone)}`,
         };
       const h = handoff('handoff', 'srv_handoff');
       return { ...h, unavailable: true, reply: addDelivery(h.reply) };

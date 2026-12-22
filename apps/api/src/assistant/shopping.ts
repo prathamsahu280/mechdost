@@ -29,6 +29,8 @@ export interface ShoppingRead {
   codes: string[];
   /** Brands named, as written: the same. */
   brands: string[];
+  /** "Under 2000": the most they want to pay, in rupees. */
+  budget: number | null;
   /** The words nothing explains (tests and tuning only, never logged: the customer's words). */
   unexplained: string[];
 }
@@ -43,30 +45,38 @@ const PRODUCTS = set(`
   बेल्ट पट्टा केबल गैस्केट शॉकर हॉर्न बेयरिंग बियरिंग चेन प्लग बल्ब वाइपर`);
 /** Words that describe a product; alone they are not one ("engine" may be a problem with the engine). */
 const DESCRIBES = set(`
-  engine gear brake spark disc drum plate front rear tubeless radial synthetic semi fully mineral petrol diesel cng इंजन गियर ब्रेक स्पार्क प्लेट ट्यूबलेस रेडियल सिंथेटिक पेट्रोल डीजल डीज़ल`);
+  aage piche peeche आगे पीछे engine gear brake spark disc drum plate front rear tubeless radial synthetic semi fully mineral petrol diesel cng इंजन गियर ब्रेक स्पार्क प्लेट ट्यूबलेस रेडियल सिंथेटिक पेट्रोल डीजल डीज़ल`);
 const BRANDS = set(`
   exide amaron servo castrol mobil hp hpcl bpcl mak iocl mrf ceat apollo jk skf motul
   एक्साइड अमारॉन अमरोन सर्वो एचपी बीपीसीएल एमआरएफ सिएट सीएट अपोलो कैस्ट्रॉल मोटुल`);
 const BRAND_PAIRS = set(`tata_green hindustan_petroleum bharat_petroleum indian_oil टाटा_ग्रीन`);
 /** Words that make it a question about buying. "My Activa battery" alone is not one; "my Activa battery price" is. */
 const ASKS = set(`
-  price prices rate rates cost costs buy purchase need want looking show list available availability stock which
+  price prices rate rates mrp offer offers discount cost costs buy purchase need want looking show list available availability stock which
   chahiye chahie chaiye chahiyen batao bataiye bataye bataiyega dikhao dikhaiye dijiye dedo daam dam keemat kimat bhav kitna
   kitne kitni milega milegi milenge milta milti lena leni kharidna kharidni kaunsa kaunsi konsa konsi
   चाहिए बताओ बताइए बताएं बताएँ बताइये दिखाओ दिखाइए दीजिए दीजिये कीमत क़ीमत दाम रेट भाव प्राइस कितना कितने कितनी मिलेगा मिलेगी मिलेंगे
-  मिलता मिलती उपलब्ध लेना लेनी खरीदना खरीदनी ख़रीदना ख़रीदनी कौनसा कौनसी लिस्ट`);
+  मिलता मिलती उपलब्ध लेना लेनी खरीदना खरीदनी ख़रीदना ख़रीदनी कौनसा कौनसी लिस्ट ऑफर ऑफ़र डिस्काउंट छूट एमआरपी`);
+/** "Which battery fits / goes in my Activa": only with the model named and "which" (then we say "please check it fits"). */
+const FITS = set(
+  `fit fits lagti lagta lagegi lagega dalta dalti dalegi dalega लगती लगता लगेगी लगेगा डलती डलता डलेगी डलेगा`,
+);
+const WHICH = /\b(?:which|kaunsi|kaunsa|konsi|konsa|(?:kaun|kon)\s+s[aei])\b|कौन\s?(?:सा|सी|से)/u;
+const ON = set(`par pe on पर`);
+const DEALS = set(`offer offers discount mrp ऑफर ऑफ़र डिस्काउंट छूट`);
 /** What kind they would like; praise uses the same words, so they do not make it a question. */
 const LIKES = set(`
-  best good cheap cheaper cheapest options sizes genuine original new latest
+  sabse sabsey best good cheap cheaper cheapest options sizes genuine original new latest
   sasta sasti saste accha acchi acha achi achha achhi badhiya naya nayi naye
-  सस्ता सस्ती सस्ते अच्छा अच्छी अच्छे बढ़िया नया नई नए असली`);
+  सबसे सस्ता सस्ती सस्ते अच्छा अच्छी अच्छे बढ़िया नया नई नए असली`);
 /** "Is", "hai": a statement ("the battery is new", "battery acchi hai") unless something makes it a question. */
 const STATES = set(`is are hai hain h है हैं`);
 /** Joining words that say nothing by themselves. */
 const JOINS = set(`
   a an and any for in of or some the there to type types with brand brands product products item items size
-  company one two three four ek koi kuch ka ke ki ko liye me mein mai aur ya bhi wala wale wali to toh
-  एक कोई कुछ का के की को लिए में और या भी वाला वाले वाली तो कंपनी ब्रांड प्रोडक्ट साइज साइज़`);
+  company one two three four all pair set sets quality raipur sab saari saare sari sare dono ek koi kuch ka ke ki ko liye me mein mai aur ya bhi wala wale wali to toh
+  एक कोई कुछ का के की को लिए में और या भी वाला वाले वाली तो कंपनी ब्रांड प्रोडक्ट साइज साइज़ सब सारी सारे दोनों सेट जोड़ी
+  क्वालिटी रायपुर`);
 const TALK = set(`
   hi hii hiii hello helo hey namaste namaskar please pls plz kindly sir madam mam ji bhai bhaiya bhaiyya bro boss
   dear yaar dost ok okay team mechdost
@@ -83,6 +93,7 @@ const DELIVERY = set(
   `deliver delivery at on par pe pin pincode code hogi hoga डिलीवरी डिलिवरी पिन पिनकोड कोड पर होगी होगा`,
 );
 const QUANTITY = set(`piece pieces pcs pc nos set sets pair पीस सेट जोड़ी`);
+const FILTERS = set(`filter filters फिल्टर फ़िल्टर`);
 const CODE_WORDS = set(`part number no num sku code model पार्ट नंबर नम्बर मॉडल कोड`);
 
 /**
@@ -130,11 +141,22 @@ const TYRE_SIZE =
 const GRADE = /(?<![\p{L}\p{N}])\d{1,2}\s?w\s?-?\s?\d{2,3}(?!\p{N})/gu;
 const AMOUNT =
   /(?<![\p{L}\p{N}])\d+(?:\.\d+)?\s?(?:ah|volts?|v|ml|ltrs?|litres?|liters?|l|kgs?|kg|gm|लीटर|वोल्ट)(?![\p{L}\p{N}])/gu;
+/** A rim or blade size: 17 inch, 17". */
+const INCHES = /(?<![\p{L}\p{N}./-])(\d{2})\s?(?:inch(?:es)?(?!\p{L})|इंच|")/gu;
+/** The most they want to pay: "under 2000", "budget 2000", "2000 tak", "2000 ke andar", "2000 से कम". */
+const BUDGETS: readonly RegExp[] = [
+  /(?<!\p{L})(?:under|below|within|up\s?to|less\s+than|maximum|max|(?:(?:my|mera)\s+)?budget(?:\s+(?:is|of))?)\s+(?:rs\.?|inr|₹)?\s?(\d[\d,]*)\s?(k(?!\p{L}))?\s?(?:(?:rs|rupees?|rupaye|रुपये|रुपए)(?!\p{L}))?/gu,
+  /(?<![\p{L}\p{N}.])(?:rs\.?|₹)?\s?(\d[\d,]*)\s?(k(?!\p{L}))?\s?(?:(?:rs|rupees?|rupaye|रुपये|रुपए)(?!\p{L}))?\s+(?:tak|ke\s+(?:andar|ander|niche|neeche)|se\s+(?:kam|niche|neeche)|तक|के\s+(?:अंदर|अन्दर|नीचे)|से\s+कम)(?![\p{L}\p{M}])/gu,
+];
 const VEHICLE_VARIANT = /^(?:\d{2,4}(?:cc)?|[1-9]g|[24]v|bs[346]|bs|iv|vi)$/u;
 
 const OK_EMOJI = /🙏|😊|🙂|👍|👋/gu;
 const DEVANAGARI_DIGITS = '०१२३४५६७८९';
-const OURS = [PRODUCTS, BRANDS, DESCRIBES, VEHICLE_WORDS, ASKS, LIKES, STATES, JOINS, TALK, THANKS];
+const OURS = [PRODUCTS, BRANDS, DESCRIBES, VEHICLE_WORDS, ASKS, FITS, LIKES, STATES, JOINS, TALK, THANKS];
+/** "Tyre punch" is a puncture; a Tata Punch is one only beside "Tata", "for" or "ke liye". */
+const PUNCH = set(`punch पंच`);
+const PUNCH_CAR =
+  /(?:\btata|\bfor(?:\s+(?:my|our|a|the))?)\s+punch\b|\bpunch\s+ke\s+liye\b|टाटा\s+पंच|(?<![\p{L}\p{M}])पंच\s+के\s+लिए/iu;
 /** Longer than this is a story, not a shopping question. */
 const MAX_CHARS = 200;
 
@@ -145,14 +167,19 @@ const NOT_CLEAR: ShoppingRead = {
   vehicle: false,
   codes: [],
   brands: [],
+  budget: null,
   unexplained: [],
 };
 
 export function readShopping(
   text: string,
   vehicles: readonly VehicleIndexItem[],
-  /** Codes the catalogue itself confirmed (they may look like a PAN or a phone number). */
-  confirmed: readonly string[] = [],
+  known: {
+    /** Codes the catalogue itself confirmed (they may look like a PAN or a phone number). */
+    confirmed?: readonly string[];
+    /** Titles of the products the search found: a word of theirs ("Zapper", "Mileage") names that product line. */
+    titles?: readonly string[];
+  } = {},
 ): ShoppingRead {
   if (text.length > MAX_CHARS || hasTrouble(text) || declinesSales(text) || wantsHumanAgent(text))
     return NOT_CLEAR;
@@ -173,8 +200,19 @@ export function readShopping(
     codes.push(m.trim());
     return ' §code ';
   };
-  for (const c of confirmed) s = s.replaceAll(c.toLowerCase(), () => takeCode(c.toLowerCase()));
-  s = s.replace(TYRE_SIZE, takeCode).replace(GRADE, takeCode);
+  const budgets: number[] = [];
+  for (const re of BUDGETS)
+    s = s.replace(re, (all: string, amount: string, thousand?: string) => {
+      const rupees = Number(amount.replaceAll(',', '')) * (thousand ? 1_000 : 1);
+      if (rupees < 100) return all;
+      budgets.push(rupees);
+      return ' ';
+    });
+  for (const c of known.confirmed ?? []) s = s.replaceAll(c.toLowerCase(), () => takeCode(c.toLowerCase()));
+  s = s
+    .replace(TYRE_SIZE, takeCode)
+    .replace(GRADE, takeCode)
+    .replace(INCHES, (_all, n: string) => takeCode(`${n} inch`));
 
   // Vehicles before amounts ("Activa 6G", "Apache 160 4V"), longest name first.
   let words = s
@@ -189,6 +227,9 @@ export function readShopping(
       if (name.some((w) => w.startsWith('§')) || !isVehicleName(vehicles, name.join(' '))) continue;
       // A word of ours that is also a model's name ("spark plug" is not a Chevrolet Spark).
       if (size === 1 && OURS.some((words) => words.has(name[0] ?? ''))) continue;
+      // "1000" and "450" are models too; without the make beside them they are a price or a size.
+      if (size === 1 && /^\d+$/u.test(name[0] ?? '')) continue;
+      if (size === 1 && PUNCH.has(name[0] ?? '') && !PUNCH_CAR.test(s)) continue;
       words.splice(i, size, '§model');
       while (VEHICLE_VARIANT.test(words[i + 1] ?? '')) words.splice(i + 1, 1);
       vehicle = true;
@@ -196,7 +237,9 @@ export function readShopping(
   words = words.map((w) => (VEHICLE_WORDS.has(w) ? '§vehicle' : w));
 
   s = words.join(' ').replace(AMOUNT, takeCode);
-  let asks = text.includes('?');
+  const which = WHICH.test(s);
+  const series = new Set((known.titles ?? []).flatMap((t) => t.toLowerCase().match(/[a-z]{3,}/gu) ?? []));
+  let asks = text.includes('?') || budgets.length > 0;
   for (const re of ASK_PHRASES)
     s = s.replace(re, () => {
       asks = true;
@@ -232,6 +275,10 @@ export function readShopping(
       (!/^(?:ka|ki|ke|का|की|के)$/u.test(words[i - 1] ?? '') || ASKS.has(next))
     )
       asks = true;
+    else if (FITS.has(w) && vehicle && which) continue;
+    // "Air filter" is not an oil filter: the card must say so. "Offer on", "discount pe".
+    else if ((w === 'air' || w === 'एयर') && FILTERS.has(next)) codes.push('air');
+    else if (ON.has(w) && DEALS.has(next)) continue;
     else if (JOINS.has(w) || LIKES.has(w) || DESCRIBES.has(w) || TALK.has(w)) continue;
     // "for my Activa", "meri gaadi ke liye": never "my battery", "meri battery".
     else if (OWN.has(w) && next.startsWith('§') && next !== '§code') owned = true;
@@ -249,7 +296,8 @@ export function readShopping(
     else if (/^(?=.*\d)(?:(?=.*[a-z])[a-z0-9][a-z0-9._/-]*|\d{4,9})$/u.test(w) && !/^[1-9]\d{5}$/u.test(w)) {
       codes.push(w);
       product = true;
-    } else unexplained.push(w);
+    } else if (series.has(w)) codes.push(w);
+    else unexplained.push(w);
   }
   const explained = unexplained.length === 0;
   return {
@@ -260,6 +308,7 @@ export function readShopping(
     vehicle,
     codes,
     brands,
+    budget: budgets.length > 0 ? Math.min(...budgets) : null,
     unexplained,
   };
 }
@@ -274,6 +323,13 @@ const UNIT: readonly (readonly [RegExp, string])[] = [
 
 /** `code` as written on a product: same letters and numbers, any spaces or dashes, never inside a longer one ("180/100-17"). */
 function shows(shown: string, code: string): boolean {
+  // A 17-inch tyre reads "80/100-17" or "185/65 R17"; a blade reads 17 inch or 17".
+  const inches = /^(\d{2}) inch$/u.exec(code)?.[1];
+  if (inches !== undefined)
+    return new RegExp(
+      `\\d(?:/\\d{2,3}|\\.\\d{2})\\s?-?\\s?(?:z?r)?\\s?-?\\s?${inches}(?!\\d)|(?<!\\d)${inches}\\s?(?:inch|")`,
+      'u',
+    ).test(shown.toLowerCase());
   const groups = code.toLowerCase().match(/\d+|\p{L}[\p{L}\p{M}]*/gu) ?? [];
   if (groups.length === 0) return false;
   const tyre = /\d\s?\//u.test(code);
@@ -287,16 +343,21 @@ function shows(shown: string, code: string): boolean {
 }
 
 /**
- * The cards that are what was asked for: every part number, size, grade, capacity and brand in the message is on the card.
+ * The cards that are what was asked for: every part number, size, grade, capacity, product line and brand in the message is
+ * on the card, and its price is within the budget.
  * `exact`: the catalogue matched the part number itself, which a card may not print.
  */
 export function cardsAsked<T extends { title: string; subtitle: string | null }>(
   cards: readonly T[],
-  asked: Pick<ShoppingRead, 'codes' | 'brands'>,
+  asked: Pick<ShoppingRead, 'codes' | 'brands' | 'budget'>,
   exact: boolean,
 ): T[] {
   return cards.filter((c) => {
     const shown = `${c.title} ${c.subtitle ?? ''}`;
+    if (asked.budget !== null) {
+      const price = /₹\s?([\d,]+)/u.exec(c.subtitle ?? '')?.[1];
+      if (price === undefined || Number(price.replaceAll(',', '')) > asked.budget) return false;
+    }
     if (!exact && !asked.codes.every((code) => shows(shown, code))) return false;
     const onCard = hitBrandSlug({ brand: c.title });
     // Two brands named ("Exide or Amaron"): a card of either is what was asked.
@@ -315,7 +376,13 @@ const VEHICLE_STOPPED =
   /\b(?:gaa?di|gaari|car|bike|scooty|scooter|truck|auto|tractor|engine|vehicle)\b[^.?!]{0,40}\bband\s+(?:ho|pad)\s+gay\w*|(?:गाड़ी|कार|बाइक|स्कूटी|स्कूटर|ट्रक|ऑटो|इंजन)[^।?!]{0,40}बंद\s+(?:हो|पड़)\s+ग/iu;
 const STRANDED =
   /\b(?:stuck|stranded|broke(?:n)?\s+down|break\s?down|tow(?:ing)?|(?:won'?t|not|doesn'?t|isn'?t)\s+start(?:ing)?|flat\s+tyre)\b|\b(?:phan?s|fan?s)(?:a|e|i|aa)?\s+(?:hu|hoon|hun|hain|hai|gay\w*|ga(?:ya|yi))\b|\b(?:rast[ea]|raaste|highway|sadak|road)\s+(?:me|mein|pe|par)\b|\bstart\s+na?hi\w*|फँस|फंस|रास्ते\s+(?:में|पर)|सड़क\s+पर|हाईवे|हाइवे|स्टार्ट\s+नहीं/iu;
+/** A puncture ("tyre punch", "पंचर"), not a puncture kit to buy. */
+const PUNCTURE =
+  /(?:\bpunct\w*\b|\b(?:puncher|panchar|pancher|punchar)\b|पंक्चर|पंचर)(?!\s*(?:repair\s+)?(?:kit|spray|किट))/iu;
+const PUNCHED = /\bpunch\b|(?<![\p{L}\p{M}])पंच(?![\p{L}\p{M}])/iu;
 export function isStranded(text: string): boolean {
   const t = text.normalize('NFC').slice(0, 500);
-  return STRANDED.test(t) || VEHICLE_STOPPED.test(t);
+  return (
+    STRANDED.test(t) || VEHICLE_STOPPED.test(t) || PUNCTURE.test(t) || (PUNCHED.test(t) && !PUNCH_CAR.test(t))
+  );
 }

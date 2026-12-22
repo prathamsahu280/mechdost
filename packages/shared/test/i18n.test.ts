@@ -112,6 +112,7 @@ describe('locale messages', () => {
       'assistant.srv_found_product_hinglish',
       'assistant.srv_found_products_hinglish',
       'assistant.srv_found_contact_hinglish',
+      'assistant.srv_roadside_call_hinglish',
       'assistant.srv_wa_media_hinglish',
       'assistant.srv_wa_signup_hinglish',
       'assistant.srv_wa_delivery_ask_plain_hinglish',

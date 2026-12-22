@@ -12,7 +12,9 @@ import type { AiMeter } from '../src/ai-usage/meter';
 import { answerQuestion, type AnswerResult, type AnswerTurn } from '../src/assistant/answer';
 import { AssistantUnavailableError, type AssistantModel } from '../src/assistant/provider';
 import { createAssistantRuntime, type AssistantRuntime } from '../src/assistant/runtime';
-import { cardsAsked, readShopping } from '../src/assistant/shopping';
+import { buildSystemPrompt } from '../src/assistant/knowledge';
+import { normaliseSpoken } from '../src/assistant/part-kind';
+import { cardsAsked, isStranded, readShopping } from '../src/assistant/shopping';
 import type { AssistantData, ProductHit } from '../src/assistant/tools';
 import { MemoryRateLimiter } from '../src/rate-limit/limiter';
 import { testDb } from './helpers';
@@ -56,12 +58,13 @@ const p = (
   category: string,
   name: string,
   spec: string | null,
+  priceRupees = 1500,
 ): ProductHit => ({
   name,
   brand,
   brandSlug,
   category,
-  priceRupees: 1500,
+  priceRupees,
   mrpRupees: 1800,
   orderableNow: true,
   fitsVehicleTypes: ['2W', '4W'],
@@ -69,10 +72,10 @@ const p = (
   slug: `${brandSlug}-${name.toLowerCase().replace(/[^a-z0-9]+/gu, '-')}`,
 });
 const PRODUCTS: ProductHit[] = [
-  p('Exide', 'exide', 'Batteries', 'Mileage ML38B20L', '12V 35Ah'),
+  p('Exide', 'exide', 'Batteries', 'Mileage ML38B20L', '12V 35Ah', 4200),
   p('Exide', 'exide', 'Batteries', 'Xplore XLTZ4A', '12V 3Ah'),
   p('Exide', 'exide', 'Batteries', 'Bike Rider BR5', '12V 5Ah'),
-  p('Amaron', 'amaron', 'Batteries', 'Flo 45B20L', '12V 35Ah'),
+  p('Amaron', 'amaron', 'Batteries', 'Flo 45B20L', '12V 35Ah', 5100),
   p('Amaron', 'amaron', 'Batteries', 'Pro Bike Rider', '12V 4Ah'),
   p('MRF', 'mrf', 'Tyres', 'Zapper 90/90-12', 'Tubeless'),
   p('MRF', 'mrf', 'Tyres', 'Nylogrip 80/100-17', 'Tube type'),
@@ -190,6 +193,69 @@ const outcomeOf = (r: AnswerResult): Outcome | 'other' => {
   return 'other';
 };
 
+/** Release 2 (2026-12-22): fewer false refusals, and a puncture is not a Tata Punch. */
+const RELEASE_2: readonly (readonly [string, Outcome])[] = [
+  ['tyre punch', 'roadside'],
+  ['bike tyre punch', 'roadside'],
+  ['टायर पंच', 'roadside'],
+  ['gaadi ka tyre puncture ho gaya', 'roadside'],
+  ['टायर पंचर हो गया', 'roadside'],
+  ['punch tyre price', 'roadside'],
+  ['tata punch tyre price', 'fit'],
+  ['tyre for punch', 'fit'],
+  ['punch ke liye tyre chahiye', 'fit'],
+  ['टाटा पंच के लिए टायर चाहिए', 'fit'],
+  ['meri tata punch ki battery ki warranty hai kya', 'contact'],
+  ['sabse sasti battery', 'products'],
+  ['सबसे अच्छी बैटरी कौन सी है', 'products'],
+  ['exide battery ka rate btao', 'products'],
+  ['mrf tyer price', 'products'],
+  ['mrf ke tyers dikhao', 'products'],
+  ['tayar chahiye', 'products'],
+  ['एक्साइड बैट्री चाहिए', 'products'],
+  ['बेटरी की कीमत बताओ', 'products'],
+  ['activa mein kaunsi battery lagti hai', 'fit'],
+  ['meri activa me konsi battery lagegi', 'fit'],
+  ['which tyre fits my swift', 'fit'],
+  ['एक्टिवा में कौन सी बैटरी लगेगी', 'fit'],
+  ['activa mein kaun sa oil dalta hai', 'fit'],
+  ['battery lagegi kya', 'contact'],
+  ['kaunsi battery lagegi', 'contact'],
+  ['ye battery activa mein lagegi', 'contact'],
+  ['battery par offer hai kya', 'products'],
+  ['exide battery discount', 'products'],
+  ['mrf tyre ka mrp', 'products'],
+  ['show all batteries', 'products'],
+  ['saari battery dikhao', 'products'],
+  ['aage ka tyre chahiye', 'products'],
+  ['dono tyre ka rate, aage piche', 'products'],
+  ['brake pad set price', 'products'],
+  ['good quality battery chahiye', 'products'],
+  ['17 inch tyre price', 'products'],
+  ['12 inch mrf tyre', 'products'],
+  ['19 inch tyre price', 'miss'],
+  ['air filter price', 'products'],
+  ['raipur mein battery chahiye', 'products'],
+  ['exide battery under 2000', 'products'],
+  ['2000 tak ki battery', 'products'],
+  ['battery 2,000 ke andar', 'products'],
+  ['2000 से कम की बैटरी', 'products'],
+  ['mera budget 2000 hai battery chahiye', 'products'],
+  ['exide battery under 1000', 'miss'],
+  ['battery 1000 to 2000', 'miss'],
+  ['mrf zapper price', 'products'],
+  ['exide mileage battery', 'products'],
+  ['mrf wanderer price', 'contact'],
+  ['battery urgent chahiye', 'contact'],
+  ['battery aaj chahiye', 'contact'],
+  ['home delivery battery', 'contact'],
+  ['battery fitting ke saath price', 'contact'],
+  ['battery mil jayegi kya', 'contact'],
+  ['offer wali battery nahi aayi', 'contact'],
+  ['sab battery kharab nikli', 'contact'],
+  ['mera order tayar hai kya', 'contact'],
+];
+
 const PHONE = '7978776551';
 
 const REVIEW: readonly (readonly [string, Outcome])[] = [
@@ -241,7 +307,7 @@ const NOT_SHOPPING: readonly (readonly [string, Outcome])[] = [
   ['battery ka bill nahi mila bhai', 'contact'],
   ['मेरी एक्टिवा की बैटरी बार बार डिस्चार्ज हो रही है', 'contact'],
   ['tyre lene ke baad bhi gaadi hil rahi hai', 'contact'],
-  ['exide battery under 2000', 'contact'],
+  ['exide battery 2000 wapas', 'contact'],
   ['scooty start nahi ho rahi battery kharab hai', 'roadside'],
   ['raste me gaadi band ho gayi battery khatam', 'stored'],
 ];
@@ -280,11 +346,12 @@ const TEXT = {
   one: /Here is what I found\. Open it below to see the price and order\.|Mujhe ye mila\. Daam dekhne|मुझे यह मिला। कीमत देखने/u,
   many: /Here is what I found\. Open a product below to see its price and order\.|Mujhe ye products mile\. Daam dekhne aur order karne ke liye neeche koi product kholein\.|मुझे ये प्रोडक्ट मिले। कीमत देखने और ऑर्डर करने के लिए नीचे कोई प्रोडक्ट खोलें।/u,
   miss: /couldn't find that exact one yet|exact wala abhi mujhe nahi mila|नहीं मिला/u,
+  road: /Or call MechDost on|या MechDost को|Ya MechDost ko/u,
   help: /Need anything else\? Call MechDost on|Koi aur madad chahiye to MechDost ko|कोई और मदद चाहिए तो MechDost को/u,
 };
 
 describe.each(['web', 'whatsapp'] as const)('the provider is down, %s', (channel) => {
-  it.each([...REVIEW, ...NOT_SHOPPING, ...SHOPPING])('"%s" → %s', async (text, expected) => {
+  it.each([...REVIEW, ...NOT_SHOPPING, ...SHOPPING, ...RELEASE_2])('"%s" → %s', async (text, expected) => {
     const r = await ask(channel, text);
     if (process.env.TABLE && channel === 'web')
       (await import('node:fs')).appendFileSync(
@@ -303,9 +370,40 @@ describe.each(['web', 'whatsapp'] as const)('the provider is down, %s', (channel
       expect(r.cards).toEqual([]);
       if (expected === 'miss') expect(r.reply).toMatch(TEXT.miss);
       else if (expected !== 'stored') expect(r.reply).toContain(PHONE);
-      if (expected === 'roadside') expect(r.faqLink?.href).toBe('/roadside');
+      if (expected === 'roadside') {
+        expect(r.faqLink?.href).toBe('/roadside');
+        expect(r.reply).toMatch(TEXT.road);
+        expect(r.reply).not.toMatch(TEXT.help);
+        expect(r.reply).not.toMatch(/workshop|वर्कशॉप/iu);
+      }
     }
   });
+});
+
+it('the assistant is told the same: roadside help is a mechanic, never a workshop', () => {
+  const prompt = buildSystemPrompt([]);
+  const section = prompt.slice(prompt.indexOf('Roadside help\n'), prompt.indexOf('My Vehicles\n'));
+  expect(section).toContain('a nearby verified mechanic accepts and comes');
+  expect(section).not.toMatch(/workshop/iu);
+});
+
+it('"tayar" is a tyre only where one is bought: it also means "ready"', () => {
+  expect(normaliseSpoken('mera order tayar hai')).toBe('mera order tayar hai');
+  expect(normaliseSpoken('gaadi tayar hai kya')).toBe('gaadi tayar hai kya');
+  expect(normaliseSpoken('mrf tayar ka rate')).toBe('mrf tyre ka rate');
+  expect(normaliseSpoken('tayar chahiye')).toBe('tyre chahiye');
+});
+
+it('a puncture kit is not a puncture; a Tata Punch is not one either', () => {
+  for (const t of [
+    'puncture kit price',
+    'tubeless puncture repair kit',
+    'tata punch ke liye tyre',
+    'tyre for my punch',
+  ])
+    expect(isStranded(t), t).toBe(false);
+  for (const t of ['tyre punch', 'tyre puncher ho gaya', 'पंक्चर बनवाना है', 'bike punch ho gayi'])
+    expect(isStranded(t), t).toBe(true);
 });
 
 it('the support number is the one in the admin settings', async () => {
@@ -327,6 +425,8 @@ describe('the conversation counts, not only the last message', () => {
     [['hello', 'exide battery'], 'products'],
     [['meri bike activa hai', 'battery chahiye'], 'products'],
     [['exide battery ka rate', 'aur mrf tyre ka?'], 'products'],
+    [['exide battery', 'price under 2000?'], 'products'],
+    [['exide battery', 'price under 1000?'], 'miss'],
   ] as const)('%j → %s', async (texts, expected) => {
     expect(outcomeOf(await ask('web', ...texts))).toBe(expected);
   });
@@ -336,7 +436,7 @@ describe('the reader: one word it cannot explain, or no question, and it is not 
   it.each(
     `thanks for the battery|good battery thanks|battery accha hai|बैटरी अच्छी है|i want to sell battery|tyre wala kaun hai
 battery ka kya|meri activa ki battery|my activa battery|give my battery|मुझे मेरी बैटरी चाहिए|show me my tyre|kya battery mil gayi
-battery kab milegi|i want battery for free|battery lagwane ka price|tyre puncture price|oil available nahi hai kya|brake oil leak
+battery kab milegi|i want battery for free|battery lagwane ka price|oil available nahi hai kya|brake oil leak
 exide chahiye thi amaron nahi|do you buy old batteries|exide battery distributor price|battery ka rate kya tha|mrf ka number
 new battery same problem|भाई बैटरी का क्या हुआ|i want the battery i paid for|battery jaldi chahiye|engine|hello`
       .split(/[|\n]/u)
@@ -383,6 +483,27 @@ describe('only what was asked for is shown', () => {
     ]);
     expect(shown('battery 5 ah', [card('A', '12V 5Ah'), card('B', '12V 35Ah')])).toEqual(['A']);
     expect(shown('hp engine oil 1 litre', [card('HP A', '1 L'), card('HP B', '900 ml')])).toEqual(['HP A']);
+  });
+  it('the rim in inches, an air filter, the product line, the price', () => {
+    const tyres = [
+      card('MRF A 80/100-17'),
+      card('MRF B 90/90-12'),
+      card('CEAT C 185/65 R17'),
+      card('D 17/90-10'),
+    ];
+    expect(shown('17 inch tyre', tyres)).toEqual(['MRF A 80/100-17', 'CEAT C 185/65 R17']);
+    expect(shown('17" tyre price', tyres)).toEqual(['MRF A 80/100-17', 'CEAT C 185/65 R17']);
+    expect(shown('air filter', [card('Bosch Oil Filter'), card('Bosch Air Filter')])).toEqual([
+      'Bosch Air Filter',
+    ]);
+    const lines = [card('MRF Zapper 90/90-12'), card('MRF Nylogrip 80/100-17')];
+    expect(
+      cardsAsked(lines, readShopping('mrf zapper', VEHICLES, { titles: lines.map((c) => c.title) }), false),
+    ).toEqual([lines[0]]);
+    expect(readShopping('mrf zapper', VEHICLES).clear).toBe(false);
+    const priced = [card('A', '₹1,999 · 12V'), card('B', '₹2,000'), card('C', '₹2,001'), card('D', null)];
+    expect(shown('battery under 2000', priced)).toEqual(['A', 'B']);
+    expect(shown('battery 2k ke andar', priced)).toEqual(['A', 'B']);
   });
   it('the brand; either of two', () => {
     const cards = [card('Exide Mileage'), card('Amaron Flo'), card('SF Sonic')];
