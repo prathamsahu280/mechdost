@@ -7634,3 +7634,26 @@ Founder ("Yes, do all of it") after the test audit of 2026-12-21 (9,272 vitest t
 **Decision:** (1) **Local gate = affected tests + smoke set** (`pnpm test:affected`, `scripts/test-affected.mjs`): `vitest related` per package for the diff against `origin/main` plus uncommitted files, tests that read source files as text, the db integrity tier on schema or migration changes, then a measured ~2 minute smoke set (money, payments, refunds, RBAC, session, UI consistency). Config, lockfile, vitest config, CI or tooling changes fall back to the full run. **CI always runs everything** (`pnpm test`). (2) **Delete** 29 web test files (186 tests) that pinned class names, JSX shapes and pixel sizes; the UI state audit, axe and the geometry e2e specs measure the same properties in a real browser. Founder-rule guards are kept (no ticks, Hindi coverage, icon family, JS budget, inline strings, CSP, i18n parity, no AI attribution). What covers each deleted file: `docs/qa/test-audit-2026-12-22.md`. (3) **Rewrite to behaviour** where a render harness exists (`react-dom/server` + `NextIntlClientProvider`): `ustaad-card-parts.test.ts`, real redirect calls; wiring checks that need a DOM stay as source guards until a DOM library is approved (question queued). (4) **Merge** tiny api/db test files (one `describe` per former file, no test removed): 44 files into 11. Files that build their own seed data on the shared per-file database stay separate. (5) **Slow tests**: `auth-signin-speed` on a virtual clock, `auth-password-catchup` short polls, `zero-downtime-deploy` side by side; every property still proven. (6) e2e copy must not pin a policy date: read it from `en.json`.
 
 **Not done on purpose:** the three `Desktop/autoparts` importer plan tests stay (imports not signed off); sharing one PGlite across api/db files (`isolate: false`) was not enabled: files rely on a fresh database per file (seed rows collide), so it needs a per-test rollback harness first. The 57 Playwright specs no workflow runs: run before each release (founder's answer); a release-check workflow is not built yet.
+
+## 2026-12-22 – Dependabot batch: what was taken, what was held (founder)
+
+Founder: "we can merge them if they dont cause any vulnerability and dont break anything" (PRs #29, #25, #23). Review
+and advisory results: `docs/research/security-vulnerabilities.md` "Dependency review 2026-12-22". Branch
+`deps/2026-12-22`.
+
+- **#29 (29 minor/patch updates):** taken except three web packages held for the product-page JS budget (spec 16;
+  main had 0.1-0.2 KB headroom): `next` stays 16.4.6 (16.5.3 adds ~1.5 KB to every page's framework/runtime chunks:
+  `/shop` 181.8 KB in the PR's CI), `next-intl` stays 4.16.2 and its `use-intl` stays 4.15.1 (4.17/4.16 add
+  `@formatjs/fast-memoize` and `icu-minify` to the client: +0.3-0.4 KB on `/shop`, `/checkout`, `/orders`). None of
+  the held versions fixes an advisory. Revisit with the next budget-headroom work, or when a Next security release
+  forces the move (then cut JS first). Not the cause: `lucide-react` (the icons we import got smaller), the Firebase
+  web SDK (rebuilt with it held: no change) and Sentry (its own lazy chunk). The lockfile was re-resolved from `main`'s, so only the bumped packages move.
+- `typescript-eslint` 8.76 flags more unnecessary type assertions and missed optional chains: fixed in the code (70
+  sites in api, db and web, mostly `tx as unknown as Tx` in tests and CLIs; each optional chain checked to compare
+  against a value that is never `undefined`, so behaviour is unchanged), never by weakening a rule.
+- **#25 `@types/node` 26:** closed. Types follow the runtime major (Node 24 LTS: `.nvmrc`, Dockerfiles, `engines`);
+  all four packages pin `@types/node` 24.19.5 exactly (they used `^22`). `.github/dependabot.yml` ignores
+  `@types/node` `>=25`; move both together with the Node runtime.
+- **#23 `actions/setup-node` 7.2.0:** safe as is (SHA-pinned, release notes reviewed).
+- The five UI state audit `core` failures seen on #29 (ACC-OVERVIEW-FULL-004, WS-FINDER-003/004, PTN-APPLY-004,
+  ADM-ORDERS-014) fail the same way on `main` (CI run 50897376979); the step is report-only. Not caused by the bumps.

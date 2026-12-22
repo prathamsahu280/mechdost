@@ -210,3 +210,29 @@ Static review of every item against the code (Opus agent, each claim traced end 
 - **Controls:** worker and assets from our own origin (CSP `worker-src 'self'`), no scripting sandbox shipped, XFA off,
   no remote fetches by the document, image/canvas caps, bytes only through the member read check; the docs host stays a
   download (SR-16 amended, not removed). Re-check advisories on every bump.
+
+## Dependency review 2026-12-22 (Dependabot PRs #29, #25, #23)
+
+- **#29 minor-and-patch group (29 packages):** every version older than `minimumReleaseAge` (newest:
+  `@anthropic-ai/sdk` 1.23.0, 2026-12-18 18:51 UTC, 3.3 days); same npm publisher as the previous version for all 29
+  (`eslint-config-prettier` 10.2.0 moved from a maintainer upload to GitHub Actions trusted publishing with SLSA
+  provenance, which is the fix for its July 2025 token theft, not a red flag); no new `preinstall`/`install`/
+  `postinstall` script (`firebase-admin` and `maplibre-gl` list only `prepare`, which never runs for registry
+  installs); no GitHub advisory against any of the 29 old or new versions, so none of them is a security release.
+  Held: `next` 16.5.3 and `next-intl` 4.17.4 (JS budget, decision 2026-12-22).
+- **#25 `@types/node` 26:** closed in favour of 24.19.5 (runtime is Node 24 LTS); Dependabot now ignores `>=25`.
+- **#23 `actions/setup-node` 7.2.0:** pinned by full SHA `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` (matches the
+  `v7.2.0` tag), released 2026-12-02; manifest rate-limit fix, prerelease exclusion, opt-in `allow-alpha`, token sent
+  only to GitHub endpoints. No new permissions. Safe.
+- **`pnpm audit --prod` (before and after, unchanged): 18 transitive findings** (2 critical, 9 high, 5 moderate,
+  2 low), none in our direct dependencies and none introduced by these bumps:
+  - `websocket-driver` 0.7.5 (8 advisories, GHSA-v36f-rjg3-3v46 critical and others, published 2026-12-01/04, fixed
+    in 0.8.3) under `faye-websocket` 0.11.4 ← `@firebase/database` (web, and `firebase-admin` in the API). The bugs are
+    in the server-side parser (crafted client frames and handshake headers); we only use it as a client to Firebase
+    Realtime Database (the browser uses the native WebSocket). Low exposure. `faye-websocket` accepts `>=0.5.1`, so a
+    lockfile refresh to 0.8.3 (published 2026-12-01) fixes it without an override; it is a 0.x minor, so it needs a
+    live-updates relay check before shipping (queued, not done here).
+  - `cross-spawn` 7.0.6 (3 advisories, Windows-only command injection; fixed 7.1.1/7.1.2) under eslint and
+    `google-auth-library` tooling: production runs on Linux and passes fixed arguments. Not exploitable here.
+  - `semver` 7.8.5 ReDoS in range parsing (GHSA-rfgr-cjwv-66j6): ranges come from package metadata, never users.
+  - `glob`/`minimatch`/`fast-xml-parser` under `firebase-admin` (known since 2026-11-14, no user input reaches them).
