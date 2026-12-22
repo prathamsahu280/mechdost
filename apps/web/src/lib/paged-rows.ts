@@ -35,7 +35,7 @@ export function useMoreRows<R extends { code: string }>(
   // Pages loaded after `from` (the first page's cursor); a new first page (navigation, locale) starts over.
   const [extra, setExtra] = useState<{ from: string; rows: R[]; next: string | null } | null>(null);
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
-  const own = extra !== null && extra.from === first.nextCursor ? extra : null;
+  const own = extra?.from === first.nextCursor ? extra : null;
   const cursor = own ? own.next : first.nextCursor;
   const load = () => {
     const from = first.nextCursor;

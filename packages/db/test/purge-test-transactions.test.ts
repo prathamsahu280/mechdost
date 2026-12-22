@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import type { DemoFixture } from '../src/demo-seed';
-import { purgeTestTransactions, type PurgeRun, type Tx } from '../src/repo';
+import { purgeTestTransactions, type PurgeRun } from '../src/repo';
 import { rowsOf } from '../src/repo/sql-rows';
 import * as s from '../src/schema';
 import { makeAgent, packedOnlineOrder, placeOnlineOrder, makeWorld, type World } from './delivery-fixture';
@@ -106,9 +106,7 @@ describe('purge test transactions', () => {
     const before = await count(sql`select count(*) as n from order_events`);
     let failure: unknown;
     try {
-      await w.db.transaction((tx) =>
-        purgeTestTransactions(tx as unknown as Tx, { apply: true, demoShopNames }),
-      );
+      await w.db.transaction((tx) => purgeTestTransactions(tx, { apply: true, demoShopNames }));
     } catch (e) {
       failure = e;
     } finally {
@@ -126,9 +124,7 @@ describe('purge test transactions', () => {
     const realEvents = await count(
       sql`select count(*) as n from order_events where order_id = ${realOrder.orderId}`,
     );
-    const run = await w.db.transaction((tx) =>
-      purgeTestTransactions(tx as unknown as Tx, { apply: true, demoShopNames }),
-    );
+    const run = await w.db.transaction((tx) => purgeTestTransactions(tx, { apply: true, demoShopNames }));
     expect(run.deleted?.orders).toBe(2);
     expect(await count(sql`select count(*) as n from orders where user_id = ${w.customer}`)).toBe(0);
     expect(await count(sql`select count(*) as n from order_groups where user_id = ${w.customer}`)).toBe(0);

@@ -16,7 +16,6 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDb } from '../src/client';
 import { purgeTestTransactions, type PurgePlan, type PurgeRun, type RootRow } from '../src/repo';
-import type { Tx } from '../src/repo/orders';
 
 const rootEnv = fileURLToPath(new URL('../../../.env', import.meta.url));
 try {
@@ -199,7 +198,7 @@ try {
       writeBackup(e.run);
     }
     const run = await db.transaction((tx) =>
-      purgeTestTransactions(tx as unknown as Tx, {
+      purgeTestTransactions(tx, {
         apply: true,
         includeUserIds,
         demoShopNames,

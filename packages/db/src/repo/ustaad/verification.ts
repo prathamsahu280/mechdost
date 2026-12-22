@@ -1183,7 +1183,7 @@ export async function countOpenUstaadVerifications(
   tx: Tx,
   cityIds: readonly string[] | null = null,
 ): Promise<number> {
-  if (cityIds !== null && cityIds.length === 0) return 0;
+  if (cityIds?.length === 0) return 0;
   const [r] = await tx
     .select({ n: count() })
     .from(ustaadVerifications)

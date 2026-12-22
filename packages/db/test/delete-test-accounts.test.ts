@@ -59,7 +59,7 @@ async function dryRun(opts: Partial<DeleteAccountsOptions> = {}): Promise<Delete
   throw new Error('unreachable');
 }
 const apply = (opts: Partial<DeleteAccountsOptions> = {}) =>
-  db.transaction((tx) => deleteTestAccounts(tx as unknown as Tx, { apply: true, ...opts }));
+  db.transaction((tx) => deleteTestAccounts(tx, { apply: true, ...opts }));
 
 const count = async (q: ReturnType<typeof sql>) =>
   Number(rowsOf<{ n: unknown }>(await db.execute(q))[0]?.n ?? 0);

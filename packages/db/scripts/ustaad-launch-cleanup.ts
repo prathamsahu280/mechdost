@@ -20,7 +20,6 @@ import {
   type CleanupRow,
   type LaunchCleanupPlan,
 } from '../src/repo';
-import type { Tx } from '../src/repo/orders';
 
 const rootEnv = fileURLToPath(new URL('../../../.env', import.meta.url));
 try {
@@ -122,7 +121,7 @@ try {
       '\nDRY RUN: nothing was changed. Re-run with --apply --yes after the founder has reviewed the lists.',
     );
   } else {
-    const res = await db.transaction((tx) => applyUstaadLaunchCleanup(tx as unknown as Tx, plan));
+    const res = await db.transaction((tx) => applyUstaadLaunchCleanup(tx, plan));
     console.log(
       `\nAPPLIED: removed ${JSON.stringify(res.removed)}, skipped ${String(res.skipped)}, notifications dismissed ${String(res.notificationsDismissed)}`,
     );

@@ -224,7 +224,7 @@ export function mergeAtSignIn(locale: Locale): Promise<void> {
     const uid = await uidNow(locale);
     if (gen !== generation || !uid) return;
     const record = readRecord();
-    if (record !== null && record.uid === uid) {
+    if (record?.uid === uid) {
       await run(locale, gen);
       return;
     }

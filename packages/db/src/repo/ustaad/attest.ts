@@ -220,7 +220,7 @@ export async function listUstaadOwnerAttestations(
   tx: Tx,
   cityIds: readonly string[] | null,
 ): Promise<OwnerAttestationQueueItem[]> {
-  if (cityIds !== null && cityIds.length === 0) return [];
+  if (cityIds?.length === 0) return [];
   const rows = await tx
     .select({
       a: ustaadAttestations,

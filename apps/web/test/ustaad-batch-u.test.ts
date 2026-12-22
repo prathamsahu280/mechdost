@@ -14,8 +14,8 @@ const at = (tree: Tree, path: string): unknown =>
   path.split('.').reduce<unknown>((o, k) => (o as Tree | undefined)?.[k], tree);
 
 function bothLocales(path: string) {
-  expect(typeof at(en as Tree, path), `en ${path}`).toBe('string');
-  expect(typeof at(hi as Tree, path), `hi ${path}`).toBe('string');
+  expect(typeof at(en, path), `en ${path}`).toBe('string');
+  expect(typeof at(hi, path), `hi ${path}`).toBe('string');
 }
 
 describe('SIM-P12: follow states are words, not only aria-pressed', () => {
@@ -149,7 +149,7 @@ describe('SIM-P7 / SIM-P9: more coach-mark targets, and no answerer block for a 
 
 describe('SIM-RT3: copy', () => {
   it('(a) the jobs intro includes garages, (b) a comment says Comment posted, (c) a closed chat has its own code', () => {
-    expect(at(en as Tree, 'ustaad.jobs.postIntro')).toMatch(/garages/);
+    expect(at(en, 'ustaad.jobs.postIntro')).toMatch(/garages/);
     expect(read('ustaad/feed/comments-sheet.tsx')).toContain("t('commentPosted')");
     bothLocales('ustaad.feed.commentPosted');
     bothLocales('ustaad.messages.err_USTAAD_DM_CLOSED');

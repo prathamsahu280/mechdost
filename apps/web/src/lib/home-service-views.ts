@@ -68,7 +68,7 @@ export function visitFeeDue(
   const h = detail.home;
   // A cancelled or rejected request charges nothing (the fee is "not charged if cancelled"): no "will be added" note.
   if (detail.status === 'cancelled' || detail.status === 'rejected') return false;
-  return h !== null && h.feeWaivedReason === null && h.visitFeePaise > 0;
+  return h?.feeWaivedReason === null && h.visitFeePaise > 0;
 }
 
 /** The workshop's next step: as `workshopNextAction`, except a declined move bills the visit fee first. */
@@ -98,8 +98,7 @@ export function mayOfferMove(detail: Pick<ServiceRequestDetail, 'status' | 'serv
 /** The workshop may waive the visit fee until the bill exists. */
 export function mayWaiveFee(detail: Pick<ServiceRequestDetail, 'status' | 'home'>): boolean {
   return (
-    detail.home !== null &&
-    detail.home.feeWaivedReason === null &&
+    detail.home?.feeWaivedReason === null &&
     detail.home.visitFeePaise > 0 &&
     [
       'confirmed',

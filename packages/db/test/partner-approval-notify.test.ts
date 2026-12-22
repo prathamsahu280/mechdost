@@ -286,9 +286,7 @@ describe('a workshop application', () => {
       .set({ kind: 'garage', details: '{}', status: 'approved' })
       .where(eq(s.partnerApplications.code, r.code));
     const a = await appOf(r.code);
-    await db.transaction((tx) =>
-      notifyApplicationDecided(tx as unknown as Tx, { applicationId: a.id, decision: 'approved' }),
-    );
+    await db.transaction((tx) => notifyApplicationDecided(tx, { applicationId: a.id, decision: 'approved' }));
     const rows = await wa(a.id);
     expect(rows[0]!.payload).toEqual({ kind: 'workshop', code: a.code, dashboard: 'partner/workshop' });
     expect((await bells(u.id))[0]!.link).toBe('/partner/workshop');

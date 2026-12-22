@@ -240,7 +240,7 @@ describe('orders: compare-and-set transitions', () => {
   it('writes an order_events row per status change, with the acting user', async () => {
     const o = await newOrder();
     await db.transaction(async (tx) =>
-      transitionOrder(tx as unknown as Tx, {
+      transitionOrder(tx, {
         orderId: o.id,
         from: 'placed',
         to: 'cancelled',
@@ -276,7 +276,7 @@ describe('routing: one shop at a time', () => {
   it('never lets an order be offered to two shops at once (partial unique index)', async () => {
     const o = await newOrder();
     await db.transaction((tx) =>
-      offerOrderToShop(tx as unknown as Tx, {
+      offerOrderToShop(tx, {
         orderId: o.id,
         shopId: F.shopA!,
         expectedOrderVersion: 1,
@@ -296,7 +296,7 @@ describe('routing: one shop at a time', () => {
   it('accept wins once; a second accept or a late decline conflicts', async () => {
     const o = await newOrder();
     const a = await db.transaction((tx) =>
-      offerOrderToShop(tx as unknown as Tx, {
+      offerOrderToShop(tx, {
         orderId: o.id,
         shopId: F.shopA!,
         expectedOrderVersion: 1,
@@ -305,7 +305,7 @@ describe('routing: one shop at a time', () => {
       }),
     );
     const accepted = await db.transaction((tx) =>
-      acceptAssignment(tx as unknown as Tx, {
+      acceptAssignment(tx, {
         assignmentId: a.id,
         shopId: F.shopA!,
         actor: { type: 'shop' },
@@ -315,7 +315,7 @@ describe('routing: one shop at a time', () => {
     expect(accepted.shopId).toBe(F.shopA);
     await expect(
       db.transaction((tx) =>
-        acceptAssignment(tx as unknown as Tx, {
+        acceptAssignment(tx, {
           assignmentId: a.id,
           shopId: F.shopA!,
           actor: { type: 'shop' },
@@ -324,7 +324,7 @@ describe('routing: one shop at a time', () => {
     ).rejects.toMatchObject({ code: 'ASSIGNMENT_UNAVAILABLE' });
     await expect(
       db.transaction((tx) =>
-        declineAssignment(tx as unknown as Tx, {
+        declineAssignment(tx, {
           assignmentId: a.id,
           shopId: F.shopA!,
           reason: 'out of stock',
@@ -337,7 +337,7 @@ describe('routing: one shop at a time', () => {
   it('another shop cannot accept an offer made to a different shop', async () => {
     const o = await newOrder();
     const a = await db.transaction((tx) =>
-      offerOrderToShop(tx as unknown as Tx, {
+      offerOrderToShop(tx, {
         orderId: o.id,
         shopId: F.shopA!,
         expectedOrderVersion: 1,
@@ -347,7 +347,7 @@ describe('routing: one shop at a time', () => {
     );
     await expect(
       db.transaction((tx) =>
-        acceptAssignment(tx as unknown as Tx, {
+        acceptAssignment(tx, {
           assignmentId: a.id,
           shopId: F.shopB!,
           actor: { type: 'shop' },
@@ -359,7 +359,7 @@ describe('routing: one shop at a time', () => {
   it('decline sends the order back to admin, who can reroute to another shop', async () => {
     const o = await newOrder();
     const a = await db.transaction((tx) =>
-      offerOrderToShop(tx as unknown as Tx, {
+      offerOrderToShop(tx, {
         orderId: o.id,
         shopId: F.shopA!,
         expectedOrderVersion: 1,
@@ -368,7 +368,7 @@ describe('routing: one shop at a time', () => {
       }),
     );
     const declined = await db.transaction((tx) =>
-      declineAssignment(tx as unknown as Tx, {
+      declineAssignment(tx, {
         assignmentId: a.id,
         shopId: F.shopA!,
         reason: 'Out of stock',
@@ -377,7 +377,7 @@ describe('routing: one shop at a time', () => {
     );
     expect(declined.status).toBe('needs_rerouting');
     const b = await db.transaction((tx) =>
-      offerOrderToShop(tx as unknown as Tx, {
+      offerOrderToShop(tx, {
         orderId: o.id,
         shopId: F.shopB!,
         expectedOrderVersion: declined.version,
@@ -391,7 +391,7 @@ describe('routing: one shop at a time', () => {
   it('expiry and a late accept cannot both win (DB clock decides)', async () => {
     const o = await newOrder();
     const a = await db.transaction((tx) =>
-      offerOrderToShop(tx as unknown as Tx, {
+      offerOrderToShop(tx, {
         orderId: o.id,
         shopId: F.shopA!,
         expectedOrderVersion: 1,
@@ -400,16 +400,14 @@ describe('routing: one shop at a time', () => {
       }),
     );
     // Not expired yet: the timer job is a no-op (safe to run early or twice).
-    expect(
-      await db.transaction((tx) => expireAssignment(tx as unknown as Tx, { assignmentId: a.id })),
-    ).toBeNull();
+    expect(await db.transaction((tx) => expireAssignment(tx, { assignmentId: a.id }))).toBeNull();
     // Move the deadline into the past.
     await db.execute(
       sql`update order_assignments set offered_at = now() - interval '2 hours', expires_at = now() - interval '1 minute' where id = ${a.id}`,
     );
     await expect(
       db.transaction((tx) =>
-        acceptAssignment(tx as unknown as Tx, {
+        acceptAssignment(tx, {
           assignmentId: a.id,
           shopId: F.shopA!,
           actor: { type: 'shop' },
@@ -417,47 +415,37 @@ describe('routing: one shop at a time', () => {
       ),
       // A late accept says the offer expired (shop portal tier 1, 2026-11-15), not the generic "unavailable".
     ).rejects.toMatchObject({ code: 'OFFER_EXPIRED' });
-    const expired = await db.transaction((tx) =>
-      expireAssignment(tx as unknown as Tx, { assignmentId: a.id }),
-    );
+    const expired = await db.transaction((tx) => expireAssignment(tx, { assignmentId: a.id }));
     expect(expired!.status).toBe('needs_rerouting');
-    expect(
-      await db.transaction((tx) => expireAssignment(tx as unknown as Tx, { assignmentId: a.id })),
-    ).toBeNull();
+    expect(await db.transaction((tx) => expireAssignment(tx, { assignmentId: a.id }))).toBeNull();
   });
 });
 
 describe('stock: no oversell', () => {
   it('reserves only what is available and the CHECK blocks negative stock', async () => {
     const o = await newOrder();
-    const r1 = await db.transaction((tx) =>
-      reserveStock(tx as unknown as Tx, { inventoryId: F.inv!, orderId: o.id, qty: 3 }),
-    );
+    const r1 = await db.transaction((tx) => reserveStock(tx, { inventoryId: F.inv!, orderId: o.id, qty: 3 }));
     expect(r1).not.toBeNull();
-    const r2 = await db.transaction((tx) =>
-      reserveStock(tx as unknown as Tx, { inventoryId: F.inv!, orderId: o.id, qty: 3 }),
-    );
+    const r2 = await db.transaction((tx) => reserveStock(tx, { inventoryId: F.inv!, orderId: o.id, qty: 3 }));
     expect(r2).toBeNull(); // only 2 left
     await expectPgError(
       db.update(s.shopInventory).set({ reserved: 99 }).where(eq(s.shopInventory.id, F.inv!)),
       '23514',
     );
-    expect(await db.transaction((tx) => commitReservation(tx as unknown as Tx, r1!.id))).toBe(true);
-    expect(await db.transaction((tx) => commitReservation(tx as unknown as Tx, r1!.id))).toBe(false); // idempotent
+    expect(await db.transaction((tx) => commitReservation(tx, r1!.id))).toBe(true);
+    expect(await db.transaction((tx) => commitReservation(tx, r1!.id))).toBe(false); // idempotent
     const [inv] = await db.select().from(s.shopInventory).where(eq(s.shopInventory.id, F.inv!));
     expect([inv!.onHand, inv!.reserved]).toEqual([2, 0]);
   });
 
   it('expired reservations are released exactly once', async () => {
     const o = await newOrder();
-    const r = await db.transaction((tx) =>
-      reserveStock(tx as unknown as Tx, { inventoryId: F.inv!, orderId: o.id, qty: 1 }),
-    );
+    const r = await db.transaction((tx) => reserveStock(tx, { inventoryId: F.inv!, orderId: o.id, qty: 1 }));
     await db.execute(
       sql`update reservations set created_at = now() - interval '1 hour', expires_at = now() - interval '1 minute' where id = ${r!.id}`,
     );
-    expect(await releaseExpiredReservations(db as unknown as Tx)).toEqual({ released: 1, failed: [] });
-    expect(await releaseExpiredReservations(db as unknown as Tx)).toEqual({ released: 0, failed: [] });
+    expect(await releaseExpiredReservations(db)).toEqual({ released: 1, failed: [] });
+    expect(await releaseExpiredReservations(db)).toEqual({ released: 0, failed: [] });
     const [inv] = await db.select().from(s.shopInventory).where(eq(s.shopInventory.id, F.inv!));
     expect(inv!.reserved).toBe(0);
   });
@@ -466,14 +454,14 @@ describe('stock: no oversell', () => {
 describe('GST invoice numbers', () => {
   it('are gapless: a rolled-back allocation releases its number', async () => {
     const at = new Date('2026-10-31T10:00:00Z');
-    const first = await db.transaction((tx) => allocateInvoiceNumber(tx as unknown as Tx, 'MDR', at));
+    const first = await db.transaction((tx) => allocateInvoiceNumber(tx, 'MDR', at));
     await expect(
       db.transaction(async (tx) => {
         await allocateInvoiceNumber(tx, 'MDR', at);
         throw new Error('rollback');
       }),
     ).rejects.toThrow('rollback');
-    const second = await db.transaction((tx) => allocateInvoiceNumber(tx as unknown as Tx, 'MDR', at));
+    const second = await db.transaction((tx) => allocateInvoiceNumber(tx, 'MDR', at));
     expect(first.number).toBe('MDR/2627/000001');
     expect(second.number).toBe('MDR/2627/000002');
   });

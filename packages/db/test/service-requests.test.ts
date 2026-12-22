@@ -802,7 +802,7 @@ describe('workshop booking coins: anti-abuse (security review 2026-11-14)', () =
       .where(sql`${s.coinRewards.source} = 'workshop_booking' and ${s.coinRewards.status} = 'pending'`)
       .limit(1);
     const n = await db.transaction((tx) =>
-      cancelPendingServiceRewards(tx as unknown as Tx, {
+      cancelPendingServiceRewards(tx, {
         serviceRequestId: pending!.serviceRequestId!,
         reasonCode: 'request_cancelled',
       }),

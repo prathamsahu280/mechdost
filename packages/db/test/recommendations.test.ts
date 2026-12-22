@@ -66,7 +66,7 @@ async function deliverAll(orderId: string) {
   const step = async (from: string, to: string, actor: 'system' | 'shop', patch = {}) => {
     const [o] = await db.select({ version: s.orders.version }).from(s.orders).where(eq(s.orders.id, orderId));
     await db.transaction((tx) =>
-      transitionOrder(tx as unknown as Tx, {
+      transitionOrder(tx, {
         orderId,
         from: from as never,
         to: to as never,

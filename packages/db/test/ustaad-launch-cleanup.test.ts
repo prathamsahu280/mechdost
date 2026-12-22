@@ -283,7 +283,7 @@ describe('launch cleanup apply', () => {
   it('removes only the planned rows through the removal path, appends events, archive and one audit row', async () => {
     const eventsBefore = (await db.select({ c: sql<number>`count(*)::int` }).from(s.ustaadEvents))[0]?.c ?? 0;
     const plan = await planUstaadLaunchCleanup(t());
-    const res = await db.transaction((tx) => applyUstaadLaunchCleanup(tx as unknown as Tx, plan));
+    const res = await db.transaction((tx) => applyUstaadLaunchCleanup(tx, plan));
     expect(res.removed.post).toBe(3);
     expect(res.removed.story).toBe(1);
     expect(res.removed.comment).toBe(1);
@@ -325,7 +325,7 @@ describe('launch cleanup apply', () => {
     const plan = await planUstaadLaunchCleanup(t());
     expect(plan.remove).toEqual([]);
     expect(plan.needsLook).toHaveLength(2);
-    const res = await db.transaction((tx) => applyUstaadLaunchCleanup(tx as unknown as Tx, plan));
+    const res = await db.transaction((tx) => applyUstaadLaunchCleanup(tx, plan));
     expect(Object.values(res.removed).reduce((a, b) => a + b, 0)).toBe(0);
   });
 

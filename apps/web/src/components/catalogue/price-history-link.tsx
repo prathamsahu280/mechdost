@@ -83,9 +83,7 @@ export function PriceHistoryLink({
   const data = useMemo(() => parts(answer), [answer]);
   const lowest = useMemo(
     () =>
-      data !== null &&
-      displayedPaise === data.live &&
-      isLowestIn30Days(data.records, data.today, data.live, data.todayLow),
+      data?.live === displayedPaise && isLowestIn30Days(data.records, data.today, data.live, data.todayLow),
     [data, displayedPaise],
   );
 

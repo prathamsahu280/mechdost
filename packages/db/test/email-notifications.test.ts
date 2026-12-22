@@ -304,7 +304,7 @@ describe('order emails', () => {
       .from(s.orderAssignments)
       .where(eq(s.orderAssignments.orderId, order.id));
     await db.transaction((tx) =>
-      acceptAssignment(tx as unknown as Tx, {
+      acceptAssignment(tx, {
         assignmentId: offer!.id,
         shopId: F.shop!,
         actor: { type: 'shop' },

@@ -14,7 +14,6 @@ import {
   findPanelCancel,
   isDismissKey,
   triggerSelector,
-  type PanelDocument,
   type PanelNode,
 } from '../src/lib/panel-dismiss';
 
@@ -62,8 +61,8 @@ describe('findPanelCancel', () => {
     const cancelB = new Fake({ 'data-panel-cancel': 'b' });
     const fieldB = new Fake();
     const root = new Fake({}, [new Fake({}, [fieldA, cancelA]), new Fake({}, [fieldB, cancelB])]);
-    expect(findPanelCancel(fieldA, root as PanelDocument)).toBe(cancelA);
-    expect(findPanelCancel(fieldB, root as PanelDocument)).toBe(cancelB);
+    expect(findPanelCancel(fieldA, root)).toBe(cancelA);
+    expect(findPanelCancel(fieldB, root)).toBe(cancelB);
   });
 
   it('uses data-panel-for when the Cancel button is outside the panel (a toggle)', () => {
@@ -71,18 +70,18 @@ describe('findPanelCancel', () => {
     const field = new Fake();
     const panel = new Fake({ 'data-panel-for': 'row1' }, [field]);
     const root = new Fake({}, [toggle, panel]);
-    expect(findPanelCancel(field, root as PanelDocument)).toBe(toggle);
+    expect(findPanelCancel(field, root)).toBe(toggle);
   });
 
   it('with focus on the page body (the opener unmounted), closes the most recently opened panel', () => {
     const one = new Fake({ 'data-panel-cancel': 'a' });
-    expect(findPanelCancel(null, new Fake({}, [one]) as PanelDocument)).toBe(one);
+    expect(findPanelCancel(null, new Fake({}, [one]))).toBe(one);
     const a = new Fake({ 'data-panel-cancel': 'a' });
     const b = new Fake({ 'data-panel-cancel': 'b' });
     const two = new Fake({}, [a, b]);
-    expect(findPanelCancel(null, two as PanelDocument, 'a')).toBe(a);
-    expect(findPanelCancel(null, two as PanelDocument, 'gone')).toBe(b);
-    expect(findPanelCancel(null, two as PanelDocument)).toBe(b);
+    expect(findPanelCancel(null, two, 'a')).toBe(a);
+    expect(findPanelCancel(null, two, 'gone')).toBe(b);
+    expect(findPanelCancel(null, two)).toBe(b);
   });
 
   it('with focus on an opener whose container holds several panels, prefers the one just opened', () => {
@@ -90,13 +89,13 @@ describe('findPanelCancel', () => {
     const b = new Fake({ 'data-panel-cancel': 'b' });
     const opener = new Fake({ 'data-disclosure-trigger': 'b' });
     const root = new Fake({}, [new Fake({}, [opener, a, b])]);
-    expect(findPanelCancel(opener, root as PanelDocument, 'b')).toBe(b);
-    expect(findPanelCancel(opener, root as PanelDocument)).toBe(a);
+    expect(findPanelCancel(opener, root, 'b')).toBe(b);
+    expect(findPanelCancel(opener, root)).toBe(a);
   });
 
   it('ignores a disabled Cancel button (a sending form) and a page with no panel', () => {
     const root = new Fake({}, [new Fake({ 'data-panel-cancel': 'a', disabled: '' })]);
-    expect(findPanelCancel(null, root as PanelDocument)).toBeNull();
+    expect(findPanelCancel(null, root)).toBeNull();
   });
 });
 

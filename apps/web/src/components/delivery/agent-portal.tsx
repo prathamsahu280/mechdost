@@ -413,7 +413,7 @@ function OfferCard({
     } else say(errorText(res.code), 'error');
   }
 
-  const ended = left !== null && left.seconds === 0;
+  const ended = left?.seconds === 0;
   if (ended) {
     return (
       <article className={card}>

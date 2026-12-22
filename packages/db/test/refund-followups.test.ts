@@ -533,7 +533,7 @@ describe('credit notes for refunds of invoiced orders', () => {
     const total = sub.totalPaise;
     const cgst = Math.round((total * 9) / 118);
     const taxable = total - 2 * cgst;
-    const num = await db.transaction((tx) => allocateInvoiceNumber(tx as unknown as Tx, 'MDR'));
+    const num = await db.transaction((tx) => allocateInvoiceNumber(tx, 'MDR'));
     const [inv] = await db
       .insert(s.invoices)
       .values({

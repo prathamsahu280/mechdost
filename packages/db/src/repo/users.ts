@@ -59,7 +59,7 @@ function identityPatch(user: UserRecord, id: VerifiedIdentity) {
     patch.phoneVerifiedAt = now;
   }
   if (id.email !== null) {
-    const sameEmail = user.email !== null && user.email.toLowerCase() === id.email.toLowerCase();
+    const sameEmail = user.email?.toLowerCase() === id.email.toLowerCase();
     if (!sameEmail) {
       patch.email = id.email;
       patch.emailVerifiedAt = id.emailVerified ? now : null;

@@ -89,7 +89,7 @@ export function ShopCsvCard({ shopId, trackStock = true }: { shopId: string; tra
 
   const preview = step.kind === 'checked' || step.kind === 'applying' ? step.preview : null;
   const working = step.kind === 'checking' || step.kind === 'applying';
-  const clean = preview !== null && preview.errors.length === 0;
+  const clean = preview?.errors.length === 0;
   const hasChanges = preview !== null && preview.changes.length > 0;
 
   return (

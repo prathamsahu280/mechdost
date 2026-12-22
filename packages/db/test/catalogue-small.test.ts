@@ -231,7 +231,7 @@ describe('catalogue-photo-hole', () => {
       ['width an object', { width: {} }],
     ])('drops a photo with a hole (%s), reports it and does not throw', (_n, over) => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      expect(photoOf(row(over as Partial<ProductPhotoRow>), 'en')).toBeNull();
+      expect(photoOf(row(over), 'en')).toBeNull();
       expect(warn).toHaveBeenCalledOnce();
       expect(String(warn.mock.calls[0]?.[0])).toContain('catalogue_card_hole');
     });

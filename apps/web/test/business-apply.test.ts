@@ -102,7 +102,7 @@ interface Messages {
 describe('what staff still use stays wired', () => {
   it('en and hi keep the same business keys (admin queue labels), and Hindi is not the English text', () => {
     const keys = (m: Messages) => Object.keys(m.business).sort();
-    expect(keys(hi as Messages)).toEqual(keys(en as Messages));
+    expect(keys(hi)).toEqual(keys(en));
     for (const k of keys(en)) {
       const h = (hi as Messages).business[k] ?? '';
       expect(h.length, k).toBeGreaterThan(0);
