@@ -1,6 +1,6 @@
 ## 2026-12-22 - fix/account-switch-followup (builder; not pushed)
 
-- Release 2 follow-ups on the account switch: no leave prompt on a hidden page; a Firebase/site mismatch asks to sign in instead of a skeleton; B signing in over A takes none of A's browser data, and a sign-in that cannot finish signs Firebase out; the console gives way to 404 when a late answer removes the role. Open: `admin-stuck.api.ts` "ended session → one sign-in" fails on origin/main too (the bot check message on the form).
+- Release 2 follow-ups on the account switch: no leave prompt on a hidden page; a Firebase/site mismatch asks to sign in instead of a skeleton; B signing in over A takes none of A's browser data, and a sign-in that cannot finish signs Firebase out; the console gives way to 404 when a late answer removes the role. `admin-stuck.api.ts` needs a build with `STATE_AUDIT_TURNSTILE_KEY` (the release pass now gives it and runs the spec); all six real-sign-in suites passed.
 
 ## 2026-12-22 - deps/2026-12-22 (builder; not pushed)
 
