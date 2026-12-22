@@ -6,21 +6,39 @@
  * confirmed by the mobile number (every real account has one) and the uid is remembered in its own storage key, so
  * nothing re-renders, reloads or signs anyone out. Demo accounts carry neither and are never checked.
  */
-import { accountsSnapshot, SESSION } from '@/demo/session-state';
-import { demoStorage } from '@/demo/store';
-
 export const SESSION_UID_KEY = 'mechdost-session-uid';
 
-function remembered(accountId: string): string | null {
+// The session's own storage keys, read directly: importing the session modules from this lazy code makes the bundler
+// split them and adds about 1 KB to every page (measured 2026-12-22). A test holds the keys equal.
+const SESSION_KEY = 'mechdost-demo-session';
+const ACCOUNTS_KEY = 'mechdost-demo-accounts';
+
+interface StoredAccount {
+  id: string;
+  phone?: string;
+  authUid?: string;
+}
+
+function stored(key: string): unknown {
   try {
-    const kept = JSON.parse(window.localStorage.getItem(SESSION_UID_KEY) ?? 'null') as {
-      accountId?: unknown;
-      uid?: unknown;
-    } | null;
-    return kept?.accountId === accountId && typeof kept.uid === 'string' ? kept.uid : null;
+    return JSON.parse(window.localStorage.getItem(key) ?? 'null');
   } catch {
     return null;
   }
+}
+
+/** The site session's account, as stored (demo accounts that were never edited are not there, and are not checked). */
+function siteAccount(): StoredAccount | undefined {
+  const session = stored(SESSION_KEY) as { accountId?: unknown }[] | null;
+  const accounts = stored(ACCOUNTS_KEY) as StoredAccount[] | null;
+  if (!Array.isArray(session) || !Array.isArray(accounts)) return undefined;
+  const id = session[0]?.accountId;
+  return accounts.find((a) => a.id === id);
+}
+
+function remembered(accountId: string): string | null {
+  const kept = stored(SESSION_UID_KEY) as { accountId?: unknown; uid?: unknown } | null;
+  return kept?.accountId === accountId && typeof kept.uid === 'string' ? kept.uid : null;
 }
 
 function remember(accountId: string, uid: string): void {
@@ -32,15 +50,6 @@ function remember(accountId: string, uid: string): void {
 }
 
 /** `phone` is read only for a session without a stored uid. */
-const isRecord = (v: unknown): v is { accountId: string } =>
-  typeof v === 'object' && v !== null && 'accountId' in v && typeof v.accountId === 'string';
-
-/** The site session's account, read without the session's own side effects. */
-function siteAccount() {
-  const id = demoStorage.read(SESSION, isRecord)[0]?.accountId;
-  return accountsSnapshot().find((a) => a.id === id);
-}
-
 export function mayActAs(uid: string, phone: () => string | null): boolean {
   const account = siteAccount();
   if (!account) return true;

@@ -95,6 +95,11 @@ function oldSession(number = '9812345678') {
   );
 }
 
+it('reads the keys the session itself writes', async () => {
+  const { ACCOUNTS, SESSION } = await import('../src/demo/session-state');
+  expect([SESSION, ACCOUNTS]).toEqual(['mechdost-demo-session', 'mechdost-demo-accounts']);
+});
+
 describe('a password sign-in stores the Firebase uid on the site session', () => {
   it('the profile that comes with the answer carries it', async () => {
     vi.stubGlobal('fetch', () =>
