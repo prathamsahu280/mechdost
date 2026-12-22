@@ -6,6 +6,24 @@ import { DATA_MODE } from './data-mode';
 export const DEMO_MOTION_KEY = 'mechdost-demo-motion';
 
 /**
+ * The admin switch itself. Real mode: the server listed the switched-off names on `<html>`. Demo: a value saved in this
+ * browser wins (that list is only the demo's defaults, so a default-off touch like the Save tick could never be turned
+ * on); without one, the list and then the default apply.
+ */
+function adminSwitchOn(name: MotionSwitchName): boolean {
+  const listed = motionListedOff(document.documentElement.getAttribute('data-motion-off'), name);
+  if (DATA_MODE === 'api') return !listed;
+  try {
+    const stored: unknown = JSON.parse(window.localStorage.getItem(DEMO_MOTION_KEY) ?? 'null');
+    if (typeof stored === 'object' && stored !== null && name in stored)
+      return readMotionSwitches(stored)[name];
+    return !listed && readMotionSwitches(stored)[name];
+  } catch {
+    return !listed;
+  }
+}
+
+/**
  * May this site-wide animation play now (founder 2026-12-04 picks; `@mechdost/shared/motion-switches`)? False on the
  * server, under `prefers-reduced-motion: reduce`, when the admin switched it off (real mode: the server wrote it on
  * `<html data-motion-off>`; demo: the browser-stored copy). Read at use time, so it costs nothing until an animation
@@ -14,15 +32,7 @@ export const DEMO_MOTION_KEY = 'mechdost-demo-motion';
 export function motionOn(name: MotionSwitchName): boolean {
   if (typeof window === 'undefined') return false;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  // Real mode: the server wrote the switched-off names on <html>. Demo: the browser copy below is the only truth (the
-  // <html> list is the demo defaults, so it would keep a switched-on default-off touch such as the Save tick off).
-  if (DATA_MODE === 'api')
-    return !motionListedOff(document.documentElement.getAttribute('data-motion-off'), name);
-  try {
-    return readMotionSwitches(JSON.parse(window.localStorage.getItem(DEMO_MOTION_KEY) ?? 'null'))[name];
-  } catch {
-    return true;
-  }
+  return adminSwitchOn(name);
 }
 
 /**
@@ -32,15 +42,7 @@ export function motionOn(name: MotionSwitchName): boolean {
  */
 export function motionSwitchOn(name: MotionSwitchName): boolean {
   if (typeof window === 'undefined') return true;
-  // Real mode: the server wrote the switched-off names on <html>. Demo: the browser copy below is the only truth (the
-  // <html> list is the demo defaults, so it would keep a switched-on default-off touch such as the Save tick off).
-  if (DATA_MODE === 'api')
-    return !motionListedOff(document.documentElement.getAttribute('data-motion-off'), name);
-  try {
-    return readMotionSwitches(JSON.parse(window.localStorage.getItem(DEMO_MOTION_KEY) ?? 'null'))[name];
-  } catch {
-    return true;
-  }
+  return adminSwitchOn(name);
 }
 
 const noSubscribe = () => () => undefined;
