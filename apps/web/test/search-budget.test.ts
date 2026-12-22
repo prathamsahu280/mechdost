@@ -47,6 +47,7 @@ describe('smart search stays out of the first load', () => {
     'lib/site-nav-candidates.ts', // used only by the lazy palette
     'lib/admin-search-items.ts', // admin page items: read only by the lazy palette
     'lib/site-config-content.ts', // Server Components only
+    'app/api/admin-search/[locale]/route.ts', // a route handler: server only
   ]);
 
   it('no file imports the parser, the demo matcher or the panel statically (only dynamic import())', () => {

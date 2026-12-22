@@ -3,8 +3,9 @@
 import { ChevronDown, ChevronRight, Menu, Moon, Search, Sun } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
+import { usePathname, useRouter } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { Bell } from '@/components/notices/bell';
 import { bellCopyOf } from '@/components/notices/bell-copy';
 import { BrandMark } from '@/components/site/header';
@@ -80,10 +81,28 @@ function ShellBody({
     setPalette(true);
   };
 
+  // The sections render per request (the staff hint, 2026-12-22), so Next no longer fetches them ahead on sight: the
+  // whole page is fetched as the pointer, finger or focus reaches its link, and the click is still immediate.
+  const router = useRouter();
+  const warmed = useRef(new Set<string>());
+  const warm = (e: SyntheticEvent) => {
+    const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href*="/admin"]') : null;
+    const href = a?.getAttribute('href');
+    if (!href?.startsWith('/') || warmed.current.has(href)) return;
+    warmed.current.add(href);
+    router.prefetch(href, { kind: PrefetchKind.FULL });
+  };
+
   // A flex column whose grid fills the window height: the side rail's column then reaches the page end on short
   // pages too (audit rule end-rail).
   return (
-    <div data-admin-shell className="-mx-[5%] flex min-h-dvh flex-col bg-bg pb-20 nav:pb-0">
+    <div
+      data-admin-shell
+      onPointerOver={warm}
+      onFocus={warm}
+      onTouchStart={warm}
+      className="-mx-[5%] flex min-h-dvh flex-col bg-bg pb-20 nav:pb-0"
+    >
       <TopBar
         onMenu={() => {
           setDrawer(true);
@@ -207,6 +226,7 @@ function SectionLink({
   return (
     <li>
       <PortalNavLink
+        prefetch={false}
         href={partHref(prefix, section)}
         aria-current={on ? 'page' : undefined}
         onClick={onNavigate}
@@ -253,6 +273,7 @@ function TreeNav({
         {allowed.includes('overview') ? (
           <li>
             <PortalNavLink
+              prefetch={false}
               href={partHref(prefix, 'overview')}
               aria-current={current === 'overview' ? 'page' : undefined}
               onClick={onNavigate}
@@ -453,6 +474,7 @@ function BottomBar({
           return (
             <li key={x}>
               <PortalNavLink
+                prefetch={false}
                 href={partHref(prefix, x)}
                 aria-current={on ? 'page' : undefined}
                 className={`relative flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-bold focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus ${

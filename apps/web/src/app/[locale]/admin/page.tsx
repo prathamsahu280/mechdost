@@ -1,18 +1,13 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
-import type { Locale } from '@/i18n/routing';
-import { AdminSectionContent } from './admin-section';
+import { guardAdminPage } from '@/lib/admin-guard';
+import { ADMIN_METADATA, AdminSectionContent } from './admin-section';
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ locale: Locale }>;
-}): Promise<Metadata> {
-  const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: 'portal' });
-  return { title: t('adminTitle'), robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  await guardAdminPage();
+  return ADMIN_METADATA;
 }
 
-export default function AdminPage() {
+export default async function AdminPage() {
+  await guardAdminPage();
   return <AdminSectionContent section="overview" />;
 }

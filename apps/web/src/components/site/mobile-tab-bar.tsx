@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { canonicalPath } from '@/lib/locale-path';
 import { isActive } from '@/lib/nav';
-import { isPortalPath } from '@/lib/portal-path';
+import { usePortalRoute } from '@/lib/portal-path';
 import type { NavItem } from './nav-links';
 
 /**
@@ -13,10 +13,10 @@ import type { NavItem } from './nav-links';
  * and icons rendered on the server and passed in (no i18n runtime or icon code in the browser).
  */
 export function MobileTabBar({ label, items }: { label: string; items: readonly NavItem[] }) {
-  const raw = usePathname();
-  const pathname = canonicalPath(raw);
+  const pathname = canonicalPath(usePathname());
+  const portal = usePortalRoute();
   // Shopper navigation; the portals have their own section bar (QA 2026-11-14, U16).
-  if (isPortalPath(raw)) return null;
+  if (portal) return null;
   // Five tabs (the roadside tab is on) get a slightly wider bar and tighter tiles so "Workshops" stays on one line at 320 px.
   // One of each member-only / guest-only pair shows (CSS), so it does not count; nor do mechanic-mode-only tabs (their
   // pair is hidden). In mechanic mode the roadside tab hides too, and CSS sets four columns (globals.css).

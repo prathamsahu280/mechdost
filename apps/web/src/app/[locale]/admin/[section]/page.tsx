@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
 import { ADMIN_SECTIONS, type AdminSection } from '@/lib/sections';
-import { routing, type Locale } from '@/i18n/routing';
-import { AdminSectionContent } from '../admin-section';
+import { guardAdminPage } from '@/lib/admin-guard';
+import type { Locale } from '@/i18n/routing';
+import { ADMIN_METADATA, AdminSectionContent } from '../admin-section';
 
 type Section = Exclude<AdminSection, 'overview'>;
 const SECTIONS = ADMIN_SECTIONS.filter((s): s is Section => s !== 'overview');
@@ -13,20 +13,15 @@ interface Props {
   params: Promise<{ locale: Locale; section: string }>;
 }
 
-export function generateStaticParams() {
-  return routing.locales.flatMap((locale) => SECTIONS.map((section) => ({ locale, section })));
-}
-
-export const dynamicParams = false;
-
+/** Rendered per request (the staff hint is read first), so there is no build-time list of sections. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale, section } = await params;
-  if (!isSection(section)) return {};
-  const t = await getTranslations({ locale, namespace: 'portal' });
-  return { title: t(`nav_${section}`), robots: { index: false } };
+  await guardAdminPage();
+  if (!isSection((await params).section)) notFound();
+  return ADMIN_METADATA;
 }
 
 export default async function AdminSectionPage({ params }: Props) {
+  await guardAdminPage();
   const { section } = await params;
   if (!isSection(section)) notFound();
   return <AdminSectionContent section={section} />;

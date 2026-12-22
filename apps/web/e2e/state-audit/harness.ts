@@ -57,6 +57,7 @@ import { isWebkitRun } from './webkit-rows.ts';
 import { dismissCheck } from './dismiss.ts';
 import { filledFieldValue } from './fill-values.ts';
 import { echoedWords, withoutEcho } from './hindi-echo.ts';
+import { setStaffHint } from '../helpers/staff-hint.ts';
 import { knownIssueFor } from './known-issues.ts';
 import { navCheck } from './nav-run.ts';
 import { pinnedCheck } from './pinned.ts';
@@ -539,6 +540,8 @@ export async function runCase(page: Page, base: AuditCase, info: TestInfo, api?:
   // final state of every transition (T7).
   await page.emulateMedia({ colorScheme: c.theme === 'light' ? 'dark' : 'light', reducedMotion: 'reduce' });
   await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort());
+  // A seeded staff session has not signed in, so the hint the server reads for `/admin` is set here (2026-12-22).
+  if (c.auth === 'admin' || c.state.staff === 'expired') await setStaffHint(page);
   const apiState = api ? await api.install(page, c, now) : null;
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));

@@ -213,9 +213,9 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
     await expect(page.getByRole('heading', { name: 'Two-step verification' })).toBeVisible();
     await page.getByLabel('One-time code').fill('000000');
     await expect(page.getByText('That code is not right.', { exact: false })).toBeVisible();
-    // No session yet: the console stays locked (the guard asks to sign in; no admin data shows).
+    // No session yet: the console does not exist for this browser (founder 2026-12-22).
     await page.goto('/admin');
-    await expect(page.getByRole('heading', { name: 'Sign in to continue' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
     await expect(page.getByText('Orders to route')).toBeHidden();
     await signIn(page, '9000000003');
     await expect(page).toHaveURL(/\/admin$/);
@@ -365,8 +365,9 @@ test.describe('order routing across roles (spec 04)', () => {
   });
 
   test('portals refuse the wrong role', async ({ page }) => {
+    // The console says nothing at all (`admin-hidden.spec.ts`); the partner portals name the account they need.
     await page.goto('/admin');
-    await expect(page.getByText('This area is for Admin accounts.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
     await signIn(page, '9876543210');
     await page.goto('/partner/shop');
     await expect(page.getByText('This area is for Shop owner accounts.')).toBeVisible();

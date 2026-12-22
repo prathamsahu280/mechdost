@@ -404,3 +404,22 @@ sends writes), `authed-expect-uid.test.ts`.
 The admin shell writes three browser keys and nothing else: `md-admin-calm` (on or off, the "Details" switch), `md-admin-compact` (on or off, density) and `md-admin-filters:<page>` (the chip flags of one list, for example `["late"]`). The typed search of a list is never stored and never put in the URL (it can be a customer's name or an id): it stays in memory for the visit, and a `query` found in an old stored value is ignored. Sign-out removes every `md-admin-filters:*` key (`forgetAccountOnDevice`); the two switches are interface preferences and stay. No recent-items list, palette history, side-panel state or draft is stored: the palette query, the open side panel and form drafts live in memory. The address bar carries only section and part ids (`?tab=`, `?cat=`, `?sec=`, `?section=`, `?product=<slug>`). Tests: `apps/web/test/admin-ia-filter-storage.test.ts`, `sign-out-clean.test.ts`.
 
 **2026-12-17 (workshop application):** `POST /v1/me/workshop-application` needs a signed-in account with a verified phone; rate rules `workshop_apply_user` (1 accepted a day, failures credited back) and `workshop_apply_ip` (30 an hour); strict Zod body (no phone, no unknown fields); `approve-workshop` needs `partners:approve` in the application's city (foreign city 404). Tests: `apps/api/test/workshop-application.test.ts`.
+
+## The console does not exist for non-staff (2026-12-22, founder)
+
+Every `/admin` address answers the site's ordinary 404 (status, title, body, data requests, both languages) unless the browser sends the staff hint cookie `md-staff=1`. **The hint is not an authorization boundary and must never be used as one**: it is a constant anyone can set, holds no identity, and is not `HttpOnly` because the browser code writes it. Permission checks stay in the API (`requirePermission`, staff 2FA claim).
+
+| Situation                                   | What happens                                                                                          |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Guest, customer, shop, workshop, mechanic   | 404, the same page as an unknown address                                                              |
+| Hint set by hand                            | wordless frame, then the not-found page; the hint is removed                                          |
+| Staff signed in before the hint existed     | any page writes it; on `/admin` itself the page reloads once (never in a loop, also with cookies off) |
+| Staff session ended                         | hint kept; "Staff sign-in needed" card                                                                |
+| Sign-out, or sign-in as a non-staff account | hint removed                                                                                          |
+| Role revoked                                | the next `GET /v1/me` drops the local role and the hint                                               |
+| Role granted                                | the next staff sign-in (password + phone code) writes the hint                                        |
+| Alert link while signed out                 | 404 → its "Sign in" line (`/login?from=missing`) → the console page of the link                       |
+
+New staff alert links are `/login?next=<encoded /admin path>`: signed-out staff sign in and continue, a live staff session is forwarded at once (`staffForward` in `lib/auth/landing.ts`, `/admin` paths of this site only), anyone else sees the ordinary sign-in page.
+
+Code (`apps/web/src`): `lib/admin-hidden.ts` (rules), `proxy.ts`, `lib/admin-guard.ts`, `components/portal/admin-gate.tsx`, `lib/signed-in-hint.ts` (cookie), `components/site/not-found-view.tsx`. Never put console section names, links or messages into a public page or `robots.txt`. Tests: `test/admin-hidden.test.ts`, `e2e/admin-hidden.spec.ts`.

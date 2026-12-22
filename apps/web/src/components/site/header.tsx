@@ -16,8 +16,8 @@ import { EMPTY_SEARCH_NAV, type SearchNavOverrides } from '@mechdost/shared/site
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
 import { localePath } from '@/lib/locale-path';
-import { ACCOUNT_SECTIONS, ADMIN_SECTIONS } from '@/lib/sections';
-import { isSiteDestinationId } from '@mechdost/shared/site-nav';
+import { ACCOUNT_SECTIONS } from '@/lib/sections';
+import { adminSectionOf, isSiteDestinationId } from '@mechdost/shared/site-nav';
 import { availableNavDestinations } from '@/lib/site-nav-available';
 
 /** "Go to" shortcuts in the empty search palette, in this order, where the build offers them (founder 2026-12-02). */
@@ -137,7 +137,7 @@ function useSearchData(locale: string, roadside: boolean, overrides: SearchNavOv
     realAuth: AUTH_MODE === 'firebase',
     accountSections: ACCOUNT_SECTIONS,
   }).flatMap((d) => {
-    if (!isSiteDestinationId(d.id)) return [];
+    if (!isSiteDestinationId(d.id) || adminSectionOf(d.href) !== null) return [];
     return [
       {
         id: d.id,
@@ -146,14 +146,8 @@ function useSearchData(locale: string, roadside: boolean, overrides: SearchNavOv
       },
     ];
   });
-  // Admin console sections, titled as in the admin nav; the palette shows each only to staff whose permissions open
-  // it (`SECTION_ACCESS`, the shared table the admin nav uses).
-  const portal = useTranslations('portal');
-  const adminPages = ADMIN_SECTIONS.filter((section) => section !== 'overview').map((section) => ({
-    id: `admin_${section}`,
-    title: portal(`nav_${section}`),
-    section,
-  }));
+  // Nothing of the staff console here (founder 2026-12-22): this data is in the HTML of every public page. The palette
+  // fetches the console's sections for staff (`/api/admin-search`).
   const offered = new Set<string>(pages.map((p) => p.id));
   return {
     locale,
@@ -199,8 +193,8 @@ function useSearchData(locale: string, roadside: boolean, overrides: SearchNavOv
       priceFrom: s('priceFrom', { price: '{price}' }),
       signInToOpen: s('signInToOpen'),
     },
-    pages: [...pages, ...adminPages],
-    overrides,
+    pages,
+    overrides: { ...overrides, custom: overrides.custom.filter((c) => adminSectionOf(c.href) === null) },
     askAssistant: true,
     shortcuts: SEARCH_SHORTCUTS.filter((id) => offered.has(id)).slice(0, 6),
     popular: [c('popular1'), c('popular2'), c('popular3'), c('popular4'), c('popular5')],

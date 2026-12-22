@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CATEGORY_KEYS, CATEGORY_SLUGS, DEMO_PRODUCTS } from '../src/demo/catalogue';
 import { DEMO_WORKSHOPS } from '../src/demo/workshops';
+import { setStaffHint } from './helpers/staff-hint';
 
 /**
  * Exhaustive click-through audit (user, 2026-11-01: "test each and every button … and each and every render").
@@ -27,16 +28,9 @@ const BASE_PAGES = [
   '/policies/community-rules',
   '/policies/service-terms',
   '/policies/company',
-  '/admin/coins',
   '/login',
   '/quotes/new',
-  '/admin',
-  '/admin/orders',
-  '/admin/notifications',
-  '/admin/customers',
-  '/admin/support',
   '/account/support',
-  '/admin/layout',
   '/partner/shop',
   '/partner/workshop',
   '/partners',
@@ -44,6 +38,16 @@ const BASE_PAGES = [
   ...DEMO_PRODUCTS.slice(0, 6).map((p) => `/shop/${p.slug}`),
   ...DEMO_WORKSHOPS.map((w) => `/workshops/${w.slug}`),
 ];
+/** The console answers 404 to everyone else (founder 2026-12-22, `admin-hidden.spec.ts`): swept with a staff session. */
+const STAFF_PAGES = [
+  '/admin',
+  '/admin/orders',
+  '/admin/coins',
+  '/admin/notifications',
+  '/admin/customers',
+  '/admin/support',
+  '/admin/layout',
+].flatMap((p) => [p, `/hi${p}`]);
 const PAGES = [...BASE_PAGES, ...BASE_PAGES.map((p) => (p === '/' ? '/hi' : `/hi${p}`))];
 
 /**
@@ -72,6 +76,16 @@ function watchErrors(page: Page) {
   return errors;
 }
 
+async function seedStaff(page: Page) {
+  await setStaffHint(page);
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'mechdost-demo-session',
+      JSON.stringify([{ accountId: 'demo-admin', signedInAt: new Date().toISOString() }]),
+    );
+  });
+}
+
 async function scrollThrough(page: Page) {
   await page.evaluate(async () => {
     for (let y = 0; y < document.body.scrollHeight; y += 600) {
@@ -84,9 +98,10 @@ async function scrollThrough(page: Page) {
 
 test.describe('every page renders cleanly', () => {
   test.describe.configure({ mode: 'parallel' });
-  for (const path of PAGES) {
+  for (const path of [...PAGES, ...STAFF_PAGES]) {
     test(`no console errors, exceptions or hydration mismatches on ${path}`, async ({ page }) => {
       const errors = watchErrors(page);
+      if (STAFF_PAGES.includes(path)) await seedStaff(page);
       const res = await page.goto(path);
       expect(res?.status(), path).toBe(200);
       await page.waitForLoadState('networkidle');

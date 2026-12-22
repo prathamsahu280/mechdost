@@ -1,28 +1,40 @@
 /**
- * The header search's index of items inside admin pages (founder 2026-12-06), one static JSON per language, built at
- * build time from the registries and the locale files (`lib/admin-search-index.ts`). The palette fetches it only for
- * staff, so the header's JS stays the same (spec 16). Public data: the same titles the admin screens ship; who may
- * open each item is still decided by the section's permission in the palette and by the API on every call.
+ * What the header search shows staff only (founder 2026-12-06, 2026-12-22): the console's sections, the items inside
+ * them (`lib/admin-search-index.ts`) and the admin's own links into the console. The palette fetches it only for staff,
+ * so neither the header's JS nor the public pages' HTML names the console. Without the staff hint the answer is 404;
+ * that is secrecy, not access: who may open what is decided by the API on every call.
  */
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
+import { adminSectionOf } from '@mechdost/shared/site-nav';
+import { adminHidden } from '@/lib/admin-hidden';
 import { buildAdminSubItems } from '@/lib/admin-search-index';
+import { ADMIN_HOME_ID } from '@/lib/admin-search-items';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { routing } from '@/i18n/routing';
+import { ADMIN_SECTIONS } from '@/lib/sections';
+import { STAFF_HINT } from '@/lib/signed-in-hint';
+import { publishedSearchNav } from '@/lib/site-config-content';
 
-export const dynamic = 'force-static';
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }));
-}
-
-export async function GET(_req: Request, ctx: { params: Promise<{ locale: string }> }) {
+export async function GET(req: NextRequest, ctx: { params: Promise<{ locale: string }> }) {
   const { locale } = await ctx.params;
-  if (!routing.locales.some((l) => l === locale)) return new NextResponse(null, { status: 404 });
-  const items = buildAdminSubItems(locale === 'hi' ? hi : en, locale === 'hi' ? en : hi, {
-    apiSettings: AUTH_MODE === 'firebase',
-  });
-  return NextResponse.json({ items });
+  if (adminHidden(req.cookies.get(STAFF_HINT)?.value) || !routing.locales.some((l) => l === locale))
+    return new NextResponse(null, { status: 404 });
+  const own = locale === 'hi' ? hi : en;
+  const items = buildAdminSubItems(own, locale === 'hi' ? en : hi, { apiSettings: AUTH_MODE === 'firebase' });
+  // Titled as in the admin nav.
+  const pages = [
+    { id: ADMIN_HOME_ID, title: own.siteSearch.dest_admin_console },
+    ...ADMIN_SECTIONS.filter((s) => s !== 'overview').map((section) => ({
+      id: `admin_${section}`,
+      title: own.portal[`nav_${section}`],
+      section,
+    })),
+  ];
+  const custom = (await publishedSearchNav()).custom.filter((c) => adminSectionOf(c.href) !== null);
+  return NextResponse.json(
+    { items, pages, custom },
+    { headers: { 'Cache-Control': 'private, max-age=300' } },
+  );
 }

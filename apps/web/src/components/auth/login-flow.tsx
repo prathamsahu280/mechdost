@@ -3,6 +3,7 @@
 import { Mail, ShieldCheck, Smartphone, Store, UserRound, Wrench } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
 import { useLocale, useTranslations } from 'next-intl';
 import { preconnect } from 'react-dom';
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
@@ -20,6 +21,7 @@ import {
   resetPasswordWithLink,
   resetPasswordWithOtp,
   safeNext,
+  sessionSnapshot,
   signInWithPassword,
   signUp,
   useSession,
@@ -34,7 +36,15 @@ import { createAnnouncer } from '@/lib/auth/announcer';
 import { createSendSlot } from '@/lib/auth/background-send';
 import { warmSignInApi } from '@/lib/auth/warm-api';
 import { seedSignInMe } from '@/lib/auth/signin-me';
-import { afterSignInPath, hardLandingTarget, landingKind } from '@/lib/auth/landing';
+import {
+  afterSignInPath,
+  hardLandingTarget,
+  landingKind,
+  missingPage,
+  staffForward,
+} from '@/lib/auth/landing';
+import { useStaffSessionState } from '@/lib/auth/staff-session';
+import { writeStaffHint } from '@/lib/signed-in-hint';
 import { accountSwitchPending } from '@/lib/auth/account-switch';
 import { landingSetting, mechanicModeOn } from '@/lib/mechanic-mode';
 import { writeWelcome } from '@/lib/auth/welcome-flag';
@@ -189,9 +199,20 @@ export function LoginFlow() {
   const t = useTranslations('auth');
   const locale = useLocale();
   const router = useRouter();
-  const next = safeNext(useSearchParams().get('next'));
+  const params = useSearchParams();
+  // `from=missing`: the "Sign in" link of the not-found page. The page they wanted is the (same-site) referrer.
+  const next = safeNext(params.get('from') === 'missing' ? missingPage() : params.get('next'));
   // Already signed in: say so, with the way back; the form stays for switching accounts (QA 2026-11-14, F4).
   const current = useSession();
+  const [arrivedAsStaff] = useState(
+    () => typeof window !== 'undefined' && sessionSnapshot()?.role === 'admin',
+  );
+  // Asked again after the API's answer: a revoked role is no longer staff by then.
+  const liveStaff = useStaffSessionState() === 'ok' && current?.role === 'admin';
+  const forward = staffForward(next, arrivedAsStaff, liveStaff);
+  useEffect(() => {
+    if (forward) router.replace(forward);
+  }, [forward, router]);
   const prefix = locale === 'hi' ? '/hi' : '';
   const { announce, clear, regions } = useAnnouncer();
   const [view, setView] = useState<{ step: Step; n: number }>({ step: 'signin', n: 0 });
@@ -797,7 +818,10 @@ export function LoginFlow() {
       attempt.note({ codeStepMs: attempt.elapsed() });
       // While the SMS travels and the code is typed (staff confirm speed, 2026-12-03): fetch the staff landing and the
       // admin data client, and keep the API connection warm. Prefetches only; nothing is shown before the sign-in ends.
-      router.prefetch(afterSignInPath({ next, role: 'admin', locale }));
+      // The API has just confirmed a staff account: with the hint the server renders the console for this prefetch (else
+      // 404), and `full` because the page renders per request. Left halfway, the next page load clears the hint.
+      writeStaffHint(true);
+      router.prefetch(afterSignInPath({ next, role: 'admin', locale }), { kind: PrefetchKind.FULL });
       void import('@/lib/admin-api').catch(() => undefined);
       warmSignInApi(API_BASE);
       goTo('staff');

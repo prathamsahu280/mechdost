@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import {
   BadgeCheck,
   Bell,
@@ -73,15 +73,16 @@ import { useSession } from '@/demo/session-state';
 import { permissionsOf } from '@/lib/admin-nav-permissions';
 import { loginHref } from '@/lib/record-links';
 import { HASH_TARGET_EVENT } from '@/lib/admin-hash-target';
-import { readAdminSubItems, type AdminSubItemDto } from '@/lib/admin-search-items';
+import { readAdminPages, readAdminSubItems, type AdminSubItemDto } from '@/lib/admin-search-items';
+import { readSearchNavOverrides, type SearchNavCustom } from '@mechdost/shared/site-nav-overrides';
 import { buildNavCandidates, buildSubCandidates } from '@/lib/site-nav-candidates';
 import { track } from '@/lib/analytics';
 import { suggestSearch } from '@/lib/catalogue-public-api';
 import { productPhotoLoader, productPhotoSrc } from '@/lib/product-photo-loader';
-import { isPortalPath } from '@/lib/portal-path';
+import { usePortalRoute } from '@/lib/portal-path';
 import { IMG_FALLBACK_ATTR } from '@/lib/picture-frame';
 import { ItemPlaceholder } from '../ui/item-placeholder';
-import { INLINE_PANEL_ID, type SearchPanelProps } from './search-data';
+import { INLINE_PANEL_ID, type SearchPage, type SearchPanelProps } from './search-data';
 
 /**
  * The search palette behind the header's search pill and the phone search icon (v4 2026-11-23; site navigation and the
@@ -242,12 +243,15 @@ function Highlight({ text, words }: { text: string; words: readonly string[] }):
   );
 }
 
+const NO_STAFF_NAV = { pages: [], custom: [] };
+
 export default function HeaderSearch({ data, onClose: close }: SearchPanelProps) {
   const { copy, prefix, api, locale } = data;
   const router = useRouter();
   const session = useSession();
   // The assistant is not offered in the partner and admin portals (assistant-launcher.tsx).
-  const askable = data.askAssistant && !isPortalPath(usePathname());
+  const portal = usePortalRoute();
+  const askable = data.askAssistant && !portal;
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -334,14 +338,21 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     };
   }, [role, api, locale]);
 
-  // Staff: the items inside admin pages (meters, settings, queue tabs), one static JSON fetched with the palette.
+  // Staff: the console's sections, the items inside them (meters, settings, queue tabs) and the admin's own links into
+  // it, one JSON fetched with the palette (never in the page's HTML, founder 2026-12-22).
   const [subItems, setSubItems] = useState<readonly AdminSubItemDto[]>([]);
+  const [staffNav, setStaffNav] = useState<{ pages: SearchPage[]; custom: SearchNavCustom[] }>(NO_STAFF_NAV);
   useEffect(() => {
     if (role !== 'admin') return undefined;
     const ctl = new AbortController();
     void fetch(`/api/admin-search/${locale}`, { signal: ctl.signal })
-      .then(async (res) => (res.ok ? readAdminSubItems(await res.json()) : []))
-      .then(setSubItems)
+      .then(async (res) => {
+        if (!res.ok) return;
+        const body: unknown = await res.json();
+        setSubItems(readAdminSubItems(body));
+        const custom = typeof body === 'object' && body !== null && 'custom' in body ? body.custom : [];
+        setStaffNav({ pages: readAdminPages(body), custom: readSearchNavOverrides({ custom }).custom });
+      })
       .catch(() => undefined);
     return () => {
       ctl.abort();
@@ -354,8 +365,14 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     [role, api, permissions],
   );
   const built = useMemo(
-    () => buildNavCandidates(data.pages, data.overrides, locale, viewer),
-    [data.pages, data.overrides, locale, viewer],
+    () =>
+      buildNavCandidates(
+        [...data.pages, ...staffNav.pages],
+        { ...data.overrides, custom: [...data.overrides.custom, ...staffNav.custom] },
+        locale,
+        viewer,
+      ),
+    [data.pages, data.overrides, staffNav, locale, viewer],
   );
   const subCandidates = useMemo(() => buildSubCandidates(subItems, built, viewer), [subItems, built, viewer]);
   const destinations = useMemo(

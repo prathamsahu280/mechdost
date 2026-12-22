@@ -6,6 +6,7 @@ import {
   PICKUP_CODE_READY,
   deliveryWorld,
 } from './fixtures/delivery-world';
+import { setStaffHint } from './helpers/staff-hint';
 
 /**
  * Delivery agents in the browser demo (spec 24): the agent's happy path (offer → accept → shop code + photo →
@@ -38,6 +39,7 @@ async function as(page: Page, accountId: string, path: string) {
       JSON.stringify([{ accountId: id, signedInAt: new Date().toISOString() }]),
     );
   }, accountId);
+  if (accountId === 'demo-admin') await setStaffHint(page);
   await page.goto(path);
 }
 

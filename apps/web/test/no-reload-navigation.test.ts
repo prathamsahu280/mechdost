@@ -87,6 +87,8 @@ const EXTERNAL_HREF =
 
 /** Files whose plain anchor is deliberate, with the reason (anything else must be a next/link `Link`). */
 const PLAIN_ANCHOR_FILES: Record<string, string> = {
+  'components/site/not-found-view.tsx':
+    'the "Sign in" on a not-found page: a full load on purpose, it carries the missing address as the referrer',
   'components/auth/account-menu-panel.tsx':
     'the account menu language item: a full load on purpose, like the footer button (bugs 2026-11-13)',
   'components/portal/admin-ia/shell.tsx':

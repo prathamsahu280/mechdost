@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useSession } from '@/demo/session';
+import { dropStaffRole, useSession } from '@/demo/session';
 import { AUTH_MODE } from './mode';
+import { demoRoleFor } from './real-account';
 
 let check: Promise<boolean> | null = null;
 
@@ -18,7 +19,11 @@ function askApi(): Promise<boolean> {
       // Starts Firebase and waits for the saved session (`fetchMe` alone reads the user before it is restored).
       await currentIdToken(document.documentElement.lang);
       const me = await fetchMe();
-      return me !== null && me !== 'blocked' && me.staffSessionExpired === true;
+      if (me === null || me === 'blocked') return false;
+      if (me.staffSessionExpired === true) return true;
+      // Role revoked since the sign-in (founder 2026-12-22): this browser stops counting as staff.
+      if (demoRoleFor(me) !== 'admin') dropStaffRole(me);
+      return false;
     })
     .catch(() => false);
   return check;

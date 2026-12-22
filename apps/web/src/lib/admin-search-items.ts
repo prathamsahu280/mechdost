@@ -2,9 +2,13 @@ import { adminSectionOf, isSafeInternalHref } from '@mechdost/shared/site-nav';
 import { ADMIN_PANEL_ACCESS, type AdminPanelSection } from '@mechdost/shared/admin-access';
 import type { AdminSubItem } from './admin-search-index';
 import { ALL_ADMIN_SECTIONS } from './sections';
+import type { SearchPage } from '@/components/site/search-data';
 
 /** What `GET /api/admin-search/<locale>` answers, per item (`lib/admin-search-index.ts`). */
 export type AdminSubItemDto = AdminSubItem;
+
+/** The console's own first page in the site registry (`SITE_DESTINATIONS`). */
+export const ADMIN_HOME_ID = 'admin_console';
 
 const MAX_ITEMS = 1000;
 const ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/u;
@@ -35,4 +39,15 @@ function item(v: unknown): AdminSubItemDto[] {
 export function readAdminSubItems(body: unknown): AdminSubItemDto[] {
   if (!isRecord(body) || !Array.isArray(body.items)) return [];
   return body.items.slice(0, MAX_ITEMS).flatMap(item);
+}
+
+/** The console's sections for staff, from the same answer; a section this build does not know is dropped. */
+export function readAdminPages(body: unknown): SearchPage[] {
+  if (!isRecord(body) || !Array.isArray(body.pages)) return [];
+  return body.pages.slice(0, MAX_ITEMS).flatMap((v: unknown): SearchPage[] => {
+    if (!isRecord(v) || typeof v.title !== 'string' || v.title === '') return [];
+    if (v.id === ADMIN_HOME_ID) return [{ id: ADMIN_HOME_ID, title: v.title }];
+    const section = ALL_ADMIN_SECTIONS.find((s) => s === v.section);
+    return section ? [{ id: `admin_${section}`, title: v.title, section }] : [];
+  });
 }
