@@ -21,7 +21,9 @@
 
 1. Is it needed, or does the stack already cover it? (Avoid duplicates.)
 2. Maintenance: last release, open issues, maintainers, weekly downloads.
-3. Security: advisories for the package and its major deps; compare with `research/security-vulnerabilities.md` minimums.
+3. Security: `gh api "repos/<owner>/<repo>/security-advisories?state=published"` for the package and its major deps, for
+   the version you take **and** the one you hold (the global database and `pnpm audit` miss recent ones, 2026-12-22);
+   compare with `research/security-vulnerabilities.md` minimums.
 4. Supply chain: install scripts? (must be on `allowBuilds`), release age ≥3 days, provenance if available.
 5. Size/perf impact for web packages (bundle cost; can it be dynamically imported?).
 6. Record the decision (decisions.md or progress.md ruling) with the version and reason.

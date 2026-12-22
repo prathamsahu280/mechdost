@@ -1,3 +1,5 @@
+import { neverOpened } from '../ai-usage/anthropic-send';
+
 /**
  * Speech-to-text for the voice job card (founder 2026-11-29: "you can build it but we will turn it on later").
  * The service only sees `SpeechToText`; the vendor is chosen by config (`GARAGE_STT_PROVIDER`). Audio is passed in
@@ -55,9 +57,8 @@ async function post(url: string, init: RequestInit): Promise<unknown> {
   try {
     res = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch (err) {
-    // A timeout may have run on the vendor's side; a connection that never opened cost nothing.
-    const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
-    throw new SpeechToTextError('provider_error', undefined, timedOut ? 'unknown' : 'none');
+    // Only a connection that never opened cost nothing: a timeout or a lost connection may have run on their side.
+    throw new SpeechToTextError('provider_error', undefined, neverOpened(err) ? 'none' : 'unknown');
   }
   if (!res.ok) {
     const refused = res.status >= 400 && res.status < 500 && res.status !== 408;
