@@ -2371,3 +2371,141 @@ describe('the texts for a message we cannot open (founder 2026-12-16)', () => {
         expect(cannotOpenText(style, photo)).not.toMatch(/\bonce\b|एक बार/iu);
   });
 });
+
+describe('the model provider fails (lead 2026-12-22): products if we have them, never a ticket nobody asked for', () => {
+  const pausedUntil = async (x: Awaited<ReturnType<typeof setup>>, phone: string) =>
+    (await x.db.select().from(s.whatsappAiThreads).where(eq(s.whatsappAiThreads.phone, phone)))[0]
+      ?.pausedUntil ?? null;
+  const HP = [
+    hit('hp-racer-4t-20w-40', 'HP Racer 4T 20W-40', 450, 'HP'),
+    hit('hp-milcy-turbo-15w-40', 'HP Milcy Turbo 15W-40', 1200, 'HP'),
+  ];
+  /** The provider fails; `tickets` is the admin's switch (on by default, off on the live site). */
+  const failing = async (tickets: boolean, script: Step[] = [{ unavailable: true }]) => {
+    const x = await setup({ script });
+    await setting(x.t, 'whatsapp.ai_autoreply', true);
+    await setting(x.t, 'whatsapp.ai_sales_mode', false);
+    await setting(x.t, 'whatsapp.ai_tickets', tickets);
+    return x;
+  };
+  afterEach(async () => {
+    await setting(await testDb(), 'whatsapp.ai_tickets', true);
+  });
+
+  it.each([
+    [
+      '919811100301',
+      'hp lubricants list',
+      'Here are the 2 HP lubricants we have — tap "View products" to see prices and order.',
+    ],
+    [
+      '919811100302',
+      'मुझे एचपी का इंजन ऑयल चाहिए',
+      'हमारे पास ये 2 HP लुब्रिकेंट हैं — कीमत देखने और ऑर्डर करने के लिए "प्रोडक्ट देखें" दबाएँ।',
+    ],
+    [
+      '919811100303',
+      'mujhe hp ke lubricants chahiye bhai',
+      'Ye rahe hamare paas ke 2 HP lubricants — daam dekhne aur order karne ke liye "Products dekhein" dabayein.',
+    ],
+  ])(
+    'products found, tickets on (%s): the list, no ticket, no pause, one paid call',
+    async (who, text, body) => {
+      const x = await failing(true);
+      x.data.hits = HP;
+      await x.deliver(who, { text });
+      await x.tick();
+      await x.tick();
+      expect(x.sent.map((m) => m.body)).toEqual([body]);
+      expect(x.sent[0]?.extra).toMatchObject({
+        rows: [{ id: 'p:hp-racer-4t-20w-40' }, { id: 'p:hp-milcy-turbo-15w-40' }],
+      });
+      expect(x.model.calls).toHaveLength(1);
+      expect(await x.ticketsOf({ phone: `+${who}` })).toHaveLength(0);
+      expect(await pausedUntil(x, `+${who}`)).toBeNull();
+    },
+  );
+
+  it('only other codes found for a bearing code: said honestly, the close ones to check', async () => {
+    const x = await failing(true);
+    x.data.hits = [hit('skf-6205', 'Bearing 6205', 300, 'SKF'), hit('skf-6206', 'Bearing 6206', 320, 'SKF')];
+    await x.deliver('919811100311', { text: 'skf bearing 6309' });
+    await x.tick();
+    expect(x.sent[0]?.body).toContain("couldn't find that exact one yet");
+    expect(x.sent[0]?.body).not.toMatch(/we have|what I found/u);
+    expect(await x.ticketsOf({ phone: '+919811100311' })).toHaveLength(0);
+  });
+
+  it('one product found: its card under a plain sentence, not "the 1 lubricants"', async () => {
+    const x = await failing(true);
+    x.data.hits = HP.slice(0, 1);
+    await x.deliver('919811100304', { text: 'hp lubricants list' });
+    await x.tick();
+    expect(x.sent[0]?.body).toBe(
+      'Here is what I found. Open it below to see the price and order.\n\n• HP Racer 4T 20W-40 (₹450)',
+    );
+    expect(x.sent[0]?.extra).toMatchObject({ label: 'View product' });
+  });
+
+  it('nothing found, tickets off (the live site): the same words as before, no ticket, no pause', async () => {
+    const x = await failing(false);
+    await x.deliver('919811100305', { text: 'something odd about my bike' });
+    await x.tick();
+    expect(x.sent).toHaveLength(1);
+    expect(x.sent[0]?.body).toMatch(
+      /^A person can't reply in this chat yet\. For help, call MechDost on \S+, or ask me another question here\.$/u,
+    );
+    expect(await x.ticketsOf({ phone: '+919811100305' })).toHaveLength(0);
+    expect(await pausedUntil(x, '+919811100305')).toBeNull();
+  });
+
+  it.each([
+    [
+      '919811100306',
+      'something odd about my bike',
+      'I couldn\'t answer that just now. Please send it again in a few minutes, or type "agent" to talk to a person.',
+    ],
+    [
+      '919811100307',
+      'मेरी बाइक में कुछ अजीब हो रहा है',
+      'मैं अभी इसका जवाब नहीं दे पाया। कुछ मिनट बाद फिर भेजें, या किसी व्यक्ति से बात करने के लिए "एजेंट" लिखें।',
+    ],
+    [
+      '919811100308',
+      'meri bike mein kuch ajeeb ho raha hai bhai',
+      'Abhi main iska jawab nahi de paaya. Kuch minute baad phir bhejein, ya kisi insaan se baat ke liye "agent" likhein.',
+    ],
+  ])(
+    'nothing found, tickets on (%s): no promise, no ticket, no pause; the next message is answered',
+    async (who, text, body) => {
+      const x = await failing(true, [{ unavailable: true }, { text: 'Happy to help.' }]);
+      await x.deliver(who, { text });
+      await x.tick();
+      expect(x.sent.map((m) => m.body)).toEqual([body]);
+      expect(await x.ticketsOf({ phone: `+${who}` })).toHaveLength(0);
+      expect(await pausedUntil(x, `+${who}`)).toBeNull();
+      await x.deliver(who, { text });
+      await x.tick();
+      expect(x.sent[1]?.body).toContain('Happy to help.');
+    },
+  );
+
+  it('a customer who asks for a person still gets one: ticket opened, AI paused', async () => {
+    const x = await failing(true);
+    await x.deliver('919811100309', { text: 'something odd about my bike' });
+    await x.tick();
+    await x.deliver('919811100309', { text: 'agent' });
+    await x.tick();
+    expect(x.sent[1]?.body).toContain('A person will reply here');
+    expect(await x.ticketsOf({ phone: '+919811100309' })).toHaveLength(1);
+    expect(await pausedUntil(x, '+919811100309')).not.toBeNull();
+  });
+
+  it("the model's own hand-off still opens a ticket", async () => {
+    const x = await failing(true, [{ text: 'A person will reply here. [[handoff]]' }]);
+    await x.deliver('919811100310', { text: 'something odd about my bike' });
+    await x.tick();
+    expect(await x.ticketsOf({ phone: '+919811100310' })).toHaveLength(1);
+    expect(await pausedUntil(x, '+919811100310')).not.toBeNull();
+  });
+});

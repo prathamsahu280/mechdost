@@ -527,10 +527,13 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
     if (r.handoff) {
       // The model's own words when it answered (it was told to say a person will reply here); if it pointed to the
       // support number instead (this very chat), the fixed "passed to the team" line follows. Else the fixed text.
-      const handedOver = handoffText;
+      // The model provider failed: nobody asked for a person, so no ticket and no pause, whatever the switch says, and no
+      // promise that someone will reply (lead 2026-12-22). A customer who asks for one ("agent") never reaches the model.
+      const tickets = gate.tickets && !r.unavailable;
+      const handedOver = r.unavailable && gate.tickets ? fixedText(style, 'srv_wa_try_again') : handoffText;
       const answer = formatWhatsAppReply(r, deps.siteOrigin);
       // Tickets off: no promise of a reply in the chat; the model's answer (if any) plus the "call us" line.
-      const body = !gate.tickets
+      const body = !tickets
         ? r.kind === 'answer'
           ? `${answer}\n\n${handedOver}`
           : handedOver
@@ -540,10 +543,10 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
             : answer
           : handedOver;
       await send(body, r.kind === 'capped' ? 'capped' : 'handoff', {
-        ...(gate.tickets && gate.pauseHours > 0
+        ...(tickets && gate.pauseHours > 0
           ? { pause: { reason: r.kind === 'capped' ? 'capped' : 'assistant', hours: gate.pauseHours } }
           : {}),
-        release: gate.tickets,
+        release: tickets,
         tools: r.tools.length,
       });
       return;

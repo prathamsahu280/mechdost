@@ -4,11 +4,18 @@
  * the model answers the way it did live ("I couldn't find that exact one yet ... contact support"). The first round passed
  * with a data fake that matched every query, so the miss path was never exercised.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { oncePhone } from '../src/assistant/answer';
 import { identityOnly } from '../src/assistant/identity';
 import { createAssistantRuntime } from '../src/assistant/runtime';
-import { AssistantUnavailableError, type AssistantModel, type ModelReply } from '../src/assistant/provider';
+import {
+  AssistantUnavailableError,
+  createAnthropicAssistant,
+  type AssistantModel,
+  type ModelReply,
+} from '../src/assistant/provider';
 import type { AssistantData, ProductHit } from '../src/assistant/tools';
 import type { AiMeter } from '../src/ai-usage/meter';
 import { buildApp, testDb } from './helpers';
@@ -473,5 +480,92 @@ describe('live 2 (2026-12-16): the same thing is not said twice', () => {
     ],
   ])('a pure repeat of the contact advice goes: %s', (text, expected) => {
     expect(oncePhone(text, '7978776551')).toBe(expected);
+  });
+});
+
+describe('the model provider fails on the website (lead 2026-12-22): the products found, else the words as before', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ['Exide battery', 'Here is what I found. Open it below to see the price and order.'],
+    [
+      'Exide battery ka rate batao bhai',
+      'Mujhe ye mila. Daam dekhne aur order karne ke liye neeche kholein.',
+    ],
+    ['मुझे Exide battery चाहिए', 'मुझे यह मिला। कीमत देखने और ऑर्डर करने के लिए इसे नीचे खोलें।'],
+  ])('"%s": the product cards under one short sentence, no hand-off', async (text, reply) => {
+    const t = await setup(['fail']);
+    const body = await ask(t, [{ role: 'user', text }]);
+    expect(body.reply).toBe(reply);
+    expect(body.cards.map((c) => c.href)).toContain('/shop/exide-mileage-car');
+    expect(body.handoff).toBe(false);
+    expect(t.model.calls).toHaveLength(1);
+  });
+
+  it('with a delivery question: the PIN answer is added', async () => {
+    const t = await setup(['fail']);
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery, deliver to 560001?' }]);
+    expect(body.reply).toContain('Here is what I found.');
+    expect(body.reply).toContain('560001');
+    expect(body.cards.length).toBeGreaterThan(0);
+  });
+
+  it('products found but the PIN is not served: that PIN is answered, no product is offered', async () => {
+    const t = await setup(['fail'], { unserved: '560001' });
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery, deliver to 560001?' }]);
+    expect(body.reply).toBe('Sorry, we do not deliver to 560001 yet.');
+    expect(body.cards).toEqual([]);
+    expect(body.handoff).toBe(false);
+  });
+
+  it('the same PIN answer is said once when the model answered too', async () => {
+    const t = await setup([{ text: 'These batteries are not available at your PIN.' }], {
+      unserved: '560001',
+    });
+    const body = await ask(t, [{ role: 'user', text: 'Exide battery, deliver to 560001?' }]);
+    expect(body.reply).toBe('Sorry, we do not deliver to 560001 yet.');
+  });
+
+  it('nothing found: the hand-off words and the contact button, as before', async () => {
+    const t = await setup(['fail']);
+    const body = await ask(t, [{ role: 'user', text: 'something odd about my bike' }]);
+    expect(body.reply).toMatch(/^I can't sort this out here\. Contact support on WhatsApp: /u);
+    expect(body.handoff).toBe(true);
+    expect(body.cards).toEqual([]);
+  });
+
+  it('a reply lost half-way (the real client, a real connection): the products, and one paid request only', async () => {
+    let requests = 0;
+    const server = createServer((_req, res) => {
+      requests += 1;
+      res.writeHead(200, { 'content-type': 'application/json', 'content-length': '900' });
+      res.write('{"id":"msg_1","type":"message"', () => setTimeout(() => res.destroy(), 20));
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      vi.stubEnv('ANTHROPIC_BASE_URL', `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`);
+      const model = createAnthropicAssistant({ apiKey: 'sk-test-key-0000000000', model: 'claude-haiku-5-5' });
+      const runtime = createAssistantRuntime(await testDb(), { meter, concurrency: 8 });
+      const { app } = await buildApp({
+        assistant: model,
+        assistantData: new FakeData(),
+        aiMeter: meter,
+        assistantRuntime: runtime,
+      });
+      const res = await app.request('/v1/assistant/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: [{ role: 'user', text: 'Exide battery' }] }),
+      });
+      const body = (await res.json()) as Answer;
+      expect(body.cards.length).toBeGreaterThan(0);
+      expect(body.handoff).toBe(false);
+      expect(requests).toBe(1);
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
   });
 });

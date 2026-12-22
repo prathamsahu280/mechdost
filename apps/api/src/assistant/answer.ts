@@ -17,7 +17,7 @@ import hi from '@mechdost/shared/i18n/hi.json';
 import type { NavRole } from '@mechdost/shared/site-nav';
 import { log } from '../logger';
 import { RateLimitUnavailable, type RateLimiter, type RateRule } from '../rate-limit/limiter';
-import { assistantMaxTokens, runAssistant } from './engine';
+import { assistantMaxTokens, runAssistant, type EngineResult } from './engine';
 import { maskForLog, namesIn } from './mask';
 import { AssistantUnavailableError, type AssistantModel } from './provider';
 import { paiseToMicro, type AssistantRuntime } from './runtime';
@@ -114,6 +114,11 @@ export interface AnswerResult {
   tools: AssistantTool[];
   cards: AssistantCard[];
   links: (AssistantPageLink & { action: string | null })[];
+  /**
+   * The model provider failed and the catalogue had nothing to show either: the fixed text is an apology, not a hand-off
+   * anyone asked for, so WhatsApp opens no ticket and does not pause the AI (lead 2026-12-22).
+   */
+  unavailable?: true;
   /** The FAQ's own link (admin-set), already localised. */
   faqLink: { href: string; label: string } | null;
   /** WhatsApp product list (2026-12-09): the brand slug and shop category the message named, for the list's words. */
@@ -156,7 +161,13 @@ export interface AnswerDeps {
 /** The fixed hand-off texts (locale files), in the style the person wrote in. */
 export const fixedText = (
   style: ReplyStyle,
-  key: FixedKey | 'srv_wa_handoff' | 'srv_wa_no_agent' | 'srv_wa_media',
+  key:
+    | FixedKey
+    | 'srv_wa_handoff'
+    | 'srv_wa_no_agent'
+    | 'srv_wa_try_again'
+    | 'srv_wa_media'
+    | 'srv_found_products',
 ) =>
   (style === 'hinglish'
     ? en.assistant[`${key}_hinglish`]
@@ -325,6 +336,9 @@ function isContactOnly(rest: string): boolean {
   const words = rest.split(/\s+/u).filter((w) => /[\p{L}\p{M}]/u.test(w));
   return words.length <= 9 && CONTACT_WORD.test(rest) && !INFORMATION.test(rest);
 }
+
+/** `AnswerResult.model` when the provider failed and the reply is the catalogue's own search results. */
+const PRODUCTS_ONLY = 'products';
 
 async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerResult> {
   const { model, runtime } = deps;
@@ -519,6 +533,14 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
   let miss: Miss | null = null;
   // The customer's PIN answer for a delivery question asked with a product, put into whatever reply goes out (set in the try).
   let addDelivery: (text: string) => string = (text) => text;
+  const logUnavailable = (err: AssistantUnavailableError) => {
+    log('warn', 'assistant_unavailable', {
+      requestId: input.requestId,
+      channel: input.channel,
+      reason: err.reason,
+      upstreamStatus: err.upstreamStatus,
+    });
+  };
   try {
     // 3. The model. Context block after the cached system prompt (never in it, never logged).
     const facts = input.userId ? await runtime.userFacts(input.userId) : null;
@@ -535,7 +557,11 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
       knownPin !== null && asksDelivery(last) && looksLikeProductQuery(last)
         ? await deliveryAnswer(deps, style, knownPin, oneDayList)
         : null;
-    addDelivery = (text) => (deliveryAdd ? withDeliveryAnswer(text, deliveryAdd, knownPin ?? '') : text);
+    // A reply that is that answer already (a PIN not served) stays as it is: adding it again left "Sorry. Sorry, we do not…".
+    addDelivery = (text) =>
+      deliveryAdd && !text.includes(deliveryAdd)
+        ? withDeliveryAnswer(text, deliveryAdd, knownPin ?? '')
+        : text;
     const context = buildUserContext({
       style,
       facts,
@@ -724,7 +750,25 @@ catalogue already searched for this message (search_products result; call search
       data: deps.data,
       ctx,
       maxTokens: assistantMaxTokens(style),
+    }).catch((err: unknown): EngineResult => {
+      // The provider failed (an error, a timeout, a lost reply) but the catalogue already answered: from here on it is a
+      // reply cut off with no text, so the products go out under every rule below. It is not asked again: a lost reply
+      // may already be billed.
+      if (!(err instanceof AssistantUnavailableError) || !pre || pre.cards.length === 0) throw err;
+      logUnavailable(err);
+      return {
+        outcome: 'truncated',
+        text: '',
+        model: PRODUCTS_ONLY,
+        tools: [],
+        cards: [],
+        liveData: false,
+        exact: false,
+        onOrder: null,
+        costMicroPaise: 0,
+      };
     });
+    const productsOnly = r.model === PRODUCTS_ONLY;
     runtime.spend.add(r.costMicroPaise);
     log('info', 'assistant_answer', {
       requestId: input.requestId,
@@ -738,17 +782,20 @@ catalogue already searched for this message (search_products result; call search
     const answerText = r.text.replaceAll(new RegExp(HANDOFF_MARK.source, 'giu'), ' ').trim();
     // Products were found but the model's text was cut off or empty (live 2026-12-07: "truncated" became a hand-off
     // and paused the AI on the chat): the reply is the products under a sentence built from the brand, category and
-    // count (2026-12-09: a bare "Matching products:" heading was "dog shit"), never a hand-off.
+    // count (2026-12-09: a bare "Matching products:" heading was "dog shit"), never a hand-off. The website shows cards, not
+    // WhatsApp's "View products" list, and one product is a card on WhatsApp too: those get the plain sentence.
     const modelPage =
       r.outcome === 'answer' && answerText !== ''
         ? withPages(answerText)
-        : input.channel === 'whatsapp' && pre && pre.cards.length > 0 && r.outcome !== 'refused'
+        : (whatsapp || productsOnly) && pre && pre.cards.length > 0 && r.outcome !== 'refused'
           ? withPages(
-              productListBody(style, {
-                brand: namedBrands(last)[0] ?? null,
-                category: categoryOfSearch(productQuery ?? last),
-                count: pre.cards.length,
-              }),
+              whatsapp && pre.cards.length > 1
+                ? productListBody(style, {
+                    brand: namedBrands(last)[0] ?? null,
+                    category: categoryOfSearch(productQuery ?? last),
+                    count: pre.cards.length,
+                  })
+                : fixedText(style, 'srv_found_products'),
             )
           : null;
     // Whatever the model wrote, the admin's 1-day PIN list is never printed (founder 2026-12-15).
@@ -823,14 +870,14 @@ catalogue already searched for this message (search_products result; call search
     const unservedByVehicle =
       !fitCheck && typedNear.length > 0 && knownPin !== null && ((await ctx.pinNotServed?.()) ?? false);
     // The model's own answer kept the products but called them unavailable / not found / a hand-off, while the real reason is
-    // that the PIN is not served (live 2026-12-17): the app says the PIN's delivery answer instead, once, with no hand-off.
+    // that the PIN is not served (live 2026-12-17): the app says the PIN's delivery answer instead, once, with no hand-off. The
+    // same when the provider failed: products nobody can order at that PIN are not "what I found".
     const unservedByClaim =
       !fitCheck &&
       found &&
       productQuery !== null &&
       !marked &&
-      r.outcome === 'answer' &&
-      UNAVAILABLE_CLAIM.test(answerText) &&
+      (productsOnly || (r.outcome === 'answer' && UNAVAILABLE_CLAIM.test(answerText))) &&
       ((await ctx.pinNotServed?.()) ?? false);
     const unserved = unservedByVehicle || unservedByClaim;
     // The delivery answer of an unserved PIN is built whenever it is the reply, asked for or not.
@@ -872,7 +919,10 @@ catalogue already searched for this message (search_products result; call search
       savedVehicle: miss?.saved ?? null,
       ...(miss ? { facts: miss.facts } : {}),
     };
-    const guarded = missed ? guardUnmatchedReply(page?.text ?? '', style, missInput) : null;
+    // Without the model's words there is nothing to keep: the miss flow's own text, never "here is what I found".
+    const guarded = missed
+      ? guardUnmatchedReply(productsOnly ? '' : (page?.text ?? ''), style, missInput)
+      : null;
     if (guarded) log('info', 'assistant_unmatched_guard', { requestId: input.requestId, mode: guarded.mode });
     // A delivery question asked together with a product (live 2026-12-16: "Exide battery for Activa, deliver to 560001?"): the
     // model answers the product; the one PIN's real answer is added unless the reply already speaks of that PIN.
@@ -889,7 +939,7 @@ catalogue already searched for this message (search_products result; call search
       tools: r.tools,
       liveData: r.liveData || (pre?.liveData ?? false) || needsLiveData(last),
       costMicroPaise: r.costMicroPaise,
-      model: r.model,
+      model: productsOnly ? null : r.model,
       channel: input.channel,
     });
     const fitCards: AssistantCard[] = fitNear.map((h) => ({
@@ -966,12 +1016,7 @@ catalogue already searched for this message (search_products result; call search
     };
   } catch (err) {
     if (err instanceof AssistantUnavailableError) {
-      log('warn', 'assistant_unavailable', {
-        requestId: input.requestId,
-        channel: input.channel,
-        reason: err.reason,
-        upstreamStatus: err.upstreamStatus,
-      });
+      logUnavailable(err);
       // A part nobody matched: the miss flow's own fixed words and link, not the generic hand-off (founder 2026-12-15).
       if (miss) {
         const cards = miss.near.map((h) => ({
@@ -1000,7 +1045,7 @@ catalogue already searched for this message (search_products result; call search
         };
       }
       const h = handoff('handoff', 'srv_handoff');
-      return { ...h, reply: addDelivery(h.reply) };
+      return { ...h, unavailable: true, reply: addDelivery(h.reply) };
     }
     throw err;
   } finally {
