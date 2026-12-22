@@ -1,7 +1,7 @@
 import en from './notify-templates/en.json';
 import hi from './notify-templates/hi.json';
 import { STAFF_WA_EXCERPT_MAX, type StaffWaReplyKey, type StaffWaViewReason } from './staff-wa';
-import { maskContactsInText } from './ustaad/moderation';
+import { maskForStaffWhatsApp } from './ustaad/moderation';
 import type { WhatsAppLocale } from './whatsapp';
 
 /**
@@ -10,6 +10,8 @@ import type { WhatsAppLocale } from './whatsapp';
  * that goes into a template parameter passes `cleanParam`: one line, no tabs, at most 60 characters (Meta's limits).
  */
 const WORDS = { en, hi } as const;
+
+const GRAPHEMES = new Intl.Segmenter('hi', { granularity: 'grapheme' });
 
 type Vars = Record<string, string | number>;
 
@@ -23,8 +25,13 @@ export function cleanParam(value: string, fallback = '-', max = 60): string {
   const one = value.replace(/\s+/g, ' ').trim();
   if (one === '') return fallback;
   if (one.length <= max) return one;
-  // Never end on half an emoji: a lone surrogate is refused by Postgres jsonb (the outbox payload) and by Meta.
-  const cut = one.slice(0, max - 1).replace(/[\ud800-\udbff]$/, '');
+  // Cut between whole characters as a reader sees them: never half an emoji (a lone surrogate is refused by Postgres jsonb and
+  // by Meta), a split family emoji, or a Devanagari letter without its vowel sign.
+  let cut = '';
+  for (const { segment } of GRAPHEMES.segment(one)) {
+    if (cut.length + segment.length > max - 1) break;
+    cut += segment;
+  }
   return `${cut.trimEnd()}…`;
 }
 
@@ -95,16 +102,46 @@ export const ustaadLevelWord = (locale: WhatsAppLocale, level: string): string =
 export const ustaadProofsWord = (locale: WhatsAppLocale, proofs: readonly string[]): string =>
   proofs.map((p) => pick(ustaadWords(locale).proof, p, p)).join(', ');
 
+/** A member's display name for an alert: people put their number in their name, so it is masked like the text. */
+export const ustaadNameWord = (name: string | null | undefined): string =>
+  cleanParam(maskForStaffWhatsApp(name ?? ''));
+
+/** What a held post carries besides words, counted per kind. */
+export interface HeldPostMediaCount {
+  photos: number;
+  videos: number;
+  audio: number;
+  /** Anything else (a document). */
+  other: number;
+}
+
+/** "3 photos", "video, 1 photo", "voice note"; empty when there is none. */
+export function ustaadMediaWord(locale: WhatsAppLocale, media: HeldPostMediaCount): string {
+  const w = ustaadWords(locale).media;
+  const parts: string[] = [];
+  if (media.videos > 0) parts.push(w.video);
+  if (media.photos > 0) parts.push(fillWords(media.photos === 1 ? w.photo : w.photos, { n: media.photos }));
+  if (media.audio > 0) parts.push(w.audio);
+  if (media.other > 0) parts.push(w.file);
+  return parts.join(', ');
+}
+
 /**
- * The short piece of a held post an alert shows: contacts masked first (`[phone]`, `[email]`: no number ever reaches a staff
- * phone, SR-38), then one line of at most `STAFF_WA_EXCERPT_MAX` characters; a post with photos or a video says so.
+ * The short piece of a held post an alert shows: contacts, UPI ids and number plates masked first (no number ever reaches a
+ * staff phone, SR-38), then one line of at most `STAFF_WA_EXCERPT_MAX` characters. A post with photos, a video or a voice note
+ * says so and how many: "text… (3 photos)".
  */
-export function ustaadExcerptWord(locale: WhatsAppLocale, text: string | null, mediaCount: number): string {
+export function ustaadExcerptWord(
+  locale: WhatsAppLocale,
+  text: string | null,
+  media: HeldPostMediaCount,
+): string {
   const words = ustaadWords(locale);
-  const masked = maskContactsInText(text ?? '');
-  if (mediaCount === 0) return cleanParam(masked, words.noText, STAFF_WA_EXCERPT_MAX);
-  const room = STAFF_WA_EXCERPT_MAX - fillWords(words.media, { text: '', n: mediaCount }).length;
-  return fillWords(words.media, { text: cleanParam(masked, words.noText, room), n: mediaCount });
+  const masked = maskForStaffWhatsApp(text ?? '');
+  const note = ustaadMediaWord(locale, media);
+  if (note === '') return cleanParam(masked, words.noText, STAFF_WA_EXCERPT_MAX);
+  const suffix = ` (${note})`;
+  return cleanParam(masked, words.noText, STAFF_WA_EXCERPT_MAX - suffix.length) + suffix;
 }
 
 /** Rupees from integer paise: `₹4,250`, or `₹4,250.50` when there are paise. */

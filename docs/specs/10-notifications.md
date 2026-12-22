@@ -576,6 +576,12 @@ queue's permission in the member's city with a verified phone and their staff-al
 language, the person's WhatsApp switch and the number's opt-out. Before approval nothing is queued; the bell (`staff.ustaad_report`,
 `staff.ustaad_verification`, the new `staff.ustaad_appeal`) still rings. Templates: `docs/runbooks/whatsapp-templates.md`.
 
+**With the photo (same day).** `staff.ustaad_held_post_photo` is the held-post alert with an image header; it replaces the text version
+for a post with photos and no video, per language once Meta approved it, under the same switches and the same dedupe key. The worker
+(`apps/api/src/notify/held-photo.ts`) uploads the file once per alert and sends it by media id; any problem sends the text version
+once. Right before a send the dispatcher drops a held-post alert whose report was decided or moved on (`alert_out_of_date`).
+The verification and appeal bells clear for everyone when the item is decided or withdrawn.
+
 ## Rejected applicants also get WhatsApp (2026-12-22, founder)
 
 Founder: "Yes, WhatsApp on rejection" (most rejected mechanics have no email, so they heard nothing). On rejection of a seller,
@@ -586,5 +592,5 @@ rolled-back decision tells nobody; dedupe per application). Params: kind word, P
 rejection CODE (`partnerRejectReason` in `notify-templates/{en,hi}.json`; never the staff note), the support number (Admin ->
 Company details, else 7978776551); button "Apply again" / "फिर से आवेदन करें" to `https://mechdost.com/partners/apply/{{1}}`
 (`/hi/...` for Hindi; suffix `seller`, `garage` or `mechanic`). Same gates as every partner message (event switch, Meta approval
-per language, the person's WhatsApp switch, the number's opt-out). English: "Your MechDost {{1}} application {{2}} was not approved this time. Reason: {{3}}. You can apply again after fixing this, or call us on {{4}} for help." Hindi: "आपका MechDost {{1}} आवेदन {{2}} इस बार मंज़ूर नहीं हुआ। कारण: {{3}}। इसे ठीक करके आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।" Tests:
+per language, the person's WhatsApp switch, the number's opt-out). English: "Your MechDost {{1}} application {{2}} was not approved this time. Reason: {{3}}. If something has changed you can apply again, or call us on {{4}} for help." Hindi: "आपका MechDost {{1}} आवेदन {{2}} इस बार मंज़ूर नहीं हुआ। कारण: {{3}}। अगर कुछ बदला है तो आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।" Tests:
 `packages/db/test/partner-approval-notify.test.ts`, `packages/shared/test/partner-rejected-template.test.ts`.

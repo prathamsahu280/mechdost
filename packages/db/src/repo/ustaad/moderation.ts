@@ -87,7 +87,8 @@ import { releaseUstaadHeldTarget } from './publish';
 import { keptStatusOf, loadUstaadTarget, moveUstaadTarget, type UstaadTarget } from './targets';
 import { ustaadVoucherLostTrust } from './verification';
 import { sendUstaadWhatsApp } from './whatsapp';
-import { queueStaffUstaadWhatsApp } from '../staff-wa-ustaad';
+import { closeStaffActions } from '../staff-wa-tokens';
+import { queueStaffUstaadWhatsApp, realertHeldPost } from '../staff-wa-ustaad';
 import type { UstaadWaNoticeCode } from '@mechdost/shared/ustaad/whatsapp-policy';
 
 export type { ScreenKind, ScreenOutcome } from '@mechdost/shared/ustaad/moderation';
@@ -266,6 +267,91 @@ export async function openUstaadAutoHoldReport(
   // stories and messages stay bell-only (a message is private and never leaves the console).
   if (target.type === 'post') await queueStaffUstaadWhatsApp(tx, { kind: 'held_post', entityId: row.id });
   return row.code;
+}
+
+/** The open report of a post the word filter held; other automatic sources (child safety, legal) are never touched here. */
+const openHoldReportOf = (postId: string): SQL | undefined =>
+  and(
+    eq(ustaadReports.targetType, 'post'),
+    eq(ustaadReports.targetId, postId),
+    sql`${ustaadReports.reporterId} is null`,
+    inArray(ustaadReports.source, ['auto_word', 'auto_scam']),
+  );
+
+/**
+ * The author edited a post that is (or goes back) on hold: its open automatic report moves to a new version in the same
+ * transaction, with the reason of the new words when the filter finds one. So a decision made on the old words, in the console
+ * or by a button of the older WhatsApp alert, is refused as changed. The old buttons close and staff get a fresh alert, at
+ * most one per `STAFF_WA_REALERT_MINUTES`. Returns false when the post has no open automatic report.
+ */
+export async function refreshUstaadHoldReport(
+  tx: Tx,
+  input: { postId: string; authorId: string },
+): Promise<boolean> {
+  const target = await loadUstaadTarget(tx, 'post', input.postId);
+  if (!target) return false;
+  const verdict = await explainUstaadScreen(tx, {
+    kind: 'post',
+    text: target.text,
+    mediaIds: target.mediaIds,
+    authorId: input.authorId,
+  });
+  const reason = autoReportReason(verdict.signals);
+  const rows = await tx
+    .update(ustaadReports)
+    // The trigger bumps `version` on every update; that is the point of this write even when nothing else changes.
+    .set({
+      updatedAt: sql`now()`,
+      ...(verdict.signals.length > 0 ? { note: verdict.signals.join(','), reasonCode: reason } : {}),
+    })
+    .where(and(openHoldReportOf(input.postId), inArray(ustaadReports.status, ['open', 'in_review'])))
+    .returning({ id: ustaadReports.id, cityId: ustaadReports.cityId, status: ustaadReports.status });
+  for (const row of rows) {
+    await recordUstaadEvent(tx, {
+      entityType: 'report',
+      entityId: row.id,
+      kind: 'hold_refreshed',
+      fromStatus: row.status,
+      toStatus: row.status,
+      reasonCode: 'content_edited',
+      actorId: null,
+      actorRole: 'system',
+      cityId: row.cityId,
+      props: { signals: verdict.signals },
+    });
+    await realertHeldPost(tx, row.id);
+  }
+  return rows.length > 0;
+}
+
+/**
+ * The author deleted a held post: its open automatic report is dismissed (nobody decided it), the bell clears and the WhatsApp
+ * buttons close. A report already in review stays: a second staff member is being asked to confirm a ban on it.
+ */
+export async function closeUstaadHoldReport(tx: Tx, postId: string): Promise<void> {
+  ustaadReportMachine.assert('open', 'dismissed', 'system');
+  const rows = await tx
+    .update(ustaadReports)
+    .set({ status: 'dismissed', decidedAt: sql`now()` })
+    .where(and(openHoldReportOf(postId), eq(ustaadReports.status, 'open')))
+    .returning({ id: ustaadReports.id, cityId: ustaadReports.cityId });
+  for (const row of rows) {
+    await recordUstaadEvent(tx, {
+      entityType: 'report',
+      entityId: row.id,
+      kind: 'closed_author_deleted',
+      fromStatus: 'open',
+      toStatus: 'dismissed',
+      actorId: null,
+      actorRole: 'system',
+      cityId: row.cityId,
+    });
+    await resolveNotices(tx, {
+      kinds: ['staff.ustaad_report', 'staff.ustaad_report_overdue'],
+      entityIds: [row.id],
+    });
+    await closeStaffActions(tx, row.id);
+  }
 }
 
 // ── Staff context and views ───────────────────────────────────────────────────────────────────────────────────
@@ -1399,6 +1485,8 @@ export async function decideUstaadAppeal(
       after: { status: body.outcome, report: r.code },
       reason: body.outcome,
     });
+    // The staff bell of this appeal goes away for everyone (founder 2026-12-22).
+    await resolveNotices(tx, { kinds: ['staff.ustaad_appeal'], entityIds: [r.id] });
     // SIM-P26: the appellant hears the outcome of their appeal (the reporter template was sent here before).
     await notifyAuthor(
       tx,

@@ -5337,7 +5337,7 @@
     },
     "partner_application_rejected": {
       "title": "आपका आवेदन मंज़ूर नहीं हुआ",
-      "body": "आपका {kind} आवेदन {applicationCode} इस बार मंज़ूर नहीं हुआ: {reason}। इसे ठीक करके आप फिर से आवेदन कर सकते हैं।"
+      "body": "आपका {kind} आवेदन {applicationCode} इस बार मंज़ूर नहीं हुआ: {reason}। अगर कुछ बदला है तो आप फिर से आवेदन कर सकते हैं।"
     },
     "partner_warning": {
       "title": "आपकी दुकान के बारे में सूचना",

@@ -3,7 +3,8 @@
  * signed URLs (status `removed_archived`) in the decision's transaction; this moves every object of the file (main
  * key and image variants) out of the live bucket into the evidence/archive bucket, so URLs issued before the removal
  * stop working too (AT-TAKEDOWN-1), and back on an overturned appeal. Copy first, then delete the source; a failed
- * move is logged and counted, never thrown (the decision stands; the next decision or the purge retries).
+ * move is logged and counted, never thrown (the decision stands). Nothing retries it by itself: the file stays in the live
+ * private bucket, with new links refused, until someone acts or the purge deletes it after retention.
  */
 import { randomUUID } from 'node:crypto';
 import { relocateUstaadMedia, ustaadMediaObjectKeys, type MediaRelocation, type Tx } from '@mechdost/db/repo';
@@ -24,7 +25,11 @@ export async function moveUstaadMediaObjects(
 ): Promise<{ moved: number; failed: number }> {
   let moved = 0;
   let failed = 0;
-  if (!deps.host || items.length === 0) return { moved, failed: items.length };
+  if (items.length === 0) return { moved, failed };
+  if (!deps.host) {
+    log('error', 'ustaad_media_move_failed', { reason: 'no_media_host', files: items.length, to });
+    return { moved, failed: items.length };
+  }
   for (const item of items) {
     if (item.bucket === to) continue;
     const target: UstaadMediaBucket = to === 'media' && item.mime === 'application/pdf' ? 'docs' : to;

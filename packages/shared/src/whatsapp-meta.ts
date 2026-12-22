@@ -333,6 +333,14 @@ export const META_TEMPLATE_COPY: Record<
       ...staffLogin('/admin/ustaad?section=holds'),
     },
   },
+  'staff.ustaad_held_post_photo': {
+    button: {
+      label: { en: 'Open to review', hi: 'जाँच के लिए खोलें' },
+      reply: { en: 'Publish', hi: 'पब्लिश करें' },
+      reply2: { en: 'Remove', hi: 'हटाएँ' },
+      ...staffLogin('/admin/ustaad?section=holds'),
+    },
+  },
   'staff.ustaad_verification': {
     button: {
       label: { en: 'Open to review', hi: 'जाँच के लिए खोलें' },

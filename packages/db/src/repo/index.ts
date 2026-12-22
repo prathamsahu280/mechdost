@@ -27,6 +27,7 @@ export * from './auth-emails';
 export * from './notices';
 export * from './staff-wa-actions';
 export * from './staff-wa-alerts';
+export * from './staff-wa-photo';
 export * from './staff-wa-tokens';
 export * from './staff-wa-ustaad';
 export * from './bill-documents';

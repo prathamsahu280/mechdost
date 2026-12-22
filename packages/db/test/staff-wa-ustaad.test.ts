@@ -7,22 +7,34 @@
  * and a post with photos are refused.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { loadKeyring } from '../src/crypto';
 import {
   actOnUstaadReport,
+  approveUstaadVerification,
+  claimHeldPhotoUpload,
   createUstaadReport,
+  decideUstaadAppeal,
+  deleteUstaadPost,
+  editUstaadContent,
   ensureUser,
   fileUstaadAppeal,
+  finishHeldPhotoUpload,
+  flagUstaadMediaUnsafe,
   grantRole,
   handleStaffTap,
+  heldPostAlertStillWanted,
   issueStaffAction,
   joinUstaad,
   openUstaadAutoHoldReport,
   queueStaffUstaadWhatsApp,
+  recordShownPhoto,
+  rejectUstaadVerification,
   requestUstaadVerification,
+  saveWhatsAppTemplateStatuses,
   syncRbacCatalogue,
+  withdrawUstaadVerification,
   type Tx,
 } from '../src/repo';
 import * as s from '../src/schema';
@@ -113,8 +125,34 @@ async function member(cityId?: string): Promise<M> {
 const SCAM =
   'Pehle 200 rupay 9876543210@ybl pe bhejo, phir call karo 98765 43210 aur clutch plate le jao bhai';
 
-/** A held post with its auto report (the path posts.ts takes), optionally with a photo; returns the report. */
-async function heldPost(author: M, opts: { cityId?: string; photo?: boolean; tx?: Tx } = {}) {
+type PostFields = Partial<typeof s.ustaadPosts.$inferInsert>;
+
+/** A checked file of this member, as the upload path leaves it. */
+async function mediaOf(author: M, kind: 'image' | 'video' = 'image', tx: Tx = t()): Promise<string> {
+  const mime = kind === 'image' ? 'image/webp' : 'video/mp4';
+  const [media] = await tx
+    .insert(s.ustaadMedia)
+    .values({
+      ownerMemberId: author.memberId,
+      host: 'supabase',
+      bucket: 'media',
+      kind,
+      status: 'verified',
+      declaredBytes: 40_000,
+      declaredMime: mime,
+      sha256: 'c'.repeat(64),
+      objectKey: `m/${author.memberId}/${randomUUID()}.${kind === 'image' ? 'webp' : 'mp4'}`,
+      uploadExpiresAt: new Date(Date.now() + 3_600_000),
+    })
+    .returning();
+  return media!.id;
+}
+
+/** A held post with its auto report (the path posts.ts takes), optionally with files; returns the report. */
+async function heldPost(
+  author: M,
+  opts: { cityId?: string; photo?: boolean; files?: string[]; fields?: PostFields; tx?: Tx } = {},
+) {
   const tx = opts.tx ?? t();
   const [p] = await tx
     .insert(s.ustaadPosts)
@@ -125,26 +163,12 @@ async function heldPost(author: M, opts: { cityId?: string; photo?: boolean; tx?
       body: SCAM,
       status: 'held',
       heldReasonCode: 'auto_screen',
+      ...opts.fields,
     })
     .returning();
-  if (opts.photo) {
-    const [media] = await tx
-      .insert(s.ustaadMedia)
-      .values({
-        ownerMemberId: author.memberId,
-        host: 'supabase',
-        bucket: 'media',
-        kind: 'image',
-        status: 'verified',
-        declaredBytes: 40_000,
-        declaredMime: 'image/webp',
-        sha256: 'c'.repeat(64),
-        objectKey: `m/${author.memberId}/${randomUUID()}.webp`,
-        uploadExpiresAt: new Date(Date.now() + 3_600_000),
-      })
-      .returning();
-    await tx.insert(s.ustaadPostMedia).values({ postId: p!.id, mediaId: media!.id, position: 0 });
-  }
+  const files = opts.files ?? (opts.photo ? [await mediaOf(author, 'image', tx)] : []);
+  for (const [position, mediaId] of files.entries())
+    await tx.insert(s.ustaadPostMedia).values({ postId: p!.id, mediaId, position });
   const code = await openUstaadAutoHoldReport(tx, {
     targetType: 'post',
     targetId: p!.id,
@@ -178,6 +202,13 @@ async function tap(who: Person, entityId: string, action: 'publish_held_post' | 
     keyring,
   });
 }
+
+/** The 12-taps-a-minute limit has its own tests; here each test starts with a clean minute (the log is append-only). */
+beforeEach(async () => {
+  await db.execute(sql`alter table staff_whatsapp_action_events disable trigger user`);
+  await db.delete(s.staffWhatsappActionEvents);
+  await db.execute(sql`alter table staff_whatsapp_action_events enable trigger user`);
+});
 
 let admin: Person; // super admin, all cities
 let cm: Person; // community manager, Raipur, Hindi
@@ -441,6 +472,8 @@ describe('Publish / Remove buttons', () => {
   });
 
   it('every tap is in the append-only history and the analytics', async () => {
+    const { report } = await heldPost(author);
+    expect((await tap(cm, report.id, 'publish_held_post')).result).toBe('done');
     const taps = await db
       .select()
       .from(s.staffWhatsappActionEvents)
@@ -548,6 +581,416 @@ describe('verification and appeal alerts', () => {
       .from(s.staffWhatsappActions)
       .where(inArray(s.staffWhatsappActions.action, ['approve_application', 'route_order']));
     expect(rows).toHaveLength(0);
+  });
+});
+
+const PHOTO = 'staff.ustaad_held_post_photo';
+const postRow = async (id: string) =>
+  (await db.select().from(s.ustaadPosts).where(eq(s.ustaadPosts.id, id)))[0]!;
+const reportRow = async (id: string) =>
+  (await db.select().from(s.ustaadReports).where(eq(s.ustaadReports.id, id)))[0]!;
+/** What the worker does after Meta took the photo message: every open Publish button of the alert counts on that photo. */
+async function photoWasShown(reportId: string, mediaId: string) {
+  for (const row of await tokens(reportId)) await recordShownPhoto(t(), { nonce: row.nonce, mediaId });
+}
+const openBells = async (kind: string, entityId: string) =>
+  (
+    await db
+      .select()
+      .from(s.notifications)
+      .where(and(eq(s.notifications.kind, kind), eq(s.notifications.entityId, entityId)))
+  ).filter((b) => b.resolvedAt === null);
+
+describe('held post with a photo (founder 2026-12-22)', () => {
+  it('words only: the text alert, and nobody is told of a photo', async () => {
+    const { report } = await heldPost(author);
+    expect(await outboxFor(PHOTO, report.id)).toHaveLength(0);
+    expect(await outboxFor('staff.ustaad_held_post', report.id)).toHaveLength(3);
+  });
+
+  it('one photo: the photo alert, and Publish works once that photo was really shown', async () => {
+    const photo = await mediaOf(author);
+    const { postId, report } = await heldPost(author, { files: [photo] });
+    const rows = await outboxFor(PHOTO, report.id);
+    expect(rows).toHaveLength(3);
+    expect(await outboxFor('staff.ustaad_held_post', report.id)).toHaveLength(0);
+    expect((rows.find((r) => r.locale === 'en')!.payload as Record<string, string>).excerpt).toContain(
+      '(1 photo)',
+    );
+    await photoWasShown(report.id, photo);
+    expect((await tap(cm, report.id, 'publish_held_post')).result).toBe('done');
+    expect((await postRow(postId)).status).toBe('visible');
+  });
+
+  it('one photo, but this person got the text fallback: Publish asks for the console', async () => {
+    const photo = await mediaOf(author);
+    const { postId, report } = await heldPost(author, { files: [photo] });
+    const mine = (await tokens(report.id)).find((r) => r.staffId === admin.id)!;
+    await recordShownPhoto(t(), { nonce: mine.nonce, mediaId: photo });
+    expect(await tap(cm, report.id, 'publish_held_post')).toMatchObject({
+      result: 'needs_view',
+      reply: { reason: 'media' },
+    });
+    expect((await postRow(postId)).status).toBe('held');
+  });
+
+  it('several photos: the first photo and the count; Publish is refused, Remove works', async () => {
+    const files = [await mediaOf(author), await mediaOf(author), await mediaOf(author)];
+    const { postId, report } = await heldPost(author, { files });
+    const rows = await outboxFor(PHOTO, report.id);
+    for (const r of rows) {
+      const { excerpt } = r.payload as Record<string, string>;
+      expect(excerpt).toContain(r.locale === 'hi' ? '3 फ़ोटो' : '3 photos');
+      expect(excerpt!.length).toBeLessThanOrEqual(60);
+    }
+    expect(await claimHeldPhotoUpload(t(), { reportId: report.id, version: report.version })).toMatchObject({
+      state: 'upload',
+      mediaId: files[0],
+    });
+    await photoWasShown(report.id, files[0]!);
+    expect((await tap(cm, report.id, 'publish_held_post')).result).toBe('needs_view');
+    expect((await tap(cm, report.id, 'remove_held_post')).result).toBe('done');
+    expect((await postRow(postId)).status).toBe('removed');
+  });
+
+  it('a video, alone or with photos: the text alert says so; Publish is refused, Remove works', async () => {
+    for (const withPhoto of [false, true]) {
+      const files = [...(withPhoto ? [await mediaOf(author)] : []), await mediaOf(author, 'video')];
+      const { report } = await heldPost(author, { files });
+      expect(await outboxFor(PHOTO, report.id)).toHaveLength(0);
+      const rows = await outboxFor('staff.ustaad_held_post', report.id);
+      expect((rows.find((r) => r.locale === 'en')!.payload as Record<string, string>).excerpt).toContain(
+        withPhoto ? '(video, 1 photo)' : '(video)',
+      );
+      expect((await tap(cm, report.id, 'publish_held_post')).result).toBe('needs_view');
+      expect((await tap(cm, report.id, 'remove_held_post')).result).toBe('done');
+    }
+  });
+
+  it.each(['swapped', 'added', 'gone'] as const)(
+    'the photo was %s after the alert: Publish is refused',
+    async (how) => {
+      const photo = await mediaOf(author);
+      const { postId, report } = await heldPost(author, { files: [photo] });
+      await photoWasShown(report.id, photo);
+      if (how !== 'added') await db.delete(s.ustaadPostMedia).where(eq(s.ustaadPostMedia.postId, postId));
+      if (how !== 'gone')
+        await db
+          .insert(s.ustaadPostMedia)
+          .values({ postId, mediaId: await mediaOf(author), position: how === 'added' ? 1 : 0 });
+      expect((await tap(cm, report.id, 'publish_held_post')).result).toBe('needs_view');
+      expect((await postRow(postId)).status).toBe('held');
+    },
+  );
+
+  it('before Meta approves the photo template (per language) the text alert goes; the held-post switch rules both', async () => {
+    const approved = { en: 'approved', hi: 'approved' };
+    await saveWhatsAppTemplateStatuses(t(), {
+      'staff.ustaad_held_post': approved,
+      [PHOTO]: { en: 'approved', hi: 'pending' },
+    });
+    try {
+      const { report } = await heldPost(author, { photo: true });
+      expect((await outboxFor(PHOTO, report.id)).map((r) => r.recipientUserId).sort()).toEqual(
+        [admin.id, ops.id].sort(),
+      );
+      expect((await outboxFor('staff.ustaad_held_post', report.id)).map((r) => r.recipientUserId)).toEqual([
+        cm.id,
+      ]);
+      await templates(['staff.ustaad_held_post'], false);
+      const off = await heldPost(author, { photo: true });
+      expect(await outboxFor(PHOTO, off.report.id)).toHaveLength(0);
+    } finally {
+      await templates(['staff.ustaad_held_post'], true);
+      await db.delete(s.settings).where(eq(s.settings.key, 'notifications.whatsapp_template_status'));
+    }
+  });
+
+  it('never a photo that may be child-safety material or is held for the law: at queue time and again at send time', async () => {
+    const flagged = await mediaOf(author);
+    await flagUstaadMediaUnsafe(t(), { mediaId: flagged, scorePct: 90 });
+    // The flagged file is the second photo: the whole post still goes as text.
+    const a = await heldPost(author, { files: [await mediaOf(author), flagged] });
+    expect(await outboxFor(PHOTO, a.report.id)).toHaveLength(0);
+    expect(await outboxFor('staff.ustaad_held_post', a.report.id)).toHaveLength(3);
+
+    const claim = (r: { id: string; version: number }) =>
+      claimHeldPhotoUpload(t(), { reportId: r.id, version: r.version });
+
+    // Flagged after the alert was queued.
+    const late = await mediaOf(author);
+    const b = await heldPost(author, { files: [late] });
+    expect(await outboxFor(PHOTO, b.report.id)).toHaveLength(3);
+    await flagUstaadMediaUnsafe(t(), { mediaId: late, scorePct: 90 });
+    expect(await claim(b.report)).toEqual({ state: 'none' });
+
+    // An open child-safety report on the author.
+    const minor = await member();
+    const c = await heldPost(minor, { photo: true });
+    await createUstaadReport(t(), viewer, {
+      targetType: 'member',
+      targetId: minor.memberId,
+      reasonCode: 'minor',
+    });
+    expect(await claim(c.report)).toEqual({ state: 'none' });
+
+    // A legal hold on this file, and on another file of the same author.
+    for (const own of [true, false]) {
+      const who = await member();
+      const file = await mediaOf(who);
+      const d = await heldPost(who, { files: [file] });
+      await db
+        .update(s.ustaadMedia)
+        .set({ legalHold: 'pocso' })
+        .where(eq(s.ustaadMedia.id, own ? file : await mediaOf(who)));
+      expect(await claim(d.report)).toEqual({ state: 'none' });
+    }
+  });
+
+  it('one upload per alert: the second recipient reuses it, and a failed one is final', async () => {
+    const one = await heldPost(author, { photo: true });
+    const alert = { reportId: one.report.id, version: one.report.version };
+    expect((await claimHeldPhotoUpload(t(), alert)).state).toBe('upload');
+    expect((await claimHeldPhotoUpload(t(), alert)).state).toBe('busy');
+    await finishHeldPhotoUpload(t(), { ...alert, providerMediaId: '1234567890' });
+    expect(await claimHeldPhotoUpload(t(), alert)).toMatchObject({
+      state: 'ready',
+      providerMediaId: '1234567890',
+    });
+    const two = await heldPost(author, { photo: true });
+    const next = { reportId: two.report.id, version: two.report.version };
+    await claimHeldPhotoUpload(t(), next);
+    await finishHeldPhotoUpload(t(), { ...next, providerMediaId: null });
+    expect(await claimHeldPhotoUpload(t(), next)).toEqual({ state: 'none' });
+  });
+});
+
+describe('the post changed after the alert (review 2026-12-22)', () => {
+  const edit = async (who: M, postId: string, body: string) =>
+    editUstaadContent(t(), who, postId, {
+      kind: 'post',
+      version: (await postRow(postId)).version,
+      body,
+      correction: 'none',
+    });
+
+  it('an edit moves the report on: old buttons and an old console page are refused, a fresh alert carries the new words', async () => {
+    const who = await member();
+    const { postId, report } = await heldPost(who);
+    const old = (await tokens(report.id)).find(
+      (x) => x.staffId === cm.id && x.action === 'publish_held_post',
+    )!;
+    // Clean new words: the old report stayed untouched here before.
+    await edit(who, postId, 'Clutch plate badla, ab theek hai');
+    const now = await reportRow(report.id);
+    expect(now.version).toBeGreaterThan(report.version);
+    const stale = await handleStaffTap(t(), {
+      senderDigits: cm.phone.slice(1),
+      nonce: old.nonce,
+      action: 'publish_held_post',
+      entityId: report.id,
+      version: old.entityVersion,
+      shopId: null,
+      keyring,
+    });
+    expect(stale).toMatchObject({ result: 'changed', reply: { key: 'changed' } });
+    await expect(
+      actOnUstaadReport(t(), { userId: admin.id, scope: { all: true } }, report.code, {
+        action: 'keep',
+        reasonCode: 'abuse',
+        version: report.version,
+      }),
+    ).rejects.toMatchObject({ code: 'STALE_REPORT' });
+    expect((await postRow(postId)).status).toBe('held');
+
+    const fresh = (await outboxFor('staff.ustaad_held_post', report.id)).filter((x) =>
+      x.dedupeKey.includes(`:v${String(now.version)}:`),
+    );
+    expect(fresh).toHaveLength(3);
+    expect((fresh[0]!.payload as Record<string, string>).excerpt).toContain('Clutch plate');
+    // An unsent alert with the old words is dropped, the new one goes.
+    expect(
+      await heldPostAlertStillWanted(t(), { actionEntity: report.id, actionVersion: report.version }),
+    ).toBe(false);
+    expect(await heldPostAlertStillWanted(t(), fresh[0]!.payload as Record<string, unknown>)).toBe(true);
+  });
+
+  it('editing again and again sends one fresh alert, and every older button stays refused', async () => {
+    const who = await member();
+    const { postId, report } = await heldPost(who);
+    for (const n of [1, 2, 3]) await edit(who, postId, `Clutch plate badla, baar ${String(n)}`);
+    expect(await outboxFor('staff.ustaad_held_post', report.id)).toHaveLength(6);
+    expect((await tokens(report.id)).every((x) => x.status === 'rejected')).toBe(true);
+    expect((await tap(admin, report.id, 'publish_held_post')).result).toBe('changed');
+    expect((await postRow(postId)).status).toBe('held');
+  });
+
+  it('the author deletes the post: the report closes, the bells clear, and both buttons answer "changed"', async () => {
+    const who = await member();
+    const { postId, report } = await heldPost(who);
+    expect(await openBells('staff.ustaad_report', report.id)).not.toHaveLength(0);
+    await deleteUstaadPost(t(), who, postId);
+    expect(await reportRow(report.id)).toMatchObject({ status: 'dismissed', decidedBy: null });
+    expect(await openBells('staff.ustaad_report', report.id)).toHaveLength(0);
+    for (const action of ['publish_held_post', 'remove_held_post'] as const)
+      expect(await tap(cm, report.id, action)).toMatchObject({
+        result: 'changed',
+        reply: { key: 'changed' },
+      });
+    expect((await postRow(postId)).status).toBe('hidden_author');
+  });
+
+  it('a post that left the queue another way: both buttons get an answer, never a false success or silence', async () => {
+    for (const action of ['publish_held_post', 'remove_held_post'] as const) {
+      const { postId, report } = await heldPost(author);
+      await db.update(s.ustaadPosts).set({ status: 'hidden_author' }).where(eq(s.ustaadPosts.id, postId));
+      expect(await tap(cm, report.id, action)).toMatchObject({
+        result: 'changed',
+        reply: { key: 'changed' },
+      });
+      expect((await reportRow(report.id)).status).toBe('open');
+    }
+  });
+
+  it('another open report on the post: Publish asks for the console, Remove still works', async () => {
+    const { postId, report } = await heldPost(author);
+    await db.insert(s.ustaadReports).values({
+      code: 'UR-RPR-2026-ABCDEF',
+      targetType: 'post',
+      targetId: postId,
+      reporterId: viewer.memberId,
+      cityId: f.raipur,
+      source: 'member',
+      reasonCode: 'abuse',
+      dueAt: new Date(Date.now() + 86_400_000),
+    });
+    expect(await tap(cm, report.id, 'publish_held_post')).toMatchObject({
+      result: 'needs_view',
+      reply: { reason: 'reports' },
+    });
+    expect((await tap(cm, report.id, 'remove_held_post')).result).toBe('done');
+  });
+
+  it('something the alert does not show (link, poll, fix details): Publish asks for the console; long words do not', async () => {
+    const more: PostFields[] = [
+      { linkUrl: 'https://example.com/x' },
+      { template: 'fix_log', body: null, fixSymptom: 'Awaaz aati hai', fixFix: 'Call karo' },
+      { template: 'fix_log', body: null, fixSymptom: 'Awaaz aati hai', fixCause: 'Bearing' },
+    ];
+    for (const fields of more) {
+      const { report } = await heldPost(author, { fields });
+      expect(await tap(cm, report.id, 'publish_held_post')).toMatchObject({
+        result: 'needs_view',
+        reply: { reason: 'content' },
+      });
+    }
+    const poll = await heldPost(author);
+    await db
+      .insert(s.ustaadPolls)
+      .values({ postId: poll.postId, closesAt: new Date(Date.now() + 86_400_000) });
+    expect((await tap(cm, poll.report.id, 'publish_held_post')).result).toBe('needs_view');
+    const long = await heldPost(author, { fields: { body: `${SCAM} ${'lamba '.repeat(60)}` } });
+    expect((await tap(cm, long.report.id, 'publish_held_post')).result).toBe('done');
+  });
+
+  it('the right to decide is read at the tap: a removed role and the author themselves are refused', async () => {
+    const gone = await staff('Was Community');
+    await grantRole(t(), { userId: gone.id, role: 'community_manager', cityId: f.raipur, grantedBy: null });
+    const a = await heldPost(author);
+    await db.delete(s.userRoles).where(eq(s.userRoles.userId, gone.id));
+    expect((await tap(gone, a.report.id, 'publish_held_post')).result).toBe('no_permission');
+
+    const own = await member();
+    const b = await heldPost(own);
+    await grantRole(t(), {
+      userId: own.userId,
+      role: 'community_manager',
+      cityId: f.raipur,
+      grantedBy: null,
+    });
+    const [u] = await db
+      .update(s.users)
+      .set({ phoneVerifiedAt: new Date() })
+      .where(eq(s.users.id, own.userId))
+      .returning();
+    for (const action of ['publish_held_post', 'remove_held_post'] as const) {
+      await issueStaffAction(t(), {
+        staffId: own.userId,
+        action,
+        entityId: b.report.id,
+        entityVersion: b.report.version,
+        shopId: null,
+      });
+      const out = await tap({ id: own.userId, phone: u!.phone! }, b.report.id, action);
+      expect(out).toMatchObject({ result: 'no_permission', reply: { key: 'not_allowed' } });
+    }
+    expect((await postRow(b.postId)).status).toBe('held');
+    await db.delete(s.userRoles).where(eq(s.userRoles.userId, own.userId));
+  });
+
+  it('a number in the display name never leaves', async () => {
+    const who = await member();
+    await db
+      .update(s.ustaadMembers)
+      .set({ displayName: 'Raju 98765.43210' })
+      .where(eq(s.ustaadMembers.id, who.memberId));
+    const { report } = await heldPost(who);
+    const [row] = await outboxFor('staff.ustaad_held_post', report.id);
+    expect((row!.payload as Record<string, string>).name).toBe('Raju [phone]');
+  });
+});
+
+describe('a handled item clears the bell for everyone (founder 2026-12-22)', () => {
+  const VERIFY = 'staff.ustaad_verification';
+  const ask = async (who: M) =>
+    requestUstaadVerification(t(), { userId: who.userId }, { proofs: ['owner'], requestedLevel: 'naya' });
+
+  it('verification approved, rejected or withdrawn', async () => {
+    const by = { userId: admin.id, cityIds: null };
+    for (const end of ['approve', 'reject', 'withdraw'] as const) {
+      const who = await member();
+      const v = await ask(who);
+      expect((await openBells(VERIFY, v.id)).length).toBeGreaterThan(1);
+      const at = { id: v.id, expectedVersion: v.version };
+      if (end === 'approve') await approveUstaadVerification(t(), by, { ...at, grantedLevel: 'naya' });
+      else if (end === 'reject')
+        await rejectUstaadVerification(t(), by, { ...at, reasonCode: 'proofs_mismatch', note: null });
+      else await withdrawUstaadVerification(t(), { userId: who.userId }, at);
+      expect(await openBells(VERIFY, v.id), end).toHaveLength(0);
+    }
+  });
+
+  it('an appeal decided, both ways; and a member who is staff gets no bell for their own item', async () => {
+    const own = await member();
+    await grantRole(t(), {
+      userId: own.userId,
+      role: 'community_manager',
+      cityId: f.raipur,
+      grantedBy: null,
+    });
+    const v = await ask(own);
+    const belled = (await openBells(VERIFY, v.id)).map((b) => b.userId);
+    expect(belled).toContain(cm.id);
+    expect(belled).not.toContain(own.userId);
+    for (const outcome of ['upheld', 'overturned'] as const) {
+      const { report } = await heldPost(own);
+      await actOnUstaadReport(t(), { userId: admin.id, scope: { all: true } }, report.code, {
+        action: 'remove',
+        reasonCode: 'abuse',
+        version: report.version,
+      });
+      await fileUstaadAppeal(t(), { userId: own.userId }, { reportCode: report.code, note: 'Please look' });
+      const open = (await openBells('staff.ustaad_appeal', report.id)).map((b) => b.userId);
+      expect(open).toContain(cm.id);
+      expect(open).not.toContain(own.userId);
+      const { version } = await reportRow(report.id);
+      await decideUstaadAppeal(t(), { userId: ops.id, scope: { all: true } }, report.code, {
+        outcome,
+        version,
+      });
+      expect(await openBells('staff.ustaad_appeal', report.id), outcome).toHaveLength(0);
+    }
+    await db.delete(s.userRoles).where(eq(s.userRoles.userId, own.userId));
   });
 });
 

@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
+import type { WhatsAppTemplateKey } from '@mechdost/shared/whatsapp';
 import {
   buildMetaTemplates,
   metaTemplateProblems,
@@ -18,7 +19,8 @@ import {
  *   (default) --dry-run   print what would be created; no network, no credentials
  *   --status [--save]     read the account's templates and print their approval status; --save stores it for the
  *                         worker's send gate (Admin → Notifications shows it)
- *   --submit --yes        create the missing templates (never edits or deletes an existing one)
+ *   --submit --yes        create the missing templates (never edits or deletes an existing one); an image header listed in
+ *                         `SAMPLE_IMAGE` gets its brand sample uploaded to Meta first
  * Credentials come from env by name only; the token is never printed (every output line is scrubbed).
  */
 export interface CliDeps {
@@ -30,7 +32,17 @@ export interface CliDeps {
     statuses: WhatsAppTemplateStatuses,
     categories: WhatsAppTemplateCategories,
   ) => Promise<void>;
+  /** Reads a sample picture from the repo (`SAMPLE_IMAGE`), for templates with an image header. */
+  readSample?: (repoPath: string) => Promise<Uint8Array>;
 }
+
+/**
+ * The example picture Meta reviews with an image-header template: always a MechDost brand picture from the repo, never
+ * anything a member posted. An image template that is not listed is submitted by hand (runbook, picture welcomes).
+ */
+const SAMPLE_IMAGE: Partial<Record<WhatsAppTemplateKey, string>> = {
+  'staff.ustaad_held_post_photo': 'apps/web/public/brand/icons/og-image.png',
+};
 
 const Env = z.object({
   WHATSAPP_BUSINESS_ACCOUNT_ID: z.string().regex(/^\d{5,30}$/),
@@ -143,6 +155,10 @@ export async function runWaTemplates(
                 .join('  ')}`
             : ''),
       );
+      if (components.some((c) => c.type === 'HEADER'))
+        say(
+          `        image header, sample: ${SAMPLE_IMAGE[t.key] ?? 'none here, submit it by hand (runbook)'}`,
+        );
       if (body?.type === 'BODY') {
         say(`        ${body.text}`);
         say(`        samples: ${(body.example?.body_text[0] ?? []).join(', ')}`);
@@ -196,6 +212,54 @@ export async function runWaTemplates(
       if (reply.ok || !transient || attempt >= MAX_ATTEMPTS) return reply;
       await deps.sleep(1000 * 2 ** (attempt - 1));
     }
+  }
+
+  /**
+   * Meta's resumable upload for a template sample: the token's app id, an upload session, then the bytes. Returns the handle, or
+   * null (the reason is printed). One upload per picture and run.
+   */
+  const sampleHandles = new Map<string, string>();
+  async function uploadSample(repoPath: string): Promise<string | null> {
+    const known = sampleHandles.get(repoPath);
+    if (known) return known;
+    if (!deps.readSample) return null;
+    const bytes = await deps.readSample(repoPath);
+    const root = `https://graph.facebook.com/${cfg.WHATSAPP_API_VERSION}`;
+    const text = (r: GraphReply, key: string) => {
+      const v = (r.json as Record<string, unknown> | null)?.[key];
+      return r.ok && typeof v === 'string' ? v : null;
+    };
+    const refused = (step: string, r: GraphReply) => {
+      say(
+        `sample picture, ${step}: HTTP ${String(r.status)}, Meta code ${String(errorOf(r.json).code ?? '-')}`,
+      );
+      return null;
+    };
+    const app = await graph('GET', `${root}/app?fields=id`);
+    const appId = text(app, 'id');
+    if (!appId) return refused('app id', app);
+    const session = await graph(
+      'POST',
+      `${root}/${encodeURIComponent(appId)}/uploads?file_name=sample.png&file_length=${String(bytes.byteLength)}&file_type=image%2Fpng`,
+    );
+    const sessionId = text(session, 'id');
+    if (!sessionId) return refused('upload session', session);
+    let sent: GraphReply;
+    try {
+      const res = await deps.fetchImpl(`${root}/${sessionId}`, {
+        method: 'POST',
+        headers: { authorization: `OAuth ${cfg.token}`, file_offset: '0' },
+        body: new Uint8Array(bytes),
+        signal: AbortSignal.timeout(30_000),
+      });
+      sent = { ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) };
+    } catch {
+      sent = { ok: false, status: 0, json: {} };
+    }
+    const h = text(sent, 'h');
+    if (!h) return refused('upload', sent);
+    sampleHandles.set(repoPath, h);
+    return h;
   }
 
   async function listAll(): Promise<MetaTemplateRow[] | null> {
@@ -323,9 +387,10 @@ export async function runWaTemplates(
   }
   const rows = await listAll();
   if (!rows) return 1;
-  // Image-header templates need Meta's own upload handle for the example picture: the lead submits those by hand (runbook
-  // whatsapp-templates.md, picture welcomes), never this command.
-  const hasHeader = (t: (typeof wanted)[number]) => t.payload.components.some((c) => c.type === 'HEADER');
+  // An image header needs Meta's own upload handle for its example picture. Without a brand sample in the repo the lead submits
+  // the template by hand (runbook whatsapp-templates.md, picture welcomes).
+  const hasHeader = (t: (typeof wanted)[number]) =>
+    t.payload.components.some((c) => c.type === 'HEADER') && !(SAMPLE_IMAGE[t.key] && deps.readSample);
   const missing = missingTemplates(wanted, rows);
   for (const t of missing.filter(hasHeader))
     say(`skipped ${t.payload.name}/${t.payload.language}: image header (submit it by hand, see the runbook)`);
@@ -337,7 +402,23 @@ export async function runWaTemplates(
   let failed = 0;
   for (const t of todo) {
     const label = `${t.payload.name}/${t.payload.language}`;
-    const reply = await graph('POST', base, t.payload);
+    const samplePath = SAMPLE_IMAGE[t.key];
+    let payload = t.payload;
+    if (samplePath && t.payload.components.some((c) => c.type === 'HEADER')) {
+      const sampleHandle = await uploadSample(samplePath);
+      if (!sampleHandle) {
+        failed += 1;
+        say(`FAILED ${label}: Meta did not take the sample picture, so the template was not submitted.`);
+        continue;
+      }
+      payload = {
+        ...t.payload,
+        components: t.payload.components.map((c) =>
+          c.type === 'HEADER' ? { ...c, example: { header_handle: [sampleHandle] } } : c,
+        ),
+      };
+    }
+    const reply = await graph('POST', base, payload);
     if (reply.ok) {
       const r = reply.json as { id?: string; status?: string; category?: string };
       say(

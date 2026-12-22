@@ -287,11 +287,12 @@ approved the wording and the submission on 2026-12-22; the lead submits after th
 approval: `--status --save`, then switch the three events on in Admin -> Notifications -> Alerts to staff. Migration 0176 must be
 applied first (the Publish / Remove tokens). The per-kind switches `notifications.staff_wa_ustaad_*` are on by default.
 
-| Event / template name                                     | Params                                                | Buttons                                                                                                                  |
-| --------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `staff.ustaad_held_post` / `staff_ustaad_held_post`       | name, city, reason, excerpt (≤ 60, masked), posted at | quick reply Publish / पब्लिश करें, quick reply Remove / हटाएँ, link Open to review / जाँच के लिए खोलें (section `holds`, static) |
-| `staff.ustaad_verification` / `staff_ustaad_verification` | name, city, level, proof kinds, asked at              | link Open to review (section `verify`, static)                                                                           |
-| `staff.ustaad_appeal` / `staff_ustaad_appeal`             | name, city, report code, reason, filed at             | link Open to review (section `appeals`, static)                                                                          |
+| Event / template name                                           | Params                                                | Buttons                                                                                                                  |
+| --------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `staff.ustaad_held_post` / `staff_ustaad_held_post`             | name, city, reason, excerpt (≤ 60, masked), posted at | quick reply Publish / पब्लिश करें, quick reply Remove / हटाएँ, link Open to review / जाँच के लिए खोलें (section `holds`, static) |
+| `staff.ustaad_held_post_photo` / `staff_ustaad_held_post_photo` | the same five                                         | the same three, plus an IMAGE header                                                                                     |
+| `staff.ustaad_verification` / `staff_ustaad_verification`       | name, city, level, proof kinds, asked at              | link Open to review (section `verify`, static)                                                                           |
+| `staff.ustaad_appeal` / `staff_ustaad_appeal`                   | name, city, report code, reason, filed at             | link Open to review (section `appeals`, static)                                                                          |
 
 Button addresses (static; `/admin` is not linked directly because it answers 404 to anyone the server does not know as staff; the
 path is percent-encoded exactly once, by `staffLogin` in `whatsapp-meta.ts`). Same pattern for `verify` and `appeals`:
@@ -302,9 +303,15 @@ path is percent-encoded exactly once, by `staffLogin` in `whatsapp-meta.ts`). Sa
 **Depends on `feat/admin-hidden` being live**: the sign-in page forwards a staff member who is already signed in to `next`
 automatically only from that release on. Someone signed out signs in and then lands on the section.
 
+**Photo version** (`staff_ustaad_held_post_photo`): the held photo is the header, uploaded to Meta by the worker at send time. `--submit`
+uploads the review sample itself (Meta's resumable upload: app id from the token, session, handle), always the MechDost brand picture
+`apps/web/public/brand/icons/og-image.png`, never member content. It has no switch of its own: it follows `staff.ustaad_held_post`.
+Until Meta approves it (`--status --save`) those posts go as text. Migration 0177 must be applied first. Log line
+`staff_wa_photo_fallback` with a code = one alert went as text.
+
 English bodies:
 
-- held post: "Mechanic Network post held for review: by {{1}} ({{2}}), reason: {{3}}. It says: {{4}}. Posted {{5}}. Tap Publish to show it, Remove to take it down, or Open to review to see it in full first."
+- held post (both versions): "Mechanic Network post held for review: by {{1}} ({{2}}), reason: {{3}}. It says: {{4}}. Posted {{5}}. Tap Publish to show it, Remove to take it down, or Open to review to see it in full first."
 - verification: "Mechanic Network verification request from {{1}} ({{2}}) for the {{3}} level, proof: {{4}}. Asked {{5}}. Tap Open to review to check the proof and decide."
 - appeal: "Mechanic Network appeal: {{1}} ({{2}}) appealed decision {{3}}, reason: {{4}}. Filed {{5}}. Tap Open to review to decide it (someone who took no part in the first decision)."
 
@@ -316,6 +323,6 @@ Hindi bodies are in `packages/shared/src/notify-templates/hi.json` (`staff.ustaa
 | ------------------------------ | ------------------------------ | -------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | `partner.application_rejected` | `partner_application_rejected` | UTILITY  | kind word, PA code, reason words, support number | URL "Apply again" / "फिर से आवेदन करें" `https://mechdost.com/partners/apply/{{1}}` (hi: `/hi/partners/apply/{{1}}`) |
 
-English: "Your MechDost {{1}} application {{2}} was not approved this time. Reason: {{3}}. You can apply again after fixing this, or call us on {{4}} for help." Hindi: "आपका MechDost {{1}} आवेदन {{2}} इस बार मंज़ूर नहीं हुआ। कारण: {{3}}। इसे ठीक करके आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।" Samples: shop, PA-RPR-2026-7K3QWX, "we do not serve your area yet", 7978776551; button sample
+English: "Your MechDost {{1}} application {{2}} was not approved this time. Reason: {{3}}. If something has changed you can apply again, or call us on {{4}} for help." Hindi: "आपका MechDost {{1}} आवेदन {{2}} इस बार मंज़ूर नहीं हुआ। कारण: {{3}}। अगर कुछ बदला है तो आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।" Samples: shop, PA-RPR-2026-7K3QWX, "we do not serve your area yet", 7978776551; button sample
 `seller`. Submit together with the three Mechanic Network staff templates (approved 2026-12-22; the lead submits after the review), then
 `--status --save` and switch the event on in Admin -> Notifications.

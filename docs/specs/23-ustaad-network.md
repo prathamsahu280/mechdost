@@ -607,7 +607,8 @@ requested_level`, flips `counts_for_levels` on the member's answers, Hunar Point
 5. **Question:** `open → answered` (first visible answer) `→ solved` (best chosen) ; `open|answered → closed` (asker or
    inactivity `qa.auto_close_days`); any `→ removed`; `removed → previous` on appeal. Answer: `visible → removed →
 visible`, `visible → hidden_author`.
-6. **Report:** `open → in_review → actioned | dismissed`; `actioned → appealed → upheld | overturned` (`upheld` = the
+6. **Report:** `open → in_review → actioned | dismissed` (`open → dismissed` also by the system when the author deletes a held post; an
+   edit of a held post bumps the version of its open automatic report); `actioned → appealed → upheld | overturned` (`upheld` = the
    decision stands, `overturned` = it is reversed; ruled 2026-11-26 F2) (appeal via a
    support ticket `REQ-…`, decided by a different staff member); an overdue clock raises `staff.ustaad_report_overdue`.
 7. **Job:** `draft → pending_review` (scam/employer checks) `→ open → paused ↔ open → filled | closed | expired`; any
@@ -1430,10 +1431,12 @@ interface SmartCorrectionEngine {
 
 **Staff WhatsApp for three queues (founder 2026-12-22, decisions).** A **held post** (the word filter held it) reaches
 `ustaad:moderate` staff of the city on WhatsApp with **Publish** / **Remove** buttons (one-time tokens; the same
-`actOnUstaadReport` as the console; Publish refused for a post with media); a **verification request** (raised at the
+`actOnUstaadReport` as the console), with its first photo on top when it has photos and no video; Publish works for words only or one
+photo the person was shown, else it asks for the console; a **verification request** (raised at the
 request, also the `staff.ustaad_verification` bell, to `ustaad:verify` staff) and an **appeal** (`staff.ustaad_appeal` bell, to
 `ustaad:moderate` staff) get a WhatsApp with one "Open to review" link. Name, city, reason / level / proof words, time; a held
-post at most 60 masked characters of its text; never phone numbers, IDs or the appeal note. Switches
+post at most 60 masked characters of its text; never phone numbers, IDs or the appeal note. A sent photo stays on the staff phones
+and with Meta (founder accepted 2026-12-22); a post or author with a child-safety flag or a legal hold is always sent as text. Switches
 `notifications.staff_wa_ustaad_*` (default on) plus the event switch and Meta's approval. Reported posts stay bell-only.
 
 **WhatsApp, five notices only (founder 2026-12-01).** `ustaad_verified`, `ustaad_verification_update`, `ustaad_message_request`,

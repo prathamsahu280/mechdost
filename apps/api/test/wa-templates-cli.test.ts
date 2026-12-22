@@ -338,3 +338,50 @@ describe('--edit on a rejected template (Meta INCORRECT_CATEGORY, 2026-12-08)', 
     expect(body.category).toBe('UTILITY');
   });
 });
+
+describe('--submit with an image header (founder 2026-12-22: held post with its photo)', () => {
+  const others = Object.values(WHATSAPP_TEMPLATES)
+    .filter((t) => t.name !== 'staff_ustaad_held_post_photo')
+    .flatMap((t) =>
+      (['en', 'hi'] as const).map((language) => ({ name: t.name, language, status: 'APPROVED' })),
+    );
+  const setup = (upload: Reply) => {
+    const read: string[] = [];
+    const h = harness((call) => {
+      if (call.url.includes('/app?')) return { status: 200, json: { id: '4455' } };
+      if (call.url.includes('/uploads?')) return { status: 200, json: { id: 'upload:abc' } };
+      if (call.url.endsWith('/upload:abc')) return upload;
+      if (call.method === 'GET') return existing(others);
+      return { status: 200, json: { id: '1', status: 'PENDING', category: 'UTILITY' } };
+    });
+    h.deps.readSample = (p) => {
+      read.push(p);
+      return Promise.resolve(new Uint8Array([1, 2, 3]));
+    };
+    return { ...h, read };
+  };
+
+  it('uploads one brand picture from the repo and submits both languages with its handle', async () => {
+    const h = setup({ status: 200, json: { h: '4::handle' } });
+    expect(await runWaTemplates(['--submit', '--yes'], ENV, h.deps)).toBe(0);
+    expect(h.read).toEqual(['apps/web/public/brand/icons/og-image.png']);
+    expect(h.calls.find((c) => c.url.endsWith('/upload:abc'))?.auth).toBe(`OAuth ${TOKEN}`);
+    const created = h.calls.filter((c) => c.method === 'POST' && c.url.endsWith('/message_templates'));
+    expect(created).toHaveLength(2);
+    for (const c of created)
+      expect((c.body as { components: unknown[] }).components[0]).toEqual({
+        type: 'HEADER',
+        format: 'IMAGE',
+        example: { header_handle: ['4::handle'] },
+      });
+    expect(h.text()).not.toContain(TOKEN);
+  });
+
+  it('submits nothing when Meta does not take the picture', async () => {
+    const h = setup({ status: 400, json: { error: { code: 100 } } });
+    expect(await runWaTemplates(['--submit', '--yes'], ENV, h.deps)).toBe(1);
+    expect(h.calls.filter((c) => c.url.endsWith('/message_templates') && c.method === 'POST')).toHaveLength(
+      0,
+    );
+  });
+});

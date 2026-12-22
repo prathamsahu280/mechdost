@@ -45,7 +45,7 @@ import {
   type UstaadActor,
   type UstaadMemberRow,
 } from './feed-common';
-import { openUstaadAutoHoldReport, screenUstaadContent } from './moderation';
+import { closeUstaadHoldReport, openUstaadAutoHoldReport, screenUstaadContent } from './moderation';
 import { ustaadScreenText, ustaadStoredOriginal } from './screen-text';
 import { ustaadLinkPreviewsFor } from './previews';
 import { readUstaadSettingValues } from './settings';
@@ -423,6 +423,7 @@ export async function deleteUstaadPost(
       actorRole: 'member',
       cityId: p.cityId,
     });
+    if (p.status === 'held') await closeUstaadHoldReport(tx, p.id);
     // A hidden post keeps no Kaam ka Izzat (founder 2026-11-30, post-useful-izzat.ts).
     await reverseUstaadPostUsefulIzzat(tx, { userId: actor.userId }, p.id);
     return { status: 'hidden_author' };

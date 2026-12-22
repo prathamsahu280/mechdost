@@ -53,6 +53,8 @@ export const EVENT_LABEL = {
   'partner.new_service_request': 'notify_ev_partner_new_service_request',
   'staff.roadside_to_route': 'notify_ev_staff_roadside_to_route',
   'staff.ustaad_held_post': 'notify_ev_staff_ustaad_held_post',
+  // Never listed on its own: it follows the held-post switch (`switchedBy`); here for the type only.
+  'staff.ustaad_held_post_photo': 'notify_ev_staff_ustaad_held_post',
   'staff.ustaad_verification': 'notify_ev_staff_ustaad_verification',
   'staff.ustaad_appeal': 'notify_ev_staff_ustaad_appeal',
   // Never listed in Admin -> Notifications (staff audience: sent directly by the ops alerts); here for the type only.

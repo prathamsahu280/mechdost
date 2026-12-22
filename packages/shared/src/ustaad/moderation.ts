@@ -82,6 +82,9 @@ export function maskContactsInText(text: string): string {
     .replace(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, '[email]');
 }
 
+/** Between two digits or plate parts: up to four characters that are neither letters nor digits (spaces, dots, brackets, slashes…). */
+const GAP = '[^\\p{L}\\p{N}]{0,4}';
+
 /** Registration state codes (MoRTH), so ordinary words ("rs 50 se 2000") never look like a plate. */
 const STATE_CODES =
   'an|ap|ar|as|br|cg|ch|dd|dl|dn|ga|gj|hp|hr|jh|jk|ka|kl|la|ld|mh|ml|mn|mp|mz|nl|od|or|pb|py|rj|sk|tn|tr|ts|uk|up|wb';
@@ -105,6 +108,30 @@ const PLATE_SEPARATED = new RegExp(
   `(?<![a-z0-9])(?:${STATE_CODES})[\\s-]+[0-9]{1,2}[\\s-]*[a-z]{1,3}[\\s-]*[0-9]{4}(?![a-z0-9])`,
   'i',
 );
+
+/**
+ * Stricter masking for member text that leaves the console (the staff WhatsApp alerts): it stays on phones, so it hides too
+ * much rather than too little. Kept apart from `PHONE_LIKE`, which also decides what the word filter holds. White space is
+ * collapsed first, then in order: e-mail addresses, UPI ids, number plates (any case, any separators, Bharat series too), and
+ * every run of ten or more digits whatever stands between them (`98765  43210`, `(98765) 43210`, `98765/43210`; ID numbers).
+ */
+const OUT_EMAIL = /[\p{L}\p{N}._%+-]+\s?@\s?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/giu;
+const OUT_UPI = /[\p{L}\p{N}._-]{2,}\s?@\s?[a-z][a-z0-9]+/giu;
+const OUT_PLATE = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:(?:${STATE_CODES})${GAP}[0-9]{1,2}${GAP}[a-z]{1,3}${GAP}[0-9]{4}|[0-9]{2}${GAP}bh${GAP}[0-9]{4}${GAP}[a-z]{1,2})(?![\\p{L}\\p{N}])`,
+  'giu',
+);
+const OUT_DIGITS = new RegExp(`(?:\\+|\\()*[0-9](?:${GAP}[0-9]){9,}`, 'gu');
+
+export function maskForStaffWhatsApp(text: string): string {
+  return normaliseDigits(text)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(OUT_EMAIL, '[email]')
+    .replace(OUT_UPI, '[upi]')
+    .replace(OUT_PLATE, '[plate]')
+    .replace(OUT_DIGITS, '[phone]');
+}
 
 /**
  * A link: a scheme, `www.`, or a bare domain with a top-level domain people rarely type by accident (`hai.me`,

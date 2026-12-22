@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { eq } from 'drizzle-orm';
 import { WELCOME_DEFAULT_ON_KEYS, WELCOME_TEMPLATE_KEYS } from '@mechdost/shared/account-welcome';
-import { WHATSAPP_TEMPLATES } from '@mechdost/shared/whatsapp';
+import { WHATSAPP_TEMPLATES, whatsAppSwitchKey } from '@mechdost/shared/whatsapp';
 import { createDb } from '../src/client';
 import { users } from '../src/schema';
 import { listNotificationTemplates, saveNotificationTemplate } from '../src/repo';
@@ -53,7 +53,8 @@ try {
   const trees = { en: tpl('en'), hi: tpl('hi') };
   const done: string[] = [];
   for (const key of Object.keys(WHATSAPP_TEMPLATES)) {
-    if (LEFT_OFF.has(key)) continue;
+    // A variant has no switch of its own (it follows its event's).
+    if (LEFT_OFF.has(key) || whatsAppSwitchKey(key) !== key) continue;
     for (const locale of LOCALES) {
       const row = existing.find((r) => r.key === key && r.channel === 'whatsapp' && r.locale === locale);
       const fresh = at(trees[locale], key);

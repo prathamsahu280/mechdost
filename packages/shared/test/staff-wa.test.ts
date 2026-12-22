@@ -16,6 +16,7 @@ import {
   staffReply,
   ustaadExcerptWord,
   ustaadLevelWord,
+  ustaadNameWord,
   ustaadProofsWord,
   ustaadReasonWord,
 } from '../src/staff-wa-words';
@@ -27,7 +28,13 @@ import {
   replyKeyFor,
 } from '../src/staff-wa';
 import { OPERATIONAL_SETTINGS } from '../src/settings';
-import { WHATSAPP_TEMPLATES, utilityTemplateProblem, whatsAppParamProblem } from '../src/whatsapp';
+import { maskForStaffWhatsApp } from '../src/ustaad/moderation';
+import {
+  WHATSAPP_TEMPLATES,
+  utilityTemplateProblem,
+  whatsAppParamProblem,
+  whatsAppSwitchKey,
+} from '../src/whatsapp';
 import { buildMetaTemplates, metaTemplateProblems, whatsAppBodyText } from '../src/whatsapp-meta';
 
 const STAFF_KEYS = ['staff.application_new', 'staff.order_to_route', 'staff.order_back'] as const;
@@ -193,17 +200,83 @@ describe('Mechanic Network staff alerts (founder 2026-12-22)', () => {
   });
 
   it('the held-post excerpt masks phone numbers and e-mail addresses and fits one parameter', () => {
+    const none = { photos: 0, videos: 0, audio: 0, other: 0 };
     const text = `Pehle 200 bhejo 9876543210@ybl pe, call 98765 43210 ya likho a.b@example.com ${'x'.repeat(80)}`;
     for (const locale of ['en', 'hi'] as const) {
-      for (const media of [0, 2]) {
+      for (const media of [none, { ...none, photos: 2 }, { photos: 9, videos: 1, audio: 1, other: 1 }]) {
         const e = ustaadExcerptWord(locale, text, media);
         expect(e.length).toBeLessThanOrEqual(STAFF_WA_EXCERPT_MAX);
         expect(whatsAppParamProblem(e)).toBeNull();
         expect(e).not.toMatch(/98765|9876543210|example\.com/);
       }
     }
-    expect(ustaadExcerptWord('en', null, 0)).toBe('no text');
-    expect(ustaadExcerptWord('en', 'Clutch badla', 1)).toBe('Clutch badla (+1 photo or video)');
+    expect(ustaadExcerptWord('en', null, none)).toBe('no text');
+    expect(ustaadExcerptWord('en', 'Clutch badla', { ...none, photos: 1 })).toBe('Clutch badla (1 photo)');
+    expect(ustaadExcerptWord('en', 'Clutch badla', { ...none, photos: 3 })).toBe('Clutch badla (3 photos)');
+    expect(ustaadExcerptWord('hi', 'Clutch badla', { ...none, photos: 3 })).toBe('Clutch badla (3 फ़ोटो)');
+    expect(ustaadExcerptWord('en', 'Engine', { ...none, videos: 1, photos: 2 })).toBe(
+      'Engine (video, 2 photos)',
+    );
+    // The count survives a long text: only the words are cut.
+    expect(ustaadExcerptWord('en', 'x'.repeat(200), { ...none, photos: 3 })).toMatch(/… \(3 photos\)$/);
+  });
+
+  it.each([
+    '98765 43210',
+    '98765  43210',
+    '९८७६५  ४३२१०',
+    '98765.43210',
+    '(98765) 43210',
+    '98765 - 43210',
+    '98765/43210',
+    '+91 (98765) 43-210',
+    '9.8.7.6.5.4.3.2.1.0',
+    '98765\n\n43210',
+    '0771 - 234 5678',
+    '1234 5678 9012',
+  ])('no number reaches a staff phone, in the text or in the name: %j', (number) => {
+    for (const out of [
+      ustaadExcerptWord('en', `call ${number} now`, { photos: 0, videos: 0, audio: 0, other: 0 }),
+      ustaadNameWord(`Raju ${number}`),
+    ]) {
+      expect(out).toContain('[phone]');
+      expect(out).not.toMatch(/[0-9०-९]/);
+    }
+  });
+
+  it('UPI ids and number plates are masked too; ordinary words, prices and years stay', () => {
+    expect(maskForStaffWhatsApp('bhejo ramesh@ybl pe')).toBe('bhejo [upi] pe');
+    expect(maskForStaffWhatsApp('9876543210@ybl')).toBe('[upi]');
+    expect(maskForStaffWhatsApp('likho a.b@example.co.in')).toBe('likho [email]');
+    for (const plate of ['CG04AB1234', 'cg 04 ab 1234', 'CG-04-AB-1234', 'CG 04  AB.1234', '22 BH 1234 AA'])
+      expect(maskForStaffWhatsApp(`gaadi ${plate} ki`)).toBe('gaadi [plate] ki');
+    expect(ustaadNameWord('Raju ramesh@ybl')).toBe('Raju [upi]');
+    expect(ustaadNameWord(null)).toBe('-');
+    const plain = 'Swift 2018, 45000 km, clutch 1200 rupay';
+    expect(maskForStaffWhatsApp(plain)).toBe(plain);
+  });
+
+  it('a cut never splits what a reader sees as one character', () => {
+    const family = '👨‍👩‍👧';
+    const cut = cleanParam(family.repeat(20));
+    expect(cut.length).toBeLessThanOrEqual(60);
+    expect(cut.replace('…', '').split(family).join('')).toBe('');
+    // Devanagari: the vowel sign stays with its letter.
+    expect(cleanParam('किकि', '-', 3)).toBe('कि…');
+  });
+
+  it('the photo version says exactly the same, with an image header, and has no switch of its own', () => {
+    const [text, photo] = (['staff.ustaad_held_post', 'staff.ustaad_held_post_photo'] as const).map((key) =>
+      buildMetaTemplates().filter((b) => b.key === key),
+    );
+    for (const i of [0, 1]) {
+      const [a, b] = [text?.[i]?.payload, photo?.[i]?.payload];
+      expect(b?.name).toBe('staff_ustaad_held_post_photo');
+      expect(b?.components).toEqual([{ type: 'HEADER', format: 'IMAGE' }, ...(a?.components ?? [])]);
+      expect(b ? metaTemplateProblems(b) : null).toEqual([]);
+    }
+    expect(whatsAppSwitchKey('staff.ustaad_held_post_photo')).toBe('staff.ustaad_held_post');
+    expect(whatsAppSwitchKey('staff.ustaad_held_post')).toBe('staff.ustaad_held_post');
   });
 
   it('reason, level and proof words exist in both languages', () => {

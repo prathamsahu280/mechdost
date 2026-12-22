@@ -198,6 +198,7 @@ export async function fileUstaadAppeal(
       cityId: r.cityId,
       version: r.version + 1,
       reportCode: r.code,
+      memberUserId: actor.userId,
     });
     return { ticketCode: ticket.code, reportCode: r.code };
   });

@@ -10,8 +10,16 @@ import {
   type StaffWaViewReason,
 } from '@mechdost/shared/staff-wa';
 import { istWhen } from '@mechdost/shared/staff-wa-words';
+import { IllegalTransitionError } from '@mechdost/shared/state';
 import type { Keyring } from '../crypto';
-import { staffWhatsappActionEvents, staffWhatsappActions, ustaadReports, users } from '../schema';
+import {
+  staffWhatsappActionEvents,
+  staffWhatsappActions,
+  ustaadPosts,
+  ustaadReports,
+  users,
+} from '../schema';
+import { heldPostFiles } from './staff-wa-photo';
 import { logStaffWaEvent, senderHashOf } from './staff-wa-tokens';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
@@ -86,6 +94,8 @@ function resultOfError(error: unknown): { result: StaffWaResult; reason?: StaffW
   // SELF_MODERATION: a staff member never decides on their own post (another one must).
   if (error instanceof ForbiddenError) return { result: 'no_permission' };
   if (error instanceof ValidationError) return { result: 'needs_view', reason: 'coverage' };
+  // The item moved on between the alert and the tap.
+  if (error instanceof IllegalTransitionError) return { result: 'changed' };
   if (!(error instanceof ConflictError)) return null;
   switch (error.code) {
     case 'STALE_APPLICATION':
@@ -245,6 +255,7 @@ export async function handleStaffTap(db: Tx, input: StaffTapInput): Promise<Staf
       entityId: row.entityId,
       version: row.entityVersion,
       shopId: row.shopId,
+      shownMediaId: row.shownMediaId,
       scope,
       staffId: staff.id,
       locale: to.locale,
@@ -332,6 +343,7 @@ async function act(
     entityId: string;
     version: number;
     shopId: string | null;
+    shownMediaId: string | null;
     scope: CityScope;
     staffId: string;
     locale: 'en' | 'hi';
@@ -444,9 +456,37 @@ async function act(
 }
 
 /**
+ * Why Publish has to be done in the console, or null when the alert showed all there is: another open report on the post, a link,
+ * a poll, a second text field, or files other than the one photo this person was really shown (`shown_media_id`, set when Meta
+ * accepted the photo message). Read now, from the post as it is; words cut at 60 characters are fine.
+ */
+async function publishNeedsView(
+  tx: Tx,
+  input: { postId: string; reportId: string; shownMediaId: string | null },
+): Promise<StaffWaViewReason | null> {
+  const [p] = rowsOf<{ reports: boolean; more: boolean }>(
+    await tx.execute(sql`select
+        exists (select 1 from ustaad_reports r where r.target_type = 'post' and r.target_id = p.id
+          and r.id <> ${input.reportId} and r.status in ('open', 'in_review')) as reports,
+        (p.link_url is not null or p.video_id is not null or p.link_title is not null
+          or coalesce(p.fix_cause, '') <> '' or coalesce(p.fix_fix, '') <> ''
+          or (coalesce(p.body, '') <> '' and coalesce(p.fix_symptom, '') <> '')
+          or exists (select 1 from ustaad_polls q where q.post_id = p.id)) as more
+      from ustaad_posts p where p.id = ${input.postId}`),
+  );
+  if (!p) return 'other';
+  if (p.reports) return 'reports';
+  if (p.more) return 'content';
+  const files = await heldPostFiles(tx, input.postId);
+  const shown = input.shownMediaId === null ? [] : [input.shownMediaId];
+  const same = files.length === shown.length && files.every((f) => f.kind === 'image' && f.id === shown[0]);
+  return same ? null : 'media';
+}
+
+/**
  * Publish (the console's Keep) or Remove a held Mechanic Network post through `actOnUstaadReport`, the console's own decision:
- * scope, version, self-moderation, the post's move, audit, events and the member's notice are that code. Publish is refused
- * for a post with photos or a video (a phone shows only its words): those are opened in the console first.
+ * scope, version, self-moderation, the post's move, audit, events and the member's notice are that code. Publish is refused when
+ * the alert did not show everything (`publishNeedsView`); Remove works for every held post.
  */
 async function actOnHeldPost(
   tx: Tx,
@@ -454,6 +494,7 @@ async function actOnHeldPost(
     action: StaffWaActionName;
     entityId: string;
     version: number;
+    shownMediaId: string | null;
     scope: CityScope;
     staffId: string;
     locale: 'en' | 'hi';
@@ -465,18 +506,30 @@ async function actOnHeldPost(
   if (r?.targetType !== 'post') return refusal('not_found', null);
   if (!inScope(r.cityId)) return refusal('out_of_scope', r.cityId);
   if (r.status !== 'open' && r.status !== 'in_review')
-    return {
-      result: 'already_handled',
-      cityId: r.cityId,
-      reply: await handledBy(tx, 'report', r.id, a.locale),
-    };
+    // Closed with nobody's name on it: the author deleted the post, so no colleague handled it.
+    return r.decidedBy === null
+      ? refusal('changed', r.cityId)
+      : {
+          result: 'already_handled',
+          cityId: r.cityId,
+          reply: await handledBy(tx, 'report', r.id, a.locale),
+        };
   if (r.version !== a.version) return refusal('changed', r.cityId);
+  // The post itself may have moved without this report (its author hid it, another report's decision took it down).
+  const [post] = await tx
+    .select({ status: ustaadPosts.status })
+    .from(ustaadPosts)
+    .where(eq(ustaadPosts.id, r.targetId))
+    .limit(1);
+  if (post?.status !== 'held') return refusal('changed', r.cityId);
   const publish = a.action === 'publish_held_post';
   if (publish) {
-    const [p] = rowsOf<{ media: unknown }>(
-      await tx.execute(sql`select count(*) as media from ustaad_post_media where post_id = ${r.targetId}`),
-    );
-    if (Number(p?.media ?? 0) > 0) return refusal('needs_view', r.cityId, 'media');
+    const why = await publishNeedsView(tx, {
+      postId: r.targetId,
+      reportId: r.id,
+      shownMediaId: a.shownMediaId,
+    });
+    if (why) return refusal('needs_view', r.cityId, why);
   }
   try {
     const done = await actOnUstaadReport(tx, { userId: a.staffId, scope: a.scope }, r.code, {

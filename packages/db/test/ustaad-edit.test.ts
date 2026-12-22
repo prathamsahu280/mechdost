@@ -26,7 +26,7 @@ import * as s from '../src/schema';
 import { createTestDb, type TestDb } from '../src/testing';
 import { seedServiceFixture, type Fixture } from './service-fixture';
 
-const holds = vi.hoisted(() => ({ opened: [] as string[] }));
+const holds = vi.hoisted(() => ({ opened: [] as string[], refreshed: [] as string[] }));
 vi.mock('../src/repo/ustaad/moderation', () => ({
   screenUstaadContent: (_tx: unknown, input: { text: string | null }) =>
     Promise.resolve(
@@ -35,6 +35,10 @@ vi.mock('../src/repo/ustaad/moderation', () => ({
   openUstaadAutoHoldReport: (_tx: unknown, input: { targetId: string }) => {
     holds.opened.push(input.targetId);
     return Promise.resolve(null);
+  },
+  refreshUstaadHoldReport: (_tx: unknown, input: { postId: string }) => {
+    holds.refreshed.push(input.postId);
+    return Promise.resolve(holds.opened.includes(input.postId));
   },
 }));
 
@@ -225,6 +229,9 @@ describe('editing my own post', () => {
       correction: 'none',
     });
     expect(again.status).toBe('held');
+    // The open report moves on with the words (a decision on the old ones is stale); no second report is opened.
+    expect(holds.refreshed.filter((id) => id === p.id)).toHaveLength(2);
+    expect(holds.opened.filter((id) => id === p.id)).toHaveLength(1);
   });
 
   it('a removed or hidden post cannot be edited', async () => {

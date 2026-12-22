@@ -29,7 +29,7 @@ import type { Tx } from '../orders';
 import { recordUstaadEvent } from './events';
 import { feedMember, feedWriter, type UstaadActor } from './feed-common';
 import { ustaadMediaViews } from './posts';
-import { openUstaadAutoHoldReport, screenUstaadContent } from './moderation';
+import { openUstaadAutoHoldReport, refreshUstaadHoldReport, screenUstaadContent } from './moderation';
 import { ustaadScreenText, ustaadStoredOriginal } from './screen-text';
 
 export { listUstaadContentRevisions } from './revisions';
@@ -152,7 +152,12 @@ async function recordEdit(tx: Tx, actor: UstaadActor, r: Replaced): Promise<numb
       },
     },
   );
-  if (r.screen === 'hold')
+  // A post on hold: the open report moves to a new version first, so nobody decides on the words they saw before this edit.
+  const refreshed =
+    r.kind === 'post' && r.nextStatus === 'held'
+      ? await refreshUstaadHoldReport(tx, { postId: r.id, authorId: r.me.id })
+      : false;
+  if (r.screen === 'hold' && !refreshed)
     await openUstaadAutoHoldReport(tx, {
       targetType: r.kind,
       targetId: r.id,

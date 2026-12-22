@@ -1,6 +1,8 @@
 import {
   claimOutboxBatch,
   hasClaimableOutbox,
+  heldPostAlertStillWanted,
+  isHeldPostEvent,
   markOutboxFailed,
   markOutboxRetry,
   markOutboxSent,
@@ -176,6 +178,11 @@ export async function dispatchOnce(
         wanted = await step('wanted_welcome', (tx) => welcomeStillAllowed(tx, row));
         // Its own code: a welcome that is not allowed (category) is not an opt-out, and the two are counted apart.
         skipCode = 'welcome_not_allowed';
+      }
+      if (wanted && isHeldPostEvent(row.templateKey)) {
+        // Edited, decided or deleted since it was queued: the words, the photo and the buttons would all be wrong.
+        wanted = await step('wanted_alert', (tx) => heldPostAlertStillWanted(tx, row.payload));
+        skipCode = 'alert_out_of_date';
       }
       if (!wanted) {
         if (await step('record', (tx) => markOutboxFailed(tx, row, skipCode))) result.skipped += 1;

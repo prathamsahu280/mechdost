@@ -53,6 +53,18 @@ export const STAFF_WA_USTAAD_EVENT = {
  */
 export const STAFF_WA_EXCERPT_MAX = 60;
 
+/**
+ * The held-post alert with the post's photo as its header (founder 2026-12-22, "ok build it"). Not a kind of its own: it goes
+ * instead of `staff.ustaad_held_post` when a photo can be shown, under the same admin switches.
+ */
+export const STAFF_WA_HELD_PHOTO_EVENT = 'staff.ustaad_held_post_photo';
+
+/**
+ * An edit of a held post closes the buttons of the older alert and sends a fresh one, at most one per post in this many
+ * minutes (a member editing again and again must not flood staff phones). In between, the console has the current text.
+ */
+export const STAFF_WA_REALERT_MINUTES = 10;
+
 /** How long a button stays usable after the alert was queued (single use inside this window). */
 export const STAFF_WA_TOKEN_TTL_HOURS = 24;
 
@@ -91,6 +103,9 @@ export const STAFF_WA_VIEW_REASONS = [
   'kind',
   'shop',
   'media',
+  // Held post: something the alert did not show (a link, a poll, fix details), or another open report on the same post.
+  'content',
+  'reports',
   'other',
 ] as const;
 export type StaffWaViewReason = (typeof STAFF_WA_VIEW_REASONS)[number];
@@ -108,6 +123,10 @@ export type StaffWaReplyKey =
   | 'routed'
   | 'published'
   | 'removed'
+  // Removed, but its files could not be moved out of the live bucket.
+  | 'removed_check'
+  // An unexpected error: nothing was done, the button still works.
+  | 'failed'
   | 'handled'
   | 'expired'
   | 'not_allowed'

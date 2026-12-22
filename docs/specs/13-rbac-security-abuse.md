@@ -376,13 +376,18 @@ only action surface; no money, refund, role or setting change is reachable from 
   (`publish_held_post` / `remove_held_post`, entity = the hold report and its version, permission `ustaad:moderate` read at tap
   time with city scope). The tap calls `actOnUstaadReport` (Keep / Remove) as the staff member: version CAS, self-moderation
   (`SELF_MODERATION` = refused), audit, events, the author's notice; a removal's media leave the live bucket as in the console.
-  Publish on a post with media is refused (`needs_view`, reason `media`). The other button of the same alert, after one was
+  Publish works only when the alert showed everything, checked at the tap: the post is still `held`; no other open report
+  (`needs_view`, reason `reports`); no link, poll or fix details (`content`); its files are exactly the photo Meta accepted for this
+  person (`shown_media_id`; `media`). An edit bumps the report version, so older buttons answer `changed`. The photo is read from
+  the private bucket and uploaded to Meta by media id, never linked; never for a file or author with a child-safety flag, report or
+  legal hold; it stays on staff phones and with Meta afterwards (accepted by the founder 2026-12-22). The other button of the same alert, after one was
   used, answers "already handled by". Verification and appeal alerts carry no token. The "Open to review" link of all three goes
   to `/login?next=<encoded /admin/ustaad?section=…>` (`/hi/login` for Hindi), never straight to `/admin`, which answers 404 to
   anyone the server cannot recognise as staff; the automatic forward of a signed-in staff member needs `feat/admin-hidden` live.
   Bell and push links stay `/admin/ustaad?section=…`: signing out removes the device's push registration, but a push tapped after
   the session was lost some other way opens `/admin` directly and then meets that 404. Alert text
-  never holds a phone number (masked excerpt of at most 60 characters), an ID number or the appeal note. Tests:
+  never holds a phone number, UPI id or number plate (`maskForStaffWhatsApp`, excerpt of at most 60 characters and the name), an ID
+  number or the appeal note. Tests:
   `packages/db/test/staff-wa-ustaad.test.ts`, `apps/api/test/staff-wa-ustaad-button.test.ts`.
 
 ## Mechanic roadside routes (2026-12-10)

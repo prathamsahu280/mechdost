@@ -43,6 +43,11 @@ export interface WhatsAppTemplate {
    * Sent as button 1; the link is then button 2. Its nonce is `actionNonce2` in the payload.
    */
   action2?: StaffWaAction;
+  /**
+   * A variant of another event: it has no switch of its own in Admin -> Notifications and follows that event's switch and
+   * language (Meta still approves it by its own name).
+   */
+  switchedBy?: string;
 }
 
 /** What a tapped quick-reply button does (the token's action code is the short form in `STAFF_WA_ACTION_CODE`). */
@@ -453,6 +458,18 @@ export const WHATSAPP_TEMPLATES = {
     action: 'publish_held_post',
     action2: 'remove_held_post',
   },
+  // The same alert with the held photo on top (founder 2026-12-22). The picture is uploaded to Meta by media id at send time
+  // (`apps/api/src/notify/held-photo.ts`), never by link; when it cannot be, the text template above goes instead.
+  'staff.ustaad_held_post_photo': {
+    name: 'staff_ustaad_held_post_photo',
+    category: 'utility',
+    params: ['name', 'city', 'why', 'excerpt', 'when'],
+    audience: 'staff_alert',
+    action: 'publish_held_post',
+    action2: 'remove_held_post',
+    header: 'image',
+    switchedBy: 'staff.ustaad_held_post',
+  },
   'staff.ustaad_verification': {
     name: 'staff_ustaad_verification',
     category: 'utility',
@@ -542,6 +559,13 @@ export const RETIRED_WHATSAPP_TEMPLATE_NAMES = [
 ] as const;
 
 export type WhatsAppTemplateKey = keyof typeof WHATSAPP_TEMPLATES;
+
+/** The event whose admin switch decides for this one: itself, or the event it is a variant of. */
+export function whatsAppSwitchKey(key: string): string {
+  if (!isWhatsAppTemplateKey(key)) return key;
+  const def = WHATSAPP_TEMPLATES[key];
+  return 'switchedBy' in def ? def.switchedBy : key;
+}
 
 export function isWhatsAppTemplateKey(key: string): key is WhatsAppTemplateKey {
   return Object.hasOwn(WHATSAPP_TEMPLATES, key);

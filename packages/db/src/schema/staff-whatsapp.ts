@@ -16,6 +16,8 @@ import {
 import { createdAt, id, ts, updatedAt, version } from './_common';
 import { users } from './identity';
 import { shops } from './catalogue';
+import { ustaadMedia } from './ustaad-media';
+import { ustaadReports } from './ustaad-moderation';
 
 const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(','));
 
@@ -35,6 +37,11 @@ export const staffWhatsappActions = pgTable(
     entityVersion: integer().notNull(),
     /** Route only: the shop the alert suggested; null when no shop was eligible (the tap then says: open View). */
     shopId: uuid().references(() => shops.id, { onDelete: 'cascade' }),
+    /**
+     * Held post only: the photo the alert really showed this person (set after Meta accepted the photo message); null = words
+     * only. Publish is refused unless the post's files are exactly this. No foreign key: a record of what was sent.
+     */
+    shownMediaId: uuid(),
     status: text().notNull().default('issued'),
     expiresAt: ts().notNull(),
     usedAt: ts(),
@@ -93,5 +100,41 @@ export const staffWhatsappActionEvents = pgTable(
     index().on(t.senderHash, t.createdAt),
     index().on(t.actionId),
     index().on(t.staffId, t.createdAt),
+  ],
+);
+
+/**
+ * The one upload to Meta behind a held-post photo alert (migration 0177): one row per report version, so every recipient's
+ * message uses the same file. `failed` is final for that version (the text alert goes instead). Worker only.
+ */
+export const staffWaPhotoUploads = pgTable(
+  'staff_wa_photo_uploads',
+  {
+    id: id(),
+    reportId: uuid()
+      .notNull()
+      .references(() => ustaadReports.id, { onDelete: 'cascade' }),
+    reportVersion: integer().notNull(),
+    mediaId: uuid()
+      .notNull()
+      .references(() => ustaadMedia.id, { onDelete: 'cascade' }),
+    status: text().notNull().default('uploading'),
+    /** Meta's id of the uploaded file (kept there for 30 days). Never logged. */
+    providerMediaId: text(),
+    version: version(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('staff_wa_photo_uploads_report_uq').on(t.reportId, t.reportVersion),
+    index().on(t.mediaId),
+    check(
+      'staff_wa_photo_uploads_status_valid',
+      sql`${t.status} in (${inList(['uploading', 'ready', 'failed'])})`,
+    ),
+    check(
+      'staff_wa_photo_uploads_ready_has_id',
+      sql`(${t.status} = 'ready') = (${t.providerMediaId} is not null)`,
+    ),
   ],
 );

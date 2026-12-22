@@ -86,6 +86,9 @@ describe('Ustaad state machines (spec 23 § 7)', () => {
     expect(r.canActor('open', 'in_review', 'admin')).toBe(true);
     expect(r.canActor('in_review', 'actioned', 'admin')).toBe(true);
     expect(r.canActor('in_review', 'dismissed', 'admin')).toBe(true);
+    // The author deleted the held post; a report in review (a ban waiting) is never closed by itself.
+    expect(r.canActor('open', 'dismissed', 'system')).toBe(true);
+    expect(r.canActor('in_review', 'dismissed', 'system')).toBe(false);
     expect(r.canActor('actioned', 'appealed', 'member')).toBe(true);
     expect(r.canActor('appealed', 'upheld', 'admin')).toBe(true);
     expect(r.canActor('appealed', 'overturned', 'member')).toBe(false);

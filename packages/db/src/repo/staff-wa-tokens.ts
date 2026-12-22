@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import {
   STAFF_WA_TOKEN_TTL_HOURS,
   type StaffWaActionName,
@@ -58,6 +58,21 @@ export async function withdrawStaffAction(tx: Tx, id: string): Promise<void> {
   await tx
     .delete(staffWhatsappActions)
     .where(and(eq(staffWhatsappActions.id, id), eq(staffWhatsappActions.status, 'issued')));
+}
+
+/**
+ * Closes every unused button of an item because the alert no longer matches it (a held post was edited or deleted by its
+ * author): a later tap answers "changed". A button being tapped at this moment is skipped, never waited for: that tap reads the
+ * item's version itself, and waiting here could deadlock with it.
+ */
+export async function closeStaffActions(tx: Tx, entityId: string): Promise<void> {
+  await tx
+    .update(staffWhatsappActions)
+    .set({ status: 'rejected', resultCode: 'changed', usedAt: sql`now()` })
+    .where(
+      sql`${staffWhatsappActions.id} in (select a.id from staff_whatsapp_actions a
+        where a.entity_id = ${entityId} and a.status = 'issued' for update skip locked)`,
+    );
 }
 
 /** Appends one row to the history (an issued token, or a tap with its result). */

@@ -18,9 +18,15 @@ import {
   clipWaText,
 } from '@mechdost/shared/whatsapp-autoreply';
 import type { OutboxRow } from '@mechdost/db/repo';
-import type { StaffWaActionName } from '@mechdost/shared/staff-wa';
+import {
+  STAFF_WA_HELD_PHOTO_EVENT,
+  STAFF_WA_USTAAD_EVENT,
+  type StaffWaActionName,
+} from '@mechdost/shared/staff-wa';
 import { isWelcomeImageVariant, welcomeImageUrl } from '@mechdost/shared/whatsapp-welcome-image';
 import { ChannelError, type ChannelAdapter } from './dispatcher';
+import { log } from '../logger';
+import type { HeldPhotoSource } from './held-photo';
 import { signStaffWaToken } from './staff-wa-token';
 
 /**
@@ -46,79 +52,133 @@ interface GraphSend {
 
 export function createWhatsAppAdapter(
   cfg: WhatsAppConfig,
-  opts: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
+  opts: {
+    fetchImpl?: typeof fetch;
+    timeoutMs?: number;
+    /** The photo of a held-post alert; null = no media store here, so those alerts go as text. */
+    heldPhoto?: HeldPhotoSource | null;
+  } = {},
 ): ChannelAdapter {
   return {
     channel: 'whatsapp',
     async send(row: OutboxRow) {
-      if (!isWhatsAppTemplateKey(row.templateKey)) throw new ChannelError('permanent', 'unknown_template');
-      const template = WHATSAPP_TEMPLATES[row.templateKey];
-      const to = row.recipient ? toWhatsAppNumber(row.recipient) : null;
-      if (!to) throw new ChannelError('permanent', 'bad_recipient');
-      const values: string[] = [];
-      for (const key of template.params) {
-        const raw = row.payload[key];
-        const value = typeof raw === 'number' ? String(raw) : typeof raw === 'string' ? raw : '';
-        if (whatsAppParamProblem(value)) throw new ChannelError('permanent', `bad_param_${key}`);
-        values.push(value);
-      }
-      const components: unknown[] = [
-        { type: 'body', parameters: values.map((text) => ({ type: 'text', text })) },
-      ];
-      // Picture welcomes (2026-12-17): an image header by https link. The queue names the picture (`payload.image`); the reader's
-      // language picks the file. A missing or unknown name is refused for good: never a message sent without its picture.
-      if ('header' in template) {
-        const variant = row.payload.image;
-        if (!isWelcomeImageVariant(variant)) throw new ChannelError('permanent', 'bad_image');
-        components.unshift({
-          type: 'header',
-          parameters: [
-            { type: 'image', image: { link: welcomeImageUrl(variant, row.locale === 'hi' ? 'hi' : 'en') } },
-          ],
-        });
-      }
-      // Staff alerts (2026-12-10): button 0 is the quick reply carrying the signed one-time action token, button 1 the View link.
-      // A held Mechanic Network post (2026-12-22) has a second quick reply (Remove, its own token): the link is then button 2.
-      let urlIndex = '0';
-      if ('action' in template) {
-        const token = staffActionPayload(cfg, template.action, row.payload);
-        components.push({
-          type: 'button',
-          sub_type: 'quick_reply',
-          index: '0',
-          parameters: [{ type: 'payload', payload: token }],
-        });
-        urlIndex = '1';
-      }
-      if ('action2' in template) {
-        const token = staffActionPayload(cfg, template.action2, {
-          ...row.payload,
-          actionNonce: row.payload.actionNonce2,
-          actionExp: row.payload.actionExp2,
-        });
-        components.push({
-          type: 'button',
-          sub_type: 'quick_reply',
-          index: '1',
-          parameters: [{ type: 'payload', payload: token }],
-        });
-        urlIndex = '2';
-      }
-      if ('urlParam' in template) {
-        const rawSuffix = row.payload[template.urlParam];
-        const suffix = typeof rawSuffix === 'string' ? rawSuffix : '';
-        if (whatsAppParamProblem(suffix)) throw new ChannelError('permanent', 'bad_url_param');
-        components.push({
-          type: 'button',
-          sub_type: 'url',
-          index: urlIndex,
-          parameters: [{ type: 'text', text: suffix }],
-        });
-      }
-
-      return sendWhatsAppTemplate(cfg, { to, name: template.name, locale: row.locale, components }, opts);
+      if (row.templateKey === STAFF_WA_HELD_PHOTO_EVENT)
+        return sendHeldPhotoAlert(row, opts.heldPhoto ?? null, sendTemplate);
+      return sendTemplate(row);
     },
   };
+
+  async function sendTemplate(row: OutboxRow, providerImageId?: string): Promise<{ providerId: string }> {
+    if (!isWhatsAppTemplateKey(row.templateKey)) throw new ChannelError('permanent', 'unknown_template');
+    const template = WHATSAPP_TEMPLATES[row.templateKey];
+    const to = row.recipient ? toWhatsAppNumber(row.recipient) : null;
+    if (!to) throw new ChannelError('permanent', 'bad_recipient');
+    const values: string[] = [];
+    for (const key of template.params) {
+      const raw = row.payload[key];
+      const value = typeof raw === 'number' ? String(raw) : typeof raw === 'string' ? raw : '';
+      if (whatsAppParamProblem(value)) throw new ChannelError('permanent', `bad_param_${key}`);
+      values.push(value);
+    }
+    const components: unknown[] = [
+      { type: 'body', parameters: values.map((text) => ({ type: 'text', text })) },
+    ];
+    // Picture welcomes (2026-12-17): an image header by https link. The queue names the picture (`payload.image`); the reader's
+    // language picks the file. A missing or unknown name is refused for good: never a message sent without its picture.
+    if (providerImageId !== undefined) {
+      components.unshift({
+        type: 'header',
+        parameters: [{ type: 'image', image: { id: providerImageId } }],
+      });
+    } else if ('header' in template) {
+      const variant = row.payload.image;
+      if (!isWelcomeImageVariant(variant)) throw new ChannelError('permanent', 'bad_image');
+      components.unshift({
+        type: 'header',
+        parameters: [
+          { type: 'image', image: { link: welcomeImageUrl(variant, row.locale === 'hi' ? 'hi' : 'en') } },
+        ],
+      });
+    }
+    // Staff alerts (2026-12-10): button 0 is the quick reply carrying the signed one-time action token, button 1 the View link.
+    // A held Mechanic Network post (2026-12-22) has a second quick reply (Remove, its own token): the link is then button 2.
+    let urlIndex = '0';
+    if ('action' in template) {
+      const token = staffActionPayload(cfg, template.action, row.payload);
+      components.push({
+        type: 'button',
+        sub_type: 'quick_reply',
+        index: '0',
+        parameters: [{ type: 'payload', payload: token }],
+      });
+      urlIndex = '1';
+    }
+    if ('action2' in template) {
+      const token = staffActionPayload(cfg, template.action2, {
+        ...row.payload,
+        actionNonce: row.payload.actionNonce2,
+        actionExp: row.payload.actionExp2,
+      });
+      components.push({
+        type: 'button',
+        sub_type: 'quick_reply',
+        index: '1',
+        parameters: [{ type: 'payload', payload: token }],
+      });
+      urlIndex = '2';
+    }
+    if ('urlParam' in template) {
+      const rawSuffix = row.payload[template.urlParam];
+      const suffix = typeof rawSuffix === 'string' ? rawSuffix : '';
+      if (whatsAppParamProblem(suffix)) throw new ChannelError('permanent', 'bad_url_param');
+      components.push({
+        type: 'button',
+        sub_type: 'url',
+        index: urlIndex,
+        parameters: [{ type: 'text', text: suffix }],
+      });
+    }
+
+    return sendWhatsAppTemplate(cfg, { to, name: template.name, locale: row.locale, components }, opts);
+  }
+}
+
+/**
+ * Meta codes that mean "this photo template or this picture cannot be used", not "this person cannot be reached": template
+ * missing, paused, disabled or not matching its parameters (1320xx), and media or parameter problems. The words go instead.
+ */
+const PHOTO_REFUSED = new Set(
+  [
+    100, 131_008, 131_009, 131_051, 131_052, 131_053, 132_000, 132_001, 132_005, 132_007, 132_012, 132_015,
+    132_016,
+  ].map((code) => `meta_${String(code)}`),
+);
+
+/**
+ * A held post with a photo (founder 2026-12-22): the photo template when the picture is ready, else the text template with the
+ * same words and buttons, once. What the person was really shown is recorded only after Meta took the photo message, so
+ * their Publish button never counts on a picture that did not arrive.
+ */
+async function sendHeldPhotoAlert(
+  row: OutboxRow,
+  source: HeldPhotoSource | null,
+  send: (row: OutboxRow, providerImageId?: string) => Promise<{ providerId: string }>,
+): Promise<{ providerId: string }> {
+  const { actionEntity, actionVersion, actionNonce } = row.payload;
+  const photo = source
+    ? await source.prepare({ reportId: String(actionEntity), version: Number(actionVersion) })
+    : null;
+  if (source && photo) {
+    try {
+      const sent = await send(row, photo.providerMediaId);
+      await source.shown({ nonce: String(actionNonce), mediaId: photo.mediaId });
+      return sent;
+    } catch (error) {
+      if (!(error instanceof ChannelError) || !PHOTO_REFUSED.has(error.code)) throw error;
+      log('warn', 'staff_wa_photo_fallback', { code: error.code });
+    }
+  }
+  return send({ ...row, templateKey: STAFF_WA_USTAAD_EVENT.held_post });
 }
 
 /**

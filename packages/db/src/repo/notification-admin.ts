@@ -10,6 +10,7 @@ import {
   isWhatsAppTemplateKey,
   placeholderProblem,
   utilityTemplateProblem,
+  whatsAppSwitchKey,
   type WhatsAppLocale,
 } from '@mechdost/shared/whatsapp';
 import {
@@ -187,7 +188,8 @@ export async function whatsAppEnabledFor(db: Tx, key: string, locale: WhatsAppLo
     .from(notificationTemplates)
     .where(
       and(
-        eq(notificationTemplates.key, key),
+        // A variant (the held-post alert with its photo) follows the switch of the event it belongs to.
+        eq(notificationTemplates.key, whatsAppSwitchKey(key)),
         eq(notificationTemplates.channel, 'whatsapp'),
         eq(notificationTemplates.locale, locale),
       ),

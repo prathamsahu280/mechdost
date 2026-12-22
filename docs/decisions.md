@@ -7647,7 +7647,7 @@ Held posts". Reported posts stay bell-only. Builds on the staff alerts of 2026-1
   (`publish_held_post` / `remove_held_post`, codes `hp` / `hr`), entity = the hold report at its version. A tap calls
   `actOnUstaadReport` (Keep / Remove), the console's own decision, so scope, version, self-moderation, audit, events, the
   member's notice and the media move are the same; the second button, a colleague's button or a repeat answers "Already handled
-  by <name> at <time>". **Publish is refused for a post with a photo or video** ("open it first"): a phone shows only the words.
+  by <name> at <time>". Publish for a post with a photo: see "held-post alert shows the photo" below.
   Answers, comments, jobs, stories and messages that the filter holds stay bell-only (a message is private).
 - **Verification request** (a member asks for the badge, at the request) and **appeal** (a member files an appeal): bell +
   WhatsApp with one static "Open to review" link (`?section=verify` / `?section=appeals`); no approve-by-WhatsApp (photos and IDs
@@ -7669,6 +7669,46 @@ Held posts". Reported posts stay bell-only. Builds on the staff alerts of 2026-1
 - **Migration `0176_staff_wa_held_post_actions`**: widens the `staff_whatsapp_actions.action` CHECK. Apply by hand before deploy.
 - Analytics: `staff_wa_alert_sent` (`action` now also `publish_held_post` / `remove_held_post` / `open_link`), `staff_wa_action`.
 
+## 2026-12-22 – held-post alert shows the photo, and the review fixes (founder "ok build it")
+
+Asked "why cant whatsapp show the photo or video?", the founder chose the version that shows it. This replaces "Publish is refused
+for a post with a photo or video" above.
+
+- **What staff see.** Words only: text alert, Publish works. Exactly one photo: `staff_ustaad_held_post_photo` (UTILITY, en + hi,
+  image header; the same words, parameters and buttons) with that photo, Publish works. Several photos: the first photo and the
+  count in the excerpt ("3 photos"), Publish answers "open it in the console". A video, alone or with photos: text alert that says
+  "video" (no still frame of a video is stored today), Publish refused the same way. Remove works for every held post.
+- **Publish is decided at the tap, from the post as it is now.** Its files must be exactly the photo that person was really shown
+  (`staff_whatsapp_actions.shown_media_id`, written only after Meta accepted the photo message). A swapped, added or missing
+  photo, or a person who got the text version, is refused. Also refused: a link, a poll or fix details the alert did not
+  show, and another open report on the post. Words cut at 60 characters stay allowed.
+- **The held file never becomes public.** The worker reads it from the private bucket, makes a JPEG (long edge 1080, no EXIF or GPS),
+  uploads it once per alert to Meta (`staff_wa_photo_uploads`) and sends it by media id. No public or signed link exists; logs carry
+  codes only.
+- **Fallback.** Template not approved in that language, or the file cannot be read, converted or uploaded: the text alert, once,
+  no retry of the picture.
+- **Never sent as a picture:** any file of the post under a legal hold, not verified or flagged by the image-safety classifier
+  (`safety_flagged`; the score cannot tell an adult from a child); an open `minor` or `auto_safety` report on the post or its
+  author; an author with any file held for the law. Checked when queued and again before every send. **Limit:** no classifier is
+  connected (Q-U6, the default says "not checked"), so today only reports and holds can stop a picture, not its content.
+- **Copies stay behind (founder accepted, 2026-12-22):** a sent photo stays on the staff phones and with Meta (30 days in its media
+  store) even if the post is removed later.
+- **Switch:** the held-post switches rule both versions; the photo version is not listed on its own (`switchedBy`).
+- **An edit of a held post** moves its open automatic report to a new version in the same transaction, so a decision on the old words
+  is refused in WhatsApp and in the console. The old buttons close ("changed") and a fresh alert goes, at most one per
+  post in 10 minutes after the first. An alert still waiting to be sent for an old version is dropped.
+- **The author deletes a held post:** its open automatic report is dismissed by the system (new transition `open → dismissed` by
+  `system`), the bell clears, the buttons close. A report in review (a ban waiting for its second person) stays.
+- **A handled item clears for everyone** (founder): the verification bell on approve, reject and withdraw; the appeal bell on the
+  decision. A staff member gets no bell about their own request or appeal.
+- **Masking for WhatsApp** is its own, stricter function (`maskForStaffWhatsApp`): spaces collapse first; phone and ID-like numbers
+  with any separators, UPI ids, number plates and e-mail addresses, in the text and in the display name. The word filter's
+  patterns are unchanged.
+- **A tap always gets an answer** (an unknown number or a flood still gets none): an error says nothing changed; a removal whose
+  files could not be moved says "check it in the console" and is logged. Nothing retries such a move by itself.
+- **Migrations, by hand before deploy:** `0176_staff_wa_held_post_actions` (rewritten as one atomic DO block) and
+  `0177_staff_wa_held_post_photo` (`shown_media_id`, `staff_wa_photo_uploads`).
+
 ## 2026-12-22 – rejected applicants also get WhatsApp (founder)
 
 Follow-up to "2026-12-10 - Staff WhatsApp alerts and one-tap Approve / Route" and the approval notices of the same day, which kept a
@@ -7677,3 +7717,7 @@ application (not delivery agents) now also gets WhatsApp `partner.application_re
 bell notice of the same kind, in the decision's transaction, with the reason as plain words from the rejection code (never the staff
 note), the support number from Admin -> Company details and an "Apply again" button to the apply page of the kind. Same gates as the
 approval message. Text and button: spec 10 "Rejected applicants also get WhatsApp"; runbook whatsapp-templates.
+
+**Wording changed the same day (founder: "use the new version").** "You can apply again after fixing this" reads wrong when the reason
+is the area or a duplicate, so it is now "If something has changed you can apply again, or call us on {{4}} for help." (Hindi "अगर कुछ
+बदला है तो आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।"); the bell says the same without the number.

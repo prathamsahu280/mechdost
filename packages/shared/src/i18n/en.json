@@ -5337,7 +5337,7 @@
     },
     "partner_application_rejected": {
       "title": "Your application was not approved",
-      "body": "Your {kind} application {applicationCode} was not approved this time: {reason}. You can apply again after fixing this."
+      "body": "Your {kind} application {applicationCode} was not approved this time: {reason}. If something has changed you can apply again."
     },
     "partner_warning": {
       "title": "Notice about your shop",

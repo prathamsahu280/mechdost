@@ -39,6 +39,15 @@ describe('partner_application_rejected', () => {
     }
   });
 
+  it('says the approved words: nothing to "fix" when the reason is the area or a duplicate (founder 2026-12-22)', () => {
+    expect(whatsAppBodyText(KEY, 'en')).toBe(
+      'Your MechDost {{1}} application {{2}} was not approved this time. Reason: {{3}}. If something has changed you can apply again, or call us on {{4}} for help.',
+    );
+    expect(whatsAppBodyText(KEY, 'hi')).toBe(
+      'आपका MechDost {{1}} आवेदन {{2}} इस बार मंज़ूर नहीं हुआ। कारण: {{3}}। अगर कुछ बदला है तो आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।',
+    );
+  });
+
   it('has a reason phrase for every rejection code in both languages, and "other" for an unknown code', () => {
     for (const code of APPLICATION_REJECT_REASONS)
       for (const locale of ['en', 'hi'] as const) {

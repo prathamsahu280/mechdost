@@ -1,6 +1,8 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, gt, sql } from 'drizzle-orm';
 import type { Permission } from '@mechdost/shared/rbac';
 import {
+  STAFF_WA_HELD_PHOTO_EVENT,
+  STAFF_WA_REALERT_MINUTES,
   STAFF_WA_USTAAD_EVENT,
   STAFF_WA_USTAAD_SETTING,
   type StaffWaActionName,
@@ -11,19 +13,27 @@ import {
   istWhen,
   ustaadExcerptWord,
   ustaadLevelWord,
+  ustaadNameWord,
   ustaadProofsWord,
   ustaadReasonWord,
 } from '@mechdost/shared/staff-wa-words';
 import type { UstaadReportTarget } from '@mechdost/shared/ustaad/codes';
 import type { WhatsAppLocale } from '@mechdost/shared/whatsapp';
-import { cities, ustaadMembers, ustaadReports, ustaadVerifications } from '../schema';
+import { cities, staffWhatsappActions, ustaadMembers, ustaadReports, ustaadVerifications } from '../schema';
 import { recordServerEvent } from './events';
 import { whatsAppEnabledFor } from './notification-admin';
 import type { Tx } from './orders';
 import { staffRecipients } from './notices';
 import { globalFlagSetting } from './settings-admin';
 import { staffWhatsAppRecipients } from './staff-wa-alerts';
-import { issueStaffAction, logStaffWaEvent, senderHashOf, withdrawStaffAction } from './staff-wa-tokens';
+import { heldPostFiles, heldPostPhoto } from './staff-wa-photo';
+import {
+  closeStaffActions,
+  issueStaffAction,
+  logStaffWaEvent,
+  senderHashOf,
+  withdrawStaffAction,
+} from './staff-wa-tokens';
 import { rowsOf } from './sql-rows';
 import { notifyUstaad } from './ustaad/notify';
 import { loadUstaadTarget } from './ustaad/targets';
@@ -42,7 +52,8 @@ import { queueWhatsApp } from './whatsapp-send';
  * One outbox row per (event, item, version, person); a retry is a no-op and its unused tokens are withdrawn.
  *
  * What it carries: the member's display name, the city, words from fixed lists (level, proof kinds, reason) and a time; a held
- * post also gets at most 60 characters of its text with phone numbers and e-mail addresses masked; an appeal its report code.
+ * post also gets at most 60 characters of its text (phone numbers, e-mail addresses, UPI ids and number plates masked, in the
+ * name too) and, when it may be shown, its first photo (`staff-wa-photo.ts`); an appeal its report code.
  * Never a phone number, an ID or certificate number, a document, or the appeal note. Verification and appeal alerts open the
  * console (photos and IDs need it); a held post has Publish / Remove buttons (one-time tokens, `staff-wa-actions.ts`).
  */
@@ -55,6 +66,8 @@ interface UstaadAlert {
   params: (locale: WhatsAppLocale) => Record<string, string>;
   /** Held post only: Publish then Remove. */
   actions: readonly StaffWaActionName[];
+  /** Held post only: it has a photo that may be shown, so the photo template goes where Meta approved it. */
+  photo?: boolean;
 }
 
 const PERMISSION: Record<StaffWaUstaadKind, Permission> = {
@@ -87,6 +100,10 @@ export async function queueStaffUstaadWhatsApp(
     (p) => p.id !== alert.memberUserId,
   );
   const built = new Map<WhatsAppLocale, Record<string, string>>();
+  const photoOn: Record<WhatsAppLocale, boolean> = {
+    en: alert.photo === true && (await whatsAppEnabledFor(tx, STAFF_WA_HELD_PHOTO_EVENT, 'en')),
+    hi: alert.photo === true && (await whatsAppEnabledFor(tx, STAFF_WA_HELD_PHOTO_EVENT, 'hi')),
+  };
   let queued = 0;
   for (const person of recipients) {
     if (!on[person.locale]) continue;
@@ -108,7 +125,8 @@ export async function queueStaffUstaadWhatsApp(
       );
     const [first, second] = tokens;
     const ok = await queueWhatsApp(tx, {
-      event,
+      // Same key for both versions, so a person never gets the alert twice.
+      event: photoOn[person.locale] ? STAFF_WA_HELD_PHOTO_EVENT : event,
       dedupeKey: `${event}:${input.entityId}:v${String(alert.version)}:${person.id}:whatsapp`,
       to: { userId: person.id, phone: person.phone, locale: person.locale },
       payload: {
@@ -149,6 +167,26 @@ export async function queueStaffUstaadWhatsApp(
 }
 
 /**
+ * A held post was edited: the buttons of the older alert close (a tap answers "changed") and staff get a fresh alert with the
+ * new words: at most one fresh alert per post in `STAFF_WA_REALERT_MINUTES` (the console always has the current text).
+ */
+export async function realertHeldPost(tx: Tx, reportId: string): Promise<void> {
+  const [recent] = await tx
+    .select({ versions: sql<number>`count(distinct ${staffWhatsappActions.entityVersion})::int` })
+    .from(staffWhatsappActions)
+    .where(
+      and(
+        eq(staffWhatsappActions.entityId, reportId),
+        gt(staffWhatsappActions.createdAt, sql`now() - make_interval(mins => ${STAFF_WA_REALERT_MINUTES})`),
+      ),
+    );
+  await closeStaffActions(tx, reportId);
+  // One version in the window is the first alert itself: its first edit always reaches staff.
+  if ((recent?.versions ?? 0) <= 1)
+    await queueStaffUstaadWhatsApp(tx, { kind: 'held_post', entityId: reportId });
+}
+
+/**
  * The bell for the staff who decide a verification request or an appeal (one row each, deduped by version), then the WhatsApp
  * alert for the same people. Held posts already ring the bell through the report queue (`notifyUstaadModerators`).
  */
@@ -159,11 +197,14 @@ export async function alertUstaadStaffQueue(
     entityId: string;
     cityId: string | null;
     version: number;
+    /** The member it is about: when they are staff themselves they get no bell for their own item. */
+    memberUserId: string;
     /** The appeal's report code (the bell text names it). */
     reportCode?: string;
   },
 ): Promise<void> {
-  for (const userId of await staffRecipients(tx, PERMISSION[input.kind], input.cityId))
+  for (const userId of await staffRecipients(tx, PERMISSION[input.kind], input.cityId)) {
+    if (userId === input.memberUserId) continue;
     await notifyUstaad(
       tx,
       input.kind === 'verification' ? 'staff.ustaad_verification' : 'staff.ustaad_appeal',
@@ -174,6 +215,7 @@ export async function alertUstaadStaffQueue(
         params: input.reportCode ? { reportCode: input.reportCode } : {},
       },
     );
+  }
   await queueStaffUstaadWhatsApp(tx, { kind: input.kind, entityId: input.entityId });
 }
 
@@ -214,24 +256,27 @@ async function heldPostAlert(tx: Tx, reportId: string): Promise<UstaadAlert | nu
     body: string | null;
     fix_symptom: string | null;
     created_at: string | Date;
-    media: unknown;
   }>(
-    await tx.execute(sql`select p.author_id, p.status, p.body, p.fix_symptom, p.created_at,
-        (select count(*) from ustaad_post_media m where m.post_id = p.id) as media
+    await tx.execute(sql`select p.author_id, p.status, p.body, p.fix_symptom, p.created_at
       from ustaad_posts p where p.id = ${r.targetId}`),
   );
   if (p?.status !== 'held') return null;
   const m = await memberOf(tx, p.author_id);
   const city = await cityWords(tx, r.cityId);
-  const media = Number(p.media);
+  const files = await heldPostFiles(tx, r.targetId);
+  const count = (kind: string) => files.filter((f) => f.kind === kind).length;
+  const [photos, videos, audio] = [count('image'), count('video'), count('audio')];
+  const media = { photos, videos, audio, other: files.length - photos - videos - audio };
+  const photo = await heldPostPhoto(tx, { postId: r.targetId, authorId: p.author_id, files });
   const posted = new Date(p.created_at);
   return {
     cityId: r.cityId,
     memberUserId: m?.userId ?? null,
     version: r.version,
     actions: ['publish_held_post', 'remove_held_post'],
+    photo: photo !== null,
     params: (locale) => ({
-      name: cleanParam(m?.displayName ?? '-'),
+      name: ustaadNameWord(m?.displayName),
       city: cleanParam(city[locale]),
       why: cleanParam(ustaadReasonWord(locale, r.reasonCode)),
       excerpt: ustaadExcerptWord(locale, p.body ?? p.fix_symptom, media),
@@ -257,7 +302,7 @@ async function verificationAlert(tx: Tx, verificationId: string): Promise<Ustaad
     version: v.version,
     actions: [],
     params: (locale) => ({
-      name: cleanParam(m?.displayName ?? '-'),
+      name: ustaadNameWord(m?.displayName),
       city: cleanParam(city[locale]),
       level: cleanParam(ustaadLevelWord(locale, v.requestedLevel)),
       proofs: cleanParam(ustaadProofsWord(locale, v.proofKinds)),
@@ -280,7 +325,7 @@ async function appealAlert(tx: Tx, reportId: string): Promise<UstaadAlert | null
     version: r.version,
     actions: [],
     params: (locale) => ({
-      name: cleanParam(m?.displayName ?? '-'),
+      name: ustaadNameWord(m?.displayName),
       city: cleanParam(city[locale]),
       reportCode: r.code,
       why: cleanParam(ustaadReasonWord(locale, r.reasonCode)),
