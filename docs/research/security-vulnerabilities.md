@@ -218,14 +218,37 @@ Static review of every item against the code (Opus agent, each claim traced end 
   (`eslint-config-prettier` 10.2.0 moved from a maintainer upload to GitHub Actions trusted publishing with SLSA
   provenance, which is the fix for its July 2025 token theft, not a red flag); no new `preinstall`/`install`/
   `postinstall` script (`firebase-admin` and `maplibre-gl` list only `prepare`, which never runs for registry
-  installs); no GitHub advisory against any of the 29 old or new versions, so none of them is a security release.
-  Held: `next` 16.5.3 and `next-intl` 4.17.4 (JS budget, decision 2026-12-22).
+  installs). Held: `next` 16.5.3 and `next-intl` 4.17.4 (JS budget, decision 2026-12-22).
+- **Three of the 29 are security releases** (corrected the same day: the first version of this review said none, because
+  it only asked the global advisory database and `pnpm audit`; see "How to check advisories" below). The repositories of
+  the other packages list no advisory published since 2026-11-15.
+  - `@hono/node-server` 2.1.13 fixes 8 (2026-12-15: encoded dot segments and Host header path confusion, a crash on an
+    invalid response header, half-open upgrade sockets, `serveStatic` reads). **Taken.**
+  - `next-intl`: 4.16.3 (2026-12-03) fixes GHSA-xg96-vg5r-gpm6 (high, `Accept-Language` denial of service; **we were
+    exposed**: locale detection is on and `proxy.ts` runs on every page), GHSA-8xj9-697w-gg46, GHSA-7xw8-3j9f-x635 and
+    GHSA-wwc5-pjwh-8r8x. **Pinned to 4.16.3.** Measured with one 14 KB header: the matcher alone 490 ms → 15 ms; the
+    whole `proxy.ts` call 547-679 ms → 25-50 ms (test `apps/web/test/proxy-accept-language.test.ts`); over HTTP it is
+    still about 40 ms more than a normal request, so dropping over-long `Accept-Language` headers in Caddy is worth doing.
+  - `next` 16.5.2 (2026-12-15) fixes 8, see "Open items".
+- **Open items (2026-12-22):**
+  - `next` 16.4.6 → 16.5.3: GHSA-7v27-pfr2-q832, GHSA-8887-pcm3-cj28, GHSA-88fg-wmqf-r2vf, GHSA-rq6j-fh97-5944 and
+    GHSA-4f2j-f7g9-g3gf (high), GHSA-ccxq-p9j9-rxm5, GHSA-v7pf-f7p7-pj9g and GHSA-v3w4-h9c5-whmh (medium). None reachable
+    by us per the independent review. Take it next, with a JS cut.
+  - `next-intl` GHSA-xccw-x2vr-f6qm (medium, fixed in 4.17.3, **not** in 4.16.3): the middleware strips TAB, LF and CR and
+    decodes letters, so `/ad%09min` is served as `/admin` although `request.nextUrl.pathname` is not. Confirmed with our
+    routing. A path check in `proxy.ts` sees the odd spelling: today only the `/login` nonce policy (such a URL gets the
+    site-wide policy instead). Any new path check there must strip those characters and decode first, and the page must
+    check again.
+  - `hono` 4.13.23 → 4.13.28 (2026-12-22, allowed by `minimumReleaseAge` from 2026-12-25): GHSA-mw99-gmf7-9h45 (high,
+    HEAD on a streaming GET) and GHSA-fp85-3h2p-83r3, plus the 4.13.27 fixes of 2026-12-14 (GHSA-j3r2-rrfw-mq2r:
+    `validator()` skipped when `Content-Type` is sent twice; TrieRouter and `mount()` path fixes).
+  - `vite` 8.3.5 → 8.3.7 (test tooling only): GHSA-p4f5-76q4-ffq7 (critical, dev server).
 - **#25 `@types/node` 26:** closed in favour of 24.19.5 (runtime is Node 24 LTS); Dependabot now ignores `>=25`.
 - **#23 `actions/setup-node` 7.2.0:** pinned by full SHA `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` (matches the
   `v7.2.0` tag), released 2026-12-02; manifest rate-limit fix, prerelease exclusion, opt-in `allow-alpha`, token sent
   only to GitHub endpoints. No new permissions. Safe.
 - **`pnpm audit --prod` (before and after, unchanged): 18 transitive findings** (2 critical, 9 high, 5 moderate,
-  2 low), none in our direct dependencies and none introduced by these bumps:
+  2 low), none introduced by these bumps. It lists none of the advisories above:
   - `websocket-driver` 0.7.5 (8 advisories, GHSA-v36f-rjg3-3v46 critical and others, published 2026-12-01/04, fixed
     in 0.8.3) under `faye-websocket` 0.11.4 ← `@firebase/database` (web, and `firebase-admin` in the API). The bugs are
     in the server-side parser (crafted client frames and handshake headers); we only use it as a client to Firebase
@@ -236,3 +259,17 @@ Static review of every item against the code (Opus agent, each claim traced end 
     `google-auth-library` tooling: production runs on Linux and passes fixed arguments. Not exploitable here.
   - `semver` 7.8.5 ReDoS in range parsing (GHSA-rfgr-cjwv-66j6): ranges come from package metadata, never users.
   - `glob`/`minimatch`/`fast-xml-parser` under `firebase-admin` (known since 2026-11-14, no user input reaches them).
+- **Sentry 11.28 start check:** its server entry moved to `build/esm/runtime` and `instrumentation.ts` has no try/catch,
+  so a missing file would stop the website from starting. The standalone build, copied outside the repo and started with a
+  dummy DSN pointing at a local listener, served `/`, `/hi/shop`, `/login` and `/api/health` with 200, loaded SDK
+  11.28.0 and delivered one test error to the listener; no outside connection was opened. Run on Node 26 (this PC), not
+  the image's Node 24.22.3.
+
+### How to check advisories (every bump and every held version)
+
+1. **The project's own repository, first:** `gh api "repos/<owner>/<repo>/security-advisories?state=published"`. Compare
+   the ranges with the version we run **and** the version we would hold. `npm view <pkg> repository.url` gives the repo.
+2. Then the global database (`gh api "advisories?ecosystem=npm&affects=<pkg>@<version>"`) and `pnpm audit --prod`: they
+   follow later or never, so a clean result there proves nothing about a recent release.
+3. Read the release notes between the two versions for "security", and for changed retry, timeout or error behaviour in
+   any SDK that costs money.

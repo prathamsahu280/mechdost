@@ -7641,13 +7641,30 @@ Founder: "we can merge them if they dont cause any vulnerability and dont break 
 and advisory results: `docs/research/security-vulnerabilities.md` "Dependency review 2026-12-22". Branch
 `deps/2026-12-22`.
 
-- **#29 (29 minor/patch updates):** taken except three web packages held for the product-page JS budget (spec 16;
-  main had 0.1-0.2 KB headroom): `next` stays 16.4.6 (16.5.3 adds ~1.5 KB to every page's framework/runtime chunks:
-  `/shop` 181.8 KB in the PR's CI), `next-intl` stays 4.16.2 and its `use-intl` stays 4.15.1 (4.17/4.16 add
-  `@formatjs/fast-memoize` and `icu-minify` to the client: +0.3-0.4 KB on `/shop`, `/checkout`, `/orders`). None of
-  the held versions fixes an advisory. Revisit with the next budget-headroom work, or when a Next security release
-  forces the move (then cut JS first). Not the cause: `lucide-react` (the icons we import got smaller), the Firebase
-  web SDK (rebuilt with it held: no change) and Sentry (its own lazy chunk). The lockfile was re-resolved from `main`'s, so only the bumped packages move.
+- **#29 (29 minor/patch updates):** taken except two web packages kept below the PR's version for the product-page JS
+  budget (spec 16; main had 0.1-0.2 KB headroom):
+  - `next` stays 16.4.6 (16.5.3 adds ~1.5 KB to every page: `/shop` 181.8 KB in the PR's CI). **This holds back a
+    security release:** 16.5.2 fixes 8 advisories (2026-12-15). The independent review found none reachable by us;
+    16.5.3 is next, with a JS cut first.
+  - `next-intl` is pinned to exactly **4.16.3**, not the PR's 4.17.4 (4.17 moves `use-intl` to 4.16, which adds
+    `@formatjs/fast-memoize` and `icu-minify` to the browser: +0.3-0.4 KB on `/shop`, `/checkout`, `/orders`; with
+    4.16.3 `use-intl` stays 4.15.1). 4.16.3 fixes GHSA-xg96-vg5r-gpm6 (high), which **we were exposed to**: one 14 KB
+    `Accept-Language` header held the web server for about half a second in `proxy.ts`. Still open in 4.16.3:
+    GHSA-xccw-x2vr-f6qm (fixed in 4.17.3), so a path check in `proxy.ts` must never be the only check.
+  - **Correction (same day):** this entry first said "none of the held versions fixes an advisory". That was wrong: only
+    the global GitHub database and `pnpm audit` had been checked, and these advisories are published in the projects'
+    own repositories first. The review procedure now checks those (`docs/research/security-vulnerabilities.md`).
+  - Not the cause of the JS growth: `lucide-react` (the icons we import got smaller), the Firebase web SDK (rebuilt with
+    it held: no change) and Sentry (its own lazy chunk). The lockfile was re-resolved from `main`'s, so only the bumped
+    packages move.
+- **A paid AI call that may already be billed is never sent again** (`apps/api/src/ai-usage/anthropic-send.ts`; found in
+  the review of `@anthropic-ai/sdk` 1.23). Since 1.17 the SDK resends by itself when a reply breaks off half-way, and
+  reports it like a connection that never opened: the call was paid twice, metered once, and My Garage AI refunded the
+  reservation. The SDK's retries are now off and one resend is ours: after a connection that never opened, a 409, a 429
+  (waiting at most 5 s) or a 5xx (an error reply, not billed). A timeout or a lost connection is **not** resent any more:
+  the person gets the usual hand-off or "try again" at once, and the reservation is kept. A reservation is refunded only
+  when no attempt can have run. The speech adapters use the same "never opened" test. Cost of the choice: a brief network
+  drop that the SDK used to hide now shows as one failed answer.
 - `typescript-eslint` 8.76 flags more unnecessary type assertions and missed optional chains: fixed in the code (70
   sites in api, db and web, mostly `tx as unknown as Tx` in tests and CLIs; each optional chain checked to compare
   against a value that is never `undefined`, so behaviour is unchanged), never by weakening a rule.
