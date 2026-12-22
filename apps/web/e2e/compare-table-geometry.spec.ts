@@ -38,6 +38,8 @@ async function checkTable(page: Page, count: number, what: string) {
   await expect(cells).toHaveCount(count);
   // The action of each column: its last button ("Add to cart", or "+" of the stepper).
   const actions = Array.from({ length: count }, (_, i) => cells.nth(i).getByRole('button').last());
+  // The actions hydrate after the table: measure only once every one is on screen (flaky with 2 workers).
+  for (const action of actions) await expect(action).toBeVisible();
   await expectAligned(actions, 'top', `${what}: action tops`);
   await expectAligned(actions, 'bottom', `${what}: action bottoms`);
   // Each column's own pieces stay inside it; the strip's names and prices too.
