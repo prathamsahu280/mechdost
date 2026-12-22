@@ -16,6 +16,7 @@ import { firstMessageProblem } from '@/lib/ustaad/feed-view';
 import type { MediaKind, SocialClient } from '@/lib/ustaad/social-client';
 import { samplePdf } from '@/lib/ustaad/sample-pdf';
 import { silentWav } from './ustaad';
+import { demoSavedPosts } from './ustaad-saved';
 
 /**
  * Sample data for the Ustaad feed and social screens in the browser demo (staff preview with no API; workstream D
@@ -671,6 +672,15 @@ export function demoSocialClient(): SocialClient {
       const p = findPost(id);
       if (!p) return fail(404, 'NOT_FOUND');
       p.savedByMe = on;
+      // The Saved screen reads the other demo client: tell it too (spec 23 § 5, the `post` kind).
+      demoSavedPosts.set(id, {
+        text: (p.body ?? p.fix?.symptom ?? '').slice(0, 160),
+        textHi: null,
+        code: null,
+      });
+      void import('@/lib/ustaad/client').then(async (m) =>
+        (await m.ustaadClient(document.documentElement.lang)).setSaved('post', id, on),
+      );
       return ok({ saved: on });
     },
     share: (id) => {

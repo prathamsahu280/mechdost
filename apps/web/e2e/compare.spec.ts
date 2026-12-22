@@ -48,6 +48,8 @@ async function expectOnScreen(page: Page, target: Locator) {
 test('the compare tray floats in view while scrolling the shop', async ({ page }) => {
   await page.goto('/shop?category=lubricants');
   await tap(toggle(page, 'Castrol Activ 4T 20W40 900 ml'));
+  // The tray shows from two picked products (decision 2026-11-15).
+  await tap(toggle(page, 'Motul 3100 4T 10W30 1 L'));
   const tray = page.getByRole('complementary', { name: 'Products to compare' });
   await expect(tray).toBeVisible();
   await expectOnScreen(page, tray);
@@ -95,6 +97,7 @@ test('compare three engine oils from the shop', async ({ page }) => {
 test('one category at a time: a battery starts a new comparison', async ({ page }) => {
   await page.goto('/shop?category=lubricants');
   await tap(toggle(page, 'Castrol Activ 4T 20W40 900 ml'));
+  await tap(toggle(page, 'Motul 3100 4T 10W30 1 L'));
   await page.goto(`/shop/${EXIDE}`);
   await tap(toggle(page, 'Exide XLTZ4A 24F+24P'));
   // The tray asks (redesign 2026-11-14; the card no longer shows a message of its own).
@@ -102,7 +105,8 @@ test('one category at a time: a battery starts a new comparison', async ({ page 
   await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: 'Start new' }).click();
   await expect(toggle(page, 'Exide XLTZ4A 24F+24P')).toBeChecked();
-  await expect(page.getByRole('link', { name: 'Compare (1)' })).toBeVisible();
+  // One product has nothing to compare: the tray steps aside.
+  await expect(page.getByRole('complementary', { name: 'Products to compare' })).toBeHidden();
 });
 
 test('a shared link opens the same table; bad, extra and other-category slugs are left out', async ({

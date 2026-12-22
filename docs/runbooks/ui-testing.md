@@ -112,3 +112,18 @@ on `main`, input `mode`:
   many states keep an evenly spaced sample (`VISUAL_SCENES_PER_CODE`, default 10); navigation walks are left out.
 - Locally (needs ~3 GB free RAM, low-memory PC: prefer GitHub): build as above, then
   `VISUAL_SHOTS=test-results/visual-review pnpm exec playwright test -c playwright.visual-review-api.config.ts`.
+
+## 7. Which spec files run where (2026-12-22)
+
+| Where                                                                                 | What runs                                                                                                                                                                                                                                               | When                        |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| CI job `e2e-demo` (3 shards)                                                          | `shell`, `demo-flows`, `hindi-coverage`, `ustaad-photo-swipe`, `ustaad-shell`                                                                                                                                                                           | every push and pull request |
+| CI job `e2e-audit`                                                                    | the UI state audit, core subset (report-only) and the JS budget                                                                                                                                                                                         | every push and pull request |
+| `node apps/web/scripts/e2e-release.mjs` (office PC) or the manual workflow `e2e-full` | **every** spec file: the demo suite (`playwright.config.ts`, desktop + phone) and the five real-sign-in specs with the mocked API (`admin-bell`, `price-history`, `product-page`, `wishlist-heart-api`, `workshop-apply-api`, each with its own config) | before each release         |
+| Never in a release pass                                                               | `visual-review`, `admin-home-demo-shots` (screenshot tools: `VISUAL_SHOTS` / `DEMO_HOME_SHOTS`); `catalogue-api`, `pin-area-search`, `real-auth` skip themselves (need the real API or the emulator); `pin-delivery-filters` needs `API_UI_PREVIEW=1`   | on demand                   |
+
+Why not nightly (decision 2026-12-22): the repository goes private and its 2,000 free Actions minutes a month are scarce; releases are the moment a stale or
+broken flow matters. Before this, 57 of 61 files ran nowhere and had rotted (2026-12-22 audit: about 25 files had tests that no longer matched the
+founder-approved screens: the compare tray from two products, the shop and admin phone shells, the Add vehicle sheet, replies instead of comments, …).
+How to keep them alive: run `node apps/web/scripts/e2e-release.mjs` before each release, fix what it shows the same day, and write new specs against behaviour (roles, outcomes),
+with locators by role and name, not by position, exact counts of editable content or layout classes.

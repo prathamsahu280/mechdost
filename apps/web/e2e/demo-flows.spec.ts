@@ -491,9 +491,12 @@ test.describe('theme and assistant', () => {
   }) => {
     // Opening a Hindi page directly stores the Hindi language cookie.
     await page.goto('/hi/shop?category=lubricants#top');
+    // The query and hash are read at click time by the hydrated link: clicking before hydration drops them.
+    await page.waitForLoadState('networkidle');
     await page.locator('a[hreflang="en"]').first().click();
     await expect(page).toHaveURL(/\/shop\?category=lubricants#top$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await page.waitForLoadState('networkidle');
     await page.locator('a[hreflang="hi"]').first().click();
     await expect(page).toHaveURL(/\/hi\/shop\?category=lubricants#top$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'hi');

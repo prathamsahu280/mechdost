@@ -382,7 +382,8 @@ test('lifecycle 5: delivered orders have a home for the admin and the shop', asy
   await expect(page.getByRole('heading', { name: /^Delivered/ })).toBeVisible();
   await page.goto('/login');
   await signIn(page, '9000000001');
-  await page.goto('/partner/shop');
+  // Delivered orders are on the shop's Orders tab (the portal has tabs).
+  await page.goto('/partner/shop/orders');
   await expect(page.getByRole('heading', { name: /^Delivered/ })).toBeVisible();
   await expect(page.getByText(CODES.shipped).first()).toBeVisible();
 });
@@ -632,28 +633,33 @@ test('U16: the portals drop the shopper tab bar and cart; the storefront keeps t
 });
 
 // User 2026-11-14: "in my vehicle theres no option to edit the already added vehicles".
-test('account: a saved vehicle can be edited, and cancelling changes nothing', async ({ page }) => {
+test('garage: a saved vehicle can be edited, and closing the sheet changes nothing', async ({ page }) => {
   await signIn(page, '9876543210');
   await page.goto('/garage');
-  // My Garage is its own page now; the vehicle forms are under "Add or edit vehicles".
+  // My Garage is its own page now; the vehicle list is under "Add or edit vehicles", and Edit opens the add sheet
+  // in edit mode (the odometer is updated from the meter card, not here).
   await page.getByRole('button', { name: 'Add or edit vehicles' }).click();
   const activa = page.getByRole('listitem').filter({ hasText: 'Honda Activa 6G' });
   await activa.getByRole('button', { name: 'Edit Honda Activa 6G' }).click();
-  const form = page.getByRole('form', { name: 'Edit vehicle' });
-  await expect(form.getByLabel('Make')).toHaveValue('Honda');
-  await expect(form.getByLabel('Registration number')).toHaveValue('CG04 MK 2201');
-  await form.getByLabel('Odometer (km)').fill('19200');
-  await form.getByRole('button', { name: 'Cancel' }).click();
-  await expect(activa).toContainText('18,450 km');
+  const sheet = page.getByRole('dialog').filter({ hasText: 'Edit Honda Activa 6G' });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'More details (optional)' }).click();
+  await sheet.getByLabel(/New number plate/).fill('cg04 zz 1111');
+  await sheet.getByRole('button', { name: 'Cancel' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByText('CG04ZZ1111')).toHaveCount(0);
 
+  await page.getByRole('button', { name: 'Add or edit vehicles' }).click();
   await activa.getByRole('button', { name: 'Edit Honda Activa 6G' }).click();
-  await form.getByLabel('Odometer (km)').fill('19200');
-  await form.getByLabel('Registration number').fill('cg04 mk 9999');
-  await form.getByRole('button', { name: 'Save' }).click();
-  await expect(form).toHaveCount(0);
-  await expect(activa).toContainText('CG04 MK 9999');
-  await expect(activa).toContainText('19,200 km');
+  await sheet.getByRole('button', { name: 'More details (optional)' }).click();
+  await sheet.getByLabel(/New number plate/).fill('cg04 mk 9999');
+  await sheet.getByRole('button', { name: 'Save changes' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Honda Activa 6G saved' })).toBeVisible();
   // The edit survives a reload (saved on the account, not only on screen).
   await page.reload();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Honda Activa 6G' })).toContainText('19,200 km');
+  await page.getByRole('button', { name: 'Add or edit vehicles' }).click();
+  await expect(
+    page.getByRole('dialog').getByRole('listitem').filter({ hasText: 'Honda Activa 6G' }),
+  ).toContainText('CG04MK9999');
 });

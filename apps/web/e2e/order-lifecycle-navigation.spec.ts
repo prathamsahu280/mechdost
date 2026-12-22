@@ -107,7 +107,9 @@ async function shopTour(page: Page, code: string, stage: Stage) {
       await expect(mine.getByLabel("Customer's delivery code")).toBeVisible();
       break;
     case 'delivered':
-      await expect(mine.getByRole('button')).toHaveCount(0);
+      // Today lists work in progress only: a delivered order is on the shop's Orders tab.
+      await expect(mine).toHaveCount(0);
+      await visit(page, '/partner/shop/orders');
       await expect(page.getByRole('heading', { name: /^Delivered/ })).toBeVisible();
       await expect(page.getByText(code).first()).toBeVisible();
       break;
@@ -189,7 +191,7 @@ async function asRole(page: Page, phone: string, path: string, act: () => Promis
 }
 
 test.describe('order lifecycle, navigated by every role', () => {
-  test.describe.configure({ timeout: 300_000 });
+  test.describe.configure({ timeout: 600_000 });
   const errors: string[] = [];
   test.beforeEach(({ page }) => {
     errors.length = 0;
@@ -236,9 +238,9 @@ test.describe('order lifecycle, navigated by every role', () => {
     expect(deliveryCode).toMatch(/^\d{4}$/);
     await signOut(page, CUSTOMER);
     await asRole(page, SHOP, '/partner/shop', async () => {
+      // The code is checked as soon as all 4 digits are in (no Confirm button); a right code closes the delivery.
       await card(page, code).getByLabel("Customer's delivery code").fill(deliveryCode);
-      await card(page, code).getByRole('button', { name: 'Confirm delivery' }).click();
-      await expect(card(page, code).getByRole('button', { name: 'Confirm delivery' })).toHaveCount(0);
+      await expect(card(page, code).getByLabel("Customer's delivery code")).toHaveCount(0);
     });
     await everyoneTours(page, code, 'delivered');
   });

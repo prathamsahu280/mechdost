@@ -223,6 +223,8 @@ test.describe('shop prices', () => {
   }) => {
     await offline(page);
     await signInShop(page);
+    // The shop portal has tabs now: prices are on the Stock tab.
+    await page.goto('/partner/shop/stock');
     const prices = page.getByRole('region', { name: 'Your prices' });
     const castrol = prices.getByRole('listitem').filter({ hasText: 'Activ 4T 20W40 900 ml' });
     await expect(castrol).toContainText('On sale · you are paid ₹440');
@@ -262,6 +264,7 @@ test.describe('shop prices', () => {
     await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
     await page.waitForLoadState();
     await signInShop(page);
+    await page.goto('/partner/shop/stock');
     await expect(castrol).toContainText('On sale · you are paid ₹430');
     await expect(shell).toContainText('Taken off sale: Above market price');
   });
@@ -291,6 +294,8 @@ test.describe('seller agreement', () => {
     await expect(page.locator('html[data-signing-out]')).toHaveCount(0);
     await page.waitForLoadState();
     await signInShop(page);
+    // The agreement card is on the shop's profile tab.
+    await page.goto('/partner/shop/profile');
     const card = page.getByRole('region', { name: 'Seller agreement' });
     await expect(card).toContainText('genuine parts at prices approved by MechDost');
     await card.getByRole('button', { name: 'Accept the agreement' }).click();

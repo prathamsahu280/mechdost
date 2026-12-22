@@ -86,7 +86,7 @@ test.describe('Ustaad Q&A (workstream C)', () => {
   test('Thread: best answer first with parts, Listen, Helpful once; axe clean', async ({ page }) => {
     await page.goto('/ustaad/q/UQ-RPR-2026-K7QM2D');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Splendor Plus');
-    const best = page.getByRole('article').filter({ hasText: 'Best answer, chosen by the asker' });
+    const best = page.getByRole('article').filter({ hasText: 'Chosen by the asker' });
     await expect(best).toContainText('starter relay');
     await expect(best.getByRole('link', { name: 'Exide XLTZ4A battery' })).toHaveAttribute(
       'href',
@@ -100,8 +100,8 @@ test.describe('Ustaad Q&A (workstream C)', () => {
       'aria-pressed',
       'true',
     );
-    // Not the asker: no "Mark as best".
-    await expect(page.getByRole('button', { name: 'Mark as best' })).toHaveCount(0);
+    // Not the asker: no "Choose as best".
+    await expect(page.getByRole('button', { name: 'Choose as best' })).toHaveCount(0);
     // An Ustaad can answer.
     await expect(page.getByRole('heading', { name: 'Your answer' })).toBeVisible();
     await axe(page);
@@ -110,10 +110,12 @@ test.describe('Ustaad Q&A (workstream C)', () => {
 
   test('Asker marks the best answer on their own question', async ({ page }) => {
     await page.goto('/ustaad/q/UQ-RPR-2026-M4ZC5J');
-    await page.getByRole('button', { name: 'Mark as best' }).click();
-    await expect(page.getByText('Marked as the best answer.')).toBeVisible();
-    await expect(page.getByText('Best answer, chosen by the asker')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Mark as best' })).toHaveCount(0);
+    // "Choose as best" asks once, inline (U3): "Make this the best answer? [Yes, choose] [Not now]".
+    await page.getByRole('button', { name: 'Choose as best' }).click();
+    await page.getByRole('button', { name: 'Yes, choose' }).click();
+    await expect(page.getByText('Marked as the best answer.').first()).toBeVisible();
+    await expect(page.getByText('Chosen by the asker')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Choose as best' })).toHaveCount(0);
   });
 
   test('Safety note on a brake question; answer by text', async ({ page }) => {

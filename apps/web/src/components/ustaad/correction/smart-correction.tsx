@@ -9,6 +9,7 @@ import type {
   CorrectResponseView,
 } from '@mechdost/shared/ustaad/correction';
 import { track } from '@/lib/analytics';
+import { AUTH_MODE } from '@/lib/auth/mode';
 import {
   applyChoice,
   correctionErrorKey,
@@ -181,6 +182,8 @@ export async function correctForSend(
   text: string,
   lang: CorrectionLang | null = null,
 ): Promise<{ text: string; meta: CorrectionMeta }> {
+  // The sample-data preview has no correction service (and no sign-in token to ask it with): send the words as typed.
+  if (AUTH_MODE !== 'firebase') return { text, meta: { correction: 'none', original: null } };
   const res = await requestCorrection(locale, { text, lang, mode: 'auto' });
   if (!res.ok || !res.data.changed || res.data.mode !== 'auto')
     return { text, meta: { correction: 'none', original: null } };

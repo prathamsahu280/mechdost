@@ -15,6 +15,8 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 15_000 },
   reporter: [['list']],
+  // Its own folder: the default (test-results) would erase the release pass's demo report and traces.
+  outputDir: 'test-results/wishlist',
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
   globalSetup: './e2e/state-audit/api-mode/server-mock-shared.ts',
   projects: [

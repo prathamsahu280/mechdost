@@ -86,9 +86,9 @@ test.describe('privacy banner leaves the last controls reachable', () => {
       const [b, c] = await Promise.all([banner.boundingBox(), checkout.boundingBox()]);
       expect(c?.y ?? -1, 'the button is on screen').toBeGreaterThanOrEqual(0);
       expect((c?.y ?? 0) + (c?.height ?? 0), 'button bottom above banner top').toBeLessThanOrEqual(b?.y ?? 0);
-      const l = await page.locator('.assistant-launcher').boundingBox();
-      if (l)
-        expect(l.y + l.height, 'the assistant button sits above the banner').toBeLessThanOrEqual(b?.y ?? 0);
+      // One floating thing at a time (speed pass 2026-11-30): while the privacy choice is open the assistant button
+      // steps aside (hidden, not moved above the banner, which shifted the layout).
+      await expect(page.locator('.assistant-launcher'), 'the assistant button steps aside').toBeHidden();
     });
 });
 

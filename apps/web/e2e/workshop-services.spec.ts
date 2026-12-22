@@ -70,7 +70,7 @@ test.describe('workshop services grid', () => {
 
     await page.goto('/hi/workshops/services/brakes');
     await expect(page.getByRole('heading', { level: 1, name: 'ब्रेक सर्विस' })).toBeVisible();
-    await expect(page.getByText('अनुमानित खर्च')).toBeVisible();
+    await expect(page.getByText('खर्च', { exact: true })).toBeVisible();
   });
 
   test('fits 320 px and stops the shine under reduced motion', async ({ page }) => {

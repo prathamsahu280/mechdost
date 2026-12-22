@@ -80,7 +80,8 @@ Manual (a report "Someone under 18", or a CM finds sexual material involving a c
 1. **Do not view, download, copy, forward or screenshot the material** (moderator protection; previews are blurred).
 2. Remove the item with reason `minor` / takedown basis `ncii_complaint` so it is archived; ask an engineer to set
    `legal_hold = 'pocso'` on the archive row and media.
-3. The GO reports to cybercrime.gov.in (Report child pornography) and to the local police / SJPU **forthwith**, with
+3. The GO reports to cybercrime.gov.in (Report child pornography) and to the local police / SJPU **at once, and no later than two hours after we remove or block it**
+   (Supreme Court directions of 15 October 2026; how far they bind a platform our size is a question for the lawyer), with
    the platform details, the item's code, the uploader's member id and the time; never attach the material to e-mail.
 4. Hand over the material and source details only to the police on request, through the engineer, from the evidence
    bucket (two people present, written in `audit_log`).

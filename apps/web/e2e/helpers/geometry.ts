@@ -25,12 +25,23 @@ export async function box(target: Locator): Promise<Box> {
 /** The box of the text inside an element (a Range around its contents): catches text that overflows its box. */
 export async function textBox(target: Locator): Promise<Box> {
   return target.evaluate((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
-    // Visually hidden words (sr-only) report a 1×1 box: leave them out, they are not painted.
-    const painted = rects.filter((r) => r.width > 1 || r.height > 1);
-    const list = painted.length > 0 ? painted : rects;
+    // Only text that is painted: words inside a visually hidden (sr-only, 1×1 clipped) element are laid out unwrapped
+    // beyond their clipped box, so their ranges report a wide rect that is never drawn.
+    const rects: DOMRect[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim()) continue;
+      let hidden = false;
+      for (let p = node.parentElement; p && p !== el.parentElement; p = p.parentElement) {
+        const b = p.getBoundingClientRect();
+        if (b.width <= 1 && b.height <= 1) hidden = true;
+      }
+      if (hidden) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      rects.push(...[...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
+    }
+    const list = rects.length > 0 ? rects : [el.getBoundingClientRect()];
     const left = Math.min(...list.map((r) => r.left));
     const top = Math.min(...list.map((r) => r.top));
     const right = Math.max(...list.map((r) => r.right));
