@@ -18,6 +18,11 @@ updates:
       # Drizzle supports v4 and a real-Postgres test run exists (docs/research/security-vulnerabilities.md).
       - dependency-name: postgres
         update-types: ['version-update:semver-major']
+      # @types/node follows the runtime major: Node 24 LTS (.nvmrc, Dockerfiles, engines). Types for a newer major
+      # describe APIs production does not have (decision 2026-12-22; PR #25 proposed 26.x). Move this together with
+      # the Node runtime.
+      - dependency-name: '@types/node'
+        versions: ['>=25']
     groups:
       # Minor and patch updates together; majors one by one so each gets its own review (advisor + changelog).
       minor-and-patch:

@@ -187,7 +187,7 @@
     "lint": "eslint . --max-warnings=0"
   },
   "devDependencies": {
-    "@types/node": "^22.19.0",
+    "@types/node": "24.19.5",
     "fast-check": "^4.11.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"

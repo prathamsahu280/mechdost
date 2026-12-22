@@ -64,7 +64,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
     "@electric-sql/pglite-postgis": "0.3.3",
-    "@types/node": "^22.19.0",
+    "@types/node": "24.19.5",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3",
