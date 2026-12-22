@@ -7869,3 +7869,7 @@ Meta approved all four and bills the two alerts as marketing (about ₹1 each in
 anyone who asked for that alert (the request is the consent), switch on the cart reminder (people who agreed to WhatsApp offers)
 and the picture welcome (`account.ready_photo`, once per new customer), "turn them all on". The held-post, badge, appeal and
 rejected-applicant messages are switched on too and start when Meta approves each language. The held-post photo version stays off.
+
+## 2026-12-22 – The Hindi font no longer makes the page jump on a first visit
+
+Found by CI (layout shift 0.13 on the Hindi product page). **Ruling:** the web font and `font-display: swap` stay (Hindi text is never invisible); the device's own Hindi font is scaled to the web font's width until it arrives (`hindi-font.css`, Windows and Linux; Android's is the same font). The shift limit is not raised. Only measured fonts are listed: iPhone, Mac and Samsung are open, and an early request for a smaller font file on `/hi` pages is the proposed next step. Numbers and method: spec 16 "Hindi font without a jump".

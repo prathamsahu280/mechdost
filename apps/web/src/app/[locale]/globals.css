@@ -3,6 +3,7 @@
 @import 'tailwindcss' source('../..');
 @import '@mechdost/ui/tokens.css';
 @import './small-touches.css';
+@import './hindi-font.css';
 
 /* Base styles from docs/design-system.md. Components use utilities; this file holds only cross-cutting rules. */
 @layer base {

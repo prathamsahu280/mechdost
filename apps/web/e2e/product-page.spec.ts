@@ -116,6 +116,79 @@ for (const size of SIZES)
         });
       });
 
+/**
+ * The Hindi web font arriving after the first paint (founder's phones on 4G; CI run 2026-12-22, shift 0.13). Until it
+ * arrives the device's own Hindi font shows; when its letters were wider or narrower, the privacy card of a first visit
+ * wrapped to one line more or less and jumped. Forced here with a held-back font, so it does not depend on how fast the
+ * machine is, and at three widths: before the fix Windows failed at 360 and 412 px and Linux at 390 and 412 px.
+ */
+test.describe('a late Hindi font moves nothing', () => {
+  /** The path of the Hindi web font in this build (its name is a hash), read from the page's own style sheets. */
+  async function hindiFontFile(page: Page, path: string) {
+    const html = await (await page.request.get(path)).text();
+    for (const [, href = ''] of html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)) {
+      const css = await (await page.request.get(href)).text();
+      for (const [face] of css.matchAll(/@font-face\s*\{[^}]*\}/g))
+        if (/font-family:\s*["']?Noto Sans Devanagari["']?;/.test(face) && /U\+0?900-97F/i.test(face))
+          return /([^/()"']+\.woff2)/.exec(face)?.[1] ?? '';
+    }
+    return '';
+  }
+
+  for (const width of [360, 390, 412])
+    test(`product page in Hindi, first visit, ${String(width)} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      let release = (): void => undefined;
+      const held = new Promise<void>((done) => {
+        release = done;
+      });
+      let requested = 0;
+      const file = await hindiFontFile(page, `/hi/shop/${SLUGS.shown}`);
+      expect(file, 'the Hindi font named in the style sheets').not.toBe('');
+      await page.route(`**/${file}`, async (route) => {
+        requested += 1;
+        await held;
+        await route.continue();
+      });
+      await trackShifts(page);
+      await page.goto(`/hi/shop/${SLUGS.shown}`, { waitUntil: 'domcontentloaded' });
+      await expect(page.getByTestId('consent-banner')).toBeVisible();
+      await expect(heart(page, TEXT.hi.save).first()).toBeVisible({ timeout: 10_000 });
+      await page.waitForTimeout(500);
+      expect(requested, 'the page asked for the Hindi font and it is still on its way').toBeGreaterThan(0);
+
+      const card = page.getByTestId('consent-banner').locator('p');
+      const textWidth = () =>
+        card.evaluate((el) => {
+          const probe = document.createElement('span');
+          probe.style.cssText = 'position:fixed;visibility:hidden;white-space:nowrap';
+          probe.textContent = el.textContent;
+          el.append(probe);
+          const w = probe.getBoundingClientRect().width;
+          probe.remove();
+          return w;
+        });
+      const before = { width: await textWidth(), shift: await shifts(page) };
+      release();
+      await page.waitForFunction(() =>
+        [...document.fonts].some(
+          (f) =>
+            /^["']?Noto Sans Devanagari["']?$/.test(f.family) &&
+            f.unicodeRange.startsWith('U+900') &&
+            f.status === 'loaded',
+        ),
+      );
+      await page.waitForTimeout(500);
+      const change = (await textWidth()) / before.width - 1;
+      expect(
+        Math.abs(change),
+        `this machine's own Hindi font is ${(change * 100).toFixed(1)} % off the web font: it has no matched fallback in hindi-font.css`,
+      ).toBeLessThan(0.03); // matched fonts are within 1.6 %, unmatched ones 5 to 8 % off
+      expect((await shifts(page)) - before.shift).toBeLessThan(0.02);
+      expect(await shifts(page)).toBeLessThan(0.02);
+    });
+});
+
 test.describe('the lowest line never shows next to a price that is not current', () => {
   for (const size of SIZES)
     test.describe(size.name, () => {

@@ -10,6 +10,10 @@
 
 - Release 2 follow-ups on the account switch: no leave prompt on a hidden page; a Firebase/site mismatch asks to sign in instead of a skeleton; B signing in over A takes none of A's browser data, and a sign-in that cannot finish signs Firebase out; the console gives way to 404 when a late answer removes the role. `admin-stuck.api.ts` needs a build with `STATE_AUDIT_TURNSTILE_KEY` (the release pass now gives it and runs the spec); all six real-sign-in suites passed.
 
+## 2026-12-22 - fix/hindi-product-shift (builder; not pushed)
+
+CI's Hindi product page shift (0.1327): the privacy card re-wrapped when the Hindi web font replaced the device's font, on every `/hi` page of a first visit (live 0.13 at 412 px). Fixed with width-matched stand-ins in CSS (`hindi-font.css`); slow-font test at 360, 390, 412 px. Open: iPhone, Mac and Samsung fonts not measured; early request of a 73 KB font on `/hi` only (tried, not shipped). Spec 16 "Hindi font without a jump", decision 2026-12-22.
+
 ## 2026-12-22 - deps/2026-12-22 (builder; not pushed)
 
 Dependabot review (founder: merge if no vulnerability and nothing breaks). #29: 27 of 29 bumps taken; held `next` 16.4.6 for the JS budget (16.5.3 alone put `/shop` at 181.8 KB), `next-intl` pinned to 4.16.3 (security fix; `use-intl` stays 4.15.1); lockfile re-resolved from main's. Lint fix (`delete-test-accounts.ts` cast). #25 closed in favour of `@types/node` 24.19.5 + Dependabot ignore `>=25`. #23 safe as is. JS max 179.4 KB (`/shop`; main 179.3). The 5 state-audit core failures are the same on main (report-only). `pnpm audit --prod` unchanged: 18 transitive findings (websocket-driver, cross-spawn, semver...), low exposure, refresh queued (security-vulnerabilities.md). Decision 2026-12-22 "Dependabot batch". Gates at 03934336f: prettier, typecheck 4/4, lint 4/4 (0 warnings), vitest shared 2057 + web 4389 pass; db run stopped at 16:52 (PC shutdown) with 1 failure, `vehicle-catalogue.test.ts` "every seeded model is served…" after 1,186 s (machine under load; pglite 0.6.3 is in this batch, so rerun db + api vitest before merging). JS measured at 8cc2d13d1, not after the lint-fix commit.
