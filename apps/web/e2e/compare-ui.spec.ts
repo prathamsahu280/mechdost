@@ -176,8 +176,16 @@ test('Clear resets every card, closes an open question and keeps focus on the pa
   await expect(tray(page)).toBeHidden();
   await expect(confirmation(page)).toHaveCount(0);
   await expect(page.locator('main input[type="checkbox"]:checked')).toHaveCount(0);
-  // The tray left with focus inside it: focus lands on the first compare control, not the top of the page.
-  await expect(page.locator('main [data-compare-toggle]').first()).toBeFocused();
+  // The tray left with focus inside it: focus stays in the page content (a toggle already on screen, else the main
+  // region; never a scroll back to the first card, bug 2026-11-24), not on <body>.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.activeElement?.closest('#content') !== null && document.activeElement !== document.body,
+      ),
+    )
+    .toBe(true);
   // Start again from a battery: no question, the list was empty.
   await page.goto('/shop');
   await tap(toggle(page, EXIDE.name));

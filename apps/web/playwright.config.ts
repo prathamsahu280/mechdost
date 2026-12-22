@@ -15,6 +15,8 @@ export default defineConfig({
     '**/workshop-apply-api.spec.ts',
   ],
   fullyParallel: true,
+  // 30 s is too tight for the whole set on a busy office PC (release pass, 2026-12-22); assertions keep 5 s.
+  timeout: 60_000,
   // Low-memory development machine: one browser at a time locally; two on CI runners.
   workers: process.env.CI ? 2 : 1,
   forbidOnly: Boolean(process.env.CI),

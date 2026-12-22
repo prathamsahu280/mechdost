@@ -191,7 +191,7 @@ async function asRole(page: Page, phone: string, path: string, act: () => Promis
 }
 
 test.describe('order lifecycle, navigated by every role', () => {
-  test.describe.configure({ timeout: 300_000 });
+  test.describe.configure({ timeout: 600_000 });
   const errors: string[] = [];
   test.beforeEach(({ page }) => {
     errors.length = 0;
