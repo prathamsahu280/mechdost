@@ -50,6 +50,12 @@ describe('who the server hides it from', () => {
     ['/hi/%61%64min/orders', '/hi/Admin/orders'],
     ['/%68i/admin', '/hi/Admin'],
     ['/admin/a%20b', '/en/Admin/a%20b'],
+    ['/en/admin/orders', '/en/Admin/orders'],
+    ['/ad%09min', '/en/Admin'],
+    ['/adm%0Ain/orders', '/en/Admin/orders'],
+    ['/hi/ad%0Dmin', '/hi/Admin'],
+    ['/h%09i/admin', '/hi/Admin'],
+    ['/hi/%09/admin', '/hi/Admin'],
     ['/admin/%E0%A4%A', '/en/Admin/%E0%A4%A'],
   ])('%s is answered as %s, which no page has', (path, twin) => {
     expect(missingTwin(path)).toBe(twin);
@@ -63,6 +69,9 @@ describe('who the server hides it from', () => {
     '/partner/shop',
     '/hi/shop',
     '/%2561dmin',
+    '/ad%2509min',
+    '/hi/ad%250Amin',
+    '/admin%2Forders',
     '/%',
     '/%E0%A4%A/admin',
     '/hi/%zz',

@@ -15,6 +15,8 @@ const HIDDEN = [
   '/hi/admin',
   '/hi/admin/orders',
   '/%61dmin/orders',
+  '/ad%09min/orders',
+  '/hi/%09/admin',
 ];
 /** Words only the console uses: titles, message bundles, ids. */
 const TELLS =
@@ -46,7 +48,10 @@ for (const [who, cookie] of [
 ] as const) {
   test(`${who}: every /admin address is the ordinary 404, raw HTML included`, async ({ baseURL }) => {
     for (const path of HIDDEN) {
-      const twin = path.replace('%61dmin', '%71zxwv').replace('admin', 'qzxwv');
+      const twin = path
+        .replace('%61dmin', '%71zxwv')
+        .replace('ad%09min', 'qz%09xwv')
+        .replace('admin', 'qzxwv');
       const headers: Record<string, string> = cookie ? { cookie } : {};
       const [admin, unknown] = [await answer(baseURL, path, headers), await answer(baseURL, twin, headers)];
       expect(unknown.status, twin).toBe(404);
