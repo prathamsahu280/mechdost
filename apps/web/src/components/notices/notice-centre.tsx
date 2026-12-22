@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 import { track } from '@/lib/analytics';
 import { useHydrated } from '@/demo/store';
 import { useSession } from '@/demo/session-state';
+import { useAccountKey } from '@/lib/auth/account-key';
 import { emptyActionFor } from '@/lib/notices-view';
 import {
   groupByDay,
@@ -38,6 +39,11 @@ const quiet =
  * "Mark all as read", then this device's push card and the choices. For every signed-in role; real sign-in only.
  */
 export function NoticeCentre() {
+  // Another account on this page load starts a new list: no notice of the earlier one.
+  return <Centre key={useAccountKey(useSession()?.id ?? null)} />;
+}
+
+function Centre() {
   const hydrated = useHydrated();
   const session = useSession();
   const t = useTranslations('bell');

@@ -5,6 +5,8 @@ import {
   WishlistUnchangedDto,
   type Wishlist,
 } from '@mechdost/shared/wishlist-api';
+import { accountSwitchPending, onAccountChange } from './auth/account-switch';
+import { mayActAs } from './auth/session-owner';
 import { authed } from './orders-api';
 
 /**
@@ -110,8 +112,20 @@ function withPending(a: Account, server: ReadonlySet<string>): ReadonlySet<strin
   return next;
 }
 
-/** Is `a` still the account the browser is signed in as (read after every await: it may have been discarded). */
-const isCurrent = (a: Account): boolean => account === a;
+/**
+ * Is `a` still the account the browser is signed in as (read after every await: it may have been discarded). Never
+ * once the site session named another account in this page load: Firebase can still answer for the earlier one for a
+ * moment, and the page is on its way to a fresh load.
+ */
+const isCurrent = (a: Account): boolean => account === a && !accountSwitchPending();
+
+// The site session hears of another account before Firebase does here: drop the list at once. Not inside the caller
+// (React may be rendering).
+onAccountChange(() => {
+  queueMicrotask(() => {
+    if (accountSwitchPending()) resetWishlist();
+  });
+});
 
 /** The list was read (also read after an await, where the type checker still believes the earlier `ready`). */
 const hasList = (a: Account): boolean => a.ready && a.version >= 0;
@@ -127,14 +141,20 @@ export const __stateForTest = (): View => view;
 const query = (locale: string) => `locale=${locale === 'hi' ? 'hi' : 'en'}`;
 const slugsOf = (list: Wishlist) => new Set(list.items.map((i) => i.slug));
 
-async function uidNow(locale: string): Promise<string | null> {
+async function userNow(locale: string): Promise<{ uid: string; phone: () => string | null } | null> {
   try {
-    const { currentUid } = await import('./auth/firebase-client');
-    return await currentUid(locale);
+    const client = await import('./auth/firebase-client');
+    const uid = await client.currentUid(locale);
+    // The number is read only if the site session has no uid to compare (`session-owner.ts`).
+    return uid === null ? null : { uid, phone: () => client.signedInPhone() };
   } catch {
     return null;
   }
 }
+
+/** May this Firebase user's list be read and drawn now? (No switch waiting, and it is the site session's person.) */
+const ours = (uid: string, phone: () => string | null): boolean =>
+  !accountSwitchPending() && mayActAs(uid, phone);
 
 /**
  * Follow the browser's Firebase sign-in for as long as the page lives: a sign-in or sign-out from another tab, or a
@@ -146,7 +166,7 @@ function watchAccount(locale: string): void {
   void import('./auth/firebase-client')
     .then((client) => {
       client.watchUid(locale, (next) => {
-        bind(next);
+        bind(next !== null && ours(next, () => client.signedInPhone()) ? next : null);
       });
     })
     .catch(() => {
@@ -156,9 +176,14 @@ function watchAccount(locale: string): void {
 
 /** The account of whoever is signed in now (read from Firebase, then followed), or null for nobody. */
 async function currentAccount(locale: string): Promise<Account | null> {
-  const uid = await uidNow(locale);
+  const user = await userNow(locale);
   watchAccount(locale);
-  return bind(uid);
+  return bind(user && ours(user.uid, user.phone) ? user.uid : null);
+}
+
+/** Why there is no account to act for: nobody is signed in, or the signed-in one is not the site session's. */
+async function refusal(locale: string): Promise<string> {
+  return accountSwitchPending() || (await userNow(locale)) !== null ? STALE_SESSION : 'AUTH_REQUIRED';
 }
 
 /** Read the list once per page load and account (later calls wait for the same request). */
@@ -229,7 +254,8 @@ export async function fetchWishlist(
   locale: string,
 ): Promise<{ ok: true; data: Wishlist; uid: string } | { ok: false; code: string }> {
   const acct = await currentAccount(locale);
-  if (!acct) return { ok: false, code: 'AUTH_REQUIRED' };
+  // After a switch, or while Firebase names someone else than the site session, nothing is asked for.
+  if (!acct) return { ok: false, code: await refusal(locale) };
   const seen = acct.stamp;
   const res = await authed(locale, `/me/wishlist?${query(locale)}`, WishlistDto, { expectUid: acct.uid });
   if (!res.ok) return { ok: false, code: res.code };
@@ -319,7 +345,8 @@ async function press(
 ): Promise<PressResult> {
   // A heart pressed before the list was read waits for the account to be known; with nobody signed in it is refused.
   const acct = account ?? (await currentAccount(locale));
-  if (!acct) return { code: 'AUTH_REQUIRED', on: want === true };
+  if (accountSwitchPending()) return { code: STALE_SESSION, on: want === true };
+  if (!acct) return { code: await refusal(locale), on: want === true };
   if (forUid !== undefined && forUid !== acct.uid) return { code: STALE_SESSION, on: want === true };
   const on = want === 'toggle' ? !acct.slugs.has(slug) : want;
   acct.presses += 1;

@@ -171,6 +171,7 @@ describe('the hint cookie', () => {
     roles: { role: string; shopId: string | null; workshopId: string | null }[],
     expired = false,
   ) => ({
+    authUid: 'uid-a',
     name: 'A',
     phone: '+919876500000',
     email: 'a@example.com',

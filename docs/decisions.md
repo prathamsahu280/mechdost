@@ -7699,3 +7699,12 @@ Founder: "anyone is able to see mechdost.com/admin like without signin and not a
 5. **`robots.txt` no longer lists `/admin`** (the file is public, and a 404 is never indexed). This changes the crawl-rule list of 2026-11-17. The staff header search loads console pages, and the admin's own titles for them and links into them (`searchNavPart`), from `/api/admin-search/{locale}`, which is 404 without the hint.
 
 **Cost:** console pages render per request (they were static); the shell asks for a page on hover, focus or touch. Public pages stay static. **Known traces:** the names of public JavaScript chunks and `globals.css` rules mention "admin", Next.js lists the site's top-level folder names in the data of every 404 page, and the reviews and quotes message bundles still hold some staff wording (`api_admin_*`). The self-hosted server names the rewrite in an `x-middleware-rewrite` header; Caddy removes it on mechdost.com (`deploy/Caddyfile`), so only a server without Caddy shows it. Data requests still carry `x-nextjs-rewritten-path`, which the client router reads. Reading the code can still tell that a console exists; visiting the address cannot. `/partner` is out of scope and still answers 200 with a "this area is for…" card.
+
+## 2026-12-22 – After another account signs in, nothing of the earlier one stays on screen
+
+Found by the release browser pass (wishlist test): the reload that follows an account switch could leave the earlier account's products on screen. **Ruling:**
+
+- The page is hidden at once when another account appears (`<html data-account-switched>`; an open payment window stays visible). The one full reload follows as before; a focused field no longer holds it, since nothing can be seen or typed.
+- My Garage, the notices page, the account sections and the bell restart their state when the account changes (never for a guest signing in, a token refresh or a sign-out).
+- Every real sign-in stores its Firebase uid on the site session (`authUid`, required to adopt a sign-in). The wishlist is asked for and drawn only for that user. Sessions saved earlier are confirmed by the mobile number and the uid is kept under `mechdost-session-uid`: nobody is signed out, reloaded or shown a different screen.
+- Not covered: other per-account screens compare no uid on a fresh load (they read the API with the Firebase token, so they show the Firebase user's own data).

@@ -8,6 +8,9 @@
  * sign-in, the same person again, token refresh and tab focus never reload. The last signed-in account lives only in
  * memory, so a page load starts with none (no loop). On the sign-in and sign-up routes nothing reloads (a multi-step
  * sign-up must keep its place): only a flag is set, and the code that leaves them uses a hard navigation.
+ *
+ * The reload can wait (a payment), so the page is also hidden at once (`<html data-account-switched>`, globals.css):
+ * after another account appears, nothing of the earlier one is on screen, whatever cache or late answer draws it.
  */
 let lastAccount: string | null = null;
 let switched = false;
@@ -19,6 +22,20 @@ const RELOAD_GAP_MS = 10_000;
 export const accountSwitchPending = (): boolean => switched;
 
 let reloadScheduled = false;
+
+let hidden = false;
+
+/**
+ * Before the next paint: nothing of the earlier account stays on screen. Not on the sign-in routes, which show nothing
+ * of an account and must keep their place. The payment window stays visible (globals.css).
+ */
+function hidePage(): void {
+  if (hidden || SIGN_IN_ROUTE.test(location.pathname)) return;
+  const root = document.documentElement as HTMLElement | undefined;
+  if (!root) return;
+  hidden = true;
+  root.setAttribute('data-account-switched', '');
+}
 
 /** One full load, never closer than RELOAD_GAP_MS to the last one of this tab: sooner is deferred, never dropped. */
 function reloadSoon(): void {
@@ -90,7 +107,8 @@ function check(): void {
     (a.isContentEditable === true ||
       a.tagName === 'TEXTAREA' ||
       (a.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|reset|image|file)$/.test(a.type ?? '')));
-  if (field && !document.hidden && now < typingUntil) {
+  // A hidden page has nothing left to type into: no reason to wait.
+  if (!hidden && field && !document.hidden && now < typingUntil) {
     clearTimeout(timer);
     timer = setTimeout(check, typingUntil - now);
     return;
@@ -115,11 +133,15 @@ function leaveWhenReady(): void {
  * sign-up routes by any path (link, back button, router.push, the hard navigation of the sign-in page).
  */
 export function noteRoute(pathname: string): void {
-  if (switched && !SIGN_IN_ROUTE.test(pathname)) setTimeout(leaveWhenReady, 0);
+  if (!switched || SIGN_IN_ROUTE.test(pathname)) return;
+  hidePage();
+  setTimeout(leaveWhenReady, 0);
 }
 
 function accountSwitched(): void {
   switched = true;
+  // At once, even inside a render: an attribute on <html>, before the new account's screens can be painted.
+  hidePage();
   // Never inside the caller (React may be rendering): scheduled. On the sign-in routes only the flag stays set.
   setTimeout(() => {
     if (!SIGN_IN_ROUTE.test(location.pathname)) leaveWhenReady();

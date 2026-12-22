@@ -37,7 +37,13 @@ function RealBell({ copy, locale }: { copy: BellCopy; locale: string }) {
   return (
     <span className="hidden min-[380px]:contents">
       {Controller ? (
-        <Controller copy={copy} prefix={locale === 'hi' ? '/hi' : ''} locale={locale} role={session.role} />
+        <Controller
+          key={session.id}
+          copy={copy}
+          prefix={locale === 'hi' ? '/hi' : ''}
+          locale={locale}
+          role={session.role}
+        />
       ) : (
         <span aria-hidden="true" className="inline-block size-10" />
       )}

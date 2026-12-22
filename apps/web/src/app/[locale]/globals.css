@@ -1354,6 +1354,12 @@ html[data-signing-out] main {
   visibility: hidden;
 }
 
+/* Another account signed in on this page load (`lib/auth/account-switch.ts`): nothing of the earlier one stays on
+   screen (header, dialogs and messages too) until the fresh page load. An open payment window is left alone. */
+html[data-account-switched] body > :not(.razorpay-container) {
+  visibility: hidden !important;
+}
+
 /*
  * Ustaad Network shell (UI upgrade U1, design § 3.0 / § 7.7). The network's layout renders a name-free marker
  * (`[data-shell-compact]`) in the server HTML, so the storefront strip, site header and phone parts search step aside

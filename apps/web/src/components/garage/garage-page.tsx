@@ -6,6 +6,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSession, useSessionBlocked } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
+import { useAccountKey } from '@/lib/auth/account-key';
+import { accountSwitchPending } from '@/lib/auth/account-switch';
 import { track } from '@/lib/analytics';
 import { DATA_MODE } from '@/lib/data-mode';
 import { useMotionSwitchOn } from '@/lib/motion';
@@ -108,6 +110,11 @@ function Skeleton({ onRetry }: { onRetry: () => void }) {
  * has always had (`useGarage`), so the API contracts are unchanged.
  */
 export function GaragePage() {
+  // Another account on this page load starts a new garage: no vehicle, plate or paper of the earlier one.
+  return <Garage key={useAccountKey(useSession()?.id ?? null)} />;
+}
+
+function Garage() {
   const t = useTranslations('garage');
   const locale = useLocale();
   const hydrated = useHydrated();
@@ -136,7 +143,9 @@ export function GaragePage() {
       clearTimeout(toastTimer.current);
       clearTimeout(removeTimer.current);
       const pending = removingRef.current;
-      if (pending) void removeVehicleFromGarage(locale, pending.id, pending.version);
+      // Never as another account: a removal still waiting when the account changes is dropped.
+      if (pending && !accountSwitchPending())
+        void removeVehicleFromGarage(locale, pending.id, pending.version);
     },
     [locale],
   );

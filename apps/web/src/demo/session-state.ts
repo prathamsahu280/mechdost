@@ -58,6 +58,8 @@ export interface DemoAccount {
   partnerKinds?: PartnerKind[];
   /** A real account with a staff grant whose staff session expired (from `GET /v1/me`; founder 2026-12-02). */
   staffSessionExpired?: boolean;
+  /** A real account's Firebase uid (absent on demo accounts and on sign-ins from before 2026-12-22). */
+  authUid?: string;
   language: 'en' | 'hi';
   vehicles: DemoVehicle[];
   addresses: DemoAddress[];

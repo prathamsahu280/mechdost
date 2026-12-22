@@ -9,6 +9,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { CONSENT_NOTICE_VERSION } from '@mechdost/shared/privacy';
+import { setStaffHint } from './helpers/staff-hint';
 import { auditProductName } from './state-audit/api-mode/audit-products.ts';
 import { AUDIT_API_ORIGIN, mockFirebase, persistedUser } from './state-audit/api-mode/session.ts';
 
@@ -511,6 +512,9 @@ test.describe('another person signs in on the same browser', () => {
         'mechdost-demo-accounts': JSON.stringify([
           {
             id: 'demo-customer-b',
+            // As a real sign-in keeps it. Only the site session and localStorage change here, so after the reload this
+            // tab's Firebase still answers for A: nothing of A may be drawn then either.
+            authUid: 'audit-customer-b',
             phone: '9000000099',
             name: 'Second Person',
             email: 'second.person@example.com',
@@ -586,6 +590,7 @@ test.describe('the Undo message sits at the bottom', () => {
       test.skip(info.project.name === 'mobile', 'sizes are set here');
       await page.setViewportSize({ width: size.width, height: size.height });
       await boot(page, new Server([]), { role: 'ops_manager' });
+      await setStaffHint(page);
       await page.goto('/admin');
       // The admin's own bell: the site header's is on the page too until the admin frame hides it.
       await page
