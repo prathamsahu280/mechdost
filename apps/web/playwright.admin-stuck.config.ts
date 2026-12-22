@@ -3,7 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * The console with real sign-in when the API or the sign-in service does not answer (`e2e/admin-stuck.api.ts`, not a
  * `.spec.ts`: it needs the `.next-api` build, `node scripts/state-audit-api-build.mjs`, and must not run in the demo
- * suite). Run: `pnpm exec playwright test -c playwright.admin-stuck.config.ts`.
+ * suite). Build with a made-up Turnstile key, or the sign-in test stops at "We couldn't confirm you're not a robot":
+ * `STATE_AUDIT_TURNSTILE_KEY=audit-fake-site-key node scripts/state-audit-api-build.mjs`, then
+ * `pnpm exec playwright test -c playwright.admin-stuck.config.ts`. The release pass does both.
  */
 const port = process.env.ADMIN_STUCK_PORT ?? '3107';
 export default defineConfig({

@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 /**
  * A staff member never stays on the console's empty skeleton (review 2026-12-22). Real-sign-in build with a mocked API
  * (`playwright.admin-stuck.config.ts`): the demo never asks the API, so its console cannot show this.
@@ -85,6 +87,14 @@ const TURNSTILE = `(() => {
 })();`;
 const never = () => new Promise<void>(() => undefined);
 
+/** The made-up site key is inlined into a client script only when the build was given it. */
+function builtWithTurnstileKey(): boolean {
+  const chunks = join(process.env.STATE_AUDIT_DIST ?? '.next-api', 'static', 'chunks');
+  return readdirSync(chunks, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.js'))
+    .some((file) => readFileSync(join(chunks, file), 'utf8').includes('audit-fake-site-key'));
+}
+
 test('GET /v1/me never answers: the console and its section still open', async ({ page }) => {
   test.setTimeout(60_000);
   await staffBrowser(page);
@@ -127,6 +137,11 @@ test('ended session → staff link → one sign-in → the console, with no seco
   page,
 }) => {
   test.setTimeout(60_000);
+  // Fail here, with the reason, rather than at "We couldn't confirm you're not a robot" on the form.
+  expect(
+    builtWithTurnstileKey(),
+    'Build .next-api with STATE_AUDIT_TURNSTILE_KEY=audit-fake-site-key (docs/runbooks/ui-test-catalogue.md)',
+  ).toBe(true);
   await staffBrowser(page, 'expired');
   const now = Date.now();
   await page.route(/challenges\.cloudflare\.com/, (route) =>

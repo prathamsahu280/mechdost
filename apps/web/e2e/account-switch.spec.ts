@@ -81,7 +81,17 @@ test('a switch with unsent words in a box reloads without asking "Leave site?"',
   await signIn(page, '9000000003'); // staff: the Mechanic Network preview
   await page.getByLabel('One-time code').fill('123456');
   await expect(page).not.toHaveURL(/\/login/);
-  await page.goto('/ustaad/ask/new');
+  // In the app from here: the sign-in's own page load has no `data-signed-in` attribute, only the cookie.
+  await page.evaluate(() => {
+    (window as unknown as { __signInPage: boolean }).__signInPage = true;
+    (window as unknown as { next: { router: { push: (to: string) => void } } }).next.router.push(
+      '/ustaad/ask/new',
+    );
+  });
+  await expect(page).toHaveURL(/\/ustaad\/ask\/new$/);
+  expect(await page.evaluate(() => (window as unknown as { __signInPage?: boolean }).__signInPage)).toBe(
+    true,
+  );
   const title = page.getByRole('textbox', { name: 'Your question in one line (vehicle + problem)' });
   await title.click();
   await title.pressSequentially('Clutch slipping'); // a real gesture: the browser would ask before leaving

@@ -1,7 +1,7 @@
 // The release browser pass (founder 2026-12-22: "run them before each release", no nightly or cron: Actions minutes
 // get scarce when the repository goes private). Runs EVERY browser spec file once:
 //   1. the demo-data suite: `playwright test` (playwright.config.ts; desktop 1440 and phone 390), against a demo build;
-//   2. the real-sign-in suites with the mocked API: the five specs that have their own config (admin-bell,
+//   2. the real-sign-in suites with the mocked API: the six specs that have their own config (admin-bell, admin-stuck,
 //      price-history, product-page, wishlist-heart-api, workshop-apply-api), against the `.next-api` build.
 // Not included on purpose: the UI state audit (its own CI job and workflow) and the screenshot tools (visual-review,
 // admin-home-demo-shots: need VISUAL_SHOTS / DEMO_HOME_SHOTS); specs that need the real API or the Firebase emulator
@@ -34,6 +34,7 @@ const API_CONFIGS = [
   'playwright.product-page.config.ts',
   'playwright.wishlist.config.ts',
   'playwright.workshop-apply.config.ts',
+  'playwright.admin-stuck.config.ts',
 ];
 
 if (!demo && !api) {
@@ -75,7 +76,7 @@ const listening = (port) =>
     socket.on('error', () => done(false));
   });
 const DEMO_PORTS = [3100];
-const API_PORTS = [3101, 3103, 3104, 4100];
+const API_PORTS = [3101, 3103, 3104, 3107, 4100];
 async function portsFree(ports) {
   for (const port of ports)
     if (await listening(port)) {
@@ -144,7 +145,17 @@ if (demo && built('build (demo data)', '.next', 'demo', 'pnpm', ['build'], DEMO_
 }
 if (
   api &&
-  built('build (real sign-in, mocked API)', '.next-api', 'api', 'node', ['scripts/state-audit-api-build.mjs'])
+  built(
+    'build (real sign-in, mocked API)',
+    '.next-api',
+    'api',
+    'node',
+    ['scripts/state-audit-api-build.mjs'],
+    {
+      // A made-up key: admin-stuck signs in and answers Cloudflare's script itself; without one the form says "not a robot".
+      STATE_AUDIT_TURNSTILE_KEY: 'audit-fake-site-key',
+    },
+  )
 ) {
   for (const config of API_CONFIGS) {
     const label = `api-mode suite: ${config}`;

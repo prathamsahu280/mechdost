@@ -54,3 +54,17 @@ export async function endHalfSignIn(client: {
   await client.signOutReal().catch(() => undefined);
   if (other) forgetAccountOnDevice();
 }
+
+/**
+ * `GET /v1/me` right after a Firebase sign-in. No profile (offline, refused, blocked) means the site session cannot
+ * follow, so the sign-in is ended before the error is shown ({@link endHalfSignIn}).
+ */
+export async function profileOrEnd<Me>(client: {
+  fetchMe: () => Promise<Me | 'blocked' | null>;
+  signedInPhone: () => string | null;
+  signOutReal: () => Promise<void>;
+}): Promise<Me | 'blocked' | null> {
+  const me = await client.fetchMe().catch(() => null);
+  if (me === null || me === 'blocked') await endHalfSignIn(client);
+  return me;
+}

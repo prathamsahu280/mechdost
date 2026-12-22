@@ -10,6 +10,7 @@ import { startErrorReporting } from '@/lib/error-reporting';
 import { rememberFirstTouch } from '@/lib/first-touch';
 import { stripLocale, type SiteLocale } from '@/lib/locale-path';
 import { noteRoute } from '@/lib/auth/account-switch';
+import { SIGNED_IN_HINT } from '@/lib/signed-in-hint';
 
 // One engagement timer per tab (growth analytics, 2026-12-01): visible seconds per page view, no extra request. Loaded
 // after the page, not with it: the timer and the source rules are ~1.2 KB that every page would otherwise ship up
@@ -52,7 +53,8 @@ export function AnalyticsListener({ locale }: { locale: SiteLocale }) {
     // Never dropped: a quick next navigation still records this view (its own effect queues behind it).
     rememberFirstTouch();
     // Signed-in pages only (a visitor's keeps its back/forward cache); adding the same listener again does nothing.
-    if (document.documentElement.hasAttribute('data-signed-in'))
+    // The cookie, not `<html data-signed-in>`: that attribute is written by a full page load only.
+    if (document.cookie.includes(`${SIGNED_IN_HINT}=1`))
       window.addEventListener('beforeunload', muteLeaveQuestion, true);
     // A pending account switch is honoured when the route leaves sign-in (`account-switch.ts`).
     noteRoute(pathname);
