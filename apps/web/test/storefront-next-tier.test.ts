@@ -97,9 +97,9 @@ describe('JS budget guards', () => {
   });
 
   it('the sign-in screen merges the guest cart through a dynamic import', () => {
-    const src = read('../src/components/auth/login-flow.tsx');
-    expect(src.match(/import\('@\/lib\/cart-sync'\)/g)?.length).toBe(2);
-    expect(src).not.toMatch(/^import [^;]*cart-sync/m);
+    const src = read('../src/lib/auth/sign-in-over.ts');
+    expect(src).toContain("import('@/lib/cart-sync')");
+    expect(src).not.toMatch(/^import (?!type )[^;]*cart-sync/m);
   });
 
   it('the product photo is a server component with no client code', () => {

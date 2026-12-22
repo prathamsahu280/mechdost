@@ -36,6 +36,8 @@ import { createAnnouncer } from '@/lib/auth/announcer';
 import { createSendSlot } from '@/lib/auth/background-send';
 import { warmSignInApi } from '@/lib/auth/warm-api';
 import { seedSignInMe } from '@/lib/auth/signin-me';
+import { clearEarlierAccount, endHalfSignIn, mergeCart, profileOrEnd } from '@/lib/auth/sign-in-over';
+import { forgetAccountKeys } from '@/lib/auth/sign-out';
 import {
   afterSignInPath,
   hardLandingTarget,
@@ -436,6 +438,9 @@ export function LoginFlow() {
   }
 
   function done(account: DemoAccount, event: string): Outcome {
+    // Demo only: B over A without a sign-out, the same keys a sign-out clears. A real sign-in clears them before the
+    // new session is stored (`sign-in-over.ts`); clearing again here could drop the person's own.
+    if (!REAL && accountSwitchPending()) forgetAccountKeys();
     // The move below is the only one: staff who arrived with an ended session have a live one now (`forward`).
     setArrivedAsStaff(false);
     track('click', { id: event, path: window.location.pathname });
@@ -492,9 +497,8 @@ export function LoginFlow() {
   ): Promise<Outcome> {
     const r = await real();
     // A profile row made moments ago may not have synced its email yet: then `/v1/me` (which syncs it) is asked.
-    const me = known && known !== 'blocked' && known.email ? known : await r.fetchMe();
+    const me = known && known !== 'blocked' && known.email ? known : await profileOrEnd(r);
     if (me === 'blocked') {
-      await r.signOutReal();
       failForm(t('blocked'));
       return undefined;
     }
@@ -502,10 +506,17 @@ export function LoginFlow() {
       failForm(t('errUnavailable'));
       return undefined;
     }
-    // Real mode: fold the guest cart into the saved one. Started before the session flips so the header's sync waits for it.
-    void import('@/lib/cart-sync').then((m) => m.mergeAtSignIn(locale === 'hi' ? 'hi' : 'en'));
-    noteStaffSignIn(me);
-    const account = adoptRealAccount(me);
+    let account: DemoAccount;
+    try {
+      // Real mode: fold the guest cart into the saved one. Started before the session flips so the header's sync waits for it.
+      mergeCart(locale === 'hi' ? 'hi' : 'en', clearEarlierAccount(me.phone));
+      noteStaffSignIn(me);
+      account = adoptRealAccount(me);
+    } catch {
+      await endHalfSignIn(r);
+      failForm(t('errUnavailable'));
+      return undefined;
+    }
     // The landing page starts from this answer instead of asking `/v1/me` again first (admin frame, 2026-12-03).
     seedSignInMe(me);
     return done(account, event(account.role));
@@ -931,11 +942,14 @@ export function LoginFlow() {
         { identifier, password: pendingPassword.current, phoneToken: true },
         { started: token, attempt, staffChallenge: staffChallenge.take() || undefined },
       );
+      // The SMS code is spent: a refusal here is retried with a new code, so the phone session is not kept.
       if (!res) {
+        await endHalfSignIn(r);
         reportTiming(attempt, 'bot_check_failed');
         return undefined;
       }
       if (!res.ok || res.status !== 'signed_in') {
+        await endHalfSignIn(r);
         reportTiming(attempt, res.ok ? 'error' : outcomeOf(res.reason));
         if (!res.ok && res.reason === 'staff_expired') codeFail('expired');
         else if (!res.ok && res.reason === 'staff_mismatch') failForm(t('errStaffOtherAccount'));
@@ -1093,6 +1107,7 @@ export function LoginFlow() {
       if (!r.sessionHasPassword()) {
         const first = await r.fetchMe();
         if (!first || first === 'blocked') {
+          // Kept signed in: the same step is tried again with the session the SMS code made.
           failForm(first === 'blocked' ? t('blocked') : t('errUnavailable'));
           return undefined;
         }
@@ -1107,6 +1122,7 @@ export function LoginFlow() {
       const attempt = startTiming('signup');
       timing.current = attempt;
       const session = await signInChecked(r, { identifier: `+91${phone}`, password }, { attempt });
+      // A bot check or a sign-in that fails here is tried again from this step: the Firebase session stays.
       if (!session) {
         reportTiming(attempt, 'bot_check_failed');
         return undefined;
@@ -1117,23 +1133,36 @@ export function LoginFlow() {
         return undefined;
       }
       reportTiming(attempt, 'ok');
-      const me = await r.fetchMe();
+      // The account exists now: a sign-in the site cannot adopt is ended, and finished from the sign-in step.
+      const signInInstead = (message: string) => {
+        phoneHasAccount();
+        failForm(message);
+      };
+      const me = await profileOrEnd(r);
       if (!me || me === 'blocked') {
-        failForm(me === 'blocked' ? t('blocked') : t('errUnavailable'));
+        signInInstead(t(me === 'blocked' ? 'blocked' : 'errUnavailable'));
         return undefined;
       }
       // The one-time verification email (from the API, linking to /auth/action). A failed send is not fatal: the
-      // account area offers "send again".
-      await r.resendVerification(locale);
+      // account area offers "send again". Nor is a failed profile save: the profile read above is adopted.
+      await r.resendVerification(locale).catch(() => undefined);
       // The offers box is never pre-ticked: an absent box in the form data is an explicit "no" (recorded as the choice only).
       const saved =
-        (await r.saveProfile(me, { name, language, offersOptIn: data.get('offersOptIn') === 'on' })) ?? me;
-      void import('@/lib/cart-sync').then((m) => m.mergeAtSignIn(locale === 'hi' ? 'hi' : 'en'));
+        (await r
+          .saveProfile(me, { name, language, offersOptIn: data.get('offersOptIn') === 'on' })
+          .catch(() => null)) ?? me;
       // New accounts land on the home page (founder 2026-12-02): mark this device so it greets the account and reminds
       // it to verify its email (`components/home/welcome-reminder.tsx`).
-      const uid = await r.currentUid(locale);
-      if (uid) writeWelcome(browserStore(), { uid, now: Date.now() });
-      setCreated({ account: adoptRealAccount({ ...saved, name }), email });
+      const uid = await r.currentUid(locale).catch(() => null);
+      try {
+        mergeCart(locale === 'hi' ? 'hi' : 'en', clearEarlierAccount(me.phone));
+        if (uid) writeWelcome(browserStore(), { uid, now: Date.now() });
+        setCreated({ account: adoptRealAccount({ ...saved, name }), email });
+      } catch {
+        await endHalfSignIn(r);
+        signInInstead(t('errUnavailable'));
+        return undefined;
+      }
       track('click', { id: 'sign_up', path: window.location.pathname });
       track('auth_signup_completed', { path: window.location.pathname, ...firstTouchProps() });
       goTo('signup-done');

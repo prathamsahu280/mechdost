@@ -129,7 +129,7 @@ describe('the staff-session answer of a page load', () => {
 
   it('the sign-in page notes it right before the new session is stored, and forwards only a confirmed session', () => {
     const flow = readFileSync(join(__dirname, '../src/components/auth/login-flow.tsx'), 'utf8');
-    expect(flow).toMatch(/noteStaffSignIn\(me\);\s*const account = adoptRealAccount\(me\);/);
+    expect(flow).toMatch(/noteStaffSignIn\(me\);\s*(const )?account = adoptRealAccount\(me\);/);
     expect(flow).toContain("useStaffSessionState() === 'ok' && current?.role === 'admin'");
   });
 });

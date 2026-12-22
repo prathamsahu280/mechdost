@@ -7851,3 +7851,10 @@ sent. It applies to the roadside page intro, the "finding someone" message after
 briefing and the service policy sentence. The briefing and the policy sentence said only "workshop" before; they now name
 both. The rule of 2026-12-10 is unchanged and narrower than it was read for a day: a **mechanic** is never _called_ a workshop
 (the page and messages print the responder's name). The stored answer is as it was, so no reseed is needed.
+
+## 2026-12-22 – Account switch follow-ups
+
+- A page hidden by a switch asks no "Leave site?" question; cancelling it would leave it blank.
+- STALE_SESSION is silent only while a switch is on its way; a Firebase user that differs from the site session is otherwise asked to sign in (hearts and wishlist page).
+- A sign-in over another account drops that account's recently viewed list, drafts and browser cart first, synchronously. If the site session cannot follow Firebase, Firebase is signed out again (and the other account signed out here too).
+- The admin console stays open after a lost role only when the API had confirmed the session; after an unanswered check a late answer can turn it into "Page not found".
