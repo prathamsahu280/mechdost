@@ -7706,7 +7706,9 @@ for a post with a photo or video" above.
   show them ("…text"), and Publish works only if every signal and listed phrase can be read in the words that person was sent. Caught words
   cut off or masked (`[upi]`, `[phone]`), or a hold with no recorded signal, send Publish to the console; harmless words cut off do not. So a
   post held for a UPI id or a number is always published from the console. The hold report records the signals of the screen itself
-  (poll options and link titles included), and a report without signals stays open when the author deletes the post.
+  (poll options, link title and author included); a report whose note is empty or not made of known signals stays open when the author
+  deletes the post. Every occurrence must be readable, and a word the cut splits counts as cut off (a link never shows half its address).
+  Signals add up over edits, so a post whose catch was edited away is published from the console.
 - **An edit of a held post** moves its open automatic report to a new version in the same transaction, so a decision on the old words
   is refused in WhatsApp and in the console. The old buttons close ("changed") and a fresh alert goes: per person
   never two within 10 minutes and at most 3 per held post. An edit inside the 10 minutes leaves one waiting alert with the last words;

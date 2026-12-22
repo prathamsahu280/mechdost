@@ -38,15 +38,15 @@ export interface CliDeps {
 }
 
 /**
- * The example picture Meta reviews with an image-header template: always a MechDost brand picture from the repo, never
- * anything a member posted. An image template that is not listed is submitted by hand (runbook, picture welcomes).
- */
-/**
  * Built but not wanted yet: `--submit` leaves these out unless named with `--include`. The held-post photo version waits for an
  * image-safety check on Mechanic Network uploads (Q-U6; lead 2026-12-22).
  */
 const ASLEEP: ReadonlySet<WhatsAppTemplateKey> = new Set(['staff.ustaad_held_post_photo']);
 
+/**
+ * The example picture Meta reviews with an image-header template: always a MechDost brand picture from the repo, never
+ * anything a member posted. An image template that is not listed is submitted by hand (runbook, picture welcomes).
+ */
 const SAMPLE_IMAGE: Partial<Record<WhatsAppTemplateKey, string>> = {
   'staff.ustaad_held_post_photo': 'apps/web/public/brand/icons/og-image.png',
 };

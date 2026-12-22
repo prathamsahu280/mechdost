@@ -11,6 +11,7 @@ import {
 } from '@mechdost/shared/staff-wa';
 import { excerptShowsTriggers, istWhen } from '@mechdost/shared/staff-wa-words';
 import { IllegalTransitionError } from '@mechdost/shared/state';
+import { holdSignalsOf } from '@mechdost/shared/ustaad/moderation';
 import type { Keyring } from '../crypto';
 import {
   staffWhatsappActionEvents,
@@ -497,7 +498,7 @@ async function publishNeedsView(
         staffId: input.staffId,
       })) ?? '',
     hasMedia: files.length > 0,
-    signals: input.report.note?.split(',').filter(Boolean) ?? [],
+    signals: holdSignalsOf(input.report.note),
     lists: await activeUstaadScreenLists(tx),
   });
   return readable ? null : 'content';

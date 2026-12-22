@@ -238,6 +238,44 @@ describe('Mechanic Network staff alerts (founder 2026-12-22)', () => {
       ).toBe(false);
     });
 
+    it('a catch the cut splits, or a second one the cut splits, is not shown', () => {
+      const lead = 'x'.repeat(46);
+      expect(
+        excerptShowsTriggers({
+          text: `${lead} registration fee do`,
+          excerpt: `${lead} registration…`,
+          hasMedia: false,
+          signals: ['scam_phrase'],
+          lists,
+        }),
+      ).toBe(false);
+      // The first one is readable, the second is cut in the middle of a word.
+      expect(
+        excerptShowsTriggers({
+          text: 'registration fee do, phir registration fee aur',
+          excerpt: 'registration fee do, phir registration fe…',
+          hasMedia: false,
+          signals: ['scam_phrase'],
+          lists,
+        }),
+      ).toBe(false);
+      // A link whose address is cut: staff would not see where it goes.
+      const link = 'dekho https://bahut-lamba-naam.example.com/abc';
+      const seen = (excerpt: string) =>
+        excerptShowsTriggers({ text: link, excerpt, hasMedia: false, signals: ['link'], lists });
+      expect(seen('dekho https://bahut-la…')).toBe(false);
+      expect(seen(link)).toBe(true);
+    });
+
+    it('a very long post is still checked quickly', () => {
+      const t0 = Date.now();
+      const long = 'badhiya kaam '.repeat(400);
+      expect(check(`registration fee ${long}`, ['scam_phrase']).ok).toBe(true);
+      expect(check(`${long}registration fee`, ['scam_phrase']).ok).toBe(true);
+      expect(check('registration fee '.repeat(300), ['scam_phrase']).ok).toBe(false);
+      expect(Date.now() - t0).toBeLessThan(5_000);
+    });
+
     it('a photo post held only because its author is new is judged by the photo', () => {
       expect(check('Clutch badla', ['new_account_media'], { ...none, photos: 1 }).ok).toBe(true);
       expect(check('', ['new_account_media'], { ...none, photos: 1 }).ok).toBe(true);

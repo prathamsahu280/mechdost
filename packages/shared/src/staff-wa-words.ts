@@ -155,16 +155,20 @@ export function ustaadExcerptWord(
 
 const PLACEHOLDER = /\[(?:phone|number|upi|plate|email)\]/g;
 
-/** The masked text from the first word whose cut shows the most of what the filter caught (placeholders count as well). */
-function pieceAroundTriggers(masked: string, max: number, lists: ScreenLists): string {
-  if (cleanParam(masked, '', max) === masked) return masked;
-  // Only the phrases that hit at all are looked for in every window.
-  const t = normaliseForScreen(masked);
-  const near: ScreenLists = {
+/** Only the listed phrases that are in the text at all: enough for every look at a part of it, and much less work. */
+function listsHitBy(text: string, lists: ScreenLists): ScreenLists {
+  const t = normaliseForScreen(text);
+  return {
     banned: lists.banned.filter((p) => phraseHit(t, p)),
     scamPhrases: lists.scamPhrases.filter((p) => phraseHit(t, p)),
     linkDomains: lists.linkDomains,
   };
+}
+
+/** The masked text from the first word whose cut shows the most of what the filter caught (placeholders count as well). */
+function pieceAroundTriggers(masked: string, max: number, lists: ScreenLists): string {
+  if (cleanParam(masked, '', max) === masked) return masked;
+  const near = listsHitBy(masked, lists);
   const score = (x: string) => new Set([...screenTriggers(x, near), ...(x.match(PLACEHOLDER) ?? [])]).size;
   const all = score(masked);
   let best = { piece: masked, score: score(cleanParam(masked, '', max)) };
@@ -178,31 +182,64 @@ function pieceAroundTriggers(masked: string, max: number, lists: ScreenLists): s
 }
 
 /**
- * May someone who read only `excerpt` publish this text? Only when everything that stopped the post can be read there:
- * every signal of the hold and every listed phrase, with nothing of the kind in the part that was cut off. Masked words count
- * as not shown ("[upi]" says there is one, not what it asks). No recorded signals means the cause is unknown: no.
- * A new member's photo (`new_account_media`) is judged by the photo rule, not here.
+ * May someone who read only `excerpt` publish this text? Only when everything that stopped the post can be read there: every
+ * signal of the hold and every listed phrase, each as often as it is in the text. A word the cut splits counts as cut off, and
+ * masked words count as not shown ("[upi]" says there is one, not what it asks). `signals` null or empty means the cause is
+ * unknown: no. A new member's photo (`new_account_media`) is judged by the photo rule, not here.
  */
 export function excerptShowsTriggers(input: {
   text: string | null;
   excerpt: string;
   hasMedia: boolean;
-  signals: readonly string[];
+  signals: readonly string[] | null;
   lists: ScreenLists;
 }): boolean {
-  if (input.signals.length === 0) return false;
+  if (!input.signals || input.signals.length === 0) return false;
   const wordSignals = input.signals.filter((x) => x !== 'new_account_media');
   const masked = maskForStaffWhatsApp(input.text ?? '');
   if (masked === '') return wordSignals.length === 0;
-  const shown = (input.hasMedia ? input.excerpt.replace(/ \([^()]*\)$/, '') : input.excerpt)
+  const shown = shownWords(masked, input.excerpt, input.hasMedia);
+  if (shown === null) return false;
+  const text = input.text ?? '';
+  const near = listsHitBy(text, input.lists);
+  const keys = new Set([...wordSignals, ...screenTriggers(text, near)]);
+  return [...keys].every((key) => {
+    const readable = triggerCount(shown, key, near);
+    return readable > 0 && readable === triggerCount(text, key, near);
+  });
+}
+
+/** The whole words of the text the excerpt shows (without its "…", its media note and a word the cut split); null when it is not from this text. */
+function shownWords(masked: string, excerpt: string, hasMedia: boolean): string | null {
+  const words = (hasMedia ? excerpt.replace(/ \([^()]*\)$/, '') : excerpt)
     .replace(/^…/, '')
     .replace(/…$/, '');
-  const at = masked.indexOf(shown);
-  if (shown === '' || at < 0) return false;
-  const cutOff = [masked.slice(0, at), masked.slice(at + shown.length)];
-  if (cutOff.some((x) => screenTriggers(x, input.lists).length > 0)) return false;
-  const readable = new Set(screenTriggers(shown, input.lists));
-  return [...wordSignals, ...screenTriggers(input.text ?? '', input.lists)].every((x) => readable.has(x));
+  const at = masked.indexOf(words);
+  if (words === '' || at < 0) return null;
+  const next = masked.charAt(at + words.length);
+  return next === '' || next === ' ' ? words : words.slice(0, words.lastIndexOf(' ') + 1).trimEnd();
+}
+
+/**
+ * How often one trigger is in a text: the shortest run of words that has it, then on from the next word. A run that has a trigger
+ * keeps it when words are added (the phone and plate shapes that do not are always masked, so never readable), hence the halving.
+ */
+function triggerCount(text: string, key: string, lists: ScreenLists): number {
+  const words = text.split(/\s+/).filter(Boolean);
+  const has = (from: number, to: number) =>
+    screenTriggers(words.slice(from, to).join(' '), lists).includes(key);
+  let count = 0;
+  for (let from = 0; has(from, words.length); count++) {
+    let low = from + 1;
+    let high = words.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (has(from, mid)) high = mid;
+      else low = mid + 1;
+    }
+    from = low;
+  }
+  return count;
 }
 
 /** Rupees from integer paise: `₹4,250`, or `₹4,250.50` when there are paise. */

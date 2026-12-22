@@ -43,6 +43,7 @@ import {
   clockFor,
   maskContactsInText,
   fixableBlockReason,
+  holdSignalsOf,
   screenDecision,
   screenTextSignals,
   type ScreenKind,
@@ -330,16 +331,19 @@ export async function refreshUstaadHoldReport(
   return rows.length > 0;
 }
 
-/** A hold for a money ask, or for a cause nobody recorded (fail safe): its reason, or a signal behind another reason (a plate or a banned part is named first). */
+/** A hold for a money ask: its reason, or a signal behind another reason (a plate or a banned part is named first). */
 const isMoneyAsk = (r: { reasonCode: string; note: string | null }): boolean =>
-  r.reasonCode === 'job_scam' || !r.note || autoReportReason(moneySignals(r.note)) === 'job_scam';
+  r.reasonCode === 'job_scam' || autoReportReason(moneySignals(r.note)) === 'job_scam';
+/** Deleting the post must not close it: a money ask, or a cause that is missing or not a known signal (fail safe). */
+const staysOpen = (r: { reasonCode: string; note: string | null }): boolean =>
+  holdSignalsOf(r.note) === null || isMoneyAsk(r);
 const moneySignals = (note: string | null): string[] =>
   (note ?? '').split(',').filter((s) => ['scam_phrase', 'upi_id', 'pay_app', 'otp_ask'].includes(s));
 
 /**
  * The author deleted a held post: its open automatic report is dismissed (nobody decided it), the bell clears and the WhatsApp
- * buttons close. Two stay in the queue with their bell: a hold for a money ask (staff can still warn or restrict the author;
- * deleting must not be a way out) and a report in review (a second staff member is being asked to confirm a ban on it).
+ * buttons close. Three stay in the queue with their bell: a hold for a money ask (staff can still warn or restrict the author;
+ * deleting must not be a way out), a hold whose cause is not on record, and a report in review (a second staff member is being asked to confirm a ban on it).
  * The buttons close either way: the post is gone, so a tap answers "changed".
  */
 export async function closeUstaadHoldReport(tx: Tx, postId: string): Promise<void> {
@@ -351,7 +355,7 @@ export async function closeUstaadHoldReport(tx: Tx, postId: string): Promise<voi
     .orderBy(ustaadReports.id)
     .for('update');
   for (const r of open) await closeStaffActions(tx, r.id);
-  const closing = open.filter((r) => !isMoneyAsk(r)).map((r) => r.id);
+  const closing = open.filter((r) => !staysOpen(r)).map((r) => r.id);
   if (closing.length === 0) return;
   const rows = await tx
     .update(ustaadReports)

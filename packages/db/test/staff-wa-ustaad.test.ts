@@ -1088,6 +1088,45 @@ describe('the post changed after the alert (review 2026-12-22)', () => {
     expect((await tap(cm, report.id, 'publish_held_post')).result).toBe('needs_view');
     await deleteUstaadPost(t(), who, postId);
     expect((await reportRow(report.id)).status).toBe('open');
+    // A note that is not made of known signals is as good as none.
+    const other = await heldPost(who, { fields: READABLE });
+    await db
+      .update(s.ustaadReports)
+      .set({ note: 'something_else' })
+      .where(eq(s.ustaadReports.id, other.report.id));
+    await deleteUstaadPost(t(), who, other.postId);
+    expect((await reportRow(other.report.id)).status).toBe('open');
+  });
+
+  it('a hold without a recorded cause gets the reason of the words an edit adds', async () => {
+    const who = await member();
+    const { postId, report } = await heldPost(who, { fields: { body: 'Badhiya kaam bhai' } });
+    await edit(who, postId, 'Paise bhejo ramesh@ybl pe');
+    expect(await reportRow(report.id)).toMatchObject({ reasonCode: 'job_scam', note: 'upi_id' });
+  });
+
+  it('a money ask only in the title of the linked video: recorded, refused, and still open after a delete', async () => {
+    const who = await member();
+    const made = await createUstaadPost(
+      t(),
+      who,
+      {
+        kind: 'link',
+        body: 'Ye dekho bhai',
+        correction: 'none',
+        tags: [],
+        media: [],
+        idemKey: randomUUID(),
+        linkUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      } as never,
+      { video: { title: 'Paise bhejo ramesh@ybl pe', author: 'Kaam wala' } },
+    );
+    expect(made.status).toBe('held');
+    const [report] = await db.select().from(s.ustaadReports).where(eq(s.ustaadReports.targetId, made.id));
+    expect(report!.note).toContain('upi_id');
+    expect((await tap(cm, report!.id, 'publish_held_post')).result).toBe('needs_view');
+    await deleteUstaadPost(t(), who, made.id);
+    expect((await reportRow(report!.id)).status).toBe('open');
   });
 
   it('a money ask only in a poll option: the report records it, Publish is refused, deleting keeps the report open', async () => {
