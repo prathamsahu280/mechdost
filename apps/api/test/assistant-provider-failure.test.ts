@@ -12,7 +12,7 @@ import type { AiMeter } from '../src/ai-usage/meter';
 import { answerQuestion, type AnswerResult, type AnswerTurn } from '../src/assistant/answer';
 import { AssistantUnavailableError, type AssistantModel } from '../src/assistant/provider';
 import { createAssistantRuntime, type AssistantRuntime } from '../src/assistant/runtime';
-import { buildSystemPrompt } from '../src/assistant/knowledge';
+import { looksLikeProductQuery } from '../src/assistant/presearch';
 import { normaliseSpoken } from '../src/assistant/part-kind';
 import { cardsAsked, isStranded, readShopping } from '../src/assistant/shopping';
 import type { AssistantData, ProductHit } from '../src/assistant/tools';
@@ -203,6 +203,9 @@ const RELEASE_2: readonly (readonly [string, Outcome])[] = [
   ['punch tyre price', 'roadside'],
   ['tata punch tyre price', 'fit'],
   ['tyre for punch', 'fit'],
+  ['punch battery price', 'fit'],
+  ['punch ki battery chahiye', 'fit'],
+  ['my punch battery', 'contact'],
   ['punch ke liye tyre chahiye', 'fit'],
   ['टाटा पंच के लिए टायर चाहिए', 'fit'],
   ['meri tata punch ki battery ki warranty hai kya', 'contact'],
@@ -224,6 +227,9 @@ const RELEASE_2: readonly (readonly [string, Outcome])[] = [
   ['ye battery activa mein lagegi', 'contact'],
   ['battery par offer hai kya', 'products'],
   ['exide battery discount', 'products'],
+  ['discount on battery', 'products'],
+  ['battery par koi offer hai', 'products'],
+  ['बैटरी पर कोई ऑफर है', 'products'],
   ['mrf tyre ka mrp', 'products'],
   ['show all batteries', 'products'],
   ['saari battery dikhao', 'products'],
@@ -243,6 +249,8 @@ const RELEASE_2: readonly (readonly [string, Outcome])[] = [
   ['mera budget 2000 hai battery chahiye', 'products'],
   ['exide battery under 1000', 'miss'],
   ['battery 1000 to 2000', 'miss'],
+  ['battery delivery 492001 tak', 'contact'],
+  ['bearing 6203 tak chahiye', 'contact'],
   ['mrf zapper price', 'products'],
   ['exide mileage battery', 'products'],
   ['mrf wanderer price', 'contact'],
@@ -374,24 +382,56 @@ describe.each(['web', 'whatsapp'] as const)('the provider is down, %s', (channel
         expect(r.faqLink?.href).toBe('/roadside');
         expect(r.reply).toMatch(TEXT.road);
         expect(r.reply).not.toMatch(TEXT.help);
-        expect(r.reply).not.toMatch(/workshop|वर्कशॉप/iu);
       }
     }
   });
 });
 
-it('the assistant is told the same: roadside help is a mechanic, never a workshop', () => {
-  const prompt = buildSystemPrompt([]);
-  const section = prompt.slice(prompt.indexOf('Roadside help\n'), prompt.indexOf('My Vehicles\n'));
-  expect(section).toContain('a nearby verified mechanic accepts and comes');
-  expect(section).not.toMatch(/workshop/iu);
+describe('"tayar", "tayer" also mean "ready": no tyres in a normal answer about that', () => {
+  it.each([
+    'gaadi kab tak tayer hogi',
+    'mera order tayer hai kya',
+    'meri gaadi tayer ho gayi kya',
+    'mujhe gaadi kal tak tayar chahiye',
+    'gaadi tayar chahiye shaam tak',
+    'gaadi ka tayar hone me kitna time',
+    'car ka tayar bill bhejo',
+    'mera order tayar hai',
+    'kitne din mein tayar chahiye',
+    'mujhe jaldi tayar chahiye',
+    'service wala kaam tayar chahiye',
+  ])('"%s"', (text) => {
+    expect(normaliseSpoken(text)).toBe(text);
+    expect(looksLikeProductQuery(text)).toBe(false);
+  });
+  it.each([
+    ['tayar chahiye', 'tyre chahiye'],
+    ['mujhe do tayer lena hai', 'mujhe do tyre lena hai'],
+    ['mrf tayar', 'mrf tyre'],
+    ['gaadi ka tayer price', 'gaadi ka tyre price'],
+    ['tayar ka size', 'tyre ka size'],
+    ['tayers dikhao', 'tyres dikhao'],
+  ])('"%s" is a tyre', (text, spoken) => {
+    expect(normaliseSpoken(text)).toBe(spoken);
+  });
 });
 
-it('"tayar" is a tyre only where one is bought: it also means "ready"', () => {
-  expect(normaliseSpoken('mera order tayar hai')).toBe('mera order tayar hai');
-  expect(normaliseSpoken('gaadi tayar hai kya')).toBe('gaadi tayar hai kya');
-  expect(normaliseSpoken('mrf tayar ka rate')).toBe('mrf tyre ka rate');
-  expect(normaliseSpoken('tayar chahiye')).toBe('tyre chahiye');
+it('a budget is an amount someone would pay: not a PIN, a phone number or a part number', () => {
+  const budget = (text: string) => readShopping(text, VEHICLES).budget;
+  for (const t of [
+    'battery 492001 tak',
+    'battery under 492001',
+    'battery 9876543210 tak',
+    'battery under 2,50,000',
+    'bearing 6203 tak',
+    'oil filter 1500 tak',
+    'part number 6309 ke andar',
+  ])
+    expect(budget(t), t).toBeNull();
+  expect(budget('battery 1,50,000 tak')).toBe(150_000);
+  expect(budget('battery 5000 tak')).toBe(5_000);
+  expect(budget('oil filter 500 rs tak')).toBe(500);
+  expect(budget('oil filter under 500')).toBe(500);
 });
 
 it('a puncture kit is not a puncture; a Tata Punch is not one either', () => {
@@ -402,7 +442,15 @@ it('a puncture kit is not a puncture; a Tata Punch is not one either', () => {
     'tyre for my punch',
   ])
     expect(isStranded(t), t).toBe(false);
-  for (const t of ['tyre punch', 'tyre puncher ho gaya', 'पंक्चर बनवाना है', 'bike punch ho gayi'])
+  for (const t of ['punch ki battery', 'punch battery price', 'my punch battery', 'punch ka engine oil'])
+    expect(isStranded(t), t).toBe(false);
+  for (const t of [
+    'tyre punch',
+    'tyre puncher ho gaya',
+    'पंक्चर बनवाना है',
+    'bike punch ho gayi',
+    'punch tyre battery',
+  ])
     expect(isStranded(t), t).toBe(true);
 });
 
