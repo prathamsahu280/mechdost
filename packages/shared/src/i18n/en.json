@@ -2111,6 +2111,7 @@
     "errBotCheck": "We couldn't confirm you're not a robot. Please press the button again.",
     "errNetwork": "We couldn't reach the sign-in service. Check your connection and try again.",
     "sessionEndedNotice": "You were signed out on this device. Sign in again to continue.",
+    "errStaffBotCheck": "We couldn't confirm you're not a robot. Tap “Resend code” to get a new code.",
     "errStaffOtherAccount": "This code was for a different account. Use the latest code sent to your phone.",
     "errOtpExpired": "This code has expired. Ask for a new one with “Resend code”.",
     "otpHint": "Enter the 6-digit code from the SMS. You can paste it.",

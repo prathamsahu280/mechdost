@@ -7,7 +7,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adoptRealAccount, sessionSnapshot } from '../src/demo/session';
-import { clearEarlierAccount, endHalfSignIn, mergeCart, profileOrEnd } from '../src/lib/auth/sign-in-over';
+import { DEVICE_KEY_STORAGE } from '@mechdost/shared/devices';
+import {
+  clearEarlierAccount,
+  endHalfSignIn,
+  mergeCart,
+  profileOrEnd,
+  restartFrom,
+  staffRefusal,
+} from '../src/lib/auth/sign-in-over';
 
 const data = new Map<string, string>();
 const storage = {
@@ -143,10 +151,46 @@ describe('which failures end the Firebase session on the sign-in screen', () => 
   it('staff code: the code accepted and the API refusing ends it', () => {
     const staffStep = part('async function submitStaffCode', 'async function resendCode');
     expect(staffStep.match(/await endHalfSignIn\(r\);/g)).toHaveLength(2);
+    expect(staffStep.match(/setCodeExpired\(true\);/g)).toHaveLength(2); // "Resend code" opens at once in both
     expect(staffStep.indexOf('confirmPhoneCode')).toBeLessThan(staffStep.indexOf('endHalfSignIn'));
   });
 
   it('a real sign-in does not clear the keys again once the session is stored', () => {
     expect(flow).toContain('if (!REAL && accountSwitchPending()) forgetAccountKeys();');
+  });
+});
+
+describe('no dead end after a sign-in that could not finish', () => {
+  it('code and new-password steps go back to sign in (number filled after a reset); the sign-in step stays', () => {
+    expect(restartFrom('signin')).toEqual({ restart: false, fillNumber: false });
+    expect(restartFrom('staff')).toEqual({ restart: true, fillNumber: false });
+    expect(restartFrom('forgot-password')).toEqual({ restart: true, fillNumber: true });
+    const flow = readFileSync(join(__dirname, '../src/components/auth/login-flow.tsx'), 'utf8');
+    const finish = flow.slice(flow.indexOf('async function finishReal'), flow.indexOf('function showSlow'));
+    expect(finish.match(/startAgain\(/g)).toHaveLength(3);
+    expect(finish).not.toContain("failForm(t('");
+  });
+
+  it('a refused staff code never says to press the button again', async () => {
+    const [en, hi] = await Promise.all([
+      import('../../../packages/shared/src/i18n/en.json'),
+      import('../../../packages/shared/src/i18n/hi.json'),
+    ]);
+    for (const reason of [null, 'turnstile', 'staff_mismatch', 'blocked', 'network', 'unavailable']) {
+      const key = staffRefusal(reason);
+      expect(en.default.auth[key]).not.toMatch(/press the button/i);
+      expect(hi.default.auth[key]).not.toContain('बटन फिर से दबाएं');
+    }
+  });
+
+  it('with no site session, the saved device key goes too; with the same person signed in it stays', async () => {
+    data.set(DEVICE_KEY_STORAGE, 'k');
+    const client = { signedInPhone: () => '+919812345678', signOutReal: () => Promise.resolve() };
+    await endHalfSignIn(client);
+    expect(data.has(DEVICE_KEY_STORAGE)).toBe(false);
+    adoptRealAccount(me('+919812345678', 'a'));
+    data.set(DEVICE_KEY_STORAGE, 'k');
+    await endHalfSignIn(client);
+    expect(data.get(DEVICE_KEY_STORAGE)).toBe('k');
   });
 });

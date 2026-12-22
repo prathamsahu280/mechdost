@@ -5,6 +5,7 @@
  */
 import { clearCart } from '@/demo/cart-store';
 import { normalisePhone, sessionSnapshot } from '@/demo/session';
+import { forgetDeviceKey } from './device-key';
 import { forgetAccountKeys, forgetAccountOnDevice } from './sign-out';
 import type * as CartSync from '../cart-sync';
 
@@ -53,6 +54,8 @@ export async function endHalfSignIn(client: {
   const other = phone !== null && isAnother(phone);
   await client.signOutReal().catch(() => undefined);
   if (other) forgetAccountOnDevice();
+  // With nobody signed in on the site, the key saved at sign-in must not be able to resume the session just ended.
+  if (sessionSnapshot() === null) forgetDeviceKey();
 }
 
 /**
@@ -67,4 +70,26 @@ export async function profileOrEnd<Me>(client: {
   const me = await client.fetchMe().catch(() => null);
   if (me === null || me === 'blocked') await endHalfSignIn(client);
   return me;
+}
+
+/**
+ * The sign-in got past the password or the code but could not finish (no profile, no adoption) and Firebase is signed
+ * out again. A code or new-password step can never work on the next press, so the person starts again from the sign-in
+ * step, with their number filled in after a password reset.
+ */
+export const restartFrom = (step: string): { restart: boolean; fillNumber: boolean } => ({
+  restart: step !== 'signin',
+  fillNumber: step.startsWith('forgot'),
+});
+
+/**
+ * Staff: the SMS code was accepted and the API refused. The code is spent, so the message must not say "press the button
+ * again" (the step opens "Resend code" at once). `null`: the bot check gave no answer.
+ */
+export function staffRefusal(
+  reason: string | null,
+): 'errStaffBotCheck' | 'errStaffOtherAccount' | 'blocked' | 'errUnavailable' {
+  if (reason === null || reason === 'turnstile') return 'errStaffBotCheck';
+  if (reason === 'staff_mismatch') return 'errStaffOtherAccount';
+  return reason === 'blocked' ? 'blocked' : 'errUnavailable';
 }

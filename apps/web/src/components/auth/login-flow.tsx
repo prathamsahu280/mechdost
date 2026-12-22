@@ -36,7 +36,14 @@ import { createAnnouncer } from '@/lib/auth/announcer';
 import { createSendSlot } from '@/lib/auth/background-send';
 import { warmSignInApi } from '@/lib/auth/warm-api';
 import { seedSignInMe } from '@/lib/auth/signin-me';
-import { clearEarlierAccount, endHalfSignIn, mergeCart, profileOrEnd } from '@/lib/auth/sign-in-over';
+import {
+  clearEarlierAccount,
+  endHalfSignIn,
+  mergeCart,
+  profileOrEnd,
+  restartFrom,
+  staffRefusal,
+} from '@/lib/auth/sign-in-over';
 import { forgetAccountKeys } from '@/lib/auth/sign-out';
 import {
   afterSignInPath,
@@ -498,12 +505,19 @@ export function LoginFlow() {
     const r = await real();
     // A profile row made moments ago may not have synced its email yet: then `/v1/me` (which syncs it) is asked.
     const me = known && known !== 'blocked' && known.email ? known : await profileOrEnd(r);
+    // Firebase is signed out again: a code or new-password step could not be pressed again (`restartFrom`).
+    const startAgain = (message: string) => {
+      const from = restartFrom(step);
+      if (from.fillNumber) setIdentifier(phone);
+      if (from.restart) goTo('signin');
+      failForm(message);
+    };
     if (me === 'blocked') {
-      failForm(t('blocked'));
+      startAgain(t('blocked'));
       return undefined;
     }
     if (!me) {
-      failForm(t('errUnavailable'));
+      startAgain(t('errUnavailable'));
       return undefined;
     }
     let account: DemoAccount;
@@ -514,7 +528,7 @@ export function LoginFlow() {
       account = adoptRealAccount(me);
     } catch {
       await endHalfSignIn(r);
-      failForm(t('errUnavailable'));
+      startAgain(t('errUnavailable'));
       return undefined;
     }
     // The landing page starts from this answer instead of asking `/v1/me` again first (admin frame, 2026-12-03).
@@ -946,17 +960,18 @@ export function LoginFlow() {
       if (!res) {
         await endHalfSignIn(r);
         reportTiming(attempt, 'bot_check_failed');
+        setCodeExpired(true);
+        failForm(t(staffRefusal(null)));
         return undefined;
       }
       if (!res.ok || res.status !== 'signed_in') {
         await endHalfSignIn(r);
         reportTiming(attempt, res.ok ? 'error' : outcomeOf(res.reason));
-        if (!res.ok && res.reason === 'staff_expired') codeFail('expired');
-        else if (!res.ok && res.reason === 'staff_mismatch') failForm(t('errStaffOtherAccount'));
-        else if (!res.ok && res.reason === 'turnstile') failForm(t('errBotCheck'));
-        else if (!res.ok && res.reason === 'blocked') failForm(t('blocked'));
+        const reason = res.ok ? res.status : res.reason;
+        setCodeExpired(true);
+        if (reason === 'staff_expired') codeFail('expired');
         else if (!res.ok && res.reason === 'locked') startWait(res.retryAfterSeconds ?? 60, 'staff_code');
-        else failForm(t('errUnavailable'));
+        else failForm(t(staffRefusal(reason)));
         return undefined;
       }
       pendingPassword.current = '';
