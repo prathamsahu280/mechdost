@@ -27,7 +27,6 @@ import {
   type DeleteAccountsPlan,
   type DeleteAccountsRun,
   type StorageRef,
-  type Tx,
 } from '@mechdost/db/repo';
 import { getAuth } from 'firebase-admin/auth';
 import { firebaseAdminApp } from '../auth/firebase-app';
@@ -215,9 +214,7 @@ try {
     const dir = backupDir ?? '';
     const files = writeAccountsBackup(dir, preview);
     say(`Backup: ${String(files)} table files + _plan.json in ${dir}`);
-    const run = await db.transaction((tx) =>
-      deleteTestAccounts(tx as unknown as Tx, { apply: true, ...options }),
-    );
+    const run = await db.transaction((tx) => deleteTestAccounts(tx, { apply: true, ...options }));
     print(run.plan);
     say(`\nAPPLIED: ${JSON.stringify(run.deleted)}`);
     if (media) await removeStorage(run.plan.storage);
