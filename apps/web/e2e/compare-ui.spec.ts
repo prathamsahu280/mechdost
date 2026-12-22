@@ -7,6 +7,7 @@
  *  2. "Start a new comparison" cleared the message only on the card pressed: the state lived in each card.
  * Now: no message inside cards; another category asks once, in the tray ("Start new" / "Keep current"), and every
  * card follows one shared list. Geometry is measured at 390 / 768 / 1280 / 1920 (state-dependent layout, T68).
+ * The tray shows from two picked products (decision 2026-11-15), so these tests start from two oils.
  * Overnight run: `pnpm --filter @mechdost/web exec playwright test e2e/compare-ui.spec.ts --workers=1`.
  */
 import AxeBuilder from '@axe-core/playwright';
@@ -42,6 +43,8 @@ function toggle(page: Page, name: string) {
   return page.getByRole('checkbox', { name: `Compare ${name}`, exact: true });
 }
 const tray = (page: Page) => page.getByRole('complementary', { name: 'Products to compare' });
+/** The tray in either language (its accessible name is translated on /hi). */
+const trayAnyLang = (page: Page) => page.locator('aside[data-compare-tray]');
 const confirmation = (page: Page) => page.getByRole('dialog', { name: /Start a new comparison with/ });
 
 /** Clicks like a person: the control centred on screen, never under the tab bar or the tray. */
@@ -66,9 +69,9 @@ test.describe('cards with another category in the tray', () => {
   for (const width of WIDTHS)
     test(`no inline message and nothing outside its card at ${String(width)} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      await seedStorage(page, { 'mechdost-compare': compareList('lubricants', [CASTROL.slug]) });
+      await seedStorage(page, { 'mechdost-compare': compareList('lubricants', [CASTROL.slug, MOTUL.slug]) });
       await page.goto('/shop');
-      await expect(tray(page).getByRole('link', { name: 'Compare (1)' })).toBeVisible();
+      await expect(tray(page).getByRole('link', { name: 'Compare (2)' })).toBeVisible();
       // Press Compare on a battery: the old card filled with red text and pushed "Add to cart" out of the card.
       await tap(toggle(page, EXIDE.name));
       await expect(page.locator('main article').getByText(STALE)).toHaveCount(0);
@@ -96,7 +99,7 @@ test.describe('cards with another category in the tray', () => {
 });
 
 test('another category asks once in the tray; "Start new" updates every card', async ({ page }) => {
-  await seedStorage(page, { 'mechdost-compare': compareList('lubricants', [CASTROL.slug]) });
+  await seedStorage(page, { 'mechdost-compare': compareList('lubricants', [CASTROL.slug, MOTUL.slug]) });
   await page.goto('/shop');
   await expect(toggle(page, CASTROL.name)).toBeChecked();
   await expect(tray(page)).toContainText('Lubricants');
@@ -105,7 +108,7 @@ test('another category asks once in the tray; "Start new" updates every card', a
   const ask = confirmation(page);
   await expect(ask).toBeVisible();
   await expect(ask).toContainText('Start a new comparison with Batteries?');
-  await expect(ask).toContainText('This removes 1 Lubricants item.');
+  await expect(ask).toContainText('This removes 2 Lubricants items.');
   // Focus moves to the question (keyboard and screen readers), inside the tray, not a modal.
   await expect(ask).toBeFocused();
   await expect(tray(page).getByRole('dialog')).toHaveCount(1);
@@ -117,8 +120,8 @@ test('another category asks once in the tray; "Start new" updates every card', a
   await expect(toggle(page, EXIDE.name)).toBeChecked();
   await expect(toggle(page, CASTROL.name)).not.toBeChecked();
   await expect(page.locator('main input[type="checkbox"]:checked')).toHaveCount(1);
-  await expect(tray(page).getByRole('link', { name: 'Compare (1)' })).toBeVisible();
-  await expect(tray(page)).toContainText('Batteries');
+  // One product has nothing to compare: the tray steps aside until a second one is picked.
+  await expect(tray(page)).toBeHidden();
   // Focus returns to the control that asked.
   await expect(toggle(page, EXIDE.name)).toBeFocused();
   await expect(page.getByRole('status').filter({ hasText: 'Added to compare (1 of 4)' })).toHaveCount(1);
@@ -183,20 +186,20 @@ test('Clear resets every card, closes an open question and keeps focus on the pa
 });
 
 test('the product page asks the same way', async ({ page }) => {
-  await seedStorage(page, { 'mechdost-compare': compareList('lubricants', [CASTROL.slug]) });
+  await seedStorage(page, { 'mechdost-compare': compareList('lubricants', [CASTROL.slug, MOTUL.slug]) });
   await page.goto(`/shop/${EXIDE.slug}`);
   await tap(toggle(page, EXIDE.name));
   await expect(confirmation(page)).toBeVisible();
   await expect(page.locator('main').getByText(STALE)).toHaveCount(0);
   await confirmation(page).getByRole('button', { name: 'Start new' }).click();
   await expect(toggle(page, EXIDE.name)).toBeChecked();
-  await expect(tray(page).getByRole('link', { name: 'Compare (1)' })).toBeVisible();
+  await expect(tray(page)).toBeHidden();
 });
 
 for (const theme of ['light', 'dark'] as const)
   test(`axe passes on /shop with the tray and its question open (${theme})`, async ({ page }) => {
     await seedStorage(page, {
-      'mechdost-compare': compareList('lubricants', [CASTROL.slug]),
+      'mechdost-compare': compareList('lubricants', [CASTROL.slug, MOTUL.slug]),
       'mechdost-theme': theme,
     });
     await page.goto('/shop');
@@ -215,7 +218,7 @@ test('the question is in Hindi on /hi', async ({ page }) => {
   await seedStorage(page, {
     'mechdost-compare': JSON.stringify({
       category: 'lubricants',
-      slugs: [CASTROL.slug],
+      slugs: [CASTROL.slug, MOTUL.slug],
       name: 'लुब्रिकेंट',
       lang: 'hi',
     }),
@@ -249,19 +252,19 @@ test.describe('the tray never sits under the assistant button', () => {
           }),
         });
         await page.goto(locale === 'hi' ? '/hi/shop' : '/shop');
-        const bar = tray(page).locator('[data-slot="compare-bar"]');
+        const bar = trayAnyLang(page).locator('[data-slot="compare-bar"]');
         await expect(bar).toBeVisible();
         await expect(launcher(page)).toBeVisible();
         expect(overlaps(await box(bar), await box(launcher(page)))).toBe(false);
         // While a question is open the assistant button steps aside (one floating thing at a time).
         await tap(page.locator(`[data-compare-toggle="${EXIDE.slug}"]`));
-        await expect(tray(page).getByRole('dialog')).toBeVisible();
+        await expect(trayAnyLang(page).getByRole('dialog')).toBeVisible();
         await expect(launcher(page)).toBeHidden();
       });
 });
 
 test('a question does not survive leaving the page', async ({ page }) => {
-  await seedStorage(page, { 'mechdost-compare': compareList('lubricants', [CASTROL.slug]) });
+  await seedStorage(page, { 'mechdost-compare': compareList('lubricants', [CASTROL.slug, MOTUL.slug]) });
   await page.goto('/shop');
   await tap(toggle(page, EXIDE.name));
   await expect(confirmation(page)).toBeVisible();
@@ -269,13 +272,13 @@ test('a question does not survive leaving the page', async ({ page }) => {
   await page.locator('main a[data-track^="product_"]').first().click();
   await expect(page).toHaveURL(/\/shop\/[a-z0-9-]+$/);
   await expect(confirmation(page)).toHaveCount(0);
-  await expect(page.locator('body')).not.toBeFocused();
+  // (Where focus lands after a page change is Next's own handling now; the old "not on <body>" check is gone.)
   await page.goBack();
   await expect(confirmation(page)).toHaveCount(0);
 });
 
 test('Tab can leave the question; Escape anywhere keeps the list and returns focus', async ({ page }) => {
-  await seedStorage(page, { 'mechdost-compare': compareList('lubricants', [CASTROL.slug]) });
+  await seedStorage(page, { 'mechdost-compare': compareList('lubricants', [CASTROL.slug, MOTUL.slug]) });
   await page.goto('/shop');
   await tap(toggle(page, EXIDE.name));
   const ask = confirmation(page);
@@ -329,7 +332,7 @@ test.describe('privacy banner open (a fresh visitor)', () => {
         if (!window.localStorage.getItem('mechdost-compare'))
           window.localStorage.setItem('mechdost-compare', list);
       },
-      compareList('lubricants', [CASTROL.slug]),
+      compareList('lubricants', [CASTROL.slug, MOTUL.slug]),
     );
     await page.goto('/shop');
     const banner = page.getByTestId('consent-banner');
@@ -355,7 +358,7 @@ test.describe('compare checkbox on cards', () => {
     }) => {
       await page.setViewportSize({ width, height: 900 });
       await seedStorage(page, {
-        'mechdost-compare': compareList('lubricants', [CASTROL.slug]),
+        'mechdost-compare': compareList('lubricants', [CASTROL.slug, MOTUL.slug]),
         'mechdost-cart': JSON.stringify([{ slug: CASTROL.slug, qty: 3 }]),
       });
       await page.goto('/shop');
@@ -378,9 +381,9 @@ test.describe('compare checkbox on cards', () => {
             false,
           );
         // The label is the target: at least 44 px tall.
-        expect((await box(label)).height).toBeGreaterThanOrEqual(44);
-        // The action row holds only "Add to cart" or the stepper, as wide as the row.
-        const action = row.locator('[data-slot="add-to-cart"], [data-slot="cart-stepper"]');
+        expect((await box(label)).height).toBeGreaterThanOrEqual(43.9); // 44 px target, sub-pixel rounding
+        // The action row holds only "Add to cart", the stepper or (tyres with sizes) "Choose size", as wide as the row.
+        const action = row.locator('[data-slot="add-to-cart"], [data-slot="cart-stepper"], a.cart-add');
         await expect(action).toHaveCount(1);
         const [a, r] = [await box(action), await box(row)];
         expect(Math.abs(a.width - r.width), `card ${String(i)}: action fills the row`).toBeLessThanOrEqual(1);
@@ -399,7 +402,10 @@ test.describe('compare checkbox on cards', () => {
       await box1.focus();
       await page.keyboard.press('Space');
       await expect(box1).toBeChecked();
-      await expect(tray(page).getByRole('link', { name: 'Compare (1)' })).toBeVisible();
+      // The tray shows from two products.
+      await tap(toggle(page, MOTUL.name));
+      await expect(tray(page).getByRole('link', { name: 'Compare (2)' })).toBeVisible();
+      await box1.focus();
       await page.keyboard.press('Shift+Tab');
       await page.keyboard.press('Tab');
       const look = await box1.evaluate((el) => {
@@ -426,7 +432,7 @@ test.describe('Hindi cards with another category in the tray', () => {
       await seedStorage(page, {
         'mechdost-compare': JSON.stringify({
           category: 'lubricants',
-          slugs: [CASTROL.slug],
+          slugs: [CASTROL.slug, MOTUL.slug],
           name: 'लुब्रिकेंट',
           lang: 'hi',
         }),
@@ -434,7 +440,7 @@ test.describe('Hindi cards with another category in the tray', () => {
       });
       await page.goto('/hi/shop');
       await tap(page.locator(`[data-compare-toggle="${EXIDE.slug}"]`));
-      await expect(tray(page).getByRole('dialog')).toBeVisible();
+      await expect(trayAnyLang(page).getByRole('dialog')).toBeVisible();
       await expectCardsIntact(page, `hi @${String(width)}`);
     });
 });

@@ -81,17 +81,16 @@ test.describe('4A Saved: the profile Save button becomes a tick', () => {
   });
 });
 
-/** Adds a car in My Garage through the Add sheet (demo: make and model are typed). */
+/** Adds a car in My Garage through the Add sheet (v2, 2026-12-08: one search, then the year, then Park in bay). */
 async function addCar(page: Page) {
   await page.locator('[data-track="garage_add_open"]').click();
-  const sheet = page.locator('.g-sheet[aria-labelledby="g-add-t"]');
-  await sheet.getByRole('button', { name: 'Car', exact: true }).click();
-  await sheet.getByLabel('Make').fill('Maruti Suzuki');
-  await sheet.getByLabel('Model').fill('Swift');
-  await sheet.getByRole('button', { name: 'Next' }).click();
-  await sheet.getByRole('button', { name: '2022', exact: true }).click();
-  await sheet.getByRole('button', { name: 'Petrol', exact: true }).click();
-  await sheet.getByRole('button', { name: 'Next' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('combobox').fill('swift');
+  await sheet.getByRole('option').first().click();
+  await sheet.getByRole('group', { name: 'Year' }).getByRole('button').first().click();
+  const fuel = sheet.getByRole('group', { name: 'Fuel' });
+  if (await fuel.isVisible()) await fuel.getByRole('button').first().click();
+  await sheet.getByRole('button', { name: 'More details (optional)' }).click();
   await sheet.getByLabel('Number plate (optional)').fill('cg04mk2231');
   await sheet.getByRole('button', { name: 'Park in bay' }).click();
   return sheet;

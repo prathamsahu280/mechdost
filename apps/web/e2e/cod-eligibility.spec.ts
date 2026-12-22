@@ -61,9 +61,8 @@ test('everyone off: a normal customer asks, an admin approves, cash on delivery 
     page.getByText('Cash on delivery is for customers we approve.', { exact: false }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Request cash on delivery' }).click();
-  const panel = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Request cash on delivery' }) });
+  // The request panel is a labelled group (fieldset) now, not a section.
+  const panel = page.getByRole('group', { name: 'Request cash on delivery' });
   await expect(panel.getByRole('heading', { name: 'Request cash on delivery' })).toBeFocused();
   await panel.getByRole('button', { name: 'Send request' }).click();
   await expect(panel.getByRole('alert')).toHaveText('Choose a reason.');
@@ -80,7 +79,7 @@ test('everyone off: a normal customer asks, an admin approves, cash on delivery 
   ).toBeVisible();
 
   await page.goto('/account/payments');
-  await expect(page.getByText('With our team')).toBeVisible();
+  await expect(page.getByText('With our team', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Withdraw request' })).toBeVisible();
   await signOut(page);
 
@@ -151,6 +150,8 @@ test('Hindi: the checkout line and the request panel are in Hindi', async ({ pag
       }),
     );
   }, COD_KEY);
+  // Visiting /hi stores the language cookie, which would also turn the sign-in page Hindi: sign in in English first.
+  await page.context().clearCookies({ name: 'NEXT_LOCALE' });
   await signIn(page, CUSTOMER);
   await page.goto('/hi/shop/exide-xltz4a-2w-battery');
   await page.getByRole('button', { name: 'कार्ट में डालें' }).first().click();

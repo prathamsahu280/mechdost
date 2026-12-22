@@ -14,8 +14,10 @@ export const DEMO_MOTION_KEY = 'mechdost-demo-motion';
 export function motionOn(name: MotionSwitchName): boolean {
   if (typeof window === 'undefined') return false;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  if (motionListedOff(document.documentElement.getAttribute('data-motion-off'), name)) return false;
-  if (DATA_MODE === 'api') return true;
+  // Real mode: the server wrote the switched-off names on <html>. Demo: the browser copy below is the only truth (the
+  // <html> list is the demo defaults, so it would keep a switched-on default-off touch such as the Save tick off).
+  if (DATA_MODE === 'api')
+    return !motionListedOff(document.documentElement.getAttribute('data-motion-off'), name);
   try {
     return readMotionSwitches(JSON.parse(window.localStorage.getItem(DEMO_MOTION_KEY) ?? 'null'))[name];
   } catch {
@@ -30,8 +32,10 @@ export function motionOn(name: MotionSwitchName): boolean {
  */
 export function motionSwitchOn(name: MotionSwitchName): boolean {
   if (typeof window === 'undefined') return true;
-  if (motionListedOff(document.documentElement.getAttribute('data-motion-off'), name)) return false;
-  if (DATA_MODE === 'api') return true;
+  // Real mode: the server wrote the switched-off names on <html>. Demo: the browser copy below is the only truth (the
+  // <html> list is the demo defaults, so it would keep a switched-on default-off touch such as the Save tick off).
+  if (DATA_MODE === 'api')
+    return !motionListedOff(document.documentElement.getAttribute('data-motion-off'), name);
   try {
     return readMotionSwitches(JSON.parse(window.localStorage.getItem(DEMO_MOTION_KEY) ?? 'null'))[name];
   } catch {

@@ -66,6 +66,10 @@ test('is in the account bar and the account menu, and is clean in Hindi', async 
     .click();
   await expect(page).toHaveURL(/\/account\/refunds$/);
 
+  // The pointer is still over the link it clicked: its hover colour fades out while axe measures contrast, so axe
+  // would read colours mid-transition. Reduced motion (transitions ~0) and the pointer away give a steady page.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.mouse.move(0, 0);
   await page.goto('/hi/account/refunds');
   await expect(page.getByRole('heading', { name: 'रिफ़ंड', level: 2 })).toBeVisible();
   await expect(page.getByRole('list', { name: 'आपके रिफ़ंड' })).toBeVisible();

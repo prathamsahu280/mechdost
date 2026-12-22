@@ -331,6 +331,24 @@ Expected CI about **9 to 10 min**, Deploy about **4 to 5 min** (images re-tag 1 
 
 **What changes for visitors:** nothing. In-flight requests finish on the old slot (drain), new ones go to the new slot. A tab that stays open across a deploy still needs the version-skew reload (decisions 2026-12-01, `lib/version-skew.ts`): that is a separate matter from downtime.
 
+### 4.4 Browser tests before a release (founder 2026-12-22)
+
+CI runs five browser spec files on every push (shell, demo-flows, hindi-coverage, ustaad-photo-swipe, ustaad-shell) plus the UI state audit. The other
+spec files (about 60: money, orders, roles, partner portals, compare, garage, Mechanic Network, admin shell, …) run **before each release**, not on a
+schedule and not on every push (Actions minutes get scarce when the repository goes private; a full pass is about 90 runner-minutes).
+
+Release checklist, from the repository root, before the push that releases (main pushes deploy):
+
+1. `pnpm check` (format, typecheck, lint, unit tests).
+2. `node apps/web/scripts/e2e-release.mjs`: builds the demo web, runs every spec file in `apps/web/e2e` (desktop 1440 and phone 390), builds the real-sign-in copy with the mocked API
+   and runs the five specs that need it. About 45 to 60 minutes on the office PC (2 workers; leave the PC alone meanwhile). Flags: `--skip-build` (reuse the builds),
+   `--demo-only`, `--api-only`, `--shard=1/4`. The JSON report is `apps/web/test-results/e2e-release-demo.json`; `node apps/web/scripts/e2e-summary.mjs <report>` lists failures.
+3. A red test is either a real bug (fix it, add the test that would have caught it) or a test that fell behind a founder-approved change (update it to assert behaviour:
+   roles, outcomes, not exact copy or dates). Never skip or weaken a test that guards money, orders, permissions, consent, payments, Hindi coverage or a founder rule.
+
+When the PC is busy: Actions → "Browser tests, every spec (manual)" → Run workflow (4 shards for the demo suite and one job for the real-sign-in specs; artifacts
+`e2e-full-demo-N`, failing tests listed in each job's summary). It never blocks the deploy.
+
 ### 4.1 First release after this change (one-time switch from the single-slot layout)
 
 The old layout ran services `web` and `api`. `release.sh` detects them (compose labels) as slot `legacy`, starts `blue` next to them, switches Caddy, then removes the old containers. Only the Caddy container is recreated once (it gains two new mounts), which closes port 443 for a few seconds: do it when traffic is low. Everything else switches without a gap. The exact steps for the lead are in the progress ledger entry of 2026-12-01 (zero-downtime deploys).

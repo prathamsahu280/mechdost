@@ -6,6 +6,14 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
+  // These five need the real-sign-in build and the mocked API: each has its own config (`node apps/web/scripts/e2e-release.mjs` runs them all).
+  testIgnore: [
+    '**/admin-bell.spec.ts',
+    '**/price-history.spec.ts',
+    '**/product-page.spec.ts',
+    '**/wishlist-heart-api.spec.ts',
+    '**/workshop-apply-api.spec.ts',
+  ],
   fullyParallel: true,
   // Low-memory development machine: one browser at a time locally; two on CI runners.
   workers: process.env.CI ? 2 : 1,
@@ -17,6 +25,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${process.env.E2E_PORT ?? '3100'}`,
     trace: 'retain-on-failure',
+    // A click or fill on something that is not there fails in 15 s with its locator, not after the whole test timeout.
+    actionTimeout: 15_000,
     storageState: 'e2e/fixtures/consent-decided.json',
   },
   projects: [

@@ -1,3 +1,7 @@
+## 2026-12-22 - chore/e2e-revival (builder; not pushed)
+
+- Founder: "run them before each release" for the ~57 browser spec files CI never ran. All run now: `node apps/web/scripts/e2e-release.mjs` (before the release push; deploy.md § 4.4, ui-testing.md § 7) or the manual workflow `e2e-full`. About 25 files were stale against approved screens and were updated to assert behaviour; none retired. App fixes: demo Save-tick switch (`lib/motion.ts`), sample-data Mechanic Network send (`correctForSend`). Open: the demo Saved list does not show saved feed posts (known gap, noted in `ustaad-d.spec.ts`). Decision 2026-12-22 in decisions.md.
+
 ## 2026-12-22 - chore/test-cleanup (builder; not pushed)
 
 Founder approved the test audit ("Yes, do all of it"). Branch `chore/test-cleanup` from `origin/main`, one commit per step: (1) `pnpm test:affected` local gate (`scripts/test-affected.mjs`; CLAUDE.md, website-testing `commands.md`); (2) web: UI-pinning tests rewritten to rendered behaviour (`ustaad-card-parts.test.ts`, real redirects), 29 brittle files deleted (table in `docs/qa/test-audit-2026-12-22.md`), `ustaad-shell.spec.ts` date read from `en.json`; (3) 44 small api/db test files merged into 11; (4) slow tests faster (`auth-signin-speed` virtual clock, `auth-password-catchup`, `zero-downtime-deploy`). Decision entry 2026-12-22 in `docs/decisions.md`; open questions in `docs/questions-for-user.md`. Left alone: the 3 `Desktop/autoparts` plan tests, shared-PGlite spike (unsafe, see decision).

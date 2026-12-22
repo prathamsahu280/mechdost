@@ -232,32 +232,10 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
 });
 
 test.describe('account (spec 01)', () => {
-  test('vehicles and addresses can be added, made default and removed', async ({ page }) => {
-    await signIn(page, '9876543210');
-    await page
-      .getByRole('link', { name: /My Vehicles/ })
-      .first()
-      .click();
-    await expect(page.getByText('Honda Activa 6G')).toBeVisible();
-    await page.getByRole('button', { name: /Add a vehicle/ }).click();
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText(/Fill in make, model and a year/)).toBeVisible();
-    await page.getByText('Car / SUV').click();
-    await page.getByLabel('Make').fill('Tata');
-    await page.getByLabel('Model').fill('Nexon EV');
-    await page.getByLabel('Year').fill('2024');
-    await page.getByLabel('Fuel').selectOption('ev');
-    await page.getByLabel(/Registration number/).fill('cg04 ev 1234');
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText('Tata Nexon EV')).toBeVisible();
-    await expect(page.getByText(/CG04 EV 1234/)).toBeVisible();
-    await page.getByRole('button', { name: 'Remove Tata Nexon EV' }).click();
-    await expect(page.getByText('Tata Nexon EV')).toHaveCount(0);
-
-    await page
-      .getByRole('link', { name: /Addresses/ })
-      .first()
-      .click();
+  test('addresses can be added and made default; the profile can be saved', async ({ page }) => {
+    // Vehicles left the account for My Garage (decision 2026-11-29; /account/vehicles redirects): their add, edit
+    // and remove flows are covered by garage-add, small-touches and qa-regressions.
+    await signIn(page, '9876543210', '/login?next=%2Faccount%2Faddresses');
     await page.getByRole('button', { name: /Add an address/ }).click();
     await page.getByLabel('Label').fill('Shop');
     await page.getByLabel('PIN code').fill('492001');
