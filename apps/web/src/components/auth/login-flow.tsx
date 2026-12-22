@@ -36,7 +36,6 @@ import { createAnnouncer } from '@/lib/auth/announcer';
 import { createSendSlot } from '@/lib/auth/background-send';
 import { warmSignInApi } from '@/lib/auth/warm-api';
 import { seedSignInMe } from '@/lib/auth/signin-me';
-import { forgetAccountKeys } from '@/lib/auth/sign-out';
 import {
   afterSignInPath,
   hardLandingTarget,
@@ -436,15 +435,18 @@ export function LoginFlow() {
     }
   }
 
+  /** Loaded on demand (a static import would re-cut a script of every public page, spec 16). */
+  const forgetEarlierAccount = () => import('@/lib/auth/sign-out').then((m) => m.forgetAccountKeys());
+
   /**
    * Someone else signs in while another account is still signed in on this browser (no sign-out): the earlier one's
    * recently viewed list, drafts and browser cart go before anything of theirs is merged into the new account. A guest
    * signing in keeps their own list and cart.
    */
-  function mergeCartFor(phone: string | null) {
+  async function mergeCartFor(phone: string | null): Promise<void> {
     const before = sessionSnapshot();
     const other = before !== null && before.phone !== normalisePhone(phone ?? '');
-    if (other) forgetAccountKeys();
+    if (other) await forgetEarlierAccount();
     void import('@/lib/cart-sync').then(async (m) => {
       if (other) await m.resetCartSync();
       return m.mergeAtSignIn(locale === 'hi' ? 'hi' : 'en');
@@ -452,8 +454,8 @@ export function LoginFlow() {
   }
 
   function done(account: DemoAccount, event: string): Outcome {
-    // A over B without a sign-out (`account-switch.ts`): the same keys a sign-out clears.
-    if (accountSwitchPending()) forgetAccountKeys();
+    // B over A without a sign-out (`account-switch.ts`): the same keys a sign-out clears, before the page is left.
+    const cleared = accountSwitchPending() ? forgetEarlierAccount() : null;
     // The move below is the only one: staff who arrived with an ended session have a live one now (`forward`).
     setArrivedAsStaff(false);
     track('click', { id: event, path: window.location.pathname });
@@ -480,8 +482,13 @@ export function LoginFlow() {
       track('signin_landing', { dest: landingKind(to, next), mechanic, path });
       // Another account in this page load (account-switch.ts): a full load, so nothing of the other one is left.
       const hard = hardLandingTarget(to, accountSwitchPending());
-      if (hard) window.location.assign(hard);
-      else router.push(to);
+      const leave = () => {
+        if (hard) window.location.assign(hard);
+        else router.push(to);
+      };
+      // A clear that cannot load must not strand the person on the sign-in page.
+      if (cleared) void cleared.then(leave, leave);
+      else leave();
     };
     // Mechanic mode (founder 2026-12-08, PROPOSED): a member, or an approved mechanic (one existing read, at most
     // 1.5 s), lands per the admin setting; everyone else exactly as before.
@@ -521,7 +528,7 @@ export function LoginFlow() {
       return undefined;
     }
     // Real mode: fold the guest cart into the saved one. Started before the session flips so the header's sync waits for it.
-    mergeCartFor(me.phone);
+    await mergeCartFor(me.phone);
     noteStaffSignIn(me);
     const account = adoptRealAccount(me);
     // The landing page starts from this answer instead of asking `/v1/me` again first (admin frame, 2026-12-03).
@@ -1146,7 +1153,7 @@ export function LoginFlow() {
       // The offers box is never pre-ticked: an absent box in the form data is an explicit "no" (recorded as the choice only).
       const saved =
         (await r.saveProfile(me, { name, language, offersOptIn: data.get('offersOptIn') === 'on' })) ?? me;
-      mergeCartFor(me.phone);
+      await mergeCartFor(me.phone);
       // New accounts land on the home page (founder 2026-12-02): mark this device so it greets the account and reminds
       // it to verify its email (`components/home/welcome-reminder.tsx`).
       const uid = await r.currentUid(locale);

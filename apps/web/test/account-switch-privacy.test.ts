@@ -136,29 +136,6 @@ describe('the page is hidden the moment another account appears', () => {
   });
 });
 
-describe('the "Leave site?" question during a switch', () => {
-  it('is muted by a listener added before any form, so the reload cannot be cancelled into a blank page', async () => {
-    const added: { type: string; capture: unknown; run: (e: unknown) => void }[] = [];
-    vi.stubGlobal('window', {
-      addEventListener: (type: string, run: (e: unknown) => void, capture: unknown) => {
-        added.push({ type, run, capture });
-      },
-    });
-    const o = await session();
-    o.bindSocialOwner(null);
-    expect(added).toEqual([]); // a visitor's page keeps its back/forward cache
-    o.bindSocialOwner('a');
-    const guard = added.find((l) => l.type === 'beforeunload');
-    expect(guard?.capture).toBe(true);
-    const stopImmediatePropagation = vi.fn();
-    guard?.run({ stopImmediatePropagation });
-    expect(stopImmediatePropagation).not.toHaveBeenCalled(); // A's own unsent words are still asked about
-    o.bindSocialOwner('b');
-    guard?.run({ stopImmediatePropagation });
-    expect(stopImmediatePropagation).toHaveBeenCalledTimes(1);
-  });
-});
-
 describe('the wishlist after another account appeared', () => {
   async function signedInAsA() {
     const o = await session();

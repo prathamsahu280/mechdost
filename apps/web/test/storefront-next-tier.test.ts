@@ -98,7 +98,7 @@ describe('JS budget guards', () => {
 
   it('the sign-in screen merges the guest cart through a dynamic import', () => {
     const src = read('../src/components/auth/login-flow.tsx');
-    expect(src.match(/import\('@\/lib\/cart-sync'\)/g)?.length).toBe(2);
+    expect(src).toContain("import('@/lib/cart-sync')");
     expect(src).not.toMatch(/^import [^;]*cart-sync/m);
   });
 

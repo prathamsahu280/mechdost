@@ -4,6 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { keepsConsole } from '@/components/portal/admin-gate';
+import { muteLeaveQuestion } from '@/components/site/analytics-listener';
 import { forgetAccountKeys } from '@/lib/auth/sign-out';
 
 afterEach(() => {
@@ -41,6 +42,20 @@ describe('what an account leaves in the browser', () => {
     forgetAccountKeys();
     expect([...local.data.keys()]).toEqual(['mechdost-recent-off', 'mechdost-theme', 'mechdost-cart']);
     expect(tab.data.size).toBe(0);
+  });
+});
+
+describe('the "Leave site?" question', () => {
+  it('is muted only on a page hidden by an account switch', () => {
+    let hidden = false;
+    vi.stubGlobal('document', { documentElement: { hasAttribute: () => hidden } });
+    const stopImmediatePropagation = vi.fn();
+    const event = { stopImmediatePropagation } as unknown as Event;
+    muteLeaveQuestion(event);
+    expect(stopImmediatePropagation).not.toHaveBeenCalled(); // A's own unsent words are still asked about
+    hidden = true;
+    muteLeaveQuestion(event);
+    expect(stopImmediatePropagation).toHaveBeenCalledTimes(1);
   });
 });
 

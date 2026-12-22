@@ -28,6 +28,16 @@ function loadEngagement() {
 }
 
 /**
+ * A page hidden by an account switch (`account-switch.ts`) asks no "Leave site?" question: cancelling it would leave it
+ * blank for good. It must be added before a form adds its own (the browser only stops the listeners after it); forms add
+ * theirs once something is typed, long after this island mounts. Here, not in `account-switch.ts`, whose growth re-cut a
+ * script of every public page (+0.6 KB gz, 2026-12-22).
+ */
+export function muteLeaveQuestion(event: Event): void {
+  if (document.documentElement.hasAttribute('data-account-switched')) event.stopImmediatePropagation();
+}
+
+/**
  * One tiny client island for the whole site (hard rule 9 without turning server components into client ones):
  * page views on navigation, `data-track` clicks and `data-track-search` form submits via event delegation; it also
  * starts the error listeners (Sentry loads only after an error, `lib/error-reporting.ts`).
@@ -41,6 +51,9 @@ export function AnalyticsListener({ locale }: { locale: SiteLocale }) {
     const path = stripLocale(pathname);
     // Never dropped: a quick next navigation still records this view (its own effect queues behind it).
     rememberFirstTouch();
+    // Signed-in pages only (a visitor's keeps its back/forward cache); adding the same listener again does nothing.
+    if (document.documentElement.hasAttribute('data-signed-in'))
+      window.addEventListener('beforeunload', muteLeaveQuestion, true);
     // A pending account switch is honoured when the route leaves sign-in (`account-switch.ts`).
     noteRoute(pathname);
     void loadEngagement().then((m) => {
