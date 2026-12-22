@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { sendToAnthropic } from '../ai-usage/anthropic-send';
 
 /** Thrown when the provider cannot answer (network, rate limit, timeout). The route hands off instead of erroring. */
 export class AssistantUnavailableError extends Error {
@@ -48,23 +49,28 @@ export interface AssistantModel {
 /**
  * Anthropic adapter: Haiku by default (founder 2026-11-26/12-01: cost first), effort `low`, the system block cached
  * (tools render before it, so they are inside the same cached prefix; Haiku 5.5's minimum cacheable prefix is 512
- * tokens, ours is ~2,500). One retry, 15 s timeout: a slow provider hands off rather than holding the request.
+ * tokens, ours is ~2,500). 15 s timeout and at most one resend, never of a call that may already be billed
+ * (`sendToAnthropic`): a slow provider or a lost reply hands off rather than holding the request or paying twice.
  */
 export function createAnthropicAssistant(opts: { apiKey: string; model: string }): AssistantModel {
-  const client = new Anthropic({ apiKey: opts.apiKey, maxRetries: 1, timeout: 15_000 });
+  const client = new Anthropic({ apiKey: opts.apiKey, maxRetries: 0, timeout: 15_000 });
   return {
     model: opts.model,
     async create(p) {
       try {
-        const r = await client.messages.create({
-          model: opts.model,
-          max_tokens: p.maxTokens,
-          output_config: { effort: 'low' },
-          system: [{ type: 'text', text: p.system, cache_control: { type: 'ephemeral' } }],
-          tools: [...p.tools],
-          tool_choice: { type: p.toolChoice },
-          messages: p.messages,
-        });
+        const sent = await sendToAnthropic(() =>
+          client.messages.create({
+            model: opts.model,
+            max_tokens: p.maxTokens,
+            output_config: { effort: 'low' },
+            system: [{ type: 'text', text: p.system, cache_control: { type: 'ephemeral' } }],
+            tools: [...p.tools],
+            tool_choice: { type: p.toolChoice },
+            messages: p.messages,
+          }),
+        );
+        if (!sent.ok) throw sent.error;
+        const r = sent.reply;
         return {
           model: r.model,
           stopReason: r.stop_reason,

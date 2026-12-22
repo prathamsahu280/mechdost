@@ -972,7 +972,7 @@ describe('speech adapters report what the vendor billed, and say whether a failu
       }),
     ).toMatchObject({ durationSeconds: null });
   });
-  it('classifies failures: 4xx or no connection = none, 5xx or timeout = unknown, unusable answer = answered', async () => {
+  it('classifies failures: 4xx or no connection = none, 5xx, timeout or lost connection = unknown, unusable answer = answered', async () => {
     const run = async () =>
       createSarvamStt({ apiKey: 'k'.repeat(12), model: 'm' })
         .transcribe({ audio, mime: 'audio/webm', seconds: 9 })
@@ -988,8 +988,15 @@ describe('speech adapters report what the vendor billed, and say whether a failu
     expect((await run()).billing).toBe('none');
     vi.stubGlobal('fetch', reply({}, 503));
     expect((await run()).billing).toBe('unknown');
-    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('fetch failed')));
+    // As Node reports them (checked against a real server in anthropic-send.test.ts): refused, then lost after sending.
+    const failed = (syscall: string, code: string) => () =>
+      Promise.reject(
+        new TypeError('fetch failed', { cause: Object.assign(new Error(code), { syscall, code }) }),
+      );
+    vi.stubGlobal('fetch', failed('connect', 'ECONNREFUSED'));
     expect((await run()).billing).toBe('none');
+    vi.stubGlobal('fetch', failed('read', 'ECONNRESET'));
+    expect((await run()).billing).toBe('unknown');
     vi.stubGlobal('fetch', () => Promise.reject(Object.assign(new Error('t'), { name: 'TimeoutError' })));
     expect((await run()).billing).toBe('unknown');
     vi.stubGlobal('fetch', reply({ no: 'transcript' }));

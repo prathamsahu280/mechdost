@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AiFeature } from '@mechdost/shared/ai-usage';
+import { sendToAnthropic } from '../ai-usage/anthropic-send';
 import type { AiMeter } from '../ai-usage/meter';
 import { z } from 'zod';
 import { GARAGE_AI_FUELS, GARAGE_AI_PAPER_KINDS, GARAGE_AI_POLICY_TYPES } from '@mechdost/shared/garage-ai';
@@ -32,8 +33,9 @@ export interface AiResult<T> {
 
 /**
  * Whether a failed call may have been billed (security review 2026-11-29): `none` = refused before any work (429, a
- * 4xx, no connection), `usage` = the provider answered and reported what it used, `unknown` = it may have run (a 5xx,
- * a timeout): the reservation is then KEPT in full, never refunded.
+ * 4xx, a connection that never opened), `usage` = the provider answered and reported what it used, `unknown` = it may
+ * have run (a 5xx, a timeout, a connection lost after sending or while the reply was read): the reservation is then
+ * KEPT in full, never refunded.
  */
 export type FailureBilling = 'none' | 'usage' | 'unknown';
 
@@ -138,7 +140,17 @@ export function createStructuredCall(
   meter?: AiMeter,
   feature: AiFeature = 'garage_ai',
 ): StructuredCall {
-  const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 25_000 });
+  // No SDK retries: the one resend is ours (`sendToAnthropic`), the SDK's would pay for a dropped reply twice.
+  const client = new Anthropic({ apiKey, maxRetries: 0, timeout: 25_000 });
+  async function send<R>(request: () => Promise<R>): Promise<R> {
+    const sent = await sendToAnthropic(request);
+    if (sent.ok) return sent.reply;
+    if (sent.error instanceof Anthropic.RateLimitError)
+      throw new GarageAiProviderError('rate_limited', 429, sent.billing);
+    const status: unknown = sent.error instanceof Anthropic.APIError ? sent.error.status : undefined;
+    const code = typeof status === 'number' ? status : undefined;
+    throw new GarageAiProviderError('provider_error', code, sent.billing);
+  }
   async function call<T>(args: {
     model: string;
     system: string;
@@ -150,21 +162,25 @@ export function createStructuredCall(
     try {
       if (args.maxInputTokens !== undefined) {
         // Token counting is free and has its own rate limit; a refusal here costs nothing (billing 'none').
-        const counted = await client.messages.countTokens({
-          model: args.model,
-          system: [{ type: 'text', text: args.system }],
-          messages: [{ role: 'user', content: args.content }],
-        });
+        const counted = await send(() =>
+          client.messages.countTokens({
+            model: args.model,
+            system: [{ type: 'text', text: args.system }],
+            messages: [{ role: 'user', content: args.content }],
+          }),
+        );
         if (counted.input_tokens > args.maxInputTokens)
           throw new GarageAiProviderError('too_large', undefined, 'none');
       }
-      const response = await client.messages.create({
-        model: args.model,
-        max_tokens: args.maxTokens,
-        system: [{ type: 'text', text: args.system, cache_control: { type: 'ephemeral' } }],
-        messages: [{ role: 'user', content: args.content }],
-        output_config: { effort: 'low', format: { type: 'json_schema', schema: schemaOf(args.schema) } },
-      });
+      const response = await send(() =>
+        client.messages.create({
+          model: args.model,
+          max_tokens: args.maxTokens,
+          system: [{ type: 'text', text: args.system, cache_control: { type: 'ephemeral' } }],
+          messages: [{ role: 'user', content: args.content }],
+          output_config: { effort: 'low', format: { type: 'json_schema', schema: schemaOf(args.schema) } },
+        }),
+      );
       // The provider answered: whatever it reports as used is billed, even when the answer is unusable.
       meter?.(feature, response.model, response.usage);
       const used: AiUsage = {
@@ -200,20 +216,7 @@ export function createStructuredCall(
       };
     } catch (err) {
       if (err instanceof GarageAiProviderError) throw err;
-      if (err instanceof Anthropic.RateLimitError)
-        throw new GarageAiProviderError('rate_limited', 429, 'none');
-      // A timeout may have run on the provider's side (kept); a connection that never opened cost nothing.
-      if (err instanceof Anthropic.APIConnectionTimeoutError)
-        throw new GarageAiProviderError('provider_error', undefined, 'unknown');
-      if (err instanceof Anthropic.APIConnectionError)
-        throw new GarageAiProviderError('provider_error', undefined, 'none');
-      if (err instanceof Anthropic.APIError) {
-        const status: unknown = err.status;
-        const code = typeof status === 'number' ? status : undefined;
-        // A 4xx other than a timeout was refused before any work; a 5xx or an unknown status may have run.
-        const refused = code !== undefined && code >= 400 && code < 500 && code !== 408;
-        throw new GarageAiProviderError('provider_error', code, refused ? 'none' : 'unknown');
-      }
+      // A 200 we could not read as a message: it may have been billed, so the default (`unknown`) keeps the reservation.
       throw new GarageAiProviderError('provider_error');
     }
   }
