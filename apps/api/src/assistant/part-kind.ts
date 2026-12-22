@@ -66,15 +66,22 @@ const SPOKEN: readonly (readonly [RegExp, string])[] = [
   [/\b(?:batery|batry|batary)\b/giu, 'battery'],
   [/\b(?:enjin|engin)\b/giu, 'engine'],
   [/\b(?:btao|btaao)\b/giu, 'batao'],
-  [/\b(?:tyer|tayer)(s?)\b/giu, 'tyre$1'],
-  // "Tayar" also means "ready" ("mera order tayar hai?"): a tyre only where one is being bought.
+  [/\btyer(s?)\b/giu, 'tyre$1'],
+  [/\btay[ae]rs\b/giu, 'tyres'],
+  // "Tayar", "tayer" also mean "ready": a tyre only beside a tyre brand or a word about its price or size.
   [
-    /(?<=\b(?:mrf|ceat|apollo|jk|(?:bike|car|gaadi|gadi|scooty|activa|aage|piche|peeche)\s+(?:ka|ke))\s+)tayar\b|\btayar\b(?=\s+(?:chahiye|dikhao|lena|price|rate|size|ka\s+(?:rate|price|daam|size)))/giu,
+    /(?<=\b(?:mrf|ceat|apollo|jk)\s+)tay[ae]r\b|\btay[ae]r\b(?=\s+(?:price|rate|size|ka\s+(?:rate|price|daam|size)))/giu,
     'tyre',
   ],
   [/बैट्री|बेटरी/gu, 'बैटरी'],
 ];
 
+/** "Tayar chahiye" is a tyre to buy, unless the message is about something being ready: a vehicle, an order, a time. */
+const TAYAR_TO_BUY = /\btay[ae]r\b(?=\s+(?:chahiye|dikhao|lena))/giu;
+const BEING_READY =
+  /\b(?:gaa?di|gaari|gari|car|bike|scooty|scooter|order|kab|kal|tak|aaj|parso|subah|shaam|sham|din|ghante|jaldi|time|kaam|service)\b|गाड़ी|कार|बाइक|ऑर्डर|कब|कल|तक|आज/iu;
+
 export function normaliseSpoken(text: string): string {
-  return SPOKEN.reduce((t, [re, word]) => t.replace(re, word), text);
+  const t = SPOKEN.reduce((said, [re, word]) => said.replace(re, word), text);
+  return BEING_READY.test(t) ? t : t.replace(TAYAR_TO_BUY, 'tyre');
 }

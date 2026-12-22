@@ -7688,10 +7688,8 @@ and advisory results: `docs/research/security-vulnerabilities.md` "Dependency re
     "closest options, please check that they fit".
   - Release 2 widened the words it knows (best and cheapest, common spellings, "which one fits my Activa", offers, inch
     sizes, a budget) without changing the rule. A budget shows only cards at or below it; a rim size, "air" filter or
-    product line ("Zapper") must be on the card. "Tyre punch" is a puncture and gets the roadside answer: Punch is the Tata
-    car only beside "Tata", "for" or "ke liye".
-  - **Roadside copy never says "workshop", always a mechanic** (founder's rule): corrected in the stored roadside answer
-    (EN, HI, Hinglish), the assistant's own briefing and the service policy sentence it can quote, with a test.
+    product line ("Zapper") must be on the card. "Tyre punch" is a puncture and gets the roadside answer; Punch
+    is the Tata car beside "Tata", "for" or "ke liye", or with a product that is not a tyre ("punch battery price").
   - "The 5 batteries we have" is no longer said when the search found five, because it stops at five (also for a cut-off
     answer on the normal path).
   - A provider failure never opens a support ticket or pauses the AI on that number, whatever `whatsapp.ai_tickets` says;
@@ -7731,3 +7729,11 @@ Found by the release browser pass (wishlist test): the reload that follows an ac
 - My Garage, the notices page, the account sections and the bell restart their state when the account changes (never for a guest signing in, a token refresh or a sign-out).
 - Every real sign-in stores its Firebase uid on the site session (`authUid`, required to adopt a sign-in). The wishlist is asked for and drawn only for that user. Sessions saved earlier are confirmed by the mobile number and the uid is kept under `mechdost-session-uid`: nobody is signed out, reloaded or shown a different screen.
 - Not covered: other per-account screens compare no uid on a fresh load (they read the API with the Firebase token, so they show the Firebase user's own data).
+
+## 2026-12-22 – Roadside texts say "mechanic or workshop" (founder)
+
+Asked who the roadside texts should say is coming, the founder chose to **keep "mechanic or workshop"**, because either can be
+sent. It applies to the roadside page intro, the "finding someone" message after paying, the assistant's stored answer, its
+briefing and the service policy sentence. The briefing and the policy sentence said only "workshop" before; they now name
+both. The rule of 2026-12-10 is unchanged and narrower than it was read for a day: a **mechanic** is never _called_ a workshop
+(the page and messages print the responder's name). The stored answer is as it was, so no reseed is needed.

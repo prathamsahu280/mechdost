@@ -148,15 +148,32 @@ const BUDGETS: readonly RegExp[] = [
   /(?<!\p{L})(?:under|below|within|up\s?to|less\s+than|maximum|max|(?:(?:my|mera)\s+)?budget(?:\s+(?:is|of))?)\s+(?:rs\.?|inr|₹)?\s?(\d[\d,]*)\s?(k(?!\p{L}))?\s?(?:(?:rs|rupees?|rupaye|रुपये|रुपए)(?!\p{L}))?/gu,
   /(?<![\p{L}\p{N}.])(?:rs\.?|₹)?\s?(\d[\d,]*)\s?(k(?!\p{L}))?\s?(?:(?:rs|rupees?|rupaye|रुपये|रुपए)(?!\p{L}))?\s+(?:tak|ke\s+(?:andar|ander|niche|neeche)|se\s+(?:kam|niche|neeche)|तक|के\s+(?:अंदर|अन्दर|नीचे)|से\s+कम)(?![\p{L}\p{M}])/gu,
 ];
+/** Six digits without commas is a PIN code; more than this is a phone number, not what anyone pays for a part. */
+const LARGEST_BUDGET = 200_000;
+const MONEY_MARK = /₹|\b(?:rs|inr|rupees?|rupaye)\b|रुपये|रुपए/u;
+/** "Bearing 6203 tak", "filter 1500 tak": the number may be the part's own. */
+const PART_BEFORE =
+  /(?:\b(?:bearings?|filters?|part|no|num|number|code|model)\.?|बेयरिंग|बियरिंग|फ़िल्टर|फिल्टर|नंबर)\s*$/u;
 const VEHICLE_VARIANT = /^(?:\d{2,4}(?:cc)?|[1-9]g|[24]v|bs[346]|bs|iv|vi)$/u;
 
 const OK_EMOJI = /🙏|😊|🙂|👍|👋/gu;
 const DEVANAGARI_DIGITS = '०१२३४५६७८९';
 const OURS = [PRODUCTS, BRANDS, DESCRIBES, VEHICLE_WORDS, ASKS, FITS, LIKES, STATES, JOINS, TALK, THANKS];
-/** "Tyre punch" is a puncture; a Tata Punch is one only beside "Tata", "for" or "ke liye". */
+/**
+ * "Tyre punch", "bike punch" is a puncture. It is the Tata Punch beside "Tata", "for" or "ke liye", and when something other
+ * than a tyre is named with it ("punch battery price").
+ */
 const PUNCH = set(`punch पंच`);
 const PUNCH_CAR =
   /(?:\btata|\bfor(?:\s+(?:my|our|a|the))?)\s+punch\b|\bpunch\s+ke\s+liye\b|टाटा\s+पंच|(?<![\p{L}\p{M}])पंच\s+के\s+लिए/iu;
+const TYRES = set(`tyre tyres tire tires tube tubes टायर टायर्स ट्यूब`);
+function punchIsCar(text: string): boolean {
+  if (PUNCH_CAR.test(text)) return true;
+  const words = normaliseSpoken(text)
+    .toLowerCase()
+    .split(/[^\p{L}\p{M}\p{N}]+/u);
+  return !words.some((w) => TYRES.has(w)) && words.some((w) => PRODUCTS.has(w));
+}
 /** Longer than this is a story, not a shopping question. */
 const MAX_CHARS = 200;
 
@@ -202,12 +219,16 @@ export function readShopping(
   };
   const budgets: number[] = [];
   for (const re of BUDGETS)
-    s = s.replace(re, (all: string, amount: string, thousand?: string) => {
-      const rupees = Number(amount.replaceAll(',', '')) * (thousand ? 1_000 : 1);
-      if (rupees < 100) return all;
-      budgets.push(rupees);
-      return ' ';
-    });
+    s = s.replace(
+      re,
+      (all: string, amount: string, thousand: string | undefined, at: number, whole: string) => {
+        const rupees = Number(amount.replaceAll(',', '')) * (thousand ? 1_000 : 1);
+        if (rupees < 100 || rupees > LARGEST_BUDGET || /^\d{6}$/u.test(amount)) return all;
+        if (/^\s*\d/u.test(all) && !MONEY_MARK.test(all) && PART_BEFORE.test(whole.slice(0, at))) return all;
+        budgets.push(rupees);
+        return ' ';
+      },
+    );
   for (const c of known.confirmed ?? []) s = s.replaceAll(c.toLowerCase(), () => takeCode(c.toLowerCase()));
   s = s
     .replace(TYRE_SIZE, takeCode)
@@ -229,7 +250,7 @@ export function readShopping(
       if (size === 1 && OURS.some((words) => words.has(name[0] ?? ''))) continue;
       // "1000" and "450" are models too; without the make beside them they are a price or a size.
       if (size === 1 && /^\d+$/u.test(name[0] ?? '')) continue;
-      if (size === 1 && PUNCH.has(name[0] ?? '') && !PUNCH_CAR.test(s)) continue;
+      if (size === 1 && PUNCH.has(name[0] ?? '') && !punchIsCar(s)) continue;
       words.splice(i, size, '§model');
       while (VEHICLE_VARIANT.test(words[i + 1] ?? '')) words.splice(i + 1, 1);
       vehicle = true;
@@ -248,6 +269,7 @@ export function readShopping(
   for (const re of TALK_PHRASES) s = s.replace(re, ' ');
   words = s.split(/\s+/u).filter((w) => w !== '');
 
+  const deals = words.some((w) => DEALS.has(w));
   const pin = words.some((w) => /^[1-9]\d{5}$/u.test(w));
   const brands: string[] = [];
   const unexplained: string[] = [];
@@ -278,7 +300,7 @@ export function readShopping(
     else if (FITS.has(w) && vehicle && which) continue;
     // "Air filter" is not an oil filter: the card must say so. "Offer on", "discount pe".
     else if ((w === 'air' || w === 'एयर') && FILTERS.has(next)) codes.push('air');
-    else if (ON.has(w) && DEALS.has(next)) continue;
+    else if (ON.has(w) && deals) continue;
     else if (JOINS.has(w) || LIKES.has(w) || DESCRIBES.has(w) || TALK.has(w)) continue;
     // "for my Activa", "meri gaadi ke liye": never "my battery", "meri battery".
     else if (OWN.has(w) && next.startsWith('§') && next !== '§code') owned = true;
@@ -383,6 +405,6 @@ const PUNCHED = /\bpunch\b|(?<![\p{L}\p{M}])पंच(?![\p{L}\p{M}])/iu;
 export function isStranded(text: string): boolean {
   const t = text.normalize('NFC').slice(0, 500);
   return (
-    STRANDED.test(t) || VEHICLE_STOPPED.test(t) || PUNCTURE.test(t) || (PUNCHED.test(t) && !PUNCH_CAR.test(t))
+    STRANDED.test(t) || VEHICLE_STOPPED.test(t) || PUNCTURE.test(t) || (PUNCHED.test(t) && !punchIsCar(t))
   );
 }

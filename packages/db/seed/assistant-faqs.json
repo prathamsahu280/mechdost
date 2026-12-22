@@ -779,9 +779,9 @@
       "hinglish": ["gaadi raste me kharab ho gayi", "roadside help kya hai", "road par phans gaya hu"]
     },
     "answer": {
-      "en": "A verified mechanic comes to you. Allow your location or type your PIN code, pick your vehicle, and send the request. For an emergency, call 112.",
-      "hi": "एक जाँचा हुआ मैकेनिक आपके पास आता है। लोकेशन की अनुमति दें या पिन कोड लिखें, वाहन चुनें और अनुरोध भेजें। आपातकाल में 112 पर कॉल करें।",
-      "hinglish": "Ek verified mechanic aapke paas aata hai. Location allow karein ya PIN code likhein, vehicle chunein aur request bhejein. Emergency me 112 par call karein."
+      "en": "A verified mechanic or workshop comes to you. Allow your location or type your PIN code, pick your vehicle, and send the request. For an emergency, call 112.",
+      "hi": "एक जाँचा हुआ मैकेनिक या वर्कशॉप आपके पास आता है। लोकेशन की अनुमति दें या पिन कोड लिखें, वाहन चुनें और अनुरोध भेजें। आपातकाल में 112 पर कॉल करें।",
+      "hinglish": "Ek verified mechanic ya workshop aapke paas aata hai. Location allow karein ya PIN code likhein, vehicle chunein aur request bhejein. Emergency me 112 par call karein."
     },
     "link": {
       "href": "/roadside",
