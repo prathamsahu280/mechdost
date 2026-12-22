@@ -2392,21 +2392,22 @@ describe('the model provider fails (lead 2026-12-22): products if we have them, 
     await setting(await testDb(), 'whatsapp.ai_tickets', true);
   });
 
+  const HELP = 'Need anything else? Call MechDost on 7978776551.';
   it.each([
     [
       '919811100301',
       'hp lubricants list',
-      'Here are the 2 HP lubricants we have — tap "View products" to see prices and order.',
+      `Here is what I found. Open a product below to see its price and order.\n\n${HELP}`,
     ],
     [
       '919811100302',
       'मुझे एचपी का इंजन ऑयल चाहिए',
-      'हमारे पास ये 2 HP लुब्रिकेंट हैं — कीमत देखने और ऑर्डर करने के लिए "प्रोडक्ट देखें" दबाएँ।',
+      'मुझे ये प्रोडक्ट मिले। कीमत देखने और ऑर्डर करने के लिए नीचे कोई प्रोडक्ट खोलें।\n\nकोई और मदद चाहिए तो MechDost को 7978776551 पर कॉल करें।',
     ],
     [
       '919811100303',
       'mujhe hp ke lubricants chahiye bhai',
-      'Ye rahe hamare paas ke 2 HP lubricants — daam dekhne aur order karne ke liye "Products dekhein" dabayein.',
+      'Mujhe ye products mile. Daam dekhne aur order karne ke liye neeche koi product kholein.\n\nKoi aur madad chahiye to MechDost ko 7978776551 par call karein.',
     ],
   ])(
     'products found, tickets on (%s): the list, no ticket, no pause, one paid call',
@@ -2426,13 +2427,45 @@ describe('the model provider fails (lead 2026-12-22): products if we have them, 
     },
   );
 
-  it('only other codes found for a bearing code: said honestly, the close ones to check', async () => {
+  // The review's messages: each names a product, and none is shopping.
+  it.each([
+    ['919811100320', 'my hp oil order has not arrived, I want a refund', 'call MechDost on 7978776551'],
+    ['919811100321', 'मेरा एचपी ऑयल का ऑर्डर नहीं आया, मुझे रिफंड चाहिए', 'MechDost को 7978776551 पर कॉल करें'],
+    [
+      '919811100322',
+      'mera hp engine oil ka order nahi aaya bhai, refund chahiye',
+      'MechDost ko 7978776551 par call karein',
+    ],
+    [
+      '919811100323',
+      'I want to talk to a person about my Exide battery warranty',
+      'call MechDost on 7978776551',
+    ],
+  ])(
+    'products found but it is not shopping (%s): the number, no list, no ticket, no pause',
+    async (who, text, says) => {
+      for (const tickets of [true, false]) {
+        const x = await failing(tickets);
+        x.data.hits = HP;
+        await x.deliver(who, { text });
+        await x.tick();
+        expect(x.sent).toHaveLength(1);
+        expect(x.sent[0]?.body).toContain(says);
+        expect(x.sent[0]?.extra).toBeUndefined();
+        expect(await x.ticketsOf({ phone: `+${who}` })).toHaveLength(0);
+        expect(await pausedUntil(x, `+${who}`)).toBeNull();
+      }
+    },
+  );
+
+  it('only other codes found for a bearing code: said honestly, no other product', async () => {
     const x = await failing(true);
     x.data.hits = [hit('skf-6205', 'Bearing 6205', 300, 'SKF'), hit('skf-6206', 'Bearing 6206', 320, 'SKF')];
     await x.deliver('919811100311', { text: 'skf bearing 6309' });
     await x.tick();
     expect(x.sent[0]?.body).toContain("couldn't find that exact one yet");
-    expect(x.sent[0]?.body).not.toMatch(/we have|what I found/u);
+    expect(x.sent[0]?.body).not.toMatch(/we have|what I found|may fit/u);
+    expect(JSON.stringify(x.sent[0]?.extra ?? {})).not.toContain('rows');
     expect(await x.ticketsOf({ phone: '+919811100311' })).toHaveLength(0);
   });
 
@@ -2442,7 +2475,7 @@ describe('the model provider fails (lead 2026-12-22): products if we have them, 
     await x.deliver('919811100304', { text: 'hp lubricants list' });
     await x.tick();
     expect(x.sent[0]?.body).toBe(
-      'Here is what I found. Open it below to see the price and order.\n\n• HP Racer 4T 20W-40 (₹450)',
+      `Here is what I found. Open it below to see the price and order.\n\n${HELP}\n\n• HP Racer 4T 20W-40 (₹450)`,
     );
     expect(x.sent[0]?.extra).toMatchObject({ label: 'View product' });
   });
@@ -2463,17 +2496,17 @@ describe('the model provider fails (lead 2026-12-22): products if we have them, 
     [
       '919811100306',
       'something odd about my bike',
-      'I couldn\'t answer that just now. Please send it again in a few minutes, or type "agent" to talk to a person.',
+      'I couldn\'t answer that just now. Please send it again in a few minutes, type "agent" to talk to a person, or call MechDost on 7978776551.',
     ],
     [
       '919811100307',
       'मेरी बाइक में कुछ अजीब हो रहा है',
-      'मैं अभी इसका जवाब नहीं दे पाया। कुछ मिनट बाद फिर भेजें, या किसी व्यक्ति से बात करने के लिए "एजेंट" लिखें।',
+      'मैं अभी इसका जवाब नहीं दे पाया। कुछ मिनट बाद फिर भेजें, किसी व्यक्ति से बात करने के लिए "एजेंट" लिखें, या MechDost को 7978776551 पर कॉल करें।',
     ],
     [
       '919811100308',
       'meri bike mein kuch ajeeb ho raha hai bhai',
-      'Abhi main iska jawab nahi de paaya. Kuch minute baad phir bhejein, ya kisi insaan se baat ke liye "agent" likhein.',
+      'Abhi main iska jawab nahi de paaya. Kuch minute baad phir bhejein, kisi insaan se baat ke liye "agent" likhein, ya MechDost ko 7978776551 par call karein.',
     ],
   ])(
     'nothing found, tickets on (%s): no promise, no ticket, no pause; the next message is answered',

@@ -9,12 +9,13 @@ import {
   type AssistantTool,
   type ReplyStyle,
 } from '@mechdost/shared/assistant';
-import { hasTrouble } from '@mechdost/shared/assistant-sales';
+import { hasTrouble, salesAllowed } from '@mechdost/shared/assistant-sales';
 import { resolvePageLinks, wantsToOpenPage, type AssistantPageLink } from '@mechdost/shared/assistant-pages';
 import { EMAIL_SUPPORT_PHONE } from '@mechdost/shared/email-layout';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import type { NavRole } from '@mechdost/shared/site-nav';
+import type { VehicleIndexItem } from '@mechdost/shared/vehicle-index';
 import { log } from '../logger';
 import { RateLimitUnavailable, type RateLimiter, type RateRule } from '../rate-limit/limiter';
 import { assistantMaxTokens, runAssistant, type EngineResult } from './engine';
@@ -51,6 +52,7 @@ import {
   type WebsiteLink,
 } from './unmatched';
 import { looksLikeProductQuery } from './presearch';
+import { cardsAsked, isStranded, readShopping, type ShoppingRead } from './shopping';
 import { categoryOfSearch, namedBrands, productSearchWords } from './search-words';
 import { productListBody } from './list-body';
 import { withDeadline } from '../notify/deadline';
@@ -167,14 +169,17 @@ export const fixedText = (
     | 'srv_wa_no_agent'
     | 'srv_wa_try_again'
     | 'srv_wa_media'
-    | 'srv_found_products',
+    | 'srv_found_product'
+    | 'srv_found_products'
+    | 'srv_found_contact',
+  phone: string = EMAIL_SUPPORT_PHONE,
 ) =>
   (style === 'hinglish'
     ? en.assistant[`${key}_hinglish`]
     : style === 'hi'
       ? hi.assistant[key]
       : en.assistant[key]
-  ).replace('{phone}', EMAIL_SUPPORT_PHONE);
+  ).replace('{phone}', phone);
 
 /** Page names in the reply's language (`siteSearch.dest_<id>`); Hinglish uses the English names. */
 const pageTitle = (style: ReplyStyle) => (id: string) =>
@@ -337,6 +342,39 @@ function isContactOnly(rest: string): boolean {
   return words.length <= 9 && CONTACT_WORD.test(rest) && !INFORMATION.test(rest);
 }
 
+/** The stored roadside answer is found with its own question, so an admin's edit to it is what goes out. */
+const ROADSIDE_QUESTION = 'i am stuck on the road';
+
+/** "Here is what I found": one product or several, or suggestions to check when the customer named a vehicle. */
+function foundText(style: ReplyStyle, count: number, forVehicle: boolean): string {
+  if (forVehicle) return fitCheckText(style);
+  return fixedText(style, count === 1 ? 'srv_found_product' : 'srv_found_products');
+}
+
+/** Earlier customer messages that must read as shopping or small talk too ("exide battery" may answer "which product?"). */
+const SHOPPING_TURNS = 3;
+
+/**
+ * The last message read as a shopping question (`shopping.ts`), and the conversation with it: no complaint or refusal
+ * anywhere in it, and nothing unexplained in the last few messages. A follow-up ("aur sasti wali?") takes what it is about
+ * from the message before it.
+ */
+function shoppingRead(
+  turns: readonly AnswerTurn[],
+  vehicles: readonly VehicleIndexItem[],
+  confirmed: readonly string[],
+): ShoppingRead {
+  const texts = turns.filter((m) => m.role === 'user').map((m) => m.text);
+  const last = readShopping(texts.at(-1) ?? '', vehicles, confirmed);
+  const before = texts.slice(0, -1);
+  const recent = before.slice(-SHOPPING_TURNS).map((t) => readShopping(t, vehicles));
+  if (!last.explained || !recent.every((r) => r.explained) || !salesAllowed('', before))
+    return { ...last, clear: false };
+  if (last.product) return last;
+  const about = recent.findLast((r) => r.product);
+  return about ? { ...about, clear: about.clear, vehicle: about.vehicle || last.vehicle } : last;
+}
+
 /** `AnswerResult.model` when the provider failed and the reply is the catalogue's own search results. */
 const PRODUCTS_ONLY = 'products';
 
@@ -469,9 +507,10 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
 
   // 1. Free answer from the FAQ (in memory; never for live-data questions).
   const snap = await runtime.faqs();
-  const hit = matchFaq(last, snap.faqs);
-  const faq = hit ? snap.faqs.find((f) => f.id === hit.id) : undefined;
-  if (faq) {
+  const storedAnswer = (question: string): AnswerResult | null => {
+    const hit = matchFaq(question, snap.faqs);
+    const faq = hit ? snap.faqs.find((f) => f.id === hit.id) : undefined;
+    if (!faq) return null;
     const inStyle = (t: { en: string; hi: string; hinglish: string }) =>
       style === 'hinglish' && t.hinglish ? t.hinglish : style === 'hi' && t.hi ? t.hi : t.en;
     const page = withPages(inStyle(faq.answer).replace('{phone}', EMAIL_SUPPORT_PHONE));
@@ -501,7 +540,9 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
       faqLink: faq.link ? { href: path(faq.link.href), label: inStyle(faq.link.label) } : null,
       links: page.links,
     };
-  }
+  };
+  const stored = storedAnswer(last);
+  if (stored) return stored;
 
   // 2. Caps, cheapest first; each answers with the hand-off.
   input.onStep?.('caps_start');
@@ -533,6 +574,8 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
   let miss: Miss | null = null;
   // The customer's PIN answer for a delivery question asked with a product, put into whatever reply goes out (set in the try).
   let addDelivery: (text: string) => string = (text) => text;
+  // Whether the conversation is a shopping question and nothing else; asked only when the provider fails (set in the try).
+  let shopping: () => ShoppingRead | null = () => null;
   const logUnavailable = (err: AssistantUnavailableError) => {
     log('warn', 'assistant_unavailable', {
       requestId: input.requestId,
@@ -575,6 +618,7 @@ async function answerCore(deps: AnswerDeps, input: AnswerInput): Promise<AnswerR
     });
     const userTexts = input.turns.filter((m) => m.role === 'user').map((m) => m.text);
     const vehicleItems = await (deps.data.vehicleIndex?.() ?? Promise.resolve([])).catch(() => []);
+    shopping = () => shoppingRead(input.turns, vehicleItems, confirmed ? personalIdTokens(last) : []);
     // The thread's facts and part guess are worked out once per message, from a bounded number of recent texts.
     let threadMemo: ThreadFacts | null = null;
     const getThread = (): ThreadFacts => (threadMemo ??= threadFacts(userTexts, vehicleItems));
@@ -751,10 +795,12 @@ catalogue already searched for this message (search_products result; call search
       ctx,
       maxTokens: assistantMaxTokens(style),
     }).catch((err: unknown): EngineResult => {
-      // The provider failed (an error, a timeout, a lost reply) but the catalogue already answered: from here on it is a
-      // reply cut off with no text, so the products go out under every rule below. It is not asked again: a lost reply
-      // may already be billed.
+      // The provider failed (an error, a timeout, a lost reply) but the catalogue already answered a question that is
+      // clearly about shopping: from here on it is a reply cut off with no text, so the products go out under every rule
+      // below. Anything else in the message (an order, a complaint, a breakdown, a word we do not know) and the person gets
+      // the support number instead. It is not asked again: a lost reply may already be billed.
       if (!(err instanceof AssistantUnavailableError) || !pre || pre.cards.length === 0) throw err;
+      if (!shopping()?.clear) throw err;
       logUnavailable(err);
       return {
         outcome: 'truncated',
@@ -769,6 +815,10 @@ catalogue already searched for this message (search_products result; call search
       };
     });
     const productsOnly = r.model === PRODUCTS_ONLY;
+    // Code alone chose these: only the cards that show every size, part number and brand the customer wrote.
+    const asked = productsOnly ? shopping() : null;
+    const preCards = pre?.cards ?? [];
+    const productCards = asked ? cardsAsked(preCards, asked, pre?.exact ?? false) : preCards;
     runtime.spend.add(r.costMicroPaise);
     log('info', 'assistant_answer', {
       requestId: input.requestId,
@@ -782,20 +832,20 @@ catalogue already searched for this message (search_products result; call search
     const answerText = r.text.replaceAll(new RegExp(HANDOFF_MARK.source, 'giu'), ' ').trim();
     // Products were found but the model's text was cut off or empty (live 2026-12-07: "truncated" became a hand-off
     // and paused the AI on the chat): the reply is the products under a sentence built from the brand, category and
-    // count (2026-12-09: a bare "Matching products:" heading was "dog shit"), never a hand-off. The website shows cards, not
-    // WhatsApp's "View products" list, and one product is a card on WhatsApp too: those get the plain sentence.
+    // count (2026-12-09: a bare "Matching products:" heading was "dog shit"), never a hand-off. With no model at all, or
+    // for one product, it is the plain "here is what I found"; for a vehicle's name, "please check that they fit".
     const modelPage =
       r.outcome === 'answer' && answerText !== ''
         ? withPages(answerText)
-        : (whatsapp || productsOnly) && pre && pre.cards.length > 0 && r.outcome !== 'refused'
+        : (whatsapp || productsOnly) && productCards.length > 0 && r.outcome !== 'refused'
           ? withPages(
-              whatsapp && pre.cards.length > 1
-                ? productListBody(style, {
+              productsOnly || productCards.length === 1
+                ? foundText(style, productCards.length, asked?.vehicle ?? false)
+                : productListBody(style, {
                     brand: namedBrands(last)[0] ?? null,
                     category: categoryOfSearch(productQuery ?? last),
-                    count: pre.cards.length,
-                  })
-                : fixedText(style, 'srv_found_products'),
+                    count: productCards.length,
+                  }),
             )
           : null;
     // Whatever the model wrote, the admin's 1-day PIN list is never printed (founder 2026-12-15).
@@ -808,19 +858,20 @@ catalogue already searched for this message (search_products result; call search
       : null;
     const compact = (t: string) => t.toUpperCase().replace(/[^A-Z0-9]/gu, '');
     const shownCards = r.cards.length > 0 ? r.cards : (pre?.cards ?? []);
-    const nearOnly =
-      productQuery !== null &&
-      !marked &&
-      found &&
-      exactCode !== null &&
-      !(r.exact || (pre?.exact ?? false)) &&
-      !shownCards.some((c) => compact(`${c.title} ${c.subtitle ?? ''}`).includes(compact(exactCode)));
+    const nearOnly = productsOnly
+      ? productCards.length === 0
+      : productQuery !== null &&
+        !marked &&
+        found &&
+        exactCode !== null &&
+        !(r.exact || (pre?.exact ?? false)) &&
+        !shownCards.some((c) => compact(`${c.title} ${c.subtitle ?? ''}`).includes(compact(exactCode)));
     const denies =
       productQuery !== null &&
       !marked &&
       r.outcome === 'answer' &&
       (flatDenial(answerText) || admitsMiss(answerText));
-    if (miss === null && (denies || nearOnly)) {
+    if (miss === null && productQuery !== null && (denies || nearOnly)) {
       const guess = threadGuess();
       miss = {
         guess,
@@ -912,7 +963,10 @@ catalogue already searched for this message (search_products result; call search
             subtitle: cardSubtitle(h),
             href: ctx.path(`/shop/${h.slug}`),
           }))
-        : (r.cards.length > 0 ? r.cards : (pre?.cards ?? [])).slice(0, 3);
+        : // Without the model nobody judged how close they are: another size or part number is not offered at all.
+          productsOnly
+          ? []
+          : (r.cards.length > 0 ? r.cards : (pre?.cards ?? [])).slice(0, 3);
     const missInput = {
       guess: miss?.guess ?? null,
       nearShown: nearCards.length > 0,
@@ -926,7 +980,12 @@ catalogue already searched for this message (search_products result; call search
     if (guarded) log('info', 'assistant_unmatched_guard', { requestId: input.requestId, mode: guarded.mode });
     // A delivery question asked together with a product (live 2026-12-16: "Exide battery for Activa, deliver to 560001?"): the
     // model answers the product; the one PIN's real answer is added unless the reply already speaks of that PIN.
-    const reply = addDelivery(guarded ? guarded.text : page ? page.text : fixedText(style, 'srv_handoff'));
+    const answered = addDelivery(guarded ? guarded.text : page ? page.text : fixedText(style, 'srv_handoff'));
+    // Products chosen without the model always come with the way to a person: the message may still be about something else.
+    const reply =
+      productsOnly && !missed && !unserved
+        ? `${answered}\n\n${fixedText(style, 'srv_found_contact', settings.supportPhone)}`
+        : answered;
     const names = [...namesIn(last), facts?.firstName];
     const id = uuidv7();
     runtime.questions.push({
@@ -956,7 +1015,7 @@ catalogue already searched for this message (search_products result; call search
           ? nearCards
           : r.cards.length > 0
             ? r.cards
-            : (pre?.cards ?? []);
+            : productCards;
     // Sales mode: a promotion the model searched for itself shows at most three products (founder 2026-12-14); a
     // product question the customer asked directly keeps its full list.
     const cards = input.sales === 'on' && productQuery === null ? allCards.slice(0, 3) : allCards;
@@ -991,7 +1050,10 @@ catalogue already searched for this message (search_products result; call search
       kind: page || missed ? 'answer' : 'handoff',
       // On WhatsApp a support mention inside a real answer is not a hand-off (live 2026-12-07: it paused the AI on
       // the number for 12 hours after a good product answer); only no answer or the model's explicit mark is.
-      handoff: missed || unserved ? false : !page || marked || (!whatsapp && mentionsSupport(r.text)),
+      handoff:
+        missed || unserved
+          ? false
+          : !page || marked || (!whatsapp && (productsOnly || mentionsSupport(r.text))),
       fixedKey: page || missed ? null : 'srv_handoff',
       tools: r.tools,
       // The model answered from the pre-search without calling the tool: those results are the reply's products.
@@ -1017,9 +1079,12 @@ catalogue already searched for this message (search_products result; call search
   } catch (err) {
     if (err instanceof AssistantUnavailableError) {
       logUnavailable(err);
+      const read = shopping();
       // A part nobody matched: the miss flow's own fixed words and link, not the generic hand-off (founder 2026-12-15).
-      if (miss) {
-        const cards = miss.near.map((h) => ({
+      // Only for a clear shopping question (review 2026-12-22), and never another size or part number than the one written.
+      if (miss && read?.clear) {
+        const near = read.codes.length > 0 ? [] : miss.near;
+        const cards = near.map((h) => ({
           kind: 'product' as const,
           title: productCardTitle(h.brand, h.name),
           subtitle: cardSubtitle(h),
@@ -1044,6 +1109,14 @@ catalogue already searched for this message (search_products result; call search
           unmatched: { ...unmatchedOf(last, miss, 1, cards.length > 0), guardMode: 'replaced' },
         };
       }
+      // Stuck on the road: the answer everyone in that position gets (the stored roadside answer), and the support number.
+      const roadside = isStranded(last) && !hasTrouble(last) ? storedAnswer(ROADSIDE_QUESTION) : null;
+      if (roadside)
+        return {
+          ...roadside,
+          handoff: !whatsapp,
+          reply: `${roadside.reply}\n\n${fixedText(style, 'srv_found_contact', settings.supportPhone)}`,
+        };
       const h = handoff('handoff', 'srv_handoff');
       return { ...h, unavailable: true, reply: addDelivery(h.reply) };
     }

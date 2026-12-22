@@ -489,18 +489,24 @@ describe('the model provider fails on the website (lead 2026-12-22): the product
   });
 
   it.each([
-    ['Exide battery', 'Here is what I found. Open it below to see the price and order.'],
+    [
+      'Exide battery',
+      'Here is what I found. Open a product below to see its price and order.\n\nNeed anything else? Call MechDost on 7978776551.',
+    ],
     [
       'Exide battery ka rate batao bhai',
-      'Mujhe ye mila. Daam dekhne aur order karne ke liye neeche kholein.',
+      'Mujhe ye products mile. Daam dekhne aur order karne ke liye neeche koi product kholein.\n\nKoi aur madad chahiye to MechDost ko 7978776551 par call karein.',
     ],
-    ['मुझे Exide battery चाहिए', 'मुझे यह मिला। कीमत देखने और ऑर्डर करने के लिए इसे नीचे खोलें।'],
-  ])('"%s": the product cards under one short sentence, no hand-off', async (text, reply) => {
+    [
+      'मुझे Exide battery चाहिए',
+      'मुझे ये प्रोडक्ट मिले। कीमत देखने और ऑर्डर करने के लिए नीचे कोई प्रोडक्ट खोलें।\n\nकोई और मदद चाहिए तो MechDost को 7978776551 पर कॉल करें।',
+    ],
+  ])('"%s": the product cards, the support number and the contact button', async (text, reply) => {
     const t = await setup(['fail']);
     const body = await ask(t, [{ role: 'user', text }]);
     expect(body.reply).toBe(reply);
     expect(body.cards.map((c) => c.href)).toContain('/shop/exide-mileage-car');
-    expect(body.handoff).toBe(false);
+    expect(body.handoff).toBe(true);
     expect(t.model.calls).toHaveLength(1);
   });
 
@@ -561,7 +567,6 @@ describe('the model provider fails on the website (lead 2026-12-22): the product
       });
       const body = (await res.json()) as Answer;
       expect(body.cards.length).toBeGreaterThan(0);
-      expect(body.handoff).toBe(false);
       expect(requests).toBe(1);
     } finally {
       server.closeAllConnections();

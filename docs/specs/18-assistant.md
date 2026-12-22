@@ -425,19 +425,25 @@ down. Root cause of the pop-ups: `keepFocus()` (after the send and again when th
 
 Tests: `apps/web/test/assistant-touch.test.ts`, `apps/web/test/assistant-ui.test.ts`.
 
-**The model provider fails (2026-12-22, WhatsApp and website).** An error, a timeout or a lost reply, never asked twice:
+**The model provider fails (2026-12-22, WhatsApp and website).** An error, a timeout or a lost reply, never asked twice.
+Code alone answers, so products go out only when the message is clearly shopping (`shopping.ts`, `readShopping`):
 
-| Catalogue search before the model                   | The customer gets                                                                                                                                |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2 or more products, WhatsApp                        | the product list under `srv_wa_list_body_*` ("Here are the 2 HP lubricants we have — tap …")                                                     |
-| 1 product on WhatsApp, or any number on the website | the card(s) under `srv_found_products` ("Here is what I found. …")                                                                               |
-| a part nobody matched, or only a close code         | the miss flow's words and link (unchanged)                                                                                                       |
-| not a product question                              | WhatsApp, tickets off: `srv_wa_no_agent` (unchanged); tickets on: `srv_wa_try_again`; website: `srv_handoff` with the contact button (unchanged) |
+| The message                                                                                         | The customer gets                                                                                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clearly shopping, and the products show every size, number and brand written                        | the products (list, card or website cards) under `srv_found_products` / `srv_found_product`, or `srv_fit_check` when a vehicle model is named; always `srv_found_contact` with the support number, and the contact button on the website |
+| Clearly shopping, but a size, part number, capacity or brand is on no product, or nothing was found | the miss flow's words and website link, with no product of another size or number                                                                                                                                                        |
+| Stuck on the road (`isStranded`)                                                                    | the stored roadside answer with its link, and the support number                                                                                                                                                                         |
+| Anything else, or not sure                                                                          | as before: `srv_wa_no_agent` (tickets off), `srv_wa_try_again` (tickets on), `srv_handoff` with the contact button (website)                                                                                                             |
 
-No ticket and no pause in any of these (`AnswerResult.unavailable`), whatever `whatsapp.ai_tickets` says. "agent" is
-recognised before the model runs, so it still opens the ticket and pauses. `srv_found_products` also replaces the list
-words when a WhatsApp answer was cut off with exactly one product. Tests: `whatsapp-autoreply.test.ts`,
-`assistant-live-2.test.ts`, `anthropic-send.test.ts`.
+**What "clearly shopping" means:** every word is explained: a product, brand, size, part number, vehicle (the real vehicle
+index), PIN with a delivery word, a buying phrase or a greeting. "My", "I", "you" count only inside a known phrase ("for my
+Activa", "do you have"). A statement ("battery acchi hai", "thanks for the battery") needs a question beside it. The last
+three earlier messages must read as shopping or small talk too, and no message of the conversation may be a complaint or a
+refusal (`salesAllowed`). To teach it a word, add it to the word lists **and** a row to the message table in
+`assistant-provider-failure.test.ts` (never add a complaint list). No ticket and no pause in any of these cases
+(`AnswerResult.unavailable`), whatever `whatsapp.ai_tickets` says. "agent" is recognised before the model runs, so it
+still opens the ticket and pauses. Tests: `assistant-provider-failure.test.ts` (the message table),
+`whatsapp-autoreply.test.ts`, `assistant-live-2.test.ts`, `anthropic-send.test.ts`.
 
 **Tickets switch (founder 2026-12-07):** `whatsapp.ai_tickets` (default on; **off on the live site**). Off: no WhatsApp
 support tickets and no pauses: "agent" and any hand-off get `srv_wa_no_agent` ("A person can't reply in this chat yet.

@@ -7674,10 +7674,20 @@ and advisory results: `docs/research/security-vulnerabilities.md` "Dependency re
 - **#23 `actions/setup-node` 7.2.0:** safe as is (SHA-pinned, release notes reviewed).
 - The five UI state audit `core` failures seen on #29 (ACC-OVERVIEW-FULL-004, WS-FINDER-003/004, PTN-APPLY-004,
   ADM-ORDERS-014) fail the same way on `main` (CI run 50897376979); the step is report-only. Not caused by the bumps.
-- **When the model provider fails, the assistant shows the products it already found** (lead's follow-up, WhatsApp and
-  website): the catalogue search runs before the model, so its results go out under the rule for a cut-off answer, with
-  every later check (a PIN we do not serve, a code that is only close, the delivery answer). With no products the words
-  stay as they were. A provider failure never opens a support ticket or pauses the AI on that number, whatever
-  `whatsapp.ai_tickets` says; a customer who writes "agent" still gets both. With tickets on, the old words ("a person
-  will reply here") would then be untrue, so that one case says "send it again, or type agent" (new string; the live site
-  has tickets off and does not show it). Token counting is free, so any failure of it refunds the reservation.
+- **When the model provider fails, products are shown only for a message that is clearly about shopping** (reworked after
+  the review of the first version, which sent a sales list to anyone who named a product: "my battery order has not
+  arrived", "stuck on the highway, battery dead"). The test is positive: every word must be one we can explain (product,
+  brand, size, part number, vehicle, PIN, buying phrase, greeting) and nothing in the last messages may be unexplained;
+  one unknown word and the person gets the old reply with the support number. There is no list of complaints to maintain.
+  A wrong "no" costs one product list, a wrong "yes" sends an advert to someone in trouble. Consequences we accept: a
+  budget ("under 2000"), "order", "warranty", "fitting" and advice questions get the support number.
+  - Every products-only reply also gives the support number (admin company settings), and the website shows the contact
+    button. Someone stuck on the road gets the stored roadside answer and the number.
+  - A part number, size, grade, capacity or brand in the message must be on the product shown. If it is not, the reply is
+    "I couldn't find that exact one yet" with no other product. If a vehicle model is named, the words are the existing
+    "closest options, please check that they fit".
+  - "The 5 batteries we have" is no longer said when the search found five, because it stops at five (also for a cut-off
+    answer on the normal path).
+  - A provider failure never opens a support ticket or pauses the AI on that number, whatever `whatsapp.ai_tickets` says;
+    "agent" still does both. With tickets on, the reply says to send it again, type "agent" or call.
+  - Token counting is free, so any failure of it refunds the reservation.

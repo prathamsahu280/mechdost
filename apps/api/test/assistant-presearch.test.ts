@@ -64,7 +64,7 @@ describe('pre-search wiring', () => {
     expect(answer).toMatch(/r\.cards\.length > 0\s*\? r\.cards\s*: \(pre\?\.cards \?\? \[\]\)/);
   });
   it('a cut-off answer with found products is the product list, never a hand-off (live 2026-12-07)', () => {
-    expect(answer).toMatch(/pre\.cards\.length > 0 && r\.outcome !== 'refused'/);
+    expect(answer).toMatch(/productCards\.length > 0 && r\.outcome !== 'refused'/);
     expect(answer).toMatch(/do not list the products yourself/);
   });
 });

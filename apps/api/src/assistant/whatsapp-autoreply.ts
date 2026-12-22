@@ -530,7 +530,10 @@ async function handleOne(deps: WhatsAppAutoReplyDeps, job: ClaimedWaReply, now: 
       // The model provider failed: nobody asked for a person, so no ticket and no pause, whatever the switch says, and no
       // promise that someone will reply (lead 2026-12-22). A customer who asks for one ("agent") never reaches the model.
       const tickets = gate.tickets && !r.unavailable;
-      const handedOver = r.unavailable && gate.tickets ? fixedText(style, 'srv_wa_try_again') : handoffText;
+      const handedOver =
+        r.unavailable && gate.tickets
+          ? fixedText(style, 'srv_wa_try_again', settings.supportPhone)
+          : handoffText;
       const answer = formatWhatsAppReply(r, deps.siteOrigin);
       // Tickets off: no promise of a reply in the chat; the model's answer (if any) plus the "call us" line.
       const body = !tickets
