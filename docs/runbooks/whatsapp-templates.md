@@ -280,18 +280,27 @@ Built with the cart reminders and price / back-in-stock alerts (spec 10). They e
 
 If Meta classes the two alerts MARKETING, they would reach only people with the marketing consent (the sender still needs `queueWhatsApp` gates); decide then whether to keep them.
 
-## Mechanic Network staff alerts (2026-12-22, catalogue only, NOT submitted)
+## Mechanic Network staff alerts (2026-12-22, wording approved, not submitted yet)
 
-Founder chose WhatsApp alerts for three Mechanic Network staff queues. UTILITY, en + hi, audience `staff_alert`. Submit only when
-the founder says yes (`docs/questions-for-user.md` Q-STAFF-WA-USTAAD-1): `pnpm wa:templates` (dry run), then `--submit`. After
+Founder chose WhatsApp alerts for three Mechanic Network staff queues. UTILITY, en + hi, audience `staff_alert`. The founder
+approved the wording and the submission on 2026-12-22; the lead submits after the review: `pnpm wa:templates` (dry run), then `--submit`. After
 approval: `--status --save`, then switch the three events on in Admin -> Notifications -> Alerts to staff. Migration 0176 must be
 applied first (the Publish / Remove tokens). The per-kind switches `notifications.staff_wa_ustaad_*` are on by default.
 
-| Event / template name                                     | Params                                                | Buttons                                                                                                                                |
-| --------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `staff.ustaad_held_post` / `staff_ustaad_held_post`       | name, city, reason, excerpt (≤ 60, masked), posted at | quick reply Publish / पब्लिश करें, quick reply Remove / हटाएँ, link Open to review / जाँच के लिए खोलें (`/admin/ustaad?section=holds`, static) |
-| `staff.ustaad_verification` / `staff_ustaad_verification` | name, city, level, proof kinds, asked at              | link Open to review (`/admin/ustaad?section=verify`, static)                                                                           |
-| `staff.ustaad_appeal` / `staff_ustaad_appeal`             | name, city, report code, reason, filed at             | link Open to review (`/admin/ustaad?section=appeals`, static)                                                                          |
+| Event / template name                                     | Params                                                | Buttons                                                                                                                  |
+| --------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `staff.ustaad_held_post` / `staff_ustaad_held_post`       | name, city, reason, excerpt (≤ 60, masked), posted at | quick reply Publish / पब्लिश करें, quick reply Remove / हटाएँ, link Open to review / जाँच के लिए खोलें (section `holds`, static) |
+| `staff.ustaad_verification` / `staff_ustaad_verification` | name, city, level, proof kinds, asked at              | link Open to review (section `verify`, static)                                                                           |
+| `staff.ustaad_appeal` / `staff_ustaad_appeal`             | name, city, report code, reason, filed at             | link Open to review (section `appeals`, static)                                                                          |
+
+Button addresses (static; `/admin` is not linked directly because it answers 404 to anyone the server does not know as staff; the
+path is percent-encoded exactly once, by `staffLogin` in `whatsapp-meta.ts`). Same pattern for `verify` and `appeals`:
+
+- en: `https://mechdost.com/login?next=%2Fadmin%2Fustaad%3Fsection%3Dholds`
+- hi: `https://mechdost.com/hi/login?next=%2Fhi%2Fadmin%2Fustaad%3Fsection%3Dholds`
+
+**Depends on `feat/admin-hidden` being live**: the sign-in page forwards a staff member who is already signed in to `next`
+automatically only from that release on. Someone signed out signs in and then lands on the section.
 
 English bodies:
 
@@ -301,12 +310,12 @@ English bodies:
 
 Hindi bodies are in `packages/shared/src/notify-templates/hi.json` (`staff.ustaad_*`).
 
-## Partner rejection template (founder 2026-12-22, catalogue only, NOT submitted)
+## Partner rejection template (founder 2026-12-22, wording approved, not submitted yet)
 
 | Event key                      | Meta name                      | Category | Placeholders                                     | Button                                                                                                           |
 | ------------------------------ | ------------------------------ | -------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | `partner.application_rejected` | `partner_application_rejected` | UTILITY  | kind word, PA code, reason words, support number | URL "Apply again" / "फिर से आवेदन करें" `https://mechdost.com/partners/apply/{{1}}` (hi: `/hi/partners/apply/{{1}}`) |
 
 English: "Your MechDost {{1}} application {{2}} was not approved this time. Reason: {{3}}. You can apply again after fixing this, or call us on {{4}} for help." Hindi: "आपका MechDost {{1}} आवेदन {{2}} इस बार मंज़ूर नहीं हुआ। कारण: {{3}}। इसे ठीक करके आप फिर से आवेदन कर सकते हैं, या मदद के लिए हमें {{4}} पर कॉल करें।" Samples: shop, PA-RPR-2026-7K3QWX, "we do not serve your area yet", 7978776551; button sample
-`seller`. Submit together with the three Mechanic Network staff templates when the founder says yes (Q-STAFF-WA-USTAAD-1), then
+`seller`. Submit together with the three Mechanic Network staff templates (approved 2026-12-22; the lead submits after the review), then
 `--status --save` and switch the event on in Admin -> Notifications.

@@ -7640,7 +7640,7 @@ Founder ("Yes, do all of it") after the test audit of 2026-12-21 (9,272 vitest t
 Founder, asked which other staff queues of the Mechanic Network should reach staff on WhatsApp: "Verification requests, Appeals,
 Held posts". Reported posts stay bell-only. Builds on the staff alerts of 2026-12-10.
 
-- **Three UTILITY templates (en + hi), audience `staff_alert`, catalogue only, NOT submitted**: `staff_ustaad_held_post`,
+- **Three UTILITY templates (en + hi), audience `staff_alert`, not submitted yet**: `staff_ustaad_held_post`,
   `staff_ustaad_verification`, `staff_ustaad_appeal` (keys `staff.ustaad_*`). Exact text: `docs/runbooks/whatsapp-templates.md`.
 - **Held post** (the word filter held a post: report source `auto_word` / `auto_scam`, target a post): quick replies **Publish**
   and **Remove** plus a static "Open to review" link to `/admin/ustaad?section=holds`. Each button has its own one-time token
@@ -7653,6 +7653,10 @@ Held posts". Reported posts stay bell-only. Builds on the staff alerts of 2026-1
   WhatsApp with one static "Open to review" link (`?section=verify` / `?section=appeals`); no approve-by-WhatsApp (photos and IDs
   need the console; an appeal needs someone who took no part). The bell kind `staff.ustaad_verification` existed but was never
   raised; it now is, and a new bell kind `staff.ustaad_appeal` was added.
+- **Links go through sign-in (same day)**: `https://mechdost.com/login?next=%2Fadmin%2Fustaad%3Fsection%3Dholds` (Hindi:
+  `/hi/login?next=%2Fhi%2Fadmin%2F…`; also `verify`, `appeals`), because `/admin` will answer 404 to anyone the server cannot
+  recognise as staff. The automatic forward of an already signed-in staff member **depends on `feat/admin-hidden` being live**.
+- **Founder approved the wording of all four templates and their submission (2026-12-22)**; the lead submits after the review.
 - **Recipients**: the bell's rule (`STAFF_WITH`): `ustaad:moderate` (held post, appeal) or `ustaad:verify` (verification) in the
   member's city or all cities, verified phone, own staff-alert switch on; the member themselves is never asked about their own
   item. Language = theirs. Dedupe per (event, item, version, person). Quiet hours: none, like the other staff alerts.

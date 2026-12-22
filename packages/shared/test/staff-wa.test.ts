@@ -144,10 +144,7 @@ describe('Mechanic Network staff alerts (founder 2026-12-22)', () => {
       if (buttons?.type !== 'BUTTONS') throw new Error('no buttons');
       const types = buttons.buttons.map((x) => x.type);
       const link = buttons.buttons.at(-1);
-      expect(link?.type === 'URL' && link.url.startsWith('https://mechdost.com/admin/ustaad?section=')).toBe(
-        true,
-      );
-      expect(link?.type === 'URL' && link.url.includes('{{')).toBe(false);
+      expect(link?.type).toBe('URL');
       if (b.key === 'staff.ustaad_held_post') {
         expect(types).toEqual(['QUICK_REPLY', 'QUICK_REPLY', 'URL']);
         expect(buttons.buttons.map((x) => x.text)).toEqual(
@@ -161,6 +158,38 @@ describe('Mechanic Network staff alerts (founder 2026-12-22)', () => {
       action: 'publish_held_post',
       action2: 'remove_held_post',
     });
+  });
+
+  it('the review links go through sign-in, encoded exactly once, in both languages (/admin hides itself from strangers)', () => {
+    const urls = Object.fromEntries(
+      buildMetaTemplates()
+        .filter((x) => (USTAAD_KEYS as readonly string[]).includes(x.key))
+        .map((b) => {
+          const buttons = b.payload.components.find((c) => c.type === 'BUTTONS');
+          const link = buttons?.type === 'BUTTONS' ? buttons.buttons.at(-1) : undefined;
+          return [`${b.key}/${b.payload.language}`, link?.type === 'URL' ? link.url : null];
+        }),
+    );
+    expect(urls).toEqual({
+      'staff.ustaad_held_post/en': 'https://mechdost.com/login?next=%2Fadmin%2Fustaad%3Fsection%3Dholds',
+      'staff.ustaad_held_post/hi':
+        'https://mechdost.com/hi/login?next=%2Fhi%2Fadmin%2Fustaad%3Fsection%3Dholds',
+      'staff.ustaad_verification/en': 'https://mechdost.com/login?next=%2Fadmin%2Fustaad%3Fsection%3Dverify',
+      'staff.ustaad_verification/hi':
+        'https://mechdost.com/hi/login?next=%2Fhi%2Fadmin%2Fustaad%3Fsection%3Dverify',
+      'staff.ustaad_appeal/en': 'https://mechdost.com/login?next=%2Fadmin%2Fustaad%3Fsection%3Dappeals',
+      'staff.ustaad_appeal/hi':
+        'https://mechdost.com/hi/login?next=%2Fhi%2Fadmin%2Fustaad%3Fsection%3Dappeals',
+    });
+    // What the sign-in page reads back is the console section itself, and the body Meta gets keeps the encoding.
+    for (const [key, url] of Object.entries(urls)) {
+      const next = new URL(url ?? '').searchParams.get('next');
+      expect(next).toMatch(
+        key.endsWith('/hi') ? /^\/hi\/admin\/ustaad\?section=/ : /^\/admin\/ustaad\?section=/,
+      );
+      expect(JSON.stringify({ url })).toContain('%3Fsection%3D');
+      expect(url).not.toContain('%25');
+    }
   });
 
   it('the held-post excerpt masks phone numbers and e-mail addresses and fits one parameter', () => {

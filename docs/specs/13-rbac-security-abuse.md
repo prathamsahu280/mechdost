@@ -377,7 +377,11 @@ only action surface; no money, refund, role or setting change is reachable from 
   time with city scope). The tap calls `actOnUstaadReport` (Keep / Remove) as the staff member: version CAS, self-moderation
   (`SELF_MODERATION` = refused), audit, events, the author's notice; a removal's media leave the live bucket as in the console.
   Publish on a post with media is refused (`needs_view`, reason `media`). The other button of the same alert, after one was
-  used, answers "already handled by". Verification and appeal alerts carry no token (static link to the console). Alert text
+  used, answers "already handled by". Verification and appeal alerts carry no token. The "Open to review" link of all three goes
+  to `/login?next=<encoded /admin/ustaad?section=…>` (`/hi/login` for Hindi), never straight to `/admin`, which answers 404 to
+  anyone the server cannot recognise as staff; the automatic forward of a signed-in staff member needs `feat/admin-hidden` live.
+  Bell and push links stay `/admin/ustaad?section=…`: signing out removes the device's push registration, but a push tapped after
+  the session was lost some other way opens `/admin` directly and then meets that 404. Alert text
   never holds a phone number (masked excerpt of at most 60 characters), an ID number or the appeal note. Tests:
   `packages/db/test/staff-wa-ustaad.test.ts`, `apps/api/test/staff-wa-ustaad-button.test.ts`.
 

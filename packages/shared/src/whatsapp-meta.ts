@@ -129,6 +129,16 @@ interface ButtonCopy {
   pathHi?: string;
 }
 
+/**
+ * A static staff link through the sign-in page (2026-12-22): `/admin` answers 404 to anyone the server does not know as staff,
+ * so a WhatsApp link (often opened signed out) goes to `/login?next=<encoded admin path>`. The path is encoded exactly once,
+ * here; nothing after this encodes or decodes it (Meta stores the address as sent).
+ */
+const staffLogin = (adminPath: string): { path: string; pathHi: string } => ({
+  path: `/login?next=${encodeURIComponent(adminPath)}`,
+  pathHi: `/hi/login?next=${encodeURIComponent(`/hi${adminPath}`)}`,
+});
+
 /** Button per catalogue entry with a `urlParam` (labels ≤ 25 characters). Partner templates have none. */
 export const META_TEMPLATE_COPY: Record<
   WhatsAppTemplateKey,
@@ -314,20 +324,26 @@ export const META_TEMPLATE_COPY: Record<
   'staff.roadside_to_route': {
     button: { label: { en: 'Open Roadside', hi: 'रोडसाइड खोलें' }, path: '/admin/roadside' },
   },
-  // Mechanic Network staff alerts (founder 2026-12-22): static links to the console section.
+  // Mechanic Network staff alerts (founder 2026-12-22): static links to the console section, through sign-in.
   'staff.ustaad_held_post': {
     button: {
       label: { en: 'Open to review', hi: 'जाँच के लिए खोलें' },
       reply: { en: 'Publish', hi: 'पब्लिश करें' },
       reply2: { en: 'Remove', hi: 'हटाएँ' },
-      path: '/admin/ustaad?section=holds',
+      ...staffLogin('/admin/ustaad?section=holds'),
     },
   },
   'staff.ustaad_verification': {
-    button: { label: { en: 'Open to review', hi: 'जाँच के लिए खोलें' }, path: '/admin/ustaad?section=verify' },
+    button: {
+      label: { en: 'Open to review', hi: 'जाँच के लिए खोलें' },
+      ...staffLogin('/admin/ustaad?section=verify'),
+    },
   },
   'staff.ustaad_appeal': {
-    button: { label: { en: 'Open to review', hi: 'जाँच के लिए खोलें' }, path: '/admin/ustaad?section=appeals' },
+    button: {
+      label: { en: 'Open to review', hi: 'जाँच के लिए खोलें' },
+      ...staffLogin('/admin/ustaad?section=appeals'),
+    },
   },
 };
 
