@@ -335,13 +335,13 @@ Expected CI about **9 to 10 min**, Deploy about **4 to 5 min** (images re-tag 1 
 
 CI runs five browser spec files on every push (shell, demo-flows, hindi-coverage, ustaad-photo-swipe, ustaad-shell) plus the UI state audit. The other
 spec files (about 60: money, orders, roles, partner portals, compare, garage, Mechanic Network, admin shell, …) run **before each release**, not on a
-schedule and not on every push (Actions minutes get scarce when the repository goes private; a full pass is about 90 runner-minutes).
+schedule and not on every push (Actions minutes get scarce when the repository goes private; a full pass is at least 100 runner-minutes).
 
 Release checklist, from the repository root, before the push that releases (main pushes deploy):
 
 1. `pnpm check` (format, typecheck, lint, unit tests).
 2. `node apps/web/scripts/e2e-release.mjs`: builds the demo web, runs every spec file in `apps/web/e2e` (desktop 1440 and phone 390), builds the real-sign-in copy with the mocked API
-   and runs the five specs that need it. About 45 to 60 minutes on the office PC (2 workers; leave the PC alone meanwhile). Flags: `--skip-build` (reuse the builds),
+   and runs the five specs that need it. About 1.5 hours on a quiet office PC, up to 3 hours while other work runs (2 workers; leave the PC alone meanwhile). Ports 3100, 3101, 3103, 3104 and 4100 must be free: the script refuses to start otherwise, so it never tests another server. Flags: `--skip-build` (reuse the builds),
    `--demo-only`, `--api-only`, `--shard=1/4`. The JSON report is `apps/web/test-results/e2e-release-demo.json`; `node apps/web/scripts/e2e-summary.mjs <report>` lists failures.
 3. A red test is either a real bug (fix it, add the test that would have caught it) or a test that fell behind a founder-approved change (update it to assert behaviour:
    roles, outcomes, not exact copy or dates). Never skip or weaken a test that guards money, orders, permissions, consent, payments, Hindi coverage or a founder rule.

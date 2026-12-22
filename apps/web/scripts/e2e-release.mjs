@@ -7,10 +7,11 @@
 // admin-home-demo-shots: need VISUAL_SHOTS / DEMO_HOME_SHOTS); specs that need the real API or the Firebase emulator
 // (catalogue-api, pin-area-search, real-auth) skip themselves with their reason.
 // Usage (repo root):  node apps/web/scripts/e2e-release.mjs [--skip-build] [--demo-only | --api-only] [--workers=2] [--shard=1/4]
-//   about 45 to 60 minutes on the office PC with 2 workers (the state matrix and the order-lifecycle files are the long ones).
+//   about 1.5 hours on a quiet office PC with 2 workers, up to 3 while other work runs.
 // Memory: one `next start` and 2 browsers at a time, plus about 3 GB for each build; do not run other heavy work meanwhile.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { connect } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -34,6 +35,24 @@ const API_CONFIGS = [
   'playwright.wishlist.config.ts',
   'playwright.workshop-apply.config.ts',
 ];
+
+// Outside CI, Playwright reuses whatever already listens on its port: refuse, so a stale or foreign server is never
+// tested. The demo port cannot be moved: e2e/fixtures/consent-decided.json is bound to localhost:3100.
+const listening = (port) =>
+  new Promise((done) => {
+    const socket = connect({ port, host: 'localhost' });
+    socket.on('connect', () => {
+      socket.destroy();
+      done(true);
+    });
+    socket.on('error', () => done(false));
+  });
+const ports = [...(demo ? [3100] : []), ...(api ? [3101, 3103, 3104, 4100] : [])];
+for (const port of ports)
+  if (await listening(port)) {
+    console.error(`Port ${port} is in use. Stop that server first: the tests would run against it.`);
+    process.exit(1);
+  }
 
 mkdirSync(resolve(webDir, 'test-results'), { recursive: true });
 const results = [];

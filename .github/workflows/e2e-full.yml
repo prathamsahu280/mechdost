@@ -1,8 +1,8 @@
 # Every browser spec file, on demand (founder 2026-12-22: "run them before each release"; docs/runbooks/ui-testing.md
 # § 7, docs/runbooks/deploy.md release checklist). The usual way is `node apps/web/scripts/e2e-release.mjs` on the office PC before the push;
 # this workflow is the same pass on GitHub runners, for when the PC is busy. Manual only, never on push or on a
-# schedule (decision 2026-12-22): a full pass is about 90 runner-minutes (3 + 3 min of builds, 4 shards of about 15 to
-# 20 min, the real-sign-in suites 8 min), and a private repository has 2,000 free minutes a month.
+# schedule (decision 2026-12-22): a full pass is an estimated 100 to 150 runner-minutes (not yet measured: 4 demo
+# shards and one real-sign-in job), and a private repository has 2,000 free minutes a month.
 # The run never blocks anything (no deploy keys off it); each shard uploads its JSON report, and the summary lists
 # the failing tests. Supply-chain rules as in ci.yml: actions pinned by full commit SHA, read-only token, frozen lockfile.
 name: Browser tests, every spec (manual)
@@ -88,7 +88,7 @@ jobs:
     name: Real-sign-in suites (mocked API)
     if: inputs.suites != 'demo'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
