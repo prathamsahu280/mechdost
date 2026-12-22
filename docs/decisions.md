@@ -7708,3 +7708,10 @@ Found by the release browser pass (wishlist test): the reload that follows an ac
 - My Garage, the notices page, the account sections and the bell restart their state when the account changes (never for a guest signing in, a token refresh or a sign-out).
 - Every real sign-in stores its Firebase uid on the site session (`authUid`, required to adopt a sign-in). The wishlist is asked for and drawn only for that user. Sessions saved earlier are confirmed by the mobile number and the uid is kept under `mechdost-session-uid`: nobody is signed out, reloaded or shown a different screen.
 - Not covered: other per-account screens compare no uid on a fresh load (they read the API with the Firebase token, so they show the Firebase user's own data).
+
+## 2026-12-22 – Account switch follow-ups
+
+- A page hidden by a switch asks no "Leave site?" question; cancelling it would leave it blank.
+- STALE_SESSION is silent only while a switch is on its way; a Firebase user that differs from the site session is otherwise asked to sign in (hearts and wishlist page).
+- A sign-in over another account drops that account's recently viewed list, drafts and browser cart first, synchronously. If the site session cannot follow Firebase, Firebase is signed out again (and the other account signed out here too).
+- The admin console stays open after a lost role only when the API had confirmed the session; after an unanswered check a late answer can turn it into "Page not found".
