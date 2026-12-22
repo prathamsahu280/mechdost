@@ -1,3 +1,5 @@
+import type { StaffWaActionName } from './staff-wa';
+
 /**
  * WhatsApp via the Meta Cloud API directly (decision 2026-11-02, user: "i want the cheapest option";
  * docs/research/whatsapp.md). This file is the single catalogue of WhatsApp templates and the rules that keep
@@ -36,10 +38,15 @@ export interface WhatsAppTemplate {
    * `docs/decisions.md` 2026-12-10) and a View link (the `urlParam` suffix). Only these templates are sent with a token.
    */
   action?: StaffWaAction;
+  /**
+   * A second quick reply with its own one-time token (founder 2026-12-22: a held Mechanic Network post has Publish and Remove).
+   * Sent as button 1; the link is then button 2. Its nonce is `actionNonce2` in the payload.
+   */
+  action2?: StaffWaAction;
 }
 
 /** What a tapped quick-reply button does (the token's action code is the short form in `STAFF_WA_ACTION_CODE`). */
-export type StaffWaAction = 'approve_application' | 'route_order';
+export type StaffWaAction = StaffWaActionName;
 
 export const WHATSAPP_TEMPLATES = {
   'order.confirmed': {
@@ -418,6 +425,32 @@ export const WHATSAPP_TEMPLATES = {
     name: 'staff_roadside_to_route',
     category: 'utility',
     params: ['requestCode'],
+    audience: 'staff_alert',
+  },
+  /**
+   * Mechanic Network staff alerts (founder 2026-12-22: verification requests, appeals, held posts). Params are the member's
+   * display name, the city, words from fixed lists (level, proof, reason), a report code, a time and, for a held post only, at
+   * most 60 characters of its text with phone numbers and e-mail addresses masked. Never a phone number, an ID number or the
+   * appeal note. Verification and appeal open the console (static link); a held post has Publish and Remove quick replies.
+   */
+  'staff.ustaad_held_post': {
+    name: 'staff_ustaad_held_post',
+    category: 'utility',
+    params: ['name', 'city', 'why', 'excerpt', 'when'],
+    audience: 'staff_alert',
+    action: 'publish_held_post',
+    action2: 'remove_held_post',
+  },
+  'staff.ustaad_verification': {
+    name: 'staff_ustaad_verification',
+    category: 'utility',
+    params: ['name', 'city', 'level', 'proofs', 'when'],
+    audience: 'staff_alert',
+  },
+  'staff.ustaad_appeal': {
+    name: 'staff_ustaad_appeal',
+    category: 'utility',
+    params: ['name', 'city', 'reportCode', 'why', 'when'],
     audience: 'staff_alert',
   },
   /**

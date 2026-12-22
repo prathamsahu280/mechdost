@@ -7634,3 +7634,33 @@ Founder ("Yes, do all of it") after the test audit of 2026-12-21 (9,272 vitest t
 **Decision:** (1) **Local gate = affected tests + smoke set** (`pnpm test:affected`, `scripts/test-affected.mjs`): `vitest related` per package for the diff against `origin/main` plus uncommitted files, tests that read source files as text, the db integrity tier on schema or migration changes, then a measured ~2 minute smoke set (money, payments, refunds, RBAC, session, UI consistency). Config, lockfile, vitest config, CI or tooling changes fall back to the full run. **CI always runs everything** (`pnpm test`). (2) **Delete** 29 web test files (186 tests) that pinned class names, JSX shapes and pixel sizes; the UI state audit, axe and the geometry e2e specs measure the same properties in a real browser. Founder-rule guards are kept (no ticks, Hindi coverage, icon family, JS budget, inline strings, CSP, i18n parity, no AI attribution). What covers each deleted file: `docs/qa/test-audit-2026-12-22.md`. (3) **Rewrite to behaviour** where a render harness exists (`react-dom/server` + `NextIntlClientProvider`): `ustaad-card-parts.test.ts`, real redirect calls; wiring checks that need a DOM stay as source guards until a DOM library is approved (question queued). (4) **Merge** tiny api/db test files (one `describe` per former file, no test removed): 44 files into 11. Files that build their own seed data on the shared per-file database stay separate. (5) **Slow tests**: `auth-signin-speed` on a virtual clock, `auth-password-catchup` short polls, `zero-downtime-deploy` side by side; every property still proven. (6) e2e copy must not pin a policy date: read it from `en.json`.
 
 **Not done on purpose:** the three `Desktop/autoparts` importer plan tests stay (imports not signed off); sharing one PGlite across api/db files (`isolate: false`) was not enabled: files rely on a fresh database per file (seed rows collide), so it needs a per-test rollback harness first. The 57 Playwright specs no workflow runs: run before each release (founder's answer); a release-check workflow is not built yet.
+
+## 2026-12-22 – Mechanic Network staff WhatsApp alerts (founder: verification, appeals, held posts)
+
+Founder, asked which other staff queues of the Mechanic Network should reach staff on WhatsApp: "Verification requests, Appeals,
+Held posts". Reported posts stay bell-only. Builds on the staff alerts of 2026-12-10.
+
+- **Three UTILITY templates (en + hi), audience `staff_alert`, catalogue only, NOT submitted**: `staff_ustaad_held_post`,
+  `staff_ustaad_verification`, `staff_ustaad_appeal` (keys `staff.ustaad_*`). Exact text: `docs/runbooks/whatsapp-templates.md`.
+- **Held post** (the word filter held a post: report source `auto_word` / `auto_scam`, target a post): quick replies **Publish**
+  and **Remove** plus a static "Open to review" link to `/admin/ustaad?section=holds`. Each button has its own one-time token
+  (`publish_held_post` / `remove_held_post`, codes `hp` / `hr`), entity = the hold report at its version. A tap calls
+  `actOnUstaadReport` (Keep / Remove), the console's own decision, so scope, version, self-moderation, audit, events, the
+  member's notice and the media move are the same; the second button, a colleague's button or a repeat answers "Already handled
+  by <name> at <time>". **Publish is refused for a post with a photo or video** ("open it first"): a phone shows only the words.
+  Answers, comments, jobs, stories and messages that the filter holds stay bell-only (a message is private).
+- **Verification request** (a member asks for the badge, at the request) and **appeal** (a member files an appeal): bell +
+  WhatsApp with one static "Open to review" link (`?section=verify` / `?section=appeals`); no approve-by-WhatsApp (photos and IDs
+  need the console; an appeal needs someone who took no part). The bell kind `staff.ustaad_verification` existed but was never
+  raised; it now is, and a new bell kind `staff.ustaad_appeal` was added.
+- **Recipients**: the bell's rule (`STAFF_WITH`): `ustaad:moderate` (held post, appeal) or `ustaad:verify` (verification) in the
+  member's city or all cities, verified phone, own staff-alert switch on; the member themselves is never asked about their own
+  item. Language = theirs. Dedupe per (event, item, version, person). Quiet hours: none, like the other staff alerts.
+- **What the message carries**: display name, city, words from fixed lists (reason, level, proof kinds), time; a held post also
+  at most 60 characters of its text with phone numbers and e-mail addresses masked (`[phone]`, `[email]`); an appeal its report
+  code. Never a phone number, ID or certificate number, document or the appeal note.
+- **Admin control**: one switch per kind, default ON (`notifications.staff_wa_ustaad_held_post`, `_verification`, `_appeal`,
+  Admin -> Settings), on top of the event switch in Admin -> Notifications and Meta's approval per language. Before approval
+  nothing is queued and nothing fails; the bell still rings.
+- **Migration `0176_staff_wa_held_post_actions`**: widens the `staff_whatsapp_actions.action` CHECK. Apply by hand before deploy.
+- Analytics: `staff_wa_alert_sent` (`action` now also `publish_held_post` / `remove_held_post` / `open_link`), `staff_wa_action`.

@@ -564,3 +564,14 @@ Founder: "make [notifications] like a prompt to a user so they have to accept th
 - **Admin settings (Settings → Notifications):** `notifications.push_softask_enabled` (default on, global) and `notifications.push_softask_max_dismiss` (1-5, default 2, global); both are returned to the browser in `GET /v1/me/notification-preferences` as `softAskEnabled`, `softAskMaxDismiss`. Off = only the settings card. English and Hindi strings: namespace `softAsk`.
 - **Analytics (spec 12):** `push_softask_shown {moment, variant}`, `push_softask_allowed {moment}`, `push_softask_dismissed {moment, how}`, `push_permission_result {result: granted|denied}`; `push_enabled` gets `source: softask`.
 - **JS:** the order/service/account pages carry only the ~0.5 KB slot; the sheet chunk loads only when this device could be asked and the page is a value moment. Screenshots/checks: `e2e/state-audit/softask.shots.ts` (`playwright.softask.config.ts`, build `scripts/softask-build.mjs`).
+
+## Mechanic Network staff alerts on WhatsApp (2026-12-22, founder)
+
+Three more staff alerts (audience `staff_alert`, UTILITY, en + hi, catalogue only until the lead submits them):
+`staff.ustaad_held_post` (Publish / Remove quick replies + "Open to review"), `staff.ustaad_verification` and
+`staff.ustaad_appeal` (link only). Queued with `queueWhatsApp` in the transaction of the hold, the verification request or the
+appeal (`packages/db/src/repo/staff-wa-ustaad.ts`), one outbox row per (event, item, version, person), to staff holding the
+queue's permission in the member's city with a verified phone and their staff-alert switch on. Gates: the per-kind setting
+`notifications.staff_wa_ustaad_*` (default on), the event switch in Admin -> Notifications -> Alerts to staff, Meta's approval per
+language, the person's WhatsApp switch and the number's opt-out. Before approval nothing is queued; the bell (`staff.ustaad_report`,
+`staff.ustaad_verification`, the new `staff.ustaad_appeal`) still rings. Templates: `docs/runbooks/whatsapp-templates.md`.

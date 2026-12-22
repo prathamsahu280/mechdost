@@ -1426,6 +1426,15 @@ interface SmartCorrectionEngine {
 | `ustaad.invite` (old mechanic applications, § 4a)                                                                 | applicant with an account      | bell; WhatsApp/SMS when templates are live            | joined                     |
 | `ustaad.security_freeze` (SR-2)                                                                                   | member (old channels too)      | bell/push + email                                     | —                          |
 | `staff.ustaad_report` / `staff.ustaad_report_overdue` / `staff.ustaad_media_budget` / `staff.ustaad_verification` | community managers in the city | bell/push                                             | decided                    |
+| `staff.ustaad_appeal` (2026-12-22)                                                                                | moderators in the city         | bell/push + staff WhatsApp                            | decided                    |
+
+**Staff WhatsApp for three queues (founder 2026-12-22, decisions).** A **held post** (the word filter held it) reaches
+`ustaad:moderate` staff of the city on WhatsApp with **Publish** / **Remove** buttons (one-time tokens; the same
+`actOnUstaadReport` as the console; Publish refused for a post with media); a **verification request** (raised at the
+request, also the `staff.ustaad_verification` bell, to `ustaad:verify` staff) and an **appeal** (`staff.ustaad_appeal` bell, to
+`ustaad:moderate` staff) get a WhatsApp with one "Open to review" link. Name, city, reason / level / proof words, time; a held
+post at most 60 masked characters of its text; never phone numbers, IDs or the appeal note. Switches
+`notifications.staff_wa_ustaad_*` (default on) plus the event switch and Meta's approval. Reported posts stay bell-only.
 
 **WhatsApp, five notices only (founder 2026-12-01).** `ustaad_verified`, `ustaad_verification_update`, `ustaad_message_request`,
 `ustaad_question_answered`, `ustaad_account_notice` (UTILITY, en + hi, static button into `/ustaad…`); everything else in this

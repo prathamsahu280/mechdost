@@ -109,12 +109,18 @@ const SAMPLE: Record<string, string> = {
   payment: 'Paid online',
   shop: 'Sharma Auto Parts, 2.4 km away',
   from: 'Gupta Lubes & Spares',
+  city: 'Raipur',
+  excerpt: 'Clutch plate badla, call [phone] for parts',
+  reportCode: 'UR-RPR-2026-7K3QWX',
+  proofs: 'workshop owner, certificate',
 };
 
 interface ButtonCopy {
   label: Record<WhatsAppLocale, string>;
   /** Staff alerts: the quick-reply button shown before the link (its payload is a signed token at send time). */
   reply?: Record<WhatsAppLocale, string>;
+  /** A second quick reply (a held Mechanic Network post: Remove), shown after `reply`. */
+  reply2?: Record<WhatsAppLocale, string>;
   /** Path after the origin; ends in `{{1}}` for a dynamic button, has none for a static one (Mechanic Network). */
   path: string;
   /** The Hindi template's own path when it differs (the picture welcomes send Hindi readers to `/hi/...`). */
@@ -299,6 +305,21 @@ export const META_TEMPLATE_COPY: Record<
   'staff.roadside_to_route': {
     button: { label: { en: 'Open Roadside', hi: 'रोडसाइड खोलें' }, path: '/admin/roadside' },
   },
+  // Mechanic Network staff alerts (founder 2026-12-22): static links to the console section.
+  'staff.ustaad_held_post': {
+    button: {
+      label: { en: 'Open to review', hi: 'जाँच के लिए खोलें' },
+      reply: { en: 'Publish', hi: 'पब्लिश करें' },
+      reply2: { en: 'Remove', hi: 'हटाएँ' },
+      path: '/admin/ustaad?section=holds',
+    },
+  },
+  'staff.ustaad_verification': {
+    button: { label: { en: 'Open to review', hi: 'जाँच के लिए खोलें' }, path: '/admin/ustaad?section=verify' },
+  },
+  'staff.ustaad_appeal': {
+    button: { label: { en: 'Open to review', hi: 'जाँच के लिए खोलें' }, path: '/admin/ustaad?section=appeals' },
+  },
 };
 
 const BODIES: Record<
@@ -376,6 +397,7 @@ export function buildMetaTemplates(): BuiltMetaTemplate[] {
           type: 'BUTTONS',
           buttons: [
             ...(button.reply ? [{ type: 'QUICK_REPLY' as const, text: button.reply[language] }] : []),
+            ...(button.reply2 ? [{ type: 'QUICK_REPLY' as const, text: button.reply2[language] }] : []),
             {
               type: 'URL',
               text: button.label[language],

@@ -14,6 +14,7 @@ import { cities, supportTickets, ustaadMembers, ustaadReports } from '../../sche
 import { ConflictError, NotFoundError } from '../errors';
 import type { Tx } from '../orders';
 import { rowsOf } from '../sql-rows';
+import { alertUstaadStaffQueue } from '../staff-wa-ustaad';
 import { createSupportTicket } from '../support';
 import { recordUstaadEvent } from './events';
 
@@ -190,6 +191,14 @@ export async function fileUstaadAppeal(
       },
       { name: 'ustaad_appeal_filed', memberId: m.id, userId: actor.userId, props: { reportId: r.id } },
     );
+    // The moderators of the report's city: bell + WhatsApp (founder 2026-12-22). The note stays on the ticket only.
+    await alertUstaadStaffQueue(tx, {
+      kind: 'appeal',
+      entityId: r.id,
+      cityId: r.cityId,
+      version: r.version + 1,
+      reportCode: r.code,
+    });
     return { ticketCode: ticket.code, reportCode: r.code };
   });
 }

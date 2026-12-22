@@ -14,8 +14,19 @@ import {
   rupeesWord,
   shopWord,
   staffReply,
+  ustaadExcerptWord,
+  ustaadLevelWord,
+  ustaadProofsWord,
+  ustaadReasonWord,
 } from '../src/staff-wa-words';
-import { STAFF_WA_RESULTS, replyKeyFor } from '../src/staff-wa';
+import {
+  STAFF_WA_ACTION_CODE,
+  STAFF_WA_EXCERPT_MAX,
+  STAFF_WA_RESULTS,
+  STAFF_WA_USTAAD_SETTING,
+  replyKeyFor,
+} from '../src/staff-wa';
+import { OPERATIONAL_SETTINGS } from '../src/settings';
 import { WHATSAPP_TEMPLATES, utilityTemplateProblem, whatsAppParamProblem } from '../src/whatsapp';
 import { buildMetaTemplates, metaTemplateProblems, whatsAppBodyText } from '../src/whatsapp-meta';
 
@@ -111,5 +122,75 @@ describe('staff alert words', () => {
     expect(replyKeyFor('unknown_sender')).toBeNull();
     expect(replyKeyFor('rate_limited')).toBeNull();
     expect(replyKeyFor('bad_signature')).toBe('not_allowed');
+  });
+});
+
+describe('Mechanic Network staff alerts (founder 2026-12-22)', () => {
+  const USTAAD_KEYS = ['staff.ustaad_held_post', 'staff.ustaad_verification', 'staff.ustaad_appeal'] as const;
+
+  it('are utility staff alerts that pass the offline Meta checks in en and hi', () => {
+    const built = buildMetaTemplates().filter((b) => (USTAAD_KEYS as readonly string[]).includes(b.key));
+    expect(built).toHaveLength(6);
+    for (const b of built) {
+      expect(WHATSAPP_TEMPLATES[b.key]).toMatchObject({ category: 'utility', audience: 'staff_alert' });
+      expect(metaTemplateProblems(b.payload), `${b.payload.name}/${b.payload.language}`).toEqual([]);
+      expect(utilityTemplateProblem(whatsAppBodyText(b.key, b.payload.language))).toBeNull();
+    }
+  });
+
+  it('a held post has Publish and Remove quick replies before the console link; the others a link only', () => {
+    for (const b of buildMetaTemplates().filter((x) => (USTAAD_KEYS as readonly string[]).includes(x.key))) {
+      const buttons = b.payload.components.find((c) => c.type === 'BUTTONS');
+      if (buttons?.type !== 'BUTTONS') throw new Error('no buttons');
+      const types = buttons.buttons.map((x) => x.type);
+      const link = buttons.buttons.at(-1);
+      expect(link?.type === 'URL' && link.url.startsWith('https://mechdost.com/admin/ustaad?section=')).toBe(
+        true,
+      );
+      expect(link?.type === 'URL' && link.url.includes('{{')).toBe(false);
+      if (b.key === 'staff.ustaad_held_post') {
+        expect(types).toEqual(['QUICK_REPLY', 'QUICK_REPLY', 'URL']);
+        expect(buttons.buttons.map((x) => x.text)).toEqual(
+          b.payload.language === 'en'
+            ? ['Publish', 'Remove', 'Open to review']
+            : ['पब्लिश करें', 'हटाएँ', 'जाँच के लिए खोलें'],
+        );
+      } else expect(types).toEqual(['URL']);
+    }
+    expect(WHATSAPP_TEMPLATES['staff.ustaad_held_post']).toMatchObject({
+      action: 'publish_held_post',
+      action2: 'remove_held_post',
+    });
+  });
+
+  it('the held-post excerpt masks phone numbers and e-mail addresses and fits one parameter', () => {
+    const text = `Pehle 200 bhejo 9876543210@ybl pe, call 98765 43210 ya likho a.b@example.com ${'x'.repeat(80)}`;
+    for (const locale of ['en', 'hi'] as const) {
+      for (const media of [0, 2]) {
+        const e = ustaadExcerptWord(locale, text, media);
+        expect(e.length).toBeLessThanOrEqual(STAFF_WA_EXCERPT_MAX);
+        expect(whatsAppParamProblem(e)).toBeNull();
+        expect(e).not.toMatch(/98765|9876543210|example\.com/);
+      }
+    }
+    expect(ustaadExcerptWord('en', null, 0)).toBe('no text');
+    expect(ustaadExcerptWord('en', 'Clutch badla', 1)).toBe('Clutch badla (+1 photo or video)');
+  });
+
+  it('reason, level and proof words exist in both languages', () => {
+    expect(ustaadReasonWord('en', 'job_scam')).toBe('a money ask or scam');
+    expect(ustaadReasonWord('hi', 'unknown_code')).toBe('दूसरा कारण');
+    expect(ustaadLevelWord('hi', 'pakka')).toBe('पक्का');
+    expect(ustaadProofsWord('en', ['owner', 'certificate'])).toBe('workshop owner, certificate');
+    expect(staffReply('hi', 'needs_view', { reason: 'media' })).toContain('फ़ोटो');
+    expect(staffReply('en', 'published')).toContain('Published');
+    expect(staffReply('hi', 'removed')).toContain('हटा');
+  });
+
+  it('every held-post action has a short token code and the ustaad kinds have a default-on setting', () => {
+    expect(STAFF_WA_ACTION_CODE).toMatchObject({ publish_held_post: 'hp', remove_held_post: 'hr' });
+    expect(new Set(Object.values(STAFF_WA_ACTION_CODE)).size).toBe(Object.keys(STAFF_WA_ACTION_CODE).length);
+    for (const key of Object.values(STAFF_WA_USTAAD_SETTING))
+      expect(OPERATIONAL_SETTINGS[key]).toMatchObject({ kind: 'boolean', default: true, globalOnly: true });
   });
 });

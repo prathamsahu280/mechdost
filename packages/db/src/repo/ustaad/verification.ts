@@ -48,6 +48,7 @@ import { recomputeUstaadLevel } from './levels';
 import { notifyUstaad } from './notify';
 import { sendUstaadWhatsApp } from './whatsapp';
 import { readUstaadSettingValues } from './settings';
+import { alertUstaadStaffQueue } from '../staff-wa-ustaad';
 
 type VerificationRow = typeof ustaadVerifications.$inferSelect;
 type MemberRow = typeof ustaadMembers.$inferSelect;
@@ -165,6 +166,13 @@ export async function requestUstaadVerification(
         props: { memberId: m.id, proofs: [...new Set(input.proofs)] },
       },
     );
+    // The staff who decide verifications in the member's city: bell + WhatsApp (founder 2026-12-22). In this transaction.
+    await alertUstaadStaffQueue(tx, {
+      kind: 'verification',
+      entityId: row.id,
+      cityId: m.cityId,
+      version: row.version,
+    });
     return viewOf(tx, row);
   });
 }

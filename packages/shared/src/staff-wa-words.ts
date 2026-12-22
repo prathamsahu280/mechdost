@@ -1,6 +1,7 @@
 import en from './notify-templates/en.json';
 import hi from './notify-templates/hi.json';
-import type { StaffWaReplyKey, StaffWaViewReason } from './staff-wa';
+import { STAFF_WA_EXCERPT_MAX, type StaffWaReplyKey, type StaffWaViewReason } from './staff-wa';
+import { maskContactsInText } from './ustaad/moderation';
 import type { WhatsAppLocale } from './whatsapp';
 
 /**
@@ -17,13 +18,13 @@ export function fillWords(text: string, vars: Vars): string {
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole));
 }
 
-/** One line, single spaces, at most 60 characters (an ellipsis marks a cut); never empty. */
-export function cleanParam(value: string, fallback = '-'): string {
+/** One line, single spaces, at most `max` (60) characters (an ellipsis marks a cut); never empty. */
+export function cleanParam(value: string, fallback = '-', max = 60): string {
   const one = value.replace(/\s+/g, ' ').trim();
   if (one === '') return fallback;
-  if (one.length <= 60) return one;
+  if (one.length <= max) return one;
   // Never end on half an emoji: a lone surrogate is refused by Postgres jsonb (the outbox payload) and by Meta.
-  const cut = one.slice(0, 59).replace(/[\ud800-\udbff]$/, '');
+  const cut = one.slice(0, max - 1).replace(/[\ud800-\udbff]$/, '');
   return `${cut.trimEnd()}…`;
 }
 
@@ -79,6 +80,31 @@ export function shopWord(
   return shop.distanceKm === null
     ? fillWords(words.far, { name: shop.name })
     : fillWords(words.near, { name: shop.name, km: shop.distanceKm });
+}
+
+// ── Mechanic Network staff alerts (founder 2026-12-22) ─────────────────────────────────────────────────────────
+
+const ustaadWords = (locale: WhatsAppLocale) => alertWords(locale).ustaad;
+
+/** A report reason code as plain words ("abusive words"); an unknown code reads "other reason". */
+export const ustaadReasonWord = (locale: WhatsAppLocale, code: string | null): string =>
+  pick(ustaadWords(locale).reason, code, ustaadWords(locale).reason.other);
+export const ustaadLevelWord = (locale: WhatsAppLocale, level: string): string =>
+  pick(ustaadWords(locale).level, level, level);
+/** The proof kinds of a verification request, joined ("workshop owner, certificate"). */
+export const ustaadProofsWord = (locale: WhatsAppLocale, proofs: readonly string[]): string =>
+  proofs.map((p) => pick(ustaadWords(locale).proof, p, p)).join(', ');
+
+/**
+ * The short piece of a held post an alert shows: contacts masked first (`[phone]`, `[email]`: no number ever reaches a staff
+ * phone, SR-38), then one line of at most `STAFF_WA_EXCERPT_MAX` characters; a post with photos or a video says so.
+ */
+export function ustaadExcerptWord(locale: WhatsAppLocale, text: string | null, mediaCount: number): string {
+  const words = ustaadWords(locale);
+  const masked = maskContactsInText(text ?? '');
+  if (mediaCount === 0) return cleanParam(masked, words.noText, STAFF_WA_EXCERPT_MAX);
+  const room = STAFF_WA_EXCERPT_MAX - fillWords(words.media, { text: '', n: mediaCount }).length;
+  return fillWords(words.media, { text: cleanParam(masked, words.noText, room), n: mediaCount });
 }
 
 /** Rupees from integer paise: `₹4,250`, or `₹4,250.50` when there are paise. */

@@ -11,6 +11,8 @@ import type { Tx } from '@mechdost/db/repo';
 import { replyKeyFor, type StaffWaResult } from '@mechdost/shared/staff-wa';
 import { staffReply } from '@mechdost/shared/staff-wa-words';
 import { log, safeError } from '../logger';
+import type { MediaHost } from '../ustaad/media/host';
+import { moveUstaadMediaObjects } from '../ustaad/safety/evidence';
 import type { WhatsAppTextSender } from './whatsapp';
 import { verifyStaffWaToken } from './staff-wa-token';
 
@@ -30,6 +32,8 @@ export interface StaffButtonDeps {
   secret: string | null;
   keyring: Keyring;
   send: WhatsAppTextSender;
+  /** Moves a removed held post's media out of the live bucket (as the console's Remove does); null = counted as failed. */
+  mediaHost?: MediaHost | null;
   now?: () => number;
 }
 
@@ -64,6 +68,10 @@ export async function handleStaffButton(
     keyring: deps.keyring,
   });
   if (outcome.result !== 'done') log('info', 'staff_wa_button_refused', { result: outcome.result });
+  // A removed held post: its files leave the live bucket now, after the decision committed (a failed move is logged, never
+  // thrown: the decision stands and the next decision or the purge retries, like the console).
+  if (outcome.media?.length)
+    await moveUstaadMediaObjects({ db: deps.db, host: deps.mediaHost }, outcome.media, 'evidence');
   if (outcome.reply && outcome.to) await reply(deps, outcome.to.phone, outcome.to.locale, outcome.reply);
   return outcome.result;
 }

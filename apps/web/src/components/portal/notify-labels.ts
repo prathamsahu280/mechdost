@@ -51,6 +51,9 @@ export const EVENT_LABEL = {
   'partner.order_cancelled': 'notify_ev_partner_order_cancelled',
   'partner.new_service_request': 'notify_ev_partner_new_service_request',
   'staff.roadside_to_route': 'notify_ev_staff_roadside_to_route',
+  'staff.ustaad_held_post': 'notify_ev_staff_ustaad_held_post',
+  'staff.ustaad_verification': 'notify_ev_staff_ustaad_verification',
+  'staff.ustaad_appeal': 'notify_ev_staff_ustaad_appeal',
   // Never listed in Admin -> Notifications (staff audience: sent directly by the ops alerts); here for the type only.
   'ops.system_alert': 'notify_ev_ops_system_alert',
   'ops.status_report': 'notify_ev_ops_status_report',
@@ -93,6 +96,11 @@ export const SAMPLES: Record<string, string> = {
   shop: 'Sharma Auto Parts, 2.4 km away',
   from: 'Gupta Lubes & Spares',
   why: 'out of stock',
+  city: 'Raipur',
+  excerpt: 'Clutch plate badla, call [phone] for parts',
+  reportCode: 'UR-RPR-2026-7K3QWX',
+  level: 'Pakka',
+  proofs: 'workshop owner, certificate',
 };
 
 /** Hindi preview values where the English sample is a word, not a code (hindi-coverage, 2026-11-30). */
@@ -111,6 +119,10 @@ const SAMPLES_HI: Record<string, string> = {
   shop: 'शर्मा ऑटो पार्ट्स, 2.4 किमी दूर',
   from: 'गुप्ता ल्यूब्स',
   why: 'स्टॉक में नहीं',
+  city: 'रायपुर',
+  excerpt: 'क्लच प्लेट बदली, पुराना पार्ट भी दिखाया',
+  level: 'पक्का',
+  proofs: 'वर्कशॉप मालिक, सर्टिफ़िकेट',
 };
 
 /** The preview values of a template's params in the language of the text being previewed. */

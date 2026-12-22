@@ -279,3 +279,24 @@ Built with the cart reminders and price / back-in-stock alerts (spec 10). They e
 | `alert.back_in_stock` / `back_in_stock_alert` | UTILITY (may be reclassified) | `{{1}}` product name | dynamic: View the product (`/shop/{{1}}`)     | Same.                                                                                                          |
 
 If Meta classes the two alerts MARKETING, they would reach only people with the marketing consent (the sender still needs `queueWhatsApp` gates); decide then whether to keep them.
+
+## Mechanic Network staff alerts (2026-12-22, catalogue only, NOT submitted)
+
+Founder chose WhatsApp alerts for three Mechanic Network staff queues. UTILITY, en + hi, audience `staff_alert`. Submit only when
+the founder says yes (`docs/questions-for-user.md` Q-STAFF-WA-USTAAD-1): `pnpm wa:templates` (dry run), then `--submit`. After
+approval: `--status --save`, then switch the three events on in Admin -> Notifications -> Alerts to staff. Migration 0176 must be
+applied first (the Publish / Remove tokens). The per-kind switches `notifications.staff_wa_ustaad_*` are on by default.
+
+| Event / template name                                     | Params                                                | Buttons                                                                                                                                |
+| --------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `staff.ustaad_held_post` / `staff_ustaad_held_post`       | name, city, reason, excerpt (≤ 60, masked), posted at | quick reply Publish / पब्लिश करें, quick reply Remove / हटाएँ, link Open to review / जाँच के लिए खोलें (`/admin/ustaad?section=holds`, static) |
+| `staff.ustaad_verification` / `staff_ustaad_verification` | name, city, level, proof kinds, asked at              | link Open to review (`/admin/ustaad?section=verify`, static)                                                                           |
+| `staff.ustaad_appeal` / `staff_ustaad_appeal`             | name, city, report code, reason, filed at             | link Open to review (`/admin/ustaad?section=appeals`, static)                                                                          |
+
+English bodies:
+
+- held post: "Mechanic Network post held for review: by {{1}} ({{2}}), reason: {{3}}. It says: {{4}}. Posted {{5}}. Tap Publish to show it, Remove to take it down, or Open to review to see it in full first."
+- verification: "Mechanic Network verification request from {{1}} ({{2}}) for the {{3}} level, proof: {{4}}. Asked {{5}}. Tap Open to review to check the proof and decide."
+- appeal: "Mechanic Network appeal: {{1}} ({{2}}) appealed decision {{3}}, reason: {{4}}. Filed {{5}}. Tap Open to review to decide it (someone who took no part in the first decision)."
+
+Hindi bodies are in `packages/shared/src/notify-templates/hi.json` (`staff.ustaad_*`).

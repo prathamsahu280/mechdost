@@ -4284,6 +4284,9 @@
     "notify_ev_partner_order_cancelled": "Accepted order cancelled (for the shop)",
     "notify_ev_partner_new_service_request": "New service request for a workshop",
     "notify_ev_staff_roadside_to_route": "Staff alert: a roadside request needs a mechanic",
+    "notify_ev_staff_ustaad_held_post": "Staff alert: a network post is held for review",
+    "notify_ev_staff_ustaad_verification": "Staff alert: a network verification request",
+    "notify_ev_staff_ustaad_appeal": "Staff alert: a network appeal",
     "notify_ev_staff_order_back": "Staff alert: a shop gave an order back (Route or View)",
     "notify_audience_staff_alert": "To staff",
     "notify_group_customer": "Messages to customers",
@@ -4328,6 +4331,9 @@
     "api_set_notifications_push_softask_max_dismiss": "\"Not now\" answers before the notification pop-up rests 90 days",
     "api_set_notifications_push_softask_general_min_pages": "Pages a visitor browses before the general notification pop-up",
     "api_set_notifications_push_softask_general_min_seconds": "Seconds on the site before the general notification pop-up",
+    "api_set_notifications_staff_wa_ustaad_held_post": "WhatsApp staff alert: held network posts",
+    "api_set_notifications_staff_wa_ustaad_verification": "WhatsApp staff alert: network verification requests",
+    "api_set_notifications_staff_wa_ustaad_appeal": "WhatsApp staff alert: network appeals",
     "api_on_errNoCentre": "Add this PIN code's map centre in Admin › Areas before approving."
   },
   "shopGiveUp": {
@@ -5521,8 +5527,12 @@
       "body": "Media storage is at {count}% of its budget."
     },
     "staff_ustaad_verification": {
-      "title": "Verification waiting",
-      "body": "A mechanic verification is ready for review."
+      "title": "Verification request",
+      "body": "A mechanic asked to be verified."
+    },
+    "staff_ustaad_appeal": {
+      "title": "Appeal waiting",
+      "body": "Report {reportCode} was appealed. Someone who took no part in the decision must decide it."
     },
     "account_cod_approved": {
       "title": "Cash on delivery approved",
@@ -8178,7 +8188,10 @@
     "help_notifications_push_softask_enabled": "On: after an order or a booking (and once on the account page) a signed-in person with notifications not yet decided sees a short sheet explaining the updates, then the browser's own question only if they tap Allow. Off: only the card in the notification settings.",
     "help_notifications_push_softask_max_dismiss": "After a person taps \"Not now\" this many times on the notification sheet, it stops asking for 90 days. Each single \"Not now\" hides it for the days set above.",
     "help_notifications_push_softask_general_min_pages": "The general notification sheet (browse pages, signed-in customers) shows only after this many page views in one visit. A second visit within 7 days needs 2 pages. Same Not now rules as the other moments.",
-    "help_notifications_push_softask_general_min_seconds": "The general notification sheet shows only after this many seconds with the site open and visible in one visit (both the pages and the seconds must be reached)."
+    "help_notifications_push_softask_general_min_seconds": "The general notification sheet shows only after this many seconds with the site open and visible in one visit (both the pages and the seconds must be reached).",
+    "help_notifications_staff_wa_ustaad_held_post": "On: when the word filter holds a Mechanic Network post, community managers of that city get a WhatsApp with Publish and Remove buttons (once Meta approves the message and its switch in Notifications is on). Off: the bell only.",
+    "help_notifications_staff_wa_ustaad_verification": "On: when a mechanic asks for verification, staff who decide verifications in that city get a WhatsApp with a link to review it. Off: the bell only.",
+    "help_notifications_staff_wa_ustaad_appeal": "On: when a member appeals a moderation decision, community managers of that city get a WhatsApp with a link to review it. Off: the bell only."
   },
   "roadside": {
     "eyebrow": "Roadside help",

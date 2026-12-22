@@ -125,6 +125,7 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'staff.ustaad_report_overdue': 'urgent',
   'staff.ustaad_media_budget': 'urgent',
   'staff.ustaad_verification': 'action',
+  'staff.ustaad_appeal': 'action',
   // Delivery agents (spec 24)
   'delivery.offer': 'urgent',
   'delivery.job_withdrawn': 'info',

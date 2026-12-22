@@ -764,12 +764,21 @@ export const NOTICE_CATALOGUE = {
     text: ['count'],
     link: at('/admin/ustaad'),
   }),
+  // A member asked for verification (founder 2026-12-22: raised with the staff WhatsApp alert); opens the console's Verify.
   'staff.ustaad_verification': def({
     category: T,
     entity: 'ustaad',
     audience: 'staff',
     text: [],
-    link: at('/admin/ustaad'),
+    link: at('/admin/ustaad?section=verify'),
+  }),
+  // A member appealed a moderation decision (founder 2026-12-22); opens the console's Appeals.
+  'staff.ustaad_appeal': def({
+    category: T,
+    entity: 'ustaad',
+    audience: 'staff',
+    text: ['reportCode'],
+    link: at('/admin/ustaad?section=appeals'),
   }),
   // ----- Delivery agents (spec 24) ----------------------------------------------------------------------------
   'delivery.offer': def({

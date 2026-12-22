@@ -78,6 +78,7 @@ export function createWhatsAppAdapter(
         });
       }
       // Staff alerts (2026-12-10): button 0 is the quick reply carrying the signed one-time action token, button 1 the View link.
+      // A held Mechanic Network post (2026-12-22) has a second quick reply (Remove, its own token): the link is then button 2.
       let urlIndex = '0';
       if ('action' in template) {
         const token = staffActionPayload(cfg, template.action, row.payload);
@@ -88,6 +89,20 @@ export function createWhatsAppAdapter(
           parameters: [{ type: 'payload', payload: token }],
         });
         urlIndex = '1';
+      }
+      if ('action2' in template) {
+        const token = staffActionPayload(cfg, template.action2, {
+          ...row.payload,
+          actionNonce: row.payload.actionNonce2,
+          actionExp: row.payload.actionExp2,
+        });
+        components.push({
+          type: 'button',
+          sub_type: 'quick_reply',
+          index: '1',
+          parameters: [{ type: 'payload', payload: token }],
+        });
+        urlIndex = '2';
       }
       if ('urlParam' in template) {
         const rawSuffix = row.payload[template.urlParam];

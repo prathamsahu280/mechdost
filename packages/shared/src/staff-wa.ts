@@ -12,12 +12,46 @@ export const StaffWaAlertsSettingDto = z.object({ enabled: z.boolean(), hasVerif
 export type StaffWaAlertsSettingDto = z.infer<typeof StaffWaAlertsSettingDto>;
 
 /** What a quick-reply button does; the short code is what the token carries. */
-export const STAFF_WA_ACTIONS = ['approve_application', 'route_order'] as const;
+export const STAFF_WA_ACTIONS = [
+  'approve_application',
+  'route_order',
+  // Mechanic Network held post (founder 2026-12-22): publish it (the console's Keep) or remove it. Entity = the hold report.
+  'publish_held_post',
+  'remove_held_post',
+] as const;
 export type StaffWaActionName = (typeof STAFF_WA_ACTIONS)[number];
 export const STAFF_WA_ACTION_CODE = {
   approve_application: 'ap',
   route_order: 'rt',
+  publish_held_post: 'hp',
+  remove_held_post: 'hr',
 } as const satisfies Record<StaffWaActionName, string>;
+
+/** The two held-post actions act on a Mechanic Network report and need `ustaad:moderate` (the others: their own). */
+export const isHeldPostAction = (a: StaffWaActionName): a is 'publish_held_post' | 'remove_held_post' =>
+  a === 'publish_held_post' || a === 'remove_held_post';
+
+/**
+ * Mechanic Network staff alerts on WhatsApp (founder 2026-12-22: "Verification requests, Appeals, Held posts"). Each kind has
+ * its own admin switch (default on, `notifications.staff_wa_ustaad_*`) on top of the event switch and Meta's approval.
+ */
+export const STAFF_WA_USTAAD_KINDS = ['held_post', 'verification', 'appeal'] as const;
+export type StaffWaUstaadKind = (typeof STAFF_WA_USTAAD_KINDS)[number];
+export const STAFF_WA_USTAAD_SETTING = {
+  held_post: 'notifications.staff_wa_ustaad_held_post',
+  verification: 'notifications.staff_wa_ustaad_verification',
+  appeal: 'notifications.staff_wa_ustaad_appeal',
+} as const satisfies Record<StaffWaUstaadKind, string>;
+export const STAFF_WA_USTAAD_EVENT = {
+  held_post: 'staff.ustaad_held_post',
+  verification: 'staff.ustaad_verification',
+  appeal: 'staff.ustaad_appeal',
+} as const satisfies Record<StaffWaUstaadKind, string>;
+/**
+ * Longest piece of a held post's text an alert may carry, photo note included (masked first; never a phone number or an
+ * e-mail address). 60 = the longest value the WhatsApp sender accepts in one parameter (`whatsAppParamProblem`).
+ */
+export const STAFF_WA_EXCERPT_MAX = 60;
 
 /** How long a button stays usable after the alert was queued (single use inside this window). */
 export const STAFF_WA_TOKEN_TTL_HOURS = 24;
@@ -51,7 +85,14 @@ export const STAFF_WA_RESULTS = [
 export type StaffWaResult = (typeof STAFF_WA_RESULTS)[number];
 
 /** Why `needs_view`: the admin screen asks for something a button cannot give. */
-export const STAFF_WA_VIEW_REASONS = ['coverage', 'duplicate_gstin', 'kind', 'shop', 'other'] as const;
+export const STAFF_WA_VIEW_REASONS = [
+  'coverage',
+  'duplicate_gstin',
+  'kind',
+  'shop',
+  'media',
+  'other',
+] as const;
 export type StaffWaViewReason = (typeof STAFF_WA_VIEW_REASONS)[number];
 
 /** Taps one phone may make in a minute before further taps are refused (counted in the append-only event log). */
@@ -63,13 +104,21 @@ export type StaffWaEventKind = (typeof STAFF_WA_EVENT_KINDS)[number];
 
 /** The reply sentence keys (locale file `staffReplies`). */
 export type StaffWaReplyKey =
-  'approved' | 'routed' | 'handled' | 'expired' | 'not_allowed' | 'changed' | 'needs_view';
+  | 'approved'
+  | 'routed'
+  | 'published'
+  | 'removed'
+  | 'handled'
+  | 'expired'
+  | 'not_allowed'
+  | 'changed'
+  | 'needs_view';
 
 /** Which reply a result gets. Unknown senders get none (see `replyFor`). */
 export function replyKeyFor(result: StaffWaResult): StaffWaReplyKey | null {
   switch (result) {
     case 'done':
-      return null; // the caller picks `approved` or `routed`
+      return null; // the caller picks `approved`, `routed`, `published` or `removed`
     case 'expired':
       return 'expired';
     case 'already_used':

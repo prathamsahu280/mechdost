@@ -372,6 +372,14 @@ only action surface; no money, refund, role or setting change is reachable from 
   per-person tokens, expiry, scope, audit, the person's own off switch (Admin -> My account), and rotating `WA_ACTION_SECRET` to cancel all open buttons.
 - **Acceptance tests**: `apps/api/test/staff-wa-token.test.ts`, `apps/api/test/staff-wa-button.test.ts`,
   `packages/db/test/staff-wa-actions.test.ts`.
+- **Mechanic Network held posts (2026-12-22)**: `staff_ustaad_held_post` has two quick replies, each with its own token
+  (`publish_held_post` / `remove_held_post`, entity = the hold report and its version, permission `ustaad:moderate` read at tap
+  time with city scope). The tap calls `actOnUstaadReport` (Keep / Remove) as the staff member: version CAS, self-moderation
+  (`SELF_MODERATION` = refused), audit, events, the author's notice; a removal's media leave the live bucket as in the console.
+  Publish on a post with media is refused (`needs_view`, reason `media`). The other button of the same alert, after one was
+  used, answers "already handled by". Verification and appeal alerts carry no token (static link to the console). Alert text
+  never holds a phone number (masked excerpt of at most 60 characters), an ID number or the appeal note. Tests:
+  `packages/db/test/staff-wa-ustaad.test.ts`, `apps/api/test/staff-wa-ustaad-button.test.ts`.
 
 ## Mechanic roadside routes (2026-12-10)
 

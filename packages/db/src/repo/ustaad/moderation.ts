@@ -87,6 +87,7 @@ import { releaseUstaadHeldTarget } from './publish';
 import { keptStatusOf, loadUstaadTarget, moveUstaadTarget, type UstaadTarget } from './targets';
 import { ustaadVoucherLostTrust } from './verification';
 import { sendUstaadWhatsApp } from './whatsapp';
+import { queueStaffUstaadWhatsApp } from '../staff-wa-ustaad';
 import type { UstaadWaNoticeCode } from '@mechdost/shared/ustaad/whatsapp-policy';
 
 export type { ScreenKind, ScreenOutcome } from '@mechdost/shared/ustaad/moderation';
@@ -261,6 +262,9 @@ export async function openUstaadAutoHoldReport(
     props: { target: target.type, signals: verdict.signals },
   });
   await notifyUstaadModerators(tx, 'staff.ustaad_report', row, 'new');
+  // A held post also reaches the moderators on WhatsApp with Publish / Remove (founder 2026-12-22). Answers, comments, jobs,
+  // stories and messages stay bell-only (a message is private and never leaves the console).
+  if (target.type === 'post') await queueStaffUstaadWhatsApp(tx, { kind: 'held_post', entityId: row.id });
   return row.code;
 }
 

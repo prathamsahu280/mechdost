@@ -227,6 +227,7 @@ export function whatsAppWebhookRoutes(deps: AppDeps) {
                   secret: cfg.actionSecret ?? null,
                   keyring: deps.keyring,
                   send: createWhatsAppTextSender(cfg),
+                  mediaHost: deps.mediaHost ?? null,
                 },
                 { from: m.from, payload },
               ).catch((error: unknown) => {

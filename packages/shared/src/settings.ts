@@ -179,6 +179,13 @@ export const OPERATIONAL_SETTINGS = {
     default: 60,
     globalOnly: true,
   },
+  /**
+   * Mechanic Network staff alerts on WhatsApp (founder 2026-12-22), one switch per kind, default on. The event switch in
+   * Admin -> Notifications and Meta's approval still apply; off here = no WhatsApp for that kind (the bell stays).
+   */
+  'notifications.staff_wa_ustaad_held_post': { kind: 'boolean', default: true, globalOnly: true },
+  'notifications.staff_wa_ustaad_verification': { kind: 'boolean', default: true, globalOnly: true },
+  'notifications.staff_wa_ustaad_appeal': { kind: 'boolean', default: true, globalOnly: true },
   /** Promotional notifications a person may get per week (needs their marketing consent too). */
   // Welcome email to a new account with a verified address (founder 2026-12-15; default OFF until the lead turns it on after a test).
   'notifications.welcome_email': { kind: 'boolean', default: false, globalOnly: true },

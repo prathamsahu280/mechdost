@@ -277,10 +277,20 @@ export interface ServerEventProps
     /** `whatsapp` when approved by the button in a staff WhatsApp alert (2026-12-10); absent in the admin console. */
     channel?: 'whatsapp';
   };
-  /** A staff WhatsApp alert was queued for one staff member (2026-12-10); `event` is the template key, `action` what its button does. */
-  staff_wa_alert_sent: { event: string; action: 'approve_application' | 'route_order'; hasShop: boolean };
+  /**
+   * A staff WhatsApp alert was queued for one staff member (2026-12-10); `event` is the template key, `action` what its first
+   * button does (`open_link` = a link only: Mechanic Network verification and appeal alerts, 2026-12-22).
+   */
+  staff_wa_alert_sent: {
+    event: string;
+    action: 'approve_application' | 'route_order' | 'publish_held_post' | 'remove_held_post' | 'open_link';
+    hasShop: boolean;
+  };
   /** A staff member tapped the button of a staff WhatsApp alert; `result` is `done` or the refusal code (`StaffWaResult`). */
-  staff_wa_action: { action: 'approve_application' | 'route_order'; result: string };
+  staff_wa_action: {
+    action: 'approve_application' | 'route_order' | 'publish_held_post' | 'remove_held_post';
+    result: string;
+  };
   /** Business applications (audience entry design 2026-11-22): codes only, no names or contacts. */
   business_application_submitted: { kind: 'trade' | 'fleet'; signedIn: boolean };
   business_application_decided: {

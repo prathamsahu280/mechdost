@@ -1,3 +1,7 @@
+## 2026-12-22 - feat: Mechanic Network staff WhatsApp alerts (builder; not pushed; migration 0176, apply by hand before deploy)
+
+Founder: staff WhatsApp for verification requests, appeals and held posts (not reported posts). Held post: Publish / Remove buttons through `actOnUstaadReport` (Publish refused for posts with media); verification + appeal: bell + WhatsApp with an "Open to review" link. Templates `staff_ustaad_held_post`, `staff_ustaad_verification`, `staff_ustaad_appeal` catalogued, NOT submitted (Q-STAFF-WA-USTAAD-1, default hold). Switches `notifications.staff_wa_ustaad_*` default on. Decision 2026-12-22; specs 10, 13, 23; runbook whatsapp-templates.
+
 ## 2026-12-22 - chore/test-cleanup (builder; not pushed)
 
 Founder approved the test audit ("Yes, do all of it"). Branch `chore/test-cleanup` from `origin/main`, one commit per step: (1) `pnpm test:affected` local gate (`scripts/test-affected.mjs`; CLAUDE.md, website-testing `commands.md`); (2) web: UI-pinning tests rewritten to rendered behaviour (`ustaad-card-parts.test.ts`, real redirects), 29 brittle files deleted (table in `docs/qa/test-audit-2026-12-22.md`), `ustaad-shell.spec.ts` date read from `en.json`; (3) 44 small api/db test files merged into 11; (4) slow tests faster (`auth-signin-speed` virtual clock, `auth-password-catchup`, `zero-downtime-deploy`). Decision entry 2026-12-22 in `docs/decisions.md`; open questions in `docs/questions-for-user.md`. Left alone: the 3 `Desktop/autoparts` plan tests, shared-PGlite spike (unsafe, see decision).
