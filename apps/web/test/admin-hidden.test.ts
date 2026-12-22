@@ -9,10 +9,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
+import { readSearchNavOverrides, searchNavPart } from '@mechdost/shared/site-nav-overrides';
 import robots from '../src/app/robots';
 import { readAdminPages } from '../src/lib/admin-search-items';
 import { adminHidden, missingTwin } from '../src/lib/admin-hidden';
-import { missingPage, staffForward } from '../src/lib/auth/landing';
+import { isConsolePath, missingPage, staffForward } from '../src/lib/auth/landing';
 import proxy from '../src/proxy';
 
 // next-intl's middleware cannot load outside Next (it imports `next/server` without the extension): its three answers,
@@ -44,15 +45,30 @@ describe('who the server hides it from', () => {
     ['/admin/nope/deep', '/en/Admin/nope/deep'],
     ['/hi/admin', '/hi/Admin'],
     ['/hi/admin/orders', '/hi/Admin/orders'],
+    // The router decodes, so these are the console too (review 2026-12-22); the rest stays as typed.
+    ['/%61dmin', '/en/Admin'],
+    ['/hi/%61%64min/orders', '/hi/Admin/orders'],
+    ['/%68i/admin', '/hi/Admin'],
+    ['/admin/a%20b', '/en/Admin/a%20b'],
+    ['/admin/%E0%A4%A', '/en/Admin/%E0%A4%A'],
   ])('%s is answered as %s, which no page has', (path, twin) => {
     expect(missingTwin(path)).toBe(twin);
   });
-  it.each(['/', '/hi', '/administrator', '/admin-x', '/shop/admin', '/partner/shop', '/hi/shop'])(
-    '%s is not touched',
-    (path) => {
-      expect(missingTwin(path)).toBeNull();
-    },
-  );
+  it.each([
+    '/',
+    '/hi',
+    '/administrator',
+    '/admin-x',
+    '/shop/admin',
+    '/partner/shop',
+    '/hi/shop',
+    '/%2561dmin',
+    '/%',
+    '/%E0%A4%A/admin',
+    '/hi/%zz',
+  ])('%s is not touched', (path) => {
+    expect(missingTwin(path)).toBeNull();
+  });
 });
 
 describe('the proxy', () => {
@@ -72,6 +88,11 @@ describe('the proxy', () => {
       expect(target('/hi/admin', cookie), cookie).toBe('https://mechdost.com/hi/Admin');
       expect(ask('/hi/admin', cookie).headers.has('x-middleware-next'), cookie).toBe(false);
     }
+  });
+
+  it('an escaped spelling is hidden too, and a malformed escape never throws', () => {
+    expect(target('/%61dmin/orders')).toBe('https://mechdost.com/en/Admin/orders');
+    for (const path of ['/%E0%A4%A', '/admin/%E0%A4%A', '/hi/%']) expect(() => ask(path), path).not.toThrow();
   });
 
   it('the same goes for a client-side navigation (RSC request)', () => {
@@ -94,12 +115,14 @@ describe('the hint cookie', () => {
   const store = new Map<string, string>();
   let jar: Map<string, string>;
   let reload: ReturnType<typeof vi.fn>;
+  let written: string[];
   const staffCookie = () => jar.get('md-staff') === '1';
 
   /** One page load of this browser: fresh modules, the same cookies and storage. */
   async function pageLoad(pathname: string) {
     vi.resetModules();
     reload = vi.fn();
+    written = [];
     const win = Object.assign(new EventTarget(), { localStorage: storage, sessionStorage: storage });
     vi.stubGlobal('window', win);
     vi.stubGlobal('localStorage', storage);
@@ -117,6 +140,7 @@ describe('the hint cookie', () => {
         return [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
       },
       set cookie(line: string) {
+        written.push(line);
         const [pair = ''] = line.split(';');
         const [name = '', value = ''] = pair.split('=');
         if (line.includes('max-age=0')) jar.delete(name);
@@ -191,6 +215,23 @@ describe('the hint cookie', () => {
     },
   );
 
+  it('staff: written again on every page load (Safari drops a script cookie after 7 days), without a reload', async () => {
+    (await pageLoad('/login')).adoptRealAccount(me(STAFF));
+    for (const path of ['/', '/admin/orders']) {
+      (await pageLoad(path)).sessionSnapshot();
+      expect(written.filter((c) => c.startsWith('md-staff=')).join(), path).toMatch(
+        /^md-staff=1; path=\/; max-age=31536000;/,
+      );
+      expect(reload, path).not.toHaveBeenCalled();
+    }
+  });
+
+  it('a customer browser never writes it', async () => {
+    (await pageLoad('/login')).adoptRealAccount(me([]));
+    (await pageLoad('/')).sessionSnapshot();
+    expect(written.join()).not.toContain('md-staff');
+  });
+
   it('a browser that refuses cookies never reloads in a loop', async () => {
     (await pageLoad('/login')).adoptRealAccount(me(STAFF));
     jar = Object.assign(new Map<string, string>(), { set: () => jar });
@@ -242,6 +283,10 @@ describe('the "Sign in" of a not-found page', () => {
     vi.stubGlobal('location', { origin: 'https://mechdost.com' });
     return missingPage();
   };
+  it('is there for a browser that is already signed in too (a role granted since, a lost sign-in session)', () => {
+    expect(src('components/site/not-found-view.tsx')).not.toMatch(/mn-out|mn-in|useSession/);
+  });
+
   it('returns to the missing address with its query, on this site only', () => {
     expect(from('https://mechdost.com/admin/orders?order=MD-1')).toBe('/admin/orders?order=MD-1');
     expect(from('https://evil.example/admin')).toBeNull();
@@ -259,6 +304,16 @@ describe('staff alert links: /login?next=/admin/…', () => {
   it('an unconfirmed or ended session, and everyone else, stays on the sign-in page', () => {
     expect(staffForward(HOLDS, true, false)).toBeNull();
     expect(staffForward(HOLDS, false, true)).toBeNull();
+  });
+  it('the sign-in page never fetches a console page ahead without the hint: the browser would keep the 404', () => {
+    expect([isConsolePath('/hi/admin/orders'), isConsolePath('/admin?x=1'), isConsolePath('/')]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    const flow = src('components/auth/login-flow.tsx');
+    expect(flow.match(/router\.prefetch\(/g)).toHaveLength(2);
+    expect(flow).toContain('if (!isConsolePath(likely)) router.prefetch(likely);');
   });
   it.each([
     'https://evil.example/admin',
@@ -283,8 +338,29 @@ describe('nothing public names the console', () => {
   it('the header data in every page holds no console section', () => {
     const header = src('components/site/header.tsx');
     expect(header).not.toMatch(/ADMIN_SECTIONS|admin_\$|portal\(`nav_/);
-    expect(header).toContain('adminSectionOf(c.href) === null');
+    expect(header).toContain("overrides: searchNavPart(overrides, 'site')");
     expect(header).toContain('adminSectionOf(d.href) !== null');
+  });
+
+  it("the admin's own wording for console pages goes only into the staff answer", () => {
+    const link = (id: string, href: string) => ({ id, href, titleEn: id, titleHi: id, keywords: [] });
+    const doc = {
+      entries: { admin_console: { titleEn: 'Control room' }, shop: { titleEn: 'All parts' } },
+      custom: [
+        link('orders', '/admin/orders'),
+        link('holds', '/hi/admin/ustaad?section=holds'),
+        link('tyres', '/tyres'),
+      ],
+    };
+    const site = searchNavPart(doc, 'site');
+    const staff = searchNavPart(doc, 'console');
+    expect(site).toEqual({ entries: { shop: { titleEn: 'All parts' } }, custom: [doc.custom[2]] });
+    expect(staff).toEqual({
+      entries: { admin_console: { titleEn: 'Control room' } },
+      custom: doc.custom.slice(0, 2),
+    });
+    // The palette reads it from the whole staff answer.
+    expect(readSearchNavOverrides({ items: [], pages: [], ...staff })).toEqual(staff);
   });
 
   it('the storefront edit shortcut gets its console address in the staff-only chunk, never from the server', () => {
@@ -303,6 +379,15 @@ describe('nothing public names the console', () => {
     });
     expect(pages.map((p) => p.id)).toEqual(['admin_console', 'admin_orders']);
     expect(readAdminPages(null)).toEqual([]);
+  });
+
+  it('Caddy drops the header that names the rewrite, on the website only', () => {
+    const caddy = readFileSync(join(__dirname, '../../../deploy/Caddyfile'), 'utf8');
+    const site = (host: string) => new RegExp(`^${host} \\{[\\s\\S]*?^\\}`, 'm').exec(caddy)?.[0] ?? '';
+    const proxied = /^\treverse_proxy \{[\s\S]*?^\t\}/m.exec(site('mechdost\\.com'))?.[0] ?? '';
+    expect(proxied).toMatch(/^\t\theader_down -X-Middleware-Rewrite$/m);
+    expect(site('api\\.mechdost\\.com')).toContain('reverse_proxy');
+    expect(caddy.match(/header_down/g)).toHaveLength(1);
   });
 
   it('every unknown address keeps the "Page not found" tab title after hydration', () => {

@@ -74,7 +74,11 @@ import { permissionsOf } from '@/lib/admin-nav-permissions';
 import { loginHref } from '@/lib/record-links';
 import { HASH_TARGET_EVENT } from '@/lib/admin-hash-target';
 import { readAdminPages, readAdminSubItems, type AdminSubItemDto } from '@/lib/admin-search-items';
-import { readSearchNavOverrides, type SearchNavCustom } from '@mechdost/shared/site-nav-overrides';
+import {
+  EMPTY_SEARCH_NAV,
+  readSearchNavOverrides,
+  type SearchNavOverrides,
+} from '@mechdost/shared/site-nav-overrides';
 import { buildNavCandidates, buildSubCandidates } from '@/lib/site-nav-candidates';
 import { track } from '@/lib/analytics';
 import { suggestSearch } from '@/lib/catalogue-public-api';
@@ -243,7 +247,7 @@ function Highlight({ text, words }: { text: string; words: readonly string[] }):
   );
 }
 
-const NO_STAFF_NAV = { pages: [], custom: [] };
+const NO_STAFF_NAV = { pages: [], nav: EMPTY_SEARCH_NAV };
 
 export default function HeaderSearch({ data, onClose: close }: SearchPanelProps) {
   const { copy, prefix, api, locale } = data;
@@ -341,7 +345,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
   // Staff: the console's sections, the items inside them (meters, settings, queue tabs) and the admin's own links into
   // it, one JSON fetched with the palette (never in the page's HTML, founder 2026-12-22).
   const [subItems, setSubItems] = useState<readonly AdminSubItemDto[]>([]);
-  const [staffNav, setStaffNav] = useState<{ pages: SearchPage[]; custom: SearchNavCustom[] }>(NO_STAFF_NAV);
+  const [staffNav, setStaffNav] = useState<{ pages: SearchPage[]; nav: SearchNavOverrides }>(NO_STAFF_NAV);
   useEffect(() => {
     if (role !== 'admin') return undefined;
     const ctl = new AbortController();
@@ -350,8 +354,7 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
         if (!res.ok) return;
         const body: unknown = await res.json();
         setSubItems(readAdminSubItems(body));
-        const custom = typeof body === 'object' && body !== null && 'custom' in body ? body.custom : [];
-        setStaffNav({ pages: readAdminPages(body), custom: readSearchNavOverrides({ custom }).custom });
+        setStaffNav({ pages: readAdminPages(body), nav: readSearchNavOverrides(body) });
       })
       .catch(() => undefined);
     return () => {
@@ -368,7 +371,10 @@ export default function HeaderSearch({ data, onClose: close }: SearchPanelProps)
     () =>
       buildNavCandidates(
         [...data.pages, ...staffNav.pages],
-        { ...data.overrides, custom: [...data.overrides.custom, ...staffNav.custom] },
+        {
+          entries: { ...data.overrides.entries, ...staffNav.nav.entries },
+          custom: [...data.overrides.custom, ...staffNav.nav.custom],
+        },
         locale,
         viewer,
       ),

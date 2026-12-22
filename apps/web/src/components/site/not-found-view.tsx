@@ -4,9 +4,10 @@ import { Container, EmptyState } from '@/components/ui/page-intro';
 
 /**
  * The one "Page not found" (server-rendered), also used where a hidden area must look like an unknown address (the
- * Mechanic Network's preview gate, the admin gate). Every unknown address offers the same quiet "Sign in" to signed-out
- * visitors, so a staff member who opens an alert's link on a new phone has a way in and nobody else learns anything
- * (founder 2026-12-22). A plain `<a>` on purpose: the full load hands the sign-in page this address as its referrer.
+ * Mechanic Network's preview gate, the admin gate). Every unknown address offers the same quiet "Sign in" to
+ * everyone, so staff who open an alert's link have a way in and nobody else learns anything (founder 2026-12-22). Shown
+ * to a browser that is signed in too: a staff role granted since its last sign-in, or a sign-in service session that
+ * ended while the site still says "signed in", needs exactly this link (review 2026-12-22). A plain `<a>` on purpose: the full load hands the sign-in page this address as its referrer.
  */
 export function NotFoundView() {
   const t = useTranslations('pages.notFound');
@@ -26,8 +27,7 @@ export function NotFoundView() {
           }
         />
       </div>
-      {/* `mn-out`: hidden before paint for someone already signed in (globals.css). */}
-      <p className="mn-out mt-6 text-center text-sm text-muted">
+      <p className="mt-6 text-center text-sm text-muted">
         {t('signInLead')}{' '}
         <a
           href={`${prefix}/login?from=missing`}

@@ -134,6 +134,9 @@ mechdost.com {
 	reverse_proxy {
 		import /etc/caddy/slots/web.caddy
 		import proxy_common
+		# Next names the proxy's rewrite target here; for /admin that would tell it from an unknown address
+		# (decision 2026-12-22, "/admin looks like it does not exist"). Nothing in the browser reads it.
+		header_down -X-Middleware-Rewrite
 	}
 	import updating_page
 }

@@ -7,7 +7,13 @@
  * every read, so a malformed row can never break the header. Pure, no Zod (the web reads it in Server Components and
  * the lazy palette chunk applies it).
  */
-import { SITE_DESTINATIONS, isSafeInternalHref, normalizeNavText, type NavCandidate } from './site-nav';
+import {
+  SITE_DESTINATIONS,
+  adminSectionOf,
+  isSafeInternalHref,
+  normalizeNavText,
+  type NavCandidate,
+} from './site-nav';
 
 export interface SearchNavEntryOverride {
   hidden?: boolean;
@@ -119,6 +125,24 @@ export function cleanSearchNavOverrides(
 export function readSearchNavOverrides(raw: unknown): SearchNavOverrides {
   const r = cleanSearchNavOverrides(raw);
   return r.ok ? r.value : EMPTY_SEARCH_NAV;
+}
+
+/** Whether a link opens the staff console, in either language. */
+const inConsole = (href: string): boolean => adminSectionOf(href.replace(/^\/hi(?=\/)/u, '')) !== null;
+
+/**
+ * One half of the document (founder 2026-12-22, the console does not exist for non-staff): `site` goes into the HTML of
+ * every public page, `console` (retitled or hidden console pages, own links into it) only into the staff answer.
+ */
+export function searchNavPart(overrides: SearchNavOverrides, part: 'site' | 'console'): SearchNavOverrides {
+  const wanted = part === 'console';
+  const consoleIds = new Set(SITE_DESTINATIONS.filter((d) => inConsole(d.href)).map((d) => d.id));
+  return {
+    entries: Object.fromEntries(
+      Object.entries(overrides.entries).filter(([id]) => consoleIds.has(id) === wanted),
+    ),
+    custom: overrides.custom.filter((c) => inConsole(c.href) === wanted),
+  };
 }
 
 /** The id a custom destination carries in the palette and in analytics (never clashes with a built-in id). */

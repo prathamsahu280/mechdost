@@ -12,7 +12,11 @@ import type { SearchData } from './search-data';
 import { SearchTrigger } from './search-trigger';
 import { SiteText } from './site-overrides';
 import { StaffPhoneHidden } from './footer-gate';
-import { EMPTY_SEARCH_NAV, type SearchNavOverrides } from '@mechdost/shared/site-nav-overrides';
+import {
+  EMPTY_SEARCH_NAV,
+  searchNavPart,
+  type SearchNavOverrides,
+} from '@mechdost/shared/site-nav-overrides';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { DATA_MODE, QUOTES_AVAILABLE } from '@/lib/data-mode';
 import { localePath } from '@/lib/locale-path';
@@ -194,7 +198,7 @@ function useSearchData(locale: string, roadside: boolean, overrides: SearchNavOv
       signInToOpen: s('signInToOpen'),
     },
     pages,
-    overrides: { ...overrides, custom: overrides.custom.filter((c) => adminSectionOf(c.href) === null) },
+    overrides: searchNavPart(overrides, 'site'),
     askAssistant: true,
     shortcuts: SEARCH_SHORTCUTS.filter((id) => offered.has(id)).slice(0, 6),
     popular: [c('popular1'), c('popular2'), c('popular3'), c('popular4'), c('popular5')],

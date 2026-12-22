@@ -1,13 +1,13 @@
 /**
  * What the header search shows staff only (founder 2026-12-06, 2026-12-22): the console's sections, the items inside
- * them (`lib/admin-search-index.ts`) and the admin's own links into the console. The palette fetches it only for staff,
+ * them (`lib/admin-search-index.ts`) and the admin's changes to those and own links into the console. The palette fetches it only for staff,
  * so neither the header's JS nor the public pages' HTML names the console. Without the staff hint the answer is 404;
  * that is secrecy, not access: who may open what is decided by the API on every call.
  */
 import { NextResponse, type NextRequest } from 'next/server';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
-import { adminSectionOf } from '@mechdost/shared/site-nav';
+import { searchNavPart } from '@mechdost/shared/site-nav-overrides';
 import { adminHidden } from '@/lib/admin-hidden';
 import { buildAdminSubItems } from '@/lib/admin-search-index';
 import { ADMIN_HOME_ID } from '@/lib/admin-search-items';
@@ -32,9 +32,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ locale: str
       section,
     })),
   ];
-  const custom = (await publishedSearchNav()).custom.filter((c) => adminSectionOf(c.href) !== null);
+  // `entries` (retitled or hidden console pages) and `custom` (the admin's own links into the console).
+  const nav = searchNavPart(await publishedSearchNav(), 'console');
   return NextResponse.json(
-    { items, pages, custom },
+    { items, pages, ...nav },
     { headers: { 'Cache-Control': 'private, max-age=300' } },
   );
 }

@@ -8,7 +8,14 @@ import { setStaffHint } from './helpers/staff-hint';
  * hint ends in the plain not-found page. Browser demo mode; the hint's life with real sign-in: `test/admin-hidden.test.ts`.
  */
 const PASSWORD = 'Raipur@2026';
-const HIDDEN = ['/admin', '/admin/orders', '/admin/no-such-section', '/hi/admin', '/hi/admin/orders'];
+const HIDDEN = [
+  '/admin',
+  '/admin/orders',
+  '/admin/no-such-section',
+  '/hi/admin',
+  '/hi/admin/orders',
+  '/%61dmin/orders',
+];
 /** Words only the console uses: titles, message bundles, ids. */
 const TELLS =
   /Operations console|Admin console|एडमिन कंसोल|catalogue admin|Order routing|ऑपरेशन|adminTitle|adminShell|ustaad\.console|admin_orders|admin-frame|This area is for|Sign in to continue/i;
@@ -39,7 +46,7 @@ for (const [who, cookie] of [
 ] as const) {
   test(`${who}: every /admin address is the ordinary 404, raw HTML included`, async ({ baseURL }) => {
     for (const path of HIDDEN) {
-      const twin = path.replace('admin', 'qzxwv');
+      const twin = path.replace('%61dmin', '%71zxwv').replace('admin', 'qzxwv');
       const headers: Record<string, string> = cookie ? { cookie } : {};
       const [admin, unknown] = [await answer(baseURL, path, headers), await answer(baseURL, twin, headers)];
       expect(unknown.status, twin).toBe(404);
@@ -201,13 +208,25 @@ test('deploy day: staff signed in without the hint open /admin first and get in 
   page,
 }) => {
   await seedSession(page);
-  const first = await page.goto('/admin/orders');
+  // The page loads itself once more, maybe before the first load is complete: wait for that answer, so the checks below
+  // time the console and not two whole page loads (they failed that way on a busy PC, 2026-12-22).
+  const again = page.waitForResponse(
+    (r) =>
+      r.request().isNavigationRequest() &&
+      r.status() === 200 &&
+      new URL(r.url()).pathname === '/admin/orders',
+  );
+  const first = await page.goto('/admin/orders', { waitUntil: 'commit' });
   expect(first?.status()).toBe(404);
+  await again;
+  await page.waitForLoadState('load');
   await expect(page).toHaveTitle('Order routing · MechDost');
   await expect(page.locator('[data-admin-shell]')).toBeVisible();
 });
 
-test('an ended staff session shows the calm sign-in-again card, not the 404', async ({ page }) => {
+test('an ended staff session: the calm sign-in-again card, not the 404; an alert link asks once, then opens', async ({
+  page,
+}) => {
   await setStaffHint(page);
   await seedSession(page, {
     id: 'real-staff',
@@ -224,6 +243,26 @@ test('an ended staff session shows the calm sign-in-again card, not the 404', as
   });
   expect((await page.goto('/admin/orders'))?.status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'Staff sign-in needed' })).toBeVisible();
+  // The link of a staff message stays on the form (not forwarded into the card), and one sign-in is enough. The answer
+  // real sign-in keeps for the page load is covered by `test/staff-session.test.ts` (the demo never asks the API).
+  await page.goto('/login?next=%2Fadmin%2Forders');
+  await finishSignIn(page, STAFF);
+  await expect(page).toHaveURL(/\/admin\/orders$/);
+  await expect(page.locator('[data-admin-shell]')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Staff sign-in needed' })).toHaveCount(0);
+});
+
+test('a role granted after the last sign-in: the 404 of a signed-in browser still leads to the console', async ({
+  page,
+}) => {
+  await signIn(page, CUSTOMER);
+  await expect(page).toHaveURL(/\/$/);
+  expect((await page.goto('/admin/orders'))?.status()).toBe(404);
+  await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/login\?from=missing$/);
+  await finishSignIn(page, STAFF);
+  await expect(page).toHaveURL(/\/admin\/orders$/);
+  await expect(page.locator('[data-admin-shell]')).toBeVisible();
 });
 
 test('an alert link on a new phone: 404 → its "Sign in" → the console page of the link', async ({ page }) => {

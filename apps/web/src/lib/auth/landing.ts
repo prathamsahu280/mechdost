@@ -49,6 +49,9 @@ export function hardLandingTarget(to: string, switched: boolean): string | null 
   return switched ? safeNext(to) : null;
 }
 
+/** An address of the staff console, in either language. */
+export const isConsolePath = (path: string): boolean => /^(\/hi)?\/admin([/?#]|$)/.test(path);
+
 /**
  * Staff alert links are `/login?next=/admin/…` (decision 2026-12-22): someone who arrives with a live staff session goes
  * straight on. Only for a confirmed session (an ended one needs the form, and would bounce between the two pages) and
@@ -56,7 +59,7 @@ export function hardLandingTarget(to: string, switched: boolean): string | null 
  */
 export function staffForward(next: string | null, arrivedAsStaff: boolean, live: boolean): string | null {
   const to = safeNext(next);
-  return arrivedAsStaff && live && to !== null && /^(\/hi)?\/admin([/?#]|$)/.test(to) ? to : null;
+  return arrivedAsStaff && live && to !== null && isConsolePath(to) ? to : null;
 }
 
 /**

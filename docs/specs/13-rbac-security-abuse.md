@@ -409,17 +409,17 @@ The admin shell writes three browser keys and nothing else: `md-admin-calm` (on 
 
 Every `/admin` address answers the site's ordinary 404 (status, title, body, data requests, both languages) unless the browser sends the staff hint cookie `md-staff=1`. **The hint is not an authorization boundary and must never be used as one**: it is a constant anyone can set, holds no identity, and is not `HttpOnly` because the browser code writes it. Permission checks stay in the API (`requirePermission`, staff 2FA claim).
 
-| Situation                                   | What happens                                                                                          |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Guest, customer, shop, workshop, mechanic   | 404, the same page as an unknown address                                                              |
-| Hint set by hand                            | wordless frame, then the not-found page; the hint is removed                                          |
-| Staff signed in before the hint existed     | any page writes it; on `/admin` itself the page reloads once (never in a loop, also with cookies off) |
-| Staff session ended                         | hint kept; "Staff sign-in needed" card                                                                |
-| Sign-out, or sign-in as a non-staff account | hint removed                                                                                          |
-| Role revoked                                | the next `GET /v1/me` drops the local role and the hint                                               |
-| Role granted                                | the next staff sign-in (password + phone code) writes the hint                                        |
-| Alert link while signed out                 | 404 → its "Sign in" line (`/login?from=missing`) → the console page of the link                       |
+| Situation                                   | What happens                                                                                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guest, customer, shop, workshop, mechanic   | 404, the same page as an unknown address                                                                                                                |
+| Hint set by hand                            | wordless frame, then the not-found page; the hint is removed                                                                                            |
+| Staff signed in before the hint existed     | any page writes it (and again on every load: Safari keeps it 7 days); on `/admin` itself the page reloads once (never in a loop, also with cookies off) |
+| Staff session ended                         | hint kept; "Staff sign-in needed" card                                                                                                                  |
+| Sign-out, or sign-in as a non-staff account | hint removed                                                                                                                                            |
+| Role revoked                                | the next `GET /v1/me` drops the local role and the hint                                                                                                 |
+| Role granted                                | the next staff sign-in (password + phone code) writes the hint; the 404's "Sign in" line leads there                                                    |
+| Alert link without the hint                 | 404 → its "Sign in" line (`/login?from=missing`, shown signed in or not) → the console page of the link                                                 |
 
 New staff alert links are `/login?next=<encoded /admin path>`: signed-out staff sign in and continue, a live staff session is forwarded at once (`staffForward` in `lib/auth/landing.ts`, `/admin` paths of this site only), anyone else sees the ordinary sign-in page.
 
-Code (`apps/web/src`): `lib/admin-hidden.ts` (rules), `proxy.ts`, `lib/admin-guard.ts`, `components/portal/admin-gate.tsx`, `lib/signed-in-hint.ts` (cookie), `components/site/not-found-view.tsx`. Never put console section names, links or messages into a public page or `robots.txt`. Tests: `test/admin-hidden.test.ts`, `e2e/admin-hidden.spec.ts`.
+Code (`apps/web/src`): `lib/admin-hidden.ts` (rules), `proxy.ts`, `lib/admin-guard.ts`, `components/portal/admin-gate.tsx`, `lib/signed-in-hint.ts` (cookie), `components/site/not-found-view.tsx`. Never put console section names, links or messages into a public page or `robots.txt`. `deploy/Caddyfile` removes the `X-Middleware-Rewrite` response header. Tests: `test/admin-hidden.test.ts`, `test/staff-session.test.ts`, `e2e/admin-hidden.spec.ts` (blocking in CI).

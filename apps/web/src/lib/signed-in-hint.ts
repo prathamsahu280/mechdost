@@ -53,19 +53,20 @@ export function writeStaffHint(on: boolean): void {
 
 let synced = false;
 /**
- * Once per page load: a session from before a hint existed gets it; a stale hint without a session is cleared. Staff
- * whose hint was missing (signed in before 2026-12-22, or Safari dropped the cookie after 7 days) and who opened an
- * `/admin` address got the 404: with the hint back, that address is loaded once more. No loop: it needs a missing hint
- * that is present after the write.
+ * Once per page load: a session from before a hint existed gets it; a stale hint without a session is cleared. The
+ * staff hint is written again on every load, because Safari keeps a cookie written by a script for 7 days at most. Staff
+ * whose hint was missing (signed in before 2026-12-22, or more than 7 days away) and who opened an `/admin` address got
+ * the 404: with the hint back, that address is loaded once more. No loop: it needs a missing hint that is present after
+ * the write.
  */
 export function syncSignedInHint(signedIn: boolean, staff: boolean): void {
   if (synced || typeof document === 'undefined') return;
   synced = true;
   const has = (name: string) => document.cookie.split('; ').includes(`${name}=1`);
   if (has(SIGNED_IN_HINT) !== signedIn) writeSignedInHint(signedIn);
-  if (has(STAFF_HINT) === staff) return;
-  writeStaffHint(staff);
-  if (has(STAFF_HINT) && /^(\/hi)?\/admin(\/|$)/.test(location.pathname)) location.reload();
+  const had = has(STAFF_HINT);
+  if (staff || had) writeStaffHint(staff);
+  if (!had && has(STAFF_HINT) && /^(\/hi)?\/admin(\/|$)/.test(location.pathname)) location.reload();
 }
 
 /** Server side: during the staff preview, in API mode, a request without the hint gets the real 404. */

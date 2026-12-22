@@ -40,10 +40,11 @@ import {
   afterSignInPath,
   hardLandingTarget,
   landingKind,
+  isConsolePath,
   missingPage,
   staffForward,
 } from '@/lib/auth/landing';
-import { useStaffSessionState } from '@/lib/auth/staff-session';
+import { resetStaffSessionCheck, useStaffSessionState } from '@/lib/auth/staff-session';
 import { writeStaffHint } from '@/lib/signed-in-hint';
 import { accountSwitchPending } from '@/lib/auth/account-switch';
 import { landingSetting, mechanicModeOn } from '@/lib/mechanic-mode';
@@ -204,7 +205,7 @@ export function LoginFlow() {
   const next = safeNext(params.get('from') === 'missing' ? missingPage() : params.get('next'));
   // Already signed in: say so, with the way back; the form stays for switching accounts (QA 2026-11-14, F4).
   const current = useSession();
-  const [arrivedAsStaff] = useState(
+  const [arrivedAsStaff, setArrivedAsStaff] = useState(
     () => typeof window !== 'undefined' && sessionSnapshot()?.role === 'admin',
   );
   // Asked again after the API's answer: a revoked role is no longer staff by then.
@@ -435,6 +436,8 @@ export function LoginFlow() {
   }
 
   function done(account: DemoAccount, event: string): Outcome {
+    // The move below is the only one: staff who arrived with an ended session have a live one now (`forward`).
+    setArrivedAsStaff(false);
     track('click', { id: event, path: window.location.pathname });
     // Growth analytics (2026-12-01): sign-in and sign-up success, by method and kind of account; never who.
     const path = window.location.pathname;
@@ -501,6 +504,7 @@ export function LoginFlow() {
     }
     // Real mode: fold the guest cart into the saved one. Started before the session flips so the header's sync waits for it.
     void import('@/lib/cart-sync').then((m) => m.mergeAtSignIn(locale === 'hi' ? 'hi' : 'en'));
+    resetStaffSessionCheck();
     const account = adoptRealAccount(me);
     // The landing page starts from this answer instead of asking `/v1/me` again first (admin frame, 2026-12-03).
     seedSignInMe(me);
@@ -775,7 +779,9 @@ export function LoginFlow() {
     timing.current = attempt;
     // While the API answers, fetch the likely next page (a customer's landing), so the move after the answer does not
     // wait for its download (a prefetch only; nothing is shown before the sign-in succeeds).
-    router.prefetch(afterSignInPath({ next, role: 'customer', locale }));
+    // Not for a console page: without the staff hint its answer is the 404, which the browser would keep for the landing.
+    const likely = afterSignInPath({ next, role: 'customer', locale });
+    if (!isConsolePath(likely)) router.prefetch(likely);
     let res = await signInChecked(r, { identifier: who, password }, { attempt });
     // Right after a phone-code reset, someone else's guesses may have left the account waiting (visible: `locked`; the
     // account's hidden wait answers like a wrong password: `invalid`, impossible for a password set a moment ago): the
