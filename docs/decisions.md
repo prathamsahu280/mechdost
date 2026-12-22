@@ -7727,8 +7727,10 @@ for a post with a photo or video" above.
   with any separators, UPI ids, number plates and e-mail addresses (also written "(at)"), in the text and in the display name. A run of ten or
   more digits says `[phone]` only when written like an Indian mobile number, else `[number]` (tyre sizes, part numbers, prices). The word
   filter's patterns are unchanged.
-- **Privacy policy (founder: "Yes, add it")**: the built-in text now says a held post's text may reach community managers on WhatsApp
-  through Meta (text only; "Last updated" 22 December 2026, both languages).
+- **Privacy policy (founder: "Yes, add it", then "Yes, use the fuller version")**: the built-in text now says that for a held post, a
+  verification request or an appeal, moderation staff may receive the member's name, city and a short summary (for a held post, part of its
+  text) on WhatsApp through Meta. That is what the three alerts carry; no photo while the photo version sleeps ("Last updated" 22 December
+  2026, both languages).
 - **A tap always gets an answer** (an unknown number or a flood still gets none): an error says nothing changed; a removal whose
   files could not be moved says "check it in the console" and is logged. Nothing retries such a move by itself.
 - **Migrations, by hand before deploy:** `0176_staff_wa_held_post_actions` (rewritten as one atomic DO block) and
