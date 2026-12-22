@@ -1,3 +1,7 @@
+## 2026-12-22 - fix/sign-in-dead-ends (builder; not pushed)
+
+- No dead end when a sign-in cannot finish (back to sign in; "Resend code" opens after a refused staff code; device key dropped without a site session). Browser test `e2e/sign-in-dead-ends.api.ts` (`playwright.sign-in.config.ts`, needs the Turnstile-keyed `.next-api`), part of the release pass.
+
 ## 2026-12-22 - fix/account-switch-followup (builder; not pushed)
 
 - Release 2 follow-ups on the account switch: no leave prompt on a hidden page; a Firebase/site mismatch asks to sign in instead of a skeleton; B signing in over A takes none of A's browser data, and a sign-in that cannot finish signs Firebase out; the console gives way to 404 when a late answer removes the role. `admin-stuck.api.ts` needs a build with `STATE_AUDIT_TURNSTILE_KEY` (the release pass now gives it and runs the spec); all six real-sign-in suites passed.

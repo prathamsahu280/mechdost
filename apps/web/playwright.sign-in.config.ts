@@ -1,0 +1,29 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * Sign-in paths that need real sign-in and can dead-end (`e2e/sign-in-dead-ends.api.ts`): SMS, Firebase, the bot check
+ * and the API are all mocked in the browser. Needs the `.next-api` build made with the made-up Turnstile key:
+ * `STATE_AUDIT_TURNSTILE_KEY=audit-fake-site-key node scripts/state-audit-api-build.mjs`, then
+ * `pnpm exec playwright test -c playwright.sign-in.config.ts`. The release pass does both.
+ */
+const port = process.env.SIGN_IN_PORT ?? '3108';
+export default defineConfig({
+  testDir: './e2e',
+  testMatch: 'sign-in-dead-ends.api.ts',
+  workers: 1,
+  retries: 0,
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
+  reporter: 'list',
+  outputDir: 'test-results/sign-in',
+  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', ...devices['Desktop Chrome'] },
+  globalSetup: './e2e/state-audit/api-mode/server-mock-shared.ts',
+  projects: [{ name: 'sign-in' }],
+  webServer: {
+    command: `pnpm exec next start --port ${port}`,
+    env: { NEXT_DIST_DIR: process.env.STATE_AUDIT_DIST ?? '.next-api' },
+    url: `http://localhost:${port}`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});
