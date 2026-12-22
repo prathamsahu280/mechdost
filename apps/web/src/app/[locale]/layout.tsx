@@ -57,6 +57,8 @@ const devanagari = Noto_Sans_Devanagari({
   weight: ['400', '600', '700'],
   variable: '--font-devanagari',
   preload: false,
+  // The device's own Hindi font at the web font's width until it arrives, so nothing jumps (hindi-font.css).
+  fallback: ['Hindi Nirmala', 'Hindi FreeSans'],
 });
 
 export function generateStaticParams() {

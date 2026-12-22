@@ -1,0 +1,72 @@
+/*
+ * Stand-ins for the Hindi web font (Noto Sans Devanagari, `next/font` in layout.tsx, whose `fallback` list names them).
+ *
+ * Until the web font arrives the device's own Hindi font shows. Where its letters are wider or narrower, lines broke
+ * elsewhere and text jumped when the web font took over: on a first visit the privacy card grew or shrank by a line on
+ * every Hindi page (shift 0.13, 2026-12-22). These faces scale the device's font to the web font's width; nothing more
+ * is downloaded. size-adjust = width of all Hindi text of hi.json in the web font / the same in the device's font, per
+ * weight; ascent and descent = the web font's 89.6 % and 40.8 % divided by size-adjust. Measured, never guessed.
+ * - Windows: Nirmala UI. Linux (and the CI runner): FreeSans.
+ * - Android's own font is Noto Sans Devanagari (measured 100 %): nothing to do.
+ * - iPhone and Mac (Kohinoor Devanagari) and Samsung's own font: not measured, so not listed (spec 16).
+ */
+@font-face {
+  font-family: 'Hindi Nirmala';
+  font-weight: 400;
+  src: local('Nirmala UI'), local('NirmalaUI');
+  size-adjust: 91.54%;
+  ascent-override: 97.88%;
+  descent-override: 44.57%;
+  line-gap-override: 0%;
+  unicode-range: U+0900-097F, U+200C-200D;
+}
+@font-face {
+  font-family: 'Hindi Nirmala';
+  font-weight: 600;
+  src: local('Nirmala UI Bold'), local('NirmalaUI-Bold');
+  size-adjust: 89.1%;
+  ascent-override: 100.56%;
+  descent-override: 45.79%;
+  line-gap-override: 0%;
+  unicode-range: U+0900-097F, U+200C-200D;
+}
+@font-face {
+  font-family: 'Hindi Nirmala';
+  font-weight: 700;
+  src: local('Nirmala UI Bold'), local('NirmalaUI-Bold');
+  size-adjust: 91.98%;
+  ascent-override: 97.41%;
+  descent-override: 44.36%;
+  line-gap-override: 0%;
+  unicode-range: U+0900-097F, U+200C-200D;
+}
+@font-face {
+  font-family: 'Hindi FreeSans';
+  font-weight: 400;
+  src: local('FreeSans');
+  size-adjust: 103.91%;
+  ascent-override: 86.23%;
+  descent-override: 39.26%;
+  line-gap-override: 0%;
+  unicode-range: U+0900-097F, U+200C-200D;
+}
+@font-face {
+  font-family: 'Hindi FreeSans';
+  font-weight: 600;
+  src: local('FreeSans Bold'), local('FreeSansBold');
+  size-adjust: 102.07%;
+  ascent-override: 87.78%;
+  descent-override: 39.97%;
+  line-gap-override: 0%;
+  unicode-range: U+0900-097F, U+200C-200D;
+}
+@font-face {
+  font-family: 'Hindi FreeSans';
+  font-weight: 700;
+  src: local('FreeSans Bold'), local('FreeSansBold');
+  size-adjust: 105.37%;
+  ascent-override: 85.03%;
+  descent-override: 38.72%;
+  line-gap-override: 0%;
+  unicode-range: U+0900-097F, U+200C-200D;
+}

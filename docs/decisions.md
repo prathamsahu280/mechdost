@@ -7708,3 +7708,7 @@ Found by the release browser pass (wishlist test): the reload that follows an ac
 - My Garage, the notices page, the account sections and the bell restart their state when the account changes (never for a guest signing in, a token refresh or a sign-out).
 - Every real sign-in stores its Firebase uid on the site session (`authUid`, required to adopt a sign-in). The wishlist is asked for and drawn only for that user. Sessions saved earlier are confirmed by the mobile number and the uid is kept under `mechdost-session-uid`: nobody is signed out, reloaded or shown a different screen.
 - Not covered: other per-account screens compare no uid on a fresh load (they read the API with the Firebase token, so they show the Firebase user's own data).
+
+## 2026-12-22 – The Hindi font no longer makes the page jump on a first visit
+
+Found by CI (layout shift 0.13 on the Hindi product page). **Ruling:** the web font and `font-display: swap` stay (Hindi text is never invisible); the device's own Hindi font is scaled to the web font's width until it arrives (`hindi-font.css`, Windows and Linux; Android's is the same font). The shift limit is not raised. Only measured fonts are listed: iPhone, Mac and Samsung are open, and an early request for a smaller font file on `/hi` pages is the proposed next step. Numbers and method: spec 16 "Hindi font without a jump".

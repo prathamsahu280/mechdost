@@ -15,7 +15,7 @@ Source: `style.css`, `premium.css`, `simple.css`, `service-hub.css`, `service-wo
 - Headings: **Manrope** 600–800 (h1 800, letter-spacing −2.8px desktop; h2 800, −1.2px).
 - Body/UI: **DM Sans** 400–700. Base 13–15px; helper text 10–12px; eyebrows 9–10px uppercase, letter-spacing 1.5–2px, bold.
 - Admin/account pages in the concept used Arial; the rebuild uses Manrope + DM Sans everywhere.
-- Load with `next/font` (swap). Add Devanagari subset when Hindi is enabled.
+- Load with `next/font` (swap). Hindi: Noto Sans Devanagari 400, 600, 700; until it arrives the device's Hindi font shows at the same width (`app/[locale]/hindi-font.css`; spec 16 "Hindi font without a jump").
 
 ## Colour tokens
 

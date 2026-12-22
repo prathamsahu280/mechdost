@@ -597,3 +597,24 @@ Hero image `fetchPriority="high"`; header cart, sign-in and consent policy links
 ## Budget headroom (2026-12-21, release r7 failed the JS gate at 180.0)
 
 The r7 release added only ~0.1 KB; the pages were already at 179.5 to 179.9 (demo build, `API_UI_PREVIEW=1`), so CI's slightly larger gzip tipped product pages and `/cart` to 180.0. Cuts, same behaviour (the bundler keeps every export of an imported module, so the split has to be physical, not a tree-shake hope): `LocalReviews` (demo-only reviews form) behind `local-reviews-lazy.tsx` (product pages -2.0); `localizeProduct` moved to `demo/i18n/localize-product.ts` and the `PRODUCT_HI` re-export dropped from `hi.ts`, so a page that localises no product (the workshop finder) no longer carries the Hindi product text (`/workshops` -3.4); the cart's slug-only legacy-line upgrade imports the demo catalogue only when such a line exists, categories come from `demo/categories.ts` (`/cart` -5.2); `customerAllowed` read side split into `demo/customer-blocks-check.ts` for the header session (all pages -0.3). Result (local, KB gz): `/` 176.9, `/shop` 179.3, product 177.6, `/workshops` 175.9, `/cart` 174.7, `/checkout` 179.1, orders 179.3, compare 166.0. **`/shop` and orders have 0.7 KB of room**: next candidates are the demo order view's secondary parts and the shop browser's demo path (both demo-only code).
+
+## Hindi font without a jump (2026-12-22)
+
+CI's first run of the real-sign-in browser suites failed on the Hindi product page at 390 px: layout shift 0.1327 (limit in that spec 0.02). **Cause:** the Hindi web font arrives after the first paint; the device's own Hindi font has other letter widths, so when the web font takes over, the **privacy card** (fixed at the bottom, first visit only) wraps to one line more or less (380 → 398 px) and its policy link jumps to another line. The product page itself moves 0.0003 to 0.005. The card has painted with the page since 2026-11-30; neither release of 2026-12-22 changed it, and the `@fontsource` bump only concerns the API's PDF bills.
+
+Measured before the fix, first visit, font held back (0.0000 with Android's own Noto Sans Devanagari, which is the same font):
+
+| Phone width | Windows' Nirmala UI | Linux's FreeSans (CI) |
+| ----------- | ------------------- | --------------------- |
+| 360         | 0.1205              | 0.0120                |
+| 390         | 0.0100              | 0.1297                |
+| 412         | 0.1527              | 0.1255                |
+| 430         | 0.1277              | 0.0047                |
+
+Live site, 412 px, Windows, one load each: `/hi` 0.1318, `/hi/shop` 0.1318, `/hi/workshops` 0.1335, each time the same card.
+
+**Fix (CSS only, no download, no JS):** `hindi-font.css` scales the device's font to the web font's width (`size-adjust` per weight, computed by shaping all 14,279 Hindi strings of `hi.json` with HarfBuzz) and keeps its line height (`ascent-override`, `descent-override`). Nirmala UI 91.54 / 89.1 / 91.98 %, FreeSans 103.91 / 102.07 / 105.37 % (400 / 600 / 700). After, same method: at most 0.0042 with Nirmala UI at nine widths from 320 to 440 px (0.0006 at 360, 0.0004 at 412) and at most 0.0086 with FreeSans at seven widths (emulated on Windows with the font file Ubuntu packages). Script files: the same total size to the byte; CSS +32 B gz.
+
+**Not covered:** iPhone and Mac (Kohinoor Devanagari) and Samsung's own Hindi font: their metrics are not published and no device was at hand, so no numbers were guessed; a first visit there can still see the card change by a line (its buttons do not move, they are anchored to the bottom). **Next step, tried but not shipped:** ask for the font early on `/hi` pages only, from our own trimmed file (400 to 700, Devanagari block: 120 → 73 KB, every word of `hi.json` set the same). With the present 120 KB file an early request took the shift to 0.0000 on fast 4G whatever the device's font, and cost 0.1 to 0.3 s of LCP on slow 4G; the smaller file still has to be measured.
+
+**Test:** `e2e/product-page.spec.ts` "a late Hindi font moves nothing" holds the font back at 360, 390 and 412 px and also fails when the machine's own Hindi font has no matched stand-in. A new device font needs its own faces, with measured numbers.
