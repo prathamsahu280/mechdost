@@ -224,10 +224,10 @@ Full rulebook, live-site gap list and top 5 changes: `docs/research/ecommerce-ui
 - **Commit gates cannot be bypassed by a pipe (T44, L64):** every commit chain starts `set -o pipefail;` then `pnpm check && git add -A && git commit && git push` (`pnpm check` = Prettier + typecheck + lint + tests, one task at a time since 2026-11-11); a gate piped through grep/tail without pipefail reports the filter's success. The pre-commit hook checks formatting; CI checks everything.
 - **Invisible characters (L65):** backslash-u escapes written through the Write/Edit tools or a heredoc can land as the real character. Build the backslash with chr(92) in Python, then check: `packages/shared/test/source-hygiene.test.ts` fails on zero-width, BOM, line-separator and NUL characters in tracked source.
 - **Demo/API parity (L58):** before calling an API feature done, list the rules the demo store enforces for the same action (standing, blocks, windows, reason codes) and check each one exists in the repository with a test.
-- ❌ **drizzle-kit generate in a busy repo** (promoted 2026-11-27 from L-USAGE1, L-DA1, L-B5, L-QA1, L-QA-A4): it
-  names the file by journal count and overwrites another stream's `NNNN_snapshot.json`. Right after every
-  `generate`: `git status packages/db/drizzle/meta`, restore the overwritten snapshot from git, rename SQL + snapshot
-  - journal tag to the next free number, check `prevId` chains and that a second `generate` says "No schema changes".
+- ❌ **drizzle-kit generate in a busy repo** (promoted 2026-11-27 from L-USAGE1, L-DA1, L-B5, L-QA1, L-QA-A4; updated
+  2026-12-24): it names the files by journal count, not by the last number. Right after every `generate`: rename the SQL,
+  the snapshot and the journal tag to the next free number, delete the snapshot before it (only the newest is kept), and
+  check that a second `generate` says "No schema changes". A snapshot that keeps its low number is ignored: the last name wins.
 - ❌ **`.openapi()` on a shared Zod schema** (promoted 2026-11-27 from L101, L113, L313 api/zod, L317 api/zod): a
   shared module that builds Zod at load time can run before `@hono/zod-openapi` extends Zod → "`.openapi` is not a
   function" at boot. Pass shared DTOs to routes without `.openapi(...)`; runtime helpers the db package needs live

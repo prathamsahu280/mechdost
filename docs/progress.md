@@ -1,3 +1,7 @@
+## 2026-12-24 - chore/safe-cleanup-1 (builder; not pushed)
+
+Clean-up from the size audit, no behaviour change. Job 1 done: only the newest database snapshot is kept (now `0178_snapshot.json`, the 0167 to 0178 gap is closed), and it stays out of the image builds. No migration. Decision 2026-12-24.
+
 ## 2026-12-23 - feat/review-request (builder; not pushed; migration 0178, apply by hand BEFORE the deploy)
 
 Growth item 10. One review request per delivered order or paid booking (bell the next day, at most one email on day 5 if ignored, then never), and honest counts ("N orders delivered in Raipur this month" from 20, "Bought by N customers" from 10, averages from 3 reviews). The day-0 delivered and completed messages no longer ask for a review. Specs 02, 06, 10, 12; decision 2026-12-23; Q-REVIEW-1..3, Q-PROOF-1. Fix round after the independent review: problems reported without a code, WhatsApp requests, one order per week, Alerts page for partner and staff accounts, nothing depends on 0178 any more (without it nobody is asked). Q-PROOF-2, Q-REVIEW-4 added. After the deploy: check for admin overrides of the delivered and completed texts.

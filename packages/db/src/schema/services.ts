@@ -708,6 +708,6 @@ export const serviceTypes = pgTable(
       .on(t.popularOrder)
       .where(sql`${t.popularOrder} is not null and ${t.active}`),
     index('service_types_list_idx').on(t.active, t.sortOrder),
-    index().on(t.createdBy),
+    index('service_types_created_by_idx').on(t.createdBy),
   ],
 );

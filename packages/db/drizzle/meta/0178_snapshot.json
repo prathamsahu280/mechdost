@@ -1,6 +1,6 @@
 {
-  "id": "d7129abc-0460-4508-91a9-5ce1ecf94d93",
-  "prevId": "5fc4fe14-6f3c-47cd-9f2a-118814e3310f",
+  "id": "0890d99e-78d8-4bab-a148-ae650271d991",
+  "prevId": "bb3f7c49-6d9f-4a3c-951d-87c2f5803b43",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -332,6 +332,304 @@
       },
       "isRLSEnabled": false
     },
+    "public.pincode_localities": {
+      "name": "pincode_localities",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "pincode": {
+          "name": "pincode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_en": {
+          "name": "name_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_hi": {
+          "name": "name_hi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name_hi_source": {
+          "name": "name_hi_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "office_type": {
+          "name": "office_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rank": {
+          "name": "rank",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lat": {
+          "name": "lat",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lng": {
+          "name": "lng",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "via": {
+          "name": "via",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "key_en": {
+          "name": "key_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "words_en": {
+          "name": "words_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_hi": {
+          "name": "key_hi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "words_hi": {
+          "name": "words_hi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "admin_edited": {
+          "name": "admin_edited",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "pincode_localities_pin_key_uq": {
+          "name": "pincode_localities_pin_key_uq",
+          "columns": [
+            {
+              "expression": "pincode",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "key_en",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pincode_localities_key_prefix_idx": {
+          "name": "pincode_localities_key_prefix_idx",
+          "columns": [
+            {
+              "expression": "\"key_en\" text_pattern_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pincode_localities_key_trgm": {
+          "name": "pincode_localities_key_trgm",
+          "columns": [
+            {
+              "expression": "\"key_en\" gin_trgm_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        },
+        "pincode_localities_words_trgm": {
+          "name": "pincode_localities_words_trgm",
+          "columns": [
+            {
+              "expression": "\"words_en\" gin_trgm_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        },
+        "pincode_localities_key_hi_trgm": {
+          "name": "pincode_localities_key_hi_trgm",
+          "columns": [
+            {
+              "expression": "\"key_hi\" gin_trgm_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pincode_localities_pincode_pincodes_pincode_fk": {
+          "name": "pincode_localities_pincode_pincodes_pincode_fk",
+          "tableFrom": "pincode_localities",
+          "tableTo": "pincodes",
+          "columnsFrom": [
+            "pincode"
+          ],
+          "columnsTo": [
+            "pincode"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "pincode_localities_created_by_users_id_fk": {
+          "name": "pincode_localities_created_by_users_id_fk",
+          "tableFrom": "pincode_localities",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "pincode_localities_pin_format": {
+          "name": "pincode_localities_pin_format",
+          "value": "\"pincode_localities\".\"pincode\" ~ '^[1-9][0-9]{5}$'"
+        },
+        "pincode_localities_kind_valid": {
+          "name": "pincode_localities_kind_valid",
+          "value": "\"pincode_localities\".\"kind\" in ('post_office','neighbourhood','alias')"
+        },
+        "pincode_localities_source_valid": {
+          "name": "pincode_localities_source_valid",
+          "value": "\"pincode_localities\".\"source\" in ('india_post_2026','mechdost_seed','mechdost_alias','admin')"
+        },
+        "pincode_localities_hi_source_valid": {
+          "name": "pincode_localities_hi_source_valid",
+          "value": "(\"pincode_localities\".\"name_hi\" is null and \"pincode_localities\".\"name_hi_source\" is null) or (\"pincode_localities\".\"name_hi\" is not null and \"pincode_localities\".\"name_hi_source\" in ('official','curated','transliterated','admin'))"
+        },
+        "pincode_localities_via_valid": {
+          "name": "pincode_localities_via_valid",
+          "value": "\"pincode_localities\".\"via\" is null or \"pincode_localities\".\"via\" in ('polygon','nearest_centre')"
+        },
+        "pincode_localities_office_type": {
+          "name": "pincode_localities_office_type",
+          "value": "(\"pincode_localities\".\"kind\" = 'post_office') = (\"pincode_localities\".\"office_type\" is not null) and (\"pincode_localities\".\"office_type\" is null or \"pincode_localities\".\"office_type\" in ('HO','SO','BO'))"
+        },
+        "pincode_localities_name_len": {
+          "name": "pincode_localities_name_len",
+          "value": "char_length(\"pincode_localities\".\"name_en\") between 2 and 120 and (\"pincode_localities\".\"name_hi\" is null or char_length(\"pincode_localities\".\"name_hi\") between 1 and 120)"
+        },
+        "pincode_localities_hi_is_devanagari": {
+          "name": "pincode_localities_hi_is_devanagari",
+          "value": "\"pincode_localities\".\"name_hi\" is null or \"pincode_localities\".\"name_hi\" ~ '[ऀ-ॿ]'"
+        },
+        "pincode_localities_key_present": {
+          "name": "pincode_localities_key_present",
+          "value": "char_length(\"pincode_localities\".\"key_en\") >= 1"
+        },
+        "pincode_localities_rank": {
+          "name": "pincode_localities_rank",
+          "value": "\"pincode_localities\".\"rank\" between 0 and 100"
+        },
+        "pincode_localities_latlng_pair": {
+          "name": "pincode_localities_latlng_pair",
+          "value": "(\"pincode_localities\".\"lat\" is null) = (\"pincode_localities\".\"lng\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.pincodes": {
       "name": "pincodes",
       "schema": "",
@@ -438,6 +736,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "served_mode": {
+          "name": "served_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'local'"
+        },
+        "fulfilment_city_id": {
+          "name": "fulfilment_city_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "version": {
           "name": "version",
           "type": "integer",
@@ -461,6 +772,21 @@
         }
       },
       "indexes": {
+        "pincodes_fulfilment_city_idx": {
+          "name": "pincodes_fulfilment_city_idx",
+          "columns": [
+            {
+              "expression": "fulfilment_city_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "pincodes_city_id_index": {
           "name": "pincodes_city_id_index",
           "columns": [
@@ -533,12 +859,33 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "pincodes_fulfilment_city_id_cities_id_fk": {
+          "name": "pincodes_fulfilment_city_id_cities_id_fk",
+          "tableFrom": "pincodes",
+          "tableTo": "cities",
+          "columnsFrom": [
+            "fulfilment_city_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "pincodes_served_mode_valid": {
+          "name": "pincodes_served_mode_valid",
+          "value": "\"pincodes\".\"served_mode\" in ('local','remote')"
+        },
+        "pincodes_remote_shape": {
+          "name": "pincodes_remote_shape",
+          "value": "\"pincodes\".\"served_mode\" = 'local' or (\"pincodes\".\"city_id\" is null and \"pincodes\".\"fulfilment_city_id\" is not null)"
+        },
         "pincodes_format": {
           "name": "pincodes_format",
           "value": "\"pincodes\".\"pincode\" ~ '^[1-9][0-9]{5}$'"
@@ -1085,7 +1432,7 @@
       "checkConstraints": {
         "consents_purpose_valid": {
           "name": "consents_purpose_valid",
-          "value": "\"consents\".\"purpose\" in ('account','marketing','analytics','personalisation','location','share_with_partner','whatsapp','garage_ai','ustaad_profile','ustaad_directory','ustaad_training','ustaad_offers','ustaad_location_verify','ustaad_zone_count','ustaad_exact_pin','ustaad_voice','ustaad_correction','ustaad_ml_training','ustaad_public_recognition')"
+          "value": "\"consents\".\"purpose\" in ('account','marketing','analytics','personalisation','location','share_with_partner','whatsapp','price_alerts','garage_ai','ustaad_profile','ustaad_directory','ustaad_training','ustaad_offers','ustaad_location_verify','ustaad_zone_count','ustaad_exact_pin','ustaad_voice','ustaad_correction','ustaad_ml_training','ustaad_public_recognition')"
         }
       },
       "isRLSEnabled": false
@@ -1117,6 +1464,12 @@
           "type": "boolean",
           "primaryKey": false,
           "notNull": true
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -1161,7 +1514,7 @@
         },
         "notif_pref_category_valid": {
           "name": "notif_pref_category_valid",
-          "value": "\"notification_preferences\".\"category\" in ('transactional','promotional','reminders','price_alerts')"
+          "value": "\"notification_preferences\".\"category\" in ('transactional','promotional','reminders','price_alerts','cart_reminders','review_requests')"
         }
       },
       "isRLSEnabled": false
@@ -1760,6 +2113,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'active'"
+        },
+        "staff_wa_alerts": {
+          "name": "staff_wa_alerts",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         },
         "deactivated_at": {
           "name": "deactivated_at",
@@ -2872,6 +3232,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "picture_source": {
+          "name": "picture_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'auto'"
+        },
         "is_primary": {
           "name": "is_primary",
           "type": "boolean",
@@ -3085,6 +3452,10 @@
           "name": "vehicles_body_style_valid",
           "value": "\"vehicles\".\"body_style\" is null or \"vehicles\".\"body_style\" in ('motorcycle','scooter')"
         },
+        "vehicles_picture_source_valid": {
+          "name": "vehicles_picture_source_valid",
+          "value": "\"vehicles\".\"picture_source\" in ('auto','own_cutout','own_full','catalogue','drawing')"
+        },
         "vehicles_odometer_nonneg": {
           "name": "vehicles_odometer_nonneg",
           "value": "\"vehicles\".\"odometer_km\" is null or \"vehicles\".\"odometer_km\" >= 0"
@@ -3092,6 +3463,101 @@
         "vehicles_service_km_le_odometer": {
           "name": "vehicles_service_km_le_odometer",
           "value": "\"vehicles\".\"last_service_km\" is null or \"vehicles\".\"odometer_km\" is null or \"vehicles\".\"last_service_km\" <= \"vehicles\".\"odometer_km\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.whatsapp_prompt_state": {
+      "name": "whatsapp_prompt_state",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_shown_at": {
+          "name": "last_shown_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dismiss_count": {
+          "name": "dismiss_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "snooze_until": {
+          "name": "snooze_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "accepted_at": {
+          "name": "accepted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "whatsapp_prompt_state_user_id_users_id_fk": {
+          "name": "whatsapp_prompt_state_user_id_users_id_fk",
+          "tableFrom": "whatsapp_prompt_state",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "whatsapp_prompt_state_user_id_kind_pk": {
+          "name": "whatsapp_prompt_state_user_id_kind_pk",
+          "columns": [
+            "user_id",
+            "kind"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "whatsapp_prompt_state_kind_valid": {
+          "name": "whatsapp_prompt_state_kind_valid",
+          "value": "\"whatsapp_prompt_state\".\"kind\" in ('updates','offers')"
+        },
+        "whatsapp_prompt_state_dismiss_count": {
+          "name": "whatsapp_prompt_state_dismiss_count",
+          "value": "\"whatsapp_prompt_state\".\"dismiss_count\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -4023,6 +4489,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "mrp_exempt_bulk": {
+          "name": "mrp_exempt_bulk",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "mrp_exempt_reason": {
+          "name": "mrp_exempt_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "status": {
           "name": "status",
           "type": "text",
@@ -4132,6 +4611,14 @@
         "product_variants_net_qty_range": {
           "name": "product_variants_net_qty_range",
           "value": "\"product_variants\".\"net_qty\" between 1 and 1000000"
+        },
+        "product_variants_mrp_exempt_bulk": {
+          "name": "product_variants_mrp_exempt_bulk",
+          "value": "not \"product_variants\".\"mrp_exempt_bulk\" or coalesce(\"product_variants\".\"net_unit\" in ('ml','g') and \"product_variants\".\"net_qty\" >= 25000, false)"
+        },
+        "product_variants_mrp_exempt_reason": {
+          "name": "product_variants_mrp_exempt_reason",
+          "value": "\"product_variants\".\"mrp_exempt_bulk\" = (\"product_variants\".\"mrp_exempt_reason\" is not null) and (\"product_variants\".\"mrp_exempt_reason\" is null or \"product_variants\".\"mrp_exempt_reason\" = 'BULK_INSTITUTIONAL')"
         },
         "product_variants_net_unit_valid": {
           "name": "product_variants_net_unit_valid",
@@ -7854,6 +8341,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "order_groups_coupon_idx": {
+          "name": "order_groups_coupon_idx",
+          "columns": [
+            {
+              "expression": "coupon_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -8064,6 +8566,13 @@
           "type": "bigint",
           "primaryKey": false,
           "notNull": false
+        },
+        "mrp_exempt_bulk": {
+          "name": "mrp_exempt_bulk",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "shop_unit_paise": {
           "name": "shop_unit_paise",
@@ -8428,6 +8937,13 @@
           "notNull": true,
           "default": "'shop'"
         },
+        "remote_delivery": {
+          "name": "remote_delivery",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "status_reason_code": {
           "name": "status_reason_code",
           "type": "text",
@@ -8482,6 +8998,22 @@
         }
       },
       "indexes": {
+        "orders_remote_queue_idx": {
+          "name": "orders_remote_queue_idx",
+          "columns": [
+            {
+              "expression": "placed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"orders\".\"remote_delivery\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "orders_status_city_id_placed_at_index": {
           "name": "orders_status_city_id_placed_at_index",
           "columns": [
@@ -8532,6 +9064,28 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "orders_city_delivered_idx": {
+          "name": "orders_city_delivered_idx",
+          "columns": [
+            {
+              "expression": "city_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "delivered_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"orders\".\"status\" = 'delivered'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -9633,6 +10187,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "refunds_manual_reference_uq": {
+          "name": "refunds_manual_reference_uq",
+          "columns": [
+            {
+              "expression": "lower(\"manual_reference\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"refunds\".\"mode\" = 'bank_upi' and \"refunds\".\"manual_reference\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -12582,6 +13152,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "vehicle_types": {
+          "name": "vehicle_types",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "service_pincodes": {
+          "name": "service_pincodes",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
         "kyc_enc": {
           "name": "kyc_enc",
           "type": "text",
@@ -13097,6 +13680,14 @@
         "partner_applications_applicant_role_valid": {
           "name": "partner_applications_applicant_role_valid",
           "value": "\"partner_applications\".\"applicant_role\" is null or (\"partner_applications\".\"kind\" = 'garage' and \"partner_applications\".\"applicant_role\" in ('owner','manager'))"
+        },
+        "partner_applications_service_pincodes_valid": {
+          "name": "partner_applications_service_pincodes_valid",
+          "value": "cardinality(\"partner_applications\".\"service_pincodes\") <= 30 and (cardinality(\"partner_applications\".\"service_pincodes\") = 0 or array_to_string(\"partner_applications\".\"service_pincodes\", ',') ~ '^[1-9][0-9]{5}(,[1-9][0-9]{5})*$')"
+        },
+        "partner_applications_vehicle_types_valid": {
+          "name": "partner_applications_vehicle_types_valid",
+          "value": "\"partner_applications\".\"vehicle_types\" is null or (\"partner_applications\".\"kind\" = 'garage' and cardinality(\"partner_applications\".\"vehicle_types\") between 1 and 4 and \"partner_applications\".\"vehicle_types\" <@ array['2W','3W','4W','EV']::text[])"
         },
         "partner_applications_accuracy_nonneg": {
           "name": "partner_applications_accuracy_nonneg",
@@ -18040,6 +18631,283 @@
       },
       "isRLSEnabled": false
     },
+    "public.service_types": {
+      "name": "service_types",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grp": {
+          "name": "grp",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vehicle_types": {
+          "name": "vehicle_types",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "icon": {
+          "name": "icon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tone": {
+          "name": "tone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_hi": {
+          "name": "name_hi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description_hi": {
+          "name": "description_hi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "included_en": {
+          "name": "included_en",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "included_hi": {
+          "name": "included_hi",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "est2w_min_paise": {
+          "name": "est2w_min_paise",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "est2w_max_paise": {
+          "name": "est2w_max_paise",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "est4w_min_paise": {
+          "name": "est4w_min_paise",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "est4w_max_paise": {
+          "name": "est4w_max_paise",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "minutes_low": {
+          "name": "minutes_low",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "minutes_high": {
+          "name": "minutes_high",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "popular_order": {
+          "name": "popular_order",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "service_types_popular_uq": {
+          "name": "service_types_popular_uq",
+          "columns": [
+            {
+              "expression": "popular_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"service_types\".\"popular_order\" is not null and \"service_types\".\"active\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "service_types_list_idx": {
+          "name": "service_types_list_idx",
+          "columns": [
+            {
+              "expression": "active",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sort_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "service_types_created_by_idx": {
+          "name": "service_types_created_by_idx",
+          "columns": [
+            {
+              "expression": "created_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "service_types_created_by_users_id_fk": {
+          "name": "service_types_created_by_users_id_fk",
+          "tableFrom": "service_types",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "service_types_key_unique": {
+          "name": "service_types_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "service_types_key_format": {
+          "name": "service_types_key_format",
+          "value": "\"service_types\".\"key\" ~ '^[a-z0-9]+(_[a-z0-9]+)*$' and char_length(\"service_types\".\"key\") <= 40"
+        },
+        "service_types_group_valid": {
+          "name": "service_types_group_valid",
+          "value": "\"service_types\".\"grp\" in ('care','fix','tyrebat','comfort')"
+        },
+        "service_types_vehicle_types_valid": {
+          "name": "service_types_vehicle_types_valid",
+          "value": "cardinality(\"service_types\".\"vehicle_types\") > 0 and \"service_types\".\"vehicle_types\" <@ array['2W','4W']::text[]"
+        },
+        "service_types_hindi_present": {
+          "name": "service_types_hindi_present",
+          "value": "char_length(\"service_types\".\"name_hi\") > 0 and char_length(\"service_types\".\"description_hi\") > 0 and cardinality(\"service_types\".\"included_hi\") > 0 and cardinality(\"service_types\".\"included_en\") > 0"
+        },
+        "service_types_est_2w": {
+          "name": "service_types_est_2w",
+          "value": "(\"service_types\".\"est2w_min_paise\" is null and \"service_types\".\"est2w_max_paise\" is null) or (\"service_types\".\"est2w_min_paise\" >= 0 and \"service_types\".\"est2w_max_paise\" >= \"service_types\".\"est2w_min_paise\")"
+        },
+        "service_types_est_4w": {
+          "name": "service_types_est_4w",
+          "value": "(\"service_types\".\"est4w_min_paise\" is null and \"service_types\".\"est4w_max_paise\" is null) or (\"service_types\".\"est4w_min_paise\" >= 0 and \"service_types\".\"est4w_max_paise\" >= \"service_types\".\"est4w_min_paise\")"
+        },
+        "service_types_minutes": {
+          "name": "service_types_minutes",
+          "value": "\"service_types\".\"minutes_low\" between 5 and 10080 and \"service_types\".\"minutes_high\" between \"service_types\".\"minutes_low\" and 10080"
+        },
+        "service_types_popular_range": {
+          "name": "service_types_popular_range",
+          "value": "\"service_types\".\"popular_order\" is null or \"service_types\".\"popular_order\" between 1 and 6"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.workshop_change_requests": {
       "name": "workshop_change_requests",
       "schema": "",
@@ -19360,6 +20228,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "open_districts": {
+          "name": "open_districts",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{Raipur,Durg,Dhamtari}'::text[]"
+        },
+        "extra_pincodes": {
+          "name": "extra_pincodes",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{493885,493881,493992,491222,491230,491338,493445}'::text[]"
+        },
         "updated_by": {
           "name": "updated_by",
           "type": "uuid",
@@ -19598,6 +20480,97 @@
       },
       "isRLSEnabled": false
     },
+    "public.rsa_mechanic_responders": {
+      "name": "rsa_mechanic_responders",
+      "schema": "",
+      "columns": {
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "available_now": {
+          "name": "available_now",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "vehicle_types": {
+          "name": "vehicle_types",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{2W}'::text[]"
+        },
+        "problem_types": {
+          "name": "problem_types",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{dead_battery,flat_tyre,out_of_fuel,minor_fix,unknown}'::text[]"
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "rsa_mechanic_responders_application_id_partner_applications_id_fk": {
+          "name": "rsa_mechanic_responders_application_id_partner_applications_id_fk",
+          "tableFrom": "rsa_mechanic_responders",
+          "tableTo": "partner_applications",
+          "columnsFrom": [
+            "application_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "rsa_mechanic_responders_vehicle_types": {
+          "name": "rsa_mechanic_responders_vehicle_types",
+          "value": "\"rsa_mechanic_responders\".\"vehicle_types\" <@ array['2W','3W','4W']::text[] and cardinality(\"rsa_mechanic_responders\".\"vehicle_types\") >= 1"
+        },
+        "rsa_mechanic_responders_problem_types": {
+          "name": "rsa_mechanic_responders_problem_types",
+          "value": "\"rsa_mechanic_responders\".\"problem_types\" <@ array['dead_battery','flat_tyre','out_of_fuel','minor_fix','needs_towing','unknown']::text[] and cardinality(\"rsa_mechanic_responders\".\"problem_types\") >= 1 and not ('needs_towing' = any(\"rsa_mechanic_responders\".\"problem_types\"))"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.rsa_offers": {
       "name": "rsa_offers",
       "schema": "",
@@ -19626,7 +20599,13 @@
           "name": "workshop_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "mechanic_id": {
+          "name": "mechanic_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",
@@ -19741,6 +20720,27 @@
           "method": "btree",
           "with": {}
         },
+        "rsa_offers_mechanic_id_status_index": {
+          "name": "rsa_offers_mechanic_id_status_index",
+          "columns": [
+            {
+              "expression": "mechanic_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "rsa_offers_request_id_attempt_index": {
           "name": "rsa_offers_request_id_attempt_index",
           "columns": [
@@ -19805,6 +20805,19 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
+        "rsa_offers_mechanic_id_partner_applications_id_fk": {
+          "name": "rsa_offers_mechanic_id_partner_applications_id_fk",
+          "tableFrom": "rsa_offers",
+          "tableTo": "partner_applications",
+          "columnsFrom": [
+            "mechanic_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
         "rsa_offers_offered_by_users_id_fk": {
           "name": "rsa_offers_offered_by_users_id_fk",
           "tableFrom": "rsa_offers",
@@ -19829,7 +20842,11 @@
         },
         "rsa_offers_responder_type": {
           "name": "rsa_offers_responder_type",
-          "value": "\"rsa_offers\".\"responder_type\" in ('workshop')"
+          "value": "\"rsa_offers\".\"responder_type\" in ('workshop','mechanic')"
+        },
+        "rsa_offers_responder_matches": {
+          "name": "rsa_offers_responder_matches",
+          "value": "(\"rsa_offers\".\"responder_type\" = 'workshop' and \"rsa_offers\".\"workshop_id\" is not null and \"rsa_offers\".\"mechanic_id\" is null) or (\"rsa_offers\".\"responder_type\" = 'mechanic' and \"rsa_offers\".\"mechanic_id\" is not null and \"rsa_offers\".\"workshop_id\" is null)"
         },
         "rsa_offers_expiry_after_offer": {
           "name": "rsa_offers_expiry_after_offer",
@@ -19966,6 +20983,12 @@
         },
         "workshop_id": {
           "name": "workshop_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mechanic_id": {
+          "name": "mechanic_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -20208,6 +21231,27 @@
           "method": "btree",
           "with": {}
         },
+        "rsa_requests_mechanic_id_status_index": {
+          "name": "rsa_requests_mechanic_id_status_index",
+          "columns": [
+            {
+              "expression": "mechanic_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "rsa_requests_created_by_index": {
           "name": "rsa_requests_created_by_index",
           "columns": [
@@ -20321,6 +21365,19 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
+        "rsa_requests_mechanic_id_partner_applications_id_fk": {
+          "name": "rsa_requests_mechanic_id_partner_applications_id_fk",
+          "tableFrom": "rsa_requests",
+          "tableTo": "partner_applications",
+          "columnsFrom": [
+            "mechanic_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
         "rsa_requests_created_by_users_id_fk": {
           "name": "rsa_requests_created_by_users_id_fk",
           "tableFrom": "rsa_requests",
@@ -20405,7 +21462,11 @@
         },
         "rsa_requests_responder_attached": {
           "name": "rsa_requests_responder_attached",
-          "value": "\"rsa_requests\".\"status\" not in ('accepted','en_route','arrived','in_progress','billed') or \"rsa_requests\".\"workshop_id\" is not null"
+          "value": "\"rsa_requests\".\"status\" not in ('accepted','en_route','arrived','in_progress','billed') or (\"rsa_requests\".\"workshop_id\" is not null) <> (\"rsa_requests\".\"mechanic_id\" is not null)"
+        },
+        "rsa_requests_one_responder": {
+          "name": "rsa_requests_one_responder",
+          "value": "\"rsa_requests\".\"workshop_id\" is null or \"rsa_requests\".\"mechanic_id\" is null"
         },
         "rsa_requests_advance_paid": {
           "name": "rsa_requests_advance_paid",
@@ -21873,7 +22934,7 @@
       "checkConstraints": {
         "media_objects_owner_kind_valid": {
           "name": "media_objects_owner_kind_valid",
-          "value": "\"media_objects\".\"owner_kind\" in ('service_photo','ticket_message','product_photo','quote_message','delivery_photo','agent_document','vehicle_paper')"
+          "value": "\"media_objects\".\"owner_kind\" in ('service_photo','ticket_message','product_photo','quote_message','delivery_photo','agent_document','vehicle_paper','vehicle_photo')"
         },
         "media_objects_mime_valid": {
           "name": "media_objects_mime_valid",
@@ -23546,6 +24607,28 @@
             }
           ],
           "isUnique": true,
+          "where": "\"carts\".\"status\" = 'active'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "carts_active_updated_idx": {
+          "name": "carts_active_updated_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "where": "\"carts\".\"status\" = 'active'",
           "concurrently": false,
           "method": "btree",
@@ -46307,6 +47390,1442 @@
       },
       "isRLSEnabled": false
     },
+    "public.vehicle_photo_events": {
+      "name": "vehicle_photo_events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "photo_id": {
+          "name": "photo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vehicle_id": {
+          "name": "vehicle_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_user_id": {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actor_role": {
+          "name": "actor_role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "props": {
+          "name": "props",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "vehicle_photo_events_photo_id_created_at_index": {
+          "name": "vehicle_photo_events_photo_id_created_at_index",
+          "columns": [
+            {
+              "expression": "photo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photo_events_actor_user_id_index": {
+          "name": "vehicle_photo_events_actor_user_id_index",
+          "columns": [
+            {
+              "expression": "actor_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "vehicle_photo_events_kind_valid": {
+          "name": "vehicle_photo_events_kind_valid",
+          "value": "\"vehicle_photo_events\".\"kind\" in ('uploaded','cutout_done','cutout_failed','face_set','picture_chosen','hidden','deleted','replaced','hide_cleared','files_purged')"
+        },
+        "vehicle_photo_events_role_valid": {
+          "name": "vehicle_photo_events_role_valid",
+          "value": "\"vehicle_photo_events\".\"actor_role\" in ('customer','staff','system')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.vehicle_photos": {
+      "name": "vehicle_photos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "vehicle_id": {
+          "name": "vehicle_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "media_id": {
+          "name": "media_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fail_reason": {
+          "name": "fail_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hide_reason": {
+          "name": "hide_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hide_note": {
+          "name": "hide_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hidden_by": {
+          "name": "hidden_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hidden_at": {
+          "name": "hidden_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hide_cleared_at": {
+          "name": "hide_cleared_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hide_cleared_by": {
+          "name": "hide_cleared_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "files_purged_at": {
+          "name": "files_purged_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'off'"
+        },
+        "provider_ms": {
+          "name": "provider_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cutout_path": {
+          "name": "cutout_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ground_x_1000": {
+          "name": "ground_x_1000",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contact_l_bp": {
+          "name": "contact_l_bp",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contact_r_bp": {
+          "name": "contact_r_bp",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "face": {
+          "name": "face",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'left'"
+        },
+        "alpha_coverage_bp": {
+          "name": "alpha_coverage_bp",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "vehicle_photos_one_live_uq": {
+          "name": "vehicle_photos_one_live_uq",
+          "columns": [
+            {
+              "expression": "vehicle_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"vehicle_photos\".\"status\" in ('framed','pending_cutout','cutout','cutout_failed')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_status_created_idx": {
+          "name": "vehicle_photos_status_created_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_user_id_index": {
+          "name": "vehicle_photos_user_id_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_media_id_index": {
+          "name": "vehicle_photos_media_id_index",
+          "columns": [
+            {
+              "expression": "media_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_hidden_by_index": {
+          "name": "vehicle_photos_hidden_by_index",
+          "columns": [
+            {
+              "expression": "hidden_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_hide_cleared_by_index": {
+          "name": "vehicle_photos_hide_cleared_by_index",
+          "columns": [
+            {
+              "expression": "hide_cleared_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_purge_due_idx": {
+          "name": "vehicle_photos_purge_due_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"vehicle_photos\".\"files_purged_at\" is null and \"vehicle_photos\".\"status\" in ('deleted','hidden')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_hidden_vehicle_idx": {
+          "name": "vehicle_photos_hidden_vehicle_idx",
+          "columns": [
+            {
+              "expression": "vehicle_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "hidden_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"vehicle_photos\".\"status\" = 'hidden'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "vehicle_photos_created_by_index": {
+          "name": "vehicle_photos_created_by_index",
+          "columns": [
+            {
+              "expression": "created_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "vehicle_photos_vehicle_id_vehicles_id_fk": {
+          "name": "vehicle_photos_vehicle_id_vehicles_id_fk",
+          "tableFrom": "vehicle_photos",
+          "tableTo": "vehicles",
+          "columnsFrom": [
+            "vehicle_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "vehicle_photos_user_id_users_id_fk": {
+          "name": "vehicle_photos_user_id_users_id_fk",
+          "tableFrom": "vehicle_photos",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "vehicle_photos_media_id_media_objects_id_fk": {
+          "name": "vehicle_photos_media_id_media_objects_id_fk",
+          "tableFrom": "vehicle_photos",
+          "tableTo": "media_objects",
+          "columnsFrom": [
+            "media_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "vehicle_photos_hidden_by_users_id_fk": {
+          "name": "vehicle_photos_hidden_by_users_id_fk",
+          "tableFrom": "vehicle_photos",
+          "tableTo": "users",
+          "columnsFrom": [
+            "hidden_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "vehicle_photos_hide_cleared_by_users_id_fk": {
+          "name": "vehicle_photos_hide_cleared_by_users_id_fk",
+          "tableFrom": "vehicle_photos",
+          "tableTo": "users",
+          "columnsFrom": [
+            "hide_cleared_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "vehicle_photos_created_by_users_id_fk": {
+          "name": "vehicle_photos_created_by_users_id_fk",
+          "tableFrom": "vehicle_photos",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "vehicle_photos_status_valid": {
+          "name": "vehicle_photos_status_valid",
+          "value": "\"vehicle_photos\".\"status\" in ('framed','pending_cutout','cutout','cutout_failed','hidden','deleted')"
+        },
+        "vehicle_photos_fail_reason_valid": {
+          "name": "vehicle_photos_fail_reason_valid",
+          "value": "\"vehicle_photos\".\"fail_reason\" is null or \"vehicle_photos\".\"fail_reason\" in ('low_coverage','fragmented','cut_off','provider_error','timeout','cap_reached')"
+        },
+        "vehicle_photos_hide_reason_valid": {
+          "name": "vehicle_photos_hide_reason_valid",
+          "value": "\"vehicle_photos\".\"hide_reason\" is null or \"vehicle_photos\".\"hide_reason\" in ('not_a_vehicle','nudity','abuse','personal_data','other')"
+        },
+        "vehicle_photos_hide_note_len": {
+          "name": "vehicle_photos_hide_note_len",
+          "value": "\"vehicle_photos\".\"hide_note\" is null or char_length(\"vehicle_photos\".\"hide_note\") between 1 and 300"
+        },
+        "vehicle_photos_provider_valid": {
+          "name": "vehicle_photos_provider_valid",
+          "value": "\"vehicle_photos\".\"provider\" in ('off','cf_bria','self_birefnet','test_fake')"
+        },
+        "vehicle_photos_face_valid": {
+          "name": "vehicle_photos_face_valid",
+          "value": "\"vehicle_photos\".\"face\" in ('left','right')"
+        },
+        "vehicle_photos_cutout_path_safe": {
+          "name": "vehicle_photos_cutout_path_safe",
+          "value": "\"vehicle_photos\".\"cutout_path\" is null or \"vehicle_photos\".\"cutout_path\" ~ '^[a-z0-9-]+/[0-9a-f-]{36}/[0-9a-f-]{36}-cutout[.]webp$'"
+        },
+        "vehicle_photos_geometry": {
+          "name": "vehicle_photos_geometry",
+          "value": "(\"vehicle_photos\".\"ground_x_1000\" is null or \"vehicle_photos\".\"ground_x_1000\" between 0 and 1000) and (\"vehicle_photos\".\"contact_l_bp\" is null or \"vehicle_photos\".\"contact_l_bp\" between 0 and 5000) and (\"vehicle_photos\".\"contact_r_bp\" is null or \"vehicle_photos\".\"contact_r_bp\" between 0 and 5000) and (\"vehicle_photos\".\"alpha_coverage_bp\" is null or \"vehicle_photos\".\"alpha_coverage_bp\" between 0 and 10000)"
+        },
+        "vehicle_photos_provider_ms": {
+          "name": "vehicle_photos_provider_ms",
+          "value": "\"vehicle_photos\".\"provider_ms\" is null or \"vehicle_photos\".\"provider_ms\" >= 0"
+        },
+        "vehicle_photos_hidden_has_reason": {
+          "name": "vehicle_photos_hidden_has_reason",
+          "value": "\"vehicle_photos\".\"status\" <> 'hidden' or \"vehicle_photos\".\"hide_reason\" is not null"
+        },
+        "vehicle_photos_failed_has_reason": {
+          "name": "vehicle_photos_failed_has_reason",
+          "value": "\"vehicle_photos\".\"status\" <> 'cutout_failed' or \"vehicle_photos\".\"fail_reason\" is not null"
+        },
+        "vehicle_photos_cutout_has_file": {
+          "name": "vehicle_photos_cutout_has_file",
+          "value": "\"vehicle_photos\".\"status\" <> 'cutout' or \"vehicle_photos\".\"cutout_path\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.product_boost_events": {
+      "name": "product_boost_events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "boost_id": {
+          "name": "boost_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_user_id": {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "props": {
+          "name": "props",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "product_boost_events_boost_idx": {
+          "name": "product_boost_events_boost_idx",
+          "columns": [
+            {
+              "expression": "boost_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "product_boost_events_actor_idx": {
+          "name": "product_boost_events_actor_idx",
+          "columns": [
+            {
+              "expression": "actor_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "product_boost_events_kind_valid": {
+          "name": "product_boost_events_kind_valid",
+          "value": "\"product_boost_events\".\"kind\" in ('created','updated','ended')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.product_boosts": {
+      "name": "product_boosts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "city_id": {
+          "name": "city_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "weight": {
+          "name": "weight",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sponsored": {
+          "name": "sponsored",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "sponsor_note": {
+          "name": "sponsor_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason_code": {
+          "name": "reason_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "product_boosts_city_ends_idx": {
+          "name": "product_boosts_city_ends_idx",
+          "columns": [
+            {
+              "expression": "city_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ends_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"product_boosts\".\"deleted_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "product_boosts_product_idx": {
+          "name": "product_boosts_product_idx",
+          "columns": [
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ends_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"product_boosts\".\"deleted_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "product_boosts_created_by_idx": {
+          "name": "product_boosts_created_by_idx",
+          "columns": [
+            {
+              "expression": "created_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "product_boosts_product_id_products_id_fk": {
+          "name": "product_boosts_product_id_products_id_fk",
+          "tableFrom": "product_boosts",
+          "tableTo": "products",
+          "columnsFrom": [
+            "product_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "product_boosts_city_id_cities_id_fk": {
+          "name": "product_boosts_city_id_cities_id_fk",
+          "tableFrom": "product_boosts",
+          "tableTo": "cities",
+          "columnsFrom": [
+            "city_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "product_boosts_created_by_users_id_fk": {
+          "name": "product_boosts_created_by_users_id_fk",
+          "tableFrom": "product_boosts",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "product_boosts_kind_valid": {
+          "name": "product_boosts_kind_valid",
+          "value": "\"product_boosts\".\"kind\" in ('boost','pin')"
+        },
+        "product_boosts_weight_range": {
+          "name": "product_boosts_weight_range",
+          "value": "\"product_boosts\".\"weight\" between 1 and 100"
+        },
+        "product_boosts_reason_valid": {
+          "name": "product_boosts_reason_valid",
+          "value": "\"product_boosts\".\"reason_code\" in ('promotion','new_launch','clearance','sponsored','other')"
+        },
+        "product_boosts_window_valid": {
+          "name": "product_boosts_window_valid",
+          "value": "\"product_boosts\".\"ends_at\" > \"product_boosts\".\"starts_at\""
+        },
+        "product_boosts_sponsored_reason": {
+          "name": "product_boosts_sponsored_reason",
+          "value": "\"product_boosts\".\"sponsored\" = (\"product_boosts\".\"reason_code\" = 'sponsored')"
+        },
+        "product_boosts_sponsor_note_needed": {
+          "name": "product_boosts_sponsor_note_needed",
+          "value": "not \"product_boosts\".\"sponsored\" or \"product_boosts\".\"sponsor_note\" is not null"
+        },
+        "product_boosts_sponsor_note_len": {
+          "name": "product_boosts_sponsor_note_len",
+          "value": "\"product_boosts\".\"sponsor_note\" is null or char_length(\"product_boosts\".\"sponsor_note\") between 2 and 200"
+        },
+        "product_boosts_note_len": {
+          "name": "product_boosts_note_len",
+          "value": "\"product_boosts\".\"note\" is null or char_length(\"product_boosts\".\"note\") between 1 and 300"
+        },
+        "product_boosts_pin_weight": {
+          "name": "product_boosts_pin_weight",
+          "value": "\"product_boosts\".\"kind\" <> 'pin' or \"product_boosts\".\"weight\" = 100"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.staff_wa_photo_uploads": {
+      "name": "staff_wa_photo_uploads",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "report_id": {
+          "name": "report_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "report_version": {
+          "name": "report_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "media_id": {
+          "name": "media_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'uploading'"
+        },
+        "provider_media_id": {
+          "name": "provider_media_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "staff_wa_photo_uploads_report_uq": {
+          "name": "staff_wa_photo_uploads_report_uq",
+          "columns": [
+            {
+              "expression": "report_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "report_version",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_wa_photo_uploads_media_id_index": {
+          "name": "staff_wa_photo_uploads_media_id_index",
+          "columns": [
+            {
+              "expression": "media_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "staff_wa_photo_uploads_report_id_ustaad_reports_id_fk": {
+          "name": "staff_wa_photo_uploads_report_id_ustaad_reports_id_fk",
+          "tableFrom": "staff_wa_photo_uploads",
+          "tableTo": "ustaad_reports",
+          "columnsFrom": [
+            "report_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "staff_wa_photo_uploads_media_id_ustaad_media_id_fk": {
+          "name": "staff_wa_photo_uploads_media_id_ustaad_media_id_fk",
+          "tableFrom": "staff_wa_photo_uploads",
+          "tableTo": "ustaad_media",
+          "columnsFrom": [
+            "media_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "staff_wa_photo_uploads_status_valid": {
+          "name": "staff_wa_photo_uploads_status_valid",
+          "value": "\"staff_wa_photo_uploads\".\"status\" in ('uploading','ready','failed')"
+        },
+        "staff_wa_photo_uploads_ready_has_id": {
+          "name": "staff_wa_photo_uploads_ready_has_id",
+          "value": "(\"staff_wa_photo_uploads\".\"status\" = 'ready') = (\"staff_wa_photo_uploads\".\"provider_media_id\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.staff_whatsapp_action_events": {
+      "name": "staff_whatsapp_action_events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "action_id": {
+          "name": "action_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "staff_id": {
+          "name": "staff_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sender_hash": {
+          "name": "sender_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "props": {
+          "name": "props",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "staff_whatsapp_action_events_sender_hash_created_at_index": {
+          "name": "staff_whatsapp_action_events_sender_hash_created_at_index",
+          "columns": [
+            {
+              "expression": "sender_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_whatsapp_action_events_action_id_index": {
+          "name": "staff_whatsapp_action_events_action_id_index",
+          "columns": [
+            {
+              "expression": "action_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_whatsapp_action_events_staff_id_created_at_index": {
+          "name": "staff_whatsapp_action_events_staff_id_created_at_index",
+          "columns": [
+            {
+              "expression": "staff_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "staff_whatsapp_action_events_kind_valid": {
+          "name": "staff_whatsapp_action_events_kind_valid",
+          "value": "\"staff_whatsapp_action_events\".\"kind\" in ('issued','tap')"
+        },
+        "staff_whatsapp_action_events_result_valid": {
+          "name": "staff_whatsapp_action_events_result_valid",
+          "value": "\"staff_whatsapp_action_events\".\"result\" is null or \"staff_whatsapp_action_events\".\"result\" in ('done','bad_token','bad_signature','expired','unknown_sender','wrong_sender','not_staff','no_permission','out_of_scope','already_used','already_handled','changed','not_found','needs_view','shop_not_eligible','rate_limited')"
+        },
+        "staff_whatsapp_action_events_sender_hash": {
+          "name": "staff_whatsapp_action_events_sender_hash",
+          "value": "\"staff_whatsapp_action_events\".\"sender_hash\" ~ '^[0-9a-f]{16}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.staff_whatsapp_actions": {
+      "name": "staff_whatsapp_actions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nonce": {
+          "name": "nonce",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "staff_id": {
+          "name": "staff_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_id": {
+          "name": "entity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_version": {
+          "name": "entity_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "shop_id": {
+          "name": "shop_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "shown_media_id": {
+          "name": "shown_media_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'issued'"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "result_code": {
+          "name": "result_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "staff_whatsapp_actions_nonce_uq": {
+          "name": "staff_whatsapp_actions_nonce_uq",
+          "columns": [
+            {
+              "expression": "nonce",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_whatsapp_actions_staff_id_created_at_index": {
+          "name": "staff_whatsapp_actions_staff_id_created_at_index",
+          "columns": [
+            {
+              "expression": "staff_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_whatsapp_actions_entity_id_index": {
+          "name": "staff_whatsapp_actions_entity_id_index",
+          "columns": [
+            {
+              "expression": "entity_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_whatsapp_actions_shop_id_index": {
+          "name": "staff_whatsapp_actions_shop_id_index",
+          "columns": [
+            {
+              "expression": "shop_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_whatsapp_actions_expires_at_index": {
+          "name": "staff_whatsapp_actions_expires_at_index",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"staff_whatsapp_actions\".\"status\" = 'issued'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "staff_whatsapp_actions_staff_id_users_id_fk": {
+          "name": "staff_whatsapp_actions_staff_id_users_id_fk",
+          "tableFrom": "staff_whatsapp_actions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "staff_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "staff_whatsapp_actions_shop_id_shops_id_fk": {
+          "name": "staff_whatsapp_actions_shop_id_shops_id_fk",
+          "tableFrom": "staff_whatsapp_actions",
+          "tableTo": "shops",
+          "columnsFrom": [
+            "shop_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "staff_whatsapp_actions_action_valid": {
+          "name": "staff_whatsapp_actions_action_valid",
+          "value": "\"staff_whatsapp_actions\".\"action\" in ('approve_application','route_order','publish_held_post','remove_held_post')"
+        },
+        "staff_whatsapp_actions_status_valid": {
+          "name": "staff_whatsapp_actions_status_valid",
+          "value": "\"staff_whatsapp_actions\".\"status\" in ('issued','used','rejected')"
+        },
+        "staff_whatsapp_actions_result_valid": {
+          "name": "staff_whatsapp_actions_result_valid",
+          "value": "\"staff_whatsapp_actions\".\"result_code\" is null or \"staff_whatsapp_actions\".\"result_code\" in ('done','bad_token','bad_signature','expired','unknown_sender','wrong_sender','not_staff','no_permission','out_of_scope','already_used','already_handled','changed','not_found','needs_view','shop_not_eligible','rate_limited')"
+        },
+        "staff_whatsapp_actions_used_has_time": {
+          "name": "staff_whatsapp_actions_used_has_time",
+          "value": "\"staff_whatsapp_actions\".\"status\" = 'issued' or \"staff_whatsapp_actions\".\"used_at\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.ai_usage_events": {
       "name": "ai_usage_events",
       "schema": "",
@@ -46413,7 +48932,7 @@
       "checkConstraints": {
         "ai_usage_events_feature_valid": {
           "name": "ai_usage_events_feature_valid",
-          "value": "\"ai_usage_events\".\"feature\" in ('assistant','assistant_learning','ustaad_correction','garage_ai','garage_ai_tools')"
+          "value": "\"ai_usage_events\".\"feature\" in ('assistant','assistant_learning','assistant_photo','ustaad_correction','garage_ai','garage_ai_tools')"
         },
         "ai_usage_events_counts": {
           "name": "ai_usage_events_counts",
@@ -47190,6 +49709,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "media_id": {
+          "name": "media_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "style": {
           "name": "style",
           "type": "text",
@@ -47386,7 +49911,7 @@
       "checkConstraints": {
         "whatsapp_ai_replies_kind_valid": {
           "name": "whatsapp_ai_replies_kind_valid",
-          "value": "\"whatsapp_ai_replies\".\"kind\" in ('text','media','handoff_ack')"
+          "value": "\"whatsapp_ai_replies\".\"kind\" in ('text','media','photo','handoff_ack')"
         },
         "whatsapp_ai_replies_status_valid": {
           "name": "whatsapp_ai_replies_status_valid",
@@ -47394,7 +49919,7 @@
         },
         "whatsapp_ai_replies_outcome_valid": {
           "name": "whatsapp_ai_replies_outcome_valid",
-          "value": "\"whatsapp_ai_replies\".\"outcome\" is null or \"whatsapp_ai_replies\".\"outcome\" in ('faq','answer','handoff','capped','media_prompt','handoff_ack','switch_off','window_closed','rate_limited','media_throttled','send_failed','error')"
+          "value": "\"whatsapp_ai_replies\".\"outcome\" is null or \"whatsapp_ai_replies\".\"outcome\" in ('faq','answer','handoff','capped','media_prompt','handoff_ack','photo_exact','photo_similar','photo_none','photo_not_part','photo_capped','photo_unreadable','switch_off','window_closed','rate_limited','media_throttled','send_failed','error')"
         },
         "whatsapp_ai_replies_style_valid": {
           "name": "whatsapp_ai_replies_style_valid",
@@ -47407,6 +49932,10 @@
         "whatsapp_ai_replies_attempts_valid": {
           "name": "whatsapp_ai_replies_attempts_valid",
           "value": "\"whatsapp_ai_replies\".\"attempts\" >= 0"
+        },
+        "whatsapp_ai_replies_media_id_valid": {
+          "name": "whatsapp_ai_replies_media_id_valid",
+          "value": "\"whatsapp_ai_replies\".\"media_id\" is null or \"whatsapp_ai_replies\".\"media_id\" ~ '^[A-Za-z0-9_-]{1,128}$'"
         }
       },
       "isRLSEnabled": false
@@ -47503,6 +50032,49 @@
         "whatsapp_ai_threads_pause_reason_valid": {
           "name": "whatsapp_ai_threads_pause_reason_valid",
           "value": "\"whatsapp_ai_threads\".\"pause_reason\" is null or \"whatsapp_ai_threads\".\"pause_reason\" in ('customer_asked','assistant','capped')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.whatsapp_optouts": {
+      "name": "whatsapp_optouts",
+      "schema": "",
+      "columns": {
+        "number_index": {
+          "name": "number_index",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "off": {
+          "name": "off",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "whatsapp_optouts_index_valid": {
+          "name": "whatsapp_optouts_index_valid",
+          "value": "\"whatsapp_optouts\".\"number_index\" ~ '^[A-Za-z0-9_-]{43}$'"
         }
       },
       "isRLSEnabled": false
@@ -47857,6 +50429,862 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.product_popularity": {
+      "name": "product_popularity",
+      "schema": "",
+      "columns": {
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "city_id": {
+          "name": "city_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "score": {
+          "name": "score",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "orders_30d": {
+          "name": "orders_30d",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "carts_30d": {
+          "name": "carts_30d",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "views_30d": {
+          "name": "views_30d",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "rating_avg": {
+          "name": "rating_avg",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rating_count": {
+          "name": "rating_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "computed_at": {
+          "name": "computed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "product_popularity_city_id_idx": {
+          "name": "product_popularity_city_id_idx",
+          "columns": [
+            {
+              "expression": "city_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "product_popularity_product_id_products_id_fk": {
+          "name": "product_popularity_product_id_products_id_fk",
+          "tableFrom": "product_popularity",
+          "tableTo": "products",
+          "columnsFrom": [
+            "product_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "product_popularity_city_id_cities_id_fk": {
+          "name": "product_popularity_city_id_cities_id_fk",
+          "tableFrom": "product_popularity",
+          "tableTo": "cities",
+          "columnsFrom": [
+            "city_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "product_popularity_product_id_city_id_pk": {
+          "name": "product_popularity_product_id_city_id_pk",
+          "columns": [
+            "product_id",
+            "city_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "product_popularity_score_range": {
+          "name": "product_popularity_score_range",
+          "value": "\"product_popularity\".\"score\" is null or (\"product_popularity\".\"score\" >= 0 and \"product_popularity\".\"score\" <= 1)"
+        },
+        "product_popularity_counts_valid": {
+          "name": "product_popularity_counts_valid",
+          "value": "\"product_popularity\".\"orders_30d\" >= 0 and \"product_popularity\".\"carts_30d\" >= 0 and \"product_popularity\".\"views_30d\" >= 0 and \"product_popularity\".\"rating_count\" >= 0"
+        },
+        "product_popularity_rating_range": {
+          "name": "product_popularity_rating_range",
+          "value": "\"product_popularity\".\"rating_avg\" is null or (\"product_popularity\".\"rating_avg\" >= 1 and \"product_popularity\".\"rating_avg\" <= 5)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.engagement_sends": {
+      "name": "engagement_sends",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "dedupe_key": {
+          "name": "dedupe_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ref_id": {
+          "name": "ref_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "step": {
+          "name": "step",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "channels": {
+          "name": "channels",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "engagement_sends_dedupe_uq": {
+          "name": "engagement_sends_dedupe_uq",
+          "columns": [
+            {
+              "expression": "dedupe_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "engagement_sends_user_idx": {
+          "name": "engagement_sends_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sent_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "engagement_sends_ref_idx": {
+          "name": "engagement_sends_ref_idx",
+          "columns": [
+            {
+              "expression": "ref_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "engagement_sends_user_id_users_id_fk": {
+          "name": "engagement_sends_user_id_users_id_fk",
+          "tableFrom": "engagement_sends",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "engagement_sends_kind_valid": {
+          "name": "engagement_sends_kind_valid",
+          "value": "\"engagement_sends\".\"kind\" in ('cart_reminder','price_drop','back_in_stock','review_request')"
+        },
+        "engagement_sends_step": {
+          "name": "engagement_sends_step",
+          "value": "\"engagement_sends\".\"step\" between 1 and 2"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.price_alert_subscriptions": {
+      "name": "price_alert_subscriptions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "variant_id": {
+          "name": "variant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "city_id": {
+          "name": "city_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "base_price_paise": {
+          "name": "base_price_paise",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'product_page'"
+        },
+        "notice_version": {
+          "name": "notice_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fired_at": {
+          "name": "fired_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fired_price_paise": {
+          "name": "fired_price_paise",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_at": {
+          "name": "cancelled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "price_alert_one_active_uq": {
+          "name": "price_alert_one_active_uq",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "variant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "city_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"price_alert_subscriptions\".\"status\" = 'active'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "price_alert_active_idx": {
+          "name": "price_alert_active_idx",
+          "columns": [
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "variant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"price_alert_subscriptions\".\"status\" = 'active'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "price_alert_subs_active_visit_idx": {
+          "name": "price_alert_subs_active_visit_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"price_alert_subscriptions\".\"status\" = 'active'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "price_alert_user_idx": {
+          "name": "price_alert_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "price_alert_expiry_idx": {
+          "name": "price_alert_expiry_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"price_alert_subscriptions\".\"status\" = 'active'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "price_alert_subscriptions_user_id_users_id_fk": {
+          "name": "price_alert_subscriptions_user_id_users_id_fk",
+          "tableFrom": "price_alert_subscriptions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "price_alert_subscriptions_variant_id_product_variants_id_fk": {
+          "name": "price_alert_subscriptions_variant_id_product_variants_id_fk",
+          "tableFrom": "price_alert_subscriptions",
+          "tableTo": "product_variants",
+          "columnsFrom": [
+            "variant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "price_alert_subscriptions_city_id_cities_id_fk": {
+          "name": "price_alert_subscriptions_city_id_cities_id_fk",
+          "tableFrom": "price_alert_subscriptions",
+          "tableTo": "cities",
+          "columnsFrom": [
+            "city_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "price_alert_kind_valid": {
+          "name": "price_alert_kind_valid",
+          "value": "\"price_alert_subscriptions\".\"kind\" in ('price_drop','back_in_stock')"
+        },
+        "price_alert_status_valid": {
+          "name": "price_alert_status_valid",
+          "value": "\"price_alert_subscriptions\".\"status\" in ('active','fired','cancelled','expired')"
+        },
+        "price_alert_source_valid": {
+          "name": "price_alert_source_valid",
+          "value": "\"price_alert_subscriptions\".\"source\" in ('product_page','account')"
+        },
+        "price_alert_base_price": {
+          "name": "price_alert_base_price",
+          "value": "(\"price_alert_subscriptions\".\"kind\" = 'price_drop' and \"price_alert_subscriptions\".\"base_price_paise\" is not null and \"price_alert_subscriptions\".\"base_price_paise\" > 0) or (\"price_alert_subscriptions\".\"kind\" = 'back_in_stock' and \"price_alert_subscriptions\".\"base_price_paise\" is null)"
+        },
+        "price_alert_fired_amount": {
+          "name": "price_alert_fired_amount",
+          "value": "\"price_alert_subscriptions\".\"fired_price_paise\" is null or \"price_alert_subscriptions\".\"fired_price_paise\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.review_requests": {
+      "name": "review_requests",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "order_group_id": {
+          "name": "order_group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "service_request_id": {
+          "name": "service_request_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "city_id": {
+          "name": "city_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'waiting'"
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "due_at": {
+          "name": "due_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bell_sent_at": {
+          "name": "bell_sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email_sent_at": {
+          "name": "email_sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "opened_at": {
+          "name": "opened_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "opened_from": {
+          "name": "opened_from",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closed_at": {
+          "name": "closed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "close_reason": {
+          "name": "close_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "review_requests_order_uq": {
+          "name": "review_requests_order_uq",
+          "columns": [
+            {
+              "expression": "order_group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"review_requests\".\"order_group_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_requests_service_uq": {
+          "name": "review_requests_service_uq",
+          "columns": [
+            {
+              "expression": "service_request_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"review_requests\".\"service_request_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_requests_due_idx": {
+          "name": "review_requests_due_idx",
+          "columns": [
+            {
+              "expression": "due_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"review_requests\".\"status\" in ('waiting','asked')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_requests_user_idx": {
+          "name": "review_requests_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_requests_city_idx": {
+          "name": "review_requests_city_idx",
+          "columns": [
+            {
+              "expression": "city_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "review_requests_order_group_id_order_groups_id_fk": {
+          "name": "review_requests_order_group_id_order_groups_id_fk",
+          "tableFrom": "review_requests",
+          "tableTo": "order_groups",
+          "columnsFrom": [
+            "order_group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "review_requests_service_request_id_service_requests_id_fk": {
+          "name": "review_requests_service_request_id_service_requests_id_fk",
+          "tableFrom": "review_requests",
+          "tableTo": "service_requests",
+          "columnsFrom": [
+            "service_request_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "review_requests_user_id_users_id_fk": {
+          "name": "review_requests_user_id_users_id_fk",
+          "tableFrom": "review_requests",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "review_requests_city_id_cities_id_fk": {
+          "name": "review_requests_city_id_cities_id_fk",
+          "tableFrom": "review_requests",
+          "tableTo": "cities",
+          "columnsFrom": [
+            "city_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "review_requests_kind_valid": {
+          "name": "review_requests_kind_valid",
+          "value": "\"review_requests\".\"kind\" in ('order','service')"
+        },
+        "review_requests_one_purchase": {
+          "name": "review_requests_one_purchase",
+          "value": "(\"review_requests\".\"kind\" = 'order' and \"review_requests\".\"order_group_id\" is not null and \"review_requests\".\"service_request_id\" is null) or (\"review_requests\".\"kind\" = 'service' and \"review_requests\".\"service_request_id\" is not null and \"review_requests\".\"order_group_id\" is null)"
+        },
+        "review_requests_status_valid": {
+          "name": "review_requests_status_valid",
+          "value": "\"review_requests\".\"status\" in ('waiting','asked','reminded','closed')"
+        },
+        "review_requests_closed_explained": {
+          "name": "review_requests_closed_explained",
+          "value": "(\"review_requests\".\"status\" = 'closed') = (\"review_requests\".\"closed_at\" is not null and \"review_requests\".\"close_reason\" is not null)"
+        },
+        "review_requests_close_reason_valid": {
+          "name": "review_requests_close_reason_valid",
+          "value": "\"review_requests\".\"close_reason\" is null or \"review_requests\".\"close_reason\" in ('reviewed','opened','dismissed','opted_out','refund','faulty_item','order_changed','test_account','account_inactive','no_channel','switched_off','expired')"
+        },
+        "review_requests_opened_from": {
+          "name": "review_requests_opened_from",
+          "value": "(\"review_requests\".\"opened_at\" is null) = (\"review_requests\".\"opened_from\" is null) and (\"review_requests\".\"opened_from\" is null or \"review_requests\".\"opened_from\" in ('bell','email'))"
+        }
+      },
       "isRLSEnabled": false
     }
   },

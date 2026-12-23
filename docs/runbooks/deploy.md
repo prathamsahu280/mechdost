@@ -425,6 +425,8 @@ The database is Supabase, and nothing on the server touches the schema. When a c
 2. From your machine: `pnpm db:migrate` (uses `DATABASE_URL` from your local `.env`).
 3. Then deploy (push or `gh workflow run deploy.yml`).
 
+`pnpm db:migrate` reads the `.sql` files and `drizzle/meta/_journal.json`, never a schema snapshot. The snapshot is left out of the image builds (`.dockerignore`, 2026-12-24).
+
 When a separate production Supabase project exists, migrations move into the pipeline, as a step before `up` that runs the API image's migrate command.
 
 ## 7. Security notes

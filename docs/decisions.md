@@ -7902,3 +7902,11 @@ Founder, 2026-12-21, approved item 10: "Honest social proof and a single post-de
 - **One order at a time, a week apart.** Reading "at most one review message a week" to the letter would push every day-5 email to day 8, against the approved "bell, then an email about five days later". So the rest week is between orders, and an order's own email is not held by its own bell.
 - **Account → Alerts opens for every account**, not only customers: shops and mechanics buy parts too, and must be able to stop the messages.
 - **Migration 0178 can be run twice**, and neither a delivery nor a review depends on it.
+
+## 2026-12-24 – Safe clean-up 1: dead weight removed, nothing changes for anyone
+
+From the size audit of 2026-12-23. Rule for the whole job: an item goes only when it is proven unused; everything doubtful stays and is listed in the report.
+
+- **Database snapshots: only the newest is kept** (157 older files, 122 MB, 4.15 million lines removed). `drizzle-kit generate` gives the same SQL and the same snapshot with and without them; the migrate step and the test database never read them; a fresh database has the same columns, constraints, indexes, triggers, rights, policies and functions. The git history keeps the old files.
+- **The gap 0167 to 0178 is closed.** Migrations 0168 to 0178 were written by hand without a snapshot, so the next `generate` would have written all nine new tables again. The new `0178_snapshot.json` was accepted only after a database built from the generated SQL matched the hand-written one in all columns, constraints and indexes. Two index names in the schema files were corrected to the names the database really has (`product_popularity_city_id_idx`, `service_types_created_by_idx`). No migration, no change to the live database.
+- **The snapshot stays out of the image builds** (`.dockerignore`); the journal and the SQL files stay in.

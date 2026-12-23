@@ -30,6 +30,7 @@ No test in this spec may be skipped in CI; schema PRs require the `drizzle-postg
 ## Implementation map (2026-10-31)
 
 - Schema & constraints: `packages/db/src/schema/*.ts`; migrations `packages/db/drizzle/0000–0003` (hand-written `0000_extensions`, `0002_integrity`).
+- Schema snapshot (2026-12-24): `packages/db/drizzle/meta` keeps `_journal.json` and only the newest `NNNN_snapshot.json`; how to refresh it is in the skill `drizzle-postgis-supabase`, step 2.
 - State machines: `packages/shared/src/state/index.ts`; CAS transitions: `packages/db/src/repo/orders.ts`, `assignments.ts`.
 - Stock: `packages/db/src/repo/inventory.ts`; invoices: `repo/invoices.ts` + SQL `public.allocate_invoice_seq()`.
 - Acceptance tests: `packages/db/test/integrity.test.ts` (PGlite). Multi-connection concurrency tests run against real Postgres in CI (to add with the CI workflow).

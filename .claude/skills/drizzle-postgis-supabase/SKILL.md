@@ -24,6 +24,15 @@ Package: `packages/db`. Read `docs/specs/14-data-integrity.md` and `docs/researc
    `"geography(...)"`). Name it: `pnpm --filter @mechdost/db exec drizzle-kit generate --name=<what>` then run the fix script.
 2. Hand-written SQL (triggers, functions, RLS policies, partitions): `drizzle-kit generate --custom --name=<what>` and fill
    the file; separate statements with `--> statement-breakpoint`.
+   - **`meta/` holds two files: `_journal.json` and the newest `NNNN_snapshot.json`** (2026-12-24, 157 older ones removed).
+     `generate` compares the schema with the snapshot that sorts last by name; `migrate` and the test database never read one.
+     `generate` numbers its files by journal count (0172 when the last migration is 0178), so rename the SQL, the journal tag
+     and the new snapshot to the next free number, then delete the snapshot before it. A second `generate` must say
+     "No schema changes": if the new snapshot kept its low number, the old one still sorts last and it will not.
+   - **Hand-written migration** (the usual way now): also edit the schema file with the same column, constraint and **index
+     names** (`index('x_idx')`, not `index()`), then refresh the snapshot: run `generate`, compare its SQL with yours, delete
+     that SQL and its journal entry, keep the snapshot under your migration's number. Data-only migrations need no snapshot.
+   - `drizzle-kit drop` stops with an error for a migration without a snapshot; undo an unapplied migration by hand.
 3. **Every new table**: `ALTER TABLE … ENABLE ROW LEVEL SECURITY`, `REVOKE ALL … FROM anon, authenticated`, and if
    mutable add `<table>_bump_version` (`public.bump_version()`) and `<table>_touch_updated_at` (`public.touch_updated_at()`)
    triggers — the 0002 DO-loops only covered tables that existed then. Append-only tables get
