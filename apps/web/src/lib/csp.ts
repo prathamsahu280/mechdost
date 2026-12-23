@@ -211,5 +211,5 @@ export function cspFromEnv(nonce?: string): string {
   });
 }
 
-/** `/login` and `/hi/login`: the one page that renders per request with a nonce in real mode. */
-export const isLoginPath = (pathname: string) => /^\/(?:hi\/)?login\/?$/.test(pathname);
+/** The sign-in page as it is served (`/en/login`, `/hi/login`): the one page with a per-request nonce in real mode. */
+export const isLoginPath = (pathname: string) => /^\/(?:(?:en|hi)\/)?login\/?$/.test(pathname);

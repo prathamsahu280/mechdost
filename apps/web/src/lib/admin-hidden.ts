@@ -21,13 +21,9 @@ export function missingTwin(pathname: string): string | null {
   return [`/${first?.word === 'hi' ? 'hi' : 'en'}/Admin`, ...parts.slice(section.at + 1)].join('/');
 }
 
-/** A path as the language routing reads it: percent-decoded, without tabs, line breaks and doubled slashes. */
-export const plainPath = (pathname: string): string =>
-  `/${pathname.split('/').map(plain).filter(Boolean).join('/')}`;
-
 /**
  * One path segment, decoded once (`%2561` stays `%61`, as in the router); a malformed escape is left as it is. Tabs and
- * line breaks go, because URL parsers drop them and next-intl does before it matches (review 2026-12-22).
+ * line breaks go, because URL parsers drop them, as next-intl did before 4.17.3 (review 2026-12-22).
  */
 function plain(segment: string): string {
   let word = segment;
