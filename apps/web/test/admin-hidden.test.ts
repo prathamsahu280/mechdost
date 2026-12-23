@@ -45,17 +45,8 @@ describe('who the server hides it from', () => {
     ['/admin/nope/deep', '/en/Admin/nope/deep'],
     ['/hi/admin', '/hi/Admin'],
     ['/hi/admin/orders', '/hi/Admin/orders'],
-    // The router decodes, so these are the console too (review 2026-12-22); the rest stays as typed.
-    ['/%61dmin', '/en/Admin'],
-    ['/hi/%61%64min/orders', '/hi/Admin/orders'],
-    ['/%68i/admin', '/hi/Admin'],
     ['/admin/a%20b', '/en/Admin/a%20b'],
     ['/en/admin/orders', '/en/Admin/orders'],
-    ['/ad%09min', '/en/Admin'],
-    ['/adm%0Ain/orders', '/en/Admin/orders'],
-    ['/hi/ad%0Dmin', '/hi/Admin'],
-    ['/h%09i/admin', '/hi/Admin'],
-    ['/hi/%09/admin', '/hi/Admin'],
     ['/admin/%E0%A4%A', '/en/Admin/%E0%A4%A'],
   ])('%s is answered as %s, which no page has', (path, twin) => {
     expect(missingTwin(path)).toBe(twin);
@@ -68,6 +59,18 @@ describe('who the server hides it from', () => {
     '/shop/admin',
     '/partner/shop',
     '/hi/shop',
+    '/Admin',
+    // Other spellings: neither next-intl (4.17.3 on) nor Next's router serves them as the console, with or without the
+    // hint (asked of the real server 2026-12-23), so they are answered as they are, like any unknown address.
+    '/%61dmin',
+    '/en/%61dmin',
+    '/hi/%61%64min/orders',
+    '/%68i/admin',
+    '/ad%09min',
+    '/adm%0Ain/orders',
+    '/hi/ad%0Dmin',
+    '/h%09i/admin',
+    '/hi/%09/admin',
     '/%2561dmin',
     '/ad%2509min',
     '/hi/ad%250Amin',
@@ -99,8 +102,8 @@ describe('the proxy', () => {
     }
   });
 
-  it('an escaped spelling is hidden too, and a malformed escape never throws', () => {
-    expect(target('/%61dmin/orders')).toBe('https://mechdost.com/en/Admin/orders');
+  it('an escaped spelling is passed on as typed (no page has it), and a malformed escape never throws', () => {
+    expect(target('/%61dmin/orders')).toBe('https://mechdost.com/en/%61dmin/orders');
     for (const path of ['/%E0%A4%A', '/admin/%E0%A4%A', '/hi/%']) expect(() => ask(path), path).not.toThrow();
   });
 

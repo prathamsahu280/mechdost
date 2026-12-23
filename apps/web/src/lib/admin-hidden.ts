@@ -8,29 +8,12 @@
 export const adminHidden = (hint: string | undefined): boolean => hint !== '1';
 
 /**
- * For an `/admin` address, the address the proxy routes to instead: the same words with a capital A, which no page has
- * (routes are case-sensitive), so the site's catch-all answers its normal 404. Null for every other address. However it
- * is written: `/%61dmin`, `/ad%09min` and `/hi/%09/admin` are `/admin` too (`plain`). The rest stays as it was typed.
+ * For the console's address, as it is about to be served, the address the proxy routes to instead: the same words with a
+ * capital A, which no page has (routes are case-sensitive), so the site's catch-all answers its normal 404. Null for
+ * every other address, other spellings included: `/ad%09min` or `/%61dmin` has no page of its own and is answered as
+ * what it is, to the byte like any unknown address (rewriting it made the answer shorter, a tell).
  */
-export function missingTwin(pathname: string): string | null {
-  const parts = pathname.split('/');
-  const [first, second] = parts.flatMap((part, at) => (plain(part) ? [{ word: plain(part), at }] : []));
-  const prefixed = first?.word === 'hi' || first?.word === 'en';
-  const section = prefixed ? second : first;
-  if (section?.word !== 'admin') return null;
-  return [`/${first?.word === 'hi' ? 'hi' : 'en'}/Admin`, ...parts.slice(section.at + 1)].join('/');
-}
-
-/**
- * One path segment, decoded once (`%2561` stays `%61`, as in the router); a malformed escape is left as it is. Tabs and
- * line breaks go, because URL parsers drop them, as next-intl did before 4.17.3 (review 2026-12-22).
- */
-function plain(segment: string): string {
-  let word = segment;
-  try {
-    word = decodeURIComponent(segment);
-  } catch {
-    // Not ours to answer: the router refuses it.
-  }
-  return word.replace(/[\t\n\r]/g, '');
+export function missingTwin(served: string): string | null {
+  const console = /^\/(?:(hi|en)\/)?admin(?=\/|$)/.exec(served);
+  return console ? `/${console[1] ?? 'en'}/Admin${served.slice(console[0].length)}` : null;
 }

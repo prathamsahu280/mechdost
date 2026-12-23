@@ -41,13 +41,16 @@ const REAL = new Set(['/admin', '//admin', '/hi/admin', '/hi//admin']);
 const CONSOLE = /^\/(en|hi)\/admin(\/|$)/;
 
 describe('/admin without the staff hint, as next-intl serves it', () => {
-  it.each(ENGLISH)('%s', (path) => {
-    expect(served(path)).toBe('/en/Admin');
-    expect(served(`${path}/orders`)).toBe('/en/Admin/orders');
-  });
-  it.each(HINDI)('%s', (path) => {
-    expect(served(path)).toBe('/hi/Admin');
-    expect(served(`${path}/orders`)).toBe('/hi/Admin/orders');
+  it.each([...ENGLISH, ...HINDI])('%s', (path) => {
+    const home = path.startsWith('/hi') ? '/hi' : '/en';
+    for (const rest of ['', '/orders']) {
+      const page = served(path + rest);
+      expect(page).not.toMatch(CONSOLE);
+      // Its own address is routed to one nobody has; another spelling is passed on as typed, like any unknown address
+      // (`e2e/admin-hidden.spec.ts` compares the answers to the byte).
+      if (REAL.has(path)) expect(page).toBe(`${home}/Admin${rest}`);
+      else expect(page).toBe(home === '/hi' ? path + rest : `/en${path}${rest}`);
+    }
   });
 
   it('with the hint the console opens at its own address only, not at another spelling of it', () => {

@@ -38,8 +38,8 @@ function servedPath(request: NextRequest, response: NextResponse): string {
  * `/admin` without the staff hint (founder 2026-12-22) is routed to an address no page has, so the answer is the
  * catch-all's own 404: the same status, headers, HTML and scripts as any unknown address. Decided from the address about
  * to be served, not from the one typed: how far the language routing cleans an address up changes with its version
- * (until next-intl 4.17.3 `/ad%09min` was served as `/admin`; since then only doubled slashes are). `missingTwin` still
- * reads every spelling, so an older or newer rule cannot open a gap. The pages check again (`guardAdminPage`).
+ * (until next-intl 4.17.3 `/ad%09min` was served as `/admin`; since then only doubled slashes are). The pages check
+ * again (`guardAdminPage`).
  */
 function hideConsole(request: NextRequest, response: NextResponse): NextResponse {
   if (!adminHidden(request.cookies.get(STAFF_HINT)?.value)) return response;

@@ -17,6 +17,7 @@ const HIDDEN = [
   '/%61dmin/orders',
   '/ad%09min/orders',
   '/hi/%09/admin',
+  '/hi/%61dmin',
 ];
 /** Words only the console uses: titles, message bundles, ids. */
 const TELLS =
