@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { DEMO_PRODUCTS, findProduct } from '@/demo/catalogue';
-import { DEFAULT_SETTINGS, useSiteSettings } from '@/demo/site-config';
+import { DEFAULT_SETTINGS, useSiteSettings } from '@/demo/site-settings';
 import { useCart } from '@/demo/store';
 import { createQuote } from '@/demo/quote-store';
 import { track } from '@/lib/analytics';

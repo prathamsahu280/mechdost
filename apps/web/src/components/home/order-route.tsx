@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { ButtonLink } from '../ui/button-link';
 import { LocalLink } from '../ui/local-link';
 import { Container } from '../ui/page-intro';
-import { SettingValue } from '../site/site-overrides';
+import { SettingValue } from '../site/setting-value';
 import { QUOTES_AVAILABLE } from '@/lib/data-mode';
 
 /** Rich-text tags for admin settings inside copy: the server prints the default, the island the live value. */

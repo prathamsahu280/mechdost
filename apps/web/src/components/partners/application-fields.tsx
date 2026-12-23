@@ -6,7 +6,7 @@ import { PinAreaInput } from '@/components/ui/pin-area-input';
 import { ServicePincodesField } from './service-pincodes-field';
 import { isChhattisgarhPin } from '@/lib/service-pincodes';
 import { type PartnerKind } from '@/demo/store';
-import { useSiteSettings } from '@/demo/site-config';
+import { useSiteSettings } from '@/demo/site-settings';
 import { VEHICLE_LABEL_KEY } from '@mechdost/shared/vehicles';
 import { WORKSHOP_APPLICANT_ROLES, isWorkshopApplicantRole } from '@mechdost/shared/partner-codes';
 

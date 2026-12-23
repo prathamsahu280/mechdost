@@ -16,7 +16,7 @@ import { MechanicPriceNote } from './mechanic-price-note';
 import { useCoins } from '@/demo/coins';
 import { customerAllowed, useCustomerBlocks } from '@/demo/customer-blocks';
 import { useSession } from '@/demo/session-state';
-import { coinRulesFrom, useSiteSettings } from '@/demo/site-config';
+import { coinRulesFrom, useSiteSettings } from '@/demo/site-settings';
 import { useCart, useHydrated } from '@/demo/cart-store';
 import { useCartPricing } from '@/lib/use-cart-pricing';
 import { freeDeliveryHints } from '@/lib/free-delivery-hint';

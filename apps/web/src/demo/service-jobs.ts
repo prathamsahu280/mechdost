@@ -14,7 +14,7 @@ import {
   type DemoServiceRequest,
   type RequestStage,
 } from './store';
-import { siteSettings } from './site-config';
+import { siteSettings } from './site-settings';
 import { workshopGstRegistered } from './workshops';
 
 /**

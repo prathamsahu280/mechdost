@@ -3,7 +3,7 @@ import { localizeWorkshop } from '@/demo/i18n/localize';
 import { DEMO_WORKSHOPS, fromPricePaise } from '@/demo/workshops';
 import { formatPrice } from '@/lib/format';
 import { StarRating } from '../reviews/star-rating';
-import { HideIfSuspended } from '../site/site-overrides';
+import { HideIfSuspended } from '../site/hide-if-suspended';
 import { ButtonLink } from '../ui/button-link';
 import { LocalLink } from '../ui/local-link';
 import { Container, Eyebrow } from '../ui/page-intro';

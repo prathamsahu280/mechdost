@@ -3,8 +3,11 @@
  * Phase 1 replaces it with `content_blocks`, `site_sections` and per-city `settings` behind `/admin/*` RBAC; the
  * admin screens stay the same. Everything read from storage is validated and clamped; every write checks the
  * version the editor loaded (a stale tab cannot overwrite newer changes) and appends an audit entry.
+ *
+ * This is the reader of the WHOLE config, for the admin editor and the workshop map. The header's texts come from
+ * `site-content.ts` and the cart's and orders' settings from `site-settings.ts`: pages that need only those must import
+ * them from there, or they carry this module too (JS budget, spec 16; `first-load-demo-split.test.ts`).
  */
-import { COIN_RULE_LIMITS, DEFAULT_COIN_RULES, type CoinRules } from '@mechdost/shared/coins';
 import { CONTENT_KEYS, cleanContentText, contentMax, type ContentKey } from '@mechdost/shared/content';
 import { completeOrder } from '@mechdost/shared/site-layout';
 import { useSyncExternalStore } from 'react';
@@ -17,66 +20,33 @@ import {
   SITE_CONFIG_KEY,
   type HomeSection,
 } from '@/lib/site-layout';
+import {
+  isRecord,
+  NOTHING_STORED,
+  notifySiteConfig,
+  storedSiteConfig,
+  subscribeSiteConfig,
+  type StoredSiteConfig,
+} from './site-config-store';
+import { storedText, type SiteLocale } from './site-content';
+import { DEFAULT_SETTINGS, settingsFrom, type SiteSettings } from './site-settings';
 
-export type SiteLocale = 'en' | 'hi';
+export { useContentOverride, type SiteLocale } from './site-content';
+export {
+  clampSetting,
+  coinRulesFrom,
+  DEFAULT_SETTINGS,
+  SETTING_LIMITS,
+  siteSettings,
+  useSiteSettings,
+  type SiteSettings,
+} from './site-settings';
 
 /** Text the admin can override, per locale. Defaults come from the locale files. */
 // Keys, limits and cleaning are shared with the content API (packages/shared/src/content.ts): one rule set.
 export { CONTENT_KEYS, contentMax, type ContentKey };
 /** Plain text only: trims, collapses whitespace, drops control characters and caps the length. */
 export const cleanText = cleanContentText;
-
-const LABOUR_PROMISE_MIN_DAYS = 7;
-
-export interface SiteSettings {
-  /** Minutes a shop has to accept an offered order (spec 04). Applies to orders offered after the change. */
-  acceptMinutes: number;
-  /** Minimum total units for a bulk quote (spec 19, Q20). */
-  bulkMinUnits: number;
-  /** Delivery fee below the free-delivery threshold (spec 03). Applies to new orders; placed orders keep theirs. */
-  deliveryFeePaise: number;
-  freeDeliveryFromPaise: number;
-  /** MechDost Coins (spec 20): value of one coin and the most of a product subtotal coins may pay. */
-  coinValuePaise: number;
-  coinMaxRedeemBp: number;
-  /**
-   * Coins earned on delivery (spec 20; same keys and defaults as the API's `coins.earn_order_bp`,
-   * `coins.first_order_bonus`, `coins.unlock_days`). No editor on the demo screen while the API refuses rates above 0
-   * (pending "Coin order-reward guard"): 0 = nothing earned.
-   */
-  coinEarnOrderBp: number;
-  coinFirstOrderBonus: number;
-  coinUnlockDays: number;
-  /** Labour promise (user 2026-11-15, Q105): days from the bill; 0 = off, otherwise 7 to 90 (API: enabled + days). */
-  labourPromiseDays: number;
-}
-
-export const DEFAULT_SETTINGS: SiteSettings = {
-  acceptMinutes: 15,
-  bulkMinUnits: 10,
-  deliveryFeePaise: 4_900,
-  freeDeliveryFromPaise: 99_900,
-  coinValuePaise: DEFAULT_COIN_RULES.coinValuePaise,
-  coinMaxRedeemBp: DEFAULT_COIN_RULES.maxRedeemBp,
-  coinEarnOrderBp: 0,
-  coinFirstOrderBonus: 0,
-  coinUnlockDays: 8,
-  labourPromiseDays: 0,
-};
-
-/** Inclusive limits; money in paise (whole rupees in the editor). */
-export const SETTING_LIMITS: Record<keyof SiteSettings, readonly [number, number]> = {
-  acceptMinutes: [5, 120],
-  bulkMinUnits: [2, 500],
-  deliveryFeePaise: [0, 50_000],
-  freeDeliveryFromPaise: [0, 5_000_000],
-  coinValuePaise: COIN_RULE_LIMITS.coinValuePaise,
-  coinMaxRedeemBp: COIN_RULE_LIMITS.maxRedeemBp,
-  coinEarnOrderBp: [0, 2_000],
-  coinFirstOrderBonus: [0, 10_000],
-  coinUnlockDays: [0, 60],
-  labourPromiseDays: [0, 90],
-};
 
 export interface AuditEntry {
   at: string;
@@ -118,7 +88,6 @@ export const MAX_AUDIT = 30;
 
 // ── validation ────────────────────────────────────────────────────────────────────────────────────────────────
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 export const isSection = (v: unknown): v is HomeSection => HOME_SECTIONS.some((s) => s === v);
 export const isCategory = (v: unknown): v is CategoryKey => CATEGORY_KEYS.some((k) => k === v);
 
@@ -132,36 +101,12 @@ export function isEmoji(value: string): boolean {
   );
 }
 
-export function clampSetting(key: keyof SiteSettings, value: number): number {
-  const [min, max] = SETTING_LIMITS[key];
-  if (!Number.isFinite(value)) return DEFAULT_SETTINGS[key];
-  const n = Math.min(max, Math.max(min, Math.round(value)));
-  // A promise shorter than a week is not offered (the API's range is 7 to 90): 1 to 6 is raised to 7.
-  return key === 'labourPromiseDays' && n > 0 && n < LABOUR_PROMISE_MIN_DAYS ? LABOUR_PROMISE_MIN_DAYS : n;
-}
-
-function parse(raw: string | null): SiteConfig {
-  if (!raw) return DEFAULT_CONFIG;
-  let data: unknown;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return DEFAULT_CONFIG;
-  }
-  if (!isRecord(data)) return DEFAULT_CONFIG;
-
+function parse(data: StoredSiteConfig): SiteConfig {
   const content: SiteConfig['content'] = {};
-  if (isRecord(data.content)) {
-    for (const key of CONTENT_KEYS) {
-      const entry = data.content[key];
-      if (!isRecord(entry)) continue;
-      const out: Partial<Record<SiteLocale, string>> = {};
-      for (const locale of ['en', 'hi'] as const) {
-        const v = entry[locale];
-        if (typeof v === 'string' && cleanText(key, v)) out[locale] = cleanText(key, v);
-      }
-      if (out.en ?? out.hi) content[key] = out;
-    }
+  for (const key of CONTENT_KEYS) {
+    const en = storedText(data, key, 'en');
+    const hi = storedText(data, key, 'hi');
+    if (en ?? hi) content[key] = { ...(en ? { en } : {}), ...(hi ? { hi } : {}) };
   }
 
   const layout = isRecord(data.layout) ? data.layout : {};
@@ -184,14 +129,6 @@ function parse(raw: string | null): SiteConfig {
       if (typeof v === 'string' && isEmoji(v.trim())) emoji[key] = v.trim();
     }
   }
-
-  const s = isRecord(data.settings) ? data.settings : {};
-  const settings = Object.fromEntries(
-    (Object.keys(DEFAULT_SETTINGS) as (keyof SiteSettings)[]).map((k) => {
-      const v = s[k];
-      return [k, typeof v === 'number' ? clampSetting(k, v) : DEFAULT_SETTINGS[k]];
-    }),
-  ) as unknown as SiteSettings;
 
   const audit = Array.isArray(data.audit)
     ? data.audit
@@ -217,60 +154,25 @@ function parse(raw: string | null): SiteConfig {
     layout: { order: fullOrder, hidden, mapDefault },
     featured,
     emoji,
-    settings,
+    settings: settingsFrom(data),
     audit,
   };
 }
 
 // ── store ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const listeners = new Set<() => void>();
-let cache: { raw: string | null; value: SiteConfig } = { raw: null, value: DEFAULT_CONFIG };
+let cache: { data: StoredSiteConfig; value: SiteConfig } = { data: NOTHING_STORED, value: DEFAULT_CONFIG };
 
 /** Current config (defaults on the server or when storage is blocked). Safe to call outside React. */
 export function siteConfig(): SiteConfig {
-  if (typeof window === 'undefined') return DEFAULT_CONFIG;
-  let raw: string | null;
-  try {
-    raw = window.localStorage.getItem(SITE_CONFIG_KEY);
-  } catch {
-    return DEFAULT_CONFIG;
-  }
-  if (raw !== cache.raw) cache = { raw, value: parse(raw) };
+  const data = storedSiteConfig();
+  if (data === NOTHING_STORED) return DEFAULT_CONFIG;
+  if (data !== cache.data) cache = { data, value: parse(data) };
   return cache.value;
 }
 
-export function siteSettings(): SiteSettings {
-  return siteConfig().settings;
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === SITE_CONFIG_KEY) {
-      window.__mdSiteCss?.(siteConfig());
-      listener();
-    }
-  };
-  window.addEventListener('storage', onStorage);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener('storage', onStorage);
-  };
-}
-
 export function useSiteConfig(): SiteConfig {
-  return useSyncExternalStore(subscribe, siteConfig, () => DEFAULT_CONFIG);
-}
-
-export function useSiteSettings(): SiteSettings {
-  return useSiteConfig().settings;
-}
-
-/** Admin text override for this locale, or null to keep the default text. */
-export function useContentOverride(key: ContentKey, locale: string): string | null {
-  const entry = useSiteConfig().content[key];
-  return (locale === 'hi' ? entry?.hi : entry?.en) ?? null;
+  return useSyncExternalStore(subscribeSiteConfig, siteConfig, () => DEFAULT_CONFIG);
 }
 
 /**
@@ -284,15 +186,6 @@ export function writeSiteConfig(next: SiteConfig): boolean {
     return false;
   }
   window.__mdSiteCss?.(next);
-  for (const l of listeners) l();
+  notifySiteConfig();
   return true;
-}
-
-/** Coin rules from the admin settings (expiry and minimum order use the defaults until Q24). */
-export function coinRulesFrom(settings: SiteSettings): CoinRules {
-  return {
-    ...DEFAULT_COIN_RULES,
-    coinValuePaise: settings.coinValuePaise,
-    maxRedeemBp: settings.coinMaxRedeemBp,
-  };
 }

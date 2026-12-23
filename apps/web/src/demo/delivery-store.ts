@@ -62,7 +62,7 @@ import { agentStatusMachine, deliveryJobMachine } from '@mechdost/shared/state';
 import { earnIfJustDelivered } from './coin-rewards';
 import { localizeArea, localizeShop, productNameFor } from './i18n/localize';
 import { DEMO_SHOPS, findShop } from './shops';
-import { siteSettings } from './site-config';
+import { siteSettings } from './site-settings';
 import { SEEDED_ACCOUNTS, isAccount, type DemoAccount } from './session-state';
 import { ORDER_STAGES, isClosed, storeCore, type DemoOrder } from './store';
 

@@ -7,7 +7,7 @@ import type { Locale } from '@/i18n/routing';
 import { alternatesFor, openGraphFor } from '@/lib/seo';
 import { contactFacts } from '@/lib/contact';
 import { site } from '@/lib/site';
-import { SettingValue } from '@/components/site/site-overrides';
+import { SettingValue } from '@/components/site/setting-value';
 import { TrustLine } from '@/components/site/trust-line';
 import { PartnerSpaceSlot } from '@/components/partners/partner-space-slot';
 import { IconTile, type IconGlyph } from '@/components/ui/icon-tile';

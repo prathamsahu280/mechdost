@@ -21,7 +21,7 @@ import type { PricedCart } from './cart-pricing';
 import type { CategoryKey } from './categories';
 import { takesNewWork } from './partner-status';
 import type { ApplicationRejectReason, WorkshopApplicantRole } from '@mechdost/shared/partner-codes';
-import { siteSettings } from './site-config';
+import { siteSettings } from './site-settings';
 import { earnIfJustDelivered } from './coin-rewards';
 import type { EstimateLine, ServiceBill } from '@mechdost/shared/service-bill';
 import { KEYS, isRecord, read, serverSnapshot, subscribe, write } from './cart-store';
