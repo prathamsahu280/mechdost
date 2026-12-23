@@ -2,14 +2,17 @@
  * The first order offer on the Raipur page (founder 2026-12-23, spec 03 "First order offer"): the promise is the admin's
  * running coupon or nothing at all. The coupon itself is tested in packages/db/test/first-order-offer.test.ts.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
-import type { PublicOffer } from '@mechdost/shared/coupon-api';
+import { CouponInputSchema, type AdminCoupon, type PublicOffer } from '@mechdost/shared/coupon-api';
 import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
 import { RaipurOffer } from '@/components/raipur/raipur-offer';
+import { couponStatus, formFromCoupon, inputFromForm } from '@/lib/coupon-view';
 import { firstOrderOffer, type FirstOrderOffer } from '@/lib/first-order-offer';
 
 const running: PublicOffer = {
@@ -87,5 +90,61 @@ describe('the card on the page', () => {
       expect(Object.values(m.raipur).join('\n')).not.toContain('₹');
       expect(m.seo.raipurDescription).not.toMatch(/₹|first order|पहले ऑर्डर/);
     }
+  });
+});
+
+describe('the admin’s coupon form', () => {
+  it('opens the seeded row as paused and saves a new amount and minimum the API accepts', () => {
+    const sql = readFileSync(
+      join(__dirname, '../../../packages/db/drizzle/0179_first_order_offer.sql'),
+      'utf8',
+    );
+    const [title, titleHi, terms, termsHi] = [...sql.matchAll(/^ {2}'([^']+)',$/gm)]
+      .map((m) => m[1] ?? '')
+      .slice(2);
+    if (!title || !titleHi || !terms || !termsHi) throw new Error('the seeded texts moved in the migration');
+    const row: AdminCoupon = {
+      id: running.id,
+      code: 'FIRSTORDER',
+      title,
+      titleHi,
+      terms,
+      termsHi,
+      kind: 'flat',
+      value: 10_000,
+      minSubtotalPaise: 200_000,
+      maxDiscountPaise: null,
+      startsAt: '2026-12-24T04:30:00.000Z',
+      endsAt: null,
+      startsAtIst: '2026-12-24T10:00',
+      endsAtIst: null,
+      usageLimitTotal: null,
+      usageLimitPerUser: 1,
+      usedCount: 0,
+      firstOrderOnly: true,
+      cityCode: 'RPR',
+      funder: 'mechdost',
+      shop: null,
+      shopTerms: null,
+      isPublic: true,
+      autoApply: true,
+      category: null,
+      active: false,
+      pausedReason: 'Off until you switch it on (founder, 2026-12-23)',
+      live: false,
+      version: 1,
+    };
+    expect(couponStatus(row, new Date('2026-12-25T00:00:00Z'))).toBe('paused');
+    const form = formFromCoupon(row);
+    expect(form).toMatchObject({ value: '100', minRupees: '2000', city: 'RPR' });
+    const saved = inputFromForm({ ...form, value: '150', minRupees: '2500' });
+    if (!saved.ok) throw new Error(`${saved.field}: ${saved.error}`);
+    expect(CouponInputSchema.parse(saved.input)).toMatchObject({
+      value: 15_000,
+      minSubtotalPaise: 250_000,
+      firstOrderOnly: true,
+      autoApply: true,
+      isPublic: true,
+    });
   });
 });

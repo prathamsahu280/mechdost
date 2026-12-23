@@ -4,6 +4,7 @@
  * lists the same coupon. Run: see `playwright.checkout.config.ts`.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { latinOffenders } from '../test/hindi-allowlist';
 import { SWITCH_URL } from './helpers/offer-server.ts';
 
 const card = (page: Page) => page.locator('[data-first-order-offer]');
@@ -41,6 +42,7 @@ test('on: the page says the admin’s amount and minimum and links the condition
     });
   await until(page, '/hi/raipur', 1);
   await expect(card(page)).toContainText('पहले ऑर्डर पर ₹150 की छूट');
+  expect(latinOffenders(await card(page).innerText())).toEqual([]);
   const rules = card(page).getByRole('link');
   expect((await rules.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await rules.click();
@@ -49,6 +51,7 @@ test('on: the page says the admin’s amount and minimum and links the condition
     await page.reload();
     await expect(page.getByRole('heading', { name: 'पहले ऑर्डर का ऑफ़र' })).toBeVisible({ timeout: 500 });
   }).toPass({ intervals: [1000, 5000], timeout: 100_000 });
+  expect(latinOffenders(await page.locator('main').innerText())).toEqual([]);
 
   await turn(false);
   await until(page, '/raipur', 0);

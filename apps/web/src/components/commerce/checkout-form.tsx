@@ -34,6 +34,7 @@ import type { AppliedCoupon } from '@/lib/coupon-api';
 import { useSessionEnded } from '@/lib/auth/session-ended-flag';
 import {
   checkoutDraftWaits,
+  claimCheckoutDraft,
   clearCheckoutDraft,
   isDraftField,
   readCheckoutDraft,
@@ -337,6 +338,10 @@ export function CheckoutForm() {
       setGstinInput(typed.gstin);
     }
   }
+  useEffect(() => {
+    // Another person's entry left in this tab is deleted, not only passed over.
+    if (owner) claimCheckoutDraft(owner);
+  }, [owner]);
   // Just signed in again: this browser's cart is empty until the account's own arrives. Hold the place for a moment
   // instead of saying "Your cart is empty".
   const [waited, setWaited] = useState(false);

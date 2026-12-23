@@ -140,6 +140,13 @@ export function noteRoute(pathname: string): void {
 
 function accountSwitched(): void {
   switched = true;
+  // What the earlier account typed into the checkout in this tab (`lib/checkout-draft.ts`; its key inline, pinned by
+  // checkout-draft.test.ts, because this runs on every page).
+  try {
+    sessionStorage.removeItem('mechdost-checkout-draft');
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
   // At once, even inside a render: an attribute on <html>, before the new account's screens can be painted.
   hidePage();
   // Never inside the caller (React may be rendering): scheduled. On the sign-in routes only the flag stays set.

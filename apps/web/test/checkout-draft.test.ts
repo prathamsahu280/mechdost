@@ -14,6 +14,7 @@ import {
 } from '../src/lib/checkout-draft';
 import { adoptRealAccount, sessionSnapshot } from '../src/demo/session';
 import { forgetAccountOnDevice, signOutEverywhere } from '../src/lib/auth/sign-out';
+import { noteAccount } from '../src/lib/auth/account-switch';
 
 const data = new Map<string, string>();
 const storage = {
@@ -60,6 +61,7 @@ const me = (phone: string, name: string) => ({
 beforeEach(() => {
   data.clear();
   vi.stubGlobal('localStorage', storage);
+  vi.stubGlobal('location', { pathname: '/checkout', reload: () => undefined });
   vi.stubGlobal('window', {
     localStorage: storage,
     sessionStorage: storage,
@@ -68,9 +70,11 @@ beforeEach(() => {
     location: { replace: () => undefined },
   });
 });
-afterEach(() => {
-  vi.unstubAllGlobals();
+afterEach(async () => {
   vi.useRealTimers();
+  // The reload an account switch schedules runs while the browser stubs still stand.
+  for (let i = 0; i < 6; i += 1) await new Promise((done) => setTimeout(done, 0));
+  vi.unstubAllGlobals();
 });
 
 describe('what is kept', () => {
@@ -184,6 +188,22 @@ describe('through a real sign-in', () => {
     vi.stubGlobal('document', { documentElement: html });
     saveCheckoutDraft(signInA(), form());
     await signOutEverywhere();
+    expect(data.has(CHECKOUT_DRAFT_KEY)).toBe(false);
+  });
+
+  it('B signs in from another tab: this tab deletes it as soon as it hears of B', () => {
+    vi.stubGlobal('document', {
+      documentElement: { lang: 'en', setAttribute: () => undefined, removeAttribute: () => undefined },
+      addEventListener: () => undefined,
+      activeElement: null,
+      hidden: false,
+    });
+    vi.stubGlobal('sessionStorage', storage);
+    noteAccount('account-a', false);
+    saveCheckoutDraft('account-a', form());
+    noteAccount(null, false); // an ended session alone keeps it for A
+    expect(data.has(CHECKOUT_DRAFT_KEY)).toBe(true);
+    noteAccount('account-b', false);
     expect(data.has(CHECKOUT_DRAFT_KEY)).toBe(false);
   });
 });

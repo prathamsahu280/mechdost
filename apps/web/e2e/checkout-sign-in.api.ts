@@ -92,12 +92,13 @@ const cart = (lines: unknown[]) =>
     dropped: [],
     version: 3,
   });
-const offered = () =>
+const OFFER_TITLE = { en: 'First order offer', hi: 'पहले ऑर्डर का ऑफ़र' } as const;
+const offered = (locale: 'en' | 'hi') =>
   CouponPreviewDto.parse({
     ok: true,
     coupon: {
       code: 'FIRSTORDER',
-      title: 'First order offer',
+      title: OFFER_TITLE[locale],
       terms: null,
       kind: 'flat',
       value: OFFER,
@@ -140,7 +141,11 @@ async function shop(page: Page, person: Person, over: Partial<Pick<Shop, 'offer'
       return { json: quote((body as { pincode: string }).pincode) };
     }
     if (path === '/checkout/coupon')
-      return { json: s.offer ? offered() : { ok: false, reason: 'not_found', coupon: null } };
+      return {
+        json: s.offer
+          ? offered((body as { locale: 'en' | 'hi' }).locale)
+          : { ok: false, reason: 'not_found', coupon: null },
+      };
     if (path === '/me/cart/merge') {
       const { lines } = body as { lines: unknown[] };
       return { json: cart(lines.length > 0 ? lines : [LINE]) };
@@ -353,29 +358,33 @@ test('someone else signs in after that: nothing of the first person is on the fo
   expect(await draft(page)).toBeNull();
 });
 
-test('the first order offer comes off by itself; a total the API refuses is asked for again', async ({
-  page,
-}) => {
-  await guestCart(page);
-  const s = await shop(page, asha, { offer: true });
-  await page.goto('/login?next=%2Fcheckout');
-  await signIn(page, asha);
-  const summary = page.getByRole('complementary').last();
-  await expect(summary).toContainText('First order offer');
-  await expect(summary).toContainText('−₹100');
-  await expect(summary).toContainText('₹2,500');
-  // The offer stops (an admin pauses it, or another order of this person used it) before they press.
-  s.offer = false;
-  await page.locator('#checkout-consent').check();
-  await page.getByRole('button', { name: /Place order/ }).click();
-  await expect(page.getByText(en.checkout.cod_price_changed)).toBeVisible();
-  expect(s.orders).toMatchObject([{ expectedTotalPaise: PRICE - OFFER }]);
-  // The browser never names an automatic offer: the server finds it.
-  expect(s.orders[0]?.couponCode ?? null).toBeNull();
-  await expect(summary).not.toContainText('First order offer');
-  await expect(summary).toContainText('₹2,600');
-  // Now the total on screen is the one the API agrees with: the next press works.
-  await page.getByRole('button', { name: /Place order/ }).click();
-  await expect(page).toHaveURL(/\/orders\/MD-RPR-2026-ABC123/);
-  expect(s.orders.at(-1)).toMatchObject({ expectedTotalPaise: PRICE });
-});
+for (const { locale, prefix, t } of LOCALES)
+  test(`/${locale}: the first order offer comes off by itself; a total the API refuses is asked for again`, async ({
+    page,
+  }) => {
+    await guestCart(page);
+    const s = await shop(page, asha, { offer: true });
+    await page.goto(`${prefix}/login?next=${encodeURIComponent(`${prefix}/checkout`)}`);
+    await signIn(page, asha);
+    const summary = page.getByRole('complementary').last();
+    const line = t.coupons.auto_applied.replace('{title}', OFFER_TITLE[locale]);
+    await expect(summary).toContainText(line);
+    await expect(summary).toContainText('−₹100');
+    await expect(summary).toContainText('₹2,500');
+    if (locale === 'hi') expect(latinOffenders((await summary.innerText()).replace(PRODUCT, ''))).toEqual([]);
+    // The offer stops (an admin pauses it, or another order of this person used it) before they press.
+    s.offer = false;
+    await page.locator('#checkout-consent').check();
+    const place = page.getByRole('button', { name: new RegExp(t.checkout.place) });
+    await place.click();
+    await expect(page.getByText(t.checkout.cod_price_changed)).toBeVisible();
+    expect(s.orders).toMatchObject([{ expectedTotalPaise: PRICE - OFFER }]);
+    // The browser never names an automatic offer: the server finds it.
+    expect(s.orders[0]?.couponCode ?? null).toBeNull();
+    await expect(summary).not.toContainText(line);
+    await expect(summary).toContainText('₹2,600');
+    // Now the total on screen is the one the API agrees with: the next press works.
+    await place.click();
+    await expect(page).toHaveURL(/\/orders\/MD-RPR-2026-ABC123/);
+    expect(s.orders.at(-1)).toMatchObject({ expectedTotalPaise: PRICE });
+  });
