@@ -101,7 +101,10 @@ describe('member controls are not drawn for a staff reader', () => {
     expect(src('components/ustaad/feed/comments-sheet.tsx')).toMatch(/reader \? null : composerSlot/);
     expect(src('components/ustaad/feed/post-menu.tsx')).toMatch(/step === 'menu' && reader/);
     expect(src('components/ustaad/saved/save-control.tsx')).toMatch(/if \(reader\) return null;/);
-    expect(src('components/ustaad/qa/ask-list.tsx')).toMatch(/reader \? null : \(/);
+    // Asking also goes while staff have questions switched off (2026-12-24): one flag for both, both ask links behind it.
+    expect(src('components/ustaad/qa/ask-list.tsx')).toMatch(/const canAsk = useCanAsk\(\) && !reader;/);
+    expect(src('components/ustaad/qa/ask-list.tsx')).toMatch(/\{canAsk \? \(/);
+    expect(src('components/ustaad/qa/ask-list.tsx')).toMatch(/\|\| !canAsk \? null : \(/);
     expect(src('components/ustaad/jobs/jobs-view.tsx')).toContain('!isUstaadStaffReaderNow()');
     expect(src('components/ustaad/feed/profile-screen.tsx')).toMatch(/showsStaffTools\(staffCaps\) \? \(/);
     expect(src('components/ustaad/feed/story-row.tsx')).toContain('<MemberOnly>');
