@@ -11,10 +11,10 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 - No returns or exchanges: faulty, damaged or wrong parts go through a support request. [2026-11-01 "No wallet; MechDost Coins"]
 - Coins are a discount, never a wallet: no cash value, never paid out. [2026-11-01 "No wallet; MechDost Coins"]
 - Orders earn no Coins until a guard against farming is chosen, and only a super admin grants Coins by hand. [2026-11-14 "Coins code review"]
-- Ordering needs a signed-in account with a verified phone; a verified email is an admin setting, off. [2026-11-14 "Customers order with a verified phone"]
+- Ordering needs a signed-in account with a verified phone; a verified email is an admin setting, off. (Replaces 2026-10-31.) [2026-11-14 "Customers order with a verified phone"]
 - Shop owners and shop staff cannot buy; workshop accounts can. [2026-11-22 "Shop accounts cannot order"]
-- Cash on delivery is only for customers staff approved and for verified mechanics; never promise it to everyone. [2026-11-26 "Cash on delivery only on request"]
-- Stock is not tracked per shop: nothing runs out or is reserved while `inventory.track_stock` is off. [2026-12-10 "No per-shop stock for now"]
+- Cash on delivery is only for customers staff approved and for verified mechanics; never promise it to everyone. (Replaces 2026-11-14.) [2026-11-26 "Cash on delivery only on request"]
+- Stock is not tracked per shop: nothing runs out or is reserved while `inventory.track_stock` is off. (Replaces 2026-12-09.) [2026-12-10 "No per-shop stock for now"]
 - A priced pack that no shop lists can still be ordered, in 2 to 4 days; staff find the shop. [2026-12-09 "Sell on order"]
 - Only the customer's code marks an order delivered, or an audited staff override. [2026-11-01 "Proof of delivery"]
 - Customers cancel through support; both self-cancel settings are off. [2026-11-13 "Business rules answered"]
@@ -25,17 +25,17 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 ## Payments and refunds
 
 - Razorpay is live: a test payment takes real money. [2026-11-27 "COD by approval ships"]
-- Finance or a super admin approves every refund, never the person who asked for it; only a super admin may mark their own hand-paid refund as paid. [2026-11-15 "Refunds for prepaid orders"] [2026-12-20 "Refund four-eyes"]
+- Finance or a super admin approves every refund, never the person who asked for it; only a super admin may mark their own hand-paid refund as paid. (Replaces 2026-12-18.) [2026-11-15 "Refunds for prepaid orders"] [2026-12-20 "Refund four-eyes"]
 - Refunds go to the original payment method; for cash orders, to the customer's UPI id or bank. [2026-11-15 "Refunds for prepaid orders"]
 - Roadside text never promises an instant refund: our team approves it first. B [2026-12-18 "Guest sign-in walls"]
 - The browser never proves a payment: the server asks Razorpay. B [2026-11-12 "Razorpay Standard Checkout"]
 - A captured amount that differs from the bill settles nothing; finance refunds it. B [2026-12-18 "Money audit fixes"]
-- Bills name only our company, never the shop, and say "Bill" or "Receipt", not "Tax invoice". [2026-11-23 "Seller details never on the bill"] B [2026-11-16 "bill and receipt PDFs"]
+- Bills name only our company, never the shop, and say "Bill" or "Receipt", not "Tax invoice". (Replaces 2026-11-22.) [2026-11-23 "Seller details never on the bill"] B [2026-11-16 "bill and receipt PDFs"]
 
 ## Catalogue and prices
 
 - A product without a price stays listed, after the priced ones, as "price on request" or with its MRP and "Out of stock". [2026-12-09 "Sell on order"] [2026-12-15 "Correction: 860 live products"]
-- The admin sets the customer price per city or PIN. [2026-11-13 "Business rules answered"]
+- The admin sets the customer price per city or PIN. (Replaces 2026-11-01.) [2026-11-13 "Business rules answered"]
 - No price goes above the MRP; an empty cell in a price sheet means "keep". B [2026-12-06 "Price sheet import"]
 - A researched or hidden price is never shown as the MRP. [2026-11-25 "HP and BPCL MAK"] [2026-11-24 "CEAT and MRF"]
 - Dealer prices (Motul's RBP file) are confidential: never open, print, log or document them. [2026-12-17 "Motul import"]
@@ -48,10 +48,10 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 
 ## Delivery and roadside
 
-- "Within 24 hours" is said only for Raipur and for parts a shop lists; other parts say 2 to 4 days. [2026-12-20 "Delivery within 24 hours"]
-- Every Chhattisgarh PIN can order, and none outside; courier PINs always pay the courier charge. [2026-12-09 "every Chhattisgarh PIN can order"] [2026-12-09 "courier orders never get free delivery"]
+- "Within 24 hours" is said only for Raipur and for parts a shop lists; other parts say 2 to 4 days. (Replaces 2026-12-15.) [2026-12-20 "Delivery within 24 hours"]
+- Every Chhattisgarh PIN can order, and none outside; courier PINs always pay the courier charge. (Replaces 2026-11-14.) [2026-12-09 "every Chhattisgarh PIN can order"] [2026-12-09 "courier orders never get free delivery"]
 - Staff assign each delivery job, never a broadcast, and record agent payouts by hand. [2026-11-26 "Delivery agents: founder rulings"] [2026-11-26 "Founder: manual payouts"]
-- Roadside opens only in the districts staff switched on, and staff route every job. [2026-12-10 "Roadside per district"] [2026-12-10 "Roadside from every Chhattisgarh PIN"]
+- Roadside opens only in the districts staff switched on, and staff route every job to a mechanic or a workshop. (Replaces 2026-11-24 and 2026-12-09.) [2026-12-10 "Roadside per district"] [2026-12-10 "Roadside from every Chhattisgarh PIN"]
 - A roadside customer pays an advance, then the balance, and cannot cancel alone. [2026-11-24 "Roadside assistance, phase 1"]
 - Roadside text says "mechanic or workshop"; a mechanic is never called a workshop. [2026-12-22 "Roadside texts say"]
 - A mechanic sees the customer's location only after accepting. B [2026-12-10 "Roadside jobs for individual mechanics"]
@@ -61,14 +61,14 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 - Service tiles say "Cost after inspection", and the customer approves every estimate line. [2026-12-20 "Workshop services grid"]
 - Real customers never see example workshops: the empty page says "joining soon". [2026-12-21 "Workshops: no example card"]
 - Say "verified" only about something our staff checked. B [2026-12-03 "Hindi name in service history"]
-- Partners may type any Chhattisgarh PIN in their applications. [2026-12-21 "Partners type their own PIN"]
+- Partners may type any Chhattisgarh PIN in their applications. (Replaces 2026-12-09.) [2026-12-21 "Partners type their own PIN"]
 
 ## Mechanic Network
 
-- Only approved mechanics get in; a workshop role gives no access. [2026-12-06 "No Mechanic Network for workshop owners"]
-- It is "Mechanic Network" in English and "उस्ताद अड्डा" in Hindi; its Hunar Points are never money and never Coins. [2026-12-08 "Mechanic Network: Hunar Points"]
+- Only approved mechanics get in; a workshop role gives no access. (Replaces 2026-11-30.) [2026-12-06 "No Mechanic Network for workshop owners"]
+- It is "Mechanic Network" in English and "उस्ताद अड्डा" in Hindi; its Hunar Points are never money and never Coins. (Replaces 2026-11-26.) [2026-12-08 "Mechanic Network: Hunar Points"]
 - No age question and no birth date. [2026-11-26 "Ustaad Network (spec 23"]
-- The signed-out preview has no member data and carries an "Example" label. [2026-12-18 "Guest sign-in walls"]
+- The signed-out preview has no member data and carries an "Example" label. (Replaces 2026-12-03.) [2026-12-18 "Guest sign-in walls"]
 - No automatic captions or voice-note transcripts. [2026-11-28 "Founder answers to the queued questions"]
 - Credit for mechanics stays off until RBI rules are checked. [2026-12-08 "Mechanic Network: Hunar Points"]
 
@@ -97,17 +97,17 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 ## Copy and wording
 
 - Every text exists in English and Hindi. [CLAUDE 10]
-- Customers read "My Vehicles" / "मेरे वाहन", never "My Garage". [2026-12-19 "My Vehicles"]
+- Customers read "My Vehicles" / "मेरे वाहन", never "My Garage". (Replaces 2026-11-29.) [2026-12-19 "My Vehicles"]
 - Coverage text says Chhattisgarh; Raipur only where it is a fact. [2026-11-22 "coverage copy says Chhattisgarh"]
 - A person's name is shown exactly as typed. [2026-12-13 "Five founder fixes"]
 
 ## Design and UI
 
 - No tick on a selected, saved or active control. [2026-12-13 "No tick marks on selected controls"]
-- Text fields never get a ring or outline; only their border changes. [2026-12-13 "text-field focus is a border colour"]
-- No emoji as icons; new tiles use the existing category icon style. [2026-12-02 "No emoji as icons"] [2026-12-20 "Service icons use the category sprite"]
+- Text fields never get a ring or outline; only their border changes. (Replaces 2026-12-10.) [2026-12-13 "text-field focus is a border colour"]
+- No emoji as icons; new tiles use the existing category icon style. (Replaces 2026-11-01.) [2026-12-02 "No emoji as icons"] [2026-12-20 "Service icons use the category sprite"]
 - Moving inside the site never feels like a reload, and every opened panel can be closed. [2026-11-16 "No page may feel like a reload"] [2026-11-16 "Next builds, WhatsApp ready"]
-- The theme follows the device until the visitor chooses. [2026-12-02 "Audit batch A fixes"]
+- The theme follows the device until the visitor chooses. (Replaces 2026-11-23.) [2026-12-02 "Audit batch A fixes"]
 - Everything works on small phones and short laptops. [2026-12-10 "Fits every screen"]
 
 ## Performance
@@ -119,7 +119,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 ## Security
 
 - `/admin` is a 404 for everyone who is not staff; its cookie is a hint, never a permission. [2026-12-22 "/admin looks like it does not exist"]
-- A change to the database pool or driver needs a risk note, a watched two-hour run and a rollback. [2026-12-13 "Database pool settings are guarded"]
+- A change to the database pool or driver needs a risk note, a watched two-hour run and a rollback. (Replaces 2026-12-10.) [2026-12-13 "Database pool settings are guarded"]
 - A paid AI call that may already be billed is never sent again. B [2026-12-22 "Dependabot batch"]
 - Settled, do not propose again: new Razorpay keys, Cloudflare in front of the site, an extra staff code for risky actions. [2026-11-24 "Razorpay live keys are not rotated"] [2026-11-14 "Security review of 20 attack classes"] [2026-12-09 "no step-up"]
 - The repository is public: fix a hole before describing it. B [2026-11-15 "Repository public for now"]
@@ -129,7 +129,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 - Migrations are applied by hand before the code that needs them. [2026-11-13 "Hosting: Docker"]
 - Locally run the affected tests; GitHub runs everything. [2026-12-22 "Test clean-up and affected-only"]
 - Every browser spec runs before a release; a red test is fixed or filed, never weakened. [2026-12-22 "Browser tests run before each release"]
-- No new demo code: demo mode goes in stages. [2026-12-23 "Demo mode is dropped"]
+- No new demo code: the founder dropped demo mode, and it goes in stages. (Replaces 2026-11-14.) B [2026-12-23 "Demo mode is dropped"]
 
 ## Working with the founder
 
@@ -151,7 +151,7 @@ Old (date) → in force (date).
 
 **Money and area**
 
-- Cash on delivery for every verified customer → approved ones only (2026-11-26)
+- Cash on delivery for every verified customer (2026-11-14) → approved ones only (2026-11-26)
 - Verified email needed to order (2026-10-31) → phone only (2026-11-14)
 - Customer price from the nearest shop (2026-11-01) → set by the admin (2026-11-13)
 - Reserved stock, cart capped at stock (2026-12-09) → not tracked (2026-12-10)
@@ -181,6 +181,7 @@ Old (date) → in force (date).
 - Product photos on its shelf (2026-12-06) → brand-free pictures (2026-12-09)
 - Light theme by default (2026-11-23) → follows the device (2026-11-27)
 - Emoji on tiles (2026-11-01) → one icon set (2026-12-02)
+- No focus sign at all on text fields (2026-12-10) → the border changes (2026-12-13)
 - Recently viewed with a Pause button → one short drift, no button (both 2026-12-13)
 - Full-height chat on phones → a 78 % sheet (both 2026-12-02)
 - A brand never repeats in the shop order (2026-12-06) → best score first (2026-12-18)

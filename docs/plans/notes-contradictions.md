@@ -26,7 +26,7 @@ Found while writing `../rules-in-force.md`. Line numbers are those of commit `c6
 
 ## Still wrong, left alone
 
-These files are being changed by other branches, are code or configuration, or need a yes first.
+These files are being changed by other branches, are code or configuration, or need a yes first. A ready change for the `CLAUDE.md` reading order, the resume hook and the advisor skill was handed to the lead on 2026-12-24; its rows go when that change lands.
 
 | Where                                              | It says                                                   | True                                                            | Source                              |
 | -------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------- |
