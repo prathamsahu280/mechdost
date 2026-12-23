@@ -6,7 +6,6 @@
 export const USTAAD_SAVE_KINDS = ['post', 'question', 'answer', 'job', 'lesson'] as const;
 export type UstaadSaveKind = (typeof USTAAD_SAVE_KINDS)[number];
 export const USTAAD_SAVE_ITEM_KINDS = ['question', 'answer', 'job', 'lesson'] as const;
-export type UstaadSaveItemKind = (typeof USTAAD_SAVE_ITEM_KINDS)[number];
 /** Collections a member may keep (founder OK pending: could become the admin setting `saved.collections_max`). */
 export const USTAAD_SAVE_COLLECTIONS_MAX = 20;
 export const USTAAD_SAVE_COLLECTION_NAME_MAX = 40;

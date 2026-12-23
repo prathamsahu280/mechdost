@@ -39,8 +39,6 @@ export const USTAAD_STAFF_READ_PATHS = [
   '/ustaad/members/{memberId}/month-awards',
 ] as const;
 
-export type UstaadStaffReadPath = (typeof USTAAD_STAFF_READ_PATHS)[number];
-
 const PATTERNS = USTAAD_STAFF_READ_PATHS.map((p) => new RegExp(`^${p.replace(/\{[^}]+\}/g, '[^/]+')}$`));
 
 /** True when a staff reader may make this call (`path` with or without the `/v1` prefix and query string). */

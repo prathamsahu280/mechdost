@@ -55,14 +55,12 @@ export const SupportAttachment = z.object({
   thumbUrl: z.string(),
   largeUrl: z.string(),
 });
-export type SupportAttachmentDto = z.infer<typeof SupportAttachment>;
 
 /** The customer's saved payout destination, as shown back: its kind and a masked form only. */
 export const SupportDestination = z.object({
   kind: z.enum(['upi', 'bank']),
   masked: z.string(),
 });
-export type SupportDestinationDto = z.infer<typeof SupportDestination>;
 
 export const SupportDestinationSaved = z.object({ destination: SupportDestination });
 

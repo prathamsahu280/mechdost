@@ -149,7 +149,6 @@ export type DeliveryRetryAgent = (typeof DELIVERY_RETRY_AGENTS)[number];
 
 /** Why a job ended `returned`: the agent brought the parcel back to send it out again, or to close the order. */
 export const DELIVERY_RETURN_OUTCOMES = ['retry', 'close'] as const;
-export type DeliveryReturnOutcome = (typeof DELIVERY_RETURN_OUTCOMES)[number];
 
 /** Why staff paused, suspended or offboarded an agent (with history; decision 2026-11-01 partner standing). */
 export const AGENT_STATUS_REASONS = [
@@ -266,8 +265,6 @@ export function ratingAverageX10(sum: number, count: number): number | null {
   return count > 0 ? Math.round((sum * 10) / count) : null;
 }
 
-/** Four digits, like the customer's delivery code (decision 2026-11-01 "Proof of delivery"). */
-export const HANDOVER_CODE_RE = /^[0-9]{4}$/;
 /** Tries per pickup or return code before it locks (the admin override remains). */
 export const HANDOVER_CODE_MAX_ATTEMPTS = 5;
 
@@ -351,6 +348,5 @@ export function maskDocumentNumber(n: string): string {
 export const AGENT_PAYOUT_METHODS = ['upi', 'bank_transfer', 'cash', 'other'] as const;
 export type AgentPayoutMethod = (typeof AGENT_PAYOUT_METHODS)[number];
 export const AGENT_PAYOUT_KINDS = ['payment', 'reversal'] as const;
-export type AgentPayoutKind = (typeof AGENT_PAYOUT_KINDS)[number];
 /** Largest single payout staff can record (paise): ₹2,00,000 — a typo guard, not a business limit. */
 export const AGENT_PAYOUT_MAX_PAISE = 20_000_000;

@@ -24,7 +24,6 @@ export type EngagementKind = (typeof ENGAGEMENT_KINDS)[number];
 export const ALERT_KINDS = ['price_drop', 'back_in_stock'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 export const ALERT_STATUSES = ['active', 'fired', 'cancelled', 'expired'] as const;
-export type AlertStatus = (typeof ALERT_STATUSES)[number];
 
 /** Where a request came from (the consent row records the same source). */
 export const ALERT_SOURCES = ['product_page', 'account'] as const;

@@ -18,7 +18,6 @@ export const UstaadAnalyticsQueryDto = z
       .optional(),
   })
   .strict();
-export type UstaadAnalyticsQuery = z.infer<typeof UstaadAnalyticsQueryDto>;
 
 /** The day series the charts draw (one measure per chart, decision 2026-11-14). */
 export const USTAAD_ANALYTICS_SERIES = [
@@ -32,7 +31,6 @@ export const USTAAD_ANALYTICS_SERIES = [
   'dms_sent',
   'reports_opened',
 ] as const;
-export type UstaadAnalyticsSeries = (typeof USTAAD_ANALYTICS_SERIES)[number];
 
 const Breakdown = z.array(z.object({ key: z.string(), value: Count }));
 

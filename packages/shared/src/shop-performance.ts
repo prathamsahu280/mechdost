@@ -8,7 +8,6 @@
  */
 
 export const PERFORMANCE_WINDOWS = [30, 90] as const;
-export type PerformanceWindow = (typeof PERFORMANCE_WINDOWS)[number];
 
 /** A metric needs this many OTHER shops with data before the city median is shown. */
 export const SHOP_BENCHMARK_MIN = 5;

@@ -16,7 +16,6 @@ import {
   FLAG_TARGETS,
   MEASURE_UNITS,
   ODOMETER_LOG_MAX_KM,
-  ODOMETER_SOURCES,
   PAPER_KINDS,
   PAPER_STATUSES,
   PART_CONFIDENCE,
@@ -447,5 +446,3 @@ export const InspectionInput = z
   .strict()
   .refine((v) => v.odometerKm !== null || v.checks.length > 0, { error: 'Nothing to record' });
 export type InspectionInput = z.infer<typeof InspectionInput>;
-
-export const GarageOdometerSource = z.enum(ODOMETER_SOURCES);

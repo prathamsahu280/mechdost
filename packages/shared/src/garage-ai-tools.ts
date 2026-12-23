@@ -8,8 +8,6 @@ import { GarageAiLocale } from './garage-ai';
  * by a CODE here (the model reads and maps; it never writes the verdict, the accusation-free note or any number).
  */
 
-/** Smallest number of comparable approved estimate lines before a price range is shown (founder: 10). */
-export const QUOTE_MIN_SAMPLES = 10;
 export const QUOTE_TEXT_MAX = 4000;
 export const QUOTE_MAX_LINES = 20;
 
@@ -17,7 +15,6 @@ export const QUOTE_VERDICTS = ['within', 'above', 'below', 'not_enough_data', 'n
 export type QuoteVerdict = (typeof QUOTE_VERDICTS)[number];
 
 export const UPSELL_REASONS = ['recently_done', 'checked_good', 'not_due_yet'] as const;
-export type UpsellReason = (typeof UPSELL_REASONS)[number];
 
 /** One note about one quoted line, always with the record it comes from. Numbers are facts from the records. */
 export const GarageAiUpsellNote = z

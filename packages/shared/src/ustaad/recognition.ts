@@ -21,8 +21,6 @@ function parseMonth(month: string): { y: number; m: number } {
   return { y: Number(hit[1]), m: Number(hit[2]) };
 }
 
-export const isIstMonth = (month: string): boolean => MONTH_RE.test(month);
-
 /** The UTC instant the IST month starts (inclusive). */
 export function istMonthStartUtc(month: string): Date {
   const { y, m } = parseMonth(month);

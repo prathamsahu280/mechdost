@@ -341,11 +341,6 @@ export async function cityPackPrice(db: Tx, cityId: string, variantId: string): 
   return row?.price === null || row?.price === undefined ? null : num(row.price);
 }
 
-/** Upper-case alphanumerics, as stored in `part_numbers.normalised`. */
-export function normalisePartNumber(q: string): string {
-  return q.toUpperCase().replace(/[^A-Z0-9]/g, '');
-}
-
 /** @internal exported for the card-row test. */
 export interface CardRow {
   id: string;

@@ -43,7 +43,6 @@ export const MechanicStandingInput = z
     version: VersionInt,
   })
   .strict();
-export type MechanicStandingInputDto = z.infer<typeof MechanicStandingInput>;
 
 export const MechanicStandingSaved = z.object({
   standing: z.enum(MECHANIC_STANDINGS),

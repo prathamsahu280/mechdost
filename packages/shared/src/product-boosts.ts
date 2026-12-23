@@ -64,7 +64,6 @@ export const ProductBoostDeleteQuerySchema = z.object({ version: z.coerce.number
 
 /** When a boost is in force, from the clock of the reading (never stored). */
 export const BOOST_STATUSES = ['active', 'upcoming', 'ended'] as const;
-export type BoostStatus = (typeof BOOST_STATUSES)[number];
 
 export const ProductBoostDto = z.object({
   id: z.uuid(),

@@ -9,8 +9,6 @@ export const PRODUCT_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,119}$/;
 
 export const WISHLIST_MAX = 100;
 
-export const WishlistSlug = z.string().regex(PRODUCT_SLUG_RE);
-
 export const WishlistItemDto = z.object({
   slug: z.string(),
   name: z.string(),

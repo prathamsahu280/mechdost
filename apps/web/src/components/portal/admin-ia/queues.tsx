@@ -20,8 +20,8 @@ import {
   type QueuesValue,
 } from './queues-state';
 
-export { feedFromApi, queuesFromOverview } from './queues-state';
-export type { FeedEntry, QueueCount, QueueLabelKey, QueuesValue } from './queues-state';
+export { queuesFromOverview } from './queues-state';
+export type { QueueCount, QueuesValue } from './queues-state';
 
 const QueuesContext = createContext<QueuesValue>(INITIAL_QUEUES);
 

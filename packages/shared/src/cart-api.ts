@@ -34,8 +34,6 @@ export type CartLineInput = z.infer<typeof CartLineIn>;
 const Lines = z.array(CartLineIn).max(CART_MAX_LINES);
 /** Add to a line (several devices adding the same pack sum) or set a line's quantity (last write wins for that line). */
 export const CartLineQtyBody = z.object({ qty: z.number().int().min(1).max(CART_MAX_QTY) }).strict();
-/** The pack in the path of the line routes. */
-export const CartSkuParam = z.string().regex(CART_SKU_RE);
 /** Fold a guest cart into the stored one (idempotent: the larger quantity wins, never the sum). */
 export const CartMergeBody = z.object({ lines: Lines }).strict();
 

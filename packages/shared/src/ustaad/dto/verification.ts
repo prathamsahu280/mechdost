@@ -322,7 +322,6 @@ export const VerificationOpenCountDto = z.object({
   open: z.number().int().min(0),
   access: z.enum(USTAAD_ACCESS_MODES),
 });
-export type VerificationOpenCount = z.infer<typeof VerificationOpenCountDto>;
 
 /** Public attest submit answer. */
 export const AttestOutcomeDto = z.object({ outcome: z.enum(['received', 'declined']) });

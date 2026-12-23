@@ -23,11 +23,6 @@ export function noisyDistanceBand(metres: number, noiseUnit: number): DistanceBa
   return distanceBand(Math.max(0, metres) * factor);
 }
 
-/** Band order for "near you" lists (band first, then the caller's score; never exact distance within a band). */
-export function distanceBandRank(band: DistanceBand): number {
-  return { lt2: 0, '2to5': 1, '5to10': 2, '10plus': 3 }[band];
-}
-
 export interface PinChangeRules {
   perDay: number;
   per30d: number;

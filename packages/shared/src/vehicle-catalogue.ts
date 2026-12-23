@@ -27,7 +27,6 @@ export function bodyFitsType(body: string, type: VehicleType): boolean {
 
 /** Where a catalogue row came from: the researched seed, an admin, or a typed entry an admin accepted. */
 export const VEHICLE_ROW_SOURCES = ['seed', 'admin', 'custom'] as const;
-export type VehicleRowSource = (typeof VEHICLE_ROW_SOURCES)[number];
 
 /** Where a person typed a vehicle the catalogue did not have (the admin queue counts them per surface). */
 export const VEHICLE_PICK_SURFACES = ['service_request', 'garage', 'roadside'] as const;

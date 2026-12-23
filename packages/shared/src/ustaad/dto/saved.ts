@@ -4,10 +4,9 @@
  */
 import { VersionInt } from '../../version';
 import { z } from 'zod';
-import { USTAAD_SAVE_COLLECTION_NAME_MAX, USTAAD_SAVE_ITEM_KINDS, USTAAD_SAVE_KINDS } from '../saved';
+import { USTAAD_SAVE_COLLECTION_NAME_MAX, USTAAD_SAVE_KINDS } from '../saved';
 
 export const SaveKindDto = z.enum(USTAAD_SAVE_KINDS);
-export const SaveItemKindDto = z.enum(USTAAD_SAVE_ITEM_KINDS);
 
 // eslint-disable-next-line no-control-regex -- refusing control characters is the point
 const NAME_FORBIDDEN = /[\u0000-\u001f\u007f<>]/;
@@ -30,7 +29,6 @@ export const SavedQueryDto = z.strictObject({
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
-export type SavedQuery = z.infer<typeof SavedQueryDto>;
 
 export const SavedItemDto = z.object({
   kind: SaveKindDto,
@@ -74,4 +72,3 @@ export const RenameCollectionDto = z.strictObject({
   name: CollectionNameDto,
   version: VersionInt,
 });
-export const CollectionItemDto = SaveTargetDto;

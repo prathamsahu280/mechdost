@@ -148,7 +148,6 @@ export const AddressDto = z.object({
 export type SavedAddress = z.infer<typeof AddressDto>;
 
 export const AddressesDto = z.object({ addresses: z.array(AddressDto) });
-export type SavedAddresses = z.infer<typeof AddressesDto>;
 
 // ── Vehicles ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -241,7 +240,6 @@ export const VehicleFitDto = z.object({
 export type VehicleFit = z.infer<typeof VehicleFitDto>;
 
 export const VehiclesDto = z.object({ vehicles: z.array(VehicleDto) });
-export type SavedVehicles = z.infer<typeof VehiclesDto>;
 
 export const DeletedDto = z.object({ deleted: z.literal(true) });
 

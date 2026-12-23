@@ -1,6 +1,6 @@
 import { describe, expect, it, afterAll, beforeAll } from 'vitest';
 import { createDb } from '../src/client';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readStatusCounts } from '../src/repo';
 import { createTestDb } from '../src/testing';
@@ -74,16 +74,20 @@ describe('migration-journal-order', () => {
 
 describe('optout-schema-sync', () => {
   /**
-   * The schema file, migration 0165 and its snapshot must say the same about `whatsapp_optouts` (a shell once mangled the CHECK
-   * regex in the schema file while the migration, which the test database uses, stayed right: 2026-12-16 review F1).
-   * `pnpm --filter @mechdost/db exec drizzle-kit generate` must report no changes.
+   * The schema file, migration 0165 and the newest snapshot must say the same about `whatsapp_optouts` (a shell once mangled the
+   * CHECK regex in the schema file while the migration, which the test database uses, stayed right: 2026-12-16 review F1).
+   * `pnpm --filter @mechdost/db exec drizzle-kit generate` must report no changes. Only the newest snapshot is kept (2026-12-24).
    */
   const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 
   describe('whatsapp_optouts: schema, migration and snapshot agree', () => {
     const schema = read('../src/schema/whatsapp-ai.ts');
     const sql = read('../drizzle/0165_whatsapp_optouts.sql');
-    const snapshot = JSON.parse(read('../drizzle/meta/0165_snapshot.json')) as {
+    const newest = readdirSync(fileURLToPath(new URL('../drizzle/meta', import.meta.url)))
+      .filter((f) => f.endsWith('_snapshot.json'))
+      .sort()
+      .at(-1);
+    const snapshot = JSON.parse(read(`../drizzle/meta/${newest ?? 'missing'}`)) as {
       tables: Record<
         string,
         { checkConstraints: Record<string, { value: string }>; columns: Record<string, unknown> }

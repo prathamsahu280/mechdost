@@ -39,7 +39,6 @@ export const USTAAD_ATTESTATION_STATUSES = [
   'expired',
   'revoked',
 ] as const;
-export type UstaadAttestationStatus = (typeof USTAAD_ATTESTATION_STATUSES)[number];
 export const USTAAD_ATTESTATION_OPEN = ['requested'] as const;
 
 /** `workshop` = the workshop owner in the portal, or a non-partner owner through the one-time link. */
@@ -56,7 +55,6 @@ export const ustaadAttestationMachine = /* @__PURE__ */ defineMachine(
 );
 
 export const USTAAD_VOUCH_STATUSES = ['requested', 'given', 'declined', 'expired', 'revoked'] as const;
-export type UstaadVouchStatus = (typeof USTAAD_VOUCH_STATUSES)[number];
 export const USTAAD_VOUCH_ACTIVE = ['requested', 'given'] as const;
 
 export const ustaadVouchMachine = /* @__PURE__ */ defineMachine(

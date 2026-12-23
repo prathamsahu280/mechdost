@@ -25,7 +25,6 @@ export const CoinPendingDto = z.object({
   availableAt: z.string(),
   orderCode: z.string().nullable(),
 });
-export type CoinPendingView = z.infer<typeof CoinPendingDto>;
 
 export const CoinRulesDto = z.object({
   coinValuePaise: z.number().int(),

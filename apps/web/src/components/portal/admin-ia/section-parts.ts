@@ -14,7 +14,6 @@ export const ORDER_PARTS = [
   'cancelled',
   'returned',
 ] as const;
-export type OrderPart = (typeof ORDER_PARTS)[number];
 
 export const PARTNER_PARTS = ['list', 'invites', 'prices', 'agreement', 'history'] as const;
 

@@ -27,7 +27,6 @@ export type ServiceSlot = (typeof SERVICE_SLOTS)[number];
 
 /** How the workshop was chosen: by the customer, or "Let MechDost choose" (admin routes it). */
 export const SERVICE_ROUTING_MODES = ['chosen', 'mechdost'] as const;
-export type ServiceRoutingMode = (typeof SERVICE_ROUTING_MODES)[number];
 
 /** How a bill was settled at the workshop. */
 export const SERVICE_PAYMENT_METHODS = ['cash', 'upi', 'card'] as const;
@@ -43,9 +42,7 @@ export { ODOMETER_MAX_KM };
 /** Home servicing bounds (spec 06): travel radius in km and the visit fee in paise (the per-city setting caps it further). */
 export const HOME_RADIUS_MIN_KM = 1;
 export const HOME_RADIUS_MAX_KM = 25;
-export const HOME_RADIUS_DEFAULT_KM = 5;
 export const HOME_FEE_MAX_PAISE = 50_000;
-export const HOME_FEE_DEFAULT_PAISE = 9_900;
 export const ARRIVAL_CODE_RE = /^\d{4}$/;
 
 export const SERVICE_CODE_RE = /^SR-[A-Z]{3}-\d{4}-[0-9A-HJKMNP-TV-Z]{6}$/;

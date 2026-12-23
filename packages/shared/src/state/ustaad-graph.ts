@@ -20,7 +20,6 @@ export const ustaadConnectionMachine = /* @__PURE__ */ defineMachine(
 );
 
 export const USTAAD_MENTORSHIP_STATUSES = ['requested', 'active', 'declined', 'ended'] as const;
-export type UstaadMentorshipStatus = (typeof USTAAD_MENTORSHIP_STATUSES)[number];
 export const USTAAD_MENTORSHIP_ACTIVE = ['requested', 'active'] as const;
 
 export const ustaadMentorshipMachine = /* @__PURE__ */ defineMachine(

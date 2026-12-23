@@ -2,6 +2,14 @@
 
 Demo mode removal, stage 1 of 10 (founder 2026-12-23). Nothing deleted. Inventory and plan `docs/plans/demo-mode-removal.md`; guard `demo-mode-shrinks.test.ts` (64 files, 146 importers, only shorter); workshop job specs on the real build (`e2e/real/`, 24 pass; in the release pass); JS weight of the real build printed in CI, report only: none of the twelve measured pages over 180, highest 177.8 KB (`/checkout`). **Known gap, older than this branch:** 40 of the 58 prerendered pages of the real build are over 180 and no gate looks at them (garage 278, shop portal 277, account 257; table in spec 16). Found: with the push keys set, `/` fetches about 54 KB more after loading for a sheet most visitors never see (spec 16). **Next:** stage 2 after `feat/checkout-signin-first-offer` is merged (move the live code out of `src/demo`; Hindi crawl and `playwright.real.config.ts` blocking in CI; real JS table as the gate). Open: Q-DEMO-1, Q-DEMO-2.
 
+## 2026-12-24 - chore/safe-cleanup-1 (builder; not pushed)
+
+Clean-up from the size audit, no behaviour change. Decision 2026-12-24.
+
+- Only the newest database snapshot is kept (now `0178_snapshot.json`, the 0167 to 0178 gap is closed), and it stays out of the image builds. No migration.
+- 198 unused exported names and 121 unused texts (en + hi) removed; knip 33 → 18 names (all kept on purpose), 4 → 0 files.
+- `docs/plans/dead-settings.md`: the 21 settings nothing reads (report only). **Open for the lead:** a paused or suspended workshop can still post jobs (`repo/ustaad/jobs.ts`); the "Show my exact pin" switch does nothing; staff get no warning before network videos stop; the console text about deleting agent documents is not true yet (Q-DA3).
+
 ## 2026-12-23 - feat/review-request (builder; not pushed; migration 0178, apply by hand BEFORE the deploy)
 
 Growth item 10. One review request per delivered order or paid booking (bell the next day, at most one email on day 5 if ignored, then never), and honest counts ("N orders delivered in Raipur this month" from 20, "Bought by N customers" from 10, averages from 3 reviews). The day-0 delivered and completed messages no longer ask for a review. Specs 02, 06, 10, 12; decision 2026-12-23; Q-REVIEW-1..3, Q-PROOF-1. Fix round after the independent review: problems reported without a code, WhatsApp requests, one order per week, Alerts page for partner and staff accounts, nothing depends on 0178 any more (without it nobody is asked). Q-PROOF-2, Q-REVIEW-4 added. After the deploy: check for admin overrides of the delivered and completed texts.

@@ -132,8 +132,6 @@ export const ADMIN_SECTION_ACCESS = {
   ],
 } as const satisfies Record<string, AdminRules>;
 
-export type AdminSectionKey = keyof typeof ADMIN_SECTION_ACCESS;
-
 // ── actions (buttons) ──────────────────────────────────────────────────────────────────────────────────────────────
 
 export const ADMIN_ACTION_ACCESS = {

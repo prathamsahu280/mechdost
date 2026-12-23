@@ -89,21 +89,6 @@ export function workshopRates(s: WorkshopStats): WorkshopRates {
   };
 }
 
-/** The metrics a city median is given for (the median of workshops that have data for it). */
-export const WORKSHOP_MEDIAN_KEYS = [
-  'requests',
-  'acceptancePercent',
-  'minutesToPropose',
-  'minutesToEstimate',
-  'minutesJob',
-  'approvalPercent',
-  'averageBillPaise',
-  'ratingTenths',
-  'returnedPercent',
-  'photosPercent',
-] as const;
-export type WorkshopMedianKey = (typeof WORKSHOP_MEDIAN_KEYS)[number];
-
 const MedianValue = z.number().int().min(0).nullable();
 export const WorkshopMediansDto = z.object({
   /** Workshops with at least one request in the range; medians are given only from three of them (anonymity). */
