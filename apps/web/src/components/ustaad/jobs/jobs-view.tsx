@@ -369,6 +369,9 @@ export function JobDetail({ code }: { code: string }) {
         {j.underReview ? (
           <p className="rounded-xl bg-info-bg p-3 text-sm font-bold text-info">{t('underReview')}</p>
         ) : null}
+        {j.hiddenFromOthers ? (
+          <p className="rounded-xl bg-info-bg p-3 text-sm font-bold text-info">{t('hiddenFromOthers')}</p>
+        ) : null}
         <dl className="grid gap-3 min-[480px]:grid-cols-2">
           {facts.map((f) => (
             <div key={f.label} className="grid min-w-0 gap-1 rounded-xl bg-surface-alt p-3">

@@ -12,6 +12,7 @@ import {
   type UstaadWorkCode,
 } from '@mechdost/shared/ustaad/codes';
 import { localePath } from '@/lib/locale-path';
+import { useCanAsk } from '@/lib/ustaad/ask-switch';
 import { ustaadClient } from '@/lib/ustaad/client';
 import { newIdemKey } from '@/lib/ustaad/qa-view';
 import { SmartCorrection, correctForSend, type CorrectionMeta } from '../correction/smart-correction';
@@ -36,9 +37,46 @@ const VOICE_MAX_S = 90;
  * Voice first (the big mic), or one typed line with smart correction, then the vehicle tiles and optional work chips,
  * then one primary action, "Send question". The voice note uploads on send with progress; a retried send reuses the
  * same idempotency key, so nothing is asked twice. No photo option yet: questions have no photo field in the API
- * (spec 23 § 21b, queued).
+ * (spec 23 § 21b, queued). While staff have questions switched off (`posts.types.question`) the page says so instead.
  */
 export function AskComposer() {
+  return useCanAsk() ? <AskForm /> : <AskPaused />;
+}
+
+/** Questions are switched off: what still works, and the one way on. Takes focus when it replaces the form. */
+function AskPaused() {
+  const t = useTranslations('ustaad.qa');
+  const locale = useLocale();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+  return (
+    <section
+      aria-labelledby="ustaad-ask-paused"
+      className={`${card} mx-auto grid max-w-2xl justify-items-center gap-3 text-center`}
+    >
+      <h1
+        id="ustaad-ask-paused"
+        ref={heading}
+        tabIndex={-1}
+        className="font-heading text-xl font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-focus"
+      >
+        {t('pausedTitle')}
+      </h1>
+      <p className="text-[15px] leading-relaxed text-muted">{t('pausedBody')}</p>
+      <Link
+        href={localePath('/ustaad/ask', locale)}
+        className={btnPrimary}
+        data-track="ustaad_ask_paused_list"
+      >
+        {t('pausedAction')}
+      </Link>
+    </section>
+  );
+}
+
+function AskForm() {
   const t = useTranslations('ustaad.qa');
   const l = useTranslations('ustaad.labels');
   const locale = useLocale();

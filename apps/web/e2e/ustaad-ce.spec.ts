@@ -190,12 +190,10 @@ test.describe('Ustaad local (workstream E)', () => {
     await page.goto('/ustaad/pin');
     await expect(page).toHaveURL(/\/ustaad\/me\/location$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Pin my garage' })).toBeVisible();
-    for (const name of [
-      'Use my pin to check my garage',
-      'Count me in my area total',
-      'Show my exact pin to other mechanics',
-    ])
+    for (const name of ['Use my pin to check my garage', 'Count me in my area total'])
       await expect(page.getByRole('switch', { name })).not.toBeChecked();
+    // Exact-pin sharing does not exist, so it is not offered (founder 2026-12-24, Q-PIN-1).
+    await expect(page.getByRole('switch')).toHaveCount(2);
     await expect(page.getByRole('button', { name: 'This is my garage' })).toHaveAttribute(
       'aria-disabled',
       'true',

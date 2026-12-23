@@ -78,18 +78,7 @@ export function sectionOfKey(key: UstaadSettingKey): UstaadAdminSection | null {
 export const flatKey = (key: string): string => key.replace(/^ustaad\./, '').replaceAll('.', '_');
 
 export type UstaadUnit =
-  | 'days'
-  | 'months'
-  | 'hours'
-  | 'minutes'
-  | 'seconds'
-  | 'ms'
-  | 'mb'
-  | 'gb'
-  | 'metres'
-  | 'pct'
-  | 'kbps'
-  | 'per_day';
+  'days' | 'months' | 'hours' | 'minutes' | 'seconds' | 'ms' | 'mb' | 'gb' | 'metres' | 'pct' | 'per_day';
 
 /** The unit shown after a number input; `null` for plain counts, switches and choices. */
 export function unitOf(key: UstaadSettingKey): UstaadUnit | null {
@@ -107,15 +96,8 @@ export function unitOf(key: UstaadSettingKey): UstaadUnit | null {
   if (k.endsWith('_mb')) return 'mb';
   if (k.endsWith('_gb')) return 'gb';
   if (k.endsWith('_m')) return 'metres';
-  if (k.endsWith('_kbps')) return 'kbps';
   if (k.endsWith('per_day')) return 'per_day';
   return null;
-}
-
-/** Locked registry keys (on and fixed): shown read-only with a lock, never sent. */
-export function isLockedKey(key: UstaadSettingKey): boolean {
-  const spec: UstaadSettingSpec = USTAAD_SETTINGS[key];
-  return spec.kind === 'boolean' && spec.locked === true;
 }
 
 /** Keys of one section in registry order, the access switch left out. */
@@ -167,7 +149,7 @@ export function changesOf(saved: readonly SavedRow[], draft: Readonly<Record<str
   const out: Change[] = [];
   for (const key of USTAAD_SETTING_KEYS) {
     const text = draft[key];
-    if (text === undefined || isLockedKey(key)) continue;
+    if (text === undefined) continue;
     const row = saved.find((r) => r.key === key);
     const before = row?.value ?? USTAAD_SETTINGS[key].default;
     const value = fromInput(key, text);
@@ -187,7 +169,6 @@ export type FieldProblem =
 export function invariantMessage(key: string): `inv_${string}` {
   if (key.startsWith('ustaad.feed.w_')) return 'inv_feed_weights';
   if (key.startsWith('ustaad.discover.w_')) return 'inv_discover_weights';
-  if (isUstaadKey(key) && isLockedKey(key)) return 'inv_locked';
   const known: Record<string, `inv_${string}`> = {
     'ustaad.zones.hide_below': 'inv_zones_hide_below',
     'ustaad.zones.exact_from': 'inv_zones_exact_from',
@@ -199,8 +180,6 @@ export function invariantMessage(key: string): `inv_${string}` {
   };
   return known[key] ?? 'inv_locked';
 }
-
-const isUstaadKey = (key: string): key is UstaadSettingKey => Object.hasOwn(USTAAD_SETTINGS, key);
 
 /**
  * Problems per key for the edited set, as the server would answer them: type, range, then the invariants over the

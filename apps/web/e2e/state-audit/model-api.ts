@@ -2550,6 +2550,27 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
   },
   // ─────────────── Mechanic Network Learn, Jobs, Saved (spec 23 § 21i-L; batch D1, 2026-11-28) ───────────────
   {
+    code: 'API-USTAAD-ASK',
+    page: 'Mechanic Network Ask (/ustaad/ask, /ustaad/ask/new), member',
+    component:
+      'Question list with a chip per state (No answer yet, N answers, Solved, Closed with or without answers); questions switched off by staff: no ask button, the list stays, the ask page says new questions are paused with one way on',
+    path: (r) => (r.page === 'new' ? '/ustaad/ask/new' : '/ustaad/ask'),
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['customer'] },
+      { name: 'page', values: ['list', 'new'] },
+      { name: 'asking', values: ['on', 'paused'] },
+      { name: 'list', values: ['states', 'empty'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 8,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
     code: 'API-USTAAD-LEARN',
     page: 'Mechanic Network Learn (/ustaad/learn), member',
     component:
