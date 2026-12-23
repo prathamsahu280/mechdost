@@ -7905,7 +7905,7 @@ Founder, 2026-12-21, approved item 10: "Honest social proof and a single post-de
 
 ## 2026-12-23 – Demo mode is removed in stages; no new demo code (founder)
 
-Founder: "Actually we can drop it since it's basically pointless right". Demo mode is the second version of the website that runs on made-up data in the browser (about 18,300 lines only it uses, 40 screens that exist twice). Customers never see it. Plan, inventory and order: `docs/plans/demo-mode-removal.md`.
+Founder's decision of 2026-12-23, as given in the lead's brief: demo mode is dropped. It is the second version of the website that runs on made-up data in the browser (about 18,300 lines only it uses, 40 screens that exist twice). Customers never see it. Plan, inventory and order: `docs/plans/demo-mode-removal.md`.
 
 - **In stages, one release per area, never before the tests that stand on it have moved.** 67 browser spec files, the Hindi gate and the JS gate look at the demo build today. Partner portals and the Mechanic Network go first, shop, cart and sign-in last.
 - **From now on nothing is added to it.** A new screen, feature or rule is built once, on the API. `apps/web/test/demo-mode-shrinks.test.ts` fails on a new demo file or a further production file that imports demo code; its list only gets shorter. This ends the earlier habit of building every feature "in the demo too" (2026-11-02, 2026-11-14).

@@ -12,8 +12,8 @@ import { describe, expect, it } from 'vitest';
  */
 const SRC = resolve(__dirname, '..', 'src');
 const LIST = join(__dirname, 'demo-mode-allowlist.json');
-/** The size of the two lists on 2026-12-23. */
-const START = { files: 64, importers: 146 };
+/** The length of the two lists. Lower a number when its list gets shorter; it is never raised. 2026-12-23: 64 and 146. */
+const SIZE = { files: 64, importers: 146 };
 
 /** `demo/…`, `…/demo.ts`, `vehicles-demo.tsx`, `demo-source.ts`; not `democracy.ts`. */
 const isDemo = (path: string) => /(^|[/-])demo([/.-])/.test(path);
@@ -70,8 +70,7 @@ describe('demo mode only gets smaller', () => {
     expect(allowed.importers.filter((f) => !today.importers.includes(f))).toEqual([]);
   });
 
-  it('the list is never longer than on the day it was made', () => {
-    expect(allowed.files.length).toBeLessThanOrEqual(START.files);
-    expect(allowed.importers.length).toBeLessThanOrEqual(START.importers);
+  it('the two lists have the length written above, so a new line cannot hide behind a removed one', () => {
+    expect({ files: allowed.files.length, importers: allowed.importers.length }).toEqual(SIZE);
   });
 });
