@@ -4,8 +4,12 @@ import type { ReactNode } from 'react';
 import { PhoneIcon, WhatsappIcon } from '@/components/raipur/raipur-icons';
 import { KindTile, type SpriteKind } from '@/components/ui/kind-tile';
 import { PilotLink, RaipurLanguageSwitch, RaipurPageEffects } from '@/components/raipur/raipur-client';
+import { RaipurOffer } from '@/components/raipur/raipur-offer';
 import type { Locale } from '@/i18n/routing';
+import { DATA_MODE } from '@/lib/data-mode';
+import { firstOrderOffer } from '@/lib/first-order-offer';
 import { localePath } from '@/lib/locale-path';
+import { fetchOffers } from '@/lib/offers-source';
 import { alternatesFor, openGraphFor } from '@/lib/seo';
 import { site, whatsappLink } from '@/lib/site';
 
@@ -75,13 +79,16 @@ function ProductCard({ kind, title, body }: { kind: SpriteKind; title: string; b
  * Shared by direct link only: not in the header, footer, tab bar or sitemap, but indexable. English at `/raipur`,
  * Hindi at `/hi/raipur`, with a switch on the page. Server-rendered; the only client parts are the analytics events,
  * the language switch and the Ustaad link. Copy lives in the locale files (`raipur`); phone and WhatsApp number come
- * from `lib/site.ts`.
+ * from `lib/site.ts`. The first order offer is on the page only, never in the description: a search engine or a chat
+ * preview keeps that text long after the offer ended.
  */
 export default async function RaipurPage({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'raipur' });
   const wa = whatsappLink(t('waText'));
   const phone = spacedPhone();
+  // The first order offer is a coupon (Admin -> Coupons): said here only while it runs, checked again every minute.
+  const offer = firstOrderOffer(DATA_MODE === 'api' ? await fetchOffers(locale) : null);
   return (
     <div className="pb-28 nav:pb-16">
       <RaipurPageEffects locale={locale} />
@@ -118,20 +125,7 @@ export default async function RaipurPage({ params }: Props) {
               </PilotLink>
             </div>
           </div>
-          <div className="rounded-hero bg-accent-button p-6 text-white tab:p-7">
-            <p className="font-heading text-[30px] leading-[1.1] font-extrabold min-[861px]:text-[40px]">
-              {t('offerBig')}
-            </p>
-            <p className="mt-1.5 text-[17px] font-semibold">{t('offerSmall')}</p>
-            <ul aria-label={t('offerList')} className="mt-[18px] text-[16px] font-semibold">
-              {(['offer1', 'offer2', 'offer3'] as const).map((key) => (
-                <li key={key} className="flex items-center gap-3 border-t border-white/35 py-2">
-                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-white" />
-                  {t(key)}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <RaipurOffer offer={offer} />
         </div>
       </div>
 

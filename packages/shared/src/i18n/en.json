@@ -26,7 +26,7 @@
     "bulkTitle": "Bulk Auto Parts & Engine Oil Orders in {region} – Get a Price",
     "bulkDescription": "Buying for a garage, fleet or shop? Ask MechDost for a bulk price on engine oil, batteries, tyres and spare parts. Our team replies with a final price you accept in one tap.",
     "raipurTitle": "MechDost Raipur: parts for mechanics, ordered on WhatsApp",
-    "raipurDescription": "Batteries, engine oil and bearings for Raipur mechanics. Order on WhatsApp, genuine stock with a GST bill, delivered to your garage within 24 hours for parts in stock. ₹100 off your first order of ₹2,000 or more."
+    "raipurDescription": "Batteries, engine oil and bearings for Raipur mechanics. Order on WhatsApp, genuine stock with a GST bill, delivered to your garage within 24 hours for parts in stock."
   },
   "common": {
     "skipToContent": "Skip to content",
@@ -7393,6 +7393,7 @@
     "f_shop_hint": "Only approved shops. The coupon works only on this shop's products.",
     "f_shop_pick": "Choose a shop",
     "f_first": "First order only (one use per customer)",
+    "f_first_hint": "An account's first order; cancelled orders do not count. A rupee amount that is also public and automatic is shown on mechdost.com/raipur while the coupon runs.",
     "f_err_code": "Use 4 to 20 letters and digits.",
     "f_err_title": "Write a name of at least 2 characters.",
     "f_err_title_hi": "Write the name in Hindi.",
@@ -14930,8 +14931,10 @@
     "whatsappNote": "Opens WhatsApp with a message ready to send",
     "callCta": "Call: {phone}",
     "waText": "Hello MechDost, I would like to order parts",
-    "offerBig": "₹100 off your first order",
-    "offerSmall": "On orders of ₹2,000 or more",
+    "offerBig": "{amount} off your first order",
+    "offerSmall": "On orders of {minimum} or more",
+    "offerHow": "Comes off by itself at checkout on mechdost.com.",
+    "offerRules": "Offer conditions",
     "offerList": "What comes with every order",
     "offer1": "Delivery within 24 hours",
     "offer2": "GST bill on every order",

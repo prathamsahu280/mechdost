@@ -532,7 +532,10 @@ export function AdminCouponsApi() {
               }}
               className="mt-0.5 size-6 shrink-0 accent-[var(--color-accent-button)]"
             />
-            <span>{t('f_first')}</span>
+            <span>
+              {t('f_first')}
+              <span className="block text-xs text-muted">{t('f_first_hint')}</span>
+            </span>
           </label>
           {editing.coupon?.funder === 'shop' ? (
             <p className="rounded-card bg-warning-bg px-3 py-2 text-sm text-warning">{t('a_reask')}</p>
