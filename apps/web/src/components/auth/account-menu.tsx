@@ -12,7 +12,7 @@ import {
   type RefObject,
 } from 'react';
 import { avatarMark, sessionSnapshot, useSession, type DemoRole } from '@/demo/session-state';
-import { partnerKindsOf } from '@/lib/partner-space';
+import { partnerKindsOf } from '@/lib/partner-kinds';
 import { mechanicModeFor, mechanicModeOn } from '@/lib/mechanic-mode';
 
 /** Strings of the account menu, translated on the server (no i18n runtime in the browser). */

@@ -1,6 +1,6 @@
 import { markMechanicApproved, type DemoAccount } from '@/demo/session';
 import { AUTH_MODE } from '@/lib/auth/mode';
-import { partnerKindsOf } from '@/lib/partner-space';
+import { partnerKindsOf } from '@/lib/partner-kinds';
 
 /**
  * Mechanic mode for approved mechanics who have not joined the network yet (founder 2026-12-08, PROPOSED; spec 23 § 4c).

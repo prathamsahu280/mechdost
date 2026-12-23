@@ -8,7 +8,7 @@ import { ustaadAccessDecision } from '@mechdost/shared/ustaad/access';
 import type { UstaadAccessMode } from '@mechdost/shared/ustaad/codes';
 import { useSession } from '@/demo/session';
 import { AUTH_MODE } from '@/lib/auth/mode';
-import { partnerKindsOf } from '@/lib/partner-space';
+import { partnerKindsOf } from '@/lib/partner-kinds';
 import { useHydrated } from '@/demo/store';
 import { ustaadClient } from '@/lib/ustaad/client';
 import { ustaadGateView } from '@/lib/ustaad/gate-view';

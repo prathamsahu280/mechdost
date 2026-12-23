@@ -1,4 +1,4 @@
-import { firstTouchFromSearch, parseFirstTouch, type FirstTouch } from '@mechdost/shared/growth';
+import { firstTouchFromSearch, parseFirstTouch, type FirstTouch } from '@mechdost/shared/first-touch';
 import { analyticsAllowed } from './consent';
 
 /**
