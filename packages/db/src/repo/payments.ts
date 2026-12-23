@@ -2,7 +2,6 @@ import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { paymentMachine, type PaymentStatus } from '@mechdost/shared/state';
 import { auditLog, orderGroups, orders, payments, reservations, webhookEvents } from '../schema';
 import { CHECKOUT_SETTINGS, settingOr } from './checkout';
-import { cancelInTx } from './customer-orders';
 import { ConflictError, NotFoundError } from './errors';
 import { removeOrderedCartLines } from './cart';
 import { queueOrderPlacedEmail, queuePaymentReceivedEmail } from './email-events';
@@ -11,6 +10,7 @@ import { requestRefundForClosedOrder } from './refunds';
 import { rowsOf } from './sql-rows';
 import { applyRsaPayment } from './roadside-payments';
 import { applyBillPayment } from './service-bill-payments';
+import { expireGroup, OPEN_PAYMENT } from './unpaid-orders';
 import type { Tx } from './orders';
 
 /**
@@ -20,7 +20,7 @@ import type { Tx } from './orders';
  * state only moves forward through `paymentMachine`, so replays and out-of-order events change nothing.
  */
 
-const OPEN: readonly PaymentStatus[] = ['created', 'attempted', 'failed'];
+const OPEN = OPEN_PAYMENT;
 
 export interface PaymentRow {
   id: string;
@@ -340,35 +340,6 @@ export async function expireUnpaidOnlineOrders(
     }
   }
   return { closed, failed };
-}
-
-async function expireGroup(db: Tx, groupId: string): Promise<boolean> {
-  return db.transaction(async (tx) => {
-    // Order rows first (lock order), then the group: a capture racing this sees either state, never half.
-    const subs = await tx
-      .select({ id: orders.id, status: orders.status, version: orders.version })
-      .from(orders)
-      .where(eq(orders.groupId, groupId))
-      .for('update');
-    const [group] = await tx
-      .update(orderGroups)
-      .set({ paymentStatus: 'expired' })
-      .where(and(eq(orderGroups.id, groupId), inArray(orderGroups.paymentStatus, [...OPEN])))
-      .returning({ id: orderGroups.id });
-    if (!group) return false; // paid meanwhile
-    for (const o of subs.filter((x) => x.status === 'placed'))
-      await cancelInTx(tx, {
-        order: { id: o.id, status: 'placed' },
-        expectedVersion: o.version,
-        reasonCode: 'payment_not_completed',
-        actor: { type: 'system' },
-      });
-    await tx
-      .update(payments)
-      .set({ status: 'expired' })
-      .where(and(eq(payments.groupId, groupId), inArray(payments.status, [...OPEN])));
-    return true;
-  });
 }
 
 /** Is any sub-order of the group still live (not cancelled or rejected)? */

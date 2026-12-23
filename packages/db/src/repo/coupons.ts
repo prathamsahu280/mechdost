@@ -15,6 +15,7 @@ import { localized } from './localized';
 import type { Tx } from './orders';
 import type { CatalogueLocale } from './catalogue';
 import { num, numOrNull, rowsOf } from './sql-rows';
+import { ownUnpaidGroups } from './unpaid-orders';
 
 /**
  * Coupons in the checkout (spec 03 "Coupons", design 2026-11-15). The customer side of the rules, all inside the
@@ -93,6 +94,8 @@ interface RawCoupon {
   shop_name: string | null;
   shop_name_hi: string | null;
   my_uses: unknown;
+  /** Uses held by this customer's own unpaid online orders (first order offers only): placing a new order frees them. */
+  held_uses: unknown;
   had_order: boolean;
   category_id: string | null;
   /** The category and every sub-category (recursive), for category offers. */
@@ -165,7 +168,10 @@ function couponSelect(userId: string) {
             select ch.id from categories ch join d on ch.parent_id = d.id)
           select array_agg(d.id::text) from d) end as category_ids,
         coalesce((select u.uses from coupon_user_usage u where u.coupon_id = c.id and u.user_id = ${userId}), 0) as my_uses,
-        exists (select 1 from order_groups g where g.user_id = ${userId}
+        case when c.first_order_only then (select count(*) from coupon_redemptions cr
+          where cr.coupon_id = c.id and cr.user_id = ${userId} and cr.released_at is null
+            and cr.group_id in ${ownUnpaidGroups(userId)}) else 0 end as held_uses,
+        exists (select 1 from order_groups g where g.user_id = ${userId} and g.id not in ${ownUnpaidGroups(userId)}
           and exists (select 1 from orders o where o.group_id = g.id and o.status not in ('cancelled','rejected','returned'))) as had_order
       from coupons c
       left join coupon_shop_terms st on st.coupon_id = c.id
@@ -210,8 +216,10 @@ function evaluateRow(r: RawCoupon, input: CouponCart): CouponEvaluation {
   const refuse = (reason: CouponReason): CouponEvaluation => ({ ok: false, reason, view: null });
   if (r.ended) return refuse('expired');
   const total = numOrNull(r.usage_limit_total);
-  if (total !== null && num(r.used_count) >= total) return refuse('exhausted');
-  if (num(r.my_uses) >= num(r.usage_limit_per_user)) return refuse('user_limit');
+  // What the customer's own unpaid order holds comes free when this one is placed (`expireOwnUnpaidOrders`).
+  const held = num(r.held_uses);
+  if (total !== null && num(r.used_count) - held >= total) return refuse('exhausted');
+  if (num(r.my_uses) - held >= num(r.usage_limit_per_user)) return refuse('user_limit');
   if (r.first_order_only && r.had_order) return refuse('first_order_only');
   const rule: CouponRule = {
     kind: kindOf(r.kind),

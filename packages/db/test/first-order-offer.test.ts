@@ -11,13 +11,14 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { CouponInput } from '@mechdost/shared/coupon-api';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import {
+  applyRazorpayPayment,
   cityIdByCode,
-  expireUnpaidOnlineOrders,
   listCoupons,
   listPublicOffers,
   placeOrder,
   previewCoupon,
   quoteCheckout,
+  recordRazorpayOrder,
   redeemCoupon,
   setCouponPaused,
   updateCoupon,
@@ -65,6 +66,13 @@ async function offer() {
   const [c] = await db.select().from(s.coupons).where(eq(s.coupons.code, 'FIRSTORDER'));
   if (!c) throw new Error('the first order offer is not seeded');
   return c;
+}
+/** Running, with the amounts it was seeded with (another test edits them). */
+async function asSeeded() {
+  await db
+    .update(s.coupons)
+    .set({ active: true, pausedReason: null, value: 10_000, minSubtotalPaise: 200_000 })
+    .where(eq(s.coupons.code, 'FIRSTORDER'));
 }
 async function setOn(on: boolean) {
   const c = await offer();
@@ -297,20 +305,6 @@ describe('while it is on', () => {
     expect((await offer()).usedCount).toBe(before + 1);
   });
 
-  it('an online order waiting for its payment holds the offer; it comes back when that order expires unpaid', async () => {
-    const buyer = await newUser();
-    const unpaid = await place(buyer, { method: 'online' });
-    expect(unpaid.couponDiscountPaise).toBe(10_000);
-    expect((await preview(buyer)).ok).toBe(false);
-    await db.execute(
-      sql`update order_groups set created_at = now() - interval '3 hours' where code = ${unpaid.code}`,
-    );
-    await expireUnpaidOnlineOrders(t());
-    expect((await preview(buyer)).ok).toBe(true);
-    const open = and(eq(s.couponRedemptions.userId, buyer), isNull(s.couponRedemptions.releasedAt));
-    expect(await db.select().from(s.couponRedemptions).where(open)).toHaveLength(0);
-  });
-
   it('the admin changes the amount and the minimum in the coupon form; the next order follows', async () => {
     const { coupons } = await listCoupons(t(), { scope: ALL });
     const c = coupons.find((x) => x.code === 'FIRSTORDER');
@@ -350,5 +344,208 @@ describe('while it is on', () => {
     expect((await place(await newUser(), { lines: FOUR })).couponDiscountPaise).toBe(15_000);
     await setOn(false);
     expect(await listPublicOffers(t(), { cityId: rpr, locale: 'en' })).toEqual([]);
+  });
+});
+
+/**
+ * Q-FIRST-2 (review 2026-12-24): a new buyer whose online payment was closed or failed starts again (reload, cash, another
+ * address). Their own unpaid order no longer takes the offer away from them: it is closed by the ordinary expiry when the
+ * new order is placed.
+ */
+describe('the buyer’s own unpaid online order', () => {
+  beforeEach(asSeeded);
+
+  let sent = 0;
+  /** An online order as the API leaves it: the Razorpay order is stored, nobody has paid. */
+  async function unpaidOrder(userId: string, lines = FIVE) {
+    const placed = await place(userId, { method: 'online', lines });
+    const g = await groupOf(placed.code);
+    const providerOrderId = `order_first${String((sent += 1)).padStart(5, '0')}`;
+    await recordRazorpayOrder(t(), { groupId: g.id, providerOrderId, amountPaise: g.totalPaise });
+    const fact = (status: 'captured' | 'authorized' | 'failed') =>
+      applyRazorpayPayment(t(), {
+        providerOrderId,
+        providerPaymentId: `pay_${providerOrderId}`,
+        status,
+        amountPaise: g.totalPaise,
+        currency: 'INR',
+        method: 'upi',
+      });
+    return { placed, id: g.id, code: placed.code, fact };
+  }
+  const partsOf = (groupId: string) => db.select().from(s.orders).where(eq(s.orders.groupId, groupId));
+  const openUses = async (userId: string) =>
+    db
+      .select()
+      .from(s.couponRedemptions)
+      .where(and(eq(s.couponRedemptions.userId, userId), isNull(s.couponRedemptions.releasedAt)));
+
+  it.each(['never tried', 'failed'])(
+    'payment %s: the next order gets the offer and closes it',
+    async (how) => {
+      const buyer = await newUser();
+      const old = await unpaidOrder(buyer);
+      if (how === 'failed') expect(await old.fact('failed')).toEqual({ outcome: 'failed' });
+      const used = (await offer()).usedCount;
+
+      // Looking changes nothing.
+      expect(await preview(buyer)).toMatchObject({ ok: true, discountPaise: 10_000 });
+      expect((await groupOf(old.code)).paymentStatus).toBe(how === 'failed' ? 'failed' : 'created');
+
+      const next = await place(buyer);
+      expect(next.couponDiscountPaise).toBe(10_000);
+      expect((await groupOf(old.code)).paymentStatus).toBe('expired');
+      expect(await partsOf(old.id)).toMatchObject([
+        { status: 'cancelled', statusReasonCode: 'payment_not_completed' },
+      ]);
+      const [payment] = await db.select().from(s.payments).where(eq(s.payments.groupId, old.id));
+      expect(payment?.status).toBe('expired');
+      // One use, on the new order.
+      expect((await offer()).usedCount).toBe(used);
+      expect((await openUses(buyer)).map((r) => r.groupId)).toEqual([(await groupOf(next.code)).id]);
+      expect((await preview(buyer)).ok).toBe(false);
+    },
+  );
+
+  it('money that still arrives for the closed order goes to the refund queue, the new order stands', async () => {
+    const buyer = await newUser();
+    const old = await unpaidOrder(buyer);
+    const next = await place(buyer);
+    expect(await old.fact('captured')).toEqual({ outcome: 'needs_refund' });
+    const refunds = await db.select().from(s.refunds).where(eq(s.refunds.groupId, old.id));
+    expect(refunds).toMatchObject([{ source: 'payment_after_close', amountPaise: old.placed.totalPaise }]);
+    expect((await partsOf(old.id))[0]?.status).toBe('cancelled');
+    expect((await partsOf((await groupOf(next.code)).id))[0]?.status).toBe('placed');
+    expect((await groupOf(next.code)).couponDiscountPaise).toBe(10_000);
+  });
+
+  it.each(['authorized', 'captured'] as const)(
+    'a payment that is %s counts: no offer, nothing closed',
+    async (status) => {
+      const buyer = await newUser();
+      const old = await unpaidOrder(buyer);
+      await old.fact(status);
+      expect((await preview(buyer)).ok).toBe(false);
+      expect((await place(buyer)).couponDiscountPaise).toBe(0);
+      expect((await partsOf(old.id))[0]?.status).toBe('placed');
+    },
+  );
+
+  it('paid between the look and the press: the new order is refused at the old total, the paid one is untouched', async () => {
+    const buyer = await newUser();
+    const old = await unpaidOrder(buyer);
+    const shown = await preview(buyer);
+    if (!shown.ok) throw new Error('the offer');
+    expect(await old.fact('captured')).toEqual({ outcome: 'paid' });
+    await expect(
+      placeOrder(t(), {
+        method: 'cod',
+        userId: buyer,
+        idempotencyKey: `first-key-${String((n += 1)).padStart(8, '0')}`,
+        address,
+        lines: FIVE,
+        expectedTotalPaise: shown.totalPaise,
+        note: null,
+        locale: 'en',
+        couponCode: null,
+      }),
+    ).rejects.toMatchObject({ code: 'PRICE_CHANGED' });
+    expect(await groupOf(old.code)).toMatchObject({ paymentStatus: 'paid', couponDiscountPaise: 10_000 });
+  });
+
+  it('is left alone when the new order gets no first order offer, and when it is a bulk quote order', async () => {
+    const buyer = await newUser();
+    const old = await unpaidOrder(buyer);
+    expect((await place(buyer, { lines: FOUR })).couponDiscountPaise).toBe(0); // below the minimum
+    expect((await groupOf(old.code)).paymentStatus).toBe('created');
+
+    const other = await newUser();
+    const quoted = await unpaidOrder(other);
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`);
+      await tx.execute(
+        sql`update order_groups set quote_id = gen_random_uuid(), quote_offer_id = gen_random_uuid() where id = ${quoted.id}`,
+      );
+    });
+    expect((await preview(other)).ok).toBe(false);
+    expect((await groupOf(quoted.code)).paymentStatus).toBe('created');
+  });
+
+  it('nobody else’s unpaid order is touched, and the last use of a limited offer stays the buyer’s own', async () => {
+    const stranger = await unpaidOrder(await newUser());
+    const buyer = await newUser();
+    await unpaidOrder(buyer);
+    const c = await offer();
+    await db.update(s.coupons).set({ usageLimitTotal: c.usedCount }).where(eq(s.coupons.id, c.id));
+    expect((await preview(await newUser())).ok).toBe(false); // used up for everyone else
+    expect((await place(buyer)).couponDiscountPaise).toBe(10_000);
+    expect((await groupOf(stranger.code)).paymentStatus).toBe('created');
+    await db.update(s.coupons).set({ usageLimitTotal: null }).where(eq(s.coupons.id, c.id));
+  });
+});
+
+describe('two different first order offers', () => {
+  beforeEach(asSeeded);
+
+  it('one account placing two orders at once gets one of them, never both', async () => {
+    const [second] = await db
+      .insert(s.coupons)
+      .values({
+        code: 'FIRST50',
+        title: 'Second',
+        titleHi: 'दूसरा',
+        kind: 'flat',
+        value: 5_000,
+        startsAt: new Date('2020-01-01T00:00:00Z'),
+        firstOrderOnly: true,
+      })
+      .returning();
+    const buyer = await newUser();
+    const quote = await quoteCheckout(t(), { pincode: '492004', lines: FOUR, locale: 'en' });
+    const typed = placeOrder(t(), {
+      method: 'cod',
+      userId: buyer,
+      idempotencyKey: `first-key-${String((n += 1)).padStart(8, '0')}`,
+      address,
+      lines: FOUR, // below the automatic offer's minimum: only the typed code applies
+      expectedTotalPaise: quote.totalPaise - 5_000,
+      note: null,
+      locale: 'en',
+      couponCode: 'FIRST50',
+    });
+    await Promise.allSettled([place(buyer), typed]);
+    const groups = await db.select().from(s.orderGroups).where(eq(s.orderGroups.userId, buyer));
+    expect(groups.filter((g) => g.couponDiscountPaise > 0)).toHaveLength(1);
+    await db.delete(s.couponRedemptions).where(eq(s.couponRedemptions.couponId, second?.id ?? ''));
+    await db
+      .update(s.coupons)
+      .set({ active: false, pausedReason: 'test over' })
+      .where(eq(s.coupons.id, second?.id ?? ''));
+  });
+
+  it('because placing holds one lock per account from its first statement (PGlite cannot run two at once)', async () => {
+    const buyer = await newUser();
+    await db.transaction(async (tx) => {
+      const quote = await quoteCheckout(tx as unknown as Tx, {
+        pincode: '492004',
+        lines: FOUR,
+        locale: 'en',
+      });
+      await placeOrder(tx as unknown as Tx, {
+        method: 'cod',
+        userId: buyer,
+        idempotencyKey: `first-key-${String((n += 1)).padStart(8, '0')}`,
+        address,
+        lines: FOUR,
+        expectedTotalPaise: quote.totalPaise,
+        note: null,
+        locale: 'en',
+        couponCode: null,
+      });
+      const held = await tx.execute(sql`
+        select 1 from pg_locks where locktype = 'advisory' and granted
+          and ((classid::bigint << 32) | objid::bigint) = hashtextextended(${`place:${buyer}`}, 0)`);
+      expect(held.rows).toHaveLength(1);
+    });
   });
 });

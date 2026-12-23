@@ -279,6 +279,10 @@ describe('placing a COD order', () => {
     await expect(placeCodOrder(t(), { ...input, address: address('492001') })).rejects.toMatchObject({
       code: 'IDEMPOTENCY_MISMATCH',
     });
+    // Nor for another way to pay: an unpaid online order must never answer a cash press as if it were placed (2026-12-24).
+    await expect(
+      placeOrder(t(), { ...input, method: 'online', expectedTotalPaise: q.onlineTotalPaise }),
+    ).rejects.toMatchObject({ code: 'IDEMPOTENCY_MISMATCH' });
     await expect(placeCodOrder(t(), { ...input, note: 'Different note' })).rejects.toMatchObject({
       code: 'IDEMPOTENCY_MISMATCH',
     });

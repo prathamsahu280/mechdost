@@ -47,6 +47,7 @@ import type { CatalogueLocale } from './catalogue';
 import { sellOnOrderSettings } from './sell-on-order';
 import { globalPincodesSetting } from './settings-admin';
 import { istDayOf } from '@mechdost/shared/delivery-estimate';
+import { expireOwnUnpaidOrders } from './unpaid-orders';
 
 /**
  * The group key of the sell-on-order sub-order in `InternalQuote.groupShops` (founder 2026-12-09): all its lines have
@@ -909,15 +910,23 @@ function requestHash(input: {
   return createHash('sha256').update(canonical).digest('hex');
 }
 
-async function existingGroup(db: Tx, userId: string, key: string, hash: string): Promise<PlacedOrder | null> {
+async function existingGroup(
+  db: Tx,
+  input: { userId: string; idempotencyKey: string; method: PaymentMethod; hash: string },
+): Promise<PlacedOrder | null> {
   const [group] = await db
     .select()
     .from(orderGroups)
-    .where(and(eq(orderGroups.userId, userId), eq(orderGroups.idempotencyKey, key)));
+    .where(and(eq(orderGroups.userId, input.userId), eq(orderGroups.idempotencyKey, input.idempotencyKey)));
   if (!group) return null;
   // Same key, different cart or address: a client bug or a reused key — never silently return the old order
   // (code review 2026-11-03). Rows placed before the hash existed are trusted.
-  if (group.requestHash !== null && group.requestHash !== hash)
+  // Another way to pay is another request too: an unpaid online order must never answer a cash press (2026-12-24). Compared
+  // with the stored method, not added to the fingerprint, so it also holds for orders placed before this rule.
+  if (
+    group.paymentMethod !== input.method ||
+    (group.requestHash !== null && group.requestHash !== input.hash)
+  )
     throw new ValidationError(
       'This request key was already used for a different order',
       'IDEMPOTENCY_MISMATCH',
@@ -1045,11 +1054,11 @@ export async function placeOrder(
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(input.idempotencyKey))
     throw new ValidationError('Invalid idempotency key', 'IDEMPOTENCY_KEY');
   return db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${`place:${input.userId}:${input.idempotencyKey}`}, 0))`,
-    );
+    // One order at a time per account, from the first statement: a repeated key waits for its first answer, and two different
+    // orders sent together cannot both be the account's first one (two first order coupons, one use each).
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`place:${input.userId}`}, 0))`);
     const hash = requestHash(input);
-    const replay = await existingGroup(tx, input.userId, input.idempotencyKey, hash);
+    const replay = await existingGroup(tx, { ...input, hash });
     if (replay) return replay;
     // Customer blocks (shared/customers.ts): `orders`/`full` refuse placing, `cod_only` refuses cash on delivery.
     const allowed = blockEffects(await activeBlockLevels(tx, input.userId));
@@ -1147,6 +1156,12 @@ export async function placeOrder(
         minOrderPaise: quote.cod.minOrderPaise,
         minItems: quote.cod.minItems,
       });
+
+    // The first order offer moves here from the customer's own unpaid online order (closed or failed payment, 2026-12-24):
+    // that order is closed as when its payment window ends, before this one counts the use. Paid in this very moment: then
+    // this is not the first order, and the customer sees the new total first.
+    if (couponEval?.coupon.view.firstOrderOnly && !(await expireOwnUnpaidOrders(tx, input.userId)))
+      throw new ConflictError('The total changed since you reviewed it', 'PRICE_CHANGED');
 
     await setActor(tx, { type: 'customer', userId: input.userId });
     // Snapshot of the cancel rule (Q25): customers cancel until confirmed only when the admin allows it, set
