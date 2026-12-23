@@ -622,4 +622,6 @@ Founder, 2026-12-21: "Honest social proof and a single post-delivery review prom
 
 **Settings** (Admin → Settings → Notifications, global): `notifications.review_request_bell_enabled` (on), `_email_enabled` (on), `_bell_days` (1), `_email_days` (5). Both off: deliveries leave no row, so switching on later asks about new deliveries only.
 
-**Tests:** `packages/shared/test/review-request.test.ts`, `packages/db/test/review-requests.test.ts` (each exclusion, once, two workers, a crash, quiet hours, budget, no backfill), `apps/api/test/reviews.test.ts`, `apps/api/test/price-alerts.test.ts`, `apps/web/test/reviews-api.test.ts`.
+**Known limit:** a notice the person removed is deleted after 7 days (`DISMISSED_KEEP_DAYS`), and with it the fact that it was removed. With the default (email on day 5) that never matters; if staff set the email more than 7 days after the bell, a person who removed the notice can still get the one email.
+
+**Tests:** `apps/web/e2e/review-request.api.ts` (browser, 390 px, en + hi; part of the release pass), `packages/shared/test/review-request.test.ts`, `packages/db/test/review-requests.test.ts` (each exclusion, once, two workers, a crash, quiet hours, budget, no backfill), `apps/api/test/reviews.test.ts`, `apps/api/test/price-alerts.test.ts`, `apps/web/test/reviews-api.test.ts`.

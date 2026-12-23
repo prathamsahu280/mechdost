@@ -2,6 +2,8 @@
  * Honest counts on the website (growth item 10; spec 02 "Honest counts"): the line is the API's number or nothing at all (null, a failed
  * or an odd answer, the browser demo), natural words in both languages with no urgency, and `proof_line_shown` once per page view.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTranslator } from 'next-intl';
 import en from '@mechdost/shared/i18n/en.json';
@@ -54,6 +56,16 @@ describe('the words', () => {
       expect(text).not.toMatch(
         /coin|reward|gift|discount|₹|5[- ]star|hurry|last chance|right now|viewing|[✓✔!]|कॉइन|इनाम|छूट|जल्दी/i,
       );
+  });
+});
+
+describe('a workshop without an average', () => {
+  it('never gets a made-up 0.0 on a map', () => {
+    for (const f of ['workshop-profile-api.tsx', 'workshop-finder-api.tsx']) {
+      const code = readFileSync(join(__dirname, '..', 'src', 'components', 'workshops', f), 'utf8');
+      expect(code, f).toMatch(/rating: \w+\.ratingAvg \?\? undefined/);
+      expect(code, f).not.toMatch(/ratingAvg \?\? 0/);
+    }
   });
 });
 

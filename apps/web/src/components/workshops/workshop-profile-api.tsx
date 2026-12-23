@@ -152,7 +152,8 @@ export async function WorkshopProfileApi({ workshop: w }: { workshop: PublicWork
                 lng: w.lng,
                 href: `#book-title`,
                 detail: w.address,
-                rating: w.ratingAvg ?? 0,
+                // No average (none, or fewer than 3 reviews): the pin shows no stars, never "0.0".
+                rating: w.ratingAvg ?? undefined,
               },
             ]}
             label={f('mapLabel')}
