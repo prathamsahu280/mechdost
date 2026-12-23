@@ -9,6 +9,7 @@ import {
   cancelAlertRequest,
   fetchAlerts,
   setCartRemindersRequest,
+  setReviewRequestsRequest,
   stopAllAlertsRequest,
 } from '@/lib/price-alerts-api';
 import { useSession } from '@/demo/session-state';
@@ -24,7 +25,7 @@ type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; list: AlertL
 /**
  * Account → Alerts (founder 2026-12-21; spec 10 "Cart reminders and alerts"): the price-drop and back-in-stock alerts the customer
  * asked for (open ones first, then what was sent in the last 30 days), a Stop button on each, "Stop all alerts" (which withdraws the
- * consent) and the person's own switch for cart reminders. Real sign-in only; one account's list never shows for another (the page
+ * consent) and the person's own switches for cart reminders and review requests. Real sign-in only; one account's list never shows for another (the page
  * is keyed by the session). Empty: one next step, "Browse the shop". Nothing here uses a tick for a saved or selected state.
  */
 export function AlertsSectionApi() {
@@ -71,10 +72,11 @@ function AlertsList() {
     setSay(res.ok ? t('stoppedAll') : t('errorGeneric'));
     await reload();
   }
-  async function toggleCart(next: boolean) {
+  async function toggle(which: 'cartReminders' | 'reviewRequests', next: boolean) {
     if (load.kind !== 'ok') return;
-    setLoad({ kind: 'ok', list: { ...load.list, cartReminders: next } });
-    const res = await setCartRemindersRequest(locale, next);
+    setLoad({ kind: 'ok', list: { ...load.list, [which]: next } });
+    const save = which === 'cartReminders' ? setCartRemindersRequest : setReviewRequestsRequest;
+    const res = await save(locale, next);
     setSay(res.ok ? t('cartSaved') : t('errorGeneric'));
     if (!res.ok) await reload();
   }
@@ -92,7 +94,7 @@ function AlertsList() {
       </section>
     );
 
-  const { alerts, consent, cartReminders } = load.list;
+  const { alerts, consent, cartReminders, reviewRequests } = load.list;
   const open = alerts.filter((a) => a.status === 'active');
   return (
     <div className="space-y-6">
@@ -172,10 +174,27 @@ function AlertsList() {
           <input
             type="checkbox"
             checked={cartReminders}
-            onChange={(e) => void toggleCart(e.target.checked)}
+            onChange={(e) => void toggle('cartReminders', e.target.checked)}
             className="size-5 accent-[var(--color-accent-button)]"
           />
           {t('cartOn')}
+        </label>
+      </section>
+
+      <section className={card} aria-labelledby="review-requests-title">
+        <h2 id="review-requests-title" className="font-heading text-xl font-bold text-ink">
+          {t('reviewTitle')}
+        </h2>
+        <p className="mt-1 text-sm text-muted">{t('reviewHelp')}</p>
+        <label className="mt-4 flex min-h-11 items-center gap-3 text-[15px] font-bold text-ink">
+          <input
+            type="checkbox"
+            checked={reviewRequests}
+            data-track="alerts_review_requests"
+            onChange={(e) => void toggle('reviewRequests', e.target.checked)}
+            className="size-5 accent-[var(--color-accent-button)]"
+          />
+          {t('reviewOn')}
         </label>
       </section>
       <p role="status" className="min-h-5 text-sm text-muted">

@@ -3388,8 +3388,6 @@
     "notify_ev_cart_reminder": "कार्ट रिमाइंडर (कार्ट में छूटा सामान)",
     "notify_ev_alert_price_drop": "दाम घटने का अलर्ट (प्रोडक्ट पेज पर माँगा)",
     "notify_ev_alert_back_in_stock": "स्टॉक वापस आने का अलर्ट (प्रोडक्ट पेज पर माँगा)",
-    "notify_ev_review_order": "डिलीवरी के बाद रिव्यू का अनुरोध",
-    "notify_ev_review_service": "वर्कशॉप बुकिंग के बाद रिव्यू का अनुरोध",
     "notify_ev_ustaad_verified": "उस्ताद अड्डा: सत्यापन मंज़ूर",
     "notify_ev_ustaad_verification_update": "उस्ताद अड्डा: सत्यापन की जानकारी",
     "notify_ev_ustaad_message_request": "उस्ताद अड्डा: मैसेज रिक्वेस्ट",

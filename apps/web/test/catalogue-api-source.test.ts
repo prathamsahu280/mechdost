@@ -45,6 +45,7 @@ const product: CatalogueProduct = {
   attributes: {},
   countryOfOrigin: 'India',
   warranty: null,
+  boughtBy: null,
   gstRateBp: 1800,
   partNumbers: [],
   photos: [],

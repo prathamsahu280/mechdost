@@ -1,12 +1,13 @@
 'use client';
 
 import { Star } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { REVIEW_BODY_MAX } from '@mechdost/shared/reviews';
+import { REVIEW_BODY_MAX, REVIEW_REQUEST_PARAM, reviewRequestSource } from '@mechdost/shared/reviews';
 import type { MyReview, ReviewTargetItem } from '@mechdost/shared/reviews-api';
-import { useCallback, useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { track } from '@/lib/analytics';
-import { reviewErrorKey, reviewStatusKey } from '@/lib/review-views';
+import { nextToReview, reviewErrorKey, reviewStatusKey } from '@/lib/review-views';
 import type { ReviewPurchase } from '@/lib/reviews-api';
 import { StarRating } from './star-rating';
 
@@ -18,12 +19,19 @@ type Load =
  * Lists what this purchase lets the customer review (`GET /v1/my-reviews/eligible`); one form open at a time (one
  * primary action); a star rating is required, the text optional (plain text, 1000 characters). A sent review shows
  * its status (waiting for approval / published / not published). Loaded lazily by the order and service screens.
+ *
+ * Opened from the review request (`?review=bell|email`, spec 10): the first item not reviewed yet opens its form with the stars in
+ * focus, nothing preselected, and after each review the next item's form opens, so one message covers the whole order. The API is told
+ * once that it was opened (then no email follows).
  */
 export function WriteReviewApi({ kind, code }: { kind: 'order' | 'service'; code: string }) {
   const t = useTranslations('reviews');
   const locale = useLocale();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [open, setOpen] = useState<string | null>(null);
+  const from = reviewRequestSource(useSearchParams().get(REVIEW_REQUEST_PARAM));
+  const section = useRef<HTMLElement>(null);
+  const arrived = useRef(false);
   const purchase = useMemo<ReviewPurchase>(
     () => (kind === 'order' ? { orderCode: code } : { serviceCode: code }),
     [kind, code],
@@ -38,6 +46,16 @@ export function WriteReviewApi({ kind, code }: { kind: 'order' | 'service'; code
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // Arriving from the request, once: open the first item left to review (its form focuses the stars) and note it on the server.
+  const targets = load.kind === 'ok' ? load.targets : null;
+  useEffect(() => {
+    if (!from || !targets || arrived.current) return;
+    arrived.current = true;
+    setOpen(nextToReview(targets));
+    section.current?.scrollIntoView({ block: 'start' });
+    void import('@/lib/reviews-api').then((m) => m.noteReviewRequestOpened(locale, purchase, from));
+  }, [from, targets, locale, purchase]);
 
   const box = 'rounded-card border border-line-card bg-surface p-6 shadow-card';
   if (load.kind === 'loading')
@@ -55,7 +73,7 @@ export function WriteReviewApi({ kind, code }: { kind: 'order' | 'service'; code
   if (load.targets.length === 0) return null;
 
   return (
-    <section aria-labelledby={`write-review-${code}`} className={box}>
+    <section ref={section} tabIndex={-1} aria-labelledby={`write-review-${code}`} className={box}>
       <h2 id={`write-review-${code}`} className="font-heading text-lg font-extrabold text-ink">
         {kind === 'order' ? t('api_writeTitleOrder') : t('api_writeTitleService')}
       </h2>
@@ -76,8 +94,12 @@ export function WriteReviewApi({ kind, code }: { kind: 'order' | 'service'; code
               onCancel={() => {
                 setOpen(null);
               }}
+              focusStars={from !== null}
               onDone={(review) => {
-                setOpen(null);
+                const next = from ? nextToReview(load.targets, target.slug) : null;
+                setOpen(next);
+                // The form that had the focus is gone: the next form takes it, else the section with the thank-you line.
+                if (!next) section.current?.focus({ preventScroll: true });
                 setLoad((l) =>
                   l.kind === 'ok'
                     ? {
@@ -96,10 +118,16 @@ export function WriteReviewApi({ kind, code }: { kind: 'order' | 'service'; code
   );
 }
 
+/** A stable ref callback: focuses the star question when its form appears, not on every render. */
+const focusOnce = (el: HTMLElement | null) => {
+  el?.focus({ preventScroll: true });
+};
+
 function TargetRow({
   purchase,
   target,
   open,
+  focusStars,
   onOpen,
   onCancel,
   onDone,
@@ -108,6 +136,8 @@ function TargetRow({
   purchase: ReviewPurchase;
   target: ReviewTargetItem;
   open: boolean;
+  /** Opened by the page, not by a tap on "Write a review": the stars take the focus. */
+  focusStars: boolean;
   onOpen: () => void;
   onCancel: () => void;
   onDone: (review: MyReview) => void;
@@ -191,6 +221,7 @@ function TargetRow({
     <form noValidate onSubmit={(e) => void onSubmit(e)} className="animate-page-in space-y-4">
       <fieldset
         id={`${id}-rating`}
+        ref={focusStars ? focusOnce : undefined}
         tabIndex={-1}
         aria-invalid={error && rating < 1 ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}

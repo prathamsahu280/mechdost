@@ -3388,8 +3388,6 @@
     "notify_ev_cart_reminder": "Cart reminder (items left in the cart)",
     "notify_ev_alert_price_drop": "Price drop alert (asked on the product page)",
     "notify_ev_alert_back_in_stock": "Back in stock alert (asked on the product page)",
-    "notify_ev_review_order": "Review request after a delivery",
-    "notify_ev_review_service": "Review request after a workshop booking",
     "notify_ev_ustaad_verified": "Mechanic Network: verification approved",
     "notify_ev_ustaad_verification_update": "Mechanic Network: verification update",
     "notify_ev_ustaad_message_request": "Mechanic Network: message requests",

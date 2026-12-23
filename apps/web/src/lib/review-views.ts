@@ -1,5 +1,5 @@
 import type { ReviewStatus } from '@mechdost/shared/reviews';
-import type { RatingSummaryApi } from '@mechdost/shared/reviews-api';
+import type { RatingSummaryApi, ReviewTargetItem } from '@mechdost/shared/reviews-api';
 
 /**
  * Pure helpers for the review screens in real-API mode (spec 02 § Reviews): API error codes → `reviews.api_err_*`
@@ -38,6 +38,14 @@ export function reviewShares(summary: RatingSummaryApi): { stars: number; percen
     stars: 5 - i,
     percent: summary.count > 0 ? Math.round((n / summary.count) * 100) : 0,
   }));
+}
+
+/** The item whose form opens next when the page came from the review request: the first without a review, never the one just done. */
+export function nextToReview(
+  targets: readonly Pick<ReviewTargetItem, 'slug' | 'review'>[],
+  justDone?: string,
+): string | null {
+  return targets.find((x) => !x.review && x.slug !== justDone)?.slug ?? null;
 }
 
 export function reviewStatusKey(

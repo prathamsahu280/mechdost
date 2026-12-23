@@ -8,6 +8,14 @@ export function loginHref(prefix: string, returnTo: string): string {
   return `${prefix}/login?next=${encodeURIComponent(returnTo)}`;
 }
 
+/**
+ * The page to come back to after signing in, keeping the review request's `?review=` (spec 10): most people who tap the email are signed
+ * out, and without it they would land on the order with no form open.
+ */
+export function withReview(path: string, review: string | null): string {
+  return review ? `${path}?review=${encodeURIComponent(review)}` : path;
+}
+
 /** An order page code: the order (`MD-RPR-2026-7K3Q9X`) or one shop's part of it (`…-1`, the code in order emails). */
 const ORDER_PAGE_CODE = /^MD-[A-Z]{3}-\d{4}-[0-9A-Z]{6}(-\d{1,2})?$/;
 

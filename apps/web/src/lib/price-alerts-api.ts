@@ -5,11 +5,12 @@ import {
   AlertsStoppedDto,
   AlertStateDto,
   CartRemindersDto,
+  ReviewRequestsDto,
 } from '@mechdost/shared/engagement';
 import { authed } from './orders-api';
 
 /**
- * Price-drop and back-in-stock alerts and cart reminders (founder 2026-12-21; spec 10 "Cart reminders and alerts"). Signed in only;
+ * Price-drop and back-in-stock alerts, and the person's switches for cart reminders and review requests (spec 10). Signed in only;
  * the person is the session's, never a field. Kept small: the ask page and the Account → Alerts list load it, the product page does not.
  */
 const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
@@ -37,3 +38,6 @@ export const stopAllAlertsRequest = (locale: string) =>
 
 export const setCartRemindersRequest = (locale: string, enabled: boolean) =>
   authed(locale, '/me/alerts/cart-reminders', CartRemindersDto, { method: 'PUT', body: { enabled } });
+
+export const setReviewRequestsRequest = (locale: string, enabled: boolean) =>
+  authed(locale, '/me/alerts/review-requests', ReviewRequestsDto, { method: 'PUT', body: { enabled } });

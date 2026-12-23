@@ -10,7 +10,7 @@ import { lazy, Suspense, useCallback, useEffect, useState, type SyntheticEvent }
 import { track } from '@/lib/analytics';
 import { billStepDetailKey } from '@/lib/bill-paid';
 import { formatDate, formatPrice } from '@/lib/format';
-import { loginHref } from '@/lib/record-links';
+import { loginHref, withReview } from '@/lib/record-links';
 import { useSignedOut } from '@/lib/use-signed-out';
 import { useLivePings } from '@/lib/live/use-live-pings';
 import {
@@ -50,7 +50,8 @@ export function RequestViewApi({ code }: { code: string }) {
   const w = useTranslations('workshop');
   const h = useTranslations('homeService');
   const locale = useLocale();
-  const isNew = useSearchParams().get('new') === '1';
+  const params = useSearchParams();
+  const isNew = params.get('new') === '1';
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [justDecided, setJustDecided] = useState(false);
   const prefix = locale === 'hi' ? '/hi' : '';
@@ -110,7 +111,7 @@ export function RequestViewApi({ code }: { code: string }) {
       <div className={box}>
         <p className="text-ink">{t('api_signIn')}</p>
         <Link
-          href={loginHref(prefix, here)}
+          href={loginHref(prefix, withReview(here, params.get('review')))}
           className="press mt-4 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
         >
           {t('api_signInLink')}

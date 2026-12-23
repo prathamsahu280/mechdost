@@ -1,8 +1,14 @@
-import type { ReviewHideReason, ReviewStatus, ReviewTargetType } from '@mechdost/shared/reviews';
+import type {
+  ReviewHideReason,
+  ReviewRequestSource,
+  ReviewStatus,
+  ReviewTargetType,
+} from '@mechdost/shared/reviews';
 import {
   AdminReviewsDto,
   ReviewCreatedDto,
   ReviewModeratedDto,
+  ReviewRequestOpenedDto,
   ReviewTargetsDto,
   type AdminReviews,
   type ReviewTargets,
@@ -25,6 +31,14 @@ export function fetchReviewTargets(
   if ('orderCode' in purchase) p.set('order', purchase.orderCode);
   else p.set('service', purchase.serviceCode);
   return authed(locale, `/my-reviews/eligible?${p.toString()}`, ReviewTargetsDto);
+}
+
+/** Tells the API that the form was opened from the review request (once per request; after it no email follows). */
+export function noteReviewRequestOpened(locale: string, purchase: ReviewPurchase, from: ReviewRequestSource) {
+  return authed(locale, '/me/review-requests/opened', ReviewRequestOpenedDto, {
+    method: 'POST',
+    body: { ...purchase, from },
+  });
 }
 
 export function submitReview(

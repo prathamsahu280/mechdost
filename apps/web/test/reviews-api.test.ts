@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchPublicReviews } from '../src/lib/reviews-api-source';
-import { reviewErrorKey, reviewShares, reviewStatusKey } from '../src/lib/review-views';
+import { nextToReview, reviewErrorKey, reviewShares, reviewStatusKey } from '../src/lib/review-views';
 
 const fetchMock = vi.fn<typeof fetch>();
 const json = (body: unknown, status = 200) =>
@@ -19,6 +19,28 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+describe('opened from the review request', () => {
+  const done = {
+    id: 'r',
+    rating: 4,
+    body: null,
+    status: 'pending' as const,
+    createdAt: '2026-12-21T05:00:00Z',
+  };
+  it('opens the first item without a review, then the next one, then none', () => {
+    const targets = [
+      { slug: 'oil', review: done },
+      { slug: 'pad', review: null },
+      { slug: 'wiper', review: null },
+    ];
+    expect(nextToReview(targets)).toBe('pad');
+    // The list still holds the item just reviewed as open: it is never offered again.
+    expect(nextToReview(targets, 'pad')).toBe('wiper');
+    expect(nextToReview([targets[0]!, targets[1]!], 'pad')).toBeNull();
+    expect(nextToReview([])).toBeNull();
+  });
 });
 
 describe('fetchPublicReviews (server, real data mode)', () => {

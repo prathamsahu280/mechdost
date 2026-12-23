@@ -153,6 +153,7 @@ export function auditProduct(i: number, locale: AuditLocale): CatalogueProduct {
     attributes: {},
     countryOfOrigin: 'India',
     warranty: null,
+    boughtBy: null,
     gstRateBp: 1800,
     partNumbers: [],
     photos: auditPhotos(i, locale),

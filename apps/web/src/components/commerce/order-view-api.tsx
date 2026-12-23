@@ -9,7 +9,7 @@ import type { MyOrder, TrackedOrder } from '@mechdost/shared/checkout-api';
 import { lazy, Suspense, useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { track } from '@/lib/analytics';
 import { formatDate, formatPrice } from '@/lib/format';
-import { loginHref, orderGroupCode } from '@/lib/record-links';
+import { loginHref, orderGroupCode, withReview } from '@/lib/record-links';
 import { useSignedOut } from '@/lib/use-signed-out';
 import {
   ORDER_STEPS,
@@ -71,7 +71,8 @@ export function OrderViewApi({
   const t = useTranslations('order');
   const ts = useTranslations('supportThread');
   const locale = useLocale();
-  const isNew = useSearchParams().get('new') === '1';
+  const params = useSearchParams();
+  const isNew = params.get('new') === '1';
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const prefix = locale === 'hi' ? '/hi' : '';
   const here = usePathname();
@@ -98,7 +99,7 @@ export function OrderViewApi({
       <div className={box}>
         <p className="text-ink">{t('api_signIn')}</p>
         <Link
-          href={loginHref(prefix, here)}
+          href={loginHref(prefix, withReview(here, params.get('review')))}
           className="press mt-4 inline-flex min-h-11 items-center rounded-button bg-accent-button px-5 text-sm font-bold text-white hover:bg-accent-button-hover"
         >
           {t('api_signInLink')}

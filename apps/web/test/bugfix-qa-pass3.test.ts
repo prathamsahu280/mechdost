@@ -5,10 +5,19 @@ import { describe, expect, it } from 'vitest';
 import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
 import { safeNext } from '../src/demo/session';
-import { loginHref, orderGroupCode, orderPageCode } from '../src/lib/record-links';
+import { loginHref, orderGroupCode, orderPageCode, withReview } from '../src/lib/record-links';
 
 const read = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
 const nextOf = (href: string) => new URL(href, 'http://x').searchParams.get('next');
+
+describe('withReview (the review email opened signed out)', () => {
+  it('comes back to the order with the review form asked for, and changes nothing without it', () => {
+    const page = '/hi/orders/MD-RPR-2026-7K3Q9X';
+    expect(safeNext(nextOf(loginHref('/hi', withReview(page, 'email'))))).toBe(`${page}?review=email`);
+    expect(withReview(page, null)).toBe(page);
+    expect(withReview(page, 'a&b=c')).toBe(`${page}?review=a%26b%3Dc`);
+  });
+});
 
 describe('loginHref', () => {
   it('returns to the same path and query', () => {
