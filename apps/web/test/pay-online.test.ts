@@ -120,6 +120,18 @@ describe('after Razorpay took the payment', () => {
   });
 });
 
+describe('the price asked for just before paying', () => {
+  it('is the signed-in person’s own (mechanic price), like the order’s', async () => {
+    fakeApi({
+      place: () => json(200, { code: 'MD-RPR-2026-AAAAAA', paymentStatus: 'paid', razorpay: null }),
+    });
+    await payOnline(INPUT);
+    const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
+    expect(url).toBe(`${API}/v1/checkout/quote`);
+    expect(new Headers(init?.headers).get('authorization')).toBe('Bearer token-test');
+  });
+});
+
 describe('payOnline hides no actionable API code (audit 2026-12-10, A-H2)', () => {
   const err = (status: number, code: string) => json(status, { error: { code, message: 'x' } });
 

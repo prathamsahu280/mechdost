@@ -33,6 +33,14 @@ export function orderPaymentKey(method: string, status: string): OrderPaymentKey
 }
 
 /**
+ * May the page say "Order placed"? Cash on delivery at once, an online order once the money has arrived. An unpaid one is
+ * only saved for a short time and closes itself (2026-12-24).
+ */
+export function orderPlaced(method: string, status: string): boolean {
+  return method === 'cod' || ['paid', 'partially_refunded', 'refunded'].includes(status);
+}
+
+/**
  * Delivery progress shows only on an open part: a cancelled or rejected part has its closed banner instead. A returned
  * part keeps its card, which says the refund is on its way.
  */

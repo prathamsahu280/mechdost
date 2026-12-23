@@ -74,7 +74,7 @@ const cartSkeleton = <div className="skeleton h-80 rounded-card" aria-hidden="tr
 /** The demo order book (orders, routing, delivery codes): loaded only when a demo order is placed. */
 const loadDemoStore = () => import('@/demo/store');
 
-import type { Field, SubmitContext } from './checkout-submit';
+import type { AttemptKeys, Field, SubmitContext } from './checkout-submit';
 
 /** The submit path: its own chunk (JS budget), warmed when the form mounts so the press runs inside the tap. */
 const loadSubmit = () => import('./checkout-submit');
@@ -131,8 +131,7 @@ export function CheckoutForm() {
     null,
   );
   const [paid, setPaid] = useState<string | null>(null);
-  // One key per attempt: retrying after a closed popup reuses the same order on the API.
-  const attemptKey = useRef<string | null>(null);
+  const attemptKeys = useRef<AttemptKeys>({});
   const paidHeading = useRef<HTMLHeadingElement>(null);
   const session = useSession();
   /**
@@ -550,7 +549,7 @@ export function CheckoutForm() {
       coinDiscount,
       couponDiscount,
       coupon,
-      attemptKey,
+      attemptKeys,
       paidHeading,
       push: (href) => {
         router.push(href);

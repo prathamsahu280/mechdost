@@ -41,6 +41,8 @@ export type OnlineNote = { text: string; link?: 'sign_in' | 'verify_email' } | n
 
 type Translator<N extends 'checkout' | 'addressForm' | 'coupons'> = ReturnType<typeof useTranslations<N>>;
 
+export type AttemptKeys = Partial<Record<'cod' | 'online', string>>;
+
 /** Everything the submit path reads and sets: the form's state at the moment of the press. */
 export interface SubmitContext {
   t: Translator<'checkout'>;
@@ -63,7 +65,11 @@ export interface SubmitContext {
   coinDiscount: number;
   couponDiscount: number;
   coupon: AppliedCoupon | null;
-  attemptKey: RefObject<string | null>;
+  /**
+   * One request key per way to pay and attempt: pressing again continues the same order, never a second one. Cash never
+   * reuses the key of a closed online payment, whose unpaid order it would get back as the answer (2026-12-24).
+   */
+  attemptKeys: RefObject<AttemptKeys>;
   paidHeading: RefObject<HTMLHeadingElement | null>;
   push: (href: string) => void;
   armReceipt: () => void;
@@ -126,7 +132,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
     coinDiscount,
     couponDiscount,
     coupon,
-    attemptKey,
+    attemptKeys,
     paidHeading,
     setErrors,
     setBlockedNote,
@@ -159,8 +165,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
       return;
     }
     setSubmitting(true);
-    attemptKey.current ??= crypto.randomUUID().replace(/-/g, '');
-    const orderKey = attemptKey.current;
+    const orderKey = (attemptKeys.current.cod ??= crypto.randomUUID().replace(/-/g, ''));
     const { placeCodOrder } = await import('@/lib/orders-api');
     // The order request holds back the account-switch reload (`inPayment`, `account-switch.ts`).
     const res = await inPayment(
@@ -181,7 +186,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
       (r) => r.ok,
     );
     setSubmitting(false);
-    if (res.ok) {
+    if (res.ok && res.data.paymentMethod === 'cod') {
       track('purchase_submitted', {
         code: res.data.code,
         valuePaise: res.data.totalPaise,
@@ -191,11 +196,14 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
       });
       clearCart();
       clearCheckoutDraft();
-      attemptKey.current = null;
+      attemptKeys.current = {};
       router.push(`${prefix}/orders/${res.data.code}?new=1`);
       return;
     }
-    track('click', { id: `checkout_cod_${res.code.toLowerCase()}`, path: window.location.pathname });
+    // An online order in the answer is not this order (the API refuses the key itself; this is the second lock): never
+    // "placed", and the next press asks anew.
+    const code = res.ok ? 'IDEMPOTENCY_MISMATCH' : res.code;
+    track('click', { id: `checkout_cod_${code.toLowerCase()}`, path: window.location.pathname });
     if (
       [
         'PRICE_CHANGED',
@@ -205,38 +213,38 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
         'COINS_CHANGED',
         'INSUFFICIENT_COINS',
         'COUPON_INVALID',
-      ].includes(res.code)
+      ].includes(code)
     )
-      attemptKey.current = null;
-    if (res.code === 'PRICE_CHANGED') setRecheck((n) => n + 1);
+      attemptKeys.current = {};
+    if (code === 'PRICE_CHANGED') setRecheck((n) => n + 1);
     // The coupon no longer applies (used up, ended, cart changed): drop it, show the new total, let them choose again.
-    if (res.code === 'COUPON_INVALID') {
+    if (code === 'COUPON_INVALID') {
       setCoupon(null);
       setOnlineNote({ text: couponT('err_changed') });
       return;
     }
     // The coins changed (spent elsewhere, or the rules changed): reload them and let the customer check again.
-    if (res.code === 'COINS_CHANGED' || res.code === 'INSUFFICIENT_COINS') {
+    if (code === 'COINS_CHANGED' || code === 'INSUFFICIENT_COINS') {
       setUseCoinsOn(false);
       setCoinsReload((n) => n + 1);
       setOnlineNote({ text: t('coins_api_changed') });
       return;
     }
-    const specific = checkoutErrorKey(res.code);
+    const specific = checkoutErrorKey(code);
     const note =
-      res.code === 'AUTH_REQUIRED'
+      code === 'AUTH_REQUIRED'
         ? { text: t('cod_sign_in'), link: 'sign_in' as const }
-        : res.code === 'VERIFICATION_REQUIRED'
+        : code === 'VERIFICATION_REQUIRED'
           ? { text: t('cod_verify_email'), link: 'verify_email' as const }
-          : res.code === 'PRICE_CHANGED'
+          : code === 'PRICE_CHANGED'
             ? { text: t('cod_price_changed') }
-            : res.code === 'OUT_OF_STOCK' || res.code === 'CHECKOUT_UNAVAILABLE'
+            : code === 'OUT_OF_STOCK' || code === 'CHECKOUT_UNAVAILABLE'
               ? { text: t('online_cart_changed') }
-              : res.code === 'COD_NOT_ALLOWED' || res.code === 'PAYMENT_METHOD_UNAVAILABLE'
+              : code === 'COD_NOT_ALLOWED' || code === 'PAYMENT_METHOD_UNAVAILABLE'
                 ? { text: t('cod_not_allowed') }
-                : res.code === 'COD_NOT_ELIGIBLE'
+                : code === 'COD_NOT_ELIGIBLE'
                   ? { text: t('cod_not_eligible') }
-                  : res.code === 'ORDERS_BLOCKED'
+                  : code === 'ORDERS_BLOCKED'
                     ? { text: t('blockedOrders') }
                     : { text: specific ? t(specific) : t('cod_unavailable') };
     setOnlineNote(note);
@@ -245,12 +253,12 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
   async function payOnlineNow(details: Details, business: { gstin: string; businessName: string } | null) {
     setOnlineNote(null);
     setSubmitting(true);
-    attemptKey.current ??= crypto.randomUUID();
+    const idempotencyKey = (attemptKeys.current.online ??= crypto.randomUUID());
     void import('@/lib/shake'); // warm the failed-payment shake (pick 5B) while the window opens
     const { payOnline } = await import('@/lib/payments/pay-online');
     const result = await payOnline({
       locale,
-      idempotencyKey: attemptKey.current,
+      idempotencyKey,
       lines: priced.map(({ product, qty }) => ({ sku: product.sku, qty })),
       address: orderAddress(details),
       business,
@@ -264,7 +272,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
       track('click', { id: 'checkout_paid_online', path: window.location.pathname });
       clearCart();
       clearCheckoutDraft();
-      attemptKey.current = null;
+      attemptKeys.current = {};
       setPaid(result.orderCode);
       window.requestAnimationFrame(() => paidHeading.current?.focus());
       return;
@@ -278,7 +286,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
       result.reason === 'details_changed' ||
       result.reason === 'coins_changed'
     )
-      attemptKey.current = null;
+      attemptKeys.current = {};
     if (result.reason === 'price_changed') setRecheck((n) => n + 1);
     if (result.reason === 'coins_changed') {
       setUseCoinsOn(false);

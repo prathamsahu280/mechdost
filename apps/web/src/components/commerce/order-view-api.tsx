@@ -19,7 +19,7 @@ import {
   orderStepIndex,
 } from '@/lib/order-status';
 import { requestedPartCode } from '@/lib/order-parts';
-import { orderPaymentKey, showDeliveryBlock } from '@/lib/order-payment';
+import { orderPaymentKey, orderPlaced, showDeliveryBlock } from '@/lib/order-payment';
 import { orderTotalLines } from '@/lib/order-totals';
 import { StatusTimeline } from './status-timeline';
 import { receiptFromApi } from '@/lib/receipt/model';
@@ -131,6 +131,7 @@ export function OrderViewApi({
   const order = load.order;
   const parts = order.orders;
   const anyOpen = parts.some((p) => !isClosedStatus(p.status));
+  const justPlaced = isNew && anyOpen && orderPlaced(order.paymentMethod, order.paymentStatus);
   const totals = orderTotalLines(order);
   const requested = requestedPartCode(
     code,
@@ -139,11 +140,11 @@ export function OrderViewApi({
   return (
     <div className="space-y-6">
       {/* The receipt prints after the customer's own tap (admin switch checkout.receipt_print_animation, 2026-12-04). */}
-      {isNew && anyOpen && order.receiptPrint !== false ? (
+      {justPlaced && order.receiptPrint !== false ? (
         <Suspense fallback={receiptSkeleton}>
           <ReceiptCard model={receiptFromApi(order)} />
         </Suspense>
-      ) : isNew && anyOpen ? (
+      ) : justPlaced ? (
         <div role="status" className="flex items-center gap-3 rounded-card bg-success-bg p-5 text-success">
           <PartyPopper aria-hidden="true" className="size-6 shrink-0" />
           <p className="font-heading font-bold">{t('thanks')}</p>

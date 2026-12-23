@@ -184,8 +184,9 @@ async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {
   if (!token) return { ok: false, reason: missingToken().code === 'NETWORK' ? 'unavailable' : 'sign_in' };
 
   try {
-    // 1. Server prices (the customer's demo cart lines, re-priced by the API).
-    const quoteRes = await api('/checkout/quote', null, {
+    // 1. Server prices, this person's own (mechanic price): the order is priced the same way. A token the quote cannot use is
+    // read as a guest's there; the order below then answers for it.
+    const quoteRes = await api('/checkout/quote', token, {
       pincode: input.address.pincode,
       lines: input.lines,
       locale: input.locale === 'hi' ? 'hi' : 'en',

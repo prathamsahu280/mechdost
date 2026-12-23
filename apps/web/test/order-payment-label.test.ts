@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import { PAYMENT_STATES } from '@mechdost/shared/state';
-import { orderPaymentKey, showDeliveryBlock } from '../src/lib/order-payment';
+import { orderPaymentKey, orderPlaced, showDeliveryBlock } from '../src/lib/order-payment';
 
 /**
  * Order page summary "Payment: …" (founder, 2026-12-01: a prepaid order cancelled by admin and refunded read
@@ -28,6 +28,14 @@ describe('orderPaymentKey', () => {
     expect(orderPaymentKey('cod', 'cod_pending')).toBe('cod');
     expect(orderPaymentKey('cod', 'cod_collected')).toBe('cod');
     expect(orderPaymentKey('online', 'something_new')).toBe('api_payOnline');
+  });
+
+  it('an online order nobody has paid is never shown as "Order placed" (2026-12-24)', () => {
+    for (const status of ['created', 'attempted', 'failed', 'expired'])
+      expect(orderPlaced('online', status), status).toBe(false);
+    for (const status of ['paid', 'partially_refunded', 'refunded'])
+      expect(orderPlaced('online', status), status).toBe(true);
+    expect(orderPlaced('cod', 'cod_pending')).toBe(true);
   });
 
   it('every payment state has an English and a Hindi label', () => {
