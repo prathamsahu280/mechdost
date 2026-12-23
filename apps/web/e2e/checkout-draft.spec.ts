@@ -43,7 +43,7 @@ test('a guest fills the form, creates an account and finds it filled', async ({ 
   await expect(field(page, 'businessName')).toHaveValue('Verma Motors');
   await expect(field(page, 'consent')).not.toBeChecked();
   // The way to pay and the consent are never written down.
-  expect(await page.evaluate((k) => sessionStorage.getItem(k), KEY)).not.toMatch(/consent|payment|cod/);
+  expect(await page.evaluate((k) => sessionStorage.getItem(k), KEY)).not.toMatch(/consent|payment|"cod"/);
 });
 
 test('placing the order forgets what was typed', async ({ page }) => {

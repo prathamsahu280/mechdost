@@ -41,7 +41,7 @@ test.describe('shop → cart → checkout → tracking', () => {
     await page.getByLabel('PIN code').fill('110001');
     await page.getByLabel(/I agree to share/).check();
     await page.getByRole('button', { name: /Place order/ }).click();
-    await expect(page.getByText(/do not deliver to this PIN yet/)).toBeVisible();
+    await expect(page.getByText(/do not deliver to this PIN code yet/)).toBeVisible();
 
     await page.getByLabel('PIN code').fill('492099');
     await page.getByRole('button', { name: /Place order/ }).click();
