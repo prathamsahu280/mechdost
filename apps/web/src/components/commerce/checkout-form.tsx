@@ -823,7 +823,7 @@ export function CheckoutForm() {
                   if (errors.gstin) setErrors(({ gstin: _g, ...rest }) => rest);
                 }}
                 trade={trade}
-                typedName={draft?.businessName}
+                typedName={restoredBusiness ? draft?.businessName : undefined}
                 field={field}
                 errorText={errorText}
                 inputClass={inputClass}
@@ -838,6 +838,7 @@ export function CheckoutForm() {
                 pincode={quotePin}
                 lines={priced.map(({ product, qty }) => ({ sku: product.sku, qty }))}
                 applied={coupon}
+                recheck={recheck}
                 onApply={(c) => {
                   setCoupon(c);
                   // Coins were worked out on the products before the coupon: ask again on the new amount.

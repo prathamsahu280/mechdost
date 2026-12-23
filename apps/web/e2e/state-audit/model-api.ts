@@ -1331,6 +1331,21 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    // Founder 2026-12-23: a signed-out buyer is asked to sign in or create an account before any field. The demo takes guest
+    // orders, so only the real build has this step (its flows: `e2e/checkout-sign-in.api.ts`).
+    code: 'API-CHK-SIGN-IN',
+    page: 'Checkout (/checkout), signed out, real sign-in',
+    component: 'Sign-in step before the form: Create account (primary), Sign in, what stays saved',
+    path: '/checkout',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [...env, { name: 'auth', values: ['out'] }, { name: 'cart', values: ['c1', 'mixed', 'max'] }],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 10,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
     code: 'API-WISHLIST',
     page: 'Account → Wishlist, real sign-in',
     component:

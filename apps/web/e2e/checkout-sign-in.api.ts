@@ -1,0 +1,381 @@
+/**
+ * The checkout asks to sign in before the first field (founder 2026-12-23, spec 03 "Sign in before the form"), driven for
+ * real in the real-sign-in build: a new buyer lands on "Create account" and comes back with the cart; a returning one
+ * signs in; a sign-in that ends while the form is open keeps what was typed for that person and nobody else; the first
+ * order offer shows by itself and a refused total is asked for again. Run: see `playwright.checkout.config.ts`.
+ */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { AddressesDto } from '@mechdost/shared/account-api';
+import { CartDto } from '@mechdost/shared/cart-api';
+import { CheckoutQuoteDto } from '@mechdost/shared/checkout-api';
+import { CouponPreviewDto } from '@mechdost/shared/coupon-api';
+import en from '../../../packages/shared/src/i18n/en.json' with { type: 'json' };
+import hi from '../../../packages/shared/src/i18n/hi.json' with { type: 'json' };
+import { latinOffenders } from '../test/hindi-allowlist';
+import {
+  PASSWORD,
+  realSignInWorld,
+  refused,
+  type Answer,
+  type Person,
+  type World,
+} from './helpers/real-sign-in.ts';
+
+const LOCALES = [
+  { locale: 'en', prefix: '', t: en },
+  { locale: 'hi', prefix: '/hi', t: hi },
+] as const;
+const DRAFT = 'mechdost-checkout-draft';
+
+const asha: Person = {
+  uid: 'person-asha',
+  phone: '9812345678',
+  name: 'Asha Verma',
+  email: 'asha@example.com',
+  hasPassword: true,
+};
+const imran: Person = {
+  uid: 'person-imran',
+  phone: '9812300000',
+  name: 'Imran Khan',
+  email: 'imran@example.com',
+  hasPassword: true,
+};
+
+const LINE = { sku: 'EXIDE-1', slug: 'exide-battery', qty: 1 };
+const PRODUCT = 'Exide XLTZ4A';
+const PRICE = 260_000;
+const OFFER = 10_000;
+
+function quote(pincode: string) {
+  return CheckoutQuoteDto.parse({
+    cityCode: 'RPR',
+    deliveryStateCode: '22',
+    pincode,
+    lines: [
+      {
+        ...LINE,
+        name: PRODUCT,
+        unitPaise: PRICE,
+        mrpPaise: null,
+        totalPaise: PRICE,
+        group: 0,
+        issue: null,
+        available: null,
+      },
+    ],
+    groups: [
+      {
+        seller: 'MechDost',
+        subtotalPaise: PRICE,
+        shippingPaise: 0,
+        freeDeliveryMinPaise: null,
+        taxPaise: 0,
+        totalPaise: PRICE,
+        leadDays: 1,
+      },
+    ],
+    subtotalPaise: PRICE,
+    shippingPaise: 0,
+    codFeePaise: 0,
+    taxPaise: 0,
+    totalPaise: PRICE,
+    onlineTotalPaise: PRICE,
+    ok: true,
+    cod: { allowed: true, reason: null, capPaise: 5_000_000 },
+  });
+}
+const cart = (lines: unknown[]) =>
+  CartDto.parse({
+    lines: lines.map((l) => ({ ...LINE, name: PRODUCT, brand: 'Exide', ...(l as object) })),
+    dropped: [],
+    version: 3,
+  });
+const offered = () =>
+  CouponPreviewDto.parse({
+    ok: true,
+    coupon: {
+      code: 'FIRSTORDER',
+      title: 'First order offer',
+      terms: null,
+      kind: 'flat',
+      value: OFFER,
+      minSubtotalPaise: 200_000,
+      maxDiscountPaise: null,
+      funder: 'mechdost',
+      shopName: null,
+      endsAt: null,
+      firstOrderOnly: true,
+    },
+    source: 'automatic',
+    beaten: null,
+    discountPaise: OFFER,
+    productDiscountPaise: OFFER,
+    shippingDiscountPaise: 0,
+    groups: [{ productDiscountPaise: OFFER, shippingDiscountPaise: 0 }],
+    netSubtotalPaise: PRICE - OFFER,
+    totalPaise: PRICE - OFFER,
+    onlineTotalPaise: PRICE - OFFER,
+    cod: { allowed: true, reason: null, capPaise: 5_000_000 },
+  });
+
+interface Shop {
+  world: World;
+  /** The next priced cart of a signed-in customer answers "this session has ended". */
+  endSession: boolean;
+  offer: boolean;
+  /** Orders the API was asked to place, newest last. */
+  orders: { expectedTotalPaise: number; couponCode?: string | null; address: { line1: string } }[];
+}
+
+async function shop(page: Page, person: Person, over: Partial<Pick<Shop, 'offer'>> = {}): Promise<Shop> {
+  const s: Shop = { world: undefined as never, endSession: false, offer: false, orders: [], ...over };
+  s.world = await realSignInWorld(page, person, (method, path, body): Answer | undefined => {
+    if (path === '/checkout/quote') {
+      if (s.endSession) {
+        s.endSession = false;
+        return refused('SESSION_ENDED', 401);
+      }
+      return { json: quote((body as { pincode: string }).pincode) };
+    }
+    if (path === '/checkout/coupon')
+      return { json: s.offer ? offered() : { ok: false, reason: 'not_found', coupon: null } };
+    if (path === '/me/cart/merge') {
+      const { lines } = body as { lines: unknown[] };
+      return { json: cart(lines.length > 0 ? lines : [LINE]) };
+    }
+    if (path === '/me/cart') return { json: cart([LINE]) };
+    if (path === '/me/addresses')
+      return {
+        json: AddressesDto.parse({
+          addresses: [
+            {
+              id: 'address-1',
+              label: 'home',
+              contactName: s.world.person.name,
+              contactPhone: `+91${s.world.person.phone}`,
+              line1: 'Saved house 9',
+              line2: 'Pandri',
+              landmark: null,
+              pincode: '492004',
+              cityName: 'Raipur',
+              stateName: 'Chhattisgarh',
+              lat: null,
+              lng: null,
+              isDefaultShipping: true,
+              isDefaultBilling: false,
+              serviceable: true,
+              version: 1,
+            },
+          ],
+        }),
+      };
+    if (path === '/orders' && method === 'POST') {
+      const order = body as Shop['orders'][number];
+      s.orders.push(order);
+      const total = PRICE - (s.offer ? OFFER : 0);
+      if (order.expectedTotalPaise !== total) return refused('PRICE_CHANGED', 409);
+      return {
+        status: 201,
+        json: {
+          code: 'MD-RPR-2026-ABC123',
+          paymentMethod: 'cod',
+          paymentStatus: 'cod_pending',
+          totalPaise: total,
+          orders: [{ code: 'MD-RPR-2026-ABC123-1', totalPaise: total }],
+          replayed: false,
+        },
+      };
+    }
+    return undefined;
+  });
+  return s;
+}
+
+/** A guest who filled the cart in this browser. */
+async function guestCart(page: Page) {
+  await page.addInitScript((line) => {
+    if (window.sessionStorage.getItem('e2e-cart')) return;
+    window.sessionStorage.setItem('e2e-cart', '1');
+    window.localStorage.setItem('mechdost-cart', JSON.stringify([line]));
+  }, LINE);
+}
+const name = (page: Page) => page.locator('#checkout-name');
+const gate = (page: Page) => page.locator('section[aria-labelledby="checkout-sign-in-title"]');
+const draft = (page: Page) => page.evaluate((k) => window.sessionStorage.getItem(k), DRAFT);
+
+async function signIn(page: Page, person: Person) {
+  await page.locator('#login-identifier').fill(person.phone);
+  await page.locator('#login-password').fill(PASSWORD);
+  await page.locator('#login-password').press('Enter');
+}
+
+for (const { locale, prefix, t } of LOCALES)
+  test.describe(`/${locale}`, () => {
+    test('a new buyer is asked first, creates an account and is back at the checkout with the cart', async ({
+      page,
+    }) => {
+      await guestCart(page);
+      const s = await shop(page, { ...asha, name: null, email: null, hasPassword: false });
+      await page.goto(`${prefix}/checkout`);
+      await expect(gate(page).getByRole('heading', { name: t.checkout.signInTitle })).toBeVisible();
+      await expect(page.locator('main input')).toHaveCount(0);
+      // What they are about to order stays in sight.
+      await expect(page.getByRole('complementary').last()).toContainText('₹2,600');
+
+      await gate(page).getByRole('link', { name: t.checkout.signUpCta }).click();
+      await expect(page).toHaveURL(new RegExp(`${prefix}/login\\?mode=signup&next=`));
+      await expect(page.getByRole('heading', { level: 1, name: t.auth.signupPageTitle })).toBeVisible();
+      await expect(page.locator('#login-password')).toHaveCount(0);
+      await expect(page.locator('#login-phone')).toBeFocused();
+      await page.locator('#login-phone').fill(asha.phone);
+      await page.locator('#login-phone').press('Enter');
+      await expect.poll(() => s.world.sms).toBe(1);
+      await page.locator('#login-otp').fill('123456');
+      await page.locator('#login-name').fill('Asha Verma');
+      await page.locator('#login-email').fill('asha@example.com');
+      await page.locator('#login-new-password').fill('Naya-Raipur-7421');
+      await page.locator('#login-confirm-password').fill('Naya-Raipur-7421');
+      await page.locator('#login-confirm-password').press('Enter');
+      await page.getByRole('button', { name: t.auth.continue }).click();
+
+      await expect(page).toHaveURL(new RegExp(`${prefix}/checkout$`));
+      await expect(name(page)).toBeVisible();
+      await expect(gate(page)).toHaveCount(0);
+      await expect(page.getByRole('complementary').last()).toContainText(PRODUCT);
+    });
+
+    test('a returning buyer signs in with one tap, also from "Create account"', async ({ page }) => {
+      await guestCart(page);
+      await shop(page, asha);
+      await page.goto(`${prefix}/checkout`);
+      await gate(page).getByRole('link', { name: t.checkout.signUpCta }).click();
+      await page.locator('main').getByRole('button', { name: t.auth.signInButton }).click();
+      await expect(page.locator('#login-identifier')).toBeFocused();
+      await page.goBack();
+      await gate(page).getByRole('link', { name: t.checkout.signInCta }).click();
+      await signIn(page, asha);
+      await expect(page).toHaveURL(new RegExp(`${prefix}/checkout$`));
+      await expect(name(page)).toHaveValue('Asha Verma');
+      await expect(page.getByRole('complementary').last()).toContainText(PRODUCT);
+    });
+
+    for (const theme of ['light', 'dark'] as const)
+      test(`the step fits, is 44 px to press, axe clean and in one language (${theme})`, async ({ page }) => {
+        await page.addInitScript((v) => {
+          window.localStorage.setItem('mechdost-theme', v);
+        }, theme);
+        await guestCart(page);
+        await shop(page, asha);
+        await page.goto(`${prefix}/checkout`);
+        await expect(gate(page)).toBeVisible();
+        await expect(page.getByRole('complementary').last()).toContainText('₹2,600');
+        await page.evaluate(() => document.fonts.ready);
+        if (process.env.CHECKOUT_SHOTS)
+          await page.screenshot({
+            path: `${process.env.CHECKOUT_SHOTS}/gate-${locale}-${theme}-${test.info().project.name}.png`,
+          });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+        ).toBeLessThanOrEqual(0);
+        for (const link of await gate(page).getByRole('link').all())
+          expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+        const axe = await new AxeBuilder({ page })
+          .include('main')
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        expect(axe.violations).toEqual([]);
+        if (locale === 'hi') expect(latinOffenders(await gate(page).innerText())).toEqual([]);
+      });
+  });
+
+/** Signed in, at the form, and half-way through it. */
+async function halfFilled(page: Page, prefix: string) {
+  await page.goto(`${prefix}/login?next=${encodeURIComponent(`${prefix}/checkout`)}`);
+  await signIn(page, asha);
+  // The saved default address fills the form first; then they type another one over it.
+  await expect(page.locator('#checkout-house')).toHaveValue('Saved house 9');
+  await name(page).fill('Asha V');
+  await page.locator('#checkout-house').fill('C-605');
+  await page.locator('#checkout-street').fill('Sarona');
+  await page.locator('#checkout-consent').check();
+}
+
+for (const { locale, prefix, t } of LOCALES)
+  test(`/${locale}: the sign-in ends while the form is open; signing in again brings back what was typed`, async ({
+    page,
+  }) => {
+    const s = await shop(page, asha);
+    await halfFilled(page, prefix);
+    s.endSession = true;
+    await page.locator('#checkout-pincode').fill('493221');
+    const heading = gate(page).getByRole('heading', { name: t.checkout.signInAgainTitle });
+    await expect(heading).toBeFocused();
+    await expect(gate(page)).toContainText(t.checkout.signInTyped);
+    await expect(page.locator('main input')).toHaveCount(0);
+    await gate(page).getByRole('link', { name: t.checkout.signInCta }).click();
+    await signIn(page, asha);
+
+    await expect(page).toHaveURL(new RegExp(`${prefix}/checkout$`));
+    await expect(name(page)).toHaveValue('Asha V');
+    await expect(page.locator('#checkout-house')).toHaveValue('C-605');
+    await expect(page.locator('#checkout-street')).toHaveValue('Sarona');
+    await expect(page.locator('#checkout-pincode')).toHaveValue('493221');
+    // The saved address is offered, not poured over what they typed.
+    await expect(page.getByLabel(t.accountApi.pickAddress)).toHaveValue('');
+    await expect(page.locator('#checkout-house')).toHaveValue('C-605');
+    // Consent is given again, never remembered.
+    await expect(page.locator('#checkout-consent')).not.toBeChecked();
+
+    await page.locator('#checkout-consent').check();
+    await page.locator('#checkout-street').press('Enter');
+    await expect(page).toHaveURL(/\/orders\/MD-RPR-2026-ABC123/);
+    expect(s.orders.at(-1)?.address.line1).toBe('C-605');
+    expect(await draft(page)).toBeNull();
+  });
+
+test('someone else signs in after that: nothing of the first person is on the form or in the browser', async ({
+  page,
+}) => {
+  const s = await shop(page, asha);
+  await halfFilled(page, '');
+  s.endSession = true;
+  await page.locator('#checkout-pincode').fill('493221');
+  expect(await draft(page)).toContain('C-605');
+  await gate(page).getByRole('link', { name: en.checkout.signInCta }).click();
+  s.world.person = imran;
+  await signIn(page, imran);
+  await expect(page).toHaveURL(/\/checkout$/);
+  await expect(name(page)).toHaveValue('Imran Khan');
+  await expect(page.locator('#checkout-house')).toHaveValue('Saved house 9');
+  await expect(page.locator('main')).not.toContainText('Asha');
+  expect(await draft(page)).toBeNull();
+});
+
+test('the first order offer comes off by itself; a total the API refuses is asked for again', async ({
+  page,
+}) => {
+  await guestCart(page);
+  const s = await shop(page, asha, { offer: true });
+  await page.goto('/login?next=%2Fcheckout');
+  await signIn(page, asha);
+  const summary = page.getByRole('complementary').last();
+  await expect(summary).toContainText('First order offer');
+  await expect(summary).toContainText('−₹100');
+  await expect(summary).toContainText('₹2,500');
+  // The offer stops (an admin pauses it, or another order of this person used it) before they press.
+  s.offer = false;
+  await page.locator('#checkout-consent').check();
+  await page.getByRole('button', { name: /Place order/ }).click();
+  await expect(page.getByText(en.checkout.cod_price_changed)).toBeVisible();
+  expect(s.orders).toMatchObject([{ expectedTotalPaise: PRICE - OFFER }]);
+  // The browser never names an automatic offer: the server finds it.
+  expect(s.orders[0]?.couponCode ?? null).toBeNull();
+  await expect(summary).not.toContainText('First order offer');
+  await expect(summary).toContainText('₹2,600');
+  // Now the total on screen is the one the API agrees with: the next press works.
+  await page.getByRole('button', { name: /Place order/ }).click();
+  await expect(page).toHaveURL(/\/orders\/MD-RPR-2026-ABC123/);
+  expect(s.orders.at(-1)).toMatchObject({ expectedTotalPaise: PRICE });
+});

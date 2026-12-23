@@ -7902,3 +7902,15 @@ Founder, 2026-12-21, approved item 10: "Honest social proof and a single post-de
 - **One order at a time, a week apart.** Reading "at most one review message a week" to the letter would push every day-5 email to day 8, against the approved "bell, then an email about five days later". So the rest week is between orders, and an order's own email is not held by its own bell.
 - **Account → Alerts opens for every account**, not only customers: shops and mechanics buy parts too, and must be able to stop the messages.
 - **Migration 0178 can be run twice**, and neither a delivery nor a review depends on it.
+
+## 2026-12-23 – Checkout asks to sign in before the form; the first order offer is a real coupon, off (founder)
+
+Founder: "U can fix the checkout thing" and "we can build the 100 off the first order but keep it off for now and keep it admin configurable"; "we can leave the cod as it is". Specs 03 "Sign in before the form" and "First order offer".
+
+- **Signing in stays required** and is asked first, with "Create account" as the one main action. Ordering with only a phone number is not built (founder: not for now).
+- **The step exists in the real build only.** The demo keeps guest orders. Alternative (the step in both) rejected: it would rewrite many demo browser tests for a build no customer sees. Cost if wrong: a founder demo shows the form at once.
+- **What was typed is kept for the same person only**, 30 minutes, in the tab. It carries the account's id and is deleted when anybody else's session starts, at sign-out and when the order is placed. A session that ended elsewhere does not delete it: that is the case it exists for. Consent and the way to pay are never kept.
+- **The offer is one automatic coupon, seeded paused** (`FIRSTORDER`, migration 0179, data only), edited and switched on in Admin → Coupons. Rejected: `offers.first_order_*` settings beside the coupons, because the same offer would then have two switches and two amounts that can disagree.
+- **No promise without the coupon.** `/raipur` reads the public offers list; paused, unreachable or demo = the line is not there. The offer is out of the page's search description for good.
+- **"First order"** = no earlier order on the account with a part that is not cancelled, rejected or returned undelivered (the coupons' existing rule, now written down and tested for every status).
+- **The false PIN line** ("PIN codes starting 4920") is replaced by one that points to the PIN check.

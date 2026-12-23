@@ -72,7 +72,7 @@ export default function CheckoutBusinessFields({
         </label>
         <input
           {...field('businessName')}
-          defaultValue={typedName || (trade?.businessName ?? '')}
+          defaultValue={typedName ?? trade?.businessName ?? ''}
           autoComplete="organization"
           maxLength={120}
           className={inputClass}

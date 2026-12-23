@@ -1236,3 +1236,9 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 
 - L-UNCODED-FAULT · 2026-12-23 · support · "Not after a faulty item" was checked by issue code only, but Account → Support saves `order_issue` with no code and WhatsApp tickets have no order at all, so a customer with a broken part was still asked → before writing a rule over tickets, list every place that creates one (`support.ts`, `support-threads.ts`, `support-guest.ts`, `support-bridge.ts`) and test through the real create function, not a hand-made row.
 - L-STOP-LINK-ROLES · 2026-12-23 · messaging · A "stop these messages" link was opened only as a customer; shops, workshops and staff buy too and landed on "open your portal" → open every link in a message as each role that can receive it.
+
+## 2026-12-23 - Checkout sign-in step and first order offer (feat/checkout-signin-first-offer)
+
+- L-OFFER-ROW-1223 · 2026-12-23 · offers · "Build offer X, off, admin configurable" was already possible with an automatic coupon: the missing parts were the row and the page that promised it in fixed text. Before adding a setting for a promotion, look at what a paused coupon row already gives (amount, minimum, city, dates, switch, usage report), and let every advertising line read the public offers list, so the promise and the discount have one switch.
+- L-PROMISE-META-1223 · 2026-12-23 · SEO copy · A temporary offer does not belong in a page's description or social preview: search engines and chats keep that text after the offer ends.
+- L-ENDSESSION-1223 · 2026-12-23 · sign-in state · `forgetAccountKeys` runs for a sign-out AND for a session that ended elsewhere. Something that must survive the second and not the first needs an owner id and a claim at the start of the next session (`startSession`, the one function demo and real sign-ins share), not a line in that list.

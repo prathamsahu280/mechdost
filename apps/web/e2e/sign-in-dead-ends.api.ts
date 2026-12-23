@@ -4,144 +4,33 @@
  * go back to "Sign in" with the number filled in. SMS, Firebase, the bot check and the API are mocked in the browser.
  * Run: see `playwright.sign-in.config.ts`.
  */
-import { expect, test, type Page, type Route } from '@playwright/test';
-import { CONSENT_NOTICE_VERSION } from '@mechdost/shared/privacy';
-import { AUDIT_API_ORIGIN, fakeIdToken } from './state-audit/api-mode/session.ts';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  PASSWORD,
+  profile,
+  realSignInWorld,
+  refused,
+  signedIn,
+  type Answer,
+  type Person,
+} from './helpers/real-sign-in.ts';
 
 const PHONE = '9876500000';
-const UID = 'audit-person';
-const PASSWORD = 'Raipur@2026';
 const NEW_PASSWORD = 'Naya-Raipur-7421';
-
-/** Cloudflare's widget: a token as soon as it is asked for one. */
-const TURNSTILE = `(() => {
-  let done = () => undefined;
-  window.turnstile = {
-    render: (_, o) => ((done = o.callback), 'w1'),
-    execute: () => setTimeout(() => done('audit-token'), 0),
-    reset: () => undefined,
-    remove: () => undefined,
-  };
-})();`;
-
-/** Google's invisible reCAPTCHA (phone sign-in): solved as soon as Firebase asks. */
-const RECAPTCHA = `(() => {
-  let solve = () => undefined;
-  let answer = '';
-  window.grecaptcha = {
-    render: (_, o) => ((solve = o.callback), 0),
-    execute: () => setTimeout(() => { answer = 'audit-captcha'; solve(answer); }, 0),
-    getResponse: () => answer,
-    reset: () => { answer = ''; },
-  };
-  const onload = new URL(document.currentScript.src).searchParams.get('onload');
-  setTimeout(() => window[onload](), 0);
-})();`;
-
-const cors = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': '*',
-  'access-control-allow-methods': '*',
-};
-
-const me = (role: string, over: Record<string, unknown> = {}) => ({
+const PERSON: Person = {
+  uid: 'audit-person',
+  phone: PHONE,
   name: 'Audit Person',
-  phone: `+91${PHONE}`,
   email: 'audit@example.com',
-  emailVerified: true,
-  language: 'en',
-  version: 1,
-  roles: [{ role, shopId: null, workshopId: null }],
-  ...over,
-});
+  hasPassword: true,
+};
+const me = (role: string, over: Record<string, unknown> = {}) => profile(PERSON, role, over);
 
-interface Answer {
-  status?: number;
-  json: unknown;
-}
-const signedIn = (profile: ReturnType<typeof me>): Answer => ({
-  json: { status: 'signed_in', customToken: 'audit-custom-token', me: profile },
-});
-const refused = (code: string, status = 400): Answer => ({
-  status,
-  json: { error: { code, message: code } },
-});
-
-/** The whole outside world. `password` answers `POST /v1/auth/password` in order; `sent` counts the SMS sends. */
-async function world(page: Page, password: Answer[]) {
-  const seen = { sms: 0, passwordCalls: 0 };
-  const now = Date.now();
-  const tokens = () => ({
-    idToken: fakeIdToken(UID, now),
-    refreshToken: 'audit-refresh',
-    expiresIn: '3600',
-    localId: UID,
-  });
-  await page.addInitScript(
-    (consent: string) => {
-      window.localStorage.setItem('mechdost-consent', consent);
-    },
-    JSON.stringify({ analytics: false, version: CONSENT_NOTICE_VERSION, at: '2026-11-01T00:00:00.000Z' }),
+/** `password` answers `POST /v1/auth/password` in order; `sms` counts the sends. */
+const world = (page: Page, password: Answer[]) =>
+  realSignInWorld(page, PERSON, (_method, path, _body, w) =>
+    path === '/auth/password' ? (password[w.passwordCalls - 1] ?? refused('UNAVAILABLE', 503)) : undefined,
   );
-  await page.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort());
-  await page.route(/challenges\.cloudflare\.com/, (route) =>
-    route.fulfill({ contentType: 'text/javascript', body: TURNSTILE }),
-  );
-  await page.route(/google\.com\/recaptcha\/api\.js/, (route) =>
-    route.fulfill({ contentType: 'text/javascript', body: RECAPTCHA }),
-  );
-  await page.route(/securetoken\.googleapis\.com/, (route) =>
-    route.fulfill({
-      json: {
-        access_token: tokens().idToken,
-        id_token: tokens().idToken,
-        refresh_token: 'r',
-        expires_in: '3600',
-      },
-    }),
-  );
-  await page.route(/identitytoolkit\.googleapis\.com/, (route) => {
-    const url = route.request().url();
-    if (url.includes('recaptchaParams')) return route.fulfill({ json: { recaptchaSiteKey: 'audit-v2-key' } });
-    if (url.includes('accounts:sendVerificationCode')) {
-      seen.sms += 1;
-      return route.fulfill({ json: { sessionInfo: 'audit-sms' } });
-    }
-    if (url.includes('accounts:signInWithPhoneNumber'))
-      return route.fulfill({ json: { ...tokens(), phoneNumber: `+91${PHONE}`, isNewUser: false } });
-    if (url.includes('accounts:lookup'))
-      return route.fulfill({
-        json: {
-          users: [
-            {
-              localId: UID,
-              phoneNumber: `+91${PHONE}`,
-              email: 'audit@example.com',
-              providerUserInfo: [
-                { providerId: 'password', email: 'audit@example.com', rawId: 'audit@example.com' },
-                { providerId: 'phone', phoneNumber: `+91${PHONE}`, rawId: `+91${PHONE}` },
-              ],
-              createdAt: String(now),
-              lastLoginAt: String(now),
-            },
-          ],
-        },
-      });
-    return route.fulfill({ json: tokens() });
-  });
-  await page.route(`${AUDIT_API_ORIGIN}/**`, (route: Route) => {
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    const path = new URL(route.request().url()).pathname;
-    if (path === '/v1/auth/password') {
-      const answer = password[seen.passwordCalls] ?? refused('UNAVAILABLE', 503);
-      seen.passwordCalls += 1;
-      return route.fulfill({ status: answer.status ?? 200, headers: cors, json: answer.json });
-    }
-    if (path === '/v1/me') return route.fulfill({ headers: cors, json: me('customer') });
-    return route.fulfill({ status: 404, headers: cors, json: { error: { code: 'NOT_MOCKED' } } });
-  });
-  return seen;
-}
 
 async function passwordStep(page: Page, locale: 'en' | 'hi') {
   await page.goto(locale === 'hi' ? '/hi/login' : '/login');
