@@ -37,9 +37,12 @@ export function MechanicChip({ locale, copy }: ChipProps) {
   useEffect(() => {
     if (!on) return undefined;
     let live = true;
-    void import('./mechanic-chip-view').then((m) => {
-      if (live) setView(() => m.MechanicChipView);
-    });
+    // A lost chunk leaves the reserved slot empty until the next page load; it is never an error for the page.
+    void import('./mechanic-chip-view')
+      .then((m) => {
+        if (live) setView(() => m.MechanicChipView);
+      })
+      .catch(() => undefined);
     return () => {
       live = false;
     };

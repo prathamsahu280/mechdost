@@ -261,7 +261,7 @@ Static review of every item against the code (Opus agent, each claim traced end 
 ### Next.js 16.5.3 and next-intl 4.17.4 (2026-12-23)
 
 - **Age and origin:** `next` 16.5.3 published 2026-12-17, `next-intl` 4.17.4 2026-12-17, `@next/safe-image-optimization` 0.0.5 2026-11-30: all past `minimumReleaseAge`, no exception used. All published by GitHub Actions with provenance; no `preinstall`, `install` or `postinstall` script. The lockfile was re-resolved from main's: only `next`, `@next/*`, `@swc/helpers`, `next-intl`, `use-intl` and the renamed `@eloqnt/*` packages move (same repository and publisher as `icu-minify` and `next-intl-swc-plugin-extractor`, which they replace).
-- **Advisories:** no published advisory of either repository covers these versions (checked in the repositories, 2026-12-23).
+- **Advisories:** none for `next` 16.5.3 (checked in the repository, 2026-12-23). `next-intl` published three medium ones on 2026-12-23 that affect `<= 4.17.4` and are fixed in 4.17.5: GHSA-j99w-3q5v-q2cw and GHSA-c642-j4jg-pf7h (proxy path-check bypass) and GHSA-j58q-rphr-6j2w (open redirect). All three need localized `pathnames` in the routing config; `apps/web/src/i18n/routing.ts` has none, and `proxy.ts` decides on the served address, so they do not reach us. **Open: take `next-intl` 4.17.5 once `minimumReleaseAge` allows it (2026-12-26, about 15:20 IST); no exception used.**
 - **Closed by it:** GHSA-7v27-pfr2-q832, GHSA-8887-pcm3-cj28, GHSA-88fg-wmqf-r2vf, GHSA-rq6j-fh97-5944, GHSA-4f2j-f7g9-g3gf, GHSA-ccxq-p9j9-rxm5, GHSA-v7pf-f7p7-pj9g, GHSA-v3w4-h9c5-whmh (`next`) and GHSA-xccw-x2vr-f6qm (`next-intl`).
 - **Changes in 16.5 that touch us:**
 
