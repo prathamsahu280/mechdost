@@ -46,6 +46,8 @@ export async function previewCoupon(
     pincode: input.pincode,
     lines: input.lines,
     locale: input.locale,
+    // The person's own prices (mechanic price), as `placeOrder` prices them: the offer shown is the offer given.
+    userId: input.userId,
   });
   const checked = await chooseOffer(db, internal, {
     code: input.code?.trim() ? input.code.trim() : null,

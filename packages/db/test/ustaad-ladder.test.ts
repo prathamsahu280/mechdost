@@ -21,6 +21,7 @@ import {
   joinUstaad,
   mechanicPriceStatus,
   placeCodOrder,
+  previewCoupon,
   postUstaadJob,
   quoteCheckout,
   syncRbacCatalogue,
@@ -243,6 +244,40 @@ describe('mechanic price on parts (closes PENDING #27)', () => {
     });
     expect(couponGroupsOf(plain)[0]?.lineCaps).toBeUndefined();
     expect(plain.quote.discountablePaise).toBe(plain.quote.subtotalPaise);
+  });
+
+  // Review of feat/checkout-signin-first-offer (2026-12-24): the preview priced the cart without the person, the order with
+  // them, so a mechanic was shown an offer the order did not give and every press ended in PRICE_CHANGED.
+  it.each([
+    ['at the shop price nothing is left to take off', 3_000, 5, 0],
+    ['below the minimum once the mechanic price is off', 500, 4, 0],
+    ['with room above the shop price', 500, 5, 10_000],
+  ])('the offer shown is the offer given: %s', async (_name, discountBp, qty, discountPaise) => {
+    await setGlobal('checkout.mechanic_price_discount_bp', discountBp);
+    await db
+      .update(s.coupons)
+      .set({ active: true, pausedReason: null })
+      .where(eq(s.coupons.code, 'FIRSTORDER')); // 100 rupees off a first order of 2,000 or more
+    const buyer = await member(10 + discountPaise / 10_000 + qty * 10 + discountBp, 'Salim', 'master', true);
+    const cart = { pincode: '492004', lines: [{ sku: OIL, qty }], locale: 'en' } as const;
+    const shown = await previewCoupon(t(), { ...cart, userId: buyer.userId, code: null });
+    expect(shown.ok ? shown.discountPaise : 0).toBe(discountPaise);
+    const priced = await quoteCheckout(t(), cart, { userId: buyer.userId });
+    const placed = await placeCodOrder(t(), {
+      ...cart,
+      userId: buyer.userId,
+      idempotencyKey: `ladder-offer-${String(discountBp)}-${String(qty)}`,
+      address,
+      expectedTotalPaise: shown.ok ? shown.totalPaise : priced.totalPaise,
+      note: null,
+    });
+    expect(placed.couponDiscountPaise).toBe(discountPaise);
+    expect(placed.totalPaise).toBe(priced.totalPaise - discountPaise);
+    await db
+      .update(s.coupons)
+      .set({ active: false, pausedReason: 'test over' })
+      .where(eq(s.coupons.code, 'FIRSTORDER'));
+    await setGlobal('checkout.mechanic_price_discount_bp', 500);
   });
 
   it('a verification taken away removes it at the next quote', async () => {
