@@ -32,6 +32,19 @@ for (const key of [
 if (process.env.STATE_AUDIT_TURNSTILE_KEY)
   env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = process.env.STATE_AUDIT_TURNSTILE_KEY;
 
+// The public values production sets on top (`STATE_AUDIT_PUBLIC_KEYS=1`, all made up): error reports, web push and
+// Turnstile are built in only when they are there, so the JS weight (`playwright.js-budget.config.ts`) is the real one.
+// Not for the audit: the "Get updates" sheet would then open over its rows.
+if (process.env.STATE_AUDIT_PUBLIC_KEYS === '1')
+  Object.assign(env, {
+    NEXT_PUBLIC_SENTRY_DSN: 'https://audit@audit.invalid/1',
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT: 'production',
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: 'audit-fake-site-key',
+    NEXT_PUBLIC_FIREBASE_VAPID_KEY: 'audit-fake-vapid-key',
+    NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '000000000000',
+    NEXT_PUBLIC_MAPTILER_KEY: 'audit-fake-map-key',
+  });
+
 const run = (args) => {
   const r = spawnSync('pnpm', args, { cwd: webDir, stdio: 'inherit', env, shell: true });
   if (r.status !== 0) process.exit(r.status ?? 1);

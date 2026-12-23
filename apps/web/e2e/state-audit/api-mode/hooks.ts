@@ -860,10 +860,10 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
 }
 
 export const apiHooks: ApiHooks = {
-  async install(page, c, now) {
+  async install(page, c, now, own = []) {
     const uid = UID[c.auth] ?? UID.customer ?? 'audit-customer';
     await mockFirebase(page, uid, PHONE, now, c.code !== 'API-HOME-WELCOME');
-    return installApi(page, c, auditMocksFor(c));
+    return installApi(page, c, [...own, ...auditMocksFor(c)]);
   },
   seed(c, now) {
     const uid = UID[c.auth];
