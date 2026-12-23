@@ -11,7 +11,7 @@ import {
 import { variantLabel } from '@mechdost/shared/variants';
 import { consents, priceAlertSubscriptions, type PriceAlertRow } from '../schema';
 import { cityPackPrice } from './catalogue';
-import { cartRemindersOn, hasPriceAlertsConsent } from './engagement';
+import { cartRemindersOn, hasPriceAlertsConsent, reviewRequestsOn } from './engagement';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { localized } from './localized';
@@ -242,6 +242,7 @@ export async function listMyAlerts(
   return {
     consent: await hasPriceAlertsConsent(db, userId),
     cartReminders: await cartRemindersOn(db, userId),
+    reviewRequests: await reviewRequestsOn(db, userId),
     alerts: rows.map((r) => ({
       id: r.alert_id,
       kind: r.kind as AlertKind,

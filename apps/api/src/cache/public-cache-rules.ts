@@ -155,6 +155,15 @@ export const READ_POLICIES: readonly ReadPolicy[] = [
     tags: ['site'],
     params: [],
   },
+  {
+    // Honest count on the home page (growth item 10): changes with deliveries, so it follows the writes that clear the catalogue.
+    name: 'site-social-proof',
+    path: /^\/v1\/site\/social-proof$/,
+    ttlSeconds: 300,
+    tags: ['catalogue'],
+    params: ['city', 'locale'],
+    defaults: LOCALE_EN,
+  },
   { name: 'site-motion', path: /^\/v1\/site\/motion$/, ttlSeconds: 300, tags: ['site'], params: [] },
   { name: 'company', path: /^\/v1\/company$/, ttlSeconds: 300, tags: ['site'], params: [] },
   {

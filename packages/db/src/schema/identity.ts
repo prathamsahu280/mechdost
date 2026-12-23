@@ -216,7 +216,7 @@ export const notificationPreferences = pgTable(
     check('notif_pref_channel_valid', sql`${t.channel} in ('inapp','email','sms','whatsapp','push')`),
     check(
       'notif_pref_category_valid',
-      sql`${t.category} in ('transactional','promotional','reminders','price_alerts','cart_reminders')`,
+      sql`${t.category} in ('transactional','promotional','reminders','price_alerts','cart_reminders','review_requests')`,
     ),
   ],
 );

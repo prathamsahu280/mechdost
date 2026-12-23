@@ -119,7 +119,22 @@ export interface ServerEventProps
     targetId: string;
     rating: number;
     hasText: boolean;
+    /** Written after the person opened the form from the review request (2026-12-23). Optional: older events have none. */
+    fromRequest?: boolean;
   };
+  /**
+   * The review request after a delivery or a paid workshop booking (growth item 10, 2026-12-23; spec 10 "Review request"). Codes, ids
+   * and counts only. `channels`: `in_app` (bell and push) or `email`; `items` = products not reviewed yet (1 for a workshop).
+   */
+  review_request_sent: {
+    requestId: string;
+    kind: 'order' | 'service';
+    step: 1 | 2;
+    channels: string[];
+    items: number;
+  };
+  /** The form was opened from it, once per request; `from` = the bell (or its push) or the email. */
+  review_request_opened: { requestId: string; kind: 'order' | 'service'; from: 'bell' | 'email' };
   admin_review_moderated: {
     reviewId: string;
     targetType: 'product' | 'workshop';
@@ -1269,6 +1284,10 @@ export const CLIENT_EVENT_SCHEMAS = {
     .strict(),
   // The product page was opened (once per page load) and where its price comes from (sell on order, decision 2026-12-09).
   product_viewed: z.object({ slug: id, offerKind: z.enum(['shop', 'on_order', 'none']) }).strict(),
+  // An honest count was on screen (growth item 10, 2026-12-23): once per page view and line. Which line and where; never the number.
+  proof_line_shown: z
+    .object({ line: z.enum(['orders_month', 'bought_by']), surface: z.enum(['home', 'product']) })
+    .strict(),
   // Product comparison (design 2026-11-13): slugs, category and counts only.
   // A size picked on a product sold in several sizes (user 2026-11-24): slug and SKU only; `source` = tapped, from a
   // ?size= link, or preselected because it fits the saved vehicle.

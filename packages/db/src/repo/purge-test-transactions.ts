@@ -415,6 +415,10 @@ export const PURGE_STEPS: PurgeStep[] = [
   // Reviews and money side tables.
   { table: 'reviews', where: IN('id', 'r_reviews') },
   {
+    table: 'review_requests',
+    where: `${IN('order_group_id', 'r_groups')} or ${IN('service_request_id', 'r_srs')}`,
+  },
+  {
     table: 'coin_rewards',
     where: `${IN('order_id', 'r_orders')} or ${IN('service_request_id', 'r_srs')} or ${IN('ledger_id', 'r_ledger')}`,
   },

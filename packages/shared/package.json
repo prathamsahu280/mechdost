@@ -169,6 +169,8 @@
     "./refunds-api": "./src/refunds-api.ts",
     "./reviews": "./src/reviews.ts",
     "./reviews-api": "./src/reviews-api.ts",
+    "./review-request": "./src/review-request.ts",
+    "./social-proof": "./src/social-proof.ts",
     "./geo": "./src/geo.ts",
     "./geo-api": "./src/geo-api.ts",
     "./locality": "./src/locality.ts",

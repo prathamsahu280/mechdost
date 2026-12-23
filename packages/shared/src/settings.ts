@@ -252,7 +252,17 @@ export const OPERATIONAL_SETTINGS = {
     default: 20,
     globalOnly: true,
   },
-  /** The fatigue budget: most cart, price and stock messages one person gets in 7 days (0 = none). Order, booking and safety messages are outside it. */
+  /*
+   * Review request (growth item 10, founder 2026-12-21; spec 10 "Review request"). Site-wide. One request per delivered order or paid
+   * workshop booking: the bell, then at most one email if the bell was ignored. Days are IST calendar days after the delivery.
+   */
+  /** The first step: a bell notice (and push) the day after. */
+  'notifications.review_request_bell_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  /** The second step: one email, only when no review was written and the bell was ignored. */
+  'notifications.review_request_email_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  'notifications.review_request_bell_days': { kind: 'int', min: 1, max: 14, default: 1, globalOnly: true },
+  'notifications.review_request_email_days': { kind: 'int', min: 2, max: 30, default: 5, globalOnly: true },
+  /** The fatigue budget: most cart, price, stock and review messages one person gets in 7 days (0 = none). Order, booking and safety messages are outside it. */
   'notifications.engagement_per_week': { kind: 'int', min: 0, max: 14, default: 3, globalOnly: true },
   /** A shop is reminded this many minutes before an order offer expires; 0 turns the reminder off. */
   'notifications.offer_expiry_reminder_min': { kind: 'int', min: 0, max: 60, default: 5, globalOnly: true },
@@ -410,6 +420,16 @@ export const OPERATIONAL_SETTINGS = {
    * 30 days" line. Off: the public price-history read answers no days, so no link and no line show anywhere.
    */
   'catalogue.price_history_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  /*
+   * Honest social proof (growth item 10, founder 2026-12-21; spec 02 "Honest counts"): real counts of delivered orders in one city,
+   * without test accounts. Below the minimum, or switched off, nothing is shown at all.
+   */
+  /** Home page: "N orders delivered in {city} this month" (IST calendar month). */
+  'catalogue.proof_orders_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  'catalogue.proof_orders_min': { kind: 'int', min: 10, max: 10_000, default: 20, globalOnly: true },
+  /** Product page: "Bought by N customers in the last 90 days". */
+  'catalogue.proof_bought_enabled': { kind: 'boolean', default: true, globalOnly: true },
+  'catalogue.proof_bought_min': { kind: 'int', min: 5, max: 10_000, default: 10, globalOnly: true },
   /*
    * Add-to-cart flight (founder 2026-12-04, small touch 1B; a motion switch in `motion-switches.ts`, kept under
    * Catalogue by its prefix): on the first add from a product card or the product page, a small copy of the product

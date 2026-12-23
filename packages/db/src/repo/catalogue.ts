@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { sql, type SQL } from 'drizzle-orm';
 import { freeStock } from './stock-mode';
 import { adminPriceJoins, CUSTOMER_PRICE } from './admin-price-sql';
+import { shownRating } from '@mechdost/shared/reviews';
 import { variantLabel } from '@mechdost/shared/variants';
 import { VEHICLE_TYPES, isVehicleType, type VehicleType } from '@mechdost/shared/vehicles';
 import { isVehicleSegment, type VehicleSegment } from '@mechdost/shared/vehicle-segments';
@@ -25,6 +26,7 @@ import type { Tx } from './orders';
 import { findRemotePlace } from './remote-delivery';
 import { activeBoostRankSql, pinnedSql, sponsoredProductIds } from './product-boosts';
 import { onOrderPackOk, sellOnOrderSettings, type SellOnOrderSettings } from './sell-on-order';
+import { boughtByCount } from './social-proof';
 import { num, numOrNull, rowsOf } from './sql-rows';
 
 /**
@@ -464,10 +466,8 @@ export function toCard(r: CardRow, locale: CatalogueLocale, soo?: SellOnOrderSet
             leadDays: numOrNull(r.lead_days),
             ...offerKindFields(r.offer_kind, soo),
           },
-    rating:
-      ratingAvg !== null && (numeric(r.rating_count) ?? 0) > 0
-        ? { avg: ratingAvg, count: num(r.rating_count) }
-        : null,
+    // No average from one or two opinions (growth item 10): below the floor the card and the product page show no stars.
+    rating: shownRating(ratingAvg, numeric(r.rating_count) ?? 0),
     photo:
       r.photo_path === null || photoWidth === null || photoHeight === null
         ? null
@@ -925,6 +925,8 @@ export interface CatalogueProduct extends Omit<CatalogueCard, 'offer' | 'photo' 
   countryOfOrigin: string;
   warranty: string | null;
   gstRateBp: number;
+  /** Different customers who received it in the last 90 days (`boughtByCount`); null = nothing to show. */
+  boughtBy: number | null;
   partNumbers: { kind: string; value: string }[];
   photos: CataloguePhoto[];
   variants: CatalogueVariant[];
@@ -1052,8 +1054,8 @@ export async function getCatalogueProduct(
   const place = await placeLookup;
   const soo = await sellOnOrderSettings(db, place.cityId);
   if (!p) throw new NotFoundError('Product not found');
-  // Variants (with their offers), photos and part numbers are independent reads: one round trip, not three.
-  const [variants, photos, partNumbers] = await Promise.all([
+  // Variants (with their offers), photos, part numbers and the honest "bought by" count are independent reads, started together.
+  const [variants, photos, partNumbers, boughtBy] = await Promise.all([
     db
       .execute(
         sql`
@@ -1079,6 +1081,7 @@ export async function getCatalogueProduct(
       where v.product_id = ${p.id} and pn.kind in ('oe', 'mfr') order by pn.kind, pn.value limit 20`,
       )
       .then((r) => rowsOf<{ kind: string; value: string }>(r)),
+    boughtByCount(db, { productId: p.id, cityId: place.cityId }),
   ]);
   const card = toCard(p, opts.locale, soo);
   const { offer: _offer, photo: _photo, matchedSizes: _matched, ...base } = card;
@@ -1129,6 +1132,7 @@ export async function getCatalogueProduct(
     countryOfOrigin: p.country_of_origin,
     warranty: p.warranty,
     gstRateBp: num(p.gst_rate_bp),
+    boughtBy,
     partNumbers,
     photos: photos.flatMap((ph) => {
       const photo = photoOf(ph, opts.locale);

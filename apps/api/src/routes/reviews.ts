@@ -7,6 +7,7 @@ import {
   moderateReview,
   myReviewTargets,
   PUBLIC_REVIEWS_MAX,
+  recordReviewRequestOpened,
   REVIEW_QUEUE_MAX,
   submitReview,
   type ReviewPurchase,
@@ -19,6 +20,7 @@ import {
   REVIEW_STATES,
   REVIEW_TARGETS,
 } from '@mechdost/shared/reviews';
+import { ReviewRequestOpenedBodySchema, ReviewRequestOpenedDto } from '@mechdost/shared/reviews-api';
 import type { SessionCache } from '../auth/session-cache';
 import {
   authenticate,
@@ -39,7 +41,8 @@ import { errorResponses, ErrorSchema } from './schemas';
  *   per-IP limit; cached briefly (60 s) by browsers, the CDN and the website's fetch cache.
  * - Customer (`reviews:write`): `GET /my-reviews/eligible?order|service` lists what one delivered order or
  *   paid service lets them review; `POST /my-reviews` writes one (verified account; spec 13 velocity
- *   5 a day, also enforced in the database transaction).
+ *   5 a day, also enforced in the database transaction). `POST /me/review-requests/opened` notes that the form was opened from the
+ *   review request (spec 10); it lives under `/me/` because writes to `/my-reviews` clear the public catalogue cache.
  * - Staff (`reviews:moderate`, verified, city-scoped): `GET /admin/reviews?status`, `POST
  *   /admin/reviews/{id}/moderate` (state machine, compare-and-set on version, reason code to hide).
  *
@@ -214,6 +217,27 @@ const create = createRoute({
   },
 });
 
+const opened = createRoute({
+  method: 'post',
+  path: '/me/review-requests/opened',
+  tags: ['reviews'],
+  summary: 'The review form was opened from the bell or the email (recorded once; then no email follows)',
+  security: [{ bearerAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: { 'application/json': { schema: ReviewRequestOpenedBodySchema } },
+    },
+  },
+  responses: {
+    200: json(
+      ReviewRequestOpenedDto,
+      'Whether this was the first time (false also for an order that is not yours)',
+    ),
+    ...errorResponses,
+  },
+});
+
 const queue = createRoute({
   method: 'get',
   path: '/admin/reviews',
@@ -275,7 +299,7 @@ export function reviewPublicRoutes(deps: AppDeps) {
 export function reviewRoutes(deps: AppDeps, cache: SessionCache) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
   // One pattern each: '/my-reviews/*' also matches '/my-reviews'.
-  for (const path of ['/my-reviews/*', '/admin/reviews/*']) {
+  for (const path of ['/my-reviews/*', '/me/review-requests/*', '/admin/reviews/*']) {
     app.use(path, authenticate(deps, cache));
     app.use(
       path,
@@ -283,6 +307,7 @@ export function reviewRoutes(deps: AppDeps, cache: SessionCache) {
     );
   }
   app.use('/my-reviews/*', requirePermission('reviews:write'));
+  app.use('/me/review-requests/*', requirePermission('reviews:write'));
   app.on('POST', '/my-reviews', requireCustomerVerified(deps));
   app.on(
     'POST',
@@ -317,6 +342,19 @@ export function reviewRoutes(deps: AppDeps, cache: SessionCache) {
         body: b.body ?? null,
       });
       return c.json(created, 201);
+    })
+    .openapi(opened, async (c) => {
+      const b = c.req.valid('json');
+      const purchase: ReviewPurchase = b.orderCode
+        ? { orderCode: b.orderCode }
+        : { serviceCode: b.serviceCode ?? '' };
+      const recorded = await recordReviewRequestOpened(deps.db, {
+        userId: c.get('auth').user.id,
+        purchase,
+        from: b.from,
+      });
+      c.header('Cache-Control', 'private, no-store');
+      return c.json({ recorded }, 200);
     })
     .openapi(queue, async (c) => {
       const q = c.req.valid('query');

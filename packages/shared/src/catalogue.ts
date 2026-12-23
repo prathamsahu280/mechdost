@@ -125,6 +125,11 @@ export const CatalogueProductSchema = z.object({
   countryOfOrigin: z.string(),
   warranty: z.string().nullable(),
   gstRateBp: z.number().int(),
+  /**
+   * Different customers of the city who received it in the last 90 days (spec 02 "Honest counts"); null below the admin minimum, when
+   * switched off, or from an API older than the website: then nothing is shown.
+   */
+  boughtBy: z.number().int().positive().nullable().default(null),
   partNumbers: z.array(z.object({ kind: z.string(), value: z.string() })),
   photos: z.array(CataloguePhotoSchema),
   variants: z.array(

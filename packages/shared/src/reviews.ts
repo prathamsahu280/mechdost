@@ -46,6 +46,30 @@ export const REVIEW_NOTE_MAX = 300;
 /** Reviews one customer may write in 24 hours (spec 13 abuse table: "Reviews/tickets/forms 5/user/day"). */
 export const REVIEW_DAILY_LIMIT = 5;
 
+/**
+ * An average rating is shown (product page and cards, workshops, structured data) only from this many approved reviews: one or two
+ * opinions are not an average (growth item 10, 2026-12-23). A fixed floor in code on purpose, not an admin setting: lowering it would
+ * present single opinions as a rating. The reviews themselves are always shown.
+ */
+export const REVIEWS_MIN_FOR_AVERAGE = 3;
+
+/** The rating a public screen may show, or null below the floor. */
+export function shownRating(avg: number | null, count: number): { avg: number; count: number } | null {
+  return avg !== null && count >= REVIEWS_MIN_FOR_AVERAGE ? { avg, count } : null;
+}
+
+/**
+ * The review request's links (spec 10 "Review request"): `?review=bell` or `?review=email` on the order or service page opens the form.
+ * A push opens the bell's own link, so it counts as `bell`.
+ */
+export const REVIEW_REQUEST_PARAM = 'review';
+export const REVIEW_REQUEST_SOURCES = ['bell', 'email'] as const;
+export type ReviewRequestSource = (typeof REVIEW_REQUEST_SOURCES)[number];
+
+export function reviewRequestSource(value: string | null | undefined): ReviewRequestSource | null {
+  return REVIEW_REQUEST_SOURCES.find((s) => s === value) ?? null;
+}
+
 /** Statuses after which a service can be reviewed (spec 06: review after the bill is paid). */
 export const REVIEWABLE_SERVICE_STATES = ['paid', 'completed'] as const;
 

@@ -30,7 +30,7 @@ export interface EmailTemplateDef {
   /** Path (without the /hi prefix) the button opens; null = no button. */
   button: ((p: Record<string, string>) => string) | null;
   sample: Record<string, string>;
-  /** The footer carries a "stop these messages" link to Account → Alerts (cart reminders and alerts). */
+  /** The footer carries a "stop these messages" link to Account → Alerts (cart reminders, alerts and review requests). */
   stop?: true;
   en: EmailCopy;
   hi: EmailCopy;
@@ -43,6 +43,8 @@ const ticket = (p: Record<string, string>) => `/account/support?ticket=${enc(p.t
 const roadside = (p: Record<string, string>) => `/roadside/${enc(p.requestCode ?? '')}`;
 const partnerHome = () => '/partner/shop';
 const workshopHome = () => '/partner/workshop';
+/** Opens the review form on the order or service page; the campaign is for the page view. */
+const REVIEW_LINK = '?review=email&utm_source=email&utm_medium=notification&utm_campaign=review_request';
 const garage = (p: Record<string, string>) =>
   `/account/garage${p.vehicleId ? `?vehicle=${enc(p.vehicleId)}` : ''}`;
 /** Mechanic Network decisions open the member's standing page (reasons, end dates, appeal; spec 23 § 12, SIM-F1). */
@@ -161,14 +163,14 @@ export const EMAIL_CATALOGUE = {
     en: {
       subject: 'Order {orderCode} was delivered',
       heading: 'Delivered, thank you',
-      body: 'Your order {orderCode} has been delivered. Thank you for choosing MechDost.\n\nA short review helps other drivers choose well.',
-      button: 'Review your order',
+      body: 'Your order {orderCode} has been delivered. Thank you for choosing MechDost.',
+      button: 'View your order',
     },
     hi: {
       subject: 'ऑर्डर {orderCode} डिलीवर हो गया',
       heading: 'डिलीवर हो गया, धन्यवाद',
-      body: 'आपका ऑर्डर {orderCode} डिलीवर हो गया है। MechDost चुनने के लिए धन्यवाद।\n\nआपका एक छोटा सा रिव्यू दूसरे ग्राहकों को सही चुनाव करने में मदद करता है।',
-      button: 'रिव्यू लिखें',
+      body: 'आपका ऑर्डर {orderCode} डिलीवर हो गया है। MechDost चुनने के लिए धन्यवाद।',
+      button: 'ऑर्डर देखें',
     },
   }),
   order_cancelled: def({
@@ -639,14 +641,14 @@ export const EMAIL_CATALOGUE = {
     en: {
       subject: 'Your service is complete ({requestCode})',
       heading: 'Service complete, thank you',
-      body: 'Your service request {requestCode} at {workshopName} is complete. Thank you for booking through MechDost.\n\nHow was it? A short review helps other drivers choose a workshop.',
-      button: 'Review the workshop',
+      body: 'Your service request {requestCode} at {workshopName} is complete. Thank you for booking through MechDost.',
+      button: 'View your service',
     },
     hi: {
       subject: 'आपकी सर्विस पूरी हुई ({requestCode})',
       heading: 'सर्विस पूरी हुई, धन्यवाद',
-      body: '{workshopName} में आपका सर्विस अनुरोध {requestCode} पूरा हो गया है। MechDost से बुक करने के लिए धन्यवाद।\n\nअनुभव कैसा रहा? आपका छोटा सा रिव्यू दूसरे ग्राहकों को वर्कशॉप चुनने में मदद करता है।',
-      button: 'वर्कशॉप का रिव्यू लिखें',
+      body: '{workshopName} में आपका सर्विस अनुरोध {requestCode} पूरा हो गया है। MechDost से बुक करने के लिए धन्यवाद।',
+      button: 'सर्विस देखें',
     },
   }),
   /** Staff cancelled a service request (spec 06 'Staff cancel'); a paid bill is refunded through the refunds queue. */
@@ -814,6 +816,54 @@ export const EMAIL_CATALOGUE = {
       heading: 'आपका कार्ट सुरक्षित है',
       body: 'आपने ये सामान कार्ट में छोड़ा था। दाम आज के हैं:\n{items}\n\nजब चाहें कार्ट खोलकर कुल रकम और अपने पिन कोड पर डिलीवरी देख लें। अभी कुछ ऑर्डर नहीं हुआ है।',
       button: 'मेरा कार्ट खोलें',
+    },
+  }),
+  /**
+   * The one review email (growth item 10; spec 10 "Review request"), only when the bell was ignored and nothing was reviewed. Neutral
+   * wording: an honest review, never a good one; no reward. The delivered and completed emails do not ask (one request per order).
+   */
+  review_request_order: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.customer,
+    text: ['orderCode', 'items'],
+    params: ['orderCode', 'items'],
+    button: (p) => `${order(p)}${REVIEW_LINK}`,
+    sample: { orderCode: 'MD-RPR-2026-4K7Q2M', items: '• Bosch brake pad\n• Castrol 10W-30' },
+    stop: true,
+    en: {
+      subject: 'How is your order {orderCode} working for you?',
+      heading: 'How is it working for you?',
+      body: 'Your order {orderCode} was delivered:\n{items}\n\nIf you have a minute, please rate it. Good or bad, an honest review helps other drivers choose. Words are optional.\n\nThis is the only email we will send you about it.',
+      button: 'Rate my order',
+    },
+    hi: {
+      subject: 'ऑर्डर {orderCode} का सामान कैसा चल रहा है?',
+      heading: 'सामान कैसा चल रहा है?',
+      body: 'आपका ऑर्डर {orderCode} पहुँच गया था:\n{items}\n\nएक मिनट हो तो रेटिंग दे दें। अच्छा हो या ख़राब, आपके सच्चे रिव्यू से दूसरे ग्राहकों को चुनने में मदद मिलती है। लिखना ज़रूरी नहीं है।\n\nइसके बारे में हम आपको यही एक ईमेल भेजेंगे।',
+      button: 'रेटिंग दें',
+    },
+  }),
+  review_request_service: def({
+    purpose: 'updates',
+    category: 'transactional',
+    audience: T.customer,
+    text: ['requestCode', 'workshopName'],
+    params: ['requestCode', 'workshopName'],
+    button: (p) => `${service(p)}${REVIEW_LINK}`,
+    sample: { requestCode: 'SR-RPR-2026-7M2P9X', workshopName: 'Sharma Auto Works' },
+    stop: true,
+    en: {
+      subject: 'How was your service at {workshopName}?',
+      heading: 'How was the work?',
+      body: 'Your vehicle was serviced at {workshopName} (request {requestCode}).\n\nIf you have a minute, please rate the workshop. Good or bad, an honest review helps other drivers choose. Words are optional.\n\nThis is the only email we will send you about it.',
+      button: 'Rate the workshop',
+    },
+    hi: {
+      subject: '{workshopName} में सर्विस कैसी रही?',
+      heading: 'काम कैसा रहा?',
+      body: '{workshopName} में आपकी गाड़ी की सर्विस हुई थी (रिक्वेस्ट {requestCode})।\n\nएक मिनट हो तो वर्कशॉप को रेटिंग दे दें। अच्छा हो या ख़राब, आपके सच्चे रिव्यू से दूसरे ग्राहकों को चुनने में मदद मिलती है। लिखना ज़रूरी नहीं है।\n\nइसके बारे में हम आपको यही एक ईमेल भेजेंगे।',
+      button: 'वर्कशॉप को रेटिंग दें',
     },
   }),
   /** The price of a pack the customer asked about fell at least the admin percent below the price when they asked. */

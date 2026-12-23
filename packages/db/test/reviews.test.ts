@@ -373,7 +373,8 @@ describe('moderation and public reads', () => {
     });
     expect(done.status).toBe('approved');
     const after = await listPublicReviews(t(), { targetType: 'workshop', slug: workshop.slug });
-    expect(after.summary).toEqual({ avg: 5, count: 1, distribution: [1, 0, 0, 0, 0] });
+    // One review is public, but it is not an average yet (from 3: `social-proof.test.ts`).
+    expect(after.summary).toEqual({ avg: null, count: 1, distribution: [1, 0, 0, 0, 0] });
     expect(after.reviews[0]).toMatchObject({ rating: 5, body: 'Quick and honest', author: 'Ravi' });
     const [w] = await db.select().from(s.workshops).where(eq(s.workshops.id, workshop.id));
     expect(w).toMatchObject({ ratingCount: 1 });
@@ -479,7 +480,7 @@ describe('moderation and public reads', () => {
     ).rejects.toMatchObject({ status: 404 });
     expect((await listReviewQueue(t(), bhilaiOnly, { status: 'approved' })).reviews).toHaveLength(0);
     const pub = await listPublicReviews(t(), { targetType: 'product', slug: 'castrol-power' });
-    expect(pub.summary).toMatchObject({ count: 1, avg: 2 });
+    expect(pub.summary).toMatchObject({ count: 1, avg: null });
   });
 
   it('pages the public list with a cursor; an unknown product is 404', async () => {

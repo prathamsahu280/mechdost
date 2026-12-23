@@ -45,7 +45,7 @@ const row = (over: Partial<CardRow> = {}): CardRow => ({
   photo_lqip: null,
   photo_cdn: null,
   rating_avg: 4.5,
-  rating_count: 2,
+  rating_count: 3,
   ...over,
 });
 
@@ -53,7 +53,7 @@ describe('toCard with a hole in a numeric column', () => {
   it('maps a complete row', () => {
     const c = toCard(row(), 'en');
     expect(c.offer).toMatchObject({ pricePaise: 110000, mrpPaise: 150000 });
-    expect(c.rating).toEqual({ avg: 4.5, count: 2 });
+    expect(c.rating).toEqual({ avg: 4.5, count: 3 });
     expect(c.photo).toMatchObject({ width: 1200, height: 900 });
     expect(c.sizeCount).toBe(1);
   });

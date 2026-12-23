@@ -17,7 +17,7 @@ export function inEngagementQuietHours(now: Date): boolean {
 }
 
 /** The kinds of message the shared weekly budget counts (the `kind` column of `engagement_sends`). */
-export const ENGAGEMENT_KINDS = ['cart_reminder', 'price_drop', 'back_in_stock'] as const;
+export const ENGAGEMENT_KINDS = ['cart_reminder', 'price_drop', 'back_in_stock', 'review_request'] as const;
 export type EngagementKind = (typeof ENGAGEMENT_KINDS)[number];
 
 /** An alert request waits for one of two things. */
@@ -104,11 +104,16 @@ export const AlertListDto = z.object({
   consent: z.boolean(),
   /** The person's own switch for cart reminders (on unless they turned it off). */
   cartReminders: z.boolean(),
+  /** The person's own switch for review requests (on unless they turned it off). Default: an API older than the website. */
+  reviewRequests: z.boolean().default(true),
 });
 export const AlertCancelledDto = z.object({ cancelled: z.literal(true) });
 export const AlertsStoppedDto = z.object({ cancelled: z.number().int() });
 export const CartRemindersDto = z.object({ enabled: z.boolean() });
 export const CartRemindersBodySchema = z.object({ enabled: z.boolean() }).strict();
+/** The switch "Ask me for a review" has the same shape. */
+export const ReviewRequestsDto = CartRemindersDto;
+export const ReviewRequestsBodySchema = CartRemindersBodySchema;
 export type AlertList = z.infer<typeof AlertListDto>;
 
 /** What the product page shows before the customer asks: the state of the request for one pack, and the price that counts. */

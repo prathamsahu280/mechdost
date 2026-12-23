@@ -129,6 +129,8 @@ describe('middleware-bypass', () => {
     ['GET', '/v1/shop/orders'],
     ['GET', '/v1/my-reviews/eligible?order=MD-RPR-2026-7K3Q9X'],
     ['POST', '/v1/my-reviews'],
+    ['POST', '/v1/me/review-requests/opened'],
+    ['PUT', '/v1/me/alerts/review-requests'],
     ['GET', '/v1/admin/reviews'],
     // Service-area PIN codes (review finding 2026-11-14).
     ['GET', '/v1/admin/pincodes?city=RPR'],

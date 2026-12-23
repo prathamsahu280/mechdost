@@ -258,6 +258,10 @@ export const orders = pgTable(
     index().on(t.status, t.cityId, t.placedAt),
     // CSV exports (design 2026-11-15): a city's sub-orders in an IST window, keyset-paged on (placed_at, id).
     index('orders_city_placed_id_idx').on(t.cityId, t.placedAt, t.id),
+    // Honest counts (growth item 10, 0178): the orders a city's customers received since a date.
+    index('orders_city_delivered_idx')
+      .on(t.cityId, t.deliveredAt)
+      .where(sql`${t.status} = 'delivered'`),
     index().on(t.shopId, t.status),
     index().on(t.userId, t.placedAt),
     index().on(t.suggestedShopId),

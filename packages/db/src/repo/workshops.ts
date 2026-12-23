@@ -5,6 +5,7 @@ import type {
   UpdateWorkshopInput,
   WorkshopHours,
 } from '@mechdost/shared/service-requests';
+import { shownRating } from '@mechdost/shared/reviews';
 import type { VehicleType } from '@mechdost/shared/vehicles';
 import { auditLog, partnerStatusEvents, pincodes, workshops, workshopServices } from '../schema';
 import { ConflictError, ForbiddenError, mapPgError, NotFoundError, pgCode, ValidationError } from './errors';
@@ -190,7 +191,8 @@ function toPublic(r: WorkshopRow, locale: ServiceLocale, services: MenuItem[]): 
     evBasic: r.ev_basic,
     pickup: r.pickup,
     hours: r.hours,
-    ratingAvg: numOrNull(r.rating_avg),
+    // No average from one or two opinions (growth item 10): null below the floor, whoever shows it.
+    ratingAvg: shownRating(numOrNull(r.rating_avg), num(r.rating_count))?.avg ?? null,
     ratingCount: num(r.rating_count),
     gstRegistered: r.gst_registered,
     home: r.home_service

@@ -6,7 +6,13 @@
  * shared response schemas the website validates with.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ensureUser, grantRole, updateProfile } from '@mechdost/db/repo';
+import {
+  ensureUser,
+  grantRole,
+  openReviewRequestForOrder,
+  runReviewRequestSweep,
+  updateProfile,
+} from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import {
   AdminReviewsDto,
@@ -271,7 +277,8 @@ describe('reviews API', () => {
 
     const pub = await call(null, 'GET', '/reviews/product/castrol-activ');
     const parsed = PublicReviewsDto.parse(pub.body);
-    expect(parsed.summary).toEqual({ avg: 5, count: 1, distribution: [1, 0, 0, 0, 0] });
+    // Public at once, but one review is not an average (from 3).
+    expect(parsed.summary).toEqual({ avg: null, count: 1, distribution: [1, 0, 0, 0, 0] });
     expect(parsed.reviews[0]).toMatchObject({ rating: 5, body: 'Smooth', author: 'Ravi K.' });
     expect(pub.headers.get('cache-control')).toMatch(/public, max-age=60/);
   });
@@ -284,6 +291,36 @@ describe('reviews API', () => {
     const limited = await call(spammer, 'POST', '/my-reviews', body);
     expect(limited.status).toBe(429);
     expect(limited.headers.get('retry-after')).toBeTruthy();
+  });
+
+  it('the form opened from the review request: signed-in, strict, own purchase only, recorded once', async () => {
+    const asha = await person('21', { name: 'Asha Verma' });
+    const code = await deliveredOrder(asha.id);
+    const group = (await ctx.db.select().from(s.orderGroups)).find((g) => g.code === code)!;
+    // Delivered on 20 December; the worker sends the bell the next morning (10:30 IST).
+    await openReviewRequestForOrder(ctx.db, group.id, new Date('2026-12-20T12:30:00Z'));
+    expect(await runReviewRequestSweep(ctx.db, { now: new Date('2026-12-21T05:00:00Z') })).toMatchObject({
+      bells: 1,
+    });
+    const path = '/me/review-requests/opened';
+    const open = (p: Person | null, payload: unknown) => call(p, 'POST', path, payload);
+
+    expect((await open(null, { orderCode: code, from: 'bell' })).status).toBe(401);
+    expect((await open(asha, { orderCode: code, from: 'sms' })).status).toBe(400);
+    expect((await open(asha, { orderCode: code, from: 'bell', userId: other.id })).status).toBe(400);
+    expect((await open(asha, { from: 'bell' })).status).toBe(400);
+    // Somebody else's order gives the same answer as one without a request: nothing about it is revealed.
+    const foreign = await open(other, { orderCode: code, from: 'bell' });
+    const unknown = await open(other, { orderCode: 'MD-RPR-2026-ZZZZZZ', from: 'bell' });
+    expect([foreign.status, foreign.body]).toEqual([unknown.status, unknown.body]);
+    expect(foreign.body).toEqual({ recorded: false });
+
+    const first = await open(asha, { orderCode: code, from: 'bell' });
+    expect(first.body).toEqual({ recorded: true });
+    expect(first.headers.get('cache-control')).toBe('private, no-store');
+    expect((await open(asha, { orderCode: code, from: 'email' })).body).toEqual({ recorded: false });
+    const row = (await ctx.db.select().from(s.reviewRequests)).find((r) => r.orderGroupId === group.id);
+    expect(row!.openedFrom).toBe('bell');
   });
 
   it('public reads: unknown target 404, bad target type 400', async () => {

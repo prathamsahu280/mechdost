@@ -75,6 +75,8 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'cart.reminder': 'info',
   'alert.price_drop': 'action',
   'alert.back_in_stock': 'action',
+  'review.order': 'info',
+  'review.service': 'info',
   'garage.flag_kept': 'info',
   'garage.flag_voided': 'success',
   'garage.entry_voided': 'info',

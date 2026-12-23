@@ -10,6 +10,7 @@ import { recordShopCouponDiscount, releaseCouponIfOrderDead } from './coupons';
 import { queueOrderStatusEmail } from './email-events';
 import { resolveOrderNotices } from './notice-events';
 import { cancelIsOurs, queueOrderWhatsApp, type OrderWhatsAppEvent } from './order-notifications';
+import { openReviewRequestForOrder } from './review-requests';
 import { syncOrderSavingsSafely } from './savings';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -129,7 +130,11 @@ export async function transitionOrder(
   if (orderMachine.isTerminal(args.to)) await settleGroupPayment(tx, row.groupId);
   // "Your savings" (decision 2026-11-26): the delivered row, last (its advisory lock comes after the group lock), in a
   // savepoint so a savings failure never undoes the delivery.
-  if (args.to === 'delivered') await syncOrderSavingsSafely(tx, row.id);
+  if (args.to === 'delivered') {
+    await syncOrderSavingsSafely(tx, row.id);
+    // One review request per checkout once every part is delivered (growth item 10), after the group lock, also in a savepoint.
+    await openReviewRequestForOrder(tx, row.groupId);
+  }
   return row;
 }
 

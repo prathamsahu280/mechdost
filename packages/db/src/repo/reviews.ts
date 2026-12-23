@@ -6,6 +6,7 @@ import {
   cleanReviewNote,
   reviewMachine,
   reviewerName,
+  shownRating,
   type ReviewHideReason,
   type ReviewStatus,
   type ReviewTargetType,
@@ -18,6 +19,7 @@ import { recordServerEvent } from './events';
 import { localized } from './localized';
 import type { Tx } from './orders';
 import type { CityScope } from './routing';
+import { settleReviewRequest } from './review-requests';
 import { num, numOrNull, rowsOf } from './sql-rows';
 
 /**
@@ -254,6 +256,12 @@ export async function submitReview(
         text: body !== null,
       },
     });
+    // The review request of this purchase is answered: no further message, its bell notice is done.
+    const { fromRequest } = await settleReviewRequest(tx, {
+      userId: input.userId,
+      orderId: target.orderId,
+      serviceRequestId: target.serviceRequestId,
+    });
     await recordServerEvent(tx, 'review_submitted', {
       userId: input.userId,
       cityId: target.cityId,
@@ -263,6 +271,7 @@ export async function submitReview(
         targetId: target.targetId,
         rating: input.rating,
         hasText: body !== null,
+        fromRequest,
       },
     });
     return { id: row.id, status: 'pending' as const };
@@ -272,6 +281,7 @@ export async function submitReview(
 // ── public ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface RatingSummary {
+  /** Null below `REVIEWS_MIN_FOR_AVERAGE` approved reviews. */
   avg: number | null;
   count: number;
   /** [5★, 4★, 3★, 2★, 1★] counts. */
@@ -317,7 +327,7 @@ export async function listPublicReviews(
   const count = num(s?.n ?? 0);
   const avg = numOrNull(s?.avg);
   const summary: RatingSummary = {
-    avg: count > 0 && avg !== null ? Math.round(avg * 10) / 10 : null,
+    avg: shownRating(avg === null ? null : Math.round(avg * 10) / 10, count)?.avg ?? null,
     count,
     distribution: [num(s?.s5 ?? 0), num(s?.s4 ?? 0), num(s?.s3 ?? 0), num(s?.s2 ?? 0), num(s?.s1 ?? 0)],
   };

@@ -112,12 +112,25 @@ describe('alert routes', () => {
     const stopped = await call(zara, 'POST', '/me/alerts/stop');
     expect(stopped.body).toEqual({ cancelled: 1 });
     const list = AlertListDto.parse((await call(zara, 'GET', '/me/alerts')).body);
-    expect(list).toEqual({ alerts: [], consent: false, cartReminders: true });
+    expect(list).toEqual({ alerts: [], consent: false, cartReminders: true, reviewRequests: true });
     expect((await call(zara, 'PUT', '/me/alerts/cart-reminders', { enabled: false })).body).toEqual({
       enabled: false,
     });
     expect(AlertListDto.parse((await call(zara, 'GET', '/me/alerts')).body).cartReminders).toBe(false);
     expect((await call(zara, 'PUT', '/me/alerts/cart-reminders', { enabled: 'no' })).status).toBe(400);
+    // The review request has its own switch; the two do not touch each other.
+    expect((await call(zara, 'PUT', '/me/alerts/review-requests', { enabled: false })).body).toEqual({
+      enabled: false,
+    });
+    expect((await call(null, 'PUT', '/me/alerts/review-requests', { enabled: false })).status).toBe(401);
+    expect(
+      (await call(zara, 'PUT', '/me/alerts/review-requests', { enabled: false, userId: 'x' })).status,
+    ).toBe(400);
+    await call(zara, 'PUT', '/me/alerts/cart-reminders', { enabled: true });
+    expect(AlertListDto.parse((await call(zara, 'GET', '/me/alerts')).body)).toMatchObject({
+      cartReminders: true,
+      reviewRequests: false,
+    });
   });
 
   it('limits how often alerts can be changed', async () => {

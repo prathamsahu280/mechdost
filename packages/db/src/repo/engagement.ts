@@ -11,12 +11,12 @@ import { globalIntSetting } from './settings-admin';
 import { rowsOf } from './sql-rows';
 
 /**
- * The shared fatigue budget and the send log of cart reminders and price / stock alerts (founder 2026-12-21; spec 10 "Cart
- * reminders and alerts"). ONE place decides whether a person may get another such message:
+ * The shared fatigue budget and the send log of cart reminders, price / stock alerts (founder 2026-12-21; spec 10 "Cart
+ * reminders and alerts") and review requests (spec 10 "Review request"). ONE place decides whether a person may get another such message:
  * - quiet hours (21:00 to 09:00 IST: the sweep does nothing; the step is still due at 09:00);
  * - the weekly budget `notifications.engagement_per_week`, counted over `engagement_sends` rows that reached at least one channel in
  *   the last 7 days, across every kind and channel (order, booking, safety and the person's own replies are outside it);
- * - the person's own switches (cart reminders preference, price-alerts consent).
+ * - the person's own switches (cart reminders and review requests preferences, price-alerts consent).
  * `claimEngagementStep` makes a step send once (unique dedupe key `<event>:<entity>:<step>`). Callers run all of it inside one
  * transaction that first locks the user row (`lockPerson`), so two workers cannot spend the same budget twice.
  */
@@ -80,8 +80,11 @@ export async function setEngagementChannels(tx: Tx, dedupeKey: string, channels:
   await tx.update(engagementSends).set({ channels }).where(eq(engagementSends.dedupeKey, dedupeKey));
 }
 
-/** The person's own answer to "cart reminders": no row = on; a saved off wins. */
-export async function cartRemindersOn(tx: Tx, userId: string): Promise<boolean> {
+/** The switches a person has for these messages (Account → Alerts); both are rows of `notification_preferences`, channel `inapp`. */
+type EngagementSwitch = 'cart_reminders' | 'review_requests';
+
+/** The person's own answer to one of the switches: no row = on; a saved off wins. */
+async function switchOn(tx: Tx, userId: string, category: EngagementSwitch): Promise<boolean> {
   const [row] = await tx
     .select({ enabled: notificationPreferences.enabled })
     .from(notificationPreferences)
@@ -89,18 +92,23 @@ export async function cartRemindersOn(tx: Tx, userId: string): Promise<boolean> 
       and(
         eq(notificationPreferences.userId, userId),
         eq(notificationPreferences.channel, 'inapp'),
-        eq(notificationPreferences.category, 'cart_reminders'),
+        eq(notificationPreferences.category, category),
       ),
     )
     .limit(1);
   return row?.enabled ?? true;
 }
 
-/** Turns the person's cart reminders on or off (one preference row, the newest choice wins; audited by the analytics event). */
-export async function setCartReminders(tx: Tx, userId: string, enabled: boolean): Promise<boolean> {
+/** Turns one switch on or off (one preference row, the newest choice wins). */
+async function setSwitch(
+  tx: Tx,
+  userId: string,
+  category: EngagementSwitch,
+  enabled: boolean,
+): Promise<boolean> {
   await tx
     .insert(notificationPreferences)
-    .values({ userId, channel: 'inapp', category: 'cart_reminders', enabled, decidedAt: new Date() })
+    .values({ userId, channel: 'inapp', category, enabled, decidedAt: new Date() })
     .onConflictDoUpdate({
       target: [
         notificationPreferences.userId,
@@ -111,6 +119,13 @@ export async function setCartReminders(tx: Tx, userId: string, enabled: boolean)
     });
   return enabled;
 }
+
+export const cartRemindersOn = (tx: Tx, userId: string) => switchOn(tx, userId, 'cart_reminders');
+export const setCartReminders = (tx: Tx, userId: string, enabled: boolean) =>
+  setSwitch(tx, userId, 'cart_reminders', enabled);
+export const reviewRequestsOn = (tx: Tx, userId: string) => switchOn(tx, userId, 'review_requests');
+export const setReviewRequests = (tx: Tx, userId: string, enabled: boolean) =>
+  setSwitch(tx, userId, 'review_requests', enabled);
 
 /** Whether the person's latest `price_alerts` consent row says granted (opt-in: never asked = not granted). */
 export async function hasPriceAlertsConsent(tx: Tx, userId: string): Promise<boolean> {

@@ -5,6 +5,7 @@ import {
   getAlertState,
   listMyAlerts,
   setCartReminders,
+  setReviewRequests,
   stopAllAlerts,
 } from '@mechdost/db/repo';
 import {
@@ -13,6 +14,8 @@ import {
   AlertListDto,
   AlertStateDto,
   CartRemindersBodySchema,
+  ReviewRequestsBodySchema,
+  ReviewRequestsDto,
 } from '@mechdost/shared/engagement';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission } from '../middleware/auth';
@@ -96,6 +99,17 @@ const cartReminders = createRoute({
   request: { body: { required: true, content: { 'application/json': { schema: CartRemindersBodySchema } } } },
   responses: { 200: json(z.object({ enabled: z.boolean() }), 'Saved'), ...errorResponses },
 });
+const reviewRequests = createRoute({
+  method: 'put',
+  path: '/me/alerts/review-requests',
+  tags,
+  summary: 'Turn the review request after a delivery or a workshop booking on or off for yourself',
+  security,
+  request: {
+    body: { required: true, content: { 'application/json': { schema: ReviewRequestsBodySchema } } },
+  },
+  responses: { 200: json(ReviewRequestsDto, 'Saved'), ...errorResponses },
+});
 const cancel = createRoute({
   method: 'delete',
   path: '/me/alerts/{id}',
@@ -172,6 +186,14 @@ export function priceAlertRoutes(deps: AppDeps, cache: SessionCache) {
       const { enabled } = c.req.valid('json');
       return c.json(
         { enabled: await deps.db.transaction((tx) => setCartReminders(tx, c.get('auth').user.id, enabled)) },
+        200,
+      );
+    })
+    .openapi(reviewRequests, async (c) => {
+      c.header('Cache-Control', NO_STORE);
+      const { enabled } = c.req.valid('json');
+      return c.json(
+        { enabled: await deps.db.transaction((tx) => setReviewRequests(tx, c.get('auth').user.id, enabled)) },
         200,
       );
     })

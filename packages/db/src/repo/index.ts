@@ -200,3 +200,5 @@ export * from './engagement';
 export * from './price-alerts';
 export * from './price-alert-sweep';
 export * from './cart-reminders';
+export * from './review-requests';
+export * from './social-proof';

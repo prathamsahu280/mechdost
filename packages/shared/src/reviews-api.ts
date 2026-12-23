@@ -4,7 +4,7 @@
  * demo pages. Times are ISO strings. Review text and reviewer names are user content (never translated).
  */
 import { z } from 'zod';
-import { REVIEW_HIDE_REASONS, REVIEW_STATES, REVIEW_TARGETS } from './reviews';
+import { REVIEW_HIDE_REASONS, REVIEW_REQUEST_SOURCES, REVIEW_STATES, REVIEW_TARGETS } from './reviews';
 
 const Rating = z.number().int().min(1).max(5);
 const Target = z.enum(REVIEW_TARGETS);
@@ -12,7 +12,10 @@ const Status = z.enum(REVIEW_STATES);
 
 // ── Public (/v1/reviews/{product|workshop}/{slug}) ────────────────────────────────────────────────────────────
 
-/** Approved reviews only; `distribution[0]` counts 5-star reviews … `distribution[4]` 1-star ones. */
+/**
+ * Approved reviews only; `avg` is null below `REVIEWS_MIN_FOR_AVERAGE` (no average from one or two opinions).
+ * `distribution[0]` counts 5-star reviews … `distribution[4]` 1-star ones.
+ */
 export const RatingSummaryDto = z.object({
   avg: z.number().nullable(),
   count: z.number().int().min(0),
@@ -64,6 +67,25 @@ export type ReviewTargetItem = ReviewTargets['targets'][number];
 
 export const ReviewCreatedDto = z.object({ id: z.string(), status: Status });
 export type ReviewCreated = z.infer<typeof ReviewCreatedDto>;
+
+/** `POST /v1/me/review-requests/opened`: the form was opened from the bell or the email (exactly one of the two codes). */
+export const ReviewRequestOpenedBodySchema = z
+  .object({
+    orderCode: z
+      .string()
+      .regex(/^MD-[A-Z]{3}-\d{4}-[0-9A-HJKMNP-TV-Z]{6}$/)
+      .optional(),
+    serviceCode: z
+      .string()
+      .regex(/^SR-[A-Z]{3}-\d{4}-[0-9A-HJKMNP-TV-Z]{6}$/)
+      .optional(),
+    from: z.enum(REVIEW_REQUEST_SOURCES),
+  })
+  .strict()
+  .refine((b) => (b.orderCode === undefined) !== (b.serviceCode === undefined), {
+    error: 'Give exactly one of orderCode or serviceCode',
+  });
+export const ReviewRequestOpenedDto = z.object({ recorded: z.boolean() });
 
 // ── Staff (/v1/admin/reviews) ─────────────────────────────────────────────────────────────────────────────────
 

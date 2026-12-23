@@ -25,6 +25,7 @@ import {
   runGarageReminderSweep,
   runCartReminderSweep,
   runPriceAlertSweep,
+  runReviewRequestSweep,
   bridgeInboundWhatsApp,
   emailOverrideFor,
   ensureEventPartitions,
@@ -675,6 +676,33 @@ const engagementTimer = setInterval(() => {
     });
 }, 600_000);
 engagementTimer.unref();
+
+// Review requests (growth item 10; spec 10 "Review request"): one bell the day after a delivery or a paid booking, at most one email if
+// it was ignored. Its own run, not part of the one above: each run has 120 s before the pool is recycled, and cart and alerts may
+// already use it all.
+let sweepingReviews = false;
+const reviewRequestTimer = setInterval(() => {
+  if (sweepingReviews) return;
+  sweepingReviews = true;
+  void boundedShared('review_requests', (pool) =>
+    runReviewRequestSweep(pool, {
+      onError: (id, err) => {
+        log('error', 'review_request_row_failed', { id, ...safeError(err) });
+      },
+    }),
+  )
+    .then((r) => {
+      if (r.bells > 0 || r.emails > 0 || r.closed > 0 || r.failed > 0)
+        log('info', 'review_requests_swept', { ...r });
+    })
+    .catch((err: unknown) => {
+      log('error', 'review_requests_failed', safeError(err));
+    })
+    .finally(() => {
+      sweepingReviews = false;
+    });
+}, 600_000);
+reviewRequestTimer.unref();
 
 // Unpaid online orders (Razorpay, plan 2026-11-12): after `checkout.online_payment_minutes` of the order's city the
 // order is cancelled and its stock goes back on sale. Every 60 s; one transaction per group.
@@ -1492,6 +1520,7 @@ function shutdown(signal: string) {
   clearInterval(ticketCloseTimer);
   clearInterval(garageReminderTimer);
   clearInterval(engagementTimer);
+  clearInterval(reviewRequestTimer);
   clearInterval(pauseTimer);
   clearInterval(paymentTimer);
   if (refundTimer) clearInterval(refundTimer);

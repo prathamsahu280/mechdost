@@ -53,6 +53,7 @@ export const OWNER_COLUMNS: ReadonlySet<string> = new Set([
   'coupon_redemptions.user_id',
   'coupon_user_usage.user_id',
   'reviews.user_id',
+  'review_requests.user_id',
   'carts.user_id',
 ]);
 

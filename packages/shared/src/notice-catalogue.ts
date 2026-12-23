@@ -47,6 +47,9 @@ const ustaadJob = (p: Record<string, string>) => `/ustaad/jobs/${enc(p.jobCode ?
 const product = (p: Record<string, string>) =>
   `/shop/${enc(p.slug ?? '')}?utm_source=notification&utm_medium=inapp&utm_campaign=${enc(p.campaign ?? 'alert')}`;
 
+/** Opens the review form on the order or service page (`REVIEW_REQUEST_PARAM`); the campaign is for the page view. */
+const REVIEW_LINK = '?review=bell&utm_source=notification&utm_medium=inapp&utm_campaign=review_request';
+
 const garage = (p: Record<string, string>) =>
   `/account/garage${p.vehicleId ? `?vehicle=${enc(p.vehicleId)}` : ''}`;
 
@@ -346,6 +349,22 @@ export const NOTICE_CATALOGUE = {
     audience: 'customer',
     text: ['product'],
     link: product,
+  }),
+  // One review request per delivered order or paid booking (growth item 10; one sender, `repo/review-requests.ts`): item or workshop
+  // names only, never an amount. A reminder about the person's own purchase, not a promotion (decision 2026-12-23).
+  'review.order': def({
+    category: 'reminders',
+    entity: 'order',
+    audience: 'customer',
+    text: ['names'],
+    link: (p) => `${order(p)}${REVIEW_LINK}`,
+  }),
+  'review.service': def({
+    category: 'reminders',
+    entity: 'service_request',
+    audience: 'customer',
+    text: ['workshopName'],
+    link: (p) => `${service(p)}${REVIEW_LINK}`,
   }),
   // Staff decisions on an owner's flag (admin My Garage, 2026-11-29): the owner hears the outcome, the workshop hears
   // when one of its entries was voided. Names only the vehicle make and model, never a plate, reading or reason text.

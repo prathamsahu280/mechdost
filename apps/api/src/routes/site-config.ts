@@ -11,6 +11,7 @@ import {
   saveCompany,
   saveHomeLayout,
   mechanicsRoadsideOnAnywhere,
+  ordersDeliveredThisMonth,
   saveSearchNav,
   supportSla,
 } from '@mechdost/db/repo';
@@ -18,6 +19,7 @@ import { sanitiseHours } from '@mechdost/shared/support-sla';
 import { COMPANY_FIELDS, COMPANY_MAX, type CompanyField } from '@mechdost/shared/company';
 import { MECHANIC_MODE_KEYS } from '@mechdost/shared/mechanic-mode';
 import { MOTION_SWITCHES, MOTION_SWITCH_NAMES, type MotionSwitches } from '@mechdost/shared/motion-switches';
+import { SocialProofDto } from '@mechdost/shared/social-proof';
 import { HOME_CATEGORY_KEYS, HOME_ICON_KEYS, HOME_SECTIONS, MAP_MODES } from '@mechdost/shared/site-layout';
 import type { SessionCache } from '../auth/session-cache';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
@@ -275,6 +277,22 @@ const publicMotion = createRoute({
 });
 
 /**
+ * Honest count for the home page (growth item 10; spec 02 "Honest counts"): orders delivered in the city this month, or null when the
+ * number is below the admin minimum or switched off. The small number itself is never sent. No sign-in, no personal data.
+ */
+const publicSocialProof = createRoute({
+  method: 'get',
+  path: '/site/social-proof',
+  tags: ['content'],
+  summary: 'Orders delivered in the city this month; null below the admin minimum or when switched off',
+  request: { query: z.object({ city: CityCode, locale: z.enum(['en', 'hi']).default('en') }) },
+  responses: {
+    200: json(SocialProofDto, 'Counts that may be shown'),
+    ...errorResponses,
+  },
+});
+
+/**
  * Mechanic mode (founder 2026-12-08, PROPOSED; spec 23 § 4c): the master switch and where a mechanic lands after
  * sign-in. No sign-in, no personal data; the website reads it once per cached render of the locale layout.
  */
@@ -364,6 +382,12 @@ export function siteConfigPublicRoutes(deps: AppDeps) {
         { enabled, landing: landingNetwork ? ('network' as const) : ('home' as const), roadside },
         200,
       );
+    })
+    .openapi(publicSocialProof, async (c) => {
+      const { city, locale } = c.req.valid('query');
+      const ordersThisMonth = await ordersDeliveredThisMonth(deps.db, { cityCode: city, locale });
+      c.header('Cache-Control', cacheable);
+      return c.json({ ordersThisMonth }, 200);
     })
     .openapi(publicSupportHours, async (c) => {
       const { hours } = await supportSla(deps.db);

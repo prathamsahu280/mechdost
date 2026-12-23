@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
 import { publicCode } from '@mechdost/shared/ids';
+import { shownRating } from '@mechdost/shared/reviews';
 import type {
   CreateServiceRequestInput,
   EstimateDecisionInput,
@@ -42,6 +43,7 @@ import { cancelPendingServiceRewards, createServiceReward } from './coins';
 import { issueArrivalCode } from './arrival-code';
 import { ConflictError, NotFoundError, pgCode, ValidationError } from './errors';
 import { queueServiceReceivedEmail, queueServiceStatusEmail } from './email-events';
+import { openReviewRequestForService } from './review-requests';
 import { resolveServiceNotices } from './notice-events';
 import { queueWorkshopBookingCancelled, queueWorkshopNewRequest } from './service-notifications';
 import { recordServerEvent } from './events';
@@ -211,6 +213,9 @@ export async function transitionRequest(
   // Any later move that undoes a payment cancels the pending booking reward (security review 2026-11-14).
   else if ((r.status === 'paid' || r.status === 'completed') && args.to !== 'completed')
     await cancelPendingServiceRewards(tx, { serviceRequestId: r.id, reasonCode: 'request_cancelled' });
+  // A paid booking may be asked for a review once (growth item 10). A visit where no work was approved is not: nothing was done to rate.
+  if (args.to === 'paid' || (args.to === 'completed' && fromStatus !== 'no_work_approved'))
+    await openReviewRequestForService(tx, { id: r.id, userId: r.userId, cityId: r.cityId });
   // Later moves in the same transaction start from here.
   r.status = row.status as ServiceRequestStatus;
   r.version = row.version;
@@ -512,7 +517,9 @@ export async function loadRequestView(
             name: localized(r.wName, r.wNameHi, locale),
             area: localized(r.wArea, r.wAreaHi, locale),
             phone: shared ? r.wPhone : null,
-            ratingAvg: r.wRatingAvg === null ? null : Number(r.wRatingAvg),
+            ratingAvg:
+              shownRating(r.wRatingAvg === null ? null : Number(r.wRatingAvg), r.wRatingCount ?? 0)?.avg ??
+              null,
             ratingCount: r.wRatingCount ?? 0,
           }
         : null,

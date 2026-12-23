@@ -92,6 +92,7 @@
       "searchLabel": "Find your next essential",
       "searchPlaceholder": "Try tyres, battery or engine oil",
       "searchSubmit": "Search products",
+      "ordersDelivered": "{count} orders delivered in {city} this month",
       "imageAlt": "A silver sports car in a workshop with cars on lifts behind it",
       "imageLabel": "Products for your car. Care for your bike.",
       "insetAlt": "A motorcycle parked on a quiet forest road",
@@ -802,6 +803,7 @@
     "mrpFrom": "MRP from {price}",
     "save": "Save {percent}%",
     "inclusive": "Price includes GST. Delivery is calculated at checkout.",
+    "boughtBy": "Bought by {count} customers in the last 90 days",
     "highlights": "Highlights",
     "specification": "Specification",
     "compatibility": "Compatibility",
@@ -1736,6 +1738,7 @@
     "api_loading": "Loading your reviews…",
     "api_error": "Reviews could not be loaded right now. Please try again later.",
     "api_empty": "No reviews yet",
+    "api_few": "{count, plural, one {# review} other {# reviews}} so far. We show an average once there are at least {min}.",
     "api_emptyProduct": "Bought this from MechDost? Once it is delivered you can rate it from your order.",
     "api_emptyWorkshop": "Had your vehicle serviced here? You can rate the workshop from your service request after paying.",
     "api_emptyOrders": "Your orders",
@@ -2344,7 +2347,11 @@
     "api_set_notifications_price_alert_drop_percent": "Price drop that fires an alert (percent)",
     "api_set_notifications_price_alert_expiry_days": "Days an alert request lasts",
     "api_set_notifications_price_alert_max_per_person": "Most alert requests per person",
-    "api_set_notifications_engagement_per_week": "Cart, price and stock messages per person per week",
+    "api_set_notifications_review_request_bell_enabled": "Review request: bell the day after",
+    "api_set_notifications_review_request_email_enabled": "Review request: one email if ignored",
+    "api_set_notifications_review_request_bell_days": "Review request: days until the bell",
+    "api_set_notifications_review_request_email_days": "Review request: days until the email",
+    "api_set_notifications_engagement_per_week": "Cart, price, stock and review messages per person per week",
     "close": "Close",
     "cancel": "Cancel",
     "shops_api_status_pending": "Not live yet",
@@ -3381,6 +3388,8 @@
     "notify_ev_cart_reminder": "Cart reminder (items left in the cart)",
     "notify_ev_alert_price_drop": "Price drop alert (asked on the product page)",
     "notify_ev_alert_back_in_stock": "Back in stock alert (asked on the product page)",
+    "notify_ev_review_order": "Review request after a delivery",
+    "notify_ev_review_service": "Review request after a workshop booking",
     "notify_ev_ustaad_verified": "Mechanic Network: verification approved",
     "notify_ev_ustaad_verification_update": "Mechanic Network: verification update",
     "notify_ev_ustaad_message_request": "Mechanic Network: message requests",
@@ -4162,6 +4171,10 @@
     "api_set_catalogue_sell_on_order_days_min": "Shop: sell on order, fewest days to ship",
     "api_set_catalogue_sell_on_order_days_max": "Shop: sell on order, most days to ship",
     "api_set_catalogue_price_history_enabled": "Shop: price history on product pages",
+    "api_set_catalogue_proof_orders_enabled": "Home: orders delivered this month",
+    "api_set_catalogue_proof_orders_min": "Home: show it from this many orders",
+    "api_set_catalogue_proof_bought_enabled": "Shop: \"Bought by N customers\"",
+    "api_set_catalogue_proof_bought_min": "Shop: show it from this many customers",
     "api_set_cart_count_animation": "Shop: cart count pops when it changes",
     "api_set_ui_save_tick_animation": "Everyday Save buttons: tick and “Saved” after saving",
     "api_set_garage_vehicle_added_animation": "My Vehicles: “Vehicle added” moment",
@@ -5079,6 +5092,8 @@
     "tpl_cart_reminder": "Cart reminder",
     "tpl_alert_price_drop": "Price drop alert",
     "tpl_alert_back_in_stock": "Back in stock alert",
+    "tpl_review_request_order": "Review request: order",
+    "tpl_review_request_service": "Review request: workshop",
     "tpl_ticket_received": "Support request received",
     "tpl_ticket_reply": "Support reply",
     "tpl_ticket_resolved": "Support request resolved",
@@ -5249,7 +5264,7 @@
     },
     "order_delivered": {
       "title": "Order delivered",
-      "body": "{orderCode} was delivered. Tell us how it went."
+      "body": "{orderCode} was delivered. Thank you for ordering from MechDost."
     },
     "order_cancelled": {
       "title": "Order cancelled",
@@ -5305,7 +5320,7 @@
     },
     "service_completed": {
       "title": "Service completed",
-      "body": "{requestCode} is complete. Tell us how it went."
+      "body": "{requestCode} is complete. Thank you for booking with MechDost."
     },
     "quote_offer": {
       "title": "Quote ready",
@@ -5690,6 +5705,14 @@
     "alert_back_in_stock": {
       "title": "It is available again",
       "body": "{product} can be ordered again."
+    },
+    "review_order": {
+      "title": "How is it working for you?",
+      "body": "{names}: please rate it when you have a minute. Good or bad, an honest review helps other drivers."
+    },
+    "review_service": {
+      "title": "How was the work?",
+      "body": "{workshopName}: please rate the workshop when you have a minute. Good or bad, an honest review helps other drivers."
     },
     "garage_flag_kept": {
       "title": "We checked the entry you flagged",
@@ -7942,6 +7965,9 @@
     "cartHelp": "If you leave items in your cart, we send up to two reminders. Never at night, never after you order.",
     "cartOn": "Send me cart reminders",
     "cartSaved": "Saved.",
+    "reviewTitle": "Review requests",
+    "reviewHelp": "After a delivery or a workshop booking we may ask you once for a review: on the bell, then at most one email. Never at night.",
+    "reviewOn": "Ask me for a review",
     "loadError": "We could not load your alerts. Please try again.",
     "retry": "Try again"
   },
@@ -7961,7 +7987,11 @@
     "help_notifications_price_alert_drop_percent": "The alert goes out when the price is at least this percent below the price when the customer asked, in the same pack and city.",
     "help_notifications_price_alert_expiry_days": "After this many days the request ends by itself.",
     "help_notifications_price_alert_max_per_person": "Active alert requests one person may hold at once.",
-    "help_notifications_engagement_per_week": "The shared fatigue budget: most cart reminders and price or stock alerts one person gets in 7 days, across bell, email and WhatsApp. Order, booking and safety messages are outside it. 0 stops all of them.",
+    "help_notifications_review_request_bell_enabled": "On: the day after a delivery or a paid workshop booking the customer gets one bell notice (and a push, if they allowed it) that opens the review form. Not after a refund, an open support request, or a wrong or damaged item. Off: the bell does not ask; the email step can still go out on its own.",
+    "help_notifications_review_request_email_enabled": "On: one email to a verified address, only if the customer ignored the bell and wrote no review. After it we never ask again for that order. Off: no email.",
+    "help_notifications_review_request_bell_days": "Calendar days after the delivery or the paid booking. 1 is the next day, from 9 am. A change applies to deliveries from now on.",
+    "help_notifications_review_request_email_days": "Calendar days after the delivery or the paid booking. If the bell went out late, the email waits longer too. A change applies to deliveries from now on.",
+    "help_notifications_engagement_per_week": "The shared fatigue budget: most cart reminders, price or stock alerts and review requests one person gets in 7 days, across bell, email and WhatsApp. Order, booking and safety messages are outside it. 0 stops all of them.",
     "help_notifications_welcome_email": "On: a new account with a verified email address gets one welcome email, once. Off (the starting state): none is sent. The WhatsApp welcome has its own switch under Notifications.",
     "search_label": "Search settings",
     "search_placeholder": "Name or description…",
@@ -8146,6 +8176,10 @@
     "help_catalogue_sell_on_order_days_min": "Shown on the product page as “Ships after confirmation, usually N–M days”: the fewest days (N).",
     "help_catalogue_sell_on_order_days_max": "Shown on the product page as “Ships after confirmation, usually N–M days”: the most days (M). Never below the fewest.",
     "help_catalogue_price_history_enabled": "On: a product page shows a “Price history” link under the price, with a panel of the last 30 or 90 days, and the line “Lowest price in the last 30 days” when it is true. Off: none of it shows. History is recorded either way.",
+    "help_catalogue_proof_orders_enabled": "On: the home page says how many orders were delivered in the city this month, counted from real deliveries without test accounts. It shows nothing at all while the number is below the minimum. Off: never shown.",
+    "help_catalogue_proof_orders_min": "The line appears only from this many delivered orders in the calendar month. It cannot go below 10, so a small number is never dressed up as popularity.",
+    "help_catalogue_proof_bought_enabled": "On: a product page says how many different customers received the product in the last 90 days, without test accounts or refunded orders. It shows nothing below the minimum. Off: never shown.",
+    "help_catalogue_proof_bought_min": "The line appears only from this many different customers in the last 90 days. It cannot go below 5.",
     "help_cart_count_animation": "The number on the cart at the top pops in when the first product is added and gives a small bump each time it changes (when a product photo flies in, it pops as the photo lands). Never plays for people who ask their device for less motion. Off: the number simply changes, as before.",
     "help_ui_save_tick_animation": "Off by default. On: after a successful save, the text Save buttons in the account (profile, details) show a drawn tick and “Saved” for two seconds, then return. The wishlist heart never shows a tick, whatever this says. Off keeps the buttons plain, with the saved message beside them only.",
     "help_garage_vehicle_added_animation": "When a customer adds a vehicle in My Vehicles, the Add sheet first shows a green tick, “Vehicle added” and the vehicle, with one button to see it in the bay. Off parks it in the bay straight away, as before.",
