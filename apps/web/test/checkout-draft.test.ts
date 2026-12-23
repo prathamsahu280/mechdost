@@ -7,12 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CHECKOUT_DRAFT_KEY,
   CHECKOUT_DRAFT_MS,
+  checkoutDraftWaits,
   claimCheckoutDraft,
   clearCheckoutDraft,
   readCheckoutDraft,
   saveCheckoutDraft,
 } from '../src/lib/checkout-draft';
-import { adoptRealAccount, sessionSnapshot } from '../src/demo/session';
+import { adoptRealAccount, SESSION, sessionSnapshot } from '../src/demo/session';
 import { forgetAccountOnDevice, signOutEverywhere } from '../src/lib/auth/sign-out';
 import { noteAccount } from '../src/lib/auth/account-switch';
 
@@ -126,6 +127,23 @@ describe('what is kept', () => {
     expect(readCheckoutDraft('a')).toBeNull();
   });
 
+  it('half an hour later it is deleted by whoever looks: the form, the sign-in step or a new session', () => {
+    vi.useFakeTimers();
+    for (const look of [
+      () => readCheckoutDraft('a'),
+      () => readCheckoutDraft('b'),
+      () => checkoutDraftWaits(),
+      () => {
+        claimCheckoutDraft('a');
+      },
+    ]) {
+      saveCheckoutDraft('a', form());
+      vi.advanceTimersByTime(CHECKOUT_DRAFT_MS + 1);
+      look();
+      expect(data.has(CHECKOUT_DRAFT_KEY)).toBe(false);
+    }
+  });
+
   it('a browser that blocks storage only loses the draft', () => {
     vi.stubGlobal('window', {
       get sessionStorage(): Storage {
@@ -204,6 +222,26 @@ describe('through a real sign-in', () => {
     noteAccount(null, false); // an ended session alone keeps it for A
     expect(data.has(CHECKOUT_DRAFT_KEY)).toBe(true);
     noteAccount('account-b', false);
+    expect(data.has(CHECKOUT_DRAFT_KEY)).toBe(false);
+  });
+});
+
+describe('A signs out in another tab', () => {
+  it('this tab deletes it with the sign-out; other changes in that tab keep it', async () => {
+    let heard: (e: Partial<StorageEvent>) => void = () => undefined;
+    vi.resetModules();
+    vi.stubGlobal('window', {
+      sessionStorage: storage,
+      addEventListener: (type: string, listener: typeof heard) => {
+        if (type === 'storage') heard = listener;
+      },
+    });
+    const draft = await import('../src/lib/checkout-draft');
+    draft.saveCheckoutDraft('a', form());
+    heard({ key: 'mechdost-cart', newValue: '[]' });
+    heard({ key: SESSION, newValue: '[{"accountId":"a","signedInAt":""}]' });
+    expect(data.has(CHECKOUT_DRAFT_KEY)).toBe(true);
+    heard({ key: SESSION, newValue: '[]' });
     expect(data.has(CHECKOUT_DRAFT_KEY)).toBe(false);
   });
 });

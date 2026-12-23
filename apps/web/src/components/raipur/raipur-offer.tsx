@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import type { FirstOrderOffer } from '@/lib/first-order-offer';
-import { formatPrice } from '@/lib/format';
+import { formatDateTimeIst, formatPrice } from '@/lib/format';
 import { localePath } from '@/lib/locale-path';
 
 const BIG = 'font-heading text-[30px] leading-[1.1] font-extrabold min-[861px]:text-[40px]';
@@ -23,7 +23,10 @@ export function RaipurOffer({ offer }: { offer: FirstOrderOffer | null }) {
               {t('offerSmall', { minimum: formatPrice(offer.minimumPaise) })}
             </p>
           ) : null}
-          <p className="mt-1.5 text-[15px]">{t('offerHow')}</p>
+          <p className="mt-1.5 text-[15px]">
+            {t('offerHow')}
+            {offer.endsAt ? ` ${t('offerUntil', { date: formatDateTimeIst(offer.endsAt, locale) })}` : null}
+          </p>
           <Link
             href={localePath('/offers', locale === 'hi' ? 'hi' : 'en')}
             prefetch={false}

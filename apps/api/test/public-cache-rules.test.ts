@@ -43,6 +43,8 @@ describe('public cache rules', () => {
     expect(writeTagsFor('/v1/shop/products/x/photos')).toEqual(['catalogue']);
     expect(writeTagsFor('/v1/admin/catalogue/products/x/photos')).toEqual(['catalogue']);
     expect(writeTagsFor('/v1/admin/catalogue/categories/x')).toEqual(['catalogue']);
+    // A paused or edited offer leaves `/raipur` and `/offers` at once: the website reads them under the tag `catalogue`.
+    expect(writeTagsFor('/v1/admin/coupons/x/pause')).toEqual(['catalogue']);
     expect(writeTagsFor('/v1/orders')).toEqual(['catalogue']);
     expect(writeTagsFor('/webhooks/razorpay')).toEqual(['catalogue']);
     expect(writeTagsFor('/v1/admin/content/x/en/publish')).toEqual(['content']);

@@ -14944,6 +14944,7 @@
     "offerBig": "पहले ऑर्डर पर {amount} की छूट",
     "offerSmall": "{minimum} या उससे ज़्यादा के ऑर्डर पर",
     "offerHow": "mechdost.com पर चेकआउट में अपने आप कट जाती है।",
+    "offerUntil": "{date} तक।",
     "offerRules": "ऑफ़र की शर्तें",
     "offerList": "हर ऑर्डर के साथ",
     "offer1": "24 घंटे के अंदर डिलीवरी",

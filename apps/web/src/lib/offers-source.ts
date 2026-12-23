@@ -20,7 +20,9 @@ export async function fetchOffers(locale: Locale): Promise<PublicOffer[] | null>
   url.searchParams.set('locale', locale);
   try {
     const res = await ssrFetch(url.toString(), {
-      next: { revalidate: 60, tags: ['offers'] },
+      // `catalogue` is what the API refreshes on every coupon change and on every order (`WRITE_RULES`), and it expires at
+      // once: a paused, edited or used-up offer leaves the pages with the next visit, not one stale visit later.
+      next: { revalidate: 60, tags: ['catalogue'] },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!res.ok) return null;

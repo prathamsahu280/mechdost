@@ -14944,6 +14944,7 @@
     "offerBig": "{amount} off your first order",
     "offerSmall": "On orders of {minimum} or more",
     "offerHow": "Comes off by itself at checkout on mechdost.com.",
+    "offerUntil": "Until {date}.",
     "offerRules": "Offer conditions",
     "offerList": "What comes with every order",
     "offer1": "Delivery within 24 hours",

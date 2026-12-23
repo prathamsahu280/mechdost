@@ -187,15 +187,19 @@ async function shop(page: Page, person: Person, over: Partial<Pick<Shop, 'offer'
       s.orders.push(order);
       const total = PRICE - (s.offer ? OFFER : 0);
       if (order.expectedTotalPaise !== total) return refused('PRICE_CHANGED', 409);
+      const online = order.paymentMethod === 'online';
       return {
         status: 201,
         json: {
-          code: 'MD-RPR-2026-ABC123',
-          paymentMethod: 'cod',
-          paymentStatus: 'cod_pending',
+          code: online ? 'MD-RPR-2026-NLN123' : 'MD-RPR-2026-ABC123',
+          paymentMethod: order.paymentMethod,
+          paymentStatus: online ? 'created' : 'cod_pending',
           totalPaise: total,
-          orders: [{ code: 'MD-RPR-2026-ABC123-1', totalPaise: total }],
+          orders: [],
           replayed: false,
+          ...(online
+            ? { razorpay: { keyId: 'rzp_test_x', orderId: 'order_x', amountPaise: total, currency: 'INR' } }
+            : {}),
         },
       };
     }
@@ -402,3 +406,31 @@ for (const { locale, prefix, t } of LOCALES)
     await expect(page).toHaveURL(/\/orders\/MD-RPR-2026-ABC123/);
     expect(s.orders.at(-1)).toMatchObject({ expectedTotalPaise: PRICE });
   });
+
+test('cash after a closed online payment is an order of its own, with the offer still on it', async ({
+  page,
+}) => {
+  await guestCart(page);
+  const s = await shop(page, asha, { offer: true });
+  const keys: (string | null)[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().endsWith('/v1/orders'))
+      keys.push(r.headers()['idempotency-key'] ?? null);
+  });
+  await page.goto('/login?next=%2Fcheckout');
+  await signIn(page, asha);
+  await expect(page.getByRole('complementary').last()).toContainText('₹2,500');
+  await page.locator('#checkout-consent').check();
+  await page.locator('input[name="payment"][value="online"]').check();
+  await page.getByRole('button', { name: en.checkout.payNow }).click();
+  await expect(page.getByText(en.checkout.online_cancelled)).toBeVisible();
+
+  await page.locator('input[name="payment"][value="cod"]').check();
+  await page.getByRole('button', { name: /Place order/ }).click();
+  await expect(page).toHaveURL(/\/orders\/MD-RPR-2026-ABC123\?new=1/);
+  expect(s.orders.map((o) => [o.paymentMethod, o.expectedTotalPaise])).toEqual([
+    ['online', PRICE - OFFER],
+    ['cod', PRICE - OFFER],
+  ]);
+  expect(keys[1]).not.toBe(keys[0]);
+});

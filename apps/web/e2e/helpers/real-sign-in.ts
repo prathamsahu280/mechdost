@@ -34,6 +34,13 @@ const RECAPTCHA = `(() => {
   setTimeout(() => window[onload](), 0);
 })();`;
 
+/** Razorpay Checkout whose window the customer closes without paying. */
+const RAZORPAY = `window.Razorpay = class {
+  constructor(options) { this.options = options; }
+  on() {}
+  open() { setTimeout(() => this.options.modal.ondismiss(), 0); }
+};`;
+
 const cors = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*',
@@ -106,6 +113,9 @@ export async function realSignInWorld(
   );
   await page.route(/google\.com\/recaptcha\/api\.js/, (route) =>
     route.fulfill({ contentType: 'text/javascript', body: RECAPTCHA }),
+  );
+  await page.route(/checkout\.razorpay\.com/, (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: RAZORPAY }),
   );
   await page.route(/securetoken\.googleapis\.com/, (route) => {
     const { idToken } = tokens();

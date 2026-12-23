@@ -280,7 +280,11 @@ export const WRITE_RULES: readonly WriteRule[] = [
     tags: ['catalogue'],
     why: 'boosts, pins and the Sponsored tag change listings',
   },
-  { path: /^\/v1\/admin\/coupons(\/|$)/, tags: ['catalogue'], why: 'offers shown with products' },
+  {
+    path: /^\/v1\/admin\/coupons(\/|$)/,
+    tags: ['catalogue'],
+    why: 'the offers page and the first order offer on /raipur',
+  },
   { path: /^\/v1\/admin\/orders(\/|$)/, tags: ['catalogue'], why: 'reject/reroute releases stock' },
   {
     path: /^\/v1\/admin\/reviews(\/|$)/,
