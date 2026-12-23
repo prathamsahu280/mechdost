@@ -1352,7 +1352,7 @@ export const CLIENT_EVENT_SCHEMAS = {
       reason: z.enum(CHECKOUT_SIGN_IN_REASONS),
     })
     .strict(),
-  // What was typed came back after the sign-in: which parts, never the text.
+  // What was typed earlier is in the form again (after a sign-in or a reload): which parts, never the text.
   checkout_draft_restored: z.object({ address: z.boolean(), business: z.boolean() }).strict(),
   // The customer's action; the API records the outcome as the server event `purchase` (code review 2026-11-03).
   purchase_submitted: z

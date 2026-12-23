@@ -6,6 +6,8 @@ const VARIANTS = {
   primary: 'bg-accent-button text-white hover:bg-accent-button-hover',
   /** The primary button with the calm shine (founder 2026-12-20); one per screen, on the main booking action only. */
   shine: 'bg-accent-button text-white hover:bg-accent-button-hover btn-shine',
+  /** The second choice beside a primary button. */
+  outline: 'border border-input-border bg-surface text-ink hover:bg-pill',
   outlineOnDark: 'border border-white/40 text-white hover:bg-white/10',
   whatsapp: 'bg-whatsapp text-white hover:brightness-95',
   quiet: 'text-ink underline-offset-4 hover:underline px-0',

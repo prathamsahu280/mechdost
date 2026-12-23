@@ -1,14 +1,12 @@
 'use client';
 
-import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
+import { ButtonLink } from '@/components/ui/button-link';
 import { track } from '@/lib/analytics';
+import { localePath } from '@/lib/locale-path';
 
-const button =
-  'press inline-flex min-h-12 w-full items-center justify-center rounded-button px-6 text-sm font-bold';
-const primary = `${button} bg-accent-button text-white hover:bg-accent-button-hover`;
-const secondary = `${button} border border-input-border bg-surface text-ink hover:bg-pill`;
+const wide = 'press min-h-12 w-full';
 
 /**
  * The first step of the checkout for someone who is not signed in (spec 03 "Sign in before the form", founder
@@ -17,16 +15,15 @@ const secondary = `${button} border border-input-border bg-surface text-ink hove
  * outside (`session-ended.ts`) while they were here, so they have an account and only sign in again.
  */
 export default function CheckoutSignInStep({
-  prefix,
   ended,
   typed,
 }: {
-  prefix: string;
   ended: boolean;
   /** The form was already being filled in: say that nothing has to be typed twice. */
   typed: boolean;
 }) {
   const t = useTranslations('checkout');
+  const next = localePath('/checkout', useLocale());
   const heading = useRef<HTMLHeadingElement>(null);
   const reason = ended ? 'session_ended' : 'guest';
   useEffect(() => {
@@ -35,18 +32,19 @@ export default function CheckoutSignInStep({
     // visit the focus is left alone.
     if (ended && document.activeElement === document.body) heading.current?.focus();
   }, [ended, reason]);
-  const login = `${prefix}/login`;
-  const next = `next=${encodeURIComponent(`${prefix}/checkout`)}`;
   const signIn = (
-    <Link
-      href={`${login}?${next}`}
-      className={ended ? primary : secondary}
+    <ButtonLink
+      href="/login"
+      query={{ next }}
+      variant={ended ? 'primary' : 'outline'}
+      arrow={false}
+      className={wide}
       onClick={() => {
         track('checkout_sign_in_chosen', { choice: 'sign_in', reason });
       }}
     >
       {t('signInCta')}
-    </Link>
+    </ButtonLink>
   );
   return (
     <section
@@ -68,15 +66,17 @@ export default function CheckoutSignInStep({
         <div className="mt-6 max-w-sm">{signIn}</div>
       ) : (
         <div className="mt-6 max-w-sm">
-          <Link
-            href={`${login}?mode=signup&${next}`}
-            className={primary}
+          <ButtonLink
+            href="/login"
+            query={{ mode: 'signup', next }}
+            arrow={false}
+            className={wide}
             onClick={() => {
               track('checkout_sign_in_chosen', { choice: 'create_account', reason });
             }}
           >
             {t('signUpCta')}
-          </Link>
+          </ButtonLink>
           <p className="mt-2 text-xs text-muted">{t('signUpHint')}</p>
           <p className="mt-6 mb-2 text-sm font-bold text-ink">{t('haveAccount')}</p>
           {signIn}

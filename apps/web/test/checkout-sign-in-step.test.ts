@@ -20,7 +20,6 @@ const html = (locale: 'en' | 'hi', over: { ended?: boolean; typed?: boolean } = 
       locale,
       messages: locale === 'en' ? en : hi,
       children: createElement(CheckoutSignInStep, {
-        prefix: locale === 'hi' ? '/hi' : '',
         ended: false,
         typed: false,
         ...over,
@@ -28,7 +27,7 @@ const html = (locale: 'en' | 'hi', over: { ended?: boolean; typed?: boolean } = 
     }),
   );
 const links = (page: string) =>
-  [...page.matchAll(/<a[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [
+  [...page.matchAll(/<a[^>]*href="([^"]+)"[^>]*><span>([^<]+)<\/span><\/a>/g)].map((m) => [
     m[2],
     (m[1] ?? '').replaceAll('&amp;', '&'),
   ]);

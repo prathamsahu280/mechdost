@@ -145,6 +145,8 @@ export function CheckoutForm() {
   const owner = session?.id ?? null;
   const [kept, setKept] = useState<{ owner: string | null; draft: CheckoutDraft | null } | null>(null);
   const draft = kept?.draft ?? null;
+  /** Something was typed into this form: walking through filled fields alone keeps nothing. */
+  const typing = useRef(false);
   // A failed online payment or a closed payment window shakes only its note (pick 5B, `motion.wrong_code_shake`); the
   // text and alert stay as they were.
   const onlineNoteEl = useRef<HTMLParagraphElement>(null);
@@ -494,7 +496,7 @@ export function CheckoutForm() {
     return (
       <div className="grid gap-6 nav:grid-cols-[1fr_360px] nav:items-start">
         <Suspense fallback={cartSkeleton}>
-          <CheckoutSignInStep prefix={prefix} ended={ended} typed={checkoutDraftWaits()} />
+          <CheckoutSignInStep ended={ended} typed={checkoutDraftWaits()} />
         </Suspense>
         {priced.length > 0 ? summary : null}
       </div>
@@ -569,8 +571,9 @@ export function CheckoutForm() {
   }
 
   function keepTyped(e: SyntheticEvent<HTMLFormElement>) {
-    if (isDraftField((e.target as HTMLInputElement).name))
-      saveCheckoutDraft(owner, new FormData(e.currentTarget));
+    if (!isDraftField((e.target as HTMLInputElement).name)) return;
+    if (e.type === 'input') typing.current = true;
+    if (typing.current) saveCheckoutDraft(owner, new FormData(e.currentTarget));
   }
 
   const field = (id: Field) => ({
@@ -622,6 +625,7 @@ export function CheckoutForm() {
                   setPicked(address);
                   // Their choice now: what was typed before no longer fills the fields.
                   setKept({ owner, draft: null });
+                  typing.current = false;
                   clearCheckoutDraft();
                   setTypedPin(address ? address.pincode : null);
                 }}
@@ -823,7 +827,7 @@ export function CheckoutForm() {
                   if (errors.gstin) setErrors(({ gstin: _g, ...rest }) => rest);
                 }}
                 trade={trade}
-                typedName={restoredBusiness ? draft?.businessName : undefined}
+                typedName={restoredBusiness ? draft.businessName : undefined}
                 field={field}
                 errorText={errorText}
                 inputClass={inputClass}

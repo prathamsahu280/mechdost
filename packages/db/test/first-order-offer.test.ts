@@ -280,7 +280,7 @@ describe('while it is on', () => {
     };
     const use = (groupId: string) =>
       db.transaction((tx) =>
-        redeemCoupon(tx as unknown as Tx, {
+        redeemCoupon(tx, {
           couponId: c.id,
           userId: buyer,
           groupId,
