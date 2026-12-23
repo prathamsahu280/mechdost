@@ -104,6 +104,59 @@ beforeAll(async () => {
   await seedRaipurDemo(ctx.db, fixture);
 });
 
+describe('the first order offer (migration 0179, founder 2026-12-23)', () => {
+  it('is off until marketing resumes it; then a brand-new account pays exactly what the checkout showed, once', async () => {
+    const marketing = await person('02', 'marketing');
+    const support = await person('04', 'support_agent');
+    const list = (await (await call(marketing, 'GET', '/admin/coupons')).json()) as {
+      coupons: { id: string; code: string; active: boolean; version: number; value: number }[];
+    };
+    const offer = list.coupons.find((c) => c.code === 'FIRSTORDER');
+    expect(offer).toMatchObject({ active: false, value: 10_000 });
+    const publicTitles = async () => {
+      const res = await call(null, 'GET', '/offers?city=RPR&locale=en');
+      return ((await res.json()) as { offers: { title: string }[] }).offers.map((o) => o.title);
+    };
+    expect(await publicTitles()).not.toContain('First order offer');
+
+    // An account made a minute ago: the phone is confirmed, the email link is not opened yet.
+    const buyer = await person('31', null, { emailVerified: false });
+    const cart = [{ sku: OIL, qty: 5 }]; // 2,200 rupees
+    const check = async () =>
+      (await (
+        await call(buyer, 'POST', '/checkout/coupon', { pincode: '492004', lines: cart, locale: 'en' })
+      ).json()) as { ok: boolean; discountPaise: number; totalPaise: number };
+    const turn = (who: Who, on: boolean, version = offer?.version) =>
+      call(who, 'POST', `/admin/coupons/${offer?.id ?? ''}/pause`, {
+        paused: !on,
+        reason: on ? null : 'Offer is over',
+        version,
+      });
+    expect((await turn(support, true)).status).toBe(403);
+    expect((await check()).discountPaise).not.toBe(10_000);
+    const resumed = await turn(marketing, true);
+    expect(resumed.status).toBe(200);
+    const { version } = (await resumed.json()) as { version: number };
+    expect(await publicTitles()).toContain('First order offer');
+
+    const shown = await check();
+    expect(shown).toMatchObject({ ok: true, discountPaise: 10_000 });
+    const placed = await call(
+      buyer,
+      'POST',
+      '/orders',
+      { address, lines: cart, expectedTotalPaise: shown.totalPaise, paymentMethod: 'cod' },
+      { 'idempotency-key': idem() },
+    );
+    expect(placed.status).toBe(201);
+    expect(await placed.json()).toMatchObject({ couponDiscountPaise: 10_000, totalPaise: shown.totalPaise });
+    expect((await check()).discountPaise).not.toBe(10_000);
+
+    expect((await turn(marketing, false, version)).status).toBe(200);
+    expect(await publicTitles()).not.toContain('First order offer');
+  });
+});
+
 describe('public offers list', () => {
   it('is open without sign-in, lists only public live offers, and never leaks usage or an automatic code', async () => {
     const marketing = await person('01', 'marketing');
@@ -230,60 +283,5 @@ describe('automatic offers at the checkout', () => {
     );
     expect(noCat.status).toBe(422);
     expect(await code(noCat)).toBe('COUPON_CATEGORY');
-  });
-});
-
-describe('the first order offer (migration 0179, founder 2026-12-23)', () => {
-  it('is off until marketing resumes it; then a brand-new account pays exactly what the checkout showed, once', async () => {
-    const marketing = await person('02', 'marketing');
-    const support = await person('04', 'support_agent');
-    const list = (await (await call(marketing, 'GET', '/admin/coupons')).json()) as {
-      coupons: { id: string; code: string; active: boolean; version: number; value: number }[];
-    };
-    const offer = list.coupons.find((c) => c.code === 'FIRSTORDER');
-    expect(offer).toMatchObject({ active: false, value: 10_000 });
-    const publicTitles = async () =>
-      (
-        (await (
-          await call(null, 'GET', '/offers?city=RPR&locale=en', undefined, {
-            // The rate-limit test above used up the list for its own address.
-            'x-forwarded-for': '203.0.113.7',
-          })
-        ).json()) as {
-          offers: { title: string }[];
-        }
-      ).offers.map((o) => o.title);
-    expect(await publicTitles()).not.toContain('First order offer');
-
-    // An account made a minute ago: the phone is confirmed, the email link is not opened yet.
-    const buyer = await person('31', null, { emailVerified: false });
-    const cart = [{ sku: OIL, qty: 5 }]; // 2,200 rupees
-    const check = async () =>
-      (await (
-        await call(buyer, 'POST', '/checkout/coupon', { pincode: '492004', lines: cart, locale: 'en' })
-      ).json()) as { ok: boolean; discountPaise: number; totalPaise: number };
-    const resume = (who: Who) =>
-      call(who, 'POST', `/admin/coupons/${offer?.id ?? ''}/pause`, {
-        paused: false,
-        reason: null,
-        version: offer?.version,
-      });
-    expect((await resume(support)).status).toBe(403);
-    expect((await check()).discountPaise).not.toBe(10_000);
-    expect((await resume(marketing)).status).toBe(200);
-    expect(await publicTitles()).toContain('First order offer');
-
-    const shown = await check();
-    expect(shown).toMatchObject({ ok: true, discountPaise: 10_000 });
-    const placed = await call(
-      buyer,
-      'POST',
-      '/orders',
-      { address, lines: cart, expectedTotalPaise: shown.totalPaise, paymentMethod: 'cod' },
-      { 'idempotency-key': idem() },
-    );
-    expect(placed.status).toBe(201);
-    expect(await placed.json()).toMatchObject({ couponDiscountPaise: 10_000, totalPaise: shown.totalPaise });
-    expect((await check()).discountPaise).not.toBe(10_000);
   });
 });
