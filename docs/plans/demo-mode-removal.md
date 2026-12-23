@@ -167,7 +167,7 @@ Chosen area: the workshop portal. It has one spec of its own (`service-estimate.
 ## 6. Risks
 
 - **An unset variable publishes the demo.** `next.config.ts`, `lib/data-mode.ts`, `lib/auth/mode.ts` and the Dockerfile fall back to `demo` for both switches. If a deploy ever loses `NEXT_PUBLIC_DATA_MODE`, customers get a shop with made-up products; if it loses `NEXT_PUBLIC_AUTH_MODE`, the sign-in with the made-up accounts and the known password. Stage 2 (e) closes this.
-- **Most pages have no JS limit.** 40 of the 58 prerendered pages are over 180 KB on both builds and no check looks at them (spec 16 "Known gap"). Removing demo code will hardly change that: the two builds weigh the same.
+- **Most pages have no JS limit.** 40 of the 58 prerendered pages of the real build are over 180 KB (35 of the 54 the demo build also has) and no check looks at them (spec 16 "Known gap"). Removing demo code will hardly change that: page by page the two builds weigh nearly the same.
 - **Three blocking CI checks stand on the demo build:** the browser suites, the Hindi gate and the JS gate. Stage 2 exists to replace them before anything is deleted.
 - **The pretend API can be wrong.** Answers are checked against the shared schemas, requests are not: the API's own request schemas are not shared with the web. Exact-body checks plus the API tests cover it. Rule 2 above matters most: the one server rule in `service-job.ts`, which list a paid job is in, was guessed wrong at first and only found by reading the API's code.
 - **The guard has two blind spots:** a new demo half inside a file that is already on the list, and an import of a demo screen that is not named demo (`workshop-job.tsx`, `order-view.tsx`). Reviews have to catch those.
