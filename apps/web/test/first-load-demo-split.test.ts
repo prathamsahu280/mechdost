@@ -29,13 +29,15 @@ const FIRST_LOAD = [
 
 /**
  * Cold modules: orders, routing and service requests; partner applications and invites; the workshop list; the admin
- * site-config writers; every Hindi content table (the cart needs only the product names, `i18n/product-name.ts`).
+ * site-config writers and the reader of the whole config (a page needs one text or the settings: `site-content.ts`,
+ * `site-settings.ts`); every Hindi content table (the cart needs only the product names, `i18n/product-name.ts`).
  */
 const COLD = [
   'demo/store.ts',
   'demo/partner-store.ts',
   'demo/workshops.ts',
   'demo/site-config-admin.ts',
+  'demo/site-config.ts',
   'demo/i18n/hi.ts',
   'demo/i18n/localize.ts',
 ];
@@ -119,6 +121,67 @@ describe('first-load storefront islands never reach cold demo modules', () => {
   });
 });
 
+/**
+ * The header, the tab bar and the other islands of the locale layout are on every page, so what they import is the most
+ * expensive code of the site (2026-12-23: 4.7 KB gz of `/shop` was code of the header that only a mechanic, the admin
+ * editor or the growth report used).
+ */
+const SHELL = [
+  'components/site/site-overrides.tsx',
+  'components/site/search-trigger.tsx',
+  'components/site/nav-links.tsx',
+  'components/site/mobile-tab-bar.tsx',
+  'components/site/mechanic-chip.tsx',
+  'components/site/analytics-listener.tsx',
+  'components/site/consent-banner.tsx',
+  'components/site/contact-provider.tsx',
+  'components/site/footer-gate.tsx',
+  'components/site/panel-dismiss.tsx',
+  'components/site/intent-prefetch-loader.tsx',
+  'components/site/language-switcher.tsx',
+  'components/site/theme-toggle.tsx',
+  'components/assistant/assistant-launcher.tsx',
+  'components/catalogue/compare-tray-loader.tsx',
+  'components/auth/account-menu.tsx',
+  'components/notices/bell.tsx',
+  'components/commerce/cart-pill.tsx',
+];
+
+const SHELL_COLD = [
+  ...COLD,
+  'demo/site-settings.ts',
+  'demo/partner-status.ts',
+  'lib/partner-space.ts',
+  'lib/mechanic-counter.ts',
+  'lib/engagement.ts',
+  'components/site/mechanic-chip-view.tsx',
+  'components/site/level-emblem.tsx',
+  'components/ustaad/common/pehchaan-tones.ts',
+];
+
+describe('the islands on every page carry only what every visitor needs', () => {
+  for (const entry of SHELL) {
+    it(entry, () => {
+      const reached = reach(entry);
+      expect(SHELL_COLD.flatMap((c) => reached.get(join(SRC, c))?.join(' -> ') ?? [])).toEqual([]);
+      expect([...packageImports(reached.keys())]).not.toContain('@mechdost/shared/growth');
+    });
+  }
+
+  it('every client island of the locale layout is on the list', () => {
+    const layout = ['app/[locale]/layout.tsx', 'components/site/header.tsx', 'components/site/footer.tsx'];
+    const islands = layout.flatMap((file) =>
+      staticImports(join(SRC, file)).flatMap((spec) => {
+        const target = resolveImport(join(SRC, file), spec);
+        return target && readFileSync(target, 'utf8').startsWith("'use client'")
+          ? [relative(SRC, target).replaceAll('\\', '/')]
+          : [];
+      }),
+    );
+    expect([...new Set(islands)].filter((f) => !SHELL.includes(f))).toEqual([]);
+  });
+});
+
 /** Package entry points a set of files imports by value (`@mechdost/shared/...`, `zod`, ...). */
 function packageImports(files: Iterable<string>): Set<string> {
   const out = new Set<string>();
@@ -157,6 +220,18 @@ describe('checkout and order page first load stay light', () => {
       const reached = reach(entry);
       expect([...packageImports(reached.keys())].filter((p) => HEAVY_ENTRIES.includes(p))).toEqual([]);
       for (const cold of ['demo/session.ts', 'demo/i18n/hi.ts', 'demo/i18n/localize.ts'])
+        expect(reached.get(join(SRC, cold))?.join(' -> ')).toBeUndefined();
+    });
+  }
+
+  for (const entry of ['components/commerce/order-view.tsx', 'components/commerce/order-view-api.tsx']) {
+    it(`${entry} fetches "order again" and the demo's next step only where they show`, () => {
+      const reached = reach(entry);
+      for (const cold of [
+        'components/account/order-again.tsx',
+        'components/commerce/order-demo-advance.tsx',
+        'lib/coins-moment/arm.ts',
+      ])
         expect(reached.get(join(SRC, cold))?.join(' -> ')).toBeUndefined();
     });
   }

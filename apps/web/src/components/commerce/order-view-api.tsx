@@ -20,7 +20,6 @@ import {
 } from '@/lib/order-status';
 import { requestedPartCode } from '@/lib/order-parts';
 import { orderPaymentKey, showDeliveryBlock } from '@/lib/order-payment';
-import { OrderAgain } from '@/components/account/order-again';
 import { orderTotalLines } from '@/lib/order-totals';
 import { StatusTimeline } from './status-timeline';
 import { receiptFromApi } from '@/lib/receipt/model';
@@ -29,6 +28,14 @@ import { receiptFromApi } from '@/lib/receipt/model';
 const ReceiptCard = lazy(() => import('./receipt-card').then((m) => ({ default: m.ReceiptCard })));
 const receiptSkeleton = <div className="skeleton min-h-[24rem] rounded-card" aria-hidden="true" />;
 
+/**
+ * "Order again", shown on a finished order only: its own chunk (JS budget, spec 16, 2026-12-23). The empty line has the
+ * button's height, so nothing below it moves when it arrives.
+ */
+const OrderAgain = lazy(() =>
+  import('@/components/account/order-again').then((m) => ({ default: m.OrderAgain })),
+);
+const orderAgainSpace = <div className="h-11" aria-hidden="true" />;
 /** Reviews of delivered products (spec 02 § Reviews): its own chunk, fetched only when something was delivered. */
 const WriteReviewApi = lazy(() =>
   import('../reviews/write-review-api').then((m) => ({ default: m.WriteReviewApi })),
@@ -176,7 +183,9 @@ export function OrderViewApi({
         />
       </Suspense>
       {parts.every((p) => p.status === 'delivered' || isClosedStatus(p.status)) ? (
-        <OrderAgain code={order.code} source="page" />
+        <Suspense fallback={orderAgainSpace}>
+          <OrderAgain code={order.code} source="page" />
+        </Suspense>
       ) : null}
       {parts.map((part, i) => (
         <OrderPart
