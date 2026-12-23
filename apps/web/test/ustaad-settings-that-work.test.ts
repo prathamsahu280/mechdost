@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ChoicesView } from '@mechdost/shared/ustaad/dto/members';
+import type { LearnResourceView, LearnView } from '@mechdost/shared/ustaad/dto/qa';
 import { canAskFrom } from '../src/lib/ustaad/ask-switch';
 import { deviceSaverChoice, forgetDeviceSaver, saveDataSaver } from '../src/lib/ustaad/data-saver';
+import { withLessonProgress } from '../src/lib/ustaad/learn-continue';
 import { questionChip } from '../src/lib/ustaad/qa-view';
 
 /** Admin settings that did nothing before 2026-12-24, as the member's screens read them. */
@@ -81,5 +83,25 @@ describe('data saver: the choice lives with the member, not on the phone', () =>
       saveChoices: () => Promise.resolve({ ok: false as const, status: 0, code: 'NETWORK' }),
     };
     expect(await saveDataSaver(client, false)).toEqual({ ok: false, code: 'NETWORK' });
+  });
+});
+
+describe('Learn: progress on a lesson', () => {
+  it('changes that lesson only; my data saver choice stays in the answer', () => {
+    const lesson = (id: string) => ({ id, watchedSeconds: 0, completed: false }) as LearnResourceView;
+    const view: LearnView = {
+      courses: [
+        { id: 'c', code: 'start', titleEn: 'Start', titleHi: 'शुरू', resources: [lesson('a'), lesson('b')] },
+      ],
+      loose: [lesson('x')],
+      dataSaver: false,
+    };
+    const next = withLessonProgress(view, 'b', { watchedSeconds: 9, completed: true });
+    expect(next.dataSaver).toBe(false);
+    expect(next.courses[0]?.resources.map((r) => r.completed)).toEqual([false, true]);
+    expect(next.loose.map((r) => r.completed)).toEqual([false]);
+    expect(withLessonProgress(view, 'x', { watchedSeconds: 9, completed: true }).loose[0]?.completed).toBe(
+      true,
+    );
   });
 });

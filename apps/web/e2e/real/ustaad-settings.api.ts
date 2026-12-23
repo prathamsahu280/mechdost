@@ -7,10 +7,10 @@ import type { Page } from '@playwright/test';
 import { LocationDto, MyLocationDto, JobDto } from '@mechdost/shared/ustaad/dto/local';
 import { ChoicesDto } from '@mechdost/shared/ustaad/dto/members';
 import { MyMonthAwardDto } from '@mechdost/shared/ustaad/dto/recognition';
-import { QuestionDetailDto, type QuestionDetail } from '@mechdost/shared/ustaad/dto/qa';
+import { QuestionDetailDto, type LearnView, type QuestionDetail } from '@mechdost/shared/ustaad/dto/qa';
 import type { Mock } from '../state-audit/api-mode/mock-api.ts';
 import { askMember, questionStates } from '../state-audit/api-mode/ustaad-ask-fixtures.ts';
-import { jobs } from '../state-audit/api-mode/ustaad-member-fixtures.ts';
+import { jobs, ustaadLearnMocks } from '../state-audit/api-mode/ustaad-member-fixtures.ts';
 import { buildCases, type AuditCase } from '../state-audit/cases.ts';
 import { localised } from '../state-audit/harness.ts';
 import { expect, test } from './open.ts';
@@ -246,6 +246,33 @@ test('data saver: an earlier choice on this phone is saved once, later taps go t
   await saver.check({ force: true });
   await expect.poll(() => saved.length).toBe(2);
   expect(saved[1]).toEqual({ dataSaver: true, expectedVersion: 1 });
+});
+
+test('data saver off stays off after progress on a lesson', async ({ page, open }) => {
+  const lessons = ustaadLearnMocks().find((m) => String(m.path).includes('learn'));
+  if (!lessons) throw new Error('no lessons');
+  await open({
+    role: 'customer',
+    path: '/ustaad/learn',
+    row: 'API-USTAAD-LEARN',
+    own: [
+      {
+        ...lessons,
+        reply: (ctx) => ({ body: { ...(lessons.reply(ctx).body as LearnView), dataSaver: false } }),
+      },
+      {
+        method: 'PUT',
+        path: /^\/ustaad\/learn\/[^/]+\/progress$/,
+        reply: () => ({ body: { watchedSeconds: 0, completed: true } }),
+      },
+      NO_PICTURES,
+    ],
+  });
+  const saver = page.getByRole('switch', { name: WORDS.en.saver });
+  await expect(saver).not.toBeChecked();
+  await page.getByRole('button', { name: 'Mark as watched' }).click();
+  await expect(page.getByText('Marked as watched.')).toBeVisible();
+  await expect(saver).not.toBeChecked();
 });
 
 test('data saver: a save that fails puts the switch back and says so', async ({ page, open }) => {

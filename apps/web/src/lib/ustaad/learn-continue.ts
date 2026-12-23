@@ -14,3 +14,17 @@ export function continueLesson(view: LearnView): LearnResourceView | null {
   }
   return best;
 }
+
+/** The Learn list after progress on one lesson; everything else of the answer (my data saver choice too) stays. */
+export function withLessonProgress(
+  view: LearnView,
+  id: string,
+  progress: Pick<LearnResourceView, 'watchedSeconds' | 'completed'>,
+): LearnView {
+  const fix = (r: LearnResourceView) => (r.id === id ? { ...r, ...progress } : r);
+  return {
+    ...view,
+    courses: view.courses.map((c) => ({ ...c, resources: c.resources.map(fix) })),
+    loose: view.loose.map(fix),
+  };
+}

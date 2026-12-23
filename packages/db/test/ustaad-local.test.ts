@@ -511,6 +511,7 @@ describe('employer kind is decided by the server (SIM-P17)', () => {
 
 /** Finding 1 of docs/plans/dead-settings.md (founder 2026-12-24): only a workshop in good standing speaks as an employer. */
 describe('a paused or suspended workshop is not an employer', () => {
+  let boss: { memberId: string; userId: string };
   let workshopId: string;
   let code: string;
   let jobId: string;
@@ -528,16 +529,39 @@ describe('a paused or suspended workshop is not an employer', () => {
       expectedVersion: w?.version ?? 0,
     });
   };
-  const asWorkshop = () => postUstaadJob(t(), b, job({ employer: { kind: 'workshop', workshopId } }));
+  const asWorkshop = () => postUstaadJob(t(), boss, job({ employer: { kind: 'workshop', workshopId } }));
   const listed = async (memberId: string) =>
     (await listUstaadJobs(t(), memberId, { limit: 50 })).items.some((j) => j.code === code);
 
   beforeAll(async () => {
+    // A person whose only way to be an employer is this workshop: no trade account, no post-as-self level.
+    const user = await ensureUser(db, {
+      firebaseUid: 'ustl-standing',
+      phone: '+919600098001',
+      email: 'ustl-standing@example.com',
+      emailVerified: true,
+    });
+    const m = await joinUstaad(t(), { userId: user.id }, join({ displayName: 'Standing Boss' }), {
+      via: 'ustaad',
+    });
+    boss = { memberId: m.id, userId: user.id };
     const [w] = await db
-      .select({ id: s.workshops.id })
-      .from(s.workshops)
-      .where(eq(s.workshops.slug, 'ustl-garage'));
+      .insert(s.workshops)
+      .values({
+        cityId: f.raipur,
+        slug: 'ustl-standing',
+        name: 'Standing Garage',
+        addressLine: 'GE Road',
+        area: 'Pandri',
+        pincode: '492001',
+        location: { lng: 81.66, lat: 21.26 },
+        vehicleTypes: ['2W'],
+        hours: { open: '09:00', close: '19:00', days: [1] },
+      })
+      .returning({ id: s.workshops.id });
     workshopId = w?.id ?? '';
+    const [role] = await db.select({ id: s.roles.id }).from(s.roles).where(eq(s.roles.key, 'workshop_owner'));
+    await db.insert(s.userRoles).values({ userId: user.id, roleId: role?.id ?? '', workshopId });
     const posted = await asWorkshop();
     code = posted.code;
     jobId = posted.id;
@@ -548,11 +572,11 @@ describe('a paused or suspended workshop is not an employer', () => {
     '%s: no posting, named or not, and not in the employer list',
     async (to) => {
       await standing(to);
-      expect(await ustaadJobEmployerOptions(t(), b.userId)).toEqual([]);
+      expect(await ustaadJobEmployerOptions(t(), boss.userId)).toEqual([]);
       await expectCode(asWorkshop(), 'USTAAD_EMPLOYER_REQUIRED');
-      await expectCode(postUstaadJob(t(), b, job({ employer: undefined })), 'USTAAD_EMPLOYER_REQUIRED');
+      await expectCode(postUstaadJob(t(), boss, job({ employer: undefined })), 'USTAAD_EMPLOYER_REQUIRED');
       await standing('approved');
-      expect(await ustaadJobEmployerOptions(t(), b.userId)).toEqual([{ kind: 'workshop', workshopId }]);
+      expect(await ustaadJobEmployerOptions(t(), boss.userId)).toEqual([{ kind: 'workshop', workshopId }]);
       expect((await asWorkshop()).status).toBe('open');
     },
   );
@@ -575,13 +599,16 @@ describe('a paused or suspended workshop is not an employer', () => {
     expect(
       (await listUstaadJobs(t(), staff, { limit: 50, city: 'RPR' })).items.map((j) => j.code),
     ).not.toContain(code);
-    expect(await listed(b.memberId)).toBe(true);
-    expect((await getUstaadJob(t(), b.memberId, code)).hiddenFromOthers).toBe(true);
+    await expectCode(getUstaadJob(t(), staff, code), 'NOT_FOUND');
+    // A moderator opens it by code, like a held one.
+    expect((await getUstaadJob(t(), { ...staff, moderate: { all: true } }, code)).code).toBe(code);
+    expect(await listed(boss.memberId)).toBe(true);
+    expect((await getUstaadJob(t(), boss.memberId, code)).hiddenFromOthers).toBe(true);
     // Nothing was written to the job, so it is simply back when the workshop is.
     expect(await row()).toEqual(before);
     await standing('approved');
     expect(await listed(a.memberId)).toBe(true);
-    expect((await getUstaadJob(t(), b.memberId, code)).hiddenFromOthers).toBe(false);
+    expect((await getUstaadJob(t(), boss.memberId, code)).hiddenFromOthers).toBe(false);
     expect((await getUstaadJob(t(), a.memberId, code)).hiddenFromOthers).toBe(false);
     expect((await listUstaadSavedItems(t(), a, { kind: 'job', limit: 50 })).items.map((i) => i.id)).toContain(
       jobId,
@@ -589,10 +616,10 @@ describe('a paused or suspended workshop is not an employer', () => {
   });
 
   it('a job paused by its poster cannot be opened again while the workshop is suspended', async () => {
-    await moveUstaadJob(t(), b, code, 'paused');
+    await moveUstaadJob(t(), boss, code, 'paused');
     await standing('suspended');
-    await expectCode(moveUstaadJob(t(), b, code, 'open'), 'USTAAD_EMPLOYER_REQUIRED');
+    await expectCode(moveUstaadJob(t(), boss, code, 'open'), 'USTAAD_EMPLOYER_REQUIRED');
     await standing('approved');
-    expect((await moveUstaadJob(t(), b, code, 'open')).status).toBe('open');
+    expect((await moveUstaadJob(t(), boss, code, 'open')).status).toBe('open');
   });
 });

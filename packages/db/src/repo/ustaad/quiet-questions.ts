@@ -13,6 +13,7 @@ import { sql } from 'drizzle-orm';
 import { inEngagementQuietHours } from '@mechdost/shared/engagement';
 import { ustaadQuestionMachine } from '@mechdost/shared/state';
 import { istDateString } from '@mechdost/shared/time';
+import { SWEEP_BUDGET_MS } from '../engagement';
 import { resolveNotices } from '../notices';
 import type { Tx } from '../orders';
 import { rowsOf } from '../sql-rows';
@@ -54,7 +55,10 @@ export async function closeQuietUstaadQuestions(
     await db.execute(sql`select distinct q.asker_id from ustaad_questions q where ${quietSince(before)}
       order by q.asker_id limit ${opts.askers ?? 200}`),
   );
+  // A run ends within the worker's own deadline; the rest is found again an hour later.
+  const deadline = Date.now() + SWEEP_BUDGET_MS;
   for (const { asker_id: askerId } of askers) {
+    if (Date.now() >= deadline) break;
     try {
       const closed = await db.transaction((tx) => closeOfAsker(tx, askerId, before, days, now));
       result.closed += closed;

@@ -3625,7 +3625,8 @@ Founder: make the settings work, with named exceptions (report `docs/plans/dead-
 - **Employer in good standing.** Posting, the employer choice and "open again" need the workshop to be `approved`
   (`ustaadJobEmployerOptions`), the rule the owner's confirmations already use. Pausing or suspending a workshop leaves people's
   access in place, so its status is asked every time. **Its jobs meanwhile:** no job row is written. The list, the job page, apply
-  and Saved leave them out for everyone but the poster (404 on the page), and they are back when the workshop is. The poster reads
+  and Saved leave them out for everyone but the poster (404 on the page), and they are back when the workshop is. A read-only staff reader sees
+  what members see; a moderator still opens such a job by its code (audited). The poster reads
   "Only you can see this job" on the page (`hiddenFromOthers`). The poster can still read applicants, close or fill the job.
 - **Media space warning** (`media.budget_warn_pct`): worker, hourly. From the percentage on, one `staff.ustaad_media_budget` bell to
   staff holding `ustaad:settings` for all cities. Once per IST calendar month for the same budget and percentage, also when usage

@@ -9,7 +9,7 @@ import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
 import { ustaadClient } from '@/lib/ustaad/client';
 import { learnTowardsNaya } from '@/lib/ustaad/card';
-import { continueLesson } from '@/lib/ustaad/learn-continue';
+import { continueLesson, withLessonProgress } from '@/lib/ustaad/learn-continue';
 import { deviceSaverChoice, forgetDeviceSaver, saveDataSaver } from '@/lib/ustaad/data-saver';
 import { mediaSizeText } from '@/lib/ustaad/voice-ui';
 import { createWatchMeter, HEARTBEAT_MS } from '@/lib/ustaad/learn-meter';
@@ -145,12 +145,7 @@ export function LearnView() {
   }
 
   function patch(id: string, p: { watchedSeconds: number; completed: boolean }) {
-    if (loaded.state !== 'ok') return;
-    const fix = (r: LearnResourceView) => (r.id === id ? { ...r, ...p } : r);
-    set({
-      courses: loaded.data.courses.map((c) => ({ ...c, resources: c.resources.map(fix) })),
-      loose: loaded.data.loose.map(fix),
-    });
+    if (loaded.state === 'ok') set(withLessonProgress(loaded.data, id, p));
   }
 
   return (

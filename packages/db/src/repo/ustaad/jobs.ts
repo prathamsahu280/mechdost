@@ -603,10 +603,14 @@ export async function getUstaadJob(
   code: string,
 ): Promise<UstaadJobView> {
   if (typeof viewer !== 'string') {
-    // A staff reader opens the jobs members see in their cities; a moderator also held and removed ones (not on a
-    // legal hold), marked by `status` and audited (security review M1, M2).
+    // A staff reader opens the jobs members see in their cities; a moderator also held and removed ones (not on a legal
+    // hold) and those of a paused or suspended workshop, marked by `status` and audited (security review M1, M2).
     const [s] = await db
-      .select({ job: ustaadJobs, cityCode: cities.code })
+      .select({
+        job: ustaadJobs,
+        cityCode: cities.code,
+        inStanding: sql<unknown>`${ustaadJobWorkshopInStanding(ustaadJobs.workshopId)}`,
+      })
       .from(ustaadJobs)
       .innerJoin(cities, eq(cities.id, ustaadJobs.cityId))
       .where(
@@ -618,7 +622,7 @@ export async function getUstaadJob(
       )
       .limit(1);
     if (!s || !ustaadStaffSees(viewer.scope, s.job.cityId)) throw new NotFoundError();
-    const hidden = s.job.status === 'pending_review' || s.job.status === 'removed';
+    const hidden = s.job.status === 'pending_review' || s.job.status === 'removed' || !sqlTrue(s.inStanding);
     if (hidden && !ustaadStaffModerates(viewer, s.job.cityId)) throw new NotFoundError();
     if (hidden)
       await auditUstaadStaffRead(db, viewer, {
