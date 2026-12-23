@@ -36,7 +36,7 @@ import { CatalogueEditLazy } from '@/components/catalogue/admin-edit-lazy';
 import { ReviewsApiSection, ReviewsApiSkeleton } from '@/components/reviews/reviews-api-section';
 import { ReviewsSection } from '@/components/reviews/reviews-section';
 import { StarRating } from '@/components/reviews/star-rating';
-import { SettingValue } from '@/components/site/site-overrides';
+import { SettingValue } from '@/components/site/setting-value';
 import { TrustLine } from '@/components/site/trust-line';
 import { LocalLink } from '@/components/ui/local-link';
 import { Container } from '@/components/ui/page-intro';

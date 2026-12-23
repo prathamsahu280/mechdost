@@ -93,7 +93,7 @@ export function LinkEmbed({ video, eager = false }: { video: LinkEmbedVideo; eag
               fill
               sizes="(min-width: 768px) 600px, 100vw"
               className="object-cover"
-              priority={eager}
+              preload={eager}
             />
             <button
               ref={facade}

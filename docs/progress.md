@@ -2,6 +2,12 @@
 
 Growth item 10. One review request per delivered order or paid booking (bell the next day, at most one email on day 5 if ignored, then never), and honest counts ("N orders delivered in Raipur this month" from 20, "Bought by N customers" from 10, averages from 3 reviews). The day-0 delivered and completed messages no longer ask for a review. Specs 02, 06, 10, 12; decision 2026-12-23; Q-REVIEW-1..3, Q-PROOF-1. Fix round after the independent review: problems reported without a code, WhatsApp requests, one order per week, Alerts page for partner and staff accounts, nothing depends on 0178 any more (without it nobody is asked). Q-PROOF-2, Q-REVIEW-4 added. After the deploy: check for admin overrides of the delivered and completed texts.
 
+## 2026-12-23 - deps/next-16.5 (builder; not pushed)
+
+`next` 16.4.6 → 16.5.3 and `next-intl` 4.16.3 → 4.17.4 (9 advisories closed), after cutting code every page carried: `/shop` 179.7 → 175.0, order page 179.6 → 174.4, then 177.0 and 176.1 with the bumps; highest page 177.2 (`/checkout`), budget 180 unchanged. No feature, text or look changed. `proxy.ts`: the sign-in nonce follows the page really served; misspelled `/admin` addresses are 404 for staff too. Spec 16 "Code of every page", security doc "Next.js 16.5.3 and next-intl 4.17.4", decision 2026-12-23. Checks: web vitest 4,576 and shared growth 157 pass; budget script exits 0; browser suites admin-hidden + shell 74, demo-flows 47, hindi-coverage 20, admin-stuck 4, sign-in 3, product-page 23, wishlist-heart-api 56, all pass; old and new standalone servers compared over 49 requests; standalone start with a dummy Sentry address.
+
+Open before the push: lint of the whole web package (only the changed files were linted); the Linux image was not built (after the deploy check that one `/_next/image` address answers AVIF or WebP). Next for the budget if it is needed: the seeded demo accounts in the session module (about 1 KB on every page).
+
 ## 2026-12-22 - fix/sign-in-dead-ends (builder; not pushed)
 
 - No dead end when a sign-in cannot finish (back to sign in; "Resend code" opens after a refused staff code; device key dropped without a site session). Browser test `e2e/sign-in-dead-ends.api.ts` (`playwright.sign-in.config.ts`, needs the Turnstile-keyed `.next-api`), part of the release pass.

@@ -1,7 +1,8 @@
 'use client';
 
 import { trustLineText, type TrustKey } from '@mechdost/shared/content';
-import { useContentOverride, useSiteSettings } from '@/demo/site-config';
+import { useContentOverride } from '@/demo/site-content';
+import { useSiteSettings } from '@/demo/site-settings';
 
 /*
  * Trust lines and the demo labour promise (design 2026-11-15), kept out of `site-overrides.tsx`: the header imports that

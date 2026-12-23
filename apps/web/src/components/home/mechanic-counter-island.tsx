@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useSession } from '@/demo/session-state';
 import { LevelEmblem } from '@/components/site/level-emblem';
-import { partnerKindsOf } from '@/lib/partner-space';
+import { partnerKindsOf } from '@/lib/partner-kinds';
 import { mechanicModeFor, mechanicModeOn } from '@/lib/mechanic-mode';
 import { useMechanicRoadsideOn } from '@/lib/use-mechanic-roadside';
 import { loadMechanicCounter, payRange, type MechanicCounter } from '@/lib/mechanic-counter';

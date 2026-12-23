@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCoins, type CoinEntry } from '@/demo/coins';
 import type { DemoAccount } from '@/demo/session';
-import { useSiteSettings } from '@/demo/site-config';
+import { useSiteSettings } from '@/demo/site-settings';
 import { formatDate, formatPrice } from '@/lib/format';
 
 const card = 'rounded-card border border-line-card bg-surface p-5 shadow-card tab:p-6';

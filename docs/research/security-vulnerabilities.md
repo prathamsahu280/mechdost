@@ -231,14 +231,7 @@ Static review of every item against the code (Opus agent, each claim traced end 
     still about 40 ms more than a normal request, so dropping over-long `Accept-Language` headers in Caddy is worth doing.
   - `next` 16.5.2 (2026-12-15) fixes 8, see "Open items".
 - **Open items (2026-12-22):**
-  - `next` 16.4.6 → 16.5.3: GHSA-7v27-pfr2-q832, GHSA-8887-pcm3-cj28, GHSA-88fg-wmqf-r2vf, GHSA-rq6j-fh97-5944 and
-    GHSA-4f2j-f7g9-g3gf (high), GHSA-ccxq-p9j9-rxm5, GHSA-v7pf-f7p7-pj9g and GHSA-v3w4-h9c5-whmh (medium). None reachable
-    by us per the independent review. Take it next, with a JS cut.
-  - `next-intl` GHSA-xccw-x2vr-f6qm (medium, fixed in 4.17.3, **not** in 4.16.3): the middleware strips TAB, LF and CR and
-    decodes letters, so `/ad%09min` is served as `/admin` although `request.nextUrl.pathname` is not. Confirmed with our
-    routing. A path check in `proxy.ts` sees the odd spelling: today only the `/login` nonce policy (such a URL gets the
-    site-wide policy instead). Any new path check there must strip those characters and decode first, and the page must
-    check again.
+  - ~~`next` 16.4.6 → 16.5.3~~ and ~~`next-intl` GHSA-xccw-x2vr-f6qm~~: **closed 2026-12-23** (section below).
   - `hono` 4.13.23 → 4.13.28 (2026-12-22, allowed by `minimumReleaseAge` from 2026-12-25): GHSA-mw99-gmf7-9h45 (high,
     HEAD on a streaming GET) and GHSA-fp85-3h2p-83r3, plus the 4.13.27 fixes of 2026-12-14 (GHSA-j3r2-rrfw-mq2r:
     `validator()` skipped when `Content-Type` is sent twice; TrieRouter and `mount()` path fixes).
@@ -264,6 +257,29 @@ Static review of every item against the code (Opus agent, each claim traced end 
   dummy DSN pointing at a local listener, served `/`, `/hi/shop`, `/login` and `/api/health` with 200, loaded SDK
   11.28.0 and delivered one test error to the listener; no outside connection was opened. Run on Node 26 (this PC), not
   the image's Node 24.22.3.
+
+### Next.js 16.5.3 and next-intl 4.17.4 (2026-12-23)
+
+- **Age and origin:** `next` 16.5.3 published 2026-12-17, `next-intl` 4.17.4 2026-12-17, `@next/safe-image-optimization` 0.0.5 2026-11-30: all past `minimumReleaseAge`, no exception used. All published by GitHub Actions with provenance; no `preinstall`, `install` or `postinstall` script. The lockfile was re-resolved from main's: only `next`, `@next/*`, `@swc/helpers`, `next-intl`, `use-intl` and the renamed `@eloqnt/*` packages move (same repository and publisher as `icu-minify` and `next-intl-swc-plugin-extractor`, which they replace).
+- **Advisories:** none for `next` 16.5.3 (checked in the repository, 2026-12-23). `next-intl` published three medium ones on 2026-12-23 that affect `<= 4.17.4` and are fixed in 4.17.5: GHSA-j99w-3q5v-q2cw and GHSA-c642-j4jg-pf7h (proxy path-check bypass) and GHSA-j58q-rphr-6j2w (open redirect). All three need localized `pathnames` in the routing config; `apps/web/src/i18n/routing.ts` has none, and `proxy.ts` decides on the served address, so they do not reach us. **Open: take `next-intl` 4.17.5 once `minimumReleaseAge` allows it (2026-12-26, about 15:20 IST); no exception used.**
+- **Closed by it:** GHSA-7v27-pfr2-q832, GHSA-8887-pcm3-cj28, GHSA-88fg-wmqf-r2vf, GHSA-rq6j-fh97-5944, GHSA-4f2j-f7g9-g3gf, GHSA-ccxq-p9j9-rxm5, GHSA-v7pf-f7p7-pj9g, GHSA-v3w4-h9c5-whmh (`next`) and GHSA-xccw-x2vr-f6qm (`next-intl`).
+- **Changes in 16.5 that touch us:**
+
+| Change                                                                                | What it means here                                                                                | How it was checked                                                                                                                                      |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rewrites prefer an exact page name (#101934)                                          | the hidden `/admin` is a rewrite to `/en/Admin`                                                   | old and new standalone servers side by side, 49 requests: `/admin` in every spelling is the same 404 (status, header names, body) as an unknown address |
+| next-intl 4.17.3 decodes only what browsers encode                                    | `/ad%09min`, `/%61dmin`, `/lo%09gin` are 404 for everyone; `/h%09i/admin` is an English 404       | the same comparison (the only differences found) and `test/admin-hidden-proxy.test.ts` with the real middleware                                         |
+| Response headers for data requests, `x-middleware-rewrite`, `x-nextjs-rewritten-path` | Caddy removes the first, the client router needs the second                                       | unchanged on both servers; `e2e/admin-hidden.spec.ts`                                                                                                   |
+| Route handlers are compressed by themselves (#101220)                                 | `/api/health`, `/api/admin-search`                                                                | same bytes and headers with and without `Accept-Encoding: gzip`                                                                                         |
+| Image optimizer: new optional decoder, local redirects followed, PNG and TIFF limits  | sharp stays (`imgOptSafeMode` is off by default); the new package is not in the standalone output | a foreign host is still refused (400)                                                                                                                   |
+| Server Actions: CSRF check and redirect fix                                           | shop "load more", recently viewed                                                                 | a foreign `Origin` and an unknown action id are refused as before                                                                                       |
+| Cached pages: revalidation fixes (#101077, #101037, #100854)                          | `next: { revalidate, tags }` and `/api/revalidate` keep their meaning                             | `Cache-Control` unchanged on every page compared; no use of `use cache` or `unstable_cache`; the purge call itself was not run against a live API       |
+| CSP: experimental switches to drop inline scripts                                     | off; our allow-list, the six script hashes and the `/login` nonce stay                            | `test/csp.test.ts`; browser suites                                                                                                                      |
+| `next build` refuses `NODE_ENV=development`                                           | neither CI nor the Dockerfile sets it for the build                                               | read                                                                                                                                                    |
+| Minify before chunking on by default                                                  | page weight only (spec 16)                                                                        | measured both ways                                                                                                                                      |
+
+- **Start check (standalone server, dummy Sentry address on this PC):** `/`, `/hi/shop`, `/login`, `/api/health` 200, `/admin` 404; one server error reached the local listener (SDK 11.28.0); no outside connection. Run on Windows and Node 26, not in the Linux image: **after the deploy, ask for one `/_next/image` address and check that it answers AVIF or WebP.** In a Windows standalone copy it answers the original JPEG, because the build does not copy sharp's DLLs there; 16.4.6 does the same, and with `next start` the conversion works (`e2e/shell.spec.ts`).
+- **`pnpm audit --prod` afterwards:** 19 findings, none in `next` or `next-intl`; the one more than on 2026-12-22 is `hono` below 4.13.26 (low, AWS Lambda adapters, which we do not use), part of the open `hono` item above.
 
 ### How to check advisories (every bump and every held version)
 

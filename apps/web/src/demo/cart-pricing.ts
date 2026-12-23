@@ -1,5 +1,5 @@
 import { deliveryFeePaise, findProduct } from './catalogue';
-import { siteSettings } from './site-config';
+import { siteSettings } from './site-settings';
 import type { CartLine } from './store';
 
 export type PricedCart = ReturnType<typeof priceCart>;

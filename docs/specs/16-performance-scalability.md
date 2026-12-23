@@ -618,3 +618,36 @@ Live site, 412 px, Windows, one load each: `/hi` 0.1318, `/hi/shop` 0.1318, `/hi
 **Not covered:** iPhone and Mac (Kohinoor Devanagari) and Samsung's own Hindi font: their metrics are not published and no device was at hand, so no numbers were guessed; a first visit there can still see the card change by a line (its buttons do not move, they are anchored to the bottom). **Next step, tried but not shipped:** ask for the font early on `/hi` pages only, from our own trimmed file (400 to 700, Devanagari block: 120 → 73 KB, every word of `hi.json` set the same). With the present 120 KB file an early request took the shift to 0.0000 on fast 4G whatever the device's font, and cost 0.1 to 0.3 s of LCP on slow 4G; the smaller file still has to be measured.
 
 **Test:** `e2e/product-page.spec.ts` "a late Hindi font moves nothing" holds the font back at 360, 390 and 412 px and also fails when the machine's own Hindi font has no matched stand-in. A new device font needs its own faces, with measured numbers.
+
+## Code of every page (2026-12-23, room for Next.js 16.5)
+
+Next.js 16.5.3 adds 1.7 to 1.8 KB gz to every page and 2.5 to the order page (measured on the untouched tree: `/shop` 181.5, orders 182.1), so the room had to come first. The header and the other islands of the locale layout are on **every** page, and half of what they shipped was for someone else. Same behaviour, each part moved to its own module (the bundler keeps every export of a module any page uses):
+
+| What every page carried                                                                    | Now                                                                                                                                     |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| the reader of the whole demo site config, for one text in the announcement bar             | `demo/site-content.ts` (one text); cart, checkout and orders read `demo/site-settings.ts`; the admin editor keeps `demo/site-config.ts` |
+| the growth report's metric names, funnel and period maths, for the UTM codes               | `@mechdost/shared/first-touch` (UTM codes only); `growth.ts` stays in the lazy engagement chunk and re-exports it                       |
+| the mechanic's level chip, its card loading and the level colours                          | `mechanic-chip.tsx` is a check; `mechanic-chip-view.tsx` is fetched for a mechanic only (the slot is reserved by CSS as before)         |
+| "Your partner space" copy and application rules, for the account's partner kinds           | `lib/partner-kinds.ts`; `partner-space.ts` re-exports it                                                                                |
+| the partner suspension store, because two small islands shared a file with the header text | `hide-if-suspended.tsx`, `setting-value.tsx`                                                                                            |
+
+Order page: "Order again" (finished orders only; an empty line of the button's height, 44 px, holds its place) and the demo's "next update" button are their own chunks, in the demo and the API view.
+
+Page's own JS, KB gz (`measure-js.mjs`, demo build with `API_UI_PREVIEW=1`, local):
+
+| Page                                                  | Before (16.4.6) | After the cuts (16.4.6) | With `next` 16.5.3 and `next-intl` 4.17.4 |
+| ----------------------------------------------------- | --------------- | ----------------------- | ----------------------------------------- |
+| `/`, `/hi`                                            | 177.3           | 175.5                   | 176.7                                     |
+| `/shop` (with and without filters, English and Hindi) | 179.7           | 175.0                   | 177.0                                     |
+| product pages                                         | 178.0           | 174.0                   | 176.0                                     |
+| `/compare`                                            | 166.3           | 161.5                   | 162.8                                     |
+| `/workshops`                                          | 176.3           | 172.2                   | 174.0                                     |
+| `/cart`                                               | 175.0           | 171.5                   | 173.4                                     |
+| `/checkout`                                           | 179.4           | 175.4                   | 177.2                                     |
+| order page                                            | 179.6           | ~174.4                  | 176.1                                     |
+
+Highest page: 177.2 (`/checkout`). The `~` figure comes from the quick tool (same method, constant offset), not from `measure-js.mjs`. `next-intl` 4.17.4 is 0.5 to 0.7 KB of the last column on pages that format messages in the browser. One script file fewer on every page.
+
+"Later" (fetched after the page) grew by 0.6 to 2.0 KB, and by 4.1 on `/workshops`, bumps included: part of the weight moved there, the rest is gone. **Kept:** 16.5's new default `turbopackMinifyBeforeChunking`; switching it off would save 0.1 to 0.2 KB a page after these cuts, not worth an experimental flag.
+
+**Guard:** `apps/web/test/first-load-demo-split.test.ts` § "the islands on every page carry only what every visitor needs" walks the static imports of each client island of the locale layout, header and footer, and fails when one reaches a module of the table above, or when a new island is missing from its list. The seeded demo accounts in `demo/session-state.ts` (about 1 KB) are the next candidate.

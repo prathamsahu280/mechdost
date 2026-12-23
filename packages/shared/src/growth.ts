@@ -4,14 +4,15 @@
  * (metric keys) and the API/UI (period bucketing, ratios, drop-offs). Zod lives in `growth-api.ts`, so the browser
  * pieces stay tiny. Every day is an IST calendar day (`YYYY-MM-DD`); weeks start Monday IST; months are IST months.
  */
+import { utm } from './first-touch';
+
+export { firstTouchFromSearch, parseFirstTouch, UTM_CODE, type FirstTouch } from './first-touch';
 
 // ── Traffic source of a session (browser; no personal data: a group, UTM codes and a host) ──────────────────────────
 
 export const TRAFFIC_GROUPS = ['direct', 'search', 'social', 'whatsapp', 'referral', 'campaign'] as const;
 export type TrafficGroup = (typeof TRAFFIC_GROUPS)[number];
 
-/** A UTM value as stored: lower case, letters/digits/`_.-`, ≤ 40 characters; anything else is dropped. */
-export const UTM_CODE = /^[a-z0-9][a-z0-9_.-]{0,39}$/;
 export const HOST = /^[a-z0-9.-]{1,80}$/;
 
 export interface TrafficSource {
@@ -28,13 +29,6 @@ const SEARCH_HOSTS = /(^|\.)(google|bing|duckduckgo|yahoo|yandex|ecosia|baidu)\.
 const SOCIAL_HOSTS =
   /(^|\.)(facebook|fb|instagram|t|twitter|x|linkedin|youtube|reddit|pinterest|threads|snapchat|sharechat|quora)\.(com|co|in|net)$|(^|\.)(lnkd\.in|youtu\.be|m\.facebook\.com)$/u;
 const WHATSAPP_HOSTS = /(^|\.)(whatsapp\.com|wa\.me)$/u;
-
-function utm(value: string | null): string | undefined {
-  if (!value) return undefined;
-  const v = value.trim().toLowerCase().slice(0, 40);
-  if (!UTM_CODE.test(v) || /\d{7,}/u.test(v)) return undefined;
-  return v;
-}
 
 /**
  * Where a session came from: UTM parameters win (group `campaign`, or `whatsapp`/`social`/`search` when the source says
@@ -328,49 +322,4 @@ export function median(values: readonly number[]): number | null {
   const s = [...values].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
   return s.length % 2 === 1 ? (s[mid] ?? null) : Math.round(((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2);
-}
-
-// ── First touch (browser, consented visitors only): the campaign that first brought the visitor ─────────────────────
-
-/** The UTM codes of a visitor's first campaign visit, as sent on sign-up and order events (`ft` prefix). */
-export interface FirstTouch {
-  ftSource: string;
-  ftMedium?: string;
-  ftCampaign?: string;
-  ftContent?: string;
-}
-
-/** A first touch from a landing URL's query string: only when it carries a valid `utm_source`, else null. */
-export function firstTouchFromSearch(search: string): FirstTouch | null {
-  const params = new URLSearchParams(search);
-  const ftSource = utm(params.get('utm_source'));
-  if (!ftSource) return null;
-  const ftMedium = utm(params.get('utm_medium'));
-  const ftCampaign = utm(params.get('utm_campaign'));
-  const ftContent = utm(params.get('utm_content'));
-  return {
-    ftSource,
-    ...(ftMedium ? { ftMedium } : {}),
-    ...(ftCampaign ? { ftCampaign } : {}),
-    ...(ftContent ? { ftContent } : {}),
-  };
-}
-
-/** Re-validates a stored first touch (storage can be edited by the visitor): a clean object or null. */
-export function parseFirstTouch(raw: unknown): FirstTouch | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const r = raw as Record<string, unknown>;
-  const code = (v: unknown) =>
-    typeof v === 'string' && UTM_CODE.test(v) && !/\d{7,}/u.test(v) ? v : undefined;
-  const ftSource = code(r.ftSource);
-  if (!ftSource) return null;
-  const ftMedium = code(r.ftMedium);
-  const ftCampaign = code(r.ftCampaign);
-  const ftContent = code(r.ftContent);
-  return {
-    ftSource,
-    ...(ftMedium ? { ftMedium } : {}),
-    ...(ftCampaign ? { ftCampaign } : {}),
-    ...(ftContent ? { ftContent } : {}),
-  };
 }

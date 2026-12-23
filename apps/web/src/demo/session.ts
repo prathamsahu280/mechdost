@@ -22,7 +22,8 @@ import { onboardedSellerApplications, shopSlugForApplication } from './shops';
 import { demoRoleFor, type RealMe, type SignedInMe } from '@/lib/auth/real-account';
 import { demoStorage } from './store';
 import { clearUstaadReaderHint, writeSignedInHint, writeStaffHint } from '@/lib/signed-in-hint';
-import { partnerKindsFromRoles, partnerKindsOf, writePartnerHint } from '@/lib/partner-space';
+import { partnerKindsOf, writePartnerHint } from '@/lib/partner-kinds';
+import { partnerKindsFromRoles } from '@/lib/partner-space';
 import { clearSessionEnded } from '@/lib/auth/session-ended-flag';
 import {
   ACCOUNTS,

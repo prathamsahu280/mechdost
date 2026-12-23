@@ -59,6 +59,7 @@
     "./mechanic-mode": "./src/mechanic-mode.ts",
     "./devices": "./src/devices.ts",
     "./staff-account": "./src/staff-account.ts",
+    "./first-touch": "./src/first-touch.ts",
     "./growth": "./src/growth.ts",
     "./growth-api": "./src/growth-api.ts",
     "./admin-audience-api": "./src/admin-audience-api.ts",

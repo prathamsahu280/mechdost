@@ -9,7 +9,6 @@ import { lazy, Suspense, useState, type SyntheticEvent } from 'react';
 import { restoreCoinsForOrder, useCoins } from '@/demo/coins';
 import { useSession } from '@/demo/session-state';
 import {
-  advanceOrder,
   cancelDemoOrder,
   cancelViaSupport,
   customerMayCancel,
@@ -19,10 +18,8 @@ import {
   useOrders,
   type DemoOrder,
 } from '@/demo/store';
-import { OrderAgain } from '@/components/account/order-again';
 import { useOrderRules } from '@/demo/order-rules';
 import { receiptFromDemo } from '@/lib/receipt/model';
-import { armCoinsMoment } from '@/lib/coins-moment/arm';
 import { track } from '@/lib/analytics';
 import { useDisclosureFocus } from '@/lib/use-disclosure-focus';
 import { formatDate, formatPrice } from '@/lib/format';
@@ -35,6 +32,14 @@ import { SHOW_DEMO_CONTROLS } from '@/lib/data-mode';
 const ReceiptCard = lazy(() => import('./receipt-card').then((m) => ({ default: m.ReceiptCard })));
 const receiptSkeleton = <div className="skeleton min-h-[24rem] rounded-card" aria-hidden="true" />;
 
+/**
+ * "Order again", shown on a finished order only: its own chunk (JS budget, spec 16, 2026-12-23). The empty line has the
+ * button's height, so nothing below it moves when it arrives.
+ */
+const OrderAgain = lazy(() =>
+  import('@/components/account/order-again').then((m) => ({ default: m.OrderAgain })),
+);
+const orderAgainSpace = <div className="h-11" aria-hidden="true" />;
 /** "Your savings" (decision 2026-11-26): its own chunk. */
 const OrderSavingsDemo = lazy(() =>
   import('../savings/order-savings-demo').then((m) => ({ default: m.OrderSavingsDemo })),
@@ -45,6 +50,10 @@ const CoinsEarnedCard = lazy(() =>
 );
 /** Delivery by a MechDost delivery partner (spec 24): its own chunk, loaded only once the order is packed. */
 const DemoCustomerDelivery = lazy(() => import('../delivery/customer-delivery-demo'));
+/** The demo's "next update" button: no real order page has it, so it is its own chunk. */
+const OrderDemoAdvance = lazy(() =>
+  import('./order-demo-advance').then((m) => ({ default: m.OrderDemoAdvance })),
+);
 
 /** Order tracking (spec 04): timeline of the real flow — placed → admin routes → shop accepts → … → delivered. */
 export function OrderView({
@@ -207,7 +216,9 @@ export function OrderView({
           ) : null}
           {maySeeCode && (isClosed(order) || order.stage === ORDER_STAGES.length - 1) ? (
             <div className="mt-5">
-              <OrderAgain code={order.code} source="page" />
+              <Suspense fallback={orderAgainSpace}>
+                <OrderAgain code={order.code} source="page" />
+              </Suspense>
             </div>
           ) : null}
           {maySeeCode && order.stage >= ORDER_STAGES.indexOf('packed') ? (
@@ -258,20 +269,9 @@ export function OrderView({
           {SHOW_DEMO_CONTROLS && !isClosed(order) && order.stage < ORDER_STAGES.length - 1 ? (
             <details className="mt-6 rounded-lg border border-dashed border-line p-3 text-sm">
               <summary className="cursor-pointer font-bold text-muted">{demo('controls')}</summary>
-              <button
-                type="button"
-                onClick={() => {
-                  // This tap delivers the order: the Coins moment may sound (only for this tap, this order).
-                  if (order.stage === ORDER_STAGES.length - 2) armCoinsMoment(order.code);
-                  // The shop ranking is demo-control code: loaded on this tap only (JS budget, Q-RCPT-1).
-                  void import('@/demo/shops').then(({ rankShops }) => {
-                    advanceOrder(order.code, rankShops([])[0]?.slug);
-                  });
-                }}
-                className="press mt-3 inline-flex min-h-10 items-center rounded-button border border-input-border px-5 text-sm font-bold text-ink hover:bg-pill"
-              >
-                {demo('advance')}
-              </button>
+              <Suspense fallback={null}>
+                <OrderDemoAdvance order={order} />
+              </Suspense>
             </details>
           ) : null}
         </section>
