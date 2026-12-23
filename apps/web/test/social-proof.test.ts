@@ -70,15 +70,10 @@ describe('a workshop without an average', () => {
 });
 
 describe('workshops in order', () => {
-  it('uses the real average, so a hidden five-star one stays above a shown one-star one', async () => {
+  it('puts "too early to tell" in the middle: below a good rating, above a poor one', async () => {
     vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.test');
     vi.doMock('server-only', () => ({}));
-    const place = (
-      slug: string,
-      ratingAvg: number | null,
-      ratingCount: number,
-      sortRating?: number | null,
-    ) => ({
+    const place = (slug: string, ratingAvg: number | null, ratingCount: number) => ({
       id: slug,
       slug,
       name: slug,
@@ -94,7 +89,6 @@ describe('workshops in order', () => {
       hours: { open: '09:00', close: '19:00', days: [1] },
       ratingAvg,
       ratingCount,
-      ...(sortRating === undefined ? {} : { sortRating }),
       gstRegistered: false,
       home: null,
       services: [],
@@ -106,11 +100,10 @@ describe('workshops in order', () => {
           JSON.stringify({
             origin: { lat: 21.25, lng: 81.6 },
             workshops: [
-              place('none', null, 0, null),
-              place('three-times-one-star', 1, 3, 1),
-              place('twice-five-stars', null, 2, 5),
-              // An API older than the website sends no `sortRating`.
-              place('old-answer', 4, 8),
+              place('no-reviews', null, 0),
+              place('one-star', 1, 3),
+              place('two-reviews', null, 2),
+              place('good', 4.2, 8),
             ],
           }),
           { headers: { 'content-type': 'application/json' } },
@@ -119,10 +112,10 @@ describe('workshops in order', () => {
     );
     const { fetchTopWorkshops } = await import('../src/lib/workshops-api-source');
     expect((await fetchTopWorkshops('en', 4))?.map((w) => w.slug)).toEqual([
-      'twice-five-stars',
-      'old-answer',
-      'three-times-one-star',
-      'none',
+      'good',
+      'two-reviews',
+      'no-reviews',
+      'one-star',
     ]);
   });
 

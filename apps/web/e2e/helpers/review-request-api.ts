@@ -25,7 +25,7 @@ const REVIEWS = [
 
 function reply(pathname: string, query: URLSearchParams) {
   const base = serverReply('GET', pathname, query);
-  // Two workshops: three reviews of one star, and two reviews of five stars (no average is shown for those yet).
+  // Two workshops: three reviews of one star, and two reviews (no average yet: "too early to tell", in the middle).
   if (pathname === '/v1/workshops') {
     const c = { locale: query.get('locale') === 'hi' ? ('hi' as const) : ('en' as const), state: {} };
     return {
@@ -33,8 +33,8 @@ function reply(pathname: string, query: URLSearchParams) {
       body: {
         origin: { lat: 21.25, lng: 81.63 },
         workshops: [
-          workshop(1, c, { ratingAvg: 1, ratingCount: 3, sortRating: 1 }),
-          workshop(2, c, { ratingAvg: null, ratingCount: 2, sortRating: 5 }),
+          workshop(1, c, { ratingAvg: 1, ratingCount: 3 }),
+          workshop(2, c, { ratingAvg: null, ratingCount: 2 }),
         ],
       },
     };

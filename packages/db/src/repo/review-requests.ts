@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import {
   askDueAt,
   REVIEW_REQUEST_FAULT_CODES,
@@ -184,10 +184,13 @@ const FAULT_TICKET = sql`(t.issue_code in (${inCodes(REVIEW_REQUEST_FAULT_CODES)
   or (t.issue_code is null and t.kind in (${inCodes(REVIEW_REQUEST_UNCODED_FAULT_KINDS)})))`;
 /**
  * Any open request of the person that names no order and no booking (alias `u`): WhatsApp requests never do, the forms may not. It
- * could be about this very order, so nothing is asked until it is settled. A guest request belongs to them by its phone number.
+ * could be about this very order, so nothing is asked until it is settled. A guest request belongs to them by its phone number. Only
+ * with a message written since the order or booking was made: an old request nobody closed must not silence every later order.
  */
-const LOOSE_TICKET = sql`exists (select 1 from support_tickets t where t.order_id is null and t.service_request_id is null
-  and ${OPEN_TICKET} and (t.user_id = u.id or (t.user_id is null and t.guest_phone = u.phone)))`;
+const looseTicket = (madeAt: SQL): SQL => sql`exists (select 1 from support_tickets t
+  where t.order_id is null and t.service_request_id is null and ${OPEN_TICKET}
+    and (t.user_id = u.id or (t.user_id is null and t.guest_phone = u.phone))
+    and exists (select 1 from ticket_messages m where m.ticket_id = t.id and m.created_at >= ${madeAt}))`;
 
 interface FactRow {
   code: string;
@@ -217,7 +220,7 @@ async function subjectOf(tx: Tx, r: Row): Promise<Subject | null> {
           exists (select 1 from orders o where o.group_id = g.id and o.status <> 'delivered') as changed,
           exists (select 1 from refunds f where f.group_id = g.id or f.order_id in (${parts})) as refund,
           exists (select 1 from support_tickets t where t.order_id in (${parts}) and ${FAULT_TICKET}) as faulty,
-          (exists (select 1 from support_tickets t where t.order_id in (${parts}) and ${OPEN_TICKET}) or ${LOOSE_TICKET}) as open_ticket,
+          (exists (select 1 from support_tickets t where t.order_id in (${parts}) and ${OPEN_TICKET}) or ${looseTicket(sql`g.created_at`)}) as open_ticket,
           ${dismissed('review.order', r.orderGroupId)}
         from order_groups g join users u on u.id = g.user_id where g.id = ${r.orderGroupId}::uuid`),
     );
@@ -237,7 +240,7 @@ async function subjectOf(tx: Tx, r: Row): Promise<Subject | null> {
           s.status not in (${inCodes(REVIEWABLE_SERVICE_STATES)}) as changed,
           exists (select 1 from refunds f join service_bills b on b.id = f.bill_id where b.request_id = s.id) as refund,
           exists (select 1 from support_tickets t where t.service_request_id = s.id and ${FAULT_TICKET}) as faulty,
-          (exists (select 1 from support_tickets t where t.service_request_id = s.id and ${OPEN_TICKET}) or ${LOOSE_TICKET}) as open_ticket,
+          (exists (select 1 from support_tickets t where t.service_request_id = s.id and ${OPEN_TICKET}) or ${looseTicket(sql`s.created_at`)}) as open_ticket,
           ${dismissed('review.service', requestId)}
         from service_requests s join users u on u.id = s.user_id where s.id = ${requestId}::uuid`),
     );

@@ -47,8 +47,6 @@ export const PublicWorkshopDto = z.object({
   /** Null below 3 approved reviews: no average from one or two opinions. */
   ratingAvg: z.number().nullable(),
   ratingCount: z.number().int(),
-  /** The real average whatever the count, only to put workshops in order; never shown. Missing from an older API. */
-  sortRating: z.number().nullable().optional(),
   gstRegistered: z.boolean(),
   /** Home servicing: null when the workshop does not do home visits. */
   home: z.object({ radiusKm: z.number().int(), visitFeePaise: z.number().int() }).nullable(),

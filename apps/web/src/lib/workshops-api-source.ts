@@ -54,8 +54,12 @@ export async function fetchCityWorkshops(locale: Locale): Promise<PublicWorkshop
   }
 }
 
-/** The real average, also when it is too early to show it: hiding it must not lift a one-star workshop over a five-star one. */
-const orderRating = (w: PublicWorkshop): number => w.sortRating ?? w.ratingAvg ?? 0;
+/**
+ * Where a workshop stands in the list. No average (none, or fewer than 3 reviews) is "too early to tell": the middle, below a good
+ * rating and above a poor one, never at the bottom.
+ */
+const TOO_EARLY_TO_TELL = 3;
+const orderRating = (w: PublicWorkshop): number => w.ratingAvg ?? TOO_EARLY_TO_TELL;
 
 /** Top-rated bookable workshops of the city (rating, then review count), or null when the API cannot answer. */
 export async function fetchTopWorkshops(locale: Locale, max = 3): Promise<PublicWorkshop[] | null> {

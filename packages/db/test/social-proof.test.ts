@@ -377,8 +377,8 @@ describe('an average only from three approved reviews', () => {
       return view.ratingAvg;
     };
     expect(await at(2)).toBeNull();
-    // The real average still orders the list, so hiding it never lifts a one-star workshop over a five-star one.
-    expect((await getPublicWorkshop(t(), w.slug, 'en')).sortRating).toBe(4.5);
+    // The hidden average is not in the public answer under any name.
+    expect(JSON.stringify(await getPublicWorkshop(t(), w.slug, 'en'))).not.toContain('4.5');
     expect(await at(3)).toBe(4.5);
   });
 });

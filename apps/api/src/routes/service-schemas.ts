@@ -67,7 +67,6 @@ export const PublicWorkshop = z
     hours: Hours,
     ratingAvg: z.number().nullable(),
     ratingCount: z.number().int(),
-    sortRating: z.number().nullable(),
     gstRegistered: z.boolean(),
     home: z.object({ radiusKm: z.number().int(), visitFeePaise: z.number().int() }).nullable(),
     services: z.array(MenuItem),

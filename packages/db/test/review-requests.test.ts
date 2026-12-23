@@ -426,6 +426,11 @@ describe('who is not asked', () => {
       .returning();
     return row!.id;
   }
+  /** What the customer wrote in it, and when (default: now, after the order was placed). */
+  const wrote = (ticketId: string, at = new Date()) =>
+    db
+      .insert(s.ticketMessages)
+      .values({ ticketId, authorRole: 'customer', body: 'Please help', createdAt: at });
 
   it('an order with an open support request waits, and is asked once it is settled', async () => {
     const u = await buyer();
@@ -482,6 +487,7 @@ describe('who is not asked', () => {
     const u = await buyer();
     await delivered(u);
     const id = await ticket(u, null, over);
+    await wrote(id);
     expect(await sweep()).toMatchObject({ waiting: 1, bells: 0 });
     await db
       .update(s.supportTickets)
@@ -491,11 +497,29 @@ describe('who is not asked', () => {
     expect(await bells(u)).toHaveLength(1);
   });
 
+  it('an old request nobody closed does not silence later orders, until something new is written in it', async () => {
+    const u = await buyer();
+    const old = await ticket(u, null, { kind: 'other', channel: 'whatsapp' });
+    await wrote(old, new Date('2026-10-02T06:00:00Z'));
+    // Staff touched it since (assigned, priority): that is not a message about the order.
+    await db.update(s.supportTickets).set({ priority: 'low' }).where(eq(s.supportTickets.id, old));
+    await delivered(u);
+    expect(await sweep()).toMatchObject({ bells: 1, waiting: 0 });
+
+    const again = await buyer();
+    const reused = await ticket(again, null, { kind: 'other', channel: 'whatsapp' });
+    await wrote(reused, new Date('2026-10-02T06:00:00Z'));
+    await delivered(again);
+    await wrote(reused);
+    expect(await sweep()).toMatchObject({ bells: 0, waiting: 1 });
+    expect(await bells(again)).toHaveLength(0);
+  });
+
   it('waits for a guest request from the same phone; another person’s open request holds nobody else', async () => {
     const phone = '+919722200001';
     const guest = await buyer({ phone });
     await delivered(guest);
-    await ticket(null, null, { kind: 'other', guestPhone: phone, accessKeyHash: 'x' });
+    await wrote(await ticket(null, null, { kind: 'other', guestPhone: phone, accessKeyHash: 'x' }));
     const other = await buyer();
     await delivered(other);
     expect(await sweep()).toMatchObject({ waiting: 1, bells: 1 });
