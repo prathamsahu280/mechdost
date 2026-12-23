@@ -9,6 +9,11 @@
     "@fontsource/noto-sans-devanagari"
   ],
   "ignoreUnresolved": ["./i18n/request.ts"],
+  "workspaces": {
+    "apps/web": {
+      "entry": ["e2e/real/*.api.ts", "e2e/*.api.ts"]
+    }
+  },
   "ignore": [
     ".claude/hooks/**",
     ".github/scripts/**",

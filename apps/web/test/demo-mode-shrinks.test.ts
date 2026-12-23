@@ -7,13 +7,19 @@ import { describe, expect, it } from 'vitest';
  * Demo mode is being removed in stages (founder, 2026-12-23; plan: docs/plans/demo-mode-removal.md). Until it is gone
  * it must not grow: no new demo file, and no further production file that imports demo code. `demo-mode-allowlist.json`
  * holds what existed on 2026-12-23. A stage that deletes or frees a file deletes its line here too (a line without its
- * file fails), so the list only gets shorter. Never add a line: build the real screen, and test it on the real build
- * with the mocked API (the plan's "test pattern").
+ * file fails), so the list only gets shorter. A new screen or spec never gets a line: build it once, on the API, and test
+ * it on the real build with the mocked API (the plan's "test pattern").
+ * Two changes to an old file may touch the list, in the same commit: a RENAME swaps its line for the new name; a SPLIT
+ * of a listed file adds a line for the new part and raises `MOST` by one, only for code moved out of the listed file, and
+ * the commit message says so.
  */
 const SRC = resolve(__dirname, '..', 'src');
 const LIST = join(__dirname, 'demo-mode-allowlist.json');
-/** The length of the two lists. Lower a number when its list gets shorter; it is never raised. 2026-12-23: 64 and 146. */
-const SIZE = { files: 64, importers: 146 };
+/**
+ * The most lines each list may have (2026-12-23: 64 and 146). Lower a number when its list gets shorter. "At most", not
+ * "exactly": two branches that each free a file merge into a list one shorter than the number either of them wrote.
+ */
+const MOST = { files: 64, importers: 146 };
 
 /** `demo/…`, `…/demo.ts`, `vehicles-demo.tsx`, `demo-source.ts`; not `democracy.ts`. */
 const isDemo = (path: string) => /(^|[/-])demo([/.-])/.test(path);
@@ -70,7 +76,8 @@ describe('demo mode only gets smaller', () => {
     expect(allowed.importers.filter((f) => !today.importers.includes(f))).toEqual([]);
   });
 
-  it('the two lists have the length written above, so a new line cannot hide behind a removed one', () => {
-    expect({ files: allowed.files.length, importers: allowed.importers.length }).toEqual(SIZE);
+  it('the lists are not longer than the numbers written above', () => {
+    expect(allowed.files.length).toBeLessThanOrEqual(MOST.files);
+    expect(allowed.importers.length).toBeLessThanOrEqual(MOST.importers);
   });
 });

@@ -7903,13 +7903,13 @@ Founder, 2026-12-21, approved item 10: "Honest social proof and a single post-de
 - **Account → Alerts opens for every account**, not only customers: shops and mechanics buy parts too, and must be able to stop the messages.
 - **Migration 0178 can be run twice**, and neither a delivery nor a review depends on it.
 
-## 2026-12-23 – Demo mode is removed in stages; no new demo code (founder)
+## 2026-12-23 – Demo mode is dropped: "Actually we can drop it since it's basically pointless right" (founder)
 
-Founder's decision of 2026-12-23, as given in the lead's brief: demo mode is dropped. It is the second version of the website that runs on made-up data in the browser (about 18,300 lines only it uses, 40 screens that exist twice). Customers never see it. Plan, inventory and order: `docs/plans/demo-mode-removal.md`.
+The founder decided to drop it (2026-12-23, the words above). **Going in stages, and no new demo code meanwhile, is the lead's plan.** Demo mode is the second version of the website that runs on made-up data in the browser (about 18,300 lines only it uses, 40 screens that exist twice). Customers never see it. Plan, inventory and order: `docs/plans/demo-mode-removal.md`.
 
 - **In stages, one release per area, never before the tests that stand on it have moved.** 67 browser spec files, the Hindi gate and the JS gate look at the demo build today. Partner portals and the Mechanic Network go first, shop, cart and sign-in last.
-- **From now on nothing is added to it.** A new screen, feature or rule is built once, on the API. `apps/web/test/demo-mode-shrinks.test.ts` fails on a new demo file or a further production file that imports demo code; its list only gets shorter. This ends the earlier habit of building every feature "in the demo too" (2026-11-02, 2026-11-14).
+- **From now on nothing is added to it.** A new screen, feature or rule is built once, on the API. `apps/web/test/demo-mode-shrinks.test.ts` fails on a new demo file or a further production file that imports demo code; its list only gets shorter. This ends the earlier habit of building a feature "in the demo too" (2026-11-14).
 - **New browser specs run on the build customers get**, with the UI audit's pretend API (`apps/web/e2e/real/`). Proved on the workshop portal: 12 tests, computer and phone.
-- **The JS weight of the real build is printed in CI, report only.** The gate stays the demo-build table until stage 2. No page of the real build is over 180 KB; the highest is `/checkout` with 177.8.
+- **The JS weight of the real build is printed in CI, report only.** The gate stays the demo-build table until stage 2. None of the twelve measured pages is over 180 KB on the real build; the highest is `/checkout` with 177.8. The gate never covered the rest: 40 of the 58 prerendered pages are over, on both builds, among them the garage, the account and the partner portals (table in spec 16; Q-DEMO-2).
 - **The live code inside the demo folder is moved, not deleted** (session, cart storage, password rules, category keys). The storage keys keep their names, or everybody would be signed out.
 - **Dev and test logins stay until the sign-in stage** (`docs/runbooks/demo.md`). `pnpm db:seed:demo` is not demo mode and stays.

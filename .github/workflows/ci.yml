@@ -313,7 +313,7 @@ jobs:
       (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
       (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
-    # 20 → 30 (2026-12-24): room for the report-only steps at the end, so they never take the build's time.
+    # 20 → 30 (2026-12-24): room for the report-only steps at the end; the build step itself still stops at 20.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -331,6 +331,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build the web (NEXT_PUBLIC_AUTH_MODE=firebase, NEXT_PUBLIC_DATA_MODE=api)
+        # A hung build still stops at 20 minutes; the job's 30 leave room for the report-only steps below.
+        timeout-minutes: 20
         env:
           NEXT_PUBLIC_AUTH_MODE: firebase
           NEXT_PUBLIC_DATA_MODE: api
@@ -345,9 +347,11 @@ jobs:
       # What customers download (spec 16, 2026-12-24): the JS weight of this very build, with the pretend API of the UI
       # audit. Report only: each step below may fail or run out of time without failing the job. The gate is still the
       # demo-build table in `e2e-audit`; making this one the gate is a step of docs/plans/demo-mode-removal.md.
-      - name: Playwright browsers cache
+      # Read only (`restore` never saves): the blocking browser jobs use the same key, and the install below may fail
+      # without failing the job, so a save from here could hand them a half-downloaded browser.
+      - name: Playwright browsers cache (read only)
         id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         continue-on-error: true
         with:
           path: ~/.cache/ms-playwright

@@ -108,7 +108,8 @@ const SMOKE = {
     /^(checkout|payments|quote-payments|service-bill-payments|refunds|my-refunds|admin-catalogue-role-leak|seller-cannot-order|shop-orders|coupons|coins|auth\.test|razorpay)/,
   ],
   web: [
-    /^(ui-consistency|client-messages-coverage|session-ended|storefront-session|no-reload-navigation|state-audit-checker)/,
+    // demo-mode-shrinks walks src with a scanner, so rules 2 and 3 do not find it for a changed .ts file.
+    /^(ui-consistency|client-messages-coverage|session-ended|storefront-session|no-reload-navigation|state-audit-checker|demo-mode-shrinks)/,
   ],
 }; // measured 2026-12-21: about 111 s of vitest on the founder PC (shared 3 s, db 43 s, api 48 s, web 18 s)
 const INTEGRITY = /integrity|stock|invoice|idempot|assignment|outbox|version|state-machine|rls|ledger/;

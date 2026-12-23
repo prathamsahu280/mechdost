@@ -61,10 +61,17 @@ export const billOf = (items: EstimateItem[], paid = false): ServiceBillView => 
   method: paid ? 'cash' : null,
 });
 
-/** The portal's list a status is in, as the API sorts them (`listWorkshopRequests`): a paid job is still in `active`. */
-const LIST: Partial<Record<ServiceRequestDetail['status'], 'new' | 'done'>> = {
+/**
+ * The portal's list a status is in, as `listWorkshopRequests` sorts them (`packages/db/src/repo/service-jobs.ts`); not named
+ * here = `active`, and a paid job is still there. `none`: the workshop does not get the request at all.
+ */
+const LIST: Partial<Record<ServiceRequestDetail['status'], 'new' | 'done' | 'none'>> = {
+  requested: 'none',
+  needs_routing: 'none',
+  rejected: 'none',
   awaiting_workshop: 'new',
   completed: 'done',
+  cancelled: 'done',
 };
 
 export function serviceJob(start: ServiceRequestDetail) {
