@@ -91,6 +91,7 @@ Read `../CLAUDE.md` first (hard rules). Then:
 - Deferred choices go into the PENDING DECISIONS table in `decisions.md`; decided ones move to a dated entry.
 - Specs carry acceptance tests; the `website-testing` skill reads them.
 - Research files are snapshots dated in their header; re-verify versions/prices before external use.
+- `plans/demo-mode-removal.md` — demo mode removal: inventory (files, lines, screens that exist twice, importers, specs), the test pattern for the real build, ten stages with their conditions, risks (2026-12-24).
 - `runbooks/demo.md` — partner demo walkthrough (what is real vs demo).
 - `research/admin-console.md` — admin controls benchmarks, enforcement ladder, scorecards, dashboards, legal hooks, build plan (2026-11-01).
 - `research/realtime.md` — real-time architecture (Supabase Broadcast from DB, topics, load, security, tests) (2026-11-01).

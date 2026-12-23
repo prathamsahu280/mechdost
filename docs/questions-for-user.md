@@ -1592,3 +1592,8 @@ Defaults used meanwhile, change any with a word:
 
 - **Q-PROOF-2 (default: counted).** Orders placed by staff or by you are real deliveries, so they count in "N orders delivered in Raipur this month" and "Bought by N customers"; only test accounts are left out. Should staff and founder orders be left out too? Small today, but the first 20 orders decide when the line appears.
 - **Q-REVIEW-4 (default: terms unchanged).** The terms and the privacy policy do not mention the review request. Proposed line, for you to approve: "After a delivery or a workshop booking we may ask you once for a review, in your notifications and with at most one email. You can switch this off in Account, Alerts." / "डिलीवरी या वर्कशॉप बुकिंग के बाद हम आपसे एक बार रिव्यू माँग सकते हैं: आपकी सूचनाओं में और ज़्यादा से ज़्यादा एक ईमेल से। इसे आप खाता, अलर्ट में बंद कर सकते हैं।"
+
+### Demo mode removal (builder, 2026-12-24; `docs/plans/demo-mode-removal.md`)
+
+- **Q-DEMO-1 (default: the demo stays until the last stage).** Do you still show the made-up site to shops or workshops on a laptop (`docs/runbooks/demo.md`)? If yes, what should replace it: test accounts on the live site, or a local copy with sample data in a real database? If no, the runbook goes with the partner portals.
+- **Q-DEMO-2 (default: stage 2 does it).** May the JS limit of 180 KB be checked on the real build instead of the demo build? All pages pass today (highest 177.8). From then on a release stops when a page customers get is too heavy, not when a demo page is.

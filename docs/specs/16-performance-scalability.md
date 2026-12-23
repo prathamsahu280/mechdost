@@ -651,3 +651,27 @@ Highest page: 177.2 (`/checkout`). The `~` figure comes from the quick tool (sam
 "Later" (fetched after the page) grew by 0.6 to 2.0 KB, and by 4.1 on `/workshops`, bumps included: part of the weight moved there, the rest is gone. **Kept:** 16.5's new default `turbopackMinifyBeforeChunking`; switching it off would save 0.1 to 0.2 KB a page after these cuts, not worth an experimental flag.
 
 **Guard:** `apps/web/test/first-load-demo-split.test.ts` § "the islands on every page carry only what every visitor needs" walks the static imports of each client island of the locale layout, header and footer, and fails when one reaches a module of the table above, or when a new island is missing from its list. The seeded demo accounts in `demo/session-state.ts` (about 1 KB) are the next candidate.
+
+## The build customers get, measured (2026-12-24)
+
+The gate measures the **demo** build. The same pages of the build customers get (`NEXT_PUBLIC_DATA_MODE=api`, `NEXT_PUBLIC_AUTH_MODE=firebase`) are now measured the same way (`scripts/js-budget.mjs`, used by both), **report only**: `e2e/js-budget.api.ts` with `playwright.js-budget.config.ts`, and in CI at the end of `web-real-mode` on the build that job makes anyway. The pretend API of the UI audit answers. A page that does not answer 200 fails the script, so a 404 page is never weighed by mistake.
+
+Page's own JS, KB gz, local, next 16.5.3 (in brackets: loaded later, not in the budget):
+
+| Page                     | Demo build (gate) | Real build     | Difference |
+| ------------------------ | ----------------- | -------------- | ---------- |
+| `/`, `/hi`               | 176.7 (+5.7)      | 176.9 (+65.5)  | +0.2       |
+| `/shop` (all three rows) | 177.0 (+20.8)     | 176.1 (+60.6)  | -0.9       |
+| product page             | 176.0 (+8.8)      | 176.2 (+64.4)  | +0.2       |
+| product page with sizes  | 176.0 (+8.8)      | 176.2 (+122.8) | +0.2       |
+| `/compare`               | 162.8 (+1.8)      | 161.8 (+8.1)   | -1.0       |
+| `/workshops`             | 174.0 (+310.4)    | 174.1 (+90.9)  | +0.1       |
+| `/cart` (empty)          | 173.4 (+29.8)     | 172.4 (+30.4)  | -1.0       |
+| `/checkout` (empty cart) | 177.2 (+43.0)     | 177.8 (+139.7) | +0.6       |
+| order page (signed out)  | 176.1 (+19.9)     | 174.4 (+108.5) | -1.7       |
+
+- **No page of the real build is over 180.** The highest is `/checkout`, 177.8, which is also the page the demo table flatters most.
+- The real build was made with made-up values for the public keys production sets (`STATE_AUDIT_PUBLIC_KEYS=1`: error reports, web push, Turnstile, map). Without them, as in CI, the own weight is the same within 0.2 KB, but "later" is smaller on `/` (11.2) because the notification sheet is not built in.
+- **What the demo table hides is the "later" column.** On the real site the home page fetches about 60 KB more after it has loaded, `/checkout` about 97 and the order page about 89. On `/` most of it comes with the notification sheet: 54 KB of the 65.5 is there only when the push keys are set, and 31.9 KB of that is the Zod validation library, for every visitor, also those who are never shown the sheet. Not changed here; the first thing to look at if phones on slow networks matter.
+- The figure of 2026-12-20 ("first-load JS of /shop 221,893 B gzip") counted own and later scripts together; 176.1 + 60.6 is the same measure today.
+- **Next:** make this table the gate (stage 2 of `docs/plans/demo-mode-removal.md`).

@@ -88,6 +88,8 @@ Mark each touched item ✅ / ⚠️ / ❌. Anything ❌ blocks implementation un
   (`docs/runbooks/ui-testing.md`). Minimum: nothing · ongoing order + open ticket + cart · everything · at the limits.
 - ❌ A control added without saying what each **other role** sees afterwards (page and count), and in which statuses
   the control is hidden or refused.
+- ❌ New demo code: a demo copy of a screen, a new file under `src/demo`, a new import of it, or a new spec on demo data
+  (founder 2026-12-23, `docs/plans/demo-mode-removal.md`). New specs: `apps/web/e2e/real/`.
 - ❌ A test seed written by hand instead of from `e2e/fixtures/demo-world.ts`, or a seeded page with no assertion
   that the seeded record is on screen (2026-11-14: the busy world's ticket had the wrong shape and nothing failed).
 - ❌ A third-party widget's background restyled without its text and link colours, or not checked with axe in both
