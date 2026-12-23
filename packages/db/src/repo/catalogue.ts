@@ -26,7 +26,7 @@ import type { Tx } from './orders';
 import { findRemotePlace } from './remote-delivery';
 import { activeBoostRankSql, pinnedSql, sponsoredProductIds } from './product-boosts';
 import { onOrderPackOk, sellOnOrderSettings, type SellOnOrderSettings } from './sell-on-order';
-import { boughtByCount } from './social-proof';
+import { boughtByOrNull } from './social-proof';
 import { num, numOrNull, rowsOf } from './sql-rows';
 
 /**
@@ -1054,8 +1054,8 @@ export async function getCatalogueProduct(
   const place = await placeLookup;
   const soo = await sellOnOrderSettings(db, place.cityId);
   if (!p) throw new NotFoundError('Product not found');
-  // Variants (with their offers), photos, part numbers and the honest "bought by" count are independent reads, started together.
-  const [variants, photos, partNumbers, boughtBy] = await Promise.all([
+  // Variants (with their offers), photos and part numbers are independent reads: one round trip, not three.
+  const [variants, photos, partNumbers] = await Promise.all([
     db
       .execute(
         sql`
@@ -1081,8 +1081,9 @@ export async function getCatalogueProduct(
       where v.product_id = ${p.id} and pn.kind in ('oe', 'mfr') order by pn.kind, pn.value limit 20`,
       )
       .then((r) => rowsOf<{ kind: string; value: string }>(r)),
-    boughtByCount(db, { productId: p.id, cityId: place.cityId }),
   ]);
+  // After the page's own reads (never a fourth connection beside them), and it can only be missing, never an error.
+  const boughtBy = await boughtByOrNull(db, { productId: p.id, cityId: place.cityId });
   const card = toCard(p, opts.locale, soo);
   const { offer: _offer, photo: _photo, matchedSizes: _matched, ...base } = card;
   const attributeSet = attributeSetFor(p.category_slug, p.parent_category_slug);

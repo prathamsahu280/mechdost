@@ -62,10 +62,12 @@ export async function WorkshopProfileApi({ workshop: w }: { workshop: PublicWork
             <Clock aria-hidden="true" className="size-4 shrink-0" />
             {hours}
           </li>
-          {w.ratingAvg !== null && w.ratingCount > 0 ? (
+          {w.ratingCount > 0 ? (
             <li className="flex items-center gap-2">
               <Star aria-hidden="true" className="size-4 fill-current text-accent-light" />
-              {f('rating', { rating: w.ratingAvg.toFixed(1), count: w.ratingCount })}
+              {w.ratingAvg !== null
+                ? f('rating', { rating: w.ratingAvg.toFixed(1), count: w.ratingCount })
+                : f('reviewsOnly', { count: w.ratingCount })}
             </li>
           ) : null}
           {w.pickup ? (

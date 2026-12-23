@@ -93,7 +93,9 @@ export async function TopWorkshopsApi({ region }: { region: string }) {
                       </p>
                     ) : (
                       <p className="col-span-2 mt-4 text-sm font-bold text-success">
-                        {w('api_newOnMechdost')}
+                        {ws.ratingCount > 0
+                          ? finder('reviewsOnly', { count: ws.ratingCount })
+                          : w('api_newOnMechdost')}
                       </p>
                     )}
                     <ul className="col-span-2 mt-3 flex flex-wrap content-start gap-2 text-[11px] font-bold">

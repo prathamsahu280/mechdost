@@ -69,6 +69,69 @@ describe('a workshop without an average', () => {
   });
 });
 
+describe('workshops in order', () => {
+  it('uses the real average, so a hidden five-star one stays above a shown one-star one', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.test');
+    vi.doMock('server-only', () => ({}));
+    const place = (
+      slug: string,
+      ratingAvg: number | null,
+      ratingCount: number,
+      sortRating?: number | null,
+    ) => ({
+      id: slug,
+      slug,
+      name: slug,
+      area: 'Tatibandh',
+      address: 'GE Road',
+      pincode: '492099',
+      lat: 21.25,
+      lng: 81.6,
+      distanceKm: 1,
+      vehicleTypes: ['2W'],
+      evBasic: false,
+      pickup: false,
+      hours: { open: '09:00', close: '19:00', days: [1] },
+      ratingAvg,
+      ratingCount,
+      ...(sortRating === undefined ? {} : { sortRating }),
+      gstRegistered: false,
+      home: null,
+      services: [],
+      verifiedSinceYear: null,
+    });
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            origin: { lat: 21.25, lng: 81.6 },
+            workshops: [
+              place('none', null, 0, null),
+              place('three-times-one-star', 1, 3, 1),
+              place('twice-five-stars', null, 2, 5),
+              // An API older than the website sends no `sortRating`.
+              place('old-answer', 4, 8),
+            ],
+          }),
+          { headers: { 'content-type': 'application/json' } },
+        ),
+      ),
+    );
+    const { fetchTopWorkshops } = await import('../src/lib/workshops-api-source');
+    expect((await fetchTopWorkshops('en', 4))?.map((w) => w.slug)).toEqual([
+      'twice-five-stars',
+      'old-answer',
+      'three-times-one-star',
+      'none',
+    ]);
+  });
+
+  it('one or two reviews are said as a number of reviews', () => {
+    expect(say('en')('finder.reviewsOnly', { count: 1 })).toBe('1 review');
+    expect(say('hi')('homeService.reviewsOnly', { count: 2 })).toBe('2 रिव्यू');
+  });
+});
+
 describe('publishedOrdersDelivered', () => {
   async function read(mode: 'api' | 'demo', answer: () => Promise<Response>) {
     vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.test');

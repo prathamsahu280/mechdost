@@ -3,6 +3,8 @@ import {
   askDueAt,
   REVIEW_REQUEST_FAULT_CODES,
   REVIEW_REQUEST_FAULT_KINDS,
+  REVIEW_REQUEST_REST_DAYS,
+  REVIEW_REQUEST_UNCODED_FAULT_KINDS,
   reviewItemsPhrase,
   reviewRequestDecision,
   reviewRequestMachine,
@@ -45,8 +47,9 @@ import { isTestUserSql } from './test-accounts';
  * No backfill: a row exists only for a delivery that happened with this code live (`openReviewRequestFor…`, in the transaction of the
  * delivery or payment). Everything that forbids asking is read again right before each message (`reviewRequestDecision`): a refund, a
  * wrong or damaged item, an open support request, a part that was not delivered, a test account, the person's own switch, everything
- * already reviewed. Never between 21:00 and 09:00 IST; it counts against the shared weekly budget (`engagement.ts`); a request held
- * back too long is closed, not sent late. Once under retries and two workers: the person's row lock, the row's version, the unique
+ * already reviewed. Never between 21:00 and 09:00 IST; it counts against the shared weekly budget (`engagement.ts`), and a person is
+ * asked about one order at a time (`REVIEW_REQUEST_REST_DAYS`), so somebody who buys often keeps room for the alerts they asked for; a
+ * request held back too long is closed, not sent late. Once under retries and two workers: the person's row lock, the row's version, the unique
  * step key and the outbox, all in one transaction. Neutral words, no reward.
  */
 const HOUR_MS = 3_600_000;
@@ -68,25 +71,23 @@ async function rulesOf(tx: Tx): Promise<ReviewRequestRules> {
 
 // ── Opening a request (the delivery's or payment's own transaction) ──────────────────────────────────────────────
 
-/** Never lets a problem here undo a delivery or a payment: a savepoint, and one audit row when nothing could be written. */
-async function safely(
+/**
+ * Never lets a problem here undo a delivery, a payment or a review: a savepoint, and one audit row when nothing could be written. Null
+ * = it failed.
+ */
+async function safely<T>(
   tx: Tx,
-  entity: 'order_group' | 'service_request',
-  entityId: string,
-  work: (sp: Tx) => Promise<void>,
-): Promise<void> {
+  about: { entity: 'order_group' | 'order' | 'service_request'; entityId: string; action: string },
+  work: (sp: Tx) => Promise<T>,
+): Promise<T | null> {
   try {
-    await tx.transaction(work);
+    return await tx.transaction(work);
   } catch {
-    await tx.insert(auditLog).values({
-      actorUserId: null,
-      actorRole: 'system',
-      action: 'review_request.not_written',
-      entity,
-      entityId,
-    });
+    await tx.insert(auditLog).values({ actorUserId: null, actorRole: 'system', ...about });
+    return null;
   }
 }
+const NOT_WRITTEN = 'review_request.not_written';
 
 /**
  * A part of a checkout was delivered: once EVERY part is, one request for the whole checkout. A checkout with a cancelled, rejected or
@@ -94,7 +95,7 @@ async function safely(
  * moment the second sees the first.
  */
 export async function openReviewRequestForOrder(tx: Tx, groupId: string, now = new Date()): Promise<void> {
-  await safely(tx, 'order_group', groupId, async (sp) => {
+  await safely(tx, { entity: 'order_group', entityId: groupId, action: NOT_WRITTEN }, async (sp) => {
     const parts = await sp
       .select({ status: orders.status, userId: orders.userId, cityId: orders.cityId })
       .from(orders)
@@ -115,7 +116,7 @@ export async function openReviewRequestForService(
   request: { id: string; userId: string; cityId: string },
   now = new Date(),
 ): Promise<void> {
-  await safely(tx, 'service_request', request.id, (sp) =>
+  await safely(tx, { entity: 'service_request', entityId: request.id, action: NOT_WRITTEN }, (sp) =>
     insertRequest(
       sp,
       { kind: 'service', serviceRequestId: request.id, userId: request.userId, cityId: request.cityId },
@@ -179,7 +180,14 @@ const inCodes = (codes: readonly string[]) =>
   );
 
 const OPEN_TICKET = sql`t.status in ('open', 'in_review', 'awaiting_customer')`;
-const FAULT_TICKET = sql`(t.issue_code in (${inCodes(REVIEW_REQUEST_FAULT_CODES)}) or t.kind in (${inCodes(REVIEW_REQUEST_FAULT_KINDS)}))`;
+const FAULT_TICKET = sql`(t.issue_code in (${inCodes(REVIEW_REQUEST_FAULT_CODES)}) or t.kind in (${inCodes(REVIEW_REQUEST_FAULT_KINDS)})
+  or (t.issue_code is null and t.kind in (${inCodes(REVIEW_REQUEST_UNCODED_FAULT_KINDS)})))`;
+/**
+ * Any open request of the person that names no order and no booking (alias `u`): WhatsApp requests never do, the forms may not. It
+ * could be about this very order, so nothing is asked until it is settled. A guest request belongs to them by its phone number.
+ */
+const LOOSE_TICKET = sql`exists (select 1 from support_tickets t where t.order_id is null and t.service_request_id is null
+  and ${OPEN_TICKET} and (t.user_id = u.id or (t.user_id is null and t.guest_phone = u.phone)))`;
 
 interface FactRow {
   code: string;
@@ -209,7 +217,7 @@ async function subjectOf(tx: Tx, r: Row): Promise<Subject | null> {
           exists (select 1 from orders o where o.group_id = g.id and o.status <> 'delivered') as changed,
           exists (select 1 from refunds f where f.group_id = g.id or f.order_id in (${parts})) as refund,
           exists (select 1 from support_tickets t where t.order_id in (${parts}) and ${FAULT_TICKET}) as faulty,
-          exists (select 1 from support_tickets t where t.order_id in (${parts}) and ${OPEN_TICKET}) as open_ticket,
+          (exists (select 1 from support_tickets t where t.order_id in (${parts}) and ${OPEN_TICKET}) or ${LOOSE_TICKET}) as open_ticket,
           ${dismissed('review.order', r.orderGroupId)}
         from order_groups g join users u on u.id = g.user_id where g.id = ${r.orderGroupId}::uuid`),
     );
@@ -229,7 +237,7 @@ async function subjectOf(tx: Tx, r: Row): Promise<Subject | null> {
           s.status not in (${inCodes(REVIEWABLE_SERVICE_STATES)}) as changed,
           exists (select 1 from refunds f join service_bills b on b.id = f.bill_id where b.request_id = s.id) as refund,
           exists (select 1 from support_tickets t where t.service_request_id = s.id and ${FAULT_TICKET}) as faulty,
-          exists (select 1 from support_tickets t where t.service_request_id = s.id and ${OPEN_TICKET}) as open_ticket,
+          (exists (select 1 from support_tickets t where t.service_request_id = s.id and ${OPEN_TICKET}) or ${LOOSE_TICKET}) as open_ticket,
           ${dismissed('review.service', requestId)}
         from service_requests s join users u on u.id = s.user_id where s.id = ${requestId}::uuid`),
     );
@@ -283,13 +291,43 @@ async function move(
   if (done.length !== 1) throw new ConflictError('This review request changed meanwhile', 'STALE_REQUEST');
 }
 
-const closeRequest = (
+/** Closed for one of these, a bell that already went must stop asking too (a refund, a broken part, the person switched it off). */
+const TAKES_BELL_BACK: readonly ReviewRequestCloseReason[] = [
+  'reviewed',
+  'refund',
+  'faulty_item',
+  'order_changed',
+  'opted_out',
+];
+
+const clearBell = (tx: Tx, r: Pick<Row, 'id' | 'orderGroupId' | 'serviceRequestId'>) =>
+  resolveNotices(tx, {
+    kinds: ['review.order', 'review.service'],
+    entityIds: [r.orderGroupId ?? r.serviceRequestId ?? r.id],
+  });
+
+async function closeRequest(
   tx: Tx,
-  r: Pick<Row, 'id' | 'status' | 'version'>,
+  r: Row,
   reason: ReviewRequestCloseReason,
   actor: Actor,
   now: Date,
-) => move(tx, r, 'closed', actor, { closedAt: now, closeReason: reason });
+): Promise<void> {
+  await move(tx, r, 'closed', actor, { closedAt: now, closeReason: reason });
+  if (r.bellSentAt !== null && TAKES_BELL_BACK.includes(reason)) await clearBell(tx, r);
+}
+
+/** When the person may next be asked about another order, or null when nothing holds this one. The order's own email never waits for its bell. */
+async function restsUntil(tx: Tx, r: Row, now: Date): Promise<Date | null> {
+  const rest = REVIEW_REQUEST_REST_DAYS * 24 * HOUR_MS;
+  const [row] = rowsOf<{ at: Date | string | null }>(
+    await tx.execute(sql`
+      select max(sent_at) as at from engagement_sends
+      where user_id = ${r.userId}::uuid and kind = 'review_request' and ref_id <> ${r.id}::uuid and cardinality(channels) > 0
+        and sent_at > ${new Date(now.getTime() - rest).toISOString()}::timestamptz`),
+  );
+  return row?.at ? new Date(new Date(row.at).getTime() + rest) : null;
+}
 
 const lookAgain = (tx: Tx, id: string, at: Date) =>
   tx.update(reviewRequests).set({ dueAt: at }).where(eq(reviewRequests.id, id));
@@ -428,6 +466,12 @@ async function handle(
     return;
   }
   if (!subject) return;
+  const rest = await restsUntil(tx, r, now);
+  if (rest !== null) {
+    await lookAgain(tx, r.id, rest);
+    result.capped += 1;
+    return;
+  }
   if (!(await hasEngagementBudget(tx, userId, now))) {
     await lookAgain(tx, r.id, new Date(now.getTime() + BUDGET_RETRY_MS));
     result.capped += 1;
@@ -541,8 +585,25 @@ export async function recordReviewRequestOpened(
 /**
  * A review was written (`submitReview`, same transaction). After the bell any review is the answer: the request closes and its bell
  * notice is done. Before the bell it closes only when nothing is left to review. Says whether the form was opened from the request.
+ * A problem here never loses the review: it runs in a savepoint and then answers "no".
  */
 export async function settleReviewRequest(
+  tx: Tx,
+  input: { userId: string; orderId: string | null; serviceRequestId: string | null },
+): Promise<{ fromRequest: boolean }> {
+  const settled = await safely(
+    tx,
+    {
+      entity: input.orderId !== null ? 'order' : 'service_request',
+      entityId: input.orderId ?? input.serviceRequestId ?? '',
+      action: 'review_request.not_settled',
+    },
+    (sp) => settle(sp, input),
+  );
+  return settled ?? { fromRequest: false };
+}
+
+async function settle(
   tx: Tx,
   input: { userId: string; orderId: string | null; serviceRequestId: string | null },
 ): Promise<{ fromRequest: boolean }> {
@@ -563,10 +624,6 @@ export async function settleReviewRequest(
     const asked = r.status !== 'waiting';
     if (asked || (await subjectOf(tx, r))?.facts.unreviewed === 0)
       await closeRequest(tx, r, 'reviewed', 'customer', new Date());
-  }
-  await resolveNotices(tx, {
-    kinds: ['review.order', 'review.service'],
-    entityIds: [r.orderGroupId ?? r.serviceRequestId ?? r.id],
-  });
+  } else if (r.bellSentAt !== null) await clearBell(tx, r);
   return { fromRequest: r.openedAt !== null };
 }

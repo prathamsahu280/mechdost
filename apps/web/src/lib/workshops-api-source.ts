@@ -54,11 +54,14 @@ export async function fetchCityWorkshops(locale: Locale): Promise<PublicWorkshop
   }
 }
 
+/** The real average, also when it is too early to show it: hiding it must not lift a one-star workshop over a five-star one. */
+const orderRating = (w: PublicWorkshop): number => w.sortRating ?? w.ratingAvg ?? 0;
+
 /** Top-rated bookable workshops of the city (rating, then review count), or null when the API cannot answer. */
 export async function fetchTopWorkshops(locale: Locale, max = 3): Promise<PublicWorkshop[] | null> {
   const workshops = await fetchCityWorkshops(locale);
   if (!workshops) return null;
   return workshops
-    .toSorted((a, b) => (b.ratingAvg ?? 0) - (a.ratingAvg ?? 0) || b.ratingCount - a.ratingCount)
+    .toSorted((a, b) => orderRating(b) - orderRating(a) || b.ratingCount - a.ratingCount)
     .slice(0, max);
 }

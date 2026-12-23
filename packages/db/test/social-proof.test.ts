@@ -3,7 +3,9 @@
  * from real deliveries of one city, never a test account, a test shop or a courier order to another town, and are null (so nothing can
  * be shown) one below the minimum, at any smaller number, and when switched off. Average ratings need 3 approved reviews.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import {
   boughtByCount,
@@ -288,6 +290,39 @@ describe('bought by N customers in the last 90 days', () => {
   });
 });
 
+describe('the product page never fails because of the count', () => {
+  it('shows the product without the line when the count cannot be read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await many(10, { deliveredAt: new Date(Date.now() - 86_400_000) });
+    await db.execute(sql`alter table ustaad_preview_testers rename to ustaad_preview_testers_gone`);
+    try {
+      const page = await getCatalogueProduct(t(), 'bosch-wiper', { cityCode: 'RPR', locale: 'en' });
+      expect(page).toMatchObject({ slug: 'bosch-wiper', boughtBy: null });
+      expect(warn.mock.calls.flat().join(' ')).toContain('bought_by_failed');
+    } finally {
+      await db.execute(sql`alter table ustaad_preview_testers_gone rename to ustaad_preview_testers`);
+      warn.mockRestore();
+    }
+  });
+});
+
+describe('migration 0178', () => {
+  it('can be applied twice by hand', async () => {
+    const file = fileURLToPath(new URL('../drizzle/0178_review_requests.sql', import.meta.url));
+    const text = readFileSync(file, 'utf8');
+    await client.exec(text);
+    await client.exec(text);
+    // Still guarded after it: the new kind is accepted, an unknown one is not.
+    const u = await person();
+    const send = (kind: string) =>
+      db.execute(
+        sql`insert into engagement_sends (dedupe_key, user_id, kind, ref_id) values (${`twice:${kind}`}, ${u}::uuid, ${kind}, ${u}::uuid)`,
+      );
+    await send('review_request');
+    await expect(send('something')).rejects.toThrow();
+  });
+});
+
 describe('an average only from three approved reviews', () => {
   async function review(rating: number) {
     const userId = await person();
@@ -339,6 +374,8 @@ describe('an average only from three approved reviews', () => {
       return view.ratingAvg;
     };
     expect(await at(2)).toBeNull();
+    // The real average still orders the list, so hiding it never lifts a one-star workshop over a five-star one.
+    expect((await getPublicWorkshop(t(), w.slug, 'en')).sortRating).toBe(4.5);
     expect(await at(3)).toBe(4.5);
   });
 });

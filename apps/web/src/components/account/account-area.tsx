@@ -70,7 +70,7 @@ import { useEmailStatus } from '@/lib/auth/use-email-status';
 import { EmailPill, VerifyEmailCard } from './verify-email';
 import { formatDate } from '@/lib/format';
 import { loginHref } from '@/lib/record-links';
-import { ACCOUNT_SECTIONS, type AccountSection } from '@/lib/sections';
+import { ACCOUNT_SECTIONS, SECTIONS_FOR_EVERYONE, type AccountSection } from '@/lib/sections';
 import { SaveTickLabel, useSaveTick } from '../ui/save-tick';
 import { PushSoftAskSlot } from '../notices/push-softask-slot';
 
@@ -223,9 +223,9 @@ export function AccountFrame({ intro, children }: { intro: ReactNode; children: 
   }
 
   if (session.role !== 'customer') {
-    // Staff and partner accounts keep one customer page: their own saved products (the shop heart saves for them too,
-    // founder 2026-12-15). Nothing else of the customer account opens for them.
-    if (section === 'wishlist' && AUTH_MODE === 'firebase')
+    // Staff and partner accounts keep two customer pages: their own saved products (the shop heart saves for them too,
+    // founder 2026-12-15) and their own message switches. Nothing else of the customer account opens for them.
+    if (SECTIONS_FOR_EVERYONE.includes(section) && AUTH_MODE === 'firebase')
       return (
         <>
           {intro}
@@ -297,9 +297,9 @@ export function AccountSectionBody({
   // Always render the section box (empty until the session is known): when a side-bar click rendered nothing at
   // first, Next.js found no element to scroll into view and jumped to the top of the page (user rule "no page may
   // feel like a reload", 2026-11-16; e2e/no-reload-navigation.spec.ts).
-  // The saved products page is open to every signed-in account (staff and partners too); every other section is the
-  // customer's alone.
-  if (!session || (session.role !== 'customer' && section !== 'wishlist'))
+  // Saved products and the message switches are open to every signed-in account (staff and partners too); every other section is
+  // the customer's alone.
+  if (!session || (session.role !== 'customer' && !SECTIONS_FOR_EVERYONE.includes(section)))
     return <div data-portal-section className="min-w-0 scroll-mt-28" />;
   return (
     <div data-portal-section className="min-w-0 scroll-mt-28 space-y-6">

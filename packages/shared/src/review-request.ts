@@ -63,6 +63,14 @@ export const REVIEW_REQUEST_FAULT_CODES = [
 ] as const;
 /** Support request kinds that mean the same (a refund, or work done again under the labour promise). */
 export const REVIEW_REQUEST_FAULT_KINDS = ['refund', 'labour_redo'] as const;
+/**
+ * "A problem with my order" or "with my booking" from Account → Support carries no issue code, so nobody can tell a broken part from a
+ * late one: it counts as a fault (independent review 2026-12-23: such a customer was still asked after a replacement).
+ */
+export const REVIEW_REQUEST_UNCODED_FAULT_KINDS = ['order_issue', 'service_issue'] as const;
+
+/** One person gets a review request for one order at a time: the next order waits this long after the last review message. */
+export const REVIEW_REQUEST_REST_DAYS = 7;
 
 /** A message still held back this many days after its last due day is dropped, not sent late. */
 export const REVIEW_REQUEST_GRACE_DAYS = 7;
@@ -100,6 +108,7 @@ export interface ReviewRequestFacts {
   refund: boolean;
   /** A support request said the item was wrong, damaged or missing, or the work was bad (a replacement starts there). */
   faultyItem: boolean;
+  /** A support request about this order, or one of the person's that names no order at all (WhatsApp, a guest form), is still open. */
   openTicket: boolean;
   /** Items (or the workshop) the person has not reviewed yet. */
   unreviewed: number;

@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { bearer, buildApp, type ErrorJson } from './helpers';
 import { seedRaipurDemo, type DemoFixture } from '@mechdost/db/demo-seed';
 import * as s from '@mechdost/db/schema';
-import { ensureUser } from '@mechdost/db/repo';
+import { ensureUser, grantRole } from '@mechdost/db/repo';
 import { AlertDto, AlertListDto, AlertStateDto } from '@mechdost/shared/engagement';
 import { ALERT_WRITE_RATE } from '../src/routes/price-alerts';
 
@@ -131,6 +131,21 @@ describe('alert routes', () => {
       cartReminders: true,
       reviewRequests: false,
     });
+  });
+
+  it('a shop owner and a staff member use the same switches: the stop link in their email works', async () => {
+    const shop = (await ctx.db.select().from(s.shops))[0]!;
+    const owner = await person('07');
+    await grantRole(ctx.db, { userId: owner.id, role: 'seller_owner', shopId: shop.id, grantedBy: null });
+    const staff = await person('08');
+    await grantRole(ctx.db, { userId: staff.id, role: 'support_agent', grantedBy: null });
+    for (const who of [owner, staff]) {
+      expect((await call(who, 'GET', '/me/alerts')).status).toBe(200);
+      expect((await call(who, 'PUT', '/me/alerts/review-requests', { enabled: false })).body).toEqual({
+        enabled: false,
+      });
+      expect(AlertListDto.parse((await call(who, 'GET', '/me/alerts')).body).reviewRequests).toBe(false);
+    }
   });
 
   it('limits how often alerts can be changed', async () => {

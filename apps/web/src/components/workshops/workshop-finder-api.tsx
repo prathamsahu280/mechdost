@@ -585,7 +585,8 @@ function WorkshopCardApi({
           </p>
         ) : (
           <p className="shrink-0 rounded-lg bg-success-bg px-2 py-1 text-xs font-bold text-success">
-            {w('api_newOnMechdost')}
+            {/* One or two reviews: no average yet, but not "new" either. */}
+            {ws.ratingCount > 0 ? t('reviewsOnly', { count: ws.ratingCount }) : w('api_newOnMechdost')}
           </p>
         )}
       </div>

@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import { askDueAt } from '@mechdost/shared/review-request';
 import {
+  createSupportTicket,
   dismissNotice,
   recordReviewRequestOpened,
   runReviewRequestSweep,
@@ -175,6 +176,20 @@ const sends = (userId: string) =>
     .select()
     .from(s.engagementSends)
     .where(and(eq(s.engagementSends.userId, userId), eq(s.engagementSends.kind, 'review_request')));
+/**
+ * A step went out at `at`: the send log takes the machine's clock, the tests give their own. The person's waiting requests are looked
+ * at again from then on, so the rule itself decides, not the time stored for them.
+ */
+async function sentAt(userId: string, step: 1 | 2, at: Date) {
+  await db
+    .update(s.engagementSends)
+    .set({ sentAt: at })
+    .where(and(eq(s.engagementSends.userId, userId), eq(s.engagementSends.step, step)));
+  await db
+    .update(s.reviewRequests)
+    .set({ dueAt: at })
+    .where(and(eq(s.reviewRequests.userId, userId), eq(s.reviewRequests.status, 'waiting')));
+}
 const one = async (userId: string) => {
   const rows = await requests(userId);
   expect(rows).toHaveLength(1);
@@ -391,8 +406,8 @@ describe('the two messages', () => {
 
 describe('who is not asked', () => {
   async function ticket(
-    userId: string,
-    orderId: string,
+    userId: string | null,
+    orderId: string | null,
     over: Partial<typeof s.supportTickets.$inferInsert>,
   ) {
     n += 1;
@@ -424,6 +439,68 @@ describe('who is not asked', () => {
       .where(eq(s.supportTickets.id, id));
     await sweep(new Date(DAY1.getTime() + 25 * hour));
     expect(await bells(u)).toHaveLength(1);
+  });
+
+  it('a report from Account → Support has no issue code: it still ends the request, also when answered with a replacement', async () => {
+    const u = await buyer();
+    const o = await delivered(u);
+    // The real path of the account page (independent review 2026-12-23: this customer was still asked).
+    const made = await createSupportTicket(t(), {
+      userId: u,
+      kind: 'order_issue',
+      orderCode: o.code,
+      body: 'The brake pad came broken in two.',
+      defaultCityCode: 'RPR',
+    });
+    await db
+      .update(s.supportTickets)
+      .set({ status: 'resolved', resolvedAt: DAY1 })
+      .where(eq(s.supportTickets.code, made.code));
+    await sweep();
+    expect(await bells(u)).toHaveLength(0);
+    expect(await one(u)).toMatchObject({ status: 'closed', closeReason: 'faulty_item' });
+  });
+
+  it('an order thread about a late parcel or a bill is not a fault once it is settled', async () => {
+    const u = await buyer();
+    const o = await delivered(u);
+    await ticket(u, o.parts[0]!, {
+      issueCode: 'late',
+      status: 'closed',
+      closedAt: DAY1,
+      closeReason: 'staff',
+    });
+    await sweep();
+    expect(await bells(u)).toHaveLength(1);
+  });
+
+  it.each([
+    ['WhatsApp', { kind: 'other', channel: 'whatsapp' }],
+    ['the website, no order chosen', { kind: 'order_issue' }],
+    ['the account page, about something else', { kind: 'account' }],
+  ])('waits while any request without an order is open (%s), then asks', async (_from, over) => {
+    const u = await buyer();
+    await delivered(u);
+    const id = await ticket(u, null, over);
+    expect(await sweep()).toMatchObject({ waiting: 1, bells: 0 });
+    await db
+      .update(s.supportTickets)
+      .set({ status: 'resolved', resolvedAt: DAY1 })
+      .where(eq(s.supportTickets.id, id));
+    await sweep(new Date(DAY1.getTime() + 25 * hour));
+    expect(await bells(u)).toHaveLength(1);
+  });
+
+  it('waits for a guest request from the same phone; another person’s open request holds nobody else', async () => {
+    const phone = '+919722200001';
+    const guest = await buyer({ phone });
+    await delivered(guest);
+    await ticket(null, null, { kind: 'other', guestPhone: phone, accessKeyHash: 'x' });
+    const other = await buyer();
+    await delivered(other);
+    expect(await sweep()).toMatchObject({ waiting: 1, bells: 1 });
+    expect(await bells(guest)).toHaveLength(0);
+    expect(await bells(other)).toHaveLength(1);
   });
 
   it.each(['wrong_part', 'damaged', 'missing_item'])(
@@ -462,6 +539,8 @@ describe('who is not asked', () => {
     await sweep(DAY5);
     expect(await mails(u)).toHaveLength(0);
     expect(await one(u)).toMatchObject({ status: 'closed', closeReason: 'refund' });
+    // The bell that already went stops asking too.
+    expect((await bells(u))[0]!.resolvedAt).not.toBeNull();
   });
 
   it('a checkout with a part that was cancelled never gets a request', async () => {
@@ -571,6 +650,48 @@ describe('quiet hours and the shared weekly budget', () => {
     expect(await bells(u)).toHaveLength(1);
   });
 
+  it('several deliveries in one week: one request, the next waits a week, and the same order keeps its email', async () => {
+    const u = await buyer();
+    const first = await delivered(u);
+    const second = await delivered(u, [1]);
+    expect(await sweep()).toMatchObject({ bells: 1, capped: 1 });
+    const asked = (await bells(u))[0]!.entityId;
+    expect([first.groupId, second.groupId]).toContain(asked);
+    await sentAt(u, 1, DAY1);
+    // Day 5: the ignored order gets its own email; the other order still waits.
+    expect(await sweep(DAY5)).toMatchObject({ emails: 1, bells: 0 });
+    expect(await mails(u)).toHaveLength(1);
+    await sentAt(u, 2, DAY5);
+    await sweep(new Date(DAY1.getTime() + 8 * 24 * hour));
+    expect(await bells(u)).toHaveLength(1);
+    // A week after the last message it is the other order's turn, if it is not too late by then.
+    await sweep(new Date('2027-01-01T03:30:00Z'));
+    expect(await bells(u)).toHaveLength(1);
+    expect((await requests(u)).map((r) => r.status).sort()).toEqual(['reminded', 'waiting']);
+  });
+
+  it('once the first order was reviewed, the next one is asked about a week after that bell', async () => {
+    const u = await buyer();
+    const placed = [await delivered(u), await delivered(u, [1])];
+    await sweep();
+    await sentAt(u, 1, DAY1);
+    const asked = (await bells(u))[0]!.entityId;
+    const i = placed.findIndex((o) => o.groupId === asked);
+    await submitReview(t(), {
+      userId: u,
+      purchase: { orderCode: placed[i]!.code },
+      targetType: 'product',
+      targetSlug: P[i]!.slug,
+      rating: 3,
+      body: null,
+    });
+    await sweep(new Date(DAY1.getTime() + 6 * 24 * hour));
+    expect(await bells(u)).toHaveLength(1);
+    await sweep(new Date(DAY1.getTime() + 7 * 24 * hour));
+    expect(await bells(u)).toHaveLength(2);
+    expect(await mails(u)).toHaveLength(0);
+  });
+
   it('a request held back too long is closed, not sent weeks late', async () => {
     const u = await buyer();
     await delivered(u);
@@ -667,6 +788,29 @@ describe('opened and reviewed', () => {
     expect(await one(u)).toMatchObject({ status: 'closed', closeReason: 'reviewed' });
     // The bell notice is done: it asked for something that happened.
     expect((await bells(u))[0]!.resolvedAt).not.toBeNull();
+  });
+});
+
+describe('writing a review never depends on this feature', () => {
+  it('is saved even when the review request table cannot be read', async () => {
+    const u = await buyer();
+    const o = await delivered(u);
+    await db.execute(sql`alter table review_requests rename to review_requests_gone`);
+    let saved: { id: string } | undefined;
+    try {
+      saved = await submitReview(t(), {
+        userId: u,
+        purchase: { orderCode: o.code },
+        targetType: 'product',
+        targetSlug: P[0]!.slug,
+        rating: 4,
+        body: null,
+      });
+    } finally {
+      await db.execute(sql`alter table review_requests_gone rename to review_requests`);
+    }
+    const rows = await db.select().from(s.reviews).where(eq(s.reviews.id, saved.id));
+    expect(rows).toHaveLength(1);
   });
 });
 

@@ -65,14 +65,15 @@ async function visitor(page: Page) {
   await page.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort());
 }
 
-/** A signed-in customer with one delivered order of two items; returns what the page told the API. */
-async function customer(page: Page, locale: L) {
+/** A signed-in person with one delivered order of two items; returns what the page told the API. */
+async function customer(page: Page, locale: L, auth: AuditCase['auth'] = 'customer') {
   const base = buildCases().find((c) => c.code === 'API-ORD-CLOSED');
   if (!base) throw new Error('no audit case');
-  const c: AuditCase = { ...base, width: 390, theme: 'light', locale, auth: 'customer' };
+  const c: AuditCase = { ...base, width: 390, theme: 'light', locale, auth };
   const now = Date.now();
   const told: unknown[] = [];
   const written: string[] = [];
+  const switched: unknown[] = [];
   await page.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort());
   await apiHooks.install(page, c, now);
   const at = (h: number) => new Date(now - h * 3_600_000).toISOString();
@@ -80,7 +81,7 @@ async function customer(page: Page, locale: L) {
     page.route(`${AUDIT_API_ORIGIN}/v1${path}`, (route) => {
       const r = route.request();
       if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
-      const posted = r.method() === 'POST' ? (r.postDataJSON() as Record<string, unknown>) : null;
+      const posted = r.method() === 'GET' ? null : (r.postDataJSON() as Record<string, unknown>);
       return route.fulfill({ status: 200, headers: CORS, json: body(posted) });
     });
   await json(`/orders/${CODE}*`, () => ({
@@ -126,6 +127,16 @@ async function customer(page: Page, locale: L) {
     written.push(String(posted?.targetSlug));
     return { id: `rv-${String(written.length)}`, status: 'pending' };
   });
+  await json('/me/alerts?*', () => ({
+    alerts: [],
+    consent: false,
+    cartReminders: true,
+    reviewRequests: true,
+  }));
+  await json('/me/alerts/review-requests', (posted) => {
+    switched.push(posted);
+    return { enabled: posted?.enabled === true };
+  });
   await json('/me/review-requests/opened', (posted) => {
     told.push(posted);
     return { recorded: true };
@@ -167,7 +178,7 @@ async function customer(page: Page, locale: L) {
   await page
     .context()
     .addCookies([{ name: 'md-signed-in', value: '1', url: test.info().project.use.baseURL ?? '' }]);
-  return { told, written, text, link };
+  return { told, written, switched, text, link };
 }
 
 for (const locale of ['en', 'hi'] as const) {
@@ -272,6 +283,35 @@ for (const locale of ['en', 'hi'] as const) {
     await shot(page, `email-${locale}`, true);
   });
 }
+
+for (const auth of ['customer', 'shop', 'workshop', 'admin', 'agent'] as const)
+  test(`the "stop these messages" link of the email reaches the switch: ${auth}`, async ({ page }) => {
+    const { switched } = await customer(page, 'en', auth);
+    await page.goto('/account/alerts');
+    const box = page.getByRole('checkbox', { name: 'Ask me for a review' });
+    await expect(box).toBeChecked({ timeout: 20_000 });
+    await box.click();
+    await expect(page.getByRole('status').getByText('Saved.')).toBeVisible();
+    expect(switched).toEqual([{ enabled: false }]);
+    await clean(page, 'main');
+    if (auth === 'shop') await shot(page, 'stop-shop-en');
+  });
+
+for (const locale of ['en', 'hi'] as const)
+  test(`a workshop with two reviews is not called new, and stays above a one-star one (${locale})`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await visitor(page);
+    const cards = page.locator('[data-home-section=workshops] li');
+    await expect(async () => {
+      await page.goto(localised('/', locale));
+      await expect(cards).toHaveCount(2, { timeout: 1000 });
+    }).toPass({ timeout: 90_000, intervals: [2000] });
+    await expect(cards.first()).toContainText(locale === 'hi' ? '2 रिव्यू' : '2 reviews');
+    await expect(cards.first()).not.toContainText(locale === 'hi' ? 'MechDost पर नई' : 'New on MechDost');
+    await expect(cards.last()).toContainText('1.0');
+  });
 
 test('signed out, the sign-in link comes back to the form', async ({ page }) => {
   await page.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort());

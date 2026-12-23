@@ -156,7 +156,9 @@ export function HomeVisitAside({ req }: { req: Detail }) {
                 rating: req.workshop.ratingAvg.toFixed(1),
                 count: req.workshop.ratingCount,
               })
-            : h('noRating')}
+            : req.workshop.ratingCount > 0
+              ? h('reviewsOnly', { count: req.workshop.ratingCount })
+              : h('noRating')}
         </p>
       ) : null}
       {home.address ? (

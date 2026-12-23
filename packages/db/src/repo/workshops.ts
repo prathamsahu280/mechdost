@@ -84,8 +84,11 @@ export interface NearbyWorkshop {
   evBasic: boolean;
   pickup: boolean;
   hours: WorkshopHours;
+  /** The average a screen may show: null below `REVIEWS_MIN_FOR_AVERAGE` approved reviews. */
   ratingAvg: number | null;
   ratingCount: number;
+  /** The real average whatever the count: only for putting workshops in order, never shown. */
+  sortRating: number | null;
   gstRegistered: boolean;
   /** Home servicing (null when the workshop does not do home visits). */
   home: { radiusKm: number; visitFeePaise: number } | null;
@@ -194,6 +197,7 @@ function toPublic(r: WorkshopRow, locale: ServiceLocale, services: MenuItem[]): 
     // No average from one or two opinions (growth item 10): null below the floor, whoever shows it.
     ratingAvg: shownRating(numOrNull(r.rating_avg), num(r.rating_count))?.avg ?? null,
     ratingCount: num(r.rating_count),
+    sortRating: numOrNull(r.rating_avg),
     gstRegistered: r.gst_registered,
     home: r.home_service
       ? { radiusKm: num(r.home_radius_km), visitFeePaise: num(r.home_visit_fee_paise) }

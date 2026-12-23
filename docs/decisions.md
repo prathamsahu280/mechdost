@@ -7886,3 +7886,10 @@ Founder, 2026-12-21, approved item 10: "Honest social proof and a single post-de
 - **No average below 3 reviews**, on every screen and in structured data, workshops included. Fixed in code: an admin setting could present one opinion as a rating.
 - **"In Raipur" means in Raipur:** courier orders to other towns are not in the monthly count.
 - **No WhatsApp** in this version: no template exists, and Meta would bill it as marketing.
+
+**After the independent review (2026-12-23, same feature).**
+
+- **A problem reported from Account → Support ends the request**, whatever it was about: that form asks for no reason, so a broken part cannot be told from a late one. Requests that name no order (WhatsApp, a guest form) hold it while they are open.
+- **One order at a time, a week apart.** Reading "at most one review message a week" to the letter would push every day-5 email to day 8, against the approved "bell, then an email about five days later". So the rest week is between orders, and an order's own email is not held by its own bell.
+- **Account → Alerts opens for every account**, not only customers: shops and mechanics buy parts too, and must be able to stop the messages.
+- **Migration 0178 can be run twice**, and neither a delivery nor a review depends on it.

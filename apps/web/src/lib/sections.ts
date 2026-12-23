@@ -122,6 +122,13 @@ const shown = <T extends string>(all: readonly T[], demoToo: readonly string[] =
       (AUTH_MODE === 'firebase' || demoToo.includes(s) || !REAL_SIGN_IN_ONLY.includes(s)),
   );
 
+/**
+ * Account pages that open for every signed-in account, also staff, shops, workshops and delivery agents: their own saved products
+ * (founder 2026-12-15) and their own alert and message switches. Shops and mechanics buy parts too, and the "Stop these messages" line
+ * of those emails leads to `alerts` (independent review 2026-12-23: it ended at "open your portal").
+ */
+export const SECTIONS_FOR_EVERYONE: readonly string[] = ['wishlist', 'alerts'];
+
 /** Account sections shown in this build (navigation, routes). */
 // (The bell's choices read the API, so the account section exists with real sign-in only; the admin section of the
 // same name is the WhatsApp screen and stays in the demo.)

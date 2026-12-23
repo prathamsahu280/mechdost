@@ -5,6 +5,7 @@
 import { createServer } from 'node:http';
 import { serverReply } from '../state-audit/api-mode/server-mock.ts';
 import { AUDIT_API_ORIGIN } from '../state-audit/api-mode/session.ts';
+import { workshop } from '../state-audit/api-mode/home-fixtures.ts';
 
 export const ENOUGH = 'audit-product-0';
 export const FEW = 'audit-product-4';
@@ -24,6 +25,20 @@ const REVIEWS = [
 
 function reply(pathname: string, query: URLSearchParams) {
   const base = serverReply('GET', pathname, query);
+  // Two workshops: three reviews of one star, and two reviews of five stars (no average is shown for those yet).
+  if (pathname === '/v1/workshops') {
+    const c = { locale: query.get('locale') === 'hi' ? ('hi' as const) : ('en' as const), state: {} };
+    return {
+      status: 200,
+      body: {
+        origin: { lat: 21.25, lng: 81.63 },
+        workshops: [
+          workshop(1, c, { ratingAvg: 1, ratingCount: 3, sortRating: 1 }),
+          workshop(2, c, { ratingAvg: null, ratingCount: 2, sortRating: 5 }),
+        ],
+      },
+    };
+  }
   if (pathname === '/v1/site/social-proof')
     return {
       status: 200,

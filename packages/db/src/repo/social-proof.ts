@@ -94,3 +94,27 @@ export async function boughtByCount(
   const n = num(row?.n ?? 0);
   return n >= min ? n : null;
 }
+
+/**
+ * The count for the product page: a line of decoration must never cost the page, so a failure is logged (one JSON line, ids only) and
+ * the line is left out.
+ */
+export async function boughtByOrNull(
+  db: Tx,
+  input: { productId: string; cityId: string },
+): Promise<number | null> {
+  try {
+    return await boughtByCount(db, input);
+  } catch (err) {
+    console.warn(
+      JSON.stringify({
+        severity: 'WARNING',
+        message: 'bought_by_failed',
+        time: new Date().toISOString(),
+        productId: input.productId,
+        error: err instanceof Error ? err.name : typeof err,
+      }),
+    );
+    return null;
+  }
+}
