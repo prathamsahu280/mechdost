@@ -45,6 +45,8 @@ async function deliver(page: Page, code: string) {
   await page.goto(`/orders/${code}`);
   await page.getByText('Demo controls').click();
   const next = page.getByRole('button', { name: 'Simulate next update' });
+  // The control is fetched when the panel opens (2026-12-23): counting before it is there would press nothing.
+  await expect(next).toBeVisible();
   while ((await next.count()) > 0) await next.click();
   await expect(page.getByText(/confirmed with your delivery code/)).toBeVisible();
 }
