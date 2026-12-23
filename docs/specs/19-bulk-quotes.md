@@ -145,7 +145,8 @@ keep it out of the main menu for now; we will share the link directly ... should
   site's normal header and footer.
 - **Sections (founder's order):** navy hero (Raipur pilot pill, language switch, eyebrow, h1, lead, "Order on WhatsApp", "Call"),
   orange offer card (next-day delivery, GST bill, UPI; the first order offer above them only while its coupon runs, 2026-12-23, spec 03
-  "First order offer": the admin's own amount and minimum, how it comes off, a link to the conditions), "What you get" (batteries,
+  "First order offer": the admin's own amount and minimum, how it comes off, "Until {date}" when the coupon has an end date
+  (2026-12-24), a link to the conditions), "What you get" (batteries,
   oil, bearings), "How to order" (3 steps), "Why MechDost" (4 tiles), the Ustaad Adda card (links to `/{locale}/ustaad`), the final
   WhatsApp button and the footer note. Same hierarchy, built from the site's tokens and fonts (navy, accent-button, whatsapp,
   tone-green/amber/blue icon tiles); no new colours. Light and dark; hero grid stacks under 861 px, the "why" tiles are 2 columns on
