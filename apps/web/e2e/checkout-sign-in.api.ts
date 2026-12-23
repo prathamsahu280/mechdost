@@ -129,6 +129,7 @@ interface Shop {
   offer: boolean;
   /** Orders the API was asked to place, newest last. */
   orders: {
+    paymentMethod: 'cod' | 'online';
     expectedTotalPaise: number;
     couponCode?: string | null;
     address: { line1: string };

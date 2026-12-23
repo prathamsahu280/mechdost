@@ -10,7 +10,6 @@ import { partsFromSaved, splitAddressLine } from '@mechdost/shared/address-parts
 import { SavingLine } from '@/components/savings/saving-line';
 import { track } from '@/lib/analytics';
 import { checkoutSavingsPaise, savingsBand } from '@mechdost/shared/savings';
-import { armReceipt } from '@/lib/receipt/arm';
 import { formatPrice } from '@/lib/format';
 import { MechanicPriceNote } from './mechanic-price-note';
 import { useCoins } from '@/demo/coins';
@@ -21,7 +20,6 @@ import { useCart, useHydrated } from '@/demo/cart-store';
 import { useCartPricing } from '@/lib/use-cart-pricing';
 import { freeDeliveryHints } from '@/lib/free-delivery-hint';
 import { checkoutTotals } from '@/lib/checkout-totals';
-import { coinRulesFromApi } from '@/lib/coins-view';
 import { codChoice, codNextAction, isCheckoutBuyer } from '@/lib/cod-view';
 import { demoCodEligibility, useDemoCod } from '@/demo/cod';
 
@@ -176,10 +174,11 @@ export function CheckoutForm() {
   useEffect(() => {
     if (!realCustomer) return;
     let live = true;
-    void import('@/lib/coins-api').then(async (api) => {
+    void Promise.all([import('@/lib/coins-api'), import('@/lib/coins-view')]).then(async ([api, view]) => {
       const res = await api.fetchMyCoins(locale);
       // Coins are optional at checkout: without an answer the section stays hidden and the order goes ahead.
-      if (live && res.ok) setApiCoins({ balance: res.data.balance, rules: coinRulesFromApi(res.data.rules) });
+      if (live && res.ok)
+        setApiCoins({ balance: res.data.balance, rules: view.coinRulesFromApi(res.data.rules) });
     });
     return () => {
       live = false;
@@ -554,7 +553,6 @@ export function CheckoutForm() {
       push: (href) => {
         router.push(href);
       },
-      armReceipt,
       setErrors,
       setBlockedNote,
       setOnlineNote,

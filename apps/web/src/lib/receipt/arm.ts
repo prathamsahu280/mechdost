@@ -2,7 +2,7 @@
  * The receipt "arm" (decision 2026-12-04, receipt A). The print and its sound follow only the customer's own
  * Place-order tap: `armReceipt()` runs synchronously inside that tap (browsers allow audio only from a gesture) and
  * the success screen `claimReceipt(code)`s it. A reload, the back button or a pasted `?new=1` link finds no arm, so
- * the receipt simply appears, silently. Tiny and dependency-free: it ships with the checkout; the sound voices and
+ * the receipt simply appears, silently. Tiny and dependency-free: it ships with the checkout's submit path; the sound voices and
  * the motion live in the lazy `receipt-engine`.
  */
 

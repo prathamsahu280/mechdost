@@ -7925,3 +7925,11 @@ Founder: "U can fix the checkout thing" and "we can build the 100 off the first 
 - **No promise without the coupon.** `/raipur` reads the public offers list; paused, unreachable or demo = the line is not there. The offer is out of the page's search description for good.
 - **"First order"** = no earlier order on the account with a part that is not cancelled, rejected or returned undelivered (the coupons' existing rule, now written down and tested for every status).
 - **The false PIN line** ("PIN codes starting 4920") is replaced by one that points to the PIN check.
+
+**After the independent review (2026-12-24, same feature).**
+
+- **A buyer's own unpaid online order gives the first order offer back when they place again**, through the existing expiry in the placing transaction. A payment that is authorised is left alone; money that arrives later goes to the refund queue. Alternative (wait 30 minutes) rejected: it hits exactly the new buyer whose first payment failed.
+- **One order at a time per account.** The advisory lock is per customer instead of per request key: the same cost, and two orders sent together can never both be "first".
+- **A request key belongs to one way to pay**, checked against the stored order, not by changing the fingerprint: a changed fingerprint would have made retries across the deploy look like new orders.
+- **The offer pages are cleared with the catalogue**, the tag every coupon write already clears; no new tag.
+- **The checkout of the real build is tested in CI and blocks**, on the build the job `web-real-mode` makes anyway.

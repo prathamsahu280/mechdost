@@ -22,6 +22,7 @@ import type { AddressFieldKey } from '../ui/address-fields';
 import { firstTouchProps } from '@/lib/first-touch';
 import { inPayment } from '@/lib/auth/account-switch';
 import { clearCheckoutDraft } from '@/lib/checkout-draft';
+import { armReceipt } from '@/lib/receipt/arm';
 
 export type Field = 'name' | 'phone' | AddressFieldKey | 'gstin' | 'businessName' | 'consent';
 
@@ -72,7 +73,6 @@ export interface SubmitContext {
   attemptKeys: RefObject<AttemptKeys>;
   paidHeading: RefObject<HTMLHeadingElement | null>;
   push: (href: string) => void;
-  armReceipt: () => void;
   setErrors: Dispatch<SetStateAction<Partial<Record<Field, string>>>>;
   setBlockedNote: (note: string | null) => void;
   setOnlineNote: (note: OnlineNote) => void;
@@ -361,7 +361,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
     }
     // The order-placed receipt prints (with sound) only after this tap: arm it now, inside the gesture, before any
     // await (decision 2026-12-04, receipt A).
-    c.armReceipt();
+    armReceipt();
     const details: Details = {
       name: value('name'),
       phone,

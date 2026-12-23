@@ -61,7 +61,6 @@ function checkout(method: 'cod' | 'online') {
     attemptKeys: { current: {} },
     paidHeading: { current: null },
     push: (href: string) => seen.went.push(href),
-    armReceipt: () => undefined,
     setErrors: () => undefined,
     setBlockedNote: () => undefined,
     setOnlineNote: (n: { text: string } | null) => {
