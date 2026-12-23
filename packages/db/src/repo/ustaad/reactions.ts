@@ -51,6 +51,11 @@ async function likeCount(tx: Tx, postId: string): Promise<number> {
   return c?.likes ?? 0;
 }
 
+async function weeklySummaryOn(tx: Tx): Promise<boolean> {
+  const s = await readUstaadSettingValues(tx, ['ustaad.notify.digest']);
+  return s['ustaad.notify.digest'] === true;
+}
+
 export async function likeUstaadPost(
   db: Tx,
   actor: UstaadActor,
@@ -80,7 +85,8 @@ export async function likeUstaadPost(
       actorRole: 'member',
       cityId: post.cityId,
     });
-    if (post.authorId !== me.id) {
+    // Likes are told once a week in the summary while it is on (spec 23 § 12), else once a day per post.
+    if (post.authorId !== me.id && !(await weeklySummaryOn(tx))) {
       const [author] = await tx
         .select({ userId: ustaadMembers.userId })
         .from(ustaadMembers)

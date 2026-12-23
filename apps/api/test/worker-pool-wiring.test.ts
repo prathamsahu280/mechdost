@@ -69,6 +69,21 @@ describe('instant WhatsApp wake-up (founder 2026-12-07)', () => {
   });
 });
 
+describe('Mechanic Network hourly jobs behind admin settings (founder 2026-12-24)', () => {
+  it('the media space warning, the quiet questions and the weekly summary are scheduled, bounded and stopped on shutdown', () => {
+    expect(worker).toMatch(
+      /boundedShared\('ustaad_media_budget', \(pool\) => warnUstaadMediaBudget\(pool\)\)/,
+    );
+    expect(worker).toMatch(
+      /boundedShared\('ustaad_quiet_questions', \(pool\) =>\s*closeQuietUstaadQuestions\(pool,/,
+    );
+    expect(worker).toMatch(
+      /boundedShared\('ustaad_weekly_digest', \(pool\) =>\s*sendUstaadWeeklyDigests\(pool,/,
+    );
+    expect(worker).toMatch(/clearInterval\(ustaadSettingsTimer\);/);
+  });
+});
+
 describe('ops heartbeat on its own connection (2026-12-07)', () => {
   it('beats on heartbeatPool and swaps only that pool when a beat fails', () => {
     expect(worker).toMatch(/const heartbeatPool = recyclingPool\(/);

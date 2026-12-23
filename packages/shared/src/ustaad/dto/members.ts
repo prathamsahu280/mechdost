@@ -185,6 +185,8 @@ export const MeResponseDto = z.object({
   staffReadOnly: z.boolean().optional(),
   /** SIM-P7: from the admin setting, so the Home "questions waiting" block follows it. Absent = unknown (shown). */
   canAnswer: z.boolean().optional(),
+  /** Admin switch `ustaad.posts.types.question`: off hides every "ask" entry (the API refuses too). Absent = on. */
+  canAsk: z.boolean().optional(),
   /**
    * Admin switches `ustaad.media.voice_first` and `ustaad.media.dictation` (founder 2026-12-08). Absent = both on
    * (an older API, the browser demo).

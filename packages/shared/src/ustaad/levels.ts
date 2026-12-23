@@ -1,7 +1,7 @@
 /**
  * Level engine (spec 23 § 9.2, SR-8, SR-9; plan task B5). Pure: the repository reads the facts in one query, calls
  * these, and writes the outcome through the level machine with a conditional UPDATE. Workstream A shipped the ladder
- * helpers; workstream B added `qualifiedFollowers()`, `levelFor()`, `levelRuleRefusal()` and `perksActive()`.
+ * helpers; workstream B added `qualifiedFollowers()`, `levelFor()` and `levelRuleRefusal()`.
  */
 import { USTAAD_LEVELS, type UstaadLevel, type UstaadMemberStatus } from './codes';
 
@@ -189,18 +189,4 @@ export function levelRuleRefusal(r: LevelRule): 'COIN_GUARD_REQUIRED' | 'SETTING
   if (r.coinMultiplierBp > 10_000) return 'COIN_GUARD_REQUIRED';
   if (STAFF_REVIEW_LEVELS.includes(r.level) && !r.needsStaffReview) return 'SETTING_INVARIANT';
   return null;
-}
-
-/**
- * Perks run only for an active member (inactivity pauses them after `levels.inactive_pause_days`, the level stays)
- * and never during a security freeze (SR-2). Checked at use time (SR-11).
- */
-export function perksActive(
-  m: { lastActiveAt: Date | null; perksFrozenUntil: Date | null },
-  now: Date,
-  pauseDays: number,
-): boolean {
-  if (m.perksFrozenUntil && m.perksFrozenUntil.getTime() > now.getTime()) return false;
-  if (!m.lastActiveAt) return false;
-  return now.getTime() - m.lastActiveAt.getTime() <= pauseDays * DAY_MS;
 }

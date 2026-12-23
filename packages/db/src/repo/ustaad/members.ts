@@ -210,6 +210,7 @@ export async function joinUstaad(
     'ustaad.verify.certificate_enabled',
     'ustaad.dm.default_mode',
     'ustaad.general.default_lang',
+    'ustaad.media.data_saver_default',
   ]);
   const methodOn = {
     owner: s['ustaad.verify.owner_enabled'],
@@ -290,6 +291,8 @@ export async function joinUstaad(
             verificationState,
             dmMode: s['ustaad.dm.default_mode'] as MemberRow['dmMode'],
             lang: s['ustaad.general.default_lang'] as MemberRow['lang'],
+            // The start only (a rejoin above keeps the row's own value): the member changes it on the Learn page.
+            dataSaver: s['ustaad.media.data_saver_default'] === true,
             createdBy: actor.userId,
             lastActiveAt: new Date(),
           })

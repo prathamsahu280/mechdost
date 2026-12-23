@@ -18,6 +18,7 @@ import en from './i18n/en.json';
 import hi from './i18n/hi.json';
 import type { NoticeCategory, NoticeEntityType } from './notice-api';
 import { approvalHomeOf, isApprovalKind } from './partner-approval';
+import { DIGEST_PARTS, type DigestCounts } from './ustaad/weekly-digest';
 
 /** `member` = an Ustaad Network member (spec 23 § 12). */
 export type NoticeAudience = 'customer' | 'partner' | 'staff' | 'member';
@@ -574,6 +575,22 @@ export const NOTICE_CATALOGUE = {
     text: ['memberName'],
     link: (p) => (p.postId ? `/ustaad/p/${enc(p.postId)}` : '/notifications'),
   }),
+  // Questions that closed for silence (`qa.auto_close_days`, 2026-12-24): one a day at most; one question opens itself.
+  'ustaad.questions_closed': def({
+    category: T,
+    entity: 'ustaad',
+    audience: 'member',
+    text: ['count', 'days'],
+    link: (p) => (p.questionCode ? ustaadQuestion(p) : '/ustaad/ask?filter=mine'),
+  }),
+  // The weekly summary (`notify.digest`, 2026-12-24): `summary` is the localized list of counts (`ustaadWeeklySummary`).
+  'ustaad.weekly_digest': def({
+    category: 'reminders',
+    entity: 'ustaad',
+    audience: 'member',
+    text: ['summary'],
+    link: at('/ustaad'),
+  }),
   'ustaad.likes_digest': def({
     category: T,
     entity: 'ustaad',
@@ -1074,6 +1091,23 @@ export function ustaadTopicLabel(locale: NoticeLocale, code: string): string {
     tree.segments?.[code] ??
     code
   );
+}
+
+interface DigestTree {
+  ustaad: { digest: Record<`${(typeof DIGEST_PARTS)[number]}_${'one' | 'other'}`, string> };
+}
+
+/**
+ * The body of the weekly summary in the member's language: only the counts above zero, in a fixed order ("2 new answers to your
+ * questions, 12 likes on your posts"). Empty when nothing happened: then no notice is written.
+ */
+export function ustaadWeeklySummary(locale: NoticeLocale, counts: DigestCounts): string {
+  const words = ((locale === 'hi' ? hi : en) as unknown as DigestTree).ustaad.digest;
+  return DIGEST_PARTS.filter((part) => counts[part] > 0)
+    .map((part) =>
+      words[`${part}_${counts[part] === 1 ? 'one' : 'other'}`].replace('{n}', String(counts[part])),
+    )
+    .join(', ');
 }
 
 /** Plain text only: line breaks and control characters become spaces. */

@@ -9,7 +9,6 @@ import {
   DEFAULT_LEVEL_RULES,
   levelFor,
   levelRuleRefusal,
-  perksActive,
   qualifiedFollowers,
   type FollowerFacts,
   type LevelStats,
@@ -180,15 +179,6 @@ describe('levelRuleRefusal (spec 20 coin guard, SR-8)', () => {
     const bada = DEFAULT_LEVEL_RULES.find((r) => r.level === 'bada');
     if (!bada) throw new Error('seed');
     expect(levelRuleRefusal({ ...bada, needsStaffReview: false })).toBe('SETTING_INVARIANT');
-  });
-});
-
-describe('perksActive (§ 9.2 inactivity, SR-2 freeze)', () => {
-  it('paused after inactive_pause_days and during a security freeze; level untouched elsewhere', () => {
-    expect(perksActive({ lastActiveAt: daysAgo(10), perksFrozenUntil: null }, NOW, 90)).toBe(true);
-    expect(perksActive({ lastActiveAt: daysAgo(91), perksFrozenUntil: null }, NOW, 90)).toBe(false);
-    expect(perksActive({ lastActiveAt: daysAgo(1), perksFrozenUntil: daysAgo(-1) }, NOW, 90)).toBe(false);
-    expect(perksActive({ lastActiveAt: null, perksFrozenUntil: null }, NOW, 90)).toBe(false);
   });
 });
 

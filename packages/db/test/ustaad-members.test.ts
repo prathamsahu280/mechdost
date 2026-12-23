@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Join } from '@mechdost/shared/ustaad/dto/members';
 import {
+  ensureUser,
   joinUstaad,
   leaveUstaad,
   loadGrants,
@@ -132,6 +133,45 @@ describe('join', () => {
       { via: 'partners_apply' },
     );
     expect(m).toMatchObject({ track: 'apprentice', level: 'apprentice', verificationState: 'unverified' });
+  });
+
+  it('a new member starts with data saver as the setting says; leaving and coming back keeps their own choice', async () => {
+    const saver = async (userId: string) =>
+      (
+        await db
+          .select({ on: s.ustaadMembers.dataSaver })
+          .from(s.ustaadMembers)
+          .where(eq(s.ustaadMembers.userId, userId))
+      )[0]?.on;
+    const people = await Promise.all(
+      ['1', '2'].map((n) =>
+        ensureUser(db, {
+          firebaseUid: `saver-${n}`,
+          phone: `+91960009910${n}`,
+          email: `saver-${n}@example.com`,
+          emailVerified: true,
+        }),
+      ),
+    );
+    const [first, second] = people;
+    if (!first || !second) throw new Error('people');
+    await joinUstaad(t(), { userId: first.id }, join({ displayName: 'Data One' }), { via: 'ustaad' });
+    expect(await saver(first.id)).toBe(true);
+    await saveUstaadSetting(t(), {
+      key: 'ustaad.media.data_saver_default',
+      value: false,
+      expectedVersion: null,
+      staffUserId: f.staff,
+      actorRole: 'super_admin',
+    });
+    await joinUstaad(t(), { userId: second.id }, join({ displayName: 'Data Two' }), { via: 'ustaad' });
+    expect(await saver(second.id)).toBe(false);
+    // The first member was there before the setting changed: nothing of theirs moves, a new join of the same row included.
+    expect(await saver(first.id)).toBe(true);
+    await leaveUstaad(t(), { userId: first.id });
+    await joinUstaad(t(), { userId: first.id }, join({ displayName: 'Data One' }), { via: 'ustaad' });
+    expect(await saver(first.id)).toBe(true);
+    await db.delete(s.settings).where(eq(s.settings.key, 'ustaad.media.data_saver_default'));
   });
 
   it('joining twice is refused', async () => {

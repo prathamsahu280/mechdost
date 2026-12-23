@@ -44,6 +44,7 @@ export const ustaadQuestionMachine = /* @__PURE__ */ defineMachine(
     { from: 'removed', to: 'open', by: ['admin'] },
     { from: 'removed', to: 'answered', by: ['admin'] },
     { from: 'removed', to: 'solved', by: ['admin'] },
+    { from: 'removed', to: 'closed', by: ['admin'] },
     // Staff can unmark a best answer (§ 14).
     { from: 'solved', to: 'answered', by: ['admin'] },
   ],

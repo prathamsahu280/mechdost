@@ -100,6 +100,8 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'ustaad.best_answer': 'success',
   'ustaad.reply': 'info',
   'ustaad.likes_digest': 'info',
+  'ustaad.questions_closed': 'info',
+  'ustaad.weekly_digest': 'info',
   'ustaad.follow': 'info',
   'ustaad.connect_request': 'action',
   'ustaad.connect_accepted': 'success',

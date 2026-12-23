@@ -187,6 +187,8 @@ export const LearnViewDto = z.object({
   courses: z.array(LearnCourseViewDto),
   /** Resources outside any course ("Short videos"). */
   loose: z.array(LearnResourceViewDto),
+  /** The member's own data saver choice (`ustaad_members.data_saver`; saved by `PUT /ustaad/me/choices`). Absent = on. */
+  dataSaver: z.boolean().optional(),
 });
 export type LearnView = z.infer<typeof LearnViewDto>;
 export type LearnResourceView = z.infer<typeof LearnResourceViewDto>;

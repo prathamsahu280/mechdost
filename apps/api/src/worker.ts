@@ -53,6 +53,9 @@ import {
   purgeUstaadRemovedArchive,
   runUstaadReportClock,
   sendUstaadRulesReminders,
+  sendUstaadWeeklyDigests,
+  closeQuietUstaadQuestions,
+  warnUstaadMediaBudget,
   expireUstaadStories,
   releaseDueCoinRewards,
   expireQuotes,
@@ -1267,6 +1270,55 @@ const ustaadHousekeepingTimer = setInterval(() => {
     });
 }, 3_600_000);
 ustaadHousekeepingTimer.unref();
+// e2) Three jobs behind admin settings that did nothing before (founder 2026-12-24), once an hour, one after the other. Each decides
+//     by itself whether it is time and is safe to repeat: `ustaad_media_budget` tells staff once a month that the media space is
+//     filling up (`media.budget_warn_pct`); `ustaad_quiet_questions` closes questions nobody touched for `qa.auto_close_days`
+//     (daytime only, one bell a day per asker); `ustaad_weekly_digest` writes the weekly summary on Monday, or Tuesday when the
+//     worker was down (`notify.digest`, one per member and ISO week).
+let ustaadSettingsRunning = false;
+const ustaadMediaBudgetJob = async () => {
+  const r = await boundedShared('ustaad_media_budget', (pool) => warnUstaadMediaBudget(pool));
+  if (r) log('warn', 'ustaad_media_budget_warned', r);
+};
+const ustaadQuietQuestionsJob = async () => {
+  const r = await boundedShared('ustaad_quiet_questions', (pool) =>
+    closeQuietUstaadQuestions(pool, {
+      onError: (id, err) => {
+        log('error', 'ustaad_quiet_questions_row_failed', { id, ...safeError(err) });
+      },
+    }),
+  );
+  if (r.closed + r.failed > 0) log('info', 'ustaad_quiet_questions_closed', { ...r });
+};
+const ustaadWeeklyDigestJob = async () => {
+  const r = await boundedShared('ustaad_weekly_digest', (pool) =>
+    sendUstaadWeeklyDigests(pool, {
+      onError: (id, err) => {
+        log('error', 'ustaad_weekly_digest_row_failed', { id, ...safeError(err) });
+      },
+    }),
+  );
+  if (r.sent + r.failed > 0) log('info', 'ustaad_weekly_digest_sent', { ...r });
+};
+const ustaadSettingsJobs = async () => {
+  for (const [name, job] of [
+    ['ustaad_media_budget_failed', ustaadMediaBudgetJob],
+    ['ustaad_quiet_questions_failed', ustaadQuietQuestionsJob],
+    ['ustaad_weekly_digest_failed', ustaadWeeklyDigestJob],
+  ] as const)
+    // One job that fails must not keep the later ones from running.
+    await job().catch((err: unknown) => {
+      log('error', name, safeError(err));
+    });
+};
+const ustaadSettingsTimer = setInterval(() => {
+  if (ustaadSettingsRunning) return;
+  ustaadSettingsRunning = true;
+  void ustaadSettingsJobs().finally(() => {
+    ustaadSettingsRunning = false;
+  });
+}, 3_600_000);
+ustaadSettingsTimer.unref();
 // d) `ustaad_story_expire` (D1): visible stories past `expires_at` → expired and their media scheduled for the purge
 //    after `stories.purge_grace_hours` (every 5 min; reads already hide expired stories on the DB clock).
 let expiringStories = false;
@@ -1553,6 +1605,7 @@ function shutdown(signal: string) {
   clearInterval(ustaadJobsTimer);
   clearInterval(ustaadClockTimer);
   clearInterval(ustaadHousekeepingTimer);
+  clearInterval(ustaadSettingsTimer);
   void Promise.all([
     relay.stop(),
     dispatcher.stop(),

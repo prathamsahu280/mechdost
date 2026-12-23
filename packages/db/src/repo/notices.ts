@@ -262,6 +262,8 @@ const STAFF_PERMISSION = {
   'staff.usage_alert': 'settings:read',
   // System health (2026-12-02): the same people as the usage alerts.
   'staff.ops_alert': 'settings:read',
+  // Mechanic Network media space (2026-12-24): one budget for every city, so staff who can raise it (all-city grants).
+  'staff.ustaad_media_budget': 'ustaad:settings',
   // Delivery agents (spec 24).
   'staff.delivery_agent_application': 'delivery_agents:manage',
   'staff.delivery_documents': 'delivery_agents:manage',

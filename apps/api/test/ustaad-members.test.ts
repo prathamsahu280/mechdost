@@ -274,6 +274,59 @@ describe('open', () => {
     expect((await call(p, 'POST', '/ustaad/join', JOIN)).status).not.toBe(429);
   });
 
+  it('join attempts a day follow the admin setting: 3 by default, 1 when staff say so', async () => {
+    const save = async (value: number) => {
+      const list = await call(superAdmin, 'GET', '/admin/ustaad/settings');
+      const row = (list.body.settings as { key: string; version: number | null }[]).find(
+        (r) => r.key === 'ustaad.limits.joins_per_day',
+      );
+      const r = await call(superAdmin, 'PUT', '/admin/ustaad/settings/ustaad.limits.joins_per_day', {
+        value,
+        version: row?.version ?? null,
+      });
+      expect(r.status).toBe(200);
+    };
+    const joinAndLeave = async (p: Person) => {
+      const r = await call(p, 'POST', '/ustaad/join', JOIN);
+      if (r.status === 201) await call(p, 'POST', '/ustaad/me/leave');
+      return r;
+    };
+    const usual = await person();
+    const first = await joinAndLeave(usual);
+    expect([first.status, first.headers.get('ratelimit-limit')]).toEqual([201, '3']);
+    expect((await joinAndLeave(usual)).status).toBe(201);
+    expect((await joinAndLeave(usual)).status).toBe(201);
+    expect((await joinAndLeave(usual)).status).toBe(429);
+    await save(1);
+    const strict = await person();
+    expect((await joinAndLeave(strict)).status).toBe(201);
+    const again = await joinAndLeave(strict);
+    expect([again.status, again.headers.get('retry-after') !== null]).toEqual([429, true]);
+    await save(3);
+    expect((await joinAndLeave(strict)).status).toBe(201);
+  });
+
+  it('GET /ustaad/me says whether questions can be asked (`posts.types.question`)', async () => {
+    const m = await person();
+    expect((await call(m, 'POST', '/ustaad/join', JOIN)).status).toBe(201);
+    expect((await call(m, 'GET', '/ustaad/me')).body.canAsk).toBe(true);
+    const r = await call(superAdmin, 'PUT', '/admin/ustaad/settings/ustaad.posts.types.question', {
+      value: false,
+      version: null,
+    });
+    expect(r.status).toBe(200);
+    expect((await call(m, 'GET', '/ustaad/me')).body.canAsk).toBe(false);
+    const asked = await call(m, 'POST', '/ustaad/questions', {
+      title: 'Activa pickup low',
+      idemKey: 'k12345678901234567890',
+    });
+    expect([asked.status, asked.body.error.code]).toEqual([422, 'USTAAD_POST_TYPE_OFF']);
+    await call(superAdmin, 'PUT', '/admin/ustaad/settings/ustaad.posts.types.question', {
+      value: true,
+      version: (r.body as { version?: number }).version ?? 1,
+    });
+  });
+
   it('a member who left is out at once', async () => {
     expect((await call(mechanic, 'POST', '/ustaad/me/leave')).status).toBe(200);
     expect((await call(mechanic, 'GET', '/ustaad/me')).body.error.code).toBe('USTAAD_NOT_MEMBER');

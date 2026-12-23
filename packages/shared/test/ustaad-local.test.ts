@@ -8,6 +8,7 @@ import {
   pinChangeDecision,
   type PinChangeRules,
 } from '../src/ustaad/local';
+import { LocationDto } from '../src/ustaad/dto/local';
 
 const RULES: PinChangeRules = { perDay: 3, per30d: 6, gpsMaxM: 100, bigMoveM: 1000, bigMoveAccuracyM: 50 };
 const NOW = new Date('2026-11-26T06:00:00Z');
@@ -148,5 +149,28 @@ describe('jobScamSignals (AT-JOB-1)', () => {
     expect(jobScamSignals('Need a 2-wheeler mechanic, 10am to 7pm, salary 15000 to 20000 per month')).toEqual(
       [],
     );
+  });
+});
+
+describe('LocationDto: the exact pin is not asked for (founder 2026-12-24, Q-PIN-1)', () => {
+  const body = {
+    lat: 21.25,
+    lng: 81.63,
+    accuracyM: 12,
+    source: 'gps',
+    useForVerify: true,
+    countInZone: false,
+  };
+
+  it('a body without the exact-pin choice is valid and stays silent about it (the stored choice is kept)', () => {
+    const r = LocationDto.safeParse(body);
+    expect(r.success).toBe(true);
+    expect(r.data).not.toHaveProperty('shareExact');
+    expect(r.data).not.toHaveProperty('exactAudience');
+  });
+
+  it('a page opened before the change may still send it', () => {
+    const old = { ...body, shareExact: false, exactAudience: 'connections' };
+    expect(LocationDto.parse(old)).toMatchObject({ shareExact: false, exactAudience: 'connections' });
   });
 });

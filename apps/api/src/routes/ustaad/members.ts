@@ -39,6 +39,7 @@ const Me = z
     staffPreview: z.boolean(),
     staffReadOnly: z.boolean(),
     canAnswer: z.boolean().optional(),
+    canAsk: z.boolean().optional(),
     voice: z.object({ first: z.boolean(), dictation: z.boolean(), cloud: z.boolean().optional() }).optional(),
   })
   .openapi('UstaadMe');
@@ -79,7 +80,12 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
     ['/ustaad/join', '/ustaad/me/leave'],
     rateLimit(deps.rateLimiter, USTAAD_RATE_RULES.membershipWrites, userKey),
   );
-  app.on('POST', '/ustaad/join', rateLimitRefunding(deps.rateLimiter, USTAAD_RATE_RULES.join, userKey));
+  // Join attempts a day are an admin setting (`ustaad.limits.joins_per_day`, default 3): read at each attempt, which is rare.
+  const joinRule = async () => {
+    const s = await readUstaadSettingValues(deps.db, ['ustaad.limits.joins_per_day']);
+    return { ...USTAAD_RATE_RULES.join, limit: Number(s['ustaad.limits.joins_per_day']) };
+  };
+  app.on('POST', '/ustaad/join', rateLimitRefunding(deps.rateLimiter, joinRule, userKey));
   app.on('POST', '/ustaad/me/leave', requireUstaadMember(deps));
 
   async function human(c: Context<AppEnv>, token: string | undefined) {
@@ -119,6 +125,7 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
         throw new ApiError(404, 'USTAAD_NOT_MEMBER', 'Join the network first');
       const s = await readUstaadSettingValues(deps.db, [
         ...ANSWER_RULE_KEYS,
+        'ustaad.posts.types.question',
         'ustaad.media.voice_first',
         'ustaad.media.dictation',
         'ustaad.media.dictation_per_member_day',
@@ -130,7 +137,12 @@ export function ustaadMemberRoutes(deps: AppDeps, sessions: SessionCache) {
           staffPreview: !active,
           // Q-U-STAFF1: staff without a membership who may read the network (read-only view in the web).
           staffReadOnly: !active && ustaadStaffReadScope(c) !== null,
-          ...(active ? { canAnswer: canAnswerQuestions(active, answerRuleOf(s)) } : {}),
+          ...(active
+            ? {
+                canAnswer: canAnswerQuestions(active, answerRuleOf(s)),
+                canAsk: s['ustaad.posts.types.question'] === true,
+              }
+            : {}),
           // Voice first (founder 2026-12-08): the layout switch and Speak to type, read by every typing screen.
           voice: {
             first: s['ustaad.media.voice_first'] !== false,

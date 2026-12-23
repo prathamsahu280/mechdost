@@ -69,7 +69,6 @@ export const UstaadSettingRowDto = z.object({
   min: z.number().int().optional(),
   max: z.number().int().optional(),
   values: z.array(z.string()).optional(),
-  locked: z.boolean(),
 });
 export const UstaadSettingsListDto = z.object({
   settings: z.array(UstaadSettingRowDto),

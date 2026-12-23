@@ -17,8 +17,12 @@ export const LocationDto = z
     mockSuspected: z.boolean().default(false),
     useForVerify: z.boolean(),
     countInZone: z.boolean(),
-    shareExact: z.boolean(),
-    exactAudience: z.enum(['connections', 'all_verified']).default('connections'),
+    /**
+     * Exact-pin sharing does not exist (Q-PIN-1), so no screen asks for it. Left out = the stored choice stays as it is; still
+     * accepted from a page opened before 2026-12-24.
+     */
+    shareExact: z.boolean().optional(),
+    exactAudience: z.enum(['connections', 'all_verified']).optional(),
     hidden: z.boolean().default(false),
   })
   .strict()

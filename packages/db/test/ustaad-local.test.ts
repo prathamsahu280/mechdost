@@ -160,6 +160,31 @@ describe('garage pin (SR-30, AT-LOC-1, AT-REGION-1)', () => {
   });
 });
 
+describe('the exact pin is never offered (founder 2026-12-24, Q-PIN-1)', () => {
+  const stored = async (memberId: string) =>
+    db
+      .select({ share: s.ustaadLocations.shareExact, audience: s.ustaadLocations.exactAudience })
+      .from(s.ustaadLocations)
+      .where(eq(s.ustaadLocations.memberId, memberId));
+  const plain = () => {
+    const { shareExact: _share, exactAudience: _audience, ...rest } = pin();
+    return rest;
+  };
+
+  it('a save that does not name the choice leaves the stored one alone; a first pin starts with it off', async () => {
+    expect((await saveUstaadLocation(t(), b, plain())).ok).toBe(true);
+    expect(await stored(b.memberId)).toEqual([{ share: false, audience: 'connections' }]);
+    await db
+      .update(s.ustaadLocations)
+      .set({ shareExact: true, exactAudience: 'all_verified' })
+      .where(eq(s.ustaadLocations.memberId, b.memberId));
+    expect((await saveUstaadLocation(t(), b, { ...plain(), countInZone: false })).ok).toBe(true);
+    expect(await stored(b.memberId)).toEqual([{ share: true, audience: 'all_verified' }]);
+    await db.delete(s.ustaadPinChanges).where(eq(s.ustaadPinChanges.memberId, b.memberId));
+    await db.delete(s.ustaadLocations).where(eq(s.ustaadLocations.memberId, b.memberId));
+  });
+});
+
 describe('distance bands (SR-29, AT-LOC-3)', () => {
   it('same pair → same band, never a number; hidden → no band', async () => {
     await saveUstaadLocation(t(), b, pin({ lat: 21.262, lng: 81.66 }));
@@ -495,7 +520,7 @@ describe('a paused or suspended workshop is not an employer', () => {
       .from(s.workshops)
       .where(eq(s.workshops.id, workshopId));
     await setWorkshopStanding(t(), {
-      scope: { all: true, cityIds: [] },
+      scope: { all: true },
       staffUserId: f.staff,
       workshopId,
       status,
@@ -546,7 +571,7 @@ describe('a paused or suspended workshop is not an employer', () => {
     const saved = await listUstaadSavedItems(t(), a, { kind: 'job', limit: 50 });
     expect(saved.items.map((i) => i.id)).not.toContain(jobId);
     // A staff reader sees what members see in the list; the poster keeps their own job, told that others do not see it.
-    const staff = { userId: f.staff, scope: { all: true, cityIds: [] }, moderate: null };
+    const staff = { kind: 'staff' as const, userId: f.staff, scope: { all: true as const }, moderate: null };
     expect(
       (await listUstaadJobs(t(), staff, { limit: 50, city: 'RPR' })).items.map((j) => j.code),
     ).not.toContain(code);

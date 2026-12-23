@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isUstaadSettingKey,
   USTAAD_SETTINGS,
   USTAAD_SETTING_KEYS,
   ustaadDefaults,
@@ -118,13 +119,24 @@ describe('Ustaad settings registry (spec 23 § 15)', () => {
     expect(ustaadSettingProblem('ustaad.media.url_ttl_min', 11)).toBe('range');
   });
 
-  it('locked keys cannot change from their default', () => {
-    expect(ustaadSettingInvariant(base({ 'ustaad.general.mechanics_only': false }), 'super_admin')).toEqual({
-      key: 'ustaad.general.mechanics_only',
-      code: 'SETTING_INVARIANT',
-    });
-    expect(
-      ustaadSettingInvariant(base({ 'ustaad.mod.minor_report_restricts': false }), 'super_admin'),
-    ).toEqual({ key: 'ustaad.mod.minor_report_restricts', code: 'SETTING_INVARIANT' });
+  // Founder 2026-12-24: rules the code always enforces, and switches for things that do not exist, are not settings.
+  it('rules that are always enforced, and features that do not exist, are not in the registry', () => {
+    const gone = [
+      'ustaad.general.mechanics_only',
+      'ustaad.jobs.never_charge_candidates',
+      'ustaad.jobs.require_adult_attestation',
+      'ustaad.jobs.employer_verification',
+      'ustaad.mod.minor_report_restricts',
+      'ustaad.levels.inactive_pause_days',
+      'ustaad.media.video_kbps',
+      'ustaad.media.video_archive_months',
+      'ustaad.promo.whatsapp_per_week',
+      'ustaad.verify.fast_track_approved_apps',
+      'ustaad.qa.widen_after_h',
+      'ustaad.loc.default_display',
+      'ustaad.loc.exact_audience_default',
+      'ustaad.loc.exact_fuzz_m',
+    ];
+    expect(gone.filter(isUstaadSettingKey)).toEqual([]);
   });
 });

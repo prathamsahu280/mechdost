@@ -48,16 +48,18 @@ export function rateLimit(
  * Like `rateLimit`, but a failed attempt (any 4xx or 5xx answer, 429 from another limit included) gives its unit
  * back: a rejected form or a server error must not lock the person out (audit 2026-12-09, H3: Ustaad join, posts,
  * stories, comments, reports, media). Use it only where failures cannot be abused (never sign-in or OTP attempts);
- * the global per-user and per-IP limits still bound a flood of failures.
+ * the global per-user and per-IP limits still bound a flood of failures. `rule` may be a function, for a limit that is an
+ * admin setting.
  */
 export function rateLimitRefunding(
   limiter: RateLimiter,
-  rule: RateRule,
+  ruleOrRead: RateRule | (() => Promise<RateRule>),
   key: (c: Context<AppEnv>) => string,
   weight = 1,
 ) {
   return createMiddleware<AppEnv>(async (c, next) => {
     const k = key(c);
+    const rule = typeof ruleOrRead === 'function' ? await ruleOrRead() : ruleOrRead;
     await enforceRate(c, limiter, rule, k);
     await next();
     if (c.res.status >= 400 && !(await failedHumanCheck(c))) await limiter.credit?.(rule, k, weight);

@@ -95,6 +95,16 @@ export interface UstaadServerEventProps {
   };
   ustaad_answer_helpful: { answerId: string };
   ustaad_best_answer_chosen: { questionCode: string; answerId: string };
+  /** A question nobody touched for `qa.auto_close_days` closed by itself (2026-12-24); the event's member is the asker. */
+  ustaad_question_closed: { questionCode: string; reason: 'inactive'; from: 'open' | 'answered' };
+  /** The weekly summary was written for a member (2026-12-24): counts only. */
+  ustaad_weekly_digest_sent: {
+    week: string;
+    answers: number;
+    replies: number;
+    likes: number;
+    questions: number;
+  };
   ustaad_followed: { followerId: string; followeeId: string };
   ustaad_connected: { memberId: string; otherId: string };
   ustaad_mentorship_changed: { mentorshipId: string; to: string };
@@ -146,6 +156,8 @@ export interface UstaadServerEventProps {
     reason: Of<typeof MEDIA_REJECT_REASONS>;
   };
   ustaad_media_budget_full: { kind: Of<typeof MEDIA_KINDS> };
+  /** Staff were told that the media space is filling up (`media.budget_warn_pct`, 2026-12-24); no person. */
+  ustaad_media_budget_warned: { percent: number; budgetGb: number; warnPct: number };
   ustaad_location_confirmed: {
     source: 'gps' | 'manual';
     accuracyBand: 'lt20' | '20to50' | '50to100' | 'gt100';
@@ -222,6 +234,8 @@ export const USTAAD_SERVER_EVENTS = [
   'ustaad_whatsapp_decision',
   'ustaad_answer_helpful',
   'ustaad_best_answer_chosen',
+  'ustaad_question_closed',
+  'ustaad_weekly_digest_sent',
   'ustaad_followed',
   'ustaad_connected',
   'ustaad_mentorship_changed',
@@ -245,6 +259,7 @@ export const USTAAD_SERVER_EVENTS = [
   'ustaad_moderation_action',
   'ustaad_media_rejected',
   'ustaad_media_budget_full',
+  'ustaad_media_budget_warned',
   'ustaad_location_confirmed',
   'ustaad_zone_counts_built',
   'ustaad_application_mapped',

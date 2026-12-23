@@ -11,6 +11,7 @@ const DAY = 86_400;
 export const USTAAD_RATE_RULES = {
   // Membership (A)
   membershipWrites: { name: 'ustaad_member_writes', limit: 30, windowSeconds: 600 },
+  /** The limit is the admin setting `ustaad.limits.joins_per_day` (read in `routes/ustaad/members.ts`); 3 is its default. */
   join: { name: 'ustaad_join', limit: 3, windowSeconds: DAY },
   memberReads: { name: 'ustaad_member_reads', limit: 120, windowSeconds: 60 },
   // Verification (B)
