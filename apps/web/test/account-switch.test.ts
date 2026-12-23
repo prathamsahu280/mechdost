@@ -28,7 +28,7 @@ beforeEach(() => {
   for (const k of Object.keys(handlers)) handlers[k] = [];
   active = null;
   stamp = null;
-  vi.stubGlobal('window', {});
+  vi.stubGlobal('window', { addEventListener: () => undefined });
   vi.stubGlobal('location', {
     reload,
     get pathname() {
