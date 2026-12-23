@@ -1582,3 +1582,10 @@ Defaults used meanwhile, change any with a word:
 1. **A DOM test library for the web unit tests** (jsdom + Testing Library, dev-only). Today web tests render with `react-dom/server` only, so click and keyboard wiring (11 files listed in `docs/qa/test-audit-2026-12-22.md` § 2) is still checked by reading source. Adding the library needs the dependency review in `docs/research/security-vulnerabilities.md` and a lockfile change (so CI runs everything). Default: not added.
 2. **The 57 Playwright specs that no workflow runs**: run before each release (your answer, 2026-12-22). Needs a "release check" workflow or a documented local command; not built yet. Default: run by hand with `pnpm e2e` before a release.
 3. **The three importer plan tests** that read `Desktop/autoparts` (amaron, exide, tatagreen; 9 skipped in CI) are untouched until you sign off the imports; then they can be deleted.
+
+### Review request and honest counts (builder, 2026-12-23; growth item 10)
+
+- **Q-REVIEW-1 (default: as built, no offers consent needed).** The review request goes to everyone who bought something, because it is about their own order and sells nothing. The stricter reading (only people who agreed to offers) would reach very few. Keep it?
+- **Q-REVIEW-2 (default: as built).** The "delivered" and "service complete" messages no longer ask for a review on the day itself, so that a customer is asked once and not four times. New texts: "{order} was delivered. Thank you for ordering from MechDost." and "{request} is complete. Thank you for booking with MechDost." Fine?
+- **Q-REVIEW-3 (default: not now).** A WhatsApp version of the request later? It needs a Meta template and is billed as marketing (about ₹1 each).
+- **Q-PROOF-1 (default: 20 orders, 10 customers).** The counts stay hidden until 20 orders in a month or 10 customers in 90 days. Both can be changed in Admin → Settings → Catalogue.

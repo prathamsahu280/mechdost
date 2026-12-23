@@ -7873,3 +7873,16 @@ rejected-applicant messages are switched on too and start when Meta approves eac
 ## 2026-12-22 – The Hindi font no longer makes the page jump on a first visit
 
 Found by CI (layout shift 0.13 on the Hindi product page). **Ruling:** the web font and `font-display: swap` stay (Hindi text is never invisible); the device's own Hindi font is scaled to the web font's width until it arrives (`hindi-font.css`, Windows and Linux; Android's is the same font). The shift limit is not raised. Only measured fonts are listed: iPhone, Mac and Samsung are open, and an early request for a smaller font file on `/hi` pages is the proposed next step. Numbers and method: spec 16 "Hindi font without a jump".
+
+## 2026-12-23 – One honest review request, and counts only when they are real and large enough (growth item 10)
+
+Founder, 2026-12-21, approved item 10: "Honest social proof and a single post-delivery review prompt". Rulings while building (specs 02 "Honest counts", 10 "Review request"):
+
+- **One request per order or paid booking:** the bell the next day, then at most one email five days after the delivery if the bell was ignored, then never again. "Ignored" = not opened and not removed; opening the form without writing is an answer too.
+- **The day-0 texts stopped asking.** The delivered and completed bell and emails asked for a review on the day itself; together with the new request that made four asks. They are plain status messages now.
+- **It counts against the shared weekly budget.** Order messages are outside it because the person needs them; this one is our wish. Alternative (outside the budget) rejected: a person could get three reminders and two review asks in one week.
+- **It is not promotional** (no marketing consent needed): it sells nothing, carries no price or reward and concerns the person's own purchase. It has its own off switch and a stop line. This differs from the cart reminder ruling of 2026-12-21 on purpose; the founder can overrule it (Q-REVIEW-1).
+- **Unhappy customers are not asked, but never silenced:** the form on the order page is open to everyone, and reviews are published whatever the stars.
+- **No average below 3 reviews**, on every screen and in structured data, workshops included. Fixed in code: an admin setting could present one opinion as a rating.
+- **"In Raipur" means in Raipur:** courier orders to other towns are not in the monthly count.
+- **No WhatsApp** in this version: no template exists, and Meta would bill it as marketing.

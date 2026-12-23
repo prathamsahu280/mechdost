@@ -244,7 +244,7 @@ Decision 2026-10-31 (verified purchase only, staff approve before publish) built
   compare-and-set on `version` (409 `STALE_REVIEW`), illegal move 409 `ILLEGAL_TRANSITION`, hide without a reason
   code 422. Each change writes `audit_log` (`review.submitted`, `review.moderated` with the reason) and a server
   event (`review_submitted`, `admin_review_moderated`; ids and codes only).
-- **Ratings:** only approved reviews count. Workshops: `rating_avg` / `rating_count` recomputed in the moderation
+- **Ratings (since 2026-12-23 shown from 3 approved reviews, "Honest counts" below):** only approved reviews count. Workshops: `rating_avg` / `rating_count` recomputed in the moderation
   transaction after locking the workshop row. Products: computed live from the approved rows (catalogue
   `cardExtras`; same numbers as the review section).
 - **API:** `GET /v1/reviews/{product|workshop}/{slug}?cursor&limit≤20` (public; live product / published workshop,
@@ -588,3 +588,18 @@ The product page, sizes and card lines say **"Delivery within 24 hours in {city}
 ## Price-drop and back-in-stock alerts (2026-12-21)
 
 Built: a small secondary link under the buy button, "Alert me when the price drops" (the pack has a price) or "Notify me when back in stock" (no price, not price on request), opens the ask page `/alerts/new`. Rules, data, settings and channels are in spec 10 "Cart reminders and price / back-in-stock alerts". The link is a plain `next/link` (no script of the ask flow on the product page; JS budget in spec 16).
+
+## Honest counts (2026-12-23, growth item 10)
+
+Founder, 2026-12-21 (`docs/research/growth-conversion-loops.md` E2). Every number is counted from real deliveries of one city, without test accounts and test shops (`repo/test-accounts.ts`), and is not shown at all below its minimum: the API answers null, so the small number never leaves it. No urgency, no "people are viewing", no ticks, no invented numbers.
+
+| Line                                        | Where                                                                           | Counts                                                                                                                                                     | Shown from                                   | Settings (Catalogue, global)                                   |
+| ------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------- |
+| "N orders delivered in Raipur this month"   | Home, last bullet of the hero list                                              | checkouts with a part delivered in this IST calendar month; courier orders to other towns (`remote_delivery`) are left out because the line names the city | 20 (floor 10)                                | `catalogue.proof_orders_enabled`, `catalogue.proof_orders_min` |
+| "Bought by N customers in the last 90 days" | Product page, under the rating                                                  | different customers who received the product; an order with any refund request does not count                                                              | 10 (floor 5)                                 | `catalogue.proof_bought_enabled`, `catalogue.proof_bought_min` |
+| Average rating, stars, bars                 | product cards, product page, compare, workshop cards and pages, structured data | approved reviews                                                                                                                                           | 3 (`REVIEWS_MIN_FOR_AVERAGE`, fixed in code) | none, on purpose                                               |
+
+- **One or two reviews** are shown in full with the line "2 reviews so far. We show an average once there are at least 3." No reviews: the text of 2026-11-14 stays. `aggregateRating` follows the same floor (`shownRating`), for products and workshops.
+- **Read:** `GET /v1/site/social-proof?city&locale` → `{ ordersThisMonth: { count, city } | null }`; `boughtBy` in `GET /v1/catalogue/products/{slug}` (`repo/social-proof.ts`). Both follow the `catalogue` cache tag: deliveries, cancelled orders and saved settings refresh them.
+- **Web:** server-rendered text, no client code, no reserved space (`orders-delivered-line.tsx`, the product page). The browser demo shows neither.
+- **Index** `orders_city_delivered_idx` (migration 0178). **Tests:** `packages/db/test/social-proof.test.ts`, `apps/api/test/social-proof.test.ts`, `apps/web/test/social-proof.test.ts`, `apps/web/test/seo.test.ts`.

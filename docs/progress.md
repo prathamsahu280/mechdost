@@ -1,3 +1,7 @@
+## 2026-12-23 - feat/review-request (builder; not pushed; migration 0178, apply by hand BEFORE the deploy)
+
+Growth item 10. One review request per delivered order or paid booking (bell the next day, at most one email on day 5 if ignored, then never), and honest counts ("N orders delivered in Raipur this month" from 20, "Bought by N customers" from 10, averages from 3 reviews). The day-0 delivered and completed messages no longer ask for a review. Specs 02, 06, 10, 12; decision 2026-12-23; Q-REVIEW-1..3, Q-PROOF-1. Without migration 0178 writing a review fails, so apply it first. After the deploy: check for admin overrides of the delivered and completed texts.
+
 ## 2026-12-22 - fix/sign-in-dead-ends (builder; not pushed)
 
 - No dead end when a sign-in cannot finish (back to sign in; "Resend code" opens after a refused staff code; device key dropped without a site session). Browser test `e2e/sign-in-dead-ends.api.ts` (`playwright.sign-in.config.ts`, needs the Turnstile-keyed `.next-api`), part of the release pass.
