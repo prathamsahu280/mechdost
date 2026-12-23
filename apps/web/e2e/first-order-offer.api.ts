@@ -8,6 +8,12 @@ import { latinOffenders } from '../test/hindi-allowlist';
 import { SWITCH_URL } from './helpers/offer-server.ts';
 
 const card = (page: Page) => page.locator('[data-first-order-offer]');
+/** As a first visit: a language chosen on the visit before would answer `/raipur` in Hindi. */
+async function open(page: Page, path: string) {
+  await page.context().clearCookies();
+  await page.goto(path);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+}
 
 /** What a press on Resume or Pause does: the coupon changes, then the API calls the website (`WRITE_RULES`: `catalogue`). */
 async function turn(request: APIRequestContext, on: boolean) {
@@ -25,20 +31,19 @@ test('the page promises the offer while the coupon runs, with the admin’s numb
 }) => {
   await turn(request, false);
   for (const path of ['/raipur', '/hi/raipur']) {
-    await page.goto(path);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await open(page, path);
     await expect(card(page)).toHaveCount(0);
     await expect(page.locator('main')).not.toContainText(/₹|first order offer|पहले ऑर्डर पर/i);
     await expect(page.locator('meta[name="description"]')).not.toHaveAttribute('content', /₹/);
   }
 
   await turn(request, true);
-  await page.goto('/raipur');
+  await open(page, '/raipur');
   await expect(card(page)).toContainText('₹150 off your first order');
   await expect(card(page)).toContainText('On orders of ₹2,500 or more');
   if (process.env.CHECKOUT_SHOTS)
     await card(page).screenshot({ path: `${process.env.CHECKOUT_SHOTS}/raipur-on.png` });
-  await page.goto('/hi/raipur');
+  await open(page, '/hi/raipur');
   await expect(card(page)).toContainText('पहले ऑर्डर पर ₹150 की छूट');
   expect(latinOffenders(await card(page).innerText())).toEqual([]);
   const rules = card(page).getByRole('link');
@@ -51,8 +56,7 @@ test('the page promises the offer while the coupon runs, with the admin’s numb
   // Paused: the very next visit has no promise, however quiet the page was.
   await turn(request, false);
   for (const path of ['/raipur', '/hi/raipur']) {
-    await page.goto(path);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await open(page, path);
     await expect(card(page)).toHaveCount(0);
   }
 });

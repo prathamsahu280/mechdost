@@ -25,6 +25,7 @@ import {
   type ShippingAddress,
   type Tx,
 } from '../src/repo';
+import { expireGroup } from '../src/repo/unpaid-orders';
 import * as s from '../src/schema';
 import { createTestDb, migrationsFolder, type TestDb } from '../src/testing';
 
@@ -426,6 +427,8 @@ describe('the buyer’s own unpaid online order', () => {
       const old = await unpaidOrder(buyer);
       await old.fact(status);
       expect((await preview(buyer)).ok).toBe(false);
+      // What placing would run if the payment moved after the look: it closes nothing and says so.
+      expect(await expireGroup(t(), old.id, ['created', 'failed'])).toBe(false);
       expect((await place(buyer)).couponDiscountPaise).toBe(0);
       expect((await partsOf(old.id))[0]?.status).toBe('placed');
     },
@@ -526,12 +529,12 @@ describe('two different first order offers', () => {
   it('because placing holds one lock per account from its first statement (PGlite cannot run two at once)', async () => {
     const buyer = await newUser();
     await db.transaction(async (tx) => {
-      const quote = await quoteCheckout(tx as unknown as Tx, {
+      const quote = await quoteCheckout(tx, {
         pincode: '492004',
         lines: FOUR,
         locale: 'en',
       });
-      await placeOrder(tx as unknown as Tx, {
+      await placeOrder(tx, {
         method: 'cod',
         userId: buyer,
         idempotencyKey: `first-key-${String((n += 1)).padStart(8, '0')}`,
