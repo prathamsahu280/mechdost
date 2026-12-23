@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { eq, sql } from 'drizzle-orm';
 import {
   boughtByCount,
+  forgetProofSettings,
   getCatalogueProduct,
   getPublicWorkshop,
   listCatalogue,
@@ -195,6 +196,7 @@ beforeEach(async () => {
   await db.delete(s.orders);
   await db.delete(s.orderGroups);
   await db.delete(s.settings).where(sql`${s.settings.key} like 'catalogue.proof_%'`);
+  forgetProofSettings();
 });
 afterAll(async () => {
   await client.close();
@@ -238,6 +240,7 @@ describe('orders delivered in the city this month', () => {
   it('is null when switched off, and the minimum never drops below the floor of 10', async () => {
     await many(9);
     await db.insert(s.settings).values({ cityId: null, key: 'catalogue.proof_orders_min', value: 1 });
+    forgetProofSettings();
     expect(await month()).toBeNull();
     await order();
     expect(await month()).toMatchObject({ count: 10 });

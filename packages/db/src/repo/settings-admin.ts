@@ -18,6 +18,7 @@ import { recordServerEvent } from './events';
 import { cachedLookup, forgetLookups } from './lookup-cache';
 import { forgetSellOnOrderSettings } from './sell-on-order';
 import { affectsRanking, forgetRankingWeights } from './ranking';
+import { affectsProof, forgetProofSettings } from './social-proof';
 import type { Tx } from './orders';
 
 /**
@@ -285,6 +286,7 @@ export async function saveOperationalSetting(
   if (input.key === PRICE_HISTORY_KEY) forgetLookups(PRICE_HISTORY_CACHE);
   if (OPERATIONAL_SETTINGS[input.key].kind === 'pincodes') forgetLookups(PINCODES_CACHE);
   if (affectsRanking(input.key)) forgetRankingWeights();
+  if (affectsProof(input.key)) forgetProofSettings();
   return saved;
 }
 
@@ -295,6 +297,7 @@ export async function clearCitySetting(db: Tx, input: Parameters<typeof clearSet
   if (input.key === PRICE_HISTORY_KEY) forgetLookups(PRICE_HISTORY_CACHE);
   if (OPERATIONAL_SETTINGS[input.key].kind === 'pincodes') forgetLookups(PINCODES_CACHE);
   if (affectsRanking(input.key)) forgetRankingWeights();
+  if (affectsProof(input.key)) forgetProofSettings();
 }
 
 export async function cityIdByCode(db: Tx, code: string): Promise<string> {

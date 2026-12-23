@@ -262,8 +262,11 @@ describe('cached lookups', () => {
     await listCatalogue(rec.handle, { cityCode: 'RPR', locale: 'en' });
     await getCatalogueProduct(rec.handle, 'full-hindi', { cityCode: 'RPR', locale: 'en' });
     expect(rec.texts.some((x) => x.includes('from cities'))).toBe(false);
-    // The first lookups only: the city id, the sell-on-order settings and the ranking weights (all cached per handle afterwards).
-    expect(rec.texts.filter((x) => x === 'select()')).toHaveLength(3);
+    // The first lookups only: the city id, the sell-on-order settings, the ranking weights and the "bought by" minimum (all cached
+    // per handle afterwards).
+    expect(rec.texts.filter((x) => x === 'select()')).toHaveLength(4);
+    await getCatalogueProduct(rec.handle, 'full-hindi', { cityCode: 'RPR', locale: 'en' });
+    expect(rec.texts.filter((x) => x === 'select()')).toHaveLength(4);
   });
 
   it('segment names are read once and forgotten when staff edit a segment', async () => {

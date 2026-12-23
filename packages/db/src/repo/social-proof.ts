@@ -3,6 +3,7 @@ import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import { istParts, istStartOfDay } from '@mechdost/shared/time';
 import { settings } from '../schema';
 import { localized } from './localized';
+import { cachedLookup, forgetLookups } from './lookup-cache';
 import type { Tx } from './orders';
 import { num, rowsOf } from './sql-rows';
 import { isTestNameSql, isTestUserSql } from './test-accounts';
@@ -20,8 +21,24 @@ const KEYS = {
   bought: ['catalogue.proof_bought_enabled', 'catalogue.proof_bought_min'],
 } as const;
 
-/** The minimum of one line, or null when staff switched it off. The registry's own lower limit holds whatever is stored. */
-async function minimumOf(db: Tx, line: keyof typeof KEYS): Promise<number | null> {
+const CACHE = 'proof-settings';
+
+/** Drop the remembered settings after an admin edit made in this process (other processes follow within 30 s). */
+export function forgetProofSettings(): void {
+  forgetLookups(CACHE);
+}
+
+export const affectsProof = (key: string): boolean => key.startsWith('catalogue.proof_');
+
+/**
+ * The minimum of one line, or null when staff switched it off. The registry's own lower limit holds whatever is stored. Remembered for
+ * 30 s in the process, like the price-history switch: every product read asks for it (egress 2026-12-08).
+ */
+function minimumOf(db: Tx, line: keyof typeof KEYS): Promise<number | null> {
+  return cachedLookup(db, CACHE, line, { ttlMs: 30_000, maxEntries: 2 }, () => readMinimum(db, line));
+}
+
+async function readMinimum(db: Tx, line: keyof typeof KEYS): Promise<number | null> {
   const [onKey, minKey] = KEYS[line];
   const rows = await db
     .select({ key: settings.key, value: settings.value })
