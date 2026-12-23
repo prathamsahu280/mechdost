@@ -5,6 +5,7 @@ import {
   type PageSection,
 } from '@mechdost/shared/growth';
 import type { ClientEvents } from '@mechdost/shared/analytics';
+import { watchProofLines } from './proof-lines';
 
 /**
  * Growth analytics in the browser (founder 2026-12-01; spec 12): where a tab session came from (on its first page view
@@ -30,7 +31,8 @@ export interface Engagement {
   visible(): void;
 }
 
-export function createEngagement(clock: EngagementClock): Engagement {
+/** `onView`: what else a new page view starts, loaded with this module after the page (JS budget): the honest counts on screen. */
+export function createEngagement(clock: EngagementClock, onView: () => void = watchProofLines): Engagement {
   let path: string | null = null;
   let section: PageSection = 'other';
   let ms = 0;
@@ -48,6 +50,7 @@ export function createEngagement(clock: EngagementClock): Engagement {
       ms = 0;
       reported = false;
       since = clock.visible() ? clock.now() : null;
+      onView();
       return prev && prev.s >= MIN_ENGAGED_SECONDS ? { prevSection: prev.section, prevSeconds: prev.s } : {};
     },
     hidden() {

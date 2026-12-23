@@ -5,8 +5,11 @@ import heroImage from '../../../public/images/automotive-hero.jpg';
 import insetImage from '../../../public/images/motorcycle.jpg';
 import { SiteText } from '../site/site-overrides';
 import { TrustLine } from '../site/trust-line';
+import { OrdersDeliveredLine } from './orders-delivered-line';
 import { ButtonLink } from '../ui/button-link';
 import { localePath } from '@/lib/locale-path';
+
+const HERO_BULLET = "before:mr-2 before:font-bold before:text-accent-light before:content-['•']";
 
 /**
  * Concept hero (docs/concept/customer-site.md §3.1): navy panel, copy + search on the left, workshop photo with
@@ -104,13 +107,9 @@ export function Hero({ region }: { region: string }) {
             className="mt-6 flex max-w-md flex-col gap-2 text-[13px] text-hero-copy empty:hidden"
           >
             {(['homeGenuine', 'homeBill', 'homeEstimates'] as const).map((placement) => (
-              <TrustLine
-                key={placement}
-                placement={placement}
-                as="li"
-                className="before:mr-2 before:font-bold before:text-accent-light before:content-['•']"
-              />
+              <TrustLine key={placement} placement={placement} as="li" className={HERO_BULLET} />
             ))}
+            <OrdersDeliveredLine className={HERO_BULLET} />
           </ul>
         </div>
 

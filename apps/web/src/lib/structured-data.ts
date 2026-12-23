@@ -1,3 +1,4 @@
+import { shownRating } from '@mechdost/shared/reviews';
 import type { PublicWorkshop } from '@mechdost/shared/service-api';
 import type { ProductView } from './catalogue/view';
 import { productPhotoLoader, productPhotoSrc } from './product-photo-loader';
@@ -122,12 +123,14 @@ export function productLd(product: ProductView, path: string, categoryName: stri
             seller: { '@type': 'Organization', name: 'MechDost' },
           }
         : null;
+  // Marked up only when the page shows it (from 3 approved reviews).
+  const shown = product.rating ? shownRating(product.rating.avg, product.rating.count) : null;
   const rating =
-    product.rating && product.rating.count > 0
+    shown !== null
       ? {
           '@type': 'AggregateRating',
-          ratingValue: product.rating.avg.toFixed(1),
-          reviewCount: product.rating.count,
+          ratingValue: shown.avg.toFixed(1),
+          reviewCount: shown.count,
           bestRating: 5,
           worstRating: 1,
         }
@@ -170,6 +173,7 @@ export function serviceLd(opts: { name: string; description: string; path: strin
 
 /** A verified workshop as a local business (real data only). Contact numbers stay private (masked relay, spec 06). */
 export function workshopLd(w: PublicWorkshop, path: string): Json {
+  const shown = shownRating(w.ratingAvg, w.ratingCount);
   const prices = w.services.flatMap((s) => [s.lowPaise, s.highPaise]).filter((p) => p > 0);
   const priceRange =
     prices.length > 0
@@ -201,12 +205,12 @@ export function workshopLd(w: PublicWorkshop, path: string): Json {
         }
       : {}),
     ...(priceRange ? { priceRange } : {}),
-    ...(w.ratingAvg !== null && w.ratingCount > 0
+    ...(shown !== null
       ? {
           aggregateRating: {
             '@type': 'AggregateRating',
-            ratingValue: w.ratingAvg.toFixed(1),
-            reviewCount: w.ratingCount,
+            ratingValue: shown.avg.toFixed(1),
+            reviewCount: shown.count,
             bestRating: 5,
             worstRating: 1,
           },

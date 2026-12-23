@@ -95,6 +95,8 @@ export interface ProductView extends CardView {
   /** Typed attributes (only valid, known values) for comparison. */
   attributes: Record<string, AttrValue>;
   warranty: string | null;
+  /** Different customers who received it in the last 90 days (spec 02 "Honest counts"); null = show nothing. Never set in demo data. */
+  boughtBy: number | null;
 }
 
 /** The one delivery line a product or size shows; the page turns it into words (en/hi). */

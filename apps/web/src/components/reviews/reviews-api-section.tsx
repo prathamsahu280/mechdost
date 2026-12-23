@@ -1,6 +1,7 @@
 import { BadgeCheck } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
-import type { ReviewTargetType } from '@mechdost/shared/reviews';
+import { REVIEWS_MIN_FOR_AVERAGE, type ReviewTargetType } from '@mechdost/shared/reviews';
+import type { PublicReview } from '@mechdost/shared/reviews-api';
 import { LocalLink } from '@/components/ui/local-link';
 import { formatDate } from '@/lib/format';
 import { reviewShares } from '@/lib/review-views';
@@ -10,16 +11,13 @@ import { StarRating } from './star-rating';
 /**
  * Ratings & reviews from the API (data mode `api`, spec 02 § Reviews): the approved reviews' average, distribution
  * and the newest ten, server-rendered (no client JS, inside the page's JS budget). Only verified purchases can be
- * reviewed, so every review carries the verified badge. Empty → one next action (review from your order or
+ * reviewed, so every review carries the verified badge. One or two reviews are shown without an average or bars, with a line that says
+ * so (growth item 10: the API sends `avg: null` below `REVIEWS_MIN_FOR_AVERAGE`). Empty → one next action (review from your order or
  * service); failure → a short note, never the page's error boundary. Wrap in `<Suspense>` with
  * `ReviewsApiSkeleton` so the rest of the page streams first.
  */
 export async function ReviewsApiSection({ target, slug }: { target: ReviewTargetType; slug: string }) {
-  const [result, t, locale] = await Promise.all([
-    fetchPublicReviews(target, slug),
-    getTranslations('reviews'),
-    getLocale(),
-  ]);
+  const [result, t] = await Promise.all([fetchPublicReviews(target, slug), getTranslations('reviews')]);
   if (!result.ok && result.reason === 'none') return null;
   const heading = (
     <h2 id={`reviews-${slug}`} className="font-heading text-2xl font-extrabold tracking-[-0.02em] text-ink">
@@ -57,7 +55,19 @@ export async function ReviewsApiSection({ target, slug }: { target: ReviewTarget
       </section>
     );
 
-  const avg = summary.avg ?? 0;
+  const list = <ReviewList target={target} reviews={reviews} />;
+  if (summary.avg === null)
+    return (
+      <section aria-labelledby={`reviews-${slug}`} className="mt-14">
+        {heading}
+        <p className="mt-2 text-sm text-muted">
+          {t('api_few', { count: summary.count, min: REVIEWS_MIN_FOR_AVERAGE })}
+        </p>
+        <div className="mt-6">{list}</div>
+      </section>
+    );
+
+  const avg = summary.avg;
   const rating = avg.toFixed(1);
   return (
     <section aria-labelledby={`reviews-${slug}`} className="mt-14">
@@ -94,35 +104,7 @@ export async function ReviewsApiSection({ target, slug }: { target: ReviewTarget
 
         <div>
           <h3 className="sr-only">{t('recent')}</h3>
-          <ul className="space-y-3">
-            {reviews.map((r) => (
-              <li key={r.id} className="rounded-card border border-line-card bg-surface p-5 shadow-card">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <StarRating rating={r.rating} label={t('average', { rating: r.rating })} />
-                  <span className="text-xs text-muted">{formatDate(r.createdAt, locale)}</span>
-                </div>
-                {/* Review text and names are user-written: shown as typed (hard rule 10 exception). */}
-                {r.body ? (
-                  <p data-user-content className="mt-2 text-sm leading-relaxed text-muted">
-                    {r.body}
-                  </p>
-                ) : null}
-                <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                  {r.author ? (
-                    <span data-user-content className="font-bold text-ink">
-                      {r.author}
-                    </span>
-                  ) : (
-                    <span className="font-bold text-ink">{t('api_customer')}</span>
-                  )}
-                  <span className="inline-flex items-center gap-1 font-bold text-success">
-                    <BadgeCheck aria-hidden="true" className="size-4 shrink-0" />
-                    {target === 'product' ? t('verifiedPurchase') : t('verifiedService')}
-                  </span>
-                </p>
-              </li>
-            ))}
-          </ul>
+          {list}
           {summary.count > reviews.length ? (
             <p className="mt-3 text-xs text-muted">
               {t('api_newest', { shown: reviews.length, count: summary.count })}
@@ -131,6 +113,42 @@ export async function ReviewsApiSection({ target, slug }: { target: ReviewTarget
         </div>
       </div>
     </section>
+  );
+}
+
+/** The reviews themselves, newest first. */
+async function ReviewList({ target, reviews }: { target: ReviewTargetType; reviews: PublicReview[] }) {
+  const [t, locale] = await Promise.all([getTranslations('reviews'), getLocale()]);
+  return (
+    <ul className="space-y-3">
+      {reviews.map((r) => (
+        <li key={r.id} className="rounded-card border border-line-card bg-surface p-5 shadow-card">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <StarRating rating={r.rating} label={t('average', { rating: r.rating })} />
+            <span className="text-xs text-muted">{formatDate(r.createdAt, locale)}</span>
+          </div>
+          {/* Review text and names are user-written: shown as typed (hard rule 10 exception). */}
+          {r.body ? (
+            <p data-user-content className="mt-2 text-sm leading-relaxed text-muted">
+              {r.body}
+            </p>
+          ) : null}
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            {r.author ? (
+              <span data-user-content className="font-bold text-ink">
+                {r.author}
+              </span>
+            ) : (
+              <span className="font-bold text-ink">{t('api_customer')}</span>
+            )}
+            <span className="inline-flex items-center gap-1 font-bold text-success">
+              <BadgeCheck aria-hidden="true" className="size-4 shrink-0" />
+              {target === 'product' ? t('verifiedPurchase') : t('verifiedService')}
+            </span>
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
 

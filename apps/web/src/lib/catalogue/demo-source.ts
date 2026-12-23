@@ -82,6 +82,7 @@ export function demoProduct(raw: DemoProduct, locale: string): ProductView {
         ? {}
         : readAttributes(attributeSet, DEMO_PRODUCT_SPECS[raw.slug]?.attributes ?? {}),
     warranty: null,
+    boughtBy: null,
   };
 }
 

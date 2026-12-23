@@ -63,6 +63,7 @@ const product: ProductView = {
   attributeSet: null,
   attributes: {},
   warranty: null,
+  boughtBy: null,
 };
 
 describe('SEO helpers', () => {
@@ -89,6 +90,28 @@ describe('SEO helpers', () => {
     expect(jsonLdText({ name: '</script><script>x' })).not.toContain('</script>');
   });
 });
+
+const bareWorkshop: Parameters<typeof workshopLd>[0] = {
+  id: 'w1',
+  slug: 'sharma-motors',
+  name: 'Sharma Motors',
+  area: 'Tatibandh',
+  address: 'GE Road, Raipur',
+  pincode: '492099',
+  lat: 21.25,
+  lng: 81.6,
+  distanceKm: 0,
+  vehicleTypes: ['2W'],
+  evBasic: false,
+  pickup: false,
+  hours: { open: '09:00', close: '19:00', days: [] },
+  ratingAvg: null,
+  ratingCount: 0,
+  gstRegistered: false,
+  home: null,
+  services: [],
+  verifiedSinceYear: null,
+};
 
 describe('structured data', () => {
   it('marks up a priced product with an INR offer and its part number', () => {
@@ -135,6 +158,16 @@ describe('structured data', () => {
     expect(productLd({ ...product, variants: [] }, '/shop/x', null)).toMatchObject({
       offers: { '@type': 'Offer' },
     });
+  });
+
+  it('marks up an average only from 3 approved reviews, for a product and a workshop alike', () => {
+    const at = (count: number) => productLd({ ...product, rating: { avg: 4.5, count } }, '/shop/x', null);
+    expect(at(2)).not.toHaveProperty('aggregateRating');
+    expect(at(3)).toMatchObject({ aggregateRating: { ratingValue: '4.5', reviewCount: 3 } });
+    const place = (ratingCount: number) =>
+      workshopLd({ ...bareWorkshop, ratingAvg: 4.5, ratingCount }, '/w/x');
+    expect(place(2)).not.toHaveProperty('aggregateRating');
+    expect(place(3)).toMatchObject({ aggregateRating: { ratingValue: '4.5', reviewCount: 3 } });
   });
 
   it('adds the rating only when there are reviews', () => {

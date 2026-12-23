@@ -14,6 +14,7 @@ import {
 } from '@mechdost/shared/motion-switches';
 import { readMechanicMode, type MechanicModeView } from '@mechdost/shared/mechanic-mode';
 import { DEFAULT_SUPPORT_HOURS, readSupportHours, type SupportHours } from '@mechdost/shared/support-sla';
+import { SocialProofDto, type SocialProof } from '@mechdost/shared/social-proof';
 import { DATA_MODE } from '@/lib/data-mode';
 import { ssrFetch } from '@/lib/ssr-api';
 
@@ -97,6 +98,18 @@ export async function publishedMechanicMode(): Promise<MechanicModeView> {
 export async function publishedSupportHours(): Promise<SupportHours> {
   if (DATA_MODE !== 'api') return DEFAULT_SUPPORT_HOURS;
   return readSupportHours(await readJson('/v1/site/support-hours', {}, 'site-layout'));
+}
+
+/**
+ * Orders delivered in the launch city this month (growth item 10; spec 02 "Honest counts"), or null: below the admin minimum, switched
+ * off, the browser demo (its orders are not real), a failed or a malformed answer. Follows the `catalogue` tag, which every delivery,
+ * cancelled order and saved setting refreshes.
+ */
+export async function publishedOrdersDelivered(locale: 'en' | 'hi'): Promise<SocialProof['ordersThisMonth']> {
+  const parsed = SocialProofDto.safeParse(
+    await readJson('/v1/site/social-proof', { city: CITY, locale }, 'catalogue'),
+  );
+  return parsed.success ? parsed.data.ordersThisMonth : null;
 }
 
 /**

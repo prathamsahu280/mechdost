@@ -432,6 +432,13 @@ export default async function ProductPage({ params }: Props) {
             </a>
           ) : null}
 
+          {/* An honest count (growth item 10): real deliveries of the last 90 days, nothing at all below the admin minimum. */}
+          {product.boughtBy !== null ? (
+            <p data-proof="bought_by" className="mt-2 text-sm text-muted">
+              {t('boughtBy', { count: product.boughtBy })}
+            </p>
+          ) : null}
+
           {multi ? (
             <SizeBuyBox
               slug={product.slug}

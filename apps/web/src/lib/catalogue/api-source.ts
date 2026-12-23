@@ -275,6 +275,7 @@ export function apiProduct(p: CatalogueProduct, locale: Locale): ProductView {
     // Re-read through the shared definitions: a value this build does not know is left out, never shown raw.
     attributes: p.attributeSet === null ? {} : readAttributes(p.attributeSet, p.attributes),
     warranty: p.warranty,
+    boughtBy: p.boughtBy,
   };
 }
 
