@@ -477,6 +477,11 @@ Admin → Catalogue has a closable panel "Vehicle segments": for each of the eig
 
 ## Ustaad Network settings (2026-11-26, spec 23 § 15, task G1)
 
+> **2026-12-24:** every row changes something. Rules the code always enforces and switches without a feature behind them are gone from
+> this screen (spec 23 § 15 "Rules that are not settings", § 21-SET), and with them the read-only "Locked" look of a registry row; the
+> three locked items that are not registry keys (staff final approval, the Sponsored label, the distance bands) stay. A test fails when a
+> setting of either registry is read by no code (`packages/shared/test/settings-are-read.test.ts`).
+
 Admin → **Network settings** under a sixth side-bar group **Ustaad Network** (`/admin/ustaad`, real sign-in only;
 the community manager console of G2 joins the same group). Screen (`components/portal/admin-ustaad/`):
 
