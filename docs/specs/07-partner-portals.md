@@ -535,7 +535,7 @@ On a job the workshop holds (from "vehicle received" until the bill: `vehicle_re
 
 Decision 2026-12-01. A signed-in partner never sees "Become a partner" or "Apply as …" for a kind they already hold.
 
-- **Kinds** (`apps/web/src/lib/partner-space.ts`): `shop` (any grant with a shop), `workshop` (any grant with a
+- **Kinds** (`apps/web/src/lib/partner-kinds.ts`): `shop` (any grant with a shop), `workshop` (any grant with a
   workshop), `delivery_agent`, `mechanic` (the Mechanic Network grant). Read from `GET /v1/me` at sign-in
   (`partnerKindsFromRoles`) and stored on the web account (`partnerKinds`); demo accounts use their role. Staff
   (`admin`) are not partners here.

@@ -7873,3 +7873,12 @@ rejected-applicant messages are switched on too and start when Meta approves eac
 ## 2026-12-22 – The Hindi font no longer makes the page jump on a first visit
 
 Found by CI (layout shift 0.13 on the Hindi product page). **Ruling:** the web font and `font-display: swap` stay (Hindi text is never invisible); the device's own Hindi font is scaled to the web font's width until it arrives (`hindi-font.css`, Windows and Linux; Android's is the same font). The shift limit is not raised. Only measured fonts are listed: iPhone, Mac and Samsung are open, and an early request for a smaller font file on `/hi` pages is the proposed next step. Numbers and method: spec 16 "Hindi font without a jump".
+
+## 2026-12-23 – Next.js 16.5.3 and next-intl 4.17.4, with less code on every page first
+
+Founder approved the Next.js security update (2026-12-22, "Dependabot batch": held for the JS budget). Branch `deps/next-16.5`.
+
+- **Room first, then the bump.** 16.5.3 adds 1.7 to 1.8 KB gz to every page (2.5 to the order page). The cuts are in the code every page carries (header and layout islands), not in one page: spec 16 "Code of every page". No feature, text or look changed, the 180 KB budget is the same, no test was relaxed.
+- **`next` 16.4.6 → 16.5.3** (exact): the 8 advisories fixed in 16.5.2 are closed. New hard dependency `@next/safe-image-optimization` 0.0.5 (Vercel's own Rust image decoder, native binary per platform); it is only used behind an experimental switch we do not set, sharp still makes our images. We keep 16.5's new chunking default.
+- **`next-intl` 4.16.3 → 4.17.4** (exact): it now fits, and closes GHSA-xccw-x2vr-f6qm. The language routing no longer serves `/ad%09min` or `/%61dmin` as `/admin`: such spellings are plain unknown addresses, for staff too. So the hidden-console rule reroutes only the address really served as the console; a misspelled one is answered as typed (rerouting it made the answer 3 bytes shorter than an unknown address's, found by `e2e/admin-hidden.spec.ts`). Asked of the real server: with the staff hint, no misspelling reaches the console in either language; the pages' own check stays behind it. **The sign-in page's nonce policy now goes by the page really served**, like the hidden console (`servedPath` in `proxy.ts`); before, a misspelled address answered by the 404 page would have got it.
+- What in 16.5 touches us, and how each was checked: `docs/research/security-vulnerabilities.md` "Next.js 16.5.3 and next-intl 4.17.4 (2026-12-23)".

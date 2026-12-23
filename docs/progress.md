@@ -1,3 +1,7 @@
+## 2026-12-23 - deps/next-16.5 (builder; not pushed)
+
+`next` 16.4.6 → 16.5.3 and `next-intl` 4.16.3 → 4.17.4 (9 advisories closed), after cutting code every page carried: `/shop` 179.7 → 175.0, order page 179.6 → 174.4, then 177.0 and 176.1 with the bumps; highest page 177.2 (`/checkout`), budget 180 unchanged. No feature, text or look changed. `proxy.ts`: the sign-in nonce follows the page really served; misspelled `/admin` addresses are 404 for staff too. Spec 16 "Code of every page", security doc "Next.js 16.5.3 and next-intl 4.17.4", decision 2026-12-23. Checks: in progress (WIP).
+
 ## 2026-12-22 - fix/sign-in-dead-ends (builder; not pushed)
 
 - No dead end when a sign-in cannot finish (back to sign in; "Resend code" opens after a refused staff code; device key dropped without a site session). Browser test `e2e/sign-in-dead-ends.api.ts` (`playwright.sign-in.config.ts`, needs the Turnstile-keyed `.next-api`), part of the release pass.
