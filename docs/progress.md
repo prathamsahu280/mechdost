@@ -1,6 +1,8 @@
 ## 2026-12-23 - deps/next-16.5 (builder; not pushed)
 
-`next` 16.4.6 → 16.5.3 and `next-intl` 4.16.3 → 4.17.4 (9 advisories closed), after cutting code every page carried: `/shop` 179.7 → 175.0, order page 179.6 → 174.4, then 177.0 and 176.1 with the bumps; highest page 177.2 (`/checkout`), budget 180 unchanged. No feature, text or look changed. `proxy.ts`: the sign-in nonce follows the page really served; misspelled `/admin` addresses are 404 for staff too. Spec 16 "Code of every page", security doc "Next.js 16.5.3 and next-intl 4.17.4", decision 2026-12-23. Checks: in progress (WIP).
+`next` 16.4.6 → 16.5.3 and `next-intl` 4.16.3 → 4.17.4 (9 advisories closed), after cutting code every page carried: `/shop` 179.7 → 175.0, order page 179.6 → 174.4, then 177.0 and 176.1 with the bumps; highest page 177.2 (`/checkout`), budget 180 unchanged. No feature, text or look changed. `proxy.ts`: the sign-in nonce follows the page really served; misspelled `/admin` addresses are 404 for staff too. Spec 16 "Code of every page", security doc "Next.js 16.5.3 and next-intl 4.17.4", decision 2026-12-23. Checks: web vitest 4,576 and shared growth 157 pass; budget script exits 0; browser suites admin-hidden + shell 74, demo-flows 47, hindi-coverage 20, admin-stuck 4, sign-in 3, product-page 23, wishlist-heart-api 56, all pass; old and new standalone servers compared over 49 requests; standalone start with a dummy Sentry address.
+
+Open before the push: lint of the whole web package (only the changed files were linted); the Linux image was not built (after the deploy check that one `/_next/image` address answers AVIF or WebP). Next for the budget if it is needed: the seeded demo accounts in the session module (about 1 KB on every page).
 
 ## 2026-12-22 - fix/sign-in-dead-ends (builder; not pushed)
 

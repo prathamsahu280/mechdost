@@ -278,6 +278,9 @@ Static review of every item against the code (Opus agent, each claim traced end 
 | `next build` refuses `NODE_ENV=development`                                           | neither CI nor the Dockerfile sets it for the build                                               | read                                                                                                                                                    |
 | Minify before chunking on by default                                                  | page weight only (spec 16)                                                                        | measured both ways                                                                                                                                      |
 
+- **Start check (standalone server, dummy Sentry address on this PC):** `/`, `/hi/shop`, `/login`, `/api/health` 200, `/admin` 404; one server error reached the local listener (SDK 11.28.0); no outside connection. Run on Windows and Node 26, not in the Linux image: **after the deploy, ask for one `/_next/image` address and check that it answers AVIF or WebP.** In a Windows standalone copy it answers the original JPEG, because the build does not copy sharp's DLLs there; 16.4.6 does the same, and with `next start` the conversion works (`e2e/shell.spec.ts`).
+- **`pnpm audit --prod` afterwards:** 19 findings, none in `next` or `next-intl`; the one more than on 2026-12-22 is `hono` below 4.13.26 (low, AWS Lambda adapters, which we do not use), part of the open `hono` item above.
+
 ### How to check advisories (every bump and every held version)
 
 1. **The project's own repository, first:** `gh api "repos/<owner>/<repo>/security-advisories?state=published"`. Compare
