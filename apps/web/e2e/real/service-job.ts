@@ -69,7 +69,7 @@ const LIST: Partial<Record<ServiceRequestDetail['status'], 'new' | 'done'>> = {
 
 export function serviceJob(start: ServiceRequestDetail) {
   let now = start;
-  const next = new Map<string, Partial<ServiceRequestDetail> | Reply>();
+  const next = new Map<string, { then: Partial<ServiceRequestDetail> } | { refusal: Reply }>();
   const sent: { step: string; body: unknown }[] = [];
 
   const reads = (side: string): Mock[] => [
@@ -95,8 +95,8 @@ export function serviceJob(start: ServiceRequestDetail) {
       sent.push({ step: name, body });
       const answer = next.get(name);
       if (!answer) return { status: 501, code: 'NOT_SCRIPTED' };
-      if ('code' in answer && typeof answer.status === 'number') return answer as Reply;
-      now = { ...now, version: now.version + 1, ...(answer as Partial<ServiceRequestDetail>) };
+      if ('refusal' in answer) return answer.refusal;
+      now = { ...now, version: now.version + 1, ...answer.then };
       const { status, version, estimate: e, bill } = now;
       return { body: { status, version, revision: e?.revision, totalPaise: bill?.totalPaise } };
     },
@@ -106,11 +106,11 @@ export function serviceJob(start: ServiceRequestDetail) {
     sent,
     /** Once the screen has sent this step, the API describes the job like this. */
     after(name: string, then: Partial<ServiceRequestDetail>) {
-      next.set(name, then);
+      next.set(name, { then });
     },
     /** The API refuses this step. */
     refuse(name: string, code: string, details?: unknown) {
-      next.set(name, { status: 409, code, details });
+      next.set(name, { refusal: { status: 409, code, details } });
     },
     /** The other side did something (the customer decided, the workshop revised). */
     becomes(change: Partial<ServiceRequestDetail>) {
