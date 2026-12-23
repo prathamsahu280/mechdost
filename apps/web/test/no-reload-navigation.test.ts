@@ -98,7 +98,6 @@ const PLAIN_ANCHOR_FILES: Record<string, string> = {
   'components/raipur/raipur-client.tsx':
     'the Raipur page: WhatsApp / phone links and the language switch (a full load on purpose, like the footer switch)',
   'components/catalogue/shop-browser.tsx': 'category chip: onClick prevents default and filters client-side',
-  'components/ui/button-link.tsx': 'ExternalButtonLink: WhatsApp / phone',
   'components/portal/shop-empty.tsx': 'in-page `#id` anchor on the same screen (portal paths use LocalLink)',
   'components/portal/admin-errors-api.tsx': 'Sentry issue link (external)',
   'components/assistant/assistant-panel.tsx': 'the `external` branch of the assistant action',

@@ -28,7 +28,6 @@ export const CorrectRequest = z
     mode: z.enum(['suggest', 'auto']).optional(),
   })
   .strict();
-export type CorrectRequestBody = z.infer<typeof CorrectRequest>;
 
 export const CorrectionSegment = z
   .object({

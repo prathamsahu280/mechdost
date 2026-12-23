@@ -393,7 +393,6 @@ export const OpsMonitorSettingsInput = z
       (OPS_MONITORS[v.code].direction === 'above' ? v.warn < v.critical : v.warn > v.critical),
     { path: ['warn'], error: 'OPS_THRESHOLD_ORDER' },
   );
-export type OpsMonitorSettingsInputDto = z.infer<typeof OpsMonitorSettingsInput>;
 
 export const OpsMuteInput = z
   .object({
@@ -403,7 +402,6 @@ export const OpsMuteInput = z
     expectedVersion: VersionInt.nullable(),
   })
   .strict();
-export type OpsMuteInputDto = z.infer<typeof OpsMuteInput>;
 
 /** E.164 (users.phone format). The founder's numbers live only in the database and the server env, never in code. */
 export const E164 = z.string().regex(/^\+[1-9][0-9]{7,14}$/);
@@ -415,7 +413,6 @@ export const OpsAlertConfigInput = z
     expectedVersion: VersionInt,
   })
   .strict();
-export type OpsAlertConfigInputDto = z.infer<typeof OpsAlertConfigInput>;
 
 export const OpsMonitorView = z.object({
   code: z.enum(OPS_MONITOR_CODES as [OpsMonitorCode, ...OpsMonitorCode[]]),

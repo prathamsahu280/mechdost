@@ -6,7 +6,7 @@ import type { PriceHistoryResponse } from '@mechdost/shared/price-history-api';
 import { settings } from '../schema';
 import { cityPackPrice } from './catalogue';
 import { NotFoundError } from './errors';
-import { cachedLookup, forgetLookups } from './lookup-cache';
+import { cachedLookup } from './lookup-cache';
 import type { Tx } from './orders';
 import { cityIdByCode } from './settings-admin';
 import { num, rowsOf } from './sql-rows';
@@ -14,11 +14,6 @@ import { productVisible } from './visibility';
 
 const KEY = 'catalogue.price_history_enabled';
 const CACHE = 'price-history-settings';
-
-/** Drop the cached switch after an admin edit made in this process (other processes follow within 30 s). */
-export function forgetPriceHistorySettings(): void {
-  forgetLookups(CACHE);
-}
 
 /** The admin switch for price history (a global setting, default on). */
 function priceHistoryEnabled(db: Tx): Promise<boolean> {

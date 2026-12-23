@@ -41,11 +41,9 @@ export const FLAG_REASONS = [
   'not_my_visit',
   'other',
 ] as const;
-export type FlagReason = (typeof FLAG_REASONS)[number];
 
 /** What a flag points at. */
 export const FLAG_TARGETS = ['part_check', 'odometer', 'service_request'] as const;
-export type FlagTarget = (typeof FLAG_TARGETS)[number];
 
 /** Condition buckets for parts that cannot be measured as a number, with their default life (MechDost estimate). */
 export const CONDITION_BUCKETS = ['good', 'fair', 'worn', 'replace_now'] as const;
@@ -120,7 +118,6 @@ export const REMINDER_DEFAULT_CHANNELS: readonly ReminderChannel[] = [];
 
 /** What an owner did with a reminder. */
 export const REMINDER_ACTIONS = ['done', 'snooze'] as const;
-export type ReminderAction = (typeof REMINDER_ACTIONS)[number];
 
 export const ODOMETER_SOURCES = ['owner', 'workshop'] as const;
 export type OdometerSource = (typeof ODOMETER_SOURCES)[number];

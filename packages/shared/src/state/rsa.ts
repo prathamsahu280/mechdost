@@ -50,7 +50,6 @@ export const rsaMachine = /* @__PURE__ */ defineMachine(
 
 /** The responder is attached from `offered` on; these are the states in which an active offer exists. */
 export const RSA_OFFER_STATES = ['offered', 'accepted', 'declined', 'expired', 'withdrawn'] as const;
-export type RsaOfferStatus = (typeof RSA_OFFER_STATES)[number];
 
 export const rsaOfferMachine = /* @__PURE__ */ defineMachine(
   'rsa_offer',

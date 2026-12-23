@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { isPincode } from '@mechdost/shared/geo';
 import type { Tx } from './repo/orders';
-import { num, rowsOf } from './repo/sql-rows';
+import { rowsOf } from './repo/sql-rows';
 
 /**
  * PIN boundary polygons from a GeoJSON file (spec 15 "PIN boundaries"; data and caveats: docs/research/raipur-pincode-map).
@@ -122,10 +122,4 @@ export async function upsertPincodeAreas(
     result.withoutPolygon = missing.map((r) => r.pincode);
     return result;
   });
-}
-
-/** How many polygons are stored (a quick check for the seed's report and tests). */
-export async function countPincodeAreas(db: Tx): Promise<number> {
-  const [row] = rowsOf<{ n: unknown }>(await db.execute(sql`select count(*) as n from pincode_areas`));
-  return row ? num(row.n) : 0;
 }

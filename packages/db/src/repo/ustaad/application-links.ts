@@ -7,7 +7,7 @@
  * (decisions 2026-11-26 "workstream B").
  */
 import { createHash } from 'node:crypto';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { partnerApplications, ustaadApplicationLinks, users } from '../../schema';
 import { ValidationError } from '../errors';
 import type { Tx } from '../orders';
@@ -121,13 +121,4 @@ export async function markUstaadInviteJoined(tx: Tx, link: InviteLink, memberId:
     .returning({ id: ustaadApplicationLinks.id });
   if (done.length === 0)
     throw new ValidationError('This invite link is not valid for your number', 'USTAAD_INVITE_INVALID');
-}
-
-/** Count of links per status (admin notice). */
-export async function countUstaadApplicationLinks(tx: Tx): Promise<Record<string, number>> {
-  const rows = await tx
-    .select({ status: ustaadApplicationLinks.status, n: sql<number>`count(*)::int` })
-    .from(ustaadApplicationLinks)
-    .groupBy(ustaadApplicationLinks.status);
-  return Object.fromEntries(rows.map((r) => [r.status, r.n]));
 }

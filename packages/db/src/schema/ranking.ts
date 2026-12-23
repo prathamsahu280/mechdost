@@ -29,7 +29,7 @@ export const productPopularity = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.productId, t.cityId] }),
-    index().on(t.cityId),
+    index('product_popularity_city_id_idx').on(t.cityId),
     check('product_popularity_score_range', sql`${t.score} is null or (${t.score} >= 0 and ${t.score} <= 1)`),
     check(
       'product_popularity_counts_valid',

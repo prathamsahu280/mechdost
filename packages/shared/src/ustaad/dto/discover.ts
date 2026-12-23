@@ -86,7 +86,6 @@ export const SuggestMemberDto = MemberCardDto.pick({
   areaLabelHi: true,
   photoMediaId: true,
 }).extend({ topSpeciality: z.enum(USTAAD_SPECIALITY_CODES).nullable() });
-export type SuggestMember = z.infer<typeof SuggestMemberDto>;
 
 export const DiscoverSuggestDto = z.object({
   /** At most 6, best match first. Empty once today's suggestion cap is reached (`capped`). */

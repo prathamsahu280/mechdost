@@ -14,7 +14,6 @@ export type WhatsAppPromptSurface = (typeof WHATSAPP_PROMPT_SURFACES)[number];
 
 /** What the person did with the card; `shown` is sent once when the card appears (it starts the interval). */
 export const WHATSAPP_PROMPT_ACTIONS = ['shown', 'accept', 'dismiss'] as const;
-export type WhatsAppPromptAction = (typeof WHATSAPP_PROMPT_ACTIONS)[number];
 
 /**
  * A person who turned WhatsApp updates off (the message "stop notifications" or the website switch) is never asked again within

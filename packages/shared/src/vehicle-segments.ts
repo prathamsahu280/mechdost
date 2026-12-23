@@ -24,9 +24,6 @@ export function isVehicleSegment(value: unknown): value is VehicleSegment {
   return typeof value === 'string' && (VEHICLE_SEGMENTS as readonly string[]).includes(value);
 }
 
-/** Segments per request at most (the URL, the API and the chips agree). */
-export const SEGMENT_FILTER_MAX = VEHICLE_SEGMENTS.length;
-
 export interface SegmentText {
   nameEn: string;
   nameHi: string;
@@ -140,11 +137,6 @@ export const DEFAULT_SEGMENTS_OF_CATEGORY: Readonly<Record<string, readonly Vehi
 
 /** The segment words of a heavy-duty oil's text that add the tractor segment (backfill and new products alike). */
 export const TRACTOR_TEXT_RE = /tractor|ट्रैक्टर/i;
-
-/** Locale key of a segment's built-in name (demo mode and the Hindi fallback): `segments.<code>`. */
-export function segmentLabelKey(code: VehicleSegment): `segments.${VehicleSegment}` {
-  return `segments.${code}`;
-}
 
 /**
  * The segments of a product given only what is known without the database (demo catalogue, tests): its category

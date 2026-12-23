@@ -20,7 +20,6 @@ export const PERSONALISATION_NOTICE_VERSION = '2026-11-26';
 export type PrivacyPurpose = (typeof PRIVACY_PURPOSES)[number];
 
 export const EXPORT_STATES = ['requested', 'ready', 'expired', 'failed'] as const;
-export type ExportState = (typeof EXPORT_STATES)[number];
 /** The download works this long after the export is built. */
 export const EXPORT_TTL_HOURS = 24;
 /** A person may ask for a new export this long after the last one. */
@@ -61,4 +60,3 @@ export const PrivacyViewDto = z.object({
 export type PrivacyView = z.infer<typeof PrivacyViewDto>;
 
 export const ConsentChangeBodySchema = z.object({ granted: z.boolean() }).strict();
-export const ConsentParamSchema = z.object({ purpose: z.enum(PRIVACY_PURPOSES) });

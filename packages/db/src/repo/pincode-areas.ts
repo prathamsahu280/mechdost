@@ -323,15 +323,3 @@ export async function resolvePincodeAt(
   const nearest = [...hit.candidates, ...centroids.filter((c) => !seen.has(c.pincode))].slice(0, input.limit);
   return { served: nearest.length > 0, exact: null, nearest };
 }
-
-/** The PINs of a city that have no polygon yet (for the console summary and the seed report). */
-export async function pincodesWithoutArea(db: Tx, cityId: string): Promise<string[]> {
-  const rows = rowsOf<{ pincode: string }>(
-    await db.execute(sql`
-      select p.pincode from pincodes p
-      where p.city_id = ${cityId} and p.active
-        and not exists (select 1 from pincode_areas a where a.pincode = p.pincode and a.active)
-      order by p.pincode`),
-  );
-  return rows.map((r) => r.pincode);
-}

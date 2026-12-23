@@ -18,7 +18,6 @@ export const ANALYTICS_FUNNEL_STEPS = [
   'order_placed',
   'order_delivered',
 ] as const;
-export type AnalyticsFunnelStep = (typeof ANALYTICS_FUNNEL_STEPS)[number];
 
 const ReasonCount = z.object({ code: z.string(), count: Count });
 
@@ -126,9 +125,6 @@ export const AnalyticsDashboardDto = z.object({
   ),
 });
 export type AnalyticsDashboard = z.infer<typeof AnalyticsDashboardDto>;
-export type AnalyticsKpis = z.infer<typeof AnalyticsKpisDto>;
-export type AnalyticsTraffic = z.infer<typeof AnalyticsTrafficDto>;
-export type AnalyticsDay = z.infer<typeof AnalyticsDayDto>;
 
 /**
  * Live work queues for the admin Overview. A count is null when the staff member lacks the permission that reads
@@ -176,4 +172,3 @@ export const AdminFeedDto = z.object({
   refunds: z.array(FeedItem).nullable(),
 });
 export type AdminFeed = z.infer<typeof AdminFeedDto>;
-export type AdminFeedItem = z.infer<typeof FeedItem>;

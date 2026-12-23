@@ -19,7 +19,6 @@ export const RecentViewsBodySchema = z
     city: z.string().regex(/^[A-Z]{3}$/),
   })
   .strict();
-export type RecentViewsBody = z.infer<typeof RecentViewsBodySchema>;
 
 export const RecentlyViewedDto = z.object({
   /** True when the account keeps the list (consent given); false = this device only. */

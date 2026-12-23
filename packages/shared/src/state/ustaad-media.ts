@@ -12,7 +12,6 @@ export const USTAAD_MEDIA_STATUSES = [
   'removed_archived',
   'purged',
 ] as const;
-export type UstaadMediaStatus = (typeof USTAAD_MEDIA_STATUSES)[number];
 
 export const ustaadMediaMachine = /* @__PURE__ */ defineMachine(
   'ustaad_media',

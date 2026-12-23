@@ -77,7 +77,6 @@ export const ShopStaffMember = Metrics.extend({
   /** Ledger paise (what MechDost owes the shop) on orders this person delivered. */
   deliveredLedgerPaise: z.number().int(),
 });
-export type ShopStaffMemberDto = z.infer<typeof ShopStaffMember>;
 
 export const ShopStaffEarnings = z.object({
   /** Everything the ledger shows for the shop in the window (all members, former members and admin overrides). */

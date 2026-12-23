@@ -18,7 +18,6 @@ import type {
   AgentEarnings,
   AgentJobCard,
   AgentJobDetail,
-  AgentOwnPayoutRow,
   AgentPayoutInput,
   AgentPayoutPage,
   AgentPayoutRow,
@@ -165,8 +164,6 @@ export interface AgentClient extends Live {
 /** Manual payouts (founder ruling 2026-11-26): staff record what they paid; a correction is a reversing row. */
 export const PAYOUT_METHODS = AGENT_PAYOUT_METHODS;
 export type PayoutMethod = (typeof AGENT_PAYOUT_METHODS)[number];
-/** The agent's own payout row (`note` is always null: staff notes stay with staff). */
-export type PayoutView = Out<typeof AgentOwnPayoutRow>;
 export type AdminPayoutView = Out<typeof AgentPayoutRow>;
 export type AdminPayoutPageView = Out<typeof AgentPayoutPage>;
 /** `idempotencyKey`: one per form opening, kept across retries (`newPayoutKey` / `nextPayoutKey` in `view.ts`). */

@@ -236,4 +236,3 @@ export const ChangePasswordBody = z
     signOutOthers: z.boolean().default(false),
   })
   .strict();
-export type ChangePasswordInput = z.infer<typeof ChangePasswordBody>;

@@ -226,7 +226,6 @@ export const TagViewDto = z.object({
   nameHi: z.string(),
   group: z.string(),
 });
-export type TagView = z.infer<typeof TagViewDto>;
 
 export const PostViewDto = z.object({
   id: z.uuid(),
@@ -325,7 +324,6 @@ export const StoryViewDto = z.object({
   createdAt: z.string(),
   expiresAt: z.string(),
 });
-export type StoryView = z.infer<typeof StoryViewDto>;
 export const StoryRingDto = z.object({
   author: PostAuthorDto,
   mine: z.boolean(),
@@ -358,4 +356,3 @@ export const FeedFreshQueryDto = z
   .object({ tab: z.enum(FEED_TABS).default('for_you'), since: z.iso.datetime({ offset: true }) })
   .strict();
 export const FeedFreshDto = z.object({ count: z.number().int().min(0).max(10) });
-export type FeedFresh = z.infer<typeof FeedFreshDto>;

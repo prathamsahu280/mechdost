@@ -6,10 +6,8 @@
 export const LOCALITY_KINDS = ['post_office', 'neighbourhood', 'alias'] as const;
 export type LocalityKind = (typeof LOCALITY_KINDS)[number];
 export const LOCALITY_SOURCES = ['india_post_2026', 'mechdost_seed', 'mechdost_alias', 'admin'] as const;
-export type LocalitySource = (typeof LOCALITY_SOURCES)[number];
 /** `official` = reviewed Hindi (our PIN seed), `curated` = written by hand, `transliterated` = rule-based, unreviewed. */
 export const LOCALITY_HI_SOURCES = ['official', 'curated', 'transliterated', 'admin'] as const;
-export type LocalityHiSource = (typeof LOCALITY_HI_SOURCES)[number];
 /** How a curated alias got its PIN: inside the PIN's polygon, or the nearest PIN centre when no polygon holds it. */
 export const LOCALITY_VIA = ['polygon', 'nearest_centre'] as const;
 

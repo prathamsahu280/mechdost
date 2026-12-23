@@ -11,7 +11,6 @@ export type TradeBusinessType = (typeof TRADE_BUSINESS_TYPES)[number];
 
 /** Rough monthly spend on parts, in rupees. */
 export const TRADE_SPEND_BANDS = ['under_25k', '25k_to_1l', '1l_to_5l', 'over_5l'] as const;
-export type TradeSpendBand = (typeof TRADE_SPEND_BANDS)[number];
 
 /** What a fleet wants from MechDost (the "Uptime" programme, design R1). */
 export const FLEET_NEEDS = [
@@ -22,7 +21,6 @@ export const FLEET_NEEDS = [
   'bulk_parts',
   'tyres_batteries',
 ] as const;
-export type FleetNeed = (typeof FLEET_NEEDS)[number];
 
 /** Why staff took a trade account's verified status back (history is kept; the applicant is not shown the code). */
 export const TRADE_REVOKE_REASONS = [

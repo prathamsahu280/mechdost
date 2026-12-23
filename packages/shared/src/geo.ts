@@ -26,7 +26,6 @@ export type PincodeSource = (typeof PINCODE_SOURCES)[number];
  * `remote` = a Chhattisgarh PIN with no city yet, fulfilled by courier from a fulfilment city's shops, routed by admin.
  */
 export const PINCODE_SERVED_MODES = ['local', 'remote'] as const;
-export type PincodeServedMode = (typeof PINCODE_SERVED_MODES)[number];
 
 /** The state whose PIN codes may be ordered from remotely (the founder's scope, 2026-12-09). */
 export const REMOTE_STATE_CODE = 'CG';

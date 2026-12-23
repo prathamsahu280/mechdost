@@ -37,5 +37,4 @@ export const PriceHistoryQuerySchema = z.object({
 
 export const PriceHistorySlugSchema = z.string().regex(CATALOGUE_SLUG_RE);
 
-export type PriceHistoryDay = z.infer<typeof PriceHistoryDaySchema>;
 export type PriceHistoryResponse = z.infer<typeof PriceHistorySchema>;

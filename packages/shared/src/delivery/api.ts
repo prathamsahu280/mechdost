@@ -82,7 +82,6 @@ export const DeliveryAgentApplication = z
     locale: z.enum(['en', 'hi']).optional(),
   })
   .strict();
-export type DeliveryAgentApplicationT = z.infer<typeof DeliveryAgentApplication>;
 
 /**
  * `POST /v1/me/delivery-agent-applications` (signed in, verified phone): the application is tied to the account and
@@ -156,7 +155,6 @@ export const AgentProfile = z.object({
   ratingCount: z.number().int(),
   version: Version,
 });
-export type AgentProfileT = z.infer<typeof AgentProfile>;
 
 /** `POST /v1/agent/me/online`. */
 export const AgentOnlineInput = z.object({ online: z.boolean(), version: Version }).strict();
@@ -254,7 +252,6 @@ export const AgentJobDetail = z.object({
   attempt: z.number().int(),
   version: Version,
 });
-export type AgentJobDetailT = z.infer<typeof AgentJobDetail>;
 
 /** `POST /v1/agent/offers/{offerId}/accept`. */
 export const OfferAcceptInput = z.object({}).strict();
@@ -307,8 +304,6 @@ export const CodeStepResult = z.object({
 
 // ── shop ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** `POST /v1/shop/orders/{code}/advance` gains `step: 'ready_for_pickup'` (agent-mode sub-orders). */
-export const SHOP_ADVANCE_STEPS = ['packed', 'ready_for_pickup', 'shipped', 'out_for_delivery'] as const;
 /** `POST /v1/shop/orders/{code}/return-received`. */
 export const ReturnReceivedInput = z.object({ returnCode: FourDigits }).strict();
 /** `POST /v1/shop/orders/{code}/delivery-switch/{id}/confirm`. */
@@ -698,8 +693,6 @@ export const AgentPayoutInput = z
  * payment, so the key defaults to one derived from the payment).
  */
 export const AgentPayoutReverseInput = z.object({ note: Note, idempotencyKey: IdemKey.optional() }).strict();
-/** Client payout keys may not start with `rev-` (reserved for reversals). */
-export const PAYOUT_RESERVED_KEY_PREFIX = 'rev-';
 
 /** Staff rows (`GET /v1/admin/delivery/payouts?agentId&from&to&format=json|csv`). */
 export const AgentPayoutRow = z.object({

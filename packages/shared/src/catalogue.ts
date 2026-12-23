@@ -9,7 +9,6 @@ import { SegmentFacetSchema, SegmentRefSchema } from './vehicle-segments-api';
  * by the web, which parses every response with them. Money is integer paise; texts arrive already localised
  * (Hindi with the English fallback, hard rule 10).
  */
-export const CATALOGUE_LOCALES = ['en', 'hi'] as const;
 
 /** Product and category slugs as the API accepts them (anything else can never exist). */
 export const CATALOGUE_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,119}$/;

@@ -67,10 +67,6 @@ const CONTENT_MAX: Partial<Record<ContentKey, number>> = {
 };
 export const CONTENT_MAX_DEFAULT = 80;
 
-export function isContentKey(key: string): key is ContentKey {
-  return (CONTENT_KEYS as readonly string[]).includes(key);
-}
-
 export function contentMax(key: ContentKey): number {
   return CONTENT_MAX[key] ?? (isTrustKey(key) ? TRUST_MAX : CONTENT_MAX_DEFAULT);
 }

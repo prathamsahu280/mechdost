@@ -200,7 +200,6 @@ export const CreateRefundBody = z
     destination: RefundDestination.optional(),
   })
   .strict();
-export type CreateRefundInput = z.infer<typeof CreateRefundBody>;
 
 export const ApproveRefundBody = z.object({ version: Version }).strict();
 export const RejectRefundBody = z
@@ -234,7 +233,6 @@ export const RefundCreditNoteDto = z.object({
   totalPaise: z.number().int(),
   issuedAt: z.string(),
 });
-export type RefundCreditNote = z.infer<typeof RefundCreditNoteDto>;
 
 export const AdminRefundDto = z.object({
   id: z.string(),

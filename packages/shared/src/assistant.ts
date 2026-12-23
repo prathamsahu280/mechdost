@@ -734,7 +734,6 @@ export const AssistantAskDto = z
       .optional(),
   })
   .strict();
-export type AssistantAsk = z.infer<typeof AssistantAskDto>;
 
 export const AssistantCardDto = z.object({
   kind: z.enum(['product', 'workshop', 'order', 'service']),
@@ -753,7 +752,6 @@ export const AssistantPageLinkDto = z.object({
   /** "Open Find workshops" when `open`, else null. */
   action: z.string().nullable(),
 });
-export type AssistantPageLinkOut = z.infer<typeof AssistantPageLinkDto>;
 
 export const AssistantAnswerDto = z.object({
   reply: z.string(),
@@ -773,7 +771,6 @@ export const AssistantAnswerDto = z.object({
    */
   links: z.array(AssistantPageLinkDto).max(8),
 });
-export type AssistantAnswer = z.infer<typeof AssistantAnswerDto>;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Admin → Chatbot

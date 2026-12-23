@@ -7,7 +7,6 @@
 import { z } from 'zod';
 import { VersionInt } from './version';
 import {
-  QUOTE_CODE_RE,
   QUOTE_LINE_MAX_QTY,
   QUOTE_MAX_LINES,
   QUOTE_MESSAGE_MAX,
@@ -62,10 +61,8 @@ export const CreateQuoteSchema = z
     locale: z.enum(['en', 'hi']).default('en'),
   })
   .strict();
-export type CreateQuoteInput = z.infer<typeof CreateQuoteSchema>;
 
 export const QuoteMessageSchema = z.object({ body: text(1, QUOTE_MESSAGE_MAX) }).strict();
-export type QuoteMessageInput = z.infer<typeof QuoteMessageSchema>;
 
 /** Accept exactly the offer version the customer saw. */
 export const AcceptQuoteSchema = z
@@ -76,10 +73,8 @@ export const AcceptQuoteSchema = z
     locale: z.enum(['en', 'hi']).default('en'),
   })
   .strict();
-export type AcceptQuoteInput = z.infer<typeof AcceptQuoteSchema>;
 
 export const DeclineQuoteSchema = z.object({ reasonCode: z.enum(QUOTE_DECLINE_REASONS) }).strict();
-export type DeclineQuoteInput = z.infer<typeof DeclineQuoteSchema>;
 
 /** Staff offer: a unit price for every line (GST-inclusive, paise), delivery, validity and terms. */
 export const SendOfferSchema = z
@@ -106,9 +101,6 @@ export const SendOfferSchema = z
     confirmLowPrices: z.boolean().optional(),
   })
   .strict();
-export type SendOfferInput = z.infer<typeof SendOfferSchema>;
-
-export const StaffQuoteMessageSchema = QuoteMessageSchema;
 
 export const WithdrawQuoteSchema = z
   .object({
@@ -117,9 +109,6 @@ export const WithdrawQuoteSchema = z
     message: text(QUOTE_WITHDRAW_MESSAGE_MIN, QUOTE_WITHDRAW_MESSAGE_MAX),
   })
   .strict();
-export type WithdrawQuoteInput = z.infer<typeof WithdrawQuoteSchema>;
-
-export const QuoteCodeSchema = z.string().regex(QUOTE_CODE_RE);
 
 // ── responses ─────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -140,7 +129,6 @@ export const QuoteCreatedDto = z.object({
 });
 
 export const QuoteChangedDto = z.object({ status: z.enum(QUOTE_STATES), version: z.number().int() });
-export type QuoteChanged = z.infer<typeof QuoteChangedDto>;
 
 export const QuoteOfferSentDto = QuoteChangedDto.extend({ offerVersion: z.number().int() });
 
@@ -161,7 +149,6 @@ export const QuoteAcceptedDto = z.object({
     .nullable()
     .optional(),
 });
-export type QuoteAccepted = z.infer<typeof QuoteAcceptedDto>;
 
 /** `POST /quotes/{code}/pay`: the Razorpay handle of the quote's unpaid online order (null once paid or expired). */
 export const QuotePayDto = z.object({

@@ -32,7 +32,6 @@ export const GARAGE_AI_PAPER_KINDS = [
   'permit',
 ] as const;
 export const GarageAiPaperKind = z.enum(GARAGE_AI_PAPER_KINDS);
-export type GarageAiPaperKindCode = z.infer<typeof GarageAiPaperKind>;
 
 export const GARAGE_AI_POLICY_TYPES = ['third_party', 'package', 'own_damage'] as const;
 export const GARAGE_AI_FUELS = ['petrol', 'diesel', 'cng', 'electric', 'other'] as const;
@@ -49,7 +48,6 @@ export const GarageAiAskBody = z
     locale: GarageAiLocale,
   })
   .strict();
-export type GarageAiAskBodyDto = z.infer<typeof GarageAiAskBody>;
 
 export const GarageAiSummaryQuery = z.object({ locale: GarageAiLocale.default('en') }).strict();
 

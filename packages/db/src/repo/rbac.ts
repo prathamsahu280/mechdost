@@ -1,4 +1,4 @@
-import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import { and, eq, notInArray, sql } from 'drizzle-orm';
 import {
   customerGrant,
   isPermission,
@@ -160,14 +160,4 @@ export async function grantRole(db: Tx, input: GrantRoleInput): Promise<void> {
       reason: input.reason ?? null,
     });
   });
-}
-
-/** Users holding any of the given roles (used to find staff for notifications and 2FA enforcement). */
-export async function countUsersWithRoles(db: Tx, roleKeys: string[]): Promise<number> {
-  const rows = await db
-    .selectDistinct({ userId: userRoles.userId })
-    .from(userRoles)
-    .innerJoin(roles, eq(roles.id, userRoles.roleId))
-    .where(inArray(roles.key, roleKeys));
-  return rows.length;
 }
