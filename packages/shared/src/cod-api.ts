@@ -22,7 +22,6 @@ export const CodEligibilityDto = z.object({
   /** DC-P6: ISO time from which a turned-down customer may ask again (shown as a date in IST); null when they may. */
   askAgainAt: z.string().nullable().optional(),
 });
-export type CodEligibilityView = z.infer<typeof CodEligibilityDto>;
 
 /** The quote's COD block. `eligibility`, `cartReason` and the minimums are new (older clients ignore them). */
 export const QuoteCodDto = z.object({
@@ -49,7 +48,6 @@ export const CodRequestDto = z.object({
   createdAt: z.string(),
   version: z.number().int(),
 });
-export type CodRequestViewDto = z.infer<typeof CodRequestDto>;
 
 export const MyCodDto = z.object({
   cityCode: z.string(),
@@ -75,7 +73,6 @@ export const AdminCodRequestDto = CodRequestDto.extend({
   cancelledOrders: z.number().int(),
   ustaadVerified: z.boolean(),
 });
-export type AdminCodRequest = z.infer<typeof AdminCodRequestDto>;
 
 export const AdminCodRequestsDto = z.object({
   items: z.array(AdminCodRequestDto),

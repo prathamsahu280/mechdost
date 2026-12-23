@@ -280,11 +280,6 @@ async function latestChecksMany(
   return out;
 }
 
-/** The newest check of each part of one vehicle. */
-export async function latestChecks(tx: Tx, vehicleId: string): Promise<Map<string, PartCheckRow>> {
-  return (await latestChecksMany(tx, [vehicleId])).get(vehicleId) ?? new Map<string, PartCheckRow>();
-}
-
 const pointOf = (c: PartCheckRow): PartCheckPoint => ({
   lifeLeftPct: c.lifeLeftPct,
   odometerKm: c.odometerKm,

@@ -54,7 +54,6 @@ export const SupportMessage = z.object({
   /** Photos sent with the message, as short-lived signed URLs (design 2026-11-15). */
   attachments: z.array(SupportAttachment).default([]),
 });
-export type SupportMessageDto = z.infer<typeof SupportMessage>;
 
 export const SupportTicket = z.object({
   code: z.string(),

@@ -32,7 +32,6 @@ const ProductBase = z.object({
   rejectionReason: z.string().nullable(),
   missingHindi: z.array(z.string()),
 });
-export type AdminProductDto = z.infer<typeof ProductBase>;
 
 /** One row of the admin product table (`GET /admin/catalogue/products`): the product, its first pack, lowest MRP and cover photo. */
 export const AdminProductListItem = ProductBase.extend({
@@ -222,7 +221,6 @@ export const NewProductFields = z
       .optional(),
   })
   .strict();
-export type NewProductInput = z.infer<typeof NewProductFields>;
 
 export const AdminProductCreated = z.object({
   slug: z.string(),

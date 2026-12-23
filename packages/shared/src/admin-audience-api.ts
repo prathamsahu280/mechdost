@@ -33,7 +33,6 @@ export const AudienceQuerySchema = z
   .refine((q) => q.range === undefined || q.from === undefined, {
     error: 'use range or from/to, not both',
   });
-export type AudienceQuery = z.infer<typeof AudienceQuerySchema>;
 
 export const AudienceDto = z.object({
   range: z.enum([...AUDIENCE_RANGES, 'custom']),

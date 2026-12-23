@@ -42,14 +42,6 @@ export function isStaffGrant(
 
 /** The phone code of a staff sign-in must be this fresh when the second step reaches the API (seconds). */
 export const STAFF_CODE_MAX_AGE_SECONDS = 300;
-/**
- * Staff session (founder, 2026-12-09: "keep it like atleast 7 days if the session goes stale and if the website gets
- * loaded again and again then we can let it stay"): staff access stays while the person keeps using the site and ends
- * after this many days without activity, with an absolute cap as a safety net (Q-STAFF-SESS-1, default 30 days). Both
- * are admin settings (`staff.session_idle_days`, `staff.session_max_days`); these are the defaults.
- */
-export const STAFF_SESSION_IDLE_DAYS_DEFAULT = 7;
-export const STAFF_SESSION_MAX_DAYS_DEFAULT = 30;
 /** A staff token with no activity record (no device-list row) keeps the old one-working-day limit (seconds). */
 export const STAFF_SESSION_NO_RECORD_MAX_AGE_SECONDS = 12 * 3600;
 

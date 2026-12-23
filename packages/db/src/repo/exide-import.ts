@@ -1,12 +1,8 @@
 import type { PlannedProduct } from '../battery-import/types';
 import {
   applyBatteryImport,
-  batteryPhotoStates,
   diffBatteryImport,
   type BatteryImportConfig,
-  type BatteryImportCounts,
-  type BatteryPhotoState,
-  type BatteryRowResult,
   type BatteryRunResult,
 } from './battery-import';
 import type { Tx } from './orders';
@@ -22,10 +18,7 @@ export const EXIDE_IMPORT: BatteryImportConfig = {
   event: 'admin_exide_imported',
 };
 
-export type ExideCounts = BatteryImportCounts;
-export type ExideRowResult = BatteryRowResult;
 export type ExideRunResult = BatteryRunResult;
-export type ExidePhotoState = BatteryPhotoState;
 
 /** Read-only: what `applyExideImport` would do (the dry run). Never writes. */
 export function diffExideImport(db: Tx, plan: readonly PlannedProduct[]): Promise<ExideRunResult> {
@@ -40,5 +33,3 @@ export function applyExideImport(
 ): Promise<ExideRunResult> {
   return applyBatteryImport(db, EXIDE_IMPORT, plan, opts);
 }
-
-export const exidePhotoStates = batteryPhotoStates;

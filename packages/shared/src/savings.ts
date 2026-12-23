@@ -15,12 +15,10 @@
 import { istParts, istStartOfDay } from './time';
 
 export const SAVINGS_COMPONENTS = ['mrp', 'coupon', 'coins', 'delivery'] as const;
-export type SavingsComponent = (typeof SAVINGS_COMPONENTS)[number];
 export const SAVINGS_PERIODS = ['month', 'year'] as const;
 export type SavingsPeriod = (typeof SAVINGS_PERIODS)[number];
 /** Ledger entry kinds: the order was delivered, or a refund on it was processed. */
 export const SAVINGS_ENTRY_KINDS = ['delivered', 'refund'] as const;
-export type SavingsEntryKind = (typeof SAVINGS_ENTRY_KINDS)[number];
 
 export interface SavingsLineInput {
   itemId: string;

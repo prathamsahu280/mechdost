@@ -66,7 +66,6 @@ export const DeliveryCheck = z.object({
   attemptsLeft: z.number().int().optional(),
   version: z.number().int().optional(),
 });
-export type DeliveryCheckDto = z.infer<typeof DeliveryCheck>;
 
 // ── Shop prices (/v1/shops/{shopId}/inventory, /v1/shop-onboarding/{shopId}/price-requests) ───────────────────
 
@@ -101,7 +100,6 @@ export const ShopPriceRequest = z.object({
   requestedPaise: z.number().int(),
   reasonCode: z.string().nullable(),
 });
-export type ShopPriceRequestDto = z.infer<typeof ShopPriceRequest>;
 export const ShopPriceRequestPage = z.object({
   items: z.array(ShopPriceRequest),
   nextCursor: z.string().nullable(),

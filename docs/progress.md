@@ -1,6 +1,10 @@
 ## 2026-12-24 - chore/safe-cleanup-1 (builder; not pushed)
 
-Clean-up from the size audit, no behaviour change. Job 1 done: only the newest database snapshot is kept (now `0178_snapshot.json`, the 0167 to 0178 gap is closed), and it stays out of the image builds. No migration. Decision 2026-12-24.
+Clean-up from the size audit, no behaviour change. Decision 2026-12-24.
+
+- Only the newest database snapshot is kept (now `0178_snapshot.json`, the 0167 to 0178 gap is closed), and it stays out of the image builds. No migration.
+- 198 unused exported names and 121 unused texts (en + hi) removed; knip 33 → 18 names (all kept on purpose), 4 → 0 files.
+- `docs/plans/dead-settings.md`: the 21 settings nothing reads (report only). **Open for the lead:** a paused or suspended workshop can still post jobs (`repo/ustaad/jobs.ts`); the "Show my exact pin" switch does nothing; staff get no warning before network videos stop; the console text about deleting agent documents is not true yet (Q-DA3).
 
 ## 2026-12-23 - feat/review-request (builder; not pushed; migration 0178, apply by hand BEFORE the deploy)
 

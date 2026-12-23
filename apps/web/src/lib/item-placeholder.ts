@@ -18,7 +18,6 @@ export {
   IMG_FALLBACK_ATTR,
   PICTURE_FRAME,
   PLACEHOLDER_KINDS,
-  type PictureSize,
   type PlaceholderKind,
 } from './picture-frame';
 import { IMG_BROKEN_ATTR, IMG_FALLBACK_ATTR, vehicleKind } from './picture-frame';

@@ -58,6 +58,5 @@ export const NewSearchSynonymSchema = z
     expandsTo: z.array(z.string().trim().min(1).max(60)).min(1).max(10),
   })
   .strict();
-export type NewSearchSynonym = z.infer<typeof NewSearchSynonymSchema>;
 
 export const SetSynonymActiveSchema = z.object({ version: VersionInt, active: z.boolean() }).strict();

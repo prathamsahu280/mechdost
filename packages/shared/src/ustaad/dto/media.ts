@@ -4,13 +4,7 @@
  * any kind's MIME list, so they never parse.
  */
 import { z } from 'zod';
-import {
-  MEDIA_HARD_CAP_BYTES,
-  MEDIA_KINDS,
-  MEDIA_MIMES,
-  MEDIA_VARIANTS,
-  type UstaadMediaKind,
-} from '../codes';
+import { MEDIA_HARD_CAP_BYTES, MEDIA_KINDS, MEDIA_MIMES, MEDIA_VARIANTS } from '../codes';
 import { MediaCaptionsDto, MediaSummaryDto } from '../media-text';
 
 const ALL_MIMES = [...new Set(Object.values(MEDIA_MIMES).flat())] as [string, ...string[]];
@@ -45,7 +39,6 @@ export const DeclareMediaDto = z
     if ((v.kind === 'video' || v.kind === 'audio') && v.durationMs === undefined)
       ctx.addIssue({ code: 'custom', path: ['durationMs'], message: 'MEDIA_TOO_LONG' });
   });
-export type DeclareMedia = z.infer<typeof DeclareMediaDto>;
 
 export const CompleteMediaDto = z
   .object({
@@ -59,15 +52,6 @@ export const CompleteMediaDto = z
 
 export const MediaUrlQueryDto = z.object({ variant: z.enum(MEDIA_VARIANTS).optional() }).strict();
 
-export interface DeclaredUpload {
-  mediaId: string;
-  /** Single PUT (≤ 16 MB): the URL and the headers the phone must send exactly. */
-  put?: { url: string; headers: Record<string, string> };
-  /** Resumable (> 16 MB): the upload id and the number of 8 MB parts; part URLs via `POST …/{id}/parts`. */
-  multipart?: { uploadId: string; parts: number; partBytes: number };
-  expiresAt: string;
-}
-
 /** What a player needs before the tap: duration, size and the author's typed summary (spec 23 § 10a). */
 export const VoiceInfoDto = z.object({
   durationMs: z.number().int().nullable(),
@@ -75,6 +59,3 @@ export const VoiceInfoDto = z.object({
   summary: z.string().nullable(),
 });
 export type VoiceInfo = z.infer<typeof VoiceInfoDto>;
-
-export const isMediaKind = (v: string): v is UstaadMediaKind =>
-  (MEDIA_KINDS as readonly string[]).includes(v);

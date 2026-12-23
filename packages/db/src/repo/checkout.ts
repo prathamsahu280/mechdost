@@ -35,7 +35,7 @@ import {
   type OfferChoice,
 } from './coupons';
 import type { CouponGroup } from '@mechdost/shared/coupon';
-import { ConflictError, ForbiddenError, NotFoundError, pgCode, ValidationError } from './errors';
+import { ConflictError, ForbiddenError, pgCode, ValidationError } from './errors';
 import { productVisible } from './visibility';
 import { reserveStock } from './inventory';
 import { localized } from './localized';
@@ -1443,14 +1443,4 @@ async function insertGroup(
     }
   }
   throw new ConflictError('Could not allocate an order code, please retry', 'CODE_COLLISION');
-}
-
-/** For tests and the API: the user's group by public code, or 404 (actor-scoped, hard rule 3). */
-export async function getMyOrderGroup(db: Tx, userId: string, code: string) {
-  const [group] = await db
-    .select()
-    .from(orderGroups)
-    .where(and(eq(orderGroups.userId, userId), eq(orderGroups.code, code)));
-  if (!group) throw new NotFoundError();
-  return group;
 }

@@ -14,11 +14,6 @@ import {
 } from './plan';
 import { fillMissingMrps, type MrpFill, type PriceRow } from './price-fill';
 
-/** The v2 site folder: `data/{lub,bat,car,tyr,flt}.json`, `data/img.json`, `img/*.webp` packs. */
-export interface SiteFiles {
-  dir: string;
-}
-
 type ImageIndex = readonly (readonly [
   readonly [string, number, number],
   readonly [string, number, number],

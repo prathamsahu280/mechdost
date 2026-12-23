@@ -85,7 +85,6 @@ export const USTAAD_ANALYTICS_METRICS = [
   'first_post',
   'first_answer',
 ] as const;
-export type UstaadAnalyticsMetric = (typeof USTAAD_ANALYTICS_METRICS)[number];
 
 /** How many dimension values one day keeps per dimension (top N by value); the rest are dropped, never "other". */
 export const USTAAD_ANALYTICS_TOP_N = 20;
@@ -99,12 +98,6 @@ export const USTAAD_ANALYTICS_MAX_RANGE_DAYS = 120;
 export function stickinessBp(dau: number, mau: number): number | null {
   if (mau <= 0) return null;
   return Math.round((Math.max(0, dau) / mau) * 10_000);
-}
-
-/** A share in basis points, null when the base is zero. */
-export function shareBp(part: number, whole: number): number | null {
-  if (whole <= 0) return null;
-  return Math.round((Math.max(0, part) / whole) * 10_000);
 }
 
 /** Median of a list (null when empty); used by tests and the report's fallback. */

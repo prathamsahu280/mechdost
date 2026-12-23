@@ -36,13 +36,9 @@ export function busyUntilFor(body: ShopBusyBody, now: Date): Date | null {
   return new Date(now.getTime() + body.hours * 3_600_000);
 }
 
-/** Wire name of what the busy toggle was set to (events and audit rows). */
-export type ShopBusyMode = ShopBusyBody['mode'];
-
 const Name = z.string().trim().min(2).max(60);
 
 export const StaffInviteBodySchema = z.object({ name: Name, phone: IndianMobile }).strict();
-export type StaffInviteBody = z.infer<typeof StaffInviteBodySchema>;
 
 export const ShopTeamMember = z.object({
   userId: z.string(),

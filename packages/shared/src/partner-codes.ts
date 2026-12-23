@@ -3,11 +3,9 @@
  * that use them are in `partners.ts`, which re-exports everything below.
  */
 export const GST_STATUSES = ['registered', 'enrolled'] as const;
-export type GstStatus = (typeof GST_STATUSES)[number];
 
 /** How the shop's map pin was set: the device's location, an address search, or by moving the pin. */
 export const LOCATION_SOURCES = ['gps', 'search', 'pin'] as const;
-export type LocationSource = (typeof LOCATION_SOURCES)[number];
 
 /**
  * The vehicles a workshop applicant says they service (the application's `vehicle_types`): the workshop vehicle types

@@ -20,6 +20,3 @@ export function isHideReason(v: unknown): v is HideReason {
 
 /** Most packs one bulk call may touch (one audited batch). */
 export const BULK_MAX = 500;
-
-/** Longest admin-only photo source (a URL) we keep. */
-export const PHOTO_SOURCE_MAX = 500;

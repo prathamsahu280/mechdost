@@ -85,7 +85,6 @@ export const adminTh =
 export const adminTd = 'border-b border-line px-3 py-2 align-top text-ink';
 /** Right-aligned numeric cell (money, counts): add to `adminTh` / `adminTd`. */
 export const adminNum = 'text-right tabular-nums';
-export const adminRow = 'hover:bg-pill/60 aria-selected:bg-accent-soft';
 
 /**
  * The one table wrapper. A table scrolls sideways only inside this box (the page never does). The box is a named,

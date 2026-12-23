@@ -17,7 +17,6 @@ export const PHOTO_LARGE_EDGE = 1600;
 export const PHOTO_THUMB_EDGE = 480;
 /** Largest accepted picture in pixels (decompression-bomb guard), checked from the header before decoding. */
 export const PHOTO_MAX_PIXELS = 50_000_000;
-export const PHOTO_CAPTION_MAX = 80;
 /** A page of the public gallery (workshop profile). */
 export const PHOTO_GALLERY_MAX = 12;
 /** Uploads per workshop user per window (design 2026-11-15). */

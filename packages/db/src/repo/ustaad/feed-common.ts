@@ -16,7 +16,7 @@ import {
   ustaadPosts,
   ustaadQuestions,
 } from '../../schema';
-import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
+import { NotFoundError, ValidationError } from '../errors';
 import type { Tx } from '../orders';
 import { rowsOf } from '../sql-rows';
 import { assertUstaadMemberCanWrite, type UstaadActor } from './qa';
@@ -204,8 +204,4 @@ export function istDay(now = new Date()): string {
 /** Days since the member joined the network (the account age for stories and links). */
 export function memberAgeDays(me: Pick<UstaadMemberRow, 'joinedAt'>, now = new Date()): number {
   return (now.getTime() - me.joinedAt.getTime()) / 86_400_000;
-}
-
-export function forbidden(code: string, message: string): never {
-  throw new ForbiddenError(message, code);
 }

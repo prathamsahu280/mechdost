@@ -111,8 +111,6 @@ export const CustomerViewDto = z.object({
   consents: z.array(z.object({ purpose: z.string(), granted: z.boolean(), at: z.string() })),
 });
 
-export const AUDIT_ID_PATTERN = /^[A-Za-z0-9_.:-]{1,80}$/;
-
 export const AuditRowDto = z.object({
   id: z.number().int(),
   at: z.string(),

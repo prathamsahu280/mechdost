@@ -28,8 +28,6 @@ import { tyrePatternName } from '../tyre-import/build';
  * comes only from the shop column (else price on request); the EAN is the variant barcode. No I/O here.
  */
 export const BRAND = { slug: 'apollo', name: 'Apollo' } as const;
-/** Brands whose products this import archives besides `apollo` (Vredestein was sold on the Apollo shop; not imported). */
-export const ALSO_ARCHIVE_BRANDS = ['vredestein'] as const;
 
 const KIND_OF: Readonly<Record<string, TyreKind>> = {
   'Car / SUV / van tyre': 'car_suv',
