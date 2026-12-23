@@ -102,7 +102,17 @@ describe('what is kept', () => {
     const empty = { name: '', phone: '', house: '', street: '', landmark: '', pincode: '492001' };
     saveCheckoutDraft('a', form(empty));
     expect(readCheckoutDraft('a')).toBeNull();
-    for (const broken of ['', 'null', '[]', '{"owner":"a"}', '{"owner":"a","at":1,"values":7}', 'x']) {
+    const now = String(Date.now());
+    for (const broken of [
+      '',
+      'null',
+      '[]',
+      'x',
+      '{"owner":"a"}',
+      `{"owner":"a","at":${now},"values":7}`,
+      `{"owner":"a","at":${now},"values":null}`,
+      `{"owner":"a","at":${now},"values":{"name":{}}}`,
+    ]) {
       data.set(CHECKOUT_DRAFT_KEY, broken);
       expect(readCheckoutDraft('a'), broken).toBeNull();
     }

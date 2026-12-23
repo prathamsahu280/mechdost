@@ -28,9 +28,7 @@ function read(): Entry | null {
     const e = JSON.parse(
       window.sessionStorage.getItem(CHECKOUT_DRAFT_KEY) ?? 'null',
     ) as Partial<Entry> | null;
-    return typeof e?.at === 'number' && typeof e.values === 'object' && e.owner !== undefined
-      ? (e as Entry)
-      : null;
+    return typeof e?.at === 'number' && e.values && e.owner !== undefined ? (e as Entry) : null;
   } catch {
     return null;
   }
