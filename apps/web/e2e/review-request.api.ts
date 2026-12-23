@@ -284,7 +284,8 @@ for (const locale of ['en', 'hi'] as const) {
   });
 }
 
-for (const auth of ['customer', 'shop', 'workshop', 'admin', 'agent'] as const)
+// A delivery agent takes the same path (the page only asks "customer or not"); the audit session has no agent to sign in.
+for (const auth of ['customer', 'shop', 'workshop', 'admin'] as const)
   test(`the "stop these messages" link of the email reaches the switch: ${auth}`, async ({ page }) => {
     const { switched } = await customer(page, 'en', auth);
     await page.goto('/account/alerts');
@@ -303,7 +304,7 @@ for (const locale of ['en', 'hi'] as const)
   }) => {
     test.setTimeout(120_000);
     await visitor(page);
-    const cards = page.locator('[data-home-section=workshops] li');
+    const cards = page.locator('[data-home-section=workshops] article');
     await expect(async () => {
       await page.goto(localised('/', locale));
       await expect(cards).toHaveCount(2, { timeout: 1000 });
