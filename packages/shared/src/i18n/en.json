@@ -9232,7 +9232,7 @@
       "stateClosed": "Closed",
       "closedNote": "This question is closed because nobody added anything for a long time. You can still read it.",
       "pausedTitle": "New questions are paused",
-      "pausedBody": "No new questions can be asked right now. You can still read the ones already here, and answer them.",
+      "pausedBody": "No new questions can be asked right now. You can still read the ones already here.",
       "pausedAction": "See all questions",
       "err_USTAAD_POST_TYPE_OFF": "New questions are paused right now."
     },

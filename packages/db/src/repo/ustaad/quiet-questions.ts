@@ -9,11 +9,10 @@
  *
  * The asker hears it once a day at most: one bell with the number of questions closed in this run.
  */
-import { and, eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { inEngagementQuietHours } from '@mechdost/shared/engagement';
 import { ustaadQuestionMachine } from '@mechdost/shared/state';
 import { istDateString } from '@mechdost/shared/time';
-import { ustaadQuestions } from '../../schema';
 import { resolveNotices } from '../notices';
 import type { Tx } from '../orders';
 import { rowsOf } from '../sql-rows';
@@ -82,17 +81,13 @@ async function closeOfAsker(tx: Tx, askerId: string, before: Date, days: number,
   const closed: { id: string; code: string }[] = [];
   for (const q of due) {
     ustaadQuestionMachine.assert(q.status, 'closed', 'system');
-    const moved = await tx
-      .update(ustaadQuestions)
-      .set({ status: 'closed' })
-      .where(
-        and(
-          eq(ustaadQuestions.id, q.id),
-          eq(ustaadQuestions.status, q.status),
-          eq(ustaadQuestions.version, Number(q.version)),
-        ),
-      )
-      .returning({ id: ustaadQuestions.id });
+    // The quiet rule is asked again inside the UPDATE: an answer to an answered question does not touch the question's row, so
+    // the version alone would not see one that arrived since the read above.
+    const moved = rowsOf<{ id: string }>(
+      await tx.execute(sql`update ustaad_questions q set status = 'closed'
+        where q.id = ${q.id}::uuid and q.status = ${q.status} and q.version = ${q.version} and ${quietSince(before)}
+        returning q.id`),
+    );
     // Changed since it was read (an answer, an edit, another worker): not quiet any more, or already closed.
     if (moved.length === 0) continue;
     await recordUstaadEvent(

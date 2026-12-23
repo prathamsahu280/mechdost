@@ -6,6 +6,7 @@
 import type { Page } from '@playwright/test';
 import { LocationDto, MyLocationDto, JobDto } from '@mechdost/shared/ustaad/dto/local';
 import { ChoicesDto } from '@mechdost/shared/ustaad/dto/members';
+import { MyMonthAwardDto } from '@mechdost/shared/ustaad/dto/recognition';
 import { QuestionDetailDto, type QuestionDetail } from '@mechdost/shared/ustaad/dto/qa';
 import type { Mock } from '../state-audit/api-mode/mock-api.ts';
 import { askMember, questionStates } from '../state-audit/api-mode/ustaad-ask-fixtures.ts';
@@ -54,6 +55,18 @@ const auditCase = (locale: 'en' | 'hi'): AuditCase => {
   if (!c) throw new Error('no audit row');
   return { ...c, locale, state: {} };
 };
+/** Data saver off loads each lesson's first picture. */
+const NO_PICTURES: Mock = {
+  method: 'GET',
+  path: /^\/ustaad\/media\/[^/]+\/url$/,
+  reply: () => ({ status: 404, code: 'NOT_FOUND' }),
+};
+const NO_AWARD: Mock = {
+  method: 'GET',
+  path: /^\/ustaad\/me\/month-award$/,
+  schema: MyMonthAwardDto,
+  reply: () => ({ body: { award: null } }),
+};
 /** Every link that opens the ask page. */
 const askLinks = (page: Page) => page.locator('main a[href$="/ustaad/ask/new"]');
 
@@ -69,7 +82,7 @@ for (const locale of LOCALES) {
       path: '/ustaad',
       row: 'API-USTAAD-FEED',
       locale,
-      own: [askMember(false)],
+      own: [askMember(false), NO_AWARD],
     });
     await expect(askLinks(page)).toHaveCount(0);
     await expect(page.locator('#ustaad-ask')).toHaveCount(0);
@@ -220,11 +233,7 @@ test('data saver: an earlier choice on this phone is saved once, later taps go t
           return { body: { ...choices, dataSaver: (body as { dataSaver: boolean }).dataSaver } };
         },
       },
-      {
-        method: 'GET',
-        path: /^\/ustaad\/media\/[^/]+\/url$/,
-        reply: () => ({ status: 404, code: 'NOT_FOUND' }),
-      },
+      NO_PICTURES,
     ],
   });
   const saver = page.getByRole('switch', { name: WORDS.en.saver });
@@ -246,6 +255,7 @@ test('data saver: a save that fails puts the switch back and says so', async ({ 
     row: 'API-USTAAD-LEARN',
     own: [
       { method: 'PUT', path: /^\/ustaad\/me\/choices$/, reply: () => ({ status: 500, code: 'INTERNAL' }) },
+      NO_PICTURES,
     ],
   });
   const saver = page.getByRole('switch', { name: WORDS.en.saver });
@@ -262,7 +272,7 @@ for (const locale of LOCALES)
   }) => {
     const [first] = jobs(auditCase(locale));
     if (!first) throw new Error('no job');
-    const job = { ...first, mine: true, hiddenFromOthers: true };
+    const job = { ...first, code: 'UJ-RPR-2026-AAAAA2', mine: true, hiddenFromOthers: true };
     await open({
       role: 'customer',
       path: `/ustaad/jobs/${job.code}`,
