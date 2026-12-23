@@ -313,7 +313,8 @@ jobs:
       (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
       (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 20 → 30 (2026-12-24): room for the report-only steps at the end; the build step itself still stops at 20.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -330,6 +331,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build the web (NEXT_PUBLIC_AUTH_MODE=firebase, NEXT_PUBLIC_DATA_MODE=api)
+        # A hung build still stops at 20 minutes; the job's 30 leave room for the report-only steps below.
+        timeout-minutes: 20
         env:
           NEXT_PUBLIC_AUTH_MODE: firebase
           NEXT_PUBLIC_DATA_MODE: api
@@ -340,6 +343,37 @@ jobs:
           NEXT_PUBLIC_FIREBASE_APP_ID: '1:000000000000:web:audit'
           NEXT_PUBLIC_APP_URL: http://localhost:3101
         run: pnpm --filter @mechdost/web build
+
+      # What customers download (spec 16, 2026-12-24): the JS weight of this very build, with the pretend API of the UI
+      # audit. Report only: each step below may fail or run out of time without failing the job. The gate is still the
+      # demo-build table in `e2e-audit`; making this one the gate is a step of docs/plans/demo-mode-removal.md.
+      # Read only (`restore` never saves): the blocking browser jobs use the same key, and the install below may fail
+      # without failing the job, so a save from here could hand them a half-downloaded browser.
+      - name: Playwright browsers cache (read only)
+        id: pw-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Chromium for the JS weight (report only)
+        timeout-minutes: 6
+        continue-on-error: true
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then
+            pnpm --filter @mechdost/web exec playwright install-deps chromium
+          else
+            pnpm --filter @mechdost/web exec playwright install --with-deps chromium
+          fi
+
+      - name: JS weight of the real build (report only)
+        timeout-minutes: 4
+        continue-on-error: true
+        working-directory: apps/web
+        env:
+          JS_BUDGET_DIST: .next
+        run: pnpm exec playwright test -c playwright.js-budget.config.ts
 
   # Faster releases (2026-12-18): the suites run in three shards (Playwright splits by test, the files are fully
   # parallel), each on its own runner with its own build; the state audit and the JS budget are the next job.

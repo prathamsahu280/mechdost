@@ -134,3 +134,10 @@ await page.addInitScript(
 ## Live-update listener (RTDB mocked)
 
 Mock `@firebase/database`, `@firebase/app` and `@/lib/auth/firebase-client` (`currentUid`, `watchUid`), stub `document` (`visibilityState`, add/removeEventListener) and drive the captured `onChildAdded` callbacks by hand. Assert: paths are only `inbox/<uid>`; duplicates, older versions and malformed pings are dropped; hidden closes and visible catches up; a switch to another uid or to null ignores the old callbacks; failures end quietly. For the hub use fake timers and a mocked listener module: nothing fetched in the first task, only when idle and visible, one connection for many consumers, a close grace for effect re-runs. Rules: no Firebase emulator for the database yet (Q160); `apps/api/test/live.test.ts` evaluates each rule clause and walks the tree.
+
+## Browser spec on the real build (2026-12-24; new specs start here, demo mode is being removed)
+
+`apps/web/e2e/real/<subject>.api.ts`: `await open({ role, path, row: 'API-…', own: mocks })`, then drive the page. A broken
+fixture, an unanswered call and a page crash fail the test by themselves. A record that changes: copy the shape of
+`e2e/real/service-job.ts` (`after`, `refuse`, `becomes`, `sent`). Compare whole request bodies; write the next state by hand,
+never a server rule. Rules and example: `docs/plans/demo-mode-removal.md` § 4.

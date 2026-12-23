@@ -650,6 +650,64 @@ Highest page: 177.2 (`/checkout`). The `~` figure comes from the quick tool (sam
 
 "Later" (fetched after the page) grew by 0.6 to 2.0 KB, and by 4.1 on `/workshops`, bumps included: part of the weight moved there, the rest is gone. **Kept:** 16.5's new default `turbopackMinifyBeforeChunking`; switching it off would save 0.1 to 0.2 KB a page after these cuts, not worth an experimental flag.
 
-**2026-12-23, checkout sign-in step and kept form (spec 03).** `/checkout` 179.0 KB gz (local, `API_UI_PREVIEW=1`; 177.2 in the table above; 178.8 in the real-sign-in build), every other page as in the table (at most 0.1 more). The added code is what must run before the fields are drawn: reading what was typed earlier, and the check whether to show the step. The step itself is its own chunk, fetched by signed-out visitors of the real build only. `/checkout` is the page with the least room (limit 179.4 agreed for this change, budget 180): the next addition there needs a cut first.
+**2026-12-23, checkout sign-in step and kept form (spec 03).** `/checkout` 179.0 KB gz (local, `API_UI_PREVIEW=1`; 177.2 in the table above; 178.8 in the real build, 177.8 in its table below), every other page as in the table (at most 0.1 more). The added code is what must run before the fields are drawn: reading what was typed earlier, and the check whether to show the step. The step itself is its own chunk, fetched by signed-out visitors of the real build only. `/checkout` is the page with the least room (limit 179.4 agreed for this change, budget 180): the next addition there needs a cut first.
 
 **Guard:** `apps/web/test/first-load-demo-split.test.ts` § "the islands on every page carry only what every visitor needs" walks the static imports of each client island of the locale layout, header and footer, and fails when one reaches a module of the table above, or when a new island is missing from its list. The seeded demo accounts in `demo/session-state.ts` (about 1 KB) are the next candidate.
+
+## The build customers get, measured (2026-12-24)
+
+The gate measures the **demo** build. The same pages of the build customers get (`NEXT_PUBLIC_DATA_MODE=api`, `NEXT_PUBLIC_AUTH_MODE=firebase`) are now measured the same way (`scripts/js-budget.mjs`, used by both), **report only**: `e2e/js-budget.api.ts` with `playwright.js-budget.config.ts`, and in CI at the end of `web-real-mode` on the build that job makes anyway. The pretend API of the UI audit answers. A page that does not answer 200 fails the script, so a 404 page is never weighed by mistake.
+
+Page's own JS, KB gz, local, next 16.5.3, first visit, signed out, empty cart (in brackets: loaded later, not in the budget):
+
+| Page                     | Demo build (gate) | Real build     | Difference |
+| ------------------------ | ----------------- | -------------- | ---------- |
+| `/`, `/hi`               | 176.7 (+5.7)      | 176.9 (+65.5)  | +0.2       |
+| `/shop` (all three rows) | 177.0 (+20.8)     | 176.1 (+60.6)  | -0.9       |
+| product page             | 176.0 (+8.8)      | 176.2 (+64.4)  | +0.2       |
+| product page with sizes  | 176.0 (+8.8)      | 176.2 (+122.8) | +0.2       |
+| `/compare`               | 162.8 (+1.8)      | 161.8 (+8.1)   | -1.0       |
+| `/workshops`             | 174.0 (+310.4)    | 174.1 (+90.9)  | +0.1       |
+| `/cart` (empty)          | 173.4 (+29.8)     | 172.4 (+30.4)  | -1.0       |
+| `/checkout` (empty cart) | 177.2 (+43.0)     | 177.8 (+139.7) | +0.6       |
+| order page (signed out)  | 176.1 (+19.9)     | 174.4 (+108.5) | -1.7       |
+
+- **None of the twelve measured pages is over 180 on the real build.** The highest is `/checkout`, 177.8, which is also the page the demo table flatters most. This says nothing about the other pages: see the known gap below.
+- The real build was made with made-up values for the public keys production sets (`STATE_AUDIT_PUBLIC_KEYS=1`: error reports, web push, Turnstile, map). Checked: the made-up error-report address is in the scripts of all twelve pages. Without the keys, as in CI, the own weight is the same within 0.2 KB, but "later" is smaller on `/` (11.2) because the notification sheet is not built in.
+- **What the demo table hides is the "later" column.** In this measurement the real home page fetches about 60 KB more after it has loaded, `/checkout` about 97 and the order page about 89. Only `/` was traced; on the other pages the number also depends on what the pretend API puts on the page. On `/` most of it comes with the notification sheet: 54 KB of the 65.5 is there only when the push keys are set, and 31.9 KB of that is the Zod validation library, for every visitor, also those who are never shown the sheet. Not changed here; the first thing to look at if phones on slow networks matter.
+- **Next:** make this table the gate (stage 2 of `docs/plans/demo-mode-removal.md`).
+
+### Known gap: pages the gate never looks at (2026-12-24)
+
+The gate weighs twelve addresses. The independent review of this change weighed **all 58 prerendered English pages** of the real build with the same definition; repeated here on the builds already on disk, same result: **40 of 58 are over 180 KB**. The demo build is no better (35 of the 54 pages both builds have), so this is older than the change and nobody saw it, because no check covers these pages. Nothing was made lighter here; it is a decision (Q-DEMO-2).
+
+Page's own JS, KB gz, over plain HTTP without a browser (0.1 to 0.3 lower than the tables above). Pages that are rendered per request are not in it and were not weighed, except those of the gate: the admin console, the Mechanic Network, sign-in, the roadside and application status pages.
+
+| Page                                                                                                                                                                               | Pages | Real build | Demo build        | Limit 180 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---------- | ----------------- | --------- |
+| `/garage`                                                                                                                                                                          | 1     | 277.6      | 277.7             | **over**  |
+| `/partner/shop`, `/partner/shop/numbers`, `/partner/shop/orders`, `/partner/shop/profile`, `/partner/shop/stock`                                                                   | 5     | 277.0      | 276.8             | **over**  |
+| `/account`                                                                                                                                                                         | 1     | 257.4      | 256.9             | **over**  |
+| `/account/addresses`, `/account/coins`, `/account/orders`, `/account/payments`, `/account/profile`, `/account/quotes`, `/account/refunds`, `/account/services`, `/account/support` | 9     | 256.4      | 256.1             | **over**  |
+| `/account/alerts`, `/account/notifications`, `/account/privacy`, `/account/wishlist`                                                                                               | 4     | 256.4      | not in this build | **over**  |
+| `/partner/workshop`, `/partner/workshop/calendar`, `/partner/workshop/jobs`, `/partner/workshop/numbers`, `/partner/workshop/profile`                                              | 5     | 255.6      | 255.6             | **over**  |
+| `/partner/delivery/profile`                                                                                                                                                        | 1     | 246.2      | 246.1             | **over**  |
+| `/partners/apply/delivery_agent`, `/partners/apply/garage`, `/partners/apply/mechanic`, `/partners/apply/seller`                                                                   | 4     | 245.5      | 244.9             | **over**  |
+| `/partner/delivery`, `/partner/delivery/history`, `/partner/delivery/jobs`                                                                                                         | 3     | 242.8      | 242.7             | **over**  |
+| `/notifications`                                                                                                                                                                   | 1     | 225.6      | 404               | **over**  |
+| `/mechanics`                                                                                                                                                                       | 1     | 219.2      | 219.2             | **over**  |
+| `/partners/delivery-application`                                                                                                                                                   | 1     | 214.5      | 214.4             | **over**  |
+| `/support/guest`                                                                                                                                                                   | 1     | 213.4      | 212.9             | **over**  |
+| `/roadside`                                                                                                                                                                        | 1     | 198.1      | 198.1             | **over**  |
+| `/partners/status`                                                                                                                                                                 | 1     | 187.0      | 186.9             | **over**  |
+| `/quotes/new`                                                                                                                                                                      | 1     | 183.1      | 183.0             | **over**  |
+| `/checkout`                                                                                                                                                                        | 1     | 177.5      | 176.9             |           |
+| `/`                                                                                                                                                                                | 1     | 176.8      | 176.4             |           |
+| `/workshops`                                                                                                                                                                       | 1     | 174.0      | 173.7             |           |
+| `/partner/mechanic`                                                                                                                                                                | 1     | 172.8      | 172.6             |           |
+| `/policies/community-rules`, `/policies/delivery`, `/policies/privacy`, `/policies/returns`, `/policies/service-terms`, `/terms`                                                   | 6     | 164.7      | 164.5             |           |
+| `/offers`                                                                                                                                                                          | 1     | 163.8      | 163.6             |           |
+| `/partners`                                                                                                                                                                        | 1     | 162.7      | 162.5             |           |
+| `/raipur`                                                                                                                                                                          | 1     | 159.9      | 159.7             |           |
+| `/business/fleets`, `/business/garages`, `/photo-credits`, `/policies/company`                                                                                                     | 4     | 158.8      | 158.6             |           |
+| `/support` (only forwards to `/account/support`)                                                                                                                                   | 1     | 130.8      | 130.8             |           |

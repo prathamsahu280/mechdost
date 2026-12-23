@@ -3,7 +3,7 @@
 //   1. the demo-data suite: `playwright test` (playwright.config.ts; desktop 1440 and phone 390), against a demo build;
 //   2. the real-sign-in suites with the mocked API: the ten specs that have their own config (admin-bell, admin-stuck, checkout-sign-in,
 //      first-order-offer, price-history, product-page, review-request, sign-in-dead-ends, wishlist-heart-api, workshop-apply-api), against
-//      the `.next-api` build.
+//      the `.next-api` build, and every spec already moved off demo data (`e2e/real/`, one config: docs/plans/demo-mode-removal.md).
 // Not included on purpose: the UI state audit (its own CI job and workflow) and the screenshot tools (visual-review,
 // admin-home-demo-shots: need VISUAL_SHOTS / DEMO_HOME_SHOTS); specs that need the real API or the Firebase emulator
 // (catalogue-api, pin-area-search, pin-delivery-filters, real-auth) skip themselves with their reason.
@@ -39,6 +39,7 @@ const API_CONFIGS = [
   'playwright.admin-stuck.config.ts',
   'playwright.sign-in.config.ts',
   'playwright.checkout.config.ts',
+  'playwright.real.config.ts',
 ];
 
 if (!demo && !api) {
@@ -80,7 +81,7 @@ const listening = (port) =>
     socket.on('error', () => done(false));
   });
 const DEMO_PORTS = [3100];
-const API_PORTS = [3101, 3103, 3104, 3107, 3108, 3109, 4100];
+const API_PORTS = [3101, 3103, 3104, 3107, 3108, 3109, 3110, 4100];
 async function portsFree(ports) {
   for (const port of ports)
     if (await listening(port)) {

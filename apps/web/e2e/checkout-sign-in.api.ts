@@ -27,6 +27,7 @@ const LOCALES = [
   { locale: 'hi', prefix: '/hi', t: hi },
 ] as const;
 const DRAFT = 'mechdost-checkout-draft';
+const GSTIN = '22ABVCS4888H1ZL';
 
 const asha: Person = {
   uid: 'person-asha',
@@ -127,7 +128,12 @@ interface Shop {
   endSession: boolean;
   offer: boolean;
   /** Orders the API was asked to place, newest last. */
-  orders: { expectedTotalPaise: number; couponCode?: string | null; address: { line1: string } }[];
+  orders: {
+    expectedTotalPaise: number;
+    couponCode?: string | null;
+    address: { line1: string };
+    business?: unknown;
+  }[];
 }
 
 async function shop(page: Page, person: Person, over: Partial<Pick<Shop, 'offer'>> = {}): Promise<Shop> {
@@ -304,6 +310,9 @@ async function halfFilled(page: Page, prefix: string) {
   await name(page).fill('Asha V');
   await page.locator('#checkout-house').fill('C-605');
   await page.locator('#checkout-street').fill('Sarona');
+  await page.locator('#checkout-business').check();
+  await page.locator('#checkout-gstin').fill(GSTIN);
+  await page.locator('#checkout-businessName').fill('Verma Motors');
   await page.locator('#checkout-consent').check();
 }
 
@@ -327,6 +336,8 @@ for (const { locale, prefix, t } of LOCALES)
     await expect(page.locator('#checkout-house')).toHaveValue('C-605');
     await expect(page.locator('#checkout-street')).toHaveValue('Sarona');
     await expect(page.locator('#checkout-pincode')).toHaveValue('493221');
+    await expect(page.locator('#checkout-gstin')).toHaveValue(GSTIN);
+    await expect(page.locator('#checkout-businessName')).toHaveValue('Verma Motors');
     // The saved address is offered, not poured over what they typed.
     await expect(page.getByLabel(t.accountApi.pickAddress)).toHaveValue('');
     await expect(page.locator('#checkout-house')).toHaveValue('C-605');
@@ -337,6 +348,7 @@ for (const { locale, prefix, t } of LOCALES)
     await page.locator('#checkout-street').press('Enter');
     await expect(page).toHaveURL(/\/orders\/MD-RPR-2026-ABC123/);
     expect(s.orders.at(-1)?.address.line1).toBe('C-605');
+    expect(s.orders.at(-1)?.business).toEqual({ gstin: GSTIN, businessName: 'Verma Motors' });
     expect(await draft(page)).toBeNull();
   });
 
@@ -348,6 +360,8 @@ test('someone else signs in after that: nothing of the first person is on the fo
   s.endSession = true;
   await page.locator('#checkout-pincode').fill('493221');
   expect(await draft(page)).toContain('C-605');
+  // The way to pay and the consent are never written down.
+  expect(await draft(page)).not.toMatch(/consent|payment|"cod"|online/);
   await gate(page).getByRole('link', { name: en.checkout.signInCta }).click();
   s.world.person = imran;
   await signIn(page, imran);

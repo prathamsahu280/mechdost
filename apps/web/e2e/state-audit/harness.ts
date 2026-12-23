@@ -13,6 +13,7 @@ import { latinOffenders } from '../../test/hindi-allowlist';
 import { busyWorld } from '../fixtures/demo-world';
 import { deliveryWorld } from '../fixtures/delivery-world';
 import { fullWorld, FULL_WORLD_ADDRESSES } from '../fixtures/full-world';
+import type { Mock } from './api-mode/mock-api.ts';
 import { describeCase, type AuditCase } from './cases.ts';
 import {
   applyStress,
@@ -524,7 +525,13 @@ const summarise = (fs: readonly Finding[]) => {
  * page set-up the real-mode screens need. Absent for the demo audit.
  */
 export interface ApiHooks {
-  install(page: Page, c: AuditCase, now: number): Promise<{ list: string[]; expectsErrors: boolean }>;
+  /** `own`: answers of the test itself, asked before the row's (the real-build specs in `e2e/real/`). */
+  install(
+    page: Page,
+    c: AuditCase,
+    now: number,
+    own?: readonly Mock[],
+  ): Promise<{ list: string[]; expectsErrors: boolean }>;
   seed(c: AuditCase, now: number): Record<string, string>;
   prepare(page: Page, c: AuditCase): Promise<string[]>;
 }

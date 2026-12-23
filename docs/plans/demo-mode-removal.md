@@ -1,0 +1,176 @@
+# Removing demo mode
+
+Status: stage 1 done on branch `chore/demo-removal-1` (2026-12-24). Decision: `docs/decisions.md` 2026-12-23 "Demo mode is removed in stages".
+
+**Demo mode** is a second version of the website that runs on made-up data kept in the browser. Customers never see it: production is built with `NEXT_PUBLIC_DATA_MODE=api` and `NEXT_PUBLIC_AUTH_MODE=firebase`. It costs twice the work on many screens, and most browser tests and the JS gate look at it instead of at what customers get. It goes area by area, never before the tests that stand on it have moved.
+
+## 1. What there is (counted at a0a5b3868)
+
+| What                                                                                      | Count                       |
+| ----------------------------------------------------------------------------------------- | --------------------------- |
+| Files named demo under `apps/web/src` (52 in `src/demo`, 12 elsewhere)                    | 64 files, 13,571 lines      |
+| Code only the demo build uses                                                             | **about 18,300 lines**      |
+| – whole files                                                                             | 35 files, 7,194 lines       |
+| – parts of files the real site also uses                                                  | 71 files, 10,252 lines      |
+| – branches inside shared functions                                                        | about 880 lines             |
+| Demo-named code the **real** site still refers to (move it or cut the reference, see § 2) | 42 files, ~4,400 lines      |
+| Production files that import demo code                                                    | 146                         |
+| – of these, files that only need the live modules moved (§ 2)                             | at least 42                 |
+| Screens that exist twice                                                                  | **40**, plus 6 small blocks |
+| Browser specs that run on demo data (`playwright.config.ts`)                              | 67 files, 1,448 tests       |
+| Rows of the UI state audit on demo data                                                   | 3,248 of 8,263              |
+| Unit test files that import demo code                                                     | 47 (13 only the live code)  |
+
+**How it was counted.** A script folded the mode switches (`AUTH_MODE`, `DATA_MODE` and the constants made from them) to their values in each build and followed every import from the pages down, declaration by declaration. A declaration only the demo build reaches is demo code. The script errs towards "still used": a screen chosen by a value it cannot fold (a role, a kind, a stored session) counts as used by both. So 18,300 is the least that goes, not the most. The spec count leaves out 4 files that skip themselves without a real API and 2 screenshot tools; its tests are counted once for the computer and once for the phone. The two scripts were throw-away and are not in the repository.
+
+**The 40 screens:** partner portals 4 (shop portal, shop prices, shop agreement, workshop portal), partner applications 5 (workshop form, status, invite, "your application" on /partners, product list), admin 16 (orders, services, quotes, reviews, applications, partners, invites, price requests, agreement, customers, support, coins, content, layout, settings, notifications), account 6 (profile, addresses, refunds, coins, support, savings), orders and quotes 3 (order page, quote form, quote thread), workshops 5 (finder, workshop page, booking form, request page with estimate and bill, top workshops on the home page), product reviews 1. **The 6 blocks:** shop strip, delivery on the shop card, delivery on the order page, order savings, labour promise, admin queue counts. The Mechanic Network, garage, roadside, cart, checkout and sign-in have **one** screen each with two data sources behind it.
+
+## 2. Live code that sits in the demo folder
+
+These modules are what the real site runs on. They are **moved, never deleted**. Moving them first frees at least 42 importers and makes the later stages plain deletions.
+
+| Module in `src/demo`                         | What it really is                                        | Goes to          |
+| -------------------------------------------- | -------------------------------------------------------- | ---------------- |
+| `session-state.ts`, `session.ts` (live half) | who is signed in on this device (real sign-in too)       | `lib/auth/`      |
+| `passwords.ts`                               | the password rules of the sign-in and account forms      | `lib/auth/`      |
+| `cart-store.ts`                              | the browser cart, and the storage helpers of other lists | `lib/cart/`      |
+| `categories.ts`, `city.ts`                   | category keys and addresses, the launch city             | `lib/catalogue/` |
+
+**Live pieces inside demo modules** have to be cut out in the same step, and the files that take them pointed at the new place: `useHydrated` and the cart hooks (18 files take them from `store.ts`, which only passes them on from `cart-store.ts`), `categoryFromSlug` and the category types in `catalogue.ts` (`api-source.ts`, `view.ts`), `WHATSAPP_EVENTS`, `preview` and `bodyProblem` in `notification-settings.ts` (the real notifications screen). Real screens such as `notice-centre.tsx`, `alert-ask.tsx` and `quote-request-form-api.tsx` are on the importers list only because of these.
+
+The rest of the "still referred to" lines (`site-content.ts`, `site-settings.ts`, `store.ts` 660, `catalogue.ts` 601, `delivery-store.ts` 364, …) is demo code behind a check made while the page runs. Cutting those references is part of each area's stage. The storage keys keep their names (`mechdost-demo-session` holds the real session): renaming one signs everybody out.
+
+## 3. Area by area
+
+"Whole / parts" = lines of whole demo files / demo lines in shared files. "Importers" = production files that import demo code. The full list of files is `apps/web/test/demo-mode-allowlist.json`. A store is listed under the area it was written for, but **it goes with its last importer**: `service-jobs.ts` is also read by the customer's request page, `delivery-store.ts` by the order page and the admin console, `partner-status.ts` by the workshop finder and the admin console.
+
+| Area                   | Whole / parts | Importers | Screens twice |
+| ---------------------- | ------------- | --------- | ------------- |
+| 1 Partner portals      | 1,701 / 2,386 | 16        | 4             |
+| 2 Partner applications | 0 / 486       | 11        | 5             |
+| 3 Mechanic Network     | 2,726 / 55    | 15        | 0             |
+| 4 Admin console        | 321 / 4,087   | 22        | 16            |
+| 5 Roadside             | 0 / 155       | 2         | 0             |
+| 6 Garage               | 436 / 151     | 4         | 0             |
+| 7 Workshops            | 316 / 1,277   | 10        | 5             |
+| 8 Account              | 195 / 788     | 12        | 6             |
+| 9 Orders and quotes    | 1,451 / 442   | 10        | 4             |
+| 10 Cart and checkout   | 0 / 250       | 11        | 0             |
+| 11 Shop and content    | 48 / 132      | 20        | 0             |
+| 12 Sign-in             | 0 / 43        | 13        | 0             |
+
+### 1 Partner portals
+
+- **Demo files:** `portal/workshop-job.tsx` (494), `portal/shop-prices.tsx` (157), `portal/partner-gate.tsx`, `delivery/customer-delivery-demo.tsx`, `delivery/demo-shop-delivery.tsx`, `site/hide-if-suspended.tsx`, `lib/garage/inspection-demo.ts`; `demo/delivery-store.ts` (2,017), `price-requests.ts`, `delivery-clients.ts`, `service-jobs.ts`, `agreements.ts`, `partner-status.ts`.
+- **Demo halves in:** `portal/shop-portal.tsx` (407 of 492), `portal/workshop-portal.tsx` (232 of 311), `portal/agreement-cards.tsx` (152 of 184), `workshop-inspection-wired.tsx`.
+- **Also import demo code:** `delivery/admin-delivery.tsx`, `agent-application-status.tsx`, `agent-apply-form.tsx`, `agent-invite.tsx`, `portal/portal-guard.tsx`, `portal/shop/shop-frame.tsx`, `portal/workshop-roadside.tsx`, `lib/delivery/use-delivery-client.ts`.
+- **Specs on demo data:** `service-estimate` (moved, § 4), `delivery-agents`, `delivery`; parts of `seller-onboarding`, `order-lifecycle-navigation`, `roles`, `partners-admin`, `checkout-business`, `hindi-coverage`, `chrome-fit`, `state-matrix`, `qa-regressions`. Audit rows `PRT-*`, `DLV-*`.
+- **Unit tests:** `demo-agreements`, `demo-delivery`, `demo-delivery-payouts`, `demo-price-requests`, `delivery-contract`.
+- **Replaced by:** `*-api.tsx` screens (already live); audit rows `API-SHOP-*`, `API-WS-*`. **Missing:** rows for the delivery agent's portal on the real build.
+
+### 2 Partner applications
+
+- **Demo halves in:** `partners/product-picker.tsx` (134 of 173), `application-status.tsx` (104), `partner-status.tsx` (98), `invite-application.tsx` (45); `application-form.tsx` keeps a demo form for the workshop kind; `demo/partner-store.ts`.
+- **Also import demo code:** the apply page, `application-fields.tsx`, `mechanic-application-form.tsx`, `seller-application-form.tsx`, `workshop-apply-api.tsx`, `partner-space.tsx`.
+- **Specs:** `seller-onboarding`, `workshop-application`, `typed-text`. Audit rows `PTN-*`. **Unit tests:** `demo-applications`.
+- **Replaced by:** `workshop-apply-api.spec.ts` (already real), rows `API-MECHANIC-APPLY`, `API-ADM-APPS-*`. **Missing:** the seller application from form to invite on the real build.
+
+### 3 Mechanic Network
+
+- **Demo files:** three pretend servers, `demo/ustaad-social.ts` (1,124), `ustaad.ts` (889), `ustaad-messages.ts` (544), with `ustaad-saved.ts` and `lib/ustaad/sample-pdf.ts`. The screens exist once; `lib/ustaad/{client,social-client,messages-api}.ts` pick the server. The easiest large deletion.
+- **Also import demo code (only who is signed in):** `ustaad/{entry-card,card/verification-progress,feed/share-teaser,join/join-flow,shell/ustaad-gate,staff/staff-view-badge}.tsx`, `home/mechanic-counter-island.tsx`, `home/mechanics-member-card.tsx`, `site/mechanic-chip.tsx`, `business/mechanics-cta.tsx`, `lib/mechanic-approval.ts`, `lib/ustaad/staff.ts`.
+- **Specs:** `ustaad-ce`, `ustaad-ce-mic`, `ustaad-d`, `ustaad-dm`, `ustaad-voice-first`, `mechanic-mode`, and in CI `ustaad-shell`, `ustaad-photo-swipe`. **Unit tests:** `ustaad-demo-saved-post`, `ustaad-mine`, `ustaad-saved-client`.
+- **Replaced by:** about 30 fixture sets `API-USTAAD-*` (reads). **Missing:** answers that remember what was written (send a post, a message, a reaction), as `e2e/real/service-job.ts` does for a job.
+
+### 4 Admin console
+
+- **Demo halves in:** `portal/admin-console.tsx` (1,013 of 1,560), `admin-site.tsx` (524), `admin-applications.tsx` (324), `admin-notifications.tsx` (302), `admin-customers.tsx` (300), `admin-settings.tsx` (299), `admin-support.tsx` (230), `admin-partners.tsx` (228), `admin-coins.tsx` (187), `admin-invites.tsx` (143), `admin-price-requests.tsx` (115), `admin-cod-requests.tsx`, `admin-ia/queues.tsx`; `demo/site-config*.ts`, `notification-settings.ts`, `motion-switches.ts`, `garage-rules.ts`, `segments.ts`, `customer-blocks.ts`, `order-rules.ts`, `refunds.ts`.
+- **Also import demo code:** `admin-catalogue-editor.tsx`, `admin-gate.tsx`, `admin-notifications-api.tsx`, `admin-roadside.tsx`, `admin-segments.tsx`, `admin-sell-on-order-prices.tsx`, `site/{setting-value,site-overrides,trust-overrides}.tsx`.
+- **Specs:** `admin-site`, `admin-edit`, `admin-notifications`, `admin-catalogue`, `customer-blocks`, `partners-admin`, `section-nav`, `no-reload-navigation`, in CI `admin-hidden`. Audit rows `ADM-*`, `NAV-ADMIN`. **Unit tests:** `customer-blocks`, `garage-photos-switch`, `motion-switches`, `notify-defaults`, `site-config`, `segments`.
+- **Replaced by:** rows `API-ADM-*` for every section; `admin-bell`, `admin-stuck`. **Note:** `admin-hidden` tests the server's 404, so it moves with a few lines.
+
+### 5 Roadside · 6 Garage
+
+- **Roadside:** `demo/roadside.ts`, `roadside/roadside-request.tsx`, `roadside-tracker.tsx`. Specs `roadside`, `search-suggest-close`; unit `roadside`. Real rows: `RSA-TRACK`, `API-RSA-CLOSED`.
+- **Garage:** `lib/garage/demo.ts` (436), half of `lib/garage/use-garage.ts` (113), `garage-page.tsx`, `add-vehicle.ts`, `lib/vehicle-index-api.ts` with `content/vehicle-index-demo.json`. Specs `garage-add`, `garage-cord`, `small-touches`; unit `garage-vehicles`. Real rows: `API-VEHICLE-PICKER`. **Missing:** the garage page itself on the real build (`ACC-MYGARAGE*`, 96 rows on demo data).
+
+### 7 Workshops (customer)
+
+- **Demo files:** `workshops/booking-form.tsx` (316), `demo/workshops.ts` (307). **Demo halves in:** `workshop-finder.tsx` (382 of 429), `request-view.tsx` (337 of 385), `service-estimate.tsx` (176), `home/top-workshops.tsx` (99), and 164 lines of the workshop page.
+- **Specs:** `workshop-services`, `request-cancel`, `map-controls-a11y`; parts of `demo-flows` and `shell` (CI). **Unit tests:** `content-i18n`, `seo`.
+- **Replaced by:** `e2e/real/service-estimate.api.ts` (request page), rows `API-SVC-*`, `API-WS-VERIFIED-SINCE`. **Missing:** booking a workshop from start to finish on the real build.
+
+### 8 Account
+
+- **Demo files:** `account/coins-section.tsx`, `savings-card-demo.ts`, `refunds-section.tsx`, `savings/order-savings-demo.tsx`, `demo/support.ts`, `coins.ts`, `coin-rewards.ts`. **Demo halves in:** `account-area.tsx` (266 of 880), `support-section.tsx` (227 of 302).
+- **Specs:** `refunds-page`, `support`, `coins-policy`, `savings`. Audit rows `ACC-*`. **Unit tests:** `coins-moment`.
+- **Replaced by:** rows `API-ACC-*`, `API-WISHLIST`. **Missing:** coins earned and spent, and the savings card.
+
+### 9 Orders and quotes
+
+- **Demo files:** `commerce/order-view.tsx` (431), `quotes/quote-thread.tsx` (406), `quote-request-form.tsx` (292), `reviews/local-reviews*.tsx` (231), `order-demo-advance.tsx`, `gst-invoice-line.tsx`, `demo/store.ts` (764), `quote-store.ts`, `reviews.ts`, `review-store.ts`, `shops.ts`.
+- **Specs:** `order-lifecycle-navigation`, `order-cancel`, `order-receipt`, `business-bulk-price`. **Unit tests:** `demo-store`, `demo-mixed-order`, `rank-shops`.
+- **Replaced by:** `review-request.api.ts`, rows `API-ORD-*`, `API-QUOTE-THREAD`. **Missing:** the order page in every status, and cancelling.
+
+### 10 Cart and checkout · 11 Shop and content · 12 Sign-in
+
+- **Checkout sign-in step (2026-12-23, spec 03):** only the real build asks to sign in before the form. With the demo gone, `needsSignIn` in `checkout-form.tsx` loses its `FIREBASE_AUTH` test and an entry without an owner in `lib/checkout-draft.ts` can no longer exist.
+- **Cart and checkout:** `demo/cart-pricing.ts`, `cod.ts`, `customer-blocks-check.ts`, half of `lib/use-cart-pricing.ts`, `cart-view.tsx`, `checkout-form.tsx`, `checkout-submit.ts`. Specs `cart-*`, `checkout-*`, `cod-eligibility`, `coins-moment`. Nothing on the real build places an order in a browser test today: **the largest gap of all**.
+- **Shop and content:** `demo/catalogue.ts` (626), `smart-search.ts`, `product-specs.ts`, `i18n/*`, `lib/catalogue/demo-*.ts`. Specs `compare*`, `personalisation`, `segments`, `raipur-page`, `consent`, `panel-dismiss`, `product-delivery-line`; in CI `demo-flows`, `shell`, `hindi-coverage`. Unit: `catalogue-view`, `compare-*`, `demo-sizes`, `demo-seed-fixture`, `smart-search-demo`. Real already: `product-page`, `price-history`, `wishlist-heart-api`.
+- **Sign-in:** the made-up accounts and the demo form inside `auth/login-flow.tsx`. Specs `account-switch`, `email-action`, `shake-menu-motion`, `roles`. Real already: `admin-stuck`, `sign-in-dead-ends`. Every demo spec signs in here, so it goes last.
+- **Other pieces that end with the last stage:** `lib/data-mode.ts`, `lib/auth/mode.ts`, the `demo` texts in `en.json`/`hi.json` (about 20), `API_UI_PREVIEW`, `MECHANIC_*_DEMO`, `e2e/fixtures/{demo,delivery,full}-world.ts`, `docs/runbooks/demo.md`, the demo halves of `e2e-full.yml`, `ui-state-audit.yml`, `visual-review.yml`, and the `demo` defaults in `next.config.ts` and `apps/web/Dockerfile`.
+- **Not demo mode:** `pnpm db:seed:demo` fills a real database with sample rows and stays. Its file `packages/db/seed/raipur-demo.json` is built from `demo/catalogue.ts` today; when that goes the JSON becomes the source and `demo-seed-fixture.test.ts` goes with it.
+
+## 4. Test pattern (proved on the workshop portal)
+
+Chosen area: the workshop portal. It has one spec of its own (`service-estimate.spec.ts`), and the audit already answers most of its calls.
+
+- **Where:** `apps/web/e2e/real/*.api.ts`, one config for all of them (`playwright.real.config.ts`, computer 1440 and phone 390). It serves the build customers get (`.next-api`). The release pass runs it. A later stage adds a file there and nothing else.
+- **`open({ role, path, row, own })`** (`e2e/real/open.ts`) signs the role in and opens the page with the UI audit's own session and pretend API. `row` names the audit row whose quiet answers the page needs; `own` are the test's answers and are asked first. **The test fails by itself** when an answer breaks the shared Zod schema, when the page calls something nobody answers, or when the page crashes.
+- **A record that changes** gets one small file, like `e2e/real/service-job.ts`: `after('estimates', …)` says what the API answers once the screen sent that step, `refuse(…)` makes it say no, `becomes(…)` is the other side acting, `sent` is what the screen sent.
+- **Three rules.** (1) Compare the whole body the screen sent, version included: that is the contract. (2) Never copy a server rule into the pretend API, or it becomes the next demo mode; the test writes the next state by hand. (3) One role per test. What crosses roles is tested where it is decided, in `packages/db/test` and `apps/api/test`.
+
+| `service-estimate.spec.ts` (demo)                 | Now                                                                                 |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| approve line by line, bill with GST and round-off | `workshop-job` 2 (workshop), `service-estimate` 2 and 5 (customer)                  |
+| a revision clears the approvals                   | `workshop-job` 3, `service-estimate` 3 (now also: an old version is refused)        |
+| declining everything                              | `workshop-job` 4, `service-estimate` 4                                              |
+| odometer and line checks                          | `workshop-job` 5 (now also: the reading is below the last one)                      |
+| Hindi                                             | `workshop-job` 6, `service-estimate` 6                                              |
+| accept the proposal (a step of every test)        | `service-estimate` 1; proposing is `workshop-job` 1 (now also: an hour is required) |
+| demo control "Simulate next update"               | nothing, it goes with demo mode                                                     |
+| the link "Rate …" after paying                    | not carried over: write it with the workshops stage                                 |
+| one job through both roles without a break        | `apps/api/test/service-requests.test.ts` "runs the whole job card to paid"          |
+
+`service-estimate.spec.ts` stays until the demo screens it walks through are deleted.
+
+**Found while moving it:** the two versions had drifted apart. On the real portal a proposal needs an hour and "paid" needs the way the customer paid; the demo asks for neither. The old spec tested a form no workshop has.
+
+## 5. The plan, one release per stage
+
+**Before every stage:** the area's specs run in `e2e/real/` and pass; the "Missing" list above is closed or the gap is written down; no spec under `playwright.config.ts` opens the area any more; the area's rows are out of the demo half of the audit model; **the area's pages are out of the demo Hindi crawl** (`e2e/hindi-coverage.spec.ts`, its page lists) **and in the Hindi crawl of the real build**, which checks that the page's own content is on screen.
+**After every stage:** web typecheck, lint, the affected unit tests, both halves of `e2e-release.mjs`, both JS tables, a look at the area on the live site signed in. The guard's two lists and its two numbers get smaller in the same change.
+**In between:** the demo build exists until stage 10. In a removed area it shows the real screen, which finds no API and says so. No demo check may open it then: a removed area that shows an error in Hindi would pass the demo crawl without testing anything.
+
+| Stage | What goes                                                                                                                                                                                                                                                                                                                                                                                                                              | Extra conditions                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Nothing. Inventory, real JS table, test pattern, guard (this change)                                                                                                                                                                                                                                                                                                                                                                   | –                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 2     | Nothing deleted. **(a)** Move the live code out of `src/demo` (§ 2); a moved file imports no demo code. **(b)** A Hindi crawl of the real build, blocking in CI. **(c)** `playwright.real.config.ts` blocking in CI. **(d)** The real JS table becomes the gate. **(e)** A build check: a production build with `NEXT_PUBLIC_DATA_MODE` or `NEXT_PUBLIC_AUTH_MODE` unset or misspelled **fails**; the demo has to be asked for by name | After `feat/checkout-signin-first-offer` is merged (same files). (d) after about a week of printed numbers                                                                                                                                                                                                                                                                                                     |
+| 3     | Partner portals: workshop, then shop, then delivery agents; partner applications                                                                                                                                                                                                                                                                                                                                                       | Delivery agent portal answers written; seller application on the real build. Six demo specs walk one order from checkout through admin and shop (`order-lifecycle-navigation`, `order-cancel`, `delivery`, `checkout-business`, `seller-onboarding`, `qa-regressions`) and stop working here: split them first, one real-build spec per role, and write "place an order on the real build" now, not in stage 9 |
+| 4     | Mechanic Network                                                                                                                                                                                                                                                                                                                                                                                                                       | Pretend answers that remember writes; the two CI specs moved                                                                                                                                                                                                                                                                                                                                                   |
+| 5     | Admin console                                                                                                                                                                                                                                                                                                                                                                                                                          | `admin-hidden` (CI) on the real build. **`demo-flows` is split before this stage:** it blocks CI and signs in to `/admin/quotes`; that part moves here, its workshop parts with stage 7, its quote thread with stage 8                                                                                                                                                                                         |
+| 6     | Roadside and garage                                                                                                                                                                                                                                                                                                                                                                                                                    | The garage page on the real build                                                                                                                                                                                                                                                                                                                                                                              |
+| 7     | Workshops (customer) and account                                                                                                                                                                                                                                                                                                                                                                                                       | Booking from start to finish on the real build; the two workshop parts of `demo-flows` (finding and booking, the booking date) moved                                                                                                                                                                                                                                                                           |
+| 8     | Orders and quotes                                                                                                                                                                                                                                                                                                                                                                                                                      | The order page in every status; the quote thread of `demo-flows` moved                                                                                                                                                                                                                                                                                                                                         |
+| 9     | Shop, cart and checkout                                                                                                                                                                                                                                                                                                                                                                                                                | The order test of stage 3 covers both ways to pay; what is left of `demo-flows` (shop, search, cart) and `shell` replaced                                                                                                                                                                                                                                                                                      |
+| 10    | Sign-in (after the shop, because every demo spec signs in through it) and the switches themselves: every page has one version; the demo build, its CI jobs and `docs/runbooks/demo.md` end                                                                                                                                                                                                                                             | The check of stage 2 (e) goes with the switches: there is only one mode left                                                                                                                                                                                                                                                                                                                                   |
+
+## 6. Risks
+
+- **An unset variable publishes the demo.** `next.config.ts`, `lib/data-mode.ts`, `lib/auth/mode.ts` and the Dockerfile fall back to `demo` for both switches. If a deploy ever loses `NEXT_PUBLIC_DATA_MODE`, customers get a shop with made-up products; if it loses `NEXT_PUBLIC_AUTH_MODE`, the sign-in with the made-up accounts and the known password. Stage 2 (e) closes this.
+- **Most pages have no JS limit.** 40 of the 58 prerendered pages of the real build are over 180 KB (35 of the 54 the demo build also has) and no check looks at them (spec 16 "Known gap"). Removing demo code will hardly change that: page by page the two builds weigh nearly the same.
+- **Three blocking CI checks stand on the demo build:** the browser suites, the Hindi gate and the JS gate. Stage 2 exists to replace them before anything is deleted.
+- **The pretend API can be wrong.** Answers are checked against the shared schemas, requests are not: the API's own request schemas are not shared with the web. Exact-body checks plus the API tests cover it. Rule 2 above matters most: the one server rule in `service-job.ts`, which list a paid job is in, was guessed wrong at first and only found by reading the API's code.
+- **The guard has two blind spots:** a new demo half inside a file that is already on the list, and an import of a demo screen that is not named demo (`workshop-job.tsx`, `order-view.tsx`). Reviews have to catch those.
+- **Role switching in one browser** (order → shop → admin → customer) is what the demo does well. The real build tests it one role at a time.
+- **The founder's partner demo** (`docs/runbooks/demo.md`) has no replacement yet: Q-DEMO-1.

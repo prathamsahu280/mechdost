@@ -477,7 +477,7 @@ Before: a signed-out buyer filled about eight fields and learned only from the l
 - **A refused total is asked for again.** On `PRICE_CHANGED` the checkout now asks for the prices and the automatic offer again (before, the same stale total was sent on every press).
 - **PIN line.** "We deliver across Raipur (PIN codes starting 4920)" was false (Birgaon and Siltara start with 493, other towns go by courier). Now: "Enter your PIN code. We tell you here if we do not deliver there yet." The line under the field comes from the PIN check (`GET /v1/geo/pincode/{pin}`). The error is "We do not deliver to this PIN code yet." The cash-on-delivery wording is unchanged (founder).
 - **Events (spec 12):** `checkout_sign_in_shown`, `checkout_sign_in_chosen`, `checkout_draft_restored`.
-- **Tests:** `apps/web/test/checkout-draft.test.ts`, `checkout-sign-in-step.test.ts`; browser: `e2e/checkout-sign-in.api.ts` (`playwright.checkout.config.ts`, 390 and 1440, en and hi, light and dark), `e2e/checkout-draft.spec.ts` (demo); state-audit row `API-CHK-SIGN-IN`.
+- **Tests:** `apps/web/test/checkout-draft.test.ts`, `checkout-sign-in-step.test.ts`; browser: `e2e/checkout-sign-in.api.ts` (`playwright.checkout.config.ts`, the real build with a mocked API, 390 and 1440, en and hi, light and dark); state-audit row `API-CHK-SIGN-IN`.
 
 ## First order offer (2026-12-23, founder; migration `0179_first_order_offer`, data only)
 
