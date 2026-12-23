@@ -1,5 +1,14 @@
 # MechDost — Production Build Plan
 
+> **History, not instructions (noted 2026-12-24).** This is the plan as approved in October 2026. Later decisions changed parts of it. For what holds today read `docs/rules-in-force.md`. Superseded here:
+>
+> - **Hosting:** Vercel (web), Cloud Run or Fly.io (API) and Vercel Speed Insights → Docker on one AWS server behind Caddy, images built by GitHub Actions to GHCR (2026-11-13, `docs/runbooks/deploy.md`). Affects § 2, § 12 step 5 and § 12a.
+> - **Sign-in:** phone code at every sign-in → phone code once, then password (2026-11-01).
+> - **Returns:** "Returns/refunds/replacements" → no returns or exchanges, faulty parts through support tickets (2026-11-01).
+> - **Live updates:** Supabase Realtime → Firebase Realtime Database pings with polling (2026-11-01).
+> - **WhatsApp:** Gupshup or Interakt → Meta Cloud API direct (2026-11-02).
+> - **Versions:** Next.js 15 and Node 22 → Next.js 16 (2026-10-31) and Node 24 (2026-11-13).
+
 > Rebuild the MechDost concept preview (https://automart-concept-preview.aliveamber4.chatgpt.site) as a real, fast, bug-free, multi-role platform: Customer storefront + service booking, Shop/Seller portal, Workshop/Service-centre portal, and an Admin operations console with strong analytics. Launch city: Raipur (Chhattisgarh). Architecture must scale to multiple cities/districts/states and a later mobile app.
 
 ## 1. Context
