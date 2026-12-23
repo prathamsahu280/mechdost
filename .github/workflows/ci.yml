@@ -313,7 +313,7 @@ jobs:
       (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
       (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
-    # 20 → 30 (2026-12-24): room for the report-only steps at the end; the build step itself still stops at 20.
+    # 20 → 30 (2026-12-24): room for the checkout suite and the report-only step; the build step itself still stops at 20.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -331,7 +331,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build the web (NEXT_PUBLIC_AUTH_MODE=firebase, NEXT_PUBLIC_DATA_MODE=api)
-        # A hung build still stops at 20 minutes; the job's 30 leave room for the report-only steps below.
+        # A hung build still stops at 20 minutes; the job's 30 leave room for the steps below.
         timeout-minutes: 20
         env:
           NEXT_PUBLIC_AUTH_MODE: firebase
@@ -342,13 +342,11 @@ jobs:
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-audit
           NEXT_PUBLIC_FIREBASE_APP_ID: '1:000000000000:web:audit'
           NEXT_PUBLIC_APP_URL: http://localhost:3101
+          # Made up, like the rest: the sign-in form asks for the bot check only when a key is set (production has one).
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: audit-fake-site-key
         run: pnpm --filter @mechdost/web build
 
-      # What customers download (spec 16, 2026-12-24): the JS weight of this very build, with the pretend API of the UI
-      # audit. Report only: each step below may fail or run out of time without failing the job. The gate is still the
-      # demo-build table in `e2e-audit`; making this one the gate is a step of docs/plans/demo-mode-removal.md.
-      # Read only (`restore` never saves): the blocking browser jobs use the same key, and the install below may fail
-      # without failing the job, so a save from here could hand them a half-downloaded browser.
+      # Read only (`restore` never saves): the demo browser jobs own this cache entry.
       - name: Playwright browsers cache (read only)
         id: pw-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -357,9 +355,8 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
-      - name: Install Chromium for the JS weight (report only)
+      - name: Install Chromium for Playwright
         timeout-minutes: 6
-        continue-on-error: true
         run: |
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then
             pnpm --filter @mechdost/web exec playwright install-deps chromium
@@ -367,6 +364,19 @@ jobs:
             pnpm --filter @mechdost/web exec playwright install --with-deps chromium
           fi
 
+      # The checkout customers get (2026-12-24, blocking): sign in before the form, the kept form, the first order offer,
+      # cash after a closed online payment. `demo-flows` orders as a guest, which this build does not allow. Everything
+      # outside is mocked; it runs on the build made above, so it costs about two minutes and no second build.
+      - name: Playwright, checkout of the real build
+        timeout-minutes: 10
+        working-directory: apps/web
+        env:
+          STATE_AUDIT_DIST: .next
+        run: pnpm exec playwright test -c playwright.checkout.config.ts
+
+      # What customers download (spec 16, 2026-12-24): the JS weight of this very build, with the pretend API of the UI
+      # audit. Report only: this step may fail or run out of time without failing the job. The gate is still the
+      # demo-build table in `e2e-audit`; making this one the gate is a step of docs/plans/demo-mode-removal.md.
       - name: JS weight of the real build (report only)
         timeout-minutes: 4
         continue-on-error: true
