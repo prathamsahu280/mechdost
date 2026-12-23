@@ -118,7 +118,7 @@ async function shipped(userId: string, products: number[] = [0]): Promise<Placed
 async function deliverPart(orderId: string) {
   const [o] = await db.select().from(s.orders).where(eq(s.orders.id, orderId));
   await db.transaction((tx) =>
-    transitionOrder(tx as unknown as Tx, {
+    transitionOrder(tx, {
       orderId,
       from: 'shipped',
       to: 'delivered',
@@ -328,11 +328,10 @@ describe('the two messages', () => {
     const [mail] = await mails(u);
     expect(mail).toMatchObject({ templateKey: 'review_request_order', locale: 'hi', channel: 'email' });
     expect(mail!.payload).toMatchObject({ orderCode: o.code });
-    expect(
-      String((mail!.payload as { items: string }).items)
-        .split('\n')
-        .sort(),
-    ).toEqual(['• Bosch हिंदी brake pad', '• Bosch हिंदी oil filter']);
+    expect((mail!.payload as { items: string }).items.split('\n').sort()).toEqual([
+      '• Bosch हिंदी brake pad',
+      '• Bosch हिंदी oil filter',
+    ]);
     expect((await one(u)).status).toBe('reminded');
     for (const days of [6, 10, 30, 90]) await sweep(new Date(DAY5.getTime() + days * 24 * hour));
     expect(await bells(u)).toHaveLength(1);
@@ -701,11 +700,11 @@ describe('workshop bookings', () => {
   async function moveTo(id: string, to: 'paid' | 'completed', actor: 'system' | 'workshop') {
     const [r] = await db.select().from(s.serviceRequests).where(eq(s.serviceRequests.id, id));
     await db.transaction((tx) =>
-      transitionRequest(tx as unknown as Tx, {
+      transitionRequest(tx, {
         request: r as never,
         to,
         expectedVersion: r!.version,
-        actor: { type: actor, userId: null } as never,
+        actor: { type: actor, userId: null },
       }),
     );
   }
