@@ -14,9 +14,16 @@ const select =
 /**
  * "Use a saved address / vehicle" for the checkout and the booking form (real sign-in; design 2026-11-15). Loaded
  * lazily and only for a signed-in customer. It renders nothing while loading, on an error or when nothing is saved
- * (calm UI: the form below works on its own). The default address is picked once, on load.
+ * (calm UI: the form below works on its own). The default address is picked once, on load; not with `keepTyped`: the
+ * form already holds what the person typed before they had to sign in again.
  */
-export function SavedAddressPicker({ onPick }: { onPick: (address: SavedAddress | null) => void }) {
+export function SavedAddressPicker({
+  onPick,
+  keepTyped = false,
+}: {
+  onPick: (address: SavedAddress | null) => void;
+  keepTyped?: boolean;
+}) {
   const t = useTranslations('accountApi');
   const locale = useLocale();
   const id = useId();
@@ -28,6 +35,7 @@ export function SavedAddressPicker({ onPick }: { onPick: (address: SavedAddress 
     void fetchAddresses(locale).then((res) => {
       if (!live || !res.ok) return;
       setList(res.data);
+      if (keepTyped) return;
       const first = res.data.find((a) => a.isDefaultShipping) ?? res.data[0];
       if (first) {
         setChosen(first.id);

@@ -183,8 +183,6 @@ describe('ruling B: coverage copy says Chhattisgarh', () => {
   it('no customer-facing English or Hindi copy names Raipur as the area we cover', () => {
     const allowed = new Set([
       'cities.raipur', // city selector data
-      'checkout.pincodeHint', // PIN check facts
-      'checkout.errService',
       'policies.terms.changesBody', // jurisdiction: the courts at Raipur
       'policies.delivery.pinBody', // the 24-hour promise is a Raipur fact (founder 2026-12-20)
     ]);

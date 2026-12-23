@@ -25,6 +25,7 @@ import { clearUstaadReaderHint, writeSignedInHint, writeStaffHint } from '@/lib/
 import { partnerKindsOf, writePartnerHint } from '@/lib/partner-kinds';
 import { partnerKindsFromRoles } from '@/lib/partner-space';
 import { clearSessionEnded } from '@/lib/auth/session-ended-flag';
+import { claimCheckoutDraft } from '@/lib/checkout-draft';
 import {
   ACCOUNTS,
   accountsSnapshot,
@@ -79,6 +80,8 @@ function startSession(accountId: string) {
   writeStaffHint(isStaffAccount(account));
   writePartnerHint(partnerKindsOf(account));
   clearSessionEnded();
+  // What was typed into the checkout stays for the same person only (every sign-in, demo and real, comes through here).
+  claimCheckoutDraft(accountId);
 }
 
 // ── Password sign-in (decision 2026-11-01): phone OTP once at sign-up, then phone or email + password ────────

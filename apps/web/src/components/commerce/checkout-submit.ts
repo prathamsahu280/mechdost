@@ -21,6 +21,7 @@ import type { useCartPricing } from '@/lib/use-cart-pricing';
 import type { AddressFieldKey } from '../ui/address-fields';
 import { firstTouchProps } from '@/lib/first-touch';
 import { inPayment } from '@/lib/auth/account-switch';
+import { clearCheckoutDraft } from '@/lib/checkout-draft';
 
 export type Field = 'name' | 'phone' | AddressFieldKey | 'gstin' | 'businessName' | 'consent';
 
@@ -73,6 +74,8 @@ export interface SubmitContext {
   setCoupon: (coupon: AppliedCoupon | null) => void;
   setUseCoinsOn: (on: boolean) => void;
   setCoinsReload: Dispatch<SetStateAction<number>>;
+  /** The API's total is not the one on screen: ask for the prices and the automatic offer again. */
+  setRecheck: Dispatch<SetStateAction<number>>;
   setPaid: (code: string) => void;
   setPayFailures: Dispatch<SetStateAction<number>>;
 }
@@ -132,6 +135,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
     setCoupon,
     setUseCoinsOn,
     setCoinsReload,
+    setRecheck,
     setPaid,
     setPayFailures,
   } = c;
@@ -186,6 +190,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
         ...firstTouchProps(),
       });
       clearCart();
+      clearCheckoutDraft();
       attemptKey.current = null;
       router.push(`${prefix}/orders/${res.data.code}?new=1`);
       return;
@@ -203,6 +208,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
       ].includes(res.code)
     )
       attemptKey.current = null;
+    if (res.code === 'PRICE_CHANGED') setRecheck((n) => n + 1);
     // The coupon no longer applies (used up, ended, cart changed): drop it, show the new total, let them choose again.
     if (res.code === 'COUPON_INVALID') {
       setCoupon(null);
@@ -257,6 +263,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
     if (result.ok) {
       track('click', { id: 'checkout_paid_online', path: window.location.pathname });
       clearCart();
+      clearCheckoutDraft();
       attemptKey.current = null;
       setPaid(result.orderCode);
       window.requestAnimationFrame(() => paidHeading.current?.focus());
@@ -272,6 +279,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
       result.reason === 'coins_changed'
     )
       attemptKey.current = null;
+    if (result.reason === 'price_changed') setRecheck((n) => n + 1);
     if (result.reason === 'coins_changed') {
       setUseCoinsOn(false);
       setCoinsReload((n) => n + 1);
@@ -387,6 +395,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
           businessPurchase: business !== null,
           ...firstTouchProps(),
         });
+        clearCheckoutDraft();
         router.push(`${prefix}/orders/${order.code}?new=1`);
       },
       () => {

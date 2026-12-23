@@ -13,6 +13,8 @@ interface Props {
   gstinInput: string;
   onGstinChange: (e: ChangeEvent<HTMLInputElement>) => void;
   trade: { gstin: string | null; businessName: string } | null;
+  /** Typed before the customer had to sign in again; wins over the saved trade name. */
+  typedName?: string;
   field: (id: 'gstin' | 'businessName') => Record<string, unknown>;
   errorText: (id: 'gstin' | 'businessName') => ReactNode;
   inputClass: string;
@@ -22,6 +24,7 @@ export default function CheckoutBusinessFields({
   gstinInput,
   onGstinChange,
   trade,
+  typedName,
   field,
   errorText,
   inputClass,
@@ -69,7 +72,7 @@ export default function CheckoutBusinessFields({
         </label>
         <input
           {...field('businessName')}
-          defaultValue={trade?.businessName ?? ''}
+          defaultValue={typedName || (trade?.businessName ?? '')}
           autoComplete="organization"
           maxLength={120}
           className={inputClass}

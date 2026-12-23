@@ -31,6 +31,15 @@ const SavedAddressPicker = lazy(() =>
 );
 import { productNameFor } from '@/demo/i18n/product-name';
 import type { AppliedCoupon } from '@/lib/coupon-api';
+import { useSessionEnded } from '@/lib/auth/session-ended-flag';
+import {
+  checkoutDraftWaits,
+  clearCheckoutDraft,
+  isDraftField,
+  readCheckoutDraft,
+  saveCheckoutDraft,
+  type CheckoutDraft,
+} from '@/lib/checkout-draft';
 
 // Real data mode: the coupon field (spec 03), loaded only when the customer opens checkout, never with the page shell.
 const CheckoutCoupon = lazy(() => import('./checkout-coupon'));
@@ -38,6 +47,8 @@ const CheckoutCoupon = lazy(() => import('./checkout-coupon'));
 const PaidReceipt = lazy(() => import('./paid-receipt'));
 // Cash on delivery on request (founder ruling 2026-11-26): loaded only when the customer opens it.
 const CodRequestPanel = lazy(() => import('./cod-request-panel'));
+// Signed out: the step before the form (founder 2026-12-23), loaded only for them.
+const CheckoutSignInStep = lazy(() => import('./checkout-sign-in-step'));
 // Opened by their own controls (JS budget, spec 16): the business details and the Coins choice.
 const loadBusinessFields = () => import('./checkout-business-fields');
 const loadCoinsChoice = () => import('./checkout-coins-choice');
@@ -69,6 +80,17 @@ const loadSubmit = () => import('./checkout-submit');
 let submitModule: Awaited<ReturnType<typeof loadSubmit>> | null = null;
 
 const PIN = /^[1-9]\d{5}$/;
+
+/** How long an empty browser cart may wait for the account's saved one after a sign-in. */
+const CART_WAIT_MS = 4000;
+/** `SYNC_KEY` of `lib/cart-sync.ts` (pinned by a test): written once this browser has seen the account's cart. */
+const cartNeverSynced = (): boolean => {
+  try {
+    return window.localStorage.getItem('mechdost-cart-sync') === null;
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Checkout step (spec 03): labelled fields, inline errors, error summary focus. Demo data mode: cash on delivery
@@ -111,6 +133,18 @@ export function CheckoutForm() {
   // One key per attempt: retrying after a closed popup reuses the same order on the API.
   const attemptKey = useRef<string | null>(null);
   const paidHeading = useRef<HTMLHeadingElement>(null);
+  const session = useSession();
+  /**
+   * The API takes orders from signed-in customers only, so the real build asks for that before the first field (founder
+   * 2026-12-23), also when the sign-in ends while the form is open (this browser's cart went with it, the account's own
+   * cart comes back with the next sign-in). The demo takes guest orders and has no such step.
+   */
+  const ended = useSessionEnded();
+  const needsSignIn = FIREBASE_AUTH && hydrated && session === null && (lines.length > 0 || ended);
+  /** What this person typed before they had to sign in (again); read once per account, before the form is drawn. */
+  const owner = session?.id ?? null;
+  const [kept, setKept] = useState<{ owner: string | null; draft: CheckoutDraft | null } | null>(null);
+  const draft = kept?.draft ?? null;
   // A failed online payment or a closed payment window shakes only its note (pick 5B, `motion.wrong_code_shake`); the
   // text and alert stay as they were.
   const onlineNoteEl = useRef<HTMLParagraphElement>(null);
@@ -120,15 +154,15 @@ export function CheckoutForm() {
     if (payFailures > 0) void import('@/lib/shake').then((m) => m.shake(onlineNoteEl.current));
   }, [payFailures]);
   useEffect(() => {
+    if (needsSignIn) return;
     void loadSubmit().then((m) => {
       submitModule = m;
     });
     // Warmed too, so a tap on the business toggle or a Coins choice finds its chunk already here.
     void loadBusinessFields();
     void loadCoinsChoice();
-  }, []);
+  }, [needsSignIn]);
   // MechDost Coins (spec 20): signed-in customers may use coins for part of the products, never delivery.
-  const session = useSession();
   const settings = useSiteSettings();
   // Demo data mode: coins live in the demo store. Real data mode: the API's balance and rules (`GET /me/coins`,
   // loaded lazily), and the API re-checks the coins inside the order (409 COINS_CHANGED).
@@ -172,16 +206,21 @@ export function CheckoutForm() {
         landmark: picked.landmark ?? '',
         pincode: picked.pincode,
       }
-    : base;
-  const pickKey = picked?.id ?? 'typed';
+    : draft
+      ? { ...draft, pincode: draft.pincode || base.pincode }
+      : base;
+  const pickKey = picked?.id ?? (draft ? 'kept' : 'typed');
   // Real data mode re-quotes as the PIN changes (the server's prices, delivery and GST are the only numbers shown).
   const [typedPin, setTypedPin] = useState<string | null>(null);
+  // The API refused the total on screen: the prices and the automatic offer are asked for again.
+  const [recheck, setRecheck] = useState(0);
   // A signed-in customer's quote is personal: the server says whether cash on delivery is theirs.
   const pricing = useCartPricing(
     lines,
     typedPin !== null && PIN.test(typedPin) ? typedPin : prefill.pincode,
     locale,
     realCustomer !== null,
+    recheck,
   );
   const { priced, subtotalPaise, deliveryPaise, totalPaise } = pricing;
   const hints = pricing.quote ? freeDeliveryHints(pricing.quote.groups) : [];
@@ -244,7 +283,7 @@ export function CheckoutForm() {
   const method: 'cod' | 'online' = codAvailable ? chosenMethod : 'online';
   // Neither way to pay (the demo has no online payment): ordering waits for cash on delivery.
   const noPaymentMethod = !codAvailable && !onlineAvailable;
-  const shownReason = codAvailable ? null : codReason;
+  const shownReason = codAvailable || needsSignIn ? null : codReason;
   useEffect(() => {
     if (shownReason)
       track('checkout_cod_unavailable_shown', {
@@ -287,6 +326,35 @@ export function CheckoutForm() {
   // Business purchase (buyer GSTIN plan 2026-11-13): optional; checked with the shared, Zod-free GST helpers.
   const [isBusiness, setIsBusiness] = useState(false);
   const [gstinInput, setGstinInput] = useState('');
+  // Once this browser's session is known, and again when it changes: before the fields are drawn, so they start filled.
+  if (hydrated && kept?.owner !== owner) {
+    const typed = readCheckoutDraft(owner);
+    setKept({ owner, draft: typed });
+    if (typed?.gstin || typed?.businessName) {
+      setIsBusiness(true);
+      setGstinInput(typed.gstin);
+    }
+  }
+  // Just signed in again: this browser's cart is empty until the account's own arrives. Hold the place for a moment
+  // instead of saying "Your cart is empty".
+  const [waited, setWaited] = useState(false);
+  const cartComing = REAL_DATA && session !== null && lines.length === 0 && !waited && cartNeverSynced();
+  useEffect(() => {
+    if (!cartComing) return;
+    const timer = setTimeout(() => {
+      setWaited(true);
+    }, CART_WAIT_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [cartComing]);
+  const formShown = !needsSignIn && lines.length > 0;
+  const restored = formShown && draft !== null;
+  const restoredBusiness = draft !== null && (draft.gstin !== '' || draft.businessName !== '');
+  const restoredAddress = draft !== null && (draft.house !== '' || draft.street !== '');
+  useEffect(() => {
+    if (restored) track('checkout_draft_restored', { address: restoredAddress, business: restoredBusiness });
+  }, [restored, restoredAddress, restoredBusiness]);
   // A verified trade account (audience entry design 2026-11-22): its saved GSTIN and business name are offered here.
   // Optional like the rest: nothing is switched on or required for the customer. Loaded lazily, real sign-in only.
   const [trade, setTrade] = useState<{ gstin: string | null; businessName: string } | null>(null);
@@ -339,6 +407,98 @@ export function CheckoutForm() {
       </section>
     );
 
+  /** What is being ordered: beside the form, and beside the sign-in step so the cart is seen to be safe. */
+  const summary = (
+    <aside className="rounded-card border border-line-card bg-surface p-6 shadow-card">
+      <h2 className="font-heading text-lg font-extrabold text-ink">{cartT('summary')}</h2>
+      <ul className="mt-3 space-y-2 text-sm">
+        {priced.map(({ product, qty, linePaise, listPricePaise }) => (
+          <li key={product.slug} className="flex justify-between gap-3">
+            <span className="text-ink">
+              {productNameFor(product.slug, product.name, locale)} <span className="text-muted">× {qty}</span>
+              {listPricePaise ? (
+                <span className="mt-0.5 block text-xs font-bold text-success">{t('mechanicPriceTag')}</span>
+              ) : null}
+            </span>
+            <span className="font-bold text-ink">{formatPrice(linePaise)}</span>
+          </li>
+        ))}
+      </ul>
+      <MechanicPriceNote price={pricing.quote?.mechanicPrice} />
+      <dl className="mt-4 space-y-2 border-t border-line pt-3 text-sm">
+        <div className="flex justify-between">
+          <dt className="text-muted">{cartT('subtotal')}</dt>
+          <dd className="font-bold">{formatPrice(subtotalPaise)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-muted">{cartT('delivery')}</dt>
+          <dd className="font-bold">{deliveryPaise === 0 ? cartT('free') : formatPrice(deliveryPaise)}</dd>
+        </div>
+        {feePaise > 0 ? (
+          <div className="flex justify-between">
+            <dt className="text-muted">{t('codFee')}</dt>
+            <dd className="font-bold">{formatPrice(feePaise)}</dd>
+          </div>
+        ) : null}
+        {couponDiscount > 0 ? (
+          <div className="flex justify-between text-success">
+            <dt>
+              {coupon?.source === 'automatic'
+                ? couponT('auto_applied', { title: coupon.coupon.title })
+                : couponT('line', { code: coupon?.coupon.code ?? '' })}
+            </dt>
+            <dd className="font-bold">−{formatPrice(couponDiscount)}</dd>
+          </div>
+        ) : null}
+        {coinDiscount > 0 ? (
+          <div className="flex justify-between text-success">
+            <dt>{t('coinsLine', { coins: redemption.coins })}</dt>
+            <dd className="font-bold">−{formatPrice(coinDiscount)}</dd>
+          </div>
+        ) : null}
+        <div className="flex justify-between text-base">
+          <dt className="font-bold">{cartT('total')}</dt>
+          <dd className="font-heading text-xl font-extrabold">{formatPrice(payablePaise)}</dd>
+        </div>
+      </dl>
+      <SavingLine paise={saving} variant="checkout" />
+      {/* The hint names the threshold the server applied to each shop's group (PIN, shop or city), so it never
+          disagrees with the charge (QA 2026-11-16, bug 7). The demo has no quote and keeps the city setting. */}
+      {pricing.quote ? (
+        hints.map((h) => (
+          <p key={h.seller} className="mt-3 text-xs text-muted">
+            {cartT('freeDeliveryGroupHint', { amount: formatPrice(h.minPaise) })}
+          </p>
+        ))
+      ) : deliveryPaise > 0 ? (
+        <p className="mt-3 text-xs text-muted">{cartT('freeDeliveryHint')}</p>
+      ) : null}
+      {/* A PIN no city serves yet is delivered by courier (decision 2026-12-09 "Open Chhattisgarh"): say so, with the
+          window the admin set. */}
+      {pricing.quote?.delivery?.mode === 'courier' &&
+      pricing.quote.delivery.daysMin !== null &&
+      pricing.quote.delivery.daysMax !== null ? (
+        <p className="mt-3 text-sm font-bold text-ink">
+          {t('courierNote', { min: pricing.quote.delivery.daysMin, max: pricing.quote.delivery.daysMax })}
+        </p>
+      ) : null}
+      {/* Sell on order (2026-12-09): a part with no shop yet ships after MechDost confirms one. */}
+      {pricing.quote?.groups.some((g) => g.sellOnOrder === true) ? (
+        <p className="mt-3 text-xs text-muted">
+          {cartT('sellOnOrderNote', { days: Math.max(...pricing.quote.groups.map((g) => g.leadDays)) })}
+        </p>
+      ) : null}
+    </aside>
+  );
+  if (needsSignIn)
+    return (
+      <div className="grid gap-6 nav:grid-cols-[1fr_360px] nav:items-start">
+        <Suspense fallback={cartSkeleton}>
+          <CheckoutSignInStep prefix={prefix} ended={ended} typed={checkoutDraftWaits()} />
+        </Suspense>
+        {priced.length > 0 ? summary : null}
+      </div>
+    );
   if (realData && priced.length === 0 && pricing.status !== 'ready' && !submitting)
     return (
       <p
@@ -351,7 +511,7 @@ export function CheckoutForm() {
   // Demo: the catalogue is still arriving for a cart with lines; hold the place, never flash "empty".
   if (!realData && pricing.status === 'loading' && !submitting) return cartSkeleton;
   if (priced.length === 0 && !submitting)
-    return hydrated ? (
+    return hydrated && !cartComing ? (
       <Suspense fallback={cartSkeleton}>
         <CartView />
       </Suspense>
@@ -396,6 +556,7 @@ export function CheckoutForm() {
       setCoupon,
       setUseCoinsOn,
       setCoinsReload,
+      setRecheck,
       setPaid,
       setPayFailures,
     };
@@ -405,6 +566,11 @@ export function CheckoutForm() {
       void loadSubmit().then((m) => {
         m.submitCheckout(ctx, data);
       });
+  }
+
+  function keepTyped(e: SyntheticEvent<HTMLFormElement>) {
+    if (isDraftField((e.target as HTMLInputElement).name))
+      saveCheckoutDraft(owner, new FormData(e.currentTarget));
   }
 
   const field = (id: Field) => ({
@@ -433,6 +599,10 @@ export function CheckoutForm() {
         key={customer?.id ?? 'guest'}
         noValidate
         onSubmit={onSubmit}
+        // Kept while they type (and when a field is left: a picked area fills the street and the PIN by itself), so a
+        // sign-in in the middle loses nothing.
+        onInput={keepTyped}
+        onBlur={keepTyped}
         // Demo: warm the order-book chunk as soon as the customer starts filling the form, so Place order is instant.
         onFocusCapture={REAL_DATA ? undefined : () => void loadDemoStore()}
         className="rounded-card border border-line-card bg-surface p-6 shadow-card"
@@ -447,8 +617,12 @@ export function CheckoutForm() {
           {FIREBASE_AUTH && customer ? (
             <Suspense fallback={null}>
               <SavedAddressPicker
+                keepTyped={draft !== null}
                 onPick={(address) => {
                   setPicked(address);
+                  // Their choice now: what was typed before no longer fills the fields.
+                  setKept({ owner, draft: null });
+                  clearCheckoutDraft();
                   setTypedPin(address ? address.pincode : null);
                 }}
               />
@@ -649,6 +823,7 @@ export function CheckoutForm() {
                   if (errors.gstin) setErrors(({ gstin: _g, ...rest }) => rest);
                 }}
                 trade={trade}
+                typedName={draft?.businessName}
                 field={field}
                 errorText={errorText}
                 inputClass={inputClass}
@@ -744,87 +919,7 @@ export function CheckoutForm() {
         </button>
       </form>
 
-      <aside className="rounded-card border border-line-card bg-surface p-6 shadow-card">
-        <h2 className="font-heading text-lg font-extrabold text-ink">{cartT('summary')}</h2>
-        <ul className="mt-3 space-y-2 text-sm">
-          {priced.map(({ product, qty, linePaise, listPricePaise }) => (
-            <li key={product.slug} className="flex justify-between gap-3">
-              <span className="text-ink">
-                {productNameFor(product.slug, product.name, locale)}{' '}
-                <span className="text-muted">× {qty}</span>
-                {listPricePaise ? (
-                  <span className="mt-0.5 block text-xs font-bold text-success">{t('mechanicPriceTag')}</span>
-                ) : null}
-              </span>
-              <span className="font-bold text-ink">{formatPrice(linePaise)}</span>
-            </li>
-          ))}
-        </ul>
-        <MechanicPriceNote price={pricing.quote?.mechanicPrice} />
-        <dl className="mt-4 space-y-2 border-t border-line pt-3 text-sm">
-          <div className="flex justify-between">
-            <dt className="text-muted">{cartT('subtotal')}</dt>
-            <dd className="font-bold">{formatPrice(subtotalPaise)}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-muted">{cartT('delivery')}</dt>
-            <dd className="font-bold">{deliveryPaise === 0 ? cartT('free') : formatPrice(deliveryPaise)}</dd>
-          </div>
-          {feePaise > 0 ? (
-            <div className="flex justify-between">
-              <dt className="text-muted">{t('codFee')}</dt>
-              <dd className="font-bold">{formatPrice(feePaise)}</dd>
-            </div>
-          ) : null}
-          {couponDiscount > 0 ? (
-            <div className="flex justify-between text-success">
-              <dt>
-                {coupon?.source === 'automatic'
-                  ? couponT('auto_applied', { title: coupon.coupon.title })
-                  : couponT('line', { code: coupon?.coupon.code ?? '' })}
-              </dt>
-              <dd className="font-bold">−{formatPrice(couponDiscount)}</dd>
-            </div>
-          ) : null}
-          {coinDiscount > 0 ? (
-            <div className="flex justify-between text-success">
-              <dt>{t('coinsLine', { coins: redemption.coins })}</dt>
-              <dd className="font-bold">−{formatPrice(coinDiscount)}</dd>
-            </div>
-          ) : null}
-          <div className="flex justify-between text-base">
-            <dt className="font-bold">{cartT('total')}</dt>
-            <dd className="font-heading text-xl font-extrabold">{formatPrice(payablePaise)}</dd>
-          </div>
-        </dl>
-        <SavingLine paise={saving} variant="checkout" />
-        {/* The hint names the threshold the server applied to each shop's group (PIN, shop or city), so it never
-            disagrees with the charge (QA 2026-11-16, bug 7). The demo has no quote and keeps the city setting. */}
-        {pricing.quote ? (
-          hints.map((h) => (
-            <p key={h.seller} className="mt-3 text-xs text-muted">
-              {cartT('freeDeliveryGroupHint', { amount: formatPrice(h.minPaise) })}
-            </p>
-          ))
-        ) : deliveryPaise > 0 ? (
-          <p className="mt-3 text-xs text-muted">{cartT('freeDeliveryHint')}</p>
-        ) : null}
-        {/* A PIN no city serves yet is delivered by courier (decision 2026-12-09 "Open Chhattisgarh"): say so, with the
-            window the admin set. */}
-        {pricing.quote?.delivery?.mode === 'courier' &&
-        pricing.quote.delivery.daysMin !== null &&
-        pricing.quote.delivery.daysMax !== null ? (
-          <p className="mt-3 text-sm font-bold text-ink">
-            {t('courierNote', { min: pricing.quote.delivery.daysMin, max: pricing.quote.delivery.daysMax })}
-          </p>
-        ) : null}
-        {/* Sell on order (2026-12-09): a part with no shop yet ships after MechDost confirms one. */}
-        {pricing.quote?.groups.some((g) => g.sellOnOrder === true) ? (
-          <p className="mt-3 text-xs text-muted">
-            {cartT('sellOnOrderNote', { days: Math.max(...pricing.quote.groups.map((g) => g.leadDays)) })}
-          </p>
-        ) : null}
-      </aside>
+      {summary}
     </div>
   );
 }

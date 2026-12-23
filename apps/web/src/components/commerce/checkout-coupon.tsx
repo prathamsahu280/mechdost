@@ -25,11 +25,14 @@ export default function CheckoutCoupon({
   pincode,
   lines,
   applied,
+  recheck = 0,
   onApply,
 }: {
   pincode: string;
   lines: readonly { sku: string; qty: number }[];
   applied: AppliedCoupon | null;
+  /** Counts up when the API refused the shown total: the automatic offer may have come, gone or been missed. */
+  recheck?: number;
   /** The offer to price with (or null to remove it); the parent re-quotes the totals. */
   onApply: (coupon: AppliedCoupon | null) => void;
 }) {
@@ -120,7 +123,7 @@ export default function CheckoutCoupon({
       live = false;
     };
     // `run`, `syncAutomatic` and `onApply` change every render; the cart signature is what should trigger the check.
-  }, [signature]);
+  }, [signature, recheck]);
 
   const appliedBlock = applied ? (
     <div className="space-y-2 rounded-card border border-line-card bg-surface p-3" aria-live="polite">

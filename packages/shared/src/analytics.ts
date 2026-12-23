@@ -1029,6 +1029,8 @@ const FIRST_TOUCH_SHAPE = {
 const AUTH_MS = z.number().int().min(0).max(600_000);
 /** Partner portals (design 2026-11-27 § 10) and their tab / tile / lane keys (snake_case words, never data). */
 
+/** Why the checkout asks to sign in: a visitor, or a sign-in that ended while they were ordering. */
+const CHECKOUT_SIGN_IN_REASONS = ['guest', 'session_ended'] as const;
 const EMAIL_ACTION_MODES = ['verifyEmail', 'resetPassword', 'recoverEmail', 'verifyAndChangeEmail'] as const;
 
 export const CLIENT_EVENT_SCHEMAS = {
@@ -1342,6 +1344,16 @@ export const CLIENT_EVENT_SCHEMAS = {
   begin_checkout: z
     .object({ items: z.number().int().min(0).max(100), valuePaise: z.number().int().min(0) })
     .strict(),
+  // The checkout's first step for someone who is not signed in (spec 03 "Sign in before the form", 2026-12-23).
+  checkout_sign_in_shown: z.object({ reason: z.enum(CHECKOUT_SIGN_IN_REASONS) }).strict(),
+  checkout_sign_in_chosen: z
+    .object({
+      choice: z.enum(['create_account', 'sign_in']),
+      reason: z.enum(CHECKOUT_SIGN_IN_REASONS),
+    })
+    .strict(),
+  // What was typed came back after the sign-in: which parts, never the text.
+  checkout_draft_restored: z.object({ address: z.boolean(), business: z.boolean() }).strict(),
   // The customer's action; the API records the outcome as the server event `purchase` (code review 2026-11-03).
   purchase_submitted: z
     .object({

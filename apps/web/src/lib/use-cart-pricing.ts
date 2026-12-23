@@ -158,6 +158,7 @@ function useApiCartPricing(
   pincode: string,
   locale: string,
   personal = false,
+  recheck = 0,
 ): CartPricing {
   const [state, setState] = useState<{
     key: string;
@@ -170,7 +171,7 @@ function useApiCartPricing(
     () => lines.flatMap((l) => (l.sku ? [{ sku: l.sku, qty: l.qty, slug: l.slug }] : [])),
     [lines],
   );
-  const key = `${personal ? 'me' : 'guest'}|${pincode}|${locale}|${apiLines.map((l) => `${l.sku}:${String(l.qty)}`).join(',')}`;
+  const key = `${personal ? 'me' : 'guest'}|${pincode}|${locale}|${apiLines.map((l) => `${l.sku}:${String(l.qty)}`).join(',')}|${String(recheck)}`;
 
   useEffect(() => {
     if (apiLines.length === 0 || !/^\d{6}$/.test(pincode)) return;
@@ -267,12 +268,16 @@ function useApiCartPricing(
  * Picked once at build time (`NEXT_PUBLIC_DATA_MODE` is inlined), so the demo bundle carries no API pricing code and
  * the API bundle no demo pricing. Same hook order on every render either way.
  */
-/** With personal = true a signed-in checkout sends its token, so the quote's cash-on-delivery answer is the person's own. */
+/**
+ * With personal = true a signed-in checkout sends its token, so the quote's cash-on-delivery answer is the person's own.
+ * `recheck` counts up when the API refused the shown total: the same cart is priced again.
+ */
 export const useCartPricing: (
   lines: readonly CartLine[],
   pincode: string,
   locale: string,
   personal?: boolean,
+  recheck?: number,
 ) => CartPricing = DATA_MODE === 'api' ? useApiCartPricing : useDemoCartPricing;
 
 /** The last good quote narrowed to the lines still in the cart; null for an empty cart. */

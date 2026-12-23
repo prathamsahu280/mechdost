@@ -156,7 +156,7 @@ test('a field error goes away as soon as that field is corrected (QA 2026-11-14,
   await fillDelivery(page);
   await page.getByLabel('PIN code').fill('560001');
   await page.getByRole('button', { name: /Place order/ }).click();
-  const error = page.getByText('We do not deliver to this PIN yet. Raipur PIN codes start with 4920.');
+  const error = page.getByText('We do not deliver to this PIN code yet.');
   await expect(error).toBeVisible();
   await page.getByLabel('PIN code').fill('492099');
   await expect(error).toHaveCount(0);

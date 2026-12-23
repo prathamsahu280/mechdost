@@ -225,7 +225,13 @@ export function LoginFlow() {
   }, [forward, router]);
   const prefix = locale === 'hi' ? '/hi' : '';
   const { announce, clear, regions } = useAnnouncer();
-  const [view, setView] = useState<{ step: Step; n: number }>({ step: 'signin', n: 0 });
+  // `mode=signup`: the link was "Create account" (the checkout's first step), so a new person starts there and not at a
+  // password they do not have. Read once: the steps after it are the flow's own.
+  const [startsAtSignUp] = useState(() => params.get('mode') === 'signup');
+  const [view, setView] = useState<{ step: Step; n: number }>({
+    step: startsAtSignUp ? 'signup-phone' : 'signin',
+    n: 0,
+  });
   const step = view.step;
   const [identifier, setIdentifier] = useState('');
   const [phone, setPhone] = useState('');
@@ -719,6 +725,21 @@ export function LoginFlow() {
         className={linkButton}
       >
         {t('backToSignIn')}
+      </button>
+    </p>
+  );
+  /** For someone who came straight to "Create account": they were never at the sign-in step, so nothing to go back to. */
+  const toSignIn = (
+    <p className="mt-5 text-center text-sm text-muted">
+      {t('haveAccount')}{' '}
+      <button
+        type="button"
+        onClick={() => {
+          goTo('signin');
+        }}
+        className={linkButton}
+      >
+        {t('signInButton')}
       </button>
     </p>
   );
@@ -1351,7 +1372,7 @@ export function LoginFlow() {
       ) : null}
       {formError}
       {submit(t('sendOtp'), t('sendingCode'))}
-      {back}
+      {startsAtSignUp && target === 'signup-otp' ? toSignIn : back}
     </form>
   );
 

@@ -149,6 +149,14 @@ export async function signOutEverywhere(returnTo?: string): Promise<void> {
   const root = document.documentElement;
   root.setAttribute(SIGNING_OUT_ATTRIBUTE, '');
   forgetAccountOnDevice();
+  // The half-filled checkout goes when a person signs out themselves. Not in `forgetAccountOnDevice`: a session that ended
+  // elsewhere runs that too, and then the same person signs in again and gets it back (`checkout-draft.ts`; only them).
+  // Inline key, pinned by checkout-draft.test.ts, so the sign-out button does not import the module.
+  try {
+    window.sessionStorage.removeItem('mechdost-checkout-draft');
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
   if (AUTH_MODE === 'firebase') {
     // Only the push clean-up is capped; the Firebase sign-out itself always runs before the page reloads, and if it
     // cannot finish the saved Firebase session is deleted from this browser directly (security review 2026-11-23:
