@@ -18,9 +18,13 @@ import {
   moveUstaadApplication,
   moveUstaadJob,
   postUstaadJob,
+  listUstaadSavedItems,
+  saveUstaadItem,
   saveUstaadLocation,
+  setWorkshopStanding,
   syncRbacCatalogue,
   ustaadDistanceBands,
+  ustaadJobEmployerOptions,
   ustaadPairNoise,
   ustaadZonesBanded,
   ustaadZonesExact,
@@ -477,5 +481,93 @@ describe('employer kind is decided by the server (SIM-P17)', () => {
       postUstaadJob(t(), a, job({ employer: { kind: 'workshop', workshopId: w?.id ?? '' } })),
       'USTAAD_EMPLOYER_REQUIRED',
     );
+  });
+});
+
+/** Finding 1 of docs/plans/dead-settings.md (founder 2026-12-24): only a workshop in good standing speaks as an employer. */
+describe('a paused or suspended workshop is not an employer', () => {
+  let workshopId: string;
+  let code: string;
+  let jobId: string;
+  const standing = async (status: 'approved' | 'paused' | 'suspended') => {
+    const [w] = await db
+      .select({ version: s.workshops.version })
+      .from(s.workshops)
+      .where(eq(s.workshops.id, workshopId));
+    await setWorkshopStanding(t(), {
+      scope: { all: true, cityIds: [] },
+      staffUserId: f.staff,
+      workshopId,
+      status,
+      reason: 'Papers under review',
+      expectedVersion: w?.version ?? 0,
+    });
+  };
+  const asWorkshop = () => postUstaadJob(t(), b, job({ employer: { kind: 'workshop', workshopId } }));
+  const listed = async (memberId: string) =>
+    (await listUstaadJobs(t(), memberId, { limit: 50 })).items.some((j) => j.code === code);
+
+  beforeAll(async () => {
+    const [w] = await db
+      .select({ id: s.workshops.id })
+      .from(s.workshops)
+      .where(eq(s.workshops.slug, 'ustl-garage'));
+    workshopId = w?.id ?? '';
+    const posted = await asWorkshop();
+    code = posted.code;
+    jobId = posted.id;
+    await saveUstaadItem(t(), a, { kind: 'job', id: jobId });
+  });
+
+  it.each(['paused', 'suspended'] as const)(
+    '%s: no posting, named or not, and not in the employer list',
+    async (to) => {
+      await standing(to);
+      expect(await ustaadJobEmployerOptions(t(), b.userId)).toEqual([]);
+      await expectCode(asWorkshop(), 'USTAAD_EMPLOYER_REQUIRED');
+      await expectCode(postUstaadJob(t(), b, job({ employer: undefined })), 'USTAAD_EMPLOYER_REQUIRED');
+      await standing('approved');
+      expect(await ustaadJobEmployerOptions(t(), b.userId)).toEqual([{ kind: 'workshop', workshopId }]);
+      expect((await asWorkshop()).status).toBe('open');
+    },
+  );
+
+  it('its open jobs are hidden from everyone else while it is paused, and come back unchanged', async () => {
+    const row = () => db.select().from(s.ustaadJobs).where(eq(s.ustaadJobs.id, jobId));
+    const before = await row();
+    expect(await listed(a.memberId)).toBe(true);
+    await standing('paused');
+    expect(await listed(a.memberId)).toBe(false);
+    await expectCode(getUstaadJob(t(), a.memberId, code), 'NOT_FOUND');
+    await expectCode(
+      applyToUstaadJob(t(), a, code, { sharePhone: false, voiceIntroMediaId: null }),
+      'NOT_FOUND',
+    );
+    const saved = await listUstaadSavedItems(t(), a, { kind: 'job', limit: 50 });
+    expect(saved.items.map((i) => i.id)).not.toContain(jobId);
+    // A staff reader sees what members see in the list; the poster keeps their own job, told that others do not see it.
+    const staff = { userId: f.staff, scope: { all: true, cityIds: [] }, moderate: null };
+    expect(
+      (await listUstaadJobs(t(), staff, { limit: 50, city: 'RPR' })).items.map((j) => j.code),
+    ).not.toContain(code);
+    expect(await listed(b.memberId)).toBe(true);
+    expect((await getUstaadJob(t(), b.memberId, code)).hiddenFromOthers).toBe(true);
+    // Nothing was written to the job, so it is simply back when the workshop is.
+    expect(await row()).toEqual(before);
+    await standing('approved');
+    expect(await listed(a.memberId)).toBe(true);
+    expect((await getUstaadJob(t(), b.memberId, code)).hiddenFromOthers).toBe(false);
+    expect((await getUstaadJob(t(), a.memberId, code)).hiddenFromOthers).toBe(false);
+    expect((await listUstaadSavedItems(t(), a, { kind: 'job', limit: 50 })).items.map((i) => i.id)).toContain(
+      jobId,
+    );
+  });
+
+  it('a job paused by its poster cannot be opened again while the workshop is suspended', async () => {
+    await moveUstaadJob(t(), b, code, 'paused');
+    await standing('suspended');
+    await expectCode(moveUstaadJob(t(), b, code, 'open'), 'USTAAD_EMPLOYER_REQUIRED');
+    await standing('approved');
+    expect((await moveUstaadJob(t(), b, code, 'open')).status).toBe('open');
   });
 });

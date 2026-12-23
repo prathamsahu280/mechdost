@@ -140,6 +140,8 @@ export const JobDto = z.object({
     .strict()
     .nullable(),
   underReview: z.boolean(),
+  /** For the poster only: their workshop is paused or suspended, so nobody else sees this job. Absent = false. */
+  hiddenFromOthers: z.boolean().optional(),
   expiresAt: z.string(),
   createdAt: z.string(),
 });

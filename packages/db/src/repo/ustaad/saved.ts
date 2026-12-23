@@ -37,7 +37,7 @@ import type { Tx } from '../orders';
 import { rowsOf } from '../sql-rows';
 import { recordUstaadEvent } from './events';
 import { feedMember } from './feed-common';
-import { assertUstaadJobVisible } from './jobs';
+import { assertUstaadJobVisible, ustaadJobWorkshopInStanding } from './jobs';
 import { assertUstaadQaVisible, type UstaadActor } from './qa';
 import { saveUstaadPost, unsaveUstaadPost } from './reactions';
 
@@ -161,7 +161,8 @@ function savedRows(meId: string, cityId: string): SQL {
       from ustaad_saved_items si join ustaad_jobs j on j.id = si.target_id
      where si.member_id = ${meId} and si.kind = 'job'
        and (j.employer_member_id = ${meId}
-            or (j.city_id = ${cityId} and j.status not in ('draft', 'pending_review', 'removed')))
+            or (j.city_id = ${cityId} and j.status not in ('draft', 'pending_review', 'removed')
+                and ${ustaadJobWorkshopInStanding(sql`j.workshop_id`)}))
     union all
     select 'lesson', si.target_id, si.created_at, null::uuid, l.title_en, l.title_hi, null
       from ustaad_saved_items si join ustaad_learning_resources l on l.id = si.target_id
