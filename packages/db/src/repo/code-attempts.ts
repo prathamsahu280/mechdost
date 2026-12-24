@@ -8,6 +8,7 @@ import {
   type CodeAttemptState,
   type CodeAttemptStep,
 } from '@mechdost/shared/code-attempts';
+import { maskPhone } from '@mechdost/shared/contact-mask';
 import type { DeviceKind } from '@mechdost/shared/devices';
 import { codeAttemptFrom, codeAttemptMarkMachine } from '@mechdost/shared/state';
 import { auditLog, authCodeAttempts as attempts, users } from '../schema';
@@ -22,28 +23,54 @@ import { rowsOf } from './sql-rows';
  * the caller nothing. Our own sign-in finishes an attempt and takes the number out of every row of its owner. A number never goes
  * into the audit log, a log line or an event: those are kept for ever.
  */
-export interface CodeStepInput {
+interface Reported {
   /** E.164. */
   phone: string;
   kind: CodeAttemptKind;
-  step: CodeAttemptStep;
-  /** Google's or the browser's code when a step failed. */
-  code: string | null;
   language: 'en' | 'hi';
   deviceKind: DeviceKind;
-  /** The verified Firebase account, for a confirmed code. */
-  firebaseUid: string | null;
+}
+export interface CodeStepInput extends Reported {
+  /** Anybody may claim these. A confirmed code is not claimed but proven: {@link confirmCodeAttempt}. */
+  step: Exclude<CodeAttemptStep, 'confirmed'>;
+  /** Google's or the browser's code when a step failed. */
+  code: string | null;
+}
+
+const now = sql`now()`;
+const furthest = (step: CodeAttemptStep) =>
+  sql<string>`case when ${inArray(attempts.status, codeAttemptFrom(step))} then ${step} else ${attempts.status} end`;
+const openRow = (of: Pick<Reported, 'phone' | 'kind'>) =>
+  and(eq(attempts.phone, of.phone), eq(attempts.kind, of.kind), attempts.open);
+
+/**
+ * The code for `phone` was right. `phone` and `firebaseUid` are the two claims of **one verified token** (the session that code
+ * made), never what a request says. The account is linked when there is one with this very number.
+ */
+export async function confirmCodeAttempt(db: Tx, input: Reported & { firebaseUid: string }): Promise<void> {
+  const { phone, language, deviceKind, firebaseUid } = input;
+  await db
+    .update(attempts)
+    .set({
+      status: furthest('confirmed'),
+      language,
+      deviceKind,
+      lastEventAt: now,
+      confirmedAt: now,
+      userId: sql`coalesce(${attempts.userId}, (select ${users.id} from ${users}
+        where ${users.firebaseUid} = ${firebaseUid} and ${users.phone} = ${phone} and ${users.deletedAt} is null))`,
+    })
+    .where(openRow(input));
 }
 
 /** Note one step. Asking for a code opens the attempt; a typed code belongs to the open one, and without one it is dropped. */
 export async function recordCodeStep(db: Tx, input: CodeStepInput): Promise<void> {
   const { phone, kind, step, language, deviceKind } = input;
-  const now = sql`now()`;
   const failStep =
     step === 'send_failed' ? ('send' as const) : step === 'confirm_failed' ? ('confirm' as const) : null;
   const failure = failStep && { failStep, failCode: input.code ?? 'unknown' };
   const change = {
-    status: sql<string>`case when ${inArray(attempts.status, codeAttemptFrom(step))} then ${step} else ${attempts.status} end`,
+    status: furthest(step),
     language,
     deviceKind,
     lastEventAt: now,
@@ -54,16 +81,9 @@ export async function recordCodeStep(db: Tx, input: CodeStepInput): Promise<void
     ...(step === 'confirm_failed'
       ? { confirmFailedAt: now, wrongCodeCount: sql`${attempts.wrongCodeCount} + 1` }
       : {}),
-    ...(step === 'confirmed'
-      ? {
-          confirmedAt: now,
-          userId: sql`coalesce(${attempts.userId}, (select ${users.id} from ${users}
-            where ${users.firebaseUid} = ${input.firebaseUid} and ${users.deletedAt} is null))`,
-        }
-      : {}),
   };
-  const mine = and(eq(attempts.phone, phone), eq(attempts.kind, kind), attempts.open);
-  if (step === 'confirm_failed' || step === 'confirmed') {
+  const mine = openRow(input);
+  if (step === 'confirm_failed') {
     await db.update(attempts).set(change).where(mine);
     return;
   }
@@ -119,8 +139,9 @@ export async function finishCodeAttempts(db: Tx, input: { userId: string; phone:
 export type CodeAttemptView = 'unfinished' | 'all';
 export interface CodeAttemptItem {
   id: string;
-  /** From the account once its owner is signed in. */
+  /** In full only for someone without a finished account, or for a viewer who may read contact details; else its last digits. */
   phone: string | null;
+  phoneMasked: boolean;
   kind: CodeAttemptKind;
   status: CodeAttemptState;
   language: 'en' | 'hi';
@@ -131,8 +152,8 @@ export interface CodeAttemptItem {
   wrongCodeCount: number;
   requestedAt: string;
   lastEventAt: string;
-  /** An account with this number exists now (it is made when "Create account" is pressed). */
-  hasAccount: boolean;
+  /** What stands behind the number now. `started`: "Create account" was pressed and the last step failed (no email, no role). */
+  account: 'none' | 'started' | 'ready';
   mark: CodeAttemptMark | null;
   markNote: CodeAttemptNote | null;
   markedAt: string | null;
@@ -144,11 +165,22 @@ export interface CodeAttemptItem {
 
 /**
  * The staff list, newest first. `unfinished`: sign-ups only, one line per number (its newest attempt), without the people who
- * are in by now and the ones marked as sorted. Reading numbers leaves an audit row: who, which list, how many.
+ * are in by now and the ones marked as sorted.
+ *
+ * The full number is there to call people who have no working account (spec 13). A customer's, a partner's and a staff member's number
+ * is masked here like on every other staff screen, for a viewer without `customers:read_pii`: whoever has a finished account, and
+ * every reset and staff attempt. Full numbers read leave an audit row: who, which list, how many.
  */
 export async function listCodeAttempts(
   db: Tx,
-  input: { view: CodeAttemptView; viewerId: string; cursor: string | null; limit: number },
+  input: {
+    view: CodeAttemptView;
+    viewerId: string;
+    /** The viewer holds `customers:read_pii`. */
+    canReadPii: boolean;
+    cursor: string | null;
+    limit: number;
+  },
 ): Promise<{ items: CodeAttemptItem[]; nextCursor: string | null }> {
   const limit = pageSize(input.limit, 25, 100);
   const after = input.cursor ? sql`and a.id < ${decodeCursor(input.cursor).id}::uuid` : sql``;
@@ -160,13 +192,15 @@ export async function listCodeAttempts(
             where n.phone = a.phone and n.kind = 'signup' and n.id > a.id)`;
   const iso = (column: string) =>
     sql.raw(`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`);
-  const rows = rowsOf<CodeAttemptItem>(
+  const rows = rowsOf<Omit<CodeAttemptItem, 'phoneMasked'>>(
     await db.execute(sql`
       select a.id, coalesce(a.phone, u.phone) as "phone", a.kind, a.status, a.language, a.device_kind as "deviceKind",
         a.fail_step as "failStep", a.fail_code as "failCode", a.request_count as "requestCount",
         a.wrong_code_count as "wrongCodeCount", ${iso('a.requested_at')} as "requestedAt",
         ${iso('a.last_event_at')} as "lastEventAt",
-        (u.id is not null or exists (select 1 from users x where x.phone = a.phone and x.deleted_at is null)) as "hasAccount",
+        case when u.id is null then 'none'
+          when u.email is not null or exists (select 1 from user_roles ur where ur.user_id = u.id) then 'ready'
+          else 'started' end as "account",
         a.mark, a.mark_note as "markNote", ${iso('a.marked_at')} as "markedAt", m.name as "markedBy",
         a.mark_version as "markVersion",
         (select json_build_object('mark', e.mark, 'note', e.mark_note, 'at', ${iso('e.marked_at')}, 'by', em.name)
@@ -174,19 +208,25 @@ export async function listCodeAttempts(
           where e.phone = a.phone and e.id <> a.id and e.mark is not null
           order by e.marked_at desc limit 1) as "earlierMark"
       from auth_code_attempts a
-      left join users u on u.id = a.user_id and u.deleted_at is null
+      left join lateral (select x.id, x.phone, x.email from users x
+        where x.deleted_at is null and (x.phone = a.phone or (a.phone is null and x.id = a.user_id)) limit 1) u on true
       left join users m on m.id = a.marked_by
       where ${which} ${after}
       order by a.id desc limit ${limit + 1}`),
   );
-  const items = rows.slice(0, limit);
-  if (items.length > 0)
+  const items = rows.slice(0, limit).map((row): CodeAttemptItem => {
+    const phoneMasked =
+      row.phone !== null && !input.canReadPii && (row.kind !== 'signup' || row.account === 'ready');
+    return { ...row, phone: phoneMasked ? maskPhone(row.phone) : row.phone, phoneMasked };
+  });
+  const shown = items.filter((i) => i.phone !== null && !i.phoneMasked).length;
+  if (shown > 0)
     await db.insert(auditLog).values({
       actorUserId: input.viewerId,
       actorRole: 'admin',
       action: 'code_attempt.numbers_viewed',
       entity: 'code_attempt',
-      after: { view: input.view, count: items.length },
+      after: { view: input.view, count: shown },
     });
   const last = items.at(-1);
   return { items, nextCursor: rows.length > limit && last ? encodeCursor({ k: '', id: last.id }) : null };

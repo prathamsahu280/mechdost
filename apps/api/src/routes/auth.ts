@@ -7,6 +7,7 @@ import {
   ensureUser,
   findPasswordAccount,
   findUserRecord,
+  finishCodeAttempts,
   getTradeProfile,
   linkApplicantOwner,
   loadGrants,
@@ -560,6 +561,14 @@ export function authRoutes(deps: AppDeps) {
           log('error', 'password_changed_catchup_failed', safeError(err));
         });
     }
+    // Who asked for a code (founder 2026-12-24, spec 01): this number got in, so no attempt of it is unfinished and none keeps
+    // the number. The number is the account's own. Never in the answer's way.
+    if (account.phone)
+      void finishCodeAttempts(deps.db, { userId: account.userId, phone: account.phone }).catch(
+        (err: unknown) => {
+          log('error', 'code_attempt_finish_failed', safeError(err));
+        },
+      );
     // Growth analytics (2026-12-01): one row per completed sign-in, after the answer is ready and never in its way
     // (no await on the response path; a failure is only logged).
     void recordServerEvent(deps.db, 'auth_signin_completed', {

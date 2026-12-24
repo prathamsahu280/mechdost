@@ -10,7 +10,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { CODE_ATTEMPT_KEEP_DAYS, CODE_ATTEMPT_WINDOW_MINUTES } from '@mechdost/shared/code-attempts';
 import { ROLES } from '@mechdost/shared/rbac';
 import {
+  confirmCodeAttempt,
   finishCodeAttempts,
+  grantRole,
   listCodeAttempts,
   markCodeAttempt,
   purgeCodeAttempts,
@@ -28,17 +30,14 @@ let n = 0;
 /** A number nobody used yet. */
 const number = () => `+91981100${String((n += 1)).padStart(4, '0')}`;
 
-const step = (phone: string, what: CodeStepInput['step'], over: Partial<CodeStepInput> = {}) =>
-  recordCodeStep(t(), {
-    phone,
-    kind: 'signup',
-    step: what,
-    code: null,
-    language: 'en',
-    deviceKind: 'mobile',
-    firebaseUid: null,
-    ...over,
-  });
+type Over = Partial<CodeStepInput> & { firebaseUid?: string };
+function step(phone: string, what: CodeStepInput['step'] | 'confirmed', over: Over = {}) {
+  const { firebaseUid = 'nobody-yet', ...rest } = over;
+  const common = { phone, kind: 'signup', language: 'en', deviceKind: 'mobile', ...rest } as const;
+  return what === 'confirmed'
+    ? confirmCodeAttempt(t(), { ...common, firebaseUid })
+    : recordCodeStep(t(), { code: null, ...common, step: what });
+}
 const rows = (phone: string) =>
   db
     .select()
@@ -54,16 +53,21 @@ const only = async (phone: string) => {
 const earlier = (phone: string, minutes: number) =>
   db.execute(sql`update auth_code_attempts set requested_at = requested_at - make_interval(mins => ${minutes}),
     last_event_at = last_event_at - make_interval(mins => ${minutes}) where phone = ${phone}`);
-async function person(phone: string | null, name = 'Naya Grahak') {
+/** An account; without a name it is a sign-up that broke at its last step: a profile row, no email yet. */
+async function person(phone: string | null, name: string | null = 'Naya Grahak') {
   n += 1;
+  const uid = `ca-${String(n)}`;
   const [u] = await db
     .insert(s.users)
-    .values({ firebaseUid: `ca-${String(n)}`, phone, name })
+    .values({ firebaseUid: uid, phone, name, email: name ? `${uid}@example.com` : null })
     .returning();
   return u!;
 }
-const list = (view: 'unfinished' | 'all', viewerId: string, cursor: string | null = null, limit = 50) =>
-  listCodeAttempts(t(), { view, viewerId, cursor, limit });
+const list = (
+  view: 'unfinished' | 'all',
+  viewerId: string,
+  { cursor = null as string | null, limit = 50, canReadPii = true } = {},
+) => listCodeAttempts(t(), { view, viewerId, cursor, limit, canReadPii });
 
 let staff: string;
 let colleague: string;
@@ -166,6 +170,14 @@ describe('one row per number, kind and attempt', () => {
     await step(phone, 'confirmed', { kind: 'reset', firebaseUid: u.firebaseUid });
     expect(await only(phone)).toMatchObject({ userId: u.id, phone });
   });
+
+  it('never to the account of another number', async () => {
+    const [phone, theirs] = [number(), number()];
+    const stranger = await person(theirs);
+    await step(phone, 'sent');
+    await step(phone, 'confirmed', { firebaseUid: stranger.firebaseUid });
+    expect(await only(phone)).toMatchObject({ userId: null });
+  });
 });
 
 describe('the account is signed in', () => {
@@ -232,22 +244,49 @@ describe('the staff list', () => {
     expect(seen.filter((p) => p === stuck)).toHaveLength(1);
     expect(open.items.find((i) => i.phone === stuck)).toMatchObject({
       status: 'requested',
-      hasAccount: false,
+      account: 'none',
     });
     for (const gone of [inNow, sorted, reset]) expect(seen).not.toContain(gone);
     const all = (await list('all', staff)).items;
     expect(all.filter((i) => i.phone === stuck)).toHaveLength(2);
     // The number of someone who got in comes from their account, which has it anyway.
-    expect(all.find((i) => i.phone === inNow)).toMatchObject({ status: 'finished', hasAccount: true });
+    expect(all.find((i) => i.phone === inNow)).toMatchObject({ status: 'finished', account: 'ready' });
     expect(all.find((i) => i.phone === reset)).toMatchObject({ kind: 'reset' });
   });
 
-  it('says that an account exists now, although the sign-up did not end', async () => {
-    const phone = number();
-    await step(phone, 'sent');
-    await person(phone);
-    const item = (await list('unfinished', staff)).items.find((i) => i.phone === phone);
-    expect(item).toMatchObject({ hasAccount: true });
+  it('says whether an account exists: none, begun (the last step failed), or ready', async () => {
+    const [none, begun, ready, partner] = [number(), number(), number(), number()];
+    for (const p of [none, begun, ready, partner]) await step(p, 'sent');
+    await person(begun, null);
+    await person(ready);
+    await syncRbacCatalogue(t());
+    await grantRole(t(), { userId: (await person(partner, null)).id, role: 'mechanic', grantedBy: null });
+    const { items } = await list('unfinished', staff);
+    const of = (p: string) => items.find((i) => i.phone === p)?.account;
+    expect([none, begun, ready, partner].map(of)).toEqual(['none', 'started', 'ready', 'ready']);
+  });
+
+  it('gives a number in full only for people without a finished account, unless the viewer may read contact details', async () => {
+    const [stuck, begun] = [number(), number()];
+    const [customer, reset, team, inNow] = [number(), number(), number(), number()];
+    for (const p of [stuck, begun, customer, inNow]) await step(p, 'sent');
+    await step(reset, 'sent', { kind: 'reset' });
+    await step(team, 'sent', { kind: 'staff' });
+    await person(begun, null);
+    await person(customer);
+    await finishCodeAttempts(t(), { userId: (await person(inNow)).id, phone: inNow });
+    const masked = (p: string) => `••••••${p.slice(-4)}`;
+    for (const view of ['unfinished', 'all'] as const) {
+      const { items } = await list(view, staff, { canReadPii: false, limit: 100 });
+      const seen = items.map((i) => i.phone);
+      for (const p of [stuck, begun]) expect(seen, p).toContain(p);
+      for (const p of [customer, reset, team, inNow]) expect(seen, p).not.toContain(p);
+      expect(seen).toContain(masked(customer));
+      if (view === 'all') for (const p of [reset, team, inNow]) expect(seen).toContain(masked(p));
+      for (const i of items) expect(i.phoneMasked).toBe(i.phone?.startsWith('+') === false);
+    }
+    const full = (await list('all', staff, { limit: 100 })).items.map((i) => i.phone);
+    for (const p of [stuck, begun, customer, reset, team, inNow]) expect(full).toContain(p);
   });
 
   it('shows on a new attempt that this number was called before', async () => {
@@ -275,23 +314,23 @@ describe('the staff list', () => {
     const paged: string[] = [];
     let cursor: string | null = null;
     do {
-      const page = await list('all', staff, cursor, 3);
+      const page = await list('all', staff, { cursor, limit: 3 });
       paged.push(...page.items.map((i) => i.id));
       cursor = page.nextCursor;
     } while (cursor);
     expect(paged).toEqual(whole);
-    await expect(list('all', staff, 'bm9wZQ')).rejects.toMatchObject({ code: 'INVALID_CURSOR' });
+    await expect(list('all', staff, { cursor: 'bm9wZQ' })).rejects.toMatchObject({ code: 'INVALID_CURSOR' });
   });
 
   it('writes down who looked at the numbers, never a number', async () => {
     const before = (await db.select().from(s.auditLog)).length;
-    const page = await list('unfinished', staff);
+    const page = await list('unfinished', staff, { canReadPii: false });
     const audit = (await db.select().from(s.auditLog)).slice(before);
     expect(audit).toHaveLength(1);
     expect(audit[0]).toMatchObject({
       actorUserId: staff,
       action: 'code_attempt.numbers_viewed',
-      after: { view: 'unfinished', count: page.items.length },
+      after: { view: 'unfinished', count: page.items.filter((i) => !i.phoneMasked).length },
     });
     expect(JSON.stringify(audit)).not.toMatch(/98\d{8}/);
   });
