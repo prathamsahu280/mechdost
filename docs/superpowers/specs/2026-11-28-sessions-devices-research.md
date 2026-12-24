@@ -25,8 +25,8 @@ that". Nothing is built yet; this note is the research and the options.
 | Sign out (this device)       | `signOutEverywhere()` in `apps/web/src/lib/auth/sign-out.ts` — despite the name, this device only.                                                                                     |
 | End all sessions (server)    | `PasswordAuthority.revokeSessions(uid)` → Firebase `revokeRefreshTokens`; used only when a staff role is removed.                                                                      |
 | Revocation enforced          | Yes: `middleware/auth.ts` checks revocation whenever a session is loaded into the 60 s cache, so a revoke takes effect on every route within about a minute.                           |
-| Change password              | Account → Profile → Security (decision, `docs/decisions.md:1648`); Firebase ends the other sessions.                                                                                   |
-| "Sign out everywhere" button | Explicitly not done (`docs/decisions.md:1649`).                                                                                                                                        |
+| Change password              | Account → Profile → Security (decision 2026-11-22 "Change password, Delete my account in Profile", `docs/decisions/2026-11.md`); Firebase ends the other sessions.                     |
+| "Sign out everywhere" button | Explicitly not done (same entry, "Not done").                                                                                                                                          |
 | Device list                  | None. No table records sign-ins per device.                                                                                                                                            |
 | Sign-in paths                | Sign-up: phone code (Firebase phone auth). Every later sign-in: phone/email + password through `POST /v1/auth/password`, which mints a **custom token**; staff add a phone code first. |
 

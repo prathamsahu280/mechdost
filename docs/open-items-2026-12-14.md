@@ -2,14 +2,15 @@
 
 Read-only sweep of `docs/questions-for-user.md` (QFU), the PENDING table and recent entries in `docs/decisions.md` (DEC),
 `docs/progress.md` (PRG), `docs/specs/08-admin-console.md` (SPEC08) and the lead's memory reminders. Closed items are left
-out. QFU's Open table is pasted four times (lines 13-123, 125-233, 235-339, 341-444); line numbers point to the first copy.
+out. QFU's Open table was pasted four times that day. The line numbers this list gave are question ids since 2026-12-24; answered
+questions are in `docs/questions/`.
 
 ## A. Founder decisions (most important first)
 
-1. **Q-DCODE-WA-1** delivery code on WhatsApp: (a) keep it off WhatsApp (recommended), (b) authentication template, (c) utility "delivery PIN" template. Branch held (QFU:27, Q100).
-2. **Q-LADDER-1** mechanic price on parts: discount % (ready at 5 %), cities, from which level. Off everywhere (QFU:446).
+1. **Q-DCODE-WA-1** delivery code on WhatsApp: (a) keep it off WhatsApp (recommended), (b) authentication template, (c) utility "delivery PIN" template. Branch held (Q-DCODE-WA-1, Q100).
+2. **Q-LADDER-1** mechanic price on parts: discount % (ready at 5 %), cities, from which level. Off everywhere (Q-LADDER-1).
 3. **7-day credit (PENDING #25)**: after RBI digital-lending advice from a CA or lawyer. Built, off, ₹0 limit.
-4. **Q-VOICE-1** "Speak to type" (audio goes to Google or Apple). Off (QFU:348).
+4. **Q-VOICE-1** "Speak to type" (audio goes to Google or Apple). Off (Q-VOICE-1).
 5. **Courier PINs (Q-CG-1 to Q-CG-5)**: ₹40 charge and "3 to 6 days", COD for courier PINs, Hindi district names, the five 2022 districts, refusals.
 6. **Sell on order (Q-SOO-1 to Q-SOO-7)**: shop price above the customer's price, one shop per order, delivery charge, GST split, mechanic discount, oversized packs, the "2–4 days" promise. Safe defaults live.
 7. **Roadside**:
@@ -32,7 +33,7 @@ out. QFU's Open table is pasted four times (lines 13-123, 125-233, 235-339, 341-
     - job-photo purge (PENDING #20);
     - "faulty labour" definition (Q111).
 16. **Referral and promotions package** (Q31 to Q47, "अपने छोटू को लाओ"): on hold.
-17. **Many smaller UX, wording and network items**: Q-NT, Q-SWA, Q-COD-2 to 4, Q109, delivery agents (Q-DA2 to 5, Q-DLV-W1 to W3, Q-DCP18/19), savings (QSV1 to 3), Mechanic Network blocks (QFU:741-1057), Garage AI questions (QFU:1198), PENDING #1, #2, #5, #6, #11, #12, #14, #16 to #18, #26, #28 to #33.
+17. **Many smaller UX, wording and network items**: Q-NT, Q-SWA, Q-COD-2 to 4, Q109, delivery agents (Q-DA2 to 5, Q-DLV-W1 to W3, Q-DCP18/19), savings (QSV1 to 3), Mechanic Network blocks (Q-U1 to Q-U-JS1, Q-SIM-1 to Q-PP-F5), Garage AI questions (Q-GAR-1 to Q-GARAGE-AI-6), PENDING #1, #2, #5, #6, #11, #12, #14, #16 to #18, #26, #28 to #33.
 
 ## B. Founder actions outside the code
 
