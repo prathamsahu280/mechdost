@@ -138,8 +138,8 @@ Mock `@firebase/database`, `@firebase/app` and `@/lib/auth/firebase-client` (`cu
 ## Browser spec on the real build (2026-12-24; new specs start here, demo mode is being removed)
 
 `apps/web/e2e/real/<subject>.api.ts`: `await open({ role, path, row: 'API-…', own: mocks })`, then drive the page. A broken
-fixture, an unanswered call and a page crash fail the test by themselves. A record that changes: copy the shape of
+fixture, an unanswered call, a page crash and a missing client text fail the test by themselves. A record that changes: copy the shape of
 `e2e/real/service-job.ts` (`after`, `refuse`, `becomes`, `sent`). Compare whole request bodies; write the next state by hand,
 never a server rule. Rules and example: `docs/plans/demo-mode-removal.md` § 4. `open` returns the page's HTTP status and takes
-`state` (a state of the audit row). Two suites at once on one PC: build and run yours with
+`state` (a state of the audit row); `reachState` presses what leads to a state behind a tab, a search or a panel. Two suites at once on one PC: build and run yours with
 `STATE_AUDIT_API_ORIGIN=http://127.0.0.1:4177 REAL_PORT=3177`, so they do not share a pretend API.

@@ -14,7 +14,8 @@ Serwist has a dedicated Turbopack integration (`@serwist/turbopack`, with `esbui
 worker importing from `@serwist/turbopack/worker`, and a React provider). Sources disagree on dev-mode behaviour with
 Next.js 16. **Verify with Context7 / serwist.pages.dev for the installed versions**, check release age and
 advisories, record the chosen setup as a ruling in `docs/progress.md`. If dev mode is unreliable, disable the SW in
-development and test it against `next build && next start`.
+development and test it against a production build: `node apps/web/scripts/state-audit-api-build.mjs` (writes `.next-api`), or
+`pnpm --filter @mechdost/web build:demo`. A plain `next build` stops until it names the two modes (2026-12-24).
 
 ## Caching strategy
 

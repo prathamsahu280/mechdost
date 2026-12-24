@@ -18,3 +18,4 @@
 - 2026-12-08 · bug catalogue Q1 repeat (stories row `sr-only`, desktop context only) and new Q4 (grid `auto` track widened by a scroll row); reflow e2e runs in both projects (`e2e/ustaad-shell.spec.ts`).
 - 2026-12-24 · test recipe "Browser spec on the real build"; guard `apps/web/test/demo-mode-shrinks.test.ts` (no new demo code).
 - 2026-12-24 · the JS budget and the Hindi gate run on the build customers get (`commands.md`); guard `apps/web/test/hindi-pages.test.ts` (every page is in the crawl or named with its reason).
+- 2026-12-24 · bug catalogue P2 and P3 numbered; every test in `e2e/real` fails on a text the browser was not given; the texts guard reads renamed, nameless and picked forms and is tested on made-up pages; `apps/web/test/ci-browser-jobs.test.ts` guards the limits of the browser jobs.

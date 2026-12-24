@@ -66,7 +66,7 @@ Mark each touched item ✅ / ⚠️ / ❌. Anything ❌ blocks implementation un
 - ❌ Test fixture codes (MD-/REQ-/SR-…) with I, L, O or U: the suffix is Crockford base32 (`0-9 A-H J K M N P-T V-Z`). Happened 3× (LIVE, RELA, SUPP) — build fixtures from `CROCKFORD` in `@mechdost/shared/ids`.
 - ❌ A write that finds its target with the _read_ scope. Scope each action by the grants holding that action's own permission (e.g. `ticketScopeFrom(grants, 'tickets:reply')`).
 - ❌ Inline user-facing string (must be in `packages/shared/i18n` en + hi).
-- ❌ New content data (product/workshop/service/area/shop/category/template fields) without its Hindi version, or a map/third-party widget that ignores the locale (rule 10, user 2026-11-02). Run the Hindi crawl of the real build (`apps/web/e2e/real/hindi-coverage.api.ts`); every new route gets a line in `hindi-pages.ts` beside it.
+- ❌ New content data (product/workshop/service/area/shop/category/template fields) without its Hindi version, or a map/third-party widget that ignores the locale (rule 10, user 2026-11-02). Run the Hindi crawl of the real build (`apps/web/e2e/real/hindi-coverage.api.ts`); every new route gets a line in `hindi-pages.ts` beside it. Also `e2e/hindi-coverage.spec.ts` while the demo exists: My Vehicles, the delivery portal and products other than oil are only there. The crawl reads made-up records: check the Hindi of seeds, migrations and imports in their own test.
 - ❌ `<img>` instead of `next/image`; missing width/height or `sizes`; `priority` on non-hero images.
 - ❌ Missing analytics events for new user actions (spec 12).
 - ⚠️ More than one primary action per screen, stacked modals, empty state without one next action.
@@ -286,7 +286,7 @@ Full rulebook, live-site gap list and top 5 changes: `docs/research/ecommerce-ui
 - ❌ An email/SMS to an address or number a guest typed (no verification): spam/phishing relay. Only verified account contacts or admin-entered invites.
 
 - **Invisible/special characters in source** (L211): write them as `String.fromCharCode(0x…)`; never a literal and never through perl/sed/Edit escape sequences (they get mangled or decoded); tests assert code points/bytes, not the same constant on both sides.
-- **JS budget** (L233): diff the route's initial modules (`next experimental-analyze --output`, main vs HEAD) before guessing; build-time switches use `process.env.NEXT_PUBLIC_*` inline (an imported mode constant is not folded across modules); a Server Component that renders one of two cards imports each card from its own module so the lean path never bundles the heavy card.
+- **JS budget** (L233): diff the route's initial modules (`NEXT_PUBLIC_DATA_MODE=api NEXT_PUBLIC_AUTH_MODE=firebase next experimental-analyze --output`, main vs HEAD; without the modes it analyses the demo) before guessing; build-time switches use `process.env.NEXT_PUBLIC_*` inline (an imported mode constant is not folded across modules); a Server Component that renders one of two cards imports each card from its own module so the lean path never bundles the heavy card.
 
 ## Founder instructions (promoted L351, 2026-11-29)
 
