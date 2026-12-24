@@ -7,7 +7,7 @@ import {
 } from '@mechdost/shared/growth';
 import type { ClientEvents } from '@mechdost/shared/analytics';
 import { track } from './analytics';
-import { analyticsAllowed, CONSENT_KEY, onConsentChange } from './consent';
+import { analyticsAllowed, CONSENT_KEY, consentChoice, onConsentChange } from './consent';
 import { forgetFirstTouch, rememberFirstTouch } from './first-touch';
 import { watchProofLines } from './proof-lines';
 
@@ -76,17 +76,19 @@ type PageView = ClientEvents['page_view'];
 
 /**
  * How this document was opened (tagged link or referrer) and the page view nobody was allowed to send yet. In memory only,
- * never on the device: "Allow analytics" sends them, "Essential only" drops the source (links report, 2026-12-24). A
- * reload before the answer therefore starts again from the address on screen.
+ * never on the device: "Allow analytics" sends them, "Essential only" drops the source, also for somebody who refused on an
+ * earlier visit (links report, 2026-12-24). A reload before the answer therefore starts again from the address on screen.
  */
 let landing: TrafficSource | null = null;
 let unsent: Pick<PageView, 'path' | 'locale'> | null = null;
+/** They said no on this page: a later Allow counts from the address then on screen, not from the site they came from. */
+let refused = false;
 let listening = false;
 
 const sourceOf = (search: string) =>
   classifyTrafficSource({
     search,
-    referrer: document.referrer,
+    referrer: refused ? '' : document.referrer,
     selfHost: window.location.hostname.toLowerCase(),
   });
 
@@ -111,12 +113,17 @@ function forget(storage: () => Storage, key: string): void {
   }
 }
 
+function drop(): void {
+  landing = null;
+  refused = true;
+  forgetFirstTouch();
+  forget(() => window.sessionStorage, SOURCE_KEY);
+}
+
 /** The visitor answered, here or in another tab. */
 function onAnswer(): void {
   if (!analyticsAllowed()) {
-    landing = null;
-    forgetFirstTouch();
-    forget(() => window.sessionStorage, SOURCE_KEY);
+    drop();
     return;
   }
   rememberFirstTouch();
@@ -145,9 +152,12 @@ export function sendPageView(
     // Builds before 2026-12-24 kept the last 500 events on every device, whatever the visitor had answered.
     if (process.env.NEXT_PUBLIC_API_URL) forget(() => window.localStorage, 'mechdost-demo-events');
   }
-  // Again here: the visitor may have allowed analytics while this module was on its way.
-  rememberFirstTouch();
-  landing ??= sourceOf(search);
+  // The visitor may have answered while this module was on its way, or on an earlier visit.
+  if (consentChoice()?.analytics === false) drop();
+  else {
+    rememberFirstTouch();
+    landing ??= sourceOf(search);
+  }
   unsent = analyticsAllowed() ? null : view;
   track('page_view', { ...view, ...sessionSource(), ...previous });
 }

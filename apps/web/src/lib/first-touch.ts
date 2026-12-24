@@ -1,12 +1,12 @@
 import { firstTouchFromSearch, parseFirstTouch, type FirstTouch } from '@mechdost/shared/first-touch';
-import { analyticsAllowed } from './consent';
+import { analyticsAllowed, consentChoice } from './consent';
 
 /**
- * First campaign touch (founder 2026-12-14: WhatsApp bot conversion = bot link click → sign-up → order). The UTM codes of
- * the visitor's first campaign landing, kept for 30 days and attached to `auth_signup_completed` and
- * `purchase_submitted`. Consent first: nothing is written to device storage until the visitor allowed analytics (a
- * touch seen before that is held in memory only), and it is deleted when consent is withdrawn
- * (`forgetFirstTouch`, called from `event-transport.ts`). Codes only: never a phone number, id or the URL.
+ * First campaign touch (founder 2026-12-14: WhatsApp bot conversion = bot link click → sign-up → order). The UTM codes of the
+ * visitor's first campaign landing, kept for 30 days and attached to sign-up, orders (cash and paid online), workshop bookings
+ * and the goals of `track-goal.ts`. Consent first: before the answer a touch is held in memory only, "Allow analytics" writes it,
+ * "Essential only" drops it and none is taken again until the visitor allows; withdrawing deletes it (`forgetFirstTouch`, called
+ * from `event-transport.ts` and `engagement.ts`). Codes only: never a phone number, id or the URL.
  */
 export const FIRST_TOUCH_KEY = 'mechdost-first-touch';
 const TTL_MS = 30 * 24 * 3_600_000;
@@ -27,6 +27,10 @@ function stored(): FirstTouch | null {
 
 /** Called on every page view: remembers the landing's UTM codes as the first touch (the first one wins for 30 days). */
 export function rememberFirstTouch(): void {
+  if (consentChoice()?.analytics === false) {
+    pending = null;
+    return;
+  }
   try {
     pending ??= firstTouchFromSearch(window.location.search);
     if (!pending || !analyticsAllowed() || stored()) return;

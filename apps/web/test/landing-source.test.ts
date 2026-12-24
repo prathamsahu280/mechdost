@@ -140,6 +140,52 @@ describe('the landing link and the privacy choice', () => {
     expect(p.firstTouchProps()).toEqual({});
   });
 
+  it('somebody who refused on an earlier visit: a new link is not kept, a later Allow counts the page without it', async () => {
+    let p = await openPage('');
+    p.saveConsent(false);
+    p = await openPage(POSTER, 'https://l.instagram.com/');
+    p.view('/shop');
+    expect(p.firstTouchProps()).toEqual({});
+    p.view('/cart', '');
+    p.saveConsent(true);
+    flush();
+    expect(views().map((e) => e.props)).toEqual([{ path: '/cart', locale: 'en', srcGroup: 'direct' }]);
+    expect(local.getItem(p.FIRST_TOUCH_KEY)).toBeNull();
+  });
+
+  it('"Essential only" pressed before the page-view code has arrived drops the link too', async () => {
+    const p = await openPage(POSTER, 'https://l.instagram.com/');
+    p.rememberFirstTouch();
+    p.saveConsent(false);
+    p.sendPageView({ path: '/shop', locale: 'en' }, {}, POSTER);
+    expect(p.firstTouchProps()).toEqual({});
+    p.view('/cart', '');
+    p.saveConsent(true);
+    flush();
+    expect(views().map((e) => e.props)).toEqual([{ path: '/cart', locale: 'en', srcGroup: 'direct' }]);
+    expect(local.getItem(p.FIRST_TOUCH_KEY)).toBeNull();
+  });
+
+  it('a refusal drops the site the visitor came from as well: a later Allow does not bring it back', async () => {
+    const p = await openPage('', 'https://l.instagram.com/');
+    p.view('/shop');
+    p.saveConsent(false);
+    p.saveConsent(true);
+    flush();
+    expect(views().map((e) => e.props)).toEqual([{ path: '/shop', locale: 'en', srcGroup: 'direct' }]);
+  });
+
+  it('a change of mind while the link is still in the address counts it: that is what is on screen', async () => {
+    const p = await openPage(POSTER, 'https://l.instagram.com/');
+    p.view('/shop');
+    p.saveConsent(false);
+    p.saveConsent(true);
+    flush();
+    expect(tagged()).toHaveLength(1);
+    expect(tagged()[0]?.props).not.toHaveProperty('refHost');
+    expect(p.firstTouchProps()).toMatchObject({ ftCampaign: 'battery' });
+  });
+
   it('a reload before the answer keeps the link while it is still in the address, and loses it afterwards', async () => {
     let p = await openPage(POSTER);
     p.view('/shop');
