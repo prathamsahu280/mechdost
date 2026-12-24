@@ -99,7 +99,7 @@ export const ADMIN_PARTS = [
   ...['products', 'segments', 'synonyms', 'vehicles', 'reco'].map((p) => `catalogue/${p}`),
   ...['texts', 'policies'].map((p) => `content/${p}`),
   ...['home', 'search'].map((p) => `layout/${p}`),
-  ...['accounts', 'cod'].map((p) => `customers/${p}`),
+  ...['accounts', 'cod', 'signups'].map((p) => `customers/${p}`),
   ...['adjust', 'activity'].map((p) => `coins/${p}`),
 ] as const;
 

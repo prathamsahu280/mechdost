@@ -50,7 +50,10 @@ describe('admin nav by permission (SIM-B5, DC-B1, audit batch B)', () => {
     // Customers stays for the city's cash-on-delivery requests, without the customer accounts panel.
     expect(cm).toContain('customers');
     expect(panelsFor('customers', as('city_manager'))).toEqual(['cod']);
-    expect(panelsFor('customers', as('ops_manager'))).toEqual(['accounts', 'cod']);
+    expect(panelsFor('customers', as('ops_manager'))).toEqual(['accounts', 'cod', 'signups']);
+    // Sign-ups that did not finish (founder 2026-12-24): whoever calls people, and nobody else.
+    expect(panelsFor('customers', as('support_agent'))).toEqual(['accounts', 'signups']);
+    expect(panelsFor('customers', as('finance'))).toEqual([]);
     // Finance: Delivery opens on Payouts only (Jobs, Applications, Agents, Requests, Settings are refused).
     expect(panelsFor('delivery', as('finance'))).toEqual(['payouts']);
     // Operations manager: no Delivery › Payouts.

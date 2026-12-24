@@ -644,6 +644,7 @@ describe('Interim filter layer', () => {
     expect(hasOwnListFilters('coins', true, null)).toBe(true);
     expect(hasOwnListFilters('customers', true, 'accounts')).toBe(true);
     expect(hasOwnListFilters('customers', true, 'cod')).toBe(false);
+    expect(hasOwnListFilters('customers', true, 'signups')).toBe(true);
     expect(hasOwnListFilters('customers', true, null)).toBe(true);
     expect(hasOwnListFilters('customers', false, 'accounts')).toBe(false);
     expect(hasOwnListFilters('coins', false, null)).toBe(false);

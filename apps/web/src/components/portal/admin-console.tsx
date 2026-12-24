@@ -110,6 +110,11 @@ const AdminCodRequests = dynamic(() => import('./admin-cod-requests').then((m) =
   ssr: false,
   loading: () => <div className="skeleton mt-6 h-48 rounded-card" aria-hidden="true" />,
 });
+// Sign-ups that did not finish (founder 2026-12-24): real sign-in only, loaded when its part is open.
+const AdminSignups = dynamic(() => import('./admin-signups').then((m) => m.AdminSignups), {
+  ssr: false,
+  loading: () => <div className="skeleton mt-6 h-48 rounded-card" aria-hidden="true" />,
+});
 const OrderRoutingApi = dynamic(() => import('./admin-orders-api').then((m) => m.OrderRoutingApi), {
   ssr: false,
   loading: () => <div className="skeleton h-96 rounded-card" aria-hidden="true" />,
@@ -499,9 +504,11 @@ function LayoutSection() {
 function CustomersSection({ actor }: { actor: string }) {
   const panels = useAdminPanels('customers');
   const shell = useTranslations('adminShell');
+  const signups = AUTH_MODE === 'firebase' && panels.includes('signups');
   useSectionParts([
     ...(panels.includes('accounts') ? [{ id: 'accounts', label: shell('part_accounts') }] : []),
     ...(panels.includes('cod') ? [{ id: 'cod', label: shell('part_cod') }] : []),
+    ...(signups ? [{ id: 'signups', label: shell('part_signups') }] : []),
   ]);
   return (
     <>
@@ -513,6 +520,11 @@ function CustomersSection({ actor }: { actor: string }) {
       {panels.includes('cod') ? (
         <Part id="cod">
           <AdminCodRequests actor={actor} />
+        </Part>
+      ) : null}
+      {signups ? (
+        <Part id="signups">
+          <AdminSignups />
         </Part>
       ) : null}
     </>

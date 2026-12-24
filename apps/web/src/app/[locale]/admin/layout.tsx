@@ -85,6 +85,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               'adminSettings',
               // Customers → COD requests (founder ruling 2026-11-26).
               'adminCod',
+              // Customers → sign-ups that did not finish (founder 2026-12-24).
+              'adminSignups',
               'codRequest',
               'coupons',
               'adminExports',
