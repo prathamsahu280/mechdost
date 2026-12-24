@@ -28,7 +28,8 @@ import { num, rowsOf } from './sql-rows';
  * - **orders** and **goals** only start from the browser's event, which anybody can invent: they count when a row of ours has that
  *   code, by the time that row was made, once, for the link that named it first. An order is cash or paid and has a part that was
  *   not cancelled; its value is those parts' total. An order from an accepted bulk price request belongs to the link of the request;
- * - a tag that is not on our list (`tracked-links.ts`) is named from three visitors on, at most forty of them; the rest are one row.
+ * - a tag that is not on our list (`tracked-links.ts`) is named from three visitors on, at most forty of them, and never with a
+ *   phone number in it (rows from before the API refused those); the rest are one row.
  *
  * Every `events` read is led by `event = … and occurred_at` (`events_event_time_idx`); no index is added to `events`. Codes are
  * looked up on their unique indexes.
@@ -135,7 +136,8 @@ async function linksIn(db: Tx, range: AnalyticsRange): Promise<LinksReport> {
       people as (select k, k in (${known}) as known, count(distinct a) as n from hits group by k),
       ranked as (select k, known, n, row_number() over (partition by known order by n desc, k) as place from people),
       shown as (
-        select k, known or (n >= ${LINKS_MIN_VISITORS} and place <= ${LINKS_MAX_UNKNOWN}) as named from ranked
+        select k,
+          known or (n >= ${LINKS_MIN_VISITORS} and place <= ${LINKS_MAX_UNKNOWN} and k !~ '[0-9]{7}') as named from ranked
       )
       select case when m.named then h.k end as k,
         count(distinct h.k)::int as tags,

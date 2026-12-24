@@ -35,17 +35,33 @@ describe('known links', () => {
       expect(new Set(KNOWN_LINKS.map((l) => l.name[lang])).size).toBe(KNOWN_LINKS.length);
   });
 
-  it('knows the links on the posters, the QR codes and the Instagram page (addresses as printed)', () => {
-    expect(nameOf('/hi/shop?category=batteries&utm_source=poster&utm_medium=qr&utm_campaign=battery')).toBe(
-      'Poster 1: battery',
-    );
-    expect(
-      nameOf(
-        '/hi/shop?category=batteries&segment=truck_bus&utm_source=poster&utm_medium=qr&utm_campaign=truck',
-      ),
-    ).toBe('Poster 3: truck battery');
-    expect(nameOf('/?utm_source=qr&utm_campaign=site')).toBe('QR code: website');
-    expect(nameOf('/?utm_source=instagram&utm_medium=social&utm_campaign=bio')).toBe('Instagram page');
+  it('knows every link we hand out: read back from the finished posters and QR pictures (2026-12-24)', () => {
+    const printed = {
+      '/hi/shop?category=batteries&utm_source=poster&utm_medium=qr&utm_campaign=battery': 'Poster 1: battery',
+      '/hi/shop?category=lubricants&utm_source=poster&utm_medium=qr&utm_campaign=oil': 'Poster 2: engine oil',
+      '/hi/shop?category=batteries&segment=truck_bus&utm_source=poster&utm_medium=qr&utm_campaign=truck':
+        'Poster 3: truck battery',
+      '/raipur?utm_source=poster&utm_medium=qr&utm_campaign=mechanic': 'Poster 4: garage stock',
+      '/hi/roadside?utm_source=poster&utm_medium=qr&utm_campaign=roadside': 'Poster 5: roadside help',
+      '/hi/ustaad?utm_source=poster&utm_medium=qr&utm_campaign=network_fault':
+        'Poster 6: Mechanic Network, fault',
+      '/hi/partners/apply/mechanic?utm_source=poster&utm_medium=qr&utm_campaign=network_ustad':
+        'Poster 7: Mechanic Network, ustad',
+      '/hi/quotes/new?utm_source=poster&utm_medium=qr&utm_campaign=formal_garage':
+        'Poster 8: garages (Hindi)',
+      '/shop?utm_source=poster&utm_medium=qr&utm_campaign=formal_english': 'Poster 9: MechDost (English)',
+      '/hi/partners?utm_source=poster&utm_medium=qr&utm_campaign=formal_partner': 'Poster 10: partners',
+      '/?utm_source=qr&utm_campaign=site': 'QR code: website',
+      '/raipur?utm_source=qr&utm_campaign=raipur': 'QR code: Raipur page',
+      '/shop?utm_source=qr&utm_campaign=shop': 'QR code: shop',
+      '/partners/apply/mechanic?utm_source=qr&utm_campaign=mechanic': 'QR code: mechanic sign-up',
+      '/partners/apply/garage?utm_source=qr&utm_campaign=garage': 'QR code: workshop sign-up',
+      '/partners/apply/seller?utm_source=qr&utm_campaign=seller': 'QR code: parts shop sign-up',
+      '/ustaad?utm_source=qr&utm_campaign=network': 'QR code: Mechanic Network',
+      '/quotes/new?utm_source=qr&utm_campaign=quote': 'QR code: bulk price request',
+      '/?utm_source=instagram&utm_medium=social&utm_campaign=bio': 'Instagram page',
+    };
+    for (const [url, name] of Object.entries(printed)) expect(nameOf(url), url).toBe(name);
   });
 
   it('the mechanic QR code and poster 4 share a campaign name and are two links', () => {
@@ -129,6 +145,28 @@ describe('goal events', () => {
     ).toBe(false);
   });
 
+  it('a tag with a phone number in it is refused at the API too, on visits, orders and goals', () => {
+    const visit = { path: '/', locale: 'en', srcGroup: 'campaign' };
+    for (const tag of ['9876543210', 'call-9876543210', 'x_1234567']) {
+      expect(CLIENT_EVENT_SCHEMAS.page_view.safeParse({ ...visit, utmSource: tag }).success, tag).toBe(false);
+      expect(
+        CLIENT_EVENT_SCHEMAS.page_view.safeParse({ ...visit, utmSource: 'qr', utmCampaign: tag }).success,
+        tag,
+      ).toBe(false);
+      expect(
+        CLIENT_EVENT_SCHEMAS.goal_reached.safeParse({
+          goal: 'bulk_price',
+          code: 'QT-RPR-2026-ABC123',
+          ftSource: tag,
+        }).success,
+        tag,
+      ).toBe(false);
+    }
+    expect(CLIENT_EVENT_SCHEMAS.page_view.safeParse({ ...visit, utmSource: 'diwali_2026' }).success).toBe(
+      true,
+    );
+  });
+
   it('a booking carries the first link too', () => {
     const booking = CLIENT_EVENT_SCHEMAS.booking_confirmed;
     const props = { code: 'SR-RPR-2026-ABC123', workshop: 'sharma-motors', demo: false };
@@ -159,7 +197,7 @@ describe('the report answer', () => {
   it('accepts counts and tags, and refuses a tag that is not one (nobody writes text into the admin)', () => {
     expect(LinksReportDto.parse(report)).toEqual(report);
     expect(LinksReportDto.safeParse({ ...report, other: null }).success).toBe(true);
-    for (const campaign of ['<b>hi</b>', 'Buy now', 'x'.repeat(41)])
+    for (const campaign of ['<b>hi</b>', 'Buy now', 'x'.repeat(41), '9876543210'])
       expect(LinksReportDto.safeParse({ ...report, links: [{ ...row, campaign }] }).success, campaign).toBe(
         false,
       );

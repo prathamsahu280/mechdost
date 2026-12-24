@@ -4,7 +4,7 @@
  * and the goals are real rows of our own tables that the browser's event only points at (`packages/db/src/repo/links-report.ts`).
  */
 import { z } from 'zod';
-import { UTM_CODE } from './first-touch';
+import { isUtmCode } from './first-touch';
 import { LINK_GOALS, LINK_GROUPS } from './tracked-links';
 
 /** A tag that is not on our own list is named only when this many people used it; the rest are one row together. */
@@ -15,7 +15,8 @@ export const LINKS_MAX_UNKNOWN = 40;
 const Count = z.number().int().min(0);
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 /** The address is public: only what the website itself would store ever reaches the screen. */
-const Tag = z.string().regex(UTM_CODE).or(z.literal(''));
+const Code = z.string().refine(isUtmCode, 'not a UTM code');
+const Tag = Code.or(z.literal(''));
 
 export const LinksQuerySchema = z.object({ from: Day.optional(), to: Day.optional() }).strict();
 
@@ -38,7 +39,7 @@ export const LinksReportDto = z.object({
   links: z.array(
     LinkCounts.extend({
       group: z.enum(LINK_GROUPS),
-      source: z.string().regex(UTM_CODE),
+      source: Code,
       medium: Tag,
       campaign: Tag,
       content: Tag,

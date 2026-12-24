@@ -6,7 +6,8 @@ import { COD_CART_REASONS, COD_PERSON_REASONS } from './cod-eligibility';
 import { DEVICE_BROWSERS, DEVICE_KINDS, DEVICE_OSES } from './devices';
 import { ORDER_CANCEL_REASONS } from './state';
 import { VEHICLE_SEGMENTS } from './vehicle-segments';
-import { HOST, PAGE_ENGAGED_MAX_SECONDS, PAGE_SECTIONS, TRAFFIC_GROUPS, UTM_CODE } from './growth';
+import { isUtmCode } from './first-touch';
+import { HOST, PAGE_ENGAGED_MAX_SECONDS, PAGE_SECTIONS, TRAFFIC_GROUPS } from './growth';
 import { VEHICLE_BODIES, VEHICLE_PICK_SURFACES } from './vehicle-catalogue';
 import { looksPersonal, VEHICLE_SCOPES } from './vehicle-index';
 import { PICTURE_SOURCES } from './garage/vehicle-photo';
@@ -1017,7 +1018,7 @@ const id = z
   .regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/)
   .refine((v) => !/\d{7,}/u.test(v), 'looks like a phone number');
 const path = ANALYTICS_PATH;
-const utmCode = z.string().regex(UTM_CODE);
+const utmCode = z.string().refine(isUtmCode, 'not a UTM code');
 /** First campaign visit of a consented visitor (WhatsApp bot conversion, founder 2026-12-14): UTM codes only. */
 const FIRST_TOUCH_SHAPE = {
   ftSource: utmCode.optional(),

@@ -6,12 +6,13 @@
 
 /** A UTM value as stored: lower case, letters/digits/`_.-`, ≤ 40 characters; anything else is dropped. */
 export const UTM_CODE = /^[a-z0-9][a-z0-9_.-]{0,39}$/;
+/** One rule for the browser, the API and the report: a code, and never seven digits in a row (a phone number). */
+export const isUtmCode = (v: string): boolean => UTM_CODE.test(v) && !/\d{7,}/u.test(v);
 
 export function utm(value: string | null): string | undefined {
   if (!value) return undefined;
   const v = value.trim().toLowerCase().slice(0, 40);
-  if (!UTM_CODE.test(v) || /\d{7,}/u.test(v)) return undefined;
-  return v;
+  return isUtmCode(v) ? v : undefined;
 }
 
 /** The UTM codes of a visitor's first campaign visit, as sent on sign-up and order events (`ft` prefix). */
@@ -42,8 +43,7 @@ export function firstTouchFromSearch(search: string): FirstTouch | null {
 export function parseFirstTouch(raw: unknown): FirstTouch | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
-  const code = (v: unknown) =>
-    typeof v === 'string' && UTM_CODE.test(v) && !/\d{7,}/u.test(v) ? v : undefined;
+  const code = (v: unknown) => (typeof v === 'string' && isUtmCode(v) ? v : undefined);
   const ftSource = code(r.ftSource);
   if (!ftSource) return null;
   const ftMedium = code(r.ftMedium);

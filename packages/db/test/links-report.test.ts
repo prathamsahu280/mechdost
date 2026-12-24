@@ -221,6 +221,15 @@ describe('unknown tags', () => {
     expect(visits).toBe(7);
   });
 
+  it('never shows a tag with a phone number in it, however many visitors it has (rows from before the API refused them)', async () => {
+    const d = '2026-12-23';
+    for (const who of ['p1', 'p2', 'p3', 'p4'])
+      await visit(who, ['flyer', undefined, 'call-9876543210'], ist('10:00', d));
+    const r = await report(d, d);
+    expect(r.links).toEqual([]);
+    expect(r.other).toMatchObject({ tags: 1, visits: 4, visitors: 4 });
+  });
+
   it('names at most forty of them, however many somebody invents', async () => {
     const d = '2026-12-22';
     await db.execute(sql`insert into events (occurred_at, source, event, anonymous_id, session_id, props)
