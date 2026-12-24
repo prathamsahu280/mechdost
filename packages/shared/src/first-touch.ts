@@ -6,8 +6,14 @@
 
 /** A UTM value as stored: lower case, letters/digits/`_.-`, ≤ 40 characters; anything else is dropped. */
 export const UTM_CODE = /^[a-z0-9][a-z0-9_.-]{0,39}$/;
-/** One rule for the browser, the API and the report: a code, and never seven digits in a row (a phone number). */
-export const isUtmCode = (v: string): boolean => UTM_CODE.test(v) && !/\d{7,}/u.test(v);
+/**
+ * A phone number inside a tag: seven digits in a row, or ten with dashes, dots or underscores between them (`98765-43210`); a
+ * date has eight. One pattern for the browser, the API and the report's SQL (`links-report.ts`).
+ */
+export const PHONE_IN_TAG = '[0-9]{7}|(?:[0-9][-._]*){10}';
+const phone = new RegExp(PHONE_IN_TAG);
+/** One rule for the browser, the API and the report: a code, and never a phone number. */
+export const isUtmCode = (v: string): boolean => UTM_CODE.test(v) && !phone.test(v);
 
 export function utm(value: string | null): string | undefined {
   if (!value) return undefined;

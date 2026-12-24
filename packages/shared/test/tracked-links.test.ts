@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LinksReportDto } from '../src/admin-links-api';
 import { CLIENT_EVENT_SCHEMAS } from '../src/analytics';
-import { UTM_CODE } from '../src/first-touch';
+import { firstTouchFromSearch, isUtmCode, parseFirstTouch, utm, UTM_CODE } from '../src/first-touch';
 import { KNOWN_LINKS, LINK_GOALS, linkGroupOf, linkKey, linkTags, type LinkTags } from '../src/tracked-links';
 import { BOT_UTM_CONTENTS, tagBotUrl } from '../src/utm';
 
@@ -126,6 +126,36 @@ describe('a link the list does not know', () => {
   });
 });
 
+/** A phone number in a tag, whole or split as people write it: 98765-43210. */
+const NUMBERS = [
+  '9876543210',
+  'x_1234567',
+  '98765-43210',
+  '987.654.3210',
+  '98765_43210',
+  'call-98765-43210',
+  '98765--43210',
+];
+
+describe('a tag with a phone number in it', () => {
+  it('is no tag, also when the number is split by a dash, a dot or an underscore', () => {
+    for (const tag of NUMBERS) {
+      expect(isUtmCode(tag), tag).toBe(false);
+      expect(utm(tag), tag).toBeUndefined();
+      expect(parseFirstTouch({ ftSource: tag }), tag).toBeNull();
+      expect(parseFirstTouch({ ftSource: 'qr', ftCampaign: tag }), tag).toEqual({ ftSource: 'qr' });
+    }
+    // As it stands in an address, the dash written as %2D.
+    expect(firstTouchFromSearch('?utm_source=98765%2D43210')).toBeNull();
+    expect(linkTags('?utm_source=qr&utm_campaign=98765%2D43210').campaign).toBe('');
+  });
+
+  it('a date, a year and an ordinary name with numbers stay', () => {
+    for (const tag of ['2026-12-25', 'diwali_2026', '2026.12', 'shop-12_100ah', '5w-30'])
+      expect(utm(tag), tag).toBe(tag);
+  });
+});
+
 /** What the browser sends, and what the report answers. */
 describe('goal events', () => {
   const LINK = { ftSource: 'qr', ftCampaign: 'quote' };
@@ -147,7 +177,7 @@ describe('goal events', () => {
 
   it('a tag with a phone number in it is refused at the API too, on visits, orders and goals', () => {
     const visit = { path: '/', locale: 'en', srcGroup: 'campaign' };
-    for (const tag of ['9876543210', 'call-9876543210', 'x_1234567']) {
+    for (const tag of NUMBERS) {
       expect(CLIENT_EVENT_SCHEMAS.page_view.safeParse({ ...visit, utmSource: tag }).success, tag).toBe(false);
       expect(
         CLIENT_EVENT_SCHEMAS.page_view.safeParse({ ...visit, utmSource: 'qr', utmCampaign: tag }).success,
@@ -197,7 +227,7 @@ describe('the report answer', () => {
   it('accepts counts and tags, and refuses a tag that is not one (nobody writes text into the admin)', () => {
     expect(LinksReportDto.parse(report)).toEqual(report);
     expect(LinksReportDto.safeParse({ ...report, other: null }).success).toBe(true);
-    for (const campaign of ['<b>hi</b>', 'Buy now', 'x'.repeat(41), '9876543210'])
+    for (const campaign of ['<b>hi</b>', 'Buy now', 'x'.repeat(41), ...NUMBERS])
       expect(LinksReportDto.safeParse({ ...report, links: [{ ...row, campaign }] }).success, campaign).toBe(
         false,
       );

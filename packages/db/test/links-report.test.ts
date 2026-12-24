@@ -230,6 +230,20 @@ describe('unknown tags', () => {
     expect(r.other).toMatchObject({ tags: 1, visits: 4, visitors: 4 });
   });
 
+  it('nor a number split by a dash, a dot or an underscore: such a row is one of the rest, and the report still answers', async () => {
+    const d = '2026-12-24';
+    const numbers = ['98765-43210', '987.654.3210', '98765_43210', 'call-98765-43210', '98765--43210'];
+    for (const [i, campaign] of numbers.entries())
+      for (const who of ['s1', 's2', 's3'])
+        await visit(`${who}-${String(i)}`, ['flyer', undefined, campaign], ist('10:00', d));
+    for (const who of ['t1', 't2', 't3'])
+      await visit(who, ['flyer', undefined, '2026-12-25'], ist('10:00', d));
+    const r = await report(d, d);
+    expect(r.links.map((l) => l.campaign)).toEqual(['2026-12-25']);
+    expect(r.other).toMatchObject({ tags: 5, visits: 15, visitors: 15 });
+    expect(JSON.stringify(r)).not.toMatch(/43210/u);
+  });
+
   it('names at most forty of them, however many somebody invents', async () => {
     const d = '2026-12-22';
     await db.execute(sql`insert into events (occurred_at, source, event, anonymous_id, session_id, props)

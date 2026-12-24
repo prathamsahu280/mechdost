@@ -6,6 +6,7 @@ import {
   type LinksReport,
 } from '@mechdost/shared/admin-links-api';
 import { analyticsDays, type AnalyticsRange } from '@mechdost/shared/analytics-range';
+import { PHONE_IN_TAG } from '@mechdost/shared/first-touch';
 import {
   KNOWN_LINKS,
   LINK_GOALS,
@@ -137,7 +138,7 @@ async function linksIn(db: Tx, range: AnalyticsRange): Promise<LinksReport> {
       ranked as (select k, known, n, row_number() over (partition by known order by n desc, k) as place from people),
       shown as (
         select k,
-          known or (n >= ${LINKS_MIN_VISITORS} and place <= ${LINKS_MAX_UNKNOWN} and k !~ '[0-9]{7}') as named from ranked
+          known or (n >= ${LINKS_MIN_VISITORS} and place <= ${LINKS_MAX_UNKNOWN} and k !~ ${PHONE_IN_TAG}) as named from ranked
       )
       select case when m.named then h.k end as k,
         count(distinct h.k)::int as tags,
