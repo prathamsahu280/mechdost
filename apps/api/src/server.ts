@@ -121,10 +121,10 @@ let keyring: Keyring | null = null;
 // Until a keyring is loaded the opt-out index has no key: WhatsApp messages are then not queued, and that is reported as an error
 // (Sentry) at most once a minute, never silently. In production a missing key stops this process below.
 // The ops alert for it is wired once the ops sender exists (`fixedAlert`, below).
-let fixedAlert: ((code: string) => void) | null = null;
+let fixedAlert: ((code: string) => Promise<boolean>) | null = null;
 const reportOptOutKey = (code: string) => {
   log('error', code);
-  fixedAlert?.(code);
+  void fixedAlert?.(code);
 };
 configureNumberIndex(null, reportOptOutKey);
 try {
@@ -199,7 +199,7 @@ const ai = createAiMeter(db);
 const assistantRuntime = createAssistantRuntime(db, { meter: ai.meter });
 const app = createApp({
   aiMeter: ai.meter,
-  opsAlert: (code) => fixedAlert?.(code),
+  opsAlert: (code) => fixedAlert?.(code) ?? Promise.resolve(false),
   assistantRuntime,
   keyring,
   config,

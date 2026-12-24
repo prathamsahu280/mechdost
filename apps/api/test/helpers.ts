@@ -236,7 +236,7 @@ export async function buildApp(
     usageSources?: UsageSources;
     geoip?: GeoIpLookup | null;
     authHttp?: { warm(): void } | null;
-    opsAlert?: (code: string) => void;
+    opsAlert?: (code: string) => Promise<boolean>;
   } = {},
 ) {
   setLogSink(() => undefined);

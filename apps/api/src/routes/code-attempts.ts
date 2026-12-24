@@ -11,8 +11,8 @@ import { can } from '@mechdost/shared/rbac';
 import type { SessionCache } from '../auth/session-cache';
 import { log, safeError } from '../logger';
 import { authenticate, requirePermission, requireVerified } from '../middleware/auth';
-import { enforceRate, rateLimit, RATE_RULES } from '../middleware/rate-limit';
-import type { RateRule } from '../rate-limit/limiter';
+import { enforceRate, networkKey, rateLimit, RATE_RULES } from '../middleware/rate-limit';
+import { takeOnce, type RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
 import { contactKey } from './auth';
@@ -24,14 +24,16 @@ import { errorResponses, ErrorSchema } from './schemas';
  *
  * - `POST /v1/auth/code-attempts` (public): the browser says how far a code got. It asks Google for the SMS itself, so nobody else
  *   can tell us. A report is a claim: it can only move an attempt forward, is counted per address, per number and for everyone
- *   (fail closed), and is answered with nothing at all, whatever the number, also past the last two limits. Two steps are not claims: `confirmed` counts only with
- *   the token of the session that code made, and then the number is the token's; `finished` is written by the sign-in itself.
+ *   (fail closed), and is answered with nothing at all, whatever the number, also past the last two limits. Two steps are not
+ *   claims: `confirmed` counts only with the token of the session that code made, and then the number is the token's (and only
+ *   the limit per address applies); `finished` is written by the sign-in itself.
  * - `GET /v1/admin/code-attempts`, `POST …/{id}/mark` (`signups:follow_up` from an all-cities grant; numbers have no city).
  *   Numbers of finished accounts, of resets and of staff are masked without `customers:read_pii`.
  */
+/** Three or four sign-ups from one line in an hour. Far below the limit for everybody, so that one line cannot use that up. */
 export const CODE_REPORTS_PER_IP: RateRule = {
   name: 'code_attempt_ip',
-  limit: 60,
+  limit: 15,
   windowSeconds: 3600,
   failClosed: true,
 };
@@ -54,8 +56,8 @@ export const CODE_REPORTS_ALL: RateRule = {
   windowSeconds: 3600,
   failClosed: true,
 };
-/** One alert a day, whatever number of API instances: a flood that goes on is not news every hour. */
-const ALERT_ONCE: RateRule = { name: 'code_attempt_alert', limit: 1, windowSeconds: 86_400 };
+/** While a flood goes on we are told again this often, whatever number of API instances. */
+const ALERT_EVERY_SECONDS = 6 * 3600;
 
 const json = <T extends z.ZodType>(schema: T, description: string) => ({
   description,
@@ -122,11 +124,46 @@ export function codeAttemptRoutes(deps: AppDeps, cache: SessionCache) {
     app.use(path, requireAllCities('signups:follow_up'));
   }
 
+  let floodLoggedAt = 0;
+  /** The limit for everybody is reached: in the log once a minute, to us once in `ALERT_EVERY_SECONDS`, or until it reached somebody. */
+  async function flooded(): Promise<void> {
+    if (Date.now() - floodLoggedAt >= 60_000) {
+      floodLoggedAt = Date.now();
+      log('warn', 'code_attempt_limit_reached', { limit: CODE_REPORTS_ALL.limit });
+    }
+    if (!deps.opsAlert) return;
+    const giveBack = await takeOnce(deps.rateLimiter, 'code_attempt_alert', ALERT_EVERY_SECONDS);
+    if (giveBack && !(await deps.opsAlert('code_reports_full'))) await giveBack();
+  }
+  /** The browser does not wait for the note and could do nothing about it. */
+  const noted = (work: Promise<void>) =>
+    work.catch((err: unknown) => {
+      log('error', 'code_attempt_failed', safeError(err));
+    });
+
   return app
     .openapi(reportRoute, async (c) => {
       const { phone, kind, step, code, locale } = c.req.valid('json');
-      await enforceRate(c, deps.rateLimiter, CODE_REPORTS_PER_IP, c.get('clientIp'));
+      await enforceRate(c, deps.rateLimiter, CODE_REPORTS_PER_IP, networkKey(c.get('clientIp')));
       c.header('Cache-Control', 'no-store');
+      const { deviceKind } = parseUserAgent(c.req.header('user-agent'));
+      if (step === 'confirmed') {
+        // Believed only with the session the code made: the global limit has verified the token, its own number is used, and only if
+        // the report is about that number. It uses nothing of the budgets below, which strangers can empty; without the proof
+        // nothing is written, so there is nothing to count.
+        const proof = c.get('verifiedToken')?.identity;
+        if (proof?.signInProvider === 'phone' && proof.phone === phone)
+          await noted(
+            confirmCodeAttempt(deps.db, {
+              phone: proof.phone,
+              firebaseUid: proof.firebaseUid,
+              kind,
+              language: locale,
+              deviceKind,
+            }),
+          );
+        return c.body(null, 204);
+      }
       // These two are never told: how much of them is left would say that somebody else asked about this very number, or how many
       // people sign up in an hour. Past them the answer is the same and nothing is written.
       if (
@@ -139,38 +176,15 @@ export function codeAttemptRoutes(deps: AppDeps, cache: SessionCache) {
       )
         return c.body(null, 204);
       if (!(await deps.rateLimiter.hit(CODE_REPORTS_ALL, 'all')).allowed) {
-        if ((await deps.rateLimiter.hit(ALERT_ONCE, 'all')).allowed) {
-          log('error', 'code_attempt_limit_reached', { limit: CODE_REPORTS_ALL.limit });
-          deps.opsAlert?.('code_reports_full');
-        }
+        // Not in the answer's way.
+        void flooded().catch((err: unknown) => {
+          log('error', 'code_attempt_alert_failed', safeError(err));
+        });
         return c.body(null, 204);
       }
-      const { deviceKind } = parseUserAgent(c.req.header('user-agent'));
-      try {
-        if (step === 'confirmed') {
-          // The global limit has verified the token; its own number is used, and only if the report is about that number.
-          const proof = c.get('verifiedToken')?.identity;
-          if (proof?.signInProvider === 'phone' && proof.phone === phone)
-            await confirmCodeAttempt(deps.db, {
-              phone: proof.phone,
-              firebaseUid: proof.firebaseUid,
-              kind,
-              language: locale,
-              deviceKind,
-            });
-        } else
-          await recordCodeStep(deps.db, {
-            phone,
-            kind,
-            step,
-            code: code ?? null,
-            language: locale,
-            deviceKind,
-          });
-      } catch (err) {
-        // The browser does not wait for this and could do nothing about it.
-        log('error', 'code_attempt_failed', safeError(err));
-      }
+      await noted(
+        recordCodeStep(deps.db, { phone, kind, step, code: code ?? null, language: locale, deviceKind }),
+      );
       return c.body(null, 204);
     })
     .openapi(listRoute, async (c) => {

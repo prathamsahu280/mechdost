@@ -4,7 +4,7 @@
  * of people who are not customers yet, so its rights are tested for every role.
  */
 import { createHash } from 'node:crypto';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ensureUser, grantRole, syncRbacCatalogue } from '@mechdost/db/repo';
 import { blindIndex } from '@mechdost/db/crypto';
 import * as s from '@mechdost/db/schema';
@@ -15,6 +15,8 @@ import { ROLES, type RoleKey } from '@mechdost/shared/rbac';
 import { CODE_REPORTS_ALL, CODE_REPORTS_PER_IP, CODE_REPORTS_PER_NUMBER } from '../src/routes/code-attempts';
 import { setLogSink } from '../src/logger';
 import { MemoryRateLimiter } from '../src/rate-limit/limiter';
+import { RedisRestRateLimiter } from '../src/rate-limit/redis-rest';
+import { fakeRedis } from './fake-redis';
 import { bearer, buildApp, FakePasswordAuthority, FakeTurnstile, type ErrorJson } from './helpers';
 
 const HUMAN = 'turnstile-ok-0000000000';
@@ -208,13 +210,13 @@ describe('POST /v1/auth/code-attempts', () => {
     async function site() {
       const limiter = new Watched();
       const alerts: string[] = [];
-      const { app } = await buildApp({
+      const { app, verifier } = await buildApp({
         rateLimiter: limiter,
         keyring: TEST_KEYRING,
-        opsAlert: (code) => void alerts.push(code),
+        opsAlert: (code) => Promise.resolve(alerts.push(code) > 0),
         env: { TRUSTED_PROXY_HOPS: '1' },
       });
-      return { app, limiter, alerts };
+      return { app, limiter, alerts, verifier };
     }
     const seenBy = async (r: Response) => [r.status, r.headers.get('ratelimit-remaining'), await r.text()];
 
@@ -249,6 +251,48 @@ describe('POST /v1/auth/code-attempts', () => {
       expect((await report({ phone: number() }, from('203.0.113.8'), app)).status).toBe(204);
     });
 
+    it('per address: a few sign-ups fit, and one address cannot use up what everybody shares', () => {
+      expect(CODE_REPORTS_PER_IP.limit).toBeGreaterThanOrEqual(10);
+      expect(CODE_REPORTS_PER_IP.limit * 10).toBeLessThanOrEqual(CODE_REPORTS_ALL.limit);
+    });
+
+    it('per address: the addresses of one IPv6 line are one', async () => {
+      const { app, limiter } = await site();
+      await report({ phone: number() }, from('2001:db8:1:2::a'), app);
+      const key = limiter.keys[CODE_REPORTS_PER_IP.name] ?? '';
+      await limiter.hit(CODE_REPORTS_PER_IP, key, CODE_REPORTS_PER_IP.limit);
+      for (const [ip, status] of [
+        ['2001:DB8:1:2:ffff:1:2:3', 429],
+        ['2001:db8:1:3::a', 204],
+      ] as const)
+        expect((await report({ phone: number() }, from(ip), app)).status).toBe(status);
+    });
+
+    it('a proven number is noted when strangers have used up the shared limits, and uses nothing of them', async () => {
+      const { app, limiter, alerts, verifier } = await site();
+      const phone = number();
+      const token = verifier.add('ca-proof-session-token-1', {
+        firebaseUid: 'ca-proof',
+        phone,
+        email: null,
+        emailVerified: false,
+        signInProvider: 'phone',
+      });
+      await report({ phone }, {}, app);
+      const all = await limiter.hit(CODE_REPORTS_ALL, 'all', CODE_REPORTS_ALL.limit - 2);
+      expect(all.remaining).toBe(1);
+      const confirm = (headers = {}) => report({ phone, step: 'confirmed' }, headers, app);
+      // Without the proof it says nothing, and costs nothing either.
+      expect((await confirm()).status).toBe(204);
+      expect(await rows(phone)).toMatchObject([{ status: 'requested' }]);
+      expect((await limiter.hit(CODE_REPORTS_ALL, 'all')).allowed).toBe(true);
+      const key = limiter.keys[CODE_REPORTS_PER_NUMBER.name] ?? '';
+      await limiter.hit(CODE_REPORTS_PER_NUMBER, key, CODE_REPORTS_PER_NUMBER.limit);
+      expect((await confirm(bearer(token))).status).toBe(204);
+      expect(await rows(phone)).toMatchObject([{ status: 'confirmed' }]);
+      expect(alerts).toEqual([]);
+    });
+
     it('for everybody: a busy hour of real sign-ups fits, past it nothing is written and we are told, once', async () => {
       // Five reports a sign-up is much (asked, sent, one wrong code, right).
       expect(CODE_REPORTS_ALL.limit / 5).toBeGreaterThanOrEqual(40);
@@ -261,8 +305,60 @@ describe('POST /v1/auth/code-attempts', () => {
       expect(alerts).toEqual([]);
       for (let i = 0; i < 3; i++) expect((await report({ phone: late }, {}, app)).status).toBe(204);
       expect(await rows(late)).toEqual([]);
+      await until(() => Promise.resolve(alerts.length > 0));
       expect(alerts).toEqual(['code_reports_full']);
       expect(opsFixedMessage('code_reports_full', 'en').value).toContain(String(CODE_REPORTS_ALL.limit));
+    });
+
+    describe('a flood that goes on, on the limiter of the live site', () => {
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+      async function flooded(reached: () => boolean) {
+        vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 24, 0, 10) });
+        const alerts: number[] = [];
+        const { store: redis } = fakeRedis();
+        const build = () =>
+          buildApp({
+            rateLimiter: new RedisRestRateLimiter(redis, () => Date.now()),
+            env: { TRUSTED_PROXY_HOPS: '1' },
+            opsAlert: () => {
+              alerts.push(new Date().getUTCHours());
+              return Promise.resolve(reached());
+            },
+          });
+        // Two instances of the API share the store.
+        const apps = [await build(), await build()];
+        const limiter = new RedisRestRateLimiter(redis, () => Date.now());
+        /** Ten minutes of it: many reports from many addresses. */
+        const tenMinutes = async () => {
+          await limiter.hit(CODE_REPORTS_ALL, 'all', CODE_REPORTS_ALL.limit);
+          for (const { app } of [...apps, ...apps]) {
+            const phone = number();
+            await report({ phone }, from(`198.51.${phone.slice(-4, -2)}.${phone.slice(-2)}`), app);
+          }
+          await new Promise((r) => setTimeout(r, 5));
+          vi.setSystemTime(Date.now() + 600_000);
+        };
+        return { alerts, tenMinutes };
+      }
+
+      it('is told once in every six hours, however many reports are refused', async () => {
+        const { alerts, tenMinutes } = await flooded(() => true);
+        for (let i = 0; i < 6 * 19; i++) await tenMinutes(); // 19 hours
+        expect(alerts).toEqual([0, 6, 12, 18]);
+      });
+
+      it('is told again when the message reached nobody', async () => {
+        let up = false;
+        const { alerts, tenMinutes } = await flooded(() => up);
+        await tenMinutes();
+        const tries = alerts.length;
+        expect(tries).toBeGreaterThan(0);
+        up = true;
+        for (let i = 0; i < 6; i++) await tenMinutes();
+        expect(alerts).toHaveLength(tries + 1);
+      });
     });
 
     it('a store that does not answer refuses', () => {

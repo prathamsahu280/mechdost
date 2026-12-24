@@ -245,10 +245,10 @@ const adapters: ChannelAdapter[] = [
 let keyring: Keyring | null = null;
 // Until a keyring is loaded the opt-out index has no key: WhatsApp messages are then not queued, and that is reported as an error
 // (Sentry) at most once a minute, never silently. In production a missing key stops this process below.
-let optOutKeyAlert: ((code: string) => void) | null = null;
+let optOutKeyAlert: ((code: string) => Promise<boolean>) | null = null;
 const reportOptOutKey = (code: string) => {
   log('error', code);
-  optOutKeyAlert?.(code);
+  void optOutKeyAlert?.(code);
 };
 configureNumberIndex(null, reportOptOutKey);
 if (adapters.length > 0) {

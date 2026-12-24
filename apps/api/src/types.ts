@@ -84,8 +84,8 @@ export interface AppDeps {
   emailActions?: EmailActionLinks | null;
   /** Kept-alive connections for the sign-in path; `POST /v1/auth/warm` opens them early. Null/absent = nothing to warm. */
   authHttp?: Pick<AuthHttp, 'warm'> | null;
-  /** Sends an ops alert with fixed phrases (`ops/fixed-alert.ts`, WhatsApp and email); absent = nobody is told (tests, development). */
-  opsAlert?: (code: FixedAlertCode) => void;
+  /** Sends an ops alert with fixed phrases (`ops/fixed-alert.ts`) and says whether it reached somebody; absent = nobody is told. */
+  opsAlert?: (code: FixedAlertCode) => Promise<boolean>;
   /** Bot check on sign-in; null when not configured → sign-in answers 503 (fails closed). */
   turnstile?: TurnstileVerifier | null;
   /** Razorpay gateway; null when not configured → online payment answers PAYMENT_METHOD_UNAVAILABLE. */
