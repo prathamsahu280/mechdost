@@ -148,7 +148,7 @@ describe('Back keeps your place on product lists', () => {
   it('knows every parameter the shop writes into its address', () => {
     const url = shopUrl('/shop', {
       query: 'oil',
-      category: 'Batteries',
+      category: 'batteries',
       sub: undefined,
       sort: 'price_asc',
       segments: ['two_wheeler'],
