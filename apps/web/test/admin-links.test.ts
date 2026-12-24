@@ -92,6 +92,8 @@ describe('LinksView', () => {
     expect(html).not.toContain('Roadside requests</th>');
     expect(html).not.toContain('Mechanic applications</th>');
     expect(html).toContain('Other tags, added together (2)');
+    // True for all that lands there: rare ones, those beyond the fortieth, and phone numbers.
+    expect(html).toContain('fewer than 3 visitors, not among the 40 largest, or with a phone number');
     expect(render({ ...report, other: null })).not.toContain('Other tags');
   });
 
@@ -102,6 +104,7 @@ describe('LinksView', () => {
     expect(html).toContain('₹12,345 through a link, ₹37,655 without one');
     expect(html).toContain('allowed analytics');
     expect(html).toContain('25 Dec 2026');
+    expect(html).toContain('Visits and sign-ups from before that day are too low as well.');
   });
 
   it('never says less than nothing came without a link', () => {

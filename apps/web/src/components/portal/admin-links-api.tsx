@@ -2,7 +2,12 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LINKS_MIN_VISITORS, type LinkCounts, type LinksReport } from '@mechdost/shared/admin-links-api';
+import {
+  LINKS_MAX_UNKNOWN,
+  LINKS_MIN_VISITORS,
+  type LinkCounts,
+  type LinksReport,
+} from '@mechdost/shared/admin-links-api';
 import { LINK_GOALS, LINK_GROUPS, LINKS_COUNTED_FROM } from '@mechdost/shared/tracked-links';
 import { formatCount, rangeLabel } from '@/lib/admin-analytics-view';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
@@ -106,7 +111,10 @@ function LinkName({ link, tags }: { link: LinkRow | null; tags: number }) {
       <div className="tab:min-w-48">
         <div className="font-bold">{l('other', { n: formatCount(tags, locale) })}</div>
         <div className="text-xs font-normal text-muted">
-          {l('other_hint', { min: formatCount(LINKS_MIN_VISITORS, locale) })}
+          {l('other_hint', {
+            min: formatCount(LINKS_MIN_VISITORS, locale),
+            max: formatCount(LINKS_MAX_UNKNOWN, locale),
+          })}
         </div>
       </div>
     );
