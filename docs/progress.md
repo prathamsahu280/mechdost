@@ -1,3 +1,7 @@
+## 2026-12-25, night - fix/push-after-session-end, second part: the site repeats a failed SMS send (builder; not pushed; no migration)
+
+Its own commit, so it can go out or be taken back alone. A first SMS send that fails in a way that may pass is tried once more by the site after 0.7 s; the person sees an error only when that fails too (decision 2026-12-25, spec 01 "One silent second try"). Limits and refusals are never repeated, `auth/error-code:-39` among them. The wrong-code message now says to use the latest code. **After the deploy:** compare `auth_code_retry` with `auth_code_failed {stage: send}`; `send_failed` codes on Admin → Customers → Unfinished sign-ups show what is left. **Open:** for `-39` the screen says "Try once more", which is no help while Google limits that number.
+
 ## 2026-12-25, night - fix/push-after-session-end (builder; not pushed; no migration)
 
 Founder: a staff notice reached a browser where they were signed out. Now push stops with the sign-in, however it ends: the browser unsubscribes when its session ended elsewhere, a page opened signed out cleans up what is left, and the server ends all push devices with "Sign out of all devices", a removed staff role and a password reset (decision 2026-12-25; spec 10).

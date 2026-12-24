@@ -1233,3 +1233,12 @@ The founder got a staff notice in a browser where they were signed out. Only the
 - **Rejected: end all rows and let the browsers that stay signed in turn push on again at their next visit** (security review, same night). Signing out an old laptop would silence a shop's second phone, and new orders with it, until somebody opens the site there.
 - **Turning push on asks for a live sign-in** (same review). The API remembers a sign-in for a minute, so a browser that was just ended could register again and be spared. Now Firebase is asked, and the sign-in's row is read under a lock with the write.
 - **Left open, needs a migration:** `push_devices.session_id`, so that ending one sign-in ends its own push row. Without it "Sign out of all other devices" does not stop push on a lost phone until the site is opened there; "Sign out of all devices" does.
+
+## 2026-12-25 – A failed SMS send is tried once more by the site itself
+
+Founder: "one attempt of mine that failed also showed me that sign in isnt working right now but when i pressed resend then it worked". The site now makes that second try itself, silently, and shows an error only when it fails too (spec 01 "One silent second try").
+
+- **Only failures that may pass**, from a closed list: a refused reCAPTCHA token, no connection, Google's own fault, no code at all. Any other code is not tried again.
+- **Not `auth/error-code:-39`**, which may be what the founder met (our filter dropped the code that day). The SDK has no such code; it is Google's text "Error code: 39". A Google employee: "if someone has attempted too many sign-ins using the same phone number", a limit per number that no quota page shows (firebase-talk, 25 Oct 2023). Google support ties it to carriers and regions with few delivered SMS, switched off for a time (firebase-talk, 20 June 2024). A second try would only add to the count. No code with a number in it is tried again, because nothing says what it means.
+- **Two codes.** When the answer to the first try was lost, its SMS may still arrive, and only the second code fits. Chosen: the wrong-code message always says "Use the latest code sent to your phone"; that was needed after "Resend code" already. Rejected: a hint on the code step after a second try, which would worry everybody for a rare case.
+- **The person asked once**, so our server counts one request, and a first failure that healed is no error report; `auth_code_retry` counts it for visitors who allow analytics.

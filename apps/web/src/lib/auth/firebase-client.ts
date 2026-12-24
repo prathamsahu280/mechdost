@@ -36,7 +36,7 @@ import {
 import { apiFailCode, authFailCode, authFailed } from './auth-failure';
 import { EXCHANGE_WAITS_MS, exchangeAgain, retryOnce, retryWithWaits } from './sign-in-retry';
 import { reportCodeStep, type AskedFor } from './code-report';
-import { captchaTimeoutError, sendWithCaptchaRetry, warmVerifierUsable } from './phone-send';
+import { captchaTimeoutError, sendWithOneRetry, warmVerifierUsable } from './phone-send';
 import { track } from '@/lib/analytics';
 import { readDeviceKey, saveDeviceKey } from './device-key';
 import { changeFailForApi, type ChangeFail } from './password-change';
@@ -197,6 +197,9 @@ let sendQueue: Promise<void> = Promise.resolve();
  * again, or "Send again" during a slow send, could start a second one. Both would share the module's `verifier` and
  * `confirmation` (the second clearing the first's verifier, the later one overwriting the confirmation), so a new
  * call waits for the previous one to settle; the newest send still sets the confirmation last.
+ *
+ * A failure that may pass is tried once more inside the same call (`sendWithOneRetry`): the screen gets one answer. If the
+ * first try did reach Google, two codes arrive and only the last fits; the wrong-code message asks for the latest one.
  */
 export function sendPhoneCode(
   e164: string,
@@ -220,7 +223,7 @@ export function sendPhoneCode(
 async function sendPhoneCodeNow(e164: string, locale: string, containerId: string): Promise<SendResult> {
   const a = firebaseAuth(locale);
   try {
-    await sendWithCaptchaRetry(
+    await sendWithOneRetry(
       async (retry) => {
         verifier?.clear();
         const ready = warmed;
@@ -252,7 +255,8 @@ async function sendPhoneCodeNow(e164: string, locale: string, containerId: strin
           clearTimeout(timer);
         }
       },
-      // One retry with a brand-new verifier; only the Firebase code is recorded, never the number.
+      // One more try with a brand-new verifier. The person asked once, so neither our server nor the error reports hear of
+      // the first one; only its Firebase code is counted, never the number.
       (first) => {
         track('auth_code_retry', { code: analyticsAuthCode(first), path: window.location.pathname });
       },

@@ -230,3 +230,32 @@ function defaultAnswer(method: string, path: string, body: unknown, world: World
   }
   return refused('NOT_MOCKED', 404);
 }
+
+/** Google answers the next SMS send with `message` (its own words) instead of sending; returns how many it refused. */
+export async function failNextSend(page: Page, status: number, message: string): Promise<() => number> {
+  let refusedSends = 0;
+  await page.route(
+    /accounts:sendVerificationCode/,
+    (route) => {
+      refusedSends += 1;
+      return route.fulfill({ status, json: { error: { code: status, message } } });
+    },
+    { times: 1 },
+  );
+  return () => refusedSends;
+}
+
+/** Notes every error text the sign-in screen shows, however briefly. Call before the page opens. */
+export async function watchSignInErrors(page: Page): Promise<() => Promise<string[]>> {
+  await page.addInitScript(() => {
+    const shown: string[] = [];
+    Object.assign(window, { shownErrors: shown });
+    new MutationObserver(() => {
+      for (const el of document.querySelectorAll('#login-form-error, #login-otp-error')) {
+        const text = el.textContent;
+        if (text && shown.at(-1) !== text) shown.push(text);
+      }
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { shownErrors: string[] }).shownErrors);
+}
