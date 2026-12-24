@@ -1,6 +1,8 @@
 # 16 · Performance & scalability
 
-Status: decided · Phase 1 · Budgets are CI gates (CLAUDE.md hard rule 7)
+Status: decided · Phase 1 · Budgets are CI gates (CLAUDE.md hard rule 6)
+
+> **Superseded parts (noted 2026-12-24).** The design paragraphs down to "Observability" are from October and November 2026. Hosting is **Docker on one AWS server behind Caddy** (decision 2026-11-13, `docs/runbooks/deploy.md`), not Vercel or Cloud Run. Each stale line below carries its own note; the dated sections further down are current.
 
 ## Budgets
 
@@ -8,7 +10,7 @@ LCP < 2.0 s (mid-range Android, 4G), INP < 200 ms, CLS < 0.05, TTFB < 800 ms (In
 
 ## Front end (Next.js)
 
-Static shell + streaming (Partial Prerendering); ISR for product/workshop/content pages with on-demand revalidation; Server Components by default; dynamic import for MapLibre, Recharts, QR scanner; `next/image` with AVIF/WebP, exact `sizes`, LQIP/blurhash, `priority` only hero; self-hosted fonts via `next/font`; route-level code splitting; no barrel imports; React best-practices skill rules (no waterfalls, `Promise.all`, Suspense boundaries); PWA service worker (Serwist) caching shell + last catalogue; prefetch on viewport for product cards; bundle analyzer budget in CI; Vercel Speed Insights + web_vitals events.
+Static shell + streaming (Partial Prerendering); ISR for product/workshop/content pages with on-demand revalidation; Server Components by default; dynamic import for MapLibre, Recharts, QR scanner; `next/image` with AVIF/WebP, exact `sizes`, LQIP/blurhash, `priority` only hero; self-hosted fonts via `next/font`; route-level code splitting; no barrel imports; React best-practices skill rules (no waterfalls, `Promise.all`, Suspense boundaries); PWA service worker (Serwist) caching shell + last catalogue; prefetch on viewport for product cards; bundle analyzer budget in CI; ~~Vercel Speed Insights +~~ web_vitals events. _Superseded: no Vercel (2026-11-13); links prefetch on hover, focus or touch, not on viewport (2026-12-15, "Burst of list reads")._
 
 ### Client JS: how it is measured and what keeps it down (2026-11-03)
 
@@ -30,13 +32,17 @@ Static shell + streaming (Partial Prerendering); ISR for product/workshop/conten
 
 - `fetch` caching is off by default in Next 16: every server fetch states `next: { revalidate, tags }`. Pages get ISR from those fetches (no page-level `revalidate`, which must be a literal and cannot follow the data switch).
 - No build-time dependency on the API: dynamic product routes prerender nothing in api mode and render on first visit; a failed fetch throws so the last good page keeps serving.
-- **Open (blocks `NEXT_PUBLIC_DATA_MODE=api` on deploys):** server-side calls reach the API from the web server's IP, so per-IP limits (`catalogue_ip` 240/min, global 600/min) would apply to all shoppers together. The fix must keep **per-shopper** limits (final review 2026-11-10: a single server-to-server bucket would let one client exhaust it for everyone by varying `?q=` or calling the "Load more" server function): the web forwards the shopper's IP in a header the API trusts only from the web (shared secret + trusted hop) and the API limits on that IP; the web also limits the "Load more" server function and uncached searches per IP.
+- **Closed 2026-12-21** (decision "Server-side API calls get their own rate-limit bucket", spec 13 "Global API limits"): the website's own reads carry a secret header and have their own bucket. The original note, for the reasoning: server-side calls reach the API from the web server's IP, so per-IP limits (`catalogue_ip` 240/min, global 600/min) would apply to all shoppers together. The fix must keep **per-shopper** limits (final review 2026-11-10: a single server-to-server bucket would let one client exhaust it for everyone by varying `?q=` or calling the "Load more" server function): the web forwards the shopper's IP in a header the API trusts only from the web (shared secret + trusted hop) and the API limits on that IP; the web also limits the "Load more" server function and uncached searches per IP.
 
 ## Images
 
 Upload → sharp pipeline (EXIF strip, resize to 320/640/1600, AVIF+WebP, blurhash) → Supabase Storage → CDN (Cloudflare in front; Vercel image optimiser as fallback). Never serve originals. Lazy load below fold; reserve space.
 
+_Superseded: no Vercel (2026-11-13) and no Cloudflare in front of the site. Product photos live in a Cloudflare R2 bucket (decision 2026-12-08, `docs/runbooks/photos-to-r2.md`) with an 800 px size added (2026-12-03)._
+
 ## API & data (Hono + Postgres)
+
+_Superseded where it says Cloud Run or Upstash: one API container and one worker container run on the AWS server (2026-11-13), Redis runs on that server (2026-11-24), nothing limits rates at an edge, and catalogue answers are cached for 600 s with tags (2026-12-15). The rest stands._
 
 Stateless API containers (Cloud Run min 1, max N, concurrency 80, no long-lived connections on Cloud Run — live pings go through Firebase Realtime Database (one DB per region later, ~1k writes/s each)); Supavisor transaction pooling; Redis cache for catalogue lists (60 s, tag invalidation), permissions (60 s), settings/content (5 min); cursor pagination; indexes: (city, category, status), GIN trigram on search columns, GIST on geo, partial indexes for queues; `EXPLAIN` CI check on top 20 queries; read replica when reads > 70% CPU; `events` partitioned monthly with BRIN; heavy jobs (co-purchase, rollups, exports) in pg-boss workers deployed as a separate Cloud Run job/worker pool; rate limits at edge (Cloudflare) + app (Upstash). Startup guards (review 2026-11-11, C2/C3): production refuses `TRUSTED_PROXY_HOPS=0` (behind the load balancer every request would share one IP and one rate-limit bucket), and on Cloud Run (`K_SERVICE` set) the API refuses any `NODE_ENV` other than `production`.
 
@@ -44,7 +50,7 @@ Stateless API containers (Cloud Run min 1, max N, concurrency 80, no long-lived 
 
 1. Single region Mumbai, 1–3 API instances, Supabase Pro + PITR → ~5k orders/day.
 2. Add read replica, Redis cluster, Meilisearch, ClickHouse for events, separate worker pool → ~50k orders/day, multi-city.
-3. Multi-region read (Vercel edge + replica), queue sharding by city, hot-path services in Rust behind the same OpenAPI if ever needed.
+3. Multi-region read (edge cache + replica; the first version said Vercel), queue sharding by city, hot-path services in Rust behind the same OpenAPI if ever needed.
 
 ## Observability
 
