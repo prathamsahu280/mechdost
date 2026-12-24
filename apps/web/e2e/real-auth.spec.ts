@@ -92,7 +92,6 @@ test('sign up with a phone code, then email and password; the account area knows
   await page.getByLabel('Full name').fill(name);
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Create password', { exact: true }).fill(firstPassword);
-  await page.getByLabel('Confirm password', { exact: true }).fill(firstPassword);
   await page.getByRole('button', { name: 'Create account' }).click();
 
   const ready = page.getByRole('heading', { name: 'Your account is ready' });
@@ -162,7 +161,6 @@ test('forgot password by phone code: new password works, the old one no longer d
   await page.getByRole('button', { name: 'Send code' }).click();
   await page.getByLabel('One-time code').fill(await latestCode(request, e164, before));
   await page.getByLabel('Create password', { exact: true }).fill(secondPassword);
-  await page.getByLabel('Confirm password', { exact: true }).fill(secondPassword);
   await page.getByRole('button', { name: 'Save new password' }).click();
   await expect(page).toHaveURL(HOME, SLOW);
 

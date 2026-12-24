@@ -210,7 +210,7 @@ function useAnnouncer() {
 /**
  * Sign-in (spec 01, decision 2026-11-01), in demo or real (Firebase) mode — same screens:
  * - returning users: phone number or email + password (staff also enter a code sent to their phone);
- * - new users: phone → one-time code → name, email, password, confirm password (real: then "verify your email");
+ * - new users: phone → one-time code → name, email, password (real: then "verify your email");
  * - forgot password: a code to the phone, or a reset link by email — whichever the person prefers.
  * Accessibility (review 2026-11-09, `.a11y-history/2026-11-09-login-firebase`): one primary action per step;
  * errors next to their field (form-level ones above the button); focus moves after render; busy buttons stay
@@ -695,16 +695,11 @@ export function LoginFlow() {
   /** New-password rules shared by sign-up and both reset routes. Returns false (and shows why) when invalid. */
   function checkNewPassword(
     password: string,
-    confirm: string,
     context: { phone?: string; email?: string; name?: string },
   ): boolean {
     const problem = passwordProblem(password, context);
     if (problem) {
       fail(t(`errPassword_${problem}`, { min: PASSWORD_MIN, max: PASSWORD_MAX }), 'login-new-password');
-      return false;
-    }
-    if (password !== confirm) {
-      fail(t('errConfirm'), 'login-confirm-password');
       return false;
     }
     return true;
@@ -791,25 +786,17 @@ export function LoginFlow() {
     </p>
   );
 
-  const newPasswordFields = (
-    <>
-      <PasswordField
-        id="login-new-password"
-        name="password"
-        autofocus={step === 'forgot-password'}
-        label={t('newPassword')}
-        autoComplete="new-password"
-        hint={t('passwordHint', { min: PASSWORD_MIN })}
-        error={errorFor('login-new-password')}
-      />
-      <PasswordField
-        id="login-confirm-password"
-        name="confirm"
-        label={t('confirmPassword')}
-        autoComplete="new-password"
-        error={errorFor('login-confirm-password')}
-      />
-    </>
+  /** Asked for once, with the eye to look at it (founder 2026-12-24): sign-up and both resets. */
+  const newPasswordField = (
+    <PasswordField
+      id="login-new-password"
+      name="password"
+      autofocus={step === 'forgot-password'}
+      label={t('newPassword')}
+      autoComplete="new-password"
+      hint={t('passwordHint', { min: PASSWORD_MIN })}
+      error={errorFor('login-new-password')}
+    />
   );
 
   // ── Returning users ───────────────────────────────────────────────────────────────────────────────────────
@@ -1185,7 +1172,7 @@ export function LoginFlow() {
       return;
     }
     const password = text(data, 'password');
-    if (!checkNewPassword(password, text(data, 'confirm'), { phone, email, name })) return;
+    if (!checkNewPassword(password, { phone, email, name })) return;
     const language = locale === 'hi' ? 'hi' : 'en';
     await guarded(t('verifying'), async () => {
       if (!REAL) {
@@ -1336,7 +1323,7 @@ export function LoginFlow() {
     if (busyRef.current) return;
     const data = new FormData(e.currentTarget);
     const password = text(data, 'password');
-    if (!checkNewPassword(password, text(data, 'confirm'), { phone })) return;
+    if (!checkNewPassword(password, { phone })) return;
     await guarded(t('verifying'), async () => {
       if (!REAL) {
         const result = await resetPasswordWithOtp(phone, resetOtp.current, password);
@@ -1401,7 +1388,7 @@ export function LoginFlow() {
     if (busyRef.current || !linkToken) return;
     const data = new FormData(e.currentTarget);
     const password = text(data, 'password');
-    if (!checkNewPassword(password, text(data, 'confirm'), { email: resetEmail })) return;
+    if (!checkNewPassword(password, { email: resetEmail })) return;
     await guarded(t('verifying'), async () => {
       const result = await resetPasswordWithLink(linkToken, password);
       if (!result.ok) {
@@ -1729,7 +1716,7 @@ export function LoginFlow() {
             className={authInput}
           />
           {fieldError('login-email')}
-          {newPasswordFields}
+          {newPasswordField}
           {/* Offers on WhatsApp (founder 2026-12-20): a real checkbox, never pre-ticked; ticking records the marketing consent. */}
           <div className="mt-5">
             <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm font-bold text-ink">
@@ -1838,7 +1825,7 @@ export function LoginFlow() {
         <form noValidate aria-labelledby="login-step-title" onSubmit={(e) => void onResetPassword(e)}>
           <StepTitle title={t('resetPasswordTitle')} lead={t('resetPasswordLead')} />
           {usernameFor(phone)}
-          {newPasswordFields}
+          {newPasswordField}
           {securityCheck}
           {formError}
           {submit(t('savePassword'), t('verifying'))}
@@ -1916,7 +1903,7 @@ export function LoginFlow() {
           <form noValidate aria-labelledby="login-step-title" onSubmit={(e) => void onResetWithLink(e)}>
             <StepTitle title={t('resetLinkTitle')} lead={t('resetLinkLead', { email: resetEmail })} />
             {usernameFor(resetEmail)}
-            {newPasswordFields}
+            {newPasswordField}
             {formError}
             {submit(t('savePassword'), t('verifying'))}
           </form>

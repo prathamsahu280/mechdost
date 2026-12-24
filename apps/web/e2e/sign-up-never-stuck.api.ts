@@ -85,7 +85,6 @@ async function createAccount(page: Page) {
   await page.locator('#login-name').fill(NAME);
   await page.locator('#login-email').fill(EMAIL);
   await page.locator('#login-new-password').fill(PASSWORD);
-  await page.locator('#login-confirm-password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
 }
 const ready = (page: Page) => page.getByRole('heading', { name: 'Your account is ready' });
@@ -217,9 +216,8 @@ for (const reset of [false, true])
       await expect.poll(() => seen.sms).toBe(1);
       await page.locator('#login-otp').fill('123456');
       await page.locator('#login-new-password').fill(PASSWORD);
-      await page.locator('#login-confirm-password').fill(PASSWORD);
       expect(await savedSignIns(page)).toHaveLength(1); // the session the SMS code made
-      await page.locator('#login-confirm-password').press('Enter');
+      await page.locator('#login-new-password').press('Enter');
     } else {
       await toProfileStep(page, seen);
       await createAccount(page);

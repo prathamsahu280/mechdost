@@ -119,17 +119,12 @@ export function EmailAction() {
     if (busy || view.kind !== 'form' || !code.current) return;
     const data = new FormData(event.currentTarget);
     const password = text(data, 'password');
-    const confirm = text(data, 'confirm');
     const problem = passwordProblem(password, { email: view.email });
     if (problem) {
       setError({
         id: 'action-new-password',
         text: a(`errPassword_${problem}`, { min: PASSWORD_MIN, max: PASSWORD_MAX }),
       });
-      return;
-    }
-    if (password !== confirm) {
-      setError({ id: 'action-confirm-password', text: a('errConfirm') });
       return;
     }
     setError(null);
@@ -186,13 +181,6 @@ export function EmailAction() {
             autoComplete="new-password"
             hint={a('passwordHint', { min: PASSWORD_MIN })}
             error={error?.id === 'action-new-password' ? error.text : null}
-          />
-          <PasswordField
-            id="action-confirm-password"
-            name="confirm"
-            label={a('confirmPassword')}
-            autoComplete="new-password"
-            error={error?.id === 'action-confirm-password' ? error.text : null}
           />
           <button type="submit" aria-disabled={busy || undefined} className={`${primary} mt-6`}>
             {busy ? t('resetSaving') : t('resetSave')}

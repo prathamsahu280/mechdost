@@ -2079,7 +2079,6 @@
     "phoneInUse": "This number already has an account. Sign in, or reset your password if you have forgotten it.",
     "emailInUse": "Another account already uses this email. Sign in, or use a different email.",
     "newPassword": "Create password",
-    "confirmPassword": "Confirm password",
     "passwordHint": "At least {min} characters. A short phrase is easiest to remember. Don't use your name or phone number.",
     "errPassword_short": "Use at least {min} characters.",
     "errPassword_long": "Use at most {max} characters.",
