@@ -1,12 +1,13 @@
 'use client';
 
-import { CheckCircle2, Clock, MessageCircle, Mic } from 'lucide-react';
+import { CheckCircle2, Clock, Lock, MessageCircle, Mic } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { QUESTION_FILTERS, type QuestionCard, type QuestionFilter } from '@mechdost/shared/ustaad/dto/qa';
 import { localePath } from '@/lib/locale-path';
 import { ustaadClient } from '@/lib/ustaad/client';
+import { useCanAsk } from '@/lib/ustaad/ask-switch';
 import { questionChip } from '@/lib/ustaad/qa-view';
 import { useUstaadStaffReader } from '@/lib/ustaad/staff-reader-state';
 import {
@@ -42,6 +43,8 @@ export function AskList({ filter }: { filter: QuestionFilter }) {
 
   // Q-U-STAFF1: no "For you" or "Mine" for a staff reader (no specialities, no own questions).
   const reader = useUstaadStaffReader();
+  // Staff can switch questions off (`posts.types.question`): the list stays, the ways to ask go.
+  const canAsk = useCanAsk() && !reader;
 
   async function loadMore() {
     if (!next || loadingMore) return;
@@ -62,7 +65,7 @@ export function AskList({ filter }: { filter: QuestionFilter }) {
           <p className="mt-1 text-[15px] leading-relaxed text-muted">{t('intro')}</p>
         </div>
         {/* A staff reader asks nothing (Q-U-STAFF1). */}
-        {reader ? null : (
+        {canAsk ? (
           <Link
             href={localePath('/ustaad/ask/new', locale)}
             className={btnPrimary}
@@ -71,7 +74,7 @@ export function AskList({ filter }: { filter: QuestionFilter }) {
             <Mic aria-hidden="true" className="size-5" />
             {t('askCta')}
           </Link>
-        )}
+        ) : null}
       </header>
 
       <nav
@@ -105,8 +108,12 @@ export function AskList({ filter }: { filter: QuestionFilter }) {
       {loaded.state === 'error' ? <LoadFailed message={errorText(loaded.code)} onRetry={reload} /> : null}
       {loaded.state === 'ok' && items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line-card bg-surface p-6 text-center">
-          <p className="text-[15px] leading-relaxed text-ink">{t(`empty_${filter}`)}</p>
-          {filter === 'unanswered' || reader ? null : (
+          <p className="text-[15px] leading-relaxed text-ink">
+            {canAsk || reader || filter === 'unanswered' || filter === 'for_you'
+              ? t(`empty_${filter}`)
+              : t('pausedBody')}
+          </p>
+          {filter === 'unanswered' || !canAsk ? null : (
             <Link
               href={localePath('/ustaad/ask/new', locale)}
               className={`${btnPrimary} mt-4`}
@@ -183,12 +190,17 @@ function QuestionRow({ q }: { q: QuestionCard }) {
           {chip.key === 'solved' ? <CheckCircle2 aria-hidden="true" className="size-4" /> : null}
           {chip.key === 'answers' ? <MessageCircle aria-hidden="true" className="size-4" /> : null}
           {chip.key === 'new' ? <Clock aria-hidden="true" className="size-4" /> : null}
+          {chip.key === 'closed' ? <Lock aria-hidden="true" className="size-4" /> : null}
           {/* U3 (design § 3.4): state words "Solved" / "No answer yet", icon + word. */}
           {chip.key === 'solved'
             ? t('stateSolved')
-            : chip.key === 'new'
-              ? t('stateOpen')
-              : t('answersN', { n: chip.n })}
+            : chip.key === 'closed'
+              ? chip.n > 0
+                ? `${t('stateClosed')} · ${t('answersN', { n: chip.n })}`
+                : t('stateClosed')
+              : chip.key === 'new'
+                ? t('stateOpen')
+                : t('answersN', { n: chip.n })}
         </span>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">

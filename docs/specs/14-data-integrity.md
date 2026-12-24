@@ -36,6 +36,7 @@ No test in this spec may be skipped in CI; schema PRs require the `drizzle-postg
 - Acceptance tests: `packages/db/test/integrity.test.ts` (PGlite). Multi-connection concurrency tests run against real Postgres in CI (to add with the CI workflow).
 - Refund follow-ups (2026-11-16, migration 0073): settle-by-hand `repo/refunds.ts#settleUnsureRefund` (conditional UPDATE on status + version under the payment lock, CHECKs `refunds_settle_valid`, `refunds_settle_four_eyes`); late captures `repo/payments.ts#recordLateCapture` (idempotency key `sys_late_<order id>`); credit notes `repo/credit-notes.ts` (series `CN`, unique `invoices.refund_id`, CHECKs `invoices_credit_note_link`, `invoices_refund_only_credit_note`, split `splitCreditNote`). Tests `packages/db/test/refund-followups.test.ts`.
 - Rule for new tables: add `version`/`updated_at` triggers and `ENABLE ROW LEVEL SECURITY` in the same migration (the 0002 DO-loops only covered tables existing at that time).
+- One exception to "every UPDATE bumps `version`": `ustaad_members` when only `last_active_at` changes (a visit is not an edit; migration 0180, spec 23 § 21-SET).
 
 ## Data model note: admin prices (migration 0043, 2026-11-13)
 

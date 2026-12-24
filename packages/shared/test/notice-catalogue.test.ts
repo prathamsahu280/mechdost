@@ -61,6 +61,10 @@ const SAMPLE = {
   what: 'Server disk',
   level: 'Critical',
   value: '92%',
+  // Mechanic Network (2026-12-24): questions closed for silence, the weekly summary (its longest form)
+  days: '60',
+  summary:
+    '120 new answers to your questions, 120 replies on your posts and comments, 1200 likes on your posts, 120 new questions in your trade',
 };
 
 describe('notice catalogue', () => {

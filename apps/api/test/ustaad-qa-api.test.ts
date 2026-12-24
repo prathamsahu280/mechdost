@@ -4,10 +4,11 @@
  * helpful → best flow, the answer gate by track, strict bodies (no mass assignment), no phone in any response, the
  * daily question rate limit (429), Learn read + progress.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { grantUstaadEligibilityForTest } from '@mechdost/db/testing';
+import { setLogSink } from '../src/logger';
 import { bearer, buildApp, FakeTurnstile, type ErrorJson } from './helpers';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
@@ -247,5 +248,140 @@ describe('learn', () => {
     expect(JSON.stringify(view.body)).toContain('बुनियादी बातें');
     const p = await call(chhotu, 'PUT', `/ustaad/learn/${res?.id ?? ''}/progress`, { selfMark: true });
     expect(p.body).toEqual({ watchedSeconds: 0, completed: true });
+  });
+});
+
+/**
+ * The last visit is written by every request of a member (founder 2026-12-24 review: only the standing page did, so the weekly
+ * summary, the WhatsApp "in the app" skip and the active-member figures worked with the join date).
+ */
+describe('a visit is remembered', () => {
+  const rowOf = async (p: Person) => {
+    const { eq } = await import('@mechdost/db/testing');
+    const [m] = await ctx.db.select().from(s.ustaadMembers).where(eq(s.ustaadMembers.userId, p.id));
+    if (!m) throw new Error('member');
+    return m;
+  };
+  const away = async (p: Person, at: Date) => {
+    const { eq } = await import('@mechdost/db/testing');
+    await ctx.db.update(s.ustaadMembers).set({ lastActiveAt: at }).where(eq(s.ustaadMembers.userId, p.id));
+  };
+  /** The stamp is written without holding the answer back, so a test waits for it. */
+  const seenAfter = (p: Person, at: Date) =>
+    expect.poll(async () => ((await rowOf(p)).lastActiveAt?.getTime() ?? 0) > at.getTime()).toBe(true);
+  const joined = async (name: string) => {
+    const p = await person();
+    expect((await call(p, 'POST', '/ustaad/join', join('apprentice', name))).status).toBe(201);
+    return p;
+  };
+  /** Only the clock of the process moves; the database keeps its own. */
+  const later = (ms: number) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + ms });
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    setLogSink((line) => process.stdout.write(`${line}\n`));
+  });
+
+  it('20 requests at once send one statement, though the guard runs twice for this path; a minute later one more', async () => {
+    const m = await joined('Mohan Verma');
+    await away(m, new Date(Date.now() - 120_000));
+    const execute = vi.spyOn(ctx.db, 'execute');
+    const stamps = () =>
+      execute.mock.calls.filter(([q]) =>
+        JSON.stringify((q as { queryChunks?: unknown }).queryChunks).includes('set last_active_at'),
+      ).length;
+    const load = async () => {
+      const all = await Promise.all(Array.from({ length: 20 }, () => call(m, 'GET', '/ustaad/questions')));
+      expect(all.every((r) => r.status === 200)).toBe(true);
+    };
+    await load();
+    expect(stamps()).toBe(1);
+    const first = (await rowOf(m)).lastActiveAt ?? new Date(0);
+    later(61_000);
+    await load();
+    expect(stamps()).toBe(2);
+    await seenAfter(m, first);
+  });
+
+  it('any member request moves it, at most once a minute, and it never makes a form look out of date', async () => {
+    const m = await joined('Bhola Nath');
+    const before = new Date(Date.now() - 120_000);
+    await away(m, before);
+    const { version } = await rowOf(m);
+    expect((await call(m, 'GET', '/ustaad/questions')).status).toBe(200);
+    await seenAfter(m, before);
+    const first = await rowOf(m);
+    await call(m, 'GET', '/ustaad/questions');
+    await new Promise((r) => setTimeout(r, 50));
+    expect((await rowOf(m)).lastActiveAt).toEqual(first.lastActiveAt);
+    // The profile form was opened before the visit was written: its version still saves.
+    expect(first.version).toBe(version);
+    const saved = await call(m, 'PATCH', '/ustaad/me', { areaLabel: 'Telibandha', expectedVersion: version });
+    expect(saved.status).toBe(200);
+    expect(saved.body.version).toBe(version + 1);
+  });
+
+  it('a visit that cannot be written never fails the request', async () => {
+    const m = await joined('Dinesh Rao');
+    const { sql } = await import('@mechdost/db/testing');
+    const before = new Date(Date.now() - 120_000);
+    await away(m, before);
+    const lines: string[] = [];
+    setLogSink((line) => void lines.push(line));
+    const failures = () => lines.filter((l) => l.includes('ustaad_visit_stamp_failed'));
+    await ctx.db.execute(sql`alter table ustaad_member_active_days rename to active_days_away`);
+    try {
+      expect((await call(m, 'GET', '/ustaad/questions')).status).toBe(200);
+      await expect.poll(() => failures().length).toBe(1);
+      expect((await rowOf(m)).lastActiveAt).toEqual(before);
+      expect(JSON.parse(failures()[0] ?? '{}')).toMatchObject({ severity: 'WARN', pgCode: '42P01' });
+      expect(failures()[0]).not.toContain(m.id);
+    } finally {
+      await ctx.db.execute(sql`alter table active_days_away rename to ustaad_member_active_days`);
+    }
+  });
+
+  it('an answer the member has opened is not news in the Monday summary; one they have not opened is', async () => {
+    const { sendUstaadWeeklyDigests } = await import('@mechdost/db/repo');
+    const { and, eq } = await import('@mechdost/db/testing');
+    const reader = await joined('Reader Kumar');
+    const absent = await joined('Absent Kumar');
+    const lastWeek = new Date(Date.now() - 7 * 86_400_000);
+    const codes: string[] = [];
+    for (const asker of [reader, absent]) {
+      const q = await call(asker, 'POST', '/ustaad/questions', { title: 'Gear hard', idemKey: key() });
+      const code = q.body.code as string;
+      codes.push(code);
+      const a = await call(ustaad, 'POST', `/ustaad/questions/${code}/answers`, {
+        body: 'Cable badlo',
+        idemKey: key(),
+      });
+      expect(a.status).toBe(201);
+      await away(asker, lastWeek);
+    }
+    // The Monday after today, 10:00 in India: the run that covers this week.
+    const ist = new Date(Date.now() + 330 * 60_000);
+    const days = (8 - ist.getUTCDay()) % 7 || 7;
+    const monday = new Date(
+      Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + days, 4, 30),
+    );
+    // Asking was a visit of its own; reading comes later.
+    later(61_000);
+    expect((await call(reader, 'GET', `/ustaad/questions/${codes[0] ?? ''}`)).status).toBe(200);
+    await seenAfter(reader, lastWeek);
+
+    const run = await sendUstaadWeeklyDigests(ctx.db as never, { now: monday, visitsKnownFrom: new Date(0) });
+    expect(run).toMatchObject({ skipped: null, failed: 0 });
+    const told = async (p: Person) =>
+      (
+        await ctx.db
+          .select({ body: s.notifications.body })
+          .from(s.notifications)
+          .where(and(eq(s.notifications.userId, p.id), eq(s.notifications.kind, 'ustaad.weekly_digest')))
+      ).map((b) => b.body);
+    expect(await told(absent)).toEqual(['1 new answer to your questions.']);
+    expect(await told(reader)).toEqual([]);
   });
 });

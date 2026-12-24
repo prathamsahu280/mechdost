@@ -62,6 +62,15 @@ export async function readUstaadAccess(db: Tx): Promise<UstaadAccessMode> {
   return v['ustaad.access'] as UstaadAccessMode;
 }
 
+/**
+ * True when members can use the network now: `ustaad.access` is `open` and it is not hidden (`ustaad.general.enabled`). Jobs that
+ * write to members, or close things for being quiet, do nothing otherwise.
+ */
+export async function ustaadOpenToMembers(db: Tx): Promise<boolean> {
+  const v = await readUstaadSettingValues(db, ['ustaad.access', 'ustaad.general.enabled']);
+  return v['ustaad.access'] === 'open' && v['ustaad.general.enabled'] === true;
+}
+
 export interface SaveUstaadSettingInput {
   key: UstaadSettingKey;
   value: unknown;

@@ -157,13 +157,14 @@ describe('batch settings save', () => {
         saveUstaadSettings(t(), { ...staff(), changes: [{ key, value: 'x', version: null }] }),
         'SETTING_INVARIANT',
       );
-    await expectCode(
-      saveUstaadSettings(t(), {
-        ...staff(),
-        changes: [{ key: 'ustaad.general.mechanics_only', value: false, version: null }],
-      }),
-      'SETTING_INVARIANT',
-    );
+  });
+
+  it('a rule the code always enforces is not a setting: saving it is SETTING_UNKNOWN (founder 2026-12-24)', async () => {
+    for (const key of ['ustaad.general.mechanics_only', 'ustaad.jobs.employer_verification'])
+      await expectCode(
+        saveUstaadSettings(t(), { ...staff(), changes: [{ key, value: false, version: null }] }),
+        'SETTING_UNKNOWN',
+      );
   });
 
   it('an unknown key is SETTING_UNKNOWN; a wrong type SETTING_TYPE; out of range SETTING_RANGE', async () => {

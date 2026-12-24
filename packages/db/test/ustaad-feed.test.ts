@@ -453,7 +453,18 @@ describe('create post', () => {
 });
 
 describe('likes, saves, shares, polls', () => {
-  it('double like counts once; unlike never goes below zero; a daily likes digest to the author only', async () => {
+  it('likes come in the weekly summary: no bell a day for each liked post while it is on (founder 2026-12-24)', async () => {
+    const p = await post(ramesh);
+    await likeUstaadPost(t(), suresh, p.id);
+    const notes = await db
+      .select()
+      .from(s.notifications)
+      .where(and(eq(s.notifications.userId, ramesh.userId), eq(s.notifications.kind, 'ustaad.likes_digest')));
+    expect(notes).toEqual([]);
+  });
+
+  it('double like counts once; unlike never goes below zero; summary off: a daily likes notice to the author only', async () => {
+    await setSetting('ustaad.notify.digest', false);
     const p = await post(ramesh);
     expect(await likeUstaadPost(t(), suresh, p.id)).toEqual({ liked: true, likes: 1 });
     expect(await likeUstaadPost(t(), suresh, p.id)).toEqual({ liked: true, likes: 1 });
@@ -474,6 +485,7 @@ describe('likes, saves, shares, polls', () => {
       .from(s.notifications)
       .where(and(eq(s.notifications.userId, suresh.userId), eq(s.notifications.kind, 'ustaad.likes_digest')));
     expect(self).toHaveLength(0);
+    await setSetting('ustaad.notify.digest', true);
   });
 
   it('likes never touch Izzat; feed.show_like_counts off hides the number', async () => {

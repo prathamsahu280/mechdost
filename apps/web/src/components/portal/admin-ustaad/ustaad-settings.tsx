@@ -27,7 +27,6 @@ import {
   fieldProblems,
   flatKey,
   invariantMessage,
-  isLockedKey,
   keysOfSection,
   needsVideoReason,
   riskOf,
@@ -59,7 +58,7 @@ const ACCESS_MODES = ['off', 'staff_preview', 'open'] as const;
  * default, the value) and its lists (levels, badges, hashtags, words, reasons, cities, promotions, tutorial). One
  * save bar for every setting: the changed keys go in one request (invariants on the merged set, compare-and-set);
  * the access switch, switching the network off and a video above 180 s are confirmed first. Locked items (staff
- * final approval, the Sponsored label, the distance bands, the locked switches) are shown read-only.
+ * final approval, the Sponsored label, the distance bands) are shown read-only.
  */
 export function AdminUstaadApi({
   controlled,
@@ -579,7 +578,6 @@ function SettingRow({
   const saved = toInput(row?.value ?? spec.default);
   const shown = value ?? saved;
   const changed = shown !== saved;
-  const locked = isLockedKey(settingKey);
   const helpId = `${id}-help`;
   const errorId = `${id}-error`;
   const unit = unitOf(settingKey);
@@ -607,26 +605,14 @@ function SettingRow({
   return (
     <li className="grid gap-3 py-4 tab:grid-cols-[minmax(0,1fr)_auto] tab:items-start tab:gap-6">
       <div className="min-w-0">
-        {locked ? (
-          <p id={`${id}-lbl`} className="text-[15px] font-bold text-ink">
-            {t(adminMessage(`lbl_${flat}`))}
-          </p>
-        ) : (
-          <label htmlFor={id} className="text-[15px] font-bold text-ink">
-            {t(adminMessage(`lbl_${flat}`))}
-          </label>
-        )}
+        <label htmlFor={id} className="text-[15px] font-bold text-ink">
+          {t(adminMessage(`lbl_${flat}`))}
+        </label>
         <p id={helpId} className="mt-0.5 text-sm text-muted">
           {t(adminMessage(`help_${flat}`))}
-          <span className="mt-1 block text-xs">{locked ? t('locked_note') : hint}</span>
+          <span className="mt-1 block text-xs">{hint}</span>
         </p>
         <p className="mt-1 flex flex-wrap gap-2">
-          {locked ? (
-            <StatusBadge tone="neutral">
-              <Lock aria-hidden="true" className="mr-1 size-4" />
-              {t('locked')}
-            </StatusBadge>
-          ) : null}
           {changed ? <StatusBadge tone="warning">{t('changed')}</StatusBadge> : null}
         </p>
         {error ? (
@@ -636,15 +622,7 @@ function SettingRow({
         ) : null}
       </div>
       <div className="tab:pt-0.5">
-        {locked ? (
-          <p
-            id={id}
-            aria-labelledby={`${id}-lbl ${id}`}
-            className="inline-flex min-h-11 items-center text-sm font-bold text-ink"
-          >
-            {t('always_on')}
-          </p>
-        ) : spec.kind === 'boolean' ? (
+        {spec.kind === 'boolean' ? (
           <Switch
             id={id}
             checked={shown === 'true'}

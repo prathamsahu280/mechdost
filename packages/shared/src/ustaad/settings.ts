@@ -5,6 +5,10 @@
  * (decision 2026-11-26 "Ustaad settings registry"). Every key is site-wide: reach is per city through
  * `ustaad_reach_cities`, not through city overrides.
  *
+ * Every key here is read by code (`test/settings-are-read.test.ts`). A rule the code always enforces is not a setting: only
+ * approved mechanics get in, no job may ask for money, the 18+ confirmation, a checked employer, and a report about
+ * someone under 18 (founder 2026-12-24; spec 23 § 15 "Rules that are not settings").
+ *
  * Order of checks on a save: type → invariants (locked floors, SETTING_INVARIANT; relations, SETTING_RELATION) →
  * range (SETTING_RANGE). Invariants run first so a locked floor always answers with its own code.
  */
@@ -12,13 +16,12 @@ import { USTAAD_ACCESS_MODES, USTAAD_CORRECTION_MODES, USTAAD_DM_MODES, USTAAD_L
 import { PERK_MIN_LEVELS } from './ladder';
 
 export type UstaadSettingSpec =
-  | { kind: 'int'; min: number; max: number; default: number; locked?: true }
-  | { kind: 'boolean'; default: boolean; locked?: true }
+  | { kind: 'int'; min: number; max: number; default: number }
+  | { kind: 'boolean'; default: boolean }
   | { kind: 'enum'; values: readonly string[]; default: string };
 
 const int = (min: number, max: number, def: number) => ({ kind: 'int', min, max, default: def }) as const;
 const bool = (def: boolean) => ({ kind: 'boolean', default: def }) as const;
-const locked = (def: boolean) => ({ kind: 'boolean', default: def, locked: true }) as const;
 const perkLevel = (def: (typeof PERK_MIN_LEVELS)[number]) =>
   ({ kind: 'enum', values: PERK_MIN_LEVELS, default: def }) as const;
 
@@ -32,7 +35,6 @@ export const USTAAD_SETTINGS = {
   'ustaad.access': { kind: 'enum', values: USTAAD_ACCESS_MODES, default: 'staff_preview' },
   /** Off hides the network for every member (content kept). Staff preview still works while access allows it. */
   'ustaad.general.enabled': bool(true),
-  'ustaad.general.mechanics_only': locked(true),
   'ustaad.general.all_state': bool(false),
   'ustaad.general.join_mode': {
     kind: 'enum',
@@ -43,7 +45,6 @@ export const USTAAD_SETTINGS = {
   // ── Levels and Izzat (B) ──────────────────────────────────────────────────────────────────────────────────
   'ustaad.levels.follower_min_age_days': int(7, 180, 30),
   'ustaad.levels.follower_exclude_same_garage': bool(true),
-  'ustaad.levels.inactive_pause_days': int(30, 365, 90),
   // ── Ladder unlocks (founder 2026-12-08; `ladder.ts`): the lowest level code that gets each perk ────────────────
   // naya = Karigar, pakka = Ustaad, bada = Bada Ustaad, master = Garage Malik. Teaching Chhotus is
   // `ustaad.verify.vouch_min_level`; cash on delivery is `checkout.cod_ustaad_min_level` (operational settings).
@@ -89,7 +90,6 @@ export const USTAAD_SETTINGS = {
   'ustaad.verify.attest_distance_tries': int(1, 5, 1),
   'ustaad.verify.vouch_min_account_days': int(30, 365, 60),
   'ustaad.verify.vouch_per_month': int(1, 10, 3),
-  'ustaad.verify.fast_track_approved_apps': bool(true),
   'ustaad.security.high_level_freeze_hours': int(24, 168, 72),
   // ── Posts, stories and media (A media, D posts) ───────────────────────────────────────────────────────────
   /** Above 180 (to 300) only by a super admin with a reason code (invariant below). */
@@ -112,7 +112,6 @@ export const USTAAD_SETTINGS = {
   'ustaad.stories.purge_grace_hours': int(0, 168, 24),
   'ustaad.stories.min_account_days': int(0, 90, 30),
   'ustaad.media.data_saver_default': bool(true),
-  'ustaad.media.video_kbps': int(300, 3000, 1000),
   /** Locked ceiling 150 (SR-15). */
   'ustaad.media.video_max_mb': int(10, 150, 150),
   'ustaad.media.voice_max_s': int(10, 300, 120),
@@ -141,7 +140,6 @@ export const USTAAD_SETTINGS = {
   'ustaad.media.member_quota_mb': int(50, 5000, 500),
   'ustaad.media.network_budget_gb': int(1, 1000, 10),
   'ustaad.media.budget_warn_pct': int(50, 95, 80),
-  'ustaad.media.video_archive_months': int(0, 60, 0),
   /** Upper bound 10 locked (SR-21). */
   'ustaad.media.url_ttl_min': int(2, 10, 10),
   'ustaad.media.uploads_per_day': int(1, 200, 40),
@@ -158,21 +156,11 @@ export const USTAAD_SETTINGS = {
   'ustaad.correction.per_member_per_10min': int(1, 200, 30),
   'ustaad.correction.max_length_change_pct': int(5, 60, 30),
   // ── Location and zones (E) ────────────────────────────────────────────────────────────────────────────────
-  'ustaad.loc.default_display': {
-    kind: 'enum',
-    values: ['area_circle', 'city_only'],
-    default: 'area_circle',
-  },
+  /** Exact pins are shown to nobody but the member and staff today; kept for the day sharing is built (Q-PIN-1). */
   'ustaad.loc.allow_exact_optin': bool(true),
   'ustaad.loc.gps_max_m': int(20, 500, 100),
   'ustaad.loc.pin_changes_per_day': int(1, 10, 3),
   'ustaad.loc.pin_changes_per_30d': int(1, 30, 6),
-  'ustaad.loc.exact_audience_default': {
-    kind: 'enum',
-    values: ['connections', 'all_verified'],
-    default: 'connections',
-  },
-  'ustaad.loc.exact_fuzz_m': int(20, 200, 50),
   /** Metres (the spec's 0.5–5 km). */
   'ustaad.loc.big_move_m': int(500, 5000, 1000),
   'ustaad.loc.big_move_accuracy_m': int(10, 100, 50),
@@ -248,7 +236,6 @@ export const USTAAD_SETTINGS = {
   'ustaad.promo.place.jobs': bool(true),
   'ustaad.promo.place.learn': bool(true),
   'ustaad.promo.daily_cap_per_member': int(0, 20, 3),
-  'ustaad.promo.whatsapp_per_week': int(0, 7, 2),
   // ── Moderation (F) ────────────────────────────────────────────────────────────────────────────────────────
   'ustaad.mod.retention_days': int(30, 730, 180),
   'ustaad.mod.restrict_days': int(1, 90, 3),
@@ -268,17 +255,12 @@ export const USTAAD_SETTINGS = {
   /** Score × 100 (0.70 → 70); integers only in the registry. */
   'ustaad.mod.nsfw_hold_score_pct': int(1, 100, 70),
   'ustaad.mod.links_min_account_days': int(0, 60, 7),
-  'ustaad.mod.minor_report_restricts': locked(true),
   // ── Jobs (E) ──────────────────────────────────────────────────────────────────────────────────────────────
   'ustaad.jobs.enabled': bool(true),
-  'ustaad.jobs.employer_verification': bool(true),
-  'ustaad.jobs.never_charge_candidates': locked(true),
-  'ustaad.jobs.require_adult_attestation': locked(true),
   'ustaad.jobs.expiry_days': int(7, 90, 30),
   // ── Q&A and Learn (C) ─────────────────────────────────────────────────────────────────────────────────────
   'ustaad.qa.voice_max_s': int(10, 300, 120),
   'ustaad.qa.notify_ustaads': int(1, 50, 10),
-  'ustaad.qa.widen_after_h': int(1, 168, 24),
   'ustaad.qa.auto_close_days': int(7, 365, 60),
   'ustaad.qa.best_per_week': int(1, 50, 5),
   'ustaad.qa.apprentice_can_answer': bool(false),
@@ -388,11 +370,6 @@ export function ustaadSettingInvariant(
   } = {},
 ): UstaadInvariantProblem | null {
   const invariant = (key: UstaadSettingKey): UstaadInvariantProblem => ({ key, code: 'SETTING_INVARIANT' });
-  for (const key of USTAAD_SETTING_KEYS) {
-    const spec: UstaadSettingSpec = USTAAD_SETTINGS[key];
-    if (spec.kind === 'boolean' && spec.locked === true && values[key] !== spec.default)
-      return invariant(key);
-  }
   const hideBelow = num(values['ustaad.zones.hide_below']);
   if (!(hideBelow >= 5)) return invariant('ustaad.zones.hide_below');
   if (!(num(values['ustaad.zones.exact_from']) > hideBelow)) return invariant('ustaad.zones.exact_from');

@@ -12,6 +12,7 @@ import {
   ustaadLearningProgress,
   ustaadLearningResources,
   ustaadMemberCounters,
+  ustaadMembers,
 } from '../../schema';
 import { NotFoundError, ValidationError } from '../errors';
 import type { Tx } from '../orders';
@@ -28,6 +29,11 @@ const HEARTBEAT_SLACK_S = 30;
 const istDayStart = sql`(date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata')`;
 
 export async function ustaadLearnView(db: Tx, actor: UstaadActor): Promise<LearnView> {
+  const [me] = await db
+    .select({ dataSaver: ustaadMembers.dataSaver })
+    .from(ustaadMembers)
+    .where(eq(ustaadMembers.id, actor.memberId))
+    .limit(1);
   const courses = await db
     .select()
     .from(ustaadCourses)
@@ -84,6 +90,7 @@ export async function ustaadLearnView(db: Tx, actor: UstaadActor): Promise<Learn
       resources: resources.filter((r) => r.r.courseId === c.id).map(view),
     })),
     loose: resources.filter((r) => r.r.courseId === null || !active.has(r.r.courseId)).map(view),
+    dataSaver: me?.dataSaver ?? true,
   };
 }
 

@@ -625,3 +625,20 @@ Founder, 2026-12-21: "Honest social proof and a single post-delivery review prom
 **Known limit:** a notice the person removed is deleted after 7 days (`DISMISSED_KEEP_DAYS`), and with it the fact that it was removed. With the default (email on day 5) that never matters; if staff set the email more than 7 days after the bell, a person who removed the notice can still get the one email.
 
 **Tests:** `apps/web/e2e/review-request.api.ts` (browser, 390 px, en + hi; part of the release pass), `packages/shared/test/review-request.test.ts`, `packages/db/test/review-requests.test.ts` (each exclusion, once, two workers, a crash, quiet hours, budget, no backfill), `apps/api/test/reviews.test.ts`, `apps/api/test/price-alerts.test.ts`, `apps/web/test/reviews-api.test.ts`.
+
+## Mechanic Network weekly summary, closed questions and media space (2026-12-24, founder; no migration)
+
+Details and rules: spec 23 § 12 and § 21-SET. All three are written by the worker, never by a request, through `queueNotice`.
+
+| Kind                        | To                                       | Category        | Once per                                     | Quiet hours 21:00–09:00 IST |
+| --------------------------- | ---------------------------------------- | --------------- | -------------------------------------------- | --------------------------- |
+| `ustaad.weekly_digest`      | member                                   | `reminders`     | member and ISO week                          | yes                         |
+| `ustaad.questions_closed`   | asker                                    | `transactional` | asker and day                                | yes                         |
+| `staff.ustaad_media_budget` | staff with `ustaad:settings`, all cities | `transactional` | IST month for the same budget and percentage | no                          |
+
+- The push of the summary follows Account → Alerts (the "updates on this phone" switch covers `reminders`); the bell is always written.
+- The summary is not part of the shared weekly budget of the shop's messages (`engagement_sends`): it is about the member's own
+  questions and posts, sells nothing, and has its own once-a-week rule.
+- While it is on (`ustaad.notify.digest`), `ustaad.likes_digest` (a bell a day per liked post) is not written.
+- **A "once per month" must not live in the bell row:** a removed notice is deleted after 7 days, so the media space warning keeps its
+  month in `ustaad_events`.

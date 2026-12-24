@@ -3,15 +3,17 @@
  * `ustaad_jobs` and `ustaad_job_applications`. Every move: `machine.assert` + conditional UPDATE on
  * (id, status, version) + `ustaad_events` row, in one transaction.
  *
- * - Posting needs a verified employer: a workshop grant on the named workshop, or a verified trade account
- *   (`USTAAD_EMPLOYER_REQUIRED`); the "I hire only people aged 18 or older" attestation (`USTAAD_ADULT_ATTESTATION`);
- *   a pay range. A fee phrase, UPI id or pay-app ask (or F's screen saying hold) keeps the job in `pending_review`
+ * - Posting needs a verified employer: a grant on the named workshop, which must itself be in good standing, or a
+ *   verified trade account (`USTAAD_EMPLOYER_REQUIRED`). While a workshop is paused or suspended its jobs are hidden from
+ *   everyone but their poster, by the readers alone (no job row is written), so they are back when the workshop is, and a job
+ *   that names no employer is refused for its people (`USTAAD_WORKSHOP_PAUSED`). Also needed: the "I hire only people aged 18
+ *   or older" attestation (`USTAAD_ADULT_ATTESTATION`) and a pay range. A fee phrase, UPI id or pay-app ask (or F's screen saying hold) keeps the job in `pending_review`
  *   for staff; the poster hears only "Our team will check it first".
  * - Restricted members and members whose perks are frozen (SR-2) can neither post nor apply.
  * - The phone number is never part of any view here (SR-34); `sharePhone` is a flag the employer UI reads.
  */
 import { ustaadPublicCode } from '@mechdost/shared/ustaad/public-code';
-import { and, desc, eq, inArray, isNotNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, ne, notInArray, or, sql, type SQLWrapper } from 'drizzle-orm';
 import {
   ustaadApplicationMachine,
   ustaadJobMachine,
@@ -35,6 +37,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import type { Tx } from '../orders';
 import { rowsOf } from '../sql-rows';
 import { recordUstaadEvent } from './events';
+import { sqlTrue } from './feed-common';
 import { ustaadBlockedEitherWay, ustaadMemberCard, ustaadNotBlockedSql } from './graph-common';
 import { notifyUstaad } from './notify';
 import { openUstaadAutoHoldReport, screenUstaadContent } from './moderation';
@@ -100,6 +103,8 @@ export interface UstaadJobView {
   employer: { kind?: 'business' | 'member'; name: string; nameHi: string | null; verified: boolean } | null;
   /** Only for the poster: the job waits for staff. Never the reason. */
   underReview: boolean;
+  /** Only for the poster: nobody else sees the job, because its workshop is paused or suspended. */
+  hiddenFromOthers: boolean;
   expiresAt: string;
   createdAt: string;
 }
@@ -137,8 +142,16 @@ async function memberGate(
 }
 
 /**
- * Who this user may post jobs as (SIM-P17): every workshop they hold a grant on (the member's own linked workshop
- * first), then their verified trade account. One query each; the server decides from this list, never the client.
+ * SQL: the workshop behind a job is in good standing (`approved`: not paused, not suspended), or the job has none. The
+ * same rule the workshop owner's confirmations use (`verification.ts`).
+ */
+export const ustaadJobWorkshopInStanding = (workshopId: SQLWrapper) =>
+  sql`(${workshopId} is null or exists (select 1 from workshops jw where jw.id = ${workshopId} and jw.status = 'approved'))`;
+
+/**
+ * Who this user may post jobs as (SIM-P17): every workshop in good standing they hold a grant on (the member's own linked
+ * workshop first), then their verified trade account. Pausing or suspending a workshop leaves the grants in place, so its
+ * status is asked here (founder 2026-12-24). One query each; the server decides from this list, never the client.
  */
 export async function ustaadJobEmployerOptions(
   tx: Tx,
@@ -146,12 +159,12 @@ export async function ustaadJobEmployerOptions(
   memberWorkshopId: string | null = null,
 ): Promise<({ kind: 'workshop'; workshopId: string } | { kind: 'trade'; tradeAccountId: string })[]> {
   const grants = await tx
-    .selectDistinct({ workshopId: userRoles.workshopId })
+    .selectDistinct({ workshopId: workshops.id })
     .from(userRoles)
-    .where(and(eq(userRoles.userId, userId), isNotNull(userRoles.workshopId)));
-  const workshops = grants
+    .innerJoin(workshops, eq(workshops.id, userRoles.workshopId))
+    .where(and(eq(userRoles.userId, userId), eq(workshops.status, 'approved')));
+  const workshopIds = grants
     .map((g) => g.workshopId)
-    .filter((id): id is string => id !== null)
     .sort((x, y) => Number(y === memberWorkshopId) - Number(x === memberWorkshopId));
   const [t] = await tx
     .select({ id: tradeAccounts.id })
@@ -159,7 +172,7 @@ export async function ustaadJobEmployerOptions(
     .where(and(eq(tradeAccounts.userId, userId), eq(tradeAccounts.status, 'verified')))
     .limit(1);
   return [
-    ...workshops.map((workshopId) => ({ kind: 'workshop' as const, workshopId })),
+    ...workshopIds.map((workshopId) => ({ kind: 'workshop' as const, workshopId })),
     ...(t ? [{ kind: 'trade' as const, tradeAccountId: t.id }] : []),
   ];
 }
@@ -193,11 +206,23 @@ export async function ustaadMemberMayPostAsSelf(
   return ustaadPerkEligible(m ?? null, isPerkMinLevel(min) ? min : 'master', now);
 }
 
+/** Does this user hold a grant on a workshop that is paused or suspended? */
+async function holdsInactiveWorkshop(tx: Tx, userId: string): Promise<boolean> {
+  const [w] = await tx
+    .select({ id: workshops.id })
+    .from(userRoles)
+    .innerJoin(workshops, eq(workshops.id, userRoles.workshopId))
+    .where(and(eq(userRoles.userId, userId), inArray(workshops.status, ['paused', 'suspended'])))
+    .limit(1);
+  return w !== undefined;
+}
+
 /**
  * The employer behind a job. Named by the client: honoured only when it is one of the user's options. Not named (the
  * web form, SIM-P17): the first option — the member's own workshop, another workshop they hold a grant on, the
  * verified trade account, then the member themself when the ladder allows it (founder 2026-12-08). No option: 403
- * `USTAAD_EMPLOYER_REQUIRED`.
+ * `USTAAD_EMPLOYER_REQUIRED`. Not named, no workshop in good standing, but one that is paused or suspended: 403
+ * `USTAAD_WORKSHOP_PAUSED`, never quietly the trade account or the member instead (default until Q-JOBS-SUSP-1 is answered).
  */
 async function employerOf(
   tx: Tx,
@@ -217,6 +242,8 @@ async function employerOf(
           )
         : options[0];
   if (pick?.kind === 'workshop') return { workshopId: pick.workshopId, tradeAccountId: null };
+  if (employer === undefined && (await holdsInactiveWorkshop(tx, actor.userId)))
+    throw new ForbiddenError('Your workshop is paused or suspended', 'USTAAD_WORKSHOP_PAUSED');
   if (pick?.kind === 'trade') return { workshopId: null, tradeAccountId: pick.tradeAccountId };
   const selfAllowed = employer === undefined || employer.kind === 'self';
   if (selfAllowed && (await ustaadMemberMayPostAsSelf(tx, actor.memberId)))
@@ -276,12 +303,19 @@ async function extraScamPhrases(tx: Tx): Promise<string[]> {
   return rows.map((r) => r.phrase);
 }
 
+interface JobExtra {
+  savedByMe: boolean;
+  employer: UstaadJobView['employer'];
+  /** The job's workshop is paused or suspended. */
+  offline: boolean;
+}
+
 /** What a job card needs besides the row: my save flag and the business behind it (one lookup per list). */
 async function jobExtras(
   tx: Tx,
   viewerMemberId: string,
   rows: readonly JobRow[],
-): Promise<Map<string, { savedByMe: boolean; employer: UstaadJobView['employer'] }>> {
+): Promise<Map<string, JobExtra>> {
   const saved = await savedIdSet(
     tx,
     viewerMemberId,
@@ -325,13 +359,14 @@ async function jobExtras(
           })
           .from(ustaadMembers)
           .where(inArray(ustaadMembers.id, selfIds));
-  const out = new Map<string, { savedByMe: boolean; employer: UstaadJobView['employer'] }>();
+  const out = new Map<string, JobExtra>();
   for (const r of rows) {
     const w = shops.find((x) => x.id === r.workshopId);
     const t = trades.find((x) => x.id === r.tradeAccountId);
     const m = selves.find((x) => x.id === r.employerMemberId);
     out.set(r.id, {
       savedByMe: saved.has(r.id),
+      offline: w !== undefined && w.status !== 'approved',
       employer: w
         ? { name: w.name, nameHi: w.nameHi, verified: w.status === 'approved' }
         : t
@@ -367,12 +402,7 @@ async function viewsOf(
   return rows.map((j) => viewOf(j, cityCode, viewerMemberId, extras.get(j.id)));
 }
 
-function viewOf(
-  j: JobRow,
-  cityCode: string,
-  viewerMemberId: string,
-  extra?: { savedByMe: boolean; employer: UstaadJobView['employer'] },
-): UstaadJobView {
+function viewOf(j: JobRow, cityCode: string, viewerMemberId: string, extra?: JobExtra): UstaadJobView {
   const mine = j.employerMemberId === viewerMemberId;
   return {
     savedByMe: extra?.savedByMe ?? false,
@@ -393,6 +423,7 @@ function viewOf(
     status: j.status,
     mine,
     underReview: mine && j.status === 'pending_review',
+    hiddenFromOthers: mine && extra?.offline === true,
     expiresAt: j.expiresAt.toISOString(),
     createdAt: j.createdAt.toISOString(),
   };
@@ -508,7 +539,10 @@ async function postUstaadJobOnce(
   });
 }
 
-/** Open jobs in the member's city, newest first, keyset cursor on (created_at, id). */
+/**
+ * Open jobs in the member's city, newest first, keyset cursor on (created_at, id). A job of a paused or suspended workshop is
+ * listed for its own poster only.
+ */
 export async function listUstaadJobs(
   db: Tx,
   viewer: string | UstaadStaffViewer,
@@ -550,6 +584,10 @@ export async function listUstaadJobs(
       and(
         eq(ustaadJobs.cityId, m.cityId),
         eq(ustaadJobs.status, 'open'),
+        or(
+          eq(ustaadJobs.employerMemberId, viewerMemberId),
+          ustaadJobWorkshopInStanding(ustaadJobs.workshopId),
+        ),
         opts.role ? eq(ustaadJobs.roleCode, opts.role) : undefined,
         c
           ? or(
@@ -571,7 +609,8 @@ export async function listUstaadJobs(
 
 /**
  * One job by code. Others see only `open`/`paused`/`filled`/`closed`/`expired` jobs of their own city; held and
- * removed jobs are the employer's alone (404 for everyone else, no oracle).
+ * removed jobs, and every job of a workshop that is paused or suspended, are the employer's alone (404 for everyone else,
+ * no oracle).
  */
 export async function getUstaadJob(
   db: Tx,
@@ -579,10 +618,14 @@ export async function getUstaadJob(
   code: string,
 ): Promise<UstaadJobView> {
   if (typeof viewer !== 'string') {
-    // A staff reader opens the jobs members see in their cities; a moderator also held and removed ones (not on a
-    // legal hold), marked by `status` and audited (security review M1, M2).
+    // A staff reader opens the jobs members see in their cities; a moderator also held and removed ones (not on a legal
+    // hold) and those of a paused or suspended workshop, marked by `status` and audited (security review M1, M2).
     const [s] = await db
-      .select({ job: ustaadJobs, cityCode: cities.code })
+      .select({
+        job: ustaadJobs,
+        cityCode: cities.code,
+        inStanding: sql<unknown>`${ustaadJobWorkshopInStanding(ustaadJobs.workshopId)}`,
+      })
       .from(ustaadJobs)
       .innerJoin(cities, eq(cities.id, ustaadJobs.cityId))
       .where(
@@ -594,7 +637,7 @@ export async function getUstaadJob(
       )
       .limit(1);
     if (!s || !ustaadStaffSees(viewer.scope, s.job.cityId)) throw new NotFoundError();
-    const hidden = s.job.status === 'pending_review' || s.job.status === 'removed';
+    const hidden = s.job.status === 'pending_review' || s.job.status === 'removed' || !sqlTrue(s.inStanding);
     if (hidden && !ustaadStaffModerates(viewer, s.job.cityId)) throw new NotFoundError();
     if (hidden)
       await auditUstaadStaffRead(db, viewer, {
@@ -607,7 +650,12 @@ export async function getUstaadJob(
   }
   const viewerMemberId = viewer;
   const [row] = await db
-    .select({ job: ustaadJobs, cityCode: cities.code, viewerCity: ustaadMembers.cityId })
+    .select({
+      job: ustaadJobs,
+      cityCode: cities.code,
+      viewerCity: ustaadMembers.cityId,
+      inStanding: sql<unknown>`${ustaadJobWorkshopInStanding(ustaadJobs.workshopId)}`,
+    })
     .from(ustaadJobs)
     .innerJoin(cities, eq(cities.id, ustaadJobs.cityId))
     .innerJoin(ustaadMembers, eq(ustaadMembers.id, viewerMemberId))
@@ -620,7 +668,7 @@ export async function getUstaadJob(
     (row.job.status === 'pending_review' || row.job.status === 'removed' || row.job.status === 'draft')
   )
     throw new NotFoundError();
-  if (!mine && row.job.cityId !== row.viewerCity) throw new NotFoundError();
+  if (!mine && (row.job.cityId !== row.viewerCity || !sqlTrue(row.inStanding))) throw new NotFoundError();
   return one(await viewsOf(db, [row.job], row.cityCode, viewerMemberId));
 }
 
@@ -645,7 +693,11 @@ export async function applyToUstaadJob(
   return db.transaction(async (tx) => {
     await assertUstaadJobsEnabled(tx);
     const place = await memberGate(tx, actor.memberId, now);
-    const [job] = await tx.select().from(ustaadJobs).where(eq(ustaadJobs.code, code)).limit(1);
+    const [job] = await tx
+      .select()
+      .from(ustaadJobs)
+      .where(and(eq(ustaadJobs.code, code), ustaadJobWorkshopInStanding(ustaadJobs.workshopId)))
+      .limit(1);
     if (job?.cityId !== place.cityId) throw new NotFoundError();
     if (job.employerMemberId === actor.memberId)
       throw new ValidationError('You cannot apply to your own job', 'USTAAD_OWN_JOB');

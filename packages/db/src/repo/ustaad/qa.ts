@@ -133,7 +133,10 @@ function inputOf(x: { voiceMediaId?: string | undefined }): 'voice' | 'text' {
   return x.voiceMediaId ? 'voice' : 'text';
 }
 
-/** Ask (idempotent on `idemKey`). Refuses `USTAAD_REGION` (state-wide while off), `USTAAD_MEDIA_INVALID`. */
+/**
+ * Ask (idempotent on `idemKey`). Refuses `USTAAD_POST_TYPE_OFF` (`posts.types.question` off, like the other kinds in `posts.ts`),
+ * `USTAAD_REGION` (state-wide while off), `USTAAD_MEDIA_INVALID`.
+ */
 async function askUstaadQuestionOnce(
   db: Tx,
   actor: UstaadActor,
@@ -151,7 +154,10 @@ async function askUstaadQuestionOnce(
       'ustaad.qa.voice_max_s',
       'ustaad.qa.notify_ustaads',
       'ustaad.general.all_state',
+      'ustaad.posts.types.question',
     ]);
+    if (s['ustaad.posts.types.question'] !== true)
+      throw new ValidationError('Questions are switched off right now', 'USTAAD_POST_TYPE_OFF');
     if (input.reach === 'state' && s['ustaad.general.all_state'] !== true)
       throw new ValidationError('Questions reach your city only', 'USTAAD_REGION');
     if (input.voiceMediaId)
@@ -300,7 +306,14 @@ async function answerUstaadQuestionOnce(
     const s = await readUstaadSettingValues(tx, [...ANSWER_RULE_KEYS, 'ustaad.qa.voice_max_s']);
     if (!canAnswerQuestions(me, answerRuleOf(s)))
       throw new ForbiddenError('Only verified Karigars and up can answer', 'USTAAD_CANNOT_ANSWER');
-    if (q.status !== 'open' && q.status !== 'answered')
+    // The question is held until the answer is saved, and its status is read under that lock: the job that closes quiet
+    // questions takes the same lock, so either it sees this answer or this answer sees the question closed.
+    const [held] = await tx
+      .select({ status: ustaadQuestions.status })
+      .from(ustaadQuestions)
+      .where(eq(ustaadQuestions.id, q.id))
+      .for('no key update');
+    if (held?.status !== 'open' && held?.status !== 'answered')
       throw new ConflictError('This question is closed', 'USTAAD_QUESTION_CLOSED');
     if (q.askerId === me.id) throw new ValidationError('You asked this question', 'USTAAD_CANNOT_ANSWER');
     if (input.voiceMediaId)
@@ -479,8 +492,8 @@ export async function voteUstaadAnswerHelpful(
 
 /**
  * The asker picks one best answer (spec 23 § 7.5). 404 for anyone but the asker and for an answer of another
- * question; `USTAAD_ALREADY_SOLVED` (409) when a best exists or two picks race; `USTAAD_WEEKLY_CAP` past
- * `qa.best_per_week` in 7 days.
+ * question; `USTAAD_ALREADY_SOLVED` (409) when a best exists or two picks race; `USTAAD_QUESTION_CLOSED` (409) once it closed
+ * for silence; `USTAAD_WEEKLY_CAP` past `qa.best_per_week` in 7 days.
  */
 export async function chooseUstaadBestAnswer(
   db: Tx,
@@ -504,6 +517,7 @@ export async function chooseUstaadBestAnswer(
       )
       .limit(1);
     if (!a) throw new NotFoundError('Answer not found');
+    if (q.status === 'closed') throw new ConflictError('This question is closed', 'USTAAD_QUESTION_CLOSED');
     if (q.status !== 'answered')
       throw new ConflictError('A best answer is already chosen', 'USTAAD_ALREADY_SOLVED');
     const s = await readUstaadSettingValues(tx, ['ustaad.qa.best_per_week']);

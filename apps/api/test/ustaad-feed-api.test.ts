@@ -319,6 +319,20 @@ describe('posts, feed, reactions, comments', () => {
     const second = await call(fresh, 'POST', '/ustaad/posts', { kind: 'text', body: 'b', idemKey: k() });
     expect(second.status).toBe(429);
     expect(second.body.error.code).toBe('USTAAD_DAILY_CAP');
+    expect(second.headers.get('retry-after')).not.toBeNull();
+    await setSetting('ustaad.posts.per_day', 20);
+  });
+
+  it('posts.per_day above 20 counts: at 22 the 22nd post goes out and the 23rd does not', async () => {
+    await setSetting('ustaad.posts.per_day', 22);
+    const busy = await member('Lakhan Lal');
+    const statuses: number[] = [];
+    for (let i = 0; i < 23; i += 1)
+      statuses.push(
+        (await call(busy, 'POST', '/ustaad/posts', { kind: 'text', body: `Kaam ${String(i)}`, idemKey: k() }))
+          .status,
+      );
+    expect(statuses).toEqual([...Array.from({ length: 22 }, () => 201), 429]);
     await setSetting('ustaad.posts.per_day', 20);
   });
 

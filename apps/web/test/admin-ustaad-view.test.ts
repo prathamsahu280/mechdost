@@ -20,7 +20,6 @@ import {
   changesOf,
   fieldProblems,
   flatKey,
-  isLockedKey,
   keysOfSection,
   needsVideoReason,
   riskOf,
@@ -154,20 +153,6 @@ describe('texts in English and Hindi', () => {
       expect(portal.adminHeader_ustaad, lang).toBeTruthy();
       expect(portal.navGroup_ustaad, lang).toBeTruthy();
     }
-  });
-});
-
-describe('locked items (SR-8, SR-29, SR-41)', () => {
-  it('locked registry switches are read-only and never part of a save', () => {
-    const locked = USTAAD_SETTING_KEYS.filter(isLockedKey);
-    expect(locked).toEqual(
-      expect.arrayContaining([
-        'ustaad.general.mechanics_only',
-        'ustaad.mod.minor_report_restricts',
-        'ustaad.jobs.never_charge_candidates',
-      ]),
-    );
-    expect(changesOf(saved, { 'ustaad.general.mechanics_only': 'false' })).toEqual([]);
   });
 });
 

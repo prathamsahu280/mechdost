@@ -769,7 +769,7 @@ export function demoUstaadClient(): UstaadClient {
         landmark: input.landmark ?? null,
         useForVerify: input.useForVerify,
         countInZone: input.countInZone,
-        shareExact: input.shareExact,
+        shareExact: input.shareExact ?? false,
         exactAudience: input.exactAudience ?? 'connections',
         hidden: input.hidden ?? false,
         verified: false,

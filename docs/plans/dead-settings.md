@@ -1,5 +1,7 @@
 # Admin settings that nothing reads (2026-12-24)
 
+**Settled the same day** on `feat/settings-that-work`: all 21 work or are gone (spec 23 § 21-SET, decision "Admin settings do what they say"). Below is the report as it was written.
+
 381 settings exist. **21 are read by no code:** changing them in the console does nothing. 17 can be changed, 4 are locked on.
 Checked on `a0a5b3868`. The live database holds no saved value for any of them (checked by the lead, 2026-12-24).
 This is a report. Nothing was removed, added or fixed.

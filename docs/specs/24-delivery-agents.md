@@ -122,22 +122,22 @@ vehicle type, never the agent's phone and never the shop. Agents never see who r
 
 ## 7. Settings (`delivery.*`, Admin → Settings → Partners for now; per city unless noted)
 
-| Key                                  | Default | Meaning                                                          |
-| ------------------------------------ | ------- | ---------------------------------------------------------------- |
-| `delivery.agents_enabled`            | off     | Agents deliver prepaid orders of `agents` shops in this city     |
-| `delivery.offer_timeout_min`         | 15      | Minutes an agent has to accept (1–60)                            |
-| `delivery.rank_rating_weight_pct`    | 20      | Weight of the rating in the ranking (0–100)                      |
-| `delivery.low_rating_alert_x10`      | 35      | Alert below this average, in tenths of a star (10–50)            |
-| `delivery.low_rating_min_count`      | 5       | Ratings needed before the alert can fire                         |
-| `delivery.max_active_jobs`           | 3       | Jobs an agent may hold at once (1–10)                            |
-| `delivery.photos_required`           | on      | Photo at pickup, delivery and failure                            |
-| `delivery.max_attempts`              | 2       | Attempts per sub-order (1–3)                                     |
-| `delivery.invite_hours`              | 72      | Invite link validity (24–168)                                    |
-| `delivery.document_retention_days`   | 180     | Global. Days documents are kept after offboarding (setting only) |
-| `delivery.max_load_bike_kg`          | 20      | Maximum load per vehicle                                         |
-| `delivery.max_load_scooter_kg`       | 20      |                                                                  |
-| `delivery.max_load_three_wheeler_kg` | 300     |                                                                  |
-| `delivery.max_load_goods_vehicle_kg` | 1,000   |                                                                  |
+| Key                                  | Default | Meaning                                                                                                                  |
+| ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `delivery.agents_enabled`            | off     | Agents deliver prepaid orders of `agents` shops in this city                                                             |
+| `delivery.offer_timeout_min`         | 15      | Minutes an agent has to accept (1–60)                                                                                    |
+| `delivery.rank_rating_weight_pct`    | 20      | Weight of the rating in the ranking (0–100)                                                                              |
+| `delivery.low_rating_alert_x10`      | 35      | Alert below this average, in tenths of a star (10–50)                                                                    |
+| `delivery.low_rating_min_count`      | 5       | Ratings needed before the alert can fire                                                                                 |
+| `delivery.max_active_jobs`           | 3       | Jobs an agent may hold at once (1–10)                                                                                    |
+| `delivery.photos_required`           | on      | Photo at pickup, delivery and failure                                                                                    |
+| `delivery.max_attempts`              | 2       | Attempts per sub-order (1–3)                                                                                             |
+| `delivery.invite_hours`              | 72      | Invite link validity (24–168)                                                                                            |
+| `delivery.document_retention_days`   | 180     | Global. Days documents are to be kept after offboarding; **nothing deletes them yet**, and the help text says so (§ 14a) |
+| `delivery.max_load_bike_kg`          | 20      | Maximum load per vehicle                                                                                                 |
+| `delivery.max_load_scooter_kg`       | 20      |                                                                                                                          |
+| `delivery.max_load_three_wheeler_kg` | 300     |                                                                                                                          |
+| `delivery.max_load_goods_vehicle_kg` | 1,000   |                                                                                                                          |
 
 Dispatch mode is a code list (`admin` only), not a setting. Load = sum of quantity × variant weight; a line without a
 weight falls back to its product's `load_class` (bike and scooter: light; three-wheeler: light + heavy; goods vehicle:
@@ -229,6 +229,17 @@ Source and reason code `delivery_returned`. Customer's fault (refused, or unreac
 - `apps/api/test/delivery.test.ts`: public apply retired (401), role-leak matrix (anonymous, customer,
   agent A vs B, staff by city, finance vs ops, shop), rate-limit decrement by exactly 1.
 
+## 14a. Before launch (blocking)
+
+Nobody is asked for a document before these are done. Today: 0 agents, 0 documents (lead's check, 2026-12-24).
+
+- [ ] **Deletion of documents after an agent leaves** (founder 2026-12-24: build it with the launch, not before). A worker job that,
+      `delivery.document_retention_days` (180) after `offboarded`, deletes PAN, licence and RC: the encrypted number, the blind
+      index and the stored file, keeping the kind, the result and the dates; not while a payout or a dispute is open; one
+      append-only event and one audit row per document; safe to repeat. Then change the help text of the setting (en + hi: it says
+      "Automatic deletion is not active yet") and take the key off `NOT_READ_YET` in
+      `packages/shared/test/settings-are-read.test.ts`. The privacy text promises only what this job does. Q-DA3.
+
 ## 15. Not built
 
 - Web screens (agent portal, admin Delivery section, shop and customer changes): second agent, from the contract.
@@ -237,7 +248,7 @@ Source and reason code `delivery_returned`. Customer's fault (refused, or unreac
 - Rider cash and COD (COD stays with the shop).
 - Automatic payouts, rate cards, TDS.
 - Submitting the two WhatsApp templates to Meta.
-- Document retention purge job (the setting exists; no job deletes anything).
+- Document retention purge job: **blocks the launch** (§ 14a).
 - Reroute to another shop after a shop declines a switch (staff cancel with refund, or assign an agent).
 
 ## 16. Web contract gaps answered (backend, 2026-11-27)

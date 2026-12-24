@@ -73,6 +73,8 @@ export interface Job {
     verified: boolean;
   } | null;
   underReview: boolean;
+  /** The poster's own job, hidden from everyone else while its workshop is paused or suspended. */
+  hiddenFromOthers?: boolean | undefined;
   expiresAt: string;
   createdAt: string;
 }
@@ -99,8 +101,8 @@ export type PostJobInput = Omit<
   'areaLabelHi' | 'experienceMinYears' | 'segmentCodes' | 'idemKey'
 > &
   Partial<Pick<PostJobBody, 'areaLabelHi' | 'experienceMinYears' | 'segmentCodes' | 'idemKey'>>;
-export type LocationInput = Omit<LocationBody, 'landmark' | 'mockSuspected' | 'exactAudience' | 'hidden'> &
-  Partial<Pick<LocationBody, 'landmark' | 'mockSuspected' | 'exactAudience' | 'hidden'>>;
+export type LocationInput = Omit<LocationBody, 'landmark' | 'mockSuspected' | 'hidden'> &
+  Partial<Pick<LocationBody, 'landmark' | 'mockSuspected' | 'hidden'>>;
 
 /** The Saved list's filters (spec 23 § 21i): all optional, `q` is the word search over the saved text. */
 export interface SavedFilter {
@@ -119,6 +121,8 @@ export interface UstaadClient {
       staffPreview: boolean;
       staffReadOnly?: boolean | undefined;
       canAnswer?: boolean | undefined;
+      /** Admin switch for questions (`posts.types.question`); absent = on. */
+      canAsk?: boolean | undefined;
       /** Voice first switches (founder 2026-12-08); absent = both on. */
       voice?: { first: boolean; dictation: boolean; cloud?: boolean | undefined } | undefined;
     }>

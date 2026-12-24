@@ -9,12 +9,14 @@ export * from './members';
 export * from './profile';
 export * from './profile-photo';
 export * from './media';
+export * from './media-budget';
 export * from './names';
 export * from './izzat';
 export * from './levels';
 export * from './moderation';
 export * from './notify';
 export * from './whatsapp';
+export * from './weekly-digest';
 export * from './verification';
 export * from './attest';
 export * from './maintenance';
@@ -25,6 +27,7 @@ export * from './card';
 // G1 (Admin → Ustaad settings and tables).
 export * from './admin';
 export * from './qa';
+export * from './quiet-questions';
 export * from './learn';
 // D part 1 (feed): posts, stories, comments, reactions, tags, previews, feed.
 export * from './posts';

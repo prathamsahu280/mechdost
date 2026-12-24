@@ -1,7 +1,7 @@
 /**
  * Garage pin (spec 23 § 4 flow 10, § 9.6; SR-29–32; plan task E1). The only writer of `ustaad_locations` and
  * `ustaad_pin_changes`. The exact point never leaves this file except for staff (`ustaad:location_exact`, audited by
- * the route) or a member who opted in (later, D/E UI). Distances are computed here from stored pins only (never a
+ * the route) and the member themself: no reader shows it to another member, whatever `share_exact` says (Q-PIN-1). Distances are computed here from stored pins only (never a
  * client point) and returned as band codes after stable per-pair noise (HMAC of the two member ids).
  */
 import { createHmac, randomInt } from 'node:crypto';
@@ -31,8 +31,9 @@ export interface UstaadLocationInput {
   mockSuspected: boolean;
   useForVerify: boolean;
   countInZone: boolean;
-  shareExact: boolean;
-  exactAudience: 'connections' | 'all_verified';
+  /** Left out = the stored choice stays (off and `connections` on a first pin). No screen asks for it (Q-PIN-1). */
+  shareExact?: boolean | undefined;
+  exactAudience?: 'connections' | 'all_verified' | undefined;
   hidden: boolean;
 }
 
@@ -190,7 +191,13 @@ export async function saveUstaadLocation(
     const cLat = input.lat + off.dNorthM / 110_574;
     const cLng = input.lng + off.dEastM / (111_320 * Math.cos((input.lat * Math.PI) / 180));
     const cell = zoneCell(input.lat, input.lng, settingInt(s['ustaad.zones.cell_edge_m'], 1400));
-    const shareExact = input.shareExact && settingBool(s['ustaad.loc.allow_exact_optin'], false);
+    // Fields the caller did not name are left out of the write, so an UPDATE keeps them and an INSERT takes the defaults.
+    const exactChoice = {
+      ...(input.shareExact === undefined
+        ? {}
+        : { shareExact: input.shareExact && settingBool(s['ustaad.loc.allow_exact_optin'], false) }),
+      ...(input.exactAudience === undefined ? {} : { exactAudience: input.exactAudience }),
+    };
     const values = {
       location: { lng: input.lng, lat: input.lat },
       accuracyM: Math.round(input.accuracyM),
@@ -199,8 +206,7 @@ export async function saveUstaadLocation(
       mockSuspected: input.mockSuspected,
       circleCenter: { lng: cLng, lat: cLat },
       zoneCell: cell,
-      shareExact,
-      exactAudience: input.exactAudience,
+      ...exactChoice,
       countInZone: input.countInZone,
       useForVerify: input.useForVerify,
       hidden: input.hidden,

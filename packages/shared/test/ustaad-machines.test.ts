@@ -79,6 +79,10 @@ describe('Ustaad state machines (spec 23 § 7)', () => {
     expect(q.canActor('answered', 'closed', 'system')).toBe(true);
     expect(q.canActor('open', 'removed', 'admin')).toBe(true);
     expect(q.can('open', 'solved')).toBe(false);
+    // An overturned removal goes back to where it was, a question that had closed for silence included (2026-12-24).
+    expect(q.canActor('removed', 'closed', 'admin')).toBe(true);
+    expect(q.canActor('removed', 'closed', 'system')).toBe(false);
+    expect(q.can('solved', 'closed')).toBe(false);
   });
 
   it('report: open → in_review → actioned|dismissed; appeal decided by staff', () => {

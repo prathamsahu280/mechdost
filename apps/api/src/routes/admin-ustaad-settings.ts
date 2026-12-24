@@ -345,7 +345,6 @@ export function adminUstaadSettingsRoutes(deps: AppDeps, cache: SessionCache, ac
               version: view.versions[key] ?? null,
               ...(spec.kind === 'int' ? { min: spec.min, max: spec.max } : {}),
               ...(spec.kind === 'enum' ? { values: [...spec.values] } : {}),
-              locked: 'locked' in spec && spec.locked,
             };
           }),
           canEdit: can(c.get('auth').grants, 'ustaad:settings'),

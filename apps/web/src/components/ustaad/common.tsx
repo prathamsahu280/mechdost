@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { localePath } from '@/lib/locale-path';
 import type { ApiResult } from '@/lib/orders-api';
+import { useCanAsk } from '@/lib/ustaad/ask-switch';
 import { ustaadClient, type UstaadClient } from '@/lib/ustaad/client';
 import { gateContent, memberGateView } from '@/lib/ustaad/standing-view';
 import { StaffMemberOnlyCard, StaffReadBanner } from './staff/read-only';
@@ -289,6 +290,11 @@ export function AnswererOnly({ children }: { children: ReactNode }) {
   // A staff reader answers nothing (Q-U-STAFF1).
   if (loaded.state === 'ok' && loaded.data.member === null) return null;
   return <>{children}</>;
+}
+
+/** The ways to ask a question: gone while staff have questions switched off (`ustaad.posts.types.question`). */
+export function AskerOnly({ children }: { children: ReactNode }) {
+  return useCanAsk() ? <>{children}</> : null;
 }
 
 /**

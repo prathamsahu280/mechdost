@@ -305,6 +305,13 @@ sanction|unban|unban_confirm|takedown|takedown_search|takedown_pick|name_add|nam
 `takedown_search|takedown_pick` added 2026-11-29 for the takedown item picker, SIM-B12). Never ids, handles, names or text; the
 server records each decision itself (`ustaad_moderation_action`, audit rows).
 
+## Mechanic Network settings that work (2026-12-24, spec 23 § 21-SET)
+
+Server, no person beyond the event's own user id: `ustaad_question_closed { questionCode, reason: inactive, from: open|answered }` (member =
+the asker), `ustaad_weekly_digest_sent { week, answers, replies, likes, questions }` (counts), `ustaad_media_budget_warned { percent,
+budgetGb, warnPct }`. Client: the `click` id `ustaad_ask_paused_list` (the one way on from "New questions are paused");
+`ustaad_data_saver { on }` as before, now for a choice saved with the member.
+
 ## Ustaad Q&A, Learn, pin, area and jobs screens (2026-11-26, spec 23 § 21c)
 
 No new event names. The screens send the catalogue's client events `ustaad_voice_played {}` (a voice note in a

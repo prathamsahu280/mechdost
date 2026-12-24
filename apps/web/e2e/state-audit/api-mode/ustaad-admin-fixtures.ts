@@ -75,7 +75,6 @@ export function ustaadAdminMocks(c: AuditCase): Mock[] {
                 version: key === 'ustaad.posts.per_day' ? 2 : null,
                 ...(spec.kind === 'int' ? { min: spec.min, max: spec.max } : {}),
                 ...(spec.kind === 'enum' ? { values: [...spec.values] } : {}),
-                locked: spec.kind === 'boolean' && spec.locked === true,
               };
             }),
             canEdit: mode !== 'readonly',

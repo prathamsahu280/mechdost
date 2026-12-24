@@ -70,6 +70,7 @@ import { adminRoutingMocks, billPayMocks } from './tier3-fixtures.ts';
 import { slipMocks, staffPortalMocks, tier2PortalMocks } from './tier2-fixtures.ts';
 import { adminRecoMocks, demandMocks, notifyMeMocks, privacyMocks } from './catalogue-tier2-fixtures.ts';
 import { ustaadAdminMocks } from './ustaad-admin-fixtures.ts';
+import { ustaadAskMocks } from './ustaad-ask-fixtures.ts';
 import {
   ustaadStaffReaderCitiesMock,
   ustaadStaffReaderMeMock,
@@ -2242,6 +2243,8 @@ export function mocksFor(c: AuditCase): Mock[] {
       return ustaadCreateMocks();
     case 'API-USTAAD-STORY-VIEWER':
       return ustaadStoryViewerMocks();
+    case 'API-USTAAD-ASK':
+      return ustaadAskMocks(c);
     case 'API-USTAAD-LEARN':
       return ustaadLearnMocks();
     case 'API-USTAAD-LEADERBOARD':

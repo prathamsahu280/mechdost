@@ -8,6 +8,8 @@ import { eq } from 'drizzle-orm';
 import {
   declareUstaadMedia,
   dueUstaadMediaPurges,
+  ensureUser,
+  grantRole,
   getUstaadChoices,
   joinUstaad,
   markUstaadMediaUploaded,
@@ -18,6 +20,7 @@ import {
   saveUstaadChoices,
   saveUstaadSetting,
   syncRbacCatalogue,
+  warnUstaadMediaBudget,
   type DeclareMediaInput,
   type Tx,
 } from '../src/repo';
@@ -252,6 +255,73 @@ describe('declare', () => {
         }),
       ),
     ).rejects.toMatchObject({ code: 'MEDIA_BUDGET_FULL' });
+    await db.update(s.ustaadMediaTotals).set({ bytes: 0 });
+  });
+});
+
+describe('the media space warning for staff (`media.budget_warn_pct`, founder 2026-12-24)', () => {
+  const MONTH = new Date('2027-01-12T06:00:00Z');
+  const notices = async () =>
+    db
+      .select({ userId: s.notifications.userId, body: s.notifications.body })
+      .from(s.notifications)
+      .where(eq(s.notifications.kind, 'staff.ustaad_media_budget'));
+  const use = async (gb: number) =>
+    db
+      .update(s.ustaadMediaTotals)
+      .set({ bytes: Math.round(gb * 1024 * MB) })
+      .where(eq(s.ustaadMediaTotals.kind, 'video'));
+  const setting = async (
+    key: 'ustaad.media.network_budget_gb' | 'ustaad.media.budget_warn_pct',
+    value: number,
+  ) => {
+    const [row] = await db
+      .select({ version: s.settings.version })
+      .from(s.settings)
+      .where(eq(s.settings.key, key));
+    await saveUstaadSetting(t(), {
+      key,
+      value,
+      expectedVersion: row?.version ?? null,
+      staffUserId: f.staff,
+      actorRole: 'super_admin',
+    });
+  };
+
+  it('one notice a month from the percentage on, to staff who can change the budget; again when the budget is raised and fills up', async () => {
+    const boss = await ensureUser(db, {
+      firebaseUid: 'media-budget-boss',
+      phone: '+919600099001',
+      email: 'media-budget-boss@example.com',
+      emailVerified: true,
+    });
+    await grantRole(db, { userId: boss.id, role: 'super_admin', grantedBy: null });
+    await setting('ustaad.media.network_budget_gb', 10);
+    await use(7.9);
+    expect(await warnUstaadMediaBudget(t(), MONTH)).toBeNull();
+    expect(await notices()).toEqual([]);
+    await use(8.4);
+    expect(await warnUstaadMediaBudget(t(), MONTH)).toMatchObject({ percent: 84 });
+    const first = await notices();
+    expect(first.map((n) => n.userId)).toEqual([boss.id]);
+    expect(first[0]?.body).toContain('84%');
+    // Still above, falls below and crosses again, or the notice was removed: silent for the rest of the month.
+    expect(await warnUstaadMediaBudget(t(), MONTH)).toBeNull();
+    await use(5);
+    expect(await warnUstaadMediaBudget(t(), MONTH)).toBeNull();
+    await use(9);
+    await db.delete(s.notifications).where(eq(s.notifications.kind, 'staff.ustaad_media_budget'));
+    expect(await warnUstaadMediaBudget(t(), new Date('2027-01-31T18:00:00Z'))).toBeNull();
+    // 31 January 18:30 UTC is 1 February in India: a new month asks again while it is still above.
+    expect(await warnUstaadMediaBudget(t(), new Date('2027-01-31T18:30:00Z'))).toMatchObject({ percent: 90 });
+    // Staff raised the budget and it fills up again in the same month: a new situation, one new notice.
+    await setting('ustaad.media.network_budget_gb', 20);
+    expect(await warnUstaadMediaBudget(t(), new Date('2027-02-02T06:00:00Z'))).toBeNull();
+    await use(16);
+    expect(await warnUstaadMediaBudget(t(), new Date('2027-02-02T07:00:00Z'))).toMatchObject({ percent: 80 });
+    // The percentage is the setting's.
+    await setting('ustaad.media.budget_warn_pct', 95);
+    expect(await warnUstaadMediaBudget(t(), new Date('2027-03-02T07:00:00Z'))).toBeNull();
     await db.update(s.ustaadMediaTotals).set({ bytes: 0 });
   });
 });

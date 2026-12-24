@@ -82,17 +82,16 @@ async function memberOf(name: string, role?: string): Promise<Person> {
   return p;
 }
 
-async function setAccess(admin: Person, value: string) {
+async function setSetting(admin: Person, key: string, value: unknown) {
   const list = await call(admin, 'GET', '/admin/ustaad/settings');
-  const row = (list.body.settings as { key: string; version: number | null }[]).find(
-    (r) => r.key === 'ustaad.access',
-  );
-  const r = await call(admin, 'PUT', '/admin/ustaad/settings/ustaad.access', {
+  const row = (list.body.settings as { key: string; version: number | null }[]).find((r) => r.key === key);
+  const r = await call(admin, 'PUT', `/admin/ustaad/settings/${key}`, {
     value,
     version: row?.version ?? null,
   });
-  expect(r.status).toBe(200);
+  expect(r.status, `${key} ${r.text}`).toBe(200);
 }
+const setAccess = (admin: Person, value: string) => setSetting(admin, 'ustaad.access', value);
 
 let superAdmin: Person;
 let customer: Person;
@@ -285,7 +284,29 @@ describe('follow, connect, message (flow 7)', () => {
       expect((await call(fan, 'PUT', `/ustaad/follows/${targets[i]?.memberId ?? ''}`)).status).toBe(200);
     const r = await call(fan, 'PUT', `/ustaad/follows/${targets[20]?.memberId ?? ''}`);
     expect(r.status).toBe(429);
+    expect(r.body.error.code).toBe('USTAAD_DAILY_CAP');
     expect(r.headers.get('retry-after')).not.toBeNull();
+
+    // The setting is the cap, not a fixed 20 in front of it: at 22 the 21st and 22nd go through and the 23rd does not.
+    const keys = ['follows_per_day', 'connect_requests_per_day', 'new_threads_per_day'] as const;
+    for (const key of keys) await setSetting(superAdmin, `ustaad.limits.${key}`, 22);
+    targets.push(await memberOf('Target 21'), await memberOf('Target 22'));
+    const asks: Record<(typeof keys)[number], (id: string) => ReturnType<typeof call>> = {
+      follows_per_day: (id) => call(fan, 'PUT', `/ustaad/follows/${id}`),
+      connect_requests_per_day: (id) => call(fan, 'POST', '/ustaad/connections', { memberId: id }),
+      new_threads_per_day: (id) =>
+        call(fan, 'POST', '/ustaad/threads', { memberId: id, text: 'Ram ram bhai' }),
+    };
+    for (const key of keys) {
+      const statuses: number[] = [];
+      for (const target of targets) statuses.push((await asks[key](target.memberId)).status);
+      expect(
+        statuses.slice(0, 22).every((x) => x === 200 || x === 201),
+        `${key} ${statuses.join()}`,
+      ).toBe(true);
+      expect(statuses[22], key).toBe(429);
+      await setSetting(superAdmin, `ustaad.limits.${key}`, 20);
+    }
   });
 });
 

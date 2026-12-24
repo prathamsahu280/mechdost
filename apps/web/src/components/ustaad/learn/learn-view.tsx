@@ -9,13 +9,15 @@ import { track } from '@/lib/analytics';
 import { localePath } from '@/lib/locale-path';
 import { ustaadClient } from '@/lib/ustaad/client';
 import { learnTowardsNaya } from '@/lib/ustaad/card';
-import { continueLesson } from '@/lib/ustaad/learn-continue';
+import { continueLesson, withLessonProgress } from '@/lib/ustaad/learn-continue';
+import { forgetDeviceSaver, saveDataSaver } from '@/lib/ustaad/data-saver';
 import { mediaSizeText } from '@/lib/ustaad/voice-ui';
 import { createWatchMeter, HEARTBEAT_MS } from '@/lib/ustaad/learn-meter';
 import { progressBar } from '../card/styles';
 import { SaveControl } from '../saved/save-control';
 import { Switch } from '../../ui/switch';
 import {
+  AskerOnly,
   btnPrimary,
   btnQuiet,
   card,
@@ -26,8 +28,6 @@ import {
   useErrorText,
   useUstaad,
 } from '../common';
-
-const SAVER_KEY = 'mechdost-ustaad-data-saver';
 
 /**
  * E15 (UI upgrade § 3.5): for Chhotu, "To become Naya Ustaad: 7/10 videos watched" — the reason to watch. Reads the
@@ -95,17 +95,10 @@ function ContinueEntry({ view }: { view: LearnView }) {
   );
 }
 
-function readSaver(): boolean {
-  try {
-    return window.localStorage.getItem(SAVER_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
 /**
- * Learn (Seekho, spec 23 § 4 flow 12): courses with "N of M lessons done", then short videos. Data saver (on by
- * default, kept on this phone only): nothing loads until Play is tapped; off loads the first picture. Hosted videos
+ * Learn (Seekho, spec 23 § 4 flow 12): courses with "N of M lessons done", then short videos. Data saver
+ * (the member's own choice, saved with them; a new member starts as `ustaad.media.data_saver_default` says): nothing loads
+ * until Play is tapped; off loads the first picture. Hosted videos
  * report watched seconds every 15 s while playing (the server credits at most the real time); external links open in
  * a new tab and can be self-marked as watched (capped a day by the API). "MechDost training" is labelled.
  */
@@ -114,30 +107,34 @@ export function LearnView() {
   const locale = useLocale();
   const errorText = useErrorText('learn');
   const { loaded, reload, sample, set } = useUstaad((c) => c.learn(), 'learn');
-  const [saver, setSaver] = useState(true);
+  // What the member picked on this page; until then the saved choice from the list's own answer.
+  const [picked, setPicked] = useState<boolean | null>(null);
+  const [saverError, setSaverError] = useState('');
+  const saver = picked ?? (loaded.state === 'ok' ? (loaded.data.dataSaver ?? true) : true);
   const saverId = useId();
+  // One save at a time, in the order of the taps, so the last tap is what stays.
+  const saves = useRef(Promise.resolve());
 
   useEffect(() => {
-    setSaver(readSaver());
+    forgetDeviceSaver();
   }, []);
 
   function changeSaver(on: boolean) {
-    setSaver(on);
-    try {
-      window.localStorage.setItem(SAVER_KEY, on ? 'on' : 'off');
-    } catch {
-      // Private mode: the choice lasts for this page only.
-    }
+    setSaverError('');
     track('ustaad_data_saver', { on });
+    setPicked(on);
+    saves.current = saves.current.then(async () => {
+      const r = await ustaadClient(locale)
+        .then((c) => saveDataSaver(c, on))
+        .catch(() => ({ ok: false as const, code: 'NETWORK' }));
+      if (r.ok) return;
+      setPicked((now) => (now === on ? !on : now));
+      setSaverError(errorText(r.code));
+    });
   }
 
   function patch(id: string, p: { watchedSeconds: number; completed: boolean }) {
-    if (loaded.state !== 'ok') return;
-    const fix = (r: LearnResourceView) => (r.id === id ? { ...r, ...p } : r);
-    set({
-      courses: loaded.data.courses.map((c) => ({ ...c, resources: c.resources.map(fix) })),
-      loose: loaded.data.loose.map(fix),
-    });
+    if (loaded.state === 'ok') set(withLessonProgress(loaded.data, id, p));
   }
 
   return (
@@ -170,6 +167,9 @@ export function LearnView() {
           offText={t('saverOff')}
           describedBy={`${saverId}-help`}
         />
+        <p role="status" className="w-full text-sm font-bold text-error empty:sr-only">
+          {saverError}
+        </p>
       </div>
 
       <SampleNote show={sample} />
@@ -179,9 +179,12 @@ export function LearnView() {
       {loaded.state === 'ok' && loaded.data.courses.length === 0 && loaded.data.loose.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line-card bg-surface p-6 text-center">
           <p className="text-[15px] text-ink">{t('empty')}</p>
-          <Link href={localePath('/ustaad/ask/new', locale)} className={`${btnPrimary} mt-4`}>
-            {t('emptyCta')}
-          </Link>
+          <AskerOnly>
+            <p className="mt-1 text-[15px] text-ink">{t('emptyAsk')}</p>
+            <Link href={localePath('/ustaad/ask/new', locale)} className={`${btnPrimary} mt-4`}>
+              {t('emptyCta')}
+            </Link>
+          </AskerOnly>
         </div>
       ) : null}
 

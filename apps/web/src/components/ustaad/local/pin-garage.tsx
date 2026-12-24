@@ -46,26 +46,19 @@ const CITY_CENTRE: LatLng = { lat: 21.2514, lng: 81.6296 };
 interface Choices {
   useForVerify: boolean;
   countInZone: boolean;
-  shareExact: boolean;
-  exactAudience: 'connections' | 'all_verified';
 }
 const CHOICE_ROWS = [
   { key: 'useForVerify', title: 'cUse', sub: 'cUseS' },
   { key: 'countInZone', title: 'cZone', sub: 'cZoneS' },
-  { key: 'shareExact', title: 'cExact', sub: 'cExactS' },
 ] as const;
-const ALL_OFF: Choices = {
-  useForVerify: false,
-  countInZone: false,
-  shareExact: false,
-  exactAudience: 'connections',
-};
+const ALL_OFF: Choices = { useForVerify: false, countInZone: false };
 
 /**
  * Pin my garage (spec 23 § 4 flow 10, § 9.6): where you work (set at join), "Use my location" with the accuracy circle,
  * drag the pin, tap the map or use the arrow buttons; a weak reading or a pin moved off the fix needs a landmark; the
- * three choices start off; "This is my garage" saves (the API enforces the move limits and the region). Then the
- * optional signboard photo for "Verified location", and "Hide my location". Home/roadside members never show a point.
+ * two choices start off; "This is my garage" saves (the API enforces the move limits and the region). Then the
+ * optional signboard photo for "Verified location", and "Hide my location". No screen shows an exact pin to another member, so
+ * nothing here offers it (Q-PIN-1); a choice stored earlier is left as it is (the save does not name it).
  */
 export function PinGarage() {
   const t = useTranslations('ustaad.local');
@@ -94,8 +87,6 @@ export function PinGarage() {
     setChoices({
       useForVerify: l.useForVerify,
       countInZone: l.countInZone,
-      shareExact: l.shareExact,
-      exactAudience: l.exactAudience,
     });
   }, [saved.loaded]);
 
@@ -154,8 +145,6 @@ export function PinGarage() {
       landmark: landmark.trim() === '' ? null : landmark.trim(),
       useForVerify: choices.useForVerify,
       countInZone: choices.countInZone,
-      shareExact: home ? false : choices.shareExact,
-      exactAudience: choices.exactAudience,
       hidden,
     });
     setBusy(false);
@@ -167,7 +156,7 @@ export function PinGarage() {
     setMsg({ ok: true, text: hidden ? t('locHidden') : current?.hidden ? t('locShown') : t('saved') });
   }
 
-  const setChoice = (k: keyof Omit<Choices, 'exactAudience'>) => (on: boolean) => {
+  const setChoice = (k: keyof Choices) => (on: boolean) => {
     setChoices((c) => ({ ...c, [k]: on }));
   };
 
@@ -301,7 +290,7 @@ export function PinGarage() {
           </h2>
           <p className="mt-0.5 text-sm text-muted">{t('consentS')}</p>
         </div>
-        {CHOICE_ROWS.filter((row) => !(home && row.key === 'shareExact')).map(({ key, title, sub }) => (
+        {CHOICE_ROWS.map(({ key, title, sub }) => (
           <div key={key} className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <label htmlFor={`${ids}-${key}`} className="text-[15px] font-bold text-ink">
@@ -321,30 +310,6 @@ export function PinGarage() {
             />
           </div>
         ))}
-        {choices.shareExact && !home ? (
-          <fieldset>
-            <legend className="text-sm font-bold text-ink">{t('audienceH')}</legend>
-            <div className="mt-2 grid gap-2">
-              {(['connections', 'all_verified'] as const).map((a) => (
-                <label
-                  key={a}
-                  className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line-card px-3 text-[15px] text-ink has-checked:border-accent has-checked:bg-accent-soft"
-                >
-                  <input
-                    type="radio"
-                    name={`${ids}-aud`}
-                    checked={choices.exactAudience === a}
-                    onChange={() => {
-                      setChoices((c) => ({ ...c, exactAudience: a }));
-                    }}
-                    className="size-5 accent-accent-button"
-                  />
-                  {t(`aud_${a}`)}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        ) : null}
         <p className="rounded-xl bg-surface-alt p-3 text-sm leading-relaxed text-ink">{t('privacyNote')}</p>
       </section>
 

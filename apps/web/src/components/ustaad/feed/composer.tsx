@@ -16,7 +16,7 @@ import {
   type ComposerKind,
   type PostDraft,
 } from '@/lib/ustaad/feed-view';
-import { btnPrimary, btnQuiet, card, fieldClass, SampleNote } from '../common';
+import { AskerOnly, btnPrimary, btnQuiet, card, fieldClass, SampleNote } from '../common';
 import { correctForSend, SmartCorrection, type CorrectionMeta } from '../correction/smart-correction';
 import { prepareImage, type PreparedImage } from '../media/image-picker';
 import { UploadProgress } from '../media/upload-progress';
@@ -623,13 +623,15 @@ export function Composer({ story }: { story: boolean }) {
                     {KIND_TILES.map((k) => tile(k.choice, k.icon, t(`kind_${k.choice as 'voice'}`)))}
                   </div>
                 </details>
-                <Link
-                  href={localePath('/ustaad/ask/new', locale)}
-                  className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold text-accent-soft-text hover:underline focus-visible:outline-3 focus-visible:outline-focus"
-                >
-                  <UstaadIcon name="mic" size={18} />
-                  {t('askInstead')}
-                </Link>
+                <AskerOnly>
+                  <Link
+                    href={localePath('/ustaad/ask/new', locale)}
+                    className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold text-accent-soft-text hover:underline focus-visible:outline-3 focus-visible:outline-focus"
+                  >
+                    <UstaadIcon name="mic" size={18} />
+                    {t('askInstead')}
+                  </Link>
+                </AskerOnly>
               </fieldset>
             </>
           )}

@@ -136,6 +136,19 @@ erasure) the author's personal fields go; the archive keeps only what the legal 
 (IT Rules, every 3 months per research; counsel to confirm). The notice version is the period number, so reruns send
 nothing twice; each run writes one `audit_log` row (`ustaad.rules_reminder`).
 
+## 10a. Hourly jobs behind admin settings (2026-12-24)
+
+One worker tick an hour, three jobs one after the other (`ustaadSettingsJobs` in `apps/api/src/worker.ts`); a job that fails is logged
+and the next one still runs. All are safe to repeat.
+
+| Log line                        | What happened                                                                                           | To switch off                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `ustaad_media_budget_warned`    | Staff with `ustaad:settings` for all cities were told that the media space is filling up                | Raise the budget or `media.budget_warn_pct` (at most 95)         |
+| `ustaad_quiet_questions_closed` | Questions without activity for `qa.auto_close_days` closed; one bell a day per asker                    | Raise the days (at most 365)                                     |
+| `ustaad_weekly_digest_sent`     | The weekly summary was written (Monday from 09:00, Tuesday to catch up); `failed` > 0 = see the row log | Admin → Network settings → General → "Weekly summary notice" off |
+
+A question closed by mistake cannot be opened again from a screen; the member asks again.
+
 ## 11. Tabletop drill checklist (before launch, then twice a year)
 
 - [ ] Takedown: a test court order on a staging post; measure order-received → `seconds`; check the media URL is dead.

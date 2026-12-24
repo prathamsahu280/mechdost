@@ -8,11 +8,14 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/pglite';
 import { USTAAD_QUESTION_CODE_RE } from '@mechdost/shared/ustaad/dto/qa';
 import {
   answerUstaadQuestion,
   askUstaadQuestion,
   chooseUstaadBestAnswer,
+  createUstaadReport,
+  closeQuietUstaadQuestions,
   ensureUser,
   joinUstaad,
   listUstaadMemberBestAnswers,
@@ -130,6 +133,20 @@ const answer = (m: M, code: string, over: Record<string, unknown> = {}) =>
     ...over,
   });
 
+async function setting(key: Parameters<typeof saveUstaadSetting>[1]['key'], value: unknown): Promise<void> {
+  const [row] = await db
+    .select({ version: s.settings.version })
+    .from(s.settings)
+    .where(eq(s.settings.key, key));
+  await saveUstaadSetting(t(), {
+    key,
+    value,
+    expectedVersion: row?.version ?? null,
+    staffUserId: f.staff,
+    actorRole: 'super_admin',
+  });
+}
+
 beforeAll(async () => {
   ({ db, client } = await createTestDb());
   await syncRbacCatalogue(t());
@@ -227,6 +244,19 @@ describe('ask', () => {
     const forQ = rows.filter((r) => JSON.stringify(r).includes(q.code));
     expect(forQ.map((r) => r.userId)).toContain(ustaad.userId);
     expect(forQ.map((r) => r.userId)).not.toContain(asker.userId);
+  });
+});
+
+describe('the question switch (`posts.types.question`, founder 2026-12-24)', () => {
+  it('off: asking is refused like the other kinds; a retry of a sent question and answers still work', async () => {
+    const k = key();
+    const q = await ask(asker, { idemKey: k });
+    await setting('ustaad.posts.types.question', false);
+    await expect(ask(asker)).rejects.toMatchObject({ code: 'USTAAD_POST_TYPE_OFF' });
+    expect((await ask(asker, { idemKey: k })).code).toBe(q.code);
+    await expect(answer(ustaad, q.code)).resolves.toMatchObject({ status: 'visible' });
+    await setting('ustaad.posts.types.question', true);
+    await expect(ask(asker)).resolves.toMatchObject({ status: 'open' });
   });
 });
 
@@ -468,6 +498,255 @@ describe('reads', () => {
   });
 });
 
+describe('quiet questions close by themselves (`qa.auto_close_days`, founder 2026-12-24)', () => {
+  const DAY = 86_400_000;
+  const statusOf = async (code: string) =>
+    (
+      await db
+        .select({ status: s.ustaadQuestions.status, version: s.ustaadQuestions.version })
+        .from(s.ustaadQuestions)
+        .where(eq(s.ustaadQuestions.code, code))
+    )[0];
+  const bells = (userId: string) =>
+    db
+      .select({ body: s.notifications.body, link: s.notifications.link, dedupe: s.notifications.dedupeKey })
+      .from(s.notifications)
+      .where(and(eq(s.notifications.userId, userId), eq(s.notifications.kind, 'ustaad.questions_closed')));
+  /** 11:00 in India, `days` days from now. */
+  const inDays = (days: number) => {
+    const d = new Date(Date.now() + days * DAY);
+    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 5, 30));
+  };
+  let quiet: M;
+  let helper: M;
+
+  beforeAll(async () => {
+    await setting('ustaad.access', 'open');
+    quiet = await member('ustaad', 'naya');
+    helper = await member('ustaad', 'naya');
+  });
+
+  it('nothing closes before the days are over; then open and answered ones do, with one bell for the asker', async () => {
+    const silent = await ask(quiet);
+    const answered = await ask(quiet, { title: 'Clutch slip' });
+    await answer(helper, answered.code);
+    const solved = await ask(quiet, { title: 'Solved one' });
+    const best = await answer(helper, solved.code);
+    await chooseUstaadBestAnswer(t(), quiet, solved.code, best.id);
+    const before = await statusOf(silent.code);
+    await closeQuietUstaadQuestions(t(), { now: inDays(59) });
+    expect((await statusOf(silent.code))?.status).toBe('open');
+
+    const now = inDays(62);
+    await closeQuietUstaadQuestions(t(), { now });
+    expect(await statusOf(silent.code)).toEqual({ status: 'closed', version: (before?.version ?? 0) + 1 });
+    expect((await statusOf(answered.code))?.status).toBe('closed');
+    expect((await statusOf(solved.code))?.status).toBe('solved');
+
+    const sent = await bells(quiet.userId);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.body).toContain('2');
+    expect(sent[0]?.link).toBe('/ustaad/ask?filter=mine');
+    const [q] = await db.select().from(s.ustaadQuestions).where(eq(s.ustaadQuestions.code, answered.code));
+    const events = await db
+      .select({
+        from: s.ustaadEvents.fromStatus,
+        to: s.ustaadEvents.toStatus,
+        reason: s.ustaadEvents.reasonCode,
+        by: s.ustaadEvents.actorRole,
+      })
+      .from(s.ustaadEvents)
+      .where(and(eq(s.ustaadEvents.entityId, q?.id ?? ''), eq(s.ustaadEvents.kind, 'closed')));
+    expect(events).toEqual([{ from: 'answered', to: 'closed', reason: 'inactive', by: 'system' }]);
+
+    // A second run the same day finds nothing and rings nothing.
+    expect(await closeQuietUstaadQuestions(t(), { now })).toMatchObject({ closed: 0, asked: 0 });
+    expect(await bells(quiet.userId)).toHaveLength(1);
+  });
+
+  it('a closed question is still read, takes no answer and no best answer, and is not "no answer yet"', async () => {
+    const q = await ask(quiet, { title: 'Read me later' });
+    const a = await answer(helper, q.code);
+    await closeQuietUstaadQuestions(t(), { now: inDays(62) });
+    const d = await ustaadQuestionDetail(t(), helper, q.code);
+    expect(d).toMatchObject({ status: 'closed', can: { answer: false, chooseBest: false } });
+    expect(d.answerList).toHaveLength(1);
+    await expect(answer(helper, q.code)).rejects.toMatchObject({ code: 'USTAAD_QUESTION_CLOSED' });
+    await expect(chooseUstaadBestAnswer(t(), quiet, q.code, a.id)).rejects.toMatchObject({
+      code: 'USTAAD_QUESTION_CLOSED',
+    });
+    const open = await listUstaadQuestions(t(), helper, { filter: 'unanswered', limit: 50 });
+    expect(open.items.map((x) => x.code)).not.toContain(q.code);
+  });
+
+  it('a new answer, an edit or a helpful mark keeps it open; a question under review is left alone', async () => {
+    const lone = await member('ustaad', 'naya');
+    const busy = await ask(lone, { title: 'Still talking' });
+    const a = await answer(helper, busy.code);
+    const reported = await ask(lone, { title: 'Reported one' });
+    const [r] = await db.select().from(s.ustaadQuestions).where(eq(s.ustaadQuestions.code, reported.code));
+    await createUstaadReport(t(), helper, {
+      targetType: 'question',
+      targetId: r?.id ?? '',
+      reasonCode: 'spam',
+    });
+    // Activity is the newest of the question's and its answers' own change times (the database stamps them).
+    await db.execute(sql`alter table ustaad_answers disable trigger ustaad_answers_touch_updated_at`);
+    await db
+      .update(s.ustaadAnswers)
+      .set({ updatedAt: inDays(30) })
+      .where(eq(s.ustaadAnswers.id, a.id));
+    await db.execute(sql`alter table ustaad_answers enable trigger ustaad_answers_touch_updated_at`);
+    await closeQuietUstaadQuestions(t(), { now: inDays(62) });
+    expect((await statusOf(busy.code))?.status).toBe('answered');
+    expect((await statusOf(reported.code))?.status).toBe('open');
+    await closeQuietUstaadQuestions(t(), { now: inDays(92) });
+    expect((await statusOf(busy.code))?.status).toBe('closed');
+    // One question closed: the bell opens it.
+    const sent = await bells(lone.userId);
+    expect(sent.map((x) => x.link)).toEqual([`/ustaad/q/${busy.code}`]);
+  });
+
+  it("the days are the setting's; at night and while the network is not open to members nothing happens", async () => {
+    const other = await member('ustaad', 'naya');
+    const q = await ask(other, { title: 'Short wait' });
+    await setting('ustaad.qa.auto_close_days', 7);
+    const night = new Date(inDays(9).getTime() + 13 * 3_600_000); // midnight in India
+    expect(await closeQuietUstaadQuestions(t(), { now: night })).toMatchObject({ skipped: 'quiet' });
+    await setting('ustaad.access', 'staff_preview');
+    expect(await closeQuietUstaadQuestions(t(), { now: inDays(9) })).toMatchObject({ skipped: 'off' });
+    expect((await statusOf(q.code))?.status).toBe('open');
+    await setting('ustaad.access', 'open');
+    await closeQuietUstaadQuestions(t(), { now: inDays(9) });
+    expect((await statusOf(q.code))?.status).toBe('closed');
+    await setting('ustaad.qa.auto_close_days', 60);
+  });
+
+  /** The test database has one connection, so the other side's write is put between the two reads of a transaction. */
+  const inTx = (around: (tx: Tx, key: string | symbol, args: unknown[]) => unknown): Tx =>
+    new Proxy(db, {
+      get(target, key, self) {
+        if (key !== 'transaction') return Reflect.get(target, key, self) as unknown;
+        return (run: (tx: Tx) => Promise<unknown>) =>
+          target.transaction((tx) =>
+            run(
+              new Proxy(tx, {
+                get: (inner, k, me) =>
+                  k === 'select' || k === 'execute'
+                    ? (...args: unknown[]) => around(inner, k, args)
+                    : (Reflect.get(inner, k, me) as unknown),
+              }),
+            ),
+          );
+      },
+    });
+  const plain = (tx: Tx, key: string | symbol, args: unknown[]) =>
+    (Reflect.get(tx, key) as (...a: unknown[]) => unknown).apply(tx, args);
+
+  it('an answer that waited while the question was being closed is refused', async () => {
+    const other = await member('ustaad', 'naya');
+    const q = await ask(other, { title: 'Closed meanwhile' });
+    let closed = 0;
+    const late = inTx((tx, key, args) => {
+      // The read of the status under the lock: the closing has just committed.
+      if (key === 'select' && Object.keys(args[0] ?? {}).join() === 'status') {
+        closed += 1;
+        void tx
+          .execute(sql`update ustaad_questions set status = 'closed' where code = ${q.code}`)
+          .then(() => undefined);
+      }
+      return plain(tx, key, args);
+    });
+    await expect(
+      answerUstaadQuestion(late, helper, q.code, { body: 'Too late', correction: 'none', idemKey: key() }),
+    ).rejects.toMatchObject({ code: 'USTAAD_QUESTION_CLOSED' });
+    expect(closed).toBe(1);
+  });
+
+  it('an answer that was being saved when the closing began keeps the question open', async () => {
+    const other = await member('ustaad', 'naya');
+    const q = await ask(other, { title: 'Answered meanwhile' });
+    await answer(helper, q.code);
+    const [row] = await db.select().from(s.ustaadQuestions).where(eq(s.ustaadQuestions.code, q.code));
+    let reads = 0;
+    const closing = inTx(async (tx, key, args) => {
+      const rows = await (plain(tx, key, args) as Promise<unknown>);
+      reads += 1;
+      if (key === 'execute' && reads === 1)
+        await tx.insert(s.ustaadAnswers).values({
+          questionId: row?.id ?? '',
+          authorId: quiet.memberId,
+          body: 'One more way',
+          updatedAt: inDays(30),
+        });
+      return rows;
+    });
+    await closeQuietUstaadQuestions(closing, { now: inDays(62) });
+    expect(reads).toBeGreaterThan(1);
+    expect((await statusOf(q.code))?.status).toBe('answered');
+  });
+
+  it('at most 50 questions of one asker close (and are locked) at a time; the rest the hour after', async () => {
+    const other = await member('ustaad', 'naya');
+    const codes: string[] = [];
+    for (let i = 0; i < 52; i += 1) codes.push((await ask(other, { title: `Many ${String(i)}` })).code);
+    const stillOpen = async () =>
+      (await Promise.all(codes.map(statusOf))).filter((q) => q?.status === 'open').length;
+    await closeQuietUstaadQuestions(t(), { now: inDays(62) });
+    expect(await stillOpen()).toBe(2);
+    await closeQuietUstaadQuestions(t(), { now: new Date(inDays(62).getTime() + 3_600_000) });
+    expect(await stillOpen()).toBe(0);
+    expect(await bells(other.userId)).toHaveLength(1);
+  });
+
+  it('both sides lock the question first', async () => {
+    const other = await member('ustaad', 'naya');
+    const q = await ask(other, { title: 'One at a time' });
+    const sent: string[] = [];
+    const logged = drizzle(client, {
+      schema: s,
+      casing: 'snake_case',
+      logger: { logQuery: (text) => void sent.push(text) },
+    }) as unknown as Tx;
+    await answerUstaadQuestion(logged, helper, q.code, {
+      body: 'Clean the plug',
+      correction: 'none',
+      idemKey: key(),
+    });
+    const at = (re: RegExp) => sent.findIndex((x) => re.test(x));
+    expect(at(/from "ustaad_questions".* for no key update/s)).toBeGreaterThan(-1);
+    expect(at(/from "ustaad_questions".* for no key update/s)).toBeLessThan(
+      at(/insert into "ustaad_answers"/),
+    );
+    sent.length = 0;
+    await closeQuietUstaadQuestions(logged, { now: inDays(62) });
+    expect((await statusOf(q.code))?.status).toBe('closed');
+    expect(at(/from ustaad_questions q.*for no key update of q/s)).toBeGreaterThan(-1);
+    expect(at(/from ustaad_questions q.*for no key update of q/s)).toBeLessThan(
+      at(/update ustaad_questions/),
+    );
+  });
+
+  it('the "a question needs an Ustaad" bells of a closed question are done', async () => {
+    const other = await member('ustaad', 'naya');
+    const q = await ask(other, { title: 'Bell goes away' });
+    const [row] = await db.select().from(s.ustaadQuestions).where(eq(s.ustaadQuestions.code, q.code));
+    const waiting = () =>
+      db
+        .select({ resolved: s.notifications.resolvedAt })
+        .from(s.notifications)
+        .where(
+          and(
+            eq(s.notifications.kind, 'ustaad.question_waiting'),
+            eq(s.notifications.entityId, row?.id ?? ''),
+          ),
+        );
+    expect((await waiting()).length).toBeGreaterThan(0);
+    await closeQuietUstaadQuestions(t(), { now: inDays(62) });
+    expect((await waiting()).every((x) => x.resolved !== null)).toBe(true);
+  });
+});
+
 describe('learn', () => {
   let video = '';
   let link = '';
@@ -648,6 +927,12 @@ describe('learn', () => {
     ).rejects.toMatchObject({
       code: 'USTAAD_DAILY_CAP',
     });
+  });
+
+  it('the Learn view carries my own data saver choice', async () => {
+    expect((await ustaadLearnView(t(), asker)).dataSaver).toBe(true);
+    await db.update(s.ustaadMembers).set({ dataSaver: false }).where(eq(s.ustaadMembers.id, asker.memberId));
+    expect((await ustaadLearnView(t(), asker)).dataSaver).toBe(false);
   });
 
   it('the Learn view lists courses with Hindi titles, the training label and my progress', async () => {

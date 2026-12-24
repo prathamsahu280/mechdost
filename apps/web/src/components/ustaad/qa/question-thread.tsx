@@ -241,6 +241,10 @@ export function QuestionThread({ code }: { code: string }) {
 
       {q.can.answer ? (
         <AnswerComposer q={q} onPosted={refresh} />
+      ) : q.status === 'closed' ? (
+        <p className="rounded-2xl bg-surface-alt p-4 text-[15px] leading-relaxed text-ink">
+          {t('closedNote')}
+        </p>
       ) : q.mine ? null : (
         <p className="rounded-2xl bg-surface-alt p-4 text-[15px] leading-relaxed text-ink">
           {t('onlyUstaad')}
