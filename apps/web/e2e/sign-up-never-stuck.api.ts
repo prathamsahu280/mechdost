@@ -428,6 +428,30 @@ test('the page is left while the send fails: back in the same tab, the code is s
   expect(await page.evaluate(() => 'sameTab' in window)).toBe(true);
 });
 
+test('"Change number" while a send has no answer: the new number gets its code at once, the old one nothing more', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const seen = await world(page);
+  await toCodeStep(page, seen);
+  // The resend to the first number never gets an answer.
+  const numbers: string[] = [];
+  await page.route(/accounts:sendVerificationCode/, async (route) => {
+    const { phoneNumber } = route.request().postDataJSON() as { phoneNumber: string };
+    numbers.push(phoneNumber);
+    if (phoneNumber === `+91${PHONE}`) return;
+    await route.fallback();
+  });
+  await page.clock.runFor(31_000);
+  await page.getByRole('button', { name: /^Resend code/ }).click();
+  await expect.poll(() => numbers.length).toBe(1);
+  await page.getByRole('button', { name: 'Change number' }).click();
+  await page.locator('#login-phone').fill('9876500001');
+  await page.locator('#login-phone').press('Enter');
+  await expect(page.locator('#login-otp-sent')).toContainText('9876500001');
+  expect(numbers).toEqual([`+91${PHONE}`, '+919876500001']);
+});
+
 test('Google refuses the number for now: said at once, nothing is sent again', async ({ page }) => {
   const seen = await world(page);
   const failed = await failNextSend(page, 503, 'Error code: 39');

@@ -1,9 +1,10 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useState, type SyntheticEvent } from 'react';
+import { useEffect, useState, type SyntheticEvent } from 'react';
 import { useApplications } from '@/demo/partner-store';
 import { track } from '@/lib/analytics';
+import { leaveCodeStep } from '@/lib/auth/code-step';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { useAutoSubmitCode } from '@/lib/auth/use-auto-submit-code';
 import { isValidIndianMobile } from '@/lib/shop-tier1';
@@ -56,7 +57,11 @@ function ApiStatus() {
     submit: (value, auto) => checkCode(value, auto),
   });
 
+  // Off this page, or back to the form: a code still being sent is given up.
+  useEffect(() => leaveCodeStep, []);
+
   const restart = () => {
+    leaveCodeStep();
     setStep('form');
     setCode('');
     setView(null);
@@ -110,7 +115,7 @@ function ApiStatus() {
       const r = await client.sendPhoneCode(e164(phone), locale, RECAPTCHA_ID);
       setWorking(false);
       if (!r.ok) {
-        setError(`statusErr_${r.reason}`);
+        if (r.reason !== 'left') setError(`statusErr_${r.reason}`);
         return;
       }
       setStep('code');

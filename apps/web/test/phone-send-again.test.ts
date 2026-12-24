@@ -2,6 +2,8 @@
  * A failed SMS send is tried once more by the site itself (founder 2026-12-25: "when i pressed resend then it worked"). The
  * real client runs; only Firebase's SDK, the page and the network are stand-ins.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sdk = vi.hoisted(() => ({
@@ -150,19 +152,17 @@ describe('a send that fails for no fault of the person', () => {
     expect(authFailed).toHaveBeenCalledExactlyOnceWith('send', 'auth/too-many-requests');
   });
 
-  it('"Send again" pressed during the pause waits for the second try', async () => {
+  it('"Resend code" pressed meanwhile is the second try: the number gets no code more than was asked for', async () => {
     sdk.answers = ['auth/internal-error'];
     const c = await client();
-    const first = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup');
+    const first = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'staff');
     await vi.advanceTimersByTimeAsync(PAUSE_MS / 2);
-    const second = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup');
-    await vi.advanceTimersByTimeAsync(PAUSE_MS / 4);
-    expect(sdk.sends).toHaveLength(1);
-    expect(reports).toEqual(['requested']);
+    const second = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'staff');
     await vi.advanceTimersByTimeAsync(PAUSE_MS);
-    expect(await first).toEqual({ ok: true });
+    expect((await first).ok).toBe(false);
     expect(await second).toEqual({ ok: true });
-    expect(reports).toEqual(['requested', 'sent', 'requested', 'sent']);
+    expect(sdk.sends).toHaveLength(2);
+    expect(reports).toEqual(['requested', 'send_failed auth/internal-error', 'requested', 'sent']);
   });
 
   it('sends nothing more when the person has left the page meanwhile, and the next send works', async () => {
@@ -178,6 +178,67 @@ describe('a send that fails for no fault of the person', () => {
     expect(reports).toEqual(['requested', 'send_failed auth/internal-error']);
     container = page; // back on the page, in the same tab
     expect(await c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup')).toEqual({ ok: true });
+  });
+});
+
+describe('the person moves on from the step the code was asked on', () => {
+  const OTHER = '+919812345678';
+  const leave = async () => {
+    const { leaveCodeStep } = await import('../src/lib/auth/code-step');
+    leaveCodeStep();
+  };
+
+  it('"Change number" while a failed resend waits: nothing more to the old number, the new one goes at once', async () => {
+    sdk.answers = ['auth/internal-error'];
+    const c = await client();
+    const old = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup');
+    await vi.advanceTimersByTimeAsync(PAUSE_MS / 2);
+    await leave();
+    const next = c.sendPhoneCode(OTHER, 'en', 'login-recaptcha', 'signup');
+    await vi.advanceTimersByTimeAsync(0); // no waiting
+    expect(await next).toEqual({ ok: true });
+    expect(await old).toEqual({ ok: false, reason: 'left' });
+    await vi.advanceTimersByTimeAsync(PAUSE_MS * 2);
+    expect(sdk.numbers).toEqual([PHONE, OTHER]);
+    // The first try did fail, and that is told; what was given up afterwards is no failure of its own.
+    expect(reports).toEqual(['requested', 'send_failed auth/internal-error', 'requested', 'sent']);
+  });
+
+  it('Back during a staff send without an answer, and signing in again: the new send does not wait for the old one', async () => {
+    sdk.answers = ['never'];
+    const c = await client();
+    const old = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'staff');
+    await vi.advanceTimersByTimeAsync(5_000);
+    await leave();
+    const next = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'staff');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await old).toEqual({ ok: false, reason: 'left' });
+    expect(await next).toEqual({ ok: true });
+    expect(reports).toEqual(['requested', 'requested', 'sent']);
+    expect(authFailed).not.toHaveBeenCalled();
+    expect(await c.confirmPhoneCode('123456')).toMatchObject({ ok: true }); // against the new send
+  });
+
+  it('a send still waiting its turn when the step is left is not made at all', async () => {
+    sdk.answers = ['never'];
+    const c = await client();
+    void c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup');
+    const queued = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup');
+    await vi.advanceTimersByTimeAsync(0);
+    await leave();
+    expect(await queued).toEqual({ ok: false, reason: 'left' });
+    expect(sdk.sends).toHaveLength(1);
+    expect(reports).toEqual(['requested']);
+  });
+
+  it('every way off a step says so: moving between steps, and leaving either page', () => {
+    const src = (file: string) =>
+      readFileSync(join(__dirname, '..', 'src', 'components', ...file.split('/')), 'utf8');
+    const flow = src('auth/login-flow.tsx');
+    const goTo = flow.slice(flow.indexOf('function goTo('), flow.indexOf('function fail('));
+    expect(goTo).toContain('leaveCodeStep();');
+    for (const file of ['auth/login-flow.tsx', 'partners/partner-status.tsx'])
+      expect(src(file), file).toMatch(/useEffect\(\(\) => leaveCodeStep, \[\]\)/);
   });
 });
 

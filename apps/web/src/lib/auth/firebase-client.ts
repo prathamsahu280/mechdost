@@ -36,7 +36,8 @@ import {
 import { apiFailCode, authFailCode, authFailed } from './auth-failure';
 import { EXCHANGE_WAITS_MS, exchangeAgain, retryOnce, retryWithWaits } from './sign-in-retry';
 import { reportCodeStep, type AskedFor } from './code-report';
-import { captchaTimeoutError, sendWithOneRetry, warmVerifierUsable } from './phone-send';
+import { codeStep } from './code-step';
+import { captchaTimeoutError, sendWithOneRetry, shortPause, warmVerifierUsable } from './phone-send';
 import { track } from '@/lib/analytics';
 import { readDeviceKey, saveDeviceKey } from './device-key';
 import { changeFailForApi, type ChangeFail } from './password-change';
@@ -198,9 +199,29 @@ export function warmRecaptcha(locale: string, containerId: string): void {
 /** A closed reCAPTCHA challenge never settles the send: give up after this long (a11y review 2026-11-09). */
 const SEND_TIMEOUT_MS = 60_000;
 
-type SendResult = { ok: true } | { ok: false; reason: PhoneFail };
+/** `left`: the person is off the step this code was asked on (`code-step.ts`); there is nothing to show. */
+type SendResult = { ok: true } | { ok: false; reason: PhoneFail } | { ok: false; reason: 'left' };
 /** The previous send, settled or not: the next one starts after it (see `sendPhoneCode`). */
 let sendQueue: Promise<void> = Promise.resolve();
+/** Counts the sends asked for: a failed one is not tried again when a newer one waits. */
+let newestSend = 0;
+
+/** What `work` gives, or a rejection as soon as the person is off the step. */
+async function whileOnStep<T>(step: AbortSignal, work: Promise<T>): Promise<T> {
+  let off: () => void = () => undefined;
+  const gone = new Promise<never>((_, reject) => {
+    off = () => {
+      reject(new Error('left the step'));
+    };
+  });
+  step.addEventListener('abort', off);
+  if (step.aborted) off();
+  try {
+    return await Promise.race([work, gone]);
+  } finally {
+    step.removeEventListener('abort', off);
+  }
+}
 
 /**
  * Send a sign-in code to an Indian mobile (`+91…`). `containerId` holds the reCAPTCHA badge (inline, so no fixed
@@ -210,7 +231,8 @@ let sendQueue: Promise<void> = Promise.resolve();
  * One send at a time (2026-12-02, pass 2): the staff code step now opens while its send runs, so "Back" and sign in
  * again, or "Send again" during a slow send, could start a second one. Both would share the module's `verifier` and
  * `confirmation` (the second clearing the first's verifier, the later one overwriting the confirmation), so a new
- * call waits for the previous one to settle; the newest send still sets the confirmation last.
+ * call waits for the previous one to settle; the newest send still sets the confirmation last. Only a send whose step the
+ * person has left is given up at once, so nobody waits for it.
  *
  * A failure that may pass is tried once more inside the same call (`sendWithOneRetry`): the screen gets one answer. If the
  * first try did reach Google, two codes arrive and only the last fits; the wrong-code message asks for the latest one.
@@ -222,10 +244,14 @@ export function sendPhoneCode(
   /** What the code is for; left out, our server is not told (a partner looking up an application). */
   kind?: AskedFor['kind'],
 ): Promise<SendResult> {
-  const run = sendQueue.then(() => {
+  newestSend += 1;
+  const mine = newestSend;
+  const step = codeStep();
+  const run = sendQueue.then((): Promise<SendResult> | SendResult => {
+    if (step.aborted) return { ok: false, reason: 'left' };
     asked = kind ? { phone: e164, kind, locale: locale === 'hi' ? 'hi' : 'en' } : null;
     reportCodeStep(asked, 'requested');
-    return sendPhoneCodeNow(e164, locale, containerId);
+    return sendPhoneCodeNow(e164, locale, containerId, step, () => mine !== newestSend);
   });
   sendQueue = run.then(
     () => undefined,
@@ -235,7 +261,14 @@ export function sendPhoneCode(
 }
 
 /** Always answers, never rejects: a screen that waits for it would keep its button closed. */
-async function sendPhoneCodeNow(e164: string, locale: string, containerId: string): Promise<SendResult> {
+async function sendPhoneCodeNow(
+  e164: string,
+  locale: string,
+  containerId: string,
+  step: AbortSignal,
+  askedAgain: () => boolean,
+): Promise<SendResult> {
+  let failure: unknown;
   try {
     const a = firebaseAuth(locale);
     await sendWithOneRetry(
@@ -265,7 +298,13 @@ async function sendPhoneCodeNow(e164: string, locale: string, containerId: strin
           }, SEND_TIMEOUT_MS);
         });
         try {
-          confirmation = await Promise.race([signInWithPhoneNumber(a, e164, verifier), timeout]);
+          confirmation = await whileOnStep(
+            step,
+            Promise.race([signInWithPhoneNumber(a, e164, verifier), timeout]),
+          );
+        } catch (err) {
+          if (!step.aborted) failure = err;
+          throw err;
         } finally {
           clearTimeout(timer);
         }
@@ -275,15 +314,20 @@ async function sendPhoneCodeNow(e164: string, locale: string, containerId: strin
       (first) => {
         track('auth_code_retry', { code: analyticsAuthCode(first), path: window.location.pathname });
       },
+      { over: () => step.aborted || askedAgain(), pause: () => whileOnStep(step, shortPause()) },
     );
     reportCodeStep(asked, 'sent');
     return { ok: true };
   } catch (err) {
     dropVerifier();
-    const failCode = authFailCode(err);
-    authFailed('send', failCode);
-    reportCodeStep(asked, 'send_failed', { code: failCode });
-    return { ok: false, reason: phoneSendFailFor(codeOf(err)) };
+    // Given up because the person left: only a failure Google gave before that is one.
+    const told = step.aborted ? failure : err;
+    if (told !== undefined) {
+      const failCode = authFailCode(told);
+      authFailed('send', failCode);
+      reportCodeStep(asked, 'send_failed', { code: failCode });
+    }
+    return { ok: false, reason: step.aborted ? 'left' : phoneSendFailFor(codeOf(err)) };
   }
 }
 

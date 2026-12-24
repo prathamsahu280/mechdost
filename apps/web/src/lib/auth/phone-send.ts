@@ -55,7 +55,7 @@ function mayPass(err: unknown): boolean {
 }
 
 const RETRY_PAUSE_MS = 700;
-const shortPause = () =>
+export const shortPause = () =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, RETRY_PAUSE_MS);
   });
@@ -63,19 +63,20 @@ const shortPause = () =>
 /**
  * Run `attempt`; when it fails in a way that may pass, run it once more after a short pause with `retry = true` (the caller
  * then builds a new verifier on a fresh host) and report the first code through `onRetry`. Never more than one retry; the
- * second error is thrown as is.
+ * second error is thrown as is. Not when `over` says that nobody waits for it any more, or that they asked again themselves.
  */
 export async function sendWithOneRetry<T>(
   attempt: (retry: boolean) => Promise<T>,
   onRetry: (firstCode: string | undefined) => void,
-  pause: () => Promise<void> = shortPause,
+  { over = () => false, pause = shortPause }: { over?: () => boolean; pause?: () => Promise<void> } = {},
 ): Promise<T> {
   try {
     return await attempt(false);
   } catch (err) {
-    if (!mayPass(err)) throw err;
-    onRetry(codeOf(err));
+    if (!mayPass(err) || over()) throw err;
     await pause();
+    if (over()) throw err;
+    onRetry(codeOf(err));
     return attempt(true);
   }
 }

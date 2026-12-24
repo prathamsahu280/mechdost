@@ -52,7 +52,7 @@ describe('sendWithOneRetry', () => {
   ])('tries %s once more, with a new verifier, and says why', async (code) => {
     const attempt = vi.fn((retry: boolean) => (retry ? Promise.resolve('sent') : Promise.reject(fail(code))));
     const onRetry = vi.fn();
-    await expect(sendWithOneRetry(attempt, onRetry, noPause)).resolves.toBe('sent');
+    await expect(sendWithOneRetry(attempt, onRetry, { pause: noPause })).resolves.toBe('sent');
     expect(attempt.mock.calls).toEqual([[false], [true]]);
     expect(onRetry).toHaveBeenCalledExactlyOnceWith(code);
   });
@@ -70,7 +70,7 @@ describe('sendWithOneRetry', () => {
           Promise.reject(err),
     );
     const onRetry = vi.fn();
-    await expect(sendWithOneRetry(attempt, onRetry, noPause)).resolves.toBe('sent');
+    await expect(sendWithOneRetry(attempt, onRetry, { pause: noPause })).resolves.toBe('sent');
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
@@ -78,7 +78,7 @@ describe('sendWithOneRetry', () => {
     const attempt = vi.fn((retry: boolean) =>
       Promise.reject(fail(retry ? 'auth/too-many-requests' : 'auth/network-request-failed')),
     );
-    await expect(sendWithOneRetry(attempt, vi.fn(), noPause)).rejects.toMatchObject({
+    await expect(sendWithOneRetry(attempt, vi.fn(), { pause: noPause })).rejects.toMatchObject({
       code: 'auth/too-many-requests',
     });
     expect(attempt).toHaveBeenCalledTimes(2);
@@ -119,7 +119,7 @@ describe('sendWithOneRetry', () => {
     const attempt = vi.fn(() => Promise.reject(err));
     const onRetry = vi.fn();
     const pause = vi.fn(noPause);
-    await expect(sendWithOneRetry(attempt, onRetry, pause)).rejects.toBe(err);
+    await expect(sendWithOneRetry(attempt, onRetry, { pause })).rejects.toBe(err);
     expect(attempt).toHaveBeenCalledTimes(1);
     expect(onRetry).not.toHaveBeenCalled();
     expect(pause).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ describe('sendWithOneRetry', () => {
     const attempt = vi.fn((retry: boolean) =>
       retry ? Promise.resolve('sent') : Promise.reject(fail('auth/internal-error')),
     );
-    const done = sendWithOneRetry(attempt, vi.fn(), pause);
+    const done = sendWithOneRetry(attempt, vi.fn(), { pause });
     await new Promise((r) => setTimeout(r, 0));
     expect(attempt).toHaveBeenCalledTimes(1);
     go();
