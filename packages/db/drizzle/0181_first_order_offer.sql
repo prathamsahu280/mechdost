@@ -2,6 +2,7 @@
 -- configurable"; spec 03 "First order offer"). DATA ONLY: one row in `coupons`, no schema change, no lock beyond that insert. It is an
 -- ordinary automatic coupon (same rules, counters, snapshot and release as every other one) and it is PAUSED: nothing is given and
 -- nothing is advertised until an admin presses Resume in Admin -> Coupons, where the amount, the minimum order and the city are edited.
+-- Number: 0181, after 0180 (`feat/settings-that-work`); it was 0179 until then, before it ever shipped.
 -- Apply by hand before or after the code: the code only reads the public offers list, so without this row there is simply no offer.
 -- Safe to run twice: the id and the code are fixed, a second run (also after an admin renamed, edited or switched it on) changes nothing.
 -- City: Raipur. A brand-new database has no cities yet when migrations run; the row is then for every city, still paused.

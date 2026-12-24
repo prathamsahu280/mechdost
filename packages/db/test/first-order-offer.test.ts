@@ -1,5 +1,5 @@
 /**
- * The first order offer (founder 2026-12-23; spec 03 "First order offer"; migration 0179): one ordinary automatic coupon,
+ * The first order offer (founder 2026-12-23; spec 03 "First order offer"; migration 0181): one ordinary automatic coupon,
  * seeded PAUSED, switched on and edited in Admin -> Coupons. Pins what is off by default, the exact meaning of "first
  * order", and that two orders of one account placed at the same moment never both get it.
  */
@@ -32,7 +32,7 @@ import { createTestDb, migrationsFolder, type TestDb } from '../src/testing';
 const fixture = JSON.parse(
   readFileSync(fileURLToPath(new URL('../seed/raipur-demo.json', import.meta.url)), 'utf8'),
 ) as DemoFixture;
-const MIGRATION = readFileSync(join(migrationsFolder, '0179_first_order_offer.sql'), 'utf8');
+const MIGRATION = readFileSync(join(migrationsFolder, '0181_first_order_offer.sql'), 'utf8');
 
 let db: TestDb;
 let client: Awaited<ReturnType<typeof createTestDb>>['client'];
@@ -142,7 +142,7 @@ afterAll(async () => {
   await client.close();
 });
 
-describe('the seeded row (migration 0179)', () => {
+describe('the seeded row (migration 0181)', () => {
   it('is one paused, public, automatic coupon: 100 rupees off a first order of 2,000 or more', async () => {
     const c = await offer();
     expect(c).toMatchObject({

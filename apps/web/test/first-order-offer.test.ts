@@ -135,7 +135,7 @@ describe('the card on the page', () => {
 describe('the admin’s coupon form', () => {
   it('opens the seeded row as paused and saves a new amount and minimum the API accepts', () => {
     const sql = readFileSync(
-      join(__dirname, '../../../packages/db/drizzle/0179_first_order_offer.sql'),
+      join(__dirname, '../../../packages/db/drizzle/0181_first_order_offer.sql'),
       'utf8',
     );
     const [title, titleHi, terms, termsHi] = [...sql.matchAll(/^ {2}'([^']+)',$/gm)]

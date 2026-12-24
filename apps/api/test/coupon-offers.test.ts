@@ -104,7 +104,7 @@ beforeAll(async () => {
   await seedRaipurDemo(ctx.db, fixture);
 });
 
-describe('the first order offer (migration 0179, founder 2026-12-23)', () => {
+describe('the first order offer (migration 0181, founder 2026-12-23)', () => {
   it('is off until marketing resumes it; then a brand-new account pays exactly what the checkout showed, once', async () => {
     const marketing = await person('02', 'marketing');
     const support = await person('04', 'support_agent');

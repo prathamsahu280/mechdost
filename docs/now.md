@@ -9,7 +9,7 @@ State on 2026-12-24, 04:40 IST. **Rewritten at every release, never appended to,
 
 ## In flight
 
-- `feat/checkout-signin-first-offer`: sign-in before the checkout form; first-order coupon FIRSTORDER, seeded paused by migration 0179. Review fixes in progress.
+- `feat/checkout-signin-first-offer`: sign-in before the checkout form; first-order coupon FIRSTORDER, seeded paused by migration 0181. Review fixes in progress.
 - `feat/settings-that-work`: Mechanic Network settings nothing read, made to work or removed.
 - Demo mode removal stage 2: waits for the checkout merge (`plans/demo-mode-removal.md`).
 - Notes clean-up part 2 (archive the logs): waits for these merges.

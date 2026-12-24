@@ -164,7 +164,7 @@ No table changes and nothing written. One index: `service_requests_workshop_crea
 - `shop_payout_entries.kind`: + `coupon_discount` (MechDost-funded discount made good to the delivering shop; amount > 0, order required). RLS on the two new tables, client roles revoked.
 - Placing an order takes one advisory lock per customer (`place:<user>`, 2026-12-24; before: per request key). A request key belongs to one way to pay: the other one is `IDEMPOTENCY_MISMATCH`. Under that lock the same cart with the other way to pay is one live order, never two (spec 03 "One cart, one order").
 - Payment states: no `attempted → failed` (2026-12-24). A "failed" webhook after "authorised" is an earlier try told late and changes nothing (orders, workshop bills, roadside).
-- Migration `0179_first_order_offer` (2026-12-23) adds one paused row, `FIRSTORDER` (data only, fixed id and code, safe to run twice; spec 03 "First order offer").
+- Migration `0181_first_order_offer` (2026-12-23) adds one paused row, `FIRSTORDER` (data only, fixed id and code, safe to run twice; spec 03 "First order offer").
 - Concurrency: the last use goes to exactly one of two parallel checkouts (`packages/db/test/coupons.test.ts`; PGlite serialises, the conditional UPDATE is also asserted directly; true multi-connection runs belong to the real-Postgres CI job).
 
 ## Data model note: workshops tier 1 (migration `workshops_tier1`, 2026-11-15)
