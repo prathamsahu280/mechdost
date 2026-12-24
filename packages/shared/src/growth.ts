@@ -6,7 +6,7 @@
  */
 import { utm } from './first-touch';
 
-export { firstTouchFromSearch, parseFirstTouch, UTM_CODE, type FirstTouch } from './first-touch';
+export { firstTouchFromSearch, parseFirstTouch, type FirstTouch } from './first-touch';
 
 // ── Traffic source of a session (browser; no personal data: a group, UTM codes and a host) ──────────────────────────
 

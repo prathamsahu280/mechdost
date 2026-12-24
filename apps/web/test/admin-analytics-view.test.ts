@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ANALYTICS_TABS,
+  audienceViewed,
+  TAB_SHOWS,
   analyticsPreset,
   audienceRequestFor,
   chartTicks,
@@ -130,5 +133,22 @@ describe('admin analytics view helpers', () => {
   it('writes the active range in words', () => {
     expect(rangeLabel('2026-12-20', '2026-12-20', 'en')).toBe('20 Dec 2026');
     expect(rangeLabel('2026-11-21', '2026-12-20', 'en')).toMatch(/21 Nov\s*[–-]\s*20 Dec 2026/);
+  });
+});
+
+/** What a tab shows decides what it asks for and what it records (links report review, 2026-12-24). */
+describe('the tabs of Admin → Analytics', () => {
+  it('only Overview and Workshops need the dashboard: a new date on Links or Growth does not load it unseen', () => {
+    expect(ANALYTICS_TABS.filter((t) => TAB_SHOWS[t].dashboard)).toEqual(['overview', 'workshops']);
+    expect(ANALYTICS_TABS.filter((t) => TAB_SHOWS[t].range)).toEqual(['overview', 'workshops', 'links']);
+    expect(ANALYTICS_TABS.filter((t) => TAB_SHOWS[t].city)).toEqual(['overview', 'workshops']);
+  });
+
+  it('a date preset counts as a look at the visitors box only where that box is on screen', () => {
+    expect(audienceViewed('overview', true, 7)).toEqual({ range: '7d', from: 'analytics' });
+    expect(audienceViewed('overview', true, 90)).toEqual({ range: 'custom', from: 'analytics' });
+    expect(audienceViewed('overview', false, 7)).toBeNull();
+    for (const tab of ['workshops', 'growth', 'links'] as const)
+      expect(audienceViewed(tab, true, 7), tab).toBeNull();
   });
 });

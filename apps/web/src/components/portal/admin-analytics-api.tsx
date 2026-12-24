@@ -19,6 +19,8 @@ import type { AnalyticsDashboard } from '@mechdost/shared/admin-analytics-api';
 import { resolveAnalyticsRange } from '@mechdost/shared/analytics-range';
 import { commonErrorKey, type CommonErrorKey } from '@/lib/api-error-key';
 import {
+  ANALYTICS_TABS,
+  audienceViewed,
   durationParts,
   formatCount,
   funnelRows,
@@ -30,7 +32,9 @@ import {
   rangePreset,
   reasonLabelKey,
   sharePercent,
+  TAB_SHOWS,
   type AnalyticsPreset,
+  type AnalyticsTab,
 } from '@/lib/admin-analytics-view';
 import { formatPrice } from '@/lib/format';
 import { DailyBars, DataTable } from './analytics-charts';
@@ -60,8 +64,6 @@ const PRESET_LABEL = {
   90: 'analytics_api_preset_90',
 } as const;
 
-const AUDIENCE_TRACK = { today: 'today', yesterday: 'yesterday', 7: '7d', 30: '30d', 90: 'custom' } as const;
-
 interface Query {
   city: string | null;
   from: string;
@@ -78,16 +80,18 @@ export function AdminAnalyticsApi() {
   const t = useTranslations('portal');
   const w = useTranslations('workshopAnalytics');
   const locale = useLocale();
-  const [tab, setTab] = useState<'overview' | 'workshops' | 'growth' | 'links'>('overview');
+  const [tab, setTab] = useState<AnalyticsTab>('overview');
+  const shows = TAB_SHOWS[tab];
   const permissions = useAdminPermissions();
   const panels = panelsFor('analytics', useAdminAccess());
   const showAudience = panels.includes('audience');
-  const tabs = [
-    'overview' as const,
-    'workshops' as const,
-    ...(permissions?.includes('analytics:growth') === true ? ['growth' as const] : []),
-    ...(panels.includes('links') ? ['links' as const] : []),
-  ];
+  const mayOpen = {
+    overview: true,
+    workshops: true,
+    growth: permissions?.includes('analytics:growth') === true,
+    links: panels.includes('links'),
+  };
+  const tabs = ANALYTICS_TABS.filter((id) => mayOpen[id]);
   const [query, setQuery] = useState<Query>(() => ({ city: null, ...rangePreset(30, new Date()) }));
   const [draft, setDraft] = useState<Query>(query);
   const [rangeError, setRangeError] = useState(false);
@@ -115,9 +119,13 @@ export function AdminAnalyticsApi() {
     [locale],
   );
 
+  // Only while a tab that shows it is open; dates changed on another tab are asked for on the way back.
+  const loaded = useRef<Query | null>(null);
   useEffect(() => {
+    if (!shows.dashboard || loaded.current === query) return;
+    loaded.current = query;
     void load(query);
-  }, [load, query]);
+  }, [load, query, shows.dashboard]);
 
   function apply(next: Query) {
     const check = resolveAnalyticsRange({ from: next.from, to: next.to }, new Date());
@@ -145,7 +153,7 @@ export function AdminAnalyticsApi() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-6">
-      {tab === 'growth' ? null : (
+      {!shows.range ? null : (
         <form
           onSubmit={onSubmit}
           aria-label={t('analytics_api_filters')}
@@ -162,8 +170,8 @@ export function AdminAnalyticsApi() {
                   data-track={`admin_analytics_preset_${String(key)}`}
                   onClick={() => {
                     apply({ ...draft, ...analyticsPreset(key, new Date()) });
-                    if (showAudience && tab === 'overview')
-                      track('admin_audience_view', { range: AUDIENCE_TRACK[key], from: 'analytics' });
+                    const viewed = audienceViewed(tab, showAudience, key);
+                    if (viewed) track('admin_audience_view', viewed);
                   }}
                   className={`press min-h-11 rounded-button px-5 text-sm font-bold ${
                     on ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'
@@ -175,7 +183,7 @@ export function AdminAnalyticsApi() {
             })}
           </AdminToolbar>
           <div
-            className={`grid gap-3 tab:items-end ${tab === 'links' ? 'tab:grid-cols-[1fr_1fr_auto]' : 'tab:grid-cols-[1fr_1fr_1fr_auto]'}`}
+            className={`grid gap-3 tab:items-end ${shows.city ? 'tab:grid-cols-[1fr_1fr_1fr_auto]' : 'tab:grid-cols-[1fr_1fr_auto]'}`}
           >
             <label className="block text-sm font-bold text-ink">
               {t('analytics_api_from')}
@@ -208,7 +216,7 @@ export function AdminAnalyticsApi() {
               />
             </label>
             {/* Website visits belong to no city: a choice here would change nothing. */}
-            {tab === 'links' ? null : (
+            {!shows.city ? null : (
               <label className="block text-sm font-bold text-ink">
                 {t('analytics_api_city')}
                 <select
@@ -242,7 +250,7 @@ export function AdminAnalyticsApi() {
         </form>
       )}
 
-      {tab === 'overview' && showAudience ? (
+      {shows.audience && showAudience ? (
         <Suspense fallback={<div className="skeleton h-40 rounded-card" aria-hidden="true" />}>
           <AudienceSection from={query.from} to={query.to} />
         </Suspense>
