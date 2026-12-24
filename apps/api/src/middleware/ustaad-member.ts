@@ -24,7 +24,6 @@ import {
   readUstaadPreviewTesterIds,
   readUstaadSettingValues,
   ustaadEligibilityOf,
-  touchUstaadMemberActive,
   ustaadMemberOfUser,
   type CityScope,
   type UstaadStaffViewer,
@@ -37,6 +36,7 @@ import type { UstaadAccessMode } from '@mechdost/shared/ustaad/codes';
 import type { SessionCache } from '../auth/session-cache';
 import { ApiError, handleNotFound } from '../errors';
 import type { AppDeps, AppEnv } from '../types';
+import { visitStamp } from '../ustaad/visit-stamp';
 import { authenticate, BEARER } from './auth';
 
 /** What the gate needs: the mode and, during the staff preview, the preview testers' user ids. */
@@ -183,11 +183,11 @@ export const ustaadStaffViewerOf = (c: Context<AppEnv>): UstaadStaffViewer | nul
 
 /**
  * The member is in the network now: the weekly summary counts from here, the WhatsApp cooldown skips a member who is in the app
- * (founder 2026-12-01), and the active-member figures count the day. One conditional statement that writes at most once a minute;
- * the answer never waits for it and never fails because of it.
+ * (founder 2026-12-01), and the active-member figures count the day. At most one statement a minute per member and process, also
+ * when two path patterns run the guard twice for one request.
  */
-function markVisit(deps: Pick<AppDeps, 'db'>, c: Context<AppEnv>): void {
-  void touchUstaadMemberActive(deps.db, c.get('auth').user.id).catch(() => undefined);
+function markVisit(deps: Pick<AppDeps, 'db'>, c: Context<AppEnv>, memberId: string): void {
+  visitStamp.mark(deps.db, { id: memberId, userId: c.get('auth').user.id });
 }
 
 /**
@@ -206,7 +206,7 @@ export function requireUstaadMemberAnyStanding(deps: Pick<AppDeps, 'db'>): Middl
     const s = await readUstaadSettingValues(deps.db, ['ustaad.general.enabled']);
     if (!s['ustaad.general.enabled'] && !isUstaadStaff(c)) return handleNotFound(c);
     c.set('ustaadMember', member);
-    markVisit(deps, c);
+    markVisit(deps, c, member.id);
     await next();
   });
 }
@@ -228,7 +228,7 @@ export function requireUstaadMember(deps: Pick<AppDeps, 'db'>): MiddlewareHandle
     const s = await readUstaadSettingValues(deps.db, ['ustaad.general.enabled']);
     if (!s['ustaad.general.enabled'] && !isUstaadStaff(c)) return handleNotFound(c);
     c.set('ustaadMember', member);
-    markVisit(deps, c);
+    markVisit(deps, c, member.id);
     await next();
   });
 }

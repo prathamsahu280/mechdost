@@ -3647,7 +3647,8 @@ Founder: make the settings work, with named exceptions (report `docs/plans/dead-
   (`for no key update`), so one waits for the other. An answer that is being saved when the closing starts keeps the question open;
   one sent after the closing started gets 409 `USTAAD_QUESTION_CLOSED`. An edit or a "helpful" mark in that same second takes no
   lock: the question may still close. A closed question is read as before, takes no answer (409 `USTAAD_QUESTION_CLOSED`) and no
-  best answer, its "needs an Ustaad" bells are done, and the asker gets one bell a day at most with the number closed.
+  best answer, its "needs an Ustaad" bells are done, and the asker gets one bell a day at most with the number closed in that run
+  (at most 50 of one asker an hour, so few rows are locked at a time).
 - **Join attempts** (`limits.joins_per_day`, 3): the rate limit reads the setting at each attempt.
 - **Data saver** (`media.data_saver_default`): a first join stores it in `ustaad_members.data_saver`; a rejoin keeps the member's own.
   `GET /ustaad/learn` carries it and the Learn switch saves it through `PUT /ustaad/me/choices`. The old key on a phone (the choice
@@ -3663,12 +3664,15 @@ Founder: make the settings work, with named exceptions (report `docs/plans/dead-
   it. A run stops after 60 seconds, also between pages, and the next one leaves out the members already told. **Limit:** members with
   nothing to hear are not marked, so every run reads them again from the start; should one pass over them ever take more than 60
   seconds, the members after them would hear nothing. Far from today's numbers; then remember where a run stopped. Something that arrives
-  within a minute after a visit was stamped, and was read, can still be counted. All zero = nothing is written. Blocked people, hidden authors, held and removed
+  in the minute after a visit was stamped, and was read, can still be counted. All zero = nothing is written. Blocked people, hidden authors, held and removed
   content never count; restricted, banned and departed members get none. While it is on, the daily "your post got likes" bell is not
   written. Left out: WhatsApp and email, followers and "Kaam ka" marks, a list of the items, a switch of its own per member.
 - **The last visit is real now** (`ustaad_members.last_active_at`, `ustaad_member_active_days`). Until this release only the standing
   and appeal routes stamped it, so for most members it was the day they joined. Now every member route does (`requireUstaadMember`):
-  one statement, a write at most once a minute, the answer neither waits for it nor fails with it. This also makes real from now on:
+  the answer neither waits for it nor fails with it. **Cost** (`apps/api/src/ustaad/visit-stamp.ts`): each process remembers whom it
+  stamped in the last minute (at most 5,000 members) and sends nothing for the rest, so parallel requests take no extra connection
+  and never queue for one row; the statement's own condition is the guard between processes. A stamp that fails is logged as
+  `ustaad_visit_stamp_failed`, at most once a minute and without the member. This also makes real from now on:
   the WhatsApp skips "seen" and "active in the app" (§ 12), the active-member figures and retention (§ 21-AN, member stats) and
   `month.min_active_days`. Figures from before the release are too low and stay so. `GET /ustaad/me` alone is not a visit; the
   mechanic's band on the home page reads questions and jobs, so opening the home page is one. **Migration 0180:** a visit is not an

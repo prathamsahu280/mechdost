@@ -2,9 +2,10 @@
  * Ustaad follow, connect, block and mute routes (spec 23 § 8 "Graph"; workstream D2). Behind `ustaadGate`
  * (index.ts) and `requireUstaadMember`, so a non-member gets the generic 404 before validation. The member guard and
  * rate limits are bound only to this file's own path prefixes (L171/L190: a `use` on a shared `/ustaad/*` prefix would
- * also guard other workstreams' routes). Limits per member (SR-43): follows 20 a day (plus the admin daily cap in the
- * repository), connection requests 20 a day, block/mute with the membership write rule, reads with the member read
- * rule. The repositories enforce the rest and never return a phone number (SR-34).
+ * also guard other workstreams' routes). Limits per member (SR-43): follows and connection requests a day are the admin
+ * settings `limits.follows_per_day` and `limits.connect_requests_per_day` (enforced in the repositories; the rules here are
+ * flood guards), block/mute with the membership write rule, reads with the member read rule. The repositories never return
+ * a phone number (SR-34).
  */
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context, MiddlewareHandler } from 'hono';
@@ -80,7 +81,7 @@ const r = {
     path: '/ustaad/follows/{memberId}',
     tags,
     security: sec,
-    summary: 'Follow a member (idempotent; no approval; 20 a day)',
+    summary: 'Follow a member (idempotent; no approval; a day limit from the admin settings)',
     request: { params: MemberIdParamDto },
     responses: { 200: json(FollowResultDto, 'Following'), ...errorResponses },
   }),

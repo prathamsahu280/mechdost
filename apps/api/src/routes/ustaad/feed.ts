@@ -1,9 +1,9 @@
 /**
  * Ustaad feed routes (spec 23 § 8 "Feed & posts", "Stories", tags of "Discover/tags", "Share teaser"; plan tasks
  * D1–D2). Behind `ustaadGate` (index.ts) and `requireUstaadMember` here, so a non-member gets the generic 404 before
- * validation (role-leak). Rate limits per member (SR-43): posts 20/day (and `posts.per_day` in the repository,
- * answered 429), stories 10/day, comments 30/h, likes 100/day, votes 100/day, follows 20/day; reads share the
- * member-read rule. The public teaser `GET /ustaad/s/{token}` is mounted before the gate (`ustaadShareTeaserRoutes`)
+ * validation (role-leak). Limits per member (SR-43): posts a day are the admin setting `posts.per_day` (enforced in the
+ * repository, answered 429; the rule here is a flood guard), stories 10/day, comments 30/h, likes 100/day, votes 100/day,
+ * hashtag follows 20/day; reads share the member-read rule. The public teaser `GET /ustaad/s/{token}` is mounted before the gate (`ustaadShareTeaserRoutes`)
  * and shows a generic card only. Link previews are fetched after the post's transaction commits and never block it.
  */
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';

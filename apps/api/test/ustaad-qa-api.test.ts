@@ -4,10 +4,11 @@
  * helpful → best flow, the answer gate by track, strict bodies (no mass assignment), no phone in any response, the
  * daily question rate limit (429), Learn read + progress.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { grantUstaadEligibilityForTest } from '@mechdost/db/testing';
+import { setLogSink } from '../src/logger';
 import { bearer, buildApp, FakeTurnstile, type ErrorJson } from './helpers';
 
 let ctx: Awaited<ReturnType<typeof buildApp>>;
@@ -273,6 +274,36 @@ describe('a visit is remembered', () => {
     expect((await call(p, 'POST', '/ustaad/join', join('apprentice', name))).status).toBe(201);
     return p;
   };
+  /** Only the clock of the process moves; the database keeps its own. */
+  const later = (ms: number) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + ms });
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    setLogSink((line) => process.stdout.write(`${line}\n`));
+  });
+
+  it('20 requests at once send one statement, though the guard runs twice for this path; a minute later one more', async () => {
+    const m = await joined('Mohan Verma');
+    await away(m, new Date(Date.now() - 120_000));
+    const execute = vi.spyOn(ctx.db, 'execute');
+    const stamps = () =>
+      execute.mock.calls.filter(([q]) =>
+        JSON.stringify((q as { queryChunks?: unknown }).queryChunks).includes('set last_active_at'),
+      ).length;
+    const load = async () => {
+      const all = await Promise.all(Array.from({ length: 20 }, () => call(m, 'GET', '/ustaad/questions')));
+      expect(all.every((r) => r.status === 200)).toBe(true);
+    };
+    await load();
+    expect(stamps()).toBe(1);
+    const first = (await rowOf(m)).lastActiveAt ?? new Date(0);
+    later(61_000);
+    await load();
+    expect(stamps()).toBe(2);
+    await seenAfter(m, first);
+  });
 
   it('any member request moves it, at most once a minute, and it never makes a form look out of date', async () => {
     const m = await joined('Bhola Nath');
@@ -297,11 +328,16 @@ describe('a visit is remembered', () => {
     const { sql } = await import('@mechdost/db/testing');
     const before = new Date(Date.now() - 120_000);
     await away(m, before);
+    const lines: string[] = [];
+    setLogSink((line) => void lines.push(line));
+    const failures = () => lines.filter((l) => l.includes('ustaad_visit_stamp_failed'));
     await ctx.db.execute(sql`alter table ustaad_member_active_days rename to active_days_away`);
     try {
       expect((await call(m, 'GET', '/ustaad/questions')).status).toBe(200);
-      await new Promise((r) => setTimeout(r, 50));
+      await expect.poll(() => failures().length).toBe(1);
       expect((await rowOf(m)).lastActiveAt).toEqual(before);
+      expect(JSON.parse(failures()[0] ?? '{}')).toMatchObject({ severity: 'WARN', pgCode: '42P01' });
+      expect(failures()[0]).not.toContain(m.id);
     } finally {
       await ctx.db.execute(sql`alter table active_days_away rename to ustaad_member_active_days`);
     }
@@ -325,15 +361,17 @@ describe('a visit is remembered', () => {
       expect(a.status).toBe(201);
       await away(asker, lastWeek);
     }
-    expect((await call(reader, 'GET', `/ustaad/questions/${codes[0] ?? ''}`)).status).toBe(200);
-    await seenAfter(reader, lastWeek);
-
     // The Monday after today, 10:00 in India: the run that covers this week.
     const ist = new Date(Date.now() + 330 * 60_000);
     const days = (8 - ist.getUTCDay()) % 7 || 7;
     const monday = new Date(
       Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + days, 4, 30),
     );
+    // Asking was a visit of its own; reading comes later.
+    later(61_000);
+    expect((await call(reader, 'GET', `/ustaad/questions/${codes[0] ?? ''}`)).status).toBe(200);
+    await seenAfter(reader, lastWeek);
+
     const run = await sendUstaadWeeklyDigests(ctx.db as never, { now: monday, visitsKnownFrom: new Date(0) });
     expect(run).toMatchObject({ skipped: null, failed: 0 });
     const told = async (p: Person) =>

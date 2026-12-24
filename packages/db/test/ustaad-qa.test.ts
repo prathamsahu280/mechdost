@@ -686,6 +686,19 @@ describe('quiet questions close by themselves (`qa.auto_close_days`, founder 202
     expect((await statusOf(q.code))?.status).toBe('answered');
   });
 
+  it('at most 50 questions of one asker close (and are locked) at a time; the rest the hour after', async () => {
+    const other = await member('ustaad', 'naya');
+    const codes: string[] = [];
+    for (let i = 0; i < 52; i += 1) codes.push((await ask(other, { title: `Many ${String(i)}` })).code);
+    const stillOpen = async () =>
+      (await Promise.all(codes.map(statusOf))).filter((q) => q?.status === 'open').length;
+    await closeQuietUstaadQuestions(t(), { now: inDays(62) });
+    expect(await stillOpen()).toBe(2);
+    await closeQuietUstaadQuestions(t(), { now: new Date(inDays(62).getTime() + 3_600_000) });
+    expect(await stillOpen()).toBe(0);
+    expect(await bells(other.userId)).toHaveLength(1);
+  });
+
   it('both sides lock the question first', async () => {
     const other = await member('ustaad', 'naya');
     const q = await ask(other, { title: 'One at a time' });

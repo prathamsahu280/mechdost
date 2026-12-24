@@ -7,7 +7,7 @@
  * (id, status, version) and an append-only event. A question with a report waiting for staff is left alone: a held one is
  * published by that decision. A closed question stays readable and takes no new answer.
  *
- * The asker hears it once a day at most: one bell with the number of questions closed in this run.
+ * The asker hears it once a day at most: one bell with the number of questions closed in that run (50 at most in one run).
  */
 import { sql } from 'drizzle-orm';
 import { inEngagementQuietHours } from '@mechdost/shared/engagement';
@@ -22,6 +22,8 @@ import { notifyUstaad } from './notify';
 import { readUstaadSettingValues, ustaadOpenToMembers } from './settings';
 
 const DAY_MS = 86_400_000;
+/** Questions of one asker closed (and locked) in one transaction; more wait for the next hour. */
+const PER_ASKER = 50;
 
 export interface QuietQuestionsResult {
   /** `quiet` = night in India; `off` = the network is not open to members, so nobody can answer. */
@@ -81,7 +83,7 @@ async function closeOfAsker(tx: Tx, askerId: string, before: Date, days: number,
   }>(
     await tx.execute(sql`select q.id, q.code, q.status, q.version, q.city_id from ustaad_questions q
       where q.asker_id = ${askerId}::uuid and ${quietSince(before)} order by q.created_at
-      for no key update of q`),
+      limit ${PER_ASKER} for no key update of q`),
   );
   const closed: { id: string; code: string }[] = [];
   for (const q of due) {

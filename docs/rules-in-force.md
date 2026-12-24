@@ -71,7 +71,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 - The signed-out preview has no member data and carries an "Example" label. (Replaces 2026-12-03.) [2026-12-18 "Guest sign-in walls"]
 - No automatic captions or voice-note transcripts. [2026-11-28 "Founder answers to the queued questions"]
 - Credit for mechanics stays off until RBI rules are checked. [2026-12-08 "Mechanic Network: Hunar Points"]
-- One summary a week replaces the daily likes notice; it never repeats what a member has seen. B [2026-12-24 "Admin settings do what they say"]
+- One summary a week replaces the daily likes notice: it counts answers, replies and questions since the last visit, and the week's likes. B [2026-12-24 "Admin settings do what they say"]
 - A paused or suspended workshop posts no jobs, and its open ones are hidden meanwhile. B [2026-12-24 "Admin settings do what they say"]
 
 ## Notifications and WhatsApp
@@ -129,7 +129,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 ## Releases and tests
 
 - Migrations are applied by hand before the code that needs them. [2026-11-13 "Hosting: Docker"]
-- An admin setting ships with the code that reads it; a rule that is always on is not shown as a switch. [2026-12-24 "Admin settings do what they say"]
+- An admin setting ships with the code that reads it; a rule that is always on is not shown as a switch. Two exceptions, both saying so in their help text: `delivery.document_retention_days` (read by nothing yet) and `ustaad.loc.allow_exact_optin` (read, changes nothing today). [2026-12-24 "Admin settings do what they say"]
 - Locally run the affected tests; GitHub runs everything. [2026-12-22 "Test clean-up and affected-only"]
 - Every browser spec runs before a release; a red test is fixed or filed, never weakened. [2026-12-22 "Browser tests run before each release"]
 - No new demo code: the founder dropped demo mode, and it goes in stages. (Replaces 2026-11-14.) B [2026-12-23 "Demo mode is dropped"]
