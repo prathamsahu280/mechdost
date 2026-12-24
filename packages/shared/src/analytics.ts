@@ -1027,6 +1027,12 @@ const FIRST_TOUCH_SHAPE = {
 
 /** A stage duration in whole milliseconds (capped at 10 minutes). */
 const AUTH_MS = z.number().int().min(0).max(600_000);
+/** Google's code (`auth/…`), our API's (`api/…`, else `http/503`), no answer (`net/lost`), this browser's storage (`store/…`). */
+const AUTH_FAIL_CODE = z
+  .string()
+  .regex(
+    /^(auth\/[a-z0-9-]{1,60}|api\/[A-Z0-9_]{1,60}|http\/\d{3}|net\/lost|store\/(timeout|quota|other)|unknown)$/,
+  );
 /** Partner portals (design 2026-11-27 § 10) and their tab / tile / lane keys (snake_case words, never data). */
 
 /** Why the checkout asks to sign in: a visitor, or a sign-in that ended while they were ordering. */
@@ -1099,11 +1105,12 @@ export const CLIENT_EVENT_SCHEMAS = {
       path,
     })
     .strict(),
-  // A phone-code send or check failed (2026-11-16): the Firebase error code only, never the phone number.
+  // A step of a sign-in, sign-up or reset failed (phone code 2026-11-16, every step 2026-12-24): which step and a code,
+  // never the phone number or typed text. `save` = this browser could not keep or drop the sign-in; the flow went on.
   auth_code_failed: z
     .object({
-      stage: z.enum(['send', 'confirm']),
-      code: z.string().regex(/^(auth\/[a-z0-9-]{1,60}|unknown)$/),
+      stage: z.enum(['send', 'confirm', 'link', 'password', 'exchange', 'profile', 'save']),
+      code: AUTH_FAIL_CODE,
       path,
     })
     .strict(),
@@ -1158,6 +1165,8 @@ export const CLIENT_EVENT_SCHEMAS = {
       challengeShown: z.boolean(),
       /** The second staff call went without a Cloudflare check (signed staff challenge). */
       botCheckSkipped: z.boolean(),
+      /** Why it failed (2026-12-24), as in `auth_code_failed`. */
+      failCode: AUTH_FAIL_CODE.optional(),
       path,
     })
     .strict(),
