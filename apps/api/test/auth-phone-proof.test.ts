@@ -217,7 +217,7 @@ describe('one code session cannot be used to guess a password', () => {
     // as it was before.
     const headers = codeSession(a, { revoked: false });
     const before = auth.checks.length;
-    const all = await Promise.all(Array.from({ length: 20 }, (_, i) => guess(a, headers, i)));
+    const all = await Promise.all(Array.from({ length: 20 }, async (_, i) => guess(a, headers, i)));
     expect(all.every((r) => [400, 401, 429].includes(r.status))).toBe(true);
     expect(auth.checks.length - before).toBeLessThanOrEqual(
       Math.min(PHONE_PROOF_PER_SESSION.limit, SIGNIN_FREE_MISSES + SIGNIN_ESCAPE_PER_ACCOUNT.limit),

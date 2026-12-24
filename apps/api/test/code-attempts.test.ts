@@ -70,12 +70,12 @@ describe('POST /v1/auth/code-attempts', () => {
   it('says the same for a number with an account and one without', async () => {
     const known = number();
     await ensureUser(ctx.db, { firebaseUid: 'ca-known', phone: known, email: null, emailVerified: false });
-    const answers = await Promise.all([known, number()].map((phone) => report({ phone })));
     const seen = await Promise.all(
-      answers.map(async (r) => {
-        const headers = Object.fromEntries(r.headers);
-        for (const own of ['x-request-id', 'ratelimit-remaining', 'ratelimit-reset']) delete headers[own];
-        return [r.status, await r.text(), headers];
+      [known, number()].map(async (phone) => {
+        const r = await report({ phone });
+        // What differs between any two requests, whoever they are about.
+        const own = ['x-request-id', 'ratelimit-remaining', 'ratelimit-reset'];
+        return [r.status, await r.text(), [...r.headers].filter(([name]) => !own.includes(name))];
       }),
     );
     expect(seen[0]).toEqual(seen[1]);
@@ -175,7 +175,12 @@ describe('POST /v1/auth/code-attempts', () => {
     const phone = number();
     const app = await buildApp();
     setLogSink((...line: unknown[]) => void lines.push(JSON.stringify(line)));
-    const broken = { ...app.db, transaction: () => Promise.reject(new Error(`no table for ${phone}`)) };
+    const broken = new Proxy(app.db, {
+      get: (db, key): unknown =>
+        key === 'transaction'
+          ? () => Promise.reject(new Error(`no table for ${phone}`))
+          : Reflect.get(db, key),
+    });
     const { createApp } = await import('../src/app');
     const { loadConfig } = await import('../src/config');
     const down = createApp({
@@ -184,7 +189,7 @@ describe('POST /v1/auth/code-attempts', () => {
       verifier: app.verifier,
       rateLimiter: new MemoryRateLimiter(),
     } as never);
-    expect((await report({ phone }, {}, down as never)).status).toBe(204);
+    expect((await report({ phone }, {}, down)).status).toBe(204);
     setLogSink(() => undefined);
     expect(lines.join()).toContain('code_attempt_failed');
     expect(lines.join()).not.toContain(phone.slice(3));
@@ -327,7 +332,7 @@ describe('the staff list and the mark', () => {
       for (const view of ['unfinished', 'all']) {
         const text = await (await get(who.headers, `?view=${view}&limit=100`)).text();
         expect(text, `${role} ${view}`).toContain(stuck);
-        expect(text).toContain(`${reads ? customer : '••••••' + customer.slice(-4)}`);
+        expect(text).toContain(reads ? customer : `••••••${customer.slice(-4)}`);
         for (const phone of hidden)
           if (!reads) expect(text, `${role} ${view} ${phone}`).not.toContain(phone.slice(3));
       }

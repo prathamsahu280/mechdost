@@ -29,7 +29,7 @@ export const CodeStepReportDto = z
   .strict()
   .refine((r) => (r.code !== undefined) === (r.step === 'send_failed' || r.step === 'confirm_failed'), {
     path: ['code'],
-    message: 'A failed step has a code, the others have none',
+    error: 'A failed step has a code, the others have none',
   });
 export type CodeStepReport = z.infer<typeof CodeStepReportDto>;
 
