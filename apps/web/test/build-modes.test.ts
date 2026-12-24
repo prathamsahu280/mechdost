@@ -51,7 +51,26 @@ describe('next.config.ts asks at the right moment', () => {
   });
 });
 
-it('the image for customers has no fallback for the two switches', () => {
-  const dockerfile = readFileSync(resolve(__dirname, '..', 'Dockerfile'), 'utf8');
-  for (const name of Object.keys(REAL)) expect(dockerfile).toMatch(new RegExp(`^ARG ${name}$`, 'm'));
+describe('the image for customers (Dockerfile, source check)', () => {
+  const dockerfile = readFileSync(resolve(__dirname, '..', 'Dockerfile'), 'utf8').replaceAll('\r', '');
+
+  it('has no fallback for the two switches', () => {
+    for (const name of Object.keys(REAL)) expect(dockerfile).toMatch(new RegExp(`^ARG ${name}$`, 'm'));
+  });
+
+  /** The browser suites may ask for `demo` by name; an image is only ever the customers' website (review 2026-12-24). */
+  it('stops before the build unless they are exactly api and firebase', () => {
+    const stop = dockerfile.split('\n\n').flatMap((part) => part.split(/\n(?=RUN |ENV |# )/));
+    const check = stop.find((text) => text.startsWith('RUN if [ "$NEXT_PUBLIC_DATA_MODE"')) ?? '';
+    expect(check).toMatch(
+      /!= api \] \|\| \[ "\$NEXT_PUBLIC_AUTH_MODE" != firebase \]; then[^;]+; exit 1; fi/,
+    );
+    expect(dockerfile.indexOf(check)).toBeLessThan(dockerfile.indexOf('pnpm --filter @mechdost/web build'));
+  });
+
+  it('is shown with both of them in the example at the top of the file', () => {
+    const [example = ''] = dockerfile.split('FROM ');
+    for (const [name, value] of Object.entries(REAL))
+      expect(example).toContain(`--build-arg ${name}=${value}`);
+  });
 });
