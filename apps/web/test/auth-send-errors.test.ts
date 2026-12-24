@@ -62,10 +62,10 @@ describe('sign-in copy', () => {
     expect(src).toContain("t('alreadySignedInNoName')");
   });
   it('tracks send and confirm failures by Firebase code', () => {
-    const src = read('components/auth/login-flow.tsx');
+    const src = read('lib/auth/firebase-client.ts');
     // The event itself and the report to us: auth-failure.test.ts.
-    expect(src).toContain("authFailed('send', code)");
-    expect(src).toContain("authFailed('confirm', code)");
+    expect(src).toContain("authFailed('send', authFailCode(err))");
+    expect(src).toContain("authFailed('confirm', failCode)");
   });
 });
 

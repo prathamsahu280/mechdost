@@ -32,10 +32,8 @@ import {
 import { track } from '@/lib/analytics';
 import { reportClientError } from '@/lib/error-reporting';
 import type * as RealClientModule from '@/lib/auth/firebase-client';
-import type { PasswordResult } from '@/lib/auth/firebase-client';
+import type { PasswordResult, ProfileChoice } from '@/lib/auth/firebase-client';
 import { createAnnouncer } from '@/lib/auth/announcer';
-import { authFailed } from '@/lib/auth/auth-failure';
-import { endSignUp } from '@/lib/auth/sign-up-end';
 import { createSendSlot } from '@/lib/auth/background-send';
 import { warmSignInApi } from '@/lib/auth/warm-api';
 import { seedSignInMe } from '@/lib/auth/signin-me';
@@ -257,6 +255,8 @@ export function LoginFlow() {
   const [stillWorking, setStillWorking] = useState(false);
   /** The offers box as it went with the first name: the API takes it only then (spec 01 "Sign-up offers checkbox"). */
   const firstOffers = useRef<boolean | null>(null);
+  /** Name, language and offers of a sign-up the API has not taken yet: saved with the next sign-in to that number. */
+  const unsaved = useRef<{ phone: string; choice: ProfileChoice } | null>(null);
   const { phone: supportPhone } = useContact();
   const [staff, setStaff] = useState<DemoAccount | null>(null);
   /** Real mode, staff: the phone the API named, and the password for the second call (memory only). */
@@ -537,7 +537,8 @@ export function LoginFlow() {
   ): Promise<Outcome> {
     const r = await real();
     // A profile row made moments ago may not have synced its email yet: then `/v1/me` (which syncs it) is asked.
-    const me = known && known !== 'blocked' && known.email ? known : await profileOrEnd(r);
+    const typed = unsaved.current;
+    const me = known && known !== 'blocked' && known.email && !typed ? known : await profileOrEnd(r);
     // Firebase is signed out again: a code or new-password step could not be pressed again (`restartFrom`).
     const startAgain = (message: string) => {
       const from = restartFrom(step);
@@ -552,6 +553,11 @@ export function LoginFlow() {
     if (!me) {
       startAgain(t('errUnfinished'));
       return undefined;
+    }
+    if (typed && !me.name && me.phone === `+91${typed.phone}`) {
+      const saved = await r.saveProfile(me, typed.choice);
+      if (saved) unsaved.current = null;
+      me.name = typed.choice.name;
     }
     let account: DemoAccount;
     try {
@@ -656,8 +662,7 @@ export function LoginFlow() {
     });
   }
 
-  function phoneFail(reason: PhoneFail, code: string) {
-    authFailed('send', code);
+  function phoneFail(reason: PhoneFail) {
     if (reason === 'phone') fail(t('errPhone'), 'login-phone');
     else if (reason === 'rate') failForm(t('errTooManyCodes'));
     else if (reason === 'network') failForm(t('errNetwork'));
@@ -667,8 +672,7 @@ export function LoginFlow() {
     } else failForm(t('errSend', { phone: supportPhone }));
   }
 
-  function codeFail(reason: CodeFail, code?: string) {
-    if (code) authFailed('confirm', code);
+  function codeFail(reason: CodeFail) {
     if (reason === 'otp') failOtp();
     else if (reason === 'expired') {
       track('click', { id: 'login_code_expired', path: window.location.pathname });
@@ -894,6 +898,7 @@ export function LoginFlow() {
       track('click', { id: 'login_password_failed', path: window.location.pathname });
       // The new password is set (forgot password): only the sign-in is left, so that is the step to be on.
       if (flow === 'reset' && ['network', 'unavailable', 'unfinished'].includes(res.reason)) {
+        await endHalfSignIn(r);
         setIdentifier(phone);
         setNotice(t('resetDone'));
         goTo('signin', true);
@@ -951,7 +956,7 @@ export function LoginFlow() {
         if (attempt) reportTiming(attempt, sent.ok ? 'ok' : 'error', { captchaWarm });
         if (!sent.ok) {
           setStaffSendState('failed');
-          phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason, sent.code);
+          phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason);
           return false;
         }
         setStaffSendState('sent');
@@ -1007,7 +1012,7 @@ export function LoginFlow() {
       // The code belongs to the send running behind the step: wait for it (Firebase checks a code against that send).
       const sent = await attempt.stage('sendWaitMs', () => staffSend.current.latest());
       if (sent && !sent.ok) {
-        phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason, sent.code);
+        phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason);
         return undefined;
       }
       timing.current = attempt;
@@ -1021,7 +1026,7 @@ export function LoginFlow() {
         reportTiming(attempt, confirmed.reason === 'unchecked' ? 'error' : 'invalid', {
           failCode: confirmed.code,
         });
-        codeFail(confirmed.reason, confirmed.code);
+        codeFail(confirmed.reason);
         return undefined;
       }
       track('auth_code_verified', { kind: 'staff', path: window.location.pathname });
@@ -1077,7 +1082,7 @@ export function LoginFlow() {
     const target = `+91${phone}`;
     const sent = await r.sendPhoneCode(target, locale, RECAPTCHA_ID);
     if (!sent.ok) {
-      phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason, sent.code);
+      phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason);
       return false;
     }
     track('auth_code_sent', {
@@ -1107,7 +1112,7 @@ export function LoginFlow() {
           const r = await real();
           const sent = await r.sendPhoneCode(`+91${normalised}`, locale, RECAPTCHA_ID);
           if (!sent.ok) {
-            phoneFail(sent.reason, sent.code);
+            phoneFail(sent.reason);
             return undefined;
           }
         }
@@ -1153,7 +1158,7 @@ export function LoginFlow() {
       const r = await real();
       const confirmed = await r.confirmPhoneCode(otp);
       if (!confirmed.ok) {
-        codeFail(confirmed.reason, confirmed.code);
+        codeFail(confirmed.reason);
         return undefined;
       }
       track('auth_code_verified', { kind: 'signup', path: window.location.pathname });
@@ -1193,21 +1198,24 @@ export function LoginFlow() {
         return done(result.account, 'sign_up');
       }
       const r = await real();
+      // The offers box is never pre-ticked: an absent box in the form data is an explicit "no" (recorded as the choice only).
       const offersOptIn = data.get('offersOptIn') === 'on';
-      const end = await endSignUp(
+      const typed: ProfileChoice = { name, language, offersOptIn };
+      unsaved.current = { phone, choice: typed };
+      const end = await r.endSignUp(
         {
           hasSession: r.hasSession,
           sessionHasPassword: r.sessionHasPassword,
           loadMe: r.loadMe,
           saveProfile: async (me, choice) => {
             const saved = await r.saveProfile(me, choice);
+            if (saved) unsaved.current = null;
             if (saved && !me.name) firstOffers.current = offersOptIn;
             return saved;
           },
           linkEmailPassword: () => r.linkEmailPassword(email, password),
         },
-        // The offers box is never pre-ticked: an absent box in the form data is an explicit "no" (recorded as the choice only).
-        { name, language, offersOptIn },
+        typed,
         async () => {
           // Linking turned the session into a `password` sign-in, which the API refuses: sign in the API's way.
           const attempt = startTiming('signup');
@@ -1306,7 +1314,7 @@ export function LoginFlow() {
       const r = await real();
       const confirmed = await r.confirmPhoneCode(otp);
       if (!confirmed.ok) {
-        codeFail(confirmed.reason, confirmed.code);
+        codeFail(confirmed.reason);
         return undefined;
       }
       if (!confirmed.hasPassword) {

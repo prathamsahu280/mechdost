@@ -47,6 +47,8 @@ import { acquireToken, type ResumeOutcome } from './token-outcome';
 import { watchGoogleCalls } from './google-split';
 
 export { googleSplitSince } from './google-split';
+// Travels with this on-demand client, not with the sign-in page (JS budget).
+export { endSignUp } from './sign-up-end';
 
 // Keep the Firebase sign-in calls' timings from the moment the sign-in client loads (`auth_timing` split, 2026-12-03).
 watchGoogleCalls();
@@ -169,7 +171,7 @@ export function warmRecaptcha(locale: string, containerId: string): void {
 /** A closed reCAPTCHA challenge never settles the send: give up after this long (a11y review 2026-11-09). */
 const SEND_TIMEOUT_MS = 60_000;
 
-type SendResult = { ok: true } | { ok: false; reason: PhoneFail; code: string };
+type SendResult = { ok: true } | { ok: false; reason: PhoneFail };
 /** The previous send, settled or not: the next one starts after it (see `sendPhoneCode`). */
 let sendQueue: Promise<void> = Promise.resolve();
 
@@ -236,7 +238,8 @@ async function sendPhoneCodeNow(e164: string, locale: string, containerId: strin
   } catch (err) {
     verifier?.clear();
     verifier = null;
-    return { ok: false, reason: phoneSendFailFor(codeOf(err)), code: authFailCode(err) };
+    authFailed('send', authFailCode(err));
+    return { ok: false, reason: phoneSendFailFor(codeOf(err)) };
   }
 }
 
@@ -244,12 +247,17 @@ async function sendPhoneCodeNow(e164: string, locale: string, containerId: strin
 export async function confirmPhoneCode(
   code: string,
 ): Promise<{ ok: true; hasPassword: boolean } | { ok: false; reason: CodeFail; code: string }> {
-  if (!confirmation) return { ok: false, reason: 'unchecked', code: 'unknown' };
+  if (!confirmation) {
+    authFailed('confirm', 'unknown');
+    return { ok: false, reason: 'unchecked', code: 'unknown' };
+  }
   try {
     const { user } = await confirmation.confirm(code);
     return { ok: true, hasPassword: user.providerData.some((p) => p.providerId === 'password') };
   } catch (err) {
-    return { ok: false, reason: codeFailFor(codeOf(err)), code: authFailCode(err) };
+    const failCode = authFailCode(err);
+    authFailed('confirm', failCode);
+    return { ok: false, reason: codeFailFor(codeOf(err)), code: failCode };
   }
 }
 

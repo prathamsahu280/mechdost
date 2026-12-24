@@ -99,17 +99,24 @@ export async function attemptWithProof<R>(opts: {
   );
 }
 
+/** No try begins later than this after the first one began: a connection that hangs is not waited for five times. */
+const LAST_TRY_AFTER_MS = 12_000;
+
 /** Run `attempt` again after each wait for as long as `again` says so; the last result is the answer. */
 export async function retryWithWaits<T>(
   attempt: () => Promise<T>,
   again: (result: T) => boolean,
   waitsMs: readonly number[],
-  sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  clock: { sleep: (ms: number) => Promise<void>; now: () => number } = {
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now: () => performance.now(),
+  },
 ): Promise<T> {
+  const began = clock.now();
   let result = await attempt();
   for (const ms of waitsMs) {
-    if (!again(result)) break;
-    await sleep(ms);
+    if (!again(result) || clock.now() - began + ms > LAST_TRY_AFTER_MS) break;
+    await clock.sleep(ms);
     result = await attempt();
   }
   return result;
@@ -126,6 +133,8 @@ const FINAL_EXCHANGE_CODES: ReadonlySet<string> = new Set([
   'auth/user-disabled',
   'auth/invalid-custom-token',
   'auth/custom-token-mismatch',
+  'auth/too-many-requests',
+  'auth/quota-exceeded',
 ]);
 
 /** `failCode`: the exchange's error code, or null when it worked. */

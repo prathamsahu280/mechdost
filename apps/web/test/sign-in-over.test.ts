@@ -144,6 +144,11 @@ describe('which failures end the Firebase session on the sign-in screen', () => 
     }
   });
 
+  it('forgot password: ended too when the new password is set and only the sign-in failed', () => {
+    const signIn = part('async function signInReal', 'function startStaffSend');
+    expect(signIn).toMatch(/if \(flow === 'reset' && [^{]*\{\s*await endHalfSignIn\(r\);/);
+  });
+
   it('create account: ended wherever the person goes on from "Sign in" or confirms the number again', () => {
     expect(signUp).toMatch(/const signInStep = async \(\) => \{\s*await endHalfSignIn\(r\);/);
     for (const kind of ['blocked', 'account_ready']) expect(end(kind), kind).toContain('await signInStep()');

@@ -122,13 +122,18 @@ describe('endSignUp', () => {
 
 describe('the token exchange is tried for about ten seconds', () => {
   const sleep = vi.fn(() => Promise.resolve());
-  const tries = async (codes: (string | null)[]) => {
+  /** `takesMs`: how long each try lasts (a dead connection holds one for up to a minute). */
+  const tries = async (codes: (string | null)[], takesMs = 0) => {
     let n = 0;
+    let at = 0;
     const result = await retryWithWaits(
-      () => Promise.resolve(codes[Math.min(n++, codes.length - 1)] ?? null),
+      () => {
+        at += takesMs;
+        return Promise.resolve(codes[Math.min(n++, codes.length - 1)] ?? null);
+      },
       exchangeAgain,
       EXCHANGE_WAITS_MS,
-      sleep,
+      { sleep, now: () => at },
     );
     return { n, result };
   };
@@ -148,8 +153,18 @@ describe('the token exchange is tried for about ten seconds', () => {
       result: 'auth/internal-error',
     });
   });
+  it('a connection that hangs is not waited for five times', async () => {
+    expect((await tries(['auth/network-request-failed'], 60_000)).n).toBe(1);
+    expect((await tries(['auth/network-request-failed'], 5000)).n).toBe(3);
+  });
   it('a refusal that cannot change is not repeated', async () => {
-    for (const code of ['auth/user-disabled', 'auth/invalid-custom-token', 'auth/custom-token-mismatch'])
+    for (const code of [
+      'auth/user-disabled',
+      'auth/invalid-custom-token',
+      'auth/custom-token-mismatch',
+      'auth/too-many-requests',
+      'auth/quota-exceeded',
+    ])
       expect((await tries([code])).n).toBe(1);
   });
 });
