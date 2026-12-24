@@ -658,7 +658,7 @@ Highest page: 177.2 (`/checkout`). The `~` figure comes from the quick tool (sam
 
 **2026-12-23, checkout sign-in step and kept form (spec 03).** `/checkout` 178.6 KB gz (local, `API_UI_PREVIEW=1`; 177.2 in the table above), every other page as in the table (at most 0.1 more). It was 179.0 for a day; then the receipt's arm moved into the submit path and the Coins words load with the balance. The added code is what must run before the fields are drawn: reading what was typed earlier, and the check whether to show the step. The step itself is its own chunk, fetched by signed-out visitors of the real build only. `/checkout` is the page with the least room (limit 179.4 agreed for this change, budget 180): the next addition there needs a cut first.
 
-**2026-12-24, links report (spec 12 "Links report").** The privacy-choice logic of the landing link lives in the chunk that loads after the page, the order event in the checkout's submit chunk, the admin tab in its own. Main (`e9391f978`) and the branch built and weighed in one tree (demo build, `API_UI_PREVIEW=1`): all twelve pages the same, `/checkout` 178.6 and 178.7 (221,781 and 221,791 bytes: 10 more), "later" 0.2 to 0.3 KB more on every page.
+**2026-12-24, links report (spec 12 "Links report").** The privacy-choice logic of the landing link lives in the chunk that loads after the page, the order event in the checkout's submit chunk, the admin tab in its own. Main (`e9391f978`) and the branch built and weighed in one tree (demo build, `API_UI_PREVIEW=1`): all twelve pages the same, `/checkout` 178.6 and 178.7 (221,781 and 221,791 bytes: 10 more), "later" 0.2 to 0.3 KB more on every page. On the build customers get (the gate, measured after the merge with `b56e725f8`): last two columns of the table in the next section, every page the same as main within 0.1 KB.
 
 **Guard:** `apps/web/test/first-load-demo-split.test.ts` § "the islands on every page carry only what every visitor needs" walks the static imports of each client island of the locale layout, header and footer, and fails when one reaches a module of the table above, or when a new island is missing from its list. The seeded demo accounts in `demo/session-state.ts` (about 1 KB) are the next candidate.
 
@@ -670,19 +670,19 @@ Highest page: 177.2 (`/checkout`). The `~` figure comes from the quick tool (sam
 
 With the checkout sign-in step (`feat/checkout-signin-first-offer`), KB gz, local, the settings CI builds with:
 
-| Page                     | Demo build (printed) | Real build (gate) |
-| ------------------------ | -------------------- | ----------------- |
-| `/`, `/hi`               | 176.8                | 177.6             |
-| `/shop` (all three rows) | 177.0                | 176.8             |
-| product page             | 176.0                | 176.9             |
-| product page with sizes  | 176.0                | 176.9             |
-| `/compare`               | 162.8                | 162.3             |
-| `/workshops`             | 174.2                | 175.0             |
-| `/cart` (empty)          | 173.4                | 172.9             |
-| `/checkout` (empty cart) | 178.6                | **178.5**         |
-| order page (signed out)  | 176.2                | 175.0             |
+| Page                     | Demo build (printed) | Real build (gate) | Real build of main `b56e725f8`, on GitHub | With the links report, local (2026-12-25) |
+| ------------------------ | -------------------- | ----------------- | ----------------------------------------- | ----------------------------------------- |
+| `/`, `/hi`               | 176.8                | 177.6             | 177.7                                     | 177.6                                     |
+| `/shop` (all three rows) | 177.0                | 176.8             | 176.8                                     | 176.7                                     |
+| product page             | 176.0                | 176.9             | 176.9                                     | 176.8                                     |
+| product page with sizes  | 176.0                | 176.9             | 176.9                                     | 176.8                                     |
+| `/compare`               | 162.8                | 162.3             | 162.4                                     | 162.3                                     |
+| `/workshops`             | 174.2                | 175.0             | 175.1                                     | 175.0                                     |
+| `/cart` (empty)          | 173.4                | 172.9             | 173.0                                     | 172.9                                     |
+| `/checkout` (empty cart) | 178.6                | **178.5**         | 178.6                                     | **178.5**                                 |
+| order page (signed out)  | 176.2                | 175.0             | 175.1                                     | 175.0                                     |
 
-`/checkout` has the least room: 1.5 KB. **The gate's build has browser source maps on, like the image for customers** (`SENTRY_SOURCEMAPS=1`, review 2026-12-24): each script then ends with a line naming its map, 0.4 to 0.6 KB a page. Without it the same code weighs 178.1 on `/checkout`, here and on GitHub (runs of 2026-12-24; the demo build there: 178.7). The maps themselves never reach customers (`apps/web/Dockerfile` deletes them). With all of production's public keys in the build (`STATE_AUDIT_PUBLIC_KEYS=1`) every page is the same or up to 0.2 lighter, so CI's build is a fair stand-in. **The limit in the code is 180**, as it always was; 179.4 was only agreed as the most the checkout change might reach locally, and no check enforces it.
+`/checkout` has the least room: 1.5 KB, 1.4 on GitHub, where every page weighs 0.1 more than here. **The gate's build has browser source maps on, like the image for customers** (`SENTRY_SOURCEMAPS=1`, review 2026-12-24): each script then ends with a line naming its map, 0.4 to 0.6 KB a page. Without it the same code weighs 178.1 on `/checkout`, here and on GitHub (runs of 2026-12-24; the demo build there: 178.7). The maps themselves never reach customers (`apps/web/Dockerfile` deletes them). With all of production's public keys in the build (`STATE_AUDIT_PUBLIC_KEYS=1`) every page is the same or up to 0.2 lighter, so CI's build is a fair stand-in. **The limit in the code is 180**, as it always was; 179.4 was only agreed as the most the checkout change might reach locally, and no check enforces it.
 
 First measurement, before the checkout change:
 

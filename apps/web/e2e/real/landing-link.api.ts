@@ -1,10 +1,12 @@
 /**
  * The link a visitor came through, on the build customers get (links report, 2026-12-24): nothing is sent or kept before the
  * privacy choice; "Allow analytics" sends the page on screen once, with the link; "Essential only" sends and keeps nothing.
+ * Not opened with `open` (`open.ts`): that visitor has answered the privacy question, and this one has not.
  */
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
 import { CLIENT_EVENT_SCHEMAS } from '@mechdost/shared/analytics';
 import { AUDIT_API_ORIGIN } from '../state-audit/api-mode/session.ts';
+import { listenTo } from './open.ts';
 
 const POSTER = '/hi/shop?category=batteries&utm_source=poster&utm_medium=qr&utm_campaign=battery';
 /** The transport sends every five seconds, and once more when the page is left. */
@@ -35,6 +37,17 @@ async function listen(page: Page): Promise<Sent[]> {
   });
   return sent;
 }
+/** `listen` to the test's page or to one of its own; a crash or a missing text on any of them fails the test. */
+const test = base.extend<{ hear: (own?: Page) => Promise<Sent[]> }>({
+  hear: async ({ page }, use) => {
+    const heard: ReturnType<typeof listenTo>[] = [];
+    await use((own = page) => {
+      heard.push(listenTo(own));
+      return listen(own);
+    });
+    expect(heard.flatMap(({ crashes, missing }) => [...crashes, ...missing])).toEqual([]);
+  },
+});
 const tagged = (sent: Sent[]) => sent.filter((e) => e.event === 'page_view' && 'utmSource' in e.props);
 const banner = (page: Page) => page.getByTestId('consent-banner');
 const allow = (page: Page) => banner(page).getByRole('button').first().click();
@@ -60,8 +73,9 @@ function nothingAboutTheVisit(all: Record<string, string>, also: readonly string
 test('Allow on a tagged landing: one page view with the link, also after a reload before the answer', async ({
   page,
   context,
+  hear,
 }) => {
-  const sent = await listen(page);
+  const sent = await hear();
   await page.goto(POSTER);
   await expect(banner(page)).toBeVisible();
   await page.waitForTimeout(PAST_A_BATCH);
@@ -98,8 +112,9 @@ test('Allow on a tagged landing: one page view with the link, also after a reloa
 test('"Essential only" on a tagged landing: no request and nothing kept but the choice', async ({
   page,
   context,
+  hear,
 }) => {
-  const sent = await listen(page);
+  const sent = await hear();
   await page.goto(POSTER);
   await essential(page);
   await expect(banner(page)).toBeHidden();
@@ -121,6 +136,7 @@ test('"Essential only" on a tagged landing: no request and nothing kept but the 
 test('no page our posters and QR codes open keeps anything before the answer', async ({
   browser,
   baseURL,
+  hear,
 }) => {
   test.setTimeout(180_000);
   for (const path of [
@@ -138,7 +154,7 @@ test('no page our posters and QR codes open keeps anything before the answer', a
   ]) {
     const context = await browser.newContext({ baseURL: baseURL ?? '' });
     const page = await context.newPage();
-    const sent = await listen(page);
+    const sent = await hear(page);
     await page.goto(
       `${path}${path.includes('?') ? '&' : '?'}utm_source=poster&utm_medium=qr&utm_campaign=x1`,
     );
@@ -155,10 +171,11 @@ test('no page our posters and QR codes open keeps anything before the answer', a
 test('the website QR code on a phone set to Hindi: the language redirect keeps the link', async ({
   browser,
   baseURL,
+  hear,
 }) => {
   const context = await browser.newContext({ locale: 'hi-IN', baseURL: baseURL ?? '' });
   const page = await context.newPage();
-  const sent = await listen(page);
+  const sent = await hear(page);
   await page.goto('/?utm_source=qr&utm_campaign=site');
   await expect(page).toHaveURL(/\/hi\?utm_source=qr&utm_campaign=site$/u);
   await allow(page);
