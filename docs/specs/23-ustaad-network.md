@@ -2206,7 +2206,8 @@ new_threads | connect_requests`; one conditional upsert `n + k where n < cap`, n
   `ustaad_dm_read_by_staff`, `ustaad_discover_served`, `ustaad_promo_served`, `ustaad_promo_clicked`,
   `ustaad_promo_hidden_by_member` (ids and codes only). Settings added `limits.connect_requests_per_day`,
   `limits.connect_cooldown_days` (en + hi labels).
-- **Rate rules (SR-43):** follows 20/day, connects 20/day, new threads 20/day, messages 120/h, search 60/min, search suggestions 40/min (§ 9.4a), reads and
+- **Rate rules (SR-43):** follows, connects and new threads a day are the admin settings (default 20 each; the rules in front are
+  flood guards of 300, 150 and 75 since 2026-12-24), messages 120/h, search 60/min, search suggestions 40/min (§ 9.4a), reads and
   promotion calls the member read rule, block/mute/unfollow the membership write rule, staff read 300/min. Member guard
   and limits are bound to each file's own prefixes (`onUstaadPaths`).
 - **Tests:** `packages/shared/test/ustaad-social.test.ts` (12), `packages/db/test/ustaad-social.test.ts` (31: double
@@ -2220,9 +2221,8 @@ new_threads | connect_requests`; one conditional upsert `n + k where n < cap`, n
   table exist; block ends them), tag follows (`/ustaad/tags*` belong to D1), message delete/unsend, the feed's own
   promotion spacing, push channel tuning for `ustaad.message`, the Discover `area=` filter of § 8 (the strict query
   answers 400 to it today), a staff release path for held messages (F2: set `last_message_at`, send the notice),
-  real-Postgres concurrency run. Known limits: restricted members may still follow, block and mute; the fixed rate
-  rules (20 a day for follows, connects and new threads) sit in front of the admin caps, so raising a cap above 20
-  has no effect until the rate rules read the settings. The `ustaad.follow` notice now reads "New followers:
+  real-Postgres concurrency run. Known limit: restricted members may still follow, block and mute. (The fixed rate rules of
+  20 a day in front of the admin caps are gone since 2026-12-24, § 21-SET.) The `ustaad.follow` notice now reads "New followers:
   {count}" (en + hi) so a count of 1 reads naturally.
 
 ## 21e. Workstream E as built (2026-11-26, branch `worktree-agent-a53f6c8fce669739a`, no migration)
@@ -3576,7 +3576,7 @@ every member read route answered 404 to staff without a membership and `/ustaad`
 ## 21-AN. Network analytics (2026-12-02; migration 0140; founder: "we need a separate mechanic network analytics too")
 
 - **Data:** `ustaad_member_active_days (day, member_id, city_id)` written in the same statement as the existing
-  ≤ 1-a-minute last-active touch; `ustaad_analytics_daily (day, city_id, metric, dim, dim_value, value)` written only by
+  ≤ 1-a-minute last-active touch (stamped by every member route only since 2026-12-24, § 21-SET: earlier days are far too low); `ustaad_analytics_daily (day, city_id, metric, dim, dim_value, value)` written only by
   the worker (`rollupUstaadAnalytics`, 03:45–06:00 IST, last 7 days recomputed each night, one transaction per day,
   60 s timeout, upserts, a `ustaad_rollup_done` marker in `analytics_daily`). BRIN indexes on the day-scanned tables.
 - **Metrics** (`USTAAD_ANALYTICS_METRICS`): members (total snapshot by level, speciality, PIN; new, left, newly
@@ -3618,7 +3618,7 @@ blocks a join (founder: the PIN is just an input for mechanics).
 
 > **2026-12-21:** the mechanic application also takes "Areas you serve" (chips, up to 30 Chhattisgarh PINs, `service_pincodes`; see spec 07). The member profile does not use it yet.
 
-## 21-SET. Settings that did nothing, made to work or removed (2026-12-24; branch `feat/settings-that-work`; no migration)
+## 21-SET. Settings that did nothing, made to work or removed (2026-12-24; branch `feat/settings-that-work`; migration 0180)
 
 Founder: make the settings work, with named exceptions (report `docs/plans/dead-settings.md`: 21 settings read by no code).
 
@@ -3628,6 +3628,11 @@ Founder: make the settings work, with named exceptions (report `docs/plans/dead-
   and Saved leave them out for everyone but the poster (404 on the page), and they are back when the workshop is. A read-only staff reader sees
   what members see; a moderator still opens such a job by its code (audited). The poster reads
   "Only you can see this job" on the page (`hiddenFromOthers`). The poster can still read applicants, close or fill the job.
+  A hidden job **still expires on its date** and closes its open applications like any other (intended: a date the poster chose is
+  not moved by a pause). **Nobody posts around it:** the web form names no employer, so for a person with access to a paused or
+  suspended workshop, and none in good standing, such a job is refused (403 `USTAAD_WORKSHOP_PAUSED`, "Your workshop is not active
+  on MechDost right now") and does not become a job of their trade account or of the Garage Malik themself. A request that names
+  `self` or `trade` still works (only the API can send one today). Default until Q-JOBS-SUSP-1 is answered.
 - **Media space warning** (`media.budget_warn_pct`): worker, hourly. From the percentage on, one `staff.ustaad_media_budget` bell to
   staff holding `ustaad:settings` for all cities. Once per IST calendar month for the same budget and percentage, also when usage
   falls and crosses again; raising the budget or moving the percentage may ring once more. Remembered by the append-only event
@@ -3638,22 +3643,46 @@ Founder: make the settings work, with named exceptions (report `docs/plans/dead-
 - **Quiet questions close** (`qa.auto_close_days`, 60): worker, hourly between 09:00 and 21:00 IST, only while the network is open to
   members. Activity = the newest change of the question or of any of its answers (asked, edited, answered, marked helpful). `open`
   and `answered` close through the machine with a version check and the event `closed` (reason `inactive`); `solved` never; one with a
-  report waiting for staff is left alone. A closed question is read as before, takes no answer (409 `USTAAD_QUESTION_CLOSED`) and no
+  report waiting for staff is left alone. **An answer at the same moment:** answering and closing lock the question's row first
+  (`for no key update`), so one waits for the other. An answer that is being saved when the closing starts keeps the question open;
+  one sent after the closing started gets 409 `USTAAD_QUESTION_CLOSED`. An edit or a "helpful" mark in that same second takes no
+  lock: the question may still close. A closed question is read as before, takes no answer (409 `USTAAD_QUESTION_CLOSED`) and no
   best answer, its "needs an Ustaad" bells are done, and the asker gets one bell a day at most with the number closed.
 - **Join attempts** (`limits.joins_per_day`, 3): the rate limit reads the setting at each attempt.
 - **Data saver** (`media.data_saver_default`): a first join stores it in `ustaad_members.data_saver`; a rejoin keeps the member's own.
-  `GET /ustaad/learn` carries it and the Learn switch saves it through `PUT /ustaad/me/choices`. A choice made earlier on a phone
-  (it was kept per device) is saved to the member once, then the device key is removed.
+  `GET /ustaad/learn` carries it and the Learn switch saves it through `PUT /ustaad/me/choices`. The old key on a phone (the choice
+  was kept per device, for whoever used the phone) is removed and never read: the stored value decides.
 - **Weekly summary** (`notify.digest`): `sendUstaadWeeklyDigests`, rules in `packages/shared/src/ustaad/weekly-digest.ts`. Monday from
   09:00 IST, Tuesday to catch up, never 21:00 to 09:00. One bell per member and ISO week (`ustaad.weekly_digest:<member>:v2026-W52`),
   a push when their Account → Alerts switch and a device allow it (category `reminders`). It counts the last full week, Monday to
   Sunday: new answers to my questions, replies on my posts and comments, new questions in my trade in my city, each since I was last
-  in the network; and the likes of the whole week. All zero = nothing is written. Blocked people, hidden authors, held and removed
+  in the network; and the likes of the whole week that no daily bell has told (likes after the last `ustaad.likes_digest` bell of
+  that post, so turning the summary on, or the release itself, repeats none). **First summary:** visits are only known since the
+  release, so nothing from before `DIGEST_VISITS_KNOWN_FROM` (26 December 2026, 00:00 IST) counts except likes; the summary of
+  Monday 28 December says less rather than repeat what was read. Release later than 25 December: move that date to the day after
+  it. A run stops after 60 seconds, also between pages, and the next one leaves out the members already told. Something that arrives
+  within a minute after a visit was stamped, and was read, can still be counted. All zero = nothing is written. Blocked people, hidden authors, held and removed
   content never count; restricted, banned and departed members get none. While it is on, the daily "your post got likes" bell is not
   written. Left out: WhatsApp and email, followers and "Kaam ka" marks, a list of the items, a switch of its own per member.
+- **The last visit is real now** (`ustaad_members.last_active_at`, `ustaad_member_active_days`). Until this release only the standing
+  and appeal routes stamped it, so for most members it was the day they joined. Now every member route does (`requireUstaadMember`):
+  one statement, a write at most once a minute, the answer neither waits for it nor fails with it. This also makes real from now on:
+  the WhatsApp skips "seen" and "active in the app" (§ 12), the active-member figures and retention (§ 21-AN, member stats) and
+  `month.min_active_days`. Figures from before the release are too low and stay so. `GET /ustaad/me` alone is not a visit; the
+  mechanic's band on the home page reads questions and jobs, so opening the home page is one. **Migration 0180:** a visit is not an
+  edit. The version trigger of `ustaad_members` skips an UPDATE that changes only `last_active_at`; without it a visit between
+  opening and saving a profile or choices form would refuse the save (409 `STALE_MEMBER`). Apply it before the release.
+- **Daily limits above 20 count** (`posts.per_day`, `limits.follows_per_day`, `.connect_requests_per_day`, `.new_threads_per_day`): a
+  fixed rate rule of 20 stood in front of each, so a higher setting did nothing. Those rules are flood guards above the setting's
+  highest value now (150, 300, 150, 75), as for uploads. Hashtags have a rule of their own (20 follows and unfollows a day, no
+  setting); they shared the one for following people.
+- **Across the release:** a settings page of the console that was open during the release cannot read the new answer (it expects the
+  removed field `locked`) and shows its load error until it is refreshed once. Nothing is lost.
 - **Removed from the console:** see § 15 "Rules that are not settings", § 9.6 (exact pin), § 10 "Scaling: video", § 12 (WhatsApp cap),
   `levels.inactive_pause_days`, `verify.fast_track_approved_apps`, and `qa.widen_after_h`, which **returns with the second city**.
 - **Tests:** `packages/db/test/ustaad-local.test.ts`, `ustaad-qa.test.ts`, `ustaad-media.test.ts`, `ustaad-members.test.ts`,
-  `ustaad-weekly-digest.test.ts`, `ustaad-feed.test.ts`; `apps/api/test/ustaad-members.test.ts`, `worker-pool-wiring.test.ts`;
+  `ustaad-weekly-digest.test.ts`, `ustaad-feed.test.ts`, `ustaad-whatsapp.test.ts` (the stamp); `apps/api/test/ustaad-members.test.ts`,
+  `ustaad-qa-api.test.ts` ("a visit is remembered"), `ustaad-social-api.test.ts`, `ustaad-feed-api.test.ts`, `auth-small.test.ts` (daily
+  limits), `worker-pool-wiring.test.ts`; one connection only, so the lock under two real connections is not tested (like § 21d);
   `packages/shared/test/settings-are-read.test.ts`, `ustaad-weekly-digest.test.ts`; `apps/web/test/ustaad-settings-that-work.test.ts`;
   browser `apps/web/e2e/real/ustaad-settings.api.ts` (390 px and desktop, en + hi). Audit row `API-USTAAD-ASK`.
