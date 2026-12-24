@@ -311,8 +311,9 @@ jobs:
 
   # The launch configuration (real sign-in, data from the API) builds differently from the demo build: pages that
   # render without an intl provider or read the locale from the wrong place pass the demo build and fail here
-  # (2026-11-15: the wishlist heart broke prerendering of the home page only in this mode; Q171). Build only, no
-  # deploy, no secrets: the Firebase values are public, fake audit values (same as state-audit-api-build.mjs).
+  # (2026-11-15: the wishlist heart broke prerendering of the home page only in this mode; Q171). Then the checkout and
+  # the JS budget on that build, both blocking. No deploy, no secrets: the Firebase values are public, fake audit values
+  # (same as state-audit-api-build.mjs).
   web-real-mode:
     name: Web build (real sign-in + API data)
     needs: gate
@@ -322,7 +323,7 @@ jobs:
       (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
       (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
-    # 20 → 30 (2026-12-24): room for the checkout suite and the report-only step; the build step itself still stops at 20.
+    # 20 → 30 (2026-12-24): room for the checkout suite and the JS budget; the build step itself still stops at 20.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -487,7 +488,7 @@ jobs:
           retention-days: 7
 
   # Faster releases (2026-12-18): the suites run in three shards (Playwright splits by test, the files are fully
-  # parallel), each on its own runner with its own build; the state audit and the JS budget are the next job.
+  # parallel), each on its own runner with its own build; the state audit and the demo's JS weight are the next job.
   e2e-demo:
     name: Browser suites (demo mode) ${{ matrix.shard }}/3
     needs: gate

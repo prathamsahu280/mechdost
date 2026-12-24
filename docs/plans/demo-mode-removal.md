@@ -164,7 +164,7 @@ That is 94 of the website's 100 page files (the demo crawl: 81). The other 6 are
 
 **What it found on the first day**, all in the code that is live and none seen by the demo crawl:
 
-1. **The booking form on a workshop's page shows the names of texts instead of the texts** (`areaSearch.hint`, `vehiclePicker.make`), in both languages: the real page does not hand the form two groups of texts (`workshop-profile-api.tsx`), the vehicle fields since 2026-12-01 and the PIN field since 2026-12-13; the demo page does.
+1. **The booking form on a workshop's page shows the names of texts instead of the texts** (`areaSearch.hint`, `vehiclePicker.make`), in both languages: the real page does not hand the form two groups of texts (`workshop-profile-api.tsx`), the vehicle fields since 2026-12-01 and the PIN field since 2026-12-13; the demo page does. The older guard (`client-messages-coverage.test.ts`) missed it because it counts every list the page can reach, the demo's too.
 2. The map of the address form and the map of a mechanic's garage pin speak English on `/hi`: their name, the zoom buttons, and "Use two fingers to move the map" on phones.
 3. 19 pages were in no Hindi check that runs on a push, for example `/notifications`, `/support/guest` and the mechanic's own posts. They are clean.
 
