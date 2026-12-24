@@ -1,7 +1,8 @@
 /**
  * Rate rules for every Ustaad route family of spec 23 § 8 (SR-43): per member unless the name says IP. Workstreams
  * B–G use these constants (never inline numbers); 429 answers carry `Retry-After` and the RateLimit headers. Daily
- * caps that are admin settings (`posts.per_day`, `limits.*`) are checked in the repositories as well.
+ * caps that are admin settings (`posts.per_day`, `limits.*`, `media.*_per_day`) are enforced in the repositories: the rule in
+ * front of such a cap is only a flood guard and sits above the highest value an admin can set, so the setting always wins.
  */
 import type { RateRule } from './limiter';
 
@@ -26,7 +27,8 @@ export const USTAAD_RATE_RULES = {
   mediaUploads: { name: 'ustaad_media_uploads', limit: 300, windowSeconds: DAY },
   mediaReadsPerIp: { name: 'ustaad_media_reads_ip', limit: 600, windowSeconds: 60 },
   // Feed and posts (D)
-  posts: { name: 'ustaad_posts', limit: 20, windowSeconds: DAY },
+  /** A flood guard: `ustaad.posts.per_day` (admin 1–100) is the member's cap. */
+  posts: { name: 'ustaad_posts', limit: 150, windowSeconds: DAY },
   comments: { name: 'ustaad_comments', limit: 30, windowSeconds: H },
   likes: { name: 'ustaad_likes', limit: 100, windowSeconds: DAY },
   /** Saved (2026-11-28): save/unsave of questions, answers, jobs, lessons and collection add/remove. */
@@ -37,10 +39,14 @@ export const USTAAD_RATE_RULES = {
   answers: { name: 'ustaad_answers', limit: 30, windowSeconds: DAY },
   votes: { name: 'ustaad_votes', limit: 100, windowSeconds: DAY },
   // Graph, mentorship, messages (D)
-  follows: { name: 'ustaad_follows', limit: 20, windowSeconds: DAY },
-  connects: { name: 'ustaad_connects', limit: 20, windowSeconds: DAY },
+  /** Flood guards, like `newThreads`: `ustaad.limits.follows_per_day` (5–200) and `connect_requests_per_day` (5–100) are the caps. */
+  follows: { name: 'ustaad_follows', limit: 300, windowSeconds: DAY },
+  connects: { name: 'ustaad_connects', limit: 150, windowSeconds: DAY },
+  /** Following and unfollowing hashtags: no setting and no cap of its own in the repository, so this is the limit. */
+  tagFollows: { name: 'ustaad_tag_follows', limit: 20, windowSeconds: DAY },
   mentorships: { name: 'ustaad_mentorships', limit: 5, windowSeconds: DAY },
-  newThreads: { name: 'ustaad_new_threads', limit: 20, windowSeconds: DAY },
+  /** A flood guard: `ustaad.limits.new_threads_per_day` (5–50) is the cap. */
+  newThreads: { name: 'ustaad_new_threads', limit: 75, windowSeconds: DAY },
   messages: { name: 'ustaad_messages', limit: 120, windowSeconds: H },
   // Discover (D)
   search: { name: 'ustaad_search', limit: 60, windowSeconds: 60 },

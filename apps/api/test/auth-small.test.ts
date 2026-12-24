@@ -270,13 +270,20 @@ describe('ustaad-media-rate-rule', () => {
    * Q-AUDIT-1 item 5 (audit 2026-12-09): `ustaad.media.uploads_per_day` (admin max 200) is the real daily cap, enforced as a
    * conditional counter in the repository. The route's rate rule is only a flood guard, so it must never sit below the
    * highest value an admin can set (it was a fixed 40), and the unused `mediaVideos` rule is gone (`videos_per_day` is
-   * enforced by the same counter).
+   * enforced by the same counter). Posts, follows, connection requests and new threads had the same fault with a fixed 20
+   * (review 2026-12-24).
    */
-  describe('Ustaad media rate rules follow the admin settings', () => {
-    it('the upload flood guard is above the largest uploads_per_day an admin can set', () => {
-      const spec = USTAAD_SETTINGS['ustaad.media.uploads_per_day'];
-      expect(USTAAD_RATE_RULES.mediaUploads.limit).toBeGreaterThanOrEqual(spec.max);
-      expect(USTAAD_RATE_RULES.mediaUploads.limit).toBeLessThanOrEqual(spec.max * 2);
+  describe('Ustaad daily rate rules leave the cap to the admin settings', () => {
+    it.each([
+      ['mediaUploads', 'ustaad.media.uploads_per_day'],
+      ['posts', 'ustaad.posts.per_day'],
+      ['follows', 'ustaad.limits.follows_per_day'],
+      ['connects', 'ustaad.limits.connect_requests_per_day'],
+      ['newThreads', 'ustaad.limits.new_threads_per_day'],
+    ] as const)('the %s flood guard is above the largest %s an admin can set', (rule, key) => {
+      const spec = USTAAD_SETTINGS[key];
+      expect(USTAAD_RATE_RULES[rule].limit).toBeGreaterThan(spec.max);
+      expect(USTAAD_RATE_RULES[rule].limit).toBeLessThanOrEqual(spec.max * 2);
     });
 
     it('has no unused mediaVideos rule', () => {

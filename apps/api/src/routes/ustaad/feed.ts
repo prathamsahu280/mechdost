@@ -346,10 +346,10 @@ const openShare = createRoute({
   request: { params: Token },
   responses: { 200: json(z.object({ postId: z.uuid() }), 'Post'), ...errorResponses },
 });
-/** Daily caps from the admin settings are 429 like the rate limits (SR-43). */
+/** Daily caps from the admin settings are 429 with `Retry-After`, like the rate limits (SR-43) and `DailyCapError`. */
 function asRateLimited(err: unknown): never {
   if (err instanceof ValidationError && err.code === 'USTAAD_DAILY_CAP')
-    throw new ApiError(429, err.code, 'Daily limit reached. Try again tomorrow');
+    throw new ApiError(429, err.code, 'Daily limit reached. Try again tomorrow', undefined, 3600);
   throw err;
 }
 
@@ -405,7 +405,7 @@ export function ustaadFeedRoutes(deps: AppDeps) {
   app.on('POST', '/ustaad/polls/:id/vote', limit(USTAAD_RATE_RULES.votes));
   app.on('POST', '/ustaad/stories', refunding(USTAAD_RATE_RULES.stories));
   app.on('POST', '/ustaad/stories/:id/view', limit(USTAAD_RATE_RULES.memberReads));
-  app.on(['PUT', 'DELETE'], '/ustaad/tags/:slug/follow', limit(USTAAD_RATE_RULES.follows));
+  app.on(['PUT', 'DELETE'], '/ustaad/tags/:slug/follow', limit(USTAAD_RATE_RULES.tagFollows));
   app.on('POST', '/ustaad/tag-suggestions', limit(USTAAD_RATE_RULES.membershipWrites));
 
   const actor = (c: Context<AppEnv>) => {
