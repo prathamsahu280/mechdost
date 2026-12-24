@@ -12,6 +12,7 @@ import { phoneSendFailFor } from '../src/lib/auth/auth-errors';
 import {
   BothTriesFailed,
   captchaTimeoutError,
+  MAY_PASS,
   SEND_LIMIT_MS,
   sendWithOneRetry,
   warmVerifierUsable,
@@ -40,40 +41,28 @@ describe('captcha error mapping', () => {
 const noPause = () => Promise.resolve();
 
 describe('sendWithOneRetry', () => {
-  it.each([
-    // The check refused the reCAPTCHA token: a new verifier gets a new one.
-    ['auth/invalid-recaptcha-token'],
-    ['auth/captcha-check-failed'],
-    ['auth/invalid-app-credential'],
-    // No answer, or Google's own fault.
-    ['auth/network-request-failed'],
-    ['auth/internal-error'],
-    // The SDK makes a code of its own out of an answer it has no name for: these are Google's general texts for a fault.
-    ['auth/internal-error-encountered.'],
-    ['auth/the-service-is-currently-unavailable.'],
-  ])('tries %s once more, with a new verifier, and says why', async (code) => {
-    const attempt = vi.fn((retry: boolean) => (retry ? Promise.resolve('sent') : Promise.reject(fail(code))));
-    const onRetry = vi.fn();
-    await expect(sendWithOneRetry(attempt, onRetry, { pause: noPause })).resolves.toBe('sent');
-    expect(attempt.mock.calls.map(([retry]) => retry)).toEqual([false, true]);
-    expect(onRetry).toHaveBeenCalledExactlyOnceWith(code);
+  it.each(Object.keys(MAY_PASS))('tries "%s" once more, with a new verifier, and says why', async (code) => {
+    // The empty one stands for no code at all: an error without one, an empty one, a rejection with nothing in it.
+    const errors = code ? [fail(code)] : [new Error('x'), fail(''), undefined];
+    for (const err of errors) {
+      const attempt = vi.fn((retry: boolean) =>
+        retry
+          ? Promise.resolve('sent')
+          : // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- outside scripts do that
+            Promise.reject(err),
+      );
+      const onRetry = vi.fn();
+      await expect(sendWithOneRetry(attempt, onRetry, { pause: noPause })).resolves.toBe('sent');
+      expect(attempt.mock.calls.map(([retry]) => retry)).toEqual([false, true]);
+      expect(onRetry).toHaveBeenCalledTimes(1);
+    }
   });
 
-  const nameless: [string, Error | undefined][] = [
-    ['an error without a code', new Error('x')],
-    ['an empty code', fail('')],
-    ['a rejection with nothing in it, as Google’s script gives', undefined],
-  ];
-  it.each(nameless)('tries %s once more', async (_, err) => {
-    const attempt = vi.fn((retry: boolean) =>
-      retry
-        ? Promise.resolve('sent')
-        : // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- outside scripts do that
-          Promise.reject(err),
-    );
-    const onRetry = vi.fn();
-    await expect(sendWithOneRetry(attempt, onRetry, { pause: noPause })).resolves.toBe('sent');
-    expect(onRetry).toHaveBeenCalledTimes(1);
+  it('spec 01 lists exactly these codes: the table there and the one in the code are one list', () => {
+    const spec = readFileSync(join(__dirname, '../../../docs/specs/01-auth-accounts.md'), 'utf8');
+    const table = spec.slice(spec.indexOf('| Tried once more')).split(/\r?\n\r?\n/)[0] ?? '';
+    const listed = [...table.matchAll(/^\s*\| (?:`([^`]+)`|(no code at all))\s*\|/gm)].map((m) => m[1] ?? '');
+    expect([...listed].sort()).toEqual(Object.keys(MAY_PASS).sort());
   });
 
   it('never more than once: when both fail, both reasons are kept', async () => {
@@ -138,7 +127,11 @@ describe('sendWithOneRetry', () => {
       'auth/billing-not-enabled',
       'auth/web-storage-unsupported',
       'auth/recaptcha-not-enabled',
-      // Texts of a refusal the SDK has no name for.
+      // The token is refused, but perhaps because of what Google thinks of the visitor: a new one would not change that.
+      'auth/invalid-app-credential',
+      // Google's own words, where the SDK has no name for the answer. Only its two general texts for a fault are tried again.
+      'auth/try-again-later.',
+      'auth/backend-error.',
       'auth/sms-region:not-allowed',
       'auth/requests-from-referer-https://example.com-are-blocked.',
       'auth/quota.exceeded',

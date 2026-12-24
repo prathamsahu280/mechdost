@@ -1,5 +1,3 @@
-import { analyticsAuthCode } from './auth-errors';
-
 /**
  * Pure rules for sending a phone code (2026-12-01, unit-tested without the SDK or a browser). A first send can fail for no
  * fault of the person, and their own press on "Resend code" then works (founder 2026-12-25), so the site makes that second
@@ -14,24 +12,21 @@ export function warmVerifierUsable(createdAt: number, now: number): boolean {
   return now >= createdAt && now - createdAt < WARM_MAX_AGE_MS;
 }
 
-/** Each of these is known to pass on a second try; a code that is not here is not tried again. */
-const PASSING: ReadonlySet<string> = new Set([
-  // The reCAPTCHA token was refused (the SDK: "either invalid or expired"): a new verifier gets a new one.
-  'auth/invalid-recaptcha-token',
-  'auth/captcha-check-failed',
-  'auth/invalid-app-credential',
-  // No answer, or one that could not be read.
-  'auth/network-request-failed',
-  // Google's own fault.
-  'auth/internal-error',
-]);
-
 /**
- * The SDK turns an answer it has no name for into a code made of the answer's own words. Words of a limit or a refusal, and
- * any number, are never tried again: "Error code: 39" is too many tries with one phone number, and is also seen where SMS to
- * a carrier or region is switched off (decision 2026-12-25).
+ * The failures a second try can heal, and why. A closed list: any other code is not tried again, above all no limit, no refusal
+ * of a number, region or project, and no code with a number in it (`auth/error-code:-39` is too many tries with one phone
+ * number). Spec 01 "One silent second try" shows the same table to people; a test holds the two equal.
  */
-const REFUSED = /\d|limit|quota|exceed|many|block|denied|forbid|region|disabled|allowed|support|valid/;
+export const MAY_PASS: Readonly<Record<string, string>> = {
+  '': 'no code at all: a script of Google that did not load or answer',
+  'auth/network-request-failed': 'no answer, or one that could not be read',
+  'auth/internal-error': 'a fault, not a refusal',
+  // The SDK has no name for these two answers and makes a code out of Google's words for its errors 500 and 503.
+  'auth/internal-error-encountered.': 'a fault at Google (500)',
+  'auth/the-service-is-currently-unavailable.': 'a fault at Google (503)',
+  'auth/invalid-recaptcha-token': 'the check refused an old or used token: a new verifier gets a new one',
+  'auth/captcha-check-failed': 'the same, unless the person closed the check or it timed out',
+};
 
 /** The error a closed challenge produces: it shares the captcha code but is the person's choice, never retried. */
 export function captchaTimeoutError(): Error {
@@ -46,13 +41,7 @@ const codeOf = (err: unknown): string | undefined =>
 export const timedOut = (err: unknown): boolean =>
   typeof err === 'object' && err !== null && 'timedOut' in err && err.timedOut === true;
 
-/** No code at all (Google's scripts reject with nothing) counts as a passing fault. */
-function mayPass(err: unknown): boolean {
-  if (timedOut(err)) return false;
-  const code = codeOf(err);
-  if (!code || PASSING.has(code)) return true;
-  return analyticsAuthCode(code) === 'unknown' && !REFUSED.test(code.toLowerCase());
-}
+const mayPass = (err: unknown): boolean => !timedOut(err) && Object.hasOwn(MAY_PASS, codeOf(err) ?? '');
 
 /** A closed reCAPTCHA challenge never settles a send: give up after this long (a11y review 2026-11-09). Both tries share it. */
 export const SEND_LIMIT_MS = 60_000;
