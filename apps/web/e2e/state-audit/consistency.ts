@@ -756,6 +756,8 @@ export async function readFocusRing(): Promise<FocusFact | null> {
   });
   const el = document.activeElement;
   if (!el || el === document.body || !el.matches(':focus-visible')) return null;
+  // Marked with a reason, like for every other c-* check (see the head of this file).
+  if (el.closest('[data-consistency-exempt]')) return null;
   const cs = getComputedStyle(el);
   if (cs.outlineStyle === 'none') return null;
   const label = (el.getAttribute('aria-label') ?? el.textContent.replace(/\s+/g, ' ').trim()).slice(0, 30);
