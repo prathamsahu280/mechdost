@@ -104,7 +104,7 @@ function Choice<T extends string>({
               name={name}
               value={o.value}
               checked={value === o.value}
-              aria-invalid={invalid || undefined}
+              aria-invalid={invalid ? true : undefined}
               onChange={() => {
                 onChange(o.value);
               }}
