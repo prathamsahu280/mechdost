@@ -424,6 +424,7 @@ const REACH = { reach: true } as const;
 const ADMIN: readonly HindiPage[] = [
   admin('', 'API-ADM-HOME', 'मंज़ूर करने वाले रिफ़ंड', { home: 'busy', staffrole: 'super_admin' }),
   admin('analytics', 'API-ADM-ANALYTICS', '₹5,28,900', { analytics: 'full' }),
+  admin('analytics', 'API-ADM-LINKS', 'पोस्टर 1: बैटरी', { links: 'full' }, { ...REACH, as: 'links' }),
   admin('orders', 'API-ADM-QUEUE', 'दुकान 3 को भेजें', { queue: 'both' }, REACH),
   admin(
     'refunds',
