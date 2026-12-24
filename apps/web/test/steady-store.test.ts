@@ -176,12 +176,12 @@ describe('the database does not answer', () => {
     expect(await s._setIf(KEY, user(3), same)).toEqual({ persisted: false, existingValue: null });
     expect(await s._get(KEY)).toBeNull();
   });
-  it('linking the password does not fail when only the save failed', async () => {
+  it("a refreshed token alone never makes a copy: only a person's own sign-in does", async () => {
     const s = make();
     await s._set(KEY, user(1));
     busy = true;
-    expect(await s._setIf(KEY, user(2), () => true)).toEqual({ persisted: true });
-    expect(await s._get(KEY)).toEqual(user(2));
+    await expect(s._setIf(KEY, user(2), () => true)).rejects.toThrow('DB_TIMEOUT'); // as the SDK: kept in memory
+    expect(kept.size).toBe(0);
   });
   it('fails as before where localStorage is blocked too', async () => {
     busy = true;
@@ -246,6 +246,25 @@ describe('another tab changes the sign-in while this one waits', () => {
     busy = false;
     expect(await make()._get(KEY)).toEqual(user(9, 'u2'));
   });
+  /** Independent review 2026-12-24: the phone froze a tab, and the account changed while it slept. */
+  for (const c of [
+    { name: 'signed out', change: (t: AuthStore) => t._remove(KEY), then: null },
+    {
+      name: 'someone else signed in',
+      change: (t: AuthStore) => t._set(KEY, user(9, 'u2')),
+      then: user(9, 'u2'),
+    },
+  ])
+    it(`${c.name} there while this tab slept: waking up with a held database puts nothing back`, async () => {
+      const [sleeping, awake] = [make(), make()];
+      await sleeping._set(KEY, user(1));
+      await c.change(awake); // the database is fine: no copy, no mark
+      busy = true;
+      await expect(sleeping._get(KEY)).rejects.toThrow('DB_TIMEOUT'); // its catch-up read
+      await expect(sleeping._setIf(KEY, user(2), same)).rejects.toThrow('DB_TIMEOUT'); // its token refresh
+      busy = false;
+      expect(await make()._get(KEY)).toEqual(c.then);
+    });
   it('signed out there: a save on its way back to the database does not land after it', async () => {
     const [here, there] = [make(), make()];
     busy = true;

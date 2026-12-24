@@ -12,9 +12,9 @@
  * whose database works never get one, so tabs of an older build and sessions saved before see no change. (Putting
  * `localStorage` first for everybody would have signed those tabs, and with them the site, out on the release day.)
  *
- * **Another tab may sign out or in while this one waits** (security review 2026-12-24). Only a person's own sign-in or
- * sign-out may replace what is saved; a refreshed token, a late save and a late removal look again, after the wait or
- * inside the database's transaction, and give way. No Web Locks: they do not order what tabs see in `localStorage`, and a
+ * **Another tab may sign out or in while this one waits or sleeps** (security reviews 2026-12-24). Only a person's own
+ * sign-in or sign-out makes a copy or replaces what is saved; a refreshed token may update a copy of the same person, and it,
+ * a late save and a late removal look again, after the wait or inside the database's transaction, and give way. No Web Locks: they do not order what tabs see in `localStorage`, and a
  * signed-out session is refused by our API in any case (its device row is ended, spec 01 "Devices").
  *
  * It overrides methods the SDK calls internal: `@firebase/auth` is pinned, and `e2e/sign-up-never-stuck.api.ts` runs the
@@ -38,8 +38,6 @@ export interface AuthStore {
 
 /** Prefix of the copy's `localStorage` key; `sign-out.ts` writes the signed-out mark there too. */
 export const AUTH_COPY_PREFIX = 'mechdost-auth-copy:';
-/** Changes with every sign-in and sign-out in any tab; never says who. */
-const CHANGE_KEY = 'mechdost-auth-change';
 /** The copy that means "signed out, whatever the database still holds". */
 const SIGNED_OUT = 'null';
 
@@ -77,8 +75,6 @@ function readCopy(key: string): { value: unknown } | undefined {
   }
 }
 
-const noteChange = () => write(CHANGE_KEY, `${String(Date.now())}-${String(Math.random())}`);
-
 /** `Base` is the SDK's database store. `failed` hears of every save or removal the database did not take. */
 export function steadyStore(
   Base: new () => AuthStore,
@@ -89,7 +85,6 @@ export function steadyStore(
 
     /** A sign-in. */
     override async _set(key: string, value: unknown): Promise<void> {
-      noteChange();
       const text = JSON.stringify(value);
       const before = read(AUTH_COPY_PREFIX + key);
       // The database already failed: no second wait. The copy is up to date at once; the database follows if it can.
@@ -109,7 +104,6 @@ export function steadyStore(
     /** A refreshed token, or the password linked: never brings back an account that was signed out meanwhile. */
     override async _setIf(key: string, value: unknown, condition: (existing: unknown) => boolean) {
       const text = JSON.stringify(value);
-      const change = read(CHANGE_KEY);
       /** The answer from the copy, or undefined where there is none. */
       const fromCopy = () => {
         const copy = readCopy(key);
@@ -128,9 +122,9 @@ export function steadyStore(
         failed('save', err);
         const now = fromCopy();
         if (now) return now;
-        // Signed in or out elsewhere, and nothing left to compare with: the SDK's own failure, which changes nothing.
-        if (read(CHANGE_KEY) !== change || !write(AUTH_COPY_PREFIX + key, text)) throw err;
-        return { persisted: true };
+        // Never a first copy from here: this tab may have slept while the account changed, and the copy would put the
+        // earlier one over it for every tab. The SDK's own failure changes nothing; the token stays in memory.
+        throw err;
       }
     }
 
@@ -144,7 +138,6 @@ export function steadyStore(
 
     /** A sign-out. */
     override async _remove(key: string): Promise<void> {
-      noteChange();
       // The mark first: a page left halfway through the sign-out stays signed out.
       const marked = write(AUTH_COPY_PREFIX + key, SIGNED_OUT);
       try {
