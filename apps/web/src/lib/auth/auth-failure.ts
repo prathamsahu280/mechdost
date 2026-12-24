@@ -22,10 +22,28 @@ function storageCode(err: unknown): string | null {
   return cause === err ? null : 'store/other';
 }
 
-/** The code of a Firebase error. */
+/**
+ * Google's code in the characters the event takes. The SDK turns an answer it has no name for into a code of its own, with
+ * whatever stood in the text: a refused SMS is `auth/error-code:-39`. Runs of digits long enough for a phone number go.
+ */
+function googleCode(code: string): string {
+  const clean = code
+    .slice('auth/'.length)
+    .toLowerCase()
+    .replace(/\d{5,}/g, 'n')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return analyticsAuthCode(`auth/${clean.slice(0, 60)}`);
+}
+
+/** The code of a failed Firebase call; an error of any other kind says which kind, never its text. */
 export function authFailCode(err: unknown): string {
+  const stored = storageCode(err);
+  if (stored) return stored;
   const code = field(err, 'code');
-  return storageCode(err) ?? analyticsAuthCode(typeof code === 'string' ? code : undefined);
+  if (typeof code === 'string' && code.startsWith('auth/')) return googleCode(code);
+  if (!(err instanceof Error)) return `js/${err === null ? 'null' : typeof err}`;
+  return `js/${/^[A-Za-z]{1,40}$/.test(err.name) ? err.name : 'Error'}`;
 }
 
 /** The code of an answer of our API; `null` = no answer came. */

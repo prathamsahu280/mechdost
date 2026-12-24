@@ -26,9 +26,23 @@ describe('authFailCode', () => {
     expect(authFailCode(save('boom'))).toBe('store/other');
     expect(authFailCode(new Error('DB_TIMEOUT'))).toBe('store/timeout');
   });
-  it('never carries anything else', () => {
-    for (const odd of [new Error('+919876543210'), { code: '+919876543210' }, null, 'x'])
-      expect(authFailCode(odd)).toBe('unknown');
+  it('a refused SMS keeps its code (it has a colon, and was stored as "unknown": founder, 2026-12-24 19:41)', () => {
+    expect(authFailCode({ code: 'auth/error-code:-39' })).toBe('auth/error-code-39');
+    expect(authFailCode({ code: 'auth/requests-from-referer-https://a.b/c-are-blocked.' })).toBe(
+      'auth/requests-from-referer-https-a-b-c-are-blocked',
+    );
+  });
+  it('an error that is not from Firebase says its kind, never its text', () => {
+    expect(authFailCode(new TypeError('x of +919876543210'))).toBe('js/TypeError');
+    expect(authFailCode(new Error('reCAPTCHA has already been rendered'))).toBe('js/Error');
+    expect(authFailCode('Timeout (h)')).toBe('js/string');
+    expect(authFailCode(undefined)).toBe('js/undefined');
+    expect(authFailCode(null)).toBe('js/null');
+  });
+  it('never carries a number or typed text', () => {
+    expect(authFailCode({ code: '+919876543210' })).toBe('js/object');
+    expect(authFailCode({ code: 'auth/invalid-number-+919876543210' })).toBe('auth/invalid-number-n');
+    expect(authFailCode(Object.assign(new Error('x'), { name: 'a@b.co' }))).toBe('js/Error');
   });
 });
 
@@ -78,6 +92,7 @@ describe('authFailed', () => {
         'api/TURNSTILE_FAILED',
         'http/503',
         'net/lost',
+        'js/TypeError',
         'unknown',
       ])
         expect(event.safeParse({ stage, code, path: '/login' }).success).toBe(true);

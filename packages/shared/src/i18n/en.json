@@ -2127,7 +2127,7 @@
     "errOtpUnchecked": "We could not check the code. Get a new one with “Resend code”.",
     "errConfirmAgain": "Please confirm your mobile number once more. We will send you a new code.",
     "errUnfinished": "We could not finish signing you in. Check your connection and press “Sign in” again.",
-    "errSend": "We could not send the code. Press the button again, or call {phone}.",
+    "errSend": "We could not send the code. Try once more, or call {phone}.",
     "errStaffAgain": "We could not finish the sign-in. Tap “Resend code” to get a new code.",
     "noCodeYet": "Didn't get the code?",
     "noCodeHelp": "Still no code? Call <tel>{phone}</tel> or <chat>write to us on WhatsApp</chat>.",

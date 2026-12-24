@@ -1027,11 +1027,12 @@ const FIRST_TOUCH_SHAPE = {
 
 /** A stage duration in whole milliseconds (capped at 10 minutes). */
 const AUTH_MS = z.number().int().min(0).max(600_000);
-/** Google's code (`auth/…`), our API's (`api/…`, else `http/503`), no answer (`net/lost`), this browser's storage (`store/…`). */
+/** Google's code (`auth/…`), our API's (`api/…`, else `http/503`), no answer (`net/lost`), this browser's storage (`store/…`),
+ *  or the kind of any other error (`js/TypeError`). */
 const AUTH_FAIL_CODE = z
   .string()
   .regex(
-    /^(auth\/[a-z0-9-]{1,60}|api\/[A-Z0-9_]{1,60}|http\/\d{3}|net\/lost|store\/(timeout|quota|other)|unknown)$/,
+    /^(auth\/[a-z0-9-]{1,60}|api\/[A-Z0-9_]{1,60}|http\/\d{3}|net\/lost|store\/(timeout|quota|other)|js\/[A-Za-z]{1,40}|unknown)$/,
   );
 /** Partner portals (design 2026-11-27 § 10) and their tab / tile / lane keys (snake_case words, never data). */
 
