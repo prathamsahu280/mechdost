@@ -13,7 +13,7 @@ customer, seller_owner/staff, workshop_owner/staff, mechanic (later), staff role
 ## User stories
 
 - As a visitor I can browse and fill a cart without an account.
-- As a customer I sign up once with my phone (OTP), then give my name, email and a password (twice); I verify my email once.
+- As a customer I sign up once with my phone (OTP), then give my name, email and a password (typed once, with an eye to look at it; 2026-12-24); I verify my email once.
 - As a returning customer I sign in with my phone number **or** email and my password.
 - If I forget my password I choose: a code to my phone, or a reset link by email (single use, 30 minutes).
 - As a customer I can change phone (OTP to old and new) or email (re-verify) and set language (English/Hindi).
@@ -72,7 +72,7 @@ Registration-number lookup (Vahan), saved cards (gateway tokens), referral (rewa
 
 ## Password sign-in (decision 2026-11-01)
 
-**Flows.** Sign-up: phone → OTP → name, email, password, confirm → account (customer). Sign-in: identifier (phone or email) + password → session; staff → + phone code. Forgot: choose phone (OTP → new password + confirm → signed in) or email (generic "if an account uses …" message → link, single use, 30 min → new password + confirm → sign in).
+**Flows.** Sign-up: phone → OTP → name, email, password → account (customer). Sign-in: identifier (phone or email) + password → session; staff → + phone code. Forgot: choose phone (OTP → new password → signed in) or email (generic "if an account uses …" message → link, single use, 30 min → new password → sign in).
 
 **Production.** Firebase Auth holds the password (email/password provider linked to the phone user at sign-up via `linkWithCredential`; scrypt). `POST /v1/auth/password {identifier, password, turnstileToken}`: resolve phone/email → account (constant work for unknown ones), verify the password server-side (Identity Toolkit `accounts:signInWithPassword`), enforce limits, return a Firebase **custom token** → client `signInWithCustomToken`. Reset by phone: client phone sign-in → `updatePassword`. Reset by email: `sendPasswordResetEmail` (custom action URL on our domain, 30-minute expiry). API accepts `phone` and `custom` tokens only; `ensureUser` never creates an account without a verified phone.
 
@@ -266,7 +266,7 @@ The assertive alert region is cleared whenever the form-level error clears (step
 - Analytics: `code_submitted { kind: signup|reset|staff|partner_status|delivery, auto, path }` (spec 12); never the code.
 - **Forgot password by phone is now two steps**: `forgot-otp` (code only, auto-checked; a right code opens the phone session) then `forgot-password` (new password, set under that session, then the API sign-in). The code used to be sent together with the new password, which a code that checks itself cannot do. Demo: the accepted code is kept in memory and replayed to the demo store with the password.
 - Fields and decisions: login sign-up code, staff code, reset code: auto. Partner application status code (`partner-status.tsx`): auto. Shop order **delivery code** (4 digits, `shop-portal*.tsx`): auto, no extra confirmation step exists; each try, auto or not, counts toward the 5-attempt lock. Not changed: account phone/email change (no code field exists: email changes use a link), reset and verify links (no typed code), partner invite (token in the URL), guest support reference + key (two variable-length alphanumeric fields, not one fixed code).
-- **Staff code speed (2026-11-25, user: "took more than 30 seconds")**: the password step used the early Cloudflare token and the staff step re-used the same container, so no early check ran and the check began only after the code was confirmed. Now consuming a token clears the early-check record, steps that sign in again (`staff`, `signup-profile`, `forgot-password`; `startsEarlyCheck`) start a new check as they open, and the staff step runs the bot check beside `confirmPhoneCode`. Expected: code step about 1.4 s (was 20-30 s when the check ran cold), password step unchanged at 1.0 s.
+- **Staff code speed (2026-11-25, user: "took more than 30 seconds")**: the password step used the early Cloudflare token and the staff step re-used the same container, so no early check ran and the check began only after the code was confirmed. Now consuming a token clears the early-check record, steps that sign in again (`staff`; until 2026-12-24 also `signup-profile` and `forgot-password`, where the SMS code now does; `startsEarlyCheck`) start a new check as they open, and the staff step runs the bot check beside `confirmPhoneCode`. Expected: code step about 1.4 s (was 20-30 s when the check ran cold), password step unchanged at 1.0 s.
 - **Staff sign-in, one bot check (2026-11-25, user: password step "Checking…" ~14 s, code step ~10 s, first try "couldn't finish the security check")**:
   - **Challenge.** `POST /v1/auth/password` takes `turnstileToken` (optional now) and `staffChallenge` (optional). The first staff call (Cloudflare passed, password right, staff, data keyring configured) answers `{status:'staff_code', phone, staffChallenge}`. The challenge is `base64url(payload).base64url(HMAC-SHA256)`, key derived from the keyring's index key (`staff-challenge-v1`), payload `{u: users.id, f: firebase uid, p: phone, exp: +300 s, n: random nonce}` (`apps/api/src/auth/staff-challenge.ts`). Nothing is stored when it is issued.
   - **Second call.** With the phone ID token as Bearer and the challenge, Cloudflare is not asked when: the Bearer is present, the signature is ours, it has not expired, the account found by the identifier is staff and matches `u`, `f` and `p`, and its nonce is counted for the first time (rate store rule `staff_challenge_once`, limit 1, window 360 s, **fails closed**: a use is atomic, a replay or a concurrent twin gets `TURNSTILE_FAILED`). Anything else falls back to the Cloudflare token as before; neither gives `TURNSTILE_FAILED` 400. Everything after is unchanged: per-IP limit, the waits (a wait set between the two calls is skipped with the fresh phone token, Q-SEC-3), the password check, phone token (`STAFF_CODE_MISMATCH` / `STAFF_CODE_EXPIRED` / `STAFF_CODE_USED`), `staff_2fa` claim. A challenge is consumed even if the password then fails (a new bot check is the price of a retry; the client falls back to Cloudflare by itself).
@@ -615,21 +615,60 @@ The sign-in page opens at "Create your account" (phone step) instead of the pass
 - **Order at the end of sign-up** (`lib/auth/sign-up-end.ts`): profile row, then **name, language and offers choice**, then email + password linked, then the API sign-in, then the profile again. Nothing typed can be lost by a later step. The email is stored by the API with the first right password (`POST /v1/auth/password`, when our row has none), so signing in with the email works even if the browser never finished.
 - **The token exchange** is tried for about ten seconds (0.5, 1.5, 3 and 5 s apart) with the same token, on every code except a definite refusal or a limit; no try starts later than 12 s after the first. A name the API did not take before is saved with the next sign-in to that number on the same page. Requests to our API give up after 20 s. Work longer than 8 s shows "Still working…".
 
-| What fails                                                         | What the person sees                                                                            |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| The browser cannot save the sign-in                                | Nothing: about 5 s longer (waits of 2.5 s), then signed in                                      |
-| The exchange, or the API, after the password is linked             | "Sign in" with the number filled in and "Your account is ready. Sign in with your password."    |
-| The API before the account exists                                  | "Check your connection…"; the same button works again                                           |
-| The confirmed number ran out (page open too long)                  | The phone step, number filled in: "Please confirm your mobile number once more…"                |
-| The email belongs to someone else, or a weak password              | The message at that field                                                                       |
-| The bot check                                                      | "Please press the button again"                                                                 |
-| A code that nobody could check (no connection, an error at Google) | "We could not check the code. Get a new one with "Resend code"", and the resend is open at once |
-| New password set (forgot password), sign-in failed                 | "Sign in" with the number filled in and "Password changed…"                                     |
-| Staff code accepted, sign-in failed                                | "We could not finish the sign-in. Tap "Resend code"…"                                           |
-| A part of the page did not download                                | "Check your connection…"; the next press downloads it again (before, every later press failed)  |
+| What fails                                                          | What the person sees                                                                            |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| The browser cannot save the sign-in                                 | Nothing: about 5 s longer (waits of 2.5 s), then signed in                                      |
+| The exchange, or the API, after the password is linked              | "Sign in" with the number filled in and "Your account is ready. Sign in with your password."    |
+| The API before the account exists                                   | "Check your connection…"; the same button works again                                           |
+| The confirmed number ran out (page open too long)                   | The phone step, number filled in: "Please confirm your mobile number once more…"                |
+| The email belongs to someone else, or a weak password               | The message at that field                                                                       |
+| The bot check (sign-in; after a code only when the code is too old) | "Please press the button again"                                                                 |
+| A code that nobody could check (no connection, an error at Google)  | "We could not check the code. Get a new one with "Resend code"", and the resend is open at once |
+| New password set (forgot password), sign-in failed                  | "Sign in" with the number filled in and "Password changed…"                                     |
+| Staff code accepted, sign-in failed                                 | "We could not finish the sign-in. Tap "Resend code"…"                                           |
+| A part of the page did not download                                 | "Check your connection…"; the next press downloads it again (before, every later press failed)  |
 
 - **Show password:** the eye stays 2 px inside its field, focus ring included (founder 2026-12-24; audit rule `inside` for `data-inset-control`).
 - **No SMS:** when the 30 s are over the code step says "Didn't get the code?" beside "Resend code"; after the second resend it shows the support number and the WhatsApp chat (`auth.noCodeHelp`; click ids `login_no_code_call`, `login_no_code_chat`).
 - **Still open:** a signed-in person who loads a page while the database is held is told "You were signed out on this device" (before this change too); signing in again works. And text typed before the page's code has started is cleared (seen on the iPhone engine).
 - **Which message:** "Check your connection" only for a connection that was really lost (`net/lost`, `auth/network-request-failed`); any other refusal says sign-in is not working, with the support number. A second press with another email after the password is set goes to "Sign in" (`auth/provider-already-linked`).
 - **Tests:** `e2e/sign-up-never-stuck.api.ts` (`playwright.sign-in.config.ts`, in the release pass: a second tab holds the database while a customer signs up, types a code, signs out), `steady-store.test.ts`, `sign-up-end.test.ts`, `password-set-save-failed.test.ts`, `auth-failure.test.ts`, `turnstile-never-silent.test.ts`, API `auth-password-email-save.test.ts`. Run **by hand**, not in the release pass: the same suite on the iPhone engine (`SIGN_IN_BROWSER=webkit`) and the test that a failed step is reported (build with `STATE_AUDIT_PUBLIC_KEYS=1`, run with `SIGN_IN_REPORTS=1`). **Every update of `@firebase/auth` runs that suite:** the store overrides methods the SDK calls internal.
+
+## Lighter sign-up (2026-12-24, founder: "we might have too many checks bro")
+
+A new customer passes Google's robot check and the SMS code, then gives a name, an email and one password, and is in. Two things left the last step, and one was added behind it. Name and email stay required ("no we need to ask for the email thats fine").
+
+### A confirmed SMS code is the proof
+
+`POST /v1/auth/password` takes the ID token of the phone-code session (as Bearer) **instead of** a Cloudflare token, when all of this holds (`phoneProof` in `routes/auth.ts`):
+
+- no `turnstileToken` was sent (one that was sent decides, as before);
+- the token verifies, its provider is `phone`, and the code was confirmed at most 10 minutes ago (`PHONE_PROOF_MAX_AGE_SECONDS`);
+- what was typed is the very number in the token, and the account behind it has the token's uid;
+- the account is not staff. Shop and workshop people are let in: they sign up and reset like customers;
+- this code session vouched at most four times before (`phone_proof`, 5 in 10 minutes, keyed by uid and sign-in time, fails closed).
+
+Otherwise Cloudflare is needed exactly as before (`TURNSTILE_FAILED`). Everything after the proof is unchanged: per-IP limit, waits, password check, status of the account, device row.
+
+- **Firebase is not asked whether the token is revoked.** Setting the password ends every session of the account, the code's own too, so the answer would always be "revoked" (seen on the Auth Emulator, 2026-12-24: `auth_time` lies before the new `validSince`; the session after the link is a `password` one, which our verifier refuses). The staff code and the wait escape still ask, so a revoked token opens neither.
+- **Web.** The token is kept from the moment Google accepts the code, in memory only, and offered for nine minutes (`phoneProof()` in `firebase-client.ts`); a sign-out drops it. The steps `signup-profile` and `forgot-password` start no Cloudflare check (`vouchedByCode`). A refused proof (too late, a staff number, an older API) runs the check once, on the same step.
+- **A reset by phone ends the same way.** It is the same call after the same code, the API cannot tell the two apart, and whoever holds the code has just set the password: a robot check there protects nothing. Staff who reset still pass Cloudflare and then their staff code.
+- **On the Auth Emulator the proof is always refused**, because the Admin SDK checks revocation on every verify there. Sign-up then uses the Cloudflare test key, as before.
+- **Tests:** API `auth-phone-proof.test.ts`; web `phone-proof-client.test.ts`, `sign-in-retry.test.ts`; browser `e2e/sign-up-never-stuck.api.ts` (Cloudflare cannot be reached and the sign-up ends signed in), `e2e/sign-in-dead-ends.api.ts` (staff reset).
+
+### The password once
+
+One "Create password" field with the eye and the helper text, at sign-up, in the reset by phone and in the reset by email link (`login-flow.tsx`, `email-action.tsx`). Account → Security → Change password keeps its second field. Guard: `password-once.test.ts`.
+
+### Who asked for a code
+
+Founder: "if a number requested for a code we should be aware of it right??". The SMS goes from the browser through Google, so our server used to hear of a number only when its code was right.
+
+- **Reports.** `sendPhoneCode` and `confirmPhoneCode` tell `POST /v1/auth/code-attempts` each step: `requested`, `sent`, `send_failed`, `confirm_failed` (with the code of the failure), `confirmed` (`lib/auth/code-report.ts`). Sign-up, reset and staff codes; not a partner looking up an application. Fire and forget: the SMS never waits, and sign-in works when a report fails. The six digits are never sent.
+- **What is believed.** The first four are claims by anybody: they can only move an attempt forward. `confirmed` counts only with the token of the session the code made, and then the number is the token's, never the request's. `finished` is written by the sign-in itself (`POST /v1/auth/password`), for the account's own number.
+- **One row** per number and kind (`auth_code_attempts`, spec 14). Steps within 30 minutes of the last one belong to the same attempt; a request after that starts a new row.
+- **When the account is signed in** the attempt is finished and the number is taken out of all its rows; they point to the account.
+- **30 days** after the first request a row is deleted, finished or not (worker, every hour). The privacy page says so (`policies.privacy.codesBody`).
+- **Staff** see the unfinished sign-ups in Admin → Customers (spec 08). Rights, masking and limits: spec 13.
+- **Not built:** a WhatsApp message to staff when a sign-up fails (follow-up).
+- **Tests:** shared, db and api `code-attempts.test.ts`; web `code-reports.test.ts`; browser `e2e/sign-up-never-stuck.api.ts`, `e2e/real/unfinished-signups.api.ts`.

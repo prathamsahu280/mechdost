@@ -1200,3 +1200,23 @@ A new customer could not finish signing up (spec 01 "The end of sign-up is never
 - **A sign-up did work on the live build that day** (18:53, a phone, from the QR code), like everyone's whose browser saves in time. So the change is kept narrow: nothing differs in such a browser, and no other fix stood the test with a held database (see "Rejected").
 - **The bot check is never silent** (founder, same evening, 44.6 s). Five seconds after the press a visible check stands beside the silent one and the first answer counts. Rejected: a shorter limit alone (cuts off slow but working checks, report of 2026-11-25) and always showing the box (one more thing to look at for everybody).
 - **A refused SMS keeps its code.** Google's `auth/error-code:-39` has a colon, our filter did not take it, and "unknown" was stored. Whether that was the founder's error at 19:41 cannot be told any more.
+
+## 2026-12-24 – Lighter sign-up, and we know who asked for a code (founder)
+
+Three founder answers of the evening after a customer was lost at sign-up:
+
+1. "by complex in sign up I meant we might have too many checks bro" and "Yeah if check 4 is worth removing then we can": no Cloudflare check at the end of sign-up.
+2. "Yeah we can ask the password once with the show password eye". Name and email stay required: "no we need to ask for the email thats fine".
+3. "if a number requested for a code we should be aware of it right??": who asked for a code is kept, with the number, for 30 days.
+
+- **The SMS code is the proof** (spec 01). The API takes the token of the session the code made instead of a Cloudflare token: that account and that number only, ten minutes, five times, never staff. The waits, the password check and the device list are unchanged.
+- **Without asking Firebase about revocation, on purpose.** Setting the password revokes the code's own session, so the answer would be "revoked" for every new customer. Rejected: a signed proof of our own, fetched before the password is set. It also works on the Auth Emulator, where the Admin SDK checks revocation on every verify, and would be checked for revocation once; it costs one more endpoint and one more request at the step that must not fail. If the skipped check is ever unwanted, that is the way.
+- **A reset by phone ends the same way:** the same call after the same code, and whoever holds the code has just set the password. Staff who reset still pass Cloudflare.
+- **"Customer account" means "not staff".** Shop and workshop owners sign up through the same form, and an approved applicant already holds the shop role when the sign-up ends.
+- **The password is typed once** at sign-up and in both resets. Change password in Account keeps two fields: nobody asked, and a slip there locks out somebody who is signed in.
+- **A code attempt is one row per number and kind**, 30 minutes from step to step. The browser's reports are claims; "confirmed" needs the code's own token, "finished" is written by the sign-in.
+- **Everything is deleted after 30 days, finished or not**, and a finished attempt loses its number at once: one rule, and the privacy line is true for everybody. The days are fixed in the code, not an admin setting, because the privacy text names them.
+- **Full numbers, against the masking rule of spec 13, for people without a finished account only** (security review of the branch, same day): support and operations are to call them. Numbers of customers, partners and staff, and of every reset and staff code, stay masked without `customers:read_pii`.
+- **A new permission, `signups:follow_up`**, instead of `tickets:reply`: the admin can give or take it on its own.
+- **No Cloudflare check on the reports.** They open nothing; limits per address, number and for everyone bound them. Known and accepted: a stranger's number can be put on the list.
+- **Not built:** a WhatsApp message to staff when a sign-up fails. Follow-up.

@@ -444,3 +444,25 @@ Every `/admin` address answers the site's ordinary 404 (status, title, body, dat
 New staff alert links are `/login?next=<encoded /admin path>`: signed-out staff sign in and continue, a live staff session is forwarded at once (`staffForward` in `lib/auth/landing.ts`, `/admin` paths of this site only), anyone else sees the ordinary sign-in page.
 
 Code (`apps/web/src`): `lib/admin-hidden.ts` (rules), `proxy.ts`, `lib/admin-guard.ts`, `components/portal/admin-gate.tsx`, `lib/signed-in-hint.ts` (cookie), `components/site/not-found-view.tsx`. Never put console section names, links or messages into a public page or `robots.txt`. `deploy/Caddyfile` removes the `X-Middleware-Rewrite` response header. Since next-intl 4.17.3 (2026-12-23) other spellings (`/ad%09min`, `/%61dmin`) are unknown addresses to staff too; `proxy.ts` decides both the hiding and the sign-in page's nonce from the address about to be served. Tests: `test/admin-hidden.test.ts`, `test/admin-hidden-proxy.test.ts` (real next-intl), `test/staff-session.test.ts`, `e2e/admin-hidden.spec.ts` (blocking in CI).
+
+## A confirmed SMS code instead of Cloudflare, and who asked for a code (2026-12-24, founder)
+
+**The proof** (rules in spec 01 "A confirmed SMS code is the proof"). It replaces only the question "is this a robot?":
+
+- **Guessing.** The waits per number and per account stand behind it and count every try, whichever token came. One code session vouches five times, then Cloudflare is asked again; a new code costs an SMS and starts no new count.
+- **A stolen phone session** could already set a new password at Google. It gains nothing here: the password must still be right, only that session's own number may be typed, and staff accounts are refused.
+- **Nothing leaks.** The proof only works for the number and account in the token, so its answer says nothing about anybody else.
+
+**Reports, `POST /v1/auth/code-attempts`** (public): strict body, Indian mobiles only, codes only, no field a caller could use to set a state, a mark or an account. The answer is an empty 204 for every number. Limits per hour, all failing closed: 60 per address, 20 per number (keyed by a hash), 2,000 for everyone. Without a Cloudflare check on purpose: a report opens nothing, and a check would be one more at sign-up. What is left: somebody can put a stranger's number on the list, and staff then call a person who never asked. The mark "Wrong number" is there for that; "confirmed" cannot be faked.
+
+**Staff.** New permission `signups:follow_up` (super admin, operations manager, support agent; granted by migration 0182, no `db:seed` needed), from an all-cities grant because a number has no city. City manager, finance, catalogue, marketing, community, partners and customers: 403.
+
+| Number of                                                            | `signups:follow_up` | with `customers:read_pii` too (super admin) |
+| -------------------------------------------------------------------- | ------------------- | ------------------------------------------- |
+| someone whose sign-up did not finish (no account, or one only begun) | in full, to call    | in full                                     |
+| a customer, partner or staff member with a finished account          | last 4 digits       | in full                                     |
+| every password reset and staff code                                  | last 4 digits       | in full                                     |
+
+"Only begun": the profile row that "Create account" makes before the password is set, with no email and no role. These people are the reason for the list. Full numbers that were read leave an audit row; no number is ever in `audit_log`, a log line, a limit key, an event or an error report.
+
+Tests: `apps/api/test/code-attempts.test.ts` (every staff role, partners' and staff's numbers, a signed-in person who reports another number), `admin-access-matrix.test.ts`, `auth-phone-proof.test.ts`.

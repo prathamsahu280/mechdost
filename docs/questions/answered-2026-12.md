@@ -720,3 +720,11 @@ Decision, P2; answered 2026-12-01: yes, plus a WhatsApp template; built, see dec
 **Tell the workshop when a booking it holds is cancelled.** A customer or staff cancel of a confirmed or later service request tells the customer (email + bell) but not the workshop; shops and riders are told for orders since 2026-12-01, workshops get no bell at all today (the portal only shows it in the Done lane on the next load). Option: bell `workshop.booking_cancelled` + email, en + hi, same pattern as `shop.order_cancelled`.
 
 **Default meanwhile:** not sent. **Answer:** "Yes workshops should get the cancel notice", and "U can create a WhatsApp template for them too". Built: bell + email + WhatsApp `workshop_booking_cancelled` (not yet submitted to Meta; the lead submits after the merge, `pnpm wa:templates --submit --yes`, then `--status --save` and switch `service.workshop_cancelled` on in Admin > Notifications). Not decided: whether staff moving a booking away from a workshop that only proposed (reroute) should also tell that workshop; today it does not.
+
+### Q-SMS-2: Keep the number of somebody who asks for a code
+
+Decision, P1 · asked 2026-12-24 · **answered 2026-12-24**
+
+You asked whether we know when a number asks for a code. We did not: the browser asks Google directly, and our event never held the number. To call such a person back we have to keep the number and say so in the privacy notice.
+
+**Answer:** "if a number requested for a code we should be aware of it right??" Built: numbers are kept for 30 days, Admin → Customers → Unfinished sign-ups, one sentence on the privacy page (decision 2026-12-24 "Lighter sign-up"; wording: Q-CODES-1).

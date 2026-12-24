@@ -106,6 +106,8 @@ The emulator fakes SMS and emails, so real mode is tested with no SMS cost. `fir
 
 The API writes the test accounts to the database in `.env` (the dev project): they are dev data, one per run.
 
+**The robot check on the emulator:** since 2026-12-24 a confirmed SMS code stands in for Cloudflare at the end of sign-up and of a phone reset (spec 01). On the emulator that proof is always refused, because the Admin SDK checks revocation on every verify there and setting the password revokes the code's session; the page then runs the Cloudflare check with the test key. Live, the proof is taken.
+
 **Why sign-up and the phone reset sign in again:** once a password is linked or changed, Firebase marks the session as a `password` sign-in, and the API refuses those by design (only `phone` and `custom` tokens, so nobody can skip its limits by signing in to Firebase directly). The browser therefore signs in again through `POST /v1/auth/password` and gets a custom-token session. Right after sign-up the profile row has no email yet; the API then asks Firebase which email the password belongs to.
 
 ## Realtime Database live updates (2026-11-15)
