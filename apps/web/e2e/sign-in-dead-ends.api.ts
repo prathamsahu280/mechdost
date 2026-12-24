@@ -76,6 +76,25 @@ for (const c of [
     await expect(page).not.toHaveURL(/\/login/);
   });
 
+test('staff who reset by phone: the SMS code does not vouch for them, the robot check and the staff code follow', async ({
+  page,
+}) => {
+  const seen = await world(page, [refused('TURNSTILE_FAILED'), staffCode, signedIn(me('super_admin'))]);
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await page.getByRole('button', { name: /Send a code to my phone/ }).click();
+  await page.locator('#login-phone').fill(PHONE);
+  await page.locator('#login-phone').press('Enter');
+  await expect.poll(() => seen.sms).toBe(1);
+  await page.locator('#login-otp').fill('123456');
+  await page.locator('#login-new-password').fill(NEW_PASSWORD);
+  await page.locator('#login-new-password').press('Enter');
+  await expect.poll(() => seen.sms).toBe(2); // the staff code
+  await page.locator('#login-otp').fill('654321');
+  await expect(page).not.toHaveURL(/\/login/);
+  expect(seen.proofs).toEqual(['code', 'cloudflare', 'challenge']);
+});
+
 test('a password reset whose sign-in cannot finish goes back to "Sign in", number filled in, and that works', async ({
   page,
 }) => {

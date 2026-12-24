@@ -31,16 +31,18 @@ export function shouldPrefetch(
 }
 
 /**
- * Steps that finish with a password sign-in of their own (a second single-use Cloudflare token): the staff code
- * step, the end of sign-up and the end of a phone reset. They start the check as they open, so the token is
- * waiting when the code or the button arrives (user report 2026-11-25: the staff code took over 30 s because the
- * check only began after the code was confirmed).
+ * The staff code step finishes with a password sign-in of its own (a second single-use Cloudflare token), so it starts the
+ * check as it opens and the token is waiting when the code arrives (user report 2026-11-25: the staff code took over 30 s
+ * because the check only began after the code was confirmed).
  */
-const EARLY_CHECK_STEPS: ReadonlySet<string> = new Set(['staff', 'signup-profile', 'forgot-password']);
+export const startsEarlyCheck = (step: string): boolean => step === 'staff';
 
-export function startsEarlyCheck(step: string): boolean {
-  return EARLY_CHECK_STEPS.has(step);
-}
+/**
+ * Steps that follow a confirmed SMS code: the end of sign-up and of a reset by phone. The code vouches for the person
+ * (founder 2026-12-24, spec 01 "A confirmed SMS code is the proof"), so no Cloudflare check is started or waited for there.
+ */
+const AFTER_CODE_STEPS: ReadonlySet<string> = new Set(['signup-profile', 'forgot-password']);
+export const vouchedByCode = (step: string): boolean => AFTER_CODE_STEPS.has(step);
 
 /** Run `attempt`; when `shouldRetry` says its result was a transient failure, run it once more and use that. */
 export async function retryOnce<T>(
@@ -75,7 +77,7 @@ export function createChallengeSlot() {
 }
 
 /**
- * One sign-in call that may carry earlier proof of the bot check (the staff challenge): the proof is used for the
+ * One sign-in call that may carry earlier proof of the bot check (the staff challenge, a confirmed SMS code): the proof is used for the
  * first attempt only, and when the API refuses it as a failed bot check (`refused`) the call is made again with a
  * real check (`withCheck`, which may return null when that check itself failed).
  */

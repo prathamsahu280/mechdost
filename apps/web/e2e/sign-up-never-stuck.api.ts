@@ -81,6 +81,17 @@ async function toProfileStep(page: Page, seen: World) {
   await page.locator('#login-otp').fill('123456'); // six digits send themselves
   await expect(page.locator('#login-name')).toBeVisible();
 }
+/** Forgot password, by phone, up to the new password. */
+async function toResetPassword(page: Page, seen: World) {
+  await open(page, '/login');
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await page.getByRole('button', { name: /Send a code to my phone/ }).click();
+  await page.locator('#login-phone').fill(PHONE);
+  await page.locator('#login-phone').press('Enter');
+  await expect.poll(() => seen.sms).toBe(1);
+  await page.locator('#login-otp').fill('123456');
+  await expect(page.locator('#login-new-password')).toBeVisible();
+}
 async function createAccount(page: Page) {
   await page.locator('#login-name').fill(NAME);
   await page.locator('#login-email').fill(EMAIL);
@@ -133,6 +144,53 @@ test('a new customer signs up: number, code, name, email and password, signed in
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page).not.toHaveURL(/\/login/);
   await expectSignedInAfterReload(page);
+});
+
+/** Cloudflare cannot be reached at all, and every try to is counted. */
+async function withoutCloudflare(page: Page): Promise<() => number> {
+  let asked = 0;
+  await page.route(/challenges\.cloudflare\.com/, (route) => {
+    asked += 1;
+    return route.abort();
+  });
+  return () => asked;
+}
+
+test('the last step of a sign-up has no robot check: the SMS code vouches for the person', async ({
+  page,
+}) => {
+  const seen = await world(page);
+  const asked = await withoutCloudflare(page);
+  await toProfileStep(page, seen);
+  const before = asked(); // the page fetches the script for the sign-in form as it opens
+  await createAccount(page);
+  await expect(ready(page)).toBeVisible();
+  expect(seen.proofs).toEqual(['code']);
+  expect(asked()).toBe(before);
+});
+
+test('a reset by phone has none either', async ({ page }) => {
+  const seen = await world(page, { ...newPerson(), name: NAME, email: EMAIL, hasPassword: true });
+  const asked = await withoutCloudflare(page);
+  await toResetPassword(page, seen);
+  const before = asked();
+  await page.locator('#login-new-password').fill(PASSWORD);
+  await page.locator('#login-new-password').press('Enter');
+  await expect(page).not.toHaveURL(/\/login/);
+  expect(seen.proofs).toEqual(['code']);
+  expect(asked()).toBe(before);
+});
+
+test('the form stood open for more than ten minutes: the robot check does it, as before', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const seen = await world(page);
+  await toProfileStep(page, seen);
+  await page.clock.fastForward('11:00');
+  await createAccount(page);
+  await expect(ready(page)).toBeVisible();
+  expect(seen.proofs).toEqual(['cloudflare']);
 });
 
 test('the incident: this browser cannot save the sign-in, and the sign-up still ends signed in', async ({
@@ -208,13 +266,7 @@ for (const reset of [false, true])
     const seen = await world(page, person);
     await breakExchange(page, 'error');
     if (reset) {
-      await open(page, '/login');
-      await page.getByRole('button', { name: 'Forgot password?' }).click();
-      await page.getByRole('button', { name: /Send a code to my phone/ }).click();
-      await page.locator('#login-phone').fill(PHONE);
-      await page.locator('#login-phone').press('Enter');
-      await expect.poll(() => seen.sms).toBe(1);
-      await page.locator('#login-otp').fill('123456');
+      await toResetPassword(page, seen);
       await page.locator('#login-new-password').fill(PASSWORD);
       expect(await savedSignIns(page)).toHaveLength(1); // the session the SMS code made
       await page.locator('#login-new-password').press('Enter');

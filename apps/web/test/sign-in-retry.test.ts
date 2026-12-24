@@ -18,10 +18,11 @@ describe('early Turnstile check across steps (2026-11-25, slow staff code)', () 
     expect(shouldPrefetch(null, container, consumedAt + 2_000)).toBe(true);
   });
 
-  it('names the steps that sign in again with a fresh token, so they start the check as they open', () => {
+  it('names the step that signs in again with a fresh token, so it starts the check as it opens', () => {
     expect(startsEarlyCheck('staff')).toBe(true);
-    expect(startsEarlyCheck('signup-profile')).toBe(true);
-    expect(startsEarlyCheck('forgot-password')).toBe(true);
+    // The SMS code vouches for the person on these two (founder 2026-12-24, `phone-proof-client.test.ts`).
+    expect(startsEarlyCheck('signup-profile')).toBe(false);
+    expect(startsEarlyCheck('forgot-password')).toBe(false);
     expect(startsEarlyCheck('signin')).toBe(false);
     expect(startsEarlyCheck('signup-otp')).toBe(false);
   });

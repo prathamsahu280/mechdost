@@ -72,6 +72,16 @@ const API = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 
 let auth: Auth | null = null;
 let confirmation: ConfirmationResult | null = null;
+/**
+ * The ID token of the session a right SMS code made, kept from that moment (memory only): it vouches for the person at the end of
+ * sign-up and of a reset by phone (spec 01 "A confirmed SMS code is the proof"). It cannot be asked for later: setting the password
+ * replaces that session with a `password` one, which our API refuses.
+ */
+let codeSession: { token: string; at: number } | null = null;
+/** The API takes it for ten minutes after the code; close to that, a check in the browser is the faster way. */
+const PROOF_GOOD_FOR_MS = 9 * 60_000;
+export const phoneProof = (): string | null =>
+  codeSession && Date.now() - codeSession.at < PROOF_GOOD_FOR_MS ? codeSession.token : null;
 let verifier: RecaptchaVerifier | null = null;
 /** A verifier made and rendered while the person types, not yet used for a send (see `warmRecaptcha`). */
 let warmed: { verifier: RecaptchaVerifier; host: HTMLElement; createdAt: number } | null = null;
@@ -253,6 +263,8 @@ export async function confirmPhoneCode(
   }
   try {
     const { user } = await confirmation.confirm(code);
+    const token = await user.getIdToken().catch(() => null);
+    codeSession = token ? { token, at: Date.now() } : null;
     return { ok: true, hasPassword: user.providerData.some((p) => p.providerId === 'password') };
   } catch (err) {
     const failCode = authFailCode(err);
@@ -506,11 +518,13 @@ export async function passwordSignIn(input: {
   turnstileToken?: string;
   /** The signed challenge the first staff call returned (spec 01): stands in for a second Cloudflare check. */
   staffChallenge?: string;
+  /** {@link phoneProof}: stands in for the Cloudflare check after an SMS code. */
+  phoneProof?: string | undefined;
   locale: string;
   phoneToken?: boolean;
 }): Promise<PasswordResult> {
   const a = firebaseAuth(input.locale);
-  const token = input.phoneToken ? await a.currentUser?.getIdToken() : undefined;
+  const token = input.phoneProof ?? (input.phoneToken ? await a.currentUser?.getIdToken() : undefined);
   // A request that never reached the API (a network blink) is safe to send once more.
   const sent = await retryOnce(
     () =>
@@ -863,6 +877,7 @@ export async function finishPasswordReset(
 
 /** False when Firebase could not drop the sign-in from this browser (`signOutEverywhere` then removes it itself). */
 export async function signOutReal(): Promise<boolean> {
+  codeSession = null;
   if (!auth) return true;
   return signOut(auth).then(
     () => true,

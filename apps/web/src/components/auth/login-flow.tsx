@@ -66,6 +66,7 @@ import {
   retryOnce,
   shouldPrefetch,
   startsEarlyCheck,
+  vouchedByCode,
 } from '@/lib/auth/sign-in-retry';
 import type { CodeFail, PhoneFail } from '@/lib/auth/auth-errors';
 import { AUTH_MODE } from '@/lib/auth/mode';
@@ -367,6 +368,8 @@ export function LoginFlow() {
       });
     // A staff step that holds a signed challenge needs no Cloudflare check of its own.
     if (step === 'staff' && staffChallenge.has()) return;
+    // The SMS code the person has just typed vouches for them: no check here.
+    if (vouchedByCode(step)) return;
     const container = document.getElementById(TURNSTILE_ID);
     // Keyed by the container: a form swapped in (Forgot password) has a new one and starts its own early check.
     if (!container || !shouldPrefetch(prefetched.current, container, Date.now())) return;
@@ -638,18 +641,21 @@ export function LoginFlow() {
       attempt?: AuthTiming;
       /** Staff second call: the signed challenge from the first call stands in for the Cloudflare check. */
       staffChallenge?: string;
+      /** After an SMS code: the code's own session stands in for it. */
+      phoneProof?: string | null;
     } = {},
   ): Promise<PasswordResult | null> {
     let firstAttempt = opts.started;
     const stage = <T,>(name: 'botCheckMs' | 'apiMs', work: () => Promise<T>) =>
       opts.attempt ? opts.attempt.stage(name, work) : work();
-    // The staff challenge is used once; if the API refuses it (or it is absent) the check runs as before, and a token
-    // the API calls expired or used is replaced once.
+    // A proof is used once; if the API refuses it (or there is none) the check runs as before, and a token the API calls
+    // expired or used is replaced once.
     return attemptWithProof({
-      proof: opts.staffChallenge,
-      withProof: (staffChallenge) => {
+      proof: opts.staffChallenge ?? opts.phoneProof ?? undefined,
+      withProof: (proof) => {
         opts.attempt?.botCheckSkipped();
-        return stage('apiMs', () => r.passwordSignIn({ ...input, staffChallenge, locale }));
+        const kind = opts.staffChallenge ? 'staffChallenge' : 'phoneProof';
+        return stage('apiMs', () => r.passwordSignIn({ ...input, [kind]: proof, locale }));
       },
       withCheck: async () => {
         const token = await stage('botCheckMs', () => firstAttempt ?? botCheck());
@@ -862,7 +868,11 @@ export function LoginFlow() {
     // Not for a console page: without the staff hint its answer is the 404, which the browser would keep for the landing.
     const likely = afterSignInPath({ next, role: 'customer', locale });
     if (!isConsolePath(likely)) router.prefetch(likely);
-    let res = await signInChecked(r, { identifier: who, password }, { attempt });
+    let res = await signInChecked(
+      r,
+      { identifier: who, password },
+      { attempt, phoneProof: flow === 'reset' ? r.phoneProof() : null },
+    );
     // Right after a phone-code reset, someone else's guesses may have left the account waiting (visible: `locked`; the
     // account's hidden wait answers like a wrong password: `invalid`, impossible for a password set a moment ago): the
     // fresh session of this reset proves it is the owner, and the API lets it skip both waits (Q-SEC-3). One more try.
@@ -1207,7 +1217,11 @@ export function LoginFlow() {
           // Linking turned the session into a `password` sign-in, which the API refuses: sign in the API's way.
           const attempt = startTiming('signup');
           timing.current = attempt;
-          const session = await signInChecked(r, { identifier: `+91${phone}`, password }, { attempt });
+          const session = await signInChecked(
+            r,
+            { identifier: `+91${phone}`, password },
+            { attempt, phoneProof: r.phoneProof() },
+          );
           if (!session) reportTiming(attempt, 'bot_check_failed');
           else if (!session.ok) reportTiming(attempt, outcomeOf(session.reason), { failCode: session.code });
           else {

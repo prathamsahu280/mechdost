@@ -30,7 +30,11 @@ export const AUDIT_API_ORIGIN = process.env.STATE_AUDIT_API_ORIGIN ?? 'http://12
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
 /** An unsigned JWT-shaped token; the SDK only reads its expiry, and the mocked API never verifies it. */
-export function fakeIdToken(uid: string, now: number): string {
+export function fakeIdToken(
+  uid: string,
+  now: number,
+  provider: 'phone' | 'password' | 'custom' = 'custom',
+): string {
   const iat = Math.floor(now / 1000);
   return [
     b64({ alg: 'none', typ: 'JWT' }),
@@ -41,6 +45,7 @@ export function fakeIdToken(uid: string, now: number): string {
       user_id: uid,
       iat,
       exp: iat + 3_650 * 86_400,
+      firebase: { sign_in_provider: provider },
     }),
     'audit',
   ].join('.');
