@@ -73,4 +73,19 @@ describe('Firebase messaging loads only after "Turn on"', () => {
       expect(text, path).not.toMatch(/from\s+['"]@firebase\//);
     }
   });
+
+  it('the check for a leftover subscription is on every page: no static import, the key pinned, the rest lazy', () => {
+    const text = (path: string) => all.find((f) => f.path === path)?.text ?? '';
+    const gate = text('lib/push/leftover.ts');
+    expect(gate).not.toMatch(/^\s*import\s/m);
+    expect(gate).toMatch(/import\('\.\/drop-subscription'\)/);
+    const key = /const DEVICE_KEY = '([^']+)'/.exec(text('lib/push/push-state.ts'))?.[1] ?? 'missing';
+    expect(gate).toContain(`localStorage.getItem('${key}')`);
+    // Only the sign-out code, itself fetched on the click, may import the clean-up statically.
+    const direct = all
+      .filter((f) => /from\s+['"][^'"]*drop-subscription['"]/.test(f.text))
+      .map((f) => f.path);
+    expect(direct).toEqual(['lib/push/forget-device.ts']);
+    expect(text('lib/push/drop-subscription.ts')).not.toMatch(/from\s+['"](@firebase\/|\.\.\/notices-api)/);
+  });
 });

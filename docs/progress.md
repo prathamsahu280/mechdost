@@ -1,3 +1,9 @@
+## 2026-12-25, night - fix/push-after-session-end (builder; not pushed; no migration)
+
+Founder: a staff notice reached a browser where they were signed out. Now push stops with the sign-in, however it ends: the browser unsubscribes when its session ended elsewhere, and a page opened signed out cleans up what is left (decision 2026-12-25; spec 10).
+
+**After the deploy:** the founder's old browser heals the next time the site is opened there. The row in `push_devices` stays live until the next staff push fails; that is expected (`runbooks/push.md`). **Known:** push goes on in a browser that was signed out from elsewhere and never opens the site again.
+
 ## 2026-12-24, late night - fix/code-attempts-followups (builder; not pushed; no migration)
 
 Four should-fixes of the independent review of `cc2689a12` (decision 2026-12-24 "Lighter sign-up", last point): no words of a stranger on the staff screen; a signed-in customer's number is masked before the email is saved; 200 reports an hour for everybody and 15 for one line, with an ops alert every six hours; limit keys made with the keyring, also for the reset email. The privacy sentence names everything that is kept (Q-CODES-1, new wording). The masked line says what is true.

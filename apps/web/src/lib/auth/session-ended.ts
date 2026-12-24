@@ -20,6 +20,11 @@ export const SESSION_INVALID_CODES: ReadonlySet<string> = new Set(['TOKEN_REVOKE
 function endSession(): void {
   forgetAccountOnDevice();
   markSessionEnded();
+  // The person's notices must not keep arriving here (bug 2026-12-25). Not in `forgetAccountOnDevice`: the sign-out button
+  // runs that first and then still needs the saved device id to tell the API.
+  void import('../push/drop-subscription')
+    .then((m) => m.dropPushSubscription(() => sessionSnapshot() === null))
+    .catch(() => undefined);
 }
 
 /**

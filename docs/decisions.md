@@ -1221,3 +1221,10 @@ Three founder answers of the evening after a customer was lost at sign-up:
 - **No Cloudflare check on the reports.** They open nothing; limits per address, number and for everyone bound them. Known and accepted: a stranger's number can be put on the list.
 - **After the independent review (same night, `fix/code-attempts-followups`).** (a) Only failure codes on our own list are kept, the rest is `auth/other`, and staff read our sentences, never a code: the reviewer had put `auth/call-…-for-your-refund` beside a number. (b) An account counts as finished as soon as anything says its owner was ever signed in (a session, an attempt whose number was cleared), not only when the email is there; an account too old for the 30-day rows to tell is masked. (c) 200 reports an hour for everybody instead of 2,000, 15 for one address or IPv6 line instead of 60, a proven number counted in neither the limit for everybody nor the one per number, and an ops alert every six hours while they are used up. Rejected: a monitor on System health, because its codes stand in database CHECKs and need a migration. (d) Limit keys of a number, and of the address in the reset email, are made with the keyring.
 - **Not built:** a WhatsApp message to staff when a sign-up fails. Follow-up.
+
+## 2026-12-25 – Push stops with the sign-in, however it ends
+
+The founder got a staff notice in a browser where they were signed out. Only the sign-out button forgot the push device; a session that ended elsewhere left the browser subscribed (spec 10 "Push stops with the sign-in").
+
+- **The browser stops push itself, without asking the API.** Its token is refused by then. The row in our database is revoked when Firebase reports the token gone at the next send.
+- **Browsers already in that state are healed when a page loads.** Signed out means what the site shows (its own saved session), and Firebase is asked as well, after it has restored its session. In doubt push stays on. Rejected: asking Firebase through `currentIdToken`; without a user it ends the site session, and another tab may just have signed somebody in (a test found this).
