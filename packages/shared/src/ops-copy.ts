@@ -136,9 +136,14 @@ export function opsOutageMessage(
 
 /** The WhatsApp opt-out alerts (fixed phrases; review 2026-12-16): the index key is missing, an audit row could not be written, or most WhatsApp rows are being skipped as opted out. */
 export const OPTOUT_ALERT_CODES = ['optout_key_missing', 'optout_audit_failed', 'optout_skip_spike'] as const;
-export type OptOutAlertCode = (typeof OPTOUT_ALERT_CODES)[number];
+/**
+ * Every alert with fixed phrases that a process sends by itself (`apps/api/src/ops/fixed-alert.ts`). `code_reports_full`: the hourly
+ * limit for everybody on "who asked for a code" is reached (spec 13), so the staff list may hold numbers of people who never asked.
+ */
+export const FIXED_ALERT_CODES = [...OPTOUT_ALERT_CODES, 'code_reports_full'] as const;
+export type FixedAlertCode = (typeof FIXED_ALERT_CODES)[number];
 
-export function opsOptOutMessage(code: OptOutAlertCode, locale: Locale): OpsMessage {
+export function opsFixedMessage(code: FixedAlertCode, locale: Locale): OpsMessage {
   const c = tree(locale);
   return {
     level: opsLevelText('critical', locale),

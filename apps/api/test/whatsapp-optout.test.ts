@@ -22,11 +22,7 @@ import { NoticePreferencesViewDto } from '@mechdost/shared/notice-api';
 import { dispatchOnce } from '../src/notify/dispatcher';
 import { alsoLoseText, handleOptMessage, optReplyText, WA_OPT_NUMBER_RATE } from '../src/notify/wa-optout';
 import { RateLimitUnavailable } from '../src/rate-limit/limiter';
-import {
-  checkOptOutSkipSpike,
-  createOptOutKeyAlert,
-  OPTOUT_KEY_ALERT_GAP_MS,
-} from '../src/ops/optout-key-alert';
+import { checkOptOutSkipSpike, createFixedAlert, OPTOUT_KEY_ALERT_GAP_MS } from '../src/ops/fixed-alert';
 import { whatsAppParamProblem } from '@mechdost/shared/whatsapp';
 import { bearer, buildApp } from './helpers';
 
@@ -501,7 +497,7 @@ describe('the opt-out key alert', () => {
   it('sends one fixed-phrase alert an hour, in both languages, that fits a WhatsApp template', () => {
     const sent: { code: string; en: Record<string, string>; hi: Record<string, string> }[] = [];
     let clock = 10_000_000;
-    const report = createOptOutKeyAlert({
+    const report = createFixedAlert({
       sender: {
         send: (input) => {
           sent.push({
@@ -526,6 +522,18 @@ describe('the opt-out key alert', () => {
     for (const m of [sent[0]!.en, sent[0]!.hi])
       for (const v of Object.values(m)) expect(whatsAppParamProblem(v)).toBeNull();
     expect(sent[0]!.en.action).toContain('DATA_INDEX_KEY');
+    // Strangers' numbers may be on the list of unfinished sign-ups (founder 2026-12-24): each code has an hour of its own.
+    report('code_reports_full');
+    report('not_an_alert');
+    expect(sent.map((x) => x.code)).toEqual([
+      'optout_key_missing',
+      'optout_key_missing',
+      'code_reports_full',
+    ]);
+    for (const m of [sent[2]!.en, sent[2]!.hi]) {
+      expect(m.action).not.toBe('');
+      for (const v of Object.values(m)) expect(whatsAppParamProblem(v)).toBeNull();
+    }
   });
 });
 

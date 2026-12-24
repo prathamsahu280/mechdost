@@ -1,3 +1,4 @@
+import type { FixedAlertCode } from '@mechdost/shared/ops-copy';
 import type { CacheTag } from './cache/public-cache-rules';
 import type { DbHealth } from './ops/db-health';
 import type { Keyring } from '@mechdost/db/crypto';
@@ -83,6 +84,8 @@ export interface AppDeps {
   emailActions?: EmailActionLinks | null;
   /** Kept-alive connections for the sign-in path; `POST /v1/auth/warm` opens them early. Null/absent = nothing to warm. */
   authHttp?: Pick<AuthHttp, 'warm'> | null;
+  /** Sends an ops alert with fixed phrases (`ops/fixed-alert.ts`, WhatsApp and email); absent = nobody is told (tests, development). */
+  opsAlert?: (code: FixedAlertCode) => void;
   /** Bot check on sign-in; null when not configured → sign-in answers 503 (fails closed). */
   turnstile?: TurnstileVerifier | null;
   /** Razorpay gateway; null when not configured → online payment answers PAYMENT_METHOD_UNAVAILABLE. */

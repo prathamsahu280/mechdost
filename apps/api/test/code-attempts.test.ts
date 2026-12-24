@@ -3,14 +3,18 @@
  * same empty answer for every number, strict bodies, limits per address, per number and for everyone. The staff list shows numbers
  * of people who are not customers yet, so its rights are tested for every role.
  */
+import { createHash } from 'node:crypto';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ensureUser, grantRole, syncRbacCatalogue } from '@mechdost/db/repo';
+import { blindIndex } from '@mechdost/db/crypto';
 import * as s from '@mechdost/db/schema';
+import { TEST_KEYRING } from '@mechdost/db/testing';
 import { CodeAttemptListDto } from '@mechdost/shared/code-attempts-api';
+import { opsFixedMessage } from '@mechdost/shared/ops-copy';
 import { ROLES, type RoleKey } from '@mechdost/shared/rbac';
 import { CODE_REPORTS_ALL, CODE_REPORTS_PER_IP, CODE_REPORTS_PER_NUMBER } from '../src/routes/code-attempts';
 import { setLogSink } from '../src/logger';
-import { MemoryRateLimiter, type RateRule } from '../src/rate-limit/limiter';
+import { MemoryRateLimiter } from '../src/rate-limit/limiter';
 import { bearer, buildApp, FakePasswordAuthority, FakeTurnstile, type ErrorJson } from './helpers';
 
 const HUMAN = 'turnstile-ok-0000000000';
@@ -38,6 +42,33 @@ const until = async (ok: () => Promise<boolean>) => {
   }
   throw new Error('did not happen');
 };
+
+async function member(role: RoleKey | null, over: { staff2fa?: boolean; cityId?: string | null } = {}) {
+  n += 1;
+  const uid = `ca-staff-${String(n)}`;
+  const identity = {
+    firebaseUid: uid,
+    phone: `+91960000${String(n).padStart(4, '0')}`,
+    email: `${uid}@example.com`,
+    emailVerified: true,
+  };
+  const user = await ensureUser(ctx.db, identity);
+  if (role) await grantRole(ctx.db, { userId: user.id, role, cityId: over.cityId ?? null, grantedBy: null });
+  const token = ctx.verifier.add(`ca-staff-session-token-${String(n)}`, {
+    ...identity,
+    signInProvider: 'custom',
+    staff2fa: over.staff2fa ?? true,
+  });
+  return { id: user.id, headers: { ...bearer(token), 'content-type': 'application/json' } };
+}
+const get = (headers: Record<string, string>, query = '') =>
+  ctx.app.request(`/v1/admin/code-attempts${query}`, { headers });
+const mark = (headers: Record<string, string>, id: string, body: Record<string, unknown> = {}) =>
+  ctx.app.request(`/v1/admin/code-attempts/${id}/mark`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ markVersion: 0, mark: 'called', note: 'no_answer', ...body }),
+  });
 
 beforeAll(async () => {
   auth = new FakePasswordAuthority();
@@ -146,43 +177,98 @@ describe('POST /v1/auth/code-attempts', () => {
     expect(await rows(mine)).toMatchObject([{ status: 'confirmed', userId: me.id }]);
   });
 
-  it('keeps the limits: per number, per address and for everyone, each on its own', async () => {
-    const phone = number();
+  it('stores no words of a stranger: a code that is not on our list becomes "auth/other"', async () => {
+    const who = await member('support_agent');
+    for (const code of [
+      'auth/call-9876543210-for-your-refund',
+      'api/CALL_9876543210_FOR_YOUR_REFUND',
+      'js/CallThisNumberForYourRefund',
+    ]) {
+      const phone = number();
+      expect((await report({ phone, step: 'send_failed', code })).status).toBe(204);
+      expect(await rows(phone)).toMatchObject([{ status: 'send_failed', failCode: 'auth/other' }]);
+    }
+    const known = number();
+    await report({ phone: known, step: 'send_failed', code: 'auth/error-code-39' });
+    expect(await rows(known)).toMatchObject([{ failCode: 'auth/error-code-39' }]);
+    const list = await (await get(who.headers, '?view=all&limit=100')).text();
+    expect(list).not.toMatch(/refund/i);
+  });
+
+  describe('limits', () => {
     const from = (ip: string) => ({ 'x-forwarded-for': ip });
-    const spend = async (rule: RateRule, key: string) => {
-      const limiter = new MemoryRateLimiter();
-      const app = (await buildApp({ rateLimiter: limiter, env: { TRUSTED_PROXY_HOPS: '1' } })).app;
-      expect((await report({ phone }, from('203.0.113.7'), app)).status).toBe(204);
-      await limiter.hit(rule, key, rule.limit);
-      return app;
-    };
-    const { createHash } = await import('node:crypto');
-    const hashed = createHash('sha256').update(phone).digest('hex');
+    /** Every key the limiter was asked with, by rule. */
+    class Watched extends MemoryRateLimiter {
+      readonly keys: Record<string, string> = {};
+      override hit(...args: Parameters<MemoryRateLimiter['hit']>) {
+        this.keys[args[0].name] = args[1];
+        return super.hit(...args);
+      }
+    }
+    async function site() {
+      const limiter = new Watched();
+      const alerts: string[] = [];
+      const { app } = await buildApp({
+        rateLimiter: limiter,
+        keyring: TEST_KEYRING,
+        opsAlert: (code) => void alerts.push(code),
+        env: { TRUSTED_PROXY_HOPS: '1' },
+      });
+      return { app, limiter, alerts };
+    }
     const seenBy = async (r: Response) => [r.status, r.headers.get('ratelimit-remaining'), await r.text()];
-    // A number that was asked about often enough: nothing is written, and nothing tells it from any other number.
-    const byNumber = await spend(CODE_REPORTS_PER_NUMBER, hashed);
-    const [full, other] = [phone, number()];
-    expect(await seenBy(await report({ phone: full, kind: 'reset' }, from('203.0.113.7'), byNumber))).toEqual(
-      [204, String(CODE_REPORTS_PER_IP.limit - 2), ''],
-    );
-    expect((await rows(full)).map((r) => r.kind)).not.toContain('reset');
-    expect(await seenBy(await report({ phone: other }, from('203.0.113.7'), byNumber))).toEqual([
-      204,
-      String(CODE_REPORTS_PER_IP.limit - 3),
-      '',
-    ]);
-    expect(await rows(other)).toHaveLength(1);
-    // Everybody together: the same, with a line in our log.
-    const all = await spend(CODE_REPORTS_ALL, 'all');
-    const late = number();
-    expect((await report({ phone: late }, from('203.0.113.9'), all)).status).toBe(204);
-    expect(await rows(late)).toEqual([]);
-    // One address: told to wait, as everywhere.
-    const byIp = await spend(CODE_REPORTS_PER_IP, '203.0.113.7');
-    expect((await report({ phone: number() }, from('203.0.113.7'), byIp)).status).toBe(429);
-    expect((await report({ phone: number() }, from('203.0.113.8'), byIp)).status).toBe(204);
-    for (const rule of [CODE_REPORTS_PER_NUMBER, CODE_REPORTS_PER_IP, CODE_REPORTS_ALL])
-      expect(rule.failClosed).toBe(true);
+
+    it('per number: past it nothing is written, and nothing tells it from any other number', async () => {
+      const { app, limiter } = await site();
+      const [full, other] = [number(), number()];
+      await report({ phone: full }, from('203.0.113.7'), app);
+      const key = limiter.keys[CODE_REPORTS_PER_NUMBER.name] ?? '';
+      await limiter.hit(CODE_REPORTS_PER_NUMBER, key, CODE_REPORTS_PER_NUMBER.limit);
+      const left = (used: number) => [204, String(CODE_REPORTS_PER_IP.limit - used), ''];
+      expect(await seenBy(await report({ phone: full, kind: 'reset' }, from('203.0.113.7'), app))).toEqual(
+        left(2),
+      );
+      expect((await rows(full)).map((r) => r.kind)).toEqual(['signup']);
+      expect(await seenBy(await report({ phone: other }, from('203.0.113.7'), app))).toEqual(left(3));
+      expect(await rows(other)).toHaveLength(1);
+    });
+
+    it('the key of a number is made with our secret: knowing the number is not enough to find it', async () => {
+      const { app, limiter } = await site();
+      const phone = number();
+      await report({ phone }, {}, app);
+      const key = limiter.keys[CODE_REPORTS_PER_NUMBER.name];
+      expect(key).toBe(blindIndex(phone, TEST_KEYRING, 'code_attempt_number'));
+      expect(key).not.toBe(createHash('sha256').update(phone).digest('hex'));
+    });
+
+    it('per address: told to wait, as everywhere', async () => {
+      const { app, limiter } = await site();
+      await limiter.hit(CODE_REPORTS_PER_IP, '203.0.113.7', CODE_REPORTS_PER_IP.limit);
+      expect((await report({ phone: number() }, from('203.0.113.7'), app)).status).toBe(429);
+      expect((await report({ phone: number() }, from('203.0.113.8'), app)).status).toBe(204);
+    });
+
+    it('for everybody: a busy hour of real sign-ups fits, past it nothing is written and we are told, once', async () => {
+      // Five reports a sign-up is much (asked, sent, one wrong code, right).
+      expect(CODE_REPORTS_ALL.limit / 5).toBeGreaterThanOrEqual(40);
+      expect(CODE_REPORTS_ALL.limit).toBeLessThanOrEqual(200);
+      const { app, limiter, alerts } = await site();
+      await limiter.hit(CODE_REPORTS_ALL, 'all', CODE_REPORTS_ALL.limit - 1);
+      const [last, late] = [number(), number()];
+      expect((await report({ phone: last }, {}, app)).status).toBe(204);
+      expect(await rows(last)).toHaveLength(1);
+      expect(alerts).toEqual([]);
+      for (let i = 0; i < 3; i++) expect((await report({ phone: late }, {}, app)).status).toBe(204);
+      expect(await rows(late)).toEqual([]);
+      expect(alerts).toEqual(['code_reports_full']);
+      expect(opsFixedMessage('code_reports_full', 'en').value).toContain(String(CODE_REPORTS_ALL.limit));
+    });
+
+    it('a store that does not answer refuses', () => {
+      for (const rule of [CODE_REPORTS_PER_NUMBER, CODE_REPORTS_PER_IP, CODE_REPORTS_ALL])
+        expect(rule.failClosed).toBe(true);
+    });
   });
 
   it('a database that does not take it is logged without the number, and answered as always', async () => {
@@ -253,34 +339,6 @@ describe('a sign-in finishes the attempt', () => {
 });
 
 describe('the staff list and the mark', () => {
-  async function member(role: RoleKey | null, over: { staff2fa?: boolean; cityId?: string | null } = {}) {
-    n += 1;
-    const uid = `ca-staff-${String(n)}`;
-    const identity = {
-      firebaseUid: uid,
-      phone: `+91960000${String(n).padStart(4, '0')}`,
-      email: `${uid}@example.com`,
-      emailVerified: true,
-    };
-    const user = await ensureUser(ctx.db, identity);
-    if (role)
-      await grantRole(ctx.db, { userId: user.id, role, cityId: over.cityId ?? null, grantedBy: null });
-    const token = ctx.verifier.add(`ca-staff-session-token-${String(n)}`, {
-      ...identity,
-      signInProvider: 'custom',
-      staff2fa: over.staff2fa ?? true,
-    });
-    return { id: user.id, headers: { ...bearer(token), 'content-type': 'application/json' } };
-  }
-  const get = (headers: Record<string, string>, query = '') =>
-    ctx.app.request(`/v1/admin/code-attempts${query}`, { headers });
-  const mark = (headers: Record<string, string>, id: string, body: Record<string, unknown> = {}) =>
-    ctx.app.request(`/v1/admin/code-attempts/${id}/mark`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ markVersion: 0, mark: 'called', note: 'no_answer', ...body }),
-    });
-
   it('super admin, operations manager and support agent, and nobody else', async () => {
     const phone = number();
     await report({ phone, step: 'send_failed', code: 'net/lost' });

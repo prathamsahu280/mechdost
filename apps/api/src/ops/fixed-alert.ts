@@ -1,13 +1,15 @@
 /**
- * Ops alerts for the WhatsApp opt-out switch (review 2026-12-16), sent straight to Meta and Resend (`ops/sender.ts`, never the
- * outbox), each code at most once an hour, fixed phrases, no number:
+ * Ops alerts with fixed phrases, sent straight to Meta and Resend (`ops/sender.ts`, never the outbox), each code at most once an
+ * hour per process, no number. First for the WhatsApp opt-out switch (review 2026-12-16):
  * - `optout_key_missing`: without `DATA_INDEX_KEY` WhatsApp messages are not queued (fail closed). In production the API and the
  *   worker refuse to start without it; this is the net for every other case.
  * - `optout_audit_failed`: an audit row for a switch change could not be written twice; the choice was kept.
  * - `optout_skip_spike`: most WhatsApp rows of the last hour were skipped as "opted out" (minimum `SKIP_SPIKE_MIN_ROWS` rows), the
  *   sign of a bug that makes every send-time check say "not wanted".
+ * And for who asked for a sign-in code (review 2026-12-24):
+ * - `code_reports_full`: more reports in an hour than sign-ups explain (`routes/code-attempts.ts`, which asks for it once a day).
  */
-import { opsOptOutMessage, OPTOUT_ALERT_CODES, type OptOutAlertCode } from '@mechdost/shared/ops-copy';
+import { FIXED_ALERT_CODES, opsFixedMessage, type FixedAlertCode } from '@mechdost/shared/ops-copy';
 import { log } from '../logger';
 import type { OpsRecipients, OpsSender } from './sender';
 
@@ -15,10 +17,10 @@ export const OPTOUT_KEY_ALERT_GAP_MS = 3_600_000;
 /** At least this many WhatsApp rows in the hour before a skip share can raise the alert. */
 export const SKIP_SPIKE_MIN_ROWS = 20;
 
-const isAlertCode = (code: string): code is OptOutAlertCode =>
-  (OPTOUT_ALERT_CODES as readonly string[]).includes(code);
+const isAlertCode = (code: string): code is FixedAlertCode =>
+  (FIXED_ALERT_CODES as readonly string[]).includes(code);
 
-export function createOptOutKeyAlert(deps: {
+export function createFixedAlert(deps: {
   sender: Pick<OpsSender, 'send'>;
   recipients: OpsRecipients;
   now?: () => number;
@@ -34,16 +36,16 @@ export function createOptOutKeyAlert(deps: {
     deps.sender
       .send({
         code,
-        message: (locale) => opsOptOutMessage(code, locale),
+        message: (locale) => opsFixedMessage(code, locale),
         channels: { whatsapp: true, email: true },
         recipients: deps.recipients,
         key: `${code}-${String(t)}`,
       })
       .then((res) => {
-        log('error', 'optout_alert_sent', { code, ...res });
+        log('error', 'fixed_alert_sent', { code, ...res });
       })
       .catch(() => {
-        log('warn', 'optout_alert_failed', { code });
+        log('warn', 'fixed_alert_failed', { code });
       });
   };
 }

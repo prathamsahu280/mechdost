@@ -114,7 +114,7 @@ import { startSentry } from './monitoring/sentry';
 import { runUsageCheck, usageSourcesFromConfig } from './usage/check';
 import { startWorkerOps } from './ops/loops';
 import { createReadingCollector } from './ops/readings';
-import { checkOptOutSkipSpike, createOptOutKeyAlert } from './ops/optout-key-alert';
+import { checkOptOutSkipSpike, createFixedAlert } from './ops/fixed-alert';
 import { createOpsSender } from './ops/sender';
 import { createStatusReport } from './ops/status-report';
 import { createStatusProbes, statusProbeTargets } from './ops/status-probes';
@@ -1460,7 +1460,7 @@ const heartbeatPool = recyclingPool(() => {
   return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
 });
 const opsSender = createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: config.email });
-optOutKeyAlert = createOptOutKeyAlert({
+optOutKeyAlert = createFixedAlert({
   sender: opsSender,
   recipients: {
     whatsapp: config.opsAlerts.whatsappTo,

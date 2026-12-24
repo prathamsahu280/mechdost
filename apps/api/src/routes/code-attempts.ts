@@ -15,7 +15,7 @@ import { enforceRate, rateLimit, RATE_RULES } from '../middleware/rate-limit';
 import type { RateRule } from '../rate-limit/limiter';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
-import { keyOf } from './auth';
+import { contactKey } from './auth';
 import { requireAllCities } from './city-scope';
 import { errorResponses, ErrorSchema } from './schemas';
 
@@ -35,20 +35,27 @@ export const CODE_REPORTS_PER_IP: RateRule = {
   windowSeconds: 3600,
   failClosed: true,
 };
-/** Keyed by a hash of the number: no number is ever part of a key. */
+/** Keyed with our secret (`contactKey`): no number is part of a key, nor can one be found from it. */
 export const CODE_REPORTS_PER_NUMBER: RateRule = {
   name: 'code_attempt_number',
   limit: 20,
   windowSeconds: 3600,
   failClosed: true,
 };
-/** Everybody together: made-up numbers from many addresses cannot fill the table or the staff list without end. */
+/**
+ * Everybody together: made-up numbers from many addresses must not fill the staff list. The site sees a handful of sign-ups a day,
+ * and one is four or five reports, so 200 is forty sign-ups in an hour, more than a good launch day has. When it is reached real
+ * reports are dropped too, so we are told (`code_reports_full`): the list may hold numbers of people who never asked. Raise it
+ * before a campaign that brings more.
+ */
 export const CODE_REPORTS_ALL: RateRule = {
   name: 'code_attempt_all',
-  limit: 2000,
+  limit: 200,
   windowSeconds: 3600,
   failClosed: true,
 };
+/** One alert a day, whatever number of API instances: a flood that goes on is not news every hour. */
+const ALERT_ONCE: RateRule = { name: 'code_attempt_alert', limit: 1, windowSeconds: 86_400 };
 
 const json = <T extends z.ZodType>(schema: T, description: string) => ({
   description,
@@ -122,10 +129,20 @@ export function codeAttemptRoutes(deps: AppDeps, cache: SessionCache) {
       c.header('Cache-Control', 'no-store');
       // These two are never told: how much of them is left would say that somebody else asked about this very number, or how many
       // people sign up in an hour. Past them the answer is the same and nothing is written.
-      if (!(await deps.rateLimiter.hit(CODE_REPORTS_PER_NUMBER, keyOf(phone))).allowed)
+      if (
+        !(
+          await deps.rateLimiter.hit(
+            CODE_REPORTS_PER_NUMBER,
+            contactKey(phone, deps.keyring, CODE_REPORTS_PER_NUMBER.name),
+          )
+        ).allowed
+      )
         return c.body(null, 204);
       if (!(await deps.rateLimiter.hit(CODE_REPORTS_ALL, 'all')).allowed) {
-        log('warn', 'code_attempt_limit_reached', { rule: CODE_REPORTS_ALL.name });
+        if ((await deps.rateLimiter.hit(ALERT_ONCE, 'all')).allowed) {
+          log('error', 'code_attempt_limit_reached', { limit: CODE_REPORTS_ALL.limit });
+          deps.opsAlert?.('code_reports_full');
+        }
         return c.body(null, 204);
       }
       const { deviceKind } = parseUserAgent(c.req.header('user-agent'));

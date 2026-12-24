@@ -437,7 +437,7 @@ export async function opsOutboxFailedLastHour(db: Tx, now: Date): Promise<number
 
 /**
  * WhatsApp rows resolved in the last hour and how many of them the send-time check skipped because the person opted out. A bug
- * that makes every check say "not wanted" shows as most rows skipped (`optout_skip_spike`, apps/api/src/ops/optout-key-alert.ts).
+ * that makes every check say "not wanted" shows as most rows skipped (`optout_skip_spike`, apps/api/src/ops/fixed-alert.ts).
  */
 export async function opsWhatsAppSkipStats(
   db: Tx,
