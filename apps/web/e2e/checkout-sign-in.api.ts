@@ -624,7 +624,8 @@ test('paid online: one order event with the code and the link the buyer first ca
   // Two waits longer than the transport's five seconds, on top of a sign-in and two payment windows.
   test.setTimeout(150_000);
   const orders: Record<string, unknown>[] = [];
-  page.on('request', (r) => {
+  // Every tab of this browser, not only this one.
+  page.context().on('request', (r) => {
     if (r.method() !== 'POST' || !r.url().endsWith('/v1/events')) return;
     const { events } = r.postDataJSON() as { events: { event: string; props: Record<string, unknown> }[] };
     orders.push(...events.filter((e) => e.event === 'purchase_submitted').map((e) => e.props));
@@ -659,7 +660,11 @@ test('paid online: one order event with the code and the link the buyer first ca
   await page.reload();
   await page.goBack();
   const other = await page.context().newPage();
+  await shop(other, { ...asha, analytics: true });
   await other.goto('/checkout');
+  // Signed in there too, and the order emptied the cart both tabs share.
+  await expect(other.getByRole('button', { name: /^Account menu/ })).toBeVisible();
+  await expect(other.getByRole('heading', { name: en.cart.empty, exact: true })).toBeVisible();
   await page.waitForTimeout(6_000);
   expect(orders).toHaveLength(1);
 });
