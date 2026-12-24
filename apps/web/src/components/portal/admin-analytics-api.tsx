@@ -45,6 +45,8 @@ const WorkshopsTab = lazy(() =>
 );
 /** Growth (founder 2026-12-01) is its own chunk too, shown only with `analytics:growth`. */
 const GrowthTab = lazy(() => import('./admin-growth-api').then((m) => ({ default: m.AdminGrowthApi })));
+/** Links (founder 2026-12-24): what each tagged link brought; its own chunk, `analytics:growth` for every city. */
+const LinksTab = lazy(() => import('./admin-links-api').then((m) => ({ default: m.AdminLinksApi })));
 /** Visitors and sign-ins (founder 2026-12-03): its own chunk, on top of the Overview tab; hidden for city-scoped staff. */
 const AudienceSection = lazy(() =>
   import('./admin-audience-api').then((m) => ({ default: m.AdminAudienceApi })),
@@ -76,13 +78,16 @@ export function AdminAnalyticsApi() {
   const t = useTranslations('portal');
   const w = useTranslations('workshopAnalytics');
   const locale = useLocale();
-  const [tab, setTab] = useState<'overview' | 'workshops' | 'growth'>('overview');
+  const [tab, setTab] = useState<'overview' | 'workshops' | 'growth' | 'links'>('overview');
   const permissions = useAdminPermissions();
-  const showAudience = panelsFor('analytics', useAdminAccess()).includes('audience');
-  const tabs =
-    permissions?.includes('analytics:growth') === true
-      ? (['overview', 'workshops', 'growth'] as const)
-      : (['overview', 'workshops'] as const);
+  const panels = panelsFor('analytics', useAdminAccess());
+  const showAudience = panels.includes('audience');
+  const tabs = [
+    'overview' as const,
+    'workshops' as const,
+    ...(permissions?.includes('analytics:growth') === true ? ['growth' as const] : []),
+    ...(panels.includes('links') ? ['links' as const] : []),
+  ];
   const [query, setQuery] = useState<Query>(() => ({ city: null, ...rangePreset(30, new Date()) }));
   const [draft, setDraft] = useState<Query>(query);
   const [rangeError, setRangeError] = useState(false);
@@ -157,7 +162,7 @@ export function AdminAnalyticsApi() {
                   data-track={`admin_analytics_preset_${String(key)}`}
                   onClick={() => {
                     apply({ ...draft, ...analyticsPreset(key, new Date()) });
-                    if (showAudience)
+                    if (showAudience && tab === 'overview')
                       track('admin_audience_view', { range: AUDIENCE_TRACK[key], from: 'analytics' });
                   }}
                   className={`press min-h-11 rounded-button px-5 text-sm font-bold ${
@@ -169,7 +174,9 @@ export function AdminAnalyticsApi() {
               );
             })}
           </AdminToolbar>
-          <div className="grid gap-3 tab:grid-cols-[1fr_1fr_1fr_auto] tab:items-end">
+          <div
+            className={`grid gap-3 tab:items-end ${tab === 'links' ? 'tab:grid-cols-[1fr_1fr_auto]' : 'tab:grid-cols-[1fr_1fr_1fr_auto]'}`}
+          >
             <label className="block text-sm font-bold text-ink">
               {t('analytics_api_from')}
               <input
@@ -200,23 +207,26 @@ export function AdminAnalyticsApi() {
                 className={portalField}
               />
             </label>
-            <label className="block text-sm font-bold text-ink">
-              {t('analytics_api_city')}
-              <select
-                value={draft.city ?? ''}
-                onChange={(e) => {
-                  setDraft({ ...draft, city: e.target.value === '' ? null : e.target.value });
-                }}
-                className={portalField}
-              >
-                <option value="">{t('analytics_api_city_all')}</option>
-                {(data?.cities ?? []).map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {localName(c, locale)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {/* Website visits belong to no city: a choice here would change nothing. */}
+            {tab === 'links' ? null : (
+              <label className="block text-sm font-bold text-ink">
+                {t('analytics_api_city')}
+                <select
+                  value={draft.city ?? ''}
+                  onChange={(e) => {
+                    setDraft({ ...draft, city: e.target.value === '' ? null : e.target.value });
+                  }}
+                  className={portalField}
+                >
+                  <option value="">{t('analytics_api_city_all')}</option>
+                  {(data?.cities ?? []).map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {localName(c, locale)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button type="submit" data-track="admin_analytics_apply" className={portalPrimary}>
               {t('analytics_api_apply')}
             </button>
@@ -261,6 +271,16 @@ export function AdminAnalyticsApi() {
       {tab === 'growth' ? (
         <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
           <GrowthTab />
+        </Suspense>
+      ) : tab === 'links' ? (
+        <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>
+          <LinksTab
+            from={query.from}
+            to={query.to}
+            onWiden={() => {
+              apply({ ...query, ...analyticsPreset(90, new Date()) });
+            }}
+          />
         </Suspense>
       ) : tab === 'workshops' ? (
         <Suspense fallback={<div className="skeleton h-64 rounded-card" aria-hidden="true" />}>

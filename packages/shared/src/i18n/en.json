@@ -7189,7 +7189,8 @@
     "col_bill": "Average bill",
     "col_rating": "Rating",
     "col_returned": "Returned in 30 days",
-    "admin_tab_growth": "Growth"
+    "admin_tab_growth": "Growth",
+    "admin_tab_links": "Links"
   },
   "supportThread": {
     "cancel": "Cancel",
@@ -14398,7 +14399,7 @@
     "source_whatsapp": "WhatsApp",
     "source_referral": "Other websites",
     "source_campaign": "Campaigns",
-    "hint_sources": "Tag shared links with utm_source (for example utm_source=whatsapp) to see which campaigns bring people.",
+    "hint_sources": "Tag shared links with utm_source (for example utm_source=whatsapp). The Links tab shows what each tagged link brought.",
     "kpi_members": "Members",
     "kpi_new_members": "New members",
     "kpi_member_dau": "Daily active members",
@@ -15123,5 +15124,37 @@
     "priceChipMax": "Up to ₹{max}",
     "stockChip": "In stock",
     "noBrands": "No brands to choose from for this list."
+  },
+  "adminLinks": {
+    "title": "Links",
+    "intro": "What each tagged link brought: posters, QR codes, Instagram and our own messages.",
+    "note_consent": "The numbers of a link count only people who allowed analytics. Everyone else is under “without one”. Your team's own devices are left out.",
+    "note_from": "Online orders, applications, price requests, bookings and roadside requests are counted per link from {date}.",
+    "note_first": "An order belongs to the first link the person used in the last 30 days. Unpaid and cancelled orders are not counted.",
+    "total_signUps": "Sign-ups in this period",
+    "total_orders": "Orders in this period",
+    "total_value": "Order value in this period",
+    "split": "{linked} through a link, {rest} without one",
+    "group_given": "Links we give out",
+    "group_given_hint": "Posters, QR codes, Instagram and the WhatsApp assistant.",
+    "group_own": "Our own messages",
+    "group_own_hint": "Emails, notifications and WhatsApp messages. A link opened while the site is already open adds no new visit.",
+    "col_link": "Link",
+    "col_visits": "Visits",
+    "col_visitors": "Visitors",
+    "col_signUps": "Sign-ups",
+    "col_orders": "Orders",
+    "col_value": "Order value",
+    "goal_mechanic_application": "Mechanic applications",
+    "goal_workshop_application": "Workshop applications",
+    "goal_shop_application": "Shop applications",
+    "goal_bulk_price": "Bulk price requests",
+    "goal_workshop_booking": "Workshop bookings",
+    "goal_roadside": "Roadside requests",
+    "other": "Other tags, added together ({n})",
+    "other_hint": "Tags we do not know, with fewer than {min} visitors each.",
+    "empty_title": "Nobody came through a tagged link in these days.",
+    "empty_hint": "A link shows here once somebody opens it and allows analytics.",
+    "empty_action": "Show the last 90 days"
   }
 }

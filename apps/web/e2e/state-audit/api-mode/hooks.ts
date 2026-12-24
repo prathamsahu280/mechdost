@@ -650,6 +650,15 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
       }
     }
   }
+  // Links (founder 2026-12-24): open the tab.
+  if (c.code === 'API-ADM-LINKS') {
+    const tab = main.locator('[data-track="admin_analytics_tab_links"]');
+    if ((await tab.count()) === 0) notes.push('no Links tab');
+    else {
+      await tab.click();
+      await settleApi(page);
+    }
+  }
   // The Numbers tab (/partner/workshop/numbers, 2026-11-27 tab split) shows Performance without a toggle.
   if (c.code === 'API-WS-PERFORMANCE') {
     await settleApi(page);

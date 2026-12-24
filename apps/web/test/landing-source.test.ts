@@ -22,7 +22,7 @@ let local: Store;
 let tab: Store;
 let location: { pathname: string; search: string; hostname: string };
 let sent: Sent[];
-let win: EventTarget & Record<string, unknown>;
+let win: EventTarget;
 
 /** A document load: the browser's storage stays, every module starts afresh. */
 async function openPage(search: string, referrer = '') {
