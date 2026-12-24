@@ -1091,12 +1091,13 @@ export async function placeOrder(
     if (!allowed.order) throw new ForbiddenError('This account cannot place orders', 'ORDERS_BLOCKED');
 
     // One cart, one live order: before anything is priced, so what an unpaid order held (Coins, a coupon, the last piece) is
-    // free again for this one. Coins and coupon are taken from the old order for the comparison: it holds them, so the same
-    // cart is asked for without them after a reload.
+    // free again for this one. Coins and coupon are taken from the old order to compare the whole request: it holds them, so
+    // the same cart is asked for without them after a reload.
     if (!input.quotePricing)
       await settleSameCart(tx, {
         userId: input.userId,
         method: input.method,
+        lines: input.lines,
         isSame: (old) =>
           [old.couponCode, null].some(
             (coupon) => requestHash({ ...input, coins: old.coins, couponCode: coupon }) === old.requestHash,
