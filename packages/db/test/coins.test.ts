@@ -211,10 +211,13 @@ describe('redeeming coins at checkout (spec 20)', () => {
   });
 
   it('online payment asks only for what is left after the coins', async () => {
-    // Its own cart: it stays unpaid, and the same products again would close it and give its coins back.
-    const lines = [{ sku: OIL, qty: 2 }];
+    // Its own buyer: the order stays unpaid, and the same products again would close it and give its coins back.
+    const [buyer] = await db.insert(s.users).values({ firebaseUid: 'fb-coins-online' }).returning();
+    if (!buyer) throw new Error('user');
+    await grant(buyer.id, 20);
+    const lines = [{ sku: OIL, qty: 1 }];
     const q = await quoteCheckout(t(), { pincode: '492004', lines, locale: 'en' });
-    const placed = await place(lines, 20, { method: 'online' });
+    const placed = await place(lines, 20, { method: 'online', userId: buyer.id });
     expect(placed.totalPaise).toBe(q.onlineTotalPaise - 2_000);
   });
 
