@@ -4,6 +4,8 @@ Founder, about 02:30 IST: "u can ship A", "we can do B later and C most probably
 
 **On the merged code, real build, this PC:** checkout suite 47 of 47, `e2e/real` 455 of 456 (one is skipped on phones on purpose, older than this branch), applying as a workshop 40 of 40, audit rows of the four analytics tabs 152 of 152, JS gate green (`/checkout` 178.5, table in spec 16).
 
+**Second independent review (same night): SHIP, four small things done.** (1) A phone number split by a dash, a dot or an underscore (`98765-43210`) is no link tag any more: one pattern for the browser, the API and the report's SQL (`PHONE_IN_TAG`). (2) The browser test of the order event hears every tab; before, the second tab was never heard. (3) Spec 12 says what shifts in the other numbers from the release day, what of a named link can be faked and what the screen leaves out. (4) The report's order total names every city, so it can use the index on city and time; no migration. Checkout, landing link, Links tab and workshop application ran again after that, all green.
+
 **Release:** one push. `release.sh` switches the API first and the website after it, so the new event is never dropped on the way in; a rollback also goes API first, so until the website follows (about a minute) goals and bookings that came through a link are dropped and the Links tab says it could not load. No migration, no new setting. **Release condition: the deploy is live before 2026-12-26 00:00 IST.** Later: move `LINKS_COUNTED_FROM` to the day after it, with `apps/web/test/admin-links.test.ts:106`, spec 12, `questions-for-user.md` and the decision of 2026-12-25.
 
 ## 2026-12-24, late night - fix/code-attempts-followups (builder; not pushed; no migration)
