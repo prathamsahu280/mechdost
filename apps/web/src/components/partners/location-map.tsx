@@ -5,6 +5,7 @@ import type { Map as MapLibreMap, Marker, StyleSpecification } from 'maplibre-gl
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { STYLE_URLS, localizeLabels } from '@/lib/map-styles';
+import { mapLibreTexts, mapUi } from '@/lib/map-ui';
 
 export interface PickPoint {
   lat: number;
@@ -43,12 +44,8 @@ export function LocationMap({
   const pick = useRef(onPick);
   // Values the map is created with (once per opening of the dialog); later centres move it (effect below).
   const mapT = useTranslations('map');
-  // Control labels in the page's language (hard rule 10; the workshop map does the same).
-  const controls = {
-    'NavigationControl.ZoomIn': mapT('zoomIn'),
-    'NavigationControl.ZoomOut': mapT('zoomOut'),
-    'AttributionControl.ToggleAttribution': mapT('attribution'),
-  };
+  // Every text MapLibre shows or reads out, in the page's language (hard rule 10; three keys left the canvas named "Map" in English).
+  const controls = mapLibreTexts(mapUi(mapT));
   const init = useRef({ center, locale, label, onFail, controls });
   useEffect(() => {
     pick.current = onPick;
