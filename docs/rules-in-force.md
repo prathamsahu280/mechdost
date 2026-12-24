@@ -119,7 +119,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 
 ## Performance
 
-- 180 KB of JavaScript a page is a gate, weighed on the build customers get, on twelve pages. The only way past it is a dated repository variable a person sets for a security update. [CLAUDE 6] B [2026-12-24 "The checks stand on the build customers get"]
+- 180 KB of JavaScript a page is a gate, weighed on the build customers get, on twelve pages. The way past it for a security update is a dated repository variable: a rule, not a lock, so agents ask the founder and never set it. [CLAUDE 6] B [2026-12-24 "The checks stand on the build customers get"]
 - Links prefetch on hover, focus or touch, never on sight. B [2026-12-15 "Idle catalogue reads cut"]
 - Phones get product photos of at most 800 px. [2026-12-03 "phone photo cap"]
 

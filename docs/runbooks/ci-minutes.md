@@ -45,17 +45,17 @@ Concurrency (both profiles, unchanged): one group per ref; branch runs cancel wh
 ## 3. Estimate for lean (from the measured averages)
 
 - Per merge to main: `check` about 9 min after scoping (12.2 unscoped) + Deploy about 8.4 (3.9 images + about 4.5 deploy with the shorter warm) = **about 18 minutes**.
-- Nightly: gate 1 + browser suites 10.8 + real-mode build 2.2 + Docker images 4.6 = **about 19 minutes**; 1 minute on a night without code changes. Taken as 28 full nights, about 530 a month.
-  - _Since 2026-12-24 (estimate):_ the real build also carries the checkout suite and the JS budget (about 5 instead of 2.2) and two more jobs of about 6 each for the Hindi crawl and the moved specs: **about 34 minutes** a full night, about 950 a month. Before switching to lean, run the nightly three nights a week or drop the demo suites that a later stage of the demo removal replaces.
+- Nightly: gate 1 + browser suites 10.8 + real-mode build 2.2 + Docker images 4.6 = **about 19 minutes**; 1 minute on a night without code changes. Taken as 28 full nights, about 530 a month. _Until 2026-12-24; the table below counts the next line._
+  - _Since 2026-12-24 (estimate):_ the real build also carries the checkout suite and the JS budget (about 5 instead of 2.2) and two more jobs of about 6 each for the Hindi crawl and the moved specs: **about 34 minutes** a full night, about 950 a month.
 
 | Merges to main per day | Merge minutes a month | Nightly | Total a month | Fits 2,000?                                        |
 | ---------------------- | --------------------- | ------- | ------------- | -------------------------------------------------- |
-| 1                      | 540                   | 530     | 1,070         | yes (53 %)                                         |
-| 2                      | 1,080                 | 530     | 1,610         | yes (80 %; 390 spare, about 2 on-demand full runs) |
-| 3                      | 1,620                 | 530     | 2,150         | no                                                 |
-| 25 (this week's pace)  | 13,500                | 530     | about 14,000  | no, 7 times over                                   |
+| 1                      | 540                   | 950     | 1,490         | yes (75 %; 510 spare, about 2 on-demand full runs) |
+| 2                      | 1,080                 | 950     | 2,030         | no; yes with the nightly run three nights a week   |
+| 3                      | 1,620                 | 950     | 2,570         | no                                                 |
+| 25 (this week's pace)  | 13,500                | 950     | about 14,500  | no, 7 times over                                   |
 
-Lean mode fits with headroom at **up to 2 deploys a day**; at the current development pace it does not. Levers, in order: batch merges (the 2026-12-01 "batch merge, one CI run" way), then run the nightly three nights a week (`30 20 * * 1,3,5`, saves about 290 a month), then drop the nightly Docker build (about 130 a month; Deploy would then be the first to see a broken Dockerfile). Do not run the sharded UI audit or visual capture more than once or twice a month while private; run them on the local PC.
+Lean mode fits at **one deploy a day**, or at two with the nightly run three nights a week (about 1,490 in all). At the current development pace it does not. Levers, in order: batch merges (the 2026-12-01 "batch merge, one CI run" way), then the nightly three nights a week (`30 20 * * 1,3,5`, saves about 540 a month), then drop the demo suites that a later stage of the demo removal has replaced, then drop the nightly Docker build (about 130 a month; Deploy would then be the first to see a broken Dockerfile). Do not run the sharded UI audit or visual capture more than once or twice a month while private; run them on the local PC.
 
 ## 4. What is lost in lean mode, and how to run it on demand
 
