@@ -153,7 +153,10 @@ export interface CodeAttemptItem {
   wrongCodeCount: number;
   requestedAt: string;
   lastEventAt: string;
-  /** What stands behind the number now. `started`: "Create account" was pressed and the last step failed (no email, no role). */
+  /**
+   * What stands behind the number now. `started`: "Create account" was pressed and the last step failed: no email, no role, never
+   * signed in. The email alone would not do: it is saved a moment after the first sign-in, or not at all.
+   */
   account: 'none' | 'started' | 'ready';
   mark: CodeAttemptMark | null;
   markNote: CodeAttemptNote | null;
@@ -200,7 +203,9 @@ export async function listCodeAttempts(
         a.wrong_code_count as "wrongCodeCount", ${iso('a.requested_at')} as "requestedAt",
         ${iso('a.last_event_at')} as "lastEventAt",
         case when u.id is null then 'none'
-          when u.email is not null or exists (select 1 from user_roles ur where ur.user_id = u.id) then 'ready'
+          when u.email is not null or a.phone is null
+            or exists (select 1 from auth_code_attempts f where f.user_id = u.id and f.status = 'finished')
+            or exists (select 1 from user_roles ur where ur.user_id = u.id) then 'ready'
           else 'started' end as "account",
         a.mark, a.mark_note as "markNote", ${iso('a.marked_at')} as "markedAt", m.name as "markedBy",
         a.mark_version as "markVersion",

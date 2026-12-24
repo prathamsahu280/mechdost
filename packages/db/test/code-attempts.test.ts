@@ -308,6 +308,45 @@ describe('the staff list', () => {
     });
   });
 
+  it('a customer whose email is not saved yet is a customer: no full number, in no row of theirs', async () => {
+    const phone = number();
+    await step(phone, 'send_failed', { code: 'net/lost' });
+    await earlier(phone, 200);
+    await step(phone, 'requested');
+    const u = await person(phone, null); // the email is saved a moment after the first sign-in, or not at all
+    await finishCodeAttempts(t(), { userId: u.id, phone });
+    await step(phone, 'requested'); // and asks for one more code
+    const seen = async (canReadPii: boolean) =>
+      (await list('all', staff, { canReadPii, limit: 100 })).items.filter((i) =>
+        i.phone?.endsWith(phone.slice(-4)),
+      );
+    const masked = await seen(false);
+    expect(masked.map((i) => [i.status, i.account, i.phoneMasked])).toEqual([
+      ['requested', 'ready', true],
+      ['finished', 'ready', true],
+      ['send_failed', 'ready', true],
+    ]);
+    expect(JSON.stringify(masked)).not.toContain(phone.slice(3));
+    expect((await seen(true)).every((i) => i.phone === phone)).toBe(true);
+  });
+
+  it('gives no words of a stranger, also from a row written before the list of codes', async () => {
+    const phone = number();
+    await db.insert(s.authCodeAttempts).values({
+      phone,
+      kind: 'signup',
+      status: 'send_failed',
+      language: 'en',
+      deviceKind: 'mobile',
+      failStep: 'send',
+      failCode: 'auth/call-9876543210-for-your-refund',
+      sendFailedAt: new Date(),
+    });
+    const { items } = await list('unfinished', staff, { limit: 100 });
+    expect(items.find((i) => i.phone === phone)).toMatchObject({ failCode: 'auth/other' });
+    expect(JSON.stringify(items)).not.toContain('refund');
+  });
+
   it('pages without a gap or a repeat, and refuses a made-up cursor', async () => {
     for (let i = 0; i < 5; i++) await step(number(), 'requested');
     const whole = (await list('all', staff)).items.map((i) => i.id);
