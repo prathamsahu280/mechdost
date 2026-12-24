@@ -4,6 +4,7 @@
  * save the sign-in, because its database did not answer in the 2.5 s Firebase's SDK allows. Here a second tab holds that
  * database, with the SDK our customers get. Everything else is mocked in the browser. Run: `playwright.sign-in.config.ts`.
  */
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { PASSWORD, realSignInWorld, refused, type Person, type World } from './helpers/real-sign-in.ts';
 
@@ -59,8 +60,18 @@ async function breakExchange(page: Page, how: 'error' | 'offline'): Promise<() =
   return () => page.unroute(url);
 }
 
+/** Opens a sign-in page and waits until its form is live: text typed before that is cleared (seen on the iPhone engine). */
+async function open(page: Page, url: string) {
+  await page.goto(url);
+  await page.waitForFunction(() =>
+    Object.keys(document.querySelector('#login-phone, #login-identifier') ?? {}).some((k) =>
+      k.startsWith('__reactProps'),
+    ),
+  );
+}
+
 async function toCodeStep(page: Page, seen: World) {
-  await page.goto('/login?mode=signup');
+  await open(page, '/login?mode=signup');
   await page.locator('#login-phone').fill(PHONE);
   await page.locator('#login-phone').press('Enter');
   await expect.poll(() => seen.sms).toBe(1);
@@ -102,16 +113,13 @@ const savedSignIns = (page: Page) =>
             resolve(copies);
             return;
           }
-          const keys = db
-            .transaction('firebaseLocalStorage')
-            .objectStore('firebaseLocalStorage')
-            .getAllKeys();
-          keys.onsuccess = () => {
+          const all = db.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll();
+          all.onsuccess = () => {
             db.close();
-            resolve([
-              ...copies,
-              ...keys.result.map(String).filter((k) => k.startsWith('firebase:authUser:')),
-            ]);
+            const held = (all.result as { fbase_key: string; value: unknown }[])
+              .filter((r) => r.fbase_key.startsWith('firebase:authUser:') && r.value !== null)
+              .map((r) => r.fbase_key);
+            resolve([...copies, ...held]);
           };
         };
       }),
@@ -171,11 +179,63 @@ for (const how of ['error', 'offline'] as const)
     await expectSignedInAfterReload(page);
   });
 
+test('the name could not be saved first and the exchange failed: it is saved with the next sign-in', async ({
+  page,
+}) => {
+  let refusals = 0;
+  const seen = await realSignInWorld(page, newPerson(), (method, path) => {
+    if (path !== '/me' || method !== 'PATCH' || refusals > 0) return undefined;
+    refusals += 1;
+    return refused('UNAVAILABLE', 503);
+  });
+  await toProfileStep(page, seen);
+  const mend = await breakExchange(page, 'error');
+  await createAccount(page);
+  await expect(page.locator('#login-identifier')).toHaveValue(PHONE, { timeout: 40_000 });
+  expect(seen.person.name).toBeNull();
+  await mend();
+  await page.locator('#login-password').fill(PASSWORD);
+  await page.locator('#login-password').press('Enter');
+  await expect(page).not.toHaveURL(/\/login/);
+  expect(seen.person.name).toBe(NAME);
+  await expectSignedInAfterReload(page);
+});
+
+for (const reset of [false, true])
+  test(`${reset ? 'forgot password' : 'create account'}, the sign-in fails at the end: nobody is left half signed in`, async ({
+    page,
+  }) => {
+    const person = reset ? { ...newPerson(), name: NAME, email: EMAIL, hasPassword: true } : newPerson();
+    const seen = await world(page, person);
+    await breakExchange(page, 'error');
+    if (reset) {
+      await open(page, '/login');
+      await page.getByRole('button', { name: 'Forgot password?' }).click();
+      await page.getByRole('button', { name: /Send a code to my phone/ }).click();
+      await page.locator('#login-phone').fill(PHONE);
+      await page.locator('#login-phone').press('Enter');
+      await expect.poll(() => seen.sms).toBe(1);
+      await page.locator('#login-otp').fill('123456');
+      await page.locator('#login-new-password').fill(PASSWORD);
+      await page.locator('#login-confirm-password').fill(PASSWORD);
+      expect(await savedSignIns(page)).toHaveLength(1); // the session the SMS code made
+      await page.locator('#login-confirm-password').press('Enter');
+    } else {
+      await toProfileStep(page, seen);
+      await createAccount(page);
+    }
+    await expect(page.locator('#login-identifier')).toHaveValue(PHONE, { timeout: 40_000 });
+    await expect(page.locator('#login-notice')).toContainText(
+      reset ? 'Password changed.' : 'Your account is ready.',
+    );
+    expect(await savedSignIns(page)).toEqual([]);
+  });
+
 test('signing out while the browser cannot drop the sign-in: nobody is signed in after it', async ({
   page,
 }) => {
   const seen = await world(page, { ...newPerson(), name: NAME, email: EMAIL, hasPassword: true });
-  await page.goto('/login');
+  await open(page, '/login');
   await page.locator('#login-identifier').fill(PHONE);
   await page.locator('#login-password').fill(PASSWORD);
   await page.locator('#login-password').press('Enter');
@@ -218,7 +278,7 @@ for (const c of [
   }) => {
     await page.clock.install();
     const seen = await world(page);
-    await page.goto(`${c.locale}/login?mode=signup`);
+    await open(page, `${c.locale}/login?mode=signup`);
     await page.locator('#login-phone').fill(PHONE);
     await page.locator('#login-phone').press('Enter');
     await expect.poll(() => seen.sms).toBe(1);
@@ -233,6 +293,23 @@ for (const c of [
     await expect(help).toContainText(c.help);
     await expect(help.getByRole('link', { name: /7978776551/ })).toHaveAttribute('href', /^tel:/);
     await expect(help.getByRole('link', { name: c.chat })).toHaveAttribute('href', /^https:\/\/wa\.me\/\d+/);
+    // The UI audit cannot reach this step (it has no SMS): the smallest phone, both themes, measured here.
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      const box = await help.boundingBox();
+      expect(box?.x).toBeGreaterThanOrEqual(0);
+      expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(320);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      for (const link of await help.getByRole('link').all())
+        expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(24);
+      const { violations } = await new AxeBuilder({ page }).include('main').analyze();
+      expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html ?? ''}`)).toEqual([]);
+      if (process.env.SIGN_IN_SHOTS)
+        await page.locator('main').screenshot({
+          path: `${process.env.SIGN_IN_SHOTS}/help${c.locale.replace('/', '-')}-${colorScheme}.png`,
+        });
+    }
   });
 
 test('a refused profile call does not strand a new customer', async ({ page }) => {
@@ -245,4 +322,29 @@ test('a refused profile call does not strand a new customer', async ({ page }) =
   await toProfileStep(page, seen);
   await createAccount(page);
   await expect(ready(page)).toBeVisible();
+});
+
+test.describe('reports', () => {
+  // The page policy lets reports go to Sentry only (`csp.test.ts`); this build's address is made up.
+  test.use({ bypassCSP: true });
+  test('a failed step is reported to us, codes only, although this visitor allowed no analytics', async ({
+    page,
+  }) => {
+    test.skip(
+      process.env.SIGN_IN_REPORTS !== '1',
+      'needs a build with an error-report address (STATE_AUDIT_PUBLIC_KEYS=1)',
+    );
+    const reports: string[] = [];
+    const seen = await world(page);
+    await page.route(/audit\.invalid\/api\//, (route) => {
+      reports.push(route.request().postData() ?? '');
+      return route.fulfill({ json: {} });
+    });
+    await toProfileStep(page, seen);
+    await holdSavedSessions(page);
+    await createAccount(page);
+    await expect(ready(page)).toBeVisible();
+    await expect.poll(() => reports.join()).toContain('SignInStepFailed save store/timeout');
+    for (const personal of [PHONE, NAME, EMAIL, PASSWORD]) expect(reports.join()).not.toContain(personal);
+  });
 });
