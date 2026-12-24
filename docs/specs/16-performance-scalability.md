@@ -658,6 +658,8 @@ Highest page: 177.2 (`/checkout`). The `~` figure comes from the quick tool (sam
 
 **2026-12-23, checkout sign-in step and kept form (spec 03).** `/checkout` 178.6 KB gz (local, `API_UI_PREVIEW=1`; 177.2 in the table above), every other page as in the table (at most 0.1 more). It was 179.0 for a day; then the receipt's arm moved into the submit path and the Coins words load with the balance. The added code is what must run before the fields are drawn: reading what was typed earlier, and the check whether to show the step. The step itself is its own chunk, fetched by signed-out visitors of the real build only. `/checkout` is the page with the least room (limit 179.4 agreed for this change, budget 180): the next addition there needs a cut first.
 
+**2026-12-24, links report (spec 12 "Links report").** The privacy-choice logic of the landing link lives in the chunk that loads after the page, the order event in the checkout's submit chunk, the admin tab in its own. Main (`e9391f978`) and the branch built and weighed in one tree (demo build, `API_UI_PREVIEW=1`): all twelve pages the same, `/checkout` 178.6 and 178.7 (221,781 and 221,791 bytes: 10 more), "later" 0.2 to 0.3 KB more on every page.
+
 **Guard:** `apps/web/test/first-load-demo-split.test.ts` § "the islands on every page carry only what every visitor needs" walks the static imports of each client island of the locale layout, header and footer, and fails when one reaches a module of the table above, or when a new island is missing from its list. The seeded demo accounts in `demo/session-state.ts` (about 1 KB) are the next candidate.
 
 ## The build customers get, measured (2026-12-24)
