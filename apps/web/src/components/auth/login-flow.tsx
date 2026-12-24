@@ -946,7 +946,7 @@ export function LoginFlow() {
    */
   function startStaffSend(r: RealClient, phoneE164: string, attempt?: AuthTiming): Promise<boolean> {
     const captchaWarm = r.captchaWarmState();
-    const send = () => r.sendPhoneCode(phoneE164, locale, RECAPTCHA_ID);
+    const send = () => r.sendPhoneCode(phoneE164, locale, RECAPTCHA_ID, 'staff');
     return staffSend.current.start(attempt ? () => attempt.stage('smsSendMs', send) : send).then(
       (sent) => {
         if (sent === null) return false; // replaced or left: nothing to show
@@ -1077,13 +1077,14 @@ export function LoginFlow() {
       return ok;
     }
     const target = `+91${phone}`;
-    const sent = await r.sendPhoneCode(target, locale, RECAPTCHA_ID);
+    const kind = step === 'signup-otp' ? 'signup' : 'reset';
+    const sent = await r.sendPhoneCode(target, locale, RECAPTCHA_ID, kind);
     if (!sent.ok) {
       phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason);
       return false;
     }
     track('auth_code_sent', {
-      kind: step === 'signup-otp' ? 'signup' : 'reset',
+      kind,
       resend: true,
       path: window.location.pathname,
     });
@@ -1104,10 +1105,11 @@ export function LoginFlow() {
         return;
       }
       setPhone(normalised);
+      const kind = target === 'signup-otp' ? 'signup' : 'reset';
       await guarded(t('sendingCode'), async () => {
         if (REAL) {
           const r = await real();
-          const sent = await r.sendPhoneCode(`+91${normalised}`, locale, RECAPTCHA_ID);
+          const sent = await r.sendPhoneCode(`+91${normalised}`, locale, RECAPTCHA_ID, kind);
           if (!sent.ok) {
             phoneFail(sent.reason);
             return undefined;
@@ -1118,7 +1120,7 @@ export function LoginFlow() {
           path: window.location.pathname,
         });
         track('auth_code_sent', {
-          kind: target === 'signup-otp' ? 'signup' : 'reset',
+          kind,
           resend: false,
           path: window.location.pathname,
         });

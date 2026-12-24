@@ -35,6 +35,7 @@ import {
 } from './auth-errors';
 import { apiFailCode, authFailCode, authFailed } from './auth-failure';
 import { EXCHANGE_WAITS_MS, exchangeAgain, retryOnce, retryWithWaits } from './sign-in-retry';
+import { reportCodeStep, type AskedFor } from './code-report';
 import { captchaTimeoutError, sendWithCaptchaRetry, warmVerifierUsable } from './phone-send';
 import { track } from '@/lib/analytics';
 import { readDeviceKey, saveDeviceKey } from './device-key';
@@ -78,6 +79,8 @@ let confirmation: ConfirmationResult | null = null;
  * replaces that session with a `password` one, which our API refuses.
  */
 let codeSession: { token: string; at: number } | null = null;
+/** Who the last code was asked for, for the reports; null when it is not a code to sign in with. */
+let asked: AskedFor | null = null;
 /** The API takes it for ten minutes after the code; close to that, a check in the browser is the faster way. */
 const PROOF_GOOD_FOR_MS = 9 * 60_000;
 export const phoneProof = (): string | null =>
@@ -195,8 +198,18 @@ let sendQueue: Promise<void> = Promise.resolve();
  * `confirmation` (the second clearing the first's verifier, the later one overwriting the confirmation), so a new
  * call waits for the previous one to settle; the newest send still sets the confirmation last.
  */
-export function sendPhoneCode(e164: string, locale: string, containerId: string): Promise<SendResult> {
-  const run = sendQueue.then(() => sendPhoneCodeNow(e164, locale, containerId));
+export function sendPhoneCode(
+  e164: string,
+  locale: string,
+  containerId: string,
+  /** What the code is for; left out, our server is not told (a partner looking up an application). */
+  kind?: AskedFor['kind'],
+): Promise<SendResult> {
+  const run = sendQueue.then(() => {
+    asked = kind ? { phone: e164, kind, locale: locale === 'hi' ? 'hi' : 'en' } : null;
+    reportCodeStep(asked, 'requested');
+    return sendPhoneCodeNow(e164, locale, containerId);
+  });
   sendQueue = run.then(
     () => undefined,
     () => undefined,
@@ -244,11 +257,14 @@ async function sendPhoneCodeNow(e164: string, locale: string, containerId: strin
         track('auth_code_retry', { code: analyticsAuthCode(first), path: window.location.pathname });
       },
     );
+    reportCodeStep(asked, 'sent');
     return { ok: true };
   } catch (err) {
     verifier?.clear();
     verifier = null;
-    authFailed('send', authFailCode(err));
+    const failCode = authFailCode(err);
+    authFailed('send', failCode);
+    reportCodeStep(asked, 'send_failed', { code: failCode });
     return { ok: false, reason: phoneSendFailFor(codeOf(err)) };
   }
 }
@@ -265,10 +281,12 @@ export async function confirmPhoneCode(
     const { user } = await confirmation.confirm(code);
     const token = await user.getIdToken().catch(() => null);
     codeSession = token ? { token, at: Date.now() } : null;
+    if (token) reportCodeStep(asked, 'confirmed', { token });
     return { ok: true, hasPassword: user.providerData.some((p) => p.providerId === 'password') };
   } catch (err) {
     const failCode = authFailCode(err);
     authFailed('confirm', failCode);
+    reportCodeStep(asked, 'confirm_failed', { code: failCode });
     return { ok: false, reason: codeFailFor(codeOf(err)), code: failCode };
   }
 }
