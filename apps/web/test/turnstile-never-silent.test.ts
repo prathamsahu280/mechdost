@@ -90,6 +90,42 @@ describe('a bot check that does not answer', () => {
     expect(cf.widget(0).removed).toBe(true);
     expect(heard).toEqual(['shown']);
   });
+  it('the visible one reports an error while the hidden one is silent: a new visible one, at once', async () => {
+    const { heard, result } = await press();
+    await vi.advanceTimersByTimeAsync(5_000);
+    cf.widget(1).error();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(cf.widgets).toHaveLength(3);
+    expect(cf.widget(2).appearance).toBe('always');
+    expect(cf.widget(0).removed).toBe(false);
+    cf.widget(2).token('third');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(result.token).toBe('third');
+    expect(heard).toEqual(['shown', 'hidden']);
+  });
+  it('no more to show: it says so then, not a minute later', async () => {
+    const { result } = await press();
+    await vi.advanceTimersByTimeAsync(5_000);
+    cf.widget(1).error();
+    await vi.advanceTimersByTimeAsync(0);
+    cf.widget(2).error();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(result.error).toBe('turnstile error');
+    expect(cf.widgets).toHaveLength(3);
+    expect(cf.widgets.every((w) => w.removed)).toBe(true);
+  });
+  it('a broken visible one never costs the person the box that asks', async () => {
+    const { result } = await press();
+    await vi.advanceTimersByTimeAsync(5_000);
+    cf.widget(1).error();
+    cf.widget(0).interactive(true); // before the broken one was replaced
+    await vi.advanceTimersByTimeAsync(0);
+    const asking = cf.widgets.filter((w) => !w.removed);
+    expect(asking.length).toBeGreaterThan(0);
+    asking.at(-1)?.token('answered');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(result.token).toBe('answered');
+  });
   it('a question nobody answered in time is asked again, on screen', async () => {
     const { result } = await press();
     cf.widget(0).interactive(true);

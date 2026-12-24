@@ -262,13 +262,17 @@ export function turnstileToken(
         (err: unknown) => {
           if (over || !running.delete(check)) return;
           check.drop();
-          if (running.size > 0) return;
+          const lost = check === visible;
+          if (lost) visible = null;
+          // The person saw a box and it broke: a new one now, or the failure now. A hidden check that is still silent is
+          // nothing to wait for with an empty "Security check" on screen.
+          if (running.size > 0 && !lost) return;
           const final = err instanceof Error && FINAL.has(err.message);
           if (final || started >= MAX_CHECKS)
             finish(() => {
               reject(err instanceof Error ? err : new Error('turnstile error'));
             });
-          else if (onScreen) show();
+          else if (lost || onScreen) show();
           else begin();
         },
       );
