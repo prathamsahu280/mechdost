@@ -7,10 +7,19 @@ import type { StorageLike } from './recently-viewed-store';
  */
 const PREFIX = 'mechdost-list-place:';
 
-/** One key per list: path and query. Not the hash, and not the tags of a link: storage must not say where a visitor came from. */
+/** What `/shop` reads from its address: the filters and the page (`catalogue/shop-state.ts`, `app/[locale]/shop/page.tsx`). */
+const LIST_PARAMS = ['q', 'category', 'segment', 'brand', 'min', 'max', 'stock', 'sort', 'pages'];
+
+/**
+ * One key per list: its path and its own parameters. Nothing else of the address, so what a link added (tags, ad click ids)
+ * never reaches the device: storage must not say where a visitor came from.
+ */
 export function listPlaceKey(url: string): string {
   const u = new URL(url, 'https://x.invalid');
-  return `${PREFIX}${u.pathname}${u.search.replace(/utm_[^&]*&?/gu, '')}`;
+  const own = new URLSearchParams();
+  for (const name of LIST_PARAMS) for (const v of u.searchParams.getAll(name)) own.append(name, v);
+  const query = own.toString();
+  return `${PREFIX}${u.pathname}${query && `?${query}`}`;
 }
 
 export function saveListPlace(storage: StorageLike | null, url: string, scrollY: number): void {

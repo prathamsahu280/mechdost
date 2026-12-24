@@ -17,6 +17,7 @@ import {
   setRecentOff,
   type StorageLike,
 } from '@/lib/recently-viewed-store';
+import { shopUrl } from '@/lib/catalogue/shop-state';
 import { listPlaceKey, readListPlace, saveListPlace } from '@/lib/list-place';
 import { demoSimilar, similarKey } from '@/lib/catalogue/demo-similar';
 import { impressionGroups } from '@/lib/reco-impressions';
@@ -123,18 +124,41 @@ describe('Back keeps your place on product lists', () => {
     expect(listPlaceKey('/shop?category=tyres')).not.toBe(listPlaceKey('/shop?category=batteries'));
   });
 
-  it('never writes the tags of the link a visitor came through to the device (links report, 2026-12-24)', () => {
-    const tags = 'utm_source=poster&utm_medium=qr&utm_campaign=battery';
-    for (const url of [
-      `/hi/shop?category=batteries&${tags}`,
-      `/hi/shop?${tags}&category=batteries`,
-      `/hi/shop?${tags}`,
-    ]) {
+  it('keeps only the list’s own parameters: no tags, no ad click ids, nothing a link added (links report, 2026-12-24)', () => {
+    const link =
+      'utm_source=poster&utm_medium=qr&utm_campaign=x1&fbclid=IwAR0abc&gclid=Cj0K&igsh=MzR1&srsltid=AfmB';
+    for (const [url, own] of [
+      [`/hi/shop?category=batteries&${link}`, '/hi/shop?category=batteries'],
+      [`/hi/shop?${link}&pages=2&category=batteries`, '/hi/shop?category=batteries&pages=2'],
+      [`/hi/shop?${link}`, '/hi/shop'],
+    ] as const) {
       const s = memory();
       saveListPlace(s, url, 1234);
-      expect([...s.data.keys()].join()).not.toMatch(/utm|poster|battery$/u);
+      expect([...s.data.keys()]).toEqual([listPlaceKey(own)]);
+      expect([...s.data.keys()].join()).not.toMatch(/utm|poster|clid|igsh|srsltid|IwAR/u);
       expect(readListPlace(s, url)).toBe(1234);
     }
+  });
+
+  it('never damages a search that looks like a tag', () => {
+    expect(listPlaceKey('/shop?q=my_utm_x&pages=2')).toBe('mechdost-list-place:/shop?q=my_utm_x&pages=2');
+    expect(listPlaceKey('/shop?q=my_utm_x&pages=2')).not.toBe(listPlaceKey('/shop?q=my_&pages=2'));
+  });
+
+  it('knows every parameter the shop writes into its address', () => {
+    const url = shopUrl('/shop', {
+      query: 'oil',
+      category: 'Batteries',
+      sub: undefined,
+      sort: 'price_asc',
+      segments: ['two_wheeler'],
+      refine: { brands: ['exide'], minRupees: 100, maxRupees: 900, inStock: true },
+    });
+    const written = [...new URLSearchParams(url.split('?')[1])];
+    expect(written).toHaveLength(8);
+    expect([...new URLSearchParams(listPlaceKey(`${url}&pages=3`).split('?')[1])]).toEqual(
+      expect.arrayContaining([...written, ['pages', '3']]),
+    );
   });
 
   it('saves the scroll position and gives it back once, only for that list', () => {

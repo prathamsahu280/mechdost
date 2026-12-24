@@ -110,7 +110,7 @@ test('"Essential only" on a tagged landing: no request and nothing kept but the 
   nothingAboutTheVisit(await kept(page, context), [
     'local:mechdost-consent',
     'local:mechdost-recent',
-    'session:mechdost-list-place:/hi/shop?category=batteries&',
+    'session:mechdost-list-place:/hi/shop?category=batteries',
   ]);
   // Leaving the page flushes whatever is waiting: nothing is.
   await page.goto('/hi/cart');
