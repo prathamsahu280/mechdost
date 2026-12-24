@@ -363,4 +363,4 @@ export const NoticeTemplateResetDto = z
   .strict();
 
 /** Version of the marketing notice the promotions switch records (bump when the wording changes: DPDP). */
-export const MARKETING_NOTICE_VERSION = '2026-11-15';
+export const MARKETING_NOTICE_VERSION = '2026-12-25';

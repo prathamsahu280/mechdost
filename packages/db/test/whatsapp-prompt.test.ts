@@ -306,7 +306,7 @@ describe('accepting', () => {
       .from(s.consents)
       .where(and(eq(s.consents.userId, p.userId), eq(s.consents.purpose, 'marketing')));
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ granted: true, source: 'prompt', noticeVersion: '2026-12-20' });
+    expect(rows[0]).toMatchObject({ granted: true, source: 'prompt', noticeVersion: '2026-12-25' });
     expect((await events('marketing_consent_changed', p.userId)).rows[0]?.props).toMatchObject({
       source: 'prompt',
     });
@@ -361,7 +361,7 @@ describe('the sign-up offers checkbox', () => {
     const u = await signUp(true);
     const rows = await consentRows(u.id);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ granted: true, source: 'signup', noticeVersion: '2026-12-20' });
+    expect(rows[0]).toMatchObject({ granted: true, source: 'signup', noticeVersion: '2026-12-25' });
     expect((await events('signup_offers_choice', u.id)).rows[0]?.props).toEqual({ optedIn: true });
     expect((await events('marketing_consent_changed', u.id)).rows[0]?.props).toMatchObject({
       source: 'signup',
