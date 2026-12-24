@@ -355,3 +355,107 @@ describe('final review 2026-11-12', () => {
     expect(stored.map((p) => p.amountPaise)).toEqual([kept.totalPaise]);
   });
 });
+
+describe('one cart, one live order, whichever way it is paid (review 2026-12-24)', () => {
+  const LINES = [{ sku: BATTERY, qty: 1 }];
+  let events = 0;
+  /** What Razorpay sends about one try on one order. */
+  const hook = (orderId: string, amountPaise: number, paymentId: string, status: string) => {
+    const raw = JSON.stringify({
+      event: `payment.${status}`,
+      payload: {
+        payment: {
+          entity: {
+            id: paymentId,
+            order_id: orderId,
+            status,
+            amount: amountPaise,
+            currency: 'INR',
+            method: 'upi',
+          },
+        },
+      },
+    });
+    return ctx.app.request('/webhooks/razorpay', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-razorpay-event-id': `evt_onecart${String((events += 1)).padStart(4, '0')}`,
+        'x-razorpay-signature': createHmac('sha256', WEBHOOK_SECRET).update(raw).digest('hex'),
+      },
+      body: raw,
+    });
+  };
+  async function placeCash(headers: Record<string, string>) {
+    const q = (await (
+      await ctx.app.request('/v1/checkout/quote', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ pincode: '492004', lines: LINES }),
+      })
+    ).json()) as { totalPaise: number };
+    keyN += 1;
+    const res = await ctx.app.request('/v1/orders', {
+      method: 'POST',
+      headers: { ...headers, 'idempotency-key': `payments-api-key-${String(keyN).padStart(6, '0')}` },
+      body: JSON.stringify({
+        address: {
+          contactName: 'Ravi Sahu',
+          contactPhone: '+919876543210',
+          line1: 'House 12, Pandri',
+          pincode: '492004',
+        },
+        lines: LINES,
+        expectedTotalPaise: q.totalPaise,
+        paymentMethod: 'cod',
+        locale: 'en',
+      }),
+    });
+    return { status: res.status, body: (await res.json()) as { code: string } & ErrorJson };
+  }
+
+  it('online closed, cash placed, the money arrives late: the cash order stands, the money is to be refunded', async () => {
+    const meena = await person('11');
+    const { body: old } = await placeOnline(meena);
+    const cash = await placeCash(meena);
+    expect(cash.status).toBe(201);
+    expect(await orderStatus(meena, old.code)).toBe('expired');
+    expect((await hook(old.razorpay!.orderId, old.totalPaise, 'pay_Late000001', 'captured')).status).toBe(
+      200,
+    );
+    expect(await orderStatus(meena, old.code)).toBe('expired');
+    expect(await orderStatus(meena, cash.body.code)).toBe('cod_pending');
+  });
+
+  it('the payment is authorised, an earlier try is reported as failed afterwards: cash is 409 with the order code', async () => {
+    const meena = await person('12');
+    const { body: old } = await placeOnline(meena);
+    await hook(old.razorpay!.orderId, old.totalPaise, 'pay_Second00001', 'authorized');
+    await hook(old.razorpay!.orderId, old.totalPaise, 'pay_First000001', 'failed');
+    expect(await orderStatus(meena, old.code)).toBe('attempted');
+    const cash = await placeCash(meena);
+    expect(cash.status).toBe(409);
+    expect(cash.body.error).toMatchObject({
+      code: 'PAYMENT_BEING_CONFIRMED',
+      details: { orderCode: old.code },
+    });
+    await hook(old.razorpay!.orderId, old.totalPaise, 'pay_Second00001', 'captured');
+    expect((await placeCash(meena)).body.error).toMatchObject({
+      code: 'ORDER_ALREADY_PLACED',
+      details: { orderCode: old.code },
+    });
+  });
+
+  it('the cash answer got lost, the buyer pays online: 409 with the order code, and Razorpay is never asked', async () => {
+    const meena = await person('13');
+    const cash = await placeCash(meena);
+    const asked = razorpay.ordersCreated;
+    const online = await placeOnline(meena);
+    expect(online.status).toBe(409);
+    expect((online.body as unknown as ErrorJson).error).toMatchObject({
+      code: 'ORDER_ALREADY_PLACED',
+      details: { orderCode: cash.body.code },
+    });
+    expect(razorpay.ordersCreated).toBe(asked);
+  });
+});

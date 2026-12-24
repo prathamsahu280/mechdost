@@ -30,6 +30,12 @@ export type PayOnlineResult =
         | 'cancelled'
         | 'failed'
         | 'not_confirmed'
+        /** The order had closed before the money came: the team refunds it. */
+        | 'needs_refund'
+        /** The same cart is a live order already: paid, or cash on delivery (`orderCode`). */
+        | 'order_exists'
+        /** The payment of an order with the same cart is on its way (`orderCode`). */
+        | 'confirming'
         /** The payment window of this order closed: the next try starts a new order. */
         | 'expired'
         /** Name, phone or address changed since the last try: the next try starts a new order. */
@@ -155,18 +161,22 @@ export async function accountPrefill(): Promise<{ name?: string; email?: string;
   }
 }
 
-/** Has the order been paid (by the callback or by Razorpay's webhook)? */
-async function orderPaid(code: string, token: string): Promise<boolean> {
+/** The order's payment status: the callback or Razorpay's webhook may have moved it. Null when it cannot be read. */
+async function paymentStatusOf(code: string, token: string): Promise<string | null> {
   const res = await fetch(`${API}/v1/orders/${encodeURIComponent(code)}`, {
     headers: { authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(15_000),
   }).catch(() => null);
-  if (!res?.ok) return false;
-  return ((await res.json()) as { paymentStatus?: string }).paymentStatus === 'paid';
+  if (!res?.ok) return null;
+  return ((await res.json()) as { paymentStatus?: string }).paymentStatus ?? null;
 }
 
-const errorCode = async (res: Response) =>
-  ((await res.json().catch(() => ({}))) as { error?: { code?: string } }).error?.code ?? '';
+interface ApiError {
+  code?: string;
+  details?: { orderCode?: string } | null;
+}
+const errorOf = async (res: Response): Promise<ApiError> =>
+  ((await res.json().catch(() => ({}))) as { error?: ApiError }).error ?? {};
 
 /** The payment holds back the account-switch reload (`inPayment`, `account-switch.ts`). */
 export function payOnline(input: PayOnlineInput): Promise<PayOnlineResult> {
@@ -192,7 +202,7 @@ async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {
       locale: input.locale === 'hi' ? 'hi' : 'en',
     });
     if (!quoteRes.ok) {
-      const quoteCode = await errorCode(quoteRes);
+      const { code: quoteCode } = await errorOf(quoteRes);
       if (quoteRes.status < 500 && quoteCode) return { ok: false, reason: 'api', code: quoteCode };
       return { ok: false, reason: 'unavailable' };
     }
@@ -213,8 +223,8 @@ async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {
     };
     const idem = { 'idempotency-key': input.idempotencyKey };
     let placeRes = await api('/orders', token, order, idem);
-    let code = placeRes.ok ? '' : await errorCode(placeRes);
-    if (code === 'VERIFICATION_REQUIRED') {
+    let refusal = placeRes.ok ? {} : await errorOf(placeRes);
+    if (refusal.code === 'VERIFICATION_REQUIRED') {
       // The sign-in token still carries the old "email not verified" fact when the email link was opened after
       // signing in: refresh it once, then retry with the same key (never a second order).
       const fresh = await currentIdToken(input.locale, true).catch(() => null);
@@ -223,10 +233,14 @@ async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {
       if (fresh) {
         token = fresh;
         placeRes = await api('/orders', token, order, idem);
-        code = placeRes.ok ? '' : await errorCode(placeRes);
+        refusal = placeRes.ok ? {} : await errorOf(placeRes);
       }
     }
     if (!placeRes.ok) {
+      const { code } = refusal;
+      const orderCode = refusal.details?.orderCode;
+      if (code === 'ORDER_ALREADY_PLACED') return { ok: false, reason: 'order_exists', orderCode };
+      if (code === 'PAYMENT_BEING_CONFIRMED') return { ok: false, reason: 'confirming', orderCode };
       if (code === 'PRICE_CHANGED') return { ok: false, reason: 'price_changed' };
       if (code === 'COINS_CHANGED' || code === 'INSUFFICIENT_COINS')
         return { ok: false, reason: 'coins_changed' };
@@ -307,9 +321,12 @@ async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {
     })
       .then(async (res) => (res.ok ? ((await res.json()) as { outcome: string }).outcome : null))
       .catch(() => null);
-    // The webhook may have confirmed it first (the callback then answers "unchanged").
-    if (outcome === 'paid' || (await orderPaid(placed.code, token)))
-      return { ok: true, orderCode: placed.code };
+    // The webhook may have told the API first (the callback then answers "unchanged"): the order says how it stands.
+    const status = outcome === 'paid' ? 'paid' : await paymentStatusOf(placed.code, token);
+    if (status === 'paid') return { ok: true, orderCode: placed.code };
+    // It had closed before the money came (its time ended, or cash replaced it): never "it shows on your order soon".
+    if (outcome === 'needs_refund' || status === 'expired')
+      return { ok: false, reason: 'needs_refund', orderCode: placed.code };
     return { ok: false, reason: 'not_confirmed', orderCode: placed.code };
   } catch {
     return { ok: false, reason: 'unavailable' };

@@ -79,8 +79,9 @@ export function clearCheckoutDraft(): void {
   write(null);
 }
 
-// Signed out in another tab (`SESSION` of `demo/session-state.ts` emptied; pinned by checkout-draft.test.ts): gone here too.
+// The person signed out in another tab (`signOutEverywhere` says so; pinned by checkout-draft.test.ts): gone here too. An
+// emptied session alone is not enough: a background tab that notices an ended session first writes the same.
 if (typeof window !== 'undefined')
   window.addEventListener('storage', (e) => {
-    if (e.key === 'mechdost-demo-session' && e.newValue === '[]') clearCheckoutDraft();
+    if (e.key === 'mechdost-signed-out' && e.newValue) clearCheckoutDraft();
   });

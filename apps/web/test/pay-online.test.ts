@@ -120,6 +120,47 @@ describe('after Razorpay took the payment', () => {
   });
 });
 
+describe('money that arrives for an order that is closed (review 2026-12-24, F2)', () => {
+  const run = async (verify: () => Promise<Response>, orderStatus: string) => {
+    vi.stubGlobal('window', { Razorpay: PayingCheckout });
+    fakeApi({
+      place: () => json(201, { code: 'MD-RPR-2026-AAAAAA', paymentStatus: 'created', razorpay: HANDLE }),
+      verify,
+      orderStatus,
+    });
+    return payOnline(INPUT);
+  };
+  const refund = { ok: false, reason: 'needs_refund', orderCode: 'MD-RPR-2026-AAAAAA' };
+
+  it('is a refund, never "it shows on your order soon"', async () => {
+    expect(await run(() => Promise.resolve(json(200, { outcome: 'needs_refund' })), 'expired')).toEqual(
+      refund,
+    );
+  });
+
+  it('also when the webhook told the API first, or the confirmation call failed: the order says it is closed', async () => {
+    expect(await run(() => Promise.resolve(json(200, { outcome: 'unchanged' })), 'expired')).toEqual(refund);
+    expect(await run(() => Promise.reject(new Error('timeout')), 'expired')).toEqual(refund);
+  });
+
+  it('an order paid twice stays a paid order (the second payment is refunded by the team)', async () => {
+    expect(await run(() => Promise.resolve(json(200, { outcome: 'needs_refund' })), 'paid')).toMatchObject({
+      ok: true,
+    });
+  });
+});
+
+describe('the same cart is an order already (review 2026-12-24, M2)', () => {
+  it.each([
+    ['ORDER_ALREADY_PLACED', 'order_exists'],
+    ['PAYMENT_BEING_CONFIRMED', 'confirming'],
+  ])('%s: the payment window never opens and the order is named', async (code, reason) => {
+    vi.stubGlobal('window', { Razorpay: PayingCheckout });
+    fakeApi({ place: () => json(409, { error: { code, details: { orderCode: 'MD-RPR-2026-7K3Q9X' } } }) });
+    expect(await payOnline(INPUT)).toEqual({ ok: false, reason, orderCode: 'MD-RPR-2026-7K3Q9X' });
+  });
+});
+
 describe('the price asked for just before paying', () => {
   it('is the signed-in person’s own (mechanic price), like the order’s', async () => {
     fakeApi({

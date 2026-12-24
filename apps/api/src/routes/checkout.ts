@@ -234,7 +234,7 @@ const place = createRoute({
     200: json(Placed, 'Already placed with this key'),
     409: json(
       ErrorSchema,
-      'PRICE_CHANGED, OUT_OF_STOCK, COINS_CHANGED or INSUFFICIENT_COINS: re-quote and confirm again',
+      'PRICE_CHANGED, OUT_OF_STOCK, COINS_CHANGED or INSUFFICIENT_COINS: re-quote and confirm again. ORDER_ALREADY_PLACED or PAYMENT_BEING_CONFIRMED (details.orderCode): the same cart is a live order with the other way to pay',
     ),
     422: json(
       ErrorSchema,

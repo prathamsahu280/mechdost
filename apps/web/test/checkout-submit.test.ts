@@ -4,7 +4,7 @@
  * had paid and that closed itself half an hour later.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SubmitContext } from '@/components/commerce/checkout-submit';
+import type { OnlineNote, SubmitContext } from '@/components/commerce/checkout-submit';
 
 const api = vi.hoisted(() => ({
   cash: vi.fn(),
@@ -36,13 +36,18 @@ const placed = (paymentMethod: 'cod' | 'online') => ({
 });
 
 function checkout(method: 'cod' | 'online') {
-  const seen = { note: null as string | null, went: [] as string[], paid: [] as string[] };
+  const seen = {
+    note: null as string | null,
+    link: undefined as { href: string; label: string } | undefined,
+    went: [] as string[],
+    paid: [] as string[],
+  };
   const ctx = {
     t: (key: string) => key,
     addr: (key: string) => key,
     couponT: (key: string) => key,
     locale: 'en',
-    prefix: '',
+    prefix: '/hi',
     realData: true,
     isBusiness: false,
     sessionId: 'a',
@@ -63,8 +68,9 @@ function checkout(method: 'cod' | 'online') {
     push: (href: string) => seen.went.push(href),
     setErrors: () => undefined,
     setBlockedNote: () => undefined,
-    setOnlineNote: (n: { text: string } | null) => {
+    setOnlineNote: (n: OnlineNote) => {
       seen.note = n?.text ?? null;
+      seen.link = n?.link;
     },
     setSubmitting: () => undefined,
     setCoupon: () => undefined,
@@ -128,7 +134,7 @@ describe('the answer to a cash press', () => {
     api.cash.mockResolvedValue(placed('cod'));
     const { ctx, seen } = checkout('cod');
     await press(ctx);
-    expect(seen.went).toEqual(['/orders/MD-RPR-2026-ABC123?new=1']);
+    expect(seen.went).toEqual(['/hi/orders/MD-RPR-2026-ABC123?new=1']);
     expect(kept.get('mechdost-cart')).toBe('[]');
   });
 
@@ -141,5 +147,48 @@ describe('the answer to a cash press', () => {
     expect(kept.get('mechdost-cart')).not.toBe('[]');
     await press(ctx);
     expect(cashKey(1)).not.toBe(cashKey(0));
+  });
+});
+
+/** One cart, one live order (2026-12-24): the API refuses the second one and names the first; the customer can open it. */
+describe('the same cart is an order already', () => {
+  const MINE = 'MD-RPR-2026-7K3Q9X';
+  const open = { href: `/hi/orders/${MINE}`, label: 'onlineOrderLink' };
+
+  it.each([
+    ['ORDER_ALREADY_PLACED', 'online_order_exists'],
+    ['PAYMENT_BEING_CONFIRMED', 'online_confirming'],
+  ])('cash refused with %s: says so, links that order, keeps the cart', async (code, text) => {
+    api.cash.mockResolvedValue({ ok: false, status: 409, code, orderCode: MINE });
+    const { ctx, seen } = checkout('cod');
+    await press(ctx);
+    expect(seen).toMatchObject({ note: text, link: open, went: [], paid: [] });
+    expect(kept.get('mechdost-cart')).not.toBe('[]');
+  });
+
+  it.each(['order_exists', 'confirming'])('online refused (%s): the same words and link', async (reason) => {
+    api.online.mockResolvedValue({ ok: false, reason, orderCode: MINE });
+    const { ctx, seen } = checkout('online');
+    await press(ctx);
+    expect(seen).toMatchObject({ note: `online_${reason}`, link: open, went: [], paid: [] });
+  });
+
+  it('paid after the order had closed: a refund is promised, not an order; the next press is a new order', async () => {
+    api.online.mockResolvedValue({ ok: false, reason: 'needs_refund', orderCode: MINE });
+    const { ctx, seen } = checkout('online');
+    await press(ctx);
+    expect(seen).toMatchObject({ note: 'online_needs_refund', link: open, paid: [] });
+    await press(ctx);
+    expect(onlineKey(1)).not.toBe(onlineKey(0));
+  });
+
+  it('the sign-in link still comes back to the checkout', async () => {
+    api.online.mockResolvedValue({ ok: false, reason: 'sign_in' });
+    const { ctx, seen } = checkout('online');
+    await press(ctx);
+    expect(seen).toMatchObject({
+      note: 'online_sign_in',
+      link: { href: '/hi/login?next=%2Fhi%2Fcheckout', label: 'onlineSignInLink' },
+    });
   });
 });

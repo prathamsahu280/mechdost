@@ -72,7 +72,7 @@ const cartSkeleton = <div className="skeleton h-80 rounded-card" aria-hidden="tr
 /** The demo order book (orders, routing, delivery codes): loaded only when a demo order is placed. */
 const loadDemoStore = () => import('@/demo/store');
 
-import type { AttemptKeys, Field, SubmitContext } from './checkout-submit';
+import type { AttemptKeys, Field, OnlineNote, SubmitContext } from './checkout-submit';
 
 /** The submit path: its own chunk (JS budget), warmed when the form mounts so the press runs inside the tap. */
 const loadSubmit = () => import('./checkout-submit');
@@ -125,9 +125,7 @@ export function CheckoutForm() {
   // Cash on delivery on request (founder ruling 2026-11-26): the request panel, opened from the payment choice.
   const [codPanel, setCodPanel] = useState(false);
   const [codRequested, setCodRequested] = useState(false);
-  const [onlineNote, setOnlineNote] = useState<{ text: string; link?: 'sign_in' | 'verify_email' } | null>(
-    null,
-  );
+  const [onlineNote, setOnlineNote] = useState<OnlineNote>(null);
   const [paid, setPaid] = useState<string | null>(null);
   const attemptKeys = useRef<AttemptKeys>({});
   const paidHeading = useRef<HTMLHeadingElement>(null);
@@ -890,17 +888,9 @@ export function CheckoutForm() {
             className="mt-4 rounded-lg bg-warning-bg px-3 py-2 text-sm font-bold text-warning"
           >
             {onlineNote.text}{' '}
-            {onlineNote.link === 'sign_in' ? (
-              <Link
-                href={`${prefix}/login?next=${encodeURIComponent(`${prefix}/checkout`)}`}
-                className="underline underline-offset-2"
-              >
-                {t('onlineSignInLink')}
-              </Link>
-            ) : null}
-            {onlineNote.link === 'verify_email' ? (
-              <Link href={`${prefix}/account`} className="underline underline-offset-2">
-                {t('onlineVerifyLink')}
+            {onlineNote.link ? (
+              <Link href={onlineNote.link.href} className="underline underline-offset-2">
+                {onlineNote.link.label}
               </Link>
             ) : null}
           </p>

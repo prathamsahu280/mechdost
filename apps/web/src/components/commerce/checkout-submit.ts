@@ -38,7 +38,8 @@ export interface Details {
 
 type CartPricing = ReturnType<typeof useCartPricing>;
 
-export type OnlineNote = { text: string; link?: 'sign_in' | 'verify_email' } | null;
+/** What the form says above its button; the link is built here, so the form's first load carries one plain link. */
+export type OnlineNote = { text: string; link?: { href: string; label: string } } | null;
 
 type Translator<N extends 'checkout' | 'addressForm' | 'coupons'> = ReturnType<typeof useTranslations<N>>;
 
@@ -146,6 +147,14 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
     setPayFailures,
   } = c;
   const router = { push: c.push };
+  const signInLink = () => ({
+    href: `${prefix}/login?next=${encodeURIComponent(`${prefix}/checkout`)}`,
+    label: t('onlineSignInLink'),
+  });
+  const verifyLink = () => ({ href: `${prefix}/account`, label: t('onlineVerifyLink') });
+  /** The customer's own order the answer names: they can open it. */
+  const orderLink = (code: string | undefined) =>
+    code ? { href: `${prefix}/orders/${code}`, label: t('onlineOrderLink') } : undefined;
   /** Real data mode, cash on delivery: the API places the order (one key per attempt, never a second order). */
   async function placeCodApi(details: Details, business: { gstin: string; businessName: string } | null) {
     const quote = pricing.quote;
@@ -230,12 +239,20 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
       setOnlineNote({ text: t('coins_api_changed') });
       return;
     }
+    // One cart, one live order: the online payment is on its way, or these products are ordered already (a lost answer).
+    if (!res.ok && (code === 'ORDER_ALREADY_PLACED' || code === 'PAYMENT_BEING_CONFIRMED')) {
+      setOnlineNote({
+        text: t(code === 'ORDER_ALREADY_PLACED' ? 'online_order_exists' : 'online_confirming'),
+        link: orderLink(res.orderCode),
+      });
+      return;
+    }
     const specific = checkoutErrorKey(code);
     const note =
       code === 'AUTH_REQUIRED'
-        ? { text: t('cod_sign_in'), link: 'sign_in' as const }
+        ? { text: t('cod_sign_in'), link: signInLink() }
         : code === 'VERIFICATION_REQUIRED'
-          ? { text: t('cod_verify_email'), link: 'verify_email' as const }
+          ? { text: t('cod_verify_email'), link: verifyLink() }
           : code === 'PRICE_CHANGED'
             ? { text: t('cod_price_changed') }
             : code === 'OUT_OF_STOCK' || code === 'CHECKOUT_UNAVAILABLE'
@@ -283,6 +300,7 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
       result.reason === 'cart_changed' ||
       result.reason === 'price_changed' ||
       result.reason === 'expired' ||
+      result.reason === 'needs_refund' ||
       result.reason === 'details_changed' ||
       result.reason === 'coins_changed'
     )
@@ -304,7 +322,14 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
     }
     setOnlineNote({
       text: t(`online_${result.reason}`),
-      link: result.reason === 'sign_in' || result.reason === 'verify_email' ? result.reason : undefined,
+      link:
+        result.reason === 'sign_in'
+          ? signInLink()
+          : result.reason === 'verify_email'
+            ? verifyLink()
+            : ['order_exists', 'confirming', 'needs_refund'].includes(result.reason)
+              ? orderLink(result.orderCode)
+              : undefined,
     });
     if (paymentNoteShakes(result.reason)) setPayFailures((n) => n + 1);
   }

@@ -226,8 +226,11 @@ describe('through a real sign-in', () => {
   });
 });
 
+/** Both tabs share `localStorage`; the word for "a person signed out" is written by the sign-out only (2026-12-24, F4). */
 describe('A signs out in another tab', () => {
-  it('this tab deletes it with the sign-out; other changes in that tab keep it', async () => {
+  const SIGNED_OUT = 'mechdost-signed-out';
+
+  it('this tab deletes it; an ended session the other tab only noticed first does not', async () => {
     let heard: (e: Partial<StorageEvent>) => void = () => undefined;
     vi.resetModules();
     vi.stubGlobal('window', {
@@ -239,9 +242,33 @@ describe('A signs out in another tab', () => {
     const draft = await import('../src/lib/checkout-draft');
     draft.saveCheckoutDraft('a', form());
     heard({ key: 'mechdost-cart', newValue: '[]' });
-    heard({ key: SESSION, newValue: '[{"accountId":"a","signedInAt":""}]' });
+    heard({ key: SESSION, newValue: '[]' }); // what an ended session and a sign-out both write
+    heard({ key: SIGNED_OUT, newValue: null });
     expect(data.has(CHECKOUT_DRAFT_KEY)).toBe(true);
-    heard({ key: SESSION, newValue: '[]' });
+    heard({ key: SIGNED_OUT, newValue: '1' });
     expect(data.has(CHECKOUT_DRAFT_KEY)).toBe(false);
+  });
+
+  it('only the person’s own sign-out says so, and nothing of it stays in the browser', async () => {
+    const written: string[] = [];
+    vi.stubGlobal('window', {
+      sessionStorage: storage,
+      addEventListener: () => undefined,
+      location: { replace: () => undefined },
+      localStorage: {
+        ...storage,
+        setItem: (k: string, v: string) => {
+          written.push(k);
+          storage.setItem(k, v);
+        },
+      },
+    });
+    const html = { lang: 'en', setAttribute: () => undefined, removeAttribute: () => undefined };
+    vi.stubGlobal('document', { documentElement: html });
+    forgetAccountOnDevice(); // what `session-ended.ts` runs
+    expect(written).not.toContain(SIGNED_OUT);
+    await signOutEverywhere();
+    expect(written).toContain(SIGNED_OUT);
+    expect(data.has(SIGNED_OUT)).toBe(false);
   });
 });

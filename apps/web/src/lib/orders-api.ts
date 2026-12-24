@@ -19,7 +19,15 @@ const API = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 const TIMEOUT_MS = 15_000;
 
 export type ApiResult<T> =
-  { ok: true; data: T } | { ok: false; status: number; code: string; retryAfterSeconds?: number };
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      status: number;
+      code: string;
+      retryAfterSeconds?: number;
+      /** The caller's own order that is in the way (ORDER_ALREADY_PLACED, PAYMENT_BEING_CONFIRMED). */
+      orderCode?: string;
+    };
 
 export interface Schema<T> {
   safeParse(value: unknown): { success: true; data: T } | { success: false };
@@ -31,6 +39,13 @@ function errorCode(body: unknown): string | null {
   return typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
     ? error.code
     : null;
+}
+
+/** `details.orderCode` of an error answer: the caller's own order that is in the way. */
+function orderInTheWay(body: unknown): string | undefined {
+  const answer = body as { error?: { details?: { orderCode?: unknown } | null } | null } | null;
+  const code = answer?.error?.details?.orderCode;
+  return typeof code === 'string' ? code : undefined;
 }
 
 async function token(locale: string, refresh = false): Promise<string | null> {
@@ -75,6 +90,7 @@ export async function call<T>(
       });
     }
     const retryAfter = Number(res.headers.get('retry-after'));
+    const orderCode = orderInTheWay(body);
     return {
       ok: false,
       status: res.status,
@@ -82,6 +98,7 @@ export async function call<T>(
       ...(res.status === 429 && Number.isFinite(retryAfter) && retryAfter > 0
         ? { retryAfterSeconds: retryAfter }
         : {}),
+      ...(orderCode ? { orderCode } : {}),
     };
   }
   const parsed = schema.safeParse(body);

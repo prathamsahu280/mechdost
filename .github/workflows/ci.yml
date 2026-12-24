@@ -372,7 +372,20 @@ jobs:
         working-directory: apps/web
         env:
           STATE_AUDIT_DIST: .next
+        id: checkout
         run: pnpm exec playwright test -c playwright.checkout.config.ts
+
+      # Everything in it is made up (mocked API, made-up people), so the traces may be kept with the run.
+      - name: Keep the report and the traces of a red checkout
+        if: ${{ failure() && steps.checkout.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checkout-real-build-${{ github.run_attempt }}
+          path: |
+            apps/web/playwright-report/checkout
+            apps/web/test-results/checkout
+          if-no-files-found: warn
+          retention-days: 7
 
       # What customers download (spec 16, 2026-12-24): the JS weight of this very build, with the pretend API of the UI
       # audit. Report only: this step may fail or run out of time without failing the job. The gate is still the

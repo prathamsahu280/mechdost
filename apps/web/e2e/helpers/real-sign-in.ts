@@ -71,6 +71,8 @@ export const profile = (p: Person, role = 'customer', over: Record<string, unkno
 export interface Answer {
   status?: number;
   json: unknown;
+  /** The API did its work, the answer never reaches the browser. */
+  lost?: boolean;
 }
 export const refused = (code: string, status = 400): Answer => ({
   status,
@@ -170,6 +172,7 @@ export async function realSignInWorld(
     const body: unknown = req.postData() ? (JSON.parse(req.postData() ?? 'null') as unknown) : null;
     if (path === '/auth/password') world.passwordCalls += 1;
     const answer = api(req.method(), path, body, world) ?? defaultAnswer(req.method(), path, body, world);
+    if (answer.lost) return route.abort();
     return route.fulfill({ status: answer.status ?? 200, headers: cors, json: answer.json });
   });
   return world;

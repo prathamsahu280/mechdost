@@ -19,7 +19,10 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   timeout: 90_000,
   expect: { timeout: 15_000 },
-  reporter: process.env.CI ? 'github' : 'list',
+  // CI keeps the report and the traces of a red run (ci.yml).
+  reporter: process.env.CI
+    ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report/checkout' }]]
+    : 'list',
   outputDir: 'test-results/checkout',
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
   globalSetup: './e2e/helpers/offer-server.ts',

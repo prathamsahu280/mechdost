@@ -154,6 +154,10 @@ export async function signOutEverywhere(returnTo?: string): Promise<void> {
   // Inline key, pinned by checkout-draft.test.ts, so the sign-out button does not import the module.
   try {
     window.sessionStorage.removeItem('mechdost-checkout-draft');
+    // The other tabs hear this and do the same; it says "signed out by hand", which the emptied session cannot, and is gone
+    // at once.
+    window.localStorage.setItem('mechdost-signed-out', '1');
+    window.localStorage.removeItem('mechdost-signed-out');
   } catch {
     // Storage blocked: nothing was kept.
   }
