@@ -671,11 +671,11 @@ With the checkout sign-in step (`feat/checkout-signin-first-offer`), KB gz, loca
 | Page                     | Demo build (printed) | Real build (gate) |
 | ------------------------ | -------------------- | ----------------- |
 | `/`, `/hi`               | 176.8                | 177.1             |
-| `/shop` (all three rows) | 177.0                | 176.3             |
+| `/shop` (all three rows) | 177.0                | 176.2             |
 | product page             | 176.0                | 176.3             |
 | product page with sizes  | 176.0                | 176.3             |
 | `/compare`               | 162.8                | 161.9             |
-| `/workshops`             | 174.0                | 174.3             |
+| `/workshops`             | 174.2                | 174.5             |
 | `/cart` (empty)          | 173.4                | 172.5             |
 | `/checkout` (empty cart) | 178.6                | **178.1**         |
 | order page (signed out)  | 176.2                | 174.6             |
