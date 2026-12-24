@@ -425,9 +425,28 @@ export const ownWorkshop = get(/^\/ustaad\/me\/workshop-path$/, WorkshopPathDto,
   existing: null,
 });
 
-/** An individual mechanic's roadside jobs: none right now (the screen reads this answer without a shared schema). */
+/** A mechanic who takes roadside jobs and has none right now (the screen reads this answer without a shared schema). */
 export const mechanicRoadside: Mock = {
   method: 'GET',
   path: /^\/mechanic\/roadside$/,
-  reply: () => ({ body: { offers: [], jobs: [], profiles: [] } satisfies RoadsideMechanicOverview }),
+  reply: () => ({
+    body: {
+      offers: [],
+      jobs: [],
+      profiles: [
+        {
+          applicationId: uuid(50),
+          name: 'Ramesh Sahu',
+          pincode: '492001',
+          switchedOn: true,
+          standingOk: true,
+          enabled: true,
+          availableNow: true,
+          vehicleTypes: ['2W'],
+          problemTypes: ['dead_battery', 'flat_tyre'],
+          version: 1,
+        },
+      ],
+    } satisfies RoadsideMechanicOverview,
+  }),
 };
