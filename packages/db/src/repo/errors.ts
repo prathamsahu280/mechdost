@@ -22,6 +22,16 @@ export class NotFoundError extends Error {
   }
 }
 
+/** The sign-in that asks was ended meanwhile (the API's memory of it is up to a minute old); the API answers 401. */
+export class SessionEndedError extends Error {
+  readonly status = 401;
+  readonly code = 'SESSION_ENDED';
+  constructor(message = 'This sign-in was ended — sign in again') {
+    super(message);
+    this.name = 'SessionEndedError';
+  }
+}
+
 /** A per-member daily cap that is an admin setting was reached (Ustaad follows, threads, profiles); the API answers 429. */
 export class DailyCapError extends Error {
   readonly status = 429;

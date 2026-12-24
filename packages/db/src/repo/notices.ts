@@ -24,9 +24,10 @@ import {
   notifications,
   pushDevices,
   users,
+  userSessions,
 } from '../schema';
 import { decodeCursor, encodeCursor, pageSize } from './cursor';
-import { NotFoundError, ValidationError } from './errors';
+import { NotFoundError, SessionEndedError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { STAFF_WITH } from './live';
 import { enqueueNotification, type Locale } from './notify';
@@ -665,36 +666,57 @@ export interface PushDeviceInput {
 /**
  * Registers or refreshes this browser's token. One row per token: a browser that signs in as someone else moves the
  * token to the new person (and clears a revocation), so the old person's messages never reach it.
+ *
+ * `sessionId` is the sign-in that asks (null: one without a row, a phone-code session). It must still be live, read under a
+ * lock that whoever ends it has to wait for: either it is ended and nothing is written, or the device is there before the
+ * end and ends with it (security review 2026-12-25).
  */
 export async function registerPushDevice(
-  tx: Tx,
+  db: Tx,
   userId: string,
   input: PushDeviceInput,
   max: number,
+  sessionId: string | null = null,
 ): Promise<{ id: string }> {
-  const [row] = await tx
-    .insert(pushDevices)
-    .values({ userId, fcmToken: input.token, locale: input.locale, uaFamily: input.uaFamily })
-    .onConflictDoUpdate({
-      target: pushDevices.fcmToken,
-      set: {
-        userId,
-        locale: input.locale,
-        uaFamily: input.uaFamily,
-        lastSeenAt: sql`now()`,
-        revokedAt: null,
-      },
-    })
-    .returning({ id: pushDevices.id });
-  if (!row) throw new Error('push device upsert returned no row');
-  // Keep the newest `max` live devices; older ones are revoked (a replaced phone must not keep receiving).
-  await tx.execute(sql`
-    update push_devices set revoked_at = now()
-    where user_id = ${userId} and revoked_at is null and id in (
-      select id from push_devices where user_id = ${userId} and revoked_at is null
-      order by last_seen_at desc, id desc offset ${max}
-    )`);
-  return row;
+  return db.transaction(async (tx) => {
+    if (sessionId !== null) {
+      const [live] = await tx
+        .select({ id: userSessions.id })
+        .from(userSessions)
+        .where(
+          and(
+            eq(userSessions.id, sessionId),
+            eq(userSessions.userId, userId),
+            isNull(userSessions.revokedAt),
+          ),
+        )
+        .for('share');
+      if (!live) throw new SessionEndedError();
+    }
+    const [row] = await tx
+      .insert(pushDevices)
+      .values({ userId, fcmToken: input.token, locale: input.locale, uaFamily: input.uaFamily })
+      .onConflictDoUpdate({
+        target: pushDevices.fcmToken,
+        set: {
+          userId,
+          locale: input.locale,
+          uaFamily: input.uaFamily,
+          lastSeenAt: sql`now()`,
+          revokedAt: null,
+        },
+      })
+      .returning({ id: pushDevices.id });
+    if (!row) throw new Error('push device upsert returned no row');
+    // Keep the newest `max` live devices; older ones are revoked (a replaced phone must not keep receiving).
+    await tx.execute(sql`
+      update push_devices set revoked_at = now()
+      where user_id = ${userId} and revoked_at is null and id in (
+        select id from push_devices where user_id = ${userId} and revoked_at is null
+        order by last_seen_at desc, id desc offset ${max}
+      )`);
+    return row;
+  });
 }
 
 /** Turns this device off for its owner. Another person's id is 404, never a hint that it exists. */

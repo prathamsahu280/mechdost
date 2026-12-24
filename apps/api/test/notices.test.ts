@@ -11,6 +11,8 @@ import {
   livePushTokens,
   queueNotice,
   registerPushDevice,
+  revokeOtherUserSessions,
+  startUserSession,
   type Tx,
 } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
@@ -245,6 +247,59 @@ describe('push devices and choices', () => {
     expect(await livePushTokens(tx(), a.id)).toEqual([]);
     // The token is never echoed back.
     expect(JSON.stringify(reg.body)).not.toContain(T(7));
+  });
+
+  describe('a browser whose sign-in was just ended, while this server still remembers it as signed in', () => {
+    /** Signed in through the device list, and remembered: the request after this one costs no look at the database. */
+    async function remembered(n: string) {
+      const identity = {
+        firebaseUid: `notice-ended-${n}`,
+        phone: `+9198555544${n}`,
+        email: `notice-ended-${n}@example.com`,
+        emailVerified: true,
+      };
+      const { id } = await ensureUser(ctx.db, identity);
+      const { publicId } = await startUserSession(ctx.db, {
+        userId: id,
+        device: { deviceKind: 'mobile', browser: 'chrome', os: 'android' },
+        place: null,
+      });
+      const token = ctx.verifier.add(`token-notice-ended-000${n}`, { ...identity, sessionKey: publicId });
+      const p: Person = { id, headers: { ...bearer(token), 'content-type': 'application/json' } };
+      expect((await call(p, 'GET', '/me/notifications')).status).toBe(200);
+      return { p, token };
+    }
+
+    it('ended from the device list: push cannot be turned on, and nobody’s device moves', async () => {
+      const { p } = await remembered('01');
+      const other = await person('41');
+      await registerPushDevice(tx(), other.id, { token: T(61), locale: 'en', uaFamily: 'chrome' }, 10);
+      // Not through this server's route, so this server has not forgotten the session: as with a second server.
+      await revokeOtherUserSessions(ctx.db, { userId: p.id, currentSessionId: null });
+      expect((await call(p, 'GET', '/me/notifications')).status).toBe(200);
+      for (const token of [T(60), T(61)]) {
+        const res = await call(p, 'POST', '/me/push-devices', { token, locale: 'en' });
+        expect(res.status).toBe(401);
+        expect(res.body.error.code).toBe('SESSION_ENDED');
+      }
+      expect(await livePushTokens(tx(), p.id)).toEqual([]);
+      expect((await livePushTokens(tx(), other.id)).map((d) => d.token)).toEqual([T(61)]);
+    });
+
+    it('ended by a password reset, before our own rows know of it: refused as well', async () => {
+      const { p, token } = await remembered('02');
+      ctx.verifier.revoked.set(token, 'TOKEN_REVOKED');
+      const res = await call(p, 'POST', '/me/push-devices', { token: T(62), locale: 'en' });
+      expect(res.status).toBe(401);
+      expect(res.body.error.code).toBe('TOKEN_REVOKED');
+      expect(await livePushTokens(tx(), p.id)).toEqual([]);
+    });
+
+    it('still signed in: push is turned on', async () => {
+      const { p } = await remembered('03');
+      expect((await call(p, 'POST', '/me/push-devices', { token: T(63), locale: 'en' })).status).toBe(201);
+      expect(await livePushTokens(tx(), p.id)).toHaveLength(1);
+    });
   });
 
   it('refuses a short token, an unknown field and a bad locale', async () => {

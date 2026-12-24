@@ -184,3 +184,21 @@ describe('some browser stays signed in: push is left to the browsers', () => {
     expect(await live(me)).toEqual([token]);
   });
 });
+
+describe('turning push on needs a sign-in that is still live', () => {
+  const token = 'token-session-end-late-registration';
+  const register = (userId: string, sessionId: string | null) =>
+    registerPushDevice(t(), userId, { token, locale: 'en', uaFamily: 'chrome' }, 10, sessionId);
+
+  it('an ended sign-in and somebody else’s write nothing; a live one does', async () => {
+    const me = await person();
+    const other = await person();
+    const ended = await signIn(me);
+    await revokeUserSession(t(), { userId: me, sessionId: ended, currentSessionId: null });
+    await expect(register(me, ended)).rejects.toMatchObject({ status: 401, code: 'SESSION_ENDED' });
+    await expect(register(me, await signIn(other))).rejects.toMatchObject({ code: 'SESSION_ENDED' });
+    expect(await live(me)).toEqual([]);
+    await register(me, await signIn(me));
+    expect(await live(me)).toEqual([token]);
+  });
+});

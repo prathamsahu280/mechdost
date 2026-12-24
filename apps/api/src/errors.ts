@@ -10,6 +10,7 @@ import {
   ForbiddenError,
   NotFoundError,
   pgCode,
+  SessionEndedError,
   ValidationError,
 } from '@mechdost/db/repo';
 import { ActorNotAllowedError, IllegalTransitionError } from '@mechdost/shared/state';
@@ -61,6 +62,7 @@ export function handleError(err: Error, c: Context<AppEnv>): Response {
     return c.json(errorBody(c, 'VALIDATION', 'Request is invalid', zodDetails(err)), 400);
   }
   if (err instanceof NotFoundError) return c.json(errorBody(c, err.code, 'Not found'), 404);
+  if (err instanceof SessionEndedError) return c.json(errorBody(c, err.code, err.message), 401);
   if (err instanceof ValidationError)
     return c.json(errorBody(c, err.code, err.message, err.details), err.status);
   if (err instanceof ForbiddenError) return c.json(errorBody(c, err.code, err.message), 403);
