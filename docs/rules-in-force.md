@@ -98,6 +98,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 - Audio sent for speech-to-text is used once and never stored. [2026-12-20 "Speak to type uses Sarvam"]
 - No browser analytics without consent: before the answer nothing is sent or kept on the device, not even the link a visitor came through. B [2026-11-03 "Rulings made while building Phase 1"] [2026-12-24 "Links report in the admin"]
 - Orders and goals per link are counted from our own rows, never from what the browser claims; a link is all four of its tags. B [2026-12-24 "Links report in the admin"]
+- QR codes hold plain tagged links to our own site, no short links; an address on a printed code has to keep working. [2026-12-25 "Links section"] B [2026-12-24 "Printed QR codes"]
 - No average below three reviews, and no invented numbers or reviews. B [2026-12-23 "One honest review request"]
 - Vehicle photos come only from free-licensed sources. B [2026-12-02 "My Garage vehicle pictures"]
 - Audit rows are never changed or deleted. [2026-12-03 "audit log emptied on live"]

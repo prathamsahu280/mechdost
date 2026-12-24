@@ -1300,3 +1300,8 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - L-SAVED-LATER-1224 · 2026-12-24 · privacy · A masking rule hung on a field that is written in the background after the sign-in → hang it on what is true at once (a finished attempt), and test the moment before the background write.
 - L-LATCH-1224 · 2026-12-24 · architecture · "Once a day" built as a rate limit of one: the shared limiter slides and counts refused calls, so in a long flood it never opens again → use `takeOnce` (the period is part of the key, and it can be given back when the work failed).
 - L-PROOF-LASTS-1224 · 2026-12-24 · privacy · The proof that an account was finished lived only in a table that is purged after 30 days → take proof from what lasts (sessions), and mask when the proof can be gone.
+
+## 2026-12-25 - Links report made ready to release (feat/links-report)
+
+- L-ANSWER-REACH-1225 · 2026-12-25 · decisions · "u can ship A … C most probably we wont do" answered Q-LINKS-1 and also ended Q-LINKS-2 (it belonged to C) and freed the printing that waited for it; spec 08, `now.md` and two ledger lines still said "waits for the founder" → when an answer comes, search every file for the question's id and for what was said to wait on it, and close those too.
+- L-SCHEMA-QUERY-1225 · 2026-12-25 · api · The report's SQL hid phone numbers by one rule and the answer's schema refused them by another; tightening only the schema would have failed the whole tab on one old row → a rule that a query and its answer schema both apply is one exported constant, and a stricter rule is tested with a row stored before it.
