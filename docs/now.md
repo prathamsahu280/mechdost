@@ -5,13 +5,13 @@ State on 2026-12-24, 09:50 IST. **Rewritten at every release, never appended to,
 ## Live
 
 - `298a2a4c2` on https://mechdost.com since 2026-12-24, about 09:40 IST. Newest migration: 0181 (174 applied).
-- Shipped on 2026-12-24: demo mode removal stage 1, the safe clean-up, Mechanic Network settings that work (0180), sign-in before the checkout form with the first-order coupon FIRSTORDER (0181, paused), one cart one order.
+- Shipped that day: demo removal stage 1, the clean-up, working Mechanic Network settings (0180), sign-in before checkout, coupon FIRSTORDER (0181, paused), one cart one order.
 - Check: `gh run list --workflow deploy.yml --limit 1` is green, and `grep ^IMAGE_TAG= /opt/mechdost/.env` on the server names this commit.
 
 ## In flight
 
 - Demo mode removal stage 2 (`chore/demo-removal-2`): the JS, Hindi and browser gates move to the real build (`plans/demo-mode-removal.md`). Not reviewed yet.
-- Next for checkout: refuse the same request with the same way to pay for 10 minutes (two narrow double-order cases remain; spec 03), and the two-tab sign-in bug.
+- Next for checkout: two narrow double-order cases (spec 03) and the two-tab sign-in bug.
 - Left for the lead: the reading order in `CLAUDE.md` and the skills (a prepared patch waits for the founder's yes).
 
 ## Waits on the founder
