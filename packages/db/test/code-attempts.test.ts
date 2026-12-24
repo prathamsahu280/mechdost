@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { eq, sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CODE_ATTEMPT_KEEP_DAYS, CODE_ATTEMPT_WINDOW_MINUTES } from '@mechdost/shared/code-attempts';
+import { parseUserAgent } from '@mechdost/shared/devices';
 import { ROLES } from '@mechdost/shared/rbac';
 import {
   confirmCodeAttempt,
@@ -17,6 +18,8 @@ import {
   markCodeAttempt,
   purgeCodeAttempts,
   recordCodeStep,
+  revokeAllUserSessions,
+  startUserSession,
   syncRbacCatalogue,
   type CodeStepInput,
   type Tx,
@@ -31,6 +34,8 @@ let n = 0;
 const number = () => `+91981100${String((n += 1)).padStart(4, '0')}`;
 
 type Over = Partial<CodeStepInput> & { firebaseUid?: string };
+const masked = (phone: string) => `••••••${phone.slice(-4)}`;
+
 function step(phone: string, what: CodeStepInput['step'] | 'confirmed', over: Over = {}) {
   const { firebaseUid = 'nobody-yet', ...rest } = over;
   const common = { phone, kind: 'signup', language: 'en', deviceKind: 'mobile', ...rest } as const;
@@ -275,7 +280,6 @@ describe('the staff list', () => {
     await person(begun, null);
     await person(customer);
     await finishCodeAttempts(t(), { userId: (await person(inNow)).id, phone: inNow });
-    const masked = (p: string) => `••••••${p.slice(-4)}`;
     for (const view of ['unfinished', 'all'] as const) {
       const { items } = await list(view, staff, { canReadPii: false, limit: 100 });
       const seen = items.map((i) => i.phone);
@@ -320,14 +324,65 @@ describe('the staff list', () => {
       (await list('all', staff, { canReadPii, limit: 100 })).items.filter((i) =>
         i.phone?.endsWith(phone.slice(-4)),
       );
-    const masked = await seen(false);
-    expect(masked.map((i) => [i.status, i.account, i.phoneMasked])).toEqual([
+    const theirs = await seen(false);
+    expect(theirs.map((i) => [i.status, i.account, i.phoneMasked])).toEqual([
       ['requested', 'ready', true],
       ['finished', 'ready', true],
       ['send_failed', 'ready', true],
     ]);
-    expect(JSON.stringify(masked)).not.toContain(phone.slice(3));
+    expect(JSON.stringify(theirs)).not.toContain(phone.slice(3));
     expect((await seen(true)).every((i) => i.phone === phone)).toBe(true);
+  });
+
+  describe('an account without an email, asking for one more code', () => {
+    /** What a viewer without `customers:read_pii` gets for the newest row of `phone`. */
+    const seenBy = async (phone: string) => {
+      await step(phone, 'requested');
+      const { items } = await list('all', staff, { canReadPii: false, limit: 100 });
+      const [item] = items.filter((i) => i.phone?.endsWith(phone.slice(-4)));
+      return item && { phone: item.phone, account: item.account, phoneMasked: item.phoneMasked };
+    };
+    const hidden = (phone: string) => ({ phone: masked(phone), phoneMasked: true });
+
+    it('that never got in keeps its number in full: somebody has to call', async () => {
+      const phone = number();
+      await person(phone, null);
+      expect(await seenBy(phone)).toEqual({ phone, account: 'started', phoneMasked: false });
+    });
+
+    it('that was signed in once is masked by its session, also an ended one', async () => {
+      const [open, ended] = [number(), number()];
+      for (const phone of [open, ended]) {
+        const u = await person(phone, null);
+        await startUserSession(t(), { userId: u.id, device: parseUserAgent(undefined), place: null });
+        if (phone === ended) await revokeAllUserSessions(t(), u.id, 'self_all');
+        expect(await seenBy(phone)).toMatchObject({ ...hidden(phone), account: 'ready' });
+      }
+    });
+
+    it('whose earlier attempt lost its number at a sign-in is masked, finished or not', async () => {
+      const phone = number();
+      await step(phone, 'send_failed', { code: 'net/lost' });
+      await earlier(phone, 200); // too old to count as the attempt that got in
+      const u = await person(phone, null);
+      await finishCodeAttempts(t(), { userId: u.id, phone });
+      expect(await seenBy(phone)).toMatchObject({ ...hidden(phone), account: 'ready' });
+    });
+
+    it('is masked when the attempts that could tell are deleted: not knowing means masking', async () => {
+      const phone = number();
+      await step(phone, 'requested');
+      const u = await person(phone, null);
+      await finishCodeAttempts(t(), { userId: u.id, phone });
+      const old = sql`now() - make_interval(days => ${CODE_ATTEMPT_KEEP_DAYS}, mins => 1)`;
+      await db
+        .update(s.authCodeAttempts)
+        .set({ requestedAt: old })
+        .where(eq(s.authCodeAttempts.userId, u.id));
+      await db.update(s.users).set({ createdAt: old }).where(eq(s.users.id, u.id));
+      expect(await purgeCodeAttempts(t())).toBeGreaterThan(0);
+      expect(await seenBy(phone)).toMatchObject(hidden(phone));
+    });
   });
 
   it('gives no words of a stranger, also from a row written before the list of codes', async () => {

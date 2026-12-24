@@ -154,8 +154,9 @@ export interface CodeAttemptItem {
   requestedAt: string;
   lastEventAt: string;
   /**
-   * What stands behind the number now. `started`: "Create account" was pressed and the last step failed: no email, no role, never
-   * signed in. The email alone would not do: it is saved a moment after the first sign-in, or not at all.
+   * What stands behind the number now. `started`: "Create account" was pressed and the last step failed, so nothing says that anybody
+   * was ever signed in: no email (alone it would not do, it is saved a moment after the first sign-in or not at all), no role, no
+   * session, no attempt whose number a sign-in has cleared.
    */
   account: 'none' | 'started' | 'ready';
   mark: CodeAttemptMark | null;
@@ -173,7 +174,9 @@ export interface CodeAttemptItem {
  *
  * The full number is there to call people who have no working account (spec 13). A customer's, a partner's and a staff member's number
  * is masked here like on every other staff screen, for a viewer without `customers:read_pii`: whoever has a finished account, and
- * every reset and staff attempt. Full numbers read leave an audit row: who, which list, how many.
+ * every reset and staff attempt. When it is not certain that an account is unfinished, it is masked too: a sign-in clears the number of
+ * its attempts, but those rows go after 30 days, so an account about that old is not taken at its word. Full numbers read leave an
+ * audit row: who, which list, how many.
  */
 export async function listCodeAttempts(
   db: Tx,
@@ -196,7 +199,7 @@ export async function listCodeAttempts(
             where n.phone = a.phone and n.kind = 'signup' and n.id > a.id)`;
   const iso = (column: string) =>
     sql.raw(`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`);
-  const rows = rowsOf<Omit<CodeAttemptItem, 'phoneMasked'>>(
+  const rows = rowsOf<Omit<CodeAttemptItem, 'phoneMasked'> & { uncertain: boolean }>(
     await db.execute(sql`
       select a.id, coalesce(a.phone, u.phone) as "phone", a.kind, a.status, a.language, a.device_kind as "deviceKind",
         a.fail_step as "failStep", a.fail_code as "failCode", a.request_count as "requestCount",
@@ -204,9 +207,12 @@ export async function listCodeAttempts(
         ${iso('a.last_event_at')} as "lastEventAt",
         case when u.id is null then 'none'
           when u.email is not null or a.phone is null
-            or exists (select 1 from auth_code_attempts f where f.user_id = u.id and f.status = 'finished')
-            or exists (select 1 from user_roles ur where ur.user_id = u.id) then 'ready'
+            or exists (select 1 from user_roles ur where ur.user_id = u.id)
+            or exists (select 1 from auth_code_attempts f where f.user_id = u.id and f.phone is null)
+            -- Last, so that it runs only for the few accounts nothing else speaks for: the index holds live sessions only.
+            or exists (select 1 from user_sessions us where us.user_id = u.id) then 'ready'
           else 'started' end as "account",
+        coalesce(u.created_at < now() - make_interval(days => ${CODE_ATTEMPT_KEEP_DAYS - 1}), false) as "uncertain",
         a.mark, a.mark_note as "markNote", ${iso('a.marked_at')} as "markedAt", m.name as "markedBy",
         a.mark_version as "markVersion",
         (select json_build_object('mark', e.mark, 'note', e.mark_note, 'at', ${iso('e.marked_at')}, 'by', em.name)
@@ -214,15 +220,17 @@ export async function listCodeAttempts(
           where e.phone = a.phone and e.id <> a.id and e.mark is not null
           order by e.marked_at desc limit 1) as "earlierMark"
       from auth_code_attempts a
-      left join lateral (select x.id, x.phone, x.email from users x
+      left join lateral (select x.id, x.phone, x.email, x.created_at from users x
         where x.deleted_at is null and (x.phone = a.phone or (a.phone is null and x.id = a.user_id)) limit 1) u on true
       left join users m on m.id = a.marked_by
       where ${which} ${after}
       order by a.id desc limit ${limit + 1}`),
   );
-  const items = rows.slice(0, limit).map((row): CodeAttemptItem => {
+  const items = rows.slice(0, limit).map(({ uncertain, ...row }): CodeAttemptItem => {
     const phoneMasked =
-      row.phone !== null && !input.canReadPii && (row.kind !== 'signup' || row.account === 'ready');
+      row.phone !== null &&
+      !input.canReadPii &&
+      (row.kind !== 'signup' || row.account === 'ready' || uncertain);
     return {
       ...row,
       phone: phoneMasked ? maskPhone(row.phone) : row.phone,
