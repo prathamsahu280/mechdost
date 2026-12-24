@@ -98,7 +98,7 @@ describe('no browser stays signed in: every push device of the person ends', () 
     const token = await pushOn(me);
     await expect(
       db.transaction(async (tx) => {
-        await revokeAllUserSessions(tx as unknown as Tx, me, 'self_all');
+        await revokeAllUserSessions(tx, me, 'self_all');
         throw new Error('later step failed');
       }),
     ).rejects.toThrow('later step failed');
