@@ -2312,7 +2312,7 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-ADM-CUSTOMERS':
       return customerMocks();
     case 'API-ADM-SIGNUPS':
-      return signupMocks(c);
+      return [meMock(), ...signupMocks(c)];
     case 'API-ADM-AUDIT':
       return auditMocks();
     case 'API-ADM-EXPORTS':

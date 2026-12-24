@@ -12444,7 +12444,7 @@
   },
   "adminSignups": {
     "title": "Sign-ups that did not finish",
-    "intro": "People who asked for a sign-in code and did not get in. Call them and help. Every entry is deleted after 30 days.",
+    "intro": "They asked for a sign-in code and did not get in. Call and help. Kept for 30 days.",
     "filterLabel": "Show",
     "view_unfinished": "Did not finish",
     "view_all": "All code requests",

@@ -234,13 +234,14 @@ function Attempt({
         <li>{t(`language_${a.language}`)}</li>
         <li>{t(`account_${a.account}`)}</li>
       </ul>
+      {/* Facts of the record stand in a div: the console folds long paragraphs away (`admin-ia/calm.ts`). */}
       {failed ? (
-        <p className="mt-2 text-ink">
+        <div className="mt-2 text-ink">
           {t(`reason_${codeAttemptReason(a.failCode ?? '')}`)}{' '}
           <code lang="en" className="text-xs break-all text-muted">
             {a.failCode}
           </code>
-        </p>
+        </div>
       ) : null}
       {a.requestCount > 1 || a.wrongCodeCount > 0 ? (
         <ul role="list" className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted">
@@ -251,22 +252,23 @@ function Attempt({
       {a.phoneMasked ? <p className="mt-1 text-muted">{t('masked')}</p> : null}
       {recent ? <p className="mt-1 font-bold text-ink">{t('recent')}</p> : null}
       {a.mark && a.markNote && a.markedAt ? (
-        <p className="mt-2 text-ink">
+        <div className="mt-2 text-ink">
           <strong>{t('marked', { mark: t(`mark_${a.mark}`), note: t(`note_${a.markNote}`) })}</strong>{' '}
           <span className="text-muted">
             <span data-user-content>{a.markedBy ?? t('somebody')}</span>, {when(a.markedAt)}
           </span>
-        </p>
+        </div>
       ) : a.earlierMark ? (
-        <p className="mt-2 font-bold text-ink">
+        <div className="mt-2 font-bold text-ink">
           {t('earlier', {
             mark: t(`mark_${a.earlierMark.mark}`),
             note: t(`note_${a.earlierMark.note}`),
             at: when(a.earlierMark.at),
           })}
-        </p>
+        </div>
       ) : null}
-      {open ? (
+      {/* Somebody who is in needs no call. */}
+      {a.status === 'finished' ? null : open ? (
         <MarkForm a={a} id={id} onClose={onClose} onSettled={onSettled} />
       ) : (
         <button

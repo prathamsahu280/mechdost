@@ -49,6 +49,7 @@ for (const locale of ['en', 'hi'] as const) {
     await page.keyboard.press('Escape');
     await expect(opener).toBeFocused();
     await page.keyboard.press('Enter');
+    await expect(called).toBeFocused();
     await page.keyboard.press('Enter'); // sent without a choice
     await expect(line.getByRole('alert')).toHaveText(t.errMark);
     expect(sent).toEqual([]);
@@ -76,6 +77,10 @@ for (const locale of ['en', 'hi'] as const) {
       locale,
     });
     await expect(page.getByText(t.recent)).toBeVisible();
+    // The console folds paragraphs over 90 characters away: nothing a caller needs may be one.
+    await expect(page.getByText(t.intro)).toBeVisible();
+    await expect(page.getByText(/^auth\/error-code-error-code/)).toBeVisible();
+    await expect(page.getByText(/^Venkatanarasimharajuvaripeta/)).toBeVisible();
     await expect(page.getByText(t.earlier.split(':')[0] ?? '', { exact: false })).toBeVisible();
     await expect(page.getByText('••••••0005')).toBeVisible();
     await expect(page.getByRole('link', { name: /0005/ })).toHaveCount(0);
@@ -102,7 +107,9 @@ for (const locale of ['en', 'hi'] as const) {
     await check();
     await page.getByRole('radio', { name: t.view_all }).check({ force: true });
     await expect(page.getByText(t.kind_staff)).toBeVisible();
-    await expect(page.getByText(t.status_finished, { exact: true })).toBeVisible();
+    const inNow = page.getByRole('listitem').filter({ hasText: t.status_finished });
+    await expect(inNow).toBeVisible();
+    await expect(inNow.getByRole('button')).toHaveCount(0);
     await check();
   });
 }
