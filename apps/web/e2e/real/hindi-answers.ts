@@ -9,13 +9,14 @@ import { CoinLedgerDto, MyCoinsDto } from '@mechdost/shared/coins-api';
 import { CouponPreviewDto } from '@mechdost/shared/coupon-api';
 import { AlertListDto, AlertStateDto } from '@mechdost/shared/engagement';
 import { PincodePlace } from '@mechdost/shared/geo-api';
+import { NoticePageDto } from '@mechdost/shared/notice-api';
 import { QuotePageDto, QuoteRulesDto } from '@mechdost/shared/quote-api';
 import { MyRefundPageDto } from '@mechdost/shared/refunds-api';
 import { JobDto, MyLocationDto, ZoneDto } from '@mechdost/shared/ustaad/dto/local';
 import { StandingDto } from '@mechdost/shared/ustaad/dto/moderation';
 import { QuestionDetailDto } from '@mechdost/shared/ustaad/dto/qa';
 import { WorkshopPathDto } from '@mechdost/shared/ustaad/dto/verification';
-import type { RoadsideMechanicOverview } from '../../src/lib/roadside.ts';
+import type { RoadsideMechanicOverview, RoadsideQueueItem } from '../../src/lib/roadside.ts';
 import { auditProductName, auditSlug } from '../state-audit/api-mode/audit-products.ts';
 import type { Mock, Reply } from '../state-audit/api-mode/mock-api.ts';
 import { questionStates } from '../state-audit/api-mode/ustaad-ask-fixtures.ts';
@@ -246,6 +247,35 @@ export const alertState = get(/^\/me\/alerts\/state$/, AlertStateDto, {
   dropPercent: 5,
 });
 
+/** Two messages, one of them new, in the words the API sends (`notify` of the locale files). */
+export const notices = get(/^\/me\/notifications$/, NoticePageDto, {
+  notices: [
+    {
+      kind: 'service.proposed',
+      priority: 'action',
+      title: 'वर्कशॉप ने समय सुझाया',
+      body: 'होम गैराज 1 ने SR-RPR-2026-HND401 के लिए समय और खर्च सुझाया है।',
+      link: '/service/SR-RPR-2026-HND401',
+    } as const,
+    {
+      kind: 'order.delivered',
+      priority: 'success',
+      title: 'ऑर्डर पहुँच गया',
+      body: 'MD-RPR-2026-HND510 पहुँचा दिया गया। MechDost से ऑर्डर करने के लिए धन्यवाद।',
+      link: '/orders/MD-RPR-2026-HND510',
+    } as const,
+  ].map((notice, i) => ({
+    ...notice,
+    id: uuid(60 + i),
+    category: 'transactional' as const,
+    read: i > 0,
+    resolved: false,
+    createdAt: ago(200 * (i + 1)),
+  })),
+  nextCursor: null,
+  unread: 1,
+});
+
 /** What a form is told about a PIN: the city and the state in the page's language. */
 export const pinPlace = get(/^\/geo\/pincode\/\d{6}$/, PincodePlace, {
   pincode: '492099',
@@ -391,11 +421,29 @@ export const garagePin: Mock = {
   }),
 };
 
+/** Two parts of the city: one with a number, one with too few mechanics to say it. */
 export const zones: Mock = {
   method: 'GET',
   path: /^\/ustaad\/zones$/,
   schema: { parse: (v) => ZoneDto.array().parse((v as { zones: unknown }).zones) },
-  reply: () => ({ body: { zones: [] } }),
+  reply: () => ({
+    body: {
+      zones: [
+        {
+          zoneCell: '886189ab1dfffff',
+          center: { lat: 21.238, lng: 81.67 },
+          total: { kind: 'exact', value: 24 },
+          segments: { '2W': { kind: 'band', value: 5 }, '4W': { kind: 'few' } },
+        },
+        {
+          zoneCell: '886189ab19fffff',
+          center: { lat: 21.25, lng: 81.63 },
+          total: { kind: 'few' },
+          segments: { '2W': { kind: 'few' } },
+        },
+      ],
+    },
+  }),
 };
 
 /** One post of the member was removed, with the reason and the way to appeal. */
@@ -424,6 +472,29 @@ export const ownWorkshop = get(/^\/ustaad\/me\/workshop-path$/, WorkshopPathDto,
   prefill: { name: 'Ramesh Sahu', garageName: null, pincode: '492001', yearsClaimed: 6 },
   existing: null,
 });
+
+/** One breakdown nobody has been sent to yet (this screen, too, reads its answer without a shared schema). */
+export const roadsideQueue: Mock = {
+  method: 'GET',
+  path: /^\/admin\/roadside\/queue$/,
+  reply: () => ({
+    body: [
+      {
+        code: 'RSA-RPR-2026-DEMO11',
+        status: 'requested',
+        version: 1,
+        vehicleType: '2W',
+        problemType: 'flat_tyre',
+        pincode: '492001',
+        waitingSeconds: 420,
+        workshopName: null,
+        offerExpiresAt: null,
+        attempts: 0,
+        disputed: false,
+      },
+    ] satisfies RoadsideQueueItem[],
+  }),
+};
 
 /** A mechanic who takes roadside jobs and has none right now (the screen reads this answer without a shared schema). */
 export const mechanicRoadside: Mock = {

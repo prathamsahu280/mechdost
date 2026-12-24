@@ -10,17 +10,18 @@ import type { Page } from '@playwright/test';
 import { latinOffenders } from '../../test/hindi-allowlist.ts';
 import { scopeText } from '../state-audit/geometry.ts';
 import { settle } from '../state-audit/harness.ts';
-import { echoedWords, withoutEcho } from '../state-audit/hindi-echo.ts';
+import { typedWords, withoutEcho } from '../state-audit/hindi-echo.ts';
 import { HINDI_PAGES } from './hindi-pages.ts';
-import { expect, test } from './open.ts';
+import { expect, reachState, test } from './open.ts';
 
 const heard = (page: Page) => page.evaluate(scopeText, { scope: 'body' });
 
 /**
  * Everything a person sees or hears on the page, typed text included. A page made ready at build time, without an API, is shown
- * once more to its first visitor while a fresh one is made (`setup.ts` marks them all as old), so it may be loaded again.
+ * once more to its first visitor while a fresh one is made (`setup.ts` marks them all as old), so it may be loaded again; what
+ * was typed or pressed (`steps`) is gone then, and is done again.
  */
-async function showsItsContent(page: Page, what: string | RegExp) {
+async function showsItsContent(page: Page, what: string | RegExp, steps: () => Promise<void>) {
   const all = async () =>
     [await page.locator('body').innerText(), ...(await heard(page))].join('\n').replace(/[^\S\n]+/g, ' ');
   const there = (text: string) => (typeof what === 'string' ? text.includes(what) : what.test(text));
@@ -29,6 +30,7 @@ async function showsItsContent(page: Page, what: string | RegExp) {
     if (await inTime.then(() => true).catch(() => false)) return;
     await page.reload();
     await settle(page);
+    await steps();
   }
   if (typeof what === 'string') await expect.poll(all).toContain(what);
   else await expect.poll(all).toMatch(what);
@@ -36,13 +38,18 @@ async function showsItsContent(page: Page, what: string | RegExp) {
 
 for (const [group, pages] of Object.entries(HINDI_PAGES))
   test.describe(`Hindi, ${group}`, () => {
-    for (const { path, as, shows, act, status = 200, knownEnglish = [], ...who } of pages)
+    for (const { path, as, shows, reach, act, status = 200, knownEnglish = [], ...who } of pages)
       test(`/hi${path === '/' ? '' : path}${as ? ` (${as})` : ''}`, async ({ page, open }) => {
-        expect(await open({ ...who, path, locale: 'hi' })).toBe(status);
-        if (act) await act(page);
-        await showsItsContent(page, shows);
+        const opening = { ...who, path, locale: 'hi' as const };
+        const steps = async () => {
+          if (reach) await reachState(page, opening);
+          if (act) await act(page);
+        };
+        expect(await open(opening)).toBe(status);
+        await steps();
+        await showsItsContent(page, shows, steps);
         const text = [await page.title(), ...(await heard(page))].join('\n');
-        const english = latinOffenders(withoutEcho(text, echoedWords(path)));
+        const english = latinOffenders(withoutEcho(text, typedWords(path)));
         expect(
           english.filter((word) => !knownEnglish.includes(word)),
           'English on a Hindi page: translate it (or mark typed text with data-user-content)',

@@ -1,9 +1,10 @@
 /**
  * `test` for the specs of the real build: `open` signs a role in, puts the test's own API answers in front of the audit's quiet
  * ones and goes to a page. Nothing new is mocked here, it is the UI audit's session, seed and API (`state-audit/api-mode/`): a
- * 2xx answer that breaks its shared schema, a call nobody answered and a crash in the page all fail the test when it ends.
+ * 2xx answer that breaks its shared schema, a call nobody answered, a crash in the page and a text the browser was not given
+ * all fail the test when it ends.
  */
-import { expect, test as base } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
 import { setStaffHint } from '../helpers/staff-hint.ts';
 import { apiHooks } from '../state-audit/api-mode/hooks.ts';
 import type { ApiProblems, Mock } from '../state-audit/api-mode/mock-api.ts';
@@ -21,16 +22,42 @@ export interface Opening {
   own?: readonly Mock[];
 }
 
+const caseOf = ({ role, row, state = {}, locale = 'en' }: Opening): AuditCase => {
+  const found = buildCases().find((c) => c.code === row);
+  if (!found) throw new Error(`no audit row ${row}`);
+  return { ...found, auth: role, locale, theme: 'light', world: 'empty', state };
+};
+
+/**
+ * Presses and types what leads to the state the row names, as the audit does (`prepare` of `api-mode/hooks.ts`): the answers
+ * alone open no tab, search or panel. Something it could not find fails the test.
+ */
+export async function reachState(page: Page, o: Opening): Promise<void> {
+  expect(await apiHooks.prepare(page, caseOf(o)), `the steps to ${JSON.stringify(o.state)}`).toEqual([]);
+}
+
+/**
+ * What the page itself reports: crashes, and texts the browser was not given. next-intl then shows the raw name, which can
+ * look like a code (`shopTier1.f_low`), and says MISSING_MESSAGE in the console. A server component says it in the server's log only.
+ */
+export function listenTo(page: Page) {
+  const crashes: string[] = [];
+  const missing = new Set<string>();
+  page.on('pageerror', (e) => crashes.push(e.message));
+  page.on('console', (m) => {
+    if (m.text().includes('MISSING_MESSAGE')) missing.add(m.text().split('\n')[0] ?? '');
+  });
+  return { crashes, missing };
+}
+
 /** Answers with the page's own status: a not-found page looks fine to a check that only reads it. */
 export const test = base.extend<{ open: (o: Opening) => Promise<number> }>({
   open: async ({ page }, use) => {
     const answered: ApiProblems[] = [];
-    const crashes: string[] = [];
-    page.on('pageerror', (e) => crashes.push(e.message));
-    await use(async ({ role, path, row, state = {}, locale = 'en', own }) => {
-      const found = buildCases().find((c) => c.code === row);
-      if (!found) throw new Error(`no audit row ${row}`);
-      const c: AuditCase = { ...found, auth: role, locale, theme: 'light', world: 'empty', state };
+    const { crashes, missing } = listenTo(page);
+    await use(async (o) => {
+      const { role, path, locale = 'en', own } = o;
+      const c = caseOf(o);
       const now = Date.now();
       await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort());
       // A map gets an empty drawing instead of nothing: the partner's map gives way to a sentence when it gets none.
@@ -56,6 +83,10 @@ export const test = base.extend<{ open: (o: Opening) => Promise<number> }>({
     });
     expect(answered.flatMap((a) => a.list)).toEqual([]);
     expect(crashes).toEqual([]);
+    expect(
+      [...missing],
+      'texts missing from the page (its ClientMessages list, or both locale files)',
+    ).toEqual([]);
   },
 });
 export { expect };

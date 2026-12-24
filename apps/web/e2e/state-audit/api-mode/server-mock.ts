@@ -14,7 +14,7 @@
  */
 import { CataloguePageSchema, CatalogueProductSchema } from '@mechdost/shared/catalogue';
 import { PublicOffersDto } from '@mechdost/shared/coupon-api';
-import { PublicWorkshopDto } from '@mechdost/shared/service-api';
+import { NearbyWorkshopsDto, PublicWorkshopDto } from '@mechdost/shared/service-api';
 import { ServiceTypesDto } from '@mechdost/shared/service-types';
 import { seedPublicServiceTypes } from '@mechdost/shared/service-types-seed';
 import {
@@ -92,8 +92,10 @@ export function serverReply(method: string, pathname: string, query: URLSearchPa
 
   if (path === '/catalogue/products') {
     // `/shop?q=audit-pictures` (row API-SHOP-PICTURES, 2026-12-02): every other card has a photo and the categories
-    // vary, so a list mixes pictures with placeholders of several icons. Other searches keep photo-less cards.
-    const pictures = query.get('q') === AUDIT_PICTURES_QUERY;
+    // vary, so a list mixes pictures with placeholders of several icons. The home page draws products with a photo only
+    // (`home-range.ts`), so its question gets them too (2026-12-24). Other searches keep photo-less cards.
+    const home = query.get('available') === 'true' && query.get('limit') === '48';
+    const pictures = home || query.get('q') === AUDIT_PICTURES_QUERY;
     const body = {
       place: { cityCode: 'RPR', pincode: null, pincodeKnown: null },
       items: Array.from({ length: Math.min(PAGE_CARDS, AUDIT_PRODUCT_COUNT) }, (_, i) =>
@@ -173,6 +175,15 @@ export function serverReply(method: string, pathname: string, query: URLSearchPa
     return i === null
       ? notFound('NOT_FOUND')
       : { status: 200, body: CatalogueProductSchema.parse(auditProduct(i, locale)) };
+  }
+
+  // The city's workshops, for the strip on the home page (2026-12-24).
+  if (path === '/workshops') {
+    const workshops = [1, 2, 3].map((n) => workshop(n, { locale, state: {} }));
+    return {
+      status: 200,
+      body: NearbyWorkshopsDto.parse({ origin: { lat: 21.2514, lng: 81.6296 }, workshops }),
+    };
   }
 
   const shop = /^\/workshops\/([^/]+)$/.exec(path);

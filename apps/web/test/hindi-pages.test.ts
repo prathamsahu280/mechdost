@@ -1,7 +1,11 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import type { Page } from '@playwright/test';
+import hi from '@mechdost/shared/i18n/hi.json';
 import { describe, expect, it } from 'vitest';
-import { HINDI_PAGES } from '../e2e/real/hindi-pages';
+import { HINDI_PAGES, type HindiPage } from '../e2e/real/hindi-pages';
+import { apiHooks } from '../e2e/state-audit/api-mode/hooks';
+import { buildCases } from '../e2e/state-audit/cases';
 import { REAL_ACCOUNT_SECTIONS, REAL_ADMIN_SECTIONS } from '../e2e/state-audit/model-api';
 
 /**
@@ -58,5 +62,73 @@ describe('the Hindi crawl knows every page', () => {
 
   it('the list of exceptions holds only pages that exist and are not opened', () => {
     expect(Object.keys(NOT_CRAWLED).filter((r) => !all.includes(r) || matches(r))).toEqual([]);
+  });
+});
+
+const lines = Object.values(HINDI_PAGES).flat();
+const titleOf = (p: HindiPage) => `${p.path}${p.as ? ` (${p.as})` : ''}`;
+
+/**
+ * The words around every page: header, menus, tab bars, footer. They are there while the content loads or has failed, so they
+ * prove nothing (review 2026-12-24: the footer's "example" stood for a shared post).
+ */
+describe('what a line of the crawl expects to see', () => {
+  const texts = (value: unknown): string[] =>
+    typeof value === 'string' ? [value] : Object.values(value as Record<string, unknown>).flatMap(texts);
+  // The bell's group also holds the settings page's texts.
+  const bell = Object.entries(hi.bell).flatMap(([key, text]) => (key.startsWith('prefs') ? [] : [text]));
+  const frame = texts([hi.nav, hi.tabs, hi.chrome, hi.footer, bell, hi.adminShell, hi.ustaad.shell]);
+
+  it('is never a word of the frame', () => {
+    expect(frame.length).toBeGreaterThan(200);
+    const weak = lines.filter(({ shows }) =>
+      frame.some((text) => (typeof shows === 'string' ? text.includes(shows) : shows.test(text))),
+    );
+    expect(weak.map(titleOf)).toEqual([]);
+  });
+});
+
+/**
+ * Some states of the audit's rows are behind a tab, a search or a panel, and the audit presses its way there. A line that names
+ * such a state has to do the same (`reach`, or its own `act`), or it reads another screen than the one it names.
+ */
+describe('a state behind a button', () => {
+  const cases = buildCases();
+  /** A page on which everything is there: it only writes down whether the row's steps press or type something. */
+  const recorder = (done: string[]): Page => {
+    const presses = ['click', 'fill', 'check', 'selectOption', 'press', 'setInputFiles', 'goto', 'focus'];
+    const waits = ['waitFor', 'waitForTimeout', 'waitForLoadState', 'waitForURL', 'evaluate'];
+    const anything: unknown = new Proxy(() => undefined, {
+      get: (_target, key) => {
+        const name = String(key);
+        if (name === 'then') return undefined;
+        if (name === 'count') return () => Promise.resolve(1);
+        if (name === 'url') return () => 'http://localhost/hi';
+        if (waits.includes(name)) return () => Promise.resolve();
+        if (!presses.includes(name)) return () => anything;
+        return () => Promise.resolve(void done.push(name));
+      },
+    });
+    return anything as Page;
+  };
+  const needsSteps = async ({ row, role, state = {} }: HindiPage) => {
+    const found = cases.find((c) => c.code === row);
+    if (!found) throw new Error(`no audit row ${row}`);
+    const done: string[] = [];
+    // The staff rows also check what must not be there, which a page that has everything fails: the presses are what counts.
+    await apiHooks
+      .prepare(recorder(done), { ...found, auth: role, locale: 'hi', state })
+      .catch(() => undefined);
+    return done.length > 0;
+  };
+
+  it('is opened by the line that names it, and `reach` stands only where it does something', async () => {
+    const wrong: string[] = [];
+    for (const line of lines) {
+      const steps = await needsSteps(line);
+      if (steps && !line.reach && !line.act) wrong.push(`${titleOf(line)}: names a state nothing opens`);
+      if (!steps && line.reach) wrong.push(`${titleOf(line)}: \`reach\` does nothing`);
+    }
+    expect(wrong).toEqual([]);
   });
 });

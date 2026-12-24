@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CataloguePageSchema, CatalogueProductSchema } from '@mechdost/shared/catalogue';
-import { PublicWorkshopDto } from '@mechdost/shared/service-api';
+import { NearbyWorkshopsDto, PublicWorkshopDto } from '@mechdost/shared/service-api';
 import { buildCases } from '../e2e/state-audit/cases.ts';
 import { auditCard, auditProduct, auditProductName } from '../e2e/state-audit/api-mode/audit-products.ts';
 import { serverReply } from '../e2e/state-audit/api-mode/server-mock.ts';
@@ -105,6 +105,21 @@ describe('picture states (API-SHOP-PICTURES, placeholders 2026-12-02)', () => {
       serverReply('GET', '/v1/catalogue/products', q('locale=en&city=RPR')).body,
     );
     expect(page.items.every((c) => c.photo === null)).toBe(true);
+  });
+
+  it('the home page gets products with a photo and the city’s workshops, the only ones it draws', () => {
+    const range = CataloguePageSchema.parse(
+      serverReply(
+        'GET',
+        '/v1/catalogue/products',
+        q('locale=hi&city=RPR&sort=newest&limit=48&available=true'),
+      ).body,
+    );
+    expect(range.items.filter((c) => c.photo !== null).length).toBeGreaterThanOrEqual(4);
+    const { workshops } = NearbyWorkshopsDto.parse(
+      serverReply('GET', '/v1/workshops', q('lat=21.2514&lng=81.6296&radiusKm=50&locale=hi')).body,
+    );
+    expect(workshops.map((w) => latinOffenders(w.name))).toEqual([[], [], []]);
   });
 
   it('the wishlist refuses every picture in the broken state, and serves them otherwise', () => {

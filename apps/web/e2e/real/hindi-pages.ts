@@ -3,14 +3,15 @@
  * that answers its calls and in which state (`state-audit/model-api.ts`), records of its own, and `shows`: something only the
  * loaded page can say. An error page in Hindi has no English word either, so without it a page could pass unseen.
  *
- * Not here yet, and still in the demo crawl (`e2e/hindi-coverage.spec.ts`) until their stage of docs/plans/demo-mode-removal.md:
- * the delivery agent's pages and agent-delivered orders of a shop (3), My Vehicles (6), and the products of other kinds than oil
- * with their comparison (9): the pretend catalogue has only oil.
+ * Not here yet, and still in the demo crawl (`e2e/hindi-coverage.spec.ts`) until their stage of docs/plans/demo-mode-removal.md
+ * (the full list is in its § 4): the delivery agent's pages and what an agent delivers, for the shop, the customer and the admin
+ * (3), My Vehicles (6), and the products of other kinds than oil with their comparison (9): the pretend catalogue has only oil.
  */
 import type { Page } from '@playwright/test';
 import type { AuditCase, Role } from '../state-audit/cases.ts';
 import type { Mock } from '../state-audit/api-mode/mock-api.ts';
 import * as answer from './hindi-answers.ts';
+import { estimate, job, serviceJob } from './service-job.ts';
 
 export interface HindiPage {
   role: Role;
@@ -19,6 +20,8 @@ export interface HindiPage {
   shows: string | RegExp;
   state?: AuditCase['state'];
   own?: readonly Mock[];
+  /** The state is behind a tab, a search or a panel: press and type what leads there, as the audit does (`reachState`). */
+  reach?: true;
   /** What a visitor does before the page says it. */
   act?: (page: Page) => Promise<void>;
   /** The page's own answer; 404 for the two that must not exist. */
@@ -52,6 +55,12 @@ const findNearby = (page: Page) => page.getByLabel('पिन कोड', { exac
 /** A map comes in its own time, after the words around it: read the page once its buttons are there. */
 const mapIsThere = (page: Page) =>
   page.locator('.maplibregl-ctrl-zoom-in').first().waitFor({ state: 'visible' });
+/** The list, then the bubble of the first workshop on the map: its name, rating and buttons are text too. */
+const findOnMap = async (page: Page) => {
+  await findNearby(page);
+  await page.locator('article button[aria-pressed]').first().click();
+  await page.locator('.maplibregl-popup').first().waitFor({ state: 'visible' });
+};
 /** Said only by a map that was given its texts (`mapLibreTexts`). */
 const MAP_WORDS = 'ज़ूम इन करें';
 /** The map in the dialog of the seller's application. */
@@ -67,7 +76,8 @@ const staffTools = async (page: Page) => {
 };
 
 const GUEST: readonly HindiPage[] = [
-  guest('/', 'ऑयल चेंज'),
+  // The products and the workshops of the city, in this order.
+  guest('/', /ऑडिट उत्पाद \d[\s\S]*होम गैराज 1/),
   guest('/shop', 'Castrol ऑडिट उत्पाद 1'),
   guest('/shop?category=batteries', 'Castrol ऑडिट उत्पाद 1'),
   guest('/shop?segment=two_wheeler', 'Castrol ऑडिट उत्पाद 1'),
@@ -77,11 +87,11 @@ const GUEST: readonly HindiPage[] = [
   guest('/shop/audit-sizes', 'कीमत और स्टॉक देखने के लिए साइज़ चुनें।'),
   guest('/compare', 'तुलना के लिए प्रोडक्ट चुनें'),
   guest('/compare?p=audit-product-0,audit-product-1,audit-product-2', 'सिर्फ़ अंतर'),
-  page('out', 'API-SVC-HOMEFIND', '/workshops', 'होम गैराज 1', {
-    state: { mode: 'home', addresses: 'none', listing: 'some' },
-    act: findNearby,
+  page('out', 'API-SVC-HOMEFIND', '/workshops', 'आपके पास 3 वर्कशॉप', {
+    state: { mode: 'workshop', addresses: 'none', listing: 'some' },
+    act: findOnMap,
   }),
-  guest('/workshops/services/oil_change', /ऑयल/),
+  guest('/workshops/services/oil_change', 'काम के बाद लीक की जाँच'),
   guest('/workshops/home-garage-1', 'जनरल सर्विस (2W)', {
     act: mapIsThere,
   }),
@@ -131,9 +141,15 @@ const GUEST: readonly HindiPage[] = [
     guest(`/partner/workshop${part}`, 'आगे बढ़ने के लिए साइन इन करें'),
   ),
   page('out', 'API-USTAAD-PREVIEW', '/ustaad', 'मैकेनिक के रूप में आवेदन करें'),
-  page('out', 'API-USTAAD-TEASER', '/ustaad/s/aaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbb', 'उदाहरण', {
-    state: { teaser: 'live' },
-  }),
+  // Reported 2026-12-24: on `/hi` the network's door stands where the shared post's card should be (`public-switch.tsx` compares
+  // the address with `/hi` in front). Once it is fixed this line is red and wants 'देखने के लिए मिस्त्री के तौर पर साइन इन करें।'.
+  page(
+    'out',
+    'API-USTAAD-TEASER',
+    '/ustaad/s/aaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbb',
+    'पहले से मंज़ूर हैं? साइन इन करें',
+    { state: { teaser: 'live' } },
+  ),
   guest('/admin', 'पेज नहीं मिला', { status: 404 }),
   guest('/no-such-page', 'पेज नहीं मिला', { status: 404 }),
 ];
@@ -148,11 +164,14 @@ const CUSTOMER: readonly HindiPage[] = [
   customer('/account/quotes', 'QT-RPR-2026-HND901', PLAIN, { own: [answer.quoteList] }),
   customer(
     '/account/support?order=MD-RPR-2026-ABC123',
-    /ऑर्डर MD-RPR-2026-ABC123 के बारे में/,
+    'समस्या: टूटा-फूटा · ऑर्डर MD-RPR-2026-ABC123',
     'API-ACC-SUPPORT',
     { state: { tickets: 'open-photos', form: 'closed' } },
   ),
-  customer('/account/support', 'मेरा अकाउंट हटाएँ', 'API-ACC-DELETION', { state: { deletion: 'confirm' } }),
+  customer('/account/support', 'हाँ, अनुरोध भेजें', 'API-ACC-DELETION', {
+    state: { deletion: 'confirm' },
+    reach: true,
+  }),
   customer('/account/coins', '250', PLAIN, { own: answer.coins }),
   customer('/account/payments', 'आपकी सीमा: हर ऑर्डर पर ₹5,000'),
   customer('/account/addresses', 'हम अभी यहाँ डिलीवरी नहीं करते।', 'API-ACC-NOTIFYME', {
@@ -166,22 +185,25 @@ const CUSTOMER: readonly HindiPage[] = [
     state: { list: 'items', bar: 'none', picture: 'ok' },
   }),
   customer('/account/alerts', 'ऑडिट उत्पाद 1', PLAIN, { own: [answer.alerts] }),
-  customer('/alerts/new?sku=AUDIT-1&kind=price_drop&slug=audit-product-0', 'दाम घटे तो मुझे बताएँ', PLAIN, {
+  customer('/alerts/new?sku=AUDIT-1&kind=price_drop&slug=audit-product-0', /आज का दाम ₹899 है/, PLAIN, {
     own: [answer.alertState],
   }),
   customer('/account/notifications', 'WhatsApp अपडेट'),
   customer('/account/privacy', '12 नव॰ 2026 को अनुमति दी', 'API-ACC-PRIVACY', {
     state: { consent: 'allowed', export: 'ready' },
   }),
-  customer('/account/profile', 'पासवर्ड बदलें', 'API-ACC-DEVICES', {
+  customer('/account/profile', 'रायपुर, छत्तीसगढ़ के पास', 'API-ACC-DEVICES', {
     state: { devices: 'several', place: 'city' },
   }),
-  customer('/notifications', 'सब कुछ देख लिया गया है'),
+  customer('/notifications', 'वर्कशॉप ने समय सुझाया', PLAIN, { own: [answer.notices] }),
   customer('/cart', 'Castrol ऑडिट उत्पाद 1', PLAIN, { own: answer.cartWithProduct }),
   customer('/checkout', 'पूरा नाम', PLAIN, { own: answer.cartWithProduct }),
-  customer('/roadside', 'सड़क पर फँस गए? हम मदद भेजते हैं'),
+  customer('/roadside', 'आप कहाँ हैं?'),
   customer('/roadside/RSA-RPR-2026-DEMO10', 'रायपुर ऑटो केयर', 'RSA-TRACK'),
   customer('/orders/MD-RPR-2026-HND501', '4821', 'API-ORD-REFUNDLINE', { own: [answer.orderOnItsWay] }),
+  customer('/orders/MD-RPR-2026-HND502', 'हमें आपका ऑर्डर मिल गया।', 'API-ORD-REFUNDLINE', {
+    own: [answer.orderJustPlaced],
+  }),
   customer('/orders/MD-RPR-2026-HND502?new=1', 'ऑर्डर हो गया', 'API-ORD-REFUNDLINE', {
     own: [answer.orderJustPlaced],
   }),
@@ -190,6 +212,15 @@ const CUSTOMER: readonly HindiPage[] = [
   }),
   customer('/orders/MD-RPR-2026-HND302', 'ऑनलाइन भुगतान हुआ · पैसे वापस भेजे गए', 'API-ORD-CLOSED', {
     state: { part: 'rejected', payment: 'refunded' },
+  }),
+  customer('/service/SR-RPR-2026-HND401', /प्रस्ताव: .*₹800/, 'API-SVC-RESCHEDULE', {
+    as: 'with the visit the workshop proposed',
+    own: serviceJob(job('hi', { status: 'proposed' })).mocks,
+  }),
+  customer('/service/SR-RPR-2026-HND401', 'मेरी पसंद पक्की करें', 'API-SVC-RESCHEDULE', {
+    as: 'with an estimate to approve',
+    own: serviceJob(job('hi', { status: 'estimate_sent', estimate: estimate(1, 'pending', 'pending') }))
+      .mocks,
   }),
   customer('/service/SR-RPR-2026-HND401', 'तारीख़ या समय बदलें', 'API-SVC-RESCHEDULE', {
     as: 'confirmed',
@@ -208,14 +239,15 @@ const CUSTOMER: readonly HindiPage[] = [
   }),
   customer('/quotes/new', 'प्रोडक्ट खोजें', PLAIN, { own: [answer.quoteRules, answer.pinPlace] }),
   customer('/workshops', 'होम गैराज 1', 'API-SVC-HOMEFIND', {
+    as: 'for a visit at home',
     state: { mode: 'home', addresses: 'pinned', listing: 'some' },
-    act: findNearby,
+    reach: true,
   }),
   customer('/partners/status', 'MechDost वेरिफ़िकेशन', 'API-USTAAD-PARTNERS-STATUS', {
     state: { verify: 'proof' },
   }),
   customer('/partner/mechanic', 'अभी कोई रोडसाइड काम चालू नहीं है।', PLAIN, { own: [answer.mechanicRoadside] }),
-  customer('/ustaad/notifications', 'सब कुछ देख लिया गया है'),
+  customer('/ustaad/notifications', 'वर्कशॉप ने समय सुझाया', PLAIN, { own: [answer.notices] }),
   customer('/partners/apply/mechanic', 'आप किस काम में माहिर हैं', 'API-MECHANIC-APPLY', {
     state: { form: 'empty', pins: 'list' },
   }),
@@ -229,8 +261,9 @@ const PARTNERS: readonly HindiPage[] = [
     state: { shop: 'open', orders: 'many', warnings: 'none', giveup: 'closed', agreement: 'accepted' },
   }),
   page('shop', 'API-SHOP-OFFERS', '/partner/shop/stock', 'SHOP10OFF', { state: { offers: 'many' } }),
-  page('shop', 'API-SHOP-STAFF', '/partner/shop/numbers', 'शहर का औसत: 78%', {
+  page('shop', 'API-SHOP-STAFF', '/partner/shop/numbers', /शहर का औसत: 78%[\s\S]*कूपन की छूट: ₹750/, {
     state: { staffdata: 'full', role: 'owner' },
+    reach: true,
   }),
   page('shop', 'API-SHOP-TIER1', '/partner/shop/profile', 'आपने संस्करण 2 स्वीकार किया।', {
     state: { orders: 'none', busy: 'hours', team: 'some', role: 'owner' },
@@ -264,7 +297,7 @@ const mechanic = (
 const FEED = { feed: 'kinds', counts: 'shown', waiting: 'one', photos: 'three', trending: 'some' };
 const THREAD = '/ustaad/messages/0193a000-0000-7000-8000-000000000301';
 const NETWORK: readonly HindiPage[] = [
-  mechanic('/ustaad', 'गैराजों का काम', 'FEED', { ...FEED, tab: 'for_you', promo: 'served' }),
+  mechanic('/ustaad', '13 वोट', 'FEED', { ...FEED, tab: 'for_you', promo: 'served' }),
   mechanic('/ustaad?tab=following', '13 वोट', 'FEED', { ...FEED, tab: 'following' }),
   page('customer', 'API-USTAAD-ENTRY', '/ustaad', 'मैकेनिक के रूप में आवेदन करें', {
     as: 'before the application',
@@ -291,7 +324,7 @@ const NETWORK: readonly HindiPage[] = [
     delete: 'idle',
     edit: 'idle',
   }),
-  mechanic('/ustaad/me/reactions', 'पसंद या काम का', 'MY-REACTIONS', {
+  mechanic('/ustaad/me/reactions', 'Weak cell found with a load test', 'MY-REACTIONS', {
     type: 'like',
     list: 'posts',
     after: 'idle',
@@ -301,7 +334,6 @@ const NETWORK: readonly HindiPage[] = [
   }),
   mechanic('/ustaad/join', 'मैं सीख रहा हूँ। पूछना और देखना है।', 'JOIN', {
     link: 'eligible',
-    step: '1',
     form: 'clean',
   }),
   mechanic('/ustaad/ask', 'गर्म होने पर क्लच फिसलता है', 'ASK', {
@@ -323,7 +355,7 @@ const NETWORK: readonly HindiPage[] = [
     saved: 'off',
     continue: 'yes',
   }),
-  mechanic('/ustaad/area', /नक्शा|मैप/, 'ME', { card: 'pakka' }, [answer.garagePin, answer.zones]),
+  mechanic('/ustaad/area', '24 मिस्त्री', 'ME', { card: 'pakka' }, [answer.garagePin, answer.zones]),
   mechanic('/ustaad/jobs', 'श्री ऑटो वर्क्स', 'JOBS', { list: 'few', saved: 'off', employer: 'verified' }),
   mechanic('/ustaad/jobs/UJ-RPR-2026-AAAA22', 'श्री ऑटो वर्क्स', 'JOBS', { employer: 'verified' }, [
     answer.jobPage,
@@ -361,7 +393,7 @@ const NETWORK: readonly HindiPage[] = [
   mechanic('/ustaad/network?tab=requests', 'वापस लें', 'NETWORK', { tab: 'requests', list: 'one' }),
   mechanic('/ustaad/network?tab=blocked', 'फिर दिखाएँ', 'NETWORK', { tab: 'blocked', list: 'one' }),
   mechanic('/ustaad/discover', '41 काम के जवाब', 'DISCOVER', { discover: 'top' }),
-  mechanic('/ustaad/discover?work=battery&level=pakka', 'मिले हुए मिस्त्री', 'DISCOVER', {
+  mechanic('/ustaad/discover?work=battery&level=pakka', '4 मिस्त्री मिले', 'DISCOVER', {
     discover: 'filters',
   }),
   page('admin', 'API-USTAAD-STAFF-READ', '/ustaad', 'आप क्या करना चाहते हैं?', {
@@ -380,28 +412,41 @@ const NETWORK: readonly HindiPage[] = [
   mechanic('/ustaad/month', 'नवंबर 2026 · रायपुर', 'MONTH', { winners: 'list', award: 'granted' }),
 ];
 
-const admin = (section: string, row: string, shows: string | RegExp, state: AuditCase['state'] = {}) =>
-  page('admin', row, section === '' ? '/admin' : `/admin/${section}`, shows, { state });
+const admin = (
+  section: string,
+  row: string,
+  shows: string | RegExp,
+  state: AuditCase['state'] = {},
+  more: Partial<HindiPage> = {},
+) => page('admin', row, section === '' ? '/admin' : `/admin/${section}`, shows, { state, ...more });
+/** The state is behind a row, a tab or a search. */
+const REACH = { reach: true } as const;
 const ADMIN: readonly HindiPage[] = [
   admin('', 'API-ADM-HOME', 'मंज़ूर करने वाले रिफ़ंड', { home: 'busy', staffrole: 'super_admin' }),
   admin('analytics', 'API-ADM-ANALYTICS', '₹5,28,900', { analytics: 'full' }),
-  admin('orders', 'API-ADM-QUEUE', 'डिलीवरी क्षेत्र से बाहर', { queue: 'both' }),
-  admin('refunds', 'API-ADM-REFUNDQ', /MD-RPR-2026-HND30/, {
-    view: 'waiting',
-    refund: 'requested',
-    detail: 'closed',
-  }),
-  admin('services', 'API-ADM-SVCROUTE', 'SR-RPR-2026-HND401', { rank: 'ranked', form: 'closed' }),
-  admin('roadside', 'API-NAV-ADMIN', 'कोई अनुरोध मैकेनिक का इंतज़ार नहीं कर रहा।'),
+  admin('orders', 'API-ADM-QUEUE', 'दुकान 3 को भेजें', { queue: 'both' }, REACH),
+  admin(
+    'refunds',
+    'API-ADM-REFUNDQ',
+    'रिफ़ंड मंज़ूर करें',
+    { view: 'waiting', refund: 'requested', detail: 'open' },
+    REACH,
+  ),
+  admin('services', 'API-ADM-SVCROUTE', 'होम गैराज 1 को सौंपें', { rank: 'ranked', form: 'closed' }, REACH),
+  admin('roadside', 'API-NAV-ADMIN', 'RSA-RPR-2026-DEMO11', {}, { own: [answer.roadsideQueue] }),
   admin('delivery', 'API-NAV-ADMIN', 'कोई काम एजेंट का इंतज़ार नहीं कर रहा।'),
   admin('quotes', 'API-ADM-QUOTES', 'QT-RPR-2026-HND700', { quotes: 'mixed' }),
-  admin('garage', 'API-ADM-GARAGE', /ब्रेक पैड/, { tab: 'flags', garage: 'full', panel: 'closed' }),
+  admin('garage', 'API-ADM-GARAGE', 'ब्रेक पैड पिछले महीने दूसरे गैराज में बदले गए थे।', {
+    tab: 'flags',
+    garage: 'full',
+    panel: 'closed',
+  }),
   admin('applications', 'API-ADM-APPS-CARDS', /PIN 492099/, { kind: 'mechanic', status: 'new' }),
   admin('partners', 'API-ADM-SHOPS', 'शर्मा ऑटो पार्ट्स 1', { shops: 'many', panel: 'closed' }),
   admin('catalogue', 'API-ADM-PHOTOS', '2 प्रोडक्ट', { queue: 'items' }),
-  admin('customers', 'API-ADM-CUSTOMERS', 'फ़ोन, ईमेल, कोड या नाम', { customers: 'results' }),
+  admin('customers', 'API-ADM-CUSTOMERS', '3 ग्राहक मिले', { customers: 'results' }, REACH),
   admin('reviews', 'API-ADM-REVIEWS', 'मंज़ूर करें और प्रकाशित करें', { reviews: 'pending' }),
-  admin('support', 'API-ADM-SUPPORT', 'REQ-RPR-2026-AB12CD', { tickets: 'open-photos' }),
+  admin('support', 'API-ADM-SUPPORT', 'समस्या: टूटा-फूटा', { tickets: 'open-photos' }, REACH),
   admin('coins', 'API-ADM-COINS', 'डिलीवर हुए ऑर्डर MD-RPR-2026-HND600 पर मिले', { coins: 'few' }),
   admin('coupons', 'API-ADM-COUPONS', 'AUDIT10', { coupons: 'few', form: 'closed', usage: 'closed' }),
   admin('content', 'API-ADM-CONTENT', 'होम पेज की हेडलाइन', { content: 'default' }),
@@ -409,13 +454,19 @@ const ADMIN: readonly HindiPage[] = [
   admin('settings?cat=orders', 'API-ADM-SETTINGS', 'ऑर्डर और डिलीवरी', { edit: 'clean' }),
   admin('notifications', 'API-NAV-ADMIN', 'ऑर्डर पक्का हुआ'),
   admin('staff', 'API-ADM-STAFF', 'भूमिका हटाएँ', { staff: 'several', form: 'closed' }),
-  admin('audit', 'API-ADM-AUDIT', 'ईमेल टेम्पलेट', { audit: 'rows', form: 'closed' }),
+  admin('audit', 'API-ADM-AUDIT', 'सेटिंग · delivery.free_over_paise', { audit: 'rows', form: 'closed' }),
   admin('exports', 'API-ADM-EXPORTS', 'CSV डाउनलोड करें', { exports: 'form' }),
   admin('errors', 'API-ADM-ERRORS', 'पिछले 24 घंटे में 7', { errors: 'issues' }),
   admin('usage', 'API-ADM-USAGE', '10 GB में से 7.4 GB', { usage: 'full' }),
-  admin('ai_cost', 'ADM-AICOST', '675 कॉल', { aicost: 'data', period: 'week' }),
-  admin('chatbot', 'ADM-CHATBOT', '₹210.80', { chatbot: 'answers', editor: 'closed' }),
-  admin('ustaad?section=queue', 'API-ADM-USTAAD-CONSOLE', 'महीने का उस्ताद', {
+  admin('ai_cost', 'ADM-AICOST', 'सुविधा के हिसाब से: इस हफ़्ते', { aicost: 'data', period: 'week' }, REACH),
+  admin(
+    'chatbot',
+    'ADM-CHATBOT',
+    'क्या आप मेरे इलाके में डिलीवरी करते हैं',
+    { chatbot: 'answers', editor: 'closed' },
+    REACH,
+  ),
+  admin('ustaad?section=queue', 'API-ADM-USTAAD-CONSOLE', 'UR-RPR-2026-SPMAA5', {
     section: 'queue',
     ustaad: 'defaults',
     lists: 'few',

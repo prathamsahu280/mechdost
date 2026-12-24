@@ -30,6 +30,7 @@ import { WhatsAppPromptViewDto } from '@mechdost/shared/whatsapp-prompt';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 import { myCard } from './ustaad-member-fixtures.ts';
+import { PIXEL } from './ustaad-social-fixtures.ts';
 
 type Dto<S extends { parse(value: unknown): unknown }> = ReturnType<S['parse']>;
 
@@ -43,6 +44,12 @@ const emptyPage = { items: [], nextCursor: null };
 /** The quiet answers: every signed-in page may make these calls; a row about the data lists its own mock first. */
 export function lateQuietMocks(): Mock[] {
   return [
+    // The pictures of the home page's products (2026-12-24, `server-mock.ts`).
+    {
+      method: 'GET',
+      path: /^\/product-photos\//,
+      reply: (): Reply => ({ raw: { contentType: 'image/png', base64: PIXEL } }),
+    },
     {
       method: 'GET',
       path: /^\/me\/devices$/,
