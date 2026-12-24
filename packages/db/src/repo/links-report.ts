@@ -15,7 +15,7 @@ import {
   type LinkGoal,
   type LinkTags,
 } from '@mechdost/shared/tracked-links';
-import { isOrder, LIVE_PART, readOnlyReport } from './analytics';
+import { analyticsCities, analyticsCityFilter, isOrder, LIVE_PART, readOnlyReport } from './analytics';
 import { STAFF_USERS, staffDevices, WEB_EVENT } from './audience';
 import type { Tx } from './orders';
 import { num, rowsOf } from './sql-rows';
@@ -152,13 +152,16 @@ async function linksIn(db: Tx, range: AnalyticsRange): Promise<LinksReport> {
       group by 1`),
   );
 
+  // Every city by name: the same rows (an order always has a city), and the index on city and time can be used.
+  const cities = (await analyticsCities(db, { all: true })).map((c) => c.id);
   const [all] = rowsOf<Record<string, unknown>>(
     await db.execute(sql`
       with ${STAFF_USERS},
       live as (
         select g.id, sum(o.total_paise)::bigint as paise
         from order_groups g join orders o on o.group_id = g.id and o.status ${LIVE_PART}
-        where ${isOrder('g')} and g.created_at >= ${s0} and g.created_at < ${s1}
+        where ${analyticsCityFilter('g.city_id', cities)} and ${isOrder('g')}
+          and g.created_at >= ${s0} and g.created_at < ${s1}
         group by g.id
       )
       select

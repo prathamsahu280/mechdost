@@ -70,6 +70,7 @@ async function order(input: {
   payment?: string;
   parts?: { status: string; paise: number }[];
   quote?: { id: string; offer: string };
+  city?: string;
 }): Promise<string> {
   n += 1;
   const parts = input.parts ?? [{ status: 'placed', paise: 50_000 }];
@@ -81,7 +82,7 @@ async function order(input: {
     .values({
       code,
       userId: f.customer,
-      cityId: f.raipur,
+      cityId: input.city ?? f.raipur,
       paymentMethod: input.method ?? 'cod',
       paymentStatus: input.payment ?? 'cod_pending',
       subtotalPaise: total,
@@ -98,7 +99,7 @@ async function order(input: {
       subNo: i + 1,
       code: `${code}-${String(i + 1)}`,
       userId: f.customer,
-      cityId: f.raipur,
+      cityId: input.city ?? f.raipur,
       status: p.status,
       shopId: p.status === 'delivered' ? shop : null,
       shippingAddress: { line1: 'Sarona', pincode: '492001' },
@@ -489,6 +490,15 @@ describe('the other goals', () => {
 });
 
 describe('everything beside the table', () => {
+  it('orders of every city are in the total, and an unpaid or cancelled one of any city is not', async () => {
+    const d = '2026-12-21';
+    await order({ at: ist('00:01', d) });
+    await order({ at: ist('23:59', d), city: f.bhilai, parts: [{ status: 'placed', paise: 30_000 }] });
+    await order({ at: ist('12:00', d), city: f.bhilai, method: 'online', payment: 'created' });
+    await order({ at: ist('12:00', d), city: f.bhilai, parts: [{ status: 'cancelled', paise: 9_000 }] });
+    expect((await report(d, d)).totals).toEqual({ signUps: 0, orders: 2, orderPaise: 80_000 });
+  });
+
   it('counts sign-ups of customers, not staff, and orders with or without a link', async () => {
     const d = '2026-12-20';
     const [role] = await db.select().from(s.roles).where(eq(s.roles.key, 'super_admin'));
