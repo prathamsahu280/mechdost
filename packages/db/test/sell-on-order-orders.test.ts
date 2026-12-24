@@ -680,7 +680,8 @@ describe('routing a sell-on-order order', () => {
       method: 'online',
       userId: customer,
       idempotencyKey: `soo-online-${String(n).padStart(10, '0')}`,
-      address,
+      // Not the address of the cash orders above: the same cart both ways is one order (one-cart-one-order.test.ts).
+      address: { ...address, line1: 'House 14, Pandri' },
       lines,
       expectedTotalPaise: q.onlineTotalPaise,
       note: null,

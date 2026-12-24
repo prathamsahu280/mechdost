@@ -183,7 +183,8 @@ export async function placeOnlineOrder(w: World, method: 'online' | 'cod' = 'onl
     address: {
       contactName: 'Ravi Sahu',
       contactPhone: '+919876543210',
-      line1: 'House 12, Pandri',
+      // One address per way to pay: the same cart both ways within half an hour is one order (one-cart-one-order.test.ts).
+      line1: method === 'online' ? 'House 12, Pandri' : 'House 14, Pandri',
       line2: null,
       landmark: 'Near the temple',
       pincode: '492004',
