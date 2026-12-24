@@ -11,7 +11,7 @@ State on 2026-12-24, 14:00 IST. **Rewritten at every release, never appended to,
 ## In flight
 
 - Demo removal stage 2 (`chore/demo-removal-2`): reviewed, fixes under way. Its CI runs once on GitHub before the merge. Then part (a), before stage 3.
-- Links report (`feat/links-report`): built, review next. A "Links" tab in Admin, Analytics; a scanned code is counted. **Not pushed before Q-LINKS-1 is answered.**
+- Links report (`feat/links-report`): built, reviewed, fixed. **Not pushed before Q-LINKS-1 is answered.** Release step: set `LINKS_COUNTED_FROM` (`tracked-links.ts`) to the day after the release.
 - QR designs, round 2 (`docs/design/brand-kit-2026-12-24`, not committed): nothing is printed before a phone test and Q-LINKS-1.
 - Next for checkout: two double-order cases, the two-tab sign-in bug.
 
