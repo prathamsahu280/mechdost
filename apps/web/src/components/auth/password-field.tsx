@@ -67,6 +67,7 @@ export function PasswordField({
           aria-label={t('showPassword')}
           aria-controls={id}
           data-inset-control=""
+          data-consistency-exempt="its focus ring is drawn inside: outside it would cross the border of the field"
           onClick={() => {
             setVisible((v) => !v);
           }}

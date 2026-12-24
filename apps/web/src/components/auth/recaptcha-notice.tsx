@@ -17,7 +17,10 @@ const link =
 export function RecaptchaNotice({ className = '' }: { className?: string }) {
   const t = useTranslations('auth');
   return (
-    <p className={`text-xs leading-6 text-muted ${className}`}>
+    <p
+      data-consistency-exempt="24 px lines: its links are 24 px tall targets (WCAG 2.5.8)"
+      className={`text-xs leading-6 text-muted ${className}`}
+    >
       {t.rich('recaptchaNotice', {
         privacy: (chunks) => (
           <a
