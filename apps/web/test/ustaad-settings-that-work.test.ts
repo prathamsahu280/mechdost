@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ChoicesView } from '@mechdost/shared/ustaad/dto/members';
 import type { LearnResourceView, LearnView } from '@mechdost/shared/ustaad/dto/qa';
 import { canAskFrom } from '../src/lib/ustaad/ask-switch';
-import { deviceSaverChoice, forgetDeviceSaver, saveDataSaver } from '../src/lib/ustaad/data-saver';
+import { forgetDeviceSaver, saveDataSaver } from '../src/lib/ustaad/data-saver';
 import { withLessonProgress } from '../src/lib/ustaad/learn-continue';
 import { questionChip } from '../src/lib/ustaad/qa-view';
 
@@ -26,33 +26,16 @@ describe('the chip of a closed question', () => {
 });
 
 describe('data saver: the choice lives with the member, not on the phone', () => {
-  const store = (value: string | null) => {
-    const m = new Map<string, string>(value === null ? [] : [['mechdost-ustaad-data-saver', value]]);
-    return {
-      getItem: (k: string) => m.get(k) ?? null,
-      removeItem: (k: string) => void m.delete(k),
-      size: () => m.size,
-    };
-  };
   const choices = (version: number, dataSaver = true) => ({ version, dataSaver }) as ChoicesView;
 
-  it('a choice made on this phone before the change is read once and then forgotten', () => {
-    const s = store('off');
-    expect(deviceSaverChoice(() => s)).toBe(false);
-    forgetDeviceSaver(() => s);
-    expect(s.size()).toBe(0);
-    expect(deviceSaverChoice(() => s)).toBeNull();
-    expect(deviceSaverChoice(() => store('on'))).toBe(true);
-    expect(deviceSaverChoice(() => store('nonsense'))).toBeNull();
-  });
-
-  it('blocked storage (private window) means no earlier choice', () => {
-    const blocked = () => {
-      throw new Error('SecurityError');
-    };
-    expect(deviceSaverChoice(blocked)).toBeNull();
+  it('the old key of this phone is removed; blocked storage (private window) is no error', () => {
+    const m = new Map([['mechdost-ustaad-data-saver', 'off']]);
+    forgetDeviceSaver(() => ({ removeItem: (k) => void m.delete(k) }));
+    expect(m.size).toBe(0);
     expect(() => {
-      forgetDeviceSaver(blocked);
+      forgetDeviceSaver(() => {
+        throw new Error('SecurityError');
+      });
     }).not.toThrow();
   });
 

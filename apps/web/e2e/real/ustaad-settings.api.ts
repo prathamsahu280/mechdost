@@ -194,11 +194,12 @@ for (const locale of LOCALES) {
   });
 }
 
-test('data saver: an earlier choice on this phone is saved once, later taps go to the member record', async ({
+test('data saver: the member record decides, not an old choice left on this phone; a tap saves to it', async ({
   page,
   open,
 }) => {
   const saved: unknown[] = [];
+  // Left by whoever used this phone before the choice moved to the member.
   await page.addInitScript(() => {
     if (window.localStorage.getItem('seeded-saver') === '1') return;
     window.localStorage.setItem('seeded-saver', '1');
@@ -237,15 +238,16 @@ test('data saver: an earlier choice on this phone is saved once, later taps go t
     ],
   });
   const saver = page.getByRole('switch', { name: WORDS.en.saver });
-  await expect(saver).not.toBeChecked();
-  await expect.poll(() => saved.length).toBe(1);
-  expect(saved[0]).toEqual({ dataSaver: false, expectedVersion: 1 });
   await expect
     .poll(() => page.evaluate(() => window.localStorage.getItem('mechdost-ustaad-data-saver')))
     .toBeNull();
-  await saver.check({ force: true });
-  await expect.poll(() => saved.length).toBe(2);
-  expect(saved[1]).toEqual({ dataSaver: true, expectedVersion: 1 });
+  await expect(page.getByRole('button', { name: 'Mark as watched' })).toBeVisible();
+  await expect(saver).toBeChecked();
+  expect(saved).toEqual([]);
+  await saver.uncheck({ force: true });
+  await expect.poll(() => saved.length).toBe(1);
+  expect(saved[0]).toEqual({ dataSaver: false, expectedVersion: 1 });
+  await expect(saver).not.toBeChecked();
 });
 
 test('data saver off stays off after progress on a lesson', async ({ page, open }) => {

@@ -2,29 +2,17 @@ import type { UstaadClient } from './client';
 
 /**
  * Data saver is the member's own choice, stored with them (`ustaad_members.data_saver`), so it follows them to another phone and
- * starts as the admin setting says (founder 2026-12-24). Before that it was kept on each phone under this key: such a choice is
- * still theirs, so the Learn page saves it once and forgets the key.
+ * starts as the admin setting says (founder 2026-12-24). Before that it was kept on the phone under this key, for whoever used the
+ * phone: it says nothing about this member, so it is only removed, never read.
  */
-const DEVICE_KEY = 'mechdost-ustaad-data-saver';
-
-/** Read inside the `try` below: with storage blocked, touching `window.localStorage` itself throws. */
-const phone = () => window.localStorage;
-
-/** The choice made on this phone before the change; null when there is none (or the storage is blocked). */
-export function deviceSaverChoice(storage: () => Pick<Storage, 'getItem'> = phone): boolean | null {
+export function forgetDeviceSaver(
+  // Read inside the `try`: with storage blocked, touching `window.localStorage` itself throws.
+  storage: () => Pick<Storage, 'removeItem'> = () => window.localStorage,
+): void {
   try {
-    const v = storage().getItem(DEVICE_KEY);
-    return v === 'on' ? true : v === 'off' ? false : null;
+    storage().removeItem('mechdost-ustaad-data-saver');
   } catch {
-    return null;
-  }
-}
-
-export function forgetDeviceSaver(storage: () => Pick<Storage, 'removeItem'> = phone): void {
-  try {
-    storage().removeItem(DEVICE_KEY);
-  } catch {
-    // Storage blocked: there was nothing to read either.
+    // Storage blocked: there is nothing to remove.
   }
 }
 

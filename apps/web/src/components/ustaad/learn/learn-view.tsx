@@ -10,7 +10,7 @@ import { localePath } from '@/lib/locale-path';
 import { ustaadClient } from '@/lib/ustaad/client';
 import { learnTowardsNaya } from '@/lib/ustaad/card';
 import { continueLesson, withLessonProgress } from '@/lib/ustaad/learn-continue';
-import { deviceSaverChoice, forgetDeviceSaver, saveDataSaver } from '@/lib/ustaad/data-saver';
+import { forgetDeviceSaver, saveDataSaver } from '@/lib/ustaad/data-saver';
 import { mediaSizeText } from '@/lib/ustaad/voice-ui';
 import { createWatchMeter, HEARTBEAT_MS } from '@/lib/ustaad/learn-meter';
 import { progressBar } from '../card/styles';
@@ -115,33 +115,22 @@ export function LearnView() {
   // One save at a time, in the order of the taps, so the last tap is what stays.
   const saves = useRef(Promise.resolve());
 
-  function keepSaver(on: boolean, undo: boolean) {
-    setPicked(on);
-    saves.current = saves.current.then(async () => {
-      const r = await ustaadClient(locale)
-        .then((c) => saveDataSaver(c, on))
-        .catch(() => ({ ok: false as const, code: 'NETWORK' }));
-      if (r.ok) {
-        forgetDeviceSaver();
-        return;
-      }
-      if (!undo) return;
-      setPicked((now) => (now === on ? !on : now));
-      setSaverError(errorText(r.code));
-    });
-  }
-
-  // A choice made on this phone before it was saved with the member (2026-12-24): saved once, then forgotten here.
   useEffect(() => {
-    const earlier = deviceSaverChoice();
-    if (earlier !== null) keepSaver(earlier, false);
-    // Once per visit: the key is gone after the first save that worked.
+    forgetDeviceSaver();
   }, []);
 
   function changeSaver(on: boolean) {
     setSaverError('');
     track('ustaad_data_saver', { on });
-    keepSaver(on, true);
+    setPicked(on);
+    saves.current = saves.current.then(async () => {
+      const r = await ustaadClient(locale)
+        .then((c) => saveDataSaver(c, on))
+        .catch(() => ({ ok: false as const, code: 'NETWORK' }));
+      if (r.ok) return;
+      setPicked((now) => (now === on ? !on : now));
+      setSaverError(errorText(r.code));
+    });
   }
 
   function patch(id: string, p: { watchedSeconds: number; completed: boolean }) {
