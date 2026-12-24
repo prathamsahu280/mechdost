@@ -6,37 +6,13 @@
  * container; otherwise a fresh check runs in the container on screen.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeEl, fakeTurnstile } from './fake-turnstile';
 
-interface FakeEl {
-  isConnected: boolean;
-  scrollIntoView: () => void;
-}
-interface Rendered {
-  el: FakeEl;
-  callback: (token: string) => void;
-}
-
-let current: FakeEl;
-let rendered: Rendered[];
-
-const el = (): FakeEl => ({ isConnected: true, scrollIntoView: () => undefined });
+let cf: ReturnType<typeof fakeTurnstile>;
 
 beforeEach(() => {
   vi.resetModules();
-  vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'test-key');
-  rendered = [];
-  current = el();
-  const api = {
-    render: (target: FakeEl, opts: { callback: (t: string) => void }) => {
-      rendered.push({ el: target, callback: opts.callback });
-      return `w${String(rendered.length)}`;
-    },
-    execute: () => undefined,
-    reset: () => undefined,
-    remove: () => undefined,
-  };
-  vi.stubGlobal('window', { turnstile: api });
-  vi.stubGlobal('document', { getElementById: () => current });
+  cf = fakeTurnstile();
 });
 
 afterEach(() => {
@@ -51,19 +27,19 @@ describe('Turnstile across forms', () => {
     const m = await import('../src/lib/auth/turnstile');
     m.prefetchTurnstileToken('login-turnstile', 'en');
     await vi.advanceTimersByTimeAsync(0);
-    expect(rendered).toHaveLength(1);
+    expect(cf.widgets).toHaveLength(1);
 
     // "Forgot password?" swaps the form: the old container leaves the page, a new one with the same id appears.
-    current.isConnected = false;
-    current = el();
+    cf.page.container.isConnected = false;
+    cf.page.container = fakeEl();
 
     let token: string | null = null;
     void m.turnstileToken('login-turnstile', 'en').then((t) => (token = t));
     await vi.advanceTimersByTimeAsync(0);
-    expect(rendered).toHaveLength(2);
-    expect(rendered[1]?.el).toBe(current);
+    expect(cf.widgets).toHaveLength(2);
+    expect(cf.widget(1).host.parent).toBe(cf.page.container);
 
-    rendered[1]?.callback('fresh-token');
+    cf.widget(1).token('fresh-token');
     await vi.advanceTimersByTimeAsync(0);
     expect(token).toBe('fresh-token');
   });
@@ -75,9 +51,9 @@ describe('Turnstile across forms', () => {
     await vi.advanceTimersByTimeAsync(0);
     let token: string | null = null;
     void m.turnstileToken('login-turnstile', 'en').then((t) => (token = t));
-    rendered[0]?.callback('early-token');
+    cf.widget(0).token('early-token');
     await vi.advanceTimersByTimeAsync(0);
     expect(token).toBe('early-token');
-    expect(rendered).toHaveLength(1);
+    expect(cf.widgets).toHaveLength(1);
   });
 });
