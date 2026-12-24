@@ -212,6 +212,11 @@ which are automated. Add new classes at the end of the relevant section.
 ## P. i18n bundles (client messages)
 
 - P1. A client component calls `useTranslations('ns')` but no page or layout on the route passes `ns` to `ClientMessages`: the screen shows raw keys (`workshopTier1.f_low`) and the console logs `MISSING_MESSAGE: ns`, only in the real-sign-in (api) build where the lazily loaded `*-api` components render. Happened twice (shopTier1 2026-11-15; workshopTier1, supportThread, workshopAnalytics, portal, refunds 2026-11-16). Gate: `apps/web/test/client-messages-coverage.test.ts` (no allowlist). Fix pattern: add the namespace to the page/shell list (api branch of a conditional list); keep shared style constants out of translated client modules (`portal-styles.ts`).
+- ❌ The same missing group of texts on the real page only: the demo page renders another component with a longer list, so the
+  demo crawl stays green while the live booking form prints `areaSearch.hint` (2026-12-24). Guard: the Hindi crawl of the real
+  build (`apps/web/e2e/real/hindi-coverage.api.ts`): a text's name is Latin letters, so it fails there in both cases.
+- ❌ A map without its own `locale` texts (see `workshop-map.tsx`): MapLibre then speaks English on `/hi`, on phones in full sentences.
+  Guard: the same crawl.
 
 ## Q. Navigation feel
 
@@ -267,7 +272,7 @@ Each class below was seen at least twice; the guard is named, or listed in `docs
 - **T3 · Hindi crawl fixed by guess** (T-NIGHT1 three CI rounds, T-SAV1, L-UDM3) — the offending text came from a
   sample map the page did not use. Rule: grep the page's component for its sample/label source before editing and
   prove the fix locally with `latinOffenders()` from `apps/web/test/hindi-allowlist.ts`; the gate is
-  `apps/web/e2e/hindi-coverage.spec.ts`. Demo names shown on `/hi` carry a transliterated `nameHi`.
+  `apps/web/e2e/real/hindi-coverage.api.ts`. Demo names shown on `/hi` carry a transliterated `nameHi`.
 - **T4 · Stale ID token after verification or a role grant** (SIM-LEAD-1, T-DCSIM-P3 / L317 delivery, L-SIMF1) — the
   API reads `email_verified` and roles from the token, so a change made on another device or by an invite stays
   invisible for up to an hour. Rule: after the action (or on "check again"), `currentIdToken(locale, true)` and
