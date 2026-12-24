@@ -99,12 +99,11 @@ export function whatsappBody(
   };
 }
 
-const PAGE = 25;
-/** Sixty numbers, Indian and one foreign: the second page is full, the third is short. */
+/** Sixty numbers, Indian and one foreign: 10, then 25, then 25. */
 export function whatsappPeopleBody(
   access: string,
   long: boolean,
-  q: { filter?: WaPeopleFilter; cursor?: string | null } = {},
+  q: { filter?: WaPeopleFilter; cursor?: string | null; limit?: number } = {},
 ): WhatsappPeople {
   if (access === 'off') return { access: 'off', items: [], nextCursor: null };
   const now = Date.now();
@@ -140,8 +139,9 @@ export function whatsappPeopleBody(
     return (f === 'all' || f === 'received' || p.sent > 0) && (f === 'all' || f === 'sent' || p.received > 0);
   });
   const at = Number(q.cursor ?? 0);
-  const items = all.slice(at, at + PAGE);
-  const nextCursor = at + PAGE < all.length ? String(at + PAGE) : null;
+  const end = at + (q.limit ?? 10);
+  const items = all.slice(at, end);
+  const nextCursor = end < all.length ? String(end) : null;
   return access === 'masked'
     ? {
         access: 'masked',
@@ -198,6 +198,7 @@ export function whatsappMocks(c: AuditCase): Mock[] {
               body: whatsappPeopleBody(people, long, {
                 filter: (query.get('filter') ?? 'all') as WaPeopleFilter,
                 cursor: query.get('cursor'),
+                limit: Number(query.get('limit') ?? 10),
               }),
             },
     },

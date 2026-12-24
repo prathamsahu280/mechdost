@@ -290,6 +290,13 @@ describe('our own team stands apart', () => {
     expect(staff.sort()).toEqual([ownerPhone, alerted].sort());
   });
 
+  it('two forms of one message (with and without its picture) are one type, as in the notification settings', async () => {
+    await update(ownerPhone, { template: 'staff.ustaad_held_post' });
+    await update(ownerPhone, { template: 'staff.ustaad_held_post_photo' });
+    const { types } = await report();
+    expect(types.map((x) => [x.template, x.messages, x.people])).toEqual([['staff.ustaad_held_post', 2, 1]]);
+  });
+
   it('a mechanic of the network is a partner, not our team', async () => {
     const mechanic = await person({ role: 'mechanic' });
     await update(mechanic.phone, { template: 'ustaad.verified' });

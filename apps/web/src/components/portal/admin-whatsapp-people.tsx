@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { WhatsappPeople, WhatsappPerson } from '@mechdost/shared/admin-whatsapp-api';
 import { WA_PEOPLE_FILTERS, type WaPeopleFilter } from '@mechdost/shared/whatsapp-report';
 import { formatCount } from '@/lib/admin-analytics-view';
@@ -15,7 +15,6 @@ import { useMessageType } from './use-message-type';
 
 /** `+919812345621` as people read it aloud. A masked number stays as it came. */
 const spoken = (phone: string) => phone.replace(/^\+91(\d{5})(\d{5})$/, '+91 $1 $2');
-const nextFrame = (run: () => void) => void window.requestAnimationFrame(run);
 
 /**
  * The people behind the counts: one line per number, whoever was last in touch first. The API decides who sees numbers in full and
@@ -24,15 +23,13 @@ const nextFrame = (run: () => void) => void window.requestAnimationFrame(run);
  */
 export function AdminWhatsappPeople({ from, to }: { from: string; to: string }) {
   const w = useTranslations('adminWhatsapp');
-  const uid = useId();
   const [filter, setFilter] = useState<WaPeopleFilter>('all');
   const [access, setAccess] = useState<WhatsappPeople['access'] | null>(null);
   return (
-    <section aria-labelledby={`${uid}-title`} className="min-w-0 space-y-3">
+    // No named region of its own: the table below is one, with the same name.
+    <div className="min-w-0 space-y-3">
       <div>
-        <h3 id={`${uid}-title`} className="font-heading text-base font-extrabold text-ink">
-          {w('people_title')}
-        </h3>
+        <h3 className="font-heading text-base font-extrabold text-ink">{w('people_title')}</h3>
         {access === 'full' || access === 'masked' ? (
           <div className="mt-1 max-w-prose text-sm text-muted">{w(`people_${access}`)}</div>
         ) : null}
@@ -68,7 +65,7 @@ export function AdminWhatsappPeople({ from, to }: { from: string; to: string }) 
           />
         </>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -103,13 +100,13 @@ function PeopleList({
   );
   const { items, loading, error, next, reload, loadMore } = useApiList(fetchPage);
 
-  /** The button leaves with the last page: whoever pressed it goes on from the count above the list. */
-  async function more() {
-    await loadMore();
-    nextFrame(() => {
-      if (document.activeElement === document.body) document.getElementById(`${uid}-shown`)?.focus();
-    });
-  }
+  /** The button leaves with the last page, and the focus with it: whoever pressed it goes on from the count above the list. */
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    if (document.activeElement === document.body) document.getElementById(`${uid}-shown`)?.focus();
+  }, [items, uid]);
 
   return (
     <div className="min-w-0 space-y-3">
@@ -124,7 +121,13 @@ function PeopleList({
         onRetry={() => void reload()}
       />
       {items.length > 0 ? <PeopleRows full={full} items={items} /> : null}
-      <LoadMore show={next !== null} onClick={() => void more()} />
+      <LoadMore
+        show={next !== null}
+        onClick={() => {
+          pressed.current = true;
+          void loadMore();
+        }}
+      />
     </div>
   );
 }

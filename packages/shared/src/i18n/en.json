@@ -15281,6 +15281,8 @@
     "types_title": "What we sent, by type",
     "types_staff": "Messages to our own team, by type",
     "type_old": "A message type we no longer send",
+    "types_all": "Show all {n} types",
+    "types_fewer": "Show fewer types",
     "col_type": "Message",
     "col_sent": "Sent",
     "col_people": "People reached",

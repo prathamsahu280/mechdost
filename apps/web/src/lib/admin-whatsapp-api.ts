@@ -1,4 +1,6 @@
 import {
+  WHATSAPP_PEOPLE_FIRST,
+  WHATSAPP_PEOPLE_PAGE,
   WhatsappPeopleDto,
   WhatsappReportDto,
   type WhatsappPeople,
@@ -24,6 +26,7 @@ export function fetchWhatsappPeople(
   q: { from: string; to: string; filter: WaPeopleFilter },
   cursor: string | null,
 ): Promise<AdminResult<WhatsappPeople>> {
-  const p = new URLSearchParams({ ...q, ...(cursor ? { cursor } : {}) });
+  const limit = String(cursor ? WHATSAPP_PEOPLE_PAGE : WHATSAPP_PEOPLE_FIRST);
+  const p = new URLSearchParams({ ...q, limit, ...(cursor ? { cursor } : {}) });
   return adminApi(locale, `/admin/analytics/whatsapp/people?${p.toString()}`, WhatsappPeopleDto);
 }

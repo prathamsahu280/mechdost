@@ -14,6 +14,8 @@ import { useMessageType } from './use-message-type';
 
 /** The preset the empty state offers. */
 const WIDE_DAYS = 90;
+/** Message types in a table before "Show all": the ones that matter are the ones we send most. */
+const TYPES_FIRST = 6;
 
 /**
  * Admin → Analytics → WhatsApp (founder 2026-12-25: "which all users the whatsapp sent a message to, and how many users communicated
@@ -146,11 +148,9 @@ export function WhatsappView({ data, onWiden }: { data: WhatsappReport; onWiden?
   return (
     // A report, not a list to fold after eight rows (`admin-ia/list-filter.ts`).
     <div data-list-whole className="min-w-0 space-y-8">
-      <section aria-labelledby="admin-whatsapp-sent" className="space-y-3">
+      <div className="space-y-3">
         <div>
-          <h3 id="admin-whatsapp-sent" className={heading}>
-            {w('sent_title')}
-          </h3>
+          <h3 className={heading}>{w('sent_title')}</h3>
           <div className="mt-1 max-w-prose text-sm text-muted">{w('sent_hint')}</div>
         </div>
         <dl className="grid grid-cols-2 gap-3 tab:grid-cols-5">
@@ -172,12 +172,10 @@ export function WhatsappView({ data, onWiden }: { data: WhatsappReport; onWiden?
             sub={sent.failed > 0 ? share('share_sent', sent.failed, sent.messages) : null}
           />
         </dl>
-      </section>
+      </div>
 
-      <section aria-labelledby="admin-whatsapp-received" className="space-y-3">
-        <h3 id="admin-whatsapp-received" className={heading}>
-          {w('received_title')}
-        </h3>
+      <div className="space-y-3">
+        <h3 className={heading}>{w('received_title')}</h3>
         <dl className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
           <Figure
             label={w('received_messages')}
@@ -195,13 +193,11 @@ export function WhatsappView({ data, onWiden }: { data: WhatsappReport; onWiden?
             {w('note_since', { date: rangeLabel(data.receivedSince, data.receivedSince, locale) })}
           </div>
         ) : null}
-      </section>
+      </div>
 
       {staff.messages + staff.received > 0 ? (
-        <section aria-labelledby="admin-whatsapp-staff" className={adminCard}>
-          <h3 id="admin-whatsapp-staff" className="text-sm font-bold text-ink">
-            {w('staff_title')}
-          </h3>
+        <div className={adminCard}>
+          <h3 className="text-sm font-bold text-ink">{w('staff_title')}</h3>
           <dl className="mt-2 flex flex-wrap gap-x-8 gap-y-2 text-sm">
             {(
               [
@@ -216,7 +212,7 @@ export function WhatsappView({ data, onWiden }: { data: WhatsappReport; onWiden?
               </div>
             ))}
           </dl>
-        </section>
+        </div>
       ) : null}
 
       <div className="grid gap-4 xl:grid-cols-2">
@@ -237,11 +233,9 @@ export function WhatsappView({ data, onWiden }: { data: WhatsappReport; onWiden?
       <Types title={w('types_title')} rows={types.filter((x) => !x.staff)} />
 
       {results.length > 0 ? (
-        <section aria-labelledby="admin-whatsapp-results" className="space-y-3">
+        <div className="space-y-3">
           <div>
-            <h3 id="admin-whatsapp-results" className={heading}>
-              {w('results_title')}
-            </h3>
+            <h3 className={heading}>{w('results_title')}</h3>
             <div className="mt-1 max-w-prose text-sm text-muted">{w('results_hint')}</div>
           </div>
           <ol className={`${adminCard} space-y-3`}>
@@ -265,7 +259,7 @@ export function WhatsappView({ data, onWiden }: { data: WhatsappReport; onWiden?
               </li>
             ))}
           </ol>
-        </section>
+        </div>
       ) : null}
 
       <Types title={w('types_staff')} rows={types.filter((x) => x.staff)} />
@@ -295,6 +289,7 @@ function Types({ title, rows }: { title: string; rows: readonly TypeRow[] }) {
   const w = useTranslations('adminWhatsapp');
   const locale = useLocale();
   const typeOf = useMessageType();
+  const [all, setAll] = useState(false);
   if (rows.length === 0) return null;
 
   /** A count column; a zero steps back, so the numbers that say something stand out. */
@@ -349,9 +344,28 @@ function Types({ title, rows }: { title: string; rows: readonly TypeRow[] }) {
     },
   ];
   return (
-    <section className="min-w-0 space-y-3">
+    <div className="min-w-0 space-y-3">
       <h3 className={heading}>{title}</h3>
-      <DataTable caption={title} rows={rows} getKey={(r) => r.template} columns={columns} identity="type" />
-    </section>
+      <DataTable
+        caption={title}
+        rows={all ? rows : rows.slice(0, TYPES_FIRST)}
+        getKey={(r) => r.template}
+        columns={columns}
+        identity="type"
+      />
+      {rows.length > TYPES_FIRST ? (
+        <button
+          type="button"
+          aria-expanded={all}
+          data-track="admin_whatsapp_types_all"
+          className={portalQuiet}
+          onClick={() => {
+            setAll(!all);
+          }}
+        >
+          {all ? w('types_fewer') : w('types_all', { n: formatCount(rows.length, locale) })}
+        </button>
+      ) : null}
+    </div>
   );
 }

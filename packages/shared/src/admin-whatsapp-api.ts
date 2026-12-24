@@ -11,7 +11,8 @@ const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const WhatsappQuerySchema = z.object({ from: Day.optional(), to: Day.optional() }).strict();
 
-/** Rows of the list of people per page. */
+/** Rows of the list of people: a short first page, so that the screen stays calm, then more at a time. */
+export const WHATSAPP_PEOPLE_FIRST = 10;
 export const WHATSAPP_PEOPLE_PAGE = 25;
 export const WhatsappPeopleQuerySchema = z
   .object({

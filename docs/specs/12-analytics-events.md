@@ -845,6 +845,6 @@ Read from the tables the messages already stand in; no new table, event or store
 
 **Privacy.** No message text is read. The counts hold no number and no name. In the list of people the row's id and the cursor are the id of the newest row, never the number or Meta's message id (a `wamid` has the number inside, readable by anybody). No number in an event, a log line, an error or the audit row.
 
-**Event:** `admin_analytics_tab {tab: whatsapp}`. Click ids `admin_analytics_tab_whatsapp`, `admin_whatsapp_people_all|sent|received|both`, `admin_whatsapp_widen`, `admin_whatsapp_retry`.
+**Event:** `admin_analytics_tab {tab: whatsapp}`. Click ids `admin_analytics_tab_whatsapp`, `admin_whatsapp_people_all|sent|received|both`, `admin_whatsapp_types_all`, `admin_whatsapp_widen`, `admin_whatsapp_retry`.
 
 **Reads** (no index added): `outbox_whatsapp_sent_idx`, `outbox_failed_created_idx`, `whatsapp_ai_replies_created_idx`, `ticket_messages_external_uq`, and by key `whatsapp_ai_replies_event_uq`, `webhook_events_pkey`, `users_phone_active_uq`. Measured on the test database with 40,000 outbox rows (a third WhatsApp), 20,000 incoming messages, 80,000 webhook rows and 5,000 accounts: 30 days 160 ms, 180 days 240 ms; a page of people 110 and 210 ms.

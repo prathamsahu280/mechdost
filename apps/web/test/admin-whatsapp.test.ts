@@ -149,6 +149,18 @@ describe('WhatsappView', () => {
     expect(html).not.toContain('₹');
   });
 
+  it('shows the six types we send most, and says how many there are', () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({
+      ...report.types[0]!,
+      template: `old.type_${String(i)}`,
+    }));
+    const html = render({ ...report, types: many });
+    expect(html).toContain('old.type_5');
+    expect(html).not.toContain('old.type_6');
+    expect(html).toContain('Show all 9 types');
+    expect(render(report)).not.toContain('Show all');
+  });
+
   it('says what became of the messages, the most frequent first, with its share', () => {
     const html = render(report);
     const list = between(html, 'What became of the messages', 'Nothing after').replace(/\s+/g, ' ');

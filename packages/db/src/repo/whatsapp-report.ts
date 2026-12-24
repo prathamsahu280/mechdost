@@ -2,7 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { WhatsappPeople, WhatsappReport, WhatsappSent } from '@mechdost/shared/admin-whatsapp-api';
 import { analyticsDays, shiftDate, type AnalyticsRange } from '@mechdost/shared/analytics-range';
 import { istDateString } from '@mechdost/shared/time';
-import { WHATSAPP_TEMPLATES } from '@mechdost/shared/whatsapp';
+import { whatsAppSwitchKey, WHATSAPP_TEMPLATES } from '@mechdost/shared/whatsapp';
 import {
   maskReportPhone,
   WA_RESULTS,
@@ -50,6 +50,14 @@ const TEAM_TEMPLATES = sql.join(
   sql`, `,
 );
 
+/** A message that exists in two forms (with a picture, without) is one type, under the event whose switch and name it follows. */
+const TEMPLATE = sql`case o.template_key ${sql.join(
+  Object.keys(WHATSAPP_TEMPLATES)
+    .filter((key) => whatsAppSwitchKey(key) !== key)
+    .map((key) => sql`when ${key} then ${whatsAppSwitchKey(key)}`),
+  sql` `,
+)} else o.template_key end`;
+
 /** `upd`: what we sent. `inc`: what we received. `who`: every number of both, its account and whether it is our own team. */
 function messages(range: AnalyticsRange): SQL {
   const { fromInstant, toInstant } = analyticsDays(range);
@@ -57,13 +65,13 @@ function messages(range: AnalyticsRange): SQL {
     sql`${sql.raw(column)} >= ${ts(fromInstant)} and ${sql.raw(column)} < ${ts(toInstant)}`;
   return sql`${STAFF_USERS},
     upd as (
-      select o.id, o.recipient as phone, o.sent_at as at, o.template_key as template, o.delivered_at is not null as delivered,
+      select o.id, o.recipient as phone, o.sent_at as at, ${TEMPLATE} as template, o.delivered_at is not null as delivered,
         o.read_at is not null as read, o.status = 'failed' and o.delivered_at is null as failed, o.billable is true as billable,
         o.pricing_category as category, o.template_key in (${TEAM_TEMPLATES}) as alert
       from notification_outbox o
       where o.channel = 'whatsapp' and ${within('o.sent_at')}
       union all
-      select o.id, o.recipient, o.created_at, o.template_key, false, false, true, false, null, o.template_key in (${TEAM_TEMPLATES})
+      select o.id, o.recipient, o.created_at, ${TEMPLATE}, false, false, true, false, null, o.template_key in (${TEAM_TEMPLATES})
       from notification_outbox o
       where o.channel = 'whatsapp' and o.status = 'failed' and o.sent_at is null and ${within('o.created_at')}
         and coalesce(o.last_error, '') not in ${OUTBOX_SKIPPED}

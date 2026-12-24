@@ -42,26 +42,33 @@ for (const [locale, t] of [
     ])
       await expect(section.getByRole('heading', { name, exact: true })).toBeVisible();
     await expect(section.getByRole('group', { name: w.days_received })).toBeVisible();
-    // Every type stands there, also on a phone: the shell's "Show all" layer leaves a report alone.
+    // The types we send most first; the button shows the rest, also on a phone, and nothing else folds the report.
     const { types } = whatsappBody('full', false);
-    await expect(
-      section
-        .locator('tbody tr, li')
-        .filter({ hasText: t.portal.notify_ev_garage_km_update })
-        .filter({ visible: true }),
-    ).toHaveCount(1);
+    const ours = types.filter((x) => !x.staff).length;
+    const late = section
+      .locator('tbody tr, li')
+      .filter({ hasText: t.portal.notify_ev_garage_km_update })
+      .filter({ visible: true });
+    await expect(late).toHaveCount(0);
+    const all = section.getByRole('button', { name: w.types_all.replace('{n}', String(ours)) });
+    await all.click();
+    await expect(late).toHaveCount(1);
     await expect(section.getByText('old.retired_event').filter({ visible: true })).toHaveCount(1);
-    expect(types.length).toBeGreaterThan(30);
-    await expect(page.getByRole('button', { name: new RegExp(t.adminShell.showMore) })).toHaveCount(0);
-    // An owner: numbers and names in full, 25 at a time.
+    // The shell's own button would say how many it holds back: "Show all (42)".
+    await expect(page.getByRole('button', { name: new RegExp(`^${t.adminShell.showMore} \\(`) })).toHaveCount(
+      0,
+    );
+    // An owner: numbers and names in full, ten to begin with.
     const first = whatsappPeopleBody('full', false).items;
     const phone = first[1]?.phone.replace(/^\+91(\d{5})(\d{5})$/, '+91 $1 $2') ?? '';
     await expect(section.getByText(phone).filter({ visible: true })).toHaveCount(1);
-    await expect(section.getByRole('status').last()).toContainText('25');
+    await expect(section.getByRole('status').last()).toContainText('10');
     // Days are the page's one control; the city has no meaning here.
     await expect(page.locator('main select')).toHaveCount(0);
     if (locale === 'hi') expect(latinOffenders(await words(page))).toEqual([]);
     expect(await wide(page)).toBeLessThanOrEqual(0);
+    await section.getByRole('button', { name: w.types_fewer }).click();
+    await expect(late).toHaveCount(0);
     for (const theme of ['light', 'dark'] as const) {
       await page.evaluate((v) => {
         document.documentElement.dataset.theme = v;
@@ -108,7 +115,7 @@ test('the filter and "Load more" ask the API; focus goes on when the button leav
   page.on('request', (r) => {
     const url = new URL(r.url());
     if (r.method() === 'GET' && url.pathname.endsWith('/admin/analytics/whatsapp/people'))
-      asked.push(`${url.searchParams.get('filter') ?? ''}:${url.searchParams.get('cursor') ?? ''}`);
+      asked.push(['filter', 'cursor', 'limit'].map((k) => url.searchParams.get(k) ?? '').join(':'));
   });
   await open({ role: 'admin', path: '/admin/analytics', row: 'API-ADM-WHATSAPP' });
   await page.evaluate(() => {
@@ -121,10 +128,10 @@ test('the filter and "Load more" ask the API; focus goes on when the button leav
   await tab(page).click();
   const section = page.locator(TAB);
   const shown = section.getByRole('status').last();
-  await expect(shown).toHaveText('25 numbers shown');
+  await expect(shown).toHaveText('10 numbers shown');
   const more = section.getByRole('button', { name: en.portal.api_loadMore });
   await more.click();
-  await expect(shown).toHaveText('50 numbers shown');
+  await expect(shown).toHaveText('35 numbers shown');
   await more.press('Enter');
   await expect(shown).toHaveText('60 numbers shown');
   await expect(more).toHaveCount(0);
@@ -134,7 +141,7 @@ test('the filter and "Load more" ask the API; focus goes on when the button leav
   await expect(both).toHaveAttribute('aria-pressed', 'true');
   const { items } = whatsappPeopleBody('full', false, { filter: 'both' });
   await expect(shown).toHaveText(`${String(items.length)} numbers shown`);
-  expect(asked).toEqual(['all:', 'all:25', 'all:50', 'both:']);
+  expect(asked).toEqual(['all::10', 'all:10:25', 'all:35:25', 'both::10']);
   // What the browser reports about it: ids of buttons and the tab, never a number or a name.
   const events = await page.evaluate(() => (window as unknown as { events: string[] }).events.join(' '));
   expect(events).toContain('"tab":"whatsapp"');
@@ -170,7 +177,7 @@ test('a list that is switched off says so and the counts stay; a failed list can
   ).toBeVisible();
   answer = 'full';
   await section.getByRole('button', { name: en.portal.api_retry }).click();
-  await expect(section.getByRole('status').last()).toHaveText('25 numbers shown');
+  await expect(section.getByRole('status').last()).toHaveText('10 numbers shown');
   answer = 'off';
   await section.getByRole('button', { name: en.adminWhatsapp.filter_sent, exact: true }).click();
   await expect(section.getByText(en.adminWhatsapp.off_title)).toBeVisible();
