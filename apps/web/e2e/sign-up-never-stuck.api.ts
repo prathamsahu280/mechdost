@@ -312,6 +312,70 @@ for (const c of [
     }
   });
 
+/** Cloudflare's hidden check never answers; the visible one answers when the person presses it. */
+const SILENT_CHECK = `(() => {
+  const all = {};
+  window.turnstile = {
+    render: (el, o) => {
+      const id = 'w' + (Object.keys(all).length + 1);
+      all[id] = o;
+      if (o.appearance === 'always') {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'I am human';
+        b.style.cssText = 'height:65px;border:1px solid;width:' + (o.size === 'compact' ? '150px' : '100%');
+        b.onclick = () => o.callback('audit-token');
+        el.appendChild(b);
+      }
+      return id;
+    },
+    execute: () => undefined, reset: () => undefined, remove: () => undefined,
+  };
+})();`;
+
+test('the bot check stays silent: after 5 s there is something to press, and it signs in (320 px)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await world(page, { ...newPerson(), name: NAME, email: EMAIL, hasPassword: true });
+  await page.route(/challenges\.cloudflare\.com/, (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: SILENT_CHECK }),
+  );
+  await open(page, '/login');
+  await page.locator('#login-identifier').fill(PHONE);
+  await page.locator('#login-password').fill(PASSWORD);
+  await page.locator('#login-password').press('Enter');
+  const box = page.getByRole('group', { name: 'Security check' }).getByRole('button', { name: 'I am human' });
+  await expect(box).toBeVisible({ timeout: 7_000 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await box.click();
+  await expect(page).not.toHaveURL(/\/login/);
+});
+
+test('the eye of a password field stays inside the field, also hovered and focused', async ({ page }) => {
+  await world(page);
+  await open(page, '/login');
+  const eye = page.getByRole('button', { name: 'Show password' });
+  /** How far the painted box (with the focus ring) stays inside the field, on its closest side. */
+  const inside = () =>
+    eye.evaluate((el) => {
+      const field = document.getElementById(el.getAttribute('aria-controls') ?? '');
+      if (!field) throw new Error('no field');
+      const [r, f, s] = [el.getBoundingClientRect(), field.getBoundingClientRect(), getComputedStyle(el)];
+      const ring =
+        s.outlineStyle === 'none' ? 0 : Math.max(0, parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset));
+      return Math.min(r.left - f.left, f.right - r.right, r.top - f.top, f.bottom - r.bottom) - ring;
+    });
+  expect(await inside()).toBeGreaterThanOrEqual(1);
+  await eye.hover();
+  expect(await inside()).toBeGreaterThanOrEqual(1);
+  await page.locator('#login-password').focus();
+  await page.keyboard.press('Tab');
+  await expect(eye).toBeFocused();
+  expect(await eye.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+  expect(await inside()).toBeGreaterThanOrEqual(1);
+});
+
 test('a refused profile call does not strand a new customer', async ({ page }) => {
   let calls = 0;
   const seen = await realSignInWorld(page, newPerson(), (method, path) => {
