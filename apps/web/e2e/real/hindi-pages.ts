@@ -52,6 +52,19 @@ const findNearby = (page: Page) => page.getByLabel('पिन कोड', { exac
 /** A map comes in its own time, after the words around it: read the page once its buttons are there. */
 const mapIsThere = (page: Page) =>
   page.locator('.maplibregl-ctrl-zoom-in').first().waitFor({ state: 'visible' });
+/** Said only by a map that was given its texts (`mapLibreTexts`). */
+const MAP_WORDS = 'ज़ूम इन करें';
+/** The map in the dialog of the seller's application. */
+const chooseOnMap = async (page: Page) => {
+  await page.getByRole('button', { name: 'दुकान की जगह चुनें' }).click();
+  await mapIsThere(page);
+};
+/** Staff tools of the first post: the menu, then the panel with the decisions. */
+const staffTools = async (page: Page) => {
+  await page.locator('[data-track="ustaad_post_more"]').first().click();
+  await page.locator('dialog[open] ul li button').last().click();
+  await page.locator('[data-staff-panel]').waitFor({ state: 'visible' });
+};
 
 const GUEST: readonly HindiPage[] = [
   guest('/', 'ऑयल चेंज'),
@@ -93,6 +106,7 @@ const GUEST: readonly HindiPage[] = [
   guest('/business/garages', 'थोक ऑर्डर'),
   guest('/business/fleets', 'रखरखाव के रिमाइंडर'),
   guest('/partners/apply/seller', 'मेरे पास GSTIN है'),
+  guest('/partners/apply/seller', MAP_WORDS, { as: 'choosing the place on the map', act: chooseOnMap }),
   guest('/partners/apply/garage', 'आप मालिक हैं या मैनेजर।'),
   guest('/partners/apply/mechanic', 'आपके अनुभव के साल और आप कितनी दूर तक जा सकते हैं (2, 5, 10 या 20 km)।'),
   guest('/partners/apply/delivery_agent', 'अभी कोई दस्तावेज़ नहीं।'),
@@ -144,7 +158,7 @@ const CUSTOMER: readonly HindiPage[] = [
   customer('/account/addresses', 'हम अभी यहाँ डिलीवरी नहीं करते।', 'API-ACC-NOTIFYME', {
     state: { waitlist: 'waiting' },
   }),
-  customer('/account/addresses', 'पते का प्रकार', PLAIN, {
+  customer('/account/addresses', MAP_WORDS, PLAIN, {
     as: 'the form with the map pin',
     act: mapIsThere,
   }),
@@ -257,7 +271,7 @@ const NETWORK: readonly HindiPage[] = [
     state: { entry: 'apply' },
   }),
   mechanic('/ustaad/me', '50 फ़ॉलोअर', 'ME', { card: 'pakka', photo: 'none' }),
-  page('customer', 'API-USTAAD-ME', '/ustaad/me/location', 'मेरी जगह छिपाएँ', {
+  page('customer', 'API-USTAAD-ME', '/ustaad/me/location', MAP_WORDS, {
     state: { card: 'pakka' },
     own: [answer.garagePin],
     act: mapIsThere,
@@ -350,6 +364,18 @@ const NETWORK: readonly HindiPage[] = [
   mechanic('/ustaad/discover?work=battery&level=pakka', 'मिले हुए मिस्त्री', 'DISCOVER', {
     discover: 'filters',
   }),
+  page('admin', 'API-USTAAD-STAFF-READ', '/ustaad', 'आप क्या करना चाहते हैं?', {
+    as: 'staff tools of a post in the feed',
+    state: { surface: 'feed' },
+    act: staffTools,
+  }),
+  page(
+    'admin',
+    'API-USTAAD-STAFF-READ',
+    '/ustaad/p/00000000-0000-7000-8000-000000000001',
+    'आप क्या करना चाहते हैं?',
+    { as: 'staff tools', state: { surface: 'post-menu' }, act: staffTools },
+  ),
   mechanic('/ustaad/leaderboard', '84 हुनर', 'LEADERBOARD', { board: 'list' }),
   mechanic('/ustaad/month', 'नवंबर 2026 · रायपुर', 'MONTH', { winners: 'list', award: 'granted' }),
 ];
