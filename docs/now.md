@@ -1,33 +1,34 @@
 # Now
 
-State on 2026-12-24, 09:50 IST. **Rewritten at every release, never appended to, 450 words at most.** Old text goes; the history is in `progress.md`.
+State on 2026-12-24, 14:00 IST. **Rewritten at every release, never appended to, 450 words at most.** Old text goes; the history is in `progress.md`.
 
 ## Live
 
-- `298a2a4c2` on https://mechdost.com since 2026-12-24, about 09:40 IST. Newest migration: 0181 (174 applied).
-- Shipped that day: demo removal stage 1, the clean-up, working Mechanic Network settings (0180), sign-in before checkout, coupon FIRSTORDER (0181, paused), one cart one order.
+- `e9391f978` on https://mechdost.com since 2026-12-24, 12:20 IST. Newest migration: 0181 (174 applied).
+- Shipped that day: demo removal stage 1, the clean-up, working network settings (0180), sign-in before checkout, FIRSTORDER (0181, paused), one cart one order, the booking form's texts.
 - Check: `gh run list --workflow deploy.yml --limit 1` is green, and `grep ^IMAGE_TAG= /opt/mechdost/.env` on the server names this commit.
 
 ## In flight
 
-- Demo mode removal stage 2 (`chore/demo-removal-2`): JS, Hindi and browser gates on the real build. Ready for review. Then part (a), before stage 3.
-- Next for checkout: two narrow double-order cases (spec 03) and the two-tab sign-in bug.
-- Left for the lead: the reading order in `CLAUDE.md` and the skills (a prepared patch waits for the founder's yes).
+- Demo removal stage 2 (`chore/demo-removal-2`): reviewed, fixes under way. Its CI runs once on GitHub before the merge. Then part (a), before stage 3.
+- Links report (`feat/links-report`): a "Links" tab in Admin, Analytics, and two fixes so a scanned code is counted. **Not pushed before the founder answers Q-LINKS-1.**
+- QR designs, round 2 (`docs/design/brand-kit-2026-12-24`, not committed): nothing is printed before a phone test and Q-LINKS-1.
+- Next for checkout: two double-order cases, the two-tab sign-in bug.
 
 ## Waits on the founder
 
-Entries in `questions-for-user.md`, which starts with the ten to ask first; the default is in use meanwhile.
+In `questions-for-user.md` (the ten to ask first stand at its start); defaults are in use.
 
-- Q-DEMO-1: still show the made-up site to partners? Default: it stays until the last stage.
-- Q-DEMO-2: 40 of 58 pages are over 180 KB and not gated (account, garage, portals). Lighter, or an own limit? Default: only the twelve shop pages are gated.
+- Q-LINKS-1: links section: report, plus a list, or plus own short links? Default: report built, not shipped.
+- Q-QR-1: which QR designs and Instagram picture? Default: nothing printed.
+- Q-DEMO-1: still show the made-up site to partners? Default: it stays.
+- Q-DEMO-2: 40 of 58 pages are over 180 KB and not gated. Lighter, or an own limit? Default: twelve shop pages gated.
 - Q-REVIEW-1: ask every buyer for a review? Default: yes, as built.
-- Q-FIRST-4: a budget or end date for FIRSTORDER before Resume? Default: none, and it stays paused.
-- Q-BOTS-1: block AI and SEO scrapers? Default: nothing is blocked.
+- Q-FIRST-4: a budget or end date for FIRSTORDER? Default: none; it stays paused.
+- Q-BOTS-1: block AI and SEO scrapers? Default: no.
 - Q-USTAAD-WS-1: may a workshop owner who is an approved mechanic use the network? Default: yes.
-- Q-OPTOUT-1: a separate WhatsApp switch for work messages? Default: one switch.
-- Q-PAYAUTH-1: switch on `payment.authorized` in the Razorpay webhook events. Default: off; money is safe either way.
-- Q-SKF-2: which vehicles is VKWY 63000 for? Default: held back.
-- Q-MOTUL-1: which discount off the MRP? Default: no customer prices.
+- Q-PAYAUTH-1: switch on `payment.authorized` in Razorpay. Default: off; money is safe.
+- Q-SKF-2, Q-MOTUL-1: VKWY 63000's vehicles; Motul's discount. Default: both unsold.
 
 ## Release routine
 

@@ -74,6 +74,13 @@ Source: `style.css`, `premium.css`, `simple.css`, `service-hub.css`, `service-wo
 - Header and footer: `BrandMark` (`components/site/header.tsx`) renders both artworks with width/height 160x29 (ratio 5.53:1), shown 26 px tall (header from 640 px: 30 px; footer: 26 px), width auto, inside a 44 px link (v4 chrome 2026-11-23: no tagline under the logo any more); CSS swaps light/dark. Alt text "MechDost" in both languages.
 - Clear space: at least the height of the "D" counter's smile around the logo; do not recolour, stretch or add effects.
 
+### QR codes (2026-12-24, decisions "Printed QR codes")
+
+- Code: every part in the logo navy `#092349` on a plain white panel; no orange, gradient or picture inside the panel; white edge 5 modules; corner squares are squares with soft corners (radius 1.5 modules at most).
+- Logo in the middle only at error level H, on a white plate of one fifth of the width at most; small prints use a code without logo (level Q).
+- Print: the smallest square 0.7 mm, matt, never scaled down by the printer. Around the code: Hindi first, one line that says what scanning gives, `mechdost.com` once, nothing that looks like a payment code.
+- Files, looks and the print rules: `docs/design/brand-kit-2026-12-24/READ-ME.txt` (main checkout, not committed).
+
 ## Site chrome v4 (user-approved 2026-11-23: "looks good … build this and push it after its done")
 
 Reference prototype: the approved standalone page `topbar-c-v4.html` (header, account menu, notifications, cart, search palette, footer, phone dock). Decision entry: decisions.md 2026-11-23. Built in `components/site/{header,nav-links,search-trigger,header-search,footer,mobile-tab-bar,nav-icons,theme-toggle,language-switcher}.tsx`, `components/auth/account-menu{,-panel}.tsx`, `components/commerce/cart-pill.tsx`, `components/notices/*`. Icons are lucide line icons (1.9 stroke, 17-20 px); **no emoji in the header, footer, dock or their menus**.
