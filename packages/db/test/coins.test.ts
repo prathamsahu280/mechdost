@@ -211,7 +211,8 @@ describe('redeeming coins at checkout (spec 20)', () => {
   });
 
   it('online payment asks only for what is left after the coins', async () => {
-    const lines = [{ sku: OIL, qty: 1 }];
+    // Its own cart: it stays unpaid, and the same products again would close it and give its coins back.
+    const lines = [{ sku: OIL, qty: 2 }];
     const q = await quoteCheckout(t(), { pincode: '492004', lines, locale: 'en' });
     const placed = await place(lines, 20, { method: 'online' });
     expect(placed.totalPaise).toBe(q.onlineTotalPaise - 2_000);
