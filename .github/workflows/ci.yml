@@ -323,8 +323,9 @@ jobs:
       (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
       (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
-    # 20 → 30 (2026-12-24): room for the checkout suite and the JS budget; the build step itself still stops at 20.
-    timeout-minutes: 30
+    # 20 → 40 (2026-12-24): room for the checkout suite, the JS budget and a slow package server (below); the build step
+    # itself still stops at 20.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -341,7 +342,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build the web (NEXT_PUBLIC_AUTH_MODE=firebase, NEXT_PUBLIC_DATA_MODE=api)
-        # A hung build still stops at 20 minutes; the job's 30 leave room for the steps below.
+        # A hung build still stops at 20 minutes; the job's 40 leave room for the steps below.
         timeout-minutes: 20
         env:
           NEXT_PUBLIC_AUTH_MODE: firebase
@@ -354,6 +355,8 @@ jobs:
           NEXT_PUBLIC_APP_URL: http://localhost:3101
           # Made up, like the rest: the sign-in form asks for the bot check only when a key is set (production has one).
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: audit-fake-site-key
+          # As the image for customers is built: every script then ends with the name of its map, 0.5 KB a page (spec 16).
+          SENTRY_SOURCEMAPS: '1'
         run: pnpm --filter @mechdost/web build
 
       # Read only (`restore` never saves): the demo browser jobs own this cache entry.
@@ -365,9 +368,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
+      # Ubuntu's package server can stall for a quarter of an hour (866 s on 2026-12-23) and then go on: a shorter limit would
+      # turn that into a red release.
       - name: Install Chromium for Playwright
         id: chromium
-        timeout-minutes: 6
+        timeout-minutes: 16
         run: |
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then
             pnpm --filter @mechdost/web exec playwright install-deps chromium
@@ -404,7 +409,7 @@ jobs:
       # run shows both. The pages without a limit (Q-DEMO-2) are printed under it.
       - name: JS budget of the real build
         if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
-        timeout-minutes: 4
+        timeout-minutes: 5
         working-directory: apps/web
         env:
           JS_BUDGET_DIST: .next
@@ -423,7 +428,7 @@ jobs:
       (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
       (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -459,8 +464,9 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
+      # The same patience as in `web-real-mode`.
       - name: Install Chromium for Playwright
-        timeout-minutes: 6
+        timeout-minutes: 16
         run: |
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then
             pnpm --filter @mechdost/web exec playwright install-deps chromium
@@ -475,9 +481,10 @@ jobs:
         working-directory: apps/web
         run: pnpm exec playwright test -c playwright.real.config.ts --shard=${{ matrix.shard }}/2
 
-      # Everything in it is made up (mocked API, made-up people), so the traces may be kept with the run.
-      - name: Keep the report and the traces of a red run
-        if: ${{ failure() && steps.real.outcome == 'failure' }}
+      # Kept from a green run too: a test that passed only on its second try is named there and nowhere else. Everything in
+      # it is made up (mocked API, made-up people), so the traces may be kept with the run.
+      - name: Keep the report and the traces
+        if: ${{ !cancelled() && steps.real.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: real-build-${{ matrix.shard }}-${{ github.run_attempt }}
@@ -485,7 +492,7 @@ jobs:
             apps/web/playwright-report/real
             apps/web/test-results/real
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: ${{ steps.real.outcome == 'failure' && 7 || 3 }}
 
   # Faster releases (2026-12-18): the suites run in three shards (Playwright splits by test, the files are fully
   # parallel), each on its own runner with its own build; the state audit and the demo's JS weight are the next job.
@@ -552,6 +559,10 @@ jobs:
       (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
       (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
+    # Nothing in this job may hold up a release: it only prints. The job keeps a long limit although `continue-on-error` is
+    # set, because a job stopped by its own limit counts as cancelled, which cancels the whole run and skips the deploy (runs
+    # 47916207259 and 46111586785). Each step below that can hang has its own limit instead, and together they end before 40.
+    continue-on-error: true
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -571,6 +582,7 @@ jobs:
       # API_UI_PREVIEW=1 turns the PIN delivery check and the shop filters on over the demo data (release 3 review
       # 2026-12-21), so the weight printed below includes them, as in production.
       - name: Build the web (demo data, delivery check + filters shown)
+        timeout-minutes: 10
         env:
           API_UI_PREVIEW: '1'
         run: pnpm --filter @mechdost/web build:demo
@@ -585,6 +597,9 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install Chromium for Playwright
+        id: chromium
+        continue-on-error: true
+        timeout-minutes: 14
         run: |
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then
             pnpm --filter @mechdost/web exec playwright install-deps chromium
@@ -596,6 +611,8 @@ jobs:
       # workflow runs every item. Bugs already filed (e2e/state-audit/known-issues.ts) are annotations here.
       # Report-only until the first full run is triaged (docs/questions-for-user.md Q101), then blocking.
       - name: UI state audit (core subset)
+        if: ${{ steps.chromium.outcome == 'success' }}
+        timeout-minutes: 10
         working-directory: apps/web
         env:
           STATE_AUDIT_TIER: core
@@ -606,6 +623,8 @@ jobs:
       # Printed only since 2026-12-24: the gate is the build customers get (job `web-real-mode`). It stays until the demo is
       # gone (docs/plans/demo-mode-removal.md, stage 10).
       - name: JS weight of the demo build (report only)
+        if: ${{ steps.chromium.outcome == 'success' }}
+        timeout-minutes: 3
         continue-on-error: true
         working-directory: apps/web
         env:
