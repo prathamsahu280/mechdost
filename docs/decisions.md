@@ -1150,6 +1150,21 @@ The founder, on the report of 21 settings that no code reads (`docs/plans/dead-s
 - **Daily limits:** the setting is the cap; the fixed rate rule in front is a flood guard above the setting's highest value. Hashtag follows keep 20 a day under a rule of their own.
 - **A paused or suspended workshop and a job without an employer:** refused with a clear message instead of quietly posting as the trade account or the Garage Malik (default, Q-JOBS-SUSP-1). Another workshop of theirs in good standing is still used.
 
+## 2026-12-24 – Printed QR codes: one colour, square corners, small logo (lead, after research; founder picks the designs)
+
+The founder asked for "cooler and better" QR designs. A first set of 15 used deep-orange centres in the corner squares, leaf-shaped and round corner shapes, and a logo plate of 9 x 9 modules. A research run on what makes codes fail (GS1 and ISO notes, vendor tests, decoder behaviour; `docs/design/brand-kit-2026-12-24/source/qr-brief.json`) overruled it before he picked. Rules for every MechDost QR code from now on:
+
+- **One flat navy `#092349` on white for every part of the code.** Orange on white is 2.8:1 (logo orange) to 5.1:1 (the posters' deep orange); the aim for poor light is 7:1, and under red or yellow light orange reads as white. Orange lives round the code and in the logo. Never light on dark, never a gradient, never a picture behind the modules.
+- **The three corner squares stay squares** in the 1:1:3:1:1 rhythm, corners rounded by 1.5 modules at most. No round, leaf, dotted or shaped ones: a scanner finds the code through them and nothing can repair them.
+- **A logo only at the strongest error level (H), on a white plate of one fifth of the width at most** (7 x 7 modules on the 41 grid). Without a logo level Q, so the squares are bigger: that is the choice for small prints.
+- **White edge 5 modules** (the standard asks for 4). Nothing else inside the white panel.
+- **Smallest printed square 0.7 mm**: no-logo looks 3.5 cm wide with the edge, with the logo 4 cm, dots and bars 4.5 cm. Matt, no gloss over the code.
+- **Words:** Hindi first, one line that says what scanning gives, the address `mechdost.com` once. Nothing that looks like a payment code; counter pieces say "यह पेमेंट QR नहीं है".
+- **A computer read is not the test.** Both rounds passed four readers under rough handling. One printed sample, scanned with four phones (two cheap Androids, and the scanners in PhonePe, Google Pay and Paytm) where it will hang, comes before any print run.
+- **Never an outside QR service with "dynamic" codes** (they stop working when a trial or plan ends). The code holds our own link; if short links are built (Q-LINKS-1), they are on our own domain.
+
+One look with orange centres is kept for phone screens only and is marked so. Rejected: reusing round 1 unchanged; AI-painted codes; codes shaped like a wheel (a square code inside a round badge gives the look safely).
+
 ## 2026-12-24 – Links report in the admin, and two leaks in what it counts closed (founder)
 
 Founder: "also btw in the admin we need a section for tracking the utm links too". Three sizes were worked out: A a report, B also a list where staff make links, C also short links with a scan count. Founder has not chosen; A is part of all three and is built. Spec 12 "Links report", spec 08 "Analytics → Links".
@@ -1161,4 +1176,4 @@ Founder: "also btw in the admin we need a section for tracking the utm links too
 - **Orders, value and the other goals are our own rows.** The browser's event only points at them; anybody can send one (B). Orders from an accepted bulk price request belong to the link of the request, because that is what those posters ask for (B).
 - **The three-visitor floor stays for tags we do not know** and does not hold for our own list: a poster with one visit is shown. The floor protects people behind rare values and keeps invented tags off the screen; our own names do neither (B).
 - **Same access as Growth.** Founder-visible effect elsewhere: from the release day Growth shows fewer "direct" visits and more orders in its funnel.
-- **Not chosen:** last link instead of first (Q-LINKS-3), counting people who refused analytics (Q-GROWTH-1), storing the link on the account or the order (a new use of personal data).
+- **Not chosen:** last link instead of first (Q-LINKS-4), counting people who refused analytics (Q-LINKS-2), storing the link on the account or the order (a new use of personal data).
