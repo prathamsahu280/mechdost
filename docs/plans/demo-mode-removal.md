@@ -156,7 +156,7 @@ Chosen area: the workshop portal. It has one spec of its own (`service-estimate.
 | Customer                  | 39    | all 14 account sections, cart and checkout with a product, orders in five states, a service request in five, a quote, applications |
 | Shop and workshop portals | 11    | every part, with orders, offers, jobs and numbers in it                                                                            |
 | Mechanic Network          | 44    | feed and staff tools, questions, jobs, learning, messages, network, leaderboard, own posts                                         |
-| Admin                     | 30    | all 30 sections of the real console                                                                                                |
+| Admin                     | 32    | all 30 sections of the real console, Unfinished sign-ups, Analytics → Links                                                        |
 
 That is 94 of the website's 100 page files (the demo crawl: 81, My Vehicles included). The other 6 are the delivery agent's portal and My Vehicles.
 

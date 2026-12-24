@@ -17,6 +17,7 @@ import { ApplyPrep } from './apply-prep';
 import { useSession } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
 import { track } from '@/lib/analytics';
+import { trackGoal } from '@/lib/track-goal';
 import { localePath } from '@/lib/locale-path';
 import {
   emptyMechanicDraft,
@@ -154,6 +155,7 @@ export function MechanicApplicationForm() {
       return;
     }
     track('click', { id: 'partner_application_mechanic', path: window.location.pathname });
+    trackGoal('mechanic_application', r.data.code);
     setLoaded({
       state: 'ready',
       app: {

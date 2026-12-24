@@ -12,6 +12,7 @@ import { demoAvailability, demoCreate, demoOpenCode, demoStep } from '@/demo/roa
 import { GuestNeeds } from '@/components/ui/guest-needs';
 import { useSession } from '@/demo/session';
 import { track } from '@/lib/analytics';
+import { trackGoal } from '@/lib/track-goal';
 import { DATA_MODE } from '@/lib/data-mode';
 import { formatPrice } from '@/lib/format';
 import { roadsideCall, roadsideErrorKey, type RoadsideAvailability } from '@/lib/roadside';
@@ -204,6 +205,7 @@ export function RoadsideRequest() {
       setBusy(false);
       return;
     }
+    trackGoal('roadside', made.data.code);
     const { payRoadside } = await import('@/lib/payments/pay-roadside');
     if (pick) trackPickCompleted('roadside', pick);
     const paid = await payRoadside({ code: made.data.code, purpose: 'advance', locale });

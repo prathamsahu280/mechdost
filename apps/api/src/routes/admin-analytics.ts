@@ -7,6 +7,7 @@ import {
   audienceReport,
   cityScopeFrom,
   growthReport,
+  linksReport,
   NotFoundError,
   recoFunnel,
   type AnalyticsResult,
@@ -25,9 +26,10 @@ import {
   type Audience,
   type AudienceRange,
 } from '@mechdost/shared/admin-audience-api';
+import { LinksQuerySchema, LinksReportDto, type LinksReport } from '@mechdost/shared/admin-links-api';
 import { GrowthDto, GrowthQuerySchema, type Growth } from '@mechdost/shared/growth-api';
 import { istDateString } from '@mechdost/shared/time';
-import { resolveAnalyticsRange } from '@mechdost/shared/analytics-range';
+import { resolveAnalyticsRange, type AnalyticsRange } from '@mechdost/shared/analytics-range';
 import { RecoFunnelDto, RecoFunnelQuerySchema } from '@mechdost/shared/recommendations';
 import { AdminWorkshopAnalyticsDto, workshopMedians } from '@mechdost/shared/workshop-analytics-api';
 import { cachedCityWorkshopAnalytics } from '../workshop-analytics-cache';
@@ -146,6 +148,20 @@ const audienceRoute = createRoute({
   responses: { 200: json(AudienceDto, 'Audience'), ...errorResponses },
 });
 
+/**
+ * Links (founder 2026-12-24): visits, sign-ups, orders and other goals per UTM-tagged link (posters, QR codes, Instagram, our own
+ * messages). Site-wide like Growth and guarded like it: `analytics:growth` with an all-cities grant.
+ */
+const linksRoute = createRoute({
+  method: 'get',
+  path: '/admin/analytics/links',
+  tags: ['admin'],
+  summary: 'What each tagged link brought in an IST date range (default the last 30 days, at most 180)',
+  security: [{ bearerAuth: [] }],
+  request: { query: LinksQuerySchema },
+  responses: { 200: json(LinksReportDto, 'Links'), ...errorResponses },
+});
+
 const overviewRoute = createRoute({
   method: 'get',
   path: '/admin/overview',
@@ -171,6 +187,17 @@ const CACHE_TTL_MS = 120_000;
 /** Growth reads only roll-up rows; five minutes keeps even "today so far" to 12 small reads an hour per range. */
 const GROWTH_TTL_MS = 300_000;
 const GROWTH_CACHE_HEADER = 'private, max-age=300';
+
+/** The IST range of `?from=&to=` (default the last 30 days), or 400 with the code the screens translate. */
+function rangeOrThrow(q: { from?: string; to?: string }, now: Date): AnalyticsRange {
+  const range = resolveAnalyticsRange(q, now);
+  if (range.ok) return range;
+  throw new ApiError(
+    400,
+    range.code,
+    range.code === 'RANGE_TOO_LONG' ? 'The range is longer than 180 days' : 'The date range is not valid',
+  );
+}
 
 /** The scope as a permission grants it; null when no grant holds the permission at all. */
 function scopeOrNull(grants: readonly Grant[], permission: Permission): CityScope | null {
@@ -208,6 +235,7 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
   const dashboards = new TtlCache<AnalyticsResult>(CACHE_TTL_MS, 200);
   const growth = new TtlCache<Growth>(GROWTH_TTL_MS, 100);
   const audience = new TtlCache<Audience>(CACHE_TTL_MS, 20);
+  const links = new TtlCache<LinksReport>(CACHE_TTL_MS, 20);
   for (const path of ['/admin/analytics/*', '/admin/overview', '/admin/overview/feed']) {
     app.use(path, authenticate(deps, cache));
     app.use(
@@ -218,6 +246,7 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
   }
   app.use('/admin/analytics/*', requirePermission('analytics:read'));
   app.use('/admin/analytics/growth', requirePermission('analytics:growth'));
+  app.use('/admin/analytics/links', requirePermission('analytics:growth'));
 
   return app
     .openapi(recoFunnelRoute, async (c) => {
@@ -232,15 +261,7 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
     })
     .openapi(dashboardRoute, async (c) => {
       const q = c.req.valid('query');
-      const range = resolveAnalyticsRange({ from: q.from, to: q.to }, new Date());
-      if (!range.ok)
-        throw new ApiError(
-          400,
-          range.code,
-          range.code === 'RANGE_TOO_LONG'
-            ? 'The range is longer than 180 days'
-            : 'The date range is not valid',
-        );
+      const range = rangeOrThrow(q, new Date());
       const scope = cityScopeFrom(c.get('auth').grants, 'analytics:read');
       const cities = await analyticsCities(deps.db, scope);
       const chosen = q.city ? cities.find((x) => x.code === q.city) : null;
@@ -271,15 +292,7 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
         throw Forbidden('ALL_CITIES_REQUIRED', 'Growth analytics cover every city');
       const q = c.req.valid('query');
       const now = new Date();
-      const range = resolveAnalyticsRange({ from: q.from, to: q.to }, now);
-      if (!range.ok)
-        throw new ApiError(
-          400,
-          range.code,
-          range.code === 'RANGE_TOO_LONG'
-            ? 'The range is longer than 180 days'
-            : 'The date range is not valid',
-        );
+      const range = rangeOrThrow(q, now);
       const granularity = q.granularity ?? 'day';
       const key = JSON.stringify([range.fromDate, range.toDate, granularity, istDateString(now)]);
       const data = await growth.getOrLoad(key, () =>
@@ -301,13 +314,7 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
       let range: AudienceRange = q.range ?? 'today';
       let custom: { from: string; to: string } | undefined;
       if (q.from !== undefined && q.to !== undefined) {
-        const r = resolveAnalyticsRange({ from: q.from, to: q.to }, now);
-        if (!r.ok)
-          throw new ApiError(
-            400,
-            r.code,
-            r.code === 'RANGE_TOO_LONG' ? 'The range is longer than 180 days' : 'The date range is not valid',
-          );
+        const r = rangeOrThrow(q, now);
         range = 'custom';
         custom = { from: r.fromDate, to: r.toDate };
       }
@@ -319,17 +326,22 @@ export function adminAnalyticsRoutes(deps: AppDeps, cache: SessionCache) {
       c.header('Cache-Control', CACHE_HEADER);
       return c.json(data, 200);
     })
+    .openapi(linksRoute, async (c) => {
+      // Web events carry no city: one city's staff are refused rather than shown every city's links.
+      if (!cityScopeFrom(c.get('auth').grants, 'analytics:growth').all)
+        throw Forbidden('ALL_CITIES_REQUIRED', 'Link figures cover every city');
+      const now = new Date();
+      const range = rangeOrThrow(c.req.valid('query'), now);
+      const data = await links.getOrLoad(
+        JSON.stringify([range.fromDate, range.toDate, istDateString(now)]),
+        () => linksReport(deps.db, { range }),
+      );
+      c.header('Cache-Control', CACHE_HEADER);
+      return c.json(data, 200);
+    })
     .openapi(workshopsRoute, async (c) => {
       const q = c.req.valid('query');
-      const range = resolveAnalyticsRange({ from: q.from, to: q.to }, new Date());
-      if (!range.ok)
-        throw new ApiError(
-          400,
-          range.code,
-          range.code === 'RANGE_TOO_LONG'
-            ? 'The range is longer than 180 days'
-            : 'The date range is not valid',
-        );
+      const range = rangeOrThrow(q, new Date());
       const scope = cityScopeFrom(c.get('auth').grants, 'analytics:read');
       const cities = await analyticsCities(deps.db, scope);
       // One city at a time: medians across cities would mean nothing. Default: the first city in the scope.

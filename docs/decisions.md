@@ -1182,6 +1182,20 @@ The founder asked for "cooler and better" QR designs. A first set of 15 used dee
 
 One look with orange centres is kept for phone screens only and is marked so. Rejected: reusing round 1 unchanged; AI-painted codes; codes shaped like a wheel (a square code inside a round badge gives the look safely).
 
+## 2026-12-24 – Links report in the admin, and two leaks in what it counts closed (founder)
+
+Founder: "also btw in the admin we need a section for tracking the utm links too". Three sizes were worked out: A a report, B also a list where staff make links, C also short links with a scan count. Founder has not chosen; A is part of all three and is built. Spec 12 "Links report", spec 08 "Analytics → Links".
+
+- **Nothing before the answer.** The link a visitor came through waits in memory for the privacy choice: Allow sends the page on screen once with it, Essential only drops it, and the site they came from with it. Somebody who refused on an earlier visit is not remembered at all: "no answer yet" and "answered no" are two different things (review, same day). A later Allow counts from the address then on screen. A reload before the answer keeps the link only while the address still shows it; storing it to survive that would break the consent rule, so it does not (B).
+- **The event log on the device is gone from the real site.** Since the demo days every visitor's browser kept the last 500 events in local storage, before any answer and after a refusal. Only the demo build writes it now; the real site removes the old one. A second one: the scroll position of a product list was kept under the full address, with the tags and any ad click id in it; the key now holds only the list's own filters and page (B, found by a browser test that lists everything a visit leaves on the device, and by the review).
+- **Online orders send the order event** the moment the API says paid. Only cash orders did, so no report could say which link brought an online order.
+- **A link is its four tags together,** an empty one included. Names stand in one list in code, no table.
+- **Orders, value and the other goals are our own rows.** The browser's event only points at them; anybody can send one (B). Orders from an accepted bulk price request belong to the link of the request, because that is what those posters ask for (B).
+- **The three-visitor floor stays for tags we do not know** and does not hold for our own list: a poster with one visit is shown. The floor protects people behind rare values; our own names point at nobody. **It does not stop somebody who invents tags on purpose:** three made-up devices per tag pass it, and forty such tags fill all unknown rows and push a real unlisted link into "Other tags". A tag with a phone number in it is refused by the API and never shown. So every link we hand out gets a name in the list (B). _Corrected 2026-12-25 (review): this said that nobody can touch our named links. Visits, visitors and sign-ups are counted from browser events, so somebody who posts events with a poster's tags can raise them. Orders, value and goals are checked against real rows and cannot be made up._
+- **`admin_audience_view` is recorded only where the visitors box is on screen** (a date preset on Overview, and the strip on the admin Home). Before, a preset pressed on Workshops counted as a look at it too. The Links tab does not load the Overview report either (B).
+- **Same access as Growth.** Founder-visible effect elsewhere: from the release day more visitors, sessions and page views are counted, fewer of them "direct", and more orders in the funnel; sign-up conversion falls and the bounce rate probably rises (spec 12 "Links report", corrected 2026-12-25).
+- **Not chosen:** last link instead of first (Q-LINKS-4), counting people who refused analytics (Q-LINKS-2), storing the link on the account or the order (a new use of personal data).
+
 ## 2026-12-24 – A sign-in never fails because the browser could not save it (founder: "it keeps coming … costs me to lose a customer")
 
 A new customer could not finish signing up (spec 01 "The end of sign-up is never a dead end").
@@ -1221,6 +1235,17 @@ Three founder answers of the evening after a customer was lost at sign-up:
 - **No Cloudflare check on the reports.** They open nothing; limits per address, number and for everyone bound them. Known and accepted: a stranger's number can be put on the list.
 - **After the independent review (same night, `fix/code-attempts-followups`).** (a) Only failure codes on our own list are kept, the rest is `auth/other`, and staff read our sentences, never a code: the reviewer had put `auth/call-…-for-your-refund` beside a number. (b) An account counts as finished as soon as anything says its owner was ever signed in (a session, an attempt whose number was cleared), not only when the email is there; an account too old for the 30-day rows to tell is masked. (c) 200 reports an hour for everybody instead of 2,000, 15 for one address or IPv6 line instead of 60, a proven number counted in neither the limit for everybody nor the one per number, and an ops alert every six hours while they are used up. Rejected: a monitor on System health, because its codes stand in database CHECKs and need a migration. (d) Limit keys of a number, and of the address in the reset email, are made with the keyring.
 - **Not built:** a WhatsApp message to staff when a sign-up fails. Follow-up.
+
+## 2026-12-25 – Links section: the report ships, the list of links comes later, own short links most probably never (founder)
+
+Founder, about 02:30 IST: "u can ship A" and "we can do B later and C most probably we wont do". This answers Q-LINKS-1. The sizes: A = the report (Admin → Analytics → Links), B = staff create named links in the admin and download the QR, C = own short links `mechdost.com/go/<code>`.
+
+- **A ships as built** on `feat/links-report` (decision 2026-12-24 "Links report in the admin"). Online orders and the other goals count per link from 26 December 2026, the day after the release (`LINKS_COUNTED_FROM`).
+- **B later.** Until then a new link is one line in `KNOWN_LINKS` (`packages/shared/src/tracked-links.ts`); each place gets its own campaign name when B exists.
+- **C most probably not.** QR codes therefore keep their plain tagged links. The page behind a printed code cannot be changed later, so an address on a printed code has to keep working.
+- **The count of every scan falls away with C** (Q-LINKS-2): only visits of people who allowed analytics are counted, and the privacy text needs no new line for it.
+- **Printing no longer waits for this question.** It still waits for the choice of the designs (Q-QR-1) and the phone test (Q-QR-4).
+- Open: Q-LINKS-3 (poster 4's campaign name, before it is printed), Q-LINKS-4 (first or last link), Q-LINKS-5 (tags on two WhatsApp messages).
 
 ## 2026-12-25 – Push stops with the sign-in, however it ends
 

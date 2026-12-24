@@ -39,12 +39,15 @@ export function matchesFilter(text: string, query: string): boolean {
   return words.every((w) => hay.includes(w));
 }
 
-/** The outermost list rows of the section (cards, table rows, templates), not the rows inside a card. */
+/**
+ * The outermost list rows of the section (cards, table rows, templates), not the rows inside a card. Nothing inside
+ * `data-list-whole`: a report whose rows and notes are read together, where cutting after eight would hide numbers.
+ */
 export function listRows(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>('li')].filter(
     (li) =>
       !li.parentElement?.closest('li') &&
-      !li.closest('nav, header, dialog, [role=tablist], [role=listbox]') &&
+      !li.closest('nav, header, dialog, [role=tablist], [role=listbox], [data-list-whole]') &&
       !hiddenByPanel(li),
   );
 }

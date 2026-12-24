@@ -37,6 +37,8 @@ interface Server {
   phoneWasSent: boolean;
   /** The answer of the status lookup: a stage, or null for "not found for this account". */
   stage: 'new' | 'in_review' | 'approved' | 'rejected' | null;
+  /** What the browser sent to `POST /v1/events`. */
+  events: { event: string; props: Record<string, unknown> }[];
 }
 const server = (over: Partial<Server> = {}): Server => ({
   mine: { application: null, labourPromiseDays: null },
@@ -44,15 +46,16 @@ const server = (over: Partial<Server> = {}): Server => ({
   posts: [],
   phoneWasSent: false,
   stage: 'in_review',
+  events: [],
   ...over,
 });
 
 async function boot(
   page: Page,
   s: Server,
-  opts: { signedIn?: boolean; theme?: 'light' | 'dark' } = {},
+  opts: { signedIn?: boolean; theme?: 'light' | 'dark'; analytics?: boolean } = {},
 ): Promise<void> {
-  const { signedIn = true, theme = 'light' } = opts;
+  const { signedIn = true, theme = 'light', analytics = false } = opts;
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort());
   const uid = 'audit-customer';
@@ -63,7 +66,10 @@ async function boot(
     if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const path = new URL(req.url()).pathname.replace(/^\/v1/, '');
     const json = (body: unknown, status = 200) => route.fulfill({ status, headers: CORS, json: body });
-    if (path === '/events') return json({ accepted: 0 }, 202);
+    if (path === '/events') {
+      s.events.push(...(req.postDataJSON() as { events: Server['events'] }).events);
+      return json({ accepted: 0 }, 202);
+    }
     if (path === '/me' && method === 'GET')
       return json({
         name: 'Audit User',
@@ -104,7 +110,7 @@ async function boot(
     {
       'mechdost-theme': theme,
       'mechdost-consent': JSON.stringify({
-        analytics: false,
+        analytics,
         version: CONSENT_NOTICE_VERSION,
         at: '2026-11-01T00:00:00.000Z',
       }),
@@ -209,6 +215,24 @@ test.describe('apply as a workshop (real mode)', () => {
     s.post = null;
     await submit(page).click();
     await expect(page).toHaveURL(new RegExp(`/partners/applications/${CODE}`));
+  });
+
+  test('from the workshop QR code: a sent application counts once for that link, a refused one does not', async ({
+    page,
+  }) => {
+    const s = server({ post: { status: 422, code: 'PINCODE_OUTSIDE_REGION' } });
+    await boot(page, s, { analytics: true });
+    await page.goto('/partners/apply/garage?utm_source=qr&utm_campaign=garage');
+    await fill(page, { pincode: '495999' });
+    await submit(page).click();
+    await expect(page.locator('#apply-pincode-error')).toBeVisible();
+    s.post = null;
+    await submit(page).click();
+    await expect(page).toHaveURL(new RegExp(`/partners/applications/${CODE}`));
+    const goals = () => s.events.filter((e) => e.event === 'goal_reached').map((e) => e.props);
+    await expect
+      .poll(goals, { timeout: 10_000 })
+      .toEqual([{ goal: 'workshop_application', code: CODE, ftSource: 'qr', ftCampaign: 'garage' }]);
   });
 
   test('already applied in another tab: that application is shown, never a second form or a crash', async ({

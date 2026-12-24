@@ -7,7 +7,8 @@ import { COD_CART_REASONS, COD_PERSON_REASONS } from './cod-eligibility';
 import { DEVICE_BROWSERS, DEVICE_KINDS, DEVICE_OSES } from './devices';
 import { ORDER_CANCEL_REASONS } from './state';
 import { VEHICLE_SEGMENTS } from './vehicle-segments';
-import { HOST, PAGE_ENGAGED_MAX_SECONDS, PAGE_SECTIONS, TRAFFIC_GROUPS, UTM_CODE } from './growth';
+import { isUtmCode } from './first-touch';
+import { HOST, PAGE_ENGAGED_MAX_SECONDS, PAGE_SECTIONS, TRAFFIC_GROUPS } from './growth';
 import { VEHICLE_BODIES, VEHICLE_PICK_SURFACES } from './vehicle-catalogue';
 import { looksPersonal, VEHICLE_SCOPES } from './vehicle-index';
 import { PICTURE_SOURCES } from './garage/vehicle-photo';
@@ -19,6 +20,7 @@ import type { GarageServerEventProps } from './garage/analytics';
 import { DELIVERY_CLIENT_EVENT_SCHEMAS } from './delivery/client-events';
 import { PARTNER_CLIENT_EVENT_SCHEMAS } from './partner-client-events';
 import { RAIPUR_CLIENT_EVENT_SCHEMAS } from './raipur-events';
+import { GOAL_EVENT_GOALS } from './tracked-links';
 
 /**
  * Server-side analytics events (spec 12; hard rules 9 and 16). Emitted by the API inside the same transaction
@@ -1017,7 +1019,7 @@ const id = z
   .regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/)
   .refine((v) => !/\d{7,}/u.test(v), 'looks like a phone number');
 const path = ANALYTICS_PATH;
-const utmCode = z.string().regex(UTM_CODE);
+const utmCode = z.string().refine(isUtmCode, 'not a UTM code');
 /** First campaign visit of a consented visitor (WhatsApp bot conversion, founder 2026-12-14): UTM codes only. */
 const FIRST_TOUCH_SHAPE = {
   ftSource: utmCode.optional(),
@@ -1371,6 +1373,9 @@ export const CLIENT_EVENT_SCHEMAS = {
       ...FIRST_TOUCH_SHAPE,
     })
     .strict(),
+  // What a poster or QR code asks for besides an order (links report, 2026-12-24): sent once, after the API said yes. `code` is
+  // the public code of the application, quote or roadside request; the report counts it only when that row exists.
+  goal_reached: z.object({ goal: z.enum(GOAL_EVENT_GOALS), code: id, ...FIRST_TOUCH_SHAPE }).strict(),
   booking_started: z.object({ workshop: id }).strict(),
   // Vehicle picker (founder 2026-12-01): "Other" used (typed make or model), a My Garage chip used, a pick finished.
   vehicle_picker_custom_used: z
@@ -1485,7 +1490,7 @@ export const CLIENT_EVENT_SCHEMAS = {
   service_group_selected: z.object({ group: z.enum(['care', 'fix', 'tyrebat', 'comfort']) }).strict(),
   service_vehicle_selected: z.object({ vehicleType: z.enum(['2W', '4W']) }).strict(),
   service_filter_cleared: z.object({ serviceKey: id }).strict(),
-  booking_confirmed: z.object({ code: id, workshop: id, demo: z.boolean() }).strict(),
+  booking_confirmed: z.object({ code: id, workshop: id, demo: z.boolean(), ...FIRST_TOUCH_SHAPE }).strict(),
   booking_cancelled: z.object({ code: id, workshop: id, reasonCode: id }).strict(),
   // Workshops tier 1 (spec 06): the customer asked to move a booking; the workshop opened "My workshop" or saved it.
   booking_rescheduled: z.object({ code: id, workshop: id, slot: id }).strict(),
@@ -1775,7 +1780,7 @@ export const CLIENT_EVENT_SCHEMAS = {
     .strict(),
   // Workshop analytics (design 2026-11-15): the owner opened Performance for a range; admin switched the tab.
   workshop_analytics_viewed: z.object({ rangeDays: z.number().int().min(1).max(180) }).strict(),
-  admin_analytics_tab: z.object({ tab: z.enum(['overview', 'workshops', 'growth']) }).strict(),
+  admin_analytics_tab: z.object({ tab: z.enum(['overview', 'workshops', 'growth', 'links']) }).strict(),
   // Growth tab (2026-12-01): range preset, granularity and CSV export; codes only.
   admin_growth_view: z
     .object({

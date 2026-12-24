@@ -1192,6 +1192,26 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    code: 'API-ADM-LINKS',
+    page: 'Admin → Analytics → Links, real sign-in',
+    component:
+      'Links tab (founder 2026-12-24): totals with and without a link, the notes, "Links we give out" and "Our own messages" as tables (cards on phones), goal columns only with numbers, rare tags in the last row; empty with one way on, two links, every known link, a timeout',
+    path: '/admin/analytics',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'links', values: ['empty', 'few', 'full', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'aligned'],
+    align: TABLE_ALIGN,
+    sweep: 14,
+    note: API_NOTE + ' Long numbers and four 40-sign tags in one row (stress) at 320 to 1440.',
+    realApi: true,
+  },
+  {
     code: 'API-WS-PERFORMANCE',
     page: 'Workshop portal (/partner/workshop), real sign-in',
     component:

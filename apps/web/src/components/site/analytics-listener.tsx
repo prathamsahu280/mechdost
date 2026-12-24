@@ -58,8 +58,9 @@ export function AnalyticsListener({ locale }: { locale: SiteLocale }) {
       window.addEventListener('beforeunload', muteLeaveQuestion, true);
     // A pending account switch is honoured when the route leaves sign-in (`account-switch.ts`).
     noteRoute(pathname);
+    const { search } = window.location;
     void loadEngagement().then((m) => {
-      track('page_view', { path, locale, ...m.sessionSource(), ...(engagement?.pageView(path) ?? {}) });
+      m.sendPageView({ path, locale }, engagement?.pageView(path) ?? {}, search);
     });
   }, [pathname, locale]);
 

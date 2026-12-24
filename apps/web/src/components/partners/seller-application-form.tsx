@@ -8,6 +8,7 @@ import { SellerApplicationSchema, type Location, type SellerApplication } from '
 import { DEMO_PRODUCTS } from '@/demo/catalogue';
 import { createApplication } from '@/demo/partner-store';
 import { track } from '@/lib/analytics';
+import { trackGoal } from '@/lib/track-goal';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { PhonePrefix } from '@/components/ui/phone-prefix';
 import { applyErrorView, type ApplyFormError } from '@/lib/partner-onboarding-view';
@@ -222,6 +223,7 @@ export function SellerApplicationForm({
       id: invite ? 'partner_application_seller_invite' : 'partner_application_seller',
       path: window.location.pathname,
     });
+    trackGoal('shop_application', res.code);
     router.push(`${locale === 'hi' ? '/hi' : ''}/partners/applications/${res.code}?new=1`);
   }
 

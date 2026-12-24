@@ -94,6 +94,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               'workshopAnalytics',
               // Analytics → Growth tab (2026-12-01).
               'growth',
+              // Analytics → Links tab (2026-12-24).
+              'adminLinks',
               'shopGiveUp',
               'supportThread',
               'storefront',

@@ -1266,6 +1266,15 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - L-MACHINE-EDGE-1224 · 2026-12-24 · state machines · `attempted → failed` was allowed though the provider has no such step, so a late webhook undid an authorised payment. Check every edge of a provider's machine against its own life cycle; remove the ones it does not have instead of guarding each caller.
 - L-INTENT-COST-1224 · 2026-12-24 · orders · One rule for "the same cart" was too narrow for unpaid orders and would be too wide for paid ones → choose how loosely to match by what a wrong match costs: closing an order that holds no money is cheap (products alone), refusing a real second order is not (the whole request).
 
+## 2026-12-24 - Links report (feat/links-report)
+
+- L-CONSENT-SWEEP-1224 · 2026-12-24 · privacy/analytics · "Nothing is stored before consent" was true for the visitor id and false for a demo event log that every real visitor's browser carried since November. Do not check the keys you know: dump all storage and cookies of a fresh visitor in the browser, compare with a short list of what the site needs, and search the dump for the thing that must not be there.
+- L-CLAIM-ROW-1224 · 2026-12-24 · analytics · A browser event is a claim. For anything shown as a result (orders, applications), send only the public code and count the row it names: made-up codes, wrong amounts and double sends then need no rule of their own, and a result that arrives later by another way (an order from a quote) can be joined without a new event.
+- L-EMPTY-TAG-1224 · 2026-12-24 · SQL · A key made of optional parts: `coalesce(part, '')`, never `concat_ws` (it skips NULL, so "no medium, campaign x" becomes "medium x") and never a join on nullable columns.
+- L-LIST-LAYER-1224 · 2026-12-24 · admin ui · The console hides every `li` after the eighth and folds every `<p>` over 90 characters in sections without their own filters, so a report lost its last rows on phones and showed a search box that did nothing on computers. A new list in the console: look at it with more than eleven rows on a phone, and mark a report `data-list-whole`.
+- L-NO-IS-NOT-YET-1224 · 2026-12-24 · consent · Code that asks only "is it allowed?" treats a refusal like a missing answer and waits for a better one. Consent has three states; test a visitor who refused last week and lands again, and one who refuses before the lazy code arrives.
+- L-ALLOWLIST-KEY-1224 · 2026-12-24 · privacy · A storage key made from an address: build it from the parameters the page itself reads. Removing the bad ones never ends (utm, fbclid, gclid, igsh) and cuts into real values.
+
 ## 2026-12-24 - Demo mode removal, stage 2 (chore/demo-removal-2)
 
 - L-DEMO-HID-BUG · 2026-12-24 · testing/demo mode · The demo page handed its booking form every text group, the real page two too few: the booking form has shown `areaSearch.hint` instead of the text while the Hindi gate was green (`vehiclePicker.make` since 2026-12-01) → a gate on a second implementation says nothing about the first; a page rendered by another component in the real build needs its own check there.
@@ -1291,6 +1300,12 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - L-SAVED-LATER-1224 · 2026-12-24 · privacy · A masking rule hung on a field that is written in the background after the sign-in → hang it on what is true at once (a finished attempt), and test the moment before the background write.
 - L-LATCH-1224 · 2026-12-24 · architecture · "Once a day" built as a rate limit of one: the shared limiter slides and counts refused calls, so in a long flood it never opens again → use `takeOnce` (the period is part of the key, and it can be given back when the work failed).
 - L-PROOF-LASTS-1224 · 2026-12-24 · privacy · The proof that an account was finished lived only in a table that is purged after 30 days → take proof from what lasts (sessions), and mask when the proof can be gone.
+
+## 2026-12-25 - Links report made ready to release (feat/links-report)
+
+- L-ANSWER-REACH-1225 · 2026-12-25 · decisions · "u can ship A … C most probably we wont do" answered Q-LINKS-1 and also ended Q-LINKS-2 (it belonged to C) and freed the printing that waited for it; spec 08, `now.md` and two ledger lines still said "waits for the founder" → when an answer comes, search every file for the question's id and for what was said to wait on it, and close those too.
+- L-SCHEMA-QUERY-1225 · 2026-12-25 · api · The report's SQL hid phone numbers by one rule and the answer's schema refused them by another; tightening only the schema would have failed the whole tab on one old row → a rule that a query and its answer schema both apply is one exported constant, and a stricter rule is tested with a row stored before it.
+
 - L-END-NOT-ONE-PLACE-1225 · 2026-12-25 · auth · The sign-out button cleaned up push; a session that ended elsewhere did not, for five weeks. → What must stop with a sign-in is listed for every way it ends: button, ended elsewhere, another person signs in over it, server side; and browsers that are already in the wrong state need a way back.
 - L-READ-HAS-EFFECT-1225 · 2026-12-25 · auth · `currentIdToken` looks like a read, but without a user it ends the site session. A check on page load built on it could have signed out somebody who had just signed in in another tab. → For "is anybody there" use `currentUid`.
 - L-CACHED-GRANTS-LAST-1225 · 2026-12-25 · security · Push was registered on a sign-in the API only remembered (60 s), so a browser that was just ended could give itself notices for good. → A write that outlives the request (a device, a token, a grant) checks the live sign-in, and reads its row under a lock in the same transaction.

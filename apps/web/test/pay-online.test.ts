@@ -82,9 +82,10 @@ afterEach(() => {
 describe('payOnline retries', () => {
   it('a retry of an attempt that was already paid is a success', async () => {
     fakeApi({
-      place: () => json(200, { code: 'MD-RPR-2026-AAAAAA', paymentStatus: 'paid', razorpay: null }),
+      place: () =>
+        json(200, { code: 'MD-RPR-2026-AAAAAA', paymentStatus: 'paid', totalPaise: 48_900, razorpay: null }),
     });
-    expect(await payOnline(INPUT)).toEqual({ ok: true, orderCode: 'MD-RPR-2026-AAAAAA' });
+    expect(await payOnline(INPUT)).toEqual({ ok: true, orderCode: 'MD-RPR-2026-AAAAAA', totalPaise: 48_900 });
   });
 
   it('a retry after the payment window closed starts over', async () => {
@@ -101,7 +102,8 @@ describe('payOnline retries', () => {
 });
 
 describe('after Razorpay took the payment', () => {
-  const placed = () => json(201, { code: 'MD-RPR-2026-CCCCCC', paymentStatus: 'created', razorpay: HANDLE });
+  const placed = () =>
+    json(201, { code: 'MD-RPR-2026-CCCCCC', paymentStatus: 'created', totalPaise: 48_900, razorpay: HANDLE });
 
   it('a failed confirmation call is "not confirmed yet", never "unavailable"', async () => {
     vi.stubGlobal('window', { Razorpay: PayingCheckout });
@@ -116,7 +118,7 @@ describe('after Razorpay took the payment', () => {
       verify: () => Promise.resolve(json(200, { outcome: 'unchanged' })),
       orderStatus: 'paid',
     });
-    expect(await payOnline(INPUT)).toEqual({ ok: true, orderCode: 'MD-RPR-2026-CCCCCC' });
+    expect(await payOnline(INPUT)).toEqual({ ok: true, orderCode: 'MD-RPR-2026-CCCCCC', totalPaise: 48_900 });
   });
 });
 

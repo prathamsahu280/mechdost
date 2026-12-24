@@ -9,10 +9,14 @@ import type { OnlineNote, SubmitContext } from '@/components/commerce/checkout-s
 const api = vi.hoisted(() => ({
   cash: vi.fn(),
   online: vi.fn(),
+  track: vi.fn(),
 }));
 vi.mock('@/lib/orders-api', () => ({ placeCodOrder: api.cash }));
 vi.mock('@/lib/payments/pay-online', () => ({ payOnline: api.online }));
-vi.mock('@/lib/analytics', () => ({ track: () => undefined }));
+vi.mock('@/lib/analytics', () => ({ track: api.track }));
+vi.mock('@/lib/first-touch', () => ({
+  firstTouchProps: () => ({ ftSource: 'poster', ftMedium: 'qr', ftCampaign: 'battery' }),
+}));
 
 const { submitCheckout } = await import('@/components/commerce/checkout-submit');
 
@@ -94,6 +98,7 @@ const kept = new Map<string, string>();
 beforeEach(() => {
   api.cash.mockReset();
   api.online.mockReset();
+  api.track.mockReset();
   kept.clear();
   kept.set('mechdost-cart', '[{"slug":"oil","qty":1,"sku":"OIL-1"}]');
   const storage = {
@@ -190,5 +195,63 @@ describe('the same cart is an order already', () => {
       note: 'online_sign_in',
       link: { href: '/hi/login?next=%2Fhi%2Fcheckout', label: 'onlineSignInLink' },
     });
+  });
+});
+
+/** Orders per link (links report, 2026-12-24): paid online or cash, the browser says once which link brought the order. */
+describe('the order event', () => {
+  const orders = () => api.track.mock.calls.filter(([event]) => event === 'purchase_submitted');
+  const LINK = { ftSource: 'poster', ftMedium: 'qr', ftCampaign: 'battery' };
+
+  it('a confirmed online payment sends it once, with the order code, the total of the API and the link', async () => {
+    api.online.mockResolvedValue({ ok: true, orderCode: 'MD-RPR-2026-NLN123', totalPaise: 48_900 });
+    const { ctx, seen } = checkout('online');
+    await press(ctx);
+    expect(seen.paid).toEqual(['MD-RPR-2026-NLN123']);
+    expect(orders()).toEqual([
+      [
+        'purchase_submitted',
+        { code: 'MD-RPR-2026-NLN123', valuePaise: 48_900, demo: false, businessPurchase: false, ...LINK },
+      ],
+    ]);
+  });
+
+  it.each([
+    'cancelled',
+    'failed',
+    'not_confirmed',
+    'needs_refund',
+    'expired',
+    'order_exists',
+    'confirming',
+    'unavailable',
+  ])('an online payment that is not a confirmed order (%s) sends none', async (reason) => {
+    api.online.mockResolvedValue({ ok: false, reason, orderCode: 'MD-RPR-2026-NLN123' });
+    const { ctx } = checkout('online');
+    await press(ctx);
+    expect(api.track).toHaveBeenCalled();
+    expect(orders()).toEqual([]);
+  });
+
+  it('a payment confirmed on the second press sends it once', async () => {
+    api.online.mockResolvedValueOnce({ ok: false, reason: 'not_confirmed', orderCode: 'MD-RPR-2026-NLN123' });
+    api.online.mockResolvedValueOnce({ ok: true, orderCode: 'MD-RPR-2026-NLN123', totalPaise: 48_900 });
+    const { ctx } = checkout('online');
+    await press(ctx);
+    await press(ctx);
+    expect(onlineKey(1)).toBe(onlineKey(0));
+    expect(orders()).toHaveLength(1);
+  });
+
+  it('cash on delivery sends the same event', async () => {
+    api.cash.mockResolvedValue(placed('cod'));
+    const { ctx } = checkout('cod');
+    await press(ctx);
+    expect(orders()).toEqual([
+      [
+        'purchase_submitted',
+        { code: 'MD-RPR-2026-ABC123', valuePaise: 50_000, demo: false, businessPurchase: false, ...LINK },
+      ],
+    ]);
   });
 });

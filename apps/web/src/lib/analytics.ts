@@ -26,13 +26,14 @@ export function track<E extends ClientEventName>(event: E, props: ClientEvents[E
     'path' in props && typeof props.path === 'string' ? { ...props, path: redactPath(props.path) } : props;
   const entry: TrackedEvent = { event, props: safe, occurredAt: new Date().toISOString() };
   window.dispatchEvent(new CustomEvent<TrackedEvent>('mechdost:track', { detail: entry }));
-  persistDemo(entry);
+  // Never on a build with an API: it would sit on the device before the visitor's answer, and after a refusal.
+  if (!process.env.NEXT_PUBLIC_API_URL) persistDemo(entry);
   forward(entry);
 }
 
 /**
- * Until the events endpoint ships, the demo keeps the last 500 events on this device so a bug report can be
- * replayed (user 2026-11-02: "u can surely check the api for the actions i did"). No PII by construction.
+ * The demo build has no events endpoint, so it keeps the last 500 events on this device for bug reports (user 2026-11-02:
+ * "u can surely check the api for the actions i did"). No PII by construction.
  */
 export const DEMO_EVENTS_KEY = 'mechdost-demo-events';
 export type StoredEvent = TrackedEvent & { path: string };

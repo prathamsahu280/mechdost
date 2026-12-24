@@ -11,6 +11,7 @@ import { WORKSHOP_APPLICATION_VEHICLES } from '@mechdost/shared/partner-codes';
 import { useSession } from '@/demo/session';
 import { useHydrated } from '@/demo/store';
 import { track } from '@/lib/analytics';
+import { trackGoal } from '@/lib/track-goal';
 import { localePath } from '@/lib/locale-path';
 import { workshopApplicationBody, workshopSubmitError } from '@/lib/workshop-apply';
 import { ApplicationFields, type ApplicationValues, type FormFailure } from './application-fields';
@@ -126,6 +127,7 @@ export function WorkshopApplyApi() {
       return failure.key === 'mechErrPincodeOutside' ? { message, field: 'pincode' } : { message };
     }
     track('click', { id: 'partner_application_garage', path: window.location.pathname });
+    trackGoal('workshop_application', r.data.code);
     router.push(`${localePath(`/partners/applications/${r.data.code}`, locale)}?new=1`);
     return null;
   }

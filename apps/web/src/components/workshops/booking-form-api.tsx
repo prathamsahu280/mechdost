@@ -10,6 +10,7 @@ import type { ServiceMode } from '@mechdost/shared/state';
 import { useSession } from '@/demo/session';
 import { AUTH_MODE } from '@/lib/auth/mode';
 import { track } from '@/lib/analytics';
+import { firstTouchProps } from '@/lib/first-touch';
 import { formatPrice } from '@/lib/format';
 import { homeErrorKey, signedInForBooking } from '@/lib/home-service-views';
 import { istDate, newIdempotencyKey, rangeOf, serviceErrorKey, servicesFor } from '@/lib/service-views';
@@ -202,7 +203,12 @@ export function BookingFormApi({
     if (res.ok) {
       attemptKey.current = null;
       if (pick) trackPickCompleted('service_request', pick);
-      track('booking_confirmed', { code: res.data.code, workshop: workshopId, demo: false });
+      track('booking_confirmed', {
+        code: res.data.code,
+        workshop: workshopId,
+        demo: false,
+        ...firstTouchProps(),
+      });
       router.push(`${prefix}/service/${res.data.code}?new=1`);
       return;
     }

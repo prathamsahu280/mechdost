@@ -57,6 +57,25 @@ export function audienceRequestFor(range: { from: string; to: string }, now: Dat
   return m !== null && m !== 90 ? { range: AUDIENCE_PRESET[m] } : { from: range.from, to: range.to };
 }
 
+export const ANALYTICS_TABS = ['overview', 'workshops', 'growth', 'links'] as const;
+export type AnalyticsTab = (typeof ANALYTICS_TABS)[number];
+/**
+ * What stands on each tab: the shared date control, the city choice (website visits belong to no city), the dashboard's answer
+ * (Workshops takes its list of cities from it) and the visitors box. A tab loads and records nothing it does not show.
+ */
+export const TAB_SHOWS = {
+  overview: { range: true, city: true, dashboard: true, audience: true },
+  workshops: { range: true, city: true, dashboard: true, audience: false },
+  growth: { range: false, city: false, dashboard: false, audience: false },
+  links: { range: true, city: false, dashboard: false, audience: false },
+} as const satisfies Record<AnalyticsTab, Record<'range' | 'city' | 'dashboard' | 'audience', boolean>>;
+
+/** `admin_audience_view` for a press on a date preset: null where the visitors box is not on screen. */
+export function audienceViewed(tab: AnalyticsTab, allowed: boolean, preset: AnalyticsPreset) {
+  if (!allowed || !TAB_SHOWS[tab].audience) return null;
+  return { range: preset === 90 ? 'custom' : AUDIENCE_PRESET[preset], from: 'analytics' } as const;
+}
+
 /** "20 Dec 2026" for one day, "21 Nov – 20 Dec 2026" for a range (IST calendar days, locale aware). */
 export function rangeLabel(from: string, to: string, locale: string): string {
   const f = new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {

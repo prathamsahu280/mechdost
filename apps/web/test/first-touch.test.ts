@@ -5,7 +5,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let allowed = false;
-vi.mock('../src/lib/consent', () => ({ analyticsAllowed: () => allowed }));
+/** Null = no answer yet; `allowed` = the visitor pressed Allow. */
+let refused = false;
+vi.mock('../src/lib/consent', () => ({
+  analyticsAllowed: () => allowed,
+  consentChoice: () => (allowed || refused ? { analytics: allowed } : null),
+}));
 
 const store = new Map<string, string>();
 function fakeWindow(search: string) {
@@ -23,6 +28,7 @@ const BOT = '?utm_source=whatsapp&utm_medium=bot&utm_campaign=assistant&utm_cont
 beforeEach(() => {
   store.clear();
   allowed = false;
+  refused = false;
   vi.resetModules();
 });
 afterEach(() => {
@@ -36,6 +42,16 @@ describe('first touch', () => {
     m.rememberFirstTouch();
     expect(store.size).toBe(0);
     expect(m.firstTouchProps()).toMatchObject({ ftSource: 'whatsapp', ftContent: 'signup' });
+  });
+
+  it('after "Essential only" nothing is remembered, not even in memory', async () => {
+    fakeWindow(BOT);
+    const m = await import('../src/lib/first-touch');
+    m.rememberFirstTouch();
+    refused = true;
+    m.rememberFirstTouch();
+    expect(m.firstTouchProps()).toEqual({});
+    expect(store.size).toBe(0);
   });
 
   it('after consent it is stored once (first touch wins) and attached to later events', async () => {

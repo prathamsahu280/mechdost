@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import {
   AUDIENCE_MIN_VISITORS,
   AUDIENCE_ROLES,
@@ -33,7 +33,9 @@ import { num, numOrNull, rowsOf } from './sql-rows';
  * transaction with a statement timeout; the API caches the answer for two minutes.
  */
 const IST = sql.raw(`'Asia/Kolkata'`);
-const WEB = sql.raw(`e.source in ('web', 'app') and e.anonymous_id is not null`);
+/** A browser event `e` of a visitor. */
+export const WEB_EVENT = sql.raw(`e.source in ('web', 'app') and e.anonymous_id is not null`);
+const WEB = WEB_EVENT;
 const STAFF_KEYS = Object.entries(ROLES)
   .filter(([, r]) => r.staff)
   .map(([k]) => k);
@@ -43,6 +45,15 @@ const keyList = (keys: readonly string[]) =>
     sql`, `,
   );
 const ts = (d: Date) => sql`${d.toISOString()}::timestamptz`;
+
+/** CTE `staff_anon`: devices that completed a staff sign-in in the window (90 days before a report's range to its end). */
+export const staffDevices = (from: SQL, to: SQL): SQL => sql`staff_anon as (
+    select distinct e.anonymous_id from events e
+    where e.event = 'auth_signin_completed' and ${WEB} and e.props->>'actor' = 'staff'
+      and e.occurred_at >= ${from} and e.occurred_at < ${to})`;
+/** CTE `staff_users`: accounts holding any staff role. */
+export const STAFF_USERS = sql`staff_users as (
+    select distinct ur.user_id from user_roles ur join roles r on r.id = ur.role_id where r.key in (${keyList(STAFF_KEYS)}))`;
 
 /** Role key → bucket, in priority order (first match wins). */
 const ROLE_BUCKETS: readonly (readonly [AudienceRole, readonly string[]])[] = [
@@ -74,12 +85,8 @@ async function audienceIn(
   const bucket = hourly
     ? sql`extract(hour from e.occurred_at at time zone ${IST})::int::text`
     : sql`to_char(e.occurred_at at time zone ${IST}, 'YYYY-MM-DD')`;
-  const staffAnon = sql`staff_anon as (
-    select distinct e.anonymous_id from events e
-    where e.event = 'auth_signin_completed' and ${WEB} and e.props->>'actor' = 'staff'
-      and e.occurred_at >= ${staffLookback} and e.occurred_at < ${s1})`;
-  const staffUsers = sql`staff_users as (
-    select distinct ur.user_id from user_roles ur join roles r on r.id = ur.role_id where r.key in (${keyList(STAFF_KEYS)}))`;
+  const staffAnon = staffDevices(staffLookback, s1);
+  const staffUsers = STAFF_USERS;
   const pv = sql`pv as (
     select e.anonymous_id as a, e.occurred_at as at, e.props from events e
     where e.event = 'page_view' and ${WEB} and e.occurred_at >= ${s0} and e.occurred_at < ${s1}

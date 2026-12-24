@@ -144,6 +144,9 @@ describe('middleware-bypass', () => {
     // Growth (2026-12-01).
     ['GET', '/v1/admin/analytics/growth'],
     ['GET', '/v1/admin/analytics/growth?granularity=week'],
+    // Links (2026-12-24).
+    ['GET', '/v1/admin/analytics/links'],
+    ['GET', '/v1/admin/analytics/links?from=2026-12-01&to=2026-12-24'],
     ['GET', '/v1/admin/overview'],
     // Workshop portal Performance (2026-11-15).
     ['GET', '/v1/workshop/analytics'],

@@ -58,6 +58,7 @@ import { aiCostMocks, assistantPanelMocks, chatbotMocks } from './assistant-fixt
 import { homeFinderMocks, homeJobMocks, homeRequestMocks, roleMock } from './home-fixtures.ts';
 import { adminWorkshopAnalyticsMocks, workshopPerformanceMocks } from './workshop-analytics-fixtures.ts';
 import { growthMocks } from './growth-fixtures.ts';
+import { linksMocks } from './links-fixtures.ts';
 import {
   customerPhotoMocks,
   productPhotoMocks,
@@ -2178,6 +2179,8 @@ export function mocksFor(c: AuditCase): Mock[] {
     case 'API-ADM-GROWTH':
       // The staff member's `/me` (with `analytics:growth`) comes first, so the Growth tab shows.
       return [...growthMocks(c), ...analyticsMocks()];
+    case 'API-ADM-LINKS':
+      return [...linksMocks(c), ...analyticsMocks()];
     case 'API-WS-PERFORMANCE':
       return [...workshopPerformanceMocks(c), ...profileMocks(c)];
     case 'API-ADM-COINS':

@@ -487,10 +487,11 @@ test('cash after a closed online payment is an order of its own, with the offer 
   expect([s.payment, s.cash]).toEqual(['expired', true]);
 });
 
-/** Signed in, at the checkout, consent given. */
-async function readyToOrder(page: Page, prefix: string): Promise<Shop> {
+/** Signed in, at the checkout, consent given; `link` = they allowed analytics and opened this address first. */
+async function readyToOrder(page: Page, prefix: string, link?: string): Promise<Shop> {
   await guestCart(page);
-  const s = await shop(page, asha);
+  const s = await shop(page, link ? { ...asha, analytics: true } : asha);
+  if (link) await page.goto(link);
   await page.goto(`${prefix}/login?next=${encodeURIComponent(`${prefix}/checkout`)}`);
   await signIn(page, asha);
   await addressFilled(page);
@@ -614,4 +615,56 @@ test('two tabs: a sign-out by hand in the other one deletes the form here', asyn
   await expect.poll(() => draft(page)).toBeNull();
   await expect(page.locator('#checkout-house')).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText(en.checkout.signInTyped);
+});
+
+/** Orders per link (2026-12-24): what the browser tells the events endpoint about an order, and when. */
+test('paid online: one order event with the code and the link the buyer first came through, none before the money', async ({
+  page,
+}) => {
+  // Two waits longer than the transport's five seconds, on top of a sign-in and two payment windows.
+  test.setTimeout(150_000);
+  const orders: Record<string, unknown>[] = [];
+  // Every tab of this browser, not only this one.
+  page.context().on('request', (r) => {
+    if (r.method() !== 'POST' || !r.url().endsWith('/v1/events')) return;
+    const { events } = r.postDataJSON() as { events: { event: string; props: Record<string, unknown> }[] };
+    orders.push(...events.filter((e) => e.event === 'purchase_submitted').map((e) => e.props));
+  });
+  await readyToOrder(page, '', '/raipur?utm_source=poster&utm_medium=qr&utm_campaign=mechanic');
+  await pay(page, 'online');
+  await page.getByRole('button', { name: en.checkout.payNow }).click();
+  await expect(page.getByText(en.checkout.online_cancelled)).toBeVisible();
+  // Longer than the transport waits: a closed window is no order.
+  await page.waitForTimeout(6_000);
+  expect(orders).toEqual([]);
+
+  await page.evaluate(() => Object.assign(window, { holdPayment: true }));
+  await page.getByRole('button', { name: en.checkout.payNow }).click();
+  await page.waitForFunction(() => 'payNow' in window);
+  await page.evaluate(() => {
+    (window as unknown as { payNow: () => void }).payNow();
+  });
+  await expect(page.getByRole('heading', { name: en.checkout.paidTitle })).toBeVisible();
+  await expect.poll(() => orders.length, { timeout: 10_000 }).toBe(1);
+  expect(orders[0]).toEqual({
+    code: ONLINE_AGAIN,
+    valuePaise: PRICE,
+    demo: false,
+    businessPurchase: false,
+    ftSource: 'poster',
+    ftMedium: 'qr',
+    ftCampaign: 'mechanic',
+  });
+
+  // A reload, the back button and a second tab tell it no second time.
+  await page.reload();
+  await page.goBack();
+  const other = await page.context().newPage();
+  await shop(other, { ...asha, analytics: true });
+  await other.goto('/checkout');
+  // Signed in there too, and the order emptied the cart both tabs share.
+  await expect(other.getByRole('button', { name: /^Account menu/ })).toBeVisible();
+  await expect(other.getByRole('heading', { name: en.cart.empty, exact: true })).toBeVisible();
+  await page.waitForTimeout(6_000);
+  expect(orders).toHaveLength(1);
 });
