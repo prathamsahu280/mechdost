@@ -10,7 +10,7 @@ State on 2026-12-24, 09:50 IST. **Rewritten at every release, never appended to,
 
 ## In flight
 
-- Demo mode removal stage 2 (`chore/demo-removal-2`): JS, Hindi and browser gates on the real build. Not reviewed yet. On top: `fix/hindi-crawl-findings`, two live text bugs.
+- Demo mode removal stage 2 (`chore/demo-removal-2`): JS, Hindi and browser gates on the real build. Ready for review. No customer change.
 - Next for checkout: two narrow double-order cases (spec 03) and the two-tab sign-in bug.
 - Left for the lead: the reading order in `CLAUDE.md` and the skills (a prepared patch waits for the founder's yes).
 

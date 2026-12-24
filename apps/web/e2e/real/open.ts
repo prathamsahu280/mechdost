@@ -33,6 +33,13 @@ export const test = base.extend<{ open: (o: Opening) => Promise<number> }>({
       const c: AuditCase = { ...found, auth: role, locale, theme: 'light', world: 'empty', state };
       const now = Date.now();
       await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort());
+      // A map gets an empty drawing instead of nothing: the partner's map gives way to a sentence when it gets none.
+      await page.route(/^https:\/\/tiles\.openfreemap\.org\/styles\//, (route) =>
+        route.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          json: { version: 8, sources: {}, layers: [] },
+        }),
+      );
       if (role === 'admin') await setStaffHint(page);
       answered.push(await apiHooks.install(page, c, now, own));
       await page.addInitScript(

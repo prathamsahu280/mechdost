@@ -212,9 +212,10 @@ which are automated. Add new classes at the end of the relevant section.
 ## P. i18n bundles (client messages)
 
 - P1. A client component calls `useTranslations('ns')` but no page or layout on the route passes `ns` to `ClientMessages`: the screen shows raw keys (`workshopTier1.f_low`) and the console logs `MISSING_MESSAGE: ns`, only in the real-sign-in (api) build where the lazily loaded `*-api` components render. Happened twice (shopTier1 2026-11-15; workshopTier1, supportThread, workshopAnalytics, portal, refunds 2026-11-16). Gate: `apps/web/test/client-messages-coverage.test.ts` (no allowlist). Fix pattern: add the namespace to the page/shell list (api branch of a conditional list); keep shared style constants out of translated client modules (`portal-styles.ts`).
-- ❌ The same missing group of texts on the real page only: the demo page renders another component with a longer list, so the
-  demo crawl stays green while the live booking form prints `areaSearch.hint` (2026-12-24). Guard: the Hindi crawl of the real
-  build (`apps/web/e2e/real/hindi-coverage.api.ts`): a text's name is Latin letters, so it fails there in both cases.
+- ❌ A list of text groups that lacks one, hidden by another list on the same page: the demo's half had the group, the real one
+  did not, and the live booking form printed `areaSearch.hint`; the feed's staff menu the same (2026-12-24). A provider inside
+  another one replaces its texts, so each list must be complete for itself. Guards: `client-messages-coverage.test.ts`, per
+  `<ClientMessages>` since then, and the Hindi crawl of the real build (a text's name is Latin letters).
 - ❌ A map without its own `locale` texts (see `workshop-map.tsx`): MapLibre then speaks English on `/hi`, on phones in full sentences.
   Guard: the same crawl.
 

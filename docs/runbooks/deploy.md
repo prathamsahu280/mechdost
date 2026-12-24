@@ -318,9 +318,9 @@ Test: Actions → Uptime watchdog → Run workflow (dry run ticked by default). 
 | `e2e-audit`            | UI state audit and the JS weight of the demo build, both report-only                                                                 | 8 min            |
 | `images` (web, api)    | build, on main also push `:<sha>`                                                                                                    | 3 to 5 min       |
 | `web-real-mode`        | real sign-in build; checkout browser suite and the JS budget on it, both blocking                                                    | about 5 min      |
-| `e2e-real` (2 shards)  | on its own real sign-in build: the Hindi crawl of every page and every spec in `apps/web/e2e/real` (404 tests, blocking, 2026-12-24) | about 6 min each |
+| `e2e-real` (2 shards)  | on its own real sign-in build: the Hindi crawl of every page and every spec in `apps/web/e2e/real` (410 tests, blocking, 2026-12-24) | about 6 min each |
 
-The slowest job still sets the time: `check`, 8 min 10 s on 2026-12-24 (whole run 8 min 18 s). The two new jobs of that day run beside it; estimated from a local run of 5.7 min for all 404 tests with 2 workers, not yet measured on GitHub. The free plan runs 20 jobs at once: a push now starts 19.
+The slowest job still sets the time: `check`, 8 min 10 s on 2026-12-24 (whole run 8 min 18 s). The two new jobs of that day run beside it; estimated from a local run of 5.2 min for all 410 tests with 2 workers, not yet measured on GitHub. The free plan runs 20 jobs at once: a push now starts 19.
 
 Expected CI about **9 to 10 min**, Deploy about **4 to 5 min** (images re-tag 1 min, release 2.5 min, 45 s settle, smoke), so push to live **about 14 to 16 min**, then the warm-up runs on its own. Every gate still runs and no test was removed or weakened. The lean profile (`CI_PROFILE=lean`) keeps its single `check` job and is unchanged.
 
