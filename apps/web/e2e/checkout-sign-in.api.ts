@@ -135,6 +135,8 @@ interface Shop {
   /** The next priced cart of a signed-in customer answers "this session has ended". */
   endSession: boolean;
   offer: boolean;
+  /** The PIN the offer was last checked for. */
+  offerPin: string | null;
   /** The latest online order's payment, once it is placed; a test moves it. */
   payment: 'created' | 'attempted' | 'expired' | null;
   /** Unpaid online orders closed because the same products were ordered again. */
@@ -158,6 +160,7 @@ async function shop(page: Page, person: Person, over: Partial<Pick<Shop, 'offer'
     world: undefined as never,
     endSession: false,
     offer: false,
+    offerPin: null,
     payment: null,
     closed: 0,
     cash: false,
@@ -173,12 +176,11 @@ async function shop(page: Page, person: Person, over: Partial<Pick<Shop, 'offer'
       }
       return { json: quote((body as { pincode: string }).pincode) };
     }
-    if (path === '/checkout/coupon')
-      return {
-        json: s.offer
-          ? offered((body as { locale: 'en' | 'hi' }).locale)
-          : { ok: false, reason: 'not_found', coupon: null },
-      };
+    if (path === '/checkout/coupon') {
+      const asked = body as { locale: 'en' | 'hi'; pincode: string };
+      s.offerPin = asked.pincode;
+      return { json: s.offer ? offered(asked.locale) : { ok: false, reason: 'not_found', coupon: null } };
+    }
     if (path === '/me/cart/merge') {
       const { lines } = body as { lines: unknown[] };
       return { json: cart(lines.length > 0 ? lines : [LINE]) };
@@ -260,6 +262,8 @@ async function guestCart(page: Page) {
   }, LINE);
 }
 const name = (page: Page) => page.locator('#checkout-name');
+/** The form is ready to send: the saved address arrives after the name and the prices, and without it a press only marks fields. */
+const addressFilled = (page: Page) => expect(page.locator('#checkout-house')).toHaveValue('Saved house 9');
 const gate = (page: Page) => page.locator('section[aria-labelledby="checkout-sign-in-title"]');
 const draft = (page: Page) => page.evaluate((k) => window.sessionStorage.getItem(k), DRAFT);
 
@@ -353,7 +357,7 @@ async function halfFilled(page: Page, prefix: string) {
   await page.goto(`${prefix}/login?next=${encodeURIComponent(`${prefix}/checkout`)}`);
   await signIn(page, asha);
   // The saved default address fills the form first; then they type another one over it.
-  await expect(page.locator('#checkout-house')).toHaveValue('Saved house 9');
+  await addressFilled(page);
   await name(page).fill('Asha V');
   await page.locator('#checkout-house').fill('C-605');
   await page.locator('#checkout-street').fill('Sarona');
@@ -433,6 +437,9 @@ for (const { locale, prefix, t } of LOCALES)
     await expect(summary).toContainText('−₹100');
     await expect(summary).toContainText('₹2,500');
     if (locale === 'hi') expect(latinOffenders((await summary.innerText()).replace(PRODUCT, ''))).toEqual([]);
+    // The address brings its PIN, and with it the last check of the offer.
+    await addressFilled(page);
+    await expect.poll(() => s.offerPin).toBe('492004');
     // The offer stops (an admin pauses it, or another order of this person used it) before they press.
     s.offer = false;
     await page.locator('#checkout-consent').check();
@@ -463,6 +470,7 @@ test('cash after a closed online payment is an order of its own, with the offer 
   await page.goto('/login?next=%2Fcheckout');
   await signIn(page, asha);
   await expect(page.getByRole('complementary').last()).toContainText('₹2,500');
+  await addressFilled(page);
   await page.locator('#checkout-consent').check();
   await page.locator('input[name="payment"][value="online"]').check();
   await page.getByRole('button', { name: en.checkout.payNow }).click();
@@ -486,7 +494,7 @@ async function readyToOrder(page: Page, prefix: string): Promise<Shop> {
   const s = await shop(page, asha);
   await page.goto(`${prefix}/login?next=${encodeURIComponent(`${prefix}/checkout`)}`);
   await signIn(page, asha);
-  await expect(name(page)).toHaveValue('Asha Verma');
+  await addressFilled(page);
   await page.locator('#checkout-consent').check();
   return s;
 }
@@ -562,7 +570,7 @@ for (const { locale, prefix, t } of LOCALES)
     await expect(page.getByText(t.checkout.online_cancelled)).toBeVisible();
 
     await page.reload();
-    await expect(name(page)).toHaveValue('Asha Verma');
+    await addressFilled(page);
     await page.evaluate(() => Object.assign(window, { holdPayment: true }));
     await page.locator('#checkout-consent').check();
     await pay(page, 'online');
