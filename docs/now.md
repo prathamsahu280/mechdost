@@ -10,6 +10,7 @@ State on 2026-12-24, 14:00 IST. **Rewritten at every release, never appended to,
 
 ## In flight
 
+- Sign-up hotfix (`fix/signup-never-stuck`): no migration, ships first.
 - Demo removal stage 2 (`chore/demo-removal-2`): reviewed, fixes under way. Its CI runs once on GitHub before the merge. Then part (a), before stage 3.
 - Links report (`feat/links-report`): a "Links" tab in Admin, Analytics, and two fixes so a scanned code is counted. **Not pushed before the founder answers Q-LINKS-1.**
 - QR designs, round 2 (`docs/design/brand-kit-2026-12-24`, not committed): nothing is printed before a phone test and Q-LINKS-1.

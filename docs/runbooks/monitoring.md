@@ -72,6 +72,8 @@ Never use the CI token (`SENTRY_AUTH_TOKEN`) here: it can upload releases. To re
 - API and worker frames show TypeScript files and lines because the image runs Node with `--enable-source-maps`. Cost: only when a stack is read (an error is logged or reported) Node maps each frame through `dist/*.mjs.map`; the maps are parsed once per process (a few MB of memory) and normal requests pay nothing. If an error storm ever shows high CPU, remove `NODE_OPTIONS=--enable-source-maps` from `apps/api/Dockerfile` (frames then point into `dist/server.mjs`).
 - Uncaught errors in the worker's PostHog loop are logged as `posthog_tick_failed` and never end the worker; a row that cannot be converted is skipped (`posthog_row_skipped`).
 
+- **Sign-in failures** are issues named `SignInStepFailed <stage> <code>` in the website project (`mechdost-api`), one issue per reason (spec 12 `auth_code_failed`). `save store/timeout` = a browser could not save the sign-in in time and we kept it another way: the person noticed nothing. `exchange …`, `password http/5xx` and `send …` cost customers: look the same day. Worth an alert: "a new issue is created" with `SignInStepFailed` in its title.
+
 ## Reading PostHog (EU)
 
 - https://eu.posthog.com → **Web analytics** (from `$pageview` with `$pathname`), **Product analytics** → Insights. Useful insights: page views by `$pathname`; funnel `view_item` → `add_to_cart` → `begin_checkout` → `purchase_submitted` (web, by visitor id); `purchase` count and `totalPaise` sum (server events, distinct id `mechdost-server`).

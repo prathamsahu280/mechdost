@@ -128,6 +128,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 - `/admin` is a 404 for everyone who is not staff; its cookie is a hint, never a permission. [2026-12-22 "/admin looks like it does not exist"]
 - A change to the database pool or driver needs a risk note, a watched two-hour run and a rollback. (Replaces 2026-12-10.) [2026-12-13 "Database pool settings are guarded"]
 - A paid AI call that may already be billed is never sent again. B [2026-12-22 "Dependabot batch"]
+- A failed sign-in step always records its code, and an update of `@firebase/auth` ships only with `e2e/sign-up-never-stuck.api.ts` green. B [2026-12-24 "A sign-in never fails"]
 - Settled, do not propose again: new Razorpay keys, Cloudflare in front of the site, an extra staff code for risky actions. [2026-11-24 "Razorpay live keys are not rotated"] [2026-11-14 "Security review of 20 attack classes"] [2026-12-09 "no step-up"]
 - The repository is public: fix a hole before describing it. B [2026-11-15 "Repository public for now"]
 

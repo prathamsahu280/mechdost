@@ -1164,3 +1164,17 @@ The founder asked for "cooler and better" QR designs. A first set of 15 used dee
 - **Never an outside QR service with "dynamic" codes** (they stop working when a trial or plan ends). The code holds our own link; if short links are built (Q-LINKS-1), they are on our own domain.
 
 One look with orange centres is kept for phone screens only and is marked so. Rejected: reusing round 1 unchanged; AI-painted codes; codes shaped like a wheel (a square code inside a round badge gives the look safely).
+
+## 2026-12-24 – A sign-in never fails because the browser could not save it (founder: "it keeps coming … costs me to lose a customer")
+
+A new customer could not finish signing up (spec 01 "The end of sign-up is never a dead end").
+
+- **Cause, proven in a browser:** Firebase's SDK saves the sign-in in IndexedDB, stops waiting after 2.5 s and reports that as `auth/internal-error`. We called that code "transient" and tried once more: twice 2.5 s plus Google's answers is the 6.5 to 7 s of the incident. The same held for the new SMS code: Google had accepted it, so the next try said "expired". Same report upstream: firebase-js-sdk #10826.
+- **Not proven:** what held the database on that phone. A second tab frozen by the browser did not do it in 120 tries. The limit came with 1.13.10 (ours since 2026-11-30); 1.13.13 (Dependabot batch, live since 2026-12-22 evening) is stricter: it waits until the save is on the disk and signs nobody in before that. Both versions fail in the lab when the database is held.
+- **Chosen: the SDK's store with a way out.** What the database does not take is kept in `localStorage`, for that browser only (`steady-store.ts`).
+- **Rejected: `localStorage` first for everybody** (the workaround in the upstream report). In the lab the first page of the new build signed out every tab still open on the old one; such a tab cannot resume (a resume needs a password change), so it would have ended the site's session in all tabs on the release day.
+- **Rejected: end the phone session before the exchange, or only retry longer.** Both write to the same database and failed the same way.
+- **Rejected: go back to an older SDK.** Before 1.13.10 a held database made the page wait without end.
+- **Name, language and offers are saved before the password is linked**, and the API stores the email with the first right password. Side effect: the welcome message is queued a moment earlier, also when the email then turns out to be taken.
+- **Why a step failed is always recorded**, and reported to us (Sentry) for every visitor: stage and code only. Chosen over an endpoint of our own: errors already go there without consent, scrubbed, and it can alert.
+- **"At most two a week." is gone from the sign-up box** (founder). The limit stays; the opt-in card on orders and the Alerts page still say it.

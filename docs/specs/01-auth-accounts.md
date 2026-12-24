@@ -145,7 +145,7 @@ User: "in my vehicle theres no option to edit the already added vehicles". Each 
 
 ## Sign-up offers checkbox (2026-12-20, founder)
 
-The profile step of sign-up (name, email, password) has an unticked checkbox "Send me offers and deals on WhatsApp" with the line "At most two a week. Turn off any time in Account." (en + hi, `auth.offersOptIn`). Never pre-ticked. The choice is sent with the first name save (`PATCH /v1/me`, optional `offersOptIn`, only with a name; ignored on any later save). Ticked records the marketing consent (append-only row, source `signup`); the details, the consent rule and the events are in spec 10 "Utility picture welcome and occasional WhatsApp opt-in cards" and spec 12.
+The profile step of sign-up (name, email, password) has an unticked checkbox "Send me offers and deals on WhatsApp" with the line "Turn off any time in Account." (en + hi, `auth.offersOptIn`; "At most two a week." left the line on 2026-12-24, founder; the limit itself is unchanged). Never pre-ticked. The choice is sent with the first name save (`PATCH /v1/me`, optional `offersOptIn`, only with a name; ignored on any later save), since 2026-12-24 before the password is linked. A box changed between two presses of "Create account" is then saved like the switch in Account. Ticked records the marketing consent (append-only row, source `signup`); the details, the consent rule and the events are in spec 10 "Utility picture welcome and occasional WhatsApp opt-in cards" and spec 12.
 
 ## Email verification to order (setting, 2026-11-14)
 
@@ -193,9 +193,9 @@ A new account section `wishlist` (real sign-in only; `lib/sections.ts`): saved p
 ## Sign-in error messages (QA pass 4, 2026-11-16)
 
 - Signed in with an account that has no name: the sign-in page says "You're already signed in." (`auth.alreadySignedInNoName`) with the same account link, never "signed in as ." (like `account.helloNoName`).
-- Phone-code send failures are mapped by the pure `phoneSendFailFor(code)` in `lib/auth/auth-errors.ts`: `auth/invalid-phone-number` -> phone field error; `auth/invalid-app-credential`, `auth/missing-app-credential`, `auth/captcha-check-failed` -> security-check message (`errBotCheck`); `auth/too-many-requests`, `auth/quota-exceeded` -> `errTooManyCodes`; `auth/network-request-failed` -> `errNetwork` ("check your connection"); anything else (incl. `auth/operation-not-allowed`) -> generic `errUnavailable`. The partner status check has the matching `statusErr_network`.
+- Phone-code send failures are mapped by the pure `phoneSendFailFor(code)` in `lib/auth/auth-errors.ts`: `auth/invalid-phone-number` -> phone field error; `auth/invalid-app-credential`, `auth/missing-app-credential`, `auth/captcha-check-failed` -> security-check message (`errBotCheck`); `auth/too-many-requests`, `auth/quota-exceeded` -> `errTooManyCodes`; `auth/network-request-failed` -> `errNetwork` ("check your connection"); anything else (incl. `auth/operation-not-allowed`) -> `errSend` ("We could not send the code. Press the button again, or call …", 2026-12-24). The partner status check has the matching `statusErr_network`.
 - A refused reCAPTCHA token (`auth/invalid-recaptcha-token`, `auth/captcha-check-failed`; not the 60 s timeout) is retried once automatically with a new verifier on a fresh host (event `auth_code_retry`); a warmed verifier older than 90 s is replaced at send time; `invalid-/missing-recaptcha-token` and `recaptcha-not-enabled` show the bot-check message instead of the generic one (2026-12-01).
-- Every send/confirm failure also records the client event `auth_code_failed` with the Firebase code only (spec 12). Tests: `apps/web/test/auth-send-errors.test.ts`.
+- Every failed step (since 2026-12-24 not only send and confirm) records `auth_code_failed` with its code and is reported to us for every visitor (spec 12). Tests: `apps/web/test/auth-send-errors.test.ts`.
 
 ## Change password, Security card, header Sign out (built 2026-11-22, user request, Q213)
 
@@ -605,3 +605,27 @@ Signed-out walls (2026-12-18): `/quotes/new`, `/roadside` and `/garage` show a s
 ## `/login?mode=signup` (2026-12-23)
 
 The sign-in page opens at "Create your account" (phone step) instead of the password form, for a link that says "Create account" (the checkout's first step, spec 03). `next` works as before and survives the whole sign-up. That step then offers "Already have an account? Sign in" where the ordinary flow says "Back to sign in". Without the parameter nothing changed.
+
+## The end of sign-up is never a dead end (2026-12-24, incident; decision "A sign-in never fails because the browser could not save it")
+
+**What happened.** A new customer pressed "Create account" three times and read "Sign-in isn't working right now"; a new SMS code failed too. Google and our API had accepted every step. Firebase's SDK saves the signed-in user in the browser's database (IndexedDB) and gives up after 2.5 s; it then throws `auth/internal-error`, as if the sign-in had failed.
+
+- **Where the sign-in is kept** (`lib/auth/steady-store.ts`): the SDK's own store, plus one rule: what the database does not take is kept in `localStorage` (`mechdost-auth-copy:…`). While a copy exists it is the truth, later saves go to it at once, and the first save the database takes removes it. A sign-out the database does not take leaves a "signed out" mark there, so the next page load cannot bring the account back. Browsers whose database works never get a copy.
+- **Order at the end of sign-up** (`lib/auth/sign-up-end.ts`): profile row, then **name, language and offers choice**, then email + password linked, then the API sign-in, then the profile again. Nothing typed can be lost by a later step. The email is stored by the API with the first right password (`POST /v1/auth/password`, when our row has none), so signing in with the email works even if the browser never finished.
+- **The token exchange** is tried for about ten seconds (0.5, 1.5, 3 and 5 s apart) with the same token, on every code except a definite refusal. Requests to our API give up after 20 s. Work longer than 8 s shows "Still working…".
+
+| What fails                                                         | What the person sees                                                                            |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| The browser cannot save the sign-in                                | Nothing: up to 2.5 s longer, then signed in                                                     |
+| The exchange, or the API, after the password is linked             | "Sign in" with the number filled in and "Your account is ready. Sign in with your password."    |
+| The API before the account exists                                  | "Check your connection…"; the same button works again                                           |
+| The confirmed number ran out (page open too long)                  | The phone step, number filled in: "Please confirm your mobile number once more…"                |
+| The email belongs to someone else, or a weak password              | The message at that field                                                                       |
+| The bot check                                                      | "Please press the button again"                                                                 |
+| A code that nobody could check (no connection, an error at Google) | "We could not check the code. Get a new one with "Resend code"", and the resend is open at once |
+| New password set (forgot password), sign-in failed                 | "Sign in" with the number filled in and "Password changed…"                                     |
+| Staff code accepted, sign-in failed                                | "We could not finish the sign-in. Tap "Resend code"…"                                           |
+| A part of the page did not download                                | "Check your connection…"; the next press downloads it again (before, every later press failed)  |
+
+- **No SMS:** when the 30 s are over the code step says "Didn't get the code?" beside "Resend code"; after the second resend it shows the support number and the WhatsApp chat (`auth.noCodeHelp`; click ids `login_no_code_call`, `login_no_code_chat`).
+- **Tests:** `e2e/sign-up-never-stuck.api.ts` (`playwright.sign-in.config.ts`, in the release pass: a second tab holds the database while a customer signs up, types a code, signs out), `steady-store.test.ts`, `sign-up-end.test.ts`, `auth-failure.test.ts`, API `auth-password-email-save.test.ts`. **Every update of `@firebase/auth` runs that suite:** the store overrides methods the SDK calls internal.
