@@ -49,6 +49,8 @@ const PRODUCT = 'Exide XLTZ4A';
 const PRICE = 260_000;
 const OFFER = 10_000;
 const ONLINE_CODE = 'MD-RPR-2026-NLN123';
+/** The online order after that one was closed by ordering again. */
+const ONLINE_AGAIN = 'MD-RPR-2026-NLN456';
 const CASH_CODE = 'MD-RPR-2026-ABC123';
 const inTheWay = (code: string, orderCode: string): Answer => ({
   status: 409,
@@ -133,8 +135,10 @@ interface Shop {
   /** The next priced cart of a signed-in customer answers "this session has ended". */
   endSession: boolean;
   offer: boolean;
-  /** The online order's payment, once it is placed; a test moves it. */
+  /** The latest online order's payment, once it is placed; a test moves it. */
   payment: 'created' | 'attempted' | 'expired' | null;
+  /** Unpaid online orders closed because the same products were ordered again. */
+  closed: number;
   /** A cash order was placed. */
   cash: boolean;
   /** The next cash order is placed but its answer gets lost. */
@@ -155,6 +159,7 @@ async function shop(page: Page, person: Person, over: Partial<Pick<Shop, 'offer'
     endSession: false,
     offer: false,
     payment: null,
+    closed: 0,
     cash: false,
     loseAnswer: false,
     orders: [],
@@ -204,6 +209,10 @@ async function shop(page: Page, person: Person, over: Partial<Pick<Shop, 'offer'
           ],
         }),
       };
+    if (path === '/payments/razorpay/verify')
+      return {
+        json: { orderCode: ONLINE_AGAIN, outcome: s.payment === 'expired' ? 'needs_refund' : 'paid' },
+      };
     if (path === '/orders' && method === 'POST') {
       const order = body as Shop['orders'][number];
       s.orders.push(order);
@@ -211,20 +220,21 @@ async function shop(page: Page, person: Person, over: Partial<Pick<Shop, 'offer'
       if (order.expectedTotalPaise !== total) return refused('PRICE_CHANGED', 409);
       const online = order.paymentMethod === 'online';
       // One cart, one live order, as `settleSameCart` decides it (packages/db/src/repo/unpaid-orders.ts).
-      if (!online && s.payment === 'attempted') return inTheWay('PAYMENT_BEING_CONFIRMED', ONLINE_CODE);
+      if (s.payment === 'attempted') return inTheWay('PAYMENT_BEING_CONFIRMED', ONLINE_CODE);
       if (online && s.cash) return inTheWay('ORDER_ALREADY_PLACED', CASH_CODE);
-      if (online) s.payment = 'created';
-      else {
-        s.cash = true;
-        if (s.payment) s.payment = 'expired';
+      if (s.payment === 'created') {
+        s.closed += 1;
+        s.payment = 'expired';
       }
+      if (online) s.payment = 'created';
+      else s.cash = true;
       const lost = !online && s.loseAnswer;
       s.loseAnswer = false;
       return {
         lost,
         status: 201,
         json: {
-          code: online ? ONLINE_CODE : CASH_CODE,
+          code: online ? (s.closed > 0 ? ONLINE_AGAIN : ONLINE_CODE) : CASH_CODE,
           paymentMethod: order.paymentMethod,
           paymentStatus: online ? 'created' : 'cod_pending',
           totalPaise: total,
@@ -536,6 +546,39 @@ async function twoTabs(page: Page, context: BrowserContext) {
   const other = await context.newPage();
   return { other, s: await shop(other, asha) };
 }
+
+for (const { locale, prefix, t } of LOCALES)
+  test(`/${locale}: online again after a reload closes the first order; paying in a window whose order was closed is a refund`, async ({
+    page,
+  }) => {
+    const s = await readyToOrder(page, prefix);
+    const keys: (string | null)[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && r.url().endsWith('/v1/orders'))
+        keys.push(r.headers()['idempotency-key'] ?? null);
+    });
+    await pay(page, 'online');
+    await page.getByRole('button', { name: t.checkout.payNow }).click();
+    await expect(page.getByText(t.checkout.online_cancelled)).toBeVisible();
+
+    await page.reload();
+    await expect(name(page)).toHaveValue('Asha Verma');
+    await page.evaluate(() => Object.assign(window, { holdPayment: true }));
+    await page.locator('#checkout-consent').check();
+    await pay(page, 'online');
+    await page.getByRole('button', { name: t.checkout.payNow }).click();
+    await page.waitForFunction(() => 'payNow' in window);
+    // The page forgot its request key, so this is a new order: the server closed the first one for it.
+    expect(new Set(keys).size).toBe(2);
+    expect([s.closed, s.payment, s.cash]).toEqual([1, 'created', false]);
+
+    // The same cart is ordered in another tab while this window is open, then the customer pays here.
+    s.payment = 'expired';
+    await page.evaluate(() => {
+      (window as unknown as { payNow: () => void }).payNow();
+    });
+    await sendsTo(page, prefix, t.checkout.online_needs_refund, t.checkout.onlineOrderLink, ONLINE_AGAIN);
+  });
 
 test('two tabs: the other one notices the ended session first, this one keeps the form and asks to sign in again', async ({
   page,
