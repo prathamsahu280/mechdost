@@ -3660,7 +3660,9 @@ Founder: make the settings work, with named exceptions (report `docs/plans/dead-
   that post, so turning the summary on, or the release itself, repeats none). **First summary:** visits are only known since the
   release, so nothing from before `DIGEST_VISITS_KNOWN_FROM` (26 December 2026, 00:00 IST) counts except likes; the summary of
   Monday 28 December says less rather than repeat what was read. Release later than 25 December: move that date to the day after
-  it. A run stops after 60 seconds, also between pages, and the next one leaves out the members already told. Something that arrives
+  it. A run stops after 60 seconds, also between pages, and the next one leaves out the members already told. **Limit:** members with
+  nothing to hear are not marked, so every run reads them again from the start; should one pass over them ever take more than 60
+  seconds, the members after them would hear nothing. Far from today's numbers; then remember where a run stopped. Something that arrives
   within a minute after a visit was stamped, and was read, can still be counted. All zero = nothing is written. Blocked people, hidden authors, held and removed
   content never count; restricted, banned and departed members get none. While it is on, the daily "your post got likes" bell is not
   written. Left out: WhatsApp and email, followers and "Kaam ka" marks, a list of the items, a switch of its own per member.
