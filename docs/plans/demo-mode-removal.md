@@ -162,7 +162,7 @@ That is 94 of the website's 100 page files (the demo crawl: 81, My Vehicles incl
 
 **Only in the demo crawl still**, because the pretend API cannot fill them yet: the delivery agent's portal and the agent-delivered orders of a shop and a customer (stage 3), My Vehicles with its add sheet (stage 6), and products of other kinds than oil with their comparisons (stage 9). The demo crawl itself is unchanged; each stage takes its pages out of it.
 
-**What it found on the first day**, all in the code that is live and none seen by the demo crawl:
+**What it found on the first day**, all in the code that was live and none seen by the demo crawl:
 
 1. **The booking form on a workshop's page showed the names of texts instead of the texts** (`areaSearch.hint`, `vehiclePicker.make`), in both languages: the real page did not hand the form two groups of texts (`workshop-profile-api.tsx`), the vehicle fields since 2026-12-01 and the PIN field since 2026-12-13; the demo page did.
 2. Three maps spoke English on `/hi`: the address form's, the one of a mechanic's garage pin and, in part, the partner application's. Their name, the zoom buttons, and "Use two fingers to move the map" on phones.
