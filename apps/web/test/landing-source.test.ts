@@ -49,7 +49,7 @@ async function openPage(search: string, referrer = '') {
     firstTouch.rememberFirstTouch();
     engagement.sendPageView({ path, locale: 'en' }, {}, at);
   };
-  return { ...consent, ...firstTouch, view };
+  return { ...consent, ...firstTouch, sendPageView: engagement.sendPageView, view };
 }
 /** Everything the transport would send, now (it batches for five seconds and flushes when the page is left). */
 const flush = () => {
@@ -193,6 +193,17 @@ describe('the landing link and the privacy choice', () => {
     win.dispatchEvent(Object.assign(new Event('storage'), { key: p.CONSENT_KEY }));
     flush();
     expect(tagged()).toHaveLength(1);
+  });
+
+  it('Allow pressed before the page-view code has arrived: the visit and the first touch both keep the link', async () => {
+    const p = await openPage(POSTER);
+    // The listener reads the address at once and waits for the module; the answer comes in between.
+    p.rememberFirstTouch();
+    p.saveConsent(true);
+    p.sendPageView({ path: '/shop', locale: 'en' }, {}, POSTER);
+    flush();
+    expect(tagged()).toHaveLength(1);
+    expect(local.getItem(p.FIRST_TOUCH_KEY) ?? '').toContain('"ftCampaign":"battery"');
   });
 
   it('the address of the page view counts, not the one the browser shows when the code arrives', async () => {

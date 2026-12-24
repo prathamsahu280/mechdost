@@ -145,6 +145,8 @@ export function sendPageView(
     // Builds before 2026-12-24 kept the last 500 events on every device, whatever the visitor had answered.
     if (process.env.NEXT_PUBLIC_API_URL) forget(() => window.localStorage, 'mechdost-demo-events');
   }
+  // Again here: the visitor may have allowed analytics while this module was on its way.
+  rememberFirstTouch();
   landing ??= sourceOf(search);
   unsent = analyticsAllowed() ? null : view;
   track('page_view', { ...view, ...sessionSource(), ...previous });
