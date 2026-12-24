@@ -378,7 +378,7 @@ New table `auth_code_attempts` (RLS on, no client grants, `none` in `test/rls-in
 - `id` uuid v7. `phone` E.164, Indian mobile, **null once its owner is signed in**. `kind` `signup|reset|staff`.
 - `status` the furthest step: `requested|sent|send_failed|confirm_failed|confirmed|finished` (`codeAttemptMachine`; it never goes back). `open`: later reports of this number and kind belong here.
 - `language` `en|hi`, `device_kind` `mobile|tablet|desktop|other` (from the User-Agent, which is not kept). `request_count`, `wrong_code_count`.
-- `fail_step` `send|confirm` and `fail_code`: the last failure, same pattern as `auth_code_failed` (a code, never a text).
+- `fail_step` `send|confirm` and `fail_code`: the last failure, one of the codes in `packages/shared/src/code-attempts.ts` or `auth/other` (the CHECK holds only the pattern; the list is applied when a row is written and when it is read).
 - `requested_at` the first request; `sent_at`, `send_failed_at`, `confirm_failed_at`, `confirmed_at`, `finished_at`, `last_event_at` the latest of their kind. UTC.
 - `user_id` the account (cascade). `mark` `called|sorted`, `mark_note` (eight codes), `marked_by`, `marked_at`, `mark_version`. `version`, `created_at`, `updated_at`.
 

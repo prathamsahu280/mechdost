@@ -1,3 +1,9 @@
+## 2026-12-24, late night - fix/code-attempts-followups (builder; not pushed; no migration)
+
+Four should-fixes of the independent review of `cc2689a12` (decision 2026-12-24 "Lighter sign-up", last point): no words of a stranger on the staff screen; a signed-in customer's number is masked before the email is saved; 200 reports an hour for everybody, with an ops alert; limit keys made with the keyring, also for the reset email. The privacy sentence names everything that is kept (Q-CODES-1, new wording). The masked line says what is true.
+
+**Known:** when the SMS code's proof is refused, the Cloudflare check starts only when the button is pressed. So staff who reset their password by phone wait longer than before (it used to start while they typed); customers whose form stood open for more than nine minutes too. **Not changed, for a later pass:** seven other limits still use a plain hash of a phone number or an email as their key (`business-applications.ts`, `partner-onboarding.ts`, `shop-tools.ts`, `support-guest.ts`, `wa-optout.ts`, `whatsapp-autoreply.ts`; `delivery.ts` for an email).
+
 ## 2026-12-24, night - feat/lighter-signup (builder; not pushed; **migration 0182, apply by hand BEFORE the deploy**)
 
 Three founder decisions after the lost customer (decision 2026-12-24 "Lighter sign-up"). (1) No Cloudflare check at the end of sign-up or of a reset by phone: the session of the SMS code vouches (spec 01). (2) The password is typed once, with the eye, at sign-up and in both resets. (3) Who asked for a code is kept for 30 days (`auth_code_attempts`): the browser reports each step, the sign-in finishes it, Admin → Customers → Unfinished sign-ups shows who to call, with one mark per number. Privacy page: one new sentence (Q-CODES-1). Security review of the branch: numbers of finished accounts are masked, "confirmed" is bound to the token's own number.

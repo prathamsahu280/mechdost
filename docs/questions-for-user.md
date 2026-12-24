@@ -2725,7 +2725,7 @@ Asked in chat on 2026-12-24, about 14:00 IST.
 
 ### Lighter sign-up and who asked for a code (builder, 2026-12-24)
 
-- **Q-CODES-1 (P1; default: the sentence goes live with the release).** The privacy page gets one new sentence. English: "When you ask for a sign-in code, we note your number and how far the sign-up got, for 30 days, so that we can help if it fails." Hindi: "जब आप साइन इन कोड मँगाते हैं, तो हम आपका नंबर और साइन अप कहाँ तक पहुँचा, यह 30 दिन तक रखते हैं, ताकि कुछ गड़बड़ हो तो आपकी मदद कर सकें।" Is the wording fine?
+- **Q-CODES-1 (P1; default: the sentence goes live with the release).** The privacy page gets one new sentence. English: "When you ask for a sign-in code, we note your number, what the code was for, how far you got, your type of device and the language of the site, for 30 days, so that we can help if it fails." Hindi: "जब आप साइन इन कोड मँगाते हैं, तो हम आपका नंबर, कोड किस काम के लिए था, आप कहाँ तक पहुँचे, आपके डिवाइस का प्रकार और साइट की भाषा 30 दिन तक रखते हैं, ताकि कुछ गड़बड़ हो तो आपकी मदद कर सकें।" Is the wording fine?
 - **Q-CODES-2 (P2; default: super admin, operations manager, support agent).** Who may see the numbers of people who did not finish signing up, and call them? City managers do not see them today, because a number has no city.
 - **Q-CODES-3 (P2; default: these eight).** After a call, staff choose one result: no answer, wants another call, helped to finish, the code never came, does not want an account, wrong number, our own test, something else. Is one missing?
 - **Q-CODES-4 (P2; default: no).** Do you want a WhatsApp message when a sign-up fails, so that somebody calls within minutes? Today staff have to open the list.

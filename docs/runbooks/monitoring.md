@@ -256,6 +256,13 @@ A probe that fails shows "Not measured" (never green); a probe that is not set u
   `ops_alert_config` (WhatsApp numbers, level), `ops_alerts` (append-only: monitor, kind, level, value, channel outcomes;
   no address or number), `ops_heartbeats`, `ops_api_samples`.
 
+### Alerts with fixed phrases (not on System health)
+
+Sent straight to WhatsApp and email by the process that notices, at most once an hour each, to `OPS_ALERT_WHATSAPP_TO` and `OPS_ALERT_EMAIL_TO` (`apps/api/src/ops/fixed-alert.ts`, words in `opsHealth.*`). No monitor, no threshold on the page, no row in `ops_alerts`; log lines `fixed_alert_sent`, `fixed_alert_failed`.
+
+- `optout_key_missing`, `optout_audit_failed`, `optout_skip_spike`: the WhatsApp opt-out switch (2026-12-16).
+- `code_reports_full` (2026-12-24, once a day): more than 200 reports of sign-in codes in an hour (`CODE_REPORTS_ALL`). For the rest of the hour nothing is noted, and Admin → Customers → Unfinished sign-ups may list numbers of people who never asked. Look at the list before anybody calls: many new lines with "Asked for a code" and nothing after it are not customers. Real sign-ups are not affected. A campaign that brings more than forty sign-ups an hour needs a higher number first.
+
 ### How to change, mute and test
 
 - Thresholds, on/off, mute: Admin → Usage & limits → System health → Edit / Mute (super admin). The free-plan monitors
