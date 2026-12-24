@@ -4,11 +4,11 @@
  * public endpoint reaches the report, and a made-up order in it does not.
  */
 import { randomUUID } from 'node:crypto';
-import { sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { LinksReportDto } from '@mechdost/shared/admin-links-api';
 import { ensureUser, grantRole } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
+import { sql } from '@mechdost/db/testing';
 import type { RoleKey } from '@mechdost/shared/rbac';
 import { bearer, buildApp, type ErrorJson } from './helpers';
 
