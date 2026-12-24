@@ -28,17 +28,20 @@ export async function dropPushSubscription(signedOut: () => boolean): Promise<vo
 
 /**
  * A page opened with nobody signed in on the site (`leftover.ts`): is there anything of an earlier sign-in to stop?
- * Only then Firebase is asked, after it has restored its own session. A user it still holds, or a server that cannot be
- * reached to ask about that user, leaves push alone; a user whose sign-in is over counts as none.
+ * Only then Firebase is asked, after it has restored its own session. Push is left alone while Firebase still holds a user,
+ * while the server cannot be reached to ask about them, and when the saved sign-in could not be read. A user whose sign-in
+ * is over counts as none.
  *
  * `currentUid` first, not `currentIdToken`: without a user that one ends the site session, and another tab may just have
  * signed somebody in whom this tab's Firebase does not know yet.
  */
 export async function dropLeftoverSubscription(signedOut: () => boolean): Promise<void> {
   if (savedPushDeviceId() === null && (await browserSubscription()) === null) return;
-  const { currentIdToken, currentUid } = await import('../auth/firebase-client');
+  const { currentIdToken, currentUid, savedSignInUnread } = await import('../auth/firebase-client');
   const locale = document.documentElement.lang;
-  if ((await currentUid(locale)) !== null) {
+  const uid = await currentUid(locale);
+  if (savedSignInUnread()) return;
+  if (uid !== null) {
     const token = await currentIdToken(locale);
     if (token !== null || missingToken().code !== 'AUTH_REQUIRED') return;
   }

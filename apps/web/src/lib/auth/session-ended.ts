@@ -20,8 +20,13 @@ export const SESSION_INVALID_CODES: ReadonlySet<string> = new Set(['TOKEN_REVOKE
 function endSession(): void {
   forgetAccountOnDevice();
   markSessionEnded();
-  // The person's notices must not keep arriving here (bug 2026-12-25). Not in `forgetAccountOnDevice`: the sign-out button
-  // runs that first and then still needs the saved device id to tell the API.
+}
+
+/**
+ * The person's notices must not keep arriving here (bug 2026-12-25). Not in `forgetAccountOnDevice`: the sign-out button
+ * runs that first and then still needs the saved device id to tell the API.
+ */
+function stopPush(): void {
   void import('../push/drop-subscription')
     .then((m) => m.dropPushSubscription(() => sessionSnapshot() === null))
     .catch(() => undefined);
@@ -31,6 +36,9 @@ function endSession(): void {
  * Called by `currentIdToken` once Firebase has finished restoring the browser session (never before: a page that just
  * loaded must not read "no user yet" as "signed out"). A missing user while the site says signed in ends the site
  * session; a visitor with no site session is untouched.
+ *
+ * Push stays on here: "nobody" is also what Firebase says when another tab holds its database, and a shop would then get no
+ * order notices until somebody turns push on again. The next page load asks once more (`push/leftover.ts`).
  */
 export function noteFirebaseUser(uid: string | null): void {
   if (AUTH_MODE !== 'firebase' || uid !== null) return;
@@ -48,6 +56,7 @@ export function noteApiAnswer(status: number, code: string | null): void {
   if (sessionSnapshot() === null) return;
   const finish = () => {
     endSession();
+    stopPush();
     // The local Firebase user is dead too: remove it so the next sign-in starts clean (Firebase is already loaded here).
     void import('./firebase-client').then((c) => c.signOutReal()).catch(() => undefined);
   };

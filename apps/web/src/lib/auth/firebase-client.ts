@@ -119,13 +119,24 @@ export function captchaWarmState(): CaptchaWarm {
   return enterpriseWarm;
 }
 
+/** Set when the saved sign-in could not be read ({@link savedSignInUnread}). */
+let unread = false;
 /**
  * The SDK's own database store, which keeps a sign-in the database does not take (`steady-store.ts`, incident 2026-12-24).
  * The SDK exports the class typed as an opaque `Persistence` and makes one instance of whatever class it is given.
  */
-const savedSessions = steadyStore(indexedDBLocalPersistence as unknown as new () => AuthStore, (_, err) => {
-  authFailed('save', authFailCode(err));
-}) as unknown as Persistence;
+const savedSessions = steadyStore(
+  indexedDBLocalPersistence as unknown as new () => AuthStore,
+  (what, err) => {
+    if (what === 'read') unread = true;
+    else authFailed('save', authFailCode(err));
+  },
+) as unknown as Persistence;
+/**
+ * True when this page could not read the saved sign-in (another tab holds the database). The SDK then says "nobody", which is
+ * no answer: whoever is about to undo something for good because nobody is signed in asks this first.
+ */
+export const savedSignInUnread = (): boolean => unread;
 
 function firebaseAuth(locale: string): Auth {
   if (!auth) {

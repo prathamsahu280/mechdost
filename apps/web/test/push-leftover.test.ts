@@ -9,7 +9,19 @@ interface FakeUser {
   uid: string;
   getIdToken: () => Promise<string>;
 }
-const firebase = { user: null as FakeUser | null, ready: Promise.resolve(), started: 0 };
+const firebase = {
+  user: null as FakeUser | null,
+  ready: Promise.resolve(),
+  started: 0,
+  /** Another tab holds the browser's database: the SDK cannot read the saved sign-in, and says "nobody". */
+  held: false,
+};
+/** The SDK's own database store, as far as reading goes. */
+class Database {
+  _get(): Promise<unknown> {
+    return firebase.held ? Promise.reject(new Error('DB_TIMEOUT')) : Promise.resolve(null);
+  }
+}
 vi.mock('@firebase/app', () => ({ getApps: () => [{}], initializeApp: () => ({}) }));
 vi.mock('@firebase/auth', () => {
   const noop = () => undefined;
@@ -21,12 +33,15 @@ vi.mock('@firebase/auth', () => {
     EmailAuthProvider: {},
     browserLocalPersistence: {},
     browserSessionPersistence: {},
-    indexedDBLocalPersistence: Object,
-    initializeAuth: () => {
+    indexedDBLocalPersistence: Database,
+    initializeAuth: (_app: unknown, { persistence }: { persistence: (new () => Database)[] }) => {
       firebase.started += 1;
+      const Saved = persistence[0] ?? Database;
+      // As the SDK: a store that cannot be read is passed over.
+      const read = new Saved()._get().catch(() => null);
       return {
         languageCode: '',
-        authStateReady: () => firebase.ready,
+        authStateReady: () => read.then(() => firebase.ready),
         get currentUser() {
           return firebase.user;
         },
@@ -90,6 +105,7 @@ beforeEach(() => {
   firebase.user = null;
   firebase.ready = Promise.resolve();
   firebase.started = 0;
+  firebase.held = false;
   storage = new Map();
   subscription = { unsubscribe };
   unsubscribe.mockClear();
@@ -207,6 +223,20 @@ describe('nobody who is signed in loses push', () => {
     await settle();
     expect(unsubscribe).not.toHaveBeenCalled();
     expect(storage.get(DEVICE)).toBe('dev-1');
+  });
+
+  it('a saved sign-in that cannot be read is no sign-out: push stays, and the next page load that can read decides', async () => {
+    firebase.held = true;
+    storage.set(DEVICE, 'dev-1');
+    await openPage();
+    await firebaseStarted();
+    await settle();
+    expect(unsubscribe).not.toHaveBeenCalled();
+    expect(storage.get(DEVICE)).toBe('dev-1');
+    firebase.held = false;
+    await openPage();
+    await settle();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 
   it('an unreachable server is no proof of a sign-out', async () => {

@@ -63,14 +63,14 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('a session that ended elsewhere stops push on this browser', () => {
-  it('Firebase has no user while the site says signed in: unsubscribes, forgets the id, asks the API nothing', async () => {
+  it('Firebase finds nobody while the site says signed in: push stays for now, the next page load asks again', async () => {
+    // Also what a browser says whose database another tab holds: the person may well be signed in (review 2026-12-25).
     const { noteFirebaseUser } = await import('../src/lib/auth/session-ended');
     noteFirebaseUser(null);
     await settle();
-    expect(unsubscribe).toHaveBeenCalledTimes(1);
-    expect(savedId()).toBeNull();
-    // The sign-in is over, so no request could carry a token the API takes.
-    expect(apiCalls).not.toHaveBeenCalled();
+    expect(state.session).toBe(false);
+    expect(unsubscribe).not.toHaveBeenCalled();
+    expect(savedId()).toBe('dev-1');
   });
 
   it.each(['TOKEN_REVOKED', 'SESSION_ENDED'])('an API answer %s does the same', async (code) => {
@@ -79,6 +79,7 @@ describe('a session that ended elsewhere stops push on this browser', () => {
     await settle();
     expect(unsubscribe).toHaveBeenCalledTimes(1);
     expect(savedId()).toBeNull();
+    // The sign-in is over, so no request could carry a token the API takes.
     expect(apiCalls).not.toHaveBeenCalled();
   });
 
@@ -106,8 +107,8 @@ describe('a session that ended elsewhere stops push on this browser', () => {
     answer = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const { noteFirebaseUser } = await import('../src/lib/auth/session-ended');
-    noteFirebaseUser(null);
+    const { noteApiAnswer } = await import('../src/lib/auth/session-ended');
+    noteApiAnswer(401, 'SESSION_ENDED');
     await settle();
     state.session = true;
     storage.set('md.push.deviceId', 'dev-2');
@@ -120,8 +121,8 @@ describe('a session that ended elsewhere stops push on this browser', () => {
   it('a browser whose Push API fails is no error, and the id is still forgotten', async () => {
     answer = Promise.reject(new Error('push service'));
     answer.catch(() => undefined);
-    const { noteFirebaseUser } = await import('../src/lib/auth/session-ended');
-    noteFirebaseUser(null);
+    const { noteApiAnswer } = await import('../src/lib/auth/session-ended');
+    noteApiAnswer(401, 'SESSION_ENDED');
     await settle();
     expect(savedId()).toBeNull();
   });
