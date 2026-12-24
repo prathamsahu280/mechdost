@@ -1078,7 +1078,11 @@ export function LoginFlow() {
     }
     const target = `+91${phone}`;
     const kind = step === 'signup-otp' ? 'signup' : 'reset';
-    const sent = await r.sendPhoneCode(target, locale, RECAPTCHA_ID, kind);
+    const sent = await r.sendPhoneCode(target, locale, RECAPTCHA_ID, kind).catch(() => null);
+    if (!sent) {
+      failForm(t('errSend', { phone: supportPhone }));
+      return false;
+    }
     if (!sent.ok) {
       phoneFail(sent.reason === 'phone' ? 'unavailable' : sent.reason);
       return false;
@@ -2072,7 +2076,9 @@ function CodeField({
           onClick={() => {
             if (waiting) return;
             setSending(true);
-            void onResend().then((ok) => {
+            // The button opens again whatever happens (review 2026-12-25).
+            const sent = onResend().catch(() => false);
+            void sent.then((ok) => {
               setSending(false);
               setResends((n) => n + 1);
               if (!ok) return;

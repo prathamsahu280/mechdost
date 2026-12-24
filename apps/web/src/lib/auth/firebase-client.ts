@@ -88,6 +88,20 @@ export const phoneProof = (): string | null =>
 let verifier: RecaptchaVerifier | null = null;
 /** A verifier made and rendered while the person types, not yet used for a send (see `warmRecaptcha`). */
 let warmed: { verifier: RecaptchaVerifier; host: HTMLElement; createdAt: number } | null = null;
+/** Once cleared, every method of the SDK's verifier throws, `clear` itself too: gone is gone, whoever cleared it first. */
+function discard(old: RecaptchaVerifier | null | undefined): void {
+  try {
+    old?.clear();
+  } catch {
+    // It was cleared before.
+  }
+}
+/** The verifier of the last send goes. It is let go first: a dead one kept here would fail every later send of this tab. */
+function dropVerifier(): void {
+  const old = verifier;
+  verifier = null;
+  discard(old);
+}
 /** The reCAPTCHA Enterprise warm-up (`warmRecaptcha`), for the `auth_timing` event: was it done before the send? */
 export type CaptchaWarm = 'cold' | 'pending' | 'ready' | 'failed';
 let enterpriseWarm: CaptchaWarm = 'cold';
@@ -177,7 +191,7 @@ export function warmRecaptcha(locale: string, containerId: string): void {
   warmed = { verifier: made, host, createdAt: Date.now() };
   made.render().catch(() => {
     if (warmed?.verifier === made) warmed = null;
-    made.clear();
+    discard(made);
   });
 }
 
@@ -220,19 +234,20 @@ export function sendPhoneCode(
   return run;
 }
 
+/** Always answers, never rejects: a screen that waits for it would keep its button closed. */
 async function sendPhoneCodeNow(e164: string, locale: string, containerId: string): Promise<SendResult> {
-  const a = firebaseAuth(locale);
   try {
+    const a = firebaseAuth(locale);
     await sendWithOneRetry(
       async (retry) => {
-        verifier?.clear();
+        dropVerifier();
         const ready = warmed;
         warmed = null;
         // A retry never reuses the warmed verifier, and a warmed one older than ~90 s holds a stale token.
         if (!retry && ready?.host.isConnected && warmVerifierUsable(ready.createdAt, Date.now())) {
           verifier = ready.verifier; // already rendered while the person typed
         } else {
-          ready?.verifier.clear();
+          discard(ready?.verifier);
           // A fresh host element per attempt: a retry on the same page that rendered into the container a cleared or
           // abandoned verifier had used failed as "Sign-in isn't working right now" (real-API pass 3, 2026-11-16).
           const container = document.getElementById(containerId);
@@ -264,8 +279,7 @@ async function sendPhoneCodeNow(e164: string, locale: string, containerId: strin
     reportCodeStep(asked, 'sent');
     return { ok: true };
   } catch (err) {
-    verifier?.clear();
-    verifier = null;
+    dropVerifier();
     const failCode = authFailCode(err);
     authFailed('send', failCode);
     reportCodeStep(asked, 'send_failed', { code: failCode });

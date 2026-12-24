@@ -5,12 +5,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sdk = vi.hoisted(() => ({
-  /** What each send does, in order; past the end it works. */
+  /** What each send does, in order: a failure's code, `never` for no answer; past the end it works. */
   answers: [] as (string | null)[],
   /** The verifier each send used, and whether its host was still empty when it was made. */
   sends: [] as number[],
+  numbers: [] as string[],
   made: 0,
   hosts: [] as unknown[],
+  rendering: Promise.resolve(0),
 }));
 vi.mock('@firebase/app', () => ({ getApps: () => [{}], initializeApp: () => ({}) }));
 vi.mock('@firebase/auth', () => ({
@@ -19,28 +21,42 @@ vi.mock('@firebase/auth', () => ({
   indexedDBLocalPersistence: Object,
   browserLocalPersistence: {},
   browserSessionPersistence: {},
+  // As the SDK's own class (1.13.13): once cleared, every method throws `auth/internal-error`, `clear` itself too.
   RecaptchaVerifier: class {
     readonly n: number;
+    #destroyed = false;
     constructor(_auth: unknown, host: unknown) {
       sdk.made += 1;
       this.n = sdk.made;
       sdk.hosts.push(host);
     }
+    #alive() {
+      if (this.#destroyed) throw Object.assign(new Error('destroyed'), { code: 'auth/internal-error' });
+    }
     render() {
-      return Promise.resolve(0);
+      return sdk.rendering;
     }
     clear() {
-      return undefined;
+      this.#alive();
+      this.#destroyed = true;
+    }
+    _reset() {
+      this.#alive();
     }
   },
-  signInWithPhoneNumber: (_auth: unknown, _phone: string, verifier: { n: number }) => {
+  signInWithPhoneNumber: async (_auth: unknown, phone: string, verifier: { n: number; _reset(): void }) => {
     sdk.sends.push(verifier.n);
-    const code = sdk.answers.shift() ?? null;
+    sdk.numbers.push(phone);
+    const answer = sdk.answers.shift() ?? null;
     const confirm = () =>
       Promise.resolve({ user: { providerData: [], getIdToken: () => Promise.resolve('t') } });
-    return code === null
-      ? Promise.resolve({ confirm })
-      : Promise.reject(Object.assign(new Error(code), { code }));
+    try {
+      if (answer === 'never') await new Promise(() => undefined);
+      if (answer !== null) throw Object.assign(new Error(answer), { code: answer });
+      return await Promise.resolve({ confirm });
+    } finally {
+      verifier._reset();
+    }
   },
 }));
 const authFailed = vi.fn();
@@ -56,7 +72,14 @@ let container: object | null = null;
 beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
-  Object.assign(sdk, { answers: [], sends: [], made: 0, hosts: [] });
+  Object.assign(sdk, {
+    answers: [],
+    sends: [],
+    numbers: [],
+    made: 0,
+    hosts: [],
+    rendering: Promise.resolve(0),
+  });
   authFailed.mockReset();
   track.mockReset();
   reports = [];
@@ -142,15 +165,37 @@ describe('a send that fails for no fault of the person', () => {
     expect(reports).toEqual(['requested', 'sent', 'requested', 'sent']);
   });
 
-  it('sends nothing more when the person has left the page meanwhile', async () => {
+  it('sends nothing more when the person has left the page meanwhile, and the next send works', async () => {
     sdk.answers = ['auth/internal-error'];
     const c = await client();
     const send = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup');
     await vi.advanceTimersByTimeAsync(PAUSE_MS / 2);
+    const page = container;
     container = null;
     await vi.advanceTimersByTimeAsync(PAUSE_MS);
-    expect((await send).ok).toBe(false);
+    expect((await send).ok).toBe(false); // an answer, never a rejection
     expect(sdk.sends).toHaveLength(1);
+    expect(reports).toEqual(['requested', 'send_failed auth/internal-error']);
+    container = page; // back on the page, in the same tab
+    expect(await c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup')).toEqual({ ok: true });
+  });
+});
+
+describe('a check the SDK has already destroyed', () => {
+  it('a warmed check that fails to appear while its send runs does not break the sends after it', async () => {
+    let fail: (e: Error) => void = () => undefined;
+    sdk.rendering = new Promise<number>((_, reject) => {
+      fail = reject;
+    });
+    sdk.answers = ['never'];
+    const c = await client();
+    c.warmRecaptcha('en', 'login-recaptcha');
+    const first = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup');
+    await vi.advanceTimersByTimeAsync(0);
+    fail(new Error('offline'));
+    await vi.advanceTimersByTimeAsync(60_000); // the limit of a send
+    expect((await first).ok).toBe(false);
+    expect(await c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup')).toEqual({ ok: true });
   });
 });
 

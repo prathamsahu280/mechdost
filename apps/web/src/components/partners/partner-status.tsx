@@ -99,20 +99,26 @@ function ApiStatus() {
     }
     setFieldError(null);
     setWorking(true);
-    const client = await import('@/lib/auth/firebase-client');
-    // Already signed in on this device: use that phone, no second code (and keep the session).
-    const existing = await client.currentIdToken(locale);
-    if (existing) {
-      await finish(existing, false);
-      return;
+    try {
+      const client = await import('@/lib/auth/firebase-client');
+      // Already signed in on this device: use that phone, no second code (and keep the session).
+      const existing = await client.currentIdToken(locale);
+      if (existing) {
+        await finish(existing, false);
+        return;
+      }
+      const r = await client.sendPhoneCode(e164(phone), locale, RECAPTCHA_ID);
+      setWorking(false);
+      if (!r.ok) {
+        setError(`statusErr_${r.reason}`);
+        return;
+      }
+      setStep('code');
+    } catch {
+      // A part of the page that did not download: the button opens again (review 2026-12-25).
+      setWorking(false);
+      setError('statusErr_network');
     }
-    const r = await client.sendPhoneCode(e164(phone), locale, RECAPTCHA_ID);
-    setWorking(false);
-    if (!r.ok) {
-      setError(`statusErr_${r.reason}`);
-      return;
-    }
-    setStep('code');
   }
 
   function onConfirm(e: SyntheticEvent<HTMLFormElement>) {
