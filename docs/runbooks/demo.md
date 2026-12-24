@@ -7,7 +7,7 @@ Everything below runs locally with demo data — no accounts or keys needed. Ord
 ```
 cd C:\Users\Admin\Desktop\automart
 pnpm install
-pnpm --filter @mechdost/web build
+pnpm --filter @mechdost/web build:demo
 pnpm --filter @mechdost/web start      # http://localhost:3000
 ```
 
@@ -61,10 +61,10 @@ Profile → Earnings. The browser demo has no payments: its orders count as prep
 ## Catalogue on the API (data mode `api`, local only)
 
 1. API on :4000 with the demo catalogue: `pnpm db:seed:demo` once, then in `apps/api`: `CORS_ORIGINS=http://localhost:3100 pnpm exec tsx --env-file-if-exists=../../.env src/server.ts`.
-2. Web build: `NEXT_PUBLIC_DATA_MODE=api NEXT_PUBLIC_API_URL=http://localhost:4000 pnpm --filter @mechdost/web build`.
+2. Web build: `NEXT_PUBLIC_DATA_MODE=api NEXT_PUBLIC_AUTH_MODE=demo NEXT_PUBLIC_API_URL=http://localhost:4000 pnpm --filter @mechdost/web build` (a build names both switches since 2026-12-24).
 3. Tests (in `apps/web`): `E2E_DATA_MODE=api CATALOGUE_PAGE_SIZE=8 NEXT_PUBLIC_API_URL=http://localhost:4000 pnpm exec playwright test e2e/catalogue-api.spec.ts --workers=1` (8 per page so the 20 demo products span pages). Hindi: add `e2e/hindi-coverage.spec.ts`.
 4. API-down check: stop the API, then `E2E_DATA_MODE=api E2E_API_DOWN=1 NEXT_PUBLIC_API_URL=http://localhost:4000 pnpm exec playwright test e2e/catalogue-api.spec.ts --workers=1` → the retry message, focused.
-5. Rebuild in demo mode (`pnpm --filter @mechdost/web build`) before any other e2e run.
+5. Rebuild in demo mode (`pnpm --filter @mechdost/web build:demo`) before any other e2e run.
 
 ## What is real vs demo
 

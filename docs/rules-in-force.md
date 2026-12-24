@@ -119,7 +119,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 
 ## Performance
 
-- 180 KB of JavaScript a page is a gate. [CLAUDE 6]
+- 180 KB of JavaScript a page is a gate, weighed on the build customers get, on twelve pages. The way past it for a security update is a dated repository variable: a rule, not a lock, so agents ask the founder and never set it. [CLAUDE 6] B [2026-12-24 "The checks stand on the build customers get"]
 - Links prefetch on hover, focus or touch, never on sight. B [2026-12-15 "Idle catalogue reads cut"]
 - Phones get product photos of at most 800 px. [2026-12-03 "phone photo cap"]
 
@@ -139,6 +139,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 - Locally run the affected tests; GitHub runs everything. [2026-12-22 "Test clean-up and affected-only"]
 - Every browser spec runs before a release; a red test is fixed or filed, never weakened. [2026-12-22 "Browser tests run before each release"]
 - No new demo code: the founder dropped demo mode, and it goes in stages. (Replaces 2026-11-14.) B [2026-12-23 "Demo mode is dropped"]
+- A production build names its data and sign-in mode, or it stops; a new page gets its line in the Hindi crawl of the real build (`apps/web/e2e/real/hindi-pages.ts`). B [2026-12-24 "The checks stand on the build customers get"]
 
 ## Working with the founder
 

@@ -1787,7 +1787,7 @@ Every string in the `ustaad` locale namespace (en + hi), including errors, notic
 Sponsored label. Content data carries Hindi: level names and perks, badge names and rules, tag names (+ aliases),
 report reasons, speciality names, promotions, learning titles, job role names, area labels. Allowed Latin on `/hi`:
 brands, models, units, codes (UQ-…, UJ-…), handles and **user-written text** (posts, answers, comments, messages,
-garage names, job descriptions). `e2e/hindi-coverage.spec.ts` crawls every `/hi/ustaad/*` page with seeded demo data.
+garage names, job descriptions). `e2e/real/hindi-coverage.api.ts` crawls every `/hi/ustaad/*` page of the build members get (the demo crawl too, until stage 4 of the demo removal).
 Voice notes in any language; nothing is translated automatically.
 
 **Hindi words (founder 2026-12-08).** Network name उस्ताद अड्डा (bare "अड्डा"/"अड्डे" where it means the network; "मेरा

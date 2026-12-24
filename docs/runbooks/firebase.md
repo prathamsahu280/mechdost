@@ -100,9 +100,9 @@ The emulator fakes SMS and emails, so real mode is tested with no SMS cost. `fir
 2. API against it (overrides win over `.env`):
    `FIREBASE_PROJECT_ID=demo-mechdost FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIREBASE_API_KEY=fake-emulator-key GOOGLE_APPLICATION_CREDENTIALS= TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA CORS_ORIGINS=http://localhost:3100 pnpm exec tsx --env-file-if-exists=../../.env src/server.ts` (in `apps/api`).
 3. Web build in firebase mode (the web app does not read the root `.env`; values are passed explicitly):
-   `NEXT_PUBLIC_AUTH_MODE=firebase NEXT_PUBLIC_API_URL=http://localhost:4000 NEXT_PUBLIC_FIREBASE_API_KEY=fake-emulator-key NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=localhost NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-mechdost NEXT_PUBLIC_FIREBASE_APP_ID=1:1:web:1 NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA pnpm --filter @mechdost/web build`.
+   `NEXT_PUBLIC_AUTH_MODE=firebase NEXT_PUBLIC_DATA_MODE=demo NEXT_PUBLIC_API_URL=http://localhost:4000 NEXT_PUBLIC_FIREBASE_API_KEY=fake-emulator-key NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=localhost NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-mechdost NEXT_PUBLIC_FIREBASE_APP_ID=1:1:web:1 NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA pnpm --filter @mechdost/web build`.
 4. `E2E_AUTH_MODE=firebase pnpm exec playwright test e2e/real-auth.spec.ts --workers=1` (in `apps/web`; desktop runs the flows, mobile skips them). The last test grants the run's account `support_agent` with `pnpm db:grant-role` and checks the staff two-step: password → phone code → admin console.
-5. Rebuild in demo mode afterwards (`pnpm --filter @mechdost/web build`) before any other e2e run.
+5. Rebuild in demo mode afterwards (`pnpm --filter @mechdost/web build:demo`) before any other e2e run.
 
 The API writes the test accounts to the database in `.env` (the dev project): they are dev data, one per run.
 

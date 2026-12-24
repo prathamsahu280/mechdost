@@ -13,7 +13,10 @@
  * their built-in text).
  */
 import { CataloguePageSchema, CatalogueProductSchema } from '@mechdost/shared/catalogue';
-import { PublicWorkshopDto } from '@mechdost/shared/service-api';
+import { PublicOffersDto } from '@mechdost/shared/coupon-api';
+import { NearbyWorkshopsDto, PublicWorkshopDto } from '@mechdost/shared/service-api';
+import { ServiceTypesDto } from '@mechdost/shared/service-types';
+import { seedPublicServiceTypes } from '@mechdost/shared/service-types-seed';
 import {
   AUDIT_PRODUCT_COUNT,
   AUDIT_PICTURES_QUERY,
@@ -48,6 +51,23 @@ const notFound = (code: string): ServerReply => ({
   body: { error: { code, message: code } },
 });
 
+const auditOffer = (locale: AuditLocale) => ({
+  id: '0190b000-0000-7000-8000-000000000001',
+  code: 'AUDIT10',
+  title: locale === 'hi' ? 'त्योहार ऑफ़र' : 'Festival offer',
+  terms: null,
+  kind: 'percent',
+  value: 1000,
+  minSubtotalPaise: 50_000,
+  maxDiscountPaise: 20_000,
+  endsAt: null,
+  firstOrderOnly: false,
+  automatic: false,
+  categoryName: null,
+  funder: 'mechdost',
+  shopName: null,
+});
+
 export function serverReply(method: string, pathname: string, query: URLSearchParams): ServerReply {
   if (method !== 'GET')
     return { status: 405, body: { error: { code: 'METHOD_NOT_ALLOWED', message: method } } };
@@ -58,12 +78,24 @@ export function serverReply(method: string, pathname: string, query: URLSearchPa
   // The Mechanic Network is open for the member rows (Learn, Jobs, Saved): the server guard would 404 otherwise.
   if (path === '/ustaad-access') return { status: 200, body: { access: 'open' } };
 
+  // One offer and the starting list of workshop services (2026-12-24, for the Hindi crawl): without them `/offers` showed
+  // "could not load" and a service's page was not found.
+  if (path === '/offers')
+    return { status: 200, body: PublicOffersDto.parse({ offers: [auditOffer(locale)] }) };
+  if (path === '/service-types')
+    return {
+      status: 200,
+      body: ServiceTypesDto.parse({ services: seedPublicServiceTypes(locale), buttonShine: true }),
+    };
+
   if (path === '/roadside/city') return { status: 200, body: { enabled: true, alwaysOpen: true } };
 
   if (path === '/catalogue/products') {
     // `/shop?q=audit-pictures` (row API-SHOP-PICTURES, 2026-12-02): every other card has a photo and the categories
-    // vary, so a list mixes pictures with placeholders of several icons. Other searches keep photo-less cards.
-    const pictures = query.get('q') === AUDIT_PICTURES_QUERY;
+    // vary, so a list mixes pictures with placeholders of several icons. The home page draws products with a photo only
+    // (`home-range.ts`), so its question gets them too (2026-12-24). Other searches keep photo-less cards.
+    const home = query.get('available') === 'true' && query.get('limit') === '48';
+    const pictures = home || query.get('q') === AUDIT_PICTURES_QUERY;
     const body = {
       place: { cityCode: 'RPR', pincode: null, pincodeKnown: null },
       items: Array.from({ length: Math.min(PAGE_CARDS, AUDIT_PRODUCT_COUNT) }, (_, i) =>
@@ -143,6 +175,15 @@ export function serverReply(method: string, pathname: string, query: URLSearchPa
     return i === null
       ? notFound('NOT_FOUND')
       : { status: 200, body: CatalogueProductSchema.parse(auditProduct(i, locale)) };
+  }
+
+  // The city's workshops, for the strip on the home page (2026-12-24).
+  if (path === '/workshops') {
+    const workshops = [1, 2, 3].map((n) => workshop(n, { locale, state: {} }));
+    return {
+      status: 200,
+      body: NearbyWorkshopsDto.parse({ origin: { lat: 21.2514, lng: 81.6296 }, workshops }),
+    };
   }
 
   const shop = /^\/workshops\/([^/]+)$/.exec(path);

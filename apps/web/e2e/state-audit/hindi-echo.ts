@@ -5,25 +5,31 @@
  */
 
 /** Address segments that are someone's own words: a member handle and a tag name typed into the URL. */
-const TYPED_SEGMENT = /\/ustaad\/(?:u|tags)\/([^/?#]+)/;
+const TYPED_SEGMENT = /^[^?]*\/ustaad\/(?:u|tags)\/([^/?#]+)/;
+
+const queryOf = (path: string) => new URLSearchParams(/\?(.*)$/s.exec(path)?.[1] ?? '');
+const longestFirst = (words: Iterable<string>) =>
+  [...new Set([...words].map((w) => w.trim()))]
+    .filter((w) => w.length >= 2)
+    .sort((a, b) => b.length - a.length);
 
 /**
- * Values of the query string of an audited path (`/hi/shop?q=zzzz&sort=price` gives `zzzz`, `price`), and a handle or
- * tag typed into the address (`/ustaad/u/somebody`, `/ustaad/tags/battery`: an unknown tag shows `#battery` back).
+ * What a person typed into the address: the search (`/hi/shop?q=zzzz`) and a handle or tag (`/ustaad/u/somebody`,
+ * `/ustaad/messages?to=somebody`, `/ustaad/tags/battery`: an unknown tag shows `#battery` back). Every other value is a code of
+ * ours (`?tab=blocked`): the page has to translate it.
+ */
+export function typedWords(path: string): string[] {
+  const values = queryOf(path);
+  const segment = decodeURIComponent(TYPED_SEGMENT.exec(path)?.[1] ?? '');
+  return longestFirst([segment, values.get('q') ?? '', values.get('to') ?? '']);
+}
+
+/**
+ * The same for the UI audit, more loosely: every value of the query string (`/hi/shop?q=zzzz&sort=price` gives `zzzz` and
+ * `price`), and the words a case types into the page itself (the search palette's `query` row parameter).
  */
 export function echoedWords(path: string, typed: readonly string[] = []): string[] {
-  const at = path.indexOf('?');
-  const out = new Set<string>();
-  // Words a case types into the page itself (the search palette's `query` row parameter) are shown back too.
-  for (const t of typed) if (t.trim().length >= 2) out.add(t.trim());
-  const segment = TYPED_SEGMENT.exec(at < 0 ? path : path.slice(0, at))?.[1];
-  if (segment && segment.length >= 2) out.add(decodeURIComponent(segment));
-  if (at < 0) return [...out].sort((a, b) => b.length - a.length);
-  for (const [, value] of new URLSearchParams(path.slice(at + 1))) {
-    const v = value.trim();
-    if (v.length >= 2) out.add(v);
-  }
-  return [...out].sort((a, b) => b.length - a.length);
+  return longestFirst([...typed, ...typedWords(path), ...queryOf(path).values()]);
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

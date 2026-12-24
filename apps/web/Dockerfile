@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # MechDost website image (docs/runbooks/deploy.md). Built in GitHub Actions from the repository root:
-#   docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_APP_URL=… .
+#   docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_DATA_MODE=api \
+#     --build-arg NEXT_PUBLIC_AUTH_MODE=firebase --build-arg NEXT_PUBLIC_APP_URL=… .
 # NEXT_PUBLIC_* values are compiled into the browser code, so they are build arguments (public values only;
 # secrets never go here). The runtime image holds only Next.js' standalone server.
 
@@ -16,8 +17,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter "@mechdost/web..."
 ARG NEXT_PUBLIC_APP_URL
 ARG NEXT_PUBLIC_API_URL
-ARG NEXT_PUBLIC_DATA_MODE=demo
-ARG NEXT_PUBLIC_AUTH_MODE=demo
+# Always api and firebase: this image is the customers' website. No default on purpose (2026-12-24), and the check below stops
+# any other value, `demo` too, which `next.config.ts` alone would let through.
+ARG NEXT_PUBLIC_DATA_MODE
+ARG NEXT_PUBLIC_AUTH_MODE
 ARG NEXT_PUBLIC_MAPTILER_KEY
 ARG NEXT_PUBLIC_USTAAD_MEDIA_ORIGINS
 # Product photos on Cloudflare R2 (decision 2026-12-08): empty = served through the API.
@@ -53,6 +56,8 @@ ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
     NEXT_PUBLIC_FIREBASE_APP_ID=$NEXT_PUBLIC_FIREBASE_APP_ID \
     NEXT_PUBLIC_FIREBASE_VAPID_KEY=$NEXT_PUBLIC_FIREBASE_VAPID_KEY \
     NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=$NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+RUN if [ "$NEXT_PUBLIC_DATA_MODE" != api ] || [ "$NEXT_PUBLIC_AUTH_MODE" != firebase ]; then \
+      echo "This image is for customers: NEXT_PUBLIC_DATA_MODE must be api (is '$NEXT_PUBLIC_DATA_MODE') and NEXT_PUBLIC_AUTH_MODE firebase (is '$NEXT_PUBLIC_AUTH_MODE')" >&2; exit 1; fi
 # Source maps for Sentry (decision 2026-11-14): only when the Deploy workflow passes the `sentry_auth_token` build
 # secret (never a build argument, never in a layer). Then the browser maps are built, uploaded to the EU region for
 # this release, and deleted in the same step; without the secret the step is skipped. Either way no `.map` file is

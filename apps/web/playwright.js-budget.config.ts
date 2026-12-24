@@ -1,10 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * The JS weight of the build customers get (`e2e/js-budget.api.ts`): real sign-in, data from the API, with the pretend API
- * of the UI audit. Report only: it prints a table and passes whatever the weight is (spec 16, 2026-12-24). Build first with
- * `node scripts/state-audit-api-build.mjs` (writes `.next-api`), then `pnpm exec playwright test -c playwright.js-budget.config.ts`.
- * CI serves the `.next` of its real-mode build job: `JS_BUDGET_DIST=.next`.
+ * The JS gate (`e2e/js-budget.api.ts`): the build customers get, real sign-in and data from the API, with the pretend API of
+ * the UI audit. A page of the twelve addresses over 180 KB fails (spec 16, hard rule 6). Build first with
+ * `STATE_AUDIT_TURNSTILE_KEY=audit-fake-site-key node scripts/state-audit-api-build.mjs` (writes `.next-api`, the settings CI
+ * uses), then `pnpm exec playwright test -c playwright.js-budget.config.ts`. CI serves the `.next` of its real-mode build
+ * job: `JS_BUDGET_DIST=.next`.
  */
 const port = process.env.JS_BUDGET_PORT ?? '3112';
 export default defineConfig({

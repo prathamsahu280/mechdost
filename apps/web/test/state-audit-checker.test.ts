@@ -6,7 +6,7 @@ import { buildCases } from '../e2e/state-audit/cases.ts';
 import { compareProblems, trayHiddenByBanner, type CompareFacts } from '../e2e/state-audit/geometry.ts';
 import { seedFor } from '../e2e/state-audit/harness.ts';
 import { dismissVerdict } from '../e2e/state-audit/dismiss.ts';
-import { echoedWords, withoutEcho } from '../e2e/state-audit/hindi-echo.ts';
+import { echoedWords, typedWords, withoutEcho } from '../e2e/state-audit/hindi-echo.ts';
 import { latinOffenders } from './hindi-allowlist';
 
 const facts = (over: Partial<CompareFacts> = {}): CompareFacts => ({
@@ -77,6 +77,16 @@ describe('Hindi gate ignores the visitor’s echoed search words', () => {
     expect(echoedWords('/ustaad/tags/battery')).toEqual(['battery']);
     expect(echoedWords('/ustaad/u/somebody?tab=posts')).toEqual(['somebody', 'posts']);
     expect(echoedWords('/ustaad/learn')).toEqual([]);
+  });
+  /** The crawl of the real build is stricter than the audit (review 2026-12-24): a tab named "Blocked" is no search word. */
+  it('the crawl forgives only what a person typed, never a code of ours', () => {
+    expect(typedWords('/ustaad/network?tab=blocked')).toEqual([]);
+    expect(typedWords('/shop?category=batteries&q=zzzz-no-match')).toEqual(['zzzz-no-match']);
+    expect(typedWords('/ustaad/messages?to=somebody&box=sent')).toEqual(['somebody']);
+    expect(typedWords('/ustaad/u/somebody?tab=posts')).toEqual(['somebody']);
+    expect(typedWords('/ustaad/tags/battery')).toEqual(['battery']);
+    const tab = withoutEcho('Blocked (2)', typedWords('/ustaad/network?tab=blocked'));
+    expect(latinOffenders(tab)).toEqual(['Blocked']);
   });
   it('removes the echoed words, and real English still fails', () => {
     const page = 'कोई परिणाम नहीं zzzz-no-match Order now';

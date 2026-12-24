@@ -1150,6 +1150,23 @@ The founder, on the report of 21 settings that no code reads (`docs/plans/dead-s
 - **Daily limits:** the setting is the cap; the fixed rate rule in front is a flood guard above the setting's highest value. Hashtag follows keep 20 a day under a rule of their own.
 - **A paused or suspended workshop and a job without an employer:** refused with a clear message instead of quietly posting as the trade account or the Garage Malik (default, Q-JOBS-SUSP-1). Another workshop of theirs in good standing is still used.
 
+## 2026-12-24 – The checks stand on the build customers get (demo mode removal, stage 2)
+
+Builder's rulings on the lead's brief; plan `docs/plans/demo-mode-removal.md`. Nothing changes for customers, no demo screen is deleted.
+
+- **The JS budget is checked on the build customers get and blocks a release** (job `web-real-mode`): the same twelve addresses, the same 180 KB. The demo build's table is only printed until the demo is gone. The plan wanted about a week of printed numbers first; it blocks at once, because four runs on GitHub printed the same figures to the decimal for the same code.
+- **One way past it, for a security update: `JS_BUDGET_REPORT_ONLY_UNTIL`,** a repository variable with a last day, at most seven days ahead. It ends by itself and puts a warning on the run, also when it is set and does nothing. A variable so that no commit carries it by accident; that is a rule, not a lock, because `gh` on the founder's PC has admin rights: agents ask the founder and never set it. Rejected: a commit trailer (it would travel with the code) and a plain on/off variable (it would be forgotten on). Runbook deploy § 4.5.
+- **The gate weighs files as long as the customers' (review 2026-12-24):** the image for customers is built with browser source maps, which adds a line to every script, 0.4 to 0.6 KB a page; the gate's build does the same now (`/checkout` 178.5). A page that was not really weighed fails: no script named, a script without a size, or the shop without its products.
+- **The image for customers is always the real website:** `apps/web/Dockerfile` stops unless the two modes are exactly `api` and `firebase`. `demo` by name stays possible for the browser suites only.
+- **A job that only prints cannot stop a release:** `e2e-audit` has `continue-on-error`, and each step that can hang has its own limit. Rejected: a shorter limit on the job itself. A job stopped by its own limit counts as cancelled, that cancels the CI run, and the deploy is skipped; it happened twice.
+- **The 40 heavy pages stay outside** and are printed on every run (Q-DEMO-2 is the founder's).
+- **A production build names its data and sign-in mode or it stops.** Unset, empty or misspelled used to mean the made-up demo. The demo is asked for by name (`build:demo`). `pnpm dev`, lint, typecheck and `next start` work without. Rejected: falling back to the real modes, because a build without an API address or Firebase keys would then be published broken instead of not at all.
+- **The Hindi gate has its second half on the build customers get:** 185 openings on `/hi`, computer and phone, blocking. Each must show its own content, because an error page in Hindi has no English word. The demo half stays unchanged; each stage takes its pages out.
+- **`playwright.real.config.ts` blocks** (job `e2e-real`, two runners with their own build). `demo-flows` is one file per later stage.
+- **What the crawl found is fixed on main ahead of this branch** (a7c532abd, e9391f978): the texts of the booking form on a workshop's page and three maps that spoke English on `/hi`.
+- **The guard over text groups checks each `<ClientMessages>` on its own**, as the real build renders the page. Pooled per page, the demo's list had covered for the real one.
+- **Left of stage 2: moving the live code out of `src/demo`.** It touches the checkout files and can shift the JS of pages with 1.5 KB of room, so it is a release of its own, before stage 3.
+
 ## 2026-12-24 – Printed QR codes: one colour, square corners, small logo (lead, after research; founder picks the designs)
 
 The founder asked for "cooler and better" QR designs. A first set of 15 used deep-orange centres in the corner squares, leaf-shaped and round corner shapes, and a logo plate of 9 x 9 modules. A research run on what makes codes fail (GS1 and ISO notes, vendor tests, decoder behaviour; `docs/design/brand-kit-2026-12-24/source/qr-brief.json`) overruled it before he picked. Rules for every MechDost QR code from now on:

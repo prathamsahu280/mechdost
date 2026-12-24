@@ -8,7 +8,7 @@ import { MyOrdersDto } from '@mechdost/shared/checkout-api';
 import { ServiceRequestPageDto } from '@mechdost/shared/service-api';
 import type { AuditCase } from '../cases.ts';
 import type { Mock } from './mock-api.ts';
-import { failed, get, iso, LONG_EN, long, meMember } from './ustaad-member-fixtures.ts';
+import { failed, get, iso, LONG_EN, LONG_HI, long, meMember } from './ustaad-member-fixtures.ts';
 
 const order = (n: number, status: string, minutesAgo: number) => ({
   code: `MD-RPR-2026-ABC${String(n).padStart(3, '0')}`,
@@ -42,11 +42,18 @@ export function ustaadOrdersMocks(): Mock[] {
   ];
 }
 
+/** The API gives the workshop's name in the page's language (`localized` in `repo/service-requests.ts`). */
+const workshopName = (c: AuditCase) => {
+  const hi = c.locale === 'hi';
+  const name = hi ? 'श्री ऑटो केयर' : 'Shree Auto Care';
+  return long(c) ? `${name} ${hi ? LONG_HI : LONG_EN}` : name;
+};
+
 const request = (c: AuditCase, n: number, status: string) => ({
   code: `SR-RPR-2026-QQ${String(n).padStart(3, '0')}`,
   status,
   version: 1,
-  workshop: { slug: 'shree-auto-care', name: long(c) ? `Shree Auto Care ${LONG_EN}` : 'Shree Auto Care' },
+  workshop: { slug: 'shree-auto-care', name: workshopName(c) },
   vehicle: { type: '2W', text: 'Splendor Plus' },
   services: [{ key: 'general_service', title: 'General service', lowPaise: 40_000, highPaise: 60_000 }],
   preferredDate: '2026-12-20',
