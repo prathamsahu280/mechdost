@@ -617,7 +617,7 @@ The sign-in page opens at "Create your account" (phone step) instead of the pass
 
 | What fails                                                         | What the person sees                                                                            |
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| The browser cannot save the sign-in                                | Nothing: about 8 s longer (three waits of 2.5 s), then signed in                                |
+| The browser cannot save the sign-in                                | Nothing: about 5 s longer (waits of 2.5 s), then signed in                                      |
 | The exchange, or the API, after the password is linked             | "Sign in" with the number filled in and "Your account is ready. Sign in with your password."    |
 | The API before the account exists                                  | "Check your connection…"; the same button works again                                           |
 | The confirmed number ran out (page open too long)                  | The phone step, number filled in: "Please confirm your mobile number once more…"                |
