@@ -310,7 +310,8 @@ Founder-approved 2026-11-28 (option C, rough place yes, "its fine even if its no
   `apps/web/src/lib/auth/end-current-device.ts`). Rate limit 60 writes per hour per person plus the per-route user limit.
   Audit rows `auth.device_signed_out`, `auth.devices_signed_out_others`. Repository `packages/db/src/repo/user-sessions.ts`
   (`revokeAllUserSessions(db, userId, reason)` is exported for "Sign out of all devices"; removing a staff role calls it with
-  `staff_role_removed`).
+  `staff_role_removed`). Since 2026-12-25 it also ends the person's push devices, and so does a password reset; signing
+  out other devices from this list does not (spec 10 "Push stops with the sign-in").
 - **Web**: `components/account/devices-card.tsx`, lazy, after the Security card, real sign-in only: kind icon, "Chrome on
   Android", "Near ...", "Active now / 3 hours ago / 2 days ago" (IST dates beyond 30 days), "This device" badge without a
   button, inline confirm per device, one "Sign out of all other devices" with confirm, one polite status region, empty state

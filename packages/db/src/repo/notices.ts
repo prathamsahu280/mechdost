@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import {
   composeNotice,
   noticeLink,
@@ -705,6 +705,24 @@ export async function revokePushDevice(tx: Tx, userId: string, deviceId: string)
     .where(and(eq(pushDevices.id, deviceId), eq(pushDevices.userId, userId)))
     .returning({ id: pushDevices.id });
   if (rows.length === 0) throw new NotFoundError('Device not found');
+}
+
+/**
+ * Ends every live push device of a person because none of their browsers stays signed in; `lastSeenBefore` spares those
+ * turned on again since. The rows are not linked to a sign-in, so this is never used where one browser stays signed in:
+ * it would go on showing "on" and get nothing (decision 2026-12-25).
+ */
+export async function revokeAllPushDevices(tx: Tx, userId: string, lastSeenBefore?: Date): Promise<void> {
+  await tx
+    .update(pushDevices)
+    .set({ revokedAt: sql`now()` })
+    .where(
+      and(
+        eq(pushDevices.userId, userId),
+        isNull(pushDevices.revokedAt),
+        lastSeenBefore ? lt(pushDevices.lastSeenAt, lastSeenBefore) : undefined,
+      ),
+    );
 }
 
 /** The person's live tokens, for the dispatcher. */

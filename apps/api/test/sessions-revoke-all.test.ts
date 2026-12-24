@@ -4,7 +4,7 @@
  * the analytics event, limited per user, and answers 503 when the deployment has no password authority.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ensureUser, events, startUserSession } from '@mechdost/db/repo';
+import { ensureUser, events, livePushTokens, registerPushDevice, startUserSession } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { eq } from '@mechdost/db/testing';
 import { SESSIONS_REVOKE_ALL_RATE } from '../src/routes/sessions';
@@ -88,5 +88,18 @@ describe('device list wiring (decision 2026-11-28)', () => {
     expect(mine.map((r) => r.revokedReason)).toEqual(['self_all', 'self_all']);
     const theirs = await ctx.db.select().from(s.userSessions).where(eq(s.userSessions.userId, other.id));
     expect(theirs.map((r) => r.revokedAt)).toEqual([null]);
+  });
+
+  it('stops push on every device of the caller, and no one else’s (bug 2026-12-25)', async () => {
+    const me = await person(ctx, '7');
+    const other = await person(ctx, '8');
+    const push = (userId: string, token: string) =>
+      registerPushDevice(ctx.db, userId, { token, locale: 'en', uaFamily: 'chrome' }, 10);
+    await push(me.id, 'token-revoke-all-aaaaaaaa');
+    await push(me.id, 'token-revoke-all-bbbbbbbb');
+    await push(other.id, 'token-revoke-all-cccccccc');
+    expect((await post(ctx, me.headers)).status).toBe(200);
+    expect(await livePushTokens(ctx.db, me.id)).toEqual([]);
+    expect(await livePushTokens(ctx.db, other.id)).toHaveLength(1);
   });
 });

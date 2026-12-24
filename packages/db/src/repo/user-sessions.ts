@@ -12,6 +12,7 @@ import {
 import { auditLog, cities, userSessions, users } from '../schema';
 import { recordServerEvent } from './events';
 import { ConflictError, NotFoundError } from './errors';
+import { revokeAllPushDevices } from './notices';
 import type { Tx } from './orders';
 import { rowsOf } from './sql-rows';
 
@@ -296,19 +297,23 @@ export async function revokeCurrentUserSession(
 
 /**
  * Ends every live sign-in of a user for a stated reason (sign out of all devices, a removed staff role, a changed
- * password). The caller audits its own action. Returns how many ended.
+ * password), and push on every device with it, in one transaction: no browser stays signed in to get the notices. The
+ * caller audits its own action. Returns how many sign-ins ended.
  */
 export async function revokeAllUserSessions(
   db: Tx,
   userId: string,
   reason: SessionRevokeReason,
 ): Promise<number> {
-  const rows = await db
-    .update(userSessions)
-    .set({ revokedAt: new Date(), revokedReason: reason })
-    .where(and(eq(userSessions.userId, userId), isNull(userSessions.revokedAt)))
-    .returning({ id: userSessions.id });
-  return rows.length;
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .update(userSessions)
+      .set({ revokedAt: new Date(), revokedReason: reason })
+      .where(and(eq(userSessions.userId, userId), isNull(userSessions.revokedAt)))
+      .returning({ id: userSessions.id });
+    await revokeAllPushDevices(tx, userId);
+    return rows.length;
+  });
 }
 
 /**
@@ -551,25 +556,36 @@ export async function recordSessionAudit(
  * A password change Firebase recorded at `changedAt` that did not come through the change endpoint (a reset by code or
  * email): every live row made before it and not stamped with that very change ended with it, so the list matches
  * Firebase. Rows made after the change are untouched.
+ *
+ * Push turned on before the change ends too, in the same transaction, unless a stamped row is left: then it was a change
+ * made inside the account (the page reports both kinds here), and at least that browser is still signed in.
  */
 export async function revokeSessionsPredatingChange(
   db: Tx,
   userId: string,
   changedAt: Date,
 ): Promise<number> {
-  const rows = await db
-    .update(userSessions)
-    .set({ revokedAt: new Date(), revokedReason: 'password_changed' })
-    .where(
-      and(
-        eq(userSessions.userId, userId),
-        isNull(userSessions.revokedAt),
-        lt(userSessions.createdAt, changedAt),
-        or(isNull(userSessions.survivesChangeAt), ne(userSessions.survivesChangeAt, changedAt)),
-      ),
-    )
-    .returning({ id: userSessions.id });
-  return rows.length;
+  return db.transaction(async (tx) => {
+    const live = and(eq(userSessions.userId, userId), isNull(userSessions.revokedAt));
+    const rows = await tx
+      .update(userSessions)
+      .set({ revokedAt: new Date(), revokedReason: 'password_changed' })
+      .where(
+        and(
+          live,
+          lt(userSessions.createdAt, changedAt),
+          or(isNull(userSessions.survivesChangeAt), ne(userSessions.survivesChangeAt, changedAt)),
+        ),
+      )
+      .returning({ id: userSessions.id });
+    const [kept] = await tx
+      .select({ id: userSessions.id })
+      .from(userSessions)
+      .where(and(live, eq(userSessions.survivesChangeAt, changedAt)))
+      .limit(1);
+    if (!kept) await revokeAllPushDevices(tx, userId, changedAt);
+    return rows.length;
+  });
 }
 
 /** `revokeSessionsPredatingChange` for the Firebase uid the identity provider reports (the notice path knows no user id). */

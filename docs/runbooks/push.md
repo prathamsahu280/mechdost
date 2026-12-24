@@ -28,7 +28,7 @@ Locally: leave both variables empty (the card is hidden); the dispatcher's push 
 - **iPhone:** push works only when the site is added to the Home Screen; Safari shows the card with those steps instead of the button.
 - **"Notifications are blocked":** the person chose Block in the browser; only the browser's site settings can undo it. The card never asks again; the settings page explains how.
 - **No push but the bell updates:** the person has no live device, switched push off in Account → Notifications, or the key is not set. The bell is always written.
-- **A `push_devices` row is still live after the person's session ended:** the browser has unsubscribed, but the row is revoked only when the next push to it fails (`push_failed` `token_gone`). A row of a browser that has not opened the site since is still able to receive; it is cleaned up at its next visit.
+- **A `push_devices` row is still live after the person's session ended:** the browser has unsubscribed, but the row is revoked only when the next push to it fails (`push_failed` `token_gone`). A row of a browser that has not opened the site since is still able to receive; it is cleaned up at its next visit. "Sign out of all devices" ends all rows at once.
 - **A new order appears up to 15 s late in the shop portal with the tab open and no push:** the bell polls (live pings in the browser are not built yet).
 
 ## Privacy

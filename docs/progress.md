@@ -1,8 +1,8 @@
 ## 2026-12-25, night - fix/push-after-session-end (builder; not pushed; no migration)
 
-Founder: a staff notice reached a browser where they were signed out. Now push stops with the sign-in, however it ends: the browser unsubscribes when its session ended elsewhere, and a page opened signed out cleans up what is left (decision 2026-12-25; spec 10).
+Founder: a staff notice reached a browser where they were signed out. Now push stops with the sign-in, however it ends: the browser unsubscribes when its session ended elsewhere, a page opened signed out cleans up what is left, and the server ends all push devices with "Sign out of all devices", a removed staff role and a password reset (decision 2026-12-25; spec 10).
 
-**After the deploy:** the founder's old browser heals the next time the site is opened there. The row in `push_devices` stays live until the next staff push fails; that is expected (`runbooks/push.md`). **Known:** push goes on in a browser that was signed out from elsewhere and never opens the site again.
+**After the deploy:** the founder's old browser heals the next time the site is opened there. The row in `push_devices` stays live until the next staff push fails; that is expected (`runbooks/push.md`). **Known:** signing out the other devices from the list does not stop push on a phone that never opens the site again.
 
 ## 2026-12-24, late night - fix/code-attempts-followups (builder; not pushed; no migration)
 
