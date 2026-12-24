@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/pglite';
 import { USTAAD_QUESTION_CODE_RE } from '@mechdost/shared/ustaad/dto/qa';
 import {
   answerUstaadQuestion,
@@ -619,6 +620,98 @@ describe('quiet questions close by themselves (`qa.auto_close_days`, founder 202
     await closeQuietUstaadQuestions(t(), { now: inDays(9) });
     expect((await statusOf(q.code))?.status).toBe('closed');
     await setting('ustaad.qa.auto_close_days', 60);
+  });
+
+  /** The test database has one connection, so the other side's write is put between the two reads of a transaction. */
+  const inTx = (around: (tx: Tx, key: string | symbol, args: unknown[]) => unknown): Tx =>
+    new Proxy(db, {
+      get(target, key, self) {
+        if (key !== 'transaction') return Reflect.get(target, key, self) as unknown;
+        return (run: (tx: Tx) => Promise<unknown>) =>
+          target.transaction((tx) =>
+            run(
+              new Proxy(tx, {
+                get: (inner, k, me) =>
+                  k === 'select' || k === 'execute'
+                    ? (...args: unknown[]) => around(inner, k, args)
+                    : (Reflect.get(inner, k, me) as unknown),
+              }),
+            ),
+          );
+      },
+    });
+  const plain = (tx: Tx, key: string | symbol, args: unknown[]) =>
+    (Reflect.get(tx, key) as (...a: unknown[]) => unknown).apply(tx, args);
+
+  it('an answer that waited while the question was being closed is refused', async () => {
+    const other = await member('ustaad', 'naya');
+    const q = await ask(other, { title: 'Closed meanwhile' });
+    let closed = 0;
+    const late = inTx((tx, key, args) => {
+      // The read of the status under the lock: the closing has just committed.
+      if (key === 'select' && Object.keys(args[0] ?? {}).join() === 'status') {
+        closed += 1;
+        void tx
+          .execute(sql`update ustaad_questions set status = 'closed' where code = ${q.code}`)
+          .then(() => undefined);
+      }
+      return plain(tx, key, args);
+    });
+    await expect(
+      answerUstaadQuestion(late, helper, q.code, { body: 'Too late', correction: 'none', idemKey: key() }),
+    ).rejects.toMatchObject({ code: 'USTAAD_QUESTION_CLOSED' });
+    expect(closed).toBe(1);
+  });
+
+  it('an answer that was being saved when the closing began keeps the question open', async () => {
+    const other = await member('ustaad', 'naya');
+    const q = await ask(other, { title: 'Answered meanwhile' });
+    await answer(helper, q.code);
+    const [row] = await db.select().from(s.ustaadQuestions).where(eq(s.ustaadQuestions.code, q.code));
+    let reads = 0;
+    const closing = inTx(async (tx, key, args) => {
+      const rows = await (plain(tx, key, args) as Promise<unknown>);
+      reads += 1;
+      if (key === 'execute' && reads === 1)
+        await tx.insert(s.ustaadAnswers).values({
+          questionId: row?.id ?? '',
+          authorId: quiet.memberId,
+          body: 'One more way',
+          updatedAt: inDays(30),
+        });
+      return rows;
+    });
+    await closeQuietUstaadQuestions(closing, { now: inDays(62) });
+    expect(reads).toBeGreaterThan(1);
+    expect((await statusOf(q.code))?.status).toBe('answered');
+  });
+
+  it('both sides lock the question first', async () => {
+    const other = await member('ustaad', 'naya');
+    const q = await ask(other, { title: 'One at a time' });
+    const sent: string[] = [];
+    const logged = drizzle(client, {
+      schema: s,
+      casing: 'snake_case',
+      logger: { logQuery: (text) => void sent.push(text) },
+    }) as unknown as Tx;
+    await answerUstaadQuestion(logged, helper, q.code, {
+      body: 'Clean the plug',
+      correction: 'none',
+      idemKey: key(),
+    });
+    const at = (re: RegExp) => sent.findIndex((x) => re.test(x));
+    expect(at(/from "ustaad_questions".* for no key update/s)).toBeGreaterThan(-1);
+    expect(at(/from "ustaad_questions".* for no key update/s)).toBeLessThan(
+      at(/insert into "ustaad_answers"/),
+    );
+    sent.length = 0;
+    await closeQuietUstaadQuestions(logged, { now: inDays(62) });
+    expect((await statusOf(q.code))?.status).toBe('closed');
+    expect(at(/from ustaad_questions q.*for no key update of q/s)).toBeGreaterThan(-1);
+    expect(at(/from ustaad_questions q.*for no key update of q/s)).toBeLessThan(
+      at(/update ustaad_questions/),
+    );
   });
 
   it('the "a question needs an Ustaad" bells of a closed question are done', async () => {

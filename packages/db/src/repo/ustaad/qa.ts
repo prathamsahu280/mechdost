@@ -306,7 +306,14 @@ async function answerUstaadQuestionOnce(
     const s = await readUstaadSettingValues(tx, [...ANSWER_RULE_KEYS, 'ustaad.qa.voice_max_s']);
     if (!canAnswerQuestions(me, answerRuleOf(s)))
       throw new ForbiddenError('Only verified Karigars and up can answer', 'USTAAD_CANNOT_ANSWER');
-    if (q.status !== 'open' && q.status !== 'answered')
+    // The question is held until the answer is saved, and its status is read under that lock: the job that closes quiet
+    // questions takes the same lock, so either it sees this answer or this answer sees the question closed.
+    const [held] = await tx
+      .select({ status: ustaadQuestions.status })
+      .from(ustaadQuestions)
+      .where(eq(ustaadQuestions.id, q.id))
+      .for('no key update');
+    if (held?.status !== 'open' && held?.status !== 'answered')
       throw new ConflictError('This question is closed', 'USTAAD_QUESTION_CLOSED');
     if (q.askerId === me.id) throw new ValidationError('You asked this question', 'USTAAD_CANNOT_ANSWER');
     if (input.voiceMediaId)

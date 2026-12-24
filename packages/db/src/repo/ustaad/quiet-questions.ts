@@ -80,13 +80,15 @@ async function closeOfAsker(tx: Tx, askerId: string, before: Date, days: number,
     city_id: string;
   }>(
     await tx.execute(sql`select q.id, q.code, q.status, q.version, q.city_id from ustaad_questions q
-      where q.asker_id = ${askerId}::uuid and ${quietSince(before)} order by q.created_at`),
+      where q.asker_id = ${askerId}::uuid and ${quietSince(before)} order by q.created_at
+      for no key update of q`),
   );
   const closed: { id: string; code: string }[] = [];
   for (const q of due) {
     ustaadQuestionMachine.assert(q.status, 'closed', 'system');
-    // The quiet rule is asked again inside the UPDATE: an answer to an answered question does not touch the question's row, so
-    // the version alone would not see one that arrived since the read above.
+    // The rows are locked from here on, and an answer takes the same lock (`answerUstaadQuestion`), so none can arrive any more.
+    // One that was being saved while the read above waited for it is in no version, and that read did not see it: the quiet rule
+    // is asked again here.
     const moved = rowsOf<{ id: string }>(
       await tx.execute(sql`update ustaad_questions q set status = 'closed'
         where q.id = ${q.id}::uuid and q.status = ${q.status} and q.version = ${q.version} and ${quietSince(before)}
