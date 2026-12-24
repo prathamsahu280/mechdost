@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { findGaps, short, SRC, unreadable, type Gap } from './helpers/message-providers';
+import { findGaps, providersIn, SRC, type Gap } from './helpers/message-providers';
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -16,35 +16,28 @@ const walk = (dir: string): string[] =>
     return statSync(path).isDirectory() ? walk(path) : [path];
   });
 const files = walk(SRC).filter((f) => f.endsWith('.tsx'));
-const pages = files.filter((f) => /[\\/]\[locale\][\\/](?:.*[\\/])?(?:page|error|loading)\.tsx$/.test(f));
+const pages = files.filter((f) =>
+  /[\\/]\[locale\][\\/](?:.*[\\/])?(?:page|error|loading|not-found)\.tsx$/.test(f),
+);
 
 /** The soft-ask's general moment gets its text as props (no client provider on the browse pages: JS budget). */
 const propFed = (g: Gap) =>
-  g.ns === 'softAsk' && readFileSync(join(SRC, g.page), 'utf8').includes('<PushSoftAskGeneral');
-const lines = (gaps: readonly Gap[]) => [
-  ...new Set(
-    gaps
-      .filter((g) => !propFed(g))
-      .map((g) => `${g.provider} lacks ${g.ns} (used in ${g.via}, page ${g.page})`),
-  ),
-];
+  g.ns === 'softAsk' &&
+  g.via === 'components/notices/push-softask-sheet.tsx' &&
+  readFileSync(join(SRC, g.page), 'utf8').includes('<PushSoftAskGeneral');
+const line = (g: Gap) => `${g.provider} lacks ${g.ns} (used in ${g.via}, page ${g.page})`;
 
 // The whole website is read once, in about 6 s; on a busy machine more.
 describe('each ClientMessages hands over the texts of the components inside it', () => {
   const found = findGaps(pages);
 
   it('no provider lacks a text group, and no client component with texts stands without a provider', () => {
-    expect(lines(found.gaps)).toEqual([]);
+    expect([...new Set(found.gaps.filter((g) => !propFed(g)).map(line))]).toEqual([]);
   });
 
   /** A provider nobody walked would be a provider nobody checked. */
   it('reaches every provider of the website, except those of the demo', () => {
-    const all = files.flatMap((f) => {
-      const text = readFileSync(f, 'utf8').split('\n');
-      return text.flatMap((line, i) =>
-        line.includes('<ClientMessages') ? [`${short(f)}:${String(i + 1)}`] : [],
-      );
-    });
+    const all = files.flatMap(providersIn);
     expect(all.length).toBeGreaterThan(70);
     const missed = all.filter((at) => !found.providers.has(at)).map((at) => at.replace(/:\d+$/, ''));
     expect(missed.sort()).toEqual([
@@ -54,43 +47,155 @@ describe('each ClientMessages hands over the texts of the components inside it',
     ]);
   });
 
-  /** A group whose name is put together at run time is invisible: each such helper is written down in the walk. */
-  it('knows every helper that builds the name of a group', () => {
-    expect([...unreadable].sort()).toEqual([
-      'components/auth/staff-resign-in-card.tsx',
-      'components/ustaad/common.tsx',
-      'components/ustaad/feed/social-common.tsx',
+  /** What the walk cannot read is not checked: each case is written down here with the way it is covered instead. */
+  it('knows every place that puts the name of a group or of a file together at run time', () => {
+    expect([...found.unreadable].sort()).toEqual([
+      // Helpers that get the group from their caller: `NAMED_BY_PROP` and `NAMED_BY_ARGUMENT` read it there.
+      'components/auth/staff-resign-in-card.tsx: useTranslations(ns)',
+      'components/ustaad/common.tsx: useTranslations(`ustaad.${ns}`)',
+      'components/ustaad/feed/social-common.tsx: useTranslations(`ustaad.${ns}`)',
     ]);
   });
 });
 
-describe('the walk finds what the older, page-wide check let through', () => {
-  const page = (path: string) => [join(SRC, 'app', '[locale]', path, 'page.tsx')];
-  const without = (file: string, group: string, nth = 0) => {
-    const text = readFileSync(join(SRC, file), 'utf8');
-    const at = [...text.matchAll(new RegExp(`'${group.replace('.', '\\.')}',?`, 'g'))][nth];
-    if (!at) throw new Error(`${file} does not name ${group} ${String(nth + 1)} times`);
-    return { [file]: text.slice(0, at.index) + text.slice(at.index + at[0].length) };
+/** Small made-up websites, so the walk is tested on what it has to understand and not on today's pages. */
+describe('the walk', () => {
+  const PAGE = 'app/[locale]/made-up/page.tsx';
+  const client = (body: string, more = '') =>
+    `'use client';\nimport { useTranslations } from 'next-intl';\n${more}\nexport function Card() { ${body} }`;
+  const CARD = client("const t = useTranslations('garage'); return <p>{t('title')}</p>;");
+  const page = (jsx: string, more = '') =>
+    `import { ClientMessages } from '@/components/ui/client-messages';
+     import { Card } from '@/made-up/card';
+     ${more}
+     export default function Page({ kind }: { kind: 'a' | 'b' }) { return (${jsx}); }`;
+  const site = (sources: Readonly<Record<string, string>>) => {
+    const found = findGaps([join(SRC, PAGE)], {
+      'app/[locale]/layout.tsx':
+        'export default function Layout({ children }) { return <main>{children}</main>; }',
+      'made-up/card.tsx': CARD,
+      ...sources,
+    });
+    return {
+      gaps: found.gaps.map((g) => `${g.provider.replace(/:\d+$/, '')} lacks ${g.ns}`),
+      unreadable: [...found.unreadable],
+    };
   };
+  const OK = { gaps: [], unreadable: [] };
+  const LACKS = { gaps: [`${PAGE} lacks garage`], unreadable: [] };
+  const inside = (list: string) => page(`<ClientMessages namespaces={${list}}><Card /></ClientMessages>`);
 
-  it('the real workshop page without the texts of the PIN field, although the demo page beside it has them', () => {
-    const file = 'components/workshops/workshop-profile-api.tsx';
-    const [gap, ...more] = lines(findGaps(page('workshops/[slug]'), without(file, 'areaSearch')).gaps);
-    expect(more).toEqual([]);
-    expect(gap).toMatch(/^components\/workshops\/workshop-profile-api\.tsx:\d+ lacks areaSearch /);
+  it('is content with a group that is handed over, and names one that is not', () => {
+    expect(site({ [PAGE]: inside("['garage']") })).toEqual(OK);
+    expect(site({ [PAGE]: inside("['cart']") })).toEqual(LACKS);
+    expect(site({ [PAGE]: page('<Card />') }).gaps).toEqual(['no provider above it lacks garage']);
   });
 
-  it('the feed without the staff texts, although the story row above it has them', () => {
-    const file = 'app/[locale]/ustaad/page.tsx';
-    const gaps = lines(findGaps(page('ustaad'), without(file, 'ustaad.staff', 1)).gaps);
-    expect(gaps).toHaveLength(1);
-    expect(gaps[0]).toMatch(/^app\/\[locale\]\/ustaad\/page\.tsx:\d+ lacks ustaad\.staff /);
+  it('checks each provider alone: neither a neighbour nor the demo half of a page covers for it', () => {
+    const two = page(`<>
+      <ClientMessages namespaces={['garage']}><Card /></ClientMessages>
+      <ClientMessages namespaces={['cart']}><Card /></ClientMessages>
+    </>`);
+    expect(site({ [PAGE]: two })).toEqual(LACKS);
+    const halves = page(
+      `DATA_MODE === 'api'
+        ? <ClientMessages namespaces={['cart']}><Card /></ClientMessages>
+        : <ClientMessages namespaces={['garage']}><Card /></ClientMessages>`,
+      "import { DATA_MODE } from '@/lib/data-mode';",
+    );
+    expect(site({ [PAGE]: halves })).toEqual(LACKS);
+  });
+
+  it('a provider inside another one replaces its texts', () => {
+    const nested = page(`<ClientMessages namespaces={['garage']}>
+      <ClientMessages namespaces={['cart']}><Card /></ClientMessages>
+    </ClientMessages>`);
+    expect(site({ [PAGE]: nested })).toEqual(LACKS);
+  });
+
+  it('reads a list however it is written, and reports one it cannot read without stopping', () => {
+    for (const list of ["['garage'] satisfies string[]", "['garage'] as const", "[...['garage'], 'cart']"])
+      expect(site({ [PAGE]: inside(list) }), list).toEqual(OK);
+    expect(site({ [PAGE]: inside("['cart'] satisfies string[]") })).toEqual(LACKS);
+    for (const list of ["groupsFor('garage')", "[...(kind === 'a' && ['garage'])]"])
+      expect(site({ [PAGE]: inside(list) }).gaps, list).toEqual([`${PAGE} lacks a list this check can read`]);
+  });
+
+  it('knows useTranslations under another name', () => {
+    const renamed = `'use client';
+      import { useTranslations as useWords } from 'next-intl';
+      export function Card() { const t = useWords('garage'); return <p>{t('title')}</p>; }`;
+    expect(site({ [PAGE]: inside("['garage']"), 'made-up/card.tsx': renamed })).toEqual(OK);
+    expect(site({ [PAGE]: inside("['cart']"), 'made-up/card.tsx': renamed })).toEqual(LACKS);
+  });
+
+  it('reads the group off the key of a translator without a group', () => {
+    for (const use of [
+      "t('garage.title')",
+      "t.rich('garage.title', {})",
+      "t.has('garage.title')",
+      "t.raw('garage.title')",
+      '<b>{t(`garage.${kind}`)}</b>',
+    ]) {
+      const card = client(`const t = useTranslations(); const kind = 'a'; return <p>{${use}}</p>;`);
+      expect(site({ [PAGE]: inside("['garage']"), 'made-up/card.tsx': card }), use).toEqual(OK);
+      const { gaps } = site({ [PAGE]: inside("['cart']"), 'made-up/card.tsx': card });
+      expect(gaps, use).toHaveLength(1);
+      expect(gaps[0], use).toMatch(/lacks garage/);
+    }
+  });
+
+  it('says so when a name is only known at run time', () => {
+    for (const body of [
+      'const t = useTranslations(); return <p>{t(props.name)}</p>;',
+      'const t = useTranslations(); return <p>{t.rich(props.name)}</p>;',
+      'const t = useTranslations(); return <p>{label(t)}</p>;',
+      'const t = useTranslations(props.group); return <p>{t("title")}</p>;',
+      'const load = () => import(`./${props.name}`); return <p>{String(load)}</p>;',
+    ])
+      expect(
+        site({ [PAGE]: inside("['garage']"), 'made-up/card.tsx': client(body) }).unreadable,
+        body,
+      ).toHaveLength(1);
+  });
+
+  it('follows a component that is picked from an object, a condition or a lazy import', () => {
+    for (const pick of [
+      "const Picked = VIEWS['learn'];",
+      'const Picked = VIEWS.learn;',
+      "const Picked = kind === 'a' ? Card : Other;",
+      "const Picked = dynamic(() => import('@/made-up/card').then((m) => m.Card));",
+    ]) {
+      const source = (list: string) => `import dynamic from 'next/dynamic';
+        import { ClientMessages } from '@/components/ui/client-messages';
+        import { Card } from '@/made-up/card';
+        const Other = () => null;
+        const VIEWS = { learn: Card };
+        export default function Page({ kind }) {
+          ${pick}
+          return <ClientMessages namespaces={['${list}']}><Picked /></ClientMessages>;
+        }`;
+      expect(site({ [PAGE]: source('garage') }), pick).toEqual(OK);
+      expect(site({ [PAGE]: source('cart') }), pick).toEqual(LACKS);
+    }
   });
 
   it('a group that a helper names by its argument', () => {
-    const file = 'app/[locale]/ustaad/learn/page.tsx';
-    expect(lines(findGaps(page('ustaad/learn'), without(file, 'ustaad.learn')).gaps)[0]).toContain(
-      'lacks ustaad.learn',
+    const card = client(
+      "useErrorText('learn'); return null;",
+      "import { useErrorText } from '@/made-up/help';",
     );
+    const help = "'use client'; export function useErrorText(ns) { return ns; }";
+    const sources = { 'made-up/card.tsx': card, 'made-up/help.ts': help };
+    expect(site({ [PAGE]: inside("['ustaad.learn']"), ...sources })).toEqual(OK);
+    expect(site({ [PAGE]: inside("['ustaad.feed']"), ...sources }).gaps).toEqual([
+      `${PAGE} lacks ustaad.learn`,
+    ]);
+  });
+
+  it('counts the providers of a file from its code, not from a comment that names one', () => {
+    const text = `// a <ClientMessages namespaces={[]}> in a comment\n${inside("['garage']")}`;
+    findGaps([], { [PAGE]: text });
+    expect(providersIn(join(SRC, PAGE))).toHaveLength(1);
   });
 });

@@ -36,7 +36,13 @@ interface Mod {
   /** What the file exports: a name of its own, or one passed on from another file. */
   exports: Map<string, string | Import>;
   passAll: string[];
+  /** Somewhere in it `useTranslations()` is called without a group. */
+  nameless: boolean;
 }
+
+/** Another text for a file, or a file that is only made up for a test, by its path under `src`. */
+let edited: Readonly<Record<string, string>> = {};
+const exists = (file: string) => short(file) in edited || (existsSync(file) && statSync(file).isFile());
 
 function locate(from: string, spec: string): string | null {
   const base = spec.startsWith('@/')
@@ -45,15 +51,11 @@ function locate(from: string, spec: string): string | null {
       ? resolve(dirname(from), spec)
       : null;
   if (base === null) return null;
-  const found = ['', '.tsx', '.ts', '/index.tsx', '/index.ts']
-    .map((end) => base + end)
-    .find((f) => existsSync(f) && statSync(f).isFile());
+  const found = ['', '.tsx', '.ts', '/index.tsx', '/index.ts'].map((end) => base + end).find(exists);
   return found && /\.tsx?$/.test(found) ? found : null;
 }
 
 const mods = new Map<string, Mod>();
-/** Another text for a file, so a test can show what a missing group looks like. */
-let edited: Readonly<Record<string, string>> = {};
 function load(file: string): Mod {
   const known = mods.get(file);
   if (known) return known;
@@ -67,6 +69,7 @@ function load(file: string): Mod {
     top: new Map(),
     exports: new Map(),
     passAll: [],
+    nameless: false,
   };
   mods.set(file, mod);
   const exported = (s: ts.Statement) =>
@@ -110,6 +113,8 @@ function load(file: string): Mod {
         }
     }
   }
+  const words = [...mod.imports].find(([, from]) => from.name === 'useTranslations')?.[0];
+  mod.nameless = words !== undefined && new RegExp(`\\b${words}\\(\\s*\\)`).test(text);
   return mod;
 }
 
@@ -135,7 +140,8 @@ function declared(file: string, name: string, depth = 0): { mod: Mod; name: stri
 function fold(e: ts.Expression, mod: Mod, depth = 0): string | boolean | undefined {
   if (depth > 12) return undefined;
   const next = (x: ts.Expression) => fold(x, mod, depth + 1);
-  if (ts.isParenthesizedExpression(e) || ts.isAsExpression(e)) return next(e.expression);
+  if (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression(e))
+    return next(e.expression);
   if (ts.isStringLiteralLike(e)) return e.text;
   if (e.kind === ts.SyntaxKind.TrueKeyword) return true;
   if (e.kind === ts.SyntaxKind.FalseKeyword) return false;
@@ -244,10 +250,20 @@ function taken(call: ts.CallExpression): string[] {
     return holder.name.elements.map((x) => (x.propertyName ?? x.name).getText());
   return ['default'];
 }
+/** Code that asks for a group, or for a file, whose name this walk cannot read. */
+let unreadable = new Set<string>();
+const cannotRead = (node: ts.Node, mod: Mod) => {
+  unreadable.add(`${short(mod.file)}: ${node.getText().replace(/\s+/g, ' ').slice(0, 80)}`);
+};
+
 const lazyTarget = (node: ts.Node, mod: Mod) => {
   if (!ts.isCallExpression(node) || node.expression.kind !== ts.SyntaxKind.ImportKeyword) return null;
   const [spec] = node.arguments;
-  const file = spec && ts.isStringLiteralLike(spec) ? locate(mod.file, spec.text) : null;
+  if (!spec || !ts.isStringLiteralLike(spec)) {
+    cannotRead(node, mod);
+    return null;
+  }
+  const file = locate(mod.file, spec.text);
   return file ? { file, names: taken(node) } : null;
 };
 
@@ -266,24 +282,50 @@ const NAMED_BY_ARGUMENT: Readonly<Record<string, string>> = {
   useSocialError: 'ustaad.',
 };
 const NAMED_BY_PROP: Readonly<Record<string, string>> = { StaffResignInCard: 'ns' };
-/** Files that ask for a group this walk cannot read off the call; the test compares them with the helpers above. */
-export const unreadable = new Set<string>();
 
 const literal = (e: ts.Node | undefined) => (e && ts.isStringLiteralLike(e) ? e.text : null);
+/** What a called name was called where it was exported: `import { useTranslations as useWords }`. */
+const calledName = (e: ts.Expression, mod: Mod): string =>
+  ts.isPropertyAccessExpression(e) ? e.name.text : (mod.imports.get(e.getText())?.name ?? e.getText());
+
+/** `const t = useTranslations()`: a translator without a group, whose group stands in each key. */
+const isNameless = (id: ts.Identifier, mod: Mod): boolean => {
+  const from = local(id);
+  return (
+    from !== null &&
+    ts.isCallExpression(from) &&
+    from.arguments.length === 0 &&
+    calledName(from.expression, mod) === 'useTranslations'
+  );
+};
+/** The group in a key: all of a plain one, and of `garage.${x}` the part before the last dot. */
+const groupOfKey = (key: ts.Expression | undefined): string | null => {
+  if (!key) return null;
+  if (ts.isTemplateExpression(key)) return /^(.+)\./.exec(key.head.text)?.[1] ?? null;
+  return literal(key);
+};
+
 /** The group one piece of code asks for, or null. */
-function asked(node: ts.Node, file: string): string | null {
+function asked(node: ts.Node, mod: Mod): string | null {
   if (ts.isCallExpression(node)) {
-    const callee = node.expression.getText();
+    const callee = calledName(node.expression, mod);
     const name = literal(node.arguments[0]);
     if (callee === 'useTranslations') {
-      if (name === null && node.arguments.length > 0) unreadable.add(short(file));
+      if (name === null && node.arguments.length > 0) cannotRead(node, mod);
       return name;
     }
-    // `const tr = useTranslations(); tr('account.coinsRule3')`: the group stands in the key.
-    if (name && ts.isIdentifier(node.expression) && local(node.expression)?.getText() === 'useTranslations()')
-      return name;
-    const before = NAMED_BY_ARGUMENT[callee];
+    const before = Object.hasOwn(NAMED_BY_ARGUMENT, callee) ? NAMED_BY_ARGUMENT[callee] : undefined;
     return before === undefined || name === null ? null : before + name;
+  }
+  // Asked of every word of the code, so first the cheap question whether the file has such a translator at all.
+  if (ts.isIdentifier(node) && mod.nameless && isUse(node) && isNameless(node, mod)) {
+    // `t('garage.title')` or `t.rich('garage.title')`; handed on to other code, its keys are out of sight.
+    const callee = ts.isPropertyAccessExpression(node.parent) ? node.parent : node;
+    const call = callee.parent;
+    const group =
+      ts.isCallExpression(call) && call.expression === callee ? groupOfKey(call.arguments[0]) : null;
+    if (group === null) cannotRead(call, mod);
+    return group;
   }
   if (ts.isJsxAttribute(node)) {
     const tag = node.parent.parent.tagName.getText();
@@ -318,7 +360,7 @@ export function clientTexts(file: string, name: string): Map<string, string> {
   for (let at = queue.pop(); at; at = queue.pop()) {
     const { mod } = at;
     const walk = (node: ts.Node): void => {
-      const ns = asked(node, mod.file);
+      const ns = asked(node, mod);
       if (ns !== null && !found.has(ns)) found.set(ns, short(mod.file));
       const lazy = lazyTarget(node, mod);
       if (lazy) for (const n of lazy.names) add(lazy.file, n);
@@ -350,20 +392,27 @@ export interface Gap {
   page: string;
 }
 
-/** The names of a `namespaces={…}` list; of a list chosen by a switch, the real one. */
-function listed(e: ts.Expression, mod: Mod): string[] {
-  if (ts.isArrayLiteralExpression(e)) return e.elements.flatMap((x) => listed(x, mod));
+/** The names of a `namespaces={…}` list, of a list chosen by a switch the real one; null when the code cannot be read. */
+function listed(e: ts.Expression, mod: Mod): string[] | null {
+  if (ts.isArrayLiteralExpression(e)) {
+    const parts = e.elements.map((x) => listed(x, mod));
+    return parts.includes(null) ? null : parts.flatMap((x) => x ?? []);
+  }
   if (ts.isStringLiteralLike(e)) return [e.text];
-  if (ts.isSpreadElement(e) || ts.isParenthesizedExpression(e) || ts.isAsExpression(e))
+  if (
+    ts.isSpreadElement(e) ||
+    ts.isParenthesizedExpression(e) ||
+    ts.isAsExpression(e) ||
+    ts.isSatisfiesExpression(e)
+  )
     return listed(e.expression, mod);
   if (ts.isConditionalExpression(e)) {
     const v = fold(e.condition, mod);
+    if (v !== undefined) return listed(v ? e.whenTrue : e.whenFalse, mod);
     // Not one of the build switches: only what both lists hold is sure to be there.
-    if (v === undefined) {
-      const no = listed(e.whenFalse, mod);
-      return listed(e.whenTrue, mod).filter((n) => no.includes(n));
-    }
-    return listed(v ? e.whenTrue : e.whenFalse, mod);
+    const yes = listed(e.whenTrue, mod);
+    const no = listed(e.whenFalse, mod);
+    return yes && no ? yes.filter((n) => no.includes(n)) : null;
   }
   if (ts.isIdentifier(e)) {
     const from = mod.imports.get(e.text);
@@ -371,7 +420,26 @@ function listed(e: ts.Expression, mod: Mod): string[] {
     const d = there?.mod.top.get(there.name);
     if (there && d && ts.isVariableDeclaration(d) && d.initializer) return listed(d.initializer, there.mod);
   }
-  throw new Error(`${short(mod.file)}: cannot read the list ${e.getText().slice(0, 80)}`);
+  return null;
+}
+
+const providerAt = (mod: Mod, tag: ts.JsxTagNameExpression) =>
+  `${short(mod.file)}:${String(mod.ast.getLineAndCharacterOfPosition(tag.getStart()).line + 1)}`;
+
+/** Every `<ClientMessages namespaces={…}>` in the code of a file. */
+export function providersIn(file: string): string[] {
+  const mod = load(file);
+  const found: string[] = [];
+  const look = (node: ts.Node): void => {
+    if (
+      (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+      node.tagName.getText() === 'ClientMessages'
+    )
+      found.push(providerAt(mod, node.tagName));
+    ts.forEachChild(node, look);
+  };
+  look(mod.ast);
+  return found;
 }
 
 interface Slot {
@@ -386,23 +454,40 @@ interface Scope {
   open: ReadonlySet<ts.Node>;
 }
 
-const hasJsx = (node: ts.Node): boolean =>
-  ts.isJsxElement(node) ||
-  ts.isJsxSelfClosingElement(node) ||
-  ts.isJsxFragment(node) ||
-  ts.forEachChild(node, hasJsx) === true;
+const drawing = new WeakMap<ts.Node, boolean>();
+const hasJsx = (node: ts.Node): boolean => {
+  const known = drawing.get(node);
+  if (known !== undefined) return known;
+  const found =
+    ts.isJsxElement(node) ||
+    ts.isJsxSelfClosingElement(node) ||
+    ts.isJsxFragment(node) ||
+    ts.forEachChild(node, hasJsx) === true;
+  drawing.set(node, found);
+  return found;
+};
 
 /** A declaration by this name in the blocks around the use (not at the top of the file, not a parameter). */
 function local(id: ts.Identifier): ts.Node | null {
+  const binds = (name: ts.BindingName): boolean =>
+    ts.isIdentifier(name)
+      ? name.text === id.text
+      : name.elements.some((e) => !ts.isOmittedExpression(e) && binds(e.name));
   for (let at: ts.Node = id.parent; !ts.isSourceFile(at); at = at.parent)
     if (ts.isBlock(at))
       for (const s of at.statements) {
         if (ts.isFunctionDeclaration(s) && s.name?.text === id.text) return s;
         if (ts.isVariableStatement(s))
-          for (const d of s.declarationList.declarations)
-            if (ts.isIdentifier(d.name) && d.name.text === id.text) return d.initializer ?? null;
+          for (const d of s.declarationList.declarations) if (binds(d.name)) return d.initializer ?? null;
       }
   return null;
+}
+
+/** An imported name that draws something or runs in the browser: not a number, not a helper. */
+function isComponent(file: string, name: string): boolean {
+  const at = declared(file, name);
+  const node = at?.mod.top.get(at.name);
+  return node !== undefined && (at?.mod.client === true || hasJsx(node));
 }
 
 function walkPage(chain: readonly string[], page: string, gaps: Gap[], providers: Set<string>): void {
@@ -440,7 +525,7 @@ function walkPage(chain: readonly string[], page: string, gaps: Gap[], providers
       return v && ts.isJsxExpression(v) ? v.expression : undefined;
     };
     if (name === 'ClientMessages' || name === 'NextIntlClientProvider') {
-      const { line } = scope.mod.ast.getLineAndCharacterOfPosition(tag.getStart());
+      const at = providerAt(scope.mod, tag);
       const list = attr('namespaces');
       // The bare provider of the shop's error text names its groups as the keys of an object.
       const given = attr('messages');
@@ -448,11 +533,15 @@ function walkPage(chain: readonly string[], page: string, gaps: Gap[], providers
         given && ts.isObjectLiteralExpression(given)
           ? given.properties.map((x) => x.name?.getText() ?? '')
           : [];
-      const provider: Provider = {
-        at: `${short(scope.mod.file)}:${String(line + 1)}`,
-        names: new Set(list ? listed(list, scope.mod) : keys),
-      };
-      if (list) providers.add(provider.at);
+      if (list) providers.add(at);
+      const names = list ? listed(list, scope.mod) : keys;
+      if (names === null) {
+        // One gap for the provider, not one for every text below it.
+        const via = `namespaces={${list?.getText().slice(0, 80) ?? ''}}`;
+        gaps.push({ provider: at, ns: 'a list this check can read', via, page });
+        return;
+      }
+      const provider: Provider = { at, names: new Set(names) };
       for (const c of children) walk(c, { ...scope, provider });
       return;
     }
@@ -476,19 +565,33 @@ function walkPage(chain: readonly string[], page: string, gaps: Gap[], providers
       const own = local(tag) ?? scope.mod.top.get(tag.text) ?? null;
       const from = scope.mod.imports.get(tag.text);
       if (own && !scope.open.has(own)) {
-        const lazy: { file: string; names: string[] }[] = [];
-        const find = (n: ts.Node): void => {
-          const l = lazyTarget(n, scope.mod);
-          if (l) lazy.push(l);
-          ts.forEachChild(n, find);
-        };
-        if (!hasJsx(own)) find(own);
-        for (const l of lazy) for (const n of l.names) render(l.file, n, { ...scope, slots });
-        walk(own, { ...scope, slots, open: new Set([...scope.open, own]) });
+        const inner = { ...scope, slots, open: new Set([...scope.open, own]) };
+        if (hasJsx(own)) walk(own, inner);
+        else picked(own, inner, new Set());
       } else if (from?.file) render(from.file, from.name, { ...scope, slots });
     }
     // Handed to a client or library component, which renders it in its own place.
     for (const s of slots.values()) if (!s.used) s.render(scope.provider);
+  };
+
+  /** `const Picked = VIEWS[kind]`: which one it is only shows at run time, so each of them has to work here. */
+  const picked = (node: ts.Node, scope: Scope, seen: Set<ts.Node>): void => {
+    if (seen.has(node)) return;
+    seen.add(node);
+    if (ts.isIdentifier(node) && isUse(node)) {
+      const own = local(node) ?? scope.mod.top.get(node.text);
+      const from = scope.mod.imports.get(node.text);
+      if (own && scope.open.has(own)) return;
+      if (own && hasJsx(own)) walk(own, { ...scope, open: new Set([...scope.open, own]) });
+      else if (own) picked(own, scope, seen);
+      else if (from?.file && isComponent(from.file, from.name)) render(from.file, from.name, scope);
+      return;
+    }
+    const lazy = lazyTarget(node, scope.mod);
+    for (const n of lazy?.names ?? []) render(lazy?.file ?? '', n, scope);
+    eachLive(node, scope.mod, (child) => {
+      picked(child, scope, seen);
+    });
   };
 
   const walk = (node: ts.Node, scope: Scope): void => {
@@ -500,12 +603,12 @@ function walkPage(chain: readonly string[], page: string, gaps: Gap[], providers
       element(node.tagName, node.attributes, [], scope);
       return;
     }
-    // Kept in a variable or a local function: it belongs to the place that uses it.
+    // Kept in a variable or a local function: it belongs to the place that uses it. A capital letter: a component.
     if (
       ts.isVariableDeclaration(node) &&
       !scope.open.has(node) &&
       node.initializer &&
-      hasJsx(node.initializer)
+      (hasJsx(node.initializer) || /^[A-Z]/.test(node.name.getText()))
     )
       return;
     if (ts.isFunctionDeclaration(node) && !scope.open.has(node)) return;
@@ -521,6 +624,12 @@ function walkPage(chain: readonly string[], page: string, gaps: Gap[], providers
         walk(found, { ...scope, open: new Set([...scope.open, found]) });
         return;
       }
+      // Handed on as a value, `icon={Picked}`.
+      if (found && /^[A-Z]/.test(node.text)) {
+        if (!scope.open.has(found))
+          picked(found, { ...scope, open: new Set([...scope.open, found]) }, new Set());
+        return;
+      }
       if (!found) {
         const slot = scope.slots.get(node.text);
         if (slot) {
@@ -528,9 +637,7 @@ function walkPage(chain: readonly string[], page: string, gaps: Gap[], providers
           return;
         }
         const from = scope.mod.imports.get(node.text);
-        const at = from?.file ? declared(from.file, from.name) : null;
-        const target = at?.mod.top.get(at.name);
-        if (from?.file && target && hasJsx(target))
+        if (from?.file && isComponent(from.file, from.name))
           render(from.file, from.name, { ...scope, slots: new Map() });
       }
       return;
@@ -557,13 +664,15 @@ function walkPage(chain: readonly string[], page: string, gaps: Gap[], providers
 
 /**
  * Every text group a provider owes a client component below it and does not hand over, over all given pages (`page.tsx`, or
- * the `error.tsx` and `loading.tsx` that can stand in its place).
+ * the `error.tsx`, `loading.tsx` and `not-found.tsx` that can stand in its place). `made` holds made-up files for a test, by
+ * their path under `src`: they are never on the disk, where Next would take them for pages.
  */
 export function findGaps(
   pages: readonly string[],
-  edits: Readonly<Record<string, string>> = {},
-): { gaps: Gap[]; providers: ReadonlySet<string> } {
-  edited = edits;
+  made: Readonly<Record<string, string>> = {},
+): { gaps: Gap[]; providers: ReadonlySet<string>; unreadable: ReadonlySet<string> } {
+  edited = made;
+  unreadable = new Set();
   mods.clear();
   clientMemo.clear();
   const gaps: Gap[] = [];
@@ -572,9 +681,9 @@ export function findGaps(
     const chain = [page];
     for (let dir = dirname(page); dir.startsWith(APP); dir = dirname(dir)) {
       const layout = join(dir, 'layout.tsx');
-      if (existsSync(layout)) chain.unshift(layout);
+      if (exists(layout)) chain.unshift(layout);
     }
     walkPage(chain, short(page), gaps, providers);
   }
-  return { gaps, providers };
+  return { gaps, providers, unreadable };
 }
