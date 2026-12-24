@@ -15,6 +15,7 @@ const sdk = vi.hoisted(() => ({
   made: 0,
   hosts: [] as unknown[],
   rendering: Promise.resolve(0),
+  wrongCode: false,
 }));
 vi.mock('@firebase/app', () => ({ getApps: () => [{}], initializeApp: () => ({}) }));
 vi.mock('@firebase/auth', () => ({
@@ -51,7 +52,9 @@ vi.mock('@firebase/auth', () => ({
     sdk.numbers.push(phone);
     const answer = sdk.answers.shift() ?? null;
     const confirm = () =>
-      Promise.resolve({ user: { providerData: [], getIdToken: () => Promise.resolve('t') } });
+      sdk.wrongCode
+        ? Promise.reject(Object.assign(new Error('wrong'), { code: 'auth/invalid-verification-code' }))
+        : Promise.resolve({ user: { providerData: [], getIdToken: () => Promise.resolve('t') } });
     try {
       if (answer === 'never') await new Promise(() => undefined);
       if (answer !== null) throw Object.assign(new Error(answer), { code: answer });
@@ -81,6 +84,7 @@ beforeEach(() => {
     made: 0,
     hosts: [],
     rendering: Promise.resolve(0),
+    wrongCode: false,
   });
   authFailed.mockReset();
   track.mockReset();
@@ -142,14 +146,30 @@ describe('a send that fails for no fault of the person', () => {
     });
   });
 
-  it('fails once, with the second reason, when both tries fail', async () => {
+  it('when both tries fail the person hears the last reason, and we keep both', async () => {
     sdk.answers = ['auth/internal-error', 'auth/too-many-requests'];
     const c = await client();
     const send = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'reset');
     await vi.advanceTimersByTimeAsync(PAUSE_MS);
     expect(await send).toEqual({ ok: false, reason: 'rate' });
-    expect(reports).toEqual(['requested', 'send_failed auth/too-many-requests']);
-    expect(authFailed).toHaveBeenCalledExactlyOnceWith('send', 'auth/too-many-requests');
+    expect(reports).toEqual(['requested', 'send_failed auth/too-many-requests']); // one column, one code
+    expect(authFailed).toHaveBeenCalledExactlyOnceWith(
+      'send',
+      'auth/too-many-requests',
+      'auth/internal-error',
+    );
+  });
+
+  it('a second try that runs out of the shared time tells why the first one failed', async () => {
+    sdk.answers = ['auth/network-request-failed', 'never'];
+    const c = await client();
+    const send = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup');
+    const heard = watch(send);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(heard.answered).toBe(false);
+    await vi.advanceTimersByTimeAsync(PAUSE_MS);
+    expect(await send).toEqual({ ok: false, reason: 'network' }); // the connection, not "prove you are no robot"
+    expect(reports).toEqual(['requested', 'send_failed auth/network-request-failed']);
   });
 
   it('"Resend code" pressed meanwhile is the second try: the number gets no code more than was asked for', async () => {
@@ -178,6 +198,45 @@ describe('a send that fails for no fault of the person', () => {
     expect(reports).toEqual(['requested', 'send_failed auth/internal-error']);
     container = page; // back on the page, in the same tab
     expect(await c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup')).toEqual({ ok: true });
+  });
+});
+
+describe('which check a send uses', () => {
+  it('the one warmed while they typed, but not when it is older than 90 s: its token is stale', async () => {
+    const c = await client();
+    c.warmRecaptcha('en', 'login-recaptcha');
+    await vi.advanceTimersByTimeAsync(89_000);
+    await c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup');
+    expect(sdk.sends).toEqual([1]);
+
+    vi.resetModules();
+    const d = await client();
+    Object.assign(sdk, { made: 0, sends: [] });
+    d.warmRecaptcha('en', 'login-recaptcha');
+    await vi.advanceTimersByTimeAsync(90_000);
+    await d.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup');
+    expect(sdk.sends).toEqual([2]);
+  });
+
+  it('typing on during the pause makes no check the second try could pick up', async () => {
+    sdk.answers = ['auth/internal-error'];
+    const c = await client();
+    c.warmRecaptcha('en', 'login-recaptcha');
+    const send = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup');
+    await vi.advanceTimersByTimeAsync(PAUSE_MS / 2);
+    c.warmRecaptcha('en', 'login-recaptcha');
+    expect(sdk.made).toBe(1);
+    await vi.advanceTimersByTimeAsync(PAUSE_MS);
+    await send;
+    expect(sdk.sends).toEqual([1, 2]);
+  });
+
+  it('a wrong code is counted by its Firebase code', async () => {
+    const c = await client();
+    await c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'signup');
+    sdk.wrongCode = true;
+    expect(await c.confirmPhoneCode('111111')).toMatchObject({ ok: false, reason: 'otp' });
+    expect(authFailed).toHaveBeenCalledExactlyOnceWith('confirm', 'auth/invalid-verification-code');
   });
 });
 

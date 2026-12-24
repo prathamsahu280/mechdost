@@ -43,7 +43,7 @@ const codeOf = (err: unknown): string | undefined =>
     ? err.code
     : undefined;
 
-const timedOut = (err: unknown): boolean =>
+export const timedOut = (err: unknown): boolean =>
   typeof err === 'object' && err !== null && 'timedOut' in err && err.timedOut === true;
 
 /** No code at all (Google's scripts reject with nothing) counts as a passing fault. */
@@ -54,29 +54,61 @@ function mayPass(err: unknown): boolean {
   return analyticsAuthCode(code) === 'unknown' && !REFUSED.test(code.toLowerCase());
 }
 
+/** A closed reCAPTCHA challenge never settles a send: give up after this long (a11y review 2026-11-09). Both tries share it. */
+export const SEND_LIMIT_MS = 60_000;
+/** A send takes up to ten seconds (staff, measured 2026-12-02): with less than that left, a second try is no real one. */
+const SHORTEST_TRY_MS = 10_000;
 const RETRY_PAUSE_MS = 700;
 export const shortPause = () =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, RETRY_PAUSE_MS);
   });
 
+/** Both reasons, so that what the second try met (often a limit) does not hide what went wrong before it. */
+export class BothTriesFailed extends Error {
+  constructor(
+    readonly first: unknown,
+    readonly last: unknown,
+  ) {
+    super('both tries of a send failed');
+    this.name = 'BothTriesFailed';
+  }
+}
+
+export interface RetryOptions {
+  /** Nobody waits for this send any more, or the person asked again themselves: no second try. */
+  over?: () => boolean;
+  pause?: () => Promise<void>;
+  now?: () => number;
+}
+
 /**
  * Run `attempt`; when it fails in a way that may pass, run it once more after a short pause with `retry = true` (the caller
- * then builds a new verifier on a fresh host) and report the first code through `onRetry`. Never more than one retry; the
- * second error is thrown as is. Not when `over` says that nobody waits for it any more, or that they asked again themselves.
+ * then builds a new verifier on a fresh host) and report the first error through `onRetry`. Never more than one retry.
+ * `limitMs` is what a try may take: the second one gets what the first has left, so a dead connection is told after a minute,
+ * not two.
  */
 export async function sendWithOneRetry<T>(
-  attempt: (retry: boolean) => Promise<T>,
+  attempt: (retry: boolean, limitMs: number) => Promise<T>,
   onRetry: (firstCode: string | undefined) => void,
-  { over = () => false, pause = shortPause }: { over?: () => boolean; pause?: () => Promise<void> } = {},
+  { over = () => false, pause = shortPause, now = Date.now }: RetryOptions = {},
 ): Promise<T> {
+  const started = now();
+  let first: unknown;
+  let left: number;
   try {
-    return await attempt(false);
+    return await attempt(false, SEND_LIMIT_MS);
   } catch (err) {
-    if (!mayPass(err) || over()) throw err;
-    await pause();
-    if (over()) throw err;
-    onRetry(codeOf(err));
-    return attempt(true);
+    left = started + SEND_LIMIT_MS - now();
+    if (!mayPass(err) || left < SHORTEST_TRY_MS || over()) throw err;
+    first = err;
+  }
+  await pause();
+  if (over()) throw first;
+  onRetry(codeOf(first));
+  try {
+    return await attempt(true, left);
+  } catch (last) {
+    throw new BothTriesFailed(first, last);
   }
 }

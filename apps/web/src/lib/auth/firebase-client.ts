@@ -37,7 +37,14 @@ import { apiFailCode, authFailCode, authFailed } from './auth-failure';
 import { EXCHANGE_WAITS_MS, exchangeAgain, retryOnce, retryWithWaits } from './sign-in-retry';
 import { reportCodeStep, type AskedFor } from './code-report';
 import { codeStep } from './code-step';
-import { captchaTimeoutError, sendWithOneRetry, shortPause, warmVerifierUsable } from './phone-send';
+import {
+  BothTriesFailed,
+  captchaTimeoutError,
+  sendWithOneRetry,
+  shortPause,
+  timedOut,
+  warmVerifierUsable,
+} from './phone-send';
 import { track } from '@/lib/analytics';
 import { readDeviceKey, saveDeviceKey } from './device-key';
 import { changeFailForApi, type ChangeFail } from './password-change';
@@ -196,9 +203,6 @@ export function warmRecaptcha(locale: string, containerId: string): void {
   });
 }
 
-/** A closed reCAPTCHA challenge never settles the send: give up after this long (a11y review 2026-11-09). */
-const SEND_TIMEOUT_MS = 60_000;
-
 /** `left`: the person is off the step this code was asked on (`code-step.ts`); there is nothing to show. */
 type SendResult = { ok: true } | { ok: false; reason: PhoneFail } | { ok: false; reason: 'left' };
 /** The previous send, settled or not: the next one starts after it (see `sendPhoneCode`). */
@@ -272,7 +276,7 @@ async function sendPhoneCodeNow(
   try {
     const a = firebaseAuth(locale);
     await sendWithOneRetry(
-      async (retry) => {
+      async (retry, limitMs) => {
         dropVerifier();
         const ready = warmed;
         warmed = null;
@@ -295,7 +299,7 @@ async function sendPhoneCodeNow(
         const timeout = new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
             reject(captchaTimeoutError());
-          }, SEND_TIMEOUT_MS);
+          }, limitMs);
         });
         try {
           confirmation = await whileOnStep(
@@ -321,14 +325,21 @@ async function sendPhoneCodeNow(
   } catch (err) {
     dropVerifier();
     // Given up because the person left: only a failure Google gave before that is one.
-    const told = step.aborted ? failure : err;
+    const told = step.aborted ? failure : reasonOf(err);
     if (told !== undefined) {
       const failCode = authFailCode(told);
-      authFailed('send', failCode);
+      const first = err instanceof BothTriesFailed ? authFailCode(err.first) : failCode;
+      authFailed('send', failCode, first === failCode ? undefined : first);
       reportCodeStep(asked, 'send_failed', { code: failCode });
     }
-    return { ok: false, reason: step.aborted ? 'left' : phoneSendFailFor(codeOf(err)) };
+    return { ok: false, reason: step.aborted ? 'left' : phoneSendFailFor(codeOf(told)) };
   }
+}
+
+/** The last failure; but a second try that only ran out of the shared time says nothing, and the first one does. */
+function reasonOf(err: unknown): unknown {
+  if (!(err instanceof BothTriesFailed)) return err;
+  return timedOut(err.last) ? err.first : err.last;
 }
 
 /** Check the 6-digit code. `hasPassword`: this phone already has an account with a password (sign in instead). */

@@ -65,11 +65,18 @@ const EXPECTED: ReadonlySet<string> = new Set([
   'api/ACCOUNT_DEACTIVATED',
 ]);
 
-export function authFailed(stage: AuthStage, code: string): void {
-  track('auth_code_failed', { stage, code, path: window.location.pathname });
-  if (EXPECTED.has(code)) return;
-  const error = new Error(`Sign-in step failed: ${stage} (${code})`);
+/** `firstCode`: what the first of two tries met, when that was something else (a send repeated by the site). */
+export function authFailed(stage: AuthStage, code: string, firstCode?: string): void {
+  track('auth_code_failed', {
+    stage,
+    code,
+    ...(firstCode ? { firstCode } : {}),
+    path: window.location.pathname,
+  });
+  if (EXPECTED.has(code) && (firstCode === undefined || EXPECTED.has(firstCode))) return;
+  const codes = firstCode ? `${code} after ${firstCode}` : code;
+  const error = new Error(`Sign-in step failed: ${stage} (${codes})`);
   // The name keeps the reasons apart: Sentry groups by stack and name, and the stack is always this function.
-  error.name = `SignInStepFailed ${stage} ${code}`;
+  error.name = `SignInStepFailed ${stage} ${codes}`;
   reportClientError(error);
 }

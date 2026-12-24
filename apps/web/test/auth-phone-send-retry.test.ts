@@ -10,7 +10,9 @@ import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
 import { phoneSendFailFor } from '../src/lib/auth/auth-errors';
 import {
+  BothTriesFailed,
   captchaTimeoutError,
+  SEND_LIMIT_MS,
   sendWithOneRetry,
   warmVerifierUsable,
   WARM_MAX_AGE_MS,
@@ -53,7 +55,7 @@ describe('sendWithOneRetry', () => {
     const attempt = vi.fn((retry: boolean) => (retry ? Promise.resolve('sent') : Promise.reject(fail(code))));
     const onRetry = vi.fn();
     await expect(sendWithOneRetry(attempt, onRetry, { pause: noPause })).resolves.toBe('sent');
-    expect(attempt.mock.calls).toEqual([[false], [true]]);
+    expect(attempt.mock.calls.map(([retry]) => retry)).toEqual([false, true]);
     expect(onRetry).toHaveBeenCalledExactlyOnceWith(code);
   });
 
@@ -74,14 +76,45 @@ describe('sendWithOneRetry', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it('never more than once: the second failure is the answer, whatever it is', async () => {
-    const attempt = vi.fn((retry: boolean) =>
-      Promise.reject(fail(retry ? 'auth/too-many-requests' : 'auth/network-request-failed')),
+  it('never more than once: when both fail, both reasons are kept', async () => {
+    const first = fail('auth/network-request-failed');
+    const last = fail('auth/too-many-requests');
+    const attempt = vi.fn((retry: boolean) => Promise.reject(retry ? last : first));
+    const failed: unknown = await sendWithOneRetry(attempt, vi.fn(), { pause: noPause }).catch(
+      (e: unknown) => e,
     );
-    await expect(sendWithOneRetry(attempt, vi.fn(), { pause: noPause })).rejects.toMatchObject({
-      code: 'auth/too-many-requests',
-    });
+    expect(failed).toBeInstanceOf(BothTriesFailed);
+    expect(failed).toMatchObject({ first, last });
     expect(attempt).toHaveBeenCalledTimes(2);
+  });
+
+  describe('both tries share the time of one', () => {
+    /** The first try fails after `firstTook`; what the second one may take, or null when there is none. */
+    async function secondLimit(firstTook: number) {
+      let clock = 1_000;
+      const limits: number[] = [];
+      const attempt = vi.fn((retry: boolean, limitMs: number) => {
+        limits.push(limitMs);
+        if (retry) return Promise.resolve('sent');
+        clock += firstTook;
+        return Promise.reject(fail('auth/network-request-failed'));
+      });
+      const pause = () => {
+        clock += 700;
+        return Promise.resolve();
+      };
+      await sendWithOneRetry(attempt, vi.fn(), { pause, now: () => clock }).catch(() => undefined);
+      expect(limits[0]).toBe(SEND_LIMIT_MS);
+      return limits[1] ?? null;
+    }
+    it('the second gets what is left: a dead connection is told after a minute, not two', async () => {
+      expect(await secondLimit(0)).toBe(60_000);
+      expect(await secondLimit(30_000)).toBe(30_000); // the SDK gives up on a request after 30 s
+    });
+    it('no second try when there is no time for a real one', async () => {
+      expect(await secondLimit(50_000)).toBe(10_000);
+      expect(await secondLimit(50_001)).toBeNull();
+    });
   });
 
   const never: [string, Error][] = [
@@ -152,13 +185,7 @@ describe('warm verifier age', () => {
   });
 });
 
-describe('wiring and event', () => {
-  it('sendPhoneCode uses the retry and the age rule, and never reuses the warm verifier on retry', () => {
-    const src = readFileSync(join(__dirname, '..', 'src', 'lib', 'auth', 'firebase-client.ts'), 'utf8');
-    expect(src).toContain('sendWithOneRetry(');
-    expect(src).toContain('!retry && ready?.host.isConnected && warmVerifierUsable(');
-    expect(src).toContain("track('auth_code_retry'");
-  });
+describe('the event', () => {
   it('accepts auth_code_retry with a code only', () => {
     const s = CLIENT_EVENT_SCHEMAS.auth_code_retry;
     expect(s.safeParse({ code: 'auth/invalid-recaptcha-token', path: '/login' }).success).toBe(true);

@@ -83,6 +83,18 @@ describe('authFailed', () => {
     expect(track).toHaveBeenCalledTimes(8);
     expect(reportClientError).not.toHaveBeenCalled();
   });
+  it('a send that failed twice tells both reasons, and a limit at the end does not hide a fault before it', () => {
+    authFailed('send', 'auth/too-many-requests', 'auth/internal-error');
+    const props = track.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(props).toMatchObject({ code: 'auth/too-many-requests', firstCode: 'auth/internal-error' });
+    expect(CLIENT_EVENT_SCHEMAS.auth_code_failed.safeParse(props).success).toBe(true);
+    expect(reported()).toEqual([
+      [
+        'SignInStepFailed send auth/too-many-requests after auth/internal-error',
+        'Sign-in step failed: send (auth/too-many-requests after auth/internal-error)',
+      ],
+    ]);
+  });
   it('the event catalogue takes every stage and code, and nothing personal', () => {
     const event = CLIENT_EVENT_SCHEMAS.auth_code_failed;
     for (const stage of ['send', 'confirm', 'link', 'password', 'exchange', 'profile', 'save'])
