@@ -1148,3 +1148,16 @@ The founder, on the report of 21 settings that no code reads (`docs/plans/dead-s
 - **Data saver:** an old choice on a phone is removed, not copied. It belonged to the phone, perhaps to another person.
 - **Daily limits:** the setting is the cap; the fixed rate rule in front is a flood guard above the setting's highest value. Hashtag follows keep 20 a day under a rule of their own.
 - **A paused or suspended workshop and a job without an employer:** refused with a clear message instead of quietly posting as the trade account or the Garage Malik (default, Q-JOBS-SUSP-1). Another workshop of theirs in good standing is still used.
+
+## 2026-12-24 – The checks stand on the build customers get (demo mode removal, stage 2)
+
+Builder's rulings on the lead's brief; plan `docs/plans/demo-mode-removal.md`. Nothing changes for customers, no demo screen is deleted.
+
+- **The JS budget is checked on the build customers get and blocks a release** (job `web-real-mode`): the same twelve addresses, the same 180 KB. The demo build's table is only printed until the demo is gone. The plan wanted about a week of printed numbers first; it blocks at once, because CI printed the same figures to the decimal in both runs that had the step.
+- **One way past it, for a security update: `JS_BUDGET_REPORT_ONLY_UNTIL`,** a repository variable with a last day, at most seven days ahead. It ends by itself, puts a warning on the run, and nobody can set it through a commit. Rejected: a commit trailer (an agent could write it) and a plain on/off variable (it would be forgotten on). Runbook deploy § 4.5.
+- **The 40 heavy pages stay outside** and are printed on every run (Q-DEMO-2 is the founder's).
+- **A production build names its data and sign-in mode or it stops.** Unset, empty or misspelled used to mean the made-up demo. The demo is asked for by name (`build:demo`). `pnpm dev`, lint, typecheck and `next start` work without. Rejected: falling back to the real modes, because a build without an API address or Firebase keys would then be published broken instead of not at all.
+- **The Hindi gate has its second half on the build customers get:** 179 openings on `/hi`, computer and phone, blocking. Each must show its own content, because an error page in Hindi has no English word. The demo half stays unchanged; each stage takes its pages out.
+- **`playwright.real.config.ts` blocks** (job `e2e-real`, two runners with their own build). `demo-flows` is one file per later stage.
+- **Two live text bugs the crawl found are reported, not fixed here** (the brief: no customer-visible change). They wait on `fix/hindi-crawl-findings`.
+- **Left of stage 2: moving the live code out of `src/demo`.** It touches the checkout files and can shift the JS of pages with 1.9 KB of room, so it is a release of its own, before stage 3.

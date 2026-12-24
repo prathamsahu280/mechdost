@@ -66,7 +66,7 @@ Mark each touched item ✅ / ⚠️ / ❌. Anything ❌ blocks implementation un
 - ❌ Test fixture codes (MD-/REQ-/SR-…) with I, L, O or U: the suffix is Crockford base32 (`0-9 A-H J K M N P-T V-Z`). Happened 3× (LIVE, RELA, SUPP) — build fixtures from `CROCKFORD` in `@mechdost/shared/ids`.
 - ❌ A write that finds its target with the _read_ scope. Scope each action by the grants holding that action's own permission (e.g. `ticketScopeFrom(grants, 'tickets:reply')`).
 - ❌ Inline user-facing string (must be in `packages/shared/i18n` en + hi).
-- ❌ New content data (product/workshop/service/area/shop/category/template fields) without its Hindi version, or a map/third-party widget that ignores the locale (rule 10, user 2026-11-02). Run `e2e/hindi-coverage.spec.ts`; extend its page list for every new route.
+- ❌ New content data (product/workshop/service/area/shop/category/template fields) without its Hindi version, or a map/third-party widget that ignores the locale (rule 10, user 2026-11-02). Run the Hindi crawl of the real build (`apps/web/e2e/real/hindi-coverage.api.ts`); every new route gets a line in `hindi-pages.ts` beside it.
 - ❌ `<img>` instead of `next/image`; missing width/height or `sizes`; `priority` on non-hero images.
 - ❌ Missing analytics events for new user actions (spec 12).
 - ⚠️ More than one primary action per screen, stacked modals, empty state without one next action.

@@ -140,4 +140,6 @@ Mock `@firebase/database`, `@firebase/app` and `@/lib/auth/firebase-client` (`cu
 `apps/web/e2e/real/<subject>.api.ts`: `await open({ role, path, row: 'API-…', own: mocks })`, then drive the page. A broken
 fixture, an unanswered call and a page crash fail the test by themselves. A record that changes: copy the shape of
 `e2e/real/service-job.ts` (`after`, `refuse`, `becomes`, `sent`). Compare whole request bodies; write the next state by hand,
-never a server rule. Rules and example: `docs/plans/demo-mode-removal.md` § 4.
+never a server rule. Rules and example: `docs/plans/demo-mode-removal.md` § 4. `open` returns the page's HTTP status and takes
+`state` (a state of the audit row). Two suites at once on one PC: build and run yours with
+`STATE_AUDIT_API_ORIGIN=http://127.0.0.1:4177 REAL_PORT=3177`, so they do not share a pretend API.

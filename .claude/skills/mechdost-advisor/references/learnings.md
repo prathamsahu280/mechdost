@@ -1264,3 +1264,9 @@ L-card-weight-1220 · 2026-12-20 · perf · a server-rendered card list pays twi
 - L-TWO-WAYS-1224 · 2026-12-24 · payments · Giving each way to pay its own request key fixed a false "order placed" and opened a worse hole: one cart, two live orders, once the late UPI money came. When a request key is split, ask what still ties the two requests together, and play the late capture and the lost answer against it.
 - L-HASH-HOLDS-1224 · 2026-12-24 · idempotency · A fingerprint of the request is not a fingerprint of the cart: Coins and coupon are in it, and the first order holds both, so the second request can never match. Compare with what the first order took put back in.
 - L-MACHINE-EDGE-1224 · 2026-12-24 · state machines · `attempted → failed` was allowed though the provider has no such step, so a late webhook undid an authorised payment. Check every edge of a provider's machine against its own life cycle; remove the ones it does not have instead of guarding each caller.
+
+## 2026-12-24 - Demo mode removal, stage 2 (chore/demo-removal-2)
+
+- L-DEMO-HID-BUG · 2026-12-24 · testing/demo mode · The demo page handed its booking form every text group, the real page two too few: the booking form has shown `areaSearch.hint` instead of the text while the Hindi gate was green (`vehiclePicker.make` since 2026-12-01) → a gate on a second implementation says nothing about the first; a page rendered by another component in the real build needs its own check there.
+- L-TYPEGEN-PHASE · 2026-12-24 · Next.js · `next typegen` (our lint and typecheck) loads `next.config.ts` in the production-build phase, so a check on the phase alone would have stopped every lint run → prove a config check with build, start, dev and typegen, each without the setting.
+- L-OVERRIDE-ENDS · 2026-12-24 · CI · A switch that turns a gate off is forgotten on. Give it a last day, a furthest day and a warning on the run, and keep it where a commit cannot set it.

@@ -309,20 +309,22 @@ Test: Actions → Uptime watchdog → Run workflow (dry run ticked by default). 
 
 **Now:** CI jobs run side by side and the longest one sets the time.
 
-| CI job                 | What it runs                                                                           | Expected        |
-| ---------------------- | -------------------------------------------------------------------------------------- | --------------- |
-| `check`                | Prettier, typecheck + lint of every package, unit tests of web and shared              | 7 to 9 min      |
-| `build`                | `turbo run build`                                                                      | 2 min           |
-| `unit-shards` (8 jobs) | api and db vitest, each in 4 slices (`--shard=i/4`)                                    | 4 to 5 min each |
-| `e2e-demo` (3 shards)  | six specs on the demo build (nine files), `--shard=i/3`                                | 5 to 6 min each |
-| `e2e-audit`            | UI state audit and the JS weight of the demo build, both report-only                   | 8 min           |
-| `images` (web, api)    | build, on main also push `:<sha>`                                                      | 3 to 5 min      |
-| `web-real-mode`        | real sign-in build; checkout browser suite and the JS budget on it, both blocking      | about 5 min     |
-| `e2e-real`             | every spec in `apps/web/e2e/real` on its own real sign-in build (blocking, 2026-12-24) | 4 min           |
+| CI job                 | What it runs                                                                                                                         | Expected         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| `check`                | Prettier, typecheck + lint of every package, unit tests of web and shared                                                            | 7 to 9 min       |
+| `build`                | `turbo run build`                                                                                                                    | 2 min            |
+| `unit-shards` (8 jobs) | api and db vitest, each in 4 slices (`--shard=i/4`)                                                                                  | 4 to 5 min each  |
+| `e2e-demo` (3 shards)  | six specs on the demo build (nine files), `--shard=i/3`                                                                              | 5 to 6 min each  |
+| `e2e-audit`            | UI state audit and the JS weight of the demo build, both report-only                                                                 | 8 min            |
+| `images` (web, api)    | build, on main also push `:<sha>`                                                                                                    | 3 to 5 min       |
+| `web-real-mode`        | real sign-in build; checkout browser suite and the JS budget on it, both blocking                                                    | about 5 min      |
+| `e2e-real` (2 shards)  | on its own real sign-in build: the Hindi crawl of every page and every spec in `apps/web/e2e/real` (404 tests, blocking, 2026-12-24) | about 6 min each |
+
+The slowest job still sets the time: `check`, 8 min 10 s on 2026-12-24 (whole run 8 min 18 s). The two new jobs of that day run beside it; estimated from a local run of 5.7 min for all 404 tests with 2 workers, not yet measured on GitHub. The free plan runs 20 jobs at once: a push now starts 19.
 
 Expected CI about **9 to 10 min**, Deploy about **4 to 5 min** (images re-tag 1 min, release 2.5 min, 45 s settle, smoke), so push to live **about 14 to 16 min**, then the warm-up runs on its own. Every gate still runs and no test was removed or weakened. The lean profile (`CI_PROFILE=lean`) keeps its single `check` job and is unchanged.
 
-**Caches:** pnpm store (`actions/setup-node` `cache: pnpm`, was already on); Docker layers in the GitHub Actions cache, scopes `web` and `api`, `mode=max`, written by CI on main pushes and by Deploy when it has to build (GHA cache limit 10 GB per repository, oldest evicted first; chosen over a GHCR registry cache because the images are small enough for it and it needs no extra package, switch to `type=registry,ref=ghcr.io/prathamsahu280/mechdost-web:buildcache,mode=max` if evictions show up as slow builds); Playwright Chromium (`~/.cache/ms-playwright`, key = lockfile) on every profile. Not done on purpose: turbo cache (task inputs change with every push, so little reuse), Next.js build cache outside the lean profile (it would add a few hundred MB to every run and push the Docker layers out of the 10 GB), and a `pnpm fetch` Dockerfile layer (no longer on the critical path; untestable on the founder's PC).
+**Caches:** pnpm store (`actions/setup-node` `cache: pnpm`, was already on); Docker layers in the GitHub Actions cache, scopes `web` and `api`, `mode=max`, written by CI on main pushes and by Deploy when it has to build (GHA cache limit 10 GB per repository, oldest evicted first; chosen over a GHCR registry cache because the images are small enough for it and it needs no extra package, switch to `type=registry,ref=ghcr.io/prathamsahu280/mechdost-web:buildcache,mode=max` if evictions show up as slow builds); Playwright Chromium (`~/.cache/ms-playwright`, key = lockfile) on every profile; only `e2e-demo` writes it, the other browser jobs read it. Not done on purpose: turbo cache (task inputs change with every push, so little reuse), Next.js build cache outside the lean profile (it would add a few hundred MB to every run and push the Docker layers out of the 10 GB), and a `pnpm fetch` Dockerfile layer (no longer on the critical path; untestable on the founder's PC).
 
 **Bust a cache:** change `pnpm-lock.yaml` (pnpm and Chromium keys), or in the repository's Actions page, Caches, delete `buildx-*`/`index-*` entries (Docker layers), or `gh cache delete --all`. A full cache miss costs one slow run, nothing else.
 
