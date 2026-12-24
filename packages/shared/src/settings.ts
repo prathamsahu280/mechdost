@@ -22,6 +22,11 @@ export const OPERATIONAL_SETTINGS = {
   'ops.status_report_enabled': { kind: 'boolean', default: true, globalOnly: true },
   'ops.status_report_hours': { kind: 'int', min: 1, max: 12, default: 2, globalOnly: true },
   /**
+   * The list of people in Admin → Analytics → WhatsApp (founder 2026-12-25): who got a message from us and who wrote. On: owners see
+   * numbers and names, other staff masked numbers. Off: nobody gets the list, the counts and charts stay.
+   */
+  'analytics.whatsapp_people': { kind: 'boolean', default: true, globalOnly: true },
+  /**
    * Track stock per shop (founder 2026-12-09: "the stocks per shop is a no go for now"). Off: shops only list which
    * products they sell and the price; nothing runs out and nothing is reserved or deducted. On: on-hand counts, holds
    * at checkout and decrement on accept, as before. Global only.

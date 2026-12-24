@@ -1780,7 +1780,9 @@ export const CLIENT_EVENT_SCHEMAS = {
     .strict(),
   // Workshop analytics (design 2026-11-15): the owner opened Performance for a range; admin switched the tab.
   workshop_analytics_viewed: z.object({ rangeDays: z.number().int().min(1).max(180) }).strict(),
-  admin_analytics_tab: z.object({ tab: z.enum(['overview', 'workshops', 'growth', 'links']) }).strict(),
+  admin_analytics_tab: z
+    .object({ tab: z.enum(['overview', 'workshops', 'growth', 'links', 'whatsapp']) })
+    .strict(),
   // Growth tab (2026-12-01): range preset, granularity and CSV export; codes only.
   admin_growth_view: z
     .object({

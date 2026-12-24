@@ -28,7 +28,7 @@ import {
   users,
 } from '../schema';
 import { ConflictError, ValidationError } from './errors';
-import { enqueueNotification, type Channel, type Locale } from './notify';
+import { enqueueNotification, OUTBOX_SKIPPED, type Channel, type Locale } from './notify';
 import type { Tx } from './orders';
 
 /**
@@ -355,7 +355,7 @@ export async function whatsAppUsage(
       read: sql<number>`count(${notificationOutbox.readAt})`.mapWith(Number),
       // Rows skipped on purpose (the person opted out, or a held-post alert the author's edit replaced) are not delivery failures.
       failed:
-        sql<number>`count(*) filter (where ${notificationOutbox.status} = 'failed' and coalesce(${notificationOutbox.lastError}, '') not in ('recipient_opted_out', 'welcome_not_allowed', 'alert_out_of_date'))`.mapWith(
+        sql<number>`count(*) filter (where ${notificationOutbox.status} = 'failed' and coalesce(${notificationOutbox.lastError}, '') not in ${OUTBOX_SKIPPED})`.mapWith(
           Number,
         ),
     })

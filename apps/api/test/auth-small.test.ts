@@ -147,6 +147,10 @@ describe('middleware-bypass', () => {
     // Links (2026-12-24).
     ['GET', '/v1/admin/analytics/links'],
     ['GET', '/v1/admin/analytics/links?from=2026-12-01&to=2026-12-24'],
+    // WhatsApp (2026-12-25): the second one holds phone numbers.
+    ['GET', '/v1/admin/analytics/whatsapp'],
+    ['GET', '/v1/admin/analytics/whatsapp/people'],
+    ['GET', '/v1/admin/analytics/whatsapp/people?filter=both&limit=100'],
     ['GET', '/v1/admin/overview'],
     // Workshop portal Performance (2026-11-15).
     ['GET', '/v1/workshop/analytics'],

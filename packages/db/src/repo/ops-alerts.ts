@@ -45,6 +45,7 @@ import type { ActorContext } from './actor';
 import { ConflictError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { queueStaffNotice } from './notices';
+import { OUTBOX_SKIPPED } from './notify';
 import type { Tx } from './orders';
 import { rowsOf } from './sql-rows';
 
@@ -430,7 +431,7 @@ export async function opsOutboxFailedLastHour(db: Tx, now: Date): Promise<number
       where status = 'failed' and created_at >= ${new Date(now.getTime() - 3_600_000).toISOString()}::timestamptz
         -- A person who opted out is not a delivery failure (WhatsApp updates switch, 2026-12-16), nor is a held-post alert
         -- dropped because the post was edited or decided first (2026-12-22).
-        and coalesce(last_error, '') not in ('recipient_opted_out', 'welcome_not_allowed', 'alert_out_of_date')`),
+        and coalesce(last_error, '') not in ${OUTBOX_SKIPPED}`),
   );
   return Number(r?.n ?? 0);
 }

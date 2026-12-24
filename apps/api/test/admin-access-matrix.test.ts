@@ -82,6 +82,7 @@ const PANEL_PROBES: {
   analytics: {
     audience: [{ path: '/admin/analytics/audience' }],
     links: [{ path: '/admin/analytics/links' }],
+    whatsapp: [{ path: '/admin/analytics/whatsapp' }, { path: '/admin/analytics/whatsapp/people' }],
   },
   customers: {
     accounts: [{ path: '/admin/customers/search?q=abcd' }],

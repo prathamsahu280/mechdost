@@ -72,6 +72,12 @@ interface RawOutbox {
 export const OUTBOX_LEASE_SECONDS = 120;
 
 /**
+ * `last_error` codes of a WhatsApp row that is `failed` because we decided not to send it: the person opted out, a welcome that would
+ * count as marketing, a staff alert whose post was edited or decided first. No delivery failed, so no report or alert counts them.
+ */
+export const OUTBOX_SKIPPED = sql.raw(`('recipient_opted_out', 'welcome_not_allowed', 'alert_out_of_date')`);
+
+/**
  * Runs `fn` in a transaction with a LOCAL `statement_timeout` (works through the transaction pooler, where a
  * session SET would leak to other clients). Without it a statement may hang for the server default (120 s on
  * Supabase), as the dispatcher's loaders did on 2026-11-16 (SQLSTATE 57014).
