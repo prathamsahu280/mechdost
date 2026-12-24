@@ -548,8 +548,8 @@ test('two tabs: the other one notices the ended session first, this one keeps th
   await expect(gate(page)).toContainText(en.checkout.signInAgainTitle);
   await expect(gate(page)).toContainText(en.checkout.signInTyped);
   expect(await draft(page)).toContain('C-605');
-  // Closed first: while it is open, that tab's own Firebase does not know the new sign-in yet and ends it again (found
-  // 2026-12-24, open in docs/progress.md).
+  // Closed first: while it is open, that tab ends the new sign-in again at once (found 2026-12-24, open in
+  // docs/progress.md).
   await other.close();
   await gate(page).getByRole('link', { name: en.checkout.signInCta }).click();
   await signIn(page, asha);
