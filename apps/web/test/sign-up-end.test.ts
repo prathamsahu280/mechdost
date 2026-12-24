@@ -103,6 +103,17 @@ describe('endSignUp', () => {
       expect(await run(c, ok())).toEqual({ kind: reason });
     }
   });
+  it('what Google said about the email and password decides the message', async () => {
+    for (const [reason, end] of [
+      ['network', { kind: 'stay', message: 'errNetwork' }],
+      ['unavailable', { kind: 'stay', message: 'errUnavailable' }],
+      ['bad_email', { kind: 'bad_email' }],
+      ['account_ready', { kind: 'account_ready' }],
+    ] as const) {
+      const { c } = client({ linkEmailPassword: () => Promise.resolve({ ok: false, reason }) });
+      expect(await run(c, ok()), reason).toEqual(end);
+    }
+  });
   it('the confirmed number ran out: confirm it again, never a press that cannot work', async () => {
     expect(await run(client({ hasSession: () => false }).c, ok())).toEqual({ kind: 'confirm_again' });
     const { c } = client({
@@ -110,10 +121,23 @@ describe('endSignUp', () => {
     });
     expect(await run(c, ok())).toEqual({ kind: 'confirm_again' });
   });
-  it('the API cannot be reached before the account exists: the same button works again', async () => {
-    const { c, calls } = client({ loadMe: () => Promise.resolve(null) });
-    expect(await run(c, ok())).toEqual({ kind: 'stay', message: 'errNetwork' });
-    expect(calls).toEqual([]);
+  it('no profile before the account exists: the same button works again, and only a lost connection is called one', async () => {
+    for (const [code, message] of [
+      ['net/lost', 'errNetwork'],
+      ['auth/network-request-failed', 'errNetwork'],
+      ['http/503', 'errUnavailable'],
+      ['http/429', 'errUnavailable'],
+      ['api/IDENTITY_IN_USE', 'errUnavailable'],
+    ] as const) {
+      const { c, calls } = client({
+        loadMe: (failed) => {
+          failed?.(code);
+          return Promise.resolve(null);
+        },
+      });
+      expect(await run(c, ok()), code).toEqual({ kind: 'stay', message });
+      expect(calls).toEqual([]);
+    }
     expect(await run(client({ loadMe: () => Promise.resolve('blocked') }).c, ok())).toEqual({
       kind: 'blocked',
     });

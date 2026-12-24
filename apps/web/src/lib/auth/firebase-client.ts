@@ -271,6 +271,9 @@ export const hasSession = (): boolean => (auth?.currentUser ?? null) !== null;
 
 export type LinkResult = { ok: true } | { ok: false; reason: LinkFail };
 
+/** Google has done it (the SDK saves last); this browser could not save the refreshed session, and a new one follows. */
+const onlyNotSaved = (code: string): boolean => code.startsWith('store/');
+
 /**
  * Sign-up step 3: link email + password to the phone account. The one-time verification email is sent afterwards
  * (`resendVerification`), once the API has signed the person in again: linking turns the Firebase session into a
@@ -286,7 +289,9 @@ export async function linkEmailPassword(email: string, password: string): Promis
     await linkWithCredential(user, EmailAuthProvider.credential(email, password));
     return { ok: true };
   } catch (err) {
-    authFailed('link', authFailCode(err));
+    const code = authFailCode(err);
+    authFailed('link', code);
+    if (onlyNotSaved(code)) return { ok: true };
     // The link may have worked and only its answer got lost: then Google calls the person's own email "in use" on the next
     // press. Ask who this is before saying so.
     await user.reload().catch(() => undefined);
@@ -673,9 +678,10 @@ export async function fetchMe(
 }
 
 /** {@link fetchMe} for the sign-in screens: a failure is reported like every other step's. */
-export const loadMe = () =>
+export const loadMe = (failed: (code: string) => void = () => undefined) =>
   fetchMe(false, (code) => {
     authFailed('profile', code);
+    failed(code);
   });
 
 /** Save name and language after sign-up (`PATCH /v1/me`, compare-and-set on `version`). */
@@ -708,7 +714,12 @@ export async function setNewPassword(password: string, locale: string): Promise<
       return { ok: true };
     },
     (err: unknown) => {
-      authFailed('link', authFailCode(err));
+      const code = authFailCode(err);
+      authFailed('link', code);
+      if (onlyNotSaved(code)) {
+        void notifyPasswordChanged(user.email ?? '', locale);
+        return { ok: true };
+      }
       return { ok: false, reason: linkFailFor(codeOf(err), hasSession()) };
     },
   );

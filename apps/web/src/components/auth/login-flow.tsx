@@ -1245,6 +1245,9 @@ export function LoginFlow() {
         case 'email_in_use':
           fail(t('emailInUse'), 'login-email');
           return undefined;
+        case 'bad_email':
+          fail(t('errEmail'), 'login-email');
+          return undefined;
         case 'weak_password':
           fail(t('errPassword_common'), 'login-new-password');
           return undefined;
@@ -1350,7 +1353,7 @@ export function LoginFlow() {
       if (!set.ok) {
         if (set.reason === 'confirm_again') confirmAgain('forgot-phone');
         else if (set.reason === 'weak_password') fail(t('errPassword_common'), 'login-new-password');
-        else failForm(t('errNetwork'));
+        else failForm(t(set.reason === 'network' ? 'errNetwork' : 'errUnavailable'));
         return undefined;
       }
       // The new password made this a `password` session, which the API refuses: sign in the API's way.

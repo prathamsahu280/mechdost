@@ -39,7 +39,15 @@ export function phoneSendFailFor(code: string | undefined): PhoneFail {
   }
 }
 
-export type LinkFail = 'email_in_use' | 'weak_password' | 'confirm_again' | 'network';
+export type LinkFail =
+  | 'email_in_use'
+  | 'bad_email'
+  | 'weak_password'
+  | 'confirm_again'
+  /** An earlier press already set a password (with another email): the account is there. */
+  | 'account_ready'
+  | 'network'
+  | 'unavailable';
 
 /** Why a new password (and email) could not be stored. `confirm_again`: the session the SMS code made is over. */
 export function linkFailFor(code: string | undefined, sessionLeft: boolean): LinkFail {
@@ -50,15 +58,24 @@ export function linkFailFor(code: string | undefined, sessionLeft: boolean): Lin
     case 'auth/weak-password':
     case 'auth/password-does-not-meet-requirements':
       return 'weak_password';
+    case 'auth/invalid-email':
+      return 'bad_email';
+    case 'auth/provider-already-linked':
+      return 'account_ready';
     case 'auth/requires-recent-login':
     case 'auth/user-token-expired':
     case 'auth/user-not-found':
       return 'confirm_again';
     case undefined:
     default:
-      return sessionLeft ? 'network' : 'confirm_again';
+      if (!sessionLeft) return 'confirm_again';
+      return isLostConnection(code) ? 'network' : 'unavailable';
   }
 }
+
+/** Only these are the person's connection; anything else is a refusal or a fault, and says so with the support number. */
+export const isLostConnection = (code: string | undefined): boolean =>
+  code === 'net/lost' || code === 'auth/network-request-failed';
 
 /** The Firebase error code for analytics: only a plain `auth/...` code, never free text (no phone numbers). */
 export function analyticsAuthCode(code: string | undefined): string {
