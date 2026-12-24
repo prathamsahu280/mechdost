@@ -345,8 +345,7 @@ export function authRoutes(deps: AppDeps) {
       // Right after sign-up the profile row has no email yet (it syncs on the next API call), but Firebase knows
       // which email the password was linked to. Only such fresh accounts make this extra call.
       ({ uid, missingEmail } = await timer.time('pw', async () => {
-        const found =
-          checked && checked.email === null ? await passwordAuth.emailOf(checked.firebaseUid) : null;
+        const found = checked?.email === null ? await passwordAuth.emailOf(checked.firebaseUid) : null;
         const email = checked?.email ?? found ?? NO_ACCOUNT_EMAIL;
         return { uid: await passwordAuth.check(email, body.password), missingEmail: found };
       }));
