@@ -88,7 +88,8 @@ async function place(
     method: opts.method ?? 'cod',
     userId: opts.userId ?? ravi,
     idempotencyKey: key(),
-    address: address(),
+    // Not one address for both ways to pay: the same cart both ways within half an hour is one order (one-cart-one-order.test.ts).
+    address: { ...address(), line1: opts.method === 'online' ? 'House 14, Pandri' : address().line1 },
     lines,
     expectedTotalPaise: base - (opts.discount ?? coins * 100),
     note: null,

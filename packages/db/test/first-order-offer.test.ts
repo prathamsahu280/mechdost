@@ -44,6 +44,7 @@ let n = 0;
 
 const OIL = 'CAS-ACT4T-0900'; // 440 rupees
 const FIVE = [{ sku: OIL, qty: 5 }]; // 2,200 rupees: above the minimum
+const SIX = [{ sku: OIL, qty: 6 }];
 const FOUR = [{ sku: OIL, qty: 4 }]; // 1,760 rupees: below it
 
 const address: ShippingAddress = {
@@ -429,7 +430,8 @@ describe('the buyer’s own unpaid online order', () => {
       expect((await preview(buyer)).ok).toBe(false);
       // What placing would run if the payment moved after the look: it closes nothing and says so.
       expect(await expireGroup(t(), old.id, ['created', 'failed'])).toBe(false);
-      expect((await place(buyer)).couponDiscountPaise).toBe(0);
+      // Another cart: the same one with cash is refused outright (one-cart-one-order.test.ts).
+      expect((await place(buyer, { lines: SIX })).couponDiscountPaise).toBe(0);
       expect((await partsOf(old.id))[0]?.status).toBe('placed');
     },
   );
@@ -437,7 +439,7 @@ describe('the buyer’s own unpaid online order', () => {
   it('paid between the look and the press: the new order is refused at the old total, the paid one is untouched', async () => {
     const buyer = await newUser();
     const old = await unpaidOrder(buyer);
-    const shown = await preview(buyer);
+    const shown = await preview(buyer, SIX);
     if (!shown.ok) throw new Error('the offer');
     expect(await old.fact('captured')).toEqual({ outcome: 'paid' });
     await expect(
@@ -446,7 +448,7 @@ describe('the buyer’s own unpaid online order', () => {
         userId: buyer,
         idempotencyKey: `first-key-${String((n += 1)).padStart(8, '0')}`,
         address,
-        lines: FIVE,
+        lines: SIX,
         expectedTotalPaise: shown.totalPaise,
         note: null,
         locale: 'en',

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { freeStock, stockTracked } from './stock-mode';
 import { adminPriceJoins } from './admin-price-sql';
-import { and, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm';
 import type { BusinessPurchase } from '@mechdost/shared/business';
 import { publicCode } from '@mechdost/shared/ids';
 import { variantLabel } from '@mechdost/shared/variants';
@@ -47,7 +47,7 @@ import type { CatalogueLocale } from './catalogue';
 import { sellOnOrderSettings } from './sell-on-order';
 import { globalPincodesSetting } from './settings-admin';
 import { istDayOf } from '@mechdost/shared/delivery-estimate';
-import { expireOwnUnpaidOrders } from './unpaid-orders';
+import { expireOwnUnpaidOrders, hasOwnUnpaidOrders, settleSameCart } from './unpaid-orders';
 
 /**
  * The group key of the sell-on-order sub-order in `InternalQuote.groupShops` (founder 2026-12-09): all its lines have
@@ -1032,6 +1032,32 @@ function applyQuotePricing(internal: InternalQuote, pricing: QuotePricing): void
   if (quote.mechanicPrice) quote.mechanicPrice = { ...quote.mechanicPrice, applied: false, savedPaise: 0 };
 }
 
+/**
+ * The cart cannot be delivered, but the customer's own unpaid online order may hold the last pieces (stock tracked). When
+ * the new order gets a first order offer that one is closed anyway (`expireOwnUnpaidOrders`), so here it is closed before
+ * the stock is read. In a savepoint: undone, and null, when that does not make this an order with such an offer.
+ */
+async function withOwnUnpaidClosed(
+  tx: Tx,
+  userId: string,
+  priceCart: (at: Tx) => Promise<InternalQuote>,
+  bestOffer: (at: Tx, cart: InternalQuote) => Promise<OfferChoice>,
+): Promise<InternalQuote | null> {
+  if (!(await hasOwnUnpaidOrders(tx, userId))) return null;
+  try {
+    return await tx.transaction(async (sp) => {
+      if (!(await expireOwnUnpaidOrders(sp, userId))) sp.rollback();
+      const cart = await priceCart(sp);
+      const offer = cart.quote.ok ? await bestOffer(sp, cart) : null;
+      if (!offer?.ok || !offer.coupon.view.firstOrderOnly) sp.rollback();
+      return cart;
+    });
+  } catch (err) {
+    if (err instanceof TransactionRollbackError) return null;
+    throw err;
+  }
+}
+
 /** Place a cash-on-delivery order (see `placeOrder`). */
 export function placeCodOrder(db: Tx, input: PlaceOrderInput): Promise<PlacedOrder> {
   return placeOrder(db, { ...input, method: 'cod' });
@@ -1064,12 +1090,37 @@ export async function placeOrder(
     const allowed = blockEffects(await activeBlockLevels(tx, input.userId));
     if (!allowed.order) throw new ForbiddenError('This account cannot place orders', 'ORDERS_BLOCKED');
 
-    const internal = await quoteInternal(tx, {
-      pincode: input.address.pincode,
-      lines: input.lines,
-      locale: input.locale,
-      userId: input.userId,
-    });
+    // One cart, one live order: before anything is priced, so what an unpaid order held (Coins, a coupon, the last piece) is
+    // free again for this one. Coins and coupon are taken from the old order for the comparison: it holds them, so the same
+    // cart is asked for without them after a reload.
+    if (!input.quotePricing)
+      await settleSameCart(tx, {
+        userId: input.userId,
+        method: input.method,
+        isSame: (old) =>
+          [old.couponCode, null].some(
+            (coupon) => requestHash({ ...input, coins: old.coins, couponCode: coupon }) === old.requestHash,
+          ),
+      });
+
+    const couponCode = input.couponCode?.trim() ?? '';
+    const priceCart = (at: Tx) =>
+      quoteInternal(at, {
+        pincode: input.address.pincode,
+        lines: input.lines,
+        locale: input.locale,
+        userId: input.userId,
+      });
+    const bestOffer = (at: Tx, cart: InternalQuote) =>
+      chooseOffer(at, cart, {
+        code: couponCode || null,
+        userId: input.userId,
+        locale: input.locale,
+        allowAutomatic: !input.quotePricing,
+      });
+    let internal = await priceCart(tx);
+    if (!internal.quote.ok && !input.quotePricing)
+      internal = (await withOwnUnpaidClosed(tx, input.userId, priceCart, bestOffer)) ?? internal;
     const { quote, priced, groupShops, cityId } = internal;
     if (!quote.ok)
       throw new ValidationError('Some products changed; please review your cart', 'CHECKOUT_UNAVAILABLE', {
@@ -1082,16 +1133,10 @@ export async function placeOrder(
     if (input.quotePricing && (input.coins ?? 0) > 0)
       throw new ValidationError('MechDost Coins cannot be used on a bulk quote order', 'COINS_NOT_ON_QUOTES');
     // One coupon (spec 03), first in the order of discounts: checked again on the re-priced cart; counted below.
-    const couponCode = input.couponCode?.trim() ?? '';
     if (couponCode && input.quotePricing) throw couponRefusal('quote_order');
     // 2026-11-16: the best automatic offer competes with a typed code (never stacked); the winner is counted below.
     let couponEval: Extract<OfferChoice, { ok: true }> | null = null;
-    const chosen = await chooseOffer(tx, internal, {
-      code: couponCode || null,
-      userId: input.userId,
-      locale: input.locale,
-      allowAutomatic: !input.quotePricing,
-    });
+    const chosen = await bestOffer(tx, internal);
     if (chosen.ok) couponEval = chosen;
     else if (couponCode) throw couponRefusal(chosen.reason);
     const couponShare = (index: number) => couponEval?.discount.perGroup[index];

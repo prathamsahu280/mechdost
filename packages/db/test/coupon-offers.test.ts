@@ -608,7 +608,8 @@ describe('an online order cannot be placed for less than the payment minimum (au
         method: 'online',
         userId: ravi,
         idempotencyKey: key(),
-        address: address(),
+        // Not the address of the cash orders above: the same cart both ways is one order (one-cart-one-order.test.ts).
+        address: { ...address(), line1: 'House 14, Pandri' },
         lines,
         expectedTotalPaise: p.onlineTotalPaise,
         note: null,

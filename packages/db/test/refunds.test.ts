@@ -445,7 +445,8 @@ describe('the ledger: refunds can never exceed what was captured', () => {
       address: {
         contactName: 'Ravi',
         contactPhone: '+919876543210',
-        line1: 'House 12, Pandri',
+        // Not the address of the online orders: the same cart both ways within half an hour is one order (one-cart-one-order.test.ts).
+        line1: 'House 14, Pandri',
         line2: null,
         landmark: null,
         pincode: '492004',
@@ -871,7 +872,8 @@ describe('cash on delivery: paid out by hand (Q104)', () => {
       address: {
         contactName: 'Ravi',
         contactPhone: '+919876543210',
-        line1: 'House 12, Pandri',
+        // Not the address of the online orders: the same cart both ways within half an hour is one order (one-cart-one-order.test.ts).
+        line1: 'House 14, Pandri',
         line2: null,
         landmark: null,
         pincode: '492004',

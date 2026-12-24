@@ -147,6 +147,8 @@ describe('payment state machine', () => {
     expect(paymentMachine.can('failed', 'attempted')).toBe(true);
     expect(paymentMachine.can('failed', 'paid')).toBe(true);
     expect(paymentMachine.can('paid', 'failed')).toBe(false);
+    // Authorised is money on its way: the late "failed" of an earlier try never takes it back.
+    expect(paymentMachine.can('attempted', 'failed')).toBe(false);
     // A capture after the window closed is real money: recorded as paid so it can be refunded (spec 05).
     expect(paymentMachine.canActor('expired', 'paid', 'system')).toBe(true);
     expect(paymentMachine.canActor('expired', 'paid', 'admin')).toBe(false);

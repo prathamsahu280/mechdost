@@ -64,7 +64,8 @@ export function handleError(err: Error, c: Context<AppEnv>): Response {
   if (err instanceof ValidationError)
     return c.json(errorBody(c, err.code, err.message, err.details), err.status);
   if (err instanceof ForbiddenError) return c.json(errorBody(c, err.code, err.message), 403);
-  if (err instanceof ConflictError) return c.json(errorBody(c, err.code, err.message), err.status);
+  if (err instanceof ConflictError)
+    return c.json(errorBody(c, err.code, err.message, err.details), err.status);
   if (err instanceof DailyCapError) {
     c.header('Retry-After', '3600');
     return c.json(errorBody(c, err.code, err.message), 429);

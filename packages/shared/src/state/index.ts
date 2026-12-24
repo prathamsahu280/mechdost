@@ -274,7 +274,8 @@ export const paymentMachine = /* @__PURE__ */ defineMachine(
     { from: 'created', to: 'failed', by: ['system'] },
     { from: 'created', to: 'expired', by: ['system'] },
     { from: 'attempted', to: 'paid', by: ['system'] },
-    { from: 'attempted', to: 'failed', by: ['system'] },
+    // No attempted → failed (2026-12-24): an authorised payment is captured or given back by Razorpay, it never fails. A
+    // "failed" that arrives now is an earlier try on the same order, told late (webhooks have no fixed order).
     { from: 'attempted', to: 'expired', by: ['system'] },
     { from: 'failed', to: 'attempted', by: ['system'] },
     { from: 'failed', to: 'paid', by: ['system'] },

@@ -3,10 +3,13 @@
 export class ConflictError extends Error {
   readonly status = 409;
   readonly code: string;
-  constructor(message: string, code = 'CONFLICT') {
+  /** Machine-readable specifics for the client (e.g. the caller's own order that is in the way). Never personal data. */
+  readonly details?: unknown;
+  constructor(message: string, code = 'CONFLICT', details?: unknown) {
     super(message);
     this.name = 'ConflictError';
     this.code = code;
+    this.details = details;
   }
 }
 
