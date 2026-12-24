@@ -66,6 +66,7 @@ export const ENTITY_CODES = [
   'ustaad_story',
   'ustaad_verification',
   'vehicle',
+  'whatsapp',
   'workshop',
 ] as const;
 
@@ -203,6 +204,7 @@ export const ACTION_CODES = [
   'waitlist.joined',
   'waitlist.left',
   'workshop.change_requested',
+  'whatsapp.numbers_viewed',
   'workshop.created',
   'workshop.home_settings',
   'workshop.profile_saved',

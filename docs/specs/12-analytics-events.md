@@ -542,7 +542,7 @@ Research and metric definitions: `docs/research/startup-analytics.md`. Spec 08 "
 - **Device and bots at ingest:** `POST /v1/events` reads the User-Agent header already in memory. Bots, crawlers, headless browsers, Lighthouse, link previews, HTTP libraries and an empty UA get `202 {stored: 0}` and nothing is stored (`isLikelyBotUserAgent`, `packages/shared/src/devices.ts`). Stored rows get `device = {kind: mobile|tablet|desktop|other}` (never the UA). Same database and Redis calls per batch as before (guard test in `apps/api/test/events.test.ts`).
 - **Roll-up table `analytics_daily`** (migration 0135, additive, not applied): `(period day|week|month, day, metric, dim all|device|source|section, dim_value) -> value bigint`, primary key on those five; RLS on, no client access; version/updated_at triggers. Metric keys `GROWTH_METRICS` (`packages/shared/src/growth.ts`); cohort rows are keyed by the cohort day. Written only by the worker (03:30 to 06:00 IST), read only by the growth API. Size about 400 rows a day (~13 MB a year).
 - **Exclusions:** visitor ids that completed a staff sign-in (client `auth_signin_completed actor=staff`, 90-day lookback) and users holding any staff role. Consent: web events exist only for visitors who allowed analytics, so visitor metrics are consented visitors (sign-ups count everyone; Q-GROWTH-1).
-- **Admin events:** `admin_analytics_tab {tab: overview|workshops|growth|links}`, `admin_growth_view {preset, granularity}`, `admin_growth_export {rows}`, `admin_audience_view {range: today|yesterday|7d|30d|custom, from: analytics|overview}` (Visitors and sign-ins, 2026-12-03; since 2026-12-24 only for a preset pressed on the Overview tab, where the box is on screen, and for the admin Home strip; it reads the existing `page_view` and server `auth_signin_completed` rows, no new event is recorded).
+- **Admin events:** `admin_analytics_tab {tab: overview|workshops|growth|links|whatsapp}`, `admin_growth_view {preset, granularity}`, `admin_growth_export {rows}`, `admin_audience_view {range: today|yesterday|7d|30d|custom, from: analytics|overview}` (Visitors and sign-ins, 2026-12-03; since 2026-12-24 only for a preset pressed on the Overview tab, where the box is on screen, and for the admin Home strip; it reads the existing `page_view` and server `auth_signin_completed` rows, no new event is recorded).
 
 ## Vehicle picker events (2026-12-01)
 
@@ -808,3 +808,43 @@ Do not compare a week before the release with one after it. The API drops an eve
 - **Not counted per link:** delivery agent applications (not launched), a roadside request whose advance was never paid, orders placed on WhatsApp or by staff, an online payment confirmed only after the customer left the page, and what the links that open Instagram or WhatsApp bring there. The WhatsApp price-drop and back-in-stock buttons carry no tags (this file said they do); adding them changes a template Meta has approved.
 - **What the screen does not say:** a link belongs to one browser, so a poster scanned on the phone and an order placed on the computer stand under "without one". A sign-up that ends with "Your account is ready, sign in" (spec 01) sends no sign-up event and stands there too. Test accounts are not left out, only staff.
 - **Reads:** every `events` read is led by `event = … and occurred_at`; the total of orders names every city, so it can use `order_groups (city_id, created_at)`. No index, table or migration was added.
+
+## WhatsApp report (2026-12-25, Admin → Analytics → WhatsApp, founder: "which all users the whatsapp sent a message to, and how many users communicated or texted it")
+
+Read from the tables the messages already stand in; no new table, event or store of numbers. `packages/db/src/repo/whatsapp-report.ts`; screen and access: spec 08.
+
+**Sent = what we started.** Rows of `notification_outbox`, channel `whatsapp`:
+
+- counted once WhatsApp took the message (by `sent_at`), or refused it for good (`failed` without `sent_at`, by `created_at`);
+- not counted: what still waits, and what was held back on purpose. Those rows say `failed` too, with `recipient_opted_out`, `welcome_not_allowed` or `alert_out_of_date`; the list is one constant, `OUTBOX_SKIPPED` (`repo/notify.ts`), shared with the monthly usage and the ops alert;
+- `delivered` and `read` come from Meta's receipts; `failed` = refused, or reported as failed later; what is neither is on the way. "Read" is the least it can be, because people can switch read receipts off;
+- **people reached** = distinct numbers with at least one message that did not fail.
+
+**Received = what people wrote.** Rows of `whatsapp_ai_replies` (one per message that reached the assistant) and customer messages of WhatsApp support requests (`ticket_messages`) that never did. A message can stand in both ("agent", or one the assistant handed back): Meta's message id joins them, and it counts once, on the day of its first row. **With an account** = the number is the proven mobile number of an account that is not deleted.
+
+**The assistant's answers are not in "sent".** They go out without the outbox, and "we sent" would otherwise hold everybody who ever wrote. They stand on the receiving side: "answered automatically" (a reply Meta gave an id to). A support answer that staff write (`ticket.replied`) goes through the outbox and is in "sent".
+
+**What became of them** (each message in one line, `waResultOf` in `packages/shared/src/whatsapp-report.ts`; a new outcome does not compile without a place):
+
+| Line                      | From                                                                                           |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| Answered by the assistant | `answer`                                                                                       |
+| Ready-made answer         | `faq`                                                                                          |
+| Photo, voice note or file | `media_prompt`, `photo_*`                                                                      |
+| Handed to a person        | `handoff`, `handoff_ack`, `capped`; not answered but in a support request; straight to support |
+| Asked us to stop updates  | a STOP (its event row is `optout`; the reply row says `answer`)                                |
+| Failed                    | `send_failed`, `error`, also when support then got it                                          |
+| No answer sent            | `switch_off`, `window_closed`, `rate_limited`, `media_throttled` without a support request     |
+| Still waiting             | no outcome yet                                                                                 |
+
+**Our own team** is split off by number: a staff account's, or one that got a staff alert (`audience` staff or staff_alert) in the range, whatever else it got. It is in no figure, chart or line for customers and partners, on both sides. A shop owner or a mechanic is a partner.
+
+**Left out, because no row with a number exists:** taps on the buttons of staff alerts, reactions and system notes, a second message we could not open within ten minutes, "START NOTIFICATIONS", a STOP while the assistant is switched off, and system alerts and the status report, which go to the owners without the outbox.
+
+**How far back.** Reply rows go after `assistant.log_retention_days` (90). When a range starts before that, the answer carries `receivedSince`, and the screen says from which day the incoming numbers hold. "Sent" has no such limit.
+
+**Privacy.** No message text is read. The counts hold no number and no name. In the list of people the row's id and the cursor are the id of the newest row, never the number or Meta's message id (a `wamid` has the number inside, readable by anybody). No number in an event, a log line, an error or the audit row.
+
+**Event:** `admin_analytics_tab {tab: whatsapp}`. Click ids `admin_analytics_tab_whatsapp`, `admin_whatsapp_people_all|sent|received|both`, `admin_whatsapp_widen`, `admin_whatsapp_retry`.
+
+**Reads** (no index added): `outbox_whatsapp_sent_idx`, `outbox_failed_created_idx`, `whatsapp_ai_replies_created_idx`, `ticket_messages_external_uq`, and by key `whatsapp_ai_replies_event_uq`, `webhook_events_pkey`, `users_phone_active_uq`. Measured on the test database with 40,000 outbox rows (a third WhatsApp), 20,000 incoming messages, 80,000 webhook rows and 5,000 accounts: 30 days 160 ms, 180 days 240 ms; a page of people 110 and 210 ms.

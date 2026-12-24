@@ -1,0 +1,29 @@
+import {
+  WhatsappPeopleDto,
+  WhatsappReportDto,
+  type WhatsappPeople,
+  type WhatsappReport,
+} from '@mechdost/shared/admin-whatsapp-api';
+import type { WaPeopleFilter } from '@mechdost/shared/whatsapp-report';
+import { adminApi, type AdminResult } from './admin-api';
+
+/** Admin → Analytics → WhatsApp (founder 2026-12-25), checked with the shared schemas; loaded only by the lazy tab. */
+export function fetchWhatsappReport(
+  locale: string,
+  q: { from: string; to: string },
+): Promise<AdminResult<WhatsappReport>> {
+  return adminApi(
+    locale,
+    `/admin/analytics/whatsapp?${new URLSearchParams(q).toString()}`,
+    WhatsappReportDto,
+  );
+}
+
+export function fetchWhatsappPeople(
+  locale: string,
+  q: { from: string; to: string; filter: WaPeopleFilter },
+  cursor: string | null,
+): Promise<AdminResult<WhatsappPeople>> {
+  const p = new URLSearchParams({ ...q, ...(cursor ? { cursor } : {}) });
+  return adminApi(locale, `/admin/analytics/whatsapp/people?${p.toString()}`, WhatsappPeopleDto);
+}

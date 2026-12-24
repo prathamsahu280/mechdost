@@ -57,10 +57,10 @@ export function audienceRequestFor(range: { from: string; to: string }, now: Dat
   return m !== null && m !== 90 ? { range: AUDIENCE_PRESET[m] } : { from: range.from, to: range.to };
 }
 
-export const ANALYTICS_TABS = ['overview', 'workshops', 'growth', 'links'] as const;
+export const ANALYTICS_TABS = ['overview', 'workshops', 'growth', 'links', 'whatsapp'] as const;
 export type AnalyticsTab = (typeof ANALYTICS_TABS)[number];
 /**
- * What stands on each tab: the shared date control, the city choice (website visits belong to no city), the dashboard's answer
+ * What stands on each tab: the shared date control, the city choice (website visits and WhatsApp numbers belong to no city), the dashboard's answer
  * (Workshops takes its list of cities from it) and the visitors box. A tab loads and records nothing it does not show.
  */
 export const TAB_SHOWS = {
@@ -68,6 +68,7 @@ export const TAB_SHOWS = {
   workshops: { range: true, city: true, dashboard: true, audience: false },
   growth: { range: false, city: false, dashboard: false, audience: false },
   links: { range: true, city: false, dashboard: false, audience: false },
+  whatsapp: { range: true, city: false, dashboard: false, audience: false },
 } as const satisfies Record<AnalyticsTab, Record<'range' | 'city' | 'dashboard' | 'audience', boolean>>;
 
 /** `admin_audience_view` for a press on a date preset: null where the visitors box is not on screen. */

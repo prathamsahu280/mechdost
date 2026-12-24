@@ -530,7 +530,7 @@ describe('who sees which number', () => {
   const audits = async () =>
     (
       await db.execute(
-        sql`select actor_user_id, entity, after from audit_log where action = 'whatsapp_report.numbers_viewed' order by id`,
+        sql`select actor_user_id, entity, after from audit_log where action = 'whatsapp.numbers_viewed' order by id`,
       )
     ).rows;
 
@@ -543,7 +543,7 @@ describe('who sees which number', () => {
     expect(log).toEqual([
       {
         actor_user_id: owner,
-        entity: 'whatsapp_report',
+        entity: 'whatsapp',
         after: { filter: 'all', from: DAY, to: DAY, count: 1 },
       },
     ]);
@@ -590,7 +590,7 @@ describe('who sees which number', () => {
 
   it('switched off in the settings: nobody gets the list, also no owner; the counts stay', async () => {
     await update(number());
-    await db.insert(s.settings).values({ key: 'analytics.whatsapp_people', value: false });
+    await db.insert(s.settings).values({ key: 'whatsapp.people_list', value: false });
     const before = (await audits()).length;
     expect(await people({ full: true })).toEqual({ access: 'off', items: [], nextCursor: null });
     expect(await audits()).toHaveLength(before);

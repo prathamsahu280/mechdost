@@ -1246,3 +1246,17 @@ Founder, about 02:30 IST: "u can ship A" and "we can do B later and C most proba
 - **The count of every scan falls away with C** (Q-LINKS-2): only visits of people who allowed analytics are counted, and the privacy text needs no new line for it.
 - **Printing no longer waits for this question.** It still waits for the choice of the designs (Q-QR-1) and the phone test (Q-QR-4).
 - Open: Q-LINKS-3 (poster 4's campaign name, before it is printed), Q-LINKS-4 (first or last link), Q-LINKS-5 (tags on two WhatsApp messages).
+
+## 2026-12-25 – WhatsApp in Analytics: who got a message and who wrote, full numbers for owners only (founder)
+
+Founder: "can u make a whatsapp analytics section too? which like tells me which all users the whatsapp sent a message to, and how many users communicated or texted it". Ruling the same night on who sees the phone numbers: owners (super_admin, he and his partner) see numbers in full and names; other staff who may open Analytics see totals, charts and masked numbers. Spec 08 "Analytics → WhatsApp", spec 12 "WhatsApp report", spec 13 "Who sees WhatsApp numbers". The points below marked B are the builder's.
+
+- **"Sent" is what we started; the assistant's answers stand with what people wrote (B).** Everybody who writes gets an answer, so with the answers inside "sent" the question "whom did we message" would list everybody who wrote, and the filter "we sent, they wrote, both" would say nothing. Both numbers are on the screen.
+- **Our own team is left out on both sides and shown in a line of its own (B).** In the last 30 days half of our messages were alerts to staff. Told apart by number, not by message type: an owner's own order confirmation is no customer reached either.
+- **A message we held back on purpose is neither sent nor failed (B).**
+- **Owners are recognised by `customers:read_pii` (B),** as on every other screen with contact details; no new permission and no migration. Rejected: asking for the role by name (one more rule beside the permissions), and a permission of its own (a second lock on the same numbers, which super_admin can open in Customers anyway).
+- **Counts and people are two answers (B),** because the counts are kept for two minutes and shared between viewers.
+- **City-limited staff do not see the tab (B),** like Growth, Audience and Links: most numbers that write have no account, so no city.
+- **Incoming messages are read from the assistant's list and the support requests, not from the webhook log (B).** The log is complete, but it has no index on time and it holds the texts. Reactions and "START NOTIFICATIONS" are therefore not counted.
+- **The list of people can be switched off** (`whatsapp.people_list`, on): the privacy page says nothing yet about staff seeing the number of somebody who writes to us (Q-WA-PRIVACY-1).
+- **Rupees are not shown (B):** Meta reports the price group and whether a message is billed, not the amount.

@@ -137,7 +137,7 @@ describe('role leak: full numbers and names are for the owners', () => {
       [ASHA.phone, ASHA.name],
     ]);
     const { rows } = await ctx.db.execute(
-      sql`select after from audit_log where action = 'whatsapp_report.numbers_viewed' and actor_user_id = ${owner.id}`,
+      sql`select after from audit_log where action = 'whatsapp.numbers_viewed' and actor_user_id = ${owner.id}`,
     );
     expect(rows).toHaveLength(1);
     expect(JSON.stringify(rows)).not.toMatch(/98123|97665|Asha/);
@@ -177,7 +177,7 @@ describe('role leak: full numbers and names are for the owners', () => {
   });
 
   it('the list can be switched off for everybody; the counts stay', async () => {
-    await ctx.db.insert(s.settings).values({ key: 'analytics.whatsapp_people', value: false });
+    await ctx.db.insert(s.settings).values({ key: 'whatsapp.people_list', value: false });
     const { headers } = await person('super_admin');
     expect(await (await get(PEOPLE, headers)).json()).toEqual({ access: 'off', items: [], nextCursor: null });
     const report = WhatsappReportDto.parse(await (await get(REPORT, headers)).json());

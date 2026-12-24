@@ -466,3 +466,21 @@ Code (`apps/web/src`): `lib/admin-hidden.ts` (rules), `proxy.ts`, `lib/admin-gua
 "Only begun": the profile row that "Create account" makes before the password is set, with no email, no role, and no sign-in yet. The missing email alone does not count: it is saved a moment after the first sign-in, or not at all. Proof of a sign-in is a session (also an ended one) or an attempt whose number was cleared. Attempts go after 30 days, so an account of 29 days or more without any proof is masked too: **not certain means masked**. These people are the reason for the list. Full numbers that were read leave an audit row; no number is ever in `audit_log`, a log line, a limit key, an event or an error report.
 
 Tests: `apps/api/test/code-attempts.test.ts` (every staff role, partners' and staff's numbers, a signed-in person who reports another number), `admin-access-matrix.test.ts`, `auth-phone-proof.test.ts`.
+
+## Who sees WhatsApp numbers (2026-12-25, founder)
+
+Ruling: "owners see full numbers" (role super_admin); other staff who may open Analytics see totals and charts, and numbers masked like `98••••••21`. Admin → Analytics → WhatsApp (spec 08).
+
+| Viewer                                                        | Counts and charts | People: number | People: name                        |
+| ------------------------------------------------------------- | ----------------- | -------------- | ----------------------------------- |
+| super_admin (`customers:read_pii` for every city)             | yes               | in full        | yes, when the number has an account |
+| ops_manager, finance, catalogue_manager, marketing            | yes               | `98••••••21`   | never                               |
+| city_manager, and any grant for one city                      | 403               | 403            | 403                                 |
+| support_agent, community_manager, partners, customers, guests | 403 (401)         | 403 (401)      | 403 (401)                           |
+
+- **No new permission, no migration.** `customers:read_pii` is the gate for contact details everywhere in the admin, and super_admin alone holds it. Giving it to another role would open these numbers too: `packages/shared/test/whatsapp-report.test.ts` names the ruling and fails.
+- The mask here shows two digits at each end (the founder's example), other screens show the last four. Somebody who can match a line in both places knows six of ten digits.
+- Masked in the repository before the answer exists; the counts are a separate answer without numbers, so a cached one cannot carry them from an owner to somebody else. The row's id and the cursor hold no number.
+- Every page of full numbers leaves an audit row `whatsapp.numbers_viewed`: who, filter, days, how many.
+
+Tests: `apps/api/test/admin-whatsapp.test.ts` ("role leak"), `packages/db/test/whatsapp-report.test.ts` ("who sees which number"), `admin-access-matrix.test.ts`.

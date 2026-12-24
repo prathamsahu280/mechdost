@@ -677,6 +677,15 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
       await settleApi(page);
     }
   }
+  // WhatsApp (founder 2026-12-25): open the tab; the people come with a second question.
+  if (c.code === 'API-ADM-WHATSAPP') {
+    const tab = main.locator('[data-track="admin_analytics_tab_whatsapp"]');
+    if ((await tab.count()) === 0) notes.push('no WhatsApp tab');
+    else {
+      await tab.click();
+      await settleApi(page);
+    }
+  }
   // The Numbers tab (/partner/workshop/numbers, 2026-11-27 tab split) shows Performance without a toggle.
   if (c.code === 'API-WS-PERFORMANCE') {
     await settleApi(page);

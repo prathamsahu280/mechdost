@@ -78,7 +78,7 @@ const Person = z.object({
 
 /**
  * `full`: an owner. `masked`: everybody else, and the shape itself refuses a full number and a name. `off`: the list is switched off
- * (setting `analytics.whatsapp_people`), so it carries nobody.
+ * (setting `whatsapp.people_list`), so it carries nobody.
  */
 export const WhatsappPeopleDto = z.discriminatedUnion('access', [
   z.object({

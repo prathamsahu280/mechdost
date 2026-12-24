@@ -219,6 +219,7 @@ const SETTING_HELP = {
   'whatsapp.ai_autoreply_test_numbers': 'help_whatsapp_ai_autoreply_test_numbers',
   'whatsapp.ai_handoff_pause_hours': 'help_whatsapp_ai_handoff_pause_hours',
   'whatsapp.ai_tickets': 'help_whatsapp_ai_tickets',
+  'whatsapp.people_list': 'help_whatsapp_people_list',
   'notifications.push_softask_enabled': 'help_notifications_push_softask_enabled',
   'notifications.push_softask_max_dismiss': 'help_notifications_push_softask_max_dismiss',
   'notifications.push_softask_general_min_pages': 'help_notifications_push_softask_general_min_pages',

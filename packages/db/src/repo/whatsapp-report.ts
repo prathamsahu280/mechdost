@@ -209,7 +209,7 @@ export async function whatsappPeople(
   },
 ): Promise<WhatsappPeople> {
   const { range, filter, full } = input;
-  if (!(await globalFlagSetting(db, 'analytics.whatsapp_people')))
+  if (!(await globalFlagSetting(db, 'whatsapp.people_list')))
     return { access: 'off', items: [], nextCursor: null };
   const limit = pageSize(input.limit, 25, 100);
   const from = input.cursor ? decodeCursor(input.cursor, 'timestamp') : null;
@@ -286,8 +286,8 @@ export async function whatsappPeople(
     await db.insert(auditLog).values({
       actorUserId: input.viewerId,
       actorRole: 'admin',
-      action: 'whatsapp_report.numbers_viewed',
-      entity: 'whatsapp_report',
+      action: 'whatsapp.numbers_viewed',
+      entity: 'whatsapp',
       after: { filter, from: range.fromDate, to: range.toDate, count: page.length },
     });
   return {

@@ -1212,6 +1212,27 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    code: 'API-ADM-WHATSAPP',
+    page: 'Admin → Analytics → WhatsApp, real sign-in',
+    component:
+      'WhatsApp tab (founder 2026-12-25): figures of what we sent and what people wrote, our own team apart, two day charts, every message type by name (cards on phones), what became of the messages as bars, the people (full numbers for a super admin, masked for others, switched off, a failed load) with a filter and "Load more"; empty with one way on, few, all, a timeout',
+    path: '/admin/analytics',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'whatsapp', values: ['empty', 'few', 'full', 'error'] },
+      { name: 'people', values: ['full', 'masked', 'off', 'error'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'aligned'],
+    align: TABLE_ALIGN,
+    sweep: 14,
+    note: API_NOTE + ' Eight-digit counts and long Hindi and English names (stress) at 320 to 1440.',
+    realApi: true,
+  },
+  {
     code: 'API-WS-PERFORMANCE',
     page: 'Workshop portal (/partner/workshop), real sign-in',
     component:
