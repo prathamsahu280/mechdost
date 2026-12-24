@@ -7,6 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
 import en from '../../../../packages/shared/src/i18n/en.json' with { type: 'json' };
 import hi from '../../../../packages/shared/src/i18n/hi.json' with { type: 'json' };
 import type { Mock, Reply } from '../state-audit/api-mode/mock-api.ts';
+import { attempt } from '../state-audit/api-mode/signups-fixtures.ts';
 import { expect, test } from './open.ts';
 
 const TEXT = { en: en.adminSignups, hi: hi.adminSignups };
@@ -33,7 +34,7 @@ for (const locale of ['en', 'hi'] as const) {
   test(`a number is called and marked, by keyboard (${locale})`, async ({ page, open }) => {
     const { sent, mock } = marks(({ mark, note }) => ({ body: { mark, note, markVersion: 1 } }));
     await open({ role: 'admin', row: ROW, state: { signups: 'list' }, path: PATH, locale, own: [mock] });
-    const line = page.getByRole('listitem').filter({ hasText: 'auth/error-code-39' });
+    const line = page.getByRole('listitem').filter({ hasText: '+91 98110 00002' });
     await expect(
       line.getByRole('link', { name: t.call.replace('{phone}', '+91 98110 00002') }),
     ).toHaveAttribute('href', 'tel:+919811000002');
@@ -79,7 +80,7 @@ for (const locale of ['en', 'hi'] as const) {
     await expect(page.getByText(t.recent)).toBeVisible();
     // The console folds paragraphs over 90 characters away: nothing a caller needs may be one.
     await expect(page.getByText(t.intro)).toBeVisible();
-    await expect(page.getByText(/^auth\/error-code-error-code/)).toBeVisible();
+    await expect(page.getByText(t.reason_other)).toBeVisible();
     await expect(page.getByText(/^Venkatanarasimharajuvaripeta/)).toBeVisible();
     await expect(page.getByText(t.earlier.split(':')[0] ?? '', { exact: false })).toBeVisible();
     await expect(page.getByText('••••••0005')).toBeVisible();
@@ -113,6 +114,30 @@ for (const locale of ['en', 'hi'] as const) {
     await check();
   });
 }
+
+test('a stranger cannot put words on the screen: a code is never shown, only what we say about it', async ({
+  page,
+  open,
+}) => {
+  const failed = (n: number, failCode: string) =>
+    attempt(n, { status: 'send_failed', failStep: 'send', failCode });
+  const list: Mock = {
+    method: 'GET',
+    path: /^\/admin\/code-attempts$/,
+    reply: () => ({
+      body: {
+        // The API lets no such code through (`knownFailCode`); the screen does not rely on it.
+        items: [failed(1, 'auth/call-9876543210-for-your-refund'), failed(2, 'auth/too-many-requests')],
+        nextCursor: null,
+      },
+    }),
+  };
+  await open({ role: 'admin', row: ROW, state: { signups: 'list' }, path: PATH, own: [list] });
+  const lines = page.locator('main').getByRole('listitem');
+  await expect(lines.filter({ hasText: '+91 98110 00001' })).toContainText(TEXT.en.reason_other);
+  await expect(lines.filter({ hasText: '+91 98110 00002' })).toContainText(TEXT.en.reason_too_many);
+  await expect(page.locator('main')).not.toContainText(/refund|auth\//);
+});
 
 test('a colleague was faster: said, and the list is asked for again', async ({ page, open }) => {
   const t = TEXT.en;

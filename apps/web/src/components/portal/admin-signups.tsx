@@ -236,12 +236,8 @@ function Attempt({
       </ul>
       {/* Facts of the record stand in a div: the console folds long paragraphs away (`admin-ia/calm.ts`). */}
       {failed ? (
-        <div className="mt-2 text-ink">
-          {t(`reason_${codeAttemptReason(a.failCode ?? '')}`)}{' '}
-          <code lang="en" className="text-xs break-all text-muted">
-            {a.failCode}
-          </code>
-        </div>
+        // Our own words only, never the code: a report can come from anybody.
+        <div className="mt-2 text-ink">{t(`reason_${codeAttemptReason(a.failCode ?? '')}`)}</div>
       ) : null}
       {a.requestCount > 1 || a.wrongCodeCount > 0 ? (
         <ul role="list" className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted">
@@ -249,7 +245,7 @@ function Attempt({
           {a.wrongCodeCount > 0 ? <li>{t('wrongTimes', { count: a.wrongCodeCount })}</li> : null}
         </ul>
       ) : null}
-      {a.phoneMasked ? <p className="mt-1 text-muted">{t('masked')}</p> : null}
+      {a.phoneMasked ? <div className="mt-1 text-muted">{t('masked')}</div> : null}
       {recent ? <p className="mt-1 font-bold text-ink">{t('recent')}</p> : null}
       {a.mark && a.markNote && a.markedAt ? (
         <div className="mt-2 text-ink">

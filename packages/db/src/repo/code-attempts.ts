@@ -7,6 +7,7 @@ import {
   type CodeAttemptNote,
   type CodeAttemptState,
   type CodeAttemptStep,
+  knownFailCode,
 } from '@mechdost/shared/code-attempts';
 import { maskPhone } from '@mechdost/shared/contact-mask';
 import type { DeviceKind } from '@mechdost/shared/devices';
@@ -68,7 +69,7 @@ export async function recordCodeStep(db: Tx, input: CodeStepInput): Promise<void
   const { phone, kind, step, language, deviceKind } = input;
   const failStep =
     step === 'send_failed' ? ('send' as const) : step === 'confirm_failed' ? ('confirm' as const) : null;
-  const failure = failStep && { failStep, failCode: input.code ?? 'unknown' };
+  const failure = failStep && { failStep, failCode: knownFailCode(input.code ?? '') };
   const change = {
     status: furthest(step),
     language,
@@ -217,7 +218,13 @@ export async function listCodeAttempts(
   const items = rows.slice(0, limit).map((row): CodeAttemptItem => {
     const phoneMasked =
       row.phone !== null && !input.canReadPii && (row.kind !== 'signup' || row.account === 'ready');
-    return { ...row, phone: phoneMasked ? maskPhone(row.phone) : row.phone, phoneMasked };
+    return {
+      ...row,
+      phone: phoneMasked ? maskPhone(row.phone) : row.phone,
+      phoneMasked,
+      // Rows from before the list of codes may still hold a stranger's words.
+      failCode: row.failCode && knownFailCode(row.failCode),
+    };
   });
   const shown = items.filter((i) => i.phone !== null && !i.phoneMasked).length;
   if (shown > 0)

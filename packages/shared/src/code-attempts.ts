@@ -53,29 +53,77 @@ export const CODE_ATTEMPT_REASONS = [
   'bad_number',
   'browser',
   'google',
+  'other',
 ] as const;
 export type CodeAttemptReason = (typeof CODE_ATTEMPT_REASONS)[number];
 
-const REASON_OF: Readonly<Record<string, CodeAttemptReason>> = {
-  'auth/invalid-verification-code': 'wrong_code',
-  'auth/code-expired': 'code_expired',
-  'auth/session-expired': 'code_expired',
-  'auth/too-many-requests': 'too_many',
-  'auth/quota-exceeded': 'too_many',
-  'auth/captcha-check-failed': 'robot_check',
-  'auth/invalid-recaptcha-token': 'robot_check',
-  'auth/missing-recaptcha-token': 'robot_check',
-  'auth/recaptcha-not-enabled': 'robot_check',
-  'auth/invalid-app-credential': 'robot_check',
-  'auth/missing-app-credential': 'robot_check',
-  'auth/network-request-failed': 'no_connection',
-  'net/lost': 'no_connection',
-  'auth/invalid-phone-number': 'bad_number',
-};
+/**
+ * Every code our own page can report for asking for and typing a code, with the plain reason staff read. Anybody can send a report,
+ * so only these are kept: a made-up code (`auth/call-…-for-your-refund`) would put a stranger's words beside a number that staff are
+ * asked to call. A new code of Google's still reaches us in `auth_code_failed` and Sentry; add it here to give it its reason.
+ */
+const REASON_OF: ReadonlyMap<string, CodeAttemptReason> = new Map(
+  Object.entries({
+    wrong_code: ['auth/invalid-verification-code', 'auth/missing-verification-code'],
+    code_expired: [
+      'auth/code-expired',
+      'auth/session-expired',
+      'auth/invalid-verification-id',
+      'auth/missing-verification-id',
+    ],
+    too_many: ['auth/too-many-requests', 'auth/quota-exceeded'],
+    robot_check: [
+      'auth/captcha-check-failed',
+      'auth/invalid-recaptcha-token',
+      'auth/missing-recaptcha-token',
+      'auth/recaptcha-not-enabled',
+      'auth/invalid-recaptcha-action',
+      'auth/invalid-recaptcha-version',
+      'auth/missing-recaptcha-version',
+      'auth/invalid-app-credential',
+      'auth/missing-app-credential',
+    ],
+    no_connection: ['auth/network-request-failed', 'auth/timeout', 'net/lost'],
+    bad_number: ['auth/invalid-phone-number', 'auth/missing-phone-number'],
+    browser: [
+      'auth/web-storage-unsupported',
+      'store/timeout',
+      'store/quota',
+      'store/other',
+      'js/Error',
+      'js/TypeError',
+      'js/RangeError',
+      'js/ReferenceError',
+      'js/SyntaxError',
+      'js/DOMException',
+      'js/AbortError',
+      'js/InvalidStateError',
+      'js/NotAllowedError',
+      'js/SecurityError',
+      'js/UnknownError',
+    ],
+    google: [
+      'auth/internal-error',
+      'auth/error-code-39',
+      'auth/operation-not-allowed',
+      'auth/admin-restricted-operation',
+      'auth/billing-not-enabled',
+      'auth/app-not-authorized',
+      'auth/unauthorized-domain',
+      'auth/invalid-api-key',
+      'auth/argument-error',
+      'auth/invalid-req-type',
+      'auth/missing-client-type',
+      'auth/user-disabled',
+      'auth/user-token-expired',
+    ],
+  } satisfies Record<Exclude<CodeAttemptReason, 'other'>, string[]>).flatMap(([reason, codes]) =>
+    codes.map((code) => [code, reason as CodeAttemptReason] as const),
+  ),
+);
 
-/** The plain reason behind a failure code, for the staff list; `google` for every code of Google's without a word of its own. */
-export function codeAttemptReason(code: string): CodeAttemptReason {
-  const known = REASON_OF[code];
-  if (known) return known;
-  return code.startsWith('store/') || code.startsWith('js/') ? 'browser' : 'google';
-}
+/** The code when it is on our list, else `auth/other`. */
+export const knownFailCode = (code: string): string => (REASON_OF.has(code) ? code : 'auth/other');
+
+/** The plain reason behind a failure code, for the staff list; one for all the codes that are not on it. */
+export const codeAttemptReason = (code: string): CodeAttemptReason => REASON_OF.get(code) ?? 'other';

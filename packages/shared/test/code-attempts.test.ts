@@ -5,6 +5,7 @@ import {
   CODE_ATTEMPT_KEEP_DAYS,
   CODE_ATTEMPT_STATES,
   codeAttemptReason,
+  knownFailCode,
 } from '../src/code-attempts';
 import en from '../src/i18n/en.json';
 import hi from '../src/i18n/hi.json';
@@ -32,12 +33,28 @@ describe('how far a code attempt got', () => {
 });
 
 describe('failure codes', () => {
-  it('have a plain reason; a code without a word of its own is told as Google’s', () => {
+  it('have a plain reason; a code nobody knows has one text for all of them', () => {
     expect(codeAttemptReason('auth/invalid-verification-code')).toBe('wrong_code');
     expect(codeAttemptReason('auth/too-many-requests')).toBe('too_many');
     expect(codeAttemptReason('net/lost')).toBe('no_connection');
     expect(codeAttemptReason('store/timeout')).toBe('browser');
     expect(codeAttemptReason('auth/error-code-39')).toBe('google');
+    for (const code of ['auth/other', 'unknown', 'auth/call-9876543210-for-your-refund', 'auth/constructor'])
+      expect(codeAttemptReason(code)).toBe('other');
+  });
+
+  it('that are not on our list are kept as "auth/other": nobody else’s words reach staff', () => {
+    for (const code of ['auth/code-expired', 'auth/error-code-39', 'net/lost', 'store/quota', 'js/TypeError'])
+      expect(knownFailCode(code)).toBe(code);
+    for (const code of [
+      'auth/call-9876543210-for-your-refund',
+      'api/CALL_9876543210_FOR_YOUR_REFUND',
+      'js/CallThisNumberForYourRefund',
+      'http/503',
+      'unknown',
+    ])
+      expect(knownFailCode(code)).toBe('auth/other');
+    expect('auth/other').toMatch(new RegExp(CODE_ATTEMPT_FAIL_PATTERN)); // the table takes it
   });
 
   it('take what the analytics event takes, and no text', () => {
@@ -51,7 +68,11 @@ describe('failure codes', () => {
   });
 });
 
-it('the privacy text promises the days we keep', () => {
+it('the privacy text promises the days we keep and names what is kept', () => {
   for (const texts of [en, hi])
     expect(texts.policies.privacy.codesBody).toContain(String(CODE_ATTEMPT_KEEP_DAYS));
+  for (const kept of ['number', 'what the code was for', 'how far you got', 'device', 'language'])
+    expect(en.policies.privacy.codesBody).toContain(kept);
+  for (const kept of ['नंबर', 'किस काम', 'कहाँ तक', 'डिवाइस', 'भाषा'])
+    expect(hi.policies.privacy.codesBody).toContain(kept);
 });

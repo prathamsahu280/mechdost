@@ -9,7 +9,7 @@ import type { Mock, Reply } from './mock-api.ts';
 
 const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 
-function attempt(n: number, over: Partial<CodeAttempt> = {}): CodeAttempt {
+export function attempt(n: number, over: Partial<CodeAttempt> = {}): CodeAttempt {
   return {
     id: `0190c0de-0000-7000-8000-${String(n).padStart(12, '0')}`,
     phone: `+9198110000${String(n).padStart(2, '0')}`,
@@ -35,14 +35,14 @@ function attempt(n: number, over: Partial<CodeAttempt> = {}): CodeAttempt {
   };
 }
 
-/** `long`: the longest name a person can have and the longest code. */
+/** `long`: the longest name a person can have, and a code nobody knows (the API sends `auth/other`). */
 function attempts(view: string, long: boolean): CodeAttempt[] {
   const by = long ? 'Venkatanarasimharajuvaripeta Subrahmanyam Chandrasekharan Iyer' : 'Asha Verma';
   const failed = (failStep: 'send' | 'confirm', failCode: string) =>
     ({ status: failStep === 'send' ? 'send_failed' : 'confirm_failed', failStep, failCode }) as const;
   const unfinished = [
     attempt(1, { status: 'requested', requestedAt: at(3), lastEventAt: at(2) }),
-    attempt(2, failed('send', long ? `auth/${'error-code-'.repeat(5)}39` : 'auth/error-code-39')),
+    attempt(2, failed('send', long ? 'auth/other' : 'auth/error-code-39')),
     attempt(3, {
       ...failed('confirm', 'auth/invalid-verification-code'),
       requestCount: 3,
