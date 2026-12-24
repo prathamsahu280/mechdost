@@ -35,7 +35,7 @@ describe('sign-up errors (review B15)', () => {
     expect(codeFailFor('auth/code-expired')).toBe('expired');
     expect(codeFailFor('auth/invalid-verification-code')).toBe('otp');
     expect(codeFailFor('auth/too-many-requests')).toBe('rate');
-    expect(codeFailFor('auth/network-request-failed')).toBe('unavailable');
+    expect(codeFailFor('auth/network-request-failed')).toBe('unchecked');
   });
 
   it('a retry after the password was already linked counts as linked (same email only)', () => {

@@ -30,7 +30,7 @@ vi.mock('@firebase/auth', () => {
     EmailAuthProvider: {},
     browserLocalPersistence: {},
     browserSessionPersistence: {},
-    indexedDBLocalPersistence: class {},
+    indexedDBLocalPersistence: Object,
     initializeAuth: () => ({
       languageCode: '',
       authStateReady: () => fake.ready,
