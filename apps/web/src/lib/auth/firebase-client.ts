@@ -733,7 +733,7 @@ export function currentIdToken(locale: string, forceRefresh = false): Promise<st
       hasDeviceKey: () => readDeviceKey() !== null,
       resume: () => resumeDeviceOutcome(locale),
       noteNoUser: () => {
-        noteFirebaseUser(null);
+        noteFirebaseUser(null, unread);
       },
       wait,
     },

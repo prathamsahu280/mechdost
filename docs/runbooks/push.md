@@ -33,4 +33,4 @@ Locally: leave both variables empty (the card is hidden); the dispatcher's push 
 
 ## Privacy
 
-Tokens are personal data: never in logs, analytics events or any API response. Sign-out revokes the browser's device first; a session that ended elsewhere, and a page opened signed out with a subscription left over, unsubscribe the browser (2026-12-25, spec 10 "Push stops with the sign-in"). Push carries no addresses, phone numbers, amounts or delivery codes (the placeholder lists are closed per message; `packages/shared/test/notice-catalogue.test.ts` fails if one is added).
+Tokens are personal data: never in logs, analytics events or any API response. Sign-out revokes the browser's device first; every other end of a sign-in unsubscribes the browser (2026-12-25, spec 10 "Push stops with the sign-in"). Push carries no addresses, phone numbers, amounts or delivery codes (the placeholder lists are closed per message; `packages/shared/test/notice-catalogue.test.ts` fails if one is added).

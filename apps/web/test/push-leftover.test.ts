@@ -275,6 +275,29 @@ describe('nobody who is signed in loses push', () => {
   });
 });
 
+describe('a signed-in page asks for a token and Firebase says "nobody"', () => {
+  const askForToken = async () => {
+    signIn();
+    storage.set(DEVICE, 'dev-1');
+    const sessionSnapshot = await openPage();
+    const { currentIdToken } = await import('../src/lib/auth/firebase-client');
+    expect(await currentIdToken('en')).toBeNull();
+    await settle();
+    expect(sessionSnapshot()).toBeNull(); // signed out here either way, as before
+  };
+  it('because another tab holds the database: push stays', async () => {
+    firebase.held = true;
+    await askForToken();
+    expect(unsubscribe).not.toHaveBeenCalled();
+    expect(storage.get(DEVICE)).toBe('dev-1');
+  });
+  it('and it could read the saved sign-in: push stops', async () => {
+    await askForToken();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(storage.has(DEVICE)).toBe(false);
+  });
+});
+
 describe('what it costs everybody else', () => {
   it('a visitor who never allowed notifications: nothing is asked, Firebase does not start', async () => {
     vi.stubGlobal('Notification', { permission: 'default' });

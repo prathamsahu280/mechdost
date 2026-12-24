@@ -57,6 +57,9 @@ export function probeBrowser(): PushProbe {
 
 const SNOOZE_KEY = 'md.push.snoozeUntil';
 const DEVICE_KEY = 'md.push.deviceId';
+/** Both set by `leftover.ts` and `in-doubt.ts`: the subscription here must go; and whose it is, when that is in doubt. */
+const STOP_KEY = 'md.push.stop';
+const OWNER_KEY = 'md.push.of';
 
 const read = (key: string): string | null => {
   try {
@@ -91,6 +94,13 @@ export const clearPushSnooze = () => {
 export const savedPushDeviceId = (): string | null => read(DEVICE_KEY);
 export const savePushDeviceId = (id: string | null) => {
   write(DEVICE_KEY, id);
+  // Turned on (or off) by whoever is here now: what was in doubt before is settled, and a stop still waiting must not hit it.
+  write(OWNER_KEY, null);
+  if (id !== null) write(STOP_KEY, null);
+};
+export const pushStopWanted = (): boolean => read(STOP_KEY) !== null;
+export const pushStopped = () => {
+  write(STOP_KEY, null);
 };
 
 /*

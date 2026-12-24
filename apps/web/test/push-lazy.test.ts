@@ -79,8 +79,11 @@ describe('Firebase messaging loads only after "Turn on"', () => {
     const gate = text('lib/push/leftover.ts');
     expect(gate).not.toMatch(/^\s*import\s/m);
     expect(gate).toMatch(/import\('\.\/drop-subscription'\)/);
-    const key = /const DEVICE_KEY = '([^']+)'/.exec(text('lib/push/push-state.ts'))?.[1] ?? 'missing';
-    expect(gate).toContain(`localStorage.getItem('${key}')`);
+    const keysIn = (path: string) =>
+      [...text(path).matchAll(/'(md\.push\.(?:deviceId|stop|of))'/g)].map((m) => m[1]);
+    expect(new Set(keysIn('lib/push/leftover.ts'))).toEqual(new Set(keysIn('lib/push/push-state.ts')));
+    expect(keysIn('lib/push/leftover.ts')).toHaveLength(3);
+    expect(keysIn('lib/push/push-state.ts')).toEqual(expect.arrayContaining(keysIn('lib/push/in-doubt.ts')));
     // Only the sign-out code, itself fetched on the click, may import the clean-up statically.
     const direct = all
       .filter((f) => /from\s+['"][^'"]*drop-subscription['"]/.test(f.text))

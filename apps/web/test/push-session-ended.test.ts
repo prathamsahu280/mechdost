@@ -45,6 +45,8 @@ beforeEach(async () => {
   answer = Promise.resolve();
   apiCalls.mockReset();
   unsubscribe.mockClear();
+  vi.stubEnv('NEXT_PUBLIC_AUTH_MODE', 'firebase');
+  vi.stubGlobal('window', {});
   vi.stubGlobal('document', { documentElement: { lang: 'en' } });
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => storage.get(k) ?? null,
@@ -60,17 +62,30 @@ beforeEach(async () => {
     },
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe('a session that ended elsewhere stops push on this browser', () => {
-  it('Firebase finds nobody while the site says signed in: push stays for now, the next page load asks again', async () => {
-    // Also what a browser says whose database another tab holds: the person may well be signed in (review 2026-12-25).
+  it('Firebase could read its saved sign-in and finds nobody: push stops at once', async () => {
     const { noteFirebaseUser } = await import('../src/lib/auth/session-ended');
     noteFirebaseUser(null);
     await settle();
     expect(state.session).toBe(false);
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(savedId()).toBeNull();
+    expect(apiCalls).not.toHaveBeenCalled();
+  });
+
+  it('it could not read it (another tab holds the database): push stays, noted as the push of that account', async () => {
+    const { noteFirebaseUser } = await import('../src/lib/auth/session-ended');
+    noteFirebaseUser(null, true);
+    await settle();
+    expect(state.session).toBe(false);
     expect(unsubscribe).not.toHaveBeenCalled();
     expect(savedId()).toBe('dev-1');
+    expect(storage.get('md.push.of')).toBe('a1');
   });
 
   it.each(['TOKEN_REVOKED', 'SESSION_ENDED'])('an API answer %s does the same', async (code) => {
@@ -102,7 +117,7 @@ describe('a session that ended elsewhere stops push on this browser', () => {
     expect(savedId()).toBe('dev-1');
   });
 
-  it('somebody who signs in while the browser is still answering keeps their push', async () => {
+  it('somebody who has turned push on while the browser is still answering keeps it', async () => {
     let release: () => void = () => undefined;
     answer = new Promise<void>((resolve) => {
       release = resolve;
@@ -110,8 +125,8 @@ describe('a session that ended elsewhere stops push on this browser', () => {
     const { noteApiAnswer } = await import('../src/lib/auth/session-ended');
     noteApiAnswer(401, 'SESSION_ENDED');
     await settle();
-    state.session = true;
-    storage.set('md.push.deviceId', 'dev-2');
+    const { savePushDeviceId } = await import('../src/lib/push/push-state');
+    savePushDeviceId('dev-2');
     release();
     await settle();
     expect(unsubscribe).not.toHaveBeenCalled();

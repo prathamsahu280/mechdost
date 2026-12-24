@@ -1,5 +1,5 @@
 import { missingToken } from '../auth/token-outcome';
-import { savedPushDeviceId, savePushDeviceId } from './push-state';
+import { pushStopped, pushStopWanted, savedPushDeviceId, savePushDeviceId } from './push-state';
 
 /**
  * Stopping push in this browser without asking our API: the sign-in is over, so no request would be accepted. Without a
@@ -7,15 +7,21 @@ import { savedPushDeviceId, savePushDeviceId } from './push-state';
  * (`apps/api/src/notify/push.ts`). Always loaded with `import()`, and it never loads the Firebase messaging library.
  */
 
-/** Null also where the browser has no push, or its push service does not answer properly. */
-async function browserSubscription(): Promise<PushSubscription | null> {
+/** Null where the browser has no push or no subscription; rejects when its push service does not answer properly. */
+async function askBrowser(): Promise<PushSubscription | null> {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
-  try {
-    const registration = await navigator.serviceWorker.getRegistration('/');
-    return (await registration?.pushManager.getSubscription()) ?? null;
-  } catch {
-    return null;
-  }
+  const registration = await navigator.serviceWorker.getRegistration('/');
+  return (await registration?.pushManager.getSubscription()) ?? null;
+}
+const browserSubscription = () => askBrowser().catch(() => null);
+
+/** The rest of `stopPush` (`leftover.ts`). When the browser does not answer, its note stays and the next page tries again. */
+export async function finishPushStop(): Promise<void> {
+  const subscription = await askBrowser();
+  // Somebody may have turned push on during the wait: then it is theirs.
+  if (!pushStopWanted()) return;
+  await subscription?.unsubscribe();
+  pushStopped();
 }
 
 /** `signedOut` is asked again after the wait: somebody may have signed in and turned push on meanwhile. */

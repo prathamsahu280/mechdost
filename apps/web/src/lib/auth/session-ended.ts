@@ -1,6 +1,8 @@
 import { sessionSnapshot } from '@/demo/session';
 import { readDeviceKey } from './device-key';
 import { markSessionEnded } from './session-ended-flag';
+import { notePushOwner } from '../push/in-doubt';
+import { stopPush } from '../push/leftover';
 import { AUTH_MODE } from './mode';
 import { forgetAccountOnDevice } from './sign-out';
 
@@ -17,19 +19,10 @@ import { forgetAccountOnDevice } from './sign-out';
 /** API 401 codes that mean "this sign-in is over" (`TokenError` codes the API sends; `TOKEN_EXPIRED` refreshes itself). */
 export const SESSION_INVALID_CODES: ReadonlySet<string> = new Set(['TOKEN_REVOKED', 'SESSION_ENDED']);
 
+/** Push is not in `forgetAccountOnDevice`: the sign-out button runs that first and then still needs the saved device id. */
 function endSession(): void {
   forgetAccountOnDevice();
   markSessionEnded();
-}
-
-/**
- * The person's notices must not keep arriving here (bug 2026-12-25). Not in `forgetAccountOnDevice`: the sign-out button
- * runs that first and then still needs the saved device id to tell the API.
- */
-function stopPush(): void {
-  void import('../push/drop-subscription')
-    .then((m) => m.dropPushSubscription(() => sessionSnapshot() === null))
-    .catch(() => undefined);
 }
 
 /**
@@ -37,13 +30,18 @@ function stopPush(): void {
  * loaded must not read "no user yet" as "signed out"). A missing user while the site says signed in ends the site
  * session; a visitor with no site session is untouched.
  *
- * Push stays on here: "nobody" is also what Firebase says when another tab holds its database, and a shop would then get no
- * order notices until somebody turns push on again. The next page load asks once more (`push/leftover.ts`).
+ * The person's push stops with it (bug 2026-12-25), unless `unread`: another tab holds the browser's database, Firebase could not
+ * read the saved sign-in, and its "nobody" is no answer. A shop would then get no order notices until somebody turns push on
+ * again. So push stays, with a note whose it is, for the next sign-in and the next page load to settle (`push/in-doubt.ts`).
+ * A refused device key proves nothing here: the server refuses the key of every sign-in that no password change ended.
  */
-export function noteFirebaseUser(uid: string | null): void {
+export function noteFirebaseUser(uid: string | null, unread = false): void {
   if (AUTH_MODE !== 'firebase' || uid !== null) return;
-  if (sessionSnapshot() === null) return;
+  const account = sessionSnapshot();
+  if (account === null) return;
   endSession();
+  if (unread) notePushOwner(account.id);
+  else stopPush();
 }
 
 /**

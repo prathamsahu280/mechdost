@@ -294,7 +294,7 @@ export function sessionSnapshot(): DemoAccount | null {
   // The remembered Mechanic Network lists belong to this account (lib/ustaad/social-cache.ts).
   bindSocialOwner(value?.id ?? null);
   syncPartnerHint(partnerKindsOf(value));
-  dropLeftoverPush(() => sessionSnapshot() === null);
+  dropLeftoverPush(() => sessionSnapshot()?.id ?? null);
   return value;
 }
 
