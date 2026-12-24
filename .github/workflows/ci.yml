@@ -144,8 +144,12 @@ jobs:
 
       # Build-only failures (server/client boundary, prerender) pass typecheck and tests (learnings L26, T30).
       # Lean: here. Not lean: the `build` job runs it in parallel with the steps above.
+      # A production build has to name both switches (2026-12-24, `next.config.ts`); here the demo, as before.
       - name: Production build (lean profile)
         if: vars.CI_PROFILE == 'lean'
+        env:
+          NEXT_PUBLIC_DATA_MODE: demo
+          NEXT_PUBLIC_AUTH_MODE: demo
         run: pnpm exec turbo run build --concurrency=2 $TURBO_SCOPE
 
       # Report-only for now: a fix may need a release older than the 3-day minimum age (Q67).
@@ -173,7 +177,12 @@ jobs:
           cache: pnpm
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
+      # A production build has to name both switches (2026-12-24, `next.config.ts`); here the demo, as before. What
+      # customers get is built by `web-real-mode` and by `images`.
       - name: Production build
+        env:
+          NEXT_PUBLIC_DATA_MODE: demo
+          NEXT_PUBLIC_AUTH_MODE: demo
         run: pnpm exec turbo run build --concurrency=2
 
   # The api and db suites run their test files one after the other (one PGlite template per run), 15 minutes each in
@@ -430,7 +439,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build the web (demo data)
-        run: pnpm --filter @mechdost/web build
+        run: pnpm --filter @mechdost/web build:demo
 
       # The downloaded Chromium is cached on every profile (key: lockfile, so a Playwright bump refetches it); the
       # system libraries are still installed each run.
@@ -483,7 +492,7 @@ jobs:
       - name: Build the web (demo data, delivery check + filters shown)
         env:
           API_UI_PREVIEW: '1'
-        run: pnpm --filter @mechdost/web build
+        run: pnpm --filter @mechdost/web build:demo
 
       # The downloaded Chromium is cached on every profile (key: lockfile, so a Playwright bump refetches it); the
       # system libraries are still installed each run.

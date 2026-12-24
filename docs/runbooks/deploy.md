@@ -113,6 +113,8 @@ These were first set 2026-11-13; the two modes were `demo` until 2026-11-22:
 - `NEXT_PUBLIC_DATA_MODE=api`;
 - `NEXT_PUBLIC_AUTH_MODE=firebase`.
 
+The two modes are **required**: since 2026-12-24 a production build that has one of them unset, empty or misspelled stops with "This build does not say which website it is" (`apps/web/next.config.ts`, `src/lib/build-modes.ts`), and the Dockerfile has no default for them. Before, such a build was silently the made-up demo. If the image job of a release fails with that sentence, set the variable again (`gh variable list` shows what is there) and run the job once more; the live site is not touched. `pnpm dev` and the tests still start without them.
+
 Add the map key from your `.env` (public by design, but it lives in `.env`, so you set it):
 
 ```bash

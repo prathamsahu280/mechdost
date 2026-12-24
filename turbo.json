@@ -8,6 +8,10 @@
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
+    "build:demo": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**"]
+    },
     "typecheck": {
       "dependsOn": ["^typecheck"],
       "outputs": []
@@ -20,7 +24,7 @@
       "outputs": ["coverage/**"]
     },
     "e2e": {
-      "dependsOn": ["build"],
+      "dependsOn": ["build:demo"],
       "cache": false
     },
     "dev": {

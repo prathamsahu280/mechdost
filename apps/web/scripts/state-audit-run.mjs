@@ -2,7 +2,7 @@
 // chunks, one after another (one browser at a time: low-memory machine), writes each chunk's log, JSON report and
 // failure screenshots under apps/web/test-results/state-audit-<date>/<chunk>/ (git-ignored), and ticks
 // docs/qa/ui-state-checklist.md after every chunk, so an interrupted night still leaves its results.
-// Needs a current production build (`pnpm --filter @mechdost/web build`). A server already on :3100 is reused.
+// Needs a current production build (`pnpm --filter @mechdost/web build:demo`). A server already on :3100 is reused.
 // Chunk G (the real-sign-in screens) runs with playwright.state-audit-api.config.ts against the real-mode build
 // (node scripts/state-audit-api-build.mjs, runbook § 9.7): `all` leaves it out, name it (G) or add --api.
 // Usage (repo root): node apps/web/scripts/state-audit-run.mjs [A B C D E F G | all] [--api] [--date YYYY-MM-DD]

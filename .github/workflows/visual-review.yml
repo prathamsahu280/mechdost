@@ -53,7 +53,7 @@ jobs:
 
       - name: Build the web (demo data)
         if: inputs.mode != 'api'
-        run: pnpm --filter @mechdost/web build
+        run: pnpm --filter @mechdost/web build:demo
 
       - name: Build the web (real sign-in + API data, fake public audit values)
         if: inputs.mode == 'api'

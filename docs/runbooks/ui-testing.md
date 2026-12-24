@@ -45,7 +45,7 @@ query string and the hash, and the theme.
 Run (against a production build; the config reuses a server on :3100):
 
 ```
-pnpm --filter @mechdost/web build
+pnpm --filter @mechdost/web build:demo
 cd apps/web && pnpm exec next start --port 3100   # in another terminal
 npx playwright test e2e/state-matrix.spec.ts --workers=2                   # checks only (~15 min)
 MATRIX_SHOTS=../../reports/<date>/render-matrix npx playwright test e2e/state-matrix.spec.ts --workers=2  # + screenshots

@@ -549,7 +549,7 @@ Rules that keep the pairwise set honest:
    - **failed requests** to our own server (already there).
 4. Add a `tablet` project (768 x 1024) to `playwright.config.ts`, or set the viewport per test as the sweep does.
 5. Freeze time with `page.clock.install({ time })` for worlds with deadlines; seed every timestamp from that `now`.
-6. Build first (`pnpm --filter @mechdost/web exec next build`, T41); write the run to a log and read the exit code (T16).
+6. Build first (`pnpm --filter @mechdost/web build:demo`, T41); write the run to a log and read the exit code (T16).
 7. Env switches: `MATRIX_SHOTS=<dir>` (screenshots), `MATRIX_TIMEOUT`, and a new `MATRIX_WORLDS=core|all|<ids>` and `MATRIX_TIER`.
 8. Screenshots of fixed and sticky UI are taken as viewport shots after scrolling, not full-page (T15).
 
@@ -687,7 +687,7 @@ output gives the state line and every finding:
 
 ```bash
 # 1. One production build of the demo site (no other heavy suite at the same time, T41).
-pnpm --filter @mechdost/web build
+pnpm --filter @mechdost/web build:demo
 # 2. Optional: start the server once so every chunk reuses it (otherwise each chunk starts its own).
 pnpm --filter @mechdost/web exec next start --port 3100
 # 3. In another terminal: all five chunks, one after another, one browser (workers 1), ticking after each.

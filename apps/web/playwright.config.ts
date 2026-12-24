@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * E2E against the production build (website-testing skill): desktop 1440 and mobile 390 (concept breakpoints).
- * `pnpm build` first; the web server is `next start` so tests see real caching, headers and static output.
+ * `pnpm build:demo` first; the web server is `next start` so tests see real caching, headers and static output.
  */
 export default defineConfig({
   testDir: './e2e',

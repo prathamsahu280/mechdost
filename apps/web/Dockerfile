@@ -16,8 +16,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter "@mechdost/web..."
 ARG NEXT_PUBLIC_APP_URL
 ARG NEXT_PUBLIC_API_URL
-ARG NEXT_PUBLIC_DATA_MODE=demo
-ARG NEXT_PUBLIC_AUTH_MODE=demo
+# api and firebase for customers. No default on purpose (2026-12-24): without them the build stops (next.config.ts),
+# it must never fall back to the made-up demo.
+ARG NEXT_PUBLIC_DATA_MODE
+ARG NEXT_PUBLIC_AUTH_MODE
 ARG NEXT_PUBLIC_MAPTILER_KEY
 ARG NEXT_PUBLIC_USTAAD_MEDIA_ORIGINS
 # Product photos on Cloudflare R2 (decision 2026-12-08): empty = served through the API.
