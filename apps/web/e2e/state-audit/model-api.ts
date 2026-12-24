@@ -1623,6 +1623,26 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
     realApi: true,
   },
   {
+    code: 'API-ADM-SIGNUPS',
+    page: 'Admin → Customers → Unfinished sign-ups, real sign-in',
+    component:
+      'Who asked for a sign-in code and did not get in: both lists, every failure in words, a masked number, marks; loading, empty, load error; the mark form (open, incomplete, refused, someone was faster)',
+    path: '/admin/customers?tab=signups',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'signups', values: ['list', 'all', 'empty', 'error', 'loading'] },
+      { name: 'form', values: ['closed', 'open', 'errors', 'failed', 'taken'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
+    sweep: 14,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
     code: 'API-ADM-AUDIT',
     page: 'Admin → Audit log, real sign-in',
     component: 'Audit log: filters, entries (closed and open with before/after), more, empty, load error',

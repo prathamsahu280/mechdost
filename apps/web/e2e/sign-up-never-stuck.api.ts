@@ -169,6 +169,67 @@ test('the last step of a sign-up has no robot check: the SMS code vouches for th
   expect(asked()).toBe(before);
 });
 
+test('our server hears how far the code got; the right code with its proof, the code itself never', async ({
+  page,
+}) => {
+  const seen = await world(page);
+  await toCodeStep(page, seen);
+  let wrong = true;
+  await page.route(/accounts:signInWithPhoneNumber/, (route) =>
+    wrong
+      ? route.fulfill({ status: 400, json: { error: { code: 400, message: 'INVALID_CODE' } } })
+      : route.fallback(),
+  );
+  await page.locator('#login-otp').fill('111111');
+  await expect(page.locator('#login-otp-error')).toBeVisible();
+  wrong = false;
+  await page.locator('#login-otp').fill('123456');
+  await expect(page.locator('#login-name')).toBeVisible();
+  await expect.poll(() => seen.reports.length).toBe(4);
+  const common = { phone: `+91${PHONE}`, kind: 'signup', locale: 'en' };
+  expect(seen.reports).toEqual([
+    { ...common, step: 'requested', proven: false },
+    { ...common, step: 'sent', proven: false },
+    { ...common, step: 'confirm_failed', code: 'auth/invalid-verification-code', proven: false },
+    { ...common, step: 'confirmed', proven: true },
+  ]);
+});
+
+for (const c of [
+  { locale: '', label: 'Create password', eye: 'Show password' },
+  { locale: '/hi', label: 'पासवर्ड बनाएँ', eye: 'पासवर्ड दिखाएँ' },
+])
+  test(`the last step asks for the password once, with the eye (${c.locale || '/en'}; 320 and 1440 px, both themes)`, async ({
+    page,
+  }) => {
+    const seen = await world(page);
+    await open(page, `${c.locale}/login?mode=signup`);
+    await page.locator('#login-phone').fill(PHONE);
+    await page.locator('#login-phone').press('Enter');
+    await expect.poll(() => seen.sms).toBe(1);
+    await page.locator('#login-otp').fill('123456');
+    const password = page.locator('#login-new-password');
+    await expect(password).toBeVisible();
+    await expect(page.locator('input[type="password"]')).toHaveCount(1);
+    await expect(page.locator('label[for="login-new-password"]')).toHaveText(c.label);
+    await password.fill('ek lamba password');
+    await page.getByRole('button', { name: c.eye }).click();
+    await expect(password).toHaveAttribute('type', 'text');
+    await expect(password).toHaveValue('ek lamba password');
+    for (const width of [320, 1440])
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.emulateMedia({ colorScheme });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        const { violations } = await new AxeBuilder({ page }).include('main').analyze();
+        expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html ?? ''}`)).toEqual([]);
+        if (process.env.SIGN_IN_SHOTS)
+          await page.locator('main').screenshot({
+            path: `${process.env.SIGN_IN_SHOTS}/profile${c.locale.replace('/', '-')}-${String(width)}-${colorScheme}.png`,
+          });
+      }
+  });
+
 test('a reset by phone has none either', async ({ page }) => {
   const seen = await world(page, { ...newPerson(), name: NAME, email: EMAIL, hasPassword: true });
   const asked = await withoutCloudflare(page);

@@ -6,6 +6,7 @@
  * (nothing pending) unless the row is about the data; every body carries its shared schema (hard rule 4).
  */
 import { AdminCodRequestsDto, MyCodDto } from '@mechdost/shared/cod-api';
+import { CodeAttemptListDto } from '@mechdost/shared/code-attempts-api';
 import { AdminJobCounts, AdminJobPage, ShopDeliveryModeView } from '@mechdost/shared/delivery/api';
 import { DevicesDto, DevicesSignedOutDto } from '@mechdost/shared/devices';
 import { MyAccessDto } from '@mechdost/shared/staff-account';
@@ -144,6 +145,12 @@ export function lateQuietMocks(): Mock[] {
       path: /^\/admin\/cod-requests$/,
       schema: AdminCodRequestsDto,
       reply: (): Reply => ({ body: emptyPage satisfies Dto<typeof AdminCodRequestsDto> }),
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/code-attempts$/,
+      schema: CodeAttemptListDto,
+      reply: (): Reply => ({ body: emptyPage satisfies Dto<typeof CodeAttemptListDto> }),
     },
     {
       method: 'GET',

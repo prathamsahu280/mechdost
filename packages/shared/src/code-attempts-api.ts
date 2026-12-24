@@ -82,3 +82,4 @@ export const CodeAttemptMarkedDto = z.object({
   note: z.enum(CODE_ATTEMPT_NOTES),
   markVersion: z.number().int(),
 });
+export type CodeAttemptMarked = z.infer<typeof CodeAttemptMarkedDto>;

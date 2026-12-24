@@ -445,6 +445,13 @@ const ADMIN: readonly HindiPage[] = [
   admin('partners', 'API-ADM-SHOPS', 'शर्मा ऑटो पार्ट्स 1', { shops: 'many', panel: 'closed' }),
   admin('catalogue', 'API-ADM-PHOTOS', '2 प्रोडक्ट', { queue: 'items' }),
   admin('customers', 'API-ADM-CUSTOMERS', '3 ग्राहक मिले', { customers: 'results' }, REACH),
+  admin(
+    'customers?tab=signups',
+    'API-ADM-SIGNUPS',
+    'हमारा अपना टेस्ट',
+    { signups: 'all', form: 'open' },
+    REACH,
+  ),
   admin('reviews', 'API-ADM-REVIEWS', 'मंज़ूर करें और प्रकाशित करें', { reviews: 'pending' }),
   admin('support', 'API-ADM-SUPPORT', 'समस्या: टूटा-फूटा', { tickets: 'open-photos' }, REACH),
   admin('coins', 'API-ADM-COINS', 'डिलीवर हुए ऑर्डर MD-RPR-2026-HND600 पर मिले', { coins: 'few' }),

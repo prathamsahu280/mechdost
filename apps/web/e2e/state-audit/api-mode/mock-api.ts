@@ -70,6 +70,9 @@ export async function installApi(page: Page, c: AuditCase, mocks: readonly Mock[
       if (path === '/events') return route.fulfill({ status: 202, headers: CORS, json: { accepted: 0 } });
       // The sign-in form warms the API's connections on first touch (`lib/auth/warm-api.ts`): no body, no effect.
       if (path === '/auth/warm') return route.fulfill({ status: 204, headers: CORS });
+      // How far a sign-in code got (`lib/auth/code-report.ts`): the browser does not read the answer.
+      if (method === 'POST' && path === '/auth/code-attempts')
+        return route.fulfill({ status: 204, headers: CORS });
       if (!walking) problems.list.push(`unmocked API call: ${method} ${path}`);
       problems.expectsErrors = true;
       return route.fulfill({ status: 501, headers: CORS, json: errorBody('NOT_MOCKED') });

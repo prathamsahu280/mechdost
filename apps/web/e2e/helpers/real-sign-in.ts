@@ -95,6 +95,8 @@ export interface World {
   person: Person;
   sms: number;
   passwordCalls: number;
+  /** What the browser told our server about its codes (`lib/auth/code-report.ts`), in order. */
+  reports: { step: string; kind: string; phone: string; code?: string; proven: boolean }[];
   /** What vouched for the person in each password call: Cloudflare's token, the SMS code's session, the staff challenge. */
   proofs: ('cloudflare' | 'code' | 'challenge' | 'none')[];
 }
@@ -118,7 +120,7 @@ export async function realSignInWorld(
   person: Person,
   api: (method: string, path: string, body: unknown, world: World) => Answer | undefined,
 ): Promise<World> {
-  const world: World = { person, sms: 0, passwordCalls: 0, proofs: [] };
+  const world: World = { person, sms: 0, passwordCalls: 0, reports: [], proofs: [] };
   const now = Date.now();
   /** As Google's: how the present session was made. Setting a password replaces the code's session. */
   let provider: 'phone' | 'password' | 'custom' = 'custom';
@@ -198,6 +200,11 @@ export async function realSignInWorld(
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const path = new URL(req.url()).pathname.replace(/^\/v1/, '');
     const body: unknown = req.postData() ? (JSON.parse(req.postData() ?? 'null') as unknown) : null;
+    if (path === '/auth/code-attempts') {
+      const proven = proofOf(req.headers().authorization, {}) === 'code';
+      world.reports.push({ ...(body as World['reports'][number]), proven });
+      return route.fulfill({ status: 204, headers: cors });
+    }
     let refusedAsRobot = false;
     if (path === '/auth/password') {
       world.passwordCalls += 1;
