@@ -7,10 +7,10 @@ import type { StorageLike } from './recently-viewed-store';
  */
 const PREFIX = 'mechdost-list-place:';
 
-/** One key per list: path and query; the hash is not part of the list. */
+/** One key per list: path and query. Not the hash, and not the tags of a link: storage must not say where a visitor came from. */
 export function listPlaceKey(url: string): string {
   const u = new URL(url, 'https://x.invalid');
-  return `${PREFIX}${u.pathname}${u.search}`;
+  return `${PREFIX}${u.pathname}${u.search.replace(/utm_[^&]*&?/gu, '')}`;
 }
 
 export function saveListPlace(storage: StorageLike | null, url: string, scrollY: number): void {

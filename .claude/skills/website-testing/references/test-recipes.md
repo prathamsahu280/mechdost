@@ -127,7 +127,7 @@ await page.addInitScript(
 - Cross-role flows run in **one context** (demo data and the session share `localStorage`; contexts do not share
   it): switch role with the `signIn` / `signOut` helpers of `roles.spec.ts`, or rewrite the session key and reload.
   "Another tab" cases use a second page of the same context. Real buttons only, never the demo "advance" control.
-- After each step assert the other roles' pages, the overview counts, and the event in `mechdost-demo-events`.
+- After each step assert the other roles' pages, the overview counts, and the event: `mechdost-demo-events` in the demo build, the `mechdost:track` DOM event or `POST /v1/events` in the real one (which keeps no log on the device since 2026-12-24).
 - Permutations: world × theme × language × viewport in full; every other dimension (cart, compare, consent, block,
   site config, ticket, order bucket) pairwise; a bug found in a combination becomes a named world.
 

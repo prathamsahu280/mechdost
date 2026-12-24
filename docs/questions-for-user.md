@@ -198,14 +198,6 @@ Decision, P2 · asked 2026-12-14 · **open**
 
 Built default: the invite line is in the locale files (English, Hinglish, Hindi) and extra promotion facts go in Admin → Chatbot → Notes; the only admin switch is `whatsapp.ai_sales_mode`. A text setting type for the invite line would need a small registry extension; say so if staff should edit it.
 
-### Q-WA-UTM-1: A bot conversion card in Admin → Analytics?
-
-Decision, P3 · asked 2026-12-14 · **open**
-
-**A bot conversion card in Admin → Analytics?**
-
-Built default: none (no new screen). Bot visits already show as source group `whatsapp` in Growth; sign-ups and orders carry `ftSource/ftMedium/ftContent` on the client events, so PostHog or a SQL query gives bot link click → sign-up → order. Say so if you want it as a card (needs a roll-up dimension).
-
 ### Q-LOC-1: Do the 13 curated area names point at the right PIN?
 
 Check, P2 · asked 2026-12-13 · from "Area names (builder, 2026-12-13)" · **open**
@@ -2708,3 +2700,12 @@ The offer is built and **off**. To turn it on: Admin → Coupons → FIRSTORDER 
 - **Q-FIRST-5 (default: included).** Courier orders to other towns are priced under Raipur, so a first order from there gets the Raipur offer too. Wanted, or only for PIN codes we deliver to ourselves? The second needs a small build.
 - **Q-FIRST-6 (default: accepted).** The offer is per account. Someone with a second phone number can make a second account and gets it again. The order must still be ₹2,000 or more. Acceptable, or should the same delivery address be checked too (a small build)?
 - **Q-PAYAUTH-1 (your action, 2 minutes; default: off, nothing breaks).** In the Razorpay Dashboard → Webhooks, open our webhook and tick **`payment.authorized`** as well. Then we know at once that a payment is on its way. A customer who orders the same products again in that moment keeps the order they paid for, instead of getting a refund and a second order. The money is safe either way: without it, it lands in Admin → Refunds.
+
+### Links report (builder, 2026-12-24)
+
+Admin → Analytics → Links shows what each poster, QR code and tagged link brought. It counts from the day of the release; earlier visits of new people and earlier online orders cannot be added.
+
+- **Q-LINKS-1 (default: the report only).** Three sizes: **A** the report (built); **B** also a list where your team makes and names links without a developer; **C** also short links such as mechdost.com/go/battery, whose page you can change after printing, with a count of every scan. C can count people who refused analytics only with a new line in the privacy text (Q-GROWTH-1). Which one? Recommended: C, in steps, if more posters will be printed.
+- **Q-LINKS-2 (default: nothing changed).** Poster 4 (garage stock) carries the campaign name `mechanic`. The report keeps it apart from the mechanic QR code, but in PostHog or by eye it looks the same. May it get its own name, `garage_stock`, before it is printed? The file has to be made again, and one line in the list of names changes with it.
+- **Q-LINKS-3 (default: the first).** A customer uses two of our links within 30 days, for example the WhatsApp assistant and then a poster. Today the first one gets the sign-up and the order. Keep it, or should the last one get it?
+- **Q-LINKS-4 (default: no tags).** The WhatsApp messages "price dropped" and "back in stock" carry no tags, so the report cannot show them. Adding tags changes the button of a template Meta has approved. Worth sending them to Meta again?

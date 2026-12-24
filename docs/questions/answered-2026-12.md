@@ -720,3 +720,13 @@ Decision, P2; answered 2026-12-01: yes, plus a WhatsApp template; built, see dec
 **Tell the workshop when a booking it holds is cancelled.** A customer or staff cancel of a confirmed or later service request tells the customer (email + bell) but not the workshop; shops and riders are told for orders since 2026-12-01, workshops get no bell at all today (the portal only shows it in the Done lane on the next load). Option: bell `workshop.booking_cancelled` + email, en + hi, same pattern as `shop.order_cancelled`.
 
 **Default meanwhile:** not sent. **Answer:** "Yes workshops should get the cancel notice", and "U can create a WhatsApp template for them too". Built: bell + email + WhatsApp `workshop_booking_cancelled` (not yet submitted to Meta; the lead submits after the merge, `pnpm wa:templates --submit --yes`, then `--status --save` and switch `service.workshop_cancelled` on in Admin > Notifications). Not decided: whether staff moving a booking away from a workshop that only proposed (reroute) should also tell that workshop; today it does not.
+
+### Q-WA-UTM-1: A bot conversion card in Admin → Analytics?
+
+Decision, P3 · asked 2026-12-14 · **answered 2026-12-24**
+
+**A bot conversion card in Admin → Analytics?**
+
+Built default: none (no new screen). Bot visits already show as source group `whatsapp` in Growth; sign-ups and orders carry `ftSource/ftMedium/ftContent` on the client events, so PostHog or a SQL query gives bot link click → sign-up → order. Say so if you want it as a card (needs a roll-up dimension).
+
+**Answer (2026-12-24):** "in the admin we need a section for tracking the utm links too". Built wider than the card: Admin → Analytics → Links has a row for each link of the assistant, beside posters, QR codes and our messages (decision 2026-12-24 "Links report in the admin").

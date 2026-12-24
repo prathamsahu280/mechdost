@@ -94,6 +94,37 @@ interface Row {
 const tagLine = (r: LinkRow) =>
   [r.source, r.medium || '–', r.campaign || '–', ...(r.content ? [r.content] : [])].join(' / ');
 
+/**
+ * The name of a link with its tags under it, the tags alone when we have no name for it, or the row of the rare tags. No `<p>`: the
+ * console folds long paragraphs away (`admin-ia/calm.ts`), and four long tags are one.
+ */
+function LinkName({ link, tags }: { link: LinkRow | null; tags: number }) {
+  const l = useTranslations('adminLinks');
+  const locale = useLocale();
+  if (!link)
+    return (
+      <div className="tab:min-w-48">
+        <div className="font-bold">{l('other', { n: formatCount(tags, locale) })}</div>
+        <div className="text-xs font-normal text-muted">
+          {l('other_hint', { min: formatCount(LINKS_MIN_VISITORS, locale) })}
+        </div>
+      </div>
+    );
+  return (
+    <div className="tab:min-w-48">
+      {link.name ? <div className="font-bold">{locale === 'hi' ? link.name.hi : link.name.en}</div> : null}
+      <div
+        lang="en"
+        translate="no"
+        dir="ltr"
+        className={`[overflow-wrap:anywhere] ${link.name ? 'text-xs font-normal text-muted' : 'font-bold'}`}
+      >
+        {tagLine(link)}
+      </div>
+    </div>
+  );
+}
+
 /** One answer as a page (pure; rendered in apps/web/test/admin-links.test.ts). */
 export function LinksView({ data, onWiden }: { data: LinksReport; onWiden?: () => void }) {
   const l = useTranslations('adminLinks');
@@ -107,50 +138,27 @@ export function LinksView({ data, onWiden }: { data: LinksReport; onWiden?: () =
     l('split', { linked: format(linked(key)), rest: format(Math.max(0, totals[key] - linked(key))) });
   const goals = LINK_GOALS.filter((g) => counted.some((c) => c.goals[g] > 0));
 
+  /** A count column; a zero steps back, so the numbers that say something stand out. */
+  const count = (id: string, header: string, of: (c: LinkCounts) => number, format = n): Column<Row> => ({
+    id,
+    header,
+    numeric: true,
+    render: ({ counts }) => (
+      <span className={of(counts) === 0 ? 'text-muted' : undefined}>{format(of(counts))}</span>
+    ),
+  });
   const columns: Column<Row>[] = [
     {
       id: 'link',
       header: l('col_link'),
-      render: ({ link }) =>
-        link ? (
-          <>
-            {link.name ? (
-              <span className="block font-bold">{locale === 'hi' ? link.name.hi : link.name.en}</span>
-            ) : null}
-            <span
-              lang="en"
-              translate="no"
-              dir="ltr"
-              className={`block [overflow-wrap:anywhere] ${link.name ? 'text-xs font-normal text-muted' : 'font-bold'}`}
-            >
-              {tagLine(link)}
-            </span>
-          </>
-        ) : (
-          <>
-            <span className="block font-bold">{l('other', { n: n(other?.tags ?? 0) })}</span>
-            <span className="block text-xs font-normal text-muted">
-              {l('other_hint', { min: n(LINKS_MIN_VISITORS) })}
-            </span>
-          </>
-        ),
+      render: ({ link }) => <LinkName link={link} tags={other?.tags ?? 0} />,
     },
-    { id: 'visits', header: l('col_visits'), numeric: true, render: (r) => n(r.counts.visits) },
-    { id: 'visitors', header: l('col_visitors'), numeric: true, render: (r) => n(r.counts.visitors) },
-    { id: 'signUps', header: l('col_signUps'), numeric: true, render: (r) => n(r.counts.signUps) },
-    { id: 'orders', header: l('col_orders'), numeric: true, render: (r) => n(r.counts.orders) },
-    {
-      id: 'value',
-      header: l('col_value'),
-      numeric: true,
-      render: (r) => formatPrice(r.counts.orderPaise),
-    },
-    ...goals.map((g) => ({
-      id: g,
-      header: l(`goal_${g}`),
-      numeric: true,
-      render: (r: Row) => n(r.counts.goals[g]),
-    })),
+    count('visits', l('col_visits'), (c) => c.visits),
+    count('visitors', l('col_visitors'), (c) => c.visitors),
+    count('signUps', l('col_signUps'), (c) => c.signUps),
+    count('orders', l('col_orders'), (c) => c.orders),
+    count('value', l('col_value'), (c) => c.orderPaise, formatPrice),
+    ...goals.map((g) => count(g, l(`goal_${g}`), (c) => c.goals[g])),
   ];
 
   const rowsOf = (group: LinkRow['group']): Row[] => [
@@ -160,7 +168,7 @@ export function LinksView({ data, onWiden }: { data: LinksReport; onWiden?: () =
   ];
 
   return (
-    <div className="min-w-0 space-y-6">
+    <div data-list-whole className="min-w-0 space-y-6">
       <dl className="grid grid-cols-1 gap-3 tab:grid-cols-3">
         {(
           [
@@ -199,11 +207,9 @@ export function LinksView({ data, onWiden }: { data: LinksReport; onWiden?: () =
         LINK_GROUPS.map((group) => {
           const rows = rowsOf(group);
           return rows.length === 0 ? null : (
-            <section key={group} aria-labelledby={`admin-links-${group}`} className="min-w-0 space-y-3">
+            <div key={group} className="min-w-0 space-y-3">
               <div>
-                <h3 id={`admin-links-${group}`} className="font-heading text-base font-extrabold text-ink">
-                  {l(`group_${group}`)}
-                </h3>
+                <h3 className="font-heading text-base font-extrabold text-ink">{l(`group_${group}`)}</h3>
                 <p className="mt-1 max-w-prose text-sm text-muted">{l(`group_${group}_hint`)}</p>
               </div>
               <DataTable
@@ -213,7 +219,7 @@ export function LinksView({ data, onWiden }: { data: LinksReport; onWiden?: () =
                 columns={columns}
                 identity="link"
               />
-            </section>
+            </div>
           );
         })
       )}

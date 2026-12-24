@@ -11,23 +11,25 @@ State on 2026-12-24, 09:50 IST. **Rewritten at every release, never appended to,
 ## In flight
 
 - Demo mode removal stage 2 (`chore/demo-removal-2`): the JS, Hindi and browser gates move to the real build (`plans/demo-mode-removal.md`). Not reviewed yet.
-- Next for checkout: two narrow double-order cases (spec 03) and the two-tab sign-in bug.
-- Left for the lead: the reading order in `CLAUDE.md` and the skills (a prepared patch waits for the founder's yes).
+- Links report (`feat/links-report`): orders per poster, QR code and link. Not reviewed yet.
+- Next for checkout: two double-order cases (spec 03), the two-tab sign-in bug.
+- Left for the lead: the reading order in `CLAUDE.md` and the skills (a patch waits for the founder's yes).
 
 ## Waits on the founder
 
-Entries in `questions-for-user.md`, which starts with the ten to ask first; the default is in use meanwhile.
+From `questions-for-user.md`, which starts with the ten to ask first; defaults are in use.
 
 - Q-DEMO-1: still show the made-up site to partners? Default: it stays until the last stage.
-- Q-DEMO-2: 40 of 58 pages are over 180 KB and not gated (account, garage, portals). Lighter, or an own limit? Default: only the twelve shop pages are gated.
-- Q-REVIEW-1: ask every buyer for a review? Default: yes, as built.
-- Q-FIRST-4: a budget or end date for FIRSTORDER before Resume? Default: none, and it stays paused.
+- Q-DEMO-2: 40 of 58 pages (account, garage, portals) are over 180 KB. An own limit? Default: only the twelve shop pages are gated.
+- Q-REVIEW-1: ask every buyer for a review? Default: yes.
+- Q-FIRST-4: a budget or end date for FIRSTORDER before Resume? Default: none; it stays paused.
 - Q-BOTS-1: block AI and SEO scrapers? Default: nothing is blocked.
 - Q-USTAAD-WS-1: may a workshop owner who is an approved mechanic use the network? Default: yes.
-- Q-OPTOUT-1: a separate WhatsApp switch for work messages? Default: one switch.
-- Q-PAYAUTH-1: switch on `payment.authorized` in the Razorpay webhook events. Default: off; money is safe either way.
+- Q-OPTOUT-1: a WhatsApp switch for work messages? Default: one switch.
+- Q-PAYAUTH-1: switch on `payment.authorized` in the Razorpay webhook events. Default: off, money is safe.
 - Q-SKF-2: which vehicles is VKWY 63000 for? Default: held back.
 - Q-MOTUL-1: which discount off the MRP? Default: no customer prices.
+- Q-LINKS-1: short links next? Default: no.
 
 ## Release routine
 

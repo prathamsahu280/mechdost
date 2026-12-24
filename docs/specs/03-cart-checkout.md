@@ -73,6 +73,7 @@ Plan `docs/superpowers/plans/2026-11-12-razorpay-checkout-backend.md`; user chos
   - The Razorpay order is stored under the group lock (the lock a part cancel takes) after re-checking the payable amount: a part cancelled while Razorpay was creating the order makes the API start once more with the new amount (`PAYABLE_CHANGED`), never store the old total.
   - Production refuses to start with Razorpay keys but no `RAZORPAY_WEBHOOK_SECRET`.
   - The website: a retry of a paid attempt is a success; a closed window or changed details start a new order; once Razorpay took the money, a failed confirmation says "not confirmed yet" (it checks the order, which the webhook may have confirmed), never "choose cash on delivery".
+- **Analytics (2026-12-24):** a payment the API confirmed as paid sends `purchase_submitted` once, as cash on delivery does, with the total from the API's order answer; nothing about ordering, paying or the screens changed (spec 12 "Links report").
 - **Website:** checkout offers "Pay online" in real sign-in builds (`apps/web/src/lib/payments/pay-online.ts`); local test steps in `docs/runbooks/payments.md`.
 - **Not yet:**
   - (built 2026-11-15) refunds for paid orders that are cancelled or rejected: a request that finance approves, spec 05 "Built: refunds"; captured-after-close payments (`needs_refund`) still only audit;

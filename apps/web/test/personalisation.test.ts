@@ -123,6 +123,20 @@ describe('Back keeps your place on product lists', () => {
     expect(listPlaceKey('/shop?category=tyres')).not.toBe(listPlaceKey('/shop?category=batteries'));
   });
 
+  it('never writes the tags of the link a visitor came through to the device (links report, 2026-12-24)', () => {
+    const tags = 'utm_source=poster&utm_medium=qr&utm_campaign=battery';
+    for (const url of [
+      `/hi/shop?category=batteries&${tags}`,
+      `/hi/shop?${tags}&category=batteries`,
+      `/hi/shop?${tags}`,
+    ]) {
+      const s = memory();
+      saveListPlace(s, url, 1234);
+      expect([...s.data.keys()].join()).not.toMatch(/utm|poster|battery$/u);
+      expect(readListPlace(s, url)).toBe(1234);
+    }
+  });
+
   it('saves the scroll position and gives it back once, only for that list', () => {
     const s = memory();
     saveListPlace(s, '/shop?q=oil', 1234);

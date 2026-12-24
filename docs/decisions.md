@@ -1149,3 +1149,16 @@ The founder, on the report of 21 settings that no code reads (`docs/plans/dead-s
 - **Data saver:** an old choice on a phone is removed, not copied. It belonged to the phone, perhaps to another person.
 - **Daily limits:** the setting is the cap; the fixed rate rule in front is a flood guard above the setting's highest value. Hashtag follows keep 20 a day under a rule of their own.
 - **A paused or suspended workshop and a job without an employer:** refused with a clear message instead of quietly posting as the trade account or the Garage Malik (default, Q-JOBS-SUSP-1). Another workshop of theirs in good standing is still used.
+
+## 2026-12-24 – Links report in the admin, and two leaks in what it counts closed (founder)
+
+Founder: "also btw in the admin we need a section for tracking the utm links too". Three sizes were worked out: A a report, B also a list where staff make links, C also short links with a scan count. Founder has not chosen; A is part of all three and is built. Spec 12 "Links report", spec 08 "Analytics → Links".
+
+- **Nothing before the answer.** The link a visitor came through waits in memory for the privacy choice: Allow sends the page on screen once with it, Essential only drops it. A reload before the answer keeps the link only while the address still shows it; storing it to survive that would break the consent rule, so it does not (B).
+- **The event log on the device is gone from the real site.** Since the demo days every visitor's browser kept the last 500 events in local storage, before any answer and after a refusal. Only the demo build writes it now; the real site removes the old one. A second one: the scroll position of a product list was kept under the full address, tags included; the tags are left out now (B, both found by a browser test that lists everything a visit leaves on the device).
+- **Online orders send the order event** the moment the API says paid. Only cash orders did, so no report could say which link brought an online order.
+- **A link is its four tags together,** an empty one included. Names stand in one list in code, no table.
+- **Orders, value and the other goals are our own rows.** The browser's event only points at them; anybody can send one (B). Orders from an accepted bulk price request belong to the link of the request, because that is what those posters ask for (B).
+- **The three-visitor floor stays for tags we do not know** and does not hold for our own list: a poster with one visit is shown. The floor protects people behind rare values and keeps invented tags off the screen; our own names do neither (B).
+- **Same access as Growth.** Founder-visible effect elsewhere: from the release day Growth shows fewer "direct" visits and more orders in its funnel.
+- **Not chosen:** last link instead of first (Q-LINKS-3), counting people who refused analytics (Q-GROWTH-1), storing the link on the account or the order (a new use of personal data).

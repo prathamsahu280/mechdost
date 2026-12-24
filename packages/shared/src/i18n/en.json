@@ -15138,7 +15138,7 @@
     "group_given": "Links we give out",
     "group_given_hint": "Posters, QR codes, Instagram and the WhatsApp assistant.",
     "group_own": "Our own messages",
-    "group_own_hint": "Emails, notifications and WhatsApp messages. A link opened while the site is already open adds no new visit.",
+    "group_own_hint": "Emails, notifications, WhatsApp messages. No new visit if the site is already open.",
     "col_link": "Link",
     "col_visits": "Visits",
     "col_visitors": "Visitors",

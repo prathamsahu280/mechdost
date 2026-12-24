@@ -63,6 +63,8 @@ export interface Person {
   email: string | null;
   /** False: this phone has no account with a password yet (a sign-up). Linking email + password makes it true. */
   hasPassword: boolean;
+  /** They pressed "Allow analytics" (default: "Essential only"). */
+  analytics?: boolean;
 }
 
 export const profile = (p: Person, role = 'customer', over: Record<string, unknown> = {}) => ({
@@ -115,7 +117,11 @@ export async function realSignInWorld(
     (consent: string) => {
       window.localStorage.setItem('mechdost-consent', consent);
     },
-    JSON.stringify({ analytics: false, version: CONSENT_NOTICE_VERSION, at: '2026-11-01T00:00:00.000Z' }),
+    JSON.stringify({
+      analytics: person.analytics ?? false,
+      version: CONSENT_NOTICE_VERSION,
+      at: '2026-11-01T00:00:00.000Z',
+    }),
   );
   await page.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort());
   await page.route(/challenges\.cloudflare\.com/, (route) =>
