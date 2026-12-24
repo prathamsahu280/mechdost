@@ -15,19 +15,22 @@ export interface Opening {
   path: string;
   /** The audit row whose quiet answers the page needs around the subject of the test (`api-mode/fixtures.ts`). */
   row: string;
+  /** Which of the row's states the answers describe (`model-api.ts`); none = the row's calm default. */
+  state?: AuditCase['state'];
   locale?: 'en' | 'hi';
   own?: readonly Mock[];
 }
 
-export const test = base.extend<{ open: (o: Opening) => Promise<void> }>({
+/** Answers with the page's own status: a not-found page looks fine to a check that only reads it. */
+export const test = base.extend<{ open: (o: Opening) => Promise<number> }>({
   open: async ({ page }, use) => {
     const answered: ApiProblems[] = [];
     const crashes: string[] = [];
     page.on('pageerror', (e) => crashes.push(e.message));
-    await use(async ({ role, path, row, locale = 'en', own }) => {
+    await use(async ({ role, path, row, state = {}, locale = 'en', own }) => {
       const found = buildCases().find((c) => c.code === row);
       if (!found) throw new Error(`no audit row ${row}`);
-      const c: AuditCase = { ...found, auth: role, locale, theme: 'light', world: 'empty', state: {} };
+      const c: AuditCase = { ...found, auth: role, locale, theme: 'light', world: 'empty', state };
       const now = Date.now();
       await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort());
       if (role === 'admin') await setStaffHint(page);
@@ -40,8 +43,9 @@ export const test = base.extend<{ open: (o: Opening) => Promise<void> }>({
         },
         { ...seedFor(c, now), ...apiHooks.seed(c, now) },
       );
-      await page.goto(localised(path, locale));
+      const answer = await page.goto(localised(path, locale));
       await settle(page);
+      return answer?.status() ?? 0;
     });
     expect(answered.flatMap((a) => a.list)).toEqual([]);
     expect(crashes).toEqual([]);

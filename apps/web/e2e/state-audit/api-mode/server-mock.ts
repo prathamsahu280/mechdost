@@ -13,7 +13,10 @@
  * their built-in text).
  */
 import { CataloguePageSchema, CatalogueProductSchema } from '@mechdost/shared/catalogue';
+import { PublicOffersDto } from '@mechdost/shared/coupon-api';
 import { PublicWorkshopDto } from '@mechdost/shared/service-api';
+import { ServiceTypesDto } from '@mechdost/shared/service-types';
+import { seedPublicServiceTypes } from '@mechdost/shared/service-types-seed';
 import {
   AUDIT_PRODUCT_COUNT,
   AUDIT_PICTURES_QUERY,
@@ -48,6 +51,23 @@ const notFound = (code: string): ServerReply => ({
   body: { error: { code, message: code } },
 });
 
+const auditOffer = (locale: AuditLocale) => ({
+  id: '0190b000-0000-7000-8000-000000000001',
+  code: 'AUDIT10',
+  title: locale === 'hi' ? 'त्योहार ऑफ़र' : 'Festival offer',
+  terms: null,
+  kind: 'percent',
+  value: 1000,
+  minSubtotalPaise: 50_000,
+  maxDiscountPaise: 20_000,
+  endsAt: null,
+  firstOrderOnly: false,
+  automatic: false,
+  categoryName: null,
+  funder: 'mechdost',
+  shopName: null,
+});
+
 export function serverReply(method: string, pathname: string, query: URLSearchParams): ServerReply {
   if (method !== 'GET')
     return { status: 405, body: { error: { code: 'METHOD_NOT_ALLOWED', message: method } } };
@@ -57,6 +77,16 @@ export function serverReply(method: string, pathname: string, query: URLSearchPa
   // Roadside is on in the launch city (spec 22 "Where it shows"): the header item, SOS tab, home band and footer link.
   // The Mechanic Network is open for the member rows (Learn, Jobs, Saved): the server guard would 404 otherwise.
   if (path === '/ustaad-access') return { status: 200, body: { access: 'open' } };
+
+  // One offer and the starting list of workshop services (2026-12-24, for the Hindi crawl): without them `/offers` showed
+  // "could not load" and a service's page was not found.
+  if (path === '/offers')
+    return { status: 200, body: PublicOffersDto.parse({ offers: [auditOffer(locale)] }) };
+  if (path === '/service-types')
+    return {
+      status: 200,
+      body: ServiceTypesDto.parse({ services: seedPublicServiceTypes(locale), buttonShine: true }),
+    };
 
   if (path === '/roadside/city') return { status: 200, body: { enabled: true, alwaysOpen: true } };
 

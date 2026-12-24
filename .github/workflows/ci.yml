@@ -410,11 +410,11 @@ jobs:
           JS_BUDGET_REPORT_ONLY_UNTIL: ${{ vars.JS_BUDGET_REPORT_ONLY_UNTIL }}
         run: pnpm exec playwright test -c playwright.js-budget.config.ts
 
-  # The specs that moved off demo data (`apps/web/e2e/real`, docs/plans/demo-mode-removal.md), on the build customers get,
-  # signed in, with the UI audit's pretend API. Blocking since 2026-12-24. Its own runner and build, beside `web-real-mode`,
-  # so a release does not get longer. The checkout has its own suite there and is not repeated here.
+  # The Hindi gate (hard rule 10) and the specs that moved off demo data (`apps/web/e2e/real`, docs/plans/demo-mode-removal.md),
+  # on the build customers get, signed in, with the UI audit's pretend API. Blocking since 2026-12-24. Two runners with their
+  # own build, beside `web-real-mode`, so a release does not get longer. The checkout has its own suite there.
   e2e-real:
-    name: Browser suites (real build)
+    name: Browser suites (real build) ${{ matrix.shard }}/2
     needs: gate
     if: >-
       ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.run == 'true') &&
@@ -423,6 +423,10 @@ jobs:
       (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -463,18 +467,19 @@ jobs:
             pnpm --filter @mechdost/web exec playwright install --with-deps chromium
           fi
 
-      - name: Playwright, the real build
+      # Moved specs and the Hindi gate (hard rule 10) on every page the pretend API can fill, computer and phone.
+      - name: Playwright, the real build (shard ${{ matrix.shard }}/2)
         id: real
         timeout-minutes: 12
         working-directory: apps/web
-        run: pnpm exec playwright test -c playwright.real.config.ts
+        run: pnpm exec playwright test -c playwright.real.config.ts --shard=${{ matrix.shard }}/2
 
       # Everything in it is made up (mocked API, made-up people), so the traces may be kept with the run.
       - name: Keep the report and the traces of a red run
         if: ${{ failure() && steps.real.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: real-build-${{ github.run_attempt }}
+          name: real-build-${{ matrix.shard }}-${{ github.run_attempt }}
           path: |
             apps/web/playwright-report/real
             apps/web/test-results/real

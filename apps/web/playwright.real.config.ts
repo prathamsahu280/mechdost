@@ -8,6 +8,8 @@ import { defineConfig, devices } from '@playwright/test';
  * `pnpm exec playwright test -c playwright.real.config.ts`.
  */
 const port = process.env.REAL_PORT ?? '3110';
+/** For this run only, shared by the website and the call in `setup.ts`; nothing real knows it. */
+process.env.REVALIDATE_SECRET ??= 'real-suite-made-up-secret-000000';
 export default defineConfig({
   testDir: './e2e/real',
   testMatch: '*.api.ts',
@@ -24,17 +26,20 @@ export default defineConfig({
     : 'list',
   outputDir: 'test-results/real',
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', actionTimeout: 15_000 },
-  // CI has its own machine: a pretend API that is already there would be somebody else's, so it fails instead.
-  globalSetup: process.env.CI
-    ? './e2e/state-audit/api-mode/server-mock-setup.ts'
-    : './e2e/state-audit/api-mode/server-mock-shared.ts',
+  // Its own pretend API, never one that already answers there: on 2026-12-24 a run borrowed another suite's, which stopped
+  // half-way, and the server had no API. Two suites at once on one PC: build and run one of them with
+  // `STATE_AUDIT_API_ORIGIN=http://127.0.0.1:4177`.
+  globalSetup: './e2e/real/setup.ts',
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'mobile', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
   ],
   webServer: {
     command: `pnpm exec next start --port ${port}`,
-    env: { NEXT_DIST_DIR: process.env.STATE_AUDIT_DIST ?? '.next-api' },
+    env: {
+      NEXT_DIST_DIR: process.env.STATE_AUDIT_DIST ?? '.next-api',
+      REVALIDATE_SECRET: process.env.REVALIDATE_SECRET,
+    },
     url: `http://localhost:${port}`,
     // Never a server that was already there: it could be another worktree's build.
     reuseExistingServer: false,
