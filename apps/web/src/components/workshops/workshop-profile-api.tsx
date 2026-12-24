@@ -201,7 +201,10 @@ export async function WorkshopProfileApi({ workshop: w }: { workshop: PublicWork
             className="mt-2 text-sm font-bold text-ink"
           />
           <div className="mt-5">
-            <ClientMessages namespaces={['workshop', 'request', 'homeService']}>
+            {/* `areaSearch` and `vehiclePicker` belong to the PIN and vehicle fields inside the form: without them it showed the names of the texts (found 2026-12-24). */}
+            <ClientMessages
+              namespaces={['workshop', 'request', 'homeService', 'areaSearch', 'vehiclePicker']}
+            >
               <BookingFormLazy
                 workshop={{
                   slug: w.slug,

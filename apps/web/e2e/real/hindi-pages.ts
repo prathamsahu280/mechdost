@@ -29,12 +29,6 @@ export interface HindiPage {
   knownEnglish?: readonly string[];
 }
 
-/**
- * Bug found by this crawl (2026-12-24): these maps get no texts, so the map names itself and its buttons in English, and says on
- * phones how to move it. The other maps of the site pass theirs (`workshop-map.tsx`).
- */
-const MAP_ENGLISH = ['Map', 'Zoom', 'out', 'Use', 'two', 'fingers', 'move', 'the', 'map'];
-
 /** This row answers the calls of every plain page (`navSectionMocks`). */
 const PLAIN = 'API-NAV-ACCOUNT';
 const page = (
@@ -77,18 +71,6 @@ const GUEST: readonly HindiPage[] = [
   guest('/workshops/services/oil_change', /ऑयल/),
   guest('/workshops/home-garage-1', 'जनरल सर्विस (2W)', {
     act: mapIsThere,
-    // Bug found by this crawl (2026-12-24): the booking form gets no texts for its PIN and vehicle fields, in both languages.
-    knownEnglish: [
-      'areaSearch',
-      'hint',
-      'vehiclePicker',
-      'make',
-      'model',
-      'placeholder',
-      'toText',
-      'makePlaceholder',
-      'makeFirst',
-    ],
   }),
   guest('/offers', 'त्योहार ऑफ़र'),
   guest('/cart', 'आपका कार्ट खाली है'),
@@ -165,7 +147,6 @@ const CUSTOMER: readonly HindiPage[] = [
   customer('/account/addresses', 'पते का प्रकार', PLAIN, {
     as: 'the form with the map pin',
     act: mapIsThere,
-    knownEnglish: MAP_ENGLISH,
   }),
   customer('/account/wishlist', '5 उत्पाद रखे हैं', 'API-WISHLIST', {
     state: { list: 'items', bar: 'none', picture: 'ok' },
@@ -280,13 +261,11 @@ const NETWORK: readonly HindiPage[] = [
     state: { card: 'pakka' },
     own: [answer.garagePin],
     act: mapIsThere,
-    knownEnglish: MAP_ENGLISH,
   }),
   page('customer', 'API-USTAAD-ME', '/ustaad/pin', 'मेरी जगह छिपाएँ', {
     state: { card: 'pakka' },
     own: [answer.garagePin],
     act: mapIsThere,
-    knownEnglish: MAP_ENGLISH,
   }),
   mechanic('/ustaad/me/verify', '50 फ़ॉलोअर', 'ME', { card: 'pakka', photo: 'none' }),
   mechanic('/ustaad/me/workshop', 'वर्कशॉप की अर्ज़ी आपके कार्ड से भर दी है', 'ME', { card: 'pakka' }, [

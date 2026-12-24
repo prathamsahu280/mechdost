@@ -288,6 +288,8 @@ export default async function UstaadHome({ params }: Props) {
                     'ustaad.correction',
                     'ustaad.shell',
                     'ustaad.standing',
+                    // The post menu and comments open staff controls for staff (their texts showed as names without it).
+                    'ustaad.staff',
                     'segments',
                   ]}
                 >
