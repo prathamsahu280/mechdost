@@ -43,6 +43,8 @@ export const ADMIN_PANEL_ACCESS = {
     // Visitors and sign-ins (2026-12-03): web events carry no city, so an all-cities analytics grant only
     // (`GET /admin/analytics/audience` answers 403 ALL_CITIES_REQUIRED to a city-scoped grant).
     audience: [r(['analytics:read'], true)],
+    // Links (2026-12-24): site-wide like Growth, `GET /admin/analytics/links` refuses a city-scoped grant.
+    links: [r(['analytics:growth'], true)],
   },
   customers: {
     // Customers have no home city yet: an all-cities grant only (Q65, admin-customers.ts `globalOnly`).

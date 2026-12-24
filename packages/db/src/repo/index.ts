@@ -117,6 +117,7 @@ export * from './workshop-analytics';
 export * from './growth-rollup';
 export * from './growth-report';
 export * from './audience';
+export * from './links-report';
 export * from './account';
 export * from './my-refunds';
 export * from './notice-events';
