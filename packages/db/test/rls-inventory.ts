@@ -139,6 +139,8 @@ const NONE = [
   'service_proposals',
   'sessions',
   'user_sessions',
+  // Who asked for a sign-in code (migration 0182): numbers of people without an account; API and worker only.
+  'auth_code_attempts',
   'settings',
   'shipments',
   'shop_agreements',

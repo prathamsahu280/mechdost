@@ -35,6 +35,8 @@
     "./customers": "./src/customers.ts",
     "./cod-eligibility": "./src/cod-eligibility.ts",
     "./cod-api": "./src/cod-api.ts",
+    "./code-attempts": "./src/code-attempts.ts",
+    "./code-attempts-api": "./src/code-attempts-api.ts",
     "./analytics": "./src/analytics.ts",
     "./analytics-path": "./src/analytics-path.ts",
     "./privacy": "./src/privacy.ts",

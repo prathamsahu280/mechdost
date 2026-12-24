@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { redactPath } from './analytics-path';
 import { scrubFreeText } from './privacy';
 import { COUPON_FUNDERS, COUPON_REASONS } from './coupon';
+import { CODE_ATTEMPT_FAIL_PATTERN } from './code-attempts';
 import { COD_CART_REASONS, COD_PERSON_REASONS } from './cod-eligibility';
 import { DEVICE_BROWSERS, DEVICE_KINDS, DEVICE_OSES } from './devices';
 import { ORDER_CANCEL_REASONS } from './state';
@@ -1029,11 +1030,7 @@ const FIRST_TOUCH_SHAPE = {
 const AUTH_MS = z.number().int().min(0).max(600_000);
 /** Google's code (`auth/…`), our API's (`api/…`, else `http/503`), no answer (`net/lost`), this browser's storage (`store/…`),
  *  or the kind of any other error (`js/TypeError`). */
-const AUTH_FAIL_CODE = z
-  .string()
-  .regex(
-    /^(auth\/[a-z0-9-]{1,60}|api\/[A-Z0-9_]{1,60}|http\/\d{3}|net\/lost|store\/(timeout|quota|other)|js\/[A-Za-z]{1,40}|unknown)$/,
-  );
+const AUTH_FAIL_CODE = z.string().regex(new RegExp(CODE_ATTEMPT_FAIL_PATTERN));
 /** Partner portals (design 2026-11-27 § 10) and their tab / tile / lane keys (snake_case words, never data). */
 
 /** Why the checkout asks to sign in: a visitor, or a sign-in that ended while they were ordering. */

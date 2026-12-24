@@ -65,6 +65,7 @@ export const OWNER_COLUMNS: ReadonlySet<string> = new Set([
  */
 export const OWNED_COLUMNS: ReadonlySet<string> = new Set([
   'addresses.user_id',
+  'auth_code_attempts.user_id',
   'business_applications.user_id',
   'coin_accounts.user_id',
   'consents.user_id',
