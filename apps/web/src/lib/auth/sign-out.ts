@@ -16,6 +16,8 @@ const FIREBASE_SIGN_OUT_WAIT_MS = 6000;
 /** Where the Firebase web SDK keeps the signed-in user (IndexedDB, with a localStorage fallback). */
 const FIREBASE_AUTH_DB = 'firebaseLocalStorageDb';
 const FIREBASE_AUTH_KEY_PREFIX = 'firebase:authUser:';
+/** "Signed out, whatever the database still holds" (`steady-store.ts`; its key inline, pinned by sign-out-clean.test.ts). */
+const SIGNED_OUT_MARK = `mechdost-auth-copy:${FIREBASE_AUTH_KEY_PREFIX}${process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? ''}:[DEFAULT]`;
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -23,6 +25,12 @@ function wait(ms: number): Promise<void> {
 
 /** Last resort: remove the Firebase session from this browser's storage so the reload cannot restore it. */
 export async function forgetSavedFirebaseSession(): Promise<void> {
+  try {
+    // First: the database below may be held by another tab, and the reload must not read the account back from it.
+    localStorage.setItem(SIGNED_OUT_MARK, 'null');
+  } catch {
+    // Blocked or full: the removals below still run.
+  }
   try {
     for (let i = localStorage.length - 1; i >= 0; i -= 1) {
       const key = localStorage.key(i);
@@ -187,8 +195,7 @@ export async function signOutEverywhere(returnTo?: string): Promise<void> {
         import('../push/forget-device').then((m) => m.forgetPushDevice(root.lang)).catch(() => undefined),
         wait(PUSH_FORGET_WAIT_MS),
       ]);
-      await client.signOutReal();
-      return true;
+      return client.signOutReal();
     });
     const ended = await Promise.race([
       firebase.catch(() => false),
