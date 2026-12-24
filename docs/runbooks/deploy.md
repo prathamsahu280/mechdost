@@ -307,15 +307,15 @@ Test: Actions → Uptime watchdog → Run workflow (dry run ticked by default). 
 
 **Now:** CI jobs run side by side and the longest one sets the time.
 
-| CI job                 | What it runs                                                              | Expected        |
-| ---------------------- | ------------------------------------------------------------------------- | --------------- |
-| `check`                | Prettier, typecheck + lint of every package, unit tests of web and shared | 7 to 9 min      |
-| `build`                | `turbo run build`                                                         | 2 min           |
-| `unit-shards` (8 jobs) | api and db vitest, each in 4 slices (`--shard=i/4`)                       | 4 to 5 min each |
-| `e2e-demo` (3 shards)  | the five browser spec files, `--shard=i/3`                                | 5 to 6 min each |
-| `e2e-audit`            | UI state audit (report-only) and JS budget                                | 8 min           |
-| `images` (web, api)    | build, on main also push `:<sha>`                                         | 3 to 5 min      |
-| `web-real-mode`        | real sign-in build; JS weight of it (report-only, since 2026-12-24)       | 3 to 4 min      |
+| CI job                 | What it runs                                                                             | Expected        |
+| ---------------------- | ---------------------------------------------------------------------------------------- | --------------- |
+| `check`                | Prettier, typecheck + lint of every package, unit tests of web and shared                | 7 to 9 min      |
+| `build`                | `turbo run build`                                                                        | 2 min           |
+| `unit-shards` (8 jobs) | api and db vitest, each in 4 slices (`--shard=i/4`)                                      | 4 to 5 min each |
+| `e2e-demo` (3 shards)  | the five browser spec files, `--shard=i/3`                                               | 5 to 6 min each |
+| `e2e-audit`            | UI state audit (report-only) and JS budget                                               | 8 min           |
+| `images` (web, api)    | build, on main also push `:<sha>`                                                        | 3 to 5 min      |
+| `web-real-mode`        | real sign-in build; checkout browser suite on it (blocking); its JS weight (report-only) | about 5 min     |
 
 Expected CI about **9 to 10 min**, Deploy about **4 to 5 min** (images re-tag 1 min, release 2.5 min, 45 s settle, smoke), so push to live **about 14 to 16 min**, then the warm-up runs on its own. Every gate still runs and no test was removed or weakened. The lean profile (`CI_PROFILE=lean`) keeps its single `check` job and is unchanged.
 

@@ -541,6 +541,7 @@ test('two tabs: an ended session the other tab notices first keeps the form, a s
   await other.goto('/checkout');
   await expect(gate(other)).toBeVisible();
   // This tab heard of it and asks to sign in again, with what was typed waiting.
+  await expect(gate(page)).toContainText(en.checkout.signInAgainTitle);
   await expect(gate(page)).toContainText(en.checkout.signInTyped);
   expect(await draft(page)).toContain('C-605');
   await gate(page).getByRole('link', { name: en.checkout.signInCta }).click();
@@ -550,4 +551,6 @@ test('two tabs: an ended session the other tab notices first keeps the form, a s
   await other.goto('/account');
   await other.getByRole('button', { name: en.account.signOut }).first().click();
   await expect.poll(() => draft(page)).toBeNull();
+  await expect(page.locator('#checkout-house')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText(en.checkout.signInTyped);
 });

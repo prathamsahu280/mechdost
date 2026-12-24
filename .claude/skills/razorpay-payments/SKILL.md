@@ -27,7 +27,7 @@ event dedupe, inline apply), unpaid-order expiry. Code: `apps/api/src/payments/*
    - Enqueue a pg-boss job in the same transaction; respond 200 in < 5 s.
    - Worker: load the order by `provider_order_id`; assert `payment.amount === total_paise` and `currency === 'INR'`
      (else mark `amount_mismatch`, alert, do not mark paid); apply `paymentMachine` transitions (monotonic —
-     a late `payment.failed` after `paid` is a no-op); treat `order.paid` and `payment.captured` as the same fact;
+     a late `payment.failed` after `authorized` or `paid` is a no-op); treat `order.paid` and `payment.captured` as the same fact;
      unknown order → park as orphan and retry; write outbox notifications in the same transaction.
 5. **Reconcile** (hourly job): Razorpay orders `created/attempted` > 20 min → fetch payments; refunds `pending` > 1 h →
    fetch status. Webhooks are hints; the API fetch is the truth.

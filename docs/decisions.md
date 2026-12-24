@@ -7934,6 +7934,13 @@ Founder: "U can fix the checkout thing" and "we can build the 100 off the first 
 - **The offer pages are cleared with the catalogue**, the tag every coupon write already clears; no new tag.
 - **The checkout of the real build is tested in CI and blocks**, on the build the job `web-real-mode` makes anyway.
 
+**Second review (2026-12-24, same feature).**
+
+- **One cart is one live order, whichever way it is paid** (spec 03 "One cart, one order"). An unpaid online order is closed when cash is chosen; a paid, authorised or cash order refuses the second one and is named. Alternative (a warning only) rejected: the money can arrive half an hour later, when nobody is looking.
+- **30 minutes**, the default time an online payment may take, is how long a cash or paid order stands in the way of the same cart. Longer would refuse real repeat orders.
+- **The comparison ignores Coins and coupon**: the first order holds them, so the second request cannot carry them.
+- **An authorised payment never becomes failed.** Razorpay's life cycle has no such step (docs read 2026-12-24); the transition is removed from the machine for orders, workshop bills and roadside.
+
 ## 2026-12-24 – Safe clean-up 1: dead weight removed, nothing changes for anyone
 
 From the size audit of 2026-12-23. Rule for the whole job: an item goes only when it is proven unused; everything doubtful stays and is listed in the report.

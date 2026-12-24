@@ -268,7 +268,10 @@ describe('A signs out in another tab', () => {
     forgetAccountOnDevice(); // what `session-ended.ts` runs
     expect(written).not.toContain(SIGNED_OUT);
     await signOutEverywhere();
-    expect(written).toContain(SIGNED_OUT);
+    // Before the session is emptied: another tab never promises what it is about to delete.
+    const said = written.indexOf(SIGNED_OUT);
+    expect(said).toBeGreaterThanOrEqual(0);
+    expect(written.lastIndexOf(SESSION)).toBeGreaterThan(said);
     expect(data.has(SIGNED_OUT)).toBe(false);
   });
 });

@@ -52,7 +52,7 @@ If money is captured for an order that already expired, was cancelled, or was al
 - the audit log gets `payment.captured_needs_refund` (with the payment id and amount);
 - the API logs `razorpay_webhook_needs_refund` (webhook) or `razorpay_verify_needs_refund` (checkout callback).
 
-Since 2026-11-16, money captured **after the order closed** (payment window ended, or the customer cancelled while the Razorpay sheet was open) is recorded on its payment row (`payment.paid_after_close`) and raises one refund request per closed sub-order, source `payment_after_close`, in Admin → Refunds. Approve it there like any refund. A **second** capture on a group that is already paid through another Razorpay order is still only flagged (`payment.captured_needs_refund`): refund that one from the Razorpay Dashboard.
+Since 2026-11-16, money captured **after the order closed** (payment window ended, the customer cancelled while the Razorpay sheet was open, or ordered the same cart with cash on delivery instead, 2026-12-24) is recorded on its payment row (`payment.paid_after_close`) and raises one refund request per closed sub-order, source `payment_after_close`, in Admin → Refunds. Approve it there like any refund. A **second** capture on a group that is already paid through another Razorpay order is still only flagged (`payment.captured_needs_refund`): refund that one from the Razorpay Dashboard.
 
 ### A refund that "needs checking"
 

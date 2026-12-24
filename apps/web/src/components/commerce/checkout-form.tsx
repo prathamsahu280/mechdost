@@ -135,8 +135,11 @@ export function CheckoutForm() {
    * 2026-12-23), also when the sign-in ends while the form is open (this browser's cart went with it, the account's own
    * cart comes back with the next sign-in). The demo takes guest orders and has no such step.
    */
-  const ended = useSessionEnded();
-  const needsSignIn = FIREBASE_AUTH && hydrated && session === null && (lines.length > 0 || ended);
+  const signedOut = FIREBASE_AUTH && hydrated && session === null;
+  // Only a signed-in person types here, so what waits means their sign-in ended, also when another tab noticed it first.
+  const typed = signedOut && checkoutDraftWaits();
+  const ended = useSessionEnded() || typed;
+  const needsSignIn = signedOut && (lines.length > 0 || ended);
   /** What this person typed before they had to sign in (again); read once per account, before the form is drawn. */
   const owner = session?.id ?? null;
   const [kept, setKept] = useState<{ owner: string | null; draft: CheckoutDraft | null } | null>(null);
@@ -497,7 +500,7 @@ export function CheckoutForm() {
     return (
       <div className="grid gap-6 nav:grid-cols-[1fr_360px] nav:items-start">
         <Suspense fallback={cartSkeleton}>
-          <CheckoutSignInStep ended={ended} typed={checkoutDraftWaits()} />
+          <CheckoutSignInStep ended={ended} typed={typed} />
         </Suspense>
         {priced.length > 0 ? summary : null}
       </div>

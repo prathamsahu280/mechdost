@@ -162,7 +162,8 @@ No table changes and nothing written. One index: `service_requests_workshop_crea
 - `coupon_shop_terms`: one row per shop-funded coupon (status pending|accepted|declined, `terms` snapshot, decided by/at); bump_version trigger; redemption needs `accepted`.
 - `coupon_redemptions`: + `funder`, `released_at` (the use given back once). `order_groups`: + `coupon_code`, `coupon_discount_paise`, `coupon_snapshot` and a real FK on `coupon_id`; `orders`: + `coupon_discount_paise`, `coupon_funder`; `order_items.line_discount_paise` now holds the line's coupon share. CHECKs: `discount_paise = coupon + coins` on group and sub-order; coupon set iff snapshot set; `line_discount <= unit x qty`.
 - `shop_payout_entries.kind`: + `coupon_discount` (MechDost-funded discount made good to the delivering shop; amount > 0, order required). RLS on the two new tables, client roles revoked.
-- Placing an order takes one advisory lock per customer (`place:<user>`, 2026-12-24; before: per request key). A request key belongs to one way to pay: the other one is `IDEMPOTENCY_MISMATCH`.
+- Placing an order takes one advisory lock per customer (`place:<user>`, 2026-12-24; before: per request key). A request key belongs to one way to pay: the other one is `IDEMPOTENCY_MISMATCH`. Under that lock the same cart with the other way to pay is one live order, never two (spec 03 "One cart, one order").
+- Payment states: no `attempted → failed` (2026-12-24). A "failed" webhook after "authorised" is an earlier try told late and changes nothing (orders, workshop bills, roadside).
 - Migration `0179_first_order_offer` (2026-12-23) adds one paused row, `FIRSTORDER` (data only, fixed id and code, safe to run twice; spec 03 "First order offer").
 - Concurrency: the last use goes to exactly one of two parallel checkouts (`packages/db/test/coupons.test.ts`; PGlite serialises, the conditional UPDATE is also asserted directly; true multi-connection runs belong to the real-Postgres CI job).
 

@@ -138,6 +138,23 @@ export function forgetAccountOnDevice(): void {
 }
 
 /**
+ * A person signs out by hand: the half-filled checkout goes, in this tab and, by the word written here and removed at once,
+ * in the others. Not in `forgetAccountOnDevice`: a session that ended elsewhere runs that too, and then the same person
+ * signs in again and gets it back (`checkout-draft.ts`; only them). Said before the session is emptied, so another tab
+ * never promises what it is about to delete. Inline keys, pinned by checkout-draft.test.ts, so the sign-out button does
+ * not import the module.
+ */
+function forgetCheckoutDraftEverywhere(): void {
+  try {
+    window.sessionStorage.removeItem('mechdost-checkout-draft');
+    window.localStorage.setItem('mechdost-signed-out', '1');
+    window.localStorage.removeItem('mechdost-signed-out');
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
+}
+
+/**
  * Sign out of this device: the browser session the screens read, and in real mode (Q69) the Firebase session too
  * (loaded on demand, so pages with a sign-out button do not carry the Firebase SDK).
  *
@@ -148,19 +165,8 @@ export function forgetAccountOnDevice(): void {
 export async function signOutEverywhere(returnTo?: string): Promise<void> {
   const root = document.documentElement;
   root.setAttribute(SIGNING_OUT_ATTRIBUTE, '');
+  forgetCheckoutDraftEverywhere();
   forgetAccountOnDevice();
-  // The half-filled checkout goes when a person signs out themselves. Not in `forgetAccountOnDevice`: a session that ended
-  // elsewhere runs that too, and then the same person signs in again and gets it back (`checkout-draft.ts`; only them).
-  // Inline key, pinned by checkout-draft.test.ts, so the sign-out button does not import the module.
-  try {
-    window.sessionStorage.removeItem('mechdost-checkout-draft');
-    // The other tabs hear this and do the same; it says "signed out by hand", which the emptied session cannot, and is gone
-    // at once.
-    window.localStorage.setItem('mechdost-signed-out', '1');
-    window.localStorage.removeItem('mechdost-signed-out');
-  } catch {
-    // Storage blocked: nothing was kept.
-  }
   if (AUTH_MODE === 'firebase') {
     // Only the push clean-up is capped; the Firebase sign-out itself always runs before the page reloads, and if it
     // cannot finish the saved Firebase session is deleted from this browser directly (security review 2026-11-23:
