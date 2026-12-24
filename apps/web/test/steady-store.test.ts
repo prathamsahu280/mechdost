@@ -86,14 +86,14 @@ beforeEach(() => {
 });
 
 describe('the database works (almost everybody)', () => {
-  it('leaves everything where it was: nothing in localStorage', async () => {
+  it('leaves everything where it was: no copy in localStorage', async () => {
     const s = make();
     await s._set(KEY, user(1));
     expect(db.get(KEY)).toEqual(user(1));
     expect(await s._get(KEY)).toEqual(user(1));
     await s._remove(KEY);
     expect(await s._get(KEY)).toBeNull();
-    expect(kept.size).toBe(0);
+    expect(kept.has(COPY)).toBe(false);
     expect(failures).toEqual([]);
   });
 });
@@ -122,7 +122,7 @@ describe('the database does not answer', () => {
     busy = false;
     await s._set(KEY, user(2));
     await vi.waitFor(() => {
-      expect(kept.size).toBe(0);
+      expect(kept.has(COPY)).toBe(false);
     });
     expect(db.get(KEY)).toEqual(user(2));
   });
@@ -138,7 +138,7 @@ describe('the database does not answer', () => {
     busy = false;
     release(); // the older save lands late: it must not remove the newer copy before that one is saved too
     await vi.waitFor(() => {
-      expect(kept.size).toBe(0);
+      expect(kept.has(COPY)).toBe(false);
     });
     expect(db.get(KEY)).toEqual(user(3));
   });
@@ -150,9 +150,11 @@ describe('the database does not answer', () => {
     busy = false;
     expect(await make()._get(KEY)).toBeNull();
     await vi.waitFor(() => {
-      expect(db.has(KEY)).toBe(false); // dropped for good once the database answers
+      expect(db.get(KEY)).toBeNull(); // dropped for good once the database answers
     });
-    expect(kept.size).toBe(0);
+    await vi.waitFor(() => {
+      expect(kept.has(COPY)).toBe(false);
+    });
   });
   it('the sign-out mark never deletes a newer sign-in', async () => {
     const s = make();
@@ -191,6 +193,103 @@ describe('the database does not answer', () => {
     kept.set(COPY, '{oops');
     db.set(KEY, user(1));
     expect(await make()._get(KEY)).toEqual(user(1));
+  });
+});
+
+/** Two tabs share the database and `localStorage`; one waits for the database while the other changes the sign-in. */
+describe('another tab changes the sign-in while this one waits', () => {
+  const same = (e: unknown) => (e as { uid?: string } | null)?.uid === 'u1';
+  /** The database keeps everybody waiting; `answer(false)` lets the waiting calls fail, `answer(true)` lets them work. */
+  function hold() {
+    let release: () => void = () => undefined;
+    held = new Promise((resolve) => (release = resolve));
+    return (works: boolean) => {
+      busy = !works;
+      held = null;
+      release();
+    };
+  }
+
+  it('signed out there: a token refresh here does not bring the account back', async () => {
+    const [here, there] = [make(), make()];
+    await here._set(KEY, user(1));
+    const answer = hold();
+    const refresh = here._setIf(KEY, user(2), same);
+    const signOut = there._remove(KEY);
+    answer(false);
+    expect(await refresh).toEqual({ persisted: false, existingValue: null });
+    await signOut;
+    expect(await make()._get(KEY)).toBeNull();
+  });
+  it('signed out there, and the database already dropped it: still not', async () => {
+    const [here, there] = [make(), make()];
+    await here._set(KEY, user(1));
+    const answer = hold();
+    const refresh = here._setIf(KEY, user(2), same);
+    held = null; // the other tab's connection answers
+    await there._remove(KEY);
+    expect(kept.has(COPY)).toBe(false); // no mark left to see
+    answer(false);
+    await expect(refresh).rejects.toThrow('DB_TIMEOUT'); // the SDK's own failure: it keeps the token in memory only
+    busy = false;
+    expect(await make()._get(KEY)).toBeNull();
+  });
+  it('someone else signed in there: this tab hears of them and keeps nothing of the first account', async () => {
+    const [here, there] = [make(), make()];
+    await here._set(KEY, user(1));
+    const answer = hold();
+    const refresh = here._setIf(KEY, user(2), same);
+    const signIn = there._set(KEY, user(9, 'u2'));
+    answer(false);
+    await signIn;
+    await refresh.catch(() => undefined);
+    busy = false;
+    expect(await make()._get(KEY)).toEqual(user(9, 'u2'));
+  });
+  it('signed out there: a save on its way back to the database does not land after it', async () => {
+    const [here, there] = [make(), make()];
+    busy = true;
+    await here._set(KEY, user(1));
+    busy = false;
+    const answer = hold();
+    await here._set(KEY, user(2)); // kept at once; the database follows later
+    held = null;
+    await there._remove(KEY);
+    answer(true);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(db.get(KEY) ?? null).toBeNull();
+    expect(await make()._get(KEY)).toBeNull();
+  });
+  it('signed in there: a sign-out finished late here does not end it', async () => {
+    const [here, there] = [make(), make()];
+    await here._set(KEY, user(1));
+    busy = true;
+    await here._remove(KEY);
+    busy = false;
+    const answer = hold();
+    expect(await make()._get(KEY)).toBeNull(); // starts to finish the sign-out
+    held = null;
+    await there._set(KEY, user(9, 'u2'));
+    answer(true);
+    await vi.waitFor(() => {
+      expect(kept.has(COPY)).toBe(false);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(await make()._get(KEY)).toEqual(user(9, 'u2'));
+  });
+  it('signed out there while a sign-in here was being saved: this tab leaves the mark alone', async () => {
+    const [here, there] = [make(), make()];
+    const saved = hold();
+    const signIn = here._set(KEY, user(1));
+    const removed = hold();
+    const signOut = there._remove(KEY);
+    saved(true);
+    await signIn;
+    expect(kept.get(COPY)).toBe('null');
+    removed(false); // the database never drops the account: only the mark says so
+    await signOut;
+    busy = false;
+    expect(await make()._get(KEY)).toBeNull();
   });
 });
 
