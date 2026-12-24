@@ -1,8 +1,8 @@
 # Where the notes disagree (2026-12-24)
 
-Found while writing `../rules-in-force.md`. Line numbers are those of commit `c6014a898`; lines move, so search for the words. Decisions that a later decision reversed are not repeated here: see "Superseded" in `../rules-in-force.md`.
+Found while writing `../rules-in-force.md`. Line numbers are those of commit `c6014a898`; lines move, so search for the words. Entries of the logs are named by date and heading since part 2 of the clean-up (2026-12-24). Decisions that a later decision reversed are not repeated here: see "Superseded" in `../rules-in-force.md`.
 
-"DEC" is `docs/decisions.md`, "Q" is `docs/questions-for-user.md`.
+"DEC" is `docs/decisions.md`, "Q" is `docs/questions-for-user.md`. Entries before 2026-12-11 are in `docs/decisions/<month>.md`, answered questions in `docs/questions/`.
 
 ## Corrected in this change
 
@@ -30,13 +30,13 @@ These files are being changed by other branches, are code or configuration, or n
 
 | Where                                              | It says                                                   | True                                                            | Source                              |
 | -------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------- |
-| `.claude/hooks/resume.mjs:10`                      | Prints the "NOW" line of `progress.md` after compaction   | The first such line is at `progress.md:3021`, from 2026-11-22   | The hook takes the first `- **NOW`  |
+| `.claude/hooks/resume.mjs:10`                      | Prints the "NOW" line of `progress.md` after compaction   | The first such line was from 2026-11-22; see below              | The hook takes the first `- **NOW`  |
 | `CLAUDE.md` rules 1 and 13, map                    | Every session reads both logs whole                       | About 250,000 words; `now.md` and `rules-in-force.md` exist now | This change                         |
 | `CLAUDE.md` rule 14                                | Every change passes the full `pnpm check`                 | Local gate is the affected tests                                | DEC 2026-12-22 "Test clean-up"      |
 | `CLAUDE.md:92`                                     | 274 Chhattisgarh PINs                                     | 281                                                             | DEC 2026-12-10 "PIN list completed" |
 | `CLAUDE.md:92`                                     | Vehicle photos are never processed on the founder's PC    | The founder allowed it once more on 2026-12-09                  | DEC 2026-12-09 "Vehicle photos"     |
 | `progress.md`, 134 headings                        | "not pushed"                                              | Most are on `main`                                              | `git log origin/main`               |
-| `progress.md:199`, `:266`                          | "NOW: resume list", 16 and 17 December                    | Old; see `now.md`                                               | `now.md`                            |
+| `progress.md`, two lists                           | "NOW: resume list", 16 and 17 December                    | Old; see `now.md`; they stay as history                         | `now.md`                            |
 | `skills/release-and-deploy/SKILL.md:12`            | Full `pnpm check` before pushing                          | See `runbooks/deploy.md` § 4.4                                  | DEC 2026-12-22 "Test clean-up"      |
 | `skills/website-testing/references/commands.md:51` | First Supabase project                                    | Another project since 2026-12-08                                | DEC 2026-12-08 "Supabase moved"     |
 | `.mcp.json:5`                                      | First Supabase project                                    | Another project since 2026-12-08                                | DEC 2026-12-08 "Supabase moved"     |
@@ -48,31 +48,54 @@ These files are being changed by other branches, are code or configuration, or n
 | `plans/demo-mode-removal.md:3`                     | Stage 1 is on a branch; names a heading that is not there | Live since 2026-12-24; the heading is "Demo mode is dropped"    | DEC 2026-12-23                      |
 | `README.md`                                        | The index table is there three times                      | One copy is enough                                              | The file itself                     |
 
+Changed by part 2 of the clean-up (2026-12-24):
+
+- **Resume hook:** `progress.md` has one "NOW" line, and it points to `now.md`. The hook prints that line.
+- **Reading order:** `progress.md` and `decisions.md` together have about 45,000 words now. `CLAUDE.md` and the skills still name them without the folders.
+- **"not pushed":** 77 headings in `progress.md` say "(on main since)"; the four newest are unmarked. The archives say it once, at the top.
+- **The index of `README.md`** stands there once.
+
 ## Entries of decisions.md that disagree with each other
 
-| Lines               | Disagreement                                                                 | Which one holds                                                            |
-| ------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 547 and 368         | Key file on the server: forbidden (2026-11-13), required (2026-11-14)        | 368                                                                        |
-| 372 and Q:624       | Who sets prices, both 2026-11-14                                             | Q:624; the role file agrees                                                |
-| 825 and 1142        | Emails to addresses typed on public partner forms, both 2026-11-15           | 825; `repo/partner-applications.ts` agrees                                 |
-| 4184 and Q:46       | Purge of test transactions: "not applied yet", and done 2026-12-10           | Q:46                                                                       |
-| 4948 and 4809, 5067 | The chat button question is called answer A, and answer B                    | B; the behaviour described is the same                                     |
-| 6838 and 7460       | Roadside refund "automatic", and only after approval                         | 7460                                                                       |
-| 7312 and 7340       | 860 products are "sell on order", and have no price at all (both 2026-12-15) | 7340                                                                       |
-| 1873 and 7903       | Shops cannot buy; "shops and mechanics buy parts too"                        | 1873; 7903 only explains who may open Alerts. **Confirm with the founder** |
-| 932 and 7574        | Raw events are never pruned; the event store is pruned                       | Open: Q-GROWTH-3 says nothing is dropped yet                               |
+- Key file on the server: forbidden (2026-11-13), required (2026-11-14)
+  - Entries: 2026-11-13 "Hosting: Docker on the user's AWS server"; 2026-11-14 "Security review of 20 attack classes".
+  - Which one holds: the entry of 2026-11-14.
+- Who sets prices, both 2026-11-14
+  - Entries: 2026-11-14 "Security review of 20 attack classes"; the inbox answer "Price access" in `../questions/answered-2026-11.md`.
+  - Which one holds: the inbox answer; the role file agrees.
+- Emails to addresses typed on public partner forms, both 2026-11-15
+  - Entries: 2026-11-15 "Email merge rulings"; 2026-11-15 "Transactional emails built".
+  - Which one holds: "Email merge rulings"; `repo/partner-applications.ts` agrees.
+- Purge of test transactions: "not applied yet", and done 2026-12-10
+  - Entries: 2026-12-02 "Pre-launch purge of test transactions"; Q-PURGE-1 in `../questions/answered-2026-12.md`; the build log, 2026-12-02 evening "test data purged on live".
+  - Which one holds: Q-PURGE-1: it is done. The build log says that it also ran on 2026-12-02.
+- The chat button question is called answer A, and answer B
+  - Entries: 2026-12-02 "Audit batch A fixes"; 2026-12-03 "Night rulings: chat button stays floating (B)"; 2026-12-03 "stays floating and visible".
+  - Which one holds: B; the behaviour described is the same.
+- Roadside refund "automatic", and only after approval
+  - Entries: 2026-12-10 "Roadside from every Chhattisgarh PIN"; 2026-12-18 "Guest sign-in walls".
+  - Which one holds: the entry of 2026-12-18.
+- 860 products are "sell on order", and have no price at all (both 2026-12-15)
+  - Entries: 2026-12-15 "Delivery promise, WhatsApp part lookup Phase 1"; 2026-12-15 "Correction: 860 live products".
+  - Which one holds: the correction.
+- Shops cannot buy; "shops and mechanics buy parts too"
+  - Entries: 2026-11-22 "Shop accounts cannot order"; 2026-12-23 "One honest review request".
+  - Which one holds: the entry of 2026-11-22; the later one only explains who may open Alerts. **Confirm with the founder**.
+- Raw events are never pruned; the event store is pruned
+  - Entries: 2026-12-01 "Growth analytics"; 2026-12-20 "Utility picture welcome".
+  - Which one holds: open; Q-GROWTH-3 says nothing is dropped yet.
 
 ## The two "PENDING DECISIONS" tables
 
-DEC has the table twice, at lines 991 and 1054. The second is the longer and newer copy (rows 1 to 35, no row 10). Rows 1 to 20 are the same in both, except row 4. The first copy can go when the log is archived.
+DEC had the table twice. The second was the longer and newer copy (rows 1 to 35, no row 10). Rows 1 to 20 are the same in both, except row 4. They are one list since part 2 of the clean-up (2026-12-24): the settled rows stand under it, row 3 stays pending because Q9 and Q63 are open, and row 4 keeps both wordings.
 
 **Settled, although the row still looks open:**
 
 - 1 Payment methods: cash on delivery and Razorpay; cash only by approval (2026-11-26).
 - 2 Items after the purchase: answered 2026-11-13; exchanges never.
-- 3 WhatsApp to support tickets: the row says built, but the inbox (Q:96) still says "decide later". Not checked in the code.
+- 3 WhatsApp to support tickets: the row says built, but the inbox (Q9) still says "decide later". Not checked in the code.
 - 4 Vehicle data: decided 2026-12-01.
-- 16 Hindi road names: answered in the inbox (Q:659).
+- 16 Hindi road names: answered in the inbox (Q64).
 - 17 and 18 Bulk quotes, photos and online payment: built 2026-11-16.
 - 15 only points to other rows. 8, 13, 24, 27 and 34 say themselves that they are closed.
 
@@ -99,3 +122,16 @@ DEC has the table twice, at lines 991 and 1054. The second is the longer and new
 - 35 Shop filters by technical data.
 
 "Pending" means that a word search of both files found no answer; one given in other words could be missed.
+
+## Sentences replaced in part 2 (2026-12-24)
+
+Kept here, because nothing was to be deleted:
+
+- `README.md`: "`progress.md` and `decisions.md` are logs, too long to read whole (about 250,000 words): search them."
+- `README.md`: "The index (the table below is there three times; one copy will go when the logs are archived):"
+- `README.md`: "Deferred choices go into the PENDING DECISIONS table in `decisions.md`; decided ones move to a dated entry."
+- `now.md`: "Notes clean-up part 2 (archive the logs): waits for these merges."
+- `now.md`: "Rows in `questions-for-user.md`; the default is in use meanwhile."
+- `now.md`: "Why something was decided: search `decisions.md`. What was built: search `progress.md`. Both are too long to read whole."
+- `open-items-2026-12-14.md`: "QFU's Open table is pasted four times (lines 13-123, 125-233, 235-339, 341-444); line numbers point to the first copy."
+- This page: "DEC has the table twice, at lines 991 and 1054. The second is the longer and newer copy (rows 1 to 35, no row 10). Rows 1 to 20 are the same in both, except row 4. The first copy can go when the log is archived."
