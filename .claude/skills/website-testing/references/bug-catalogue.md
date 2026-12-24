@@ -263,7 +263,7 @@ Each class below was seen at least twice; the guard is named, or listed in `docs
 - **T2 · One import ships a whole module** (T-SAV2, T-BUDGET2) — Turbopack tree-shakes per file, so one constant from
   `@mechdost/shared/state` or `/savings` puts the whole file on every page. Rule: small client values live in their
   own module. Guards: `apps/web/test/shared-state-barrel.test.ts`, `apps/web/test/savings-view.test.ts`; measure with
-  `scripts/measure-js.mjs` before pushing.
+  `playwright.js-budget.config.ts` before pushing.
 - **T3 · Hindi crawl fixed by guess** (T-NIGHT1 three CI rounds, T-SAV1, L-UDM3) — the offending text came from a
   sample map the page did not use. Rule: grep the page's component for its sample/label source before editing and
   prove the fix locally with `latinOffenders()` from `apps/web/test/hindi-allowlist.ts`; the gate is

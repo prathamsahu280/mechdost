@@ -82,7 +82,7 @@ Mark each touched item ✅ / ⚠️ / ❌. Anything ❌ blocks implementation un
 - ❌ A header/toolbar row that only fits at the tested widths: check 320–700 px in steps of 10 (both languages).
 - ❌ A scroll box inside the page (`max-h` + `overflow-auto`) for main content: it traps scrolling and cuts content.
 - ❌ An "every page" client component (layout) that imports a shared module for one constant, or that could load
-  on demand: check `measure-js` for every route.
+  on demand: check the JS budget for every route.
 - ❌ UI change planned without naming the states it must be shown in. Before coding, list: the stored keys the
   screen reads, the roles that reach it, every status code of its record (closed ones too), and the worlds to render
   (`docs/runbooks/ui-testing.md`). Minimum: nothing · ongoing order + open ticket + cart · everything · at the limits.
@@ -193,11 +193,11 @@ Full rulebook, live-site gap list and top 5 changes: `docs/research/ecommerce-ui
 - ❌ Assumes a single city, single shop per order, or single server (in-memory state that must be shared).
 - ⚠️ Heavy client library not dynamically imported (maps, charts, scanner); client component where a Server Component works.
 - ⚠️ N+1 queries; uncached hot reads; no cache tag invalidation.
-- ⚠️ JS budget (L79, L90): anything a client component imports ships on every route that renders it (demo data, translation tables, Zod). Keep server-only data in its own module, import the narrowest module from client paths, keep small islands static (no `next/dynamic` for < 1 KB), and compare `scripts/measure-js.mjs` against the last CI run's budget lines before committing UI work.
+- ⚠️ JS budget (L79, L90): anything a client component imports ships on every route that renders it (demo data, translation tables, Zod). Keep server-only data in its own module, import the narrowest module from client paths, keep small islands static (no `next/dynamic` for < 1 KB), and compare the JS budget on the real build (`apps/web/playwright.js-budget.config.ts`, spec 16) against the last CI run's lines (job `web-real-mode`) before committing UI work.
   - Turbopack tree-shakes per **file**, not per export: one constant imported from a big module (the
     `@mechdost/shared/state` barrel, `@mechdost/shared/savings`) ships the whole file. Put small client-needed values
-    in their own module (`state/reasons.ts`, `savings-band`) and measure locally (build + `next start` +
-    `scripts/measure-js.mjs`) before pushing a budget fix (promoted 2026-11-27 from T-SAV2 + T-BUDGET2; guards
+    in their own module (`state/reasons.ts`, `savings-band`) and measure locally (the same
+    config) before pushing a budget fix (promoted 2026-11-27 from T-SAV2 + T-BUDGET2; guards
     `apps/web/test/shared-state-barrel.test.ts`, `apps/web/test/savings-view.test.ts`).
 
 ## Dependencies & security (research/security-vulnerabilities.md)

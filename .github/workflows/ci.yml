@@ -365,6 +365,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install Chromium for Playwright
+        id: chromium
         timeout-minutes: 6
         run: |
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then
@@ -396,15 +397,17 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      # What customers download (spec 16, 2026-12-24): the JS weight of this very build, with the pretend API of the UI
-      # audit. Report only: this step may fail or run out of time without failing the job. The gate is still the
-      # demo-build table in `e2e-audit`; making this one the gate is a step of docs/plans/demo-mode-removal.md.
-      - name: JS weight of the real build (report only)
+      # THE JS GATE (hard rule 6, spec 16): what customers download, weighed on this very build with the pretend API of the
+      # UI audit. A page over 180 KB gz stops the release. For a security update that cannot wait there is one way past
+      # it, set by a person and ending by itself: docs/runbooks/deploy.md § 4.5. Runs after a red checkout too, so one
+      # run shows both. The pages without a limit (Q-DEMO-2) are printed under it.
+      - name: JS budget of the real build
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         timeout-minutes: 4
-        continue-on-error: true
         working-directory: apps/web
         env:
           JS_BUDGET_DIST: .next
+          JS_BUDGET_REPORT_ONLY_UNTIL: ${{ vars.JS_BUDGET_REPORT_ONLY_UNTIL }}
         run: pnpm exec playwright test -c playwright.js-budget.config.ts
 
   # Faster releases (2026-12-18): the suites run in three shards (Playwright splits by test, the files are fully
@@ -463,7 +466,7 @@ jobs:
         run: pnpm --filter @mechdost/web exec playwright test e2e/shell.spec.ts e2e/demo-flows.spec.ts e2e/hindi-coverage.spec.ts e2e/ustaad-photo-swipe.spec.ts e2e/ustaad-shell.spec.ts e2e/admin-hidden.spec.ts --shard=${{ matrix.shard }}/3
 
   e2e-audit:
-    name: UI state audit and JS budget
+    name: UI state audit and demo JS weight
     needs: gate
     if: >-
       ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.run == 'true') &&
@@ -488,17 +491,17 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # API_UI_PREVIEW=1 turns the PIN delivery check and the shop filters on over the demo data (release 3 review
-      # 2026-12-21), so the budget below measures the weight production ships, not the demo build with them off.
+      # 2026-12-21), so the weight printed below includes them, as in production.
       - name: Build the web (demo data, delivery check + filters shown)
         env:
           API_UI_PREVIEW: '1'
         run: pnpm --filter @mechdost/web build:demo
 
-      # The downloaded Chromium is cached on every profile (key: lockfile, so a Playwright bump refetches it); the
-      # system libraries are still installed each run.
-      - name: Playwright browsers cache
+      # Read only (`restore` never saves): `e2e-demo` owns this cache entry; a job whose test steps may fail must not write it.
+      - name: Playwright browsers cache (read only)
         id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -522,8 +525,10 @@ jobs:
         run: pnpm exec playwright test -c playwright.state-audit.config.ts
         continue-on-error: true
 
-      # Product-page JS budget (spec 16, hard rule 6): < 180 KB gzip.
-      - name: JS budget
+      # Printed only since 2026-12-24: the gate is the build customers get (job `web-real-mode`). It stays until the demo is
+      # gone (docs/plans/demo-mode-removal.md, stage 10).
+      - name: JS weight of the demo build (report only)
+        continue-on-error: true
         working-directory: apps/web
         env:
           API_UI_PREVIEW: '1'

@@ -309,15 +309,15 @@ Test: Actions → Uptime watchdog → Run workflow (dry run ticked by default). 
 
 **Now:** CI jobs run side by side and the longest one sets the time.
 
-| CI job                 | What it runs                                                                             | Expected        |
-| ---------------------- | ---------------------------------------------------------------------------------------- | --------------- |
-| `check`                | Prettier, typecheck + lint of every package, unit tests of web and shared                | 7 to 9 min      |
-| `build`                | `turbo run build`                                                                        | 2 min           |
-| `unit-shards` (8 jobs) | api and db vitest, each in 4 slices (`--shard=i/4`)                                      | 4 to 5 min each |
-| `e2e-demo` (3 shards)  | the six browser spec files, `--shard=i/3`                                                | 5 to 6 min each |
-| `e2e-audit`            | UI state audit (report-only) and JS budget                                               | 8 min           |
-| `images` (web, api)    | build, on main also push `:<sha>`                                                        | 3 to 5 min      |
-| `web-real-mode`        | real sign-in build; checkout browser suite on it (blocking); its JS weight (report-only) | about 5 min     |
+| CI job                 | What it runs                                                                      | Expected        |
+| ---------------------- | --------------------------------------------------------------------------------- | --------------- |
+| `check`                | Prettier, typecheck + lint of every package, unit tests of web and shared         | 7 to 9 min      |
+| `build`                | `turbo run build`                                                                 | 2 min           |
+| `unit-shards` (8 jobs) | api and db vitest, each in 4 slices (`--shard=i/4`)                               | 4 to 5 min each |
+| `e2e-demo` (3 shards)  | the six browser spec files, `--shard=i/3`                                         | 5 to 6 min each |
+| `e2e-audit`            | UI state audit and the JS weight of the demo build, both report-only              | 8 min           |
+| `images` (web, api)    | build, on main also push `:<sha>`                                                 | 3 to 5 min      |
+| `web-real-mode`        | real sign-in build; checkout browser suite and the JS budget on it, both blocking | about 5 min     |
 
 Expected CI about **9 to 10 min**, Deploy about **4 to 5 min** (images re-tag 1 min, release 2.5 min, 45 s settle, smoke), so push to live **about 14 to 16 min**, then the warm-up runs on its own. Every gate still runs and no test was removed or weakened. The lean profile (`CI_PROFILE=lean`) keeps its single `check` job and is unchanged.
 
@@ -343,7 +343,7 @@ Release checklist, from the repository root, before the push that releases (main
 
 1. **Independent review:** someone who did not write the code says it can ship.
 2. **Local gate:** `pnpm format:check`, `pnpm typecheck`, lint of the **whole** web package (`pnpm --filter @mechdost/web lint`, not only the changed files) and of every other package touched, then `pnpm test:affected` (the tests a change can reach plus a 2-minute smoke set; it runs everything by itself when config, the lockfile or CI files change). Decision 2026-12-22 "Test clean-up and affected-only local gate"; before that, step 1 was the full `pnpm check`.
-3. **JS table**, when web code changed: `node apps/web/scripts/measure-js.mjs` on a build with `API_UI_PREVIEW=1` (spec 16); no page over 180 KB.
+3. **JS table**, when web code changed: `STATE_AUDIT_TURNSTILE_KEY=audit-fake-site-key node apps/web/scripts/state-audit-api-build.mjs`, then in `apps/web` `pnpm exec playwright test -c playwright.js-budget.config.ts` (spec 16; the same check blocks in CI). No page over 180 KB, and look at the page with the least room. The way past it for a security update: § 4.5.
 4. **Browser tests:** `node apps/web/scripts/e2e-release.mjs`: builds the demo web, runs every spec file in `apps/web/e2e` (desktop 1440 and phone 390), builds the real-sign-in copy with the mocked API
    and runs the five specs that need it. About 1.5 hours on a quiet office PC, up to 3 hours while other work runs (2 workers; leave the PC alone meanwhile). Ports 3100, 3101, 3103, 3104 and 4100 must be free: the script refuses to start otherwise, so it never tests another server. Flags: `--skip-build` (reuse the builds),
    `--demo-only`, `--api-only`, `--shard=1/4`. The JSON report is `apps/web/test-results/e2e-release-demo.json`; `node apps/web/scripts/e2e-summary.mjs <report>` lists failures.
@@ -354,6 +354,22 @@ Release checklist, from the repository root, before the push that releases (main
 
 When the PC is busy, step 4 can run on GitHub: Actions → "Browser tests, every spec (manual)" → Run workflow (4 shards for the demo suite and one job for the real-sign-in specs; artifacts
 `e2e-full-demo-N`, failing tests listed in each job's summary). It never blocks the deploy.
+
+### 4.5 When the JS budget stops a security update (2026-12-24)
+
+CI refuses a release when one of the twelve weighed pages needs more than 180 KB of JavaScript before it works (step "JS budget of the real build", job `web-real-mode`). The normal answer is a cut (spec 16 lists where weight was found). A **security update** never waits for that. A person with admin rights on the repository sets a last day for "print only":
+
+```bash
+"/c/Program Files/GitHub CLI/gh.exe" variable set JS_BUDGET_REPORT_ONLY_UNTIL --body 2026-12-31   # a day, at most 7 days ahead
+# then re-run the failed job, or push
+"/c/Program Files/GitHub CLI/gh.exe" variable delete JS_BUDGET_REPORT_ONLY_UNTIL                  # as soon as the page is lighter
+```
+
+- Through that day (India time) the step still measures, names every page that is over and puts a warning on the run, "JS limit not enforced"; it does not fail. The next day it blocks again by itself.
+- A value that is not a day, is in the past or is more than seven days ahead is ignored, and the step says so.
+- It is a repository variable on purpose: no commit, pull request or agent can switch it. Agents ask the founder; they never set it.
+- Write the reason and the page into `docs/progress.md` when you set it, with the cut that is due.
+- It opens the JS budget only. Every other check still blocks.
 
 ### 4.1 First release after this change (one-time switch from the single-slot layout)
 
