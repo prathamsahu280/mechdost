@@ -196,7 +196,7 @@ Decision · P2 · asked 2026-11-17 · **answered 2026-12-17**
 
 **Default meanwhile: (c) — the "offer ends soon" reminder goes by email only; the WhatsApp send is skipped.**
 
-Answer: Option (a): reworded as `quote_price_reminder_v2`, approved as utility. decisions 2026-12-17 "Meta approved two renamed templates".
+Answer: Option (a): `quote_price_reminder` took its place (progress 2026-11-29 "WhatsApp templates: status checked, 7 new names submitted"), and its second wording is approved as utility. decisions 2026-12-17 "Meta approved two renamed templates".
 
 ### Q-PRICEHIST-1: Price history: a price that falls and rises within one day
 
@@ -244,16 +244,6 @@ ANSWERED 2026-12-14: founder "yes we can do 3 too"; shipped with the reply deadl
 
 Built default: no pool change (pool-settings policy). Proposed: keep `opsPool` warm every
 240 s or idle it out under 240 s; say yes and it goes through the soak and rollback note first.
-
-### Q-STMT-1: Statement timeout on the API database pool
-
-Decision, P2 · asked 2026-11-29 · from "Sign-in hiccups and the garage list (builder G3, 2026-11-29)" · **answered 2026-12-13**
-
-**Statement timeout on the API database pool.** The API stops a request at 10 s but the query behind it keeps running on the database. A `statement_timeout` of about 8 s on every API connection would stop that, but the Supabase transaction pooler may reject it as a startup parameter, and I cannot test against the real pooler.
-
-Default used meanwhile: none (the 10 s request timeout stays; the garage list is now about a dozen queries). To decide: try `SET statement_timeout` per transaction on a staging connection, or pass it through the pooler username options.
-
-Answer: No such parameter: the pooler drops it. Our side sets the limit instead. decisions 2026-12-13 "Database pool settings are guarded" and 2026-12-14 "Reply deadline on every pooled connection".
 
 ### Q-RSA-MECH-4: Staff WhatsApp alert for "needs routing"?
 

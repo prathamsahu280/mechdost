@@ -3,7 +3,7 @@
 What waits on the founder: a decision, an input (keys, accounts) or an authorization. Work goes on meanwhile with the default that each entry names. When the founder says **"I'm here"**, start with the ten below.
 
 - **Answered questions** are in `docs/questions/answered-2026-11.md` and `docs/questions/answered-2026-12.md`, by the month of the answer.
-- **A new question** goes at the very end of this file, under "Newest questions": `- **Q-NAME-1 (default: what is in use).** The question.` No tables: the formatter pads every row to the widest one.
+- **A new question** goes at the very end of this file, under "Newest questions": `- **Q-… (default: what is in use).** The question.` No tables: the formatter pads every row to the widest one.
 - **An answered question** moves to `docs/questions/answered-<year>-<month>.md` with its answer. A decision also gets its entry in `docs/decisions.md`.
 - P0 blocks a feature soon, P1 is needed this phase, P2 and P3 come later. "asked" is the day the question first stood in this file.
 
@@ -1153,6 +1153,14 @@ Info · asked 2026-11-29 · from "Admin → My Garage (builder, 2026-11-29)" · 
 **Milestones tab.** The demo's log had a Milestones tab; the API has no milestone records, so the tabs are All / MechDost jobs / Logged by you. Milestone confetti still fires when the odometer crosses a 5,000 km (10,000 km for cars) mark.
 
 Default in use: none is written down.
+
+### Q-STMT-1: Statement timeout on the API database pool
+
+Decision, P2 · asked 2026-11-29 · from "Sign-in hiccups and the garage list (builder G3, 2026-11-29)" · **open, possibly answered**
+
+**Statement timeout on the API database pool.** The API stops a request at 10 s but the query behind it keeps running on the database. A `statement_timeout` of about 8 s on every API connection would stop that, but the Supabase transaction pooler may reject it as a startup parameter, and I cannot test against the real pooler.
+
+Default used meanwhile: none (the 10 s request timeout stays; the garage list is now about a dozen queries). To decide: try `SET statement_timeout` per transaction on a staging connection, or pass it through the pooler username options.
 
 ### Q-PIN-2: Terms of the boundary file
 
@@ -2638,6 +2646,7 @@ They stay open above, because no note says plainly that the founder answered the
 - **Q-GAR-7:** A note, not a question.
 - **Q-GAR-8:** A note, not a question.
 - **Q-GAR-MILE:** A note, not a question.
+- **Q-STMT-1:** No start-up parameter, because the pooler drops it (decisions 2026-12-13 "Database pool settings are guarded"), and our side cuts a silent connection (2026-12-14 "Reply deadline on every pooled connection"). A limit per transaction is not mentioned.
 - **Q-GAR-AISTATUS:** A note for the time before the switch-on; Ask is on since 2026-12-20.
 - **Q-DCP18:** The rule since 2026-11-22: customers never see which shop supplies them. decisions 2026-11-22 "Customers never see the shop".
 - **Q-SIM-3:** The network is open to all approved mechanics since 2026-12-01, so the list no longer opens anything.
