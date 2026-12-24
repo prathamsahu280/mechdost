@@ -81,6 +81,8 @@
     "./catalogue-hindi": "./src/catalogue-hindi.ts",
     "./catalogue-groups": "./src/catalogue-groups.ts",
     "./catalogue-import": "./src/catalogue-import.ts",
+    "./tracked-links": "./src/tracked-links.ts",
+    "./admin-links-api": "./src/admin-links-api.ts",
     "./vehicles": "./src/vehicles.ts",
     "./vehicle-catalogue": "./src/vehicle-catalogue.ts",
     "./vehicle-catalogue-api": "./src/vehicle-catalogue-api.ts",

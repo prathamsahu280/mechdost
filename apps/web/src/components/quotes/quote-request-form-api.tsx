@@ -12,6 +12,7 @@ import { useSession } from '@/demo/session';
 import { loginHref } from '@/lib/record-links';
 import { useCart } from '@/demo/store';
 import { track } from '@/lib/analytics';
+import { trackGoal } from '@/lib/track-goal';
 import { formatPrice } from '@/lib/format';
 import { newQuoteKey, quoteErrorKey, type QuoteMessageKey } from '@/lib/quote-views';
 import { QUOTE_SEARCH_DEBOUNCE_MS, shouldSearch } from '@/lib/quote-search';
@@ -251,6 +252,7 @@ export function QuoteRequestFormApi() {
     setSubmitting(false);
     if (res.ok) {
       track('click', { id: 'quote_requested', path: window.location.pathname });
+      trackGoal('bulk_price', res.data.code);
       router.push(`${prefix}/quotes/${res.data.code}?new=1`);
       return;
     }
