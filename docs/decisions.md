@@ -1149,3 +1149,18 @@ The founder, on the report of 21 settings that no code reads (`docs/plans/dead-s
 - **Data saver:** an old choice on a phone is removed, not copied. It belonged to the phone, perhaps to another person.
 - **Daily limits:** the setting is the cap; the fixed rate rule in front is a flood guard above the setting's highest value. Hashtag follows keep 20 a day under a rule of their own.
 - **A paused or suspended workshop and a job without an employer:** refused with a clear message instead of quietly posting as the trade account or the Garage Malik (default, Q-JOBS-SUSP-1). Another workshop of theirs in good standing is still used.
+
+## 2026-12-24 – Printed QR codes: one colour, square corners, small logo (lead, after research; founder picks the designs)
+
+The founder asked for "cooler and better" QR designs. A first set of 15 used deep-orange centres in the corner squares, leaf-shaped and round corner shapes, and a logo plate of 9 x 9 modules. A research run on what makes codes fail (GS1 and ISO notes, vendor tests, decoder behaviour; `docs/design/brand-kit-2026-12-24/source/qr-brief.json`) overruled it before he picked. Rules for every MechDost QR code from now on:
+
+- **One flat navy `#092349` on white for every part of the code.** Orange on white is 2.8:1 (logo orange) to 5.1:1 (the posters' deep orange); the aim for poor light is 7:1, and under red or yellow light orange reads as white. Orange lives round the code and in the logo. Never light on dark, never a gradient, never a picture behind the modules.
+- **The three corner squares stay squares** in the 1:1:3:1:1 rhythm, corners rounded by 1.5 modules at most. No round, leaf, dotted or shaped ones: a scanner finds the code through them and nothing can repair them.
+- **A logo only at the strongest error level (H), on a white plate of one fifth of the width at most** (7 x 7 modules on the 41 grid). Without a logo level Q, so the squares are bigger: that is the choice for small prints.
+- **White edge 5 modules** (the standard asks for 4). Nothing else inside the white panel.
+- **Smallest printed square 0.7 mm**: no-logo looks 3.5 cm wide with the edge, with the logo 4 cm, dots and bars 4.5 cm. Matt, no gloss over the code.
+- **Words:** Hindi first, one line that says what scanning gives, the address `mechdost.com` once. Nothing that looks like a payment code; counter pieces say "यह पेमेंट QR नहीं है".
+- **A computer read is not the test.** Both rounds passed four readers under rough handling. One printed sample, scanned with four phones (two cheap Androids, and the scanners in PhonePe, Google Pay and Paytm) where it will hang, comes before any print run.
+- **Never an outside QR service with "dynamic" codes** (they stop working when a trial or plan ends). The code holds our own link; if short links are built (Q-LINKS-1), they are on our own domain.
+
+One look with orange centres is kept for phone screens only and is marked so. Rejected: reusing round 1 unchanged; AI-painted codes; codes shaped like a wheel (a square code inside a round badge gives the look safely).
