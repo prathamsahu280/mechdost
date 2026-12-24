@@ -12,11 +12,11 @@ State on 2026-12-24, 04:40 IST. **Rewritten at every release, never appended to,
 - `feat/checkout-signin-first-offer`: sign-in before the checkout form; first-order coupon FIRSTORDER, seeded paused by migration 0181. Review fixes in progress.
 - `feat/settings-that-work`: Mechanic Network settings nothing read, made to work or removed.
 - Demo mode removal stage 2: waits for the checkout merge (`plans/demo-mode-removal.md`).
-- Notes clean-up part 2 (archive the logs): waits for these merges.
+- Notes clean-up part 2: the old log entries moved to folders with this change. Left for the lead: the reading order in `CLAUDE.md` and the skills.
 
 ## Waits on the founder
 
-Rows in `questions-for-user.md`; the default is in use meanwhile.
+Entries in `questions-for-user.md`, which starts with the ten to ask first; the default is in use meanwhile.
 
 - Q-DEMO-1: still show the made-up site to partners? Default: it stays until the last stage.
 - Q-DEMO-2: check the 180 KB limit on the real build? Default: stage 2 does it.
@@ -43,6 +43,8 @@ Details, and the browser tests before a release: `runbooks/deploy.md` § 4.4.
 ## Where to look
 
 - Rules: `rules-in-force.md`, then the task's `specs/NN-*.md`.
-- Why something was decided: search `decisions.md`. What was built: search `progress.md`. Both are too long to read whole.
+- Why something was decided: search `decisions.md`, and before 2026-12-11 `decisions/<month>.md`.
+- What was built: search `progress.md`, and before 2026-12-11 `progress/<month>.md`.
+- What was asked: `questions-for-user.md` has the open questions, `questions/answered-<month>.md` the answers.
 - Where notes disagree: `plans/notes-contradictions.md`.
 - Everything else: `README.md`.

@@ -3,6 +3,7 @@
 The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `decisions.md` and `CLAUDE.md`, whose hard rules also apply and are not all repeated here.
 
 - **Pointer:** `[date "words of the heading"]` in `decisions.md`. Search for the words; do not read that file whole. `[CLAUDE 5]` is hard rule 5.
+- **Entries before 2026-12-11** live in `docs/decisions/<month>.md`: `2026-10.md`, `2026-11.md` and `2026-12-early.md`.
 - **B** before a pointer = a builder or the lead ruled that part. The rest come from the founder.
 - **Upkeep:** a new decision that adds, changes or ends a rule edits this page in the same change. Keep it near 2,500 words.
 
