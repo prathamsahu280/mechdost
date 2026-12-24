@@ -55,6 +55,9 @@ const guest = (path: string, shows: string | RegExp, more: Partial<HindiPage> = 
 
 /** The finder lists workshops once it knows the PIN. */
 const findNearby = (page: Page) => page.getByLabel('पिन कोड', { exact: true }).first().fill('492001');
+/** A map comes in its own time, after the words around it: read the page once its buttons are there. */
+const mapIsThere = (page: Page) =>
+  page.locator('.maplibregl-ctrl-zoom-in').first().waitFor({ state: 'visible' });
 
 const GUEST: readonly HindiPage[] = [
   guest('/', 'ऑयल चेंज'),
@@ -73,6 +76,7 @@ const GUEST: readonly HindiPage[] = [
   }),
   guest('/workshops/services/oil_change', /ऑयल/),
   guest('/workshops/home-garage-1', 'जनरल सर्विस (2W)', {
+    act: mapIsThere,
     // Bug found by this crawl (2026-12-24): the booking form gets no texts for its PIN and vehicle fields, in both languages.
     knownEnglish: [
       'areaSearch',
@@ -160,6 +164,7 @@ const CUSTOMER: readonly HindiPage[] = [
   }),
   customer('/account/addresses', 'पते का प्रकार', PLAIN, {
     as: 'the form with the map pin',
+    act: mapIsThere,
     knownEnglish: MAP_ENGLISH,
   }),
   customer('/account/wishlist', '5 उत्पाद रखे हैं', 'API-WISHLIST', {
@@ -274,11 +279,13 @@ const NETWORK: readonly HindiPage[] = [
   page('customer', 'API-USTAAD-ME', '/ustaad/me/location', 'मेरी जगह छिपाएँ', {
     state: { card: 'pakka' },
     own: [answer.garagePin],
+    act: mapIsThere,
     knownEnglish: MAP_ENGLISH,
   }),
   page('customer', 'API-USTAAD-ME', '/ustaad/pin', 'मेरी जगह छिपाएँ', {
     state: { card: 'pakka' },
     own: [answer.garagePin],
+    act: mapIsThere,
     knownEnglish: MAP_ENGLISH,
   }),
   mechanic('/ustaad/me/verify', '50 फ़ॉलोअर', 'ME', { card: 'pakka', photo: 'none' }),

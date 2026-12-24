@@ -664,7 +664,7 @@ Highest page: 177.2 (`/checkout`). The `~` figure comes from the quick tool (sam
 
 **Since stage 2 of the demo mode removal (2026-12-24) this table is the gate**: `e2e/js-budget.api.ts` with `playwright.js-budget.config.ts`, in CI in `web-real-mode` on the build that job makes anyway, blocking, same twelve addresses, same limit of 180 KB. The build is `NEXT_PUBLIC_DATA_MODE=api`, `NEXT_PUBLIC_AUTH_MODE=firebase`; the pretend API of the UI audit answers. A page that does not answer 200 fails, so a 404 page is never weighed by mistake. The demo build is measured the same way (`scripts/js-budget.mjs`, used by both) and only printed, until the demo is gone.
 
-**Why it could block at once:** the plan asked for about a week of printed numbers first. The number does not wander: CI printed the same twelve figures to the decimal in both runs that had the step, and a local run differs by at most 0.1.
+**Why it could block at once:** the plan asked for about a week of printed numbers first. The number does not wander: four runs on GitHub printed the same figures to the decimal for the same code (two before the checkout change, two after it), and a local run is at most 0.1 lower.
 
 With the checkout sign-in step (`feat/checkout-signin-first-offer`), KB gz, local, the settings CI builds with:
 
@@ -680,7 +680,7 @@ With the checkout sign-in step (`feat/checkout-signin-first-offer`), KB gz, loca
 | `/checkout` (empty cart) | 178.6                | **178.1**         |
 | order page (signed out)  | 176.2                | 174.6             |
 
-`/checkout` has the least room: 1.9 KB. With all of production's public keys in the build (`STATE_AUDIT_PUBLIC_KEYS=1`) every page is the same or up to 0.2 lighter, so CI's build is a fair stand-in. **How much room to leave:** CI has shown 0.1 more than a local run, so 179.4 was agreed as the most a change may reach locally; the check itself fails above 180, as before.
+`/checkout` has the least room: 1.9 KB. GitHub's own figure for this code is the same, 178.1 (runs of 2026-12-24; the demo build there: 178.7). With all of production's public keys in the build (`STATE_AUDIT_PUBLIC_KEYS=1`) every page is the same or up to 0.2 lighter, so CI's build is a fair stand-in. **The limit in the code is 180**, as it always was; 179.4 was only agreed as the most the checkout change might reach locally, and no check enforces it.
 
 First measurement, before the checkout change:
 

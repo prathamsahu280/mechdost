@@ -126,7 +126,7 @@ test.describe('theme and assistant', () => {
     await toggle.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await page.goto('/offers');
+    await page.goto('/partners');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     expect(await axe(page)).toEqual([]);
     await page.goto('/shop');

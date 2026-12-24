@@ -158,7 +158,7 @@ Chosen area: the workshop portal. It has one spec of its own (`service-estimate.
 | Mechanic Network          | 42    | feed, questions, jobs, learning, messages, network, leaderboard, own posts                                         |
 | Admin                     | 30    | all 30 sections of the real console                                                                                |
 
-That is 94 of the website's 100 page files (the demo crawl: 81). The other 6 are the delivery agent's portal and My Vehicles.
+That is 94 of the website's 100 page files (the demo crawl: 81, My Vehicles included). The other 6 are the delivery agent's portal and My Vehicles.
 
 **Only in the demo crawl still**, because the pretend API cannot fill them yet: the delivery agent's portal and the agent-delivered orders of a shop and a customer (stage 3), My Vehicles with its add sheet (stage 6), and products of other kinds than oil with their comparisons (stage 9). The demo crawl itself is unchanged; each stage takes its pages out of it.
 

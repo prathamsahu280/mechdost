@@ -8,6 +8,8 @@ import { defineConfig, devices } from '@playwright/test';
  * `pnpm exec playwright test -c playwright.real.config.ts`.
  */
 const port = process.env.REAL_PORT ?? '3110';
+/** The clock of GitHub and of the server, on every machine; the visitor is in India (`timezoneId` below). */
+process.env.TZ = 'UTC';
 /** For this run only, shared by the website and the call in `setup.ts`; nothing real knows it. */
 process.env.REVALIDATE_SECRET ??= 'real-suite-made-up-secret-000000';
 export default defineConfig({
@@ -25,7 +27,12 @@ export default defineConfig({
     ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report/real' }]]
     : 'list',
   outputDir: 'test-results/real',
-  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', actionTimeout: 15_000 },
+  use: {
+    baseURL: `http://localhost:${port}`,
+    trace: 'retain-on-failure',
+    actionTimeout: 15_000,
+    timezoneId: 'Asia/Kolkata',
+  },
   // Its own pretend API, never one that already answers there: on 2026-12-24 a run borrowed another suite's, which stopped
   // half-way, and the server had no API. Two suites at once on one PC: build and run one of them with
   // `STATE_AUDIT_API_ORIGIN=http://127.0.0.1:4177`.
@@ -39,6 +46,7 @@ export default defineConfig({
     env: {
       NEXT_DIST_DIR: process.env.STATE_AUDIT_DIST ?? '.next-api',
       REVALIDATE_SECRET: process.env.REVALIDATE_SECRET,
+      TZ: 'UTC',
     },
     url: `http://localhost:${port}`,
     // Never a server that was already there: it could be another worktree's build.
