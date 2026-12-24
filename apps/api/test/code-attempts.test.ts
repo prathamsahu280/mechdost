@@ -158,14 +158,29 @@ describe('POST /v1/auth/code-attempts', () => {
     };
     const { createHash } = await import('node:crypto');
     const hashed = createHash('sha256').update(phone).digest('hex');
+    const seenBy = async (r: Response) => [r.status, r.headers.get('ratelimit-remaining'), await r.text()];
+    // A number that was asked about often enough: nothing is written, and nothing tells it from any other number.
     const byNumber = await spend(CODE_REPORTS_PER_NUMBER, hashed);
-    expect((await report({ phone }, from('203.0.113.7'), byNumber)).status).toBe(429);
-    expect((await report({ phone: number() }, from('203.0.113.7'), byNumber)).status).toBe(204);
+    const [full, other] = [phone, number()];
+    expect(await seenBy(await report({ phone: full, kind: 'reset' }, from('203.0.113.7'), byNumber))).toEqual(
+      [204, String(CODE_REPORTS_PER_IP.limit - 2), ''],
+    );
+    expect((await rows(full)).map((r) => r.kind)).not.toContain('reset');
+    expect(await seenBy(await report({ phone: other }, from('203.0.113.7'), byNumber))).toEqual([
+      204,
+      String(CODE_REPORTS_PER_IP.limit - 3),
+      '',
+    ]);
+    expect(await rows(other)).toHaveLength(1);
+    // Everybody together: the same, with a line in our log.
+    const all = await spend(CODE_REPORTS_ALL, 'all');
+    const late = number();
+    expect((await report({ phone: late }, from('203.0.113.9'), all)).status).toBe(204);
+    expect(await rows(late)).toEqual([]);
+    // One address: told to wait, as everywhere.
     const byIp = await spend(CODE_REPORTS_PER_IP, '203.0.113.7');
     expect((await report({ phone: number() }, from('203.0.113.7'), byIp)).status).toBe(429);
     expect((await report({ phone: number() }, from('203.0.113.8'), byIp)).status).toBe(204);
-    const all = await spend(CODE_REPORTS_ALL, 'all');
-    expect((await report({ phone: number() }, from('203.0.113.9'), all)).status).toBe(429);
     for (const rule of [CODE_REPORTS_PER_NUMBER, CODE_REPORTS_PER_IP, CODE_REPORTS_ALL])
       expect(rule.failClosed).toBe(true);
   });

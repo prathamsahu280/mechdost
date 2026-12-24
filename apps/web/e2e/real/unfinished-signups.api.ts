@@ -134,3 +134,21 @@ test('nothing to do, and a list that does not come', async ({ page, open }) => {
   await page.getByRole('radio', { name: t.view_all }).check({ force: true });
   await expect(page.getByText(t.empty_all)).toBeVisible();
 });
+
+test('the other parts of Customers never ask for the numbers', async ({ page, open, isMobile }) => {
+  test.skip(isMobile, 'the side bar is the desktop way there and back; the parts are the same code');
+  const reviews: Mock = { method: 'GET', path: /^\/admin\/reviews/, reply: () => ({ body: { items: [] } }) };
+  await open({ role: 'admin', row: ROW, state: { signups: 'list' }, path: PATH, own: [reviews] });
+  await expect(page.getByText(TEXT.en.intro)).toBeVisible(); // the screen's code is loaded by now
+  const asked: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/admin/code-attempts')) asked.push(r.url());
+  });
+  const side = page.getByRole('navigation').first();
+  await side.getByRole('link', { name: 'Reviews', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/reviews/);
+  await side.getByRole('link', { name: 'Customers', exact: true }).click();
+  await expect(page.locator('#customer-q')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(asked).toEqual([]);
+});

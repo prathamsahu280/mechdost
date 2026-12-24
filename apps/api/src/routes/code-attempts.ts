@@ -24,7 +24,7 @@ import { errorResponses, ErrorSchema } from './schemas';
  *
  * - `POST /v1/auth/code-attempts` (public): the browser says how far a code got. It asks Google for the SMS itself, so nobody else
  *   can tell us. A report is a claim: it can only move an attempt forward, is counted per address, per number and for everyone
- *   (fail closed), and is answered with nothing at all, whatever the number. Two steps are not claims: `confirmed` counts only with
+ *   (fail closed), and is answered with nothing at all, whatever the number, also past the last two limits. Two steps are not claims: `confirmed` counts only with
  *   the token of the session that code made, and then the number is the token's; `finished` is written by the sign-in itself.
  * - `GET /v1/admin/code-attempts`, `POST …/{id}/mark` (`signups:follow_up` from an all-cities grant; numbers have no city).
  *   Numbers of finished accounts, of resets and of staff are masked without `customers:read_pii`.
@@ -119,8 +119,15 @@ export function codeAttemptRoutes(deps: AppDeps, cache: SessionCache) {
     .openapi(reportRoute, async (c) => {
       const { phone, kind, step, code, locale } = c.req.valid('json');
       await enforceRate(c, deps.rateLimiter, CODE_REPORTS_PER_IP, c.get('clientIp'));
-      await enforceRate(c, deps.rateLimiter, CODE_REPORTS_PER_NUMBER, keyOf(phone));
-      await enforceRate(c, deps.rateLimiter, CODE_REPORTS_ALL, 'all');
+      c.header('Cache-Control', 'no-store');
+      // These two are never told: how much of them is left would say that somebody else asked about this very number, or how many
+      // people sign up in an hour. Past them the answer is the same and nothing is written.
+      if (!(await deps.rateLimiter.hit(CODE_REPORTS_PER_NUMBER, keyOf(phone))).allowed)
+        return c.body(null, 204);
+      if (!(await deps.rateLimiter.hit(CODE_REPORTS_ALL, 'all')).allowed) {
+        log('warn', 'code_attempt_limit_reached', { rule: CODE_REPORTS_ALL.name });
+        return c.body(null, 204);
+      }
       const { deviceKind } = parseUserAgent(c.req.header('user-agent'));
       try {
         if (step === 'confirmed') {
@@ -147,7 +154,6 @@ export function codeAttemptRoutes(deps: AppDeps, cache: SessionCache) {
         // The browser does not wait for this and could do nothing about it.
         log('error', 'code_attempt_failed', safeError(err));
       }
-      c.header('Cache-Control', 'no-store');
       return c.body(null, 204);
     })
     .openapi(listRoute, async (c) => {
