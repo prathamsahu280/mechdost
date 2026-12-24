@@ -92,7 +92,7 @@ test('a password reset whose sign-in cannot finish goes back to "Sign in", numbe
   await page.locator('#login-confirm-password').fill(NEW_PASSWORD);
   await page.locator('#login-confirm-password').press('Enter');
   await expect(page.locator('#login-identifier')).toHaveValue(PHONE);
-  await expect(page.getByText("Sign-in isn't working right now.", { exact: false })).toBeVisible();
+  await expect(page.getByText('We could not finish signing you in.', { exact: false })).toBeVisible();
   await page.locator('#login-password').fill(NEW_PASSWORD);
   await page.locator('#login-password').press('Enter');
   await expect(page).not.toHaveURL(/\/login/);
