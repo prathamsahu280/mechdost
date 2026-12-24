@@ -18,7 +18,7 @@ const none = Object.fromEntries(LINK_GOALS.map((g) => [g, 0]));
 const counts = { visits: 0, visitors: 0, signUps: 0, orders: 0, orderPaise: 0, goals: none };
 const tags = { source: 'poster', medium: 'qr', campaign: 'battery', content: '' };
 const report: LinksReport = LinksReportDto.parse({
-  range: { from: '2026-12-25', to: '2026-12-31', days: 7 },
+  range: { from: '2026-12-26', to: '2027-01-01', days: 7 },
   links: [
     {
       ...counts,
@@ -103,7 +103,7 @@ describe('LinksView', () => {
     expect(html).toContain('2 through a link, 3 without one');
     expect(html).toContain('₹12,345 through a link, ₹37,655 without one');
     expect(html).toContain('allowed analytics');
-    expect(html).toContain('25 Dec 2026');
+    expect(html).toContain('26 Dec 2026');
     expect(html).toContain('Visits and sign-ups from before that day are too low as well.');
   });
 

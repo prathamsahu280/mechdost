@@ -49,7 +49,7 @@ export const GOAL_EVENT_GOALS = [
  * The first Indian day whose online orders and other goals (applications, price requests, bookings, roadside) are counted per
  * link; the screen says so. It is the day after the release of this change: releasing later? Move it to the day after that.
  */
-export const LINKS_COUNTED_FROM = '2026-12-25';
+export const LINKS_COUNTED_FROM = '2026-12-26';
 
 const link = (
   group: LinkGroup,

@@ -738,3 +738,23 @@ Decision, P1 · asked 2026-12-24 · **answered 2026-12-24**
 You asked whether we know when a number asks for a code. We did not: the browser asks Google directly, and our event never held the number. To call such a person back we have to keep the number and say so in the privacy notice.
 
 **Answer:** "if a number requested for a code we should be aware of it right??" Built: numbers are kept for 30 days, Admin → Customers → Unfinished sign-ups, one sentence on the privacy page (decision 2026-12-24 "Lighter sign-up"; wording: Q-CODES-1).
+
+### Q-LINKS-1: The links section: a report, a list too, or own short links too?
+
+Decision · asked 2026-12-24 · **answered 2026-12-25**
+
+You asked for an admin section that tracks the UTM links. Which size? **A** report only: a "Links" tab in Analytics with each link's visits, sign-ups, orders and order value, plus two fixes (today a new visitor who scans and then presses "Allow analytics" is stored as "direct", and an order paid online is not linked to its code). **B** A plus a list where staff create named links, copy them and download the QR. **C** B plus our own short links such as `mechdost.com/go/battery`: a simpler QR with bigger squares, the page behind a printed code can be changed later, and a true scan count. Recommended: C, in steps.
+
+**Default meanwhile:** the report is built on a branch and not shipped; nothing with a QR is printed in number.
+
+**Answer:** "u can ship A" and "we can do B later and C most probably we wont do" (decision 2026-12-25 "Links section").
+
+### Q-LINKS-2: Count every opening of a short link?
+
+Decision · asked 2026-12-24 · **closed 2026-12-25 with Q-LINKS-1**
+
+For C: may the site count every opening of a short link as a daily total per link, also from people who refused analytics? No name, phone number, cookie or device is kept with it. It needs a new line in the privacy text, proposed: "We also count how often each of our own links and QR codes is opened. This is only a daily total. We keep no name, phone number, cookie or device with it." Counsel may want to see it. (Q-GROWTH-1, never answered, is the same question in general.)
+
+**Default meanwhile:** scans are not counted; short links would still work.
+
+**Closed:** it belonged to C, which most probably will not be built. Nothing is counted for people who refused analytics. It comes back if C does; the general question stays open as Q-GROWTH-1.

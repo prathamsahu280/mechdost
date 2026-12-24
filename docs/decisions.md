@@ -1235,3 +1235,14 @@ Three founder answers of the evening after a customer was lost at sign-up:
 - **No Cloudflare check on the reports.** They open nothing; limits per address, number and for everyone bound them. Known and accepted: a stranger's number can be put on the list.
 - **After the independent review (same night, `fix/code-attempts-followups`).** (a) Only failure codes on our own list are kept, the rest is `auth/other`, and staff read our sentences, never a code: the reviewer had put `auth/call-…-for-your-refund` beside a number. (b) An account counts as finished as soon as anything says its owner was ever signed in (a session, an attempt whose number was cleared), not only when the email is there; an account too old for the 30-day rows to tell is masked. (c) 200 reports an hour for everybody instead of 2,000, 15 for one address or IPv6 line instead of 60, a proven number counted in neither the limit for everybody nor the one per number, and an ops alert every six hours while they are used up. Rejected: a monitor on System health, because its codes stand in database CHECKs and need a migration. (d) Limit keys of a number, and of the address in the reset email, are made with the keyring.
 - **Not built:** a WhatsApp message to staff when a sign-up fails. Follow-up.
+
+## 2026-12-25 – Links section: the report ships, the list of links comes later, own short links most probably never (founder)
+
+Founder, about 02:30 IST: "u can ship A" and "we can do B later and C most probably we wont do". This answers Q-LINKS-1. The sizes: A = the report (Admin → Analytics → Links), B = staff create named links in the admin and download the QR, C = own short links `mechdost.com/go/<code>`.
+
+- **A ships as built** on `feat/links-report` (decision 2026-12-24 "Links report in the admin"). Online orders and the other goals count per link from 26 December 2026, the day after the release (`LINKS_COUNTED_FROM`).
+- **B later.** Until then a new link is one line in `KNOWN_LINKS` (`packages/shared/src/tracked-links.ts`); each place gets its own campaign name when B exists.
+- **C most probably not.** QR codes therefore keep their plain tagged links. The page behind a printed code cannot be changed later, so an address on a printed code has to keep working.
+- **The count of every scan falls away with C** (Q-LINKS-2): only visits of people who allowed analytics are counted, and the privacy text needs no new line for it.
+- **Printing no longer waits for this question.** It still waits for the choice of the designs (Q-QR-1) and the phone test (Q-QR-4).
+- Open: Q-LINKS-3 (poster 4's campaign name, before it is printed), Q-LINKS-4 (first or last link), Q-LINKS-5 (tags on two WhatsApp messages).
