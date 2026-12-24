@@ -36,6 +36,23 @@ export interface RateLimiter {
   credit?(rule: RateRule, key: string, weight: number): Promise<void>;
 }
 
+/**
+ * A latch for everybody who shares the store: the first caller of each period gets the function that gives it back (the work failed,
+ * somebody else may try), all others null. A plain limit of one is no latch: the shared limiter slides and counts refused calls, so one
+ * that is asked all the time never opens again. Here the period is part of the key, so no earlier one weighs on it.
+ */
+export async function takeOnce(
+  limiter: RateLimiter,
+  name: string,
+  periodSeconds: number,
+  now = Date.now(),
+): Promise<(() => Promise<void>) | null> {
+  const rule: RateRule = { name, limit: 1, windowSeconds: periodSeconds };
+  const period = String(Math.floor(now / (periodSeconds * 1000)));
+  if (!(await limiter.hit(rule, period)).allowed) return null;
+  return () => limiter.reset(rule, period);
+}
+
 /** Fixed-window counter in process memory. Bounded: expired windows are swept as keys are touched. */
 export class MemoryRateLimiter implements RateLimiter {
   private readonly windows = new Map<string, { count: number; resetAt: number }>();

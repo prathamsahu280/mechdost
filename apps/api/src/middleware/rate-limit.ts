@@ -1,3 +1,4 @@
+import { isIPv6 } from 'node:net';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { ApiError } from '../errors';
@@ -23,6 +24,25 @@ export const RATE_RULES = {
   /** The same check for everyone together: several staff pressing it cannot multiply the listing cost. */
   usageCheckGlobal: { name: 'usage_check_all', limit: 12, windowSeconds: 3600 },
 } as const satisfies Record<string, RateRule>;
+
+/**
+ * The caller's line as a limit key. An IPv6 line has a whole /64, so counting single addresses would give one caller as many budgets as
+ * it likes; an IPv4 address (also written as IPv6) counts whole.
+ */
+export function networkKey(ip: string): string {
+  const v4 = /^(?:::ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip)?.[1];
+  if (v4) return v4;
+  if (!isIPv6(ip)) return ip;
+  const [head = '', tail] = ip.toLowerCase().split('::');
+  const groups = head === '' ? [] : head.split(':');
+  // What stands behind `::` can reach into the first half only when hardly anything is left out.
+  const rest = tail ? tail.split(':') : [];
+  const all = [...groups, ...Array<string>(Math.max(0, 8 - groups.length - rest.length)).fill('0'), ...rest];
+  return `${all
+    .slice(0, 4)
+    .map((g) => g.replace(/^0+(?=.)/, ''))
+    .join(':')}::/64`;
+}
 
 /**
  * Apply `rule` keyed by `key(c)` (`allowSsr`: see below); on excess respond 429 with Retry-After and IETF RateLimit headers.
