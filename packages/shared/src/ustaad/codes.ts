@@ -375,6 +375,8 @@ export const USTAAD_ERRORS = [
   'USTAAD_DM_NOT_ALLOWED',
   'USTAAD_DM_CLOSED',
   'USTAAD_EMPLOYER_REQUIRED',
+  /** A job that names no employer while the poster's workshop is paused or suspended (2026-12-24). */
+  'USTAAD_WORKSHOP_PAUSED',
   /** A ladder unlock needs a higher level or a verification (founder 2026-12-08; `ladder.ts`). */
   'USTAAD_LEVEL_REQUIRED',
   'USTAAD_SCAM_PHRASE',

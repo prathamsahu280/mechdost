@@ -574,10 +574,78 @@ describe('a paused or suspended workshop is not an employer', () => {
       await standing(to);
       expect(await ustaadJobEmployerOptions(t(), boss.userId)).toEqual([]);
       await expectCode(asWorkshop(), 'USTAAD_EMPLOYER_REQUIRED');
-      await expectCode(postUstaadJob(t(), boss, job({ employer: undefined })), 'USTAAD_EMPLOYER_REQUIRED');
+      await expectCode(postUstaadJob(t(), boss, job({ employer: undefined })), 'USTAAD_WORKSHOP_PAUSED');
       await standing('approved');
       expect(await ustaadJobEmployerOptions(t(), boss.userId)).toEqual([{ kind: 'workshop', workshopId }]);
       expect((await asWorkshop()).status).toBe('open');
+    },
+  );
+
+  it.each([
+    ['paused', '+919600098011'],
+    ['suspended', '+919600098012'],
+  ] as const)(
+    '%s: its owner does not post as a Garage Malik or through a trade account without saying so',
+    async (to, phone) => {
+      const user = await ensureUser(db, {
+        firebaseUid: `ustl-owner-${to}`,
+        phone,
+        email: `ustl-owner-${to}@example.com`,
+        emailVerified: true,
+      });
+      const m = await joinUstaad(t(), { userId: user.id }, join({ displayName: 'Two Garages' }), {
+        via: 'ustaad',
+      });
+      const owner = { memberId: m.id, userId: user.id };
+      await db
+        .update(s.ustaadMembers)
+        .set({ level: 'master', verificationState: 'verified' })
+        .where(eq(s.ustaadMembers.id, m.id));
+      const [role] = await db
+        .select({ id: s.roles.id })
+        .from(s.roles)
+        .where(eq(s.roles.key, 'workshop_owner'));
+      const garage = async (name: string, status: 'approved' | typeof to) => {
+        const [w] = await db
+          .insert(s.workshops)
+          .values({
+            cityId: f.raipur,
+            slug: `ustl-${name.toLowerCase()}-${to}`,
+            name,
+            addressLine: 'GE Road',
+            area: 'Pandri',
+            pincode: '492001',
+            location: { lng: 81.66, lat: 21.26 },
+            vehicleTypes: ['2W'],
+            hours: { open: '09:00', close: '19:00', days: [1] },
+            status,
+            ...(status === 'approved'
+              ? {}
+              : {
+                  statusReason: 'Papers under review',
+                  statusChangedBy: f.staff,
+                  statusChangedAt: new Date(),
+                }),
+          })
+          .returning({ id: s.workshops.id });
+        await db
+          .insert(s.userRoles)
+          .values({ userId: user.id, roleId: role?.id ?? '', workshopId: w?.id ?? '' });
+      };
+      const unnamed = () => postUstaadJob(t(), owner, job({ employer: undefined }));
+      await garage('First', to);
+      await expectCode(unnamed(), 'USTAAD_WORKSHOP_PAUSED');
+      expect((await postUstaadJob(t(), owner, job({ employer: { kind: 'self' } }))).employer?.kind).toBe(
+        'member',
+      );
+      await db
+        .insert(s.tradeAccounts)
+        .values({ userId: user.id, status: 'verified', businessName: 'Owner Auto', businessType: 'garage' });
+      await expectCode(unnamed(), 'USTAAD_WORKSHOP_PAUSED');
+      expect((await postUstaadJob(t(), owner, job({ employer: { kind: 'trade' } }))).status).toBe('open');
+      // Another workshop of theirs in good standing is the employer, as before.
+      await garage('Second', 'approved');
+      expect((await unnamed()).employer).toMatchObject({ name: 'Second', verified: true });
     },
   );
 

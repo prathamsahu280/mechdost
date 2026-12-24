@@ -9696,6 +9696,7 @@
       "fieldNeed": "Fill this in.",
       "payNeed": "Enter the pay in whole rupees. The upper amount cannot be less than the lower.",
       "err_USTAAD_EMPLOYER_REQUIRED": "Jobs are posted by a verified trade account, a MechDost workshop or a Garage Malik.",
+      "err_USTAAD_WORKSHOP_PAUSED": "Your workshop is not active on MechDost right now, so you cannot post a job. Contact MechDost support.",
       "err_USTAAD_ADULT_ATTESTATION": "Tick this to post. MechDost does not list jobs for anyone under 18.",
       "err_USTAAD_PAY_REQUIRED": "Enter the pay in whole rupees. The upper amount cannot be less than the lower.",
       "err_USTAAD_PERKS_FROZEN": "Jobs are paused on your account for now.",

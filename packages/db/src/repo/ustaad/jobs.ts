@@ -5,8 +5,9 @@
  *
  * - Posting needs a verified employer: a grant on the named workshop, which must itself be in good standing, or a
  *   verified trade account (`USTAAD_EMPLOYER_REQUIRED`). While a workshop is paused or suspended its jobs are hidden from
- *   everyone but their poster, by the readers alone (no job row is written), so they are back when the workshop is; the "I hire only people aged 18 or older" attestation (`USTAAD_ADULT_ATTESTATION`);
- *   a pay range. A fee phrase, UPI id or pay-app ask (or F's screen saying hold) keeps the job in `pending_review`
+ *   everyone but their poster, by the readers alone (no job row is written), so they are back when the workshop is, and a job
+ *   that names no employer is refused for its people (`USTAAD_WORKSHOP_PAUSED`). Also needed: the "I hire only people aged 18
+ *   or older" attestation (`USTAAD_ADULT_ATTESTATION`) and a pay range. A fee phrase, UPI id or pay-app ask (or F's screen saying hold) keeps the job in `pending_review`
  *   for staff; the poster hears only "Our team will check it first".
  * - Restricted members and members whose perks are frozen (SR-2) can neither post nor apply.
  * - The phone number is never part of any view here (SR-34); `sharePhone` is a flag the employer UI reads.
@@ -205,11 +206,23 @@ export async function ustaadMemberMayPostAsSelf(
   return ustaadPerkEligible(m ?? null, isPerkMinLevel(min) ? min : 'master', now);
 }
 
+/** Does this user hold a grant on a workshop that is paused or suspended? */
+async function holdsInactiveWorkshop(tx: Tx, userId: string): Promise<boolean> {
+  const [w] = await tx
+    .select({ id: workshops.id })
+    .from(userRoles)
+    .innerJoin(workshops, eq(workshops.id, userRoles.workshopId))
+    .where(and(eq(userRoles.userId, userId), inArray(workshops.status, ['paused', 'suspended'])))
+    .limit(1);
+  return w !== undefined;
+}
+
 /**
  * The employer behind a job. Named by the client: honoured only when it is one of the user's options. Not named (the
  * web form, SIM-P17): the first option — the member's own workshop, another workshop they hold a grant on, the
  * verified trade account, then the member themself when the ladder allows it (founder 2026-12-08). No option: 403
- * `USTAAD_EMPLOYER_REQUIRED`.
+ * `USTAAD_EMPLOYER_REQUIRED`. Not named, no workshop in good standing, but one that is paused or suspended: 403
+ * `USTAAD_WORKSHOP_PAUSED`, never quietly the trade account or the member instead (default until Q-JOBS-SUSP-1 is answered).
  */
 async function employerOf(
   tx: Tx,
@@ -229,6 +242,8 @@ async function employerOf(
           )
         : options[0];
   if (pick?.kind === 'workshop') return { workshopId: pick.workshopId, tradeAccountId: null };
+  if (employer === undefined && (await holdsInactiveWorkshop(tx, actor.userId)))
+    throw new ForbiddenError('Your workshop is paused or suspended', 'USTAAD_WORKSHOP_PAUSED');
   if (pick?.kind === 'trade') return { workshopId: null, tradeAccountId: pick.tradeAccountId };
   const selfAllowed = employer === undefined || employer.kind === 'self';
   if (selfAllowed && (await ustaadMemberMayPostAsSelf(tx, actor.memberId)))
