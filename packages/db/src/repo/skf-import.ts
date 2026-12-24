@@ -5,7 +5,7 @@ import {
   type BatteryImportConfig,
   type BatteryRunResult,
 } from './battery-import';
-import { importListPrices, withdrawBrandImport, type ListPriceOutcome } from './brand-import-tools';
+import { importListPrices, withdrawBrandImport } from './brand-import-tools';
 import type { Tx } from './orders';
 
 /**
@@ -44,8 +44,6 @@ export const withdrawSkfImport = (
   opts: { write: boolean; staffUserId: string },
 ): Promise<{ withdrawn: { slug: string; name: string; status: string }[] }> =>
   withdrawBrandImport(db, SKF_IMPORT, opts);
-
-export type SkfPriceOutcome = ListPriceOutcome;
 
 /** The SKF selling prices as admin city prices (`--prices on`); see {@link importListPrices}. */
 export const importSkfPrices = importListPrices;

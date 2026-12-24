@@ -72,7 +72,6 @@ export const STAFF_WA_TOKEN_TTL_HOURS = 24;
 
 /** Status of one issued token (`staff_whatsapp_actions.status`). */
 export const STAFF_WA_ACTION_STATUSES = ['issued', 'used', 'rejected'] as const;
-export type StaffWaActionStatus = (typeof STAFF_WA_ACTION_STATUSES)[number];
 
 /**
  * The outcome of a tap, a code (hard rule 16). `done` is the only success. Each code but `done` is a refusal and is
@@ -117,7 +116,6 @@ export const STAFF_WA_TAPS_PER_MINUTE = 12;
 
 /** Kinds of the append-only event log. */
 export const STAFF_WA_EVENT_KINDS = ['issued', 'tap'] as const;
-export type StaffWaEventKind = (typeof STAFF_WA_EVENT_KINDS)[number];
 
 /** The reply sentence keys (locale file `staffReplies`). */
 export type StaffWaReplyKey =

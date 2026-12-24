@@ -51,7 +51,6 @@ export const AdminGaragePart = z.object({
 export type AdminGaragePartDto = z.infer<typeof AdminGaragePart>;
 
 export const AdminGaragePartList = z.object({ items: z.array(AdminGaragePart) });
-export type AdminGaragePartListDto = z.infer<typeof AdminGaragePartList>;
 
 export const AdminGaragePartQuery = z.object({ segment: z.enum(GARAGE_SEGMENTS) }).strict();
 

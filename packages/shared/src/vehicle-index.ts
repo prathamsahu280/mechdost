@@ -109,6 +109,12 @@ function plan(query: string): QueryPlan {
   return { whole, splits, makeScores: new Map() };
 }
 
+/**
+ * How well a model matches the query (0 = no match). A model-only hit ("activa 6g", "thar") scores its own text; the
+ * make and the model together ("honda activa", "maruti swift dzire", in either order) score the weaker of the two
+ * parts plus a small bonus; a make-only hit ("honda") scores half, so models named in the query always rank above
+ * models that only share the make.
+ */
 function scoreWithPlan(item: VehicleIndexItem, pl: QueryPlan): number {
   if (pl.whole.q.length === 0) return 1;
   const p = prep(item);
@@ -132,16 +138,6 @@ function scoreWithPlan(item: VehicleIndexItem, pl: QueryPlan): number {
   }
   if (score === 0) score = Math.floor(makeScore('whole', pl.whole) / 2);
   return score;
-}
-
-/**
- * How well a model matches the query (0 = no match). A model-only hit ("activa 6g", "thar") scores its own text; the
- * make and the model together ("honda activa", "maruti swift dzire", in either order) score the weaker of the two
- * parts plus a small bonus; a make-only hit ("honda") scores half, so models named in the query always rank above
- * models that only share the make.
- */
-export function scoreIndexItem(item: VehicleIndexItem, query: string): number {
-  return scoreWithPlan(item, plan(query));
 }
 
 /**

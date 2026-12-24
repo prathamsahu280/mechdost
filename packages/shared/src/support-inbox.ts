@@ -22,7 +22,6 @@ export const CannedReplyBody = z
     sortOrder: z.number().int().min(0).max(10_000),
   })
   .strict();
-export type CannedReplyBodyDto = z.infer<typeof CannedReplyBody>;
 
 export const CannedReplyDto = z.object({
   id: z.string(),
@@ -42,16 +41,6 @@ export const SupportAgent = z.object({ id: z.string(), name: z.string().nullable
 export type SupportAgentDto = z.infer<typeof SupportAgent>;
 export const SupportAgentList = z.object({ agents: z.array(SupportAgent) });
 export const SupportAssigned = z.object({ version: z.number().int(), assignee: SupportAgent.nullable() });
-
-/** Stable error codes of the inbox routes (the website translates them; hard rule 10). */
-export const SUPPORT_INBOX_ERROR_CODES = [
-  'ASSIGNEE_INVALID',
-  'STALE_TICKET',
-  'TICKET_CLOSED',
-  'STALE_CANNED_REPLY',
-  'CANNED_REPLY_KEY_TAKEN',
-  'CANNED_REPLY_INVALID',
-] as const;
 
 /** `POST /admin/support/tickets/{code}/deletion/confirm` (item 7). */
 export const SupportConfirmed = z.object({ version: z.number().int() });

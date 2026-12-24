@@ -53,9 +53,6 @@ export async function mechanicPlaceFor(tx: Tx, pincode: string): Promise<Mechani
  */
 export const APPLICATION_CITY_SQL = sql`coalesce(p.city_id, p.fulfilment_city_id, (select id from cities where code = 'RPR'))`;
 
-/** True for a Chhattisgarh PIN (490xxx to 497xxx). */
-export const isChhattisgarhPincode = (pincode: string): boolean => CG_PIN_RE.test(pincode);
-
 /**
  * The "areas you serve" list of a partner application (founder 2026-12-21): duplicates dropped, at most 30, every PIN a
  * Chhattisgarh PIN, else `PINCODE_OUTSIDE_REGION`. Pure; the list is only kept for staff to read.

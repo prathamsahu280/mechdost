@@ -49,14 +49,3 @@ export type GuestCreatedDto = z.infer<typeof GuestCreated>;
 /** A guest sees the conversation only: no SLA clocks, no staff block, no refund state. */
 export const GuestTicket = SupportTicket;
 export const GuestReplied = z.object({ status: SupportTicket.shape.status });
-
-/** Stable error codes the guest screens translate (hard rule 10). */
-export const GUEST_ERROR_CODES = [
-  'GUEST_DAILY_LIMIT',
-  'GUEST_PHONE_INVALID',
-  'TURNSTILE_FAILED',
-  'NOT_FOUND',
-  'TICKET_CLOSED',
-  'REPLY_LIMIT',
-  'RATE_LIMITED',
-] as const;

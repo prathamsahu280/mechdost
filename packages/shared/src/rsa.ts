@@ -57,7 +57,6 @@ export type RsaPaymentPurpose = (typeof RSA_PAYMENT_PURPOSES)[number];
 
 /** How the balance was settled. */
 export const RSA_BALANCE_METHODS = ['online', 'cash'] as const;
-export type RsaBalanceMethod = (typeof RSA_BALANCE_METHODS)[number];
 
 export const RSA_DEFAULT_ADVANCE_PAISE = 50_000;
 export const RSA_MAX_ADVANCE_PAISE = 500_000;
@@ -70,7 +69,6 @@ export const RSA_MAX_BILL_PAISE = 10_000_000;
 export const RSA_DEFAULT_MAX_BILL_PAISE = 2_500_000;
 /** Minutes the customer has to pay the advance before the unpaid request is closed by the worker. */
 export const RSA_PAYMENT_WINDOW_MINUTES = 30;
-export const RSA_PUBLIC_CODE_PREFIX = 'RSA';
 
 /** Balance after the work: total minus the advance already paid, never below zero. */
 export function rsaBalancePaise(totalPaise: number, advancePaise: number): number {

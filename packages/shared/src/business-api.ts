@@ -15,7 +15,6 @@ export const BusinessApplicationReceived = z.object({
   code: z.string(),
   status: z.enum(BUSINESS_APPLICATION_STATES),
 });
-export type BusinessApplicationReceivedDto = z.infer<typeof BusinessApplicationReceived>;
 
 /** `GET /v1/me/trade`: the signed-in customer's own trade status; name and GSTIN only while verified. */
 export const TradeProfile = z.object({

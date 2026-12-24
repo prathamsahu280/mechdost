@@ -79,10 +79,6 @@ export const RSA_DEFAULT_EXTRA_PINCODES: readonly string[] = [
 /** The most single PINs an admin may list. */
 export const RSA_MAX_EXTRA_PINCODES = 200;
 
-export function isCgDistrict(name: string): boolean {
-  return CG_DISTRICTS.some((d) => d.en === name);
-}
-
 /** The one availability rule for a remote PIN (availability and request creation both call this). */
 export function rsaRemoteAreaOpen(
   area: { openDistricts: readonly string[]; extraPincodes: readonly string[] },

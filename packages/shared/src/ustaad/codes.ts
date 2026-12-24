@@ -19,7 +19,6 @@ export const USTAAD_PERMISSIONS = [
   'ustaad:takedown',
   'ustaad:analytics',
 ] as const;
-export type UstaadPermission = (typeof USTAAD_PERMISSIONS)[number];
 
 /** Who reaches `/ustaad` (founder 2026-11-26: a staff preview before the launch). Setting `ustaad.access`. */
 export const USTAAD_ACCESS_MODES = ['off', 'staff_preview', 'open'] as const;
@@ -161,7 +160,6 @@ export const POST_KINDS = [
   'mixed',
   'story',
 ] as const;
-export type UstaadPostKind = (typeof POST_KINDS)[number];
 export const POST_TEMPLATES = ['fix_log', 'tip', 'before_after'] as const;
 export const CONTENT_TYPES = ['ugc', 'mechdost_authored', 'sponsored'] as const;
 export const CORRECTION_APPLIED = ['none', 'suggested_used', 'auto'] as const;
@@ -203,7 +201,6 @@ export type UstaadMediaBucket = (typeof MEDIA_BUCKETS)[number];
 /** Object key prefix per bucket (`{prefix}/{memberId}/{uuid}.{ext}`). */
 export const MEDIA_BUCKET_PREFIX = { quarantine: 'q', media: 'm', docs: 'd', evidence: 'e' } as const;
 export const MEDIA_VARIANTS = ['img_1080', 'img_480', 'thumb', 'poster'] as const;
-export type UstaadMediaVariant = (typeof MEDIA_VARIANTS)[number];
 /** Allowed MIME types per kind (spec 23 § 6.4; SVG, HTML, archives and executables never, SR-17). */
 export const MEDIA_MIMES = {
   image: ['image/webp', 'image/jpeg'],
@@ -349,7 +346,6 @@ export const USTAAD_CONSENT_PURPOSES = [
   /** Ustaad of the Month (2026-12-08): name and photo in the appreciation post and the Instagram image. */
   'ustaad_public_recognition',
 ] as const;
-export type UstaadConsentPurpose = (typeof USTAAD_CONSENT_PURPOSES)[number];
 /** The four consents asked at join; only the first is required (spec 23 flow 1). */
 export const USTAAD_JOIN_CONSENTS = [
   'ustaad_profile',
@@ -411,4 +407,3 @@ export const USTAAD_ERRORS = [
   'USTAAD_ACTION_INVALID',
   'STALE_REPORT',
 ] as const;
-export type UstaadErrorCode = (typeof USTAAD_ERRORS)[number];

@@ -105,18 +105,6 @@ export async function bumpUstaadDailyCounter(
   return rowsOf(res).length > 0;
 }
 
-/** Today's (IST) count without changing it. */
-export async function ustaadDailyCount(
-  tx: Tx,
-  memberId: string,
-  kind: (typeof USTAAD_DAILY_COUNTER_KINDS)[number],
-): Promise<number> {
-  const res = await tx.execute(sql`select n from ustaad_daily_counters
-    where member_id = ${memberId}::uuid and kind = ${kind} and day = ${IST_TODAY}`);
-  const n = rowsOf<{ n: unknown }>(res)[0]?.n;
-  return n === undefined ? 0 : Number(n);
-}
-
 /** Keyset cursor `<iso time>_<uuid>` as URL-safe base64. */
 export function encodeUstaadCursor(at: Date, id: string): string {
   return Buffer.from(`${at.toISOString()}|${id}`).toString('base64url');

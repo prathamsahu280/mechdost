@@ -8,7 +8,7 @@
  */
 import { queueMechanicWelcome } from '../account-welcome';
 import { randomInt } from 'node:crypto';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import {
   USTAAD_CONSENT_NOTICE_VERSION,
   USTAAD_JOIN_CONSENTS,
@@ -386,13 +386,4 @@ export async function leaveUstaad(db: Tx, actor: { userId: string }): Promise<vo
       { name: 'ustaad_left', memberId: existing.id, userId: actor.userId, props: { memberId: existing.id } },
     );
   });
-}
-
-/** Members per status (admin overview; no personal data). */
-export async function countUstaadMembers(tx: Tx): Promise<Record<string, number>> {
-  const rows = await tx
-    .select({ status: ustaadMembers.status, n: sql<number>`count(*)::int` })
-    .from(ustaadMembers)
-    .groupBy(ustaadMembers.status);
-  return Object.fromEntries(rows.map((r) => [r.status, r.n]));
 }

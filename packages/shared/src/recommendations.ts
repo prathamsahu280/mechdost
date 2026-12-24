@@ -134,7 +134,6 @@ export const RecommendationListDto = z.object({
   items: z.array(RecommendationDto),
   fitting: z.object({ label: z.string() }).nullable().optional(),
 });
-export type RecommendationList = z.infer<typeof RecommendationListDto>;
 
 /** Product slugs the page is about (a product page: one; a cart: its lines). */
 export const RecoQuerySchema = z.object({
@@ -173,4 +172,3 @@ export const RecoFunnelDto = z.object({
     }),
   ),
 });
-export type RecoFunnel = z.infer<typeof RecoFunnelDto>;

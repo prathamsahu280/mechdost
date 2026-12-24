@@ -102,7 +102,6 @@ export const MyMonthAwardDto = z.object({
 export type MyMonthAward = z.infer<typeof MyMonthAwardDto>;
 
 export const MonthConsentBodyDto = z.object({ granted: z.boolean(), expectedVersion: VersionInt }).strict();
-export type MonthConsentBody = z.infer<typeof MonthConsentBodyDto>;
 
 /** The months a member won, for the badge on their card ("Ustaad of the Month · Nov 2026"). */
 export const MemberMonthBadgesDto = z.object({
@@ -167,7 +166,6 @@ export const PickBodyDto = z
     note: z.string().trim().max(200).optional(),
   })
   .strict();
-export type PickBody = z.infer<typeof PickBodyDto>;
 
 export const PickResultDto = z.object({
   award: AdminMonthAwardDto,

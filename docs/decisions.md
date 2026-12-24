@@ -7915,6 +7915,18 @@ The founder decided to drop it (2026-12-23, the words above). **Going in stages,
 - **The live code inside the demo folder is moved, not deleted** (session, cart storage, password rules, category keys). The storage keys keep their names, or everybody would be signed out.
 - **Dev and test logins stay until the sign-in stage** (`docs/runbooks/demo.md`). `pnpm db:seed:demo` is not demo mode and stays.
 
+## 2026-12-24 – Safe clean-up 1: dead weight removed, nothing changes for anyone
+
+From the size audit of 2026-12-23. Rule for the whole job: an item goes only when it is proven unused; everything doubtful stays and is listed in the report.
+
+- **Database snapshots: only the newest is kept** (157 older files, 122 MB, 4.15 million lines removed). `drizzle-kit generate` gives the same SQL and the same snapshot with and without them; the migrate step and the test database never read them; a fresh database has the same columns, constraints, indexes, triggers, rights, policies and functions. The git history keeps the old files.
+- **The gap 0167 to 0178 is closed.** Migrations 0168 to 0178 were written by hand without a snapshot, so the next `generate` would have written all nine new tables again. The new `0178_snapshot.json` was accepted only after a database built from the generated SQL matched the hand-written one in all columns, constraints and indexes. Two index names in the schema files were corrected to the names the database really has (`product_popularity_city_id_idx`, `service_types_created_by_idx`). No migration, no change to the live database.
+- **The snapshot stays out of the image builds** (`.dockerignore`); the journal and the SQL files stay in.
+- **Unused code:** 198 exported names went (192 of them in `packages/shared` and `packages/db`), with the old account vehicles form (`VehiclesApi`, replaced by My Garage on 2026-11-29). A name went only when no source, test, script or importer spells it. Kept although unused: database tables and stored codes, analytics names, demo files (another branch), files changed on the checkout branch, the partner kit's export list (a test holds it), the image safety placeholder, answers of delivery endpoints that have no screen yet.
+- **The four "unused test files" of the audit are live** browser tests with their own Playwright config; `knip.json` now says so.
+- **Unused texts:** 121 keys removed in English and Hindi (14,513 → 14,392). A key went only when its last part is spelled nowhere in the code or tests and no template string can build it; the typed messages (`src/global.ts`) make the compiler the second check.
+- **Dead settings: report only** (`docs/plans/dead-settings.md`). 21 settings are read by nothing; 15 can go, 3 should be wired up, 3 wait on a decision. Found on the way: a paused or suspended workshop can still post jobs.
+
 ## 2026-12-24 – Admin settings do what they say, or they are gone (founder)
 
 The founder, on the report of 21 settings that no code reads (`docs/plans/dead-settings.md`, branch `chore/safe-cleanup-1`): make them work rather than delete them, with named exceptions. Built on `feat/settings-that-work`, migration 0180 (one trigger condition). Details: spec 23 § 21-SET.

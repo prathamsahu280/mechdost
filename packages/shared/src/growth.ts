@@ -140,16 +140,10 @@ export function pageSection(path: string): PageSection {
 
 /** `page_engaged` seconds are capped: a tab left open in the background is not engagement. */
 export const PAGE_ENGAGED_MAX_SECONDS = 1800;
-/** Session rule (GA4): a gap longer than this between two events of one tab starts a new session. */
-export const SESSION_GAP_SECONDS = 1800;
-/** A bounce: a session with a single page view and fewer engaged seconds than this. */
-export const BOUNCE_ENGAGED_SECONDS = 10;
 /** Visitor "new" lookback: no page view in this many days before. */
 export const NEW_VISITOR_LOOKBACK_DAYS = 30;
 /** Retention points (days after the cohort day). */
 export const RETENTION_DAYS = [1, 7, 14, 30] as const;
-/** Raw `page_engaged` rows are kept this long (the rollup needs only yesterday). */
-export const PAGE_ENGAGED_RETENTION_DAYS = 35;
 /** Percentages on fewer people than this are shown as "too few to judge". */
 export const SMALL_SAMPLE = 20;
 
@@ -225,7 +219,6 @@ export const GROWTH_METRICS = [
   // Book-keeping: the day was rolled up (value 1).
   'rollup_done',
 ] as const;
-export type GrowthMetric = (typeof GROWTH_METRICS)[number];
 
 export const GROWTH_DIMS = ['all', 'device', 'source', 'section'] as const;
 export type GrowthDim = (typeof GROWTH_DIMS)[number];

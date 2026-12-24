@@ -194,7 +194,6 @@ export const UsageAlertConfigInput = z
   })
   .strict()
   .refine((v) => v.warnPct < v.criticalPct, { path: ['warnPct'], error: 'USAGE_THRESHOLD_ORDER' });
-export type UsageAlertConfigInputDto = z.infer<typeof UsageAlertConfigInput>;
 
 export const UsageLimitInput = z
   .object({
@@ -205,7 +204,6 @@ export const UsageLimitInput = z
     expectedVersion: VersionInt.nullable(),
   })
   .strict();
-export type UsageLimitInputDto = z.infer<typeof UsageLimitInput>;
 
 export const UsagePoint = z.object({ day: z.string(), value: z.number() });
 

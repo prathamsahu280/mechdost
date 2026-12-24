@@ -49,6 +49,4 @@ export const MyAccessDto = z
   })
   .strict();
 
-export type MyAccessCity = z.infer<typeof MyAccessCityDto>;
-export type MyAccessGrant = z.infer<typeof MyAccessGrantDto>;
 export type MyAccess = z.infer<typeof MyAccessDto>;

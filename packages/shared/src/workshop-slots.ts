@@ -4,8 +4,6 @@
  */
 import type { ServiceSlot } from './service-requests';
 
-/** Bookings an hour takes unless the owner changes it (spec decision: default 2). */
-export const DEFAULT_SLOT_CAPACITY = 2;
 export const MAX_SLOT_CAPACITY = 20;
 /** A customer may move a booking at most this many times (abuse and workshop-annoyance guard). */
 export const MAX_RESCHEDULES = 2;

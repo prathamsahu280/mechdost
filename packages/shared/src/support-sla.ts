@@ -16,7 +16,6 @@ export interface SupportHours {
 }
 
 export const DEFAULT_SUPPORT_HOURS: SupportHours = { startMinute: 540, endMinute: 1260 };
-export const DEFAULT_FIRST_REPLY_MINUTES = 120;
 
 /** The two admin settings behind the public "Support: 9 am – 9 pm, every day" line (founder 2026-12-20). */
 export const SUPPORT_HOURS_KEYS = ['support.hours_start_minute', 'support.hours_end_minute'] as const;

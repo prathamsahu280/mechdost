@@ -86,7 +86,6 @@ export type PatchMe = z.infer<typeof PatchMeDto>;
 
 /** `PUT /ustaad/me/photo`: one of my own cleared images becomes my (optional) profile photo. */
 export const ProfilePhotoDto = z.object({ mediaId: z.uuid() }).strict();
-export type ProfilePhoto = z.infer<typeof ProfilePhotoDto>;
 
 /** `PUT /ustaad/me/specialities`: the full list (codes from the shared list; earned steps are kept). */
 export const SpecialitiesDto = z
@@ -210,4 +209,3 @@ export const DictationResponseDto = z.object({
   text: z.string().max(1000),
   remainingToday: z.number().int().min(0).max(200),
 });
-export type DictationResponse = z.infer<typeof DictationResponseDto>;

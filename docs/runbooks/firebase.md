@@ -4,10 +4,12 @@ Spec: `docs/specs/01-auth-accounts.md` § Password sign-in. Decisions: 2026-11-0
 
 ## Projects
 
-| Project         | Use                                      | Status                          |
-| --------------- | ---------------------------------------- | ------------------------------- |
-| `mechdost-dev`  | Local development and manual smoke tests | Linked 2026-11-09 (Q3)          |
-| `mechdost-prod` | Launch                                   | Not created yet (before launch) |
+| Project         | Use                                     | Status                 |
+| --------------- | --------------------------------------- | ---------------------- |
+| `mechdost-dev`  | Local development **and the live site** | Linked 2026-11-09 (Q3) |
+| `mechdost-prod` | Planned for launch                      | Not in use             |
+
+**Since 2026-11-22 the live site runs on `mechdost-dev`** (real mode switched on, `deploy.md` § 2). A separate `mechdost-prod` was planned; the site does not use one.
 
 Checked on `mechdost-dev` through the Admin API (read only, 2026-11-09): Email/Password with password required, Phone on, SMS region allow-list **India only**, authorized domains `localhost` + the two Firebase domains, no test phone numbers.
 
@@ -16,20 +18,22 @@ Checked on `mechdost-dev` through the Admin API (read only, 2026-11-09): Email/P
 `.env` (git-ignored) holds:
 
 - Web config (public): `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID`; for web push also `NEXT_PUBLIC_FIREBASE_VAPID_KEY` and `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` (`docs/runbooks/push.md`).
-- API: `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY` (same value as the web key: the API checks passwords with it), `GOOGLE_APPLICATION_CREDENTIALS` = path of the Admin key file. It sits in the repo root under Firebase's own name `<project>-firebase-adminsdk-<id>.json`, which `.gitignore` excludes (`*firebase-adminsdk*.json`; after any rename check with `git check-ignore -v <file>`). Never paste the file's contents anywhere; production uses no key file.
+- API: `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY` (same value as the web key: the API checks passwords with it), `GOOGLE_APPLICATION_CREDENTIALS` = path of the Admin key file. It sits in the repo root under Firebase's own name `<project>-firebase-adminsdk-<id>.json`, which `.gitignore` excludes (`*firebase-adminsdk*.json`; after any rename check with `git check-ignore -v <file>`). Never paste the file's contents anywhere. The server has its own copy, `/opt/mechdost/firebase-admin.json`, mounted read-only (Q93, 2026-11-14; `deploy.md` § 3.5).
 - Turnstile: Cloudflare's always-pass test keys (see `.env.example`) until the real ones exist (Q5).
 
 Why the key file is passed explicitly (`apps/api/src/auth/firebase-app.ts`): with plain application-default credentials, firebase-admin signs custom tokens through the IAM Credentials API, which a new project has not enabled (`auth/insufficient-permission`). With the key file it signs locally.
 
-## Production (Cloud Run) — do before launch
+## Production checklist
 
-1. Create `mechdost-prod`; Blaze plan; budget alert on SMS spend.
+_Corrected 2026-12-24. This list was written for Cloud Run, which was dropped on 2026-11-13; steps 4 and 5 now describe the AWS server. The other steps are unchanged, and this page does not record which of them are done._
+
+1. Create `mechdost-prod`; Blaze plan; budget alert on SMS spend. (Not in use: see Projects above.)
 2. Authentication: Phone + Email/Password (password required); SMS region allow-list India; authorized domains `mechdost.com`, `www.mechdost.com`; no test numbers.
 3. reCAPTCHA SMS defense (audit mode first, then enforce) and App Check for the web app.
-4. No key files: the API's runtime service account signs custom tokens through IAM — enable the **IAM Service Account Credentials API** and grant the service account `roles/iam.serviceAccountTokenCreator` on itself. The API refuses to start in production with `GOOGLE_APPLICATION_CREDENTIALS` set.
-5. Secrets in Secret Manager: `TURNSTILE_SECRET_KEY`, Upstash keys; `FIREBASE_API_KEY` as plain config (it is the public web key). Production refuses to start without them.
+4. Admin key as a mounted file: `/opt/mechdost/firebase-admin.json` (mode 600), read-only at `/run/secrets/firebase-admin.json`. In production the API refuses any other path in `GOOGLE_APPLICATION_CREDENTIALS` (`apps/api/src/config.ts`). _Superseded 2026-11-14 (Q93): "no key files, sign through IAM"._
+5. In `/opt/mechdost/.env`: `TURNSTILE_SECRET_KEY`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (our own Redis since 2026-11-24), `FIREBASE_API_KEY` (the public web key). Production refuses to start without them.
 6. Email action links (verification, password reset) on our domain: sent by our API through Resend (section "Email links on mechdost.com"); no console setting.
-7. First admin (later staff are given roles in Admin → Staff, `docs/runbooks/staff-roles.md`): the person signs up on the site (phone code, email, password), then from a machine with the production `DATABASE_URL`: `pnpm db:grant-role --phone +91XXXXXXXXXX --role super_admin --reason "first admin"` (staff roles only, `--city RPR` (the city's public code) for city roles; audited). Their next sign-in asks for the phone code and opens the admin console. **Setting customer prices** (Admin → Catalogue → Prices) needs `prices:write`, which comes with the `super_admin`, `ops_manager` and `finance` roles — grant one of those (e.g. `--role finance`) to whoever sets prices; `catalogue_manager` edits texts only.
+7. First admin (later staff are given roles in Admin → Staff, `docs/runbooks/staff-roles.md`): the person signs up on the site (phone code, email, password), then from a machine with the production `DATABASE_URL`: `pnpm db:grant-role --phone +91XXXXXXXXXX --role super_admin --reason "first admin"` (staff roles only, `--city RPR` (the city's public code) for city roles; audited). Their next sign-in asks for the phone code and opens the admin console. **Setting customer prices** (Admin → Catalogue → Prices) needs `prices:write`, which comes with the `super_admin` and `catalogue_manager` roles only (user 2026-11-14, `packages/shared/src/rbac.ts`). _Corrected 2026-12-24: this step named ops_manager and finance and said that a catalogue manager edits texts only._
 8. Manual check on the real project with the production build: phone sign-up shows no CSP errors in the browser console (Google's reCAPTCHA scripts and frames are not exercised by the emulator; allow-list in `apps/web/src/lib/csp.ts`).
 
 ## Email links on mechdost.com (2026-11-23, changed 2026-11-24)

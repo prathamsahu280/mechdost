@@ -28,7 +28,6 @@ export const WorkshopMenuItemDto = z.object({
   vehicleType: Vehicle.nullable(),
   homeAvailable: z.boolean(),
 });
-export type WorkshopMenuItem = z.infer<typeof WorkshopMenuItemDto>;
 
 export const PublicWorkshopDto = z.object({
   id: z.string(),
@@ -246,7 +245,6 @@ export const WorkshopSlotsDto = z.object({
     }),
   ),
 });
-export type WorkshopSlots = z.infer<typeof WorkshopSlotsDto>;
 
 /** `GET /v1/workshop/profile`: "My workshop" (workshops tier 1). */
 export const WorkshopProfilesDto = z.object({
@@ -295,7 +293,6 @@ export const WorkshopChangeFiledDto = z.object({ id: z.string() });
 
 /** Every state change answers with the new status and version. */
 export const ServiceChangedDto = z.object({ status: Status, version: z.number().int() });
-export type ServiceChanged = z.infer<typeof ServiceChangedDto>;
 /** `POST …/estimates` also answers with the new revision. */
 export const EstimateSentDto = ServiceChangedDto.extend({ revision: z.number().int() });
 /** `POST …/vehicle-received`: the arrival check (a wrong or locked code is a 200 with `ok: false`). */

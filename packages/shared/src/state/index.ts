@@ -150,7 +150,6 @@ export const ASSIGNMENT_STATES = [
   'withdrawn',
   'given_up',
 ] as const;
-export type AssignmentStatus = (typeof ASSIGNMENT_STATES)[number];
 
 export const assignmentMachine = /* @__PURE__ */ defineMachine(
   'assignment',

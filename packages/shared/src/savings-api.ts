@@ -51,4 +51,3 @@ export const SavingsEstimateDto = z.object({
   totalPaise: z.number().int(),
   excludedLines: z.number().int(),
 });
-export type SavingsEstimateView = z.infer<typeof SavingsEstimateDto>;

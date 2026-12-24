@@ -32,7 +32,6 @@ export const AdminPincodeList = z.object({
   city: z.object({ code: z.string(), name: z.string(), nameHi: z.string().nullable() }),
   pincodes: z.array(AdminPincode),
 });
-export type AdminPincodeListDto = z.infer<typeof AdminPincodeList>;
 
 export const PincodeSaved = z.object({ pincode: z.string(), version: Int });
 
@@ -69,7 +68,6 @@ export const PincodePlace = z.object({
     })
     .optional(),
 });
-export type PincodePlaceDto = z.infer<typeof PincodePlace>;
 
 /** Admin → PIN areas (`GET /v1/admin/pincode-areas`, spec 15 "PIN boundaries"): a city's PINs with their polygon status. */
 export const AdminPincodeArea = z.object({

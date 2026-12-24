@@ -34,8 +34,6 @@ import { queueWhatsApp } from './whatsapp-send';
  * - **Email** goes only to a verified address, once, behind its own admin switch `notifications.welcome_email` (default off).
  */
 export const WELCOME_EVENT = 'account.welcome' as const;
-/** The plain welcome (founder 2026-12-16): used when the fuller one cannot be sent. */
-export const READY_EVENT = 'account.ready' as const;
 /** In order of preference; a new account gets at most one, under one dedupe key. */
 const WELCOME_EVENTS = CUSTOMER_WELCOME_ORDER;
 /** The customer welcomes with an image header: both carry the key picture. */

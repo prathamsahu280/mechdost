@@ -100,7 +100,7 @@ import { ustaadMyPostsMocks, ustaadMyReactionsMocks } from './ustaad-mine-fixtur
 import { photoQueueMocks, wishlistMocks } from './storefront-fixtures.ts';
 import { roadsideTrackMocks } from './roadside-fixtures.ts';
 import { appsCardsMocks, appsUstaadMocks, devicesMocks, myAccountMocks } from './late-fixtures.ts';
-import type { Mock, MockCtx, Reply } from './mock-api.ts';
+import type { Mock, Reply } from './mock-api.ts';
 
 const NOW = Date.parse('2026-11-15T10:00:00.000Z');
 const iso = (offsetMin: number) => new Date(NOW + offsetMin * 60_000).toISOString();
@@ -2360,5 +2360,3 @@ export function mocksFor(c: AuditCase): Mock[] {
       return [meMock()];
   }
 }
-
-export type { MockCtx };

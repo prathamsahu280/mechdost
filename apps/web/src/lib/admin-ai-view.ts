@@ -1,7 +1,6 @@
 import {
   FAQ_LIMITS,
   FaqEntryInput,
-  REPLY_STYLES,
   type AdminFaqDto,
   type AdminSuggestionDto,
   type FaqTopic,
@@ -191,7 +190,6 @@ export function noteToEntry(fact: string, active: boolean): EditorResult {
 }
 
 export const EDITOR_LIMITS = FAQ_LIMITS;
-export { REPLY_STYLES };
 
 /** First phrasing to show for a row, in the page language first. */
 export function firstPhrasing(f: Pick<AdminFaqDto, 'phrasings'>, locale: string): string {

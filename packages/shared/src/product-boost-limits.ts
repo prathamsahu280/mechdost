@@ -17,8 +17,6 @@ export const BOOST_WEIGHT_MAX = 100;
 
 /** Rank points a strength-100 boost adds (a strength-n boost adds n/100 of it); see `SEARCH_WEIGHTS` for the scale. */
 export const BOOST_RANK_POINTS = 1.2;
-/** Rank points of a pin: above every text and attribute hit, so a pinned product that matches leads its list. */
-export const BOOST_PIN_POINTS = 100;
 
 /** Most pins that may overlap in time for one category in one city (more would stop being "top of the list"). */
 export const BOOST_PINS_PER_CATEGORY = 3;

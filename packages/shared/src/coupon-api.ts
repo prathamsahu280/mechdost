@@ -86,7 +86,6 @@ export const CouponPauseBodySchema = z
   })
   .strict()
   .refine((v) => !v.paused || v.reason !== null, { path: ['reason'], error: 'Say why it is paused' });
-export type CouponPauseBody = z.infer<typeof CouponPauseBodySchema>;
 
 export const CouponUpdateBodySchema = z.object({ version: VersionInt, coupon: CouponInputSchema }).strict();
 
@@ -184,7 +183,6 @@ export type CouponViewDto = z.infer<typeof CouponViewDto>;
 
 /** Which kind of offer won the order (2026-11-16 ruling: never stacked, the larger discount wins, a tie goes to the code). */
 export const OFFER_SOURCES = ['code', 'automatic'] as const;
-export type OfferSource = (typeof OFFER_SOURCES)[number];
 
 export const CouponPreviewDto = z.discriminatedUnion('ok', [
   z.object({

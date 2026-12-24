@@ -43,20 +43,3 @@ export function ButtonLink({
     </LocalLink>
   );
 }
-
-/** External link (WhatsApp, phone) styled as a button; `note` is read by screen readers only. */
-export function ExternalButtonLink({
-  variant = 'primary',
-  arrow = true,
-  note,
-  className = '',
-  children,
-  ...props
-}: ComponentProps<'a'> & { variant?: Variant; arrow?: boolean; note?: string }) {
-  return (
-    <a {...props} className={`${base} ${VARIANTS[variant]} ${className}`}>
-      <Label arrow={arrow}>{children}</Label>
-      {note ? <span className="sr-only"> ({note})</span> : null}
-    </a>
-  );
-}

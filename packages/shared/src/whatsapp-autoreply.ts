@@ -193,7 +193,6 @@ export const WA_AI_OUTCOMES = [
 export type WaAiOutcome = (typeof WA_AI_OUTCOMES)[number];
 
 export const WA_AI_STATUSES = ['pending', 'working', 'sending', 'sent', 'skipped', 'failed'] as const;
-export type WaAiStatus = (typeof WA_AI_STATUSES)[number];
 
 export const WA_AI_KINDS = ['text', 'media', 'photo', 'handoff_ack'] as const;
 export type WaAiKind = (typeof WA_AI_KINDS)[number];
@@ -210,5 +209,3 @@ export const WA_REPLY_MAX = 1_500;
 export const WA_CONVERSATION_MS = 30 * 60_000;
 /** At most one "please type your question" reply per thread in this time. */
 export const WA_MEDIA_PROMPT_GAP_MS = 10 * 60_000;
-/** Most numbers on the test allowlist (`whatsapp.ai_autoreply_test_numbers`). */
-export const WA_TEST_NUMBERS_MAX = 10;

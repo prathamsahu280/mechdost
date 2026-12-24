@@ -67,7 +67,6 @@ export const StaffItemActResultDto = z.object({
 
 /** Why staff pin or feature a post (codes; a note may add detail). */
 export const PIN_REASONS = ['safety_notice', 'great_answer', 'community_update', 'event', 'other'] as const;
-export type PinReason = (typeof PIN_REASONS)[number];
 
 /** `POST /admin/ustaad/posts/{id}/pin` and `/feature`: on or off, with a reason; pin may end at a date. */
 export const PostPinDto = z

@@ -103,4 +103,3 @@ export const GrowthDto = z.object({
   }),
 });
 export type Growth = z.infer<typeof GrowthDto>;
-export type GrowthTiles = Growth['tiles'];

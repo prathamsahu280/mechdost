@@ -73,7 +73,6 @@ export const EmailTemplateSave = z
     version: Int.min(1).nullable(),
   })
   .strict();
-export type EmailTemplateSaveDto = z.infer<typeof EmailTemplateSave>;
 
 export const WhatsAppUsage = z.object({
   budgetPaise: Int.nullable(),
@@ -167,7 +166,6 @@ export const AdminSearchNav = z.object({ value: z.unknown(), version: Int.nullab
 export const AdminSearchNavSaved = z.object({ version: Int, value: z.unknown() });
 
 export const AdminCompany = z.object({ details: z.record(z.string(), z.string()), version: Int.nullable() });
-export type AdminCompanyDto = z.infer<typeof AdminCompany>;
 export const AdminCompanySaved = z.object({ version: Int, details: z.record(z.string(), z.string()) });
 
 export const AdminCityList = z.object({

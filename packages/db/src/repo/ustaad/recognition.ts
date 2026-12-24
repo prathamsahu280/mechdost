@@ -21,7 +21,6 @@ import type {
   ShortlistRow,
 } from '@mechdost/shared/ustaad/dto/recognition';
 import {
-  BOARD_PERIODS,
   isClosedIstMonth,
   istMonthEndUtc,
   istMonthOf,
@@ -211,8 +210,6 @@ export async function ustaadBoardViewerPlace(
   };
 }
 
-export const isBoardPeriod = (p: string): p is BoardPeriod =>
-  (BOARD_PERIODS as readonly string[]).includes(p);
 export type { BoardQuery };
 
 // ── Ustaad of the Month: settings and shortlist ─────────────────────────────────────────────────────────────

@@ -23,8 +23,6 @@ export const SendMessageDto = z.discriminatedUnion('kind', [
 export type SendMessage = z.infer<typeof SendMessageDto>;
 
 export const ThreadIdParamDto = z.object({ id: z.uuid() });
-export const THREAD_ACTIONS = ['accept', 'decline'] as const;
-export const ThreadActionParamDto = z.object({ id: z.uuid(), action: z.enum(THREAD_ACTIONS) });
 export const ThreadMuteDto = z.object({ muted: z.boolean() }).strict();
 
 export const MessageViewDto = z.object({

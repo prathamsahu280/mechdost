@@ -30,7 +30,7 @@ push to main ─▶ CI (format, types, lint, tests)
 | -------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Server   | AWS, `ubuntu@13.207.157.3`     | Ubuntu 24.04, 2 vCPU, 1.9 GB RAM + 2 GB swap, 19 GB disk.                                                                                            |
 | Stack    | `/opt/mechdost/` on the server | `compose.yml`, `Caddyfile` (copied by every deploy), `.env` (yours, never in git; every deploy keeps one line in it, `IMAGE_TAG=<deployed commit>`). |
-| Images   | GHCR (private, like the repo)  | `mechdost-web:<sha>` / `:main`, `mechdost-api:<sha>` / `:main`.                                                                                      |
+| Images   | GHCR (private)                 | `mechdost-web:<sha>` / `:main`, `mechdost-api:<sha>` / `:main`.                                                                                      |
 | Database | Supabase                       | Not on the server. Migrations are run by hand (§ 6).                                                                                                 |
 | HTTPS    | Caddy                          | Certificates are issued and renewed automatically once DNS points at the server.                                                                     |
 
@@ -44,7 +44,7 @@ push to main ─▶ CI (format, types, lint, tests)
 
 ## 2. What the website and API run on
 
-- **Website:** demo data and demo sign-in (`NEXT_PUBLIC_DATA_MODE=demo`, `NEXT_PUBLIC_AUTH_MODE=demo`; Q69/Q70 defaults). It needs no secrets at run time.
+- **Website:** real data from the API and real Firebase sign-in (`NEXT_PUBLIC_DATA_MODE=api`, `NEXT_PUBLIC_AUTH_MODE=firebase`) since 2026-11-22 (decision "Real mode switched on"). At run time `compose.yml` gives it two secrets from the server `.env`, `SSR_API_SECRET` and `REVALIDATE_SECRET` (§ 3.5). _Corrected 2026-12-24: this line still said demo data and demo sign-in._
 - **API:** live since 2026-11-13 at https://api.mechdost.com (`COMPOSE_PROFILES=api` in the server `.env`). It runs against the Supabase project. Today that is the same project as development, so a separate production project is needed before real customers.
 - **Website settings are fixed at build time.** `NEXT_PUBLIC_*` values are compiled into the browser code, so they are **GitHub repository variables** read by the image build, not server settings. Changing one means a new deploy.
 
@@ -106,12 +106,12 @@ Also update `DEPLOY_HOST` if the address changes.
 
 ### 3.4 GitHub repository variables (public build settings)
 
-These were set 2026-11-13:
+These were first set 2026-11-13; the two modes were `demo` until 2026-11-22:
 
 - `NEXT_PUBLIC_APP_URL=https://mechdost.com`;
 - `NEXT_PUBLIC_API_URL=https://api.mechdost.com`;
-- `NEXT_PUBLIC_DATA_MODE=demo`;
-- `NEXT_PUBLIC_AUTH_MODE=demo`.
+- `NEXT_PUBLIC_DATA_MODE=api`;
+- `NEXT_PUBLIC_AUTH_MODE=firebase`.
 
 Add the map key from your `.env` (public by design, but it lives in `.env`, so you set it):
 
@@ -138,9 +138,9 @@ scp deploy/env.server.example ubuntu@13.207.157.3:/opt/mechdost/.env
 ssh -t ubuntu@13.207.157.3 'chmod 600 /opt/mechdost/.env && nano /opt/mechdost/.env'
 ```
 
-**Website only (now):** the file only has to exist. The website reads nothing from it.
+**Website:** reads `SSR_API_SECRET` and `REVALIDATE_SECRET` from this file, through `compose.yml` (below).
 
-**API too (later):** the API refuses to start in production unless all of these are set:
+**API:** the API refuses to start in production unless all of these are set:
 
 - the Supabase connection settings: `DATABASE_POOL_URL` (and `DATABASE_URL` for the relay);
 - `FIREBASE_PROJECT_ID` (the real project);
@@ -184,7 +184,7 @@ only). It signs the WhatsApp teaser links `/ustaad/s/{token}` (spec 23 § 10 ste
 503 `SHARE_UNAVAILABLE`. Rotating it breaks every teaser link already sent.
 **Optional, Ustaad Network:** `USTAAD_LOCATION_SECRET` (32 or more random characters, API only) turns on distance bands in Ustaad Discover. Set it once and keep it: a new key changes every member pair's noise, and repeated reads across keys could average the noise away (spec 23 SR-29). Unset = no distance bands.
 
-The checks are in `apps/api/src/config.ts`. No service-account key file goes on the server: the API verifies sign-in tokens with the project id. When all of these are filled in, uncomment `COMPOSE_PROFILES=api` and deploy (§ 5).
+The checks are in `apps/api/src/config.ts`. The Firebase service-account key **is** on the server, as the mounted file in the list above (Q93, 2026-11-14; `compose.yml` mounts it for the API and the worker). _Corrected 2026-12-24: this paragraph said that no key file goes on the server, the rule of 2026-11-13._ When all of these are filled in, uncomment `COMPOSE_PROFILES=api` and deploy (§ 5).
 
 ### 3.5a Turn the API on (api.mechdost.com)
 
@@ -220,7 +220,7 @@ grep -E '^(DATABASE_POOL_URL|DATABASE_URL|SUPABASE_URL|SUPABASE_SECRET_KEY|DATA_
 
 ### 3.6 DNS (you, at the registrar of mechdost.com)
 
-Today `mechdost.com` points at `2.57.91.91` (the registrar's parking page). Replace or add these records:
+Done 2026-11-13; kept for a rebuild. Before that, `mechdost.com` pointed at `2.57.91.91` (the registrar's parking page). The records:
 
 | Type       | Name               | Value                                               | TTL                          |
 | ---------- | ------------------ | --------------------------------------------------- | ---------------------------- |
@@ -312,7 +312,7 @@ Test: Actions → Uptime watchdog → Run workflow (dry run ticked by default). 
 | `check`                | Prettier, typecheck + lint of every package, unit tests of web and shared | 7 to 9 min      |
 | `build`                | `turbo run build`                                                         | 2 min           |
 | `unit-shards` (8 jobs) | api and db vitest, each in 4 slices (`--shard=i/4`)                       | 4 to 5 min each |
-| `e2e-demo` (3 shards)  | the five browser spec files, `--shard=i/3`                                | 5 to 6 min each |
+| `e2e-demo` (3 shards)  | the six browser spec files, `--shard=i/3`                                 | 5 to 6 min each |
 | `e2e-audit`            | UI state audit (report-only) and JS budget                                | 8 min           |
 | `images` (web, api)    | build, on main also push `:<sha>`                                         | 3 to 5 min      |
 | `web-real-mode`        | real sign-in build; JS weight of it (report-only, since 2026-12-24)       | 3 to 4 min      |
@@ -331,22 +331,26 @@ Expected CI about **9 to 10 min**, Deploy about **4 to 5 min** (images re-tag 1 
 
 **What changes for visitors:** nothing. In-flight requests finish on the old slot (drain), new ones go to the new slot. A tab that stays open across a deploy still needs the version-skew reload (decisions 2026-12-01, `lib/version-skew.ts`): that is a separate matter from downtime.
 
-### 4.4 Browser tests before a release (founder 2026-12-22)
+### 4.4 Release checklist, and the browser tests before a release (founder 2026-12-22)
 
-CI runs five browser spec files on every push (shell, demo-flows, hindi-coverage, ustaad-photo-swipe, ustaad-shell) plus the UI state audit. The other
+CI runs six browser spec files on every push (shell, demo-flows, hindi-coverage, ustaad-photo-swipe, ustaad-shell, admin-hidden) plus the UI state audit. The other
 spec files (about 60: money, orders, roles, partner portals, compare, garage, Mechanic Network, admin shell, …) run **before each release**, not on a
 schedule and not on every push (Actions minutes get scarce when the repository goes private; a full pass is at least 100 runner-minutes).
 
-Release checklist, from the repository root, before the push that releases (main pushes deploy):
+Release checklist, from the repository root, before the push that releases (main pushes deploy). GitHub runs the full suites on every push, and a red run never deploys (§ 4), so the local gate is only what the change can reach:
 
-1. `pnpm check` (format, typecheck, lint, unit tests).
-2. `node apps/web/scripts/e2e-release.mjs`: builds the demo web, runs every spec file in `apps/web/e2e` (desktop 1440 and phone 390), builds the real-sign-in copy with the mocked API
+1. **Independent review:** someone who did not write the code says it can ship.
+2. **Local gate:** `pnpm format:check`, `pnpm typecheck`, lint of the **whole** web package (`pnpm --filter @mechdost/web lint`, not only the changed files) and of every other package touched, then `pnpm test:affected` (the tests a change can reach plus a 2-minute smoke set; it runs everything by itself when config, the lockfile or CI files change). Decision 2026-12-22 "Test clean-up and affected-only local gate"; before that, step 1 was the full `pnpm check`.
+3. **JS table**, when web code changed: `node apps/web/scripts/measure-js.mjs` on a build with `API_UI_PREVIEW=1` (spec 16); no page over 180 KB.
+4. **Browser tests:** `node apps/web/scripts/e2e-release.mjs`: builds the demo web, runs every spec file in `apps/web/e2e` (desktop 1440 and phone 390), builds the real-sign-in copy with the mocked API
    and runs the five specs that need it. About 1.5 hours on a quiet office PC, up to 3 hours while other work runs (2 workers; leave the PC alone meanwhile). Ports 3100, 3101, 3103, 3104 and 4100 must be free: the script refuses to start otherwise, so it never tests another server. Flags: `--skip-build` (reuse the builds),
    `--demo-only`, `--api-only`, `--shard=1/4`. The JSON report is `apps/web/test-results/e2e-release-demo.json`; `node apps/web/scripts/e2e-summary.mjs <report>` lists failures.
-3. A red test is either a real bug (fix it, add the test that would have caught it) or a test that fell behind a founder-approved change (update it to assert behaviour:
+5. A red test is either a real bug (fix it, add the test that would have caught it) or a test that fell behind a founder-approved change (update it to assert behaviour:
    roles, outcomes, not exact copy or dates). Never skip or weaken a test that guards money, orders, permissions, consent, payments, Hindi coverage or a founder rule.
+6. **Migrations by hand** (§ 6) before the push, then push to `main`, one release at a time.
+7. **Live check** after the deploy: the image tag is the pushed commit (§ 5), no 5xx in the deploy window (§ 4.2), and the changed screen in a browser on https://mechdost.com. Never request many live pages at once: a bulk check of 2,816 addresses caused the incident of 2026-12-21.
 
-When the PC is busy: Actions → "Browser tests, every spec (manual)" → Run workflow (4 shards for the demo suite and one job for the real-sign-in specs; artifacts
+When the PC is busy, step 4 can run on GitHub: Actions → "Browser tests, every spec (manual)" → Run workflow (4 shards for the demo suite and one job for the real-sign-in specs; artifacts
 `e2e-full-demo-N`, failing tests listed in each job's summary). It never blocks the deploy.
 
 ### 4.1 First release after this change (one-time switch from the single-slot layout)
@@ -424,6 +428,8 @@ The database is Supabase, and nothing on the server touches the schema. When a c
 1. Read the migration. It must be backward compatible (expand first, contract later; spec 14), because the running API keeps using the old code until the deploy finishes.
 2. From your machine: `pnpm db:migrate` (uses `DATABASE_URL` from your local `.env`).
 3. Then deploy (push or `gh workflow run deploy.yml`).
+
+`pnpm db:migrate` reads the `.sql` files and `drizzle/meta/_journal.json`, never a schema snapshot. The snapshot is left out of the image builds (`.dockerignore`, 2026-12-24).
 
 When a separate production Supabase project exists, migrations move into the pipeline, as a step before `up` that runs the API image's migrate command.
 
@@ -521,16 +527,16 @@ stays on `/health` so a short database blip does not take the whole API out of r
 
 - A production Supabase project and migrations in the pipeline (§ 6).
 - ~~The background worker as a compose service~~ — **added 2026-11-14**: service `worker` in `deploy/compose.yml` (same API image, `node dist/worker.mjs`, profile `api`, 256 MB, no port, health check off). It sends the outbox (WhatsApp, email), expires shop offers, releases stock holds, expires unpaid online orders, resumes ended pauses, bridges WhatsApp replies into support tickets and runs the live relay. Logs: `docker compose logs -f worker` (`worker_started` lists the channels). Trial-run on the server before the first deploy: started cleanly with the WhatsApp channel.
-- Uptime monitoring and error tracking (Sentry), and alerts.
-- Backups: Supabase handles the database (PITR add-on to turn on). The server holds no data except Caddy's certificates, which are re-issued automatically.
+- ~~Uptime monitoring and error tracking (Sentry), and alerts~~ — **built**: Sentry 2026-11-14, ops alerts and the watchdogs December 2026 (`docs/runbooks/monitoring.md`).
+- **Backups are not automatic yet.** The Supabase free plan has no downloadable backups (`docs/runbooks/monitoring.md`), and the founder chose "backup later" (Q-OPS-3, 2026-12-03). _Corrected 2026-12-24: this line said that Supabase handles the database._ The server holds no data except Caddy's certificates, which are re-issued automatically.
 
 ## Before the public launch (checklist)
 
 Items decided to happen before going public; tick them off here.
 
 - [x] Hide the demo-only controls: "advance" (orders, service requests, applications), "demo reply" and "demo offer" (Q86, user 2026-11-14). Done 2026-11-14: `SHOW_DEMO_CONTROLS`.
-- [ ] Switch the website from the browser demo to real sign-in and the API (data switch), so seller onboarding links the shop owner on sign-in (Q89).
-- [ ] Demo data off (Q21: "Demo off before public launch, date TBD").
+- [x] Switch the website from the browser demo to real sign-in and the API (data switch), so seller onboarding links the shop owner on sign-in (Q89). Done 2026-11-22.
+- [ ] Demo data off (Q21: "Demo off before public launch, date TBD"). The website's demo mode has been off in production since 2026-11-22 and its code is being removed (decision 2026-12-23); whether seeded rows are left in the live database was not checked for this note.
 - [ ] **Firebase Auth email templates** (user 2026-11-16, changed 2026-11-24): the sign-up verification and
       password-reset emails are now **sent by our API through Resend** with our own layout (en/hi) and links to
       `https://mechdost.com/auth/action` (decision 2026-11-24: Firebase refused a custom action URL,
@@ -541,7 +547,9 @@ Items decided to happen before going public; tick them off here.
 - [ ] Test API's emails use `WEB_BASE_URL=https://mechdost.com` (a local API defaults to `http://localhost:3000`, so its
       email logo and links do not load in mail clients; real-API pass 2026-11-16).
 
-### The real-mode switch, step by step (launch 2026-11-16)
+### The real-mode switch, step by step (planned for 2026-11-16, done 2026-11-22)
+
+History: the live site has run in real mode since 2026-11-22 and on live Razorpay keys since November 2026. Kept as the order to follow for a rebuild or another city's site.
 
 1. **Firebase web config as repository variables.** These values are public: they ship in the browser. Copy them from the Firebase console (Project settings → Your apps → Web app):
    - `NEXT_PUBLIC_FIREBASE_API_KEY`
@@ -620,7 +628,7 @@ Items decided to happen before going public; tick them off here.
    - Service request: book, propose, accept, receive the vehicle, estimate, bill, mark paid.
    - Run each in English and in Hindi.
 
-Hidden in real mode until their APIs exist: bulk quotes, coins, reviews (decision 2026-11-14).
+_Superseded: bulk quotes, coins and reviews were hidden in real mode until their APIs existed. All three were built on the API in November 2026 (decision 2026-11-14 "Quotes, coins and reviews are built on the API before launch")._
 
 ### Ustaad media on Cloudflare R2 (set 2026-11-26)
 

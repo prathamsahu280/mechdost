@@ -14,8 +14,6 @@ export const SegmentRefSchema = z.object({ code: SegmentCodeSchema, name: z.stri
 /** One chip of the shop: the segment, its name and how many products match the current search and category. */
 export const SegmentFacetSchema = SegmentRefSchema.extend({ count: z.number().int().min(0) });
 
-export const SegmentFacetsSchema = z.object({ segments: z.array(SegmentFacetSchema) });
-
 /** Comma-separated codes of the `segment` query parameter; unknown codes are an error, not silently dropped. */
 export const SegmentListParam = z
   .string()
@@ -58,7 +56,6 @@ export const CatalogueSegmentSchema = SegmentRefSchema.extend({
 });
 export const CatalogueSegmentsSchema = z.object({ segments: z.array(CatalogueSegmentSchema) });
 
-export type SegmentRef = z.infer<typeof SegmentRefSchema>;
 export type SegmentFacet = z.infer<typeof SegmentFacetSchema>;
 export type AdminSegment = z.infer<typeof AdminSegmentSchema>;
 
