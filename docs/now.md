@@ -1,31 +1,32 @@
 # Now
 
-State on 2026-12-24, 04:40 IST. **Rewritten at every release, never appended to, 450 words at most.** Old text goes; the history is in `progress.md`.
+State on 2026-12-24, 09:50 IST. **Rewritten at every release, never appended to, 450 words at most.** Old text goes; the history is in `progress.md`.
 
 ## Live
 
-- `c6014a898` on https://mechdost.com since 2026-12-24, about 04:38 IST: demo mode removal stage 1 and the safe clean-up. Newest migration: 0178.
+- `298a2a4c2` on https://mechdost.com since 2026-12-24, about 09:40 IST. Newest migration: 0181 (174 applied).
+- Shipped that day: demo removal stage 1, the clean-up, working Mechanic Network settings (0180), sign-in before checkout, coupon FIRSTORDER (0181, paused), one cart one order.
 - Check: `gh run list --workflow deploy.yml --limit 1` is green, and `grep ^IMAGE_TAG= /opt/mechdost/.env` on the server names this commit.
 
 ## In flight
 
-- `feat/checkout-signin-first-offer`: sign-in before the checkout form; first-order coupon FIRSTORDER, seeded paused by migration 0181. Review fixes in progress.
-- `feat/settings-that-work`: Mechanic Network settings nothing read, made to work or removed.
-- Demo mode removal stage 2, `chore/demo-removal-2`: JS budget, Hindi crawl and moved browser specs block on the build customers get. No customer change. Two live text bugs it found wait on `fix/hindi-crawl-findings`. Next: move the live code out of `src/demo`.
-- Notes clean-up part 2: the old log entries moved to folders with this change. Left for the lead: the reading order in `CLAUDE.md` and the skills.
+- Demo mode removal stage 2 (`chore/demo-removal-2`): the JS, Hindi and browser gates block on the real build (`plans/demo-mode-removal.md`). Not reviewed yet. Left of it: moving the live code out of `src/demo`.
+- `fix/hindi-crawl-findings`, on top of it: two live text bugs the new Hindi crawl found, one of them in the booking form.
+- Next for checkout: two narrow double-order cases (spec 03) and the two-tab sign-in bug.
+- Left for the lead: the reading order in `CLAUDE.md` and the skills (a prepared patch waits for the founder's yes).
 
 ## Waits on the founder
 
 Entries in `questions-for-user.md`, which starts with the ten to ask first; the default is in use meanwhile.
 
 - Q-DEMO-1: still show the made-up site to partners? Default: it stays until the last stage.
-- Q-DEMO-2: a JS limit for the 40 heavy pages? Default: none, CI prints them.
+- Q-DEMO-2: 40 of 58 pages are over 180 KB and not gated (account, garage, portals). Lighter, or an own limit? Default: only the twelve shop pages are gated.
 - Q-REVIEW-1: ask every buyer for a review? Default: yes, as built.
-- Q-REVIEW-4: mention that request in the terms? Default: terms unchanged.
+- Q-FIRST-4: a budget or end date for FIRSTORDER before Resume? Default: none, and it stays paused.
 - Q-BOTS-1: block AI and SEO scrapers? Default: nothing is blocked.
 - Q-USTAAD-WS-1: may a workshop owner who is an approved mechanic use the network? Default: yes.
 - Q-OPTOUT-1: a separate WhatsApp switch for work messages? Default: one switch.
-- Q-BOOST-1: policy wording on paid placement? Default: the "Sponsored" tag only.
+- Q-PAYAUTH-1: switch on `payment.authorized` in the Razorpay webhook events. Default: off; money is safe either way.
 - Q-SKF-2: which vehicles is VKWY 63000 for? Default: held back.
 - Q-MOTUL-1: which discount off the MRP? Default: no customer prices.
 

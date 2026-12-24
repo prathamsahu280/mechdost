@@ -21,7 +21,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 - Customers cancel through support; both self-cancel settings are off. [2026-11-13 "Business rules answered"]
 - The checkout asks to sign in before the first field; nobody orders with only a phone number. [2026-12-23 "Checkout asks to sign in"]
 - The first order offer is one automatic coupon, off until the founder switches it on; no page promises it while it is off. [2026-12-23 "Checkout asks to sign in"]
-- One cart is one live order, whichever way it is paid: choosing cash closes the buyer's unpaid online order, and for 30 minutes a paid or cash order refuses the same cart with the other way to pay. B [2026-12-23 "Checkout asks to sign in"]
+- One cart is one live order, whichever way it is paid: ordering the same products again closes the buyer's own unpaid online order, and for 30 minutes a paid or cash order refuses the same request with the other way to pay. B [2026-12-23 "Checkout asks to sign in"]
 - One discount per order, and none on workshop bills. B [2026-11-16 "Coupon follow-ups"] [2026-11-15 "Workshops next tier"]
 - The cart holds products and quantities, never prices. B [2026-11-15 "Product photos, server cart"]
 - A paused shop, workshop or mechanic finishes current work and gets none; a suspended one is hidden and locked. [2026-11-01 "Admin partner controls"]

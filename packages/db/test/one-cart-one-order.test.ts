@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { and, eq, isNull, sql } from 'drizzle-orm';
+import type { BusinessPurchase } from '@mechdost/shared/business';
 import { seedRaipurDemo, type DemoFixture } from '../src/demo-seed';
 import {
   applyRazorpayPayment,
@@ -36,6 +37,8 @@ let buyer = '';
 const OIL = 'CAS-ACT4T-0900'; // 440 rupees
 const CART = [{ sku: OIL, qty: 2 }];
 const OTHER_CART = [{ sku: OIL, qty: 3 }];
+const TYRE = fixture.products.find((p) => p.slug === 'scooter-tubeless-tyre-90-90-12')?.sku ?? ''; // another shop's
+const BUSINESS: BusinessPurchase = { gstin: '22ABVCS4888H1ZL', businessName: 'Verma Motors' };
 const FIRST_ORDER_CART = [{ sku: OIL, qty: 5 }]; // 2,200 rupees: above the minimum of the first order offer
 
 const address: ShippingAddress = {
@@ -66,6 +69,8 @@ interface Opts {
   off?: number;
   address?: ShippingAddress;
   key?: string;
+  note?: string;
+  business?: BusinessPurchase;
 }
 async function place(method: Method, o: Opts = {}) {
   const lines = o.lines ?? CART;
@@ -79,7 +84,8 @@ async function place(method: Method, o: Opts = {}) {
     address: o.address ?? address,
     lines,
     expectedTotalPaise: shown - (o.off ?? 0),
-    note: null,
+    note: o.note ?? null,
+    business: o.business ?? null,
     locale: 'en',
     coins: o.coins ?? 0,
     couponCode: o.couponCode ?? null,
@@ -222,6 +228,7 @@ describe('the online payment did not finish, the buyer chooses cash (sequence a)
       settleSameCart(tx, {
         userId: buyer,
         method: 'cod',
+        lines: CART,
         isSame: () => {
           void tx
             .update(s.orderGroups)
@@ -352,11 +359,153 @@ describe('the same cart again is a new order', () => {
   });
 });
 
+/**
+ * The buyer's own OPEN online order (review 2026-12-24, second part): the same products and quantities are the same intent,
+ * whatever else changed and however it is paid now. Each of these ended with two live orders.
+ */
+describe('the same products again while the online order is still open', () => {
+  const CORRECTED = { ...address, line1: 'House 13, Pandri', contactPhone: '+919812345678' };
+  const again: [string, Method, Opts][] = [
+    ['online after a reload (a new request key)', 'online', {}],
+    ['cash after the address was corrected', 'cod', { address: CORRECTED }],
+    ['online after the address was corrected', 'online', { address: CORRECTED }],
+    ['cash as a business purchase', 'cod', { business: BUSINESS }],
+    ['online with a note', 'online', { note: 'Call before you come' }],
+  ];
+
+  it.each(again)(
+    '%s: the old one is closed, its late money is refunded, one order lives',
+    async (_n, how, o) => {
+      for (const failed of [false, true]) {
+        buyer = await newUser();
+        const old = await online();
+        if (failed) await old.fact('failed');
+        const next = how === 'online' ? await online(o) : await place('cod', o);
+        expect(await paidStatus(old.code)).toBe('expired');
+        expect(await old.fact('captured', 2)).toEqual({ outcome: 'needs_refund' });
+        expect(await live()).toEqual([next.code]);
+        expect(await db.select().from(s.refunds).where(eq(s.refunds.groupId, old.id))).toMatchObject([
+          { source: 'payment_after_close', amountPaise: old.totalPaise },
+        ]);
+      }
+    },
+  );
+
+  it.each(again)('%s: refused while the payment is on its way (authorised)', async (_n, how, o) => {
+    const old = await online();
+    await old.fact('authorized');
+    await expect(place(how, o)).rejects.toMatchObject({
+      code: 'PAYMENT_BEING_CONFIRMED',
+      details: { orderCode: old.code },
+    });
+    expect(await old.fact('captured')).toEqual({ outcome: 'paid' });
+    expect(await live()).toEqual([old.code]);
+  });
+
+  it('several unpaid ones of the same products, in any order of lines: all are closed', async () => {
+    const lines = [
+      { sku: OIL, qty: 2 },
+      { sku: TYRE, qty: 1 },
+    ];
+    const first = await online({ lines });
+    // As if the first one had been left by an earlier version: open next to the second.
+    const second = await online({ lines: OTHER_CART });
+    await db.execute(sql`update order_groups set payment_status = 'created' where id = ${first.id}`);
+    const third = await online({ lines: [...lines].reverse(), address: CORRECTED });
+    expect(await paidStatus(first.code)).toBe('expired');
+    expect((await live()).sort()).toEqual([second.code, third.code].sort());
+  });
+
+  it('two presses at once with two keys: one after the other, one order lives', async () => {
+    const [a, b] = await Promise.all([place('online'), place('cod', { address: CORRECTED })]);
+    expect(await live()).toHaveLength(1);
+    const codes = await live();
+    expect([a.code, b.code]).toContain(codes[0]);
+  });
+
+  it('a part of it was cancelled: the whole cart again closes it, and so does what is left of it', async () => {
+    const lines = [
+      { sku: OIL, qty: 1 },
+      { sku: TYRE, qty: 1 },
+    ];
+    for (const next of [lines, [{ sku: OIL, qty: 1 }]]) {
+      buyer = await newUser();
+      const old = await online({ lines });
+      const [part] = await db
+        .select({ id: s.orders.id })
+        .from(s.orders)
+        .innerJoin(s.orderItems, eq(s.orderItems.orderId, s.orders.id))
+        .where(and(eq(s.orders.groupId, old.id), eq(s.orderItems.sku, TYRE)));
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`set local session_replication_role = replica`);
+        await tx.execute(
+          sql`update orders set status = 'cancelled', status_reason_code = 'other' where id = ${part?.id ?? ''}`,
+        );
+      });
+      const cash = await place('cod', { lines: next });
+      expect(await live()).toEqual([cash.code]);
+    }
+  });
+
+  it('the first order offer moves on with it: one use, on the order that lives', async () => {
+    await db
+      .update(s.coupons)
+      .set({ active: true, pausedReason: null })
+      .where(eq(s.coupons.code, 'FIRSTORDER'));
+    const old = await online({ lines: FIRST_ORDER_CART, off: 10_000 });
+    const next = await online({ lines: FIRST_ORDER_CART, off: 10_000, address: CORRECTED });
+    await old.fact('captured');
+    expect(await live()).toEqual([next.code]);
+    const uses = await db
+      .select({ groupId: s.couponRedemptions.groupId })
+      .from(s.couponRedemptions)
+      .where(and(eq(s.couponRedemptions.userId, buyer), isNull(s.couponRedemptions.releasedAt)));
+    expect(uses).toEqual([{ groupId: next.id }]);
+    await db
+      .update(s.coupons)
+      .set({ active: false, pausedReason: 'test over' })
+      .where(eq(s.coupons.code, 'FIRSTORDER'));
+  });
+});
+
+/** Only what is certainly the same intent is closed; an unpaid order holds no money and ends by itself. */
+describe('another cart, or an order that is not open any more', () => {
+  it('another quantity, or one product more, is another cart: placed, and the unpaid one stays until it expires', async () => {
+    const old = await online();
+    const more = await online({ lines: OTHER_CART });
+    const wider = await place('cod', { lines: [...CART, { sku: TYRE, qty: 1 }] });
+    expect([await paidStatus(old.code), await paidStatus(more.code)]).toEqual(['created', 'created']);
+    expect((await live()).sort()).toEqual([old.code, more.code, wider.code].sort());
+  });
+
+  it.each(['cash', 'paid online'])(
+    '%s, then the same products to another address: a second order',
+    async (how) => {
+      const first = how === 'cash' ? await place('cod') : await online();
+      if ('fact' in first) await first.fact('captured');
+      const other = { ...address, line1: 'House 99, Pandri' };
+      const second = await place(how === 'cash' ? 'online' : 'cod', { address: other });
+      expect((await live()).sort()).toEqual([first.code, second.code].sort());
+    },
+  );
+
+  it.each(['delivered', 'cancelled'])(
+    'the first one was paid and %s: the same again, online',
+    async (status) => {
+      const first = await online();
+      await first.fact('captured');
+      await setStatus(first.code, status);
+      const second = await online();
+      expect(await live()).toEqual([second.code]);
+      expect(await paidStatus(first.code)).toBe('paid');
+    },
+  );
+});
+
 describe('what is not the same cart is left alone', () => {
-  it('other products, another address, another person, a bulk quote order', async () => {
+  it('other products, another person, a bulk quote order', async () => {
     const old = await online();
     await place('cod', { lines: OTHER_CART });
-    await place('cod', { address: { ...address, line1: 'House 99, Pandri' } });
     await place('cod', { userId: await newUser() });
     expect(await paidStatus(old.code)).toBe('created');
 
@@ -403,12 +552,12 @@ describe('the unpaid order holds the last piece (stock is tracked)', () => {
     await db.update(s.shopInventory).set({ onHand: 100_000 });
   });
 
-  const placeAt = (method: Method, lines: typeof ONE, total: number) =>
+  const placeAt = (method: Method, lines: typeof ONE, total: number, line1 = address.line1) =>
     placeOrder(t(), {
       method,
       userId: buyer,
       idempotencyKey: `one-cart-key-${String((n += 1)).padStart(8, '0')}`,
-      address,
+      address: { ...address, line1 },
       lines,
       expectedTotalPaise: total,
       note: null,
@@ -425,6 +574,15 @@ describe('the unpaid order holds the last piece (stock is tracked)', () => {
     const cash = await placeAt('cod', ONE, shown.totalPaise);
     expect(await paidStatus(old.code)).toBe('expired');
     expect(await live()).toEqual([cash.code]);
+  });
+
+  it('online again, to a corrected address, gets it too', async () => {
+    await setOnHand(1);
+    const shown = await quoteCheckout(t(), { pincode: '492004', lines: ONE, locale: 'en' });
+    const old = await online({ lines: ONE });
+    const next = await placeAt('online', ONE, shown.onlineTotalPaise, 'House 13, Pandri');
+    expect(await paidStatus(old.code)).toBe('expired');
+    expect(await live()).toEqual([next.code]);
   });
 
   describe('and the new order gets the first order offer', () => {

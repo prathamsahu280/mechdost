@@ -34,11 +34,19 @@ const RECAPTCHA = `(() => {
   setTimeout(() => window[onload](), 0);
 })();`;
 
-/** Razorpay Checkout whose window the customer closes without paying. */
+/**
+ * Razorpay Checkout whose window the customer closes without paying. With `window.holdPayment` set it stays open, and
+ * `window.payNow()` pays.
+ */
 const RAZORPAY = `window.Razorpay = class {
   constructor(options) { this.options = options; }
   on() {}
-  open() { setTimeout(() => this.options.modal.ondismiss(), 0); }
+  open() {
+    if (!window.holdPayment) return void setTimeout(() => this.options.modal.ondismiss(), 0);
+    window.payNow = () => this.options.handler({
+      razorpay_payment_id: 'pay_x', razorpay_order_id: this.options.order_id, razorpay_signature: 'x',
+    });
+  }
 };`;
 
 const cors = {

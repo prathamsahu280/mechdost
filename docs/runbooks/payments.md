@@ -38,6 +38,7 @@ The API will not start in production with an `rzp_test_` key (`apps/api/src/conf
 
 - Needs a public HTTPS URL to `POST /webhooks/razorpay`: the deployed API, or a tunnel while testing.
 - Turn on the events `payment.captured`, `payment.failed` and `order.paid`, and (refunds, 2026-11-15) **`refund.processed` and `refund.failed`** (optionally `refund.created`; it is recorded and changes nothing). Without them a refund stays "sent" until the worker's lookup finds it. Q107.
+- **Also turn on `payment.authorized`** (2026-12-24, Q-PAYAUTH-1). It tells us at once that a payment is on its way, before the money is captured. If the customer orders the same products again in that moment, we then answer "your payment is being confirmed" and keep the order they paid for. Without it that order looks unpaid, the new one closes it, and the money goes to Admin → Refunds. **The money is safe either way**; the event only saves a refund and a wait. The code already handles it.
 - Put the secret in `.env`.
 - Replays and out-of-order events are safe: each event id is recorded once, and the payment state only moves forward.
 
@@ -52,7 +53,7 @@ If money is captured for an order that already expired, was cancelled, or was al
 - the audit log gets `payment.captured_needs_refund` (with the payment id and amount);
 - the API logs `razorpay_webhook_needs_refund` (webhook) or `razorpay_verify_needs_refund` (checkout callback).
 
-Since 2026-11-16, money captured **after the order closed** (payment window ended, the customer cancelled while the Razorpay sheet was open, or ordered the same cart with cash on delivery instead, 2026-12-24) is recorded on its payment row (`payment.paid_after_close`) and raises one refund request per closed sub-order, source `payment_after_close`, in Admin → Refunds. Approve it there like any refund. A **second** capture on a group that is already paid through another Razorpay order is still only flagged (`payment.captured_needs_refund`): refund that one from the Razorpay Dashboard.
+Since 2026-11-16, money captured **after the order closed** (payment window ended, the customer cancelled while the Razorpay sheet was open, or ordered the same products again, 2026-12-24) is recorded on its payment row (`payment.paid_after_close`) and raises one refund request per closed sub-order, source `payment_after_close`, in Admin → Refunds. Approve it there like any refund. A **second** capture on a group that is already paid through another Razorpay order is still only flagged (`payment.captured_needs_refund`): refund that one from the Razorpay Dashboard.
 
 ### A refund that "needs checking"
 

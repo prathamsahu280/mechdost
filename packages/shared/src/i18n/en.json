@@ -1059,7 +1059,7 @@
     "online_failed": "The payment failed. Nothing was charged; you can try again or choose cash on delivery.",
     "online_not_confirmed": "We could not confirm the payment yet. If money was taken, it shows on your order soon; otherwise contact support and we will look into it.",
     "online_needs_refund": "Your payment came after that order had closed. The money goes back to the way you paid once our team approves the refund.",
-    "online_order_exists": "You already have an order for these products, so we did not place a second one.",
+    "online_order_exists": "You already have an order for these products, so we did not place a second one. Want more? Change the quantity.",
     "online_confirming": "Your online payment for these products is still being confirmed, so we did not place a second order. If it does not go through, that order closes by itself and you can order again.",
     "onlineOrderLink": "Open the order",
     "businessToggle": "This is a business purchase (GST details on your bill)",

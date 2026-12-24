@@ -1109,6 +1109,7 @@ Founder: "U can fix the checkout thing" and "we can build the 100 off the first 
 **Second review (2026-12-24, same feature).**
 
 - **One cart is one live order, whichever way it is paid** (spec 03 "One cart, one order"). An unpaid online order is closed when cash is chosen; a paid, authorised or cash order refuses the second one and is named. Alternative (a warning only) rejected: the money can arrive half an hour later, when nobody is looking.
+- **The buyer's own open online order is recognised by products and quantities alone** (second part, 2026-12-24): it holds no money, so closing it costs nothing, and a reload, a corrected address or a ticked GSTIN are the same intent. Another quantity is left alone: probably a correction, not certainly. For cash and paid orders the whole request must be the same, or a real second order to another address would be refused.
 - **30 minutes**, the default time an online payment may take, is how long a cash or paid order stands in the way of the same cart. Longer would refuse real repeat orders.
 - **The comparison ignores Coins and coupon**: the first order holds them, so the second request cannot carry them.
 - **An authorised payment never becomes failed.** Razorpay's life cycle has no such step (docs read 2026-12-24); the transition is removed from the machine for orders, workshop bills and roadside.

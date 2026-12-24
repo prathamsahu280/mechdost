@@ -386,7 +386,7 @@ describe('one cart, one live order, whichever way it is paid (review 2026-12-24)
       body: raw,
     });
   };
-  async function placeCash(headers: Record<string, string>) {
+  async function placeCash(headers: Record<string, string>, over: Record<string, unknown> = {}) {
     const q = (await (
       await ctx.app.request('/v1/checkout/quote', {
         method: 'POST',
@@ -409,6 +409,7 @@ describe('one cart, one live order, whichever way it is paid (review 2026-12-24)
         expectedTotalPaise: q.totalPaise,
         paymentMethod: 'cod',
         locale: 'en',
+        ...over,
       }),
     });
     return { status: res.status, body: (await res.json()) as { code: string } & ErrorJson };
@@ -457,5 +458,57 @@ describe('one cart, one live order, whichever way it is paid (review 2026-12-24)
       details: { orderCode: cash.body.code },
     });
     expect(razorpay.ordersCreated).toBe(asked);
+  });
+
+  it('online again after a reload, with a new key: a fresh Razorpay order, the first one is closed and its late money refunded', async () => {
+    const meena = await person('14');
+    const { body: old } = await placeOnline(meena);
+    const again = await placeOnline(meena);
+    expect(again.status).toBe(201);
+    expect(again.body.code).not.toBe(old.code);
+    expect(again.body.razorpay?.orderId).not.toBe(old.razorpay?.orderId);
+    expect(await orderStatus(meena, old.code)).toBe('expired');
+    const id = 'pay_LateReload01';
+    const orderId = old.razorpay!.orderId;
+    razorpay.payments.set(id, {
+      id,
+      orderId,
+      status: 'captured',
+      amountPaise: old.totalPaise,
+      currency: 'INR',
+      method: 'upi',
+    });
+    // The first window was still open and the customer paid there: the browser hears that this is a refund.
+    expect(await (await verify(meena, orderId, id, sign(orderId, id))).json()).toEqual({
+      orderCode: old.code,
+      outcome: 'needs_refund',
+    });
+    expect(await orderStatus(meena, again.body.code)).toBe('created');
+  });
+
+  it('cash to a corrected address, as a business purchase: placed while nobody paid, 409 once the payment is authorised', async () => {
+    const over = {
+      address: {
+        contactName: 'Ravi S',
+        contactPhone: '+919812345678',
+        line1: 'House 13, Pandri',
+        pincode: '492004',
+      },
+      business: { gstin: '22ABVCS4888H1ZL', businessName: 'Verma Motors' },
+    };
+    const meena = await person('15');
+    const { body: old } = await placeOnline(meena);
+    expect((await placeCash(meena, over)).status).toBe(201);
+    expect(await orderStatus(meena, old.code)).toBe('expired');
+
+    const rohan = await person('16');
+    const { body: open } = await placeOnline(rohan);
+    await hook(open.razorpay!.orderId, open.totalPaise, 'pay_Corrected001', 'authorized');
+    const refused = await placeCash(rohan, over);
+    expect(refused.status).toBe(409);
+    expect(refused.body.error).toMatchObject({
+      code: 'PAYMENT_BEING_CONFIRMED',
+      details: { orderCode: open.code },
+    });
   });
 });

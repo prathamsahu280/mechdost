@@ -80,12 +80,12 @@ export async function expireOwnUnpaidOrders(tx: Tx, userId: string): Promise<boo
 }
 
 /**
- * How long a cash order, or an online order once paid, stands in the way of the same cart with the other way to pay. As long
- * as an online payment may take by default: after that the same cart again is a new order.
+ * How long a cash order, or an online order once paid, stands in the way of the same request with the other way to pay. As
+ * long as an online payment may take by default: after that the same cart again is a new order.
  */
 export const SAME_CART_MINUTES = 30;
 
-/** What an earlier order asked for, to recognise the same cart (`requestHash`). */
+/** What an earlier order asked for, to recognise the same request (`requestHash`). */
 export interface PlacedRequest {
   requestHash: string;
   coins: number;
@@ -93,47 +93,57 @@ export interface PlacedRequest {
 }
 
 /**
- * One cart, one live order (spec 03, 2026-12-24). Before an order is placed, inside its transaction and under the account's
- * lock: this customer's live order for the same cart with the OTHER way to pay.
- * - Online and unpaid (never tried or failed): closed, as when its payment window ends. Money that still arrives for it goes
- *   to the refund queue.
- * - Online and authorised: refused with PAYMENT_BEING_CONFIRMED. Paid, or cash on delivery: refused with
- *   ORDER_ALREADY_PLACED. Both name the order in `details.orderCode`.
- * An open online order counts whatever its age (it ends by expiring), the others for `SAME_CART_MINUTES` from the order or
- * its payment, and only while a part of it is still going somewhere: delivered, cancelled, rejected or returned, the same
- * cart is a new order at once. Bulk quote orders are never looked at. A refusal, here or later, undoes the closing.
+ * One cart, one live order (spec 03 "One cart, one order", 2026-12-24). Before an order is placed, inside its transaction and
+ * under the account's lock, this customer's own live orders:
+ * - OPEN online order for the same products and quantities, whatever the address, contact, note, GSTIN and way to pay:
+ *   unpaid (never tried or failed) it is closed, as when its payment window ends, and money that still arrives goes to the
+ *   refund queue; authorised, the new order is refused with PAYMENT_BEING_CONFIRMED. It counts whatever its age (it ends by
+ *   expiring). Another quantity is another cart: both stay, an unpaid order holds no money.
+ * - Paid online, or cash on delivery: refused with ORDER_ALREADY_PLACED, only for the same whole request (`isSame`) with the
+ *   OTHER way to pay, for `SAME_CART_MINUTES` from the order or its payment. Another address is a second order.
+ * Live: a part of it is not delivered, cancelled, rejected or returned; products are compared with those parts. Refusals name
+ * the order in `details.orderCode`; a refusal, here or later, undoes the closing. Bulk quote orders are never looked at.
  */
 export async function settleSameCart(
   tx: Tx,
-  input: { userId: string; method: 'cod' | 'online'; isSame: (old: PlacedRequest) => boolean },
+  input: {
+    userId: string;
+    method: 'cod' | 'online';
+    lines: readonly { sku: string; qty: number }[];
+    isSame: (old: PlacedRequest) => boolean;
+  },
 ): Promise<void> {
-  const others = rowsOf<{
+  const products = JSON.stringify(Object.fromEntries(input.lines.map((l) => [l.sku, l.qty])));
+  const own = rowsOf<{
     id: string;
     code: string;
     payment_status: string;
-    request_hash: string;
+    request_hash: string | null;
     coins_redeemed: number;
     coupon_code: string | null;
+    same_products: boolean;
   }>(
     await tx.execute(sql`
-      select g.id, g.code, g.payment_status, g.request_hash, g.coins_redeemed, g.coupon_code
+      select g.id, g.code, g.payment_status, g.request_hash, g.coins_redeemed, g.coupon_code,
+        live.products = ${products}::jsonb as same_products
       from order_groups g
-      where g.user_id = ${input.userId} and g.payment_method <> ${input.method}
-        and g.quote_id is null and g.request_hash is not null
+      cross join lateral (
+        select jsonb_object_agg(i.sku, i.qty) as products from (
+          select oi.sku, sum(oi.qty)::int as qty from orders o join order_items oi on oi.order_id = o.id
+          where o.group_id = g.id and o.status not in (${list(orderMachine.terminal)})
+          group by oi.sku) i) live
+      where g.user_id = ${input.userId} and g.quote_id is null and live.products is not null
         and (g.payment_status in (${list(OPEN_PAYMENT)})
-          or greatest(g.created_at, (select max(p.captured_at) from payments p where p.group_id = g.id))
-            > now() - make_interval(mins => ${SAME_CART_MINUTES}))
-        and exists (select 1 from orders o where o.group_id = g.id and o.status not in (${list(orderMachine.terminal)}))`),
+          or (g.payment_method <> ${input.method}
+            and greatest(g.created_at, (select max(p.captured_at) from payments p where p.group_id = g.id))
+              > now() - make_interval(mins => ${SAME_CART_MINUTES})))`),
   );
-  for (const g of others) {
-    if (
-      !input.isSame({
-        requestHash: g.request_hash,
-        coins: g.coins_redeemed,
-        couponCode: g.coupon_code,
-      })
-    )
-      continue;
+  for (const g of own) {
+    const open = OPEN_PAYMENT.includes(g.payment_status as PaymentStatus);
+    const sameRequest =
+      g.request_hash !== null &&
+      input.isSame({ requestHash: g.request_hash, coins: g.coins_redeemed, couponCode: g.coupon_code });
+    if (!sameRequest && !(open && g.same_products)) continue;
     let status = g.payment_status;
     if (OWN_UNPAID.includes(status as PaymentStatus)) {
       if (await expireGroup(tx, g.id, OWN_UNPAID)) continue;
