@@ -10,7 +10,7 @@ import type { RateRule } from '../rate-limit/limiter';
 import type { SessionCache } from '../auth/session-cache';
 import type { AppDeps, AppEnv } from '../types';
 import { validationHook } from '../validation';
-import { closed, keyOf, unavailable } from './auth';
+import { closed, contactKey, unavailable } from './auth';
 import { errorResponses } from './schemas';
 
 /**
@@ -149,7 +149,9 @@ export function authEmailRoutes(deps: AppDeps, cache: SessionCache) {
       if (!human) throw new ApiError(400, 'TURNSTILE_FAILED', 'Complete the check and try again');
 
       // Counted for every address before any lookup; past the limit the answer stays the same and nothing is sent.
-      const turn = await closed(() => deps.rateLimiter.hit(RESET_PER_EMAIL, keyOf(body.email)));
+      const turn = await closed(() =>
+        deps.rateLimiter.hit(RESET_PER_EMAIL, contactKey(body.email, deps.keyring, RESET_PER_EMAIL.name)),
+      );
       if (turn.allowed) {
         try {
           const code = await emailActions.passwordResetCode(body.email);

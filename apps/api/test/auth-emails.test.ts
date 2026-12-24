@@ -6,11 +6,12 @@
  */
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { loadKeyring } from '@mechdost/db/crypto';
+import { blindIndex, loadKeyring } from '@mechdost/db/crypto';
 import { ensureUser, events, openPayload, type OutboxRow } from '@mechdost/db/repo';
 import * as s from '@mechdost/db/schema';
 import { eq } from '@mechdost/db/testing';
 import { createEmailAdapter } from '../src/notify/email';
+import { MemoryRateLimiter } from '../src/rate-limit/limiter';
 import { bearer, buildApp, FakeEmailActions, FakeTurnstile, type ErrorJson } from './helpers';
 
 const HUMAN = 'turnstile-ok-0000000000';
@@ -124,6 +125,24 @@ describe('POST /v1/auth/password-reset-email', () => {
     expect(ctx.links.asked.filter((a) => a === 'reset:three@example.com')).toHaveLength(3);
     expect(ctx.links.asked.filter((a) => a === 'reset:ghost@example.com')).toHaveLength(3); // unknown: same cap
     expect(await outboxFor(ctx, 'three@example.com')).toHaveLength(3);
+  });
+
+  it('counts an address under a key made with our secret, never a hash anybody can compute', async () => {
+    const keys: string[] = [];
+    class Watched extends MemoryRateLimiter {
+      override hit(...args: Parameters<MemoryRateLimiter['hit']>) {
+        if (args[0].name === 'auth_reset_email') keys.push(args[1]);
+        return super.hit(...args);
+      }
+    }
+    const ctx = await buildApp({
+      emailActions: new FakeEmailActions(),
+      turnstile: new FakeTurnstile([HUMAN]),
+      keyring,
+      rateLimiter: new Watched(),
+    });
+    await reset({ ...ctx, links: new FakeEmailActions() }, { email: 'Asha@Example.com' });
+    expect(keys).toEqual([blindIndex('asha@example.com', keyring, 'auth_reset_email')]);
   });
 
   it('limits one address of the network to 10 requests an hour, then 429 with Retry-After', async () => {

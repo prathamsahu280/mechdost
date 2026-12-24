@@ -166,6 +166,13 @@ export async function closed<T>(f: () => Promise<T>): Promise<T> {
 /** Keys and audit rows never hold the typed phone/email: a hash for keys, a truncated IP for the audit. */
 export const keyOf = (s: string) => createHash('sha256').update(s).digest('hex');
 
+/**
+ * The rate-limit key of a phone number or an email: made with the data keyring's index key (HMAC). A plain hash of a phone number is
+ * found by trying all numbers within minutes; it stays only for development without a keyring (production always has one).
+ */
+export const contactKey = (contact: string, keyring: Keyring | null | undefined, purpose: string): string =>
+  keyring ? blindIndex(contact, keyring, purpose) : keyOf(contact);
+
 /** Escapes from the waits per account per day (review 2026-12-03, M1); staff included. Fails closed. */
 export const SIGNIN_ESCAPE_PER_ACCOUNT: RateRule = {
   name: 'signin_escape',
@@ -191,7 +198,7 @@ export function throttleKeys(
   const hashOf = (typed: string) => {
     const ident = parseSignInIdentifier(typed);
     const normal = ident ? `${ident.kind}:${ident.value}` : `raw:${typed.trim().toLowerCase()}`;
-    return keyring ? blindIndex(normal, keyring, 'signin_throttle') : keyOf(normal);
+    return contactKey(normal, keyring, 'signin_throttle');
   };
   const hash = hashOf(identifier);
   const key = `i:${hash}`;
