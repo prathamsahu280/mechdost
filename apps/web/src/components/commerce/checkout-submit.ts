@@ -287,6 +287,14 @@ export function submitCheckout(c: SubmitContext, data: FormData): void {
     setSubmitting(false);
     if (result.ok) {
       track('click', { id: 'checkout_paid_online', path: window.location.pathname });
+      // `ok` = the API said paid. The same event as cash on delivery, so orders per link count both.
+      track('purchase_submitted', {
+        code: result.orderCode,
+        valuePaise: result.totalPaise,
+        demo: false,
+        businessPurchase: business !== null,
+        ...firstTouchProps(),
+      });
       clearCart();
       clearCheckoutDraft();
       attemptKeys.current = {};

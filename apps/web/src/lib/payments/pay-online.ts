@@ -13,7 +13,8 @@ const API = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 const CHECKOUT_JS = 'https://checkout.razorpay.com/v1/checkout.js';
 
 export type PayOnlineResult =
-  | { ok: true; orderCode: string }
+  /** `totalPaise`: what the API placed the order for, for the order event only. */
+  | { ok: true; orderCode: string; totalPaise: number }
   | {
       ok: false;
       reason:
@@ -258,13 +259,15 @@ async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {
     const placed = (await placeRes.json()) as {
       code: string;
       paymentStatus: string;
+      totalPaise: number;
       razorpay?: RazorpayHandle | null;
     };
+    const paid = { ok: true, orderCode: placed.code, totalPaise: placed.totalPaise } as const;
     const handle = placed.razorpay;
     // A retry of an attempt that was already paid (for example the confirmation timed out) is a success, never
     // "choose cash on delivery"; an attempt whose window closed starts over (final review 2026-11-12, finding 4).
     if (!handle) {
-      if (placed.paymentStatus === 'paid') return { ok: true, orderCode: placed.code };
+      if (placed.paymentStatus === 'paid') return paid;
       if (placed.paymentStatus === 'expired') return { ok: false, reason: 'expired', orderCode: placed.code };
       return { ok: false, reason: 'unavailable', orderCode: placed.code };
     }
@@ -323,7 +326,7 @@ async function placeAndPay(input: PayOnlineInput): Promise<PayOnlineResult> {
       .catch(() => null);
     // The webhook may have told the API first (the callback then answers "unchanged"): the order says how it stands.
     const status = outcome === 'paid' ? 'paid' : await paymentStatusOf(placed.code, token);
-    if (status === 'paid') return { ok: true, orderCode: placed.code };
+    if (status === 'paid') return paid;
     // It had closed before the money came (its time ended, or cash replaced it): never "it shows on your order soon".
     if (outcome === 'needs_refund' || status === 'expired')
       return { ok: false, reason: 'needs_refund', orderCode: placed.code };

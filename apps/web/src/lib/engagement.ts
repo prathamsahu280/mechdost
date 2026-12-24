@@ -3,8 +3,12 @@ import {
   pageSection,
   PAGE_ENGAGED_MAX_SECONDS,
   type PageSection,
+  type TrafficSource,
 } from '@mechdost/shared/growth';
 import type { ClientEvents } from '@mechdost/shared/analytics';
+import { track } from './analytics';
+import { analyticsAllowed, CONSENT_KEY, onConsentChange } from './consent';
+import { forgetFirstTouch, rememberFirstTouch } from './first-touch';
 import { watchProofLines } from './proof-lines';
 
 /**
@@ -68,17 +72,80 @@ export function createEngagement(clock: EngagementClock, onView: () => void = wa
   };
 }
 
-/** Traffic source fields for the first page view of this tab session; empty afterwards (and when storage fails). */
-export function sessionSource(): Partial<ClientEvents['page_view']> {
+type PageView = ClientEvents['page_view'];
+
+/**
+ * How this document was opened (tagged link or referrer) and the page view nobody was allowed to send yet. In memory only,
+ * never on the device: "Allow analytics" sends them, "Essential only" drops the source (links report, 2026-12-24). A
+ * reload before the answer therefore starts again from the address on screen.
+ */
+let landing: TrafficSource | null = null;
+let unsent: Pick<PageView, 'path' | 'locale'> | null = null;
+let listening = false;
+
+const sourceOf = (search: string) =>
+  classifyTrafficSource({
+    search,
+    referrer: document.referrer,
+    selfHost: window.location.hostname.toLowerCase(),
+  });
+
+/** The landing's source, for the first page view this tab session sends; nothing afterwards (and when storage fails). */
+function sessionSource(): Partial<PageView> {
+  if (!landing || !analyticsAllowed()) return {};
   try {
     if (window.sessionStorage.getItem(SOURCE_KEY)) return {};
     window.sessionStorage.setItem(SOURCE_KEY, '1');
   } catch {
     return {};
   }
-  return classifyTrafficSource({
-    search: window.location.search,
-    referrer: document.referrer,
-    selfHost: window.location.hostname.toLowerCase(),
-  });
+  return landing;
+}
+
+/** Removes a key; with storage blocked even reading `window.localStorage` throws, and then nothing was stored. */
+function forget(storage: () => Storage, key: string): void {
+  try {
+    storage().removeItem(key);
+  } catch {
+    // nothing stored
+  }
+}
+
+/** The visitor answered, here or in another tab. */
+function onAnswer(): void {
+  if (!analyticsAllowed()) {
+    landing = null;
+    forgetFirstTouch();
+    forget(() => window.sessionStorage, SOURCE_KEY);
+    return;
+  }
+  rememberFirstTouch();
+  if (!unsent) return;
+  const view = unsent;
+  unsent = null;
+  landing ??= sourceOf(window.location.search);
+  track('page_view', { ...view, ...sessionSource() });
+}
+
+/**
+ * One page view. `search` is the address of that view, read before this module arrived: the page may have changed its own
+ * address since. `previous` = the page before it (`Engagement.pageView`).
+ */
+export function sendPageView(
+  view: Pick<PageView, 'path' | 'locale'>,
+  previous: Pick<PageView, 'prevSection' | 'prevSeconds'>,
+  search: string,
+): void {
+  if (!listening) {
+    listening = true;
+    onConsentChange(onAnswer);
+    window.addEventListener('storage', (e) => {
+      if (e.key === CONSENT_KEY || e.key === null) onAnswer();
+    });
+    // Builds before 2026-12-24 kept the last 500 events on every device, whatever the visitor had answered.
+    if (process.env.NEXT_PUBLIC_API_URL) forget(() => window.localStorage, 'mechdost-demo-events');
+  }
+  landing ??= sourceOf(search);
+  unsent = analyticsAllowed() ? null : view;
+  track('page_view', { ...view, ...sessionSource(), ...previous });
 }
