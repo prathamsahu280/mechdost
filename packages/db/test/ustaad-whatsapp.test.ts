@@ -335,4 +335,27 @@ describe('member activity stamp', () => {
     await touchUstaadMemberActive(t(), u, new Date(at('12:00').getTime() + 61_000));
     expect(await read()).toEqual(new Date(at('12:00').getTime() + 61_000));
   });
+
+  it('a visit is not an edit: version and updated_at stay; every other write moves both (migration 0180)', async () => {
+    const u = await member();
+    const row = async () => {
+      const [m] = await db.select().from(s.ustaadMembers).where(eq(s.ustaadMembers.userId, u));
+      if (!m) throw new Error('member');
+      return m;
+    };
+    const write = (set: Partial<typeof s.ustaadMembers.$inferInsert>) =>
+      db.update(s.ustaadMembers).set(set).where(eq(s.ustaadMembers.userId, u));
+    const start = await row();
+    await touchUstaadMemberActive(t(), u, at('12:00'));
+    const seen = await row();
+    expect(seen.lastActiveAt).toEqual(at('12:00'));
+    expect([seen.version, seen.updatedAt]).toEqual([start.version, start.updatedAt]);
+    // An edit, the same value written again, and a visit written together with an edit (joining again) are all edits.
+    await write({ areaLabel: 'Telibandha' });
+    await write({ areaLabel: 'Telibandha' });
+    await write({ areaLabel: 'Pandri', lastActiveAt: at('13:00') });
+    const edited = await row();
+    expect(edited.version).toBe(start.version + 3);
+    expect(edited.updatedAt.getTime()).toBeGreaterThan(start.updatedAt.getTime());
+  });
 });

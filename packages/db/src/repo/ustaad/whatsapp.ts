@@ -342,7 +342,8 @@ export async function releaseUstaadWhatsAppHolds(
 /**
  * Stamp the member as active now (at most once a minute); the cooldown skips WhatsApp for a member who is in the app.
  * The same statement records the IST day in `ustaad_member_active_days` (network analytics, founder 2026-12-02): no
- * extra request or round trip, and only when the minute stamp moved.
+ * extra request or round trip, and only when the minute stamp moved. It is not an edit: `version` stays (migration 0180), so a
+ * profile form that is open meanwhile still saves.
  */
 export async function touchUstaadMemberActive(db: Tx, userId: string, now = new Date()): Promise<void> {
   const stale = new Date(now.getTime() - USTAAD_ACTIVE_REFRESH_MS);

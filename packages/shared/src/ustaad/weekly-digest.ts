@@ -9,6 +9,13 @@ import { istDateString, istStartOfDay } from '../time';
 
 const DAY_MS = 86_400_000;
 
+/**
+ * Visits are written down since the release of 25 December 2026; before it most members only had the day they joined. A visit from
+ * before this moment is not known, so answers, replies and questions count from here at the earliest: the first summary (Monday
+ * 28 December) says less rather than repeat what somebody has already read. Move it to the day after the release if that is later.
+ */
+export const DIGEST_VISITS_KNOWN_FROM = new Date('2026-12-26T00:00:00+05:30');
+
 export interface DigestWeek {
   /** ISO week of the days covered: `2026-W52`. */
   key: string;
@@ -44,7 +51,7 @@ export interface DigestCounts {
   answers: number;
   /** New replies on their posts and comments since then. */
   replies: number;
-  /** Likes on their posts in the whole week (no other notice tells them). */
+  /** Likes on their posts in the whole week that no other notice told them about. */
   likes: number;
   /** New questions in their trade in their city since then. */
   questions: number;

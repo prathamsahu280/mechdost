@@ -3,11 +3,12 @@
  * missed, one bell per member and ISO week however often the worker runs, nothing when there is nothing to say, the member's
  * language and push choice, quiet hours, the admin switch, and nothing about people or posts the member may not see.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import {
   ensureUser,
   joinUstaad,
+  likeUstaadPost,
   sendUstaadWeeklyDigests,
   setNoticePreferences,
   syncRbacCatalogue,
@@ -71,6 +72,9 @@ const ist = (iso: string) => new Date(`${iso}+05:30`);
 /** The week of 21 to 27 December 2026 (W52), sent on Monday the 28th. */
 const WED = ist('2026-12-23T12:00:00');
 const MONDAY = ist('2026-12-28T10:00:00');
+/** Most tests are about a normal week, where every visit is known. */
+const send = (opts: NonNullable<Parameters<typeof sendUstaadWeeklyDigests>[1]>, on: Tx = t()) =>
+  sendUstaadWeeklyDigests(on, { visitsKnownFrom: ist('2026-12-01T00:00:00'), ...opts });
 
 async function setting(key: string, value: unknown) {
   await db
@@ -172,7 +176,7 @@ describe('what the summary says', () => {
     await comment(third, theirs, WED, said);
     await question(other, WED);
 
-    expect(await sendUstaadWeeklyDigests(t(), { now: MONDAY })).toMatchObject({ skipped: null, failed: 0 });
+    expect(await send({ now: MONDAY })).toMatchObject({ skipped: null, failed: 0 });
     expect(await bells(me)).toEqual([
       {
         title: 'उस्ताद अड्डे में आपका हफ़्ता',
@@ -203,7 +207,7 @@ describe('what the summary says', () => {
     const p = await post(active, ist('2026-12-02T10:00:00'));
     await react(other, p, WED);
     await lastSeen(active, ist('2026-12-25T20:00:00'));
-    await sendUstaadWeeklyDigests(t(), { now: MONDAY });
+    await send({ now: MONDAY });
     expect(await bells(quiet)).toEqual([]);
     expect((await bells(active)).map((b) => b.body)).toEqual(['1 like on your posts.']);
   });
@@ -229,7 +233,7 @@ describe('what the summary says', () => {
     await question(other, WED, { status: 'removed' });
     await question(other, WED, { workCode: 'electrical' });
     await question(other, WED, { cityId: f.bhilai });
-    await sendUstaadWeeklyDigests(t(), { now: MONDAY });
+    await send({ now: MONDAY });
     expect(await bells(me)).toEqual([]);
   });
 });
@@ -245,31 +249,28 @@ describe('when and how often', () => {
   it('once per member and week, for any number of runs and two workers at once; the next week is new', async () => {
     const me = await withNews();
     const other = await member(['electrical']);
-    await Promise.all([
-      sendUstaadWeeklyDigests(t(), { now: MONDAY }),
-      sendUstaadWeeklyDigests(t(), { now: MONDAY }),
-    ]);
-    expect(await sendUstaadWeeklyDigests(t(), { now: ist('2026-12-29T11:00:00') })).toMatchObject({
+    await Promise.all([send({ now: MONDAY }), send({ now: MONDAY })]);
+    expect(await send({ now: ist('2026-12-29T11:00:00') })).toMatchObject({
       sent: 0,
     });
     expect(await bells(me)).toHaveLength(1);
     await question(other, ist('2026-12-30T12:00:00'));
-    await sendUstaadWeeklyDigests(t(), { now: ist('2027-01-04T10:00:00') });
+    await send({ now: ist('2027-01-04T10:00:00') });
     expect((await bells(me)).map((b) => b.dedupe?.slice(-8)).sort()).toEqual(['2026-W52', '2026-W53']);
   });
 
   it('not at night, not after Tuesday, not when switched off, not while members cannot open the network', async () => {
     const me = await withNews();
     for (const at of ['2026-12-28T08:30:00', '2026-12-28T21:30:00', '2026-12-30T11:00:00'])
-      expect(await sendUstaadWeeklyDigests(t(), { now: ist(at) }), at).toMatchObject({
+      expect(await send({ now: ist(at) }), at).toMatchObject({
         skipped: 'time',
         sent: 0,
       });
     await setting('ustaad.notify.digest', false);
-    expect(await sendUstaadWeeklyDigests(t(), { now: MONDAY })).toMatchObject({ skipped: 'off', sent: 0 });
+    expect(await send({ now: MONDAY })).toMatchObject({ skipped: 'off', sent: 0 });
     await setting('ustaad.notify.digest', true);
     await setting('ustaad.access', 'staff_preview');
-    expect(await sendUstaadWeeklyDigests(t(), { now: MONDAY })).toMatchObject({ skipped: 'off', sent: 0 });
+    expect(await send({ now: MONDAY })).toMatchObject({ skipped: 'off', sent: 0 });
     expect(await bells(me)).toEqual([]);
   });
 
@@ -284,7 +285,7 @@ describe('when and how often', () => {
       .update(s.ustaadMembers)
       .set({ status: 'left', leftAt: new Date() })
       .where(eq(s.ustaadMembers.id, gone.memberId));
-    expect(await sendUstaadWeeklyDigests(t(), { now: MONDAY, batch: 1 })).toMatchObject({ sent: 1 });
+    expect(await send({ now: MONDAY, batch: 1 })).toMatchObject({ sent: 1 });
     expect(await bells(limited)).toEqual([]);
     expect(await bells(gone)).toEqual([]);
     expect(await bells(fine)).toHaveLength(1);
@@ -301,8 +302,98 @@ describe('when and how often', () => {
     for (const m of [on, off])
       await db.insert(s.pushDevices).values({ userId: m.userId, fcmToken: `token-digest-${m.userId}` });
     await setNoticePreferences(t(), off.userId, { pushTransactional: false }, 'test');
-    await sendUstaadWeeklyDigests(t(), { now: MONDAY });
+    await send({ now: MONDAY });
     expect((await pushes()).map((x) => x.to)).toEqual([on.userId]);
     expect(await bells(off)).toHaveLength(1);
+  });
+});
+
+describe('the first summary, and switching it on', () => {
+  it('a visit from before visits were written down is not known: only news from then on counts', async () => {
+    const stuck = await member(['engine']);
+    const back = await member(['engine']);
+    const other = await member(['electrical']);
+    for (const m of [stuck, back]) {
+      const q = await question(m, ist('2026-12-01T10:00:00'), { workCode: 'electrical' });
+      // Before the release: perhaps read long ago, nobody can tell.
+      await answer(other, q, WED);
+      await answer(stuck === m ? back : stuck, q, ist('2026-12-26T12:00:00'));
+    }
+    await lastSeen(back, ist('2026-12-27T09:00:00'));
+    await sendUstaadWeeklyDigests(t(), { now: MONDAY });
+    expect((await bells(stuck)).map((b) => b.body)).toEqual(['1 new answer to your questions.']);
+    expect(await bells(back)).toEqual([]);
+  });
+
+  it('a like the daily bell has told is not told again; the likes after it are', async () => {
+    const me = await member(['engine']);
+    const [first, second, third] = [await member(), await member(), await member()];
+    const told = await post(me, ist('2026-12-02T10:00:00'));
+    const quiet = await post(me, ist('2026-12-02T10:00:00'));
+    const like = (m: M, postId: string) =>
+      likeUstaadPost(t(), { userId: m.userId, memberId: m.memberId }, postId);
+    await setting('ustaad.notify.digest', false);
+    await like(first, told);
+    const daily = await db
+      .select({ id: s.notifications.id })
+      .from(s.notifications)
+      .where(and(eq(s.notifications.userId, me.userId), eq(s.notifications.kind, 'ustaad.likes_digest')));
+    expect(daily).toHaveLength(1);
+    await setting('ustaad.notify.digest', true);
+    await like(second, told);
+    await like(third, quiet);
+    // The run that covers today: the Monday after it.
+    const ofToday = new Date(Date.now() + 330 * 60_000);
+    const days = (8 - ofToday.getUTCDay()) % 7 || 7;
+    const monday = Date.UTC(
+      ofToday.getUTCFullYear(),
+      ofToday.getUTCMonth(),
+      ofToday.getUTCDate() + days,
+      4,
+      30,
+    );
+    await send({ now: new Date(monday) });
+    expect((await bells(me)).map((b) => b.body)).toEqual(['2 likes on your posts.']);
+  });
+});
+
+describe('a run ends on time', () => {
+  /** Every read of a page of members takes 35 seconds of the 60 a run has. */
+  const slow = () => {
+    let pages = 0;
+    const on = new Proxy(db, {
+      get(target, key, self) {
+        if (key !== 'execute') return Reflect.get(target, key, self) as unknown;
+        return async (q: Parameters<typeof db.execute>[0]) => {
+          const rows = await target.execute(q);
+          pages += 1;
+          vi.setSystemTime(Date.now() + 35_000);
+          return rows;
+        };
+      },
+    });
+    return { on: on as unknown as Tx, pages: () => pages };
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('also when nobody on a page has anything to hear', async () => {
+    for (let i = 0; i < 4; i += 1) await member(['electrical']);
+    const s1 = slow();
+    expect(await send({ now: MONDAY, batch: 1 }, s1.on)).toMatchObject({ sent: 0, failed: 0 });
+    expect(s1.pages()).toBe(2);
+  });
+
+  it('and the next run begins with the members who were not told yet', async () => {
+    const people = [await member(['engine']), await member(['engine']), await member(['engine'])];
+    await question(await member(['electrical']), WED);
+    // There is time for one member a run.
+    for (const _ of people)
+      expect(await send({ now: MONDAY, batch: 1 }, slow().on)).toMatchObject({ sent: 1 });
+    for (const m of people) expect(await bells(m)).toHaveLength(1);
   });
 });

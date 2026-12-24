@@ -182,6 +182,15 @@ export const ustaadStaffViewerOf = (c: Context<AppEnv>): UstaadStaffViewer | nul
   c.get('ustaadStaffViewer') ?? null;
 
 /**
+ * The member is in the network now: the weekly summary counts from here, the WhatsApp cooldown skips a member who is in the app
+ * (founder 2026-12-01), and the active-member figures count the day. One conditional statement that writes at most once a minute;
+ * the answer never waits for it and never fails because of it.
+ */
+function markVisit(deps: Pick<AppDeps, 'db'>, c: Context<AppEnv>): void {
+  void touchUstaadMemberActive(deps.db, c.get('auth').user.id).catch(() => undefined);
+}
+
+/**
  * The member's own standing and appeal routes only (SIM-P27): like `requireUstaadMember`, but a banned member is let
  * through, so the banned screen can say why and offer the appeal. Members who left and non-members still get 404.
  */
@@ -197,8 +206,7 @@ export function requireUstaadMemberAnyStanding(deps: Pick<AppDeps, 'db'>): Middl
     const s = await readUstaadSettingValues(deps.db, ['ustaad.general.enabled']);
     if (!s['ustaad.general.enabled'] && !isUstaadStaff(c)) return handleNotFound(c);
     c.set('ustaadMember', member);
-    // The WhatsApp cooldown skips a member who is in the app (founder 2026-12-01); at most one write a minute, never blocks.
-    void touchUstaadMemberActive(deps.db, c.get('auth').user.id).catch(() => undefined);
+    markVisit(deps, c);
     await next();
   });
 }
@@ -220,6 +228,7 @@ export function requireUstaadMember(deps: Pick<AppDeps, 'db'>): MiddlewareHandle
     const s = await readUstaadSettingValues(deps.db, ['ustaad.general.enabled']);
     if (!s['ustaad.general.enabled'] && !isUstaadStaff(c)) return handleNotFound(c);
     c.set('ustaadMember', member);
+    markVisit(deps, c);
     await next();
   });
 }
