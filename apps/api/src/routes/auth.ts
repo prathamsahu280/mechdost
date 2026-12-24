@@ -4,6 +4,7 @@ import type { Context } from 'hono';
 import {
   activeBlockLevels,
   discardUnissuedSession,
+  ensureUser,
   findPasswordAccount,
   findUserRecord,
   getTradeProfile,
@@ -338,13 +339,17 @@ export function authRoutes(deps: AppDeps) {
     const phoneCheck = account?.staff && tokenCheck ? tokenCheck : null;
 
     let uid: string | null;
+    /** The email Firebase holds for an account whose row has none yet. */
+    let missingEmail: string | null;
     try {
       // Right after sign-up the profile row has no email yet (it syncs on the next API call), but Firebase knows
       // which email the password was linked to. Only such fresh accounts make this extra call.
-      uid = await timer.time('pw', async () => {
-        const email = checked ? (checked.email ?? (await passwordAuth.emailOf(checked.firebaseUid))) : null;
-        return passwordAuth.check(email ?? NO_ACCOUNT_EMAIL, body.password);
-      });
+      ({ uid, missingEmail } = await timer.time('pw', async () => {
+        const found =
+          checked && checked.email === null ? await passwordAuth.emailOf(checked.firebaseUid) : null;
+        const email = checked?.email ?? found ?? NO_ACCOUNT_EMAIL;
+        return { uid: await passwordAuth.check(email, body.password), missingEmail: found };
+      }));
     } catch (err) {
       log('error', 'password_check_unavailable', safeError(err));
       throw unavailable();
@@ -365,6 +370,17 @@ export function authRoutes(deps: AppDeps) {
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'That phone number or email and password do not match');
     }
 
+    // Stored now and not only on the next API call (incident 2026-12-24): when the browser cannot finish the sign-in there
+    // is no next call, and the person's email would be unknown here for good. Never in the answer's way.
+    if (missingEmail !== null)
+      void ensureUser(deps.db, {
+        firebaseUid: account.firebaseUid,
+        phone: null,
+        email: missingEmail,
+        emailVerified: false,
+      }).catch((err: unknown) => {
+        log('error', 'signin_email_save_failed', safeError(err));
+      });
     // An escape with the right password is given back (review 2026-12-03): only failed escapes use the daily budget, so
     // a stranger who keeps rebuilding the wait cannot spend the owner's escapes.
     if (escaped) await deps.rateLimiter.credit?.(SIGNIN_ESCAPE_PER_ACCOUNT, account.userId, 1);
