@@ -30,9 +30,12 @@ import {
   type DemoRole,
 } from '@/demo/session';
 import { track } from '@/lib/analytics';
+import { reportClientError } from '@/lib/error-reporting';
 import type * as RealClientModule from '@/lib/auth/firebase-client';
 import type { PasswordResult } from '@/lib/auth/firebase-client';
 import { createAnnouncer } from '@/lib/auth/announcer';
+import { authFailed } from '@/lib/auth/auth-failure';
+import { endSignUp } from '@/lib/auth/sign-up-end';
 import { createSendSlot } from '@/lib/auth/background-send';
 import { warmSignInApi } from '@/lib/auth/warm-api';
 import { seedSignInMe } from '@/lib/auth/signin-me';
@@ -68,6 +71,7 @@ import {
 } from '@/lib/auth/sign-in-retry';
 import type { CodeFail, PhoneFail } from '@/lib/auth/auth-errors';
 import { AUTH_MODE } from '@/lib/auth/mode';
+import { useContact, useWhatsappLink } from '@/components/site/contact-provider';
 import { PhonePrefix } from '@/components/ui/phone-prefix';
 import { RECAPTCHA_HOST_CLASS, RecaptchaNotice } from './recaptcha-notice';
 import { useAutoSubmitCode } from '@/lib/auth/use-auto-submit-code';
@@ -108,13 +112,22 @@ const browserStore = (): Storage | null => {
   }
 };
 let realClient: Promise<RealClient> | null = null;
-const real = () => (realClient ??= import('@/lib/auth/firebase-client'));
+/** A download that failed is not remembered: the next press tries it again (a remembered one failed every later press). */
+const real = () =>
+  (realClient ??= import('@/lib/auth/firebase-client').catch((err: unknown) => {
+    realClient = null;
+    throw err;
+  }));
 const turnstile = () => import('@/lib/auth/turnstile');
 
 const RESEND_SECONDS = 30;
 const CODE_LENGTH = 6;
 /** Busy work this slow is announced; faster work stays quiet (a11y review 2026-11-09). */
 const ANNOUNCE_BUSY_AFTER_MS = 700;
+/** Work this slow gets a line saying it is still going (slow mobile connections are normal here). */
+const STILL_WORKING_AFTER_MS = 8000;
+/** Resends after which the code step shows the support number and the chat. */
+const HELP_AFTER_RESENDS = 2;
 /** Firebase reset links work once and expire after an hour; the demo link after 30 minutes. */
 const RESET_LINK_MINUTES = REAL ? 60 : 30;
 /** Demo role chips (decisions 2026-12-02 "No emoji as icons"). */
@@ -240,6 +253,11 @@ export function LoginFlow() {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const busyTimer = useRef<number | undefined>(undefined);
+  const slowTimer = useRef<number | undefined>(undefined);
+  const [stillWorking, setStillWorking] = useState(false);
+  /** The offers box as it went with the first name: the API takes it only then (spec 01 "Sign-up offers checkbox"). */
+  const firstOffers = useRef<boolean | null>(null);
+  const { phone: supportPhone } = useContact();
   const [staff, setStaff] = useState<DemoAccount | null>(null);
   /** Real mode, staff: the phone the API named, and the password for the second call (memory only). */
   const [staffPhone, setStaffPhone] = useState('');
@@ -361,6 +379,7 @@ export function LoginFlow() {
   useEffect(
     () => () => {
       window.clearTimeout(busyTimer.current);
+      window.clearTimeout(slowTimer.current);
     },
     [],
   );
@@ -437,13 +456,21 @@ export function LoginFlow() {
     busyTimer.current = window.setTimeout(() => {
       announce(busyLabel);
     }, ANNOUNCE_BUSY_AFTER_MS);
+    slowTimer.current = window.setTimeout(() => {
+      setStillWorking(true);
+      announce(t('stillWorking'));
+    }, STILL_WORKING_AFTER_MS);
     let outcome: Outcome;
     try {
       outcome = await task();
-    } catch {
-      failForm(t('errUnavailable'));
+    } catch (err) {
+      // Every step answers for its own failures, so what lands here is a part of the page that did not download.
+      reportClientError(err);
+      failForm(t('errNetwork'));
     }
     window.clearTimeout(busyTimer.current);
+    window.clearTimeout(slowTimer.current);
+    setStillWorking(false);
     if (outcome !== 'leaving') {
       busyRef.current = false;
       setBusy(false);
@@ -523,7 +550,7 @@ export function LoginFlow() {
       return undefined;
     }
     if (!me) {
-      startAgain(t('errUnavailable'));
+      startAgain(t('errUnfinished'));
       return undefined;
     }
     let account: DemoAccount;
@@ -534,7 +561,7 @@ export function LoginFlow() {
       account = adoptRealAccount(me);
     } catch {
       await endHalfSignIn(r);
-      startAgain(t('errUnavailable'));
+      startAgain(t('errUnfinished'));
       return undefined;
     }
     // The landing page starts from this answer instead of asking `/v1/me` again first (admin frame, 2026-12-03).
@@ -551,7 +578,7 @@ export function LoginFlow() {
   function reportTiming(
     attempt: AuthTiming,
     outcome: AuthOutcome,
-    extra: { captchaWarm?: 'cold' | 'pending' | 'ready' | 'failed' } = {},
+    extra: { captchaWarm?: 'cold' | 'pending' | 'ready' | 'failed'; failCode?: string } = {},
   ) {
     track('auth_timing', { ...attempt.done(outcome), ...extra, path: window.location.pathname });
   }
@@ -630,25 +657,35 @@ export function LoginFlow() {
   }
 
   function phoneFail(reason: PhoneFail, code: string) {
-    track('auth_code_failed', { stage: 'send', code, path: window.location.pathname });
+    authFailed('send', code);
     if (reason === 'phone') fail(t('errPhone'), 'login-phone');
     else if (reason === 'rate') failForm(t('errTooManyCodes'));
     else if (reason === 'network') failForm(t('errNetwork'));
     else if (reason === 'captcha') {
       track('click', { id: 'login_captcha_failed', path: window.location.pathname });
       failForm(t('errBotCheck'));
-    } else failForm(t('errUnavailable'));
+    } else failForm(t('errSend', { phone: supportPhone }));
   }
 
   function codeFail(reason: CodeFail, code?: string) {
-    if (code) track('auth_code_failed', { stage: 'confirm', code, path: window.location.pathname });
+    if (code) authFailed('confirm', code);
     if (reason === 'otp') failOtp();
     else if (reason === 'expired') {
       track('click', { id: 'login_code_expired', path: window.location.pathname });
       setCodeExpired(true);
       fail(t('errOtpExpired'), 'login-otp');
     } else if (reason === 'rate') failForm(t('errTooManyCodes'));
-    else failForm(t('errUnavailable'));
+    else {
+      // Google may have used the code up already, so the way on is a new one, at once.
+      setCodeExpired(true);
+      fail(t('errOtpUnchecked'), 'login-otp');
+    }
+  }
+
+  /** The number has to be confirmed again (its session ran out): back to the phone step, number filled in, and why. */
+  function confirmAgain(target: 'signup-phone' | 'forgot-phone') {
+    goTo(target);
+    failForm(t('errConfirmAgain'));
   }
 
   /** New-password rules shared by sign-up and both reset routes. Returns false (and shows why) when invalid. */
@@ -688,14 +725,20 @@ export function LoginFlow() {
 
   /** `waiting`: only the password steps (sign in, staff code) are held by the account's wait; reset and sign-up stay open. */
   const submit = (label: string, busyLabel: string, waiting = false) => (
-    <button
-      type="submit"
-      aria-disabled={busy || waiting || undefined}
-      aria-describedby={formErrorShown ? 'login-form-error' : undefined}
-      className={`${primary} mt-5`}
-    >
-      {busy ? busyLabel : label}
-    </button>
+    <>
+      <button
+        type="submit"
+        aria-disabled={busy || waiting || undefined}
+        aria-describedby={formErrorShown ? 'login-form-error' : undefined}
+        className={`${primary} mt-5`}
+      >
+        {busy ? busyLabel : label}
+      </button>
+      {/* Announced already; the same calm line for everyone else (the bot check has its own). */}
+      {stillWorking && !slowCheck && !challenge ? (
+        <p className="mt-2 text-center text-sm text-muted">{t('stillWorking')}</p>
+      ) : null}
+    </>
   );
 
   /** Where Cloudflare shows a challenge when it must ask: right before the button, labelled while shown. */
@@ -847,8 +890,15 @@ export function LoginFlow() {
       return undefined;
     }
     if (!res.ok) {
-      reportTiming(attempt, outcomeOf(res.reason));
+      reportTiming(attempt, outcomeOf(res.reason), { failCode: res.code });
       track('click', { id: 'login_password_failed', path: window.location.pathname });
+      // The new password is set (forgot password): only the sign-in is left, so that is the step to be on.
+      if (flow === 'reset' && ['network', 'unavailable', 'unfinished'].includes(res.reason)) {
+        setIdentifier(phone);
+        setNotice(t('resetDone'));
+        goTo('signin', true);
+        return undefined;
+      }
       if (res.reason === 'invalid') {
         setMissStreak((n) => n + 1);
         fail(t('errSignIn'), 'login-password');
@@ -857,6 +907,7 @@ export function LoginFlow() {
       else if (res.reason === 'turnstile') failForm(t('errBotCheck'));
       else if (res.reason === 'blocked') failForm(t('blocked'));
       else if (res.reason === 'network') failForm(t('errNetwork'));
+      else if (res.reason === 'unfinished') failForm(t('errUnfinished'));
       else failForm(t('errUnavailable'));
       return undefined;
     }
@@ -910,7 +961,7 @@ export function LoginFlow() {
       },
       () => {
         setStaffSendState('failed');
-        failForm(t('errUnavailable'));
+        failForm(t('errSend', { phone: supportPhone }));
         return false;
       },
     );
@@ -967,7 +1018,9 @@ export function LoginFlow() {
       const confirmed = await attempt.stage('codeConfirmMs', () => r.confirmPhoneCode(otp));
       if (!confirmed.ok) {
         // A mistyped code keeps the challenge for the next try.
-        reportTiming(attempt, 'invalid');
+        reportTiming(attempt, confirmed.reason === 'unchecked' ? 'error' : 'invalid', {
+          failCode: confirmed.code,
+        });
         codeFail(confirmed.reason, confirmed.code);
         return undefined;
       }
@@ -987,7 +1040,7 @@ export function LoginFlow() {
       }
       if (!res.ok || res.status !== 'signed_in') {
         await endHalfSignIn(r);
-        reportTiming(attempt, res.ok ? 'error' : outcomeOf(res.reason));
+        reportTiming(attempt, res.ok ? 'error' : outcomeOf(res.reason), res.ok ? {} : { failCode: res.code });
         const reason = res.ok ? res.status : res.reason;
         setCodeExpired(true);
         if (reason === 'staff_expired') codeFail('expired');
@@ -1004,10 +1057,14 @@ export function LoginFlow() {
     });
   }
 
-  /** Resend the code of the current step (demo: nothing to send). */
+  /** Resend the code of the current step (demo: nothing to send). Never rejects: the button must open again. */
   async function resendCode(): Promise<boolean> {
     if (!REAL) return true;
-    const r = await real();
+    const r = await real().catch(() => null);
+    if (!r) {
+      failForm(t('errNetwork'));
+      return false;
+    }
     if (step === 'staff') {
       setStaffSendState('sending');
       const ok = await startStaffSend(r, staffPhone);
@@ -1136,67 +1193,83 @@ export function LoginFlow() {
         return done(result.account, 'sign_up');
       }
       const r = await real();
-      // Create the profile with the phone session first (the API makes it on the first call; a blocked number
-      // stops here), so the API sign-in below finds the account by its phone. A retry after the email + password was
-      // already linked skips it: the profile exists, and the API refuses the now `password` session
-      // (PROVIDER_NOT_ALLOWED), which used to leave the visitor on "Sign-in isn't working right now" for good.
-      if (!r.sessionHasPassword()) {
-        const first = await r.fetchMe();
-        if (!first || first === 'blocked') {
-          // Kept signed in: the same step is tried again with the session the SMS code made.
-          failForm(first === 'blocked' ? t('blocked') : t('errUnavailable'));
-          return undefined;
-        }
-      }
-      const linked = await r.linkEmailPassword(email, password);
-      if (!linked.ok) {
-        if (linked.reason === 'email_in_use') fail(t('emailInUse'), 'login-email');
-        else failForm(t('errUnavailable'));
-        return undefined;
-      }
-      // Linking turned the session into a `password` sign-in, which the API refuses: sign in the API's way.
-      const attempt = startTiming('signup');
-      timing.current = attempt;
-      const session = await signInChecked(r, { identifier: `+91${phone}`, password }, { attempt });
-      // A bot check or a sign-in that fails here is tried again from this step: the Firebase session stays.
-      if (!session) {
-        reportTiming(attempt, 'bot_check_failed');
-        return undefined;
-      }
-      if (!session.ok || session.status !== 'signed_in') {
-        reportTiming(attempt, session.ok ? 'error' : outcomeOf(session.reason));
-        failForm(t('errUnavailable'));
-        return undefined;
-      }
-      reportTiming(attempt, 'ok');
-      // The account exists now: a sign-in the site cannot adopt is ended, and finished from the sign-in step.
-      const signInInstead = (message: string) => {
-        phoneHasAccount();
-        failForm(message);
+      const offersOptIn = data.get('offersOptIn') === 'on';
+      const end = await endSignUp(
+        {
+          hasSession: r.hasSession,
+          sessionHasPassword: r.sessionHasPassword,
+          loadMe: r.loadMe,
+          saveProfile: async (me, choice) => {
+            const saved = await r.saveProfile(me, choice);
+            if (saved && !me.name) firstOffers.current = offersOptIn;
+            return saved;
+          },
+          linkEmailPassword: () => r.linkEmailPassword(email, password),
+        },
+        // The offers box is never pre-ticked: an absent box in the form data is an explicit "no" (recorded as the choice only).
+        { name, language, offersOptIn },
+        async () => {
+          // Linking turned the session into a `password` sign-in, which the API refuses: sign in the API's way.
+          const attempt = startTiming('signup');
+          timing.current = attempt;
+          const session = await signInChecked(r, { identifier: `+91${phone}`, password }, { attempt });
+          if (!session) reportTiming(attempt, 'bot_check_failed');
+          else if (!session.ok) reportTiming(attempt, outcomeOf(session.reason), { failCode: session.code });
+          else {
+            if (session.status === 'signed_in')
+              attempt.note({ exchangeMs: session.timing.exchangeMs, ...session.timing.server });
+            reportTiming(attempt, session.status === 'signed_in' ? 'ok' : 'error');
+          }
+          return session;
+        },
+      );
+      /** The account exists and this browser is not signed in: "Sign in" with the number filled in, and why. */
+      const signInStep = async () => {
+        await endHalfSignIn(r);
+        setIdentifier(phone);
+        setNotice(end.kind === 'blocked' ? null : t('accountReadySignIn'));
+        goTo('signin', true);
       };
-      const me = await profileOrEnd(r);
-      if (!me || me === 'blocked') {
-        signInInstead(t(me === 'blocked' ? 'blocked' : 'errUnavailable'));
-        return undefined;
+      switch (end.kind) {
+        case 'stay':
+          if (end.message) failForm(t(end.message));
+          return undefined;
+        case 'email_in_use':
+          fail(t('emailInUse'), 'login-email');
+          return undefined;
+        case 'weak_password':
+          fail(t('errPassword_common'), 'login-new-password');
+          return undefined;
+        case 'confirm_again':
+          await endHalfSignIn(r);
+          confirmAgain('signup-phone');
+          return undefined;
+        case 'blocked':
+          await signInStep();
+          failForm(t('blocked'));
+          return undefined;
+        case 'account_ready':
+          await signInStep();
+          return undefined;
+        case 'signed_in':
       }
-      // The one-time verification email (from the API, linking to /auth/action). A failed send is not fatal: the
-      // account area offers "send again". Nor is a failed profile save: the profile read above is adopted.
+      const { me } = end;
+      // The one-time verification email (from the API, linking to /auth/action). A failed send is not fatal: the account
+      // area offers "send again".
       await r.resendVerification(locale).catch(() => undefined);
-      // The offers box is never pre-ticked: an absent box in the form data is an explicit "no" (recorded as the choice only).
-      const saved =
-        (await r
-          .saveProfile(me, { name, language, offersOptIn: data.get('offersOptIn') === 'on' })
-          .catch(() => null)) ?? me;
-      // New accounts land on the home page (founder 2026-12-02): mark this device so it greets the account and reminds
-      // it to verify its email (`components/home/welcome-reminder.tsx`).
-      const uid = await r.currentUid(locale).catch(() => null);
+      // The box was changed between two presses: the first one is on record, so the change goes the way the account switch does.
+      if (firstOffers.current !== null && firstOffers.current !== offersOptIn)
+        void import('@/lib/notices-api').then((m) =>
+          m.saveNoticePreferences(locale, { promotions: offersOptIn }),
+        );
       try {
         mergeCart(locale === 'hi' ? 'hi' : 'en', clearEarlierAccount(me.phone));
-        if (uid) writeWelcome(browserStore(), { uid, now: Date.now() });
-        setCreated({ account: adoptRealAccount({ ...saved, name }), email });
+        // New accounts land on the home page (founder 2026-12-02): mark this device so it greets the account and reminds
+        // it to verify its email (`components/home/welcome-reminder.tsx`).
+        writeWelcome(browserStore(), { uid: me.authUid, now: Date.now() });
+        setCreated({ account: adoptRealAccount({ ...me, name }), email });
       } catch {
-        await endHalfSignIn(r);
-        signInInstead(t('errUnavailable'));
+        await signInStep();
         return undefined;
       }
       track('click', { id: 'sign_up', path: window.location.pathname });
@@ -1265,8 +1338,11 @@ export function LoginFlow() {
         return done(result.account, 'password_reset_phone');
       }
       const r = await real();
-      if (!(await r.setNewPassword(password, locale))) {
-        failForm(t('errUnavailable'));
+      const set = await r.setNewPassword(password, locale);
+      if (!set.ok) {
+        if (set.reason === 'confirm_again') confirmAgain('forgot-phone');
+        else if (set.reason === 'weak_password') fail(t('errPassword_common'), 'login-new-password');
+        else failForm(t('errNetwork'));
         return undefined;
       }
       // The new password made this a `password` session, which the API refuses: sign in the API's way.
@@ -1922,6 +1998,9 @@ function CodeField({
   // The code goes to the server by itself once all six digits are in (user, 2026-11-25); Submit stays as the fallback.
   // The bot check, where a step has one, is awaited inside the step's action, so the code is always `ready`.
   const { inputProps, setValue } = useAutoSubmitCode({ length: CODE_LENGTH, submit: onCode, busy });
+  const { phone: supportPhone, phoneE164 } = useContact();
+  const chat = useWhatsappLink();
+  const [resends, setResends] = useState(0);
   const [resendAt, setResendAt] = useState(() => Date.now() + RESEND_SECONDS * 1000);
   const [now, setNow] = useState(() => Date.now());
   const [sending, setSending] = useState(false);
@@ -1938,6 +2017,10 @@ function CodeField({
 
   const waitSeconds = cooldownOver ? 0 : Math.max(0, Math.ceil((resendAt - now) / 1000));
   const waiting = waitSeconds > 0 || sending;
+  /** Two new codes asked for and still none: a person can help (founder 2026-12-24: some SMS never arrive). */
+  const helpShown = REAL && resends >= HELP_AFTER_RESENDS;
+  const helpLink =
+    'inline-flex min-h-6 items-center font-bold text-accent-soft-text underline underline-offset-4';
   return (
     <>
       <label htmlFor="login-otp" className="mt-5 block text-sm font-bold text-ink">
@@ -1951,7 +2034,12 @@ function CodeField({
         required
         {...inputProps}
         aria-invalid={error ? true : undefined}
-        aria-describedby={ids(error && 'login-otp-error', describedBy, 'login-otp-hint')}
+        aria-describedby={ids(
+          error && 'login-otp-error',
+          describedBy,
+          'login-otp-hint',
+          helpShown && 'login-otp-help',
+        )}
         className={`${authInput} text-center font-heading text-2xl font-extrabold tracking-[0.5em] tabular-nums`}
       />
       {error ? (
@@ -1963,6 +2051,7 @@ function CodeField({
         {REAL ? t('otpHint') : t('demoHint', { otp: DEMO_OTP })} {t('codeAutoHint', { length: CODE_LENGTH })}
       </p>
       <p className="mt-2 text-center text-sm">
+        {REAL && waitSeconds === 0 ? <span className="text-muted">{t('noCodeYet')} </span> : null}
         <button
           type="button"
           aria-disabled={waiting || undefined}
@@ -1971,6 +2060,7 @@ function CodeField({
             setSending(true);
             void onResend().then((ok) => {
               setSending(false);
+              setResends((n) => n + 1);
               if (!ok) return;
               const at = Date.now();
               setNow(at);
@@ -1985,6 +2075,29 @@ function CodeField({
           {waitSeconds > 0 ? t('resendIn', { seconds: waitSeconds }) : t('resend')}
         </button>
       </p>
+      {helpShown ? (
+        <p id="login-otp-help" className="mt-3 rounded-lg bg-pill p-3 text-center text-sm text-ink">
+          {t.rich('noCodeHelp', {
+            phone: supportPhone,
+            tel: (chunks) => (
+              <a href={`tel:${phoneE164}`} data-track="login_no_code_call" className={helpLink}>
+                {chunks}
+              </a>
+            ),
+            chat: (chunks) => (
+              <a
+                href={chat(t('noCodeDraft'))}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-track="login_no_code_chat"
+                className={helpLink}
+              >
+                {chunks}
+              </a>
+            ),
+          })}
+        </p>
+      ) : null}
     </>
   );
 }

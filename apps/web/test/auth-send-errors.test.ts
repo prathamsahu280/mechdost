@@ -63,9 +63,9 @@ describe('sign-in copy', () => {
   });
   it('tracks send and confirm failures by Firebase code', () => {
     const src = read('components/auth/login-flow.tsx');
-    expect(src).toContain("track('auth_code_failed'");
-    expect(src).toContain("stage: 'send'");
-    expect(src).toContain("stage: 'confirm'");
+    // The event itself and the report to us: auth-failure.test.ts.
+    expect(src).toContain("authFailed('send', code)");
+    expect(src).toContain("authFailed('confirm', code)");
   });
 });
 

@@ -105,8 +105,8 @@ describe('B signing in over A', () => {
 });
 
 describe('the profile read after a sign-in (password, staff code and create account)', () => {
-  const client = (fetchMe: () => Promise<ReturnType<typeof me> | null>) => ({
-    fetchMe,
+  const client = (loadMe: () => Promise<ReturnType<typeof me> | null>) => ({
+    loadMe,
     signedInPhone: () => '+919800000000',
     signOutReal: vi.fn(() => Promise.resolve()),
   });
@@ -134,18 +134,21 @@ describe('which failures end the Firebase session on the sign-in screen', () => 
   const flow = readFileSync(join(__dirname, '../src/components/auth/login-flow.tsx'), 'utf8');
   const part = (from: string, to: string) => flow.slice(flow.indexOf(from), flow.indexOf(to));
   const signUp = part('async function onProfile', 'async function submitResetCode');
-  const beforeSignedIn = signUp.slice(0, signUp.indexOf('await profileOrEnd(r)'));
+  /** What the screen does for one end of the sign-up (`sign-up-end.ts`; its outcomes: sign-up-end.test.ts). */
+  const end = (kind: string) => signUp.split(`case '${kind}':`)[1]?.split('return undefined;')[0] ?? '';
 
-  it('create account: not for errors tried again from the same step (profile before linking, e-mail in use, bot check, sign-in after linking)', () => {
-    expect(beforeSignedIn).toContain("t('emailInUse')");
-    expect(beforeSignedIn).toContain("'bot_check_failed'");
-    expect(beforeSignedIn).not.toContain('endHalfSignIn');
-    expect(beforeSignedIn).not.toContain('signOutReal');
+  it('create account: not for errors tried again from the same step (no connection, e-mail in use, bot check)', () => {
+    for (const kind of ['stay', 'email_in_use', 'weak_password']) {
+      expect(end(kind), kind).toMatch(/\bfail(Form)?\(/);
+      expect(end(kind), kind).not.toMatch(/endHalfSignIn|signInStep|signOutReal/);
+    }
   });
 
-  it('create account: after the API sign-in, an unreadable profile or a failed adoption ends it', () => {
-    expect(signUp).toContain('await profileOrEnd(r)');
-    expect(signUp).toMatch(/adoptRealAccount[^\n]*\n\s*\} catch \{\s*await endHalfSignIn\(r\);/);
+  it('create account: ended wherever the person goes on from "Sign in" or confirms the number again', () => {
+    expect(signUp).toMatch(/const signInStep = async \(\) => \{\s*await endHalfSignIn\(r\);/);
+    for (const kind of ['blocked', 'account_ready']) expect(end(kind), kind).toContain('await signInStep()');
+    expect(end('confirm_again')).toContain('await endHalfSignIn(r)');
+    expect(signUp).toMatch(/adoptRealAccount[^\n]*\n\s*\} catch \{\s*await signInStep\(\);/);
   });
 
   it('staff code: the code accepted and the API refusing ends it', () => {

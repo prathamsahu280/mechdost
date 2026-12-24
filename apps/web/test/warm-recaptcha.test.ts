@@ -43,7 +43,7 @@ vi.mock('@firebase/auth', () => {
     },
     browserLocalPersistence: {},
     browserSessionPersistence: {},
-    indexedDBLocalPersistence: {},
+    indexedDBLocalPersistence: class {},
     connectAuthEmulator: () => undefined,
     signInWithPhoneNumber: async () => {
       calls.sends += 1;

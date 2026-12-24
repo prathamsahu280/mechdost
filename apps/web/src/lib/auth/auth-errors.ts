@@ -1,14 +1,17 @@
 /**
  * Pure mapping of Firebase Auth outcomes for the sign-in flow (unit-tested without the SDK; review B15).
  */
-export type CodeFail = 'otp' | 'expired' | 'rate' | 'unavailable';
+export type CodeFail = 'otp' | 'expired' | 'rate' | 'unchecked';
 
-/** A failed phone-code check: an expired code offers "send a new code"; a wrong one asks to re-type. */
+/**
+ * A failed phone-code check: an expired code offers "send a new code"; a wrong one asks to re-type. `unchecked`: nobody
+ * said the code was wrong (no connection, an error at Google), but it may be spent, so a new one is the safe way on.
+ */
 export function codeFailFor(code: string | undefined): CodeFail {
   if (code === 'auth/code-expired') return 'expired';
   if (code === 'auth/invalid-verification-code') return 'otp';
   if (code === 'auth/too-many-requests') return 'rate';
-  return 'unavailable';
+  return 'unchecked';
 }
 
 export type PhoneFail = 'phone' | 'rate' | 'captcha' | 'network' | 'unavailable';
@@ -33,6 +36,27 @@ export function phoneSendFailFor(code: string | undefined): PhoneFail {
     case undefined:
     default:
       return 'unavailable';
+  }
+}
+
+export type LinkFail = 'email_in_use' | 'weak_password' | 'confirm_again' | 'network';
+
+/** Why a new password (and email) could not be stored. `confirm_again`: the session the SMS code made is over. */
+export function linkFailFor(code: string | undefined, sessionLeft: boolean): LinkFail {
+  switch (code) {
+    case 'auth/email-already-in-use':
+    case 'auth/credential-already-in-use':
+      return 'email_in_use';
+    case 'auth/weak-password':
+    case 'auth/password-does-not-meet-requirements':
+      return 'weak_password';
+    case 'auth/requires-recent-login':
+    case 'auth/user-token-expired':
+    case 'auth/user-not-found':
+      return 'confirm_again';
+    case undefined:
+    default:
+      return sessionLeft ? 'network' : 'confirm_again';
   }
 }
 

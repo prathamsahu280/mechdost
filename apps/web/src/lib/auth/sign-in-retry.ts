@@ -99,7 +99,35 @@ export async function attemptWithProof<R>(opts: {
   );
 }
 
-/** Firebase codes that mean "the network blinked": the same call is worth one more try. */
-export function isTransientAuthCode(code: string | undefined): boolean {
-  return code === 'auth/network-request-failed' || code === 'auth/internal-error';
+/** Run `attempt` again after each wait for as long as `again` says so; the last result is the answer. */
+export async function retryWithWaits<T>(
+  attempt: () => Promise<T>,
+  again: (result: T) => boolean,
+  waitsMs: readonly number[],
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): Promise<T> {
+  let result = await attempt();
+  for (const ms of waitsMs) {
+    if (!again(result)) break;
+    await sleep(ms);
+    result = await attempt();
+  }
+  return result;
 }
+
+/**
+ * The token exchange after the API accepted the password: the same token stays good for an hour, so a slow or broken
+ * connection gets about ten seconds before the person is asked to do anything (incident 2026-12-24).
+ */
+export const EXCHANGE_WAITS_MS: readonly number[] = [500, 1500, 3000, 5000];
+
+/** Refusals another try cannot change. */
+const FINAL_EXCHANGE_CODES: ReadonlySet<string> = new Set([
+  'auth/user-disabled',
+  'auth/invalid-custom-token',
+  'auth/custom-token-mismatch',
+]);
+
+/** `failCode`: the exchange's error code, or null when it worked. */
+export const exchangeAgain = (failCode: string | null): boolean =>
+  failCode !== null && !FINAL_EXCHANGE_CODES.has(failCode);

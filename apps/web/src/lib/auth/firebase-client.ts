@@ -20,17 +20,21 @@ import {
   verifyPasswordResetCode,
   type Auth,
   type ConfirmationResult,
+  type Persistence,
 } from '@firebase/auth';
 import {
   analyticsAuthCode,
   codeFailFor,
   hasPasswordProvider,
+  linkFailFor,
   passwordLinkedFor,
   phoneSendFailFor,
   type CodeFail,
+  type LinkFail,
   type PhoneFail,
 } from './auth-errors';
-import { isTransientAuthCode, retryOnce } from './sign-in-retry';
+import { apiFailCode, authFailCode, authFailed } from './auth-failure';
+import { EXCHANGE_WAITS_MS, exchangeAgain, retryOnce, retryWithWaits } from './sign-in-retry';
 import { captchaTimeoutError, sendWithCaptchaRetry, warmVerifierUsable } from './phone-send';
 import { track } from '@/lib/analytics';
 import { readDeviceKey, saveDeviceKey } from './device-key';
@@ -38,6 +42,7 @@ import { changeFailForApi, type ChangeFail } from './password-change';
 import type { SignedInMe } from './real-account';
 import { noteFirebaseUser } from './session-ended';
 import { parseServerTiming, serverTimingProps, type ServerTimingProps } from './server-timing';
+import { steadyStore, type AuthStore } from './steady-store';
 import { acquireToken, type ResumeOutcome } from './token-outcome';
 import { watchGoogleCalls } from './google-split';
 
@@ -77,6 +82,14 @@ export function captchaWarmState(): CaptchaWarm {
   return enterpriseWarm;
 }
 
+/**
+ * The SDK's own database store, which keeps a sign-in the database does not take (`steady-store.ts`, incident 2026-12-24).
+ * The SDK exports the class typed as an opaque `Persistence` and makes one instance of whatever class it is given.
+ */
+const savedSessions = steadyStore(indexedDBLocalPersistence as unknown as new () => AuthStore, (_, err) => {
+  authFailed('save', authFailCode(err));
+}) as unknown as Persistence;
+
 function firebaseAuth(locale: string): Auth {
   if (!auth) {
     const app =
@@ -92,7 +105,7 @@ function firebaseAuth(locale: string): Auth {
     // The default persistence of Firebase's own getAuth, without its popup/redirect resolver: Firebase starts that one proactively on Safari and
     // iOS (apis.google.com script + an auth iframe) although sign-in here is by phone only (WebKit audit 2026-12-01).
     auth = initializeAuth(app, {
-      persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+      persistence: [savedSessions, browserLocalPersistence, browserSessionPersistence],
     });
     const emulator = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST;
     if (emulator) connectAuthEmulator(auth, `http://${emulator}`, { disableWarnings: true });
@@ -223,8 +236,7 @@ async function sendPhoneCodeNow(e164: string, locale: string, containerId: strin
   } catch (err) {
     verifier?.clear();
     verifier = null;
-    const code = codeOf(err);
-    return { ok: false, reason: phoneSendFailFor(code), code: analyticsAuthCode(code) };
+    return { ok: false, reason: phoneSendFailFor(codeOf(err)), code: authFailCode(err) };
   }
 }
 
@@ -232,12 +244,12 @@ async function sendPhoneCodeNow(e164: string, locale: string, containerId: strin
 export async function confirmPhoneCode(
   code: string,
 ): Promise<{ ok: true; hasPassword: boolean } | { ok: false; reason: CodeFail; code: string }> {
-  if (!confirmation) return { ok: false, reason: 'otp', code: 'unknown' };
+  if (!confirmation) return { ok: false, reason: 'unchecked', code: 'unknown' };
   try {
     const { user } = await confirmation.confirm(code);
     return { ok: true, hasPassword: user.providerData.some((p) => p.providerId === 'password') };
   } catch (err) {
-    return { ok: false, reason: codeFailFor(codeOf(err)), code: analyticsAuthCode(codeOf(err)) };
+    return { ok: false, reason: codeFailFor(codeOf(err)), code: authFailCode(err) };
   }
 }
 
@@ -246,28 +258,33 @@ export function sessionHasPassword(): boolean {
   return hasPasswordProvider(auth?.currentUser?.providerData ?? []);
 }
 
+/** True while a Firebase user is signed in here (the session the SMS code made, or a real sign-in). */
+export const hasSession = (): boolean => (auth?.currentUser ?? null) !== null;
+
+export type LinkResult = { ok: true } | { ok: false; reason: LinkFail };
+
 /**
  * Sign-up step 3: link email + password to the phone account. The one-time verification email is sent afterwards
  * (`resendVerification`), once the API has signed the person in again: linking turns the Firebase session into a
  * `password` one, which the API refuses.
  */
-export async function linkEmailPassword(
-  email: string,
-  password: string,
-): Promise<{ ok: true } | { ok: false; reason: 'email_in_use' | 'unavailable' }> {
+export async function linkEmailPassword(email: string, password: string): Promise<LinkResult> {
   const user = auth?.currentUser;
-  if (!user) return { ok: false, reason: 'unavailable' };
+  if (!user) return { ok: false, reason: 'confirm_again' };
   // A retry after an earlier link succeeded (the next step failed): already linked is fine (review B15).
-  if (passwordLinkedFor(user.providerData, email)) return { ok: true };
+  const linked = () => passwordLinkedFor(user.providerData, email);
+  if (linked()) return { ok: true };
   try {
     await linkWithCredential(user, EmailAuthProvider.credential(email, password));
+    return { ok: true };
   } catch (err) {
-    const c = codeOf(err);
-    if (c === 'auth/email-already-in-use' || c === 'auth/credential-already-in-use')
-      return { ok: false, reason: 'email_in_use' };
-    return { ok: false, reason: 'unavailable' };
+    authFailed('link', authFailCode(err));
+    // The link may have worked and only its answer got lost: then Google calls the person's own email "in use" on the next
+    // press. Ask who this is before saying so.
+    await user.reload().catch(() => undefined);
+    if (linked()) return { ok: true };
+    return { ok: false, reason: linkFailFor(codeOf(err), hasSession()) };
   }
-  return { ok: true };
 }
 
 /**
@@ -302,11 +319,20 @@ export async function resendVerification(locale: string): Promise<boolean> {
   return res?.ok ?? false;
 }
 
+const API_LIMIT_MS = 20_000;
+
 async function api(path: string, init: RequestInit & { token?: string } = {}) {
   const headers = new Headers(init.headers);
   headers.set('content-type', 'application/json');
   if (init.token) headers.set('authorization', `Bearer ${init.token}`);
-  return fetch(`${API}/v1${path}`, { ...init, headers, credentials: 'omit' });
+  return fetch(`${API}/v1${path}`, {
+    ...init,
+    headers,
+    credentials: 'omit',
+    // A dead mobile connection can hold a request for minutes: give up while the person is still there. Our slowest
+    // answers here take under 2 s.
+    ...('timeout' in AbortSignal ? { signal: AbortSignal.timeout(API_LIMIT_MS) } : {}),
+  });
 }
 
 /**
@@ -408,6 +434,7 @@ export interface SignInTiming {
   server: ServerTimingProps;
 }
 
+type PasswordFail = Extract<PasswordResult, { ok: false }>;
 export type PasswordResult =
   | {
       ok: true;
@@ -425,9 +452,13 @@ export type PasswordResult =
         | 'turnstile'
         | 'network'
         | 'unavailable'
+        /** The API accepted the password; this browser could not turn its answer into a session. */
+        | 'unfinished'
         | 'staff_mismatch'
         | 'staff_expired'
         | 'blocked';
+      /** Why, for `auth_timing` (`auth-failure.ts`): a code, never who. */
+      code: string;
       retryAfterSeconds?: number;
     };
 
@@ -486,7 +517,15 @@ export async function passwordSignIn(input: {
     (r) => r.response === null,
   );
   const res = sent.response;
-  if (!res) return { ok: false, reason: 'network' };
+  const fail = (
+    reason: PasswordFail['reason'],
+    code: string,
+    more: Partial<PasswordFail> = {},
+  ): PasswordFail => {
+    authFailed(reason === 'unfinished' ? 'exchange' : 'password', code);
+    return { ok: false, reason, code, ...more };
+  };
+  if (!res) return fail('network', apiFailCode(null, undefined));
   const body = (await res.json().catch(() => ({}))) as {
     status?: string;
     customToken?: string;
@@ -507,42 +546,45 @@ export async function passwordSignIn(input: {
     const customToken = body.customToken;
     const server = serverTimingProps(parseServerTiming(res.headers.get('server-timing')));
     const exchangeStarted = performance.now();
-    // The one-hour custom token is still good after a network blink: try the exchange once more before failing.
-    const exchanged = await retryOnce(
+    let uid = '';
+    const failCode = await retryWithWaits(
       () =>
         signInWithCustomToken(a, customToken).then(
           (signedIn) => {
+            uid = signedIn.user.uid;
             rememberDeviceKey(body.resumeKey);
-            return { ok: true as const, uid: signedIn.user.uid };
+            return null;
           },
-          (err: unknown) => ({ ok: false as const, code: codeOf(err) }),
+          (err: unknown) => authFailCode(err),
         ),
-      (r) => !r.ok && isTransientAuthCode(r.code),
+      exchangeAgain,
+      EXCHANGE_WAITS_MS,
     );
-    if (!exchanged.ok) return { ok: false, reason: 'unavailable' };
+    if (failCode !== null) return fail('unfinished', failCode);
     const timing = { exchangeMs: performance.now() - exchangeStarted, server };
-    const me = body.me ? { ...body.me, authUid: exchanged.uid } : undefined;
+    const me = body.me ? { ...body.me, authUid: uid } : undefined;
     return { ok: true, status: 'signed_in', timing, ...(me ? { me } : {}) };
   }
+  const code = apiFailCode(res, body.error?.code);
   switch (body.error?.code) {
     case 'INVALID_CREDENTIALS':
-      return { ok: false, reason: 'invalid' };
+      return fail('invalid', code);
     case 'ACCOUNT_LOCKED':
       // A short wait (Q-SEC-3): the seconds come in the body, else the Retry-After header (exposed by CORS).
-      return { ok: false, reason: 'locked', retryAfterSeconds: waitSecondsOf(body.error.details, res) };
+      return fail('locked', code, { retryAfterSeconds: waitSecondsOf(body.error.details, res) });
     case 'TURNSTILE_FAILED':
-      return { ok: false, reason: 'turnstile' };
+      return fail('turnstile', code);
     case 'ACCOUNT_BLOCKED':
     case 'ACCOUNT_DEACTIVATED':
-      return { ok: false, reason: 'blocked' };
+      return fail('blocked', code);
     case 'STAFF_CODE_MISMATCH':
-      return { ok: false, reason: 'staff_mismatch' };
+      return fail('staff_mismatch', code);
     case 'STAFF_CODE_EXPIRED':
     case 'STAFF_CODE_INVALID':
-      return { ok: false, reason: 'staff_expired' };
+      return fail('staff_expired', code);
     case undefined:
     default:
-      return { ok: false, reason: 'unavailable' };
+      return fail('unavailable', code);
   }
 }
 
@@ -593,44 +635,74 @@ export function watchUid(locale: string, cb: (uid: string | null) => void): () =
  * round trip to Google: only for a caller that needs a claim changed after the last sign-in (email verified);
  * right after sign-in the token is already fresh (sign-in speed pass 2026-11-23).
  */
-export async function fetchMe(forceRefresh = false): Promise<ApiMe | 'blocked' | null> {
+export async function fetchMe(
+  forceRefresh = false,
+  /** Hears why there is no profile (`auth-failure.ts` codes). */
+  failed: (code: string) => void = () => undefined,
+): Promise<ApiMe | 'blocked' | null> {
   const user = auth?.currentUser;
-  const token = await user?.getIdToken(forceRefresh);
-  if (!user || !token) return null;
-  const res = await api('/me', { token }).catch(() => null);
-  if (!res) return null;
+  if (!user) return null;
+  const token = await user.getIdToken(forceRefresh).catch((err: unknown) => {
+    failed(authFailCode(err));
+    return null;
+  });
+  if (!token) return null;
+  // A read, so a dropped connection or a gateway hiccup is simply asked again.
+  const res = await retryOnce(
+    () => api('/me', { token }).catch(() => null),
+    (r) => r === null || r.status >= 500,
+  );
+  if (!res) {
+    failed(apiFailCode(null, undefined));
+    return null;
+  }
   // Whose answer this is: the site session keeps it, so per-account reads can be checked against Firebase.
   if (res.ok) return { ...((await res.json()) as Omit<ApiMe, 'authUid'>), authUid: user.uid };
   const body = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
   const code = body.error?.code ?? '';
+  failed(apiFailCode(res, code));
   return code === 'ACCOUNT_BLOCKED' || code === 'ACCOUNT_DEACTIVATED' ? 'blocked' : null;
 }
 
+/** {@link fetchMe} for the sign-in screens: a failure is reported like every other step's. */
+export const loadMe = () =>
+  fetchMe(false, (code) => {
+    authFailed('profile', code);
+  });
+
 /** Save name and language after sign-up (`PATCH /v1/me`, compare-and-set on `version`). */
-export async function saveProfile(
-  me: ApiMe,
-  patch: { name: string; language: 'en' | 'hi'; offersOptIn?: boolean },
-): Promise<ApiMe | null> {
-  const token = await auth?.currentUser?.getIdToken();
+export interface ProfileChoice {
+  name: string;
+  language: 'en' | 'hi';
+  offersOptIn?: boolean;
+}
+
+export async function saveProfile(me: ApiMe, patch: ProfileChoice): Promise<ApiMe | null> {
+  const token = await auth?.currentUser?.getIdToken().catch(() => null);
   if (!token) return null;
   const res = await api('/me', {
     method: 'PATCH',
     token,
     body: JSON.stringify({ ...patch, version: me.version }),
   }).catch(() => null);
-  return res?.ok ? { ...((await res.json()) as Omit<ApiMe, 'authUid'>), authUid: me.authUid } : null;
+  if (res?.ok) return { ...((await res.json()) as Omit<ApiMe, 'authUid'>), authUid: me.authUid };
+  authFailed('profile', apiFailCode(res, undefined));
+  return null;
 }
 
 /** Forgot password by phone: after `confirmPhoneCode`, set the new password on the account. */
-export async function setNewPassword(password: string, locale: string): Promise<boolean> {
+export async function setNewPassword(password: string, locale: string): Promise<LinkResult> {
   const user = auth?.currentUser;
-  if (!user) return false;
+  if (!user) return { ok: false, reason: 'confirm_again' };
   return updatePassword(user, password).then(
     () => {
       void notifyPasswordChanged(user.email ?? '', locale);
-      return true;
+      return { ok: true };
     },
-    () => false,
+    (err: unknown) => {
+      authFailed('link', authFailCode(err));
+      return { ok: false, reason: linkFailFor(codeOf(err), hasSession()) };
+    },
   );
 }
 
@@ -770,6 +842,11 @@ export async function finishPasswordReset(
   }
 }
 
-export async function signOutReal(): Promise<void> {
-  if (auth) await signOut(auth).catch(() => undefined);
+/** False when Firebase could not drop the sign-in from this browser (`signOutEverywhere` then removes it itself). */
+export async function signOutReal(): Promise<boolean> {
+  if (!auth) return true;
+  return signOut(auth).then(
+    () => true,
+    () => false,
+  );
 }

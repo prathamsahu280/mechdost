@@ -48,7 +48,7 @@ export function mergeCart(
  */
 export async function endHalfSignIn(client: {
   signedInPhone: () => string | null;
-  signOutReal: () => Promise<void>;
+  signOutReal: () => Promise<unknown>;
 }): Promise<void> {
   const phone = client.signedInPhone();
   const other = phone !== null && isAnother(phone);
@@ -63,11 +63,11 @@ export async function endHalfSignIn(client: {
  * follow, so the sign-in is ended before the error is shown ({@link endHalfSignIn}).
  */
 export async function profileOrEnd<Me>(client: {
-  fetchMe: () => Promise<Me | 'blocked' | null>;
+  loadMe: () => Promise<Me | 'blocked' | null>;
   signedInPhone: () => string | null;
-  signOutReal: () => Promise<void>;
+  signOutReal: () => Promise<unknown>;
 }): Promise<Me | 'blocked' | null> {
-  const me = await client.fetchMe().catch(() => null);
+  const me = await client.loadMe().catch(() => null);
   if (me === null || me === 'blocked') await endHalfSignIn(client);
   return me;
 }
@@ -88,8 +88,8 @@ export const restartFrom = (step: string): { restart: boolean; fillNumber: boole
  */
 export function staffRefusal(
   reason: string | null,
-): 'errStaffBotCheck' | 'errStaffOtherAccount' | 'blocked' | 'errUnavailable' {
+): 'errStaffBotCheck' | 'errStaffOtherAccount' | 'blocked' | 'errStaffAgain' {
   if (reason === null || reason === 'turnstile') return 'errStaffBotCheck';
   if (reason === 'staff_mismatch') return 'errStaffOtherAccount';
-  return reason === 'blocked' ? 'blocked' : 'errUnavailable';
+  return reason === 'blocked' ? 'blocked' : 'errStaffAgain';
 }

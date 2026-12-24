@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  isTransientAuthCode,
   retryOnce,
   shouldPrefetch,
   startsEarlyCheck,
@@ -51,11 +50,5 @@ describe('sign-in retry helpers (2026-11-23)', () => {
     const attempt = vi.fn().mockResolvedValue('invalid');
     await expect(retryOnce(attempt, (r) => r === 'turnstile')).resolves.toBe('invalid');
     expect(attempt).toHaveBeenCalledTimes(1);
-  });
-
-  it('treats only network blips as transient Firebase codes', () => {
-    expect(isTransientAuthCode('auth/network-request-failed')).toBe(true);
-    expect(isTransientAuthCode('auth/invalid-custom-token')).toBe(false);
-    expect(isTransientAuthCode(undefined)).toBe(false);
   });
 });
