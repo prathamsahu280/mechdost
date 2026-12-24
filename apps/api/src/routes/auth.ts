@@ -18,6 +18,7 @@ import {
 import { blindIndex, type Keyring } from '@mechdost/db/crypto';
 import {
   parseSignInIdentifier,
+  PHONE_PROOF_MAX_AGE_SECONDS,
   SIGNIN_DISABLE_AFTER_MISSES,
   SIGNIN_SUGGEST_RESET_MISSES,
   STAFF_2FA_CLAIM,
@@ -55,6 +56,8 @@ import { errorResponses } from './schemas';
  *   a stand-in account count, so the work is the same. A right password clears both. No lock a stranger can hold: a
  *   fresh Firebase session of the account (a phone-code reset, the staff code) skips both waits, 3 times a day per
  *   account, and the try is still counted. A sent token is always verified, so every path does the same work.
+ * - A confirmed SMS code stands in for Turnstile (founder 2026-12-24; `phoneProof`): the ID token of a phone-code session of this
+ *   very account and number, at most ten minutes old, a few times, never for staff. Sign-up and a reset by phone end this way.
  * - One answer for an unknown account and a wrong password, after the same Firebase call (constant work).
  * - Staff (any platform/city grant): the password alone returns `staff_code` and the account's phone; the client
  *   signs in with a phone code and repeats this call with that fresh phone ID token as Bearer → a custom token
@@ -68,7 +71,7 @@ const Body = z
   .object({
     identifier: z.string().min(1).max(254),
     password: z.string().min(1).max(256),
-    /** Required unless a valid `staffChallenge` comes with the phone token (second staff call). */
+    /** Required unless the Bearer token is this account's fresh phone-code session (never staff), or a valid `staffChallenge` comes with it. */
     turnstileToken: z.string().min(1).max(2048).optional(),
     /** Returned by the first staff call; lets the second call skip the Cloudflare check (decision 2026-11-25). */
     staffChallenge: z.string().min(1).max(700).optional(),
@@ -124,6 +127,17 @@ const STAFF_CHALLENGE_ONCE: RateRule = {
   name: 'staff_challenge_once',
   limit: 1,
   windowSeconds: STAFF_CHALLENGE_TTL_SECONDS + 60,
+  failClosed: true,
+};
+
+/**
+ * How often one phone-code session may stand in for Cloudflare: enough for a lost answer and a second press, too few to guess with
+ * (the account's waits are unchanged behind it). Keyed by uid and sign-in time, so a refreshed token is the same session.
+ */
+export const PHONE_PROOF_PER_SESSION: RateRule = {
+  name: 'phone_proof',
+  limit: 5,
+  windowSeconds: PHONE_PROOF_MAX_AGE_SECONDS,
   failClosed: true,
 };
 
@@ -213,6 +227,21 @@ function truncateIp(ip: string): string | null {
   return null;
 }
 
+/**
+ * The phone-code session a request carries, when it can stand in for Cloudflare for `phone`, else null. The global limit has
+ * verified the token's signature, project and expiry; Firebase is **not** asked whether it is revoked, on purpose: setting the
+ * password ends every session of the account, the code's own too, so at the end of every sign-up the answer would be "revoked".
+ * Nothing is opened with it. It says "a person with this phone, minutes ago"; the waits, the password check and the account's
+ * status decide as always, and the staff code and the wait escape do ask Firebase.
+ */
+function phoneProof(c: Context<AppEnv>, token: string, phone: string): VerifiedToken | null {
+  const seen = c.get('verifiedToken');
+  if (seen?.token !== token) return null;
+  const t = seen.identity;
+  const fresh = Date.now() / 1000 - t.authTime <= PHONE_PROOF_MAX_AGE_SECONDS;
+  return fresh && t.signInProvider === 'phone' && t.phone === phone ? t : null;
+}
+
 export function authRoutes(deps: AppDeps) {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
 
@@ -262,6 +291,16 @@ export function authRoutes(deps: AppDeps) {
         bound.phone === challenge.p
       ) {
         human = (await closed(() => deps.rateLimiter.hit(STAFF_CHALLENGE_ONCE, challenge.nonce))).allowed;
+      }
+    }
+    // The end of a sign-up or of a reset by phone (founder 2026-12-24): the session this person's SMS code made a moment ago
+    // vouches for them, so nobody proves twice in a minute that they are no robot. Never for staff; a sent Cloudflare token decides.
+    if (!human && !body.turnstileToken && phoneToken && ident?.kind === 'phone') {
+      const proof = phoneProof(c, phoneToken, ident.value);
+      const bound = proof && (await lookup);
+      if (bound && !bound.staff && bound.firebaseUid === proof.firebaseUid) {
+        const codeSession = `${proof.firebaseUid}:${String(proof.authTime)}`;
+        human = (await closed(() => deps.rateLimiter.hit(PHONE_PROOF_PER_SESSION, codeSession))).allowed;
       }
     }
     let check: Promise<boolean> = Promise.resolve(human);

@@ -42,6 +42,11 @@ export function isStaffGrant(
 
 /** The phone code of a staff sign-in must be this fresh when the second step reaches the API (seconds). */
 export const STAFF_CODE_MAX_AGE_SECONDS = 300;
+/**
+ * How long a confirmed SMS code stands in for the Cloudflare check when the same person's password is checked (founder
+ * 2026-12-24, spec 01 "A confirmed SMS code is the proof"): the time to type a name, an email and a password. Seconds.
+ */
+export const PHONE_PROOF_MAX_AGE_SECONDS = 600;
 /** A staff token with no activity record (no device-list row) keeps the old one-working-day limit (seconds). */
 export const STAFF_SESSION_NO_RECORD_MAX_AGE_SECONDS = 12 * 3600;
 
