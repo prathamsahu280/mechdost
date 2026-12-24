@@ -35,6 +35,8 @@ export default async function AccountLayout({ children }: { children: ReactNode 
           // Price-drop and back-in-stock alerts and cart reminders (founder 2026-12-21).
           'alerts',
           'homeService',
+          // The map of the address form (its zoom buttons and help; found in English on /hi 2026-12-24).
+          'map',
           // Addresses → "Use my location" offers the nearest PINs to pick from (simulation B11, 2026-11-29).
           'finder',
           // Account -> Privacy (consents, data download, deletion request; design 2026-11-15).

@@ -16,6 +16,7 @@ export default async function UstaadPinPage() {
         'ustaad.shell',
         'ustaad.standing',
         'ustaad.local',
+        'map',
         'ustaad.tutorial',
         'ustaad.media',
         'ustaad.labels',

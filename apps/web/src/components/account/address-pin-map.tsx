@@ -5,6 +5,7 @@ import type { Map as MapLibreMap, Marker, StyleSpecification } from 'maplibre-gl
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { STYLE_URLS, localizeLabels } from '@/lib/map-styles';
+import { mapLibreTexts, mapUi } from '@/lib/map-ui';
 import { mapGlyph } from '@/lib/map-glyph';
 
 export interface PinPoint {
@@ -42,6 +43,7 @@ export function AddressPinMap({
 }) {
   const t = useTranslations('homeService');
   const locale = useLocale();
+  const texts = useRef(useTranslations('map'));
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const marker = useRef<Marker | null>(null);
@@ -71,6 +73,7 @@ export function AddressPinMap({
         touchPitch: false,
         cooperativeGestures: window.matchMedia('(pointer: coarse)').matches,
         attributionControl: { compact: true },
+        locale: mapLibreTexts(mapUi(texts.current)),
       });
       m.touchZoomRotate.disableRotation();
       m.keyboard.disableRotation();

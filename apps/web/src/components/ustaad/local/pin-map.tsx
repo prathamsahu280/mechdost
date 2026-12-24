@@ -9,9 +9,10 @@ interface PolygonFeature {
   properties: Record<string, never>;
   geometry: { type: 'Polygon'; coordinates: Ring[] };
 }
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { STYLE_URLS, localizeLabels } from '@/lib/map-styles';
+import { mapLibreTexts, mapUi } from '@/lib/map-ui';
 import type { LatLng } from '@/lib/ustaad/local-view';
 import { mapGlyph } from '@/lib/map-glyph';
 
@@ -54,6 +55,7 @@ export default function PinMap({
   onChange: (p: LatLng) => void;
 }) {
   const locale = useLocale();
+  const texts = useRef(useTranslations('map'));
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const marker = useRef<Marker | null>(null);
@@ -81,6 +83,7 @@ export default function PinMap({
         touchPitch: false,
         cooperativeGestures: window.matchMedia('(pointer: coarse)').matches,
         attributionControl: { compact: true },
+        locale: mapLibreTexts(mapUi(texts.current)),
       });
       m.touchZoomRotate.disableRotation();
       m.keyboard.disableRotation();

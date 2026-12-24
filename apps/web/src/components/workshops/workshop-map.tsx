@@ -6,7 +6,7 @@ import type { IControl, Map as MapLibreMap, Marker, Popup, StyleSpecification } 
 import { useEffect, useRef } from 'react';
 import { siteConfig } from '@/demo/site-config';
 import { track } from '@/lib/analytics';
-import { directionsHref, type MapUi } from '@/lib/map-ui';
+import { directionsHref, mapLibreTexts, type MapUi } from '@/lib/map-ui';
 import {
   STYLE_URLS,
   localizeLabels,
@@ -261,24 +261,7 @@ export function WorkshopMap({
         touchPitch: false,
         cooperativeGestures: touch,
         attributionControl: { compact: true },
-        locale: {
-          'NavigationControl.ZoomIn': ui.zoomIn,
-          'NavigationControl.ZoomOut': ui.zoomOut,
-          'FullscreenControl.Enter': ui.fullscreen,
-          'FullscreenControl.Exit': ui.exitFullscreen,
-          'GeolocateControl.FindMyLocation': ui.locate,
-          'GeolocateControl.LocationNotAvailable': ui.locationUnavailable,
-          'CooperativeGesturesHandler.WindowsHelpText': ui.gestureWindows,
-          'CooperativeGesturesHandler.MacHelpText': ui.gestureMac,
-          'CooperativeGesturesHandler.MobileHelpText': ui.gestureMobile,
-          'AttributionControl.ToggleAttribution': ui.attribution,
-          'AttributionControl.MapFeedback': ui.mapFeedback,
-          'Popup.Close': ui.closePopup,
-          'Marker.Title': ui.marker,
-          'Map.Title': ui.title,
-          'ScaleControl.Kilometers': ui.kilometers,
-          'ScaleControl.Meters': ui.meters,
-        },
+        locale: mapLibreTexts(ui),
       });
       m.touchZoomRotate.disableRotation();
       m.keyboard.disableRotation();
