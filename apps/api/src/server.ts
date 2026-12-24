@@ -15,7 +15,7 @@ import { startApiOps } from './ops/loops';
 import { createOpsSender } from './ops/sender';
 import { createLimiter, HEAVY_READS_MAX, HEAVY_READS_MAX_WAIT_MS } from './concurrency-limit';
 import { createDbHealth } from './ops/db-health';
-import { createOptOutKeyAlert } from './ops/optout-key-alert';
+import { createFixedAlert } from './ops/fixed-alert';
 import { createOutageWatchdog, requestWindow } from './ops/outage-watchdog';
 import { createAnthropicAssistant } from './assistant/provider';
 import { createAiMeter } from './ai-usage/meter';
@@ -120,11 +120,11 @@ bumpAllAtStart(publicCache);
 let keyring: Keyring | null = null;
 // Until a keyring is loaded the opt-out index has no key: WhatsApp messages are then not queued, and that is reported as an error
 // (Sentry) at most once a minute, never silently. In production a missing key stops this process below.
-// The ops alert for it is wired once the ops sender exists (`optOutKeyAlert`, below).
-let optOutKeyAlert: ((code: string) => void) | null = null;
+// The ops alert for it is wired once the ops sender exists (`fixedAlert`, below).
+let fixedAlert: ((code: string) => Promise<boolean>) | null = null;
 const reportOptOutKey = (code: string) => {
   log('error', code);
-  optOutKeyAlert?.(code);
+  void fixedAlert?.(code);
 };
 configureNumberIndex(null, reportOptOutKey);
 try {
@@ -199,6 +199,7 @@ const ai = createAiMeter(db);
 const assistantRuntime = createAssistantRuntime(db, { meter: ai.meter });
 const app = createApp({
   aiMeter: ai.meter,
+  opsAlert: (code) => fixedAlert?.(code) ?? Promise.resolve(false),
   assistantRuntime,
   keyring,
   config,
@@ -293,7 +294,7 @@ usageFlushTimer.unref();
 // System health (founder 2026-12-02): this instance's request numbers every minute, and the worker's heartbeat every
 // 5 minutes (a dead worker cannot report itself). Messages go straight to Meta and Resend (ops/sender.ts).
 const opsSender = createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: config.email });
-optOutKeyAlert = createOptOutKeyAlert({
+fixedAlert = createFixedAlert({
   sender: opsSender,
   recipients: {
     whatsapp: config.opsAlerts.whatsappTo,

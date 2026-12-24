@@ -6,6 +6,7 @@ export * from './machine';
 export * from './reasons';
 export * from './rsa';
 export * from './cod-request';
+export * from './code-attempt';
 // Ustaad Network machines (spec 23 § 7): one file per area; workstreams B–G only read them.
 export * from './ustaad-verification';
 export * from './ustaad-level';

@@ -4,8 +4,10 @@ import type { Context } from 'hono';
 import {
   activeBlockLevels,
   discardUnissuedSession,
+  ensureUser,
   findPasswordAccount,
   findUserRecord,
+  finishCodeAttempts,
   getTradeProfile,
   linkApplicantOwner,
   loadGrants,
@@ -17,6 +19,7 @@ import {
 import { blindIndex, type Keyring } from '@mechdost/db/crypto';
 import {
   parseSignInIdentifier,
+  PHONE_PROOF_MAX_AGE_SECONDS,
   SIGNIN_DISABLE_AFTER_MISSES,
   SIGNIN_SUGGEST_RESET_MISSES,
   STAFF_2FA_CLAIM,
@@ -54,6 +57,8 @@ import { errorResponses } from './schemas';
  *   a stand-in account count, so the work is the same. A right password clears both. No lock a stranger can hold: a
  *   fresh Firebase session of the account (a phone-code reset, the staff code) skips both waits, 3 times a day per
  *   account, and the try is still counted. A sent token is always verified, so every path does the same work.
+ * - A confirmed SMS code stands in for Turnstile (founder 2026-12-24; `phoneProof`): the ID token of a phone-code session of this
+ *   very account and number, at most ten minutes old, a few times, never for staff. Sign-up and a reset by phone end this way.
  * - One answer for an unknown account and a wrong password, after the same Firebase call (constant work).
  * - Staff (any platform/city grant): the password alone returns `staff_code` and the account's phone; the client
  *   signs in with a phone code and repeats this call with that fresh phone ID token as Bearer → a custom token
@@ -67,7 +72,7 @@ const Body = z
   .object({
     identifier: z.string().min(1).max(254),
     password: z.string().min(1).max(256),
-    /** Required unless a valid `staffChallenge` comes with the phone token (second staff call). */
+    /** Required unless the Bearer token is this account's fresh phone-code session (never staff), or a valid `staffChallenge` comes with it. */
     turnstileToken: z.string().min(1).max(2048).optional(),
     /** Returned by the first staff call; lets the second call skip the Cloudflare check (decision 2026-11-25). */
     staffChallenge: z.string().min(1).max(700).optional(),
@@ -126,6 +131,17 @@ const STAFF_CHALLENGE_ONCE: RateRule = {
   failClosed: true,
 };
 
+/**
+ * How often one phone-code session may stand in for Cloudflare: enough for a lost answer and a second press, too few to guess with
+ * (the account's waits are unchanged behind it). Keyed by uid and sign-in time, so a refreshed token is the same session.
+ */
+export const PHONE_PROOF_PER_SESSION: RateRule = {
+  name: 'phone_proof',
+  limit: 5,
+  windowSeconds: PHONE_PROOF_MAX_AGE_SECONDS,
+  failClosed: true,
+};
+
 export const unavailable = () =>
   new ApiError(503, 'AUTH_UNAVAILABLE', 'Sign-in is unavailable right now — please try again shortly');
 
@@ -149,6 +165,13 @@ export async function closed<T>(f: () => Promise<T>): Promise<T> {
 
 /** Keys and audit rows never hold the typed phone/email: a hash for keys, a truncated IP for the audit. */
 export const keyOf = (s: string) => createHash('sha256').update(s).digest('hex');
+
+/**
+ * The rate-limit key of a phone number or an email: made with the data keyring's index key (HMAC). A plain hash of a phone number is
+ * found by trying all numbers within minutes; it stays only for development without a keyring (production always has one).
+ */
+export const contactKey = (contact: string, keyring: Keyring | null | undefined, purpose: string): string =>
+  keyring ? blindIndex(contact, keyring, purpose) : keyOf(contact);
 
 /** Escapes from the waits per account per day (review 2026-12-03, M1); staff included. Fails closed. */
 export const SIGNIN_ESCAPE_PER_ACCOUNT: RateRule = {
@@ -175,7 +198,7 @@ export function throttleKeys(
   const hashOf = (typed: string) => {
     const ident = parseSignInIdentifier(typed);
     const normal = ident ? `${ident.kind}:${ident.value}` : `raw:${typed.trim().toLowerCase()}`;
-    return keyring ? blindIndex(normal, keyring, 'signin_throttle') : keyOf(normal);
+    return contactKey(normal, keyring, 'signin_throttle');
   };
   const hash = hashOf(identifier);
   const key = `i:${hash}`;
@@ -210,6 +233,21 @@ function truncateIp(ip: string): string | null {
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return ip.replace(/\.\d{1,3}$/, '.0');
   if (ip.includes(':')) return `${ip.split(':').slice(0, 3).join(':')}::`;
   return null;
+}
+
+/**
+ * The phone-code session a request carries, when it can stand in for Cloudflare for `phone`, else null. The global limit has
+ * verified the token's signature, project and expiry; Firebase is **not** asked whether it is revoked, on purpose: setting the
+ * password ends every session of the account, the code's own too, so at the end of every sign-up the answer would be "revoked".
+ * Nothing is opened with it. It says "a person with this phone, minutes ago"; the waits, the password check and the account's
+ * status decide as always, and the staff code and the wait escape do ask Firebase.
+ */
+function phoneProof(c: Context<AppEnv>, token: string, phone: string): VerifiedToken | null {
+  const seen = c.get('verifiedToken');
+  if (seen?.token !== token) return null;
+  const t = seen.identity;
+  const fresh = Date.now() / 1000 - t.authTime <= PHONE_PROOF_MAX_AGE_SECONDS;
+  return fresh && t.signInProvider === 'phone' && t.phone === phone ? t : null;
 }
 
 export function authRoutes(deps: AppDeps) {
@@ -261,6 +299,16 @@ export function authRoutes(deps: AppDeps) {
         bound.phone === challenge.p
       ) {
         human = (await closed(() => deps.rateLimiter.hit(STAFF_CHALLENGE_ONCE, challenge.nonce))).allowed;
+      }
+    }
+    // The end of a sign-up or of a reset by phone (founder 2026-12-24): the session this person's SMS code made a moment ago
+    // vouches for them, so nobody proves twice in a minute that they are no robot. Never for staff; a sent Cloudflare token decides.
+    if (!human && !body.turnstileToken && phoneToken && ident?.kind === 'phone') {
+      const proof = phoneProof(c, phoneToken, ident.value);
+      const bound = proof && (await lookup);
+      if (bound && !bound.staff && bound.firebaseUid === proof.firebaseUid) {
+        const codeSession = `${proof.firebaseUid}:${String(proof.authTime)}`;
+        human = (await closed(() => deps.rateLimiter.hit(PHONE_PROOF_PER_SESSION, codeSession))).allowed;
       }
     }
     let check: Promise<boolean> = Promise.resolve(human);
@@ -338,13 +386,16 @@ export function authRoutes(deps: AppDeps) {
     const phoneCheck = account?.staff && tokenCheck ? tokenCheck : null;
 
     let uid: string | null;
+    /** The email Firebase holds for an account whose row has none yet. */
+    let missingEmail: string | null;
     try {
       // Right after sign-up the profile row has no email yet (it syncs on the next API call), but Firebase knows
       // which email the password was linked to. Only such fresh accounts make this extra call.
-      uid = await timer.time('pw', async () => {
-        const email = checked ? (checked.email ?? (await passwordAuth.emailOf(checked.firebaseUid))) : null;
-        return passwordAuth.check(email ?? NO_ACCOUNT_EMAIL, body.password);
-      });
+      ({ uid, missingEmail } = await timer.time('pw', async () => {
+        const found = checked?.email === null ? await passwordAuth.emailOf(checked.firebaseUid) : null;
+        const email = checked?.email ?? found ?? NO_ACCOUNT_EMAIL;
+        return { uid: await passwordAuth.check(email, body.password), missingEmail: found };
+      }));
     } catch (err) {
       log('error', 'password_check_unavailable', safeError(err));
       throw unavailable();
@@ -365,6 +416,17 @@ export function authRoutes(deps: AppDeps) {
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'That phone number or email and password do not match');
     }
 
+    // Stored now and not only on the next API call (incident 2026-12-24): when the browser cannot finish the sign-in there
+    // is no next call, and the person's email would be unknown here for good. Never in the answer's way.
+    if (missingEmail !== null)
+      void ensureUser(deps.db, {
+        firebaseUid: account.firebaseUid,
+        phone: null,
+        email: missingEmail,
+        emailVerified: false,
+      }).catch((err: unknown) => {
+        log('error', 'signin_email_save_failed', safeError(err));
+      });
     // An escape with the right password is given back (review 2026-12-03): only failed escapes use the daily budget, so
     // a stranger who keeps rebuilding the wait cannot spend the owner's escapes.
     if (escaped) await deps.rateLimiter.credit?.(SIGNIN_ESCAPE_PER_ACCOUNT, account.userId, 1);
@@ -506,6 +568,14 @@ export function authRoutes(deps: AppDeps) {
           log('error', 'password_changed_catchup_failed', safeError(err));
         });
     }
+    // Who asked for a code (founder 2026-12-24, spec 01): this number got in, so no attempt of it is unfinished and none keeps
+    // the number. The number is the account's own. Never in the answer's way.
+    if (account.phone)
+      void finishCodeAttempts(deps.db, { userId: account.userId, phone: account.phone }).catch(
+        (err: unknown) => {
+          log('error', 'code_attempt_finish_failed', safeError(err));
+        },
+      );
     // Growth analytics (2026-12-01): one row per completed sign-in, after the answer is ready and never in its way
     // (no await on the response path; a failure is only logged).
     void recordServerEvent(deps.db, 'auth_signin_completed', {

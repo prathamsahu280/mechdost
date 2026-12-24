@@ -5,6 +5,8 @@ import { defineConfig, devices } from '@playwright/test';
  * (`node scripts/state-audit-api-build.mjs`), audit API. Run: `pnpm exec playwright test -c playwright.review-request.config.ts`.
  */
 const port = process.env.REVIEW_REQUEST_PORT ?? '3107';
+/** For this run only, shared by the website and `renewPages`; nothing real knows it. */
+process.env.REVALIDATE_SECRET ??= 'review-suite-made-up-secret-0000';
 export default defineConfig({
   testDir: './e2e',
   testMatch: 'review-request.api.ts',
@@ -24,7 +26,7 @@ export default defineConfig({
   projects: [{ name: 'review-request' }],
   webServer: {
     command: `pnpm exec next start --port ${port}`,
-    env: { NEXT_DIST_DIR: '.next-api' },
+    env: { NEXT_DIST_DIR: '.next-api', REVALIDATE_SECRET: process.env.REVALIDATE_SECRET },
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
     timeout: 120_000,

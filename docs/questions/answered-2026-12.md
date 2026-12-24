@@ -730,3 +730,11 @@ Decision, P3 · asked 2026-12-14 · **answered 2026-12-24**
 Built default: none (no new screen). Bot visits already show as source group `whatsapp` in Growth; sign-ups and orders carry `ftSource/ftMedium/ftContent` on the client events, so PostHog or a SQL query gives bot link click → sign-up → order. Say so if you want it as a card (needs a roll-up dimension).
 
 **Answer (2026-12-24):** "in the admin we need a section for tracking the utm links too". Built wider than the card: Admin → Analytics → Links has a row for each link of the assistant, beside posters, QR codes and our messages (decision 2026-12-24 "Links report in the admin").
+
+### Q-SMS-2: Keep the number of somebody who asks for a code
+
+Decision, P1 · asked 2026-12-24 · **answered 2026-12-24**
+
+You asked whether we know when a number asks for a code. We did not: the browser asks Google directly, and our event never held the number. To call such a person back we have to keep the number and say so in the privacy notice.
+
+**Answer:** "if a number requested for a code we should be aware of it right??" Built: numbers are kept for 30 days, Admin → Customers → Unfinished sign-ups, one sentence on the privacy page (decision 2026-12-24 "Lighter sign-up"; wording: Q-CODES-1).

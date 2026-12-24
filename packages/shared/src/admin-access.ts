@@ -51,6 +51,8 @@ export const ADMIN_PANEL_ACCESS = {
     accounts: [r(['customers:read'], true)],
     // Cash-on-delivery requests are city-scoped (founder ruling 2026-11-26).
     cod: [r(['customers:cod_approve'])],
+    // Sign-ups that did not finish (founder 2026-12-24): numbers have no city, so an all-cities grant only.
+    signups: [r(['signups:follow_up'], true)],
   },
   delivery: {
     jobs: [r(['delivery_jobs:assign'])],

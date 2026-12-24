@@ -36,6 +36,7 @@ export * from './cod';
 // Delivery agents (spec 24, migration 0105).
 export * from './delivery';
 export * from './user-sessions';
+export * from './code-attempts';
 // My Garage v3 (design 2026-11-29, migration 0123).
 export * from './garage';
 export * from './vehicle-photos';

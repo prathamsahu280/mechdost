@@ -113,6 +113,8 @@ These were first set 2026-11-13; the two modes were `demo` until 2026-11-22:
 - `NEXT_PUBLIC_DATA_MODE=api`;
 - `NEXT_PUBLIC_AUTH_MODE=firebase`.
 
+The two modes are **required**: since 2026-12-24 a production build that has one of them unset, empty or misspelled stops with "This build does not say which website it is" (`apps/web/next.config.ts`, `src/lib/build-modes.ts`), and the Dockerfile has no default for them. Before, such a build was silently the made-up demo. If the image job of a release fails with that sentence, set the variable again (`gh variable list` shows what is there) and run the job once more; the live site is not touched. `pnpm dev` and the tests still start without them.
+
 Add the map key from your `.env` (public by design, but it lives in `.env`, so you set it):
 
 ```bash
@@ -307,19 +309,22 @@ Test: Actions → Uptime watchdog → Run workflow (dry run ticked by default). 
 
 **Now:** CI jobs run side by side and the longest one sets the time.
 
-| CI job                 | What it runs                                                                             | Expected        |
-| ---------------------- | ---------------------------------------------------------------------------------------- | --------------- |
-| `check`                | Prettier, typecheck + lint of every package, unit tests of web and shared                | 7 to 9 min      |
-| `build`                | `turbo run build`                                                                        | 2 min           |
-| `unit-shards` (8 jobs) | api and db vitest, each in 4 slices (`--shard=i/4`)                                      | 4 to 5 min each |
-| `e2e-demo` (3 shards)  | the six browser spec files, `--shard=i/3`                                                | 5 to 6 min each |
-| `e2e-audit`            | UI state audit (report-only) and JS budget                                               | 8 min           |
-| `images` (web, api)    | build, on main also push `:<sha>`                                                        | 3 to 5 min      |
-| `web-real-mode`        | real sign-in build; checkout browser suite on it (blocking); its JS weight (report-only) | about 5 min     |
+| CI job                 | What it runs                                                                                                                                                                     | Expected         |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `check`                | Prettier, typecheck + lint of every package, unit tests of web and shared                                                                                                        | 7 to 9 min       |
+| `build`                | `turbo run build`                                                                                                                                                                | 2 min            |
+| `unit-shards` (8 jobs) | api and db vitest, each in 4 slices (`--shard=i/4`)                                                                                                                              | 4 to 5 min each  |
+| `e2e-demo` (3 shards)  | six specs on the demo build (nine files), `--shard=i/3`                                                                                                                          | 5 to 6 min each  |
+| `e2e-audit`            | UI state audit and the JS weight of the demo build, both report-only                                                                                                             | 8 min            |
+| `images` (web, api)    | build, on main also push `:<sha>`                                                                                                                                                | 3 to 5 min       |
+| `web-real-mode`        | real sign-in build; checkout browser suite and the JS budget on it, both blocking                                                                                                | 9.5 min          |
+| `e2e-real` (2 shards)  | on its own real sign-in build: the Hindi crawl of every page except My Vehicles and the delivery portal, and every spec in `apps/web/e2e/real` (420 tests, blocking, 2026-12-24) | about 6 min each |
+
+The slowest job still sets the time: `check`, 8 min 10 s on 2026-12-24 (whole run 8 min 18 s). The two new jobs of that day run beside it: measured on GitHub on 2026-12-24 (run 51570727217, branch run), `e2e-real` 6.0 and 4.5 min, `web-real-mode` 9.5 min (5 min 54 s of it the Chromium install from a slow package server), `check` 7.5 min. **A red UI state audit in a green run: leave it. "Re-run failed jobs" completes CI again and deploys that commit again, also when a newer release is live.** A stalled Ubuntu package server (866 s on 2026-12-23) is waited out for 16 min; `e2e-audit` only prints and cannot stop a release (`continue-on-error`, each step with its own limit). The free plan runs 20 jobs at once: a push now starts 19.
 
 Expected CI about **9 to 10 min**, Deploy about **4 to 5 min** (images re-tag 1 min, release 2.5 min, 45 s settle, smoke), so push to live **about 14 to 16 min**, then the warm-up runs on its own. Every gate still runs and no test was removed or weakened. The lean profile (`CI_PROFILE=lean`) keeps its single `check` job and is unchanged.
 
-**Caches:** pnpm store (`actions/setup-node` `cache: pnpm`, was already on); Docker layers in the GitHub Actions cache, scopes `web` and `api`, `mode=max`, written by CI on main pushes and by Deploy when it has to build (GHA cache limit 10 GB per repository, oldest evicted first; chosen over a GHCR registry cache because the images are small enough for it and it needs no extra package, switch to `type=registry,ref=ghcr.io/prathamsahu280/mechdost-web:buildcache,mode=max` if evictions show up as slow builds); Playwright Chromium (`~/.cache/ms-playwright`, key = lockfile) on every profile. Not done on purpose: turbo cache (task inputs change with every push, so little reuse), Next.js build cache outside the lean profile (it would add a few hundred MB to every run and push the Docker layers out of the 10 GB), and a `pnpm fetch` Dockerfile layer (no longer on the critical path; untestable on the founder's PC).
+**Caches:** pnpm store (`actions/setup-node` `cache: pnpm`, was already on); Docker layers in the GitHub Actions cache, scopes `web` and `api`, `mode=max`, written by CI on main pushes and by Deploy when it has to build (GHA cache limit 10 GB per repository, oldest evicted first; chosen over a GHCR registry cache because the images are small enough for it and it needs no extra package, switch to `type=registry,ref=ghcr.io/prathamsahu280/mechdost-web:buildcache,mode=max` if evictions show up as slow builds); Playwright Chromium (`~/.cache/ms-playwright`, key = lockfile) on every profile; only `e2e-demo` writes it, the other browser jobs read it. Not done on purpose: turbo cache (task inputs change with every push, so little reuse), Next.js build cache outside the lean profile (it would add a few hundred MB to every run and push the Docker layers out of the 10 GB), and a `pnpm fetch` Dockerfile layer (no longer on the critical path; untestable on the founder's PC).
 
 **Bust a cache:** change `pnpm-lock.yaml` (pnpm and Chromium keys), or in the repository's Actions page, Caches, delete `buildx-*`/`index-*` entries (Docker layers), or `gh cache delete --all`. A full cache miss costs one slow run, nothing else.
 
@@ -333,7 +338,7 @@ Expected CI about **9 to 10 min**, Deploy about **4 to 5 min** (images re-tag 1 
 
 ### 4.4 Release checklist, and the browser tests before a release (founder 2026-12-22)
 
-CI runs six browser spec files on every push (shell, demo-flows, hindi-coverage, ustaad-photo-swipe, ustaad-shell, admin-hidden) plus the UI state audit. The other
+CI runs six specs on the demo build on every push (shell, demo-flows in four files, hindi-coverage, ustaad-photo-swipe, ustaad-shell, admin-hidden), and on the build customers get the checkout suite and everything in `e2e/real`, plus the UI state audit. The other
 spec files (about 60: money, orders, roles, partner portals, compare, garage, Mechanic Network, admin shell, …) run **before each release**, not on a
 schedule and not on every push (Actions minutes get scarce when the repository goes private; a full pass is at least 100 runner-minutes).
 
@@ -341,9 +346,9 @@ Release checklist, from the repository root, before the push that releases (main
 
 1. **Independent review:** someone who did not write the code says it can ship.
 2. **Local gate:** `pnpm format:check`, `pnpm typecheck`, lint of the **whole** web package (`pnpm --filter @mechdost/web lint`, not only the changed files) and of every other package touched, then `pnpm test:affected` (the tests a change can reach plus a 2-minute smoke set; it runs everything by itself when config, the lockfile or CI files change). Decision 2026-12-22 "Test clean-up and affected-only local gate"; before that, step 1 was the full `pnpm check`.
-3. **JS table**, when web code changed: `node apps/web/scripts/measure-js.mjs` on a build with `API_UI_PREVIEW=1` (spec 16); no page over 180 KB.
+3. **JS table**, when web code changed: `STATE_AUDIT_TURNSTILE_KEY=audit-fake-site-key node apps/web/scripts/state-audit-api-build.mjs`, then in `apps/web` `pnpm exec playwright test -c playwright.js-budget.config.ts` (spec 16; the same check blocks in CI). No page over 180 KB, and look at the page with the least room. The way past it for a security update: § 4.5. **On the same build** `pnpm exec playwright test -c playwright.real.config.ts` (about 5 minutes; blocks in CI too): a new call in the header, a portal or any crawled page stops the release until the pretend API answers it, and lint, typecheck and the unit tests do not see that.
 4. **Browser tests:** `node apps/web/scripts/e2e-release.mjs`: builds the demo web, runs every spec file in `apps/web/e2e` (desktop 1440 and phone 390), builds the real-sign-in copy with the mocked API
-   and runs the five specs that need it. About 1.5 hours on a quiet office PC, up to 3 hours while other work runs (2 workers; leave the PC alone meanwhile). Ports 3100, 3101, 3103, 3104 and 4100 must be free: the script refuses to start otherwise, so it never tests another server. Flags: `--skip-build` (reuse the builds),
+   and runs the real-build specs (list in `ui-testing.md` § 7). About 1.5 hours on a quiet office PC, up to 3 hours while other work runs (2 workers; leave the PC alone meanwhile). Ports 3100, 3101, 3103, 3104, 3107, 3108, 3109, 3110 and 4100 must be free: the script refuses to start otherwise, so it never tests another server. Flags: `--skip-build` (reuse the builds),
    `--demo-only`, `--api-only`, `--shard=1/4`. The JSON report is `apps/web/test-results/e2e-release-demo.json`; `node apps/web/scripts/e2e-summary.mjs <report>` lists failures.
 5. A red test is either a real bug (fix it, add the test that would have caught it) or a test that fell behind a founder-approved change (update it to assert behaviour:
    roles, outcomes, not exact copy or dates). Never skip or weaken a test that guards money, orders, permissions, consent, payments, Hindi coverage or a founder rule.
@@ -352,6 +357,23 @@ Release checklist, from the repository root, before the push that releases (main
 
 When the PC is busy, step 4 can run on GitHub: Actions → "Browser tests, every spec (manual)" → Run workflow (4 shards for the demo suite and one job for the real-sign-in specs; artifacts
 `e2e-full-demo-N`, failing tests listed in each job's summary). It never blocks the deploy.
+
+### 4.5 When the JS budget stops a security update (2026-12-24)
+
+CI refuses a release when one of the twelve weighed pages needs more than 180 KB of JavaScript before it works (step "JS budget of the real build", job `web-real-mode`). The normal answer is a cut (spec 16 lists where weight was found). A **security update** never waits for that. A person with admin rights on the repository sets a last day for "print only":
+
+```bash
+"/c/Program Files/GitHub CLI/gh.exe" variable set JS_BUDGET_REPORT_ONLY_UNTIL --body 2026-12-31   # a day, at most 7 days ahead
+# then re-run the failed job, or push
+"/c/Program Files/GitHub CLI/gh.exe" variable delete JS_BUDGET_REPORT_ONLY_UNTIL                  # as soon as the page is lighter
+```
+
+- Through that day (India time) the step still measures, names every page that is over and puts a warning on the run, "JS limit not enforced"; it does not fail. The next day it blocks again by itself.
+- A value that is not a day, is in the past or is more than seven days ahead is ignored, and the run carries a warning that says so ("JS limit enforced, the variable changes nothing"). Delete such a value.
+- It is a repository variable so that no commit carries it by accident. **That is a rule, not a lock:** `gh` on the founder's PC has admin rights, so an agent could set it. Agents ask the founder and never set it.
+- Write the reason and the page into `docs/progress.md` when you set it, with the cut that is due.
+- It opens the JS budget only. Every other check still blocks.
+- **When another check holds the security update** and cannot be repaired in time: Actions → Deploy → Run workflow with the commit as `ref`. A run by hand does not ask whether CI was green, so it skips **every** check (it builds the images itself when CI did not). The founder decides that, never an agent. Migrations first (§ 6), look at the site right after, and write the reason and the red check into `docs/progress.md`.
 
 ### 4.1 First release after this change (one-time switch from the single-slot layout)
 

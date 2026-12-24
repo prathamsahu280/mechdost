@@ -6,7 +6,8 @@
  * (nothing pending) unless the row is about the data; every body carries its shared schema (hard rule 4).
  */
 import { AdminCodRequestsDto, MyCodDto } from '@mechdost/shared/cod-api';
-import { AdminJobCounts, AdminJobPage } from '@mechdost/shared/delivery/api';
+import { CodeAttemptListDto } from '@mechdost/shared/code-attempts-api';
+import { AdminJobCounts, AdminJobPage, ShopDeliveryModeView } from '@mechdost/shared/delivery/api';
 import { DevicesDto, DevicesSignedOutDto } from '@mechdost/shared/devices';
 import { MyAccessDto } from '@mechdost/shared/staff-account';
 import { AdminPincodeAreaList } from '@mechdost/shared/geo-api';
@@ -14,8 +15,10 @@ import { ApplicationDetail, ApplicationPage } from '@mechdost/shared/partner-api
 import { BusinessApplicationPage } from '@mechdost/shared/business-api';
 import { MySavingsDto } from '@mechdost/shared/savings-api';
 import { ServiceRequestPageDto } from '@mechdost/shared/service-api';
+import { PublicGalleryDto } from '@mechdost/shared/service-photos';
 import { MyShops } from '@mechdost/shared/shop-api';
 import { UstaadSettingsListDto } from '@mechdost/shared/ustaad/dto/admin';
+import { MyMonthAwardDto } from '@mechdost/shared/ustaad/dto/recognition';
 import { COACHMARK_TARGETS } from '@mechdost/shared/ustaad/codes';
 import { ChoicesViewDto } from '@mechdost/shared/ustaad/dto/members';
 import {
@@ -24,9 +27,11 @@ import {
   VerificationOpenCountDto,
 } from '@mechdost/shared/ustaad/dto/verification';
 import { JobsResponse, QuestionListResponse } from '@mechdost/shared/ustaad/dto/responses';
+import { WhatsAppPromptViewDto } from '@mechdost/shared/whatsapp-prompt';
 import type { AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 import { myCard } from './ustaad-member-fixtures.ts';
+import { PIXEL } from './ustaad-social-fixtures.ts';
 
 type Dto<S extends { parse(value: unknown): unknown }> = ReturnType<S['parse']>;
 
@@ -40,6 +45,12 @@ const emptyPage = { items: [], nextCursor: null };
 /** The quiet answers: every signed-in page may make these calls; a row about the data lists its own mock first. */
 export function lateQuietMocks(): Mock[] {
   return [
+    // The pictures of the home page's products (2026-12-24, `server-mock.ts`).
+    {
+      method: 'GET',
+      path: /^\/product-photos\//,
+      reply: (): Reply => ({ raw: { contentType: 'image/png', base64: PIXEL } }),
+    },
     {
       method: 'GET',
       path: /^\/me\/devices$/,
@@ -88,6 +99,36 @@ export function lateQuietMocks(): Mock[] {
         } satisfies Dto<typeof MyCodDto>,
       }),
     },
+    // The sign-in page wakes the API up before the person has typed.
+    { method: 'POST', path: /^\/auth\/warm$/, reply: (): Reply => ({ status: 204 }) },
+    // Calls pages make since December (found by the Hindi crawl of the real build, 2026-12-24): the WhatsApp question on the
+    // account and the order page, the mechanic's month award, a workshop's gallery, how a shop's orders are delivered.
+    {
+      method: 'GET',
+      path: /^\/me\/whatsapp-prompt$/,
+      schema: WhatsAppPromptViewDto,
+      reply: (): Reply => ({ body: { prompt: null } satisfies Dto<typeof WhatsAppPromptViewDto> }),
+    },
+    {
+      method: 'GET',
+      path: /^\/ustaad\/me\/month-award$/,
+      schema: MyMonthAwardDto,
+      reply: (): Reply => ({ body: { award: null } satisfies Dto<typeof MyMonthAwardDto> }),
+    },
+    {
+      method: 'GET',
+      path: /^\/workshops\/[^/]+\/photos$/,
+      schema: PublicGalleryDto,
+      reply: (): Reply => ({ body: { enabled: false, photos: [] } satisfies Dto<typeof PublicGalleryDto> }),
+    },
+    {
+      method: 'GET',
+      path: /^\/shop\/delivery-mode\/[^/]+$/,
+      schema: ShopDeliveryModeView,
+      reply: (): Reply => ({
+        body: { mode: 'self', agentsEnabled: false, requests: [] } satisfies Dto<typeof ShopDeliveryModeView>,
+      }),
+    },
     // The account sync reads (GET) and merges this device's list (POST); both answer "nothing stored".
     {
       method: 'GET',
@@ -104,6 +145,12 @@ export function lateQuietMocks(): Mock[] {
       path: /^\/admin\/cod-requests$/,
       schema: AdminCodRequestsDto,
       reply: (): Reply => ({ body: emptyPage satisfies Dto<typeof AdminCodRequestsDto> }),
+    },
+    {
+      method: 'GET',
+      path: /^\/admin\/code-attempts$/,
+      schema: CodeAttemptListDto,
+      reply: (): Reply => ({ body: emptyPage satisfies Dto<typeof CodeAttemptListDto> }),
     },
     {
       method: 'GET',

@@ -55,11 +55,15 @@ content).
   `coalesce(name:hi, name)` / `coalesce(name:en, name_en, name)`, keeps refs (NH30); applied via `transformStyle`
   to light, dark and hybrid (`localizeLabels(toHybrid(next))`). Pass `locale` to every `WorkshopMap`. Devanagari is
   shaped by the browser (MapLibre ≥ 6.15), no glyph work needed.
-- **The gate:** `apps/web/e2e/hindi-coverage.spec.ts` visits every `/hi` page (public + signed-in customer, shop,
+- **The gate (since 2026-12-24):** `apps/web/e2e/real/hindi-coverage.api.ts` visits every `/hi` page of the build customers get,
+  except My Vehicles and the delivery portal, one test a page. A new page gets a line in `e2e/real/hindi-pages.ts`: role, audit row, and `shows`, a text only the loaded
+  page has (`test/hindi-pages.test.ts` fails without it); missing records go into `e2e/real/hindi-answers.ts`, texts in Hindi as
+  the API sends them.
+- **On demo data, until demo mode is gone:** `apps/web/e2e/hindi-coverage.spec.ts` visits every `/hi` page (public + signed-in customer, shop,
   workshop, admin) with seeded records, collects visible text + `aria-label`/`placeholder`/`title`/`alt`/options
   - `document.title`, and fails listing page → English words. Allowlist: `apps/web/test/hindi-allowlist.ts`
-    (never add generic words). Map pixels: `test/map-styles.test.ts`. New pages go into its page lists; new seeded
-    record types go into `seedData` and `MUST_SHOW`.
+    (never add generic words). Map pixels: `test/map-styles.test.ts`. Nothing new goes into it, except a new page of My Vehicles or the
+    delivery portal: only this crawl can open those until their stage (`docs/plans/demo-mode-removal.md`).
 
 ## Formatting
 

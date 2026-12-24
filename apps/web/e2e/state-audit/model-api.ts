@@ -99,7 +99,7 @@ export const ADMIN_PARTS = [
   ...['products', 'segments', 'synonyms', 'vehicles', 'reco'].map((p) => `catalogue/${p}`),
   ...['texts', 'policies'].map((p) => `content/${p}`),
   ...['home', 'search'].map((p) => `layout/${p}`),
-  ...['accounts', 'cod'].map((p) => `customers/${p}`),
+  ...['accounts', 'cod', 'signups'].map((p) => `customers/${p}`),
   ...['adjust', 'activity'].map((p) => `coins/${p}`),
 ] as const;
 
@@ -1638,6 +1638,26 @@ export const API_COMPONENTS: readonly ComponentDef[] = [
       { name: 'form', values: ['clean', 'open'] },
       stress,
     ],
+    sweep: 14,
+    note: API_NOTE,
+    realApi: true,
+  },
+  {
+    code: 'API-ADM-SIGNUPS',
+    page: 'Admin → Customers → Unfinished sign-ups, real sign-in',
+    component:
+      'Who asked for a sign-in code and did not get in: both lists, every failure in words, a masked number, marks; loading, empty, load error; the mark form (open, incomplete, refused, someone was faster)',
+    path: '/admin/customers?tab=signups',
+    scope: 'main',
+    strategy: 'pairwise',
+    params: [
+      ...env,
+      { name: 'auth', values: ['admin'] },
+      { name: 'signups', values: ['list', 'all', 'empty', 'error', 'loading'] },
+      { name: 'form', values: ['closed', 'open', 'errors', 'failed', 'taken'] },
+      stress,
+    ],
+    checks: [...BASE_CHECKS, 'axe'],
     sweep: 14,
     note: API_NOTE,
     realApi: true,

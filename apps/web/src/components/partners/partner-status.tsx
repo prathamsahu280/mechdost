@@ -135,7 +135,7 @@ function ApiStatus() {
     const r = await client.confirmPhoneCode(value.trim());
     if (!r.ok) {
       setWorking(false);
-      setError(`statusErr_${r.reason === 'unavailable' ? 'unavailable' : r.reason}`);
+      setError(`statusErr_${r.reason === 'unchecked' ? 'unavailable' : r.reason}`);
       return;
     }
     const token = await client.currentIdToken(locale, true);

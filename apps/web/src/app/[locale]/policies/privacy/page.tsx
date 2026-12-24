@@ -77,7 +77,11 @@ export default async function PrivacyPolicyPage({ params }: Props) {
         sections={SECTIONS.map(({ key, icon }) => ({
           icon,
           title: t(`${key}Title`),
-          body: t(`${key}Body`, { company, address: registeredAddress }),
+          // Who asked for a sign-in code (founder 2026-12-24) is a sentence of its own, so it can be reworded or taken out alone.
+          body: [
+            t(`${key}Body`, { company, address: registeredAddress }),
+            ...(key === 'collect' ? [t('codesBody')] : []),
+          ].join(' '),
         }))}
         help={t('help')}
         updated={t('updated')}

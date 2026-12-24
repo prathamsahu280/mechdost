@@ -26,7 +26,7 @@ vi.mock('@firebase/auth', () => {
   };
   return {
     initializeAuth: () => auth,
-    indexedDBLocalPersistence: {},
+    indexedDBLocalPersistence: Object,
     browserLocalPersistence: {},
     browserSessionPersistence: {},
     connectAuthEmulator: () => undefined,

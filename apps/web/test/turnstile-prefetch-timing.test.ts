@@ -4,36 +4,17 @@
  * person waits the whole check after the press. Real timers, a fake widget; the numbers are printed for the report.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeTurnstile } from './fake-turnstile';
 
 const CHECK_MS = 400;
 
-interface FakeEl {
-  isConnected: boolean;
-  scrollIntoView: () => void;
-}
-let current: FakeEl;
-
 beforeEach(() => {
   vi.resetModules();
-  vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'test-key');
-  current = { isConnected: true, scrollIntoView: () => undefined };
-  let callback: (t: string) => void = () => undefined;
-  vi.stubGlobal('window', {
-    turnstile: {
-      render: (_el: FakeEl, opts: { callback: (t: string) => void }) => {
-        callback = opts.callback;
-        return 'w1';
-      },
-      execute: () => {
-        setTimeout(() => {
-          callback('token');
-        }, CHECK_MS);
-      },
-      reset: () => undefined,
-      remove: () => undefined,
-    },
+  fakeTurnstile((w) => {
+    setTimeout(() => {
+      w.token('token');
+    }, CHECK_MS);
   });
-  vi.stubGlobal('document', { getElementById: () => current });
 });
 
 afterEach(() => {

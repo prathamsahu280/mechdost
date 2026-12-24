@@ -66,7 +66,7 @@ Mark each touched item ✅ / ⚠️ / ❌. Anything ❌ blocks implementation un
 - ❌ Test fixture codes (MD-/REQ-/SR-…) with I, L, O or U: the suffix is Crockford base32 (`0-9 A-H J K M N P-T V-Z`). Happened 3× (LIVE, RELA, SUPP) — build fixtures from `CROCKFORD` in `@mechdost/shared/ids`.
 - ❌ A write that finds its target with the _read_ scope. Scope each action by the grants holding that action's own permission (e.g. `ticketScopeFrom(grants, 'tickets:reply')`).
 - ❌ Inline user-facing string (must be in `packages/shared/i18n` en + hi).
-- ❌ New content data (product/workshop/service/area/shop/category/template fields) without its Hindi version, or a map/third-party widget that ignores the locale (rule 10, user 2026-11-02). Run `e2e/hindi-coverage.spec.ts`; extend its page list for every new route.
+- ❌ New content data (product/workshop/service/area/shop/category/template fields) without its Hindi version, or a map/third-party widget that ignores the locale (rule 10, user 2026-11-02). Run the Hindi crawl of the real build (`apps/web/e2e/real/hindi-coverage.api.ts`); every new route gets a line in `hindi-pages.ts` beside it. Also `e2e/hindi-coverage.spec.ts` while the demo exists: My Vehicles, the delivery portal and products other than oil are only there. The crawl reads made-up records: check the Hindi of seeds, migrations and imports in their own test.
 - ❌ `<img>` instead of `next/image`; missing width/height or `sizes`; `priority` on non-hero images.
 - ❌ Missing analytics events for new user actions (spec 12).
 - ⚠️ More than one primary action per screen, stacked modals, empty state without one next action.
@@ -82,7 +82,7 @@ Mark each touched item ✅ / ⚠️ / ❌. Anything ❌ blocks implementation un
 - ❌ A header/toolbar row that only fits at the tested widths: check 320–700 px in steps of 10 (both languages).
 - ❌ A scroll box inside the page (`max-h` + `overflow-auto`) for main content: it traps scrolling and cuts content.
 - ❌ An "every page" client component (layout) that imports a shared module for one constant, or that could load
-  on demand: check `measure-js` for every route.
+  on demand: check the JS budget for every route.
 - ❌ UI change planned without naming the states it must be shown in. Before coding, list: the stored keys the
   screen reads, the roles that reach it, every status code of its record (closed ones too), and the worlds to render
   (`docs/runbooks/ui-testing.md`). Minimum: nothing · ongoing order + open ticket + cart · everything · at the limits.
@@ -193,11 +193,11 @@ Full rulebook, live-site gap list and top 5 changes: `docs/research/ecommerce-ui
 - ❌ Assumes a single city, single shop per order, or single server (in-memory state that must be shared).
 - ⚠️ Heavy client library not dynamically imported (maps, charts, scanner); client component where a Server Component works.
 - ⚠️ N+1 queries; uncached hot reads; no cache tag invalidation.
-- ⚠️ JS budget (L79, L90): anything a client component imports ships on every route that renders it (demo data, translation tables, Zod). Keep server-only data in its own module, import the narrowest module from client paths, keep small islands static (no `next/dynamic` for < 1 KB), and compare `scripts/measure-js.mjs` against the last CI run's budget lines before committing UI work.
+- ⚠️ JS budget (L79, L90): anything a client component imports ships on every route that renders it (demo data, translation tables, Zod). Keep server-only data in its own module, import the narrowest module from client paths, keep small islands static (no `next/dynamic` for < 1 KB), and compare the JS budget on the real build (`apps/web/playwright.js-budget.config.ts`, spec 16) against the last CI run's lines (job `web-real-mode`) before committing UI work.
   - Turbopack tree-shakes per **file**, not per export: one constant imported from a big module (the
     `@mechdost/shared/state` barrel, `@mechdost/shared/savings`) ships the whole file. Put small client-needed values
-    in their own module (`state/reasons.ts`, `savings-band`) and measure locally (build + `next start` +
-    `scripts/measure-js.mjs`) before pushing a budget fix (promoted 2026-11-27 from T-SAV2 + T-BUDGET2; guards
+    in their own module (`state/reasons.ts`, `savings-band`) and measure locally (the same
+    config) before pushing a budget fix (promoted 2026-11-27 from T-SAV2 + T-BUDGET2; guards
     `apps/web/test/shared-state-barrel.test.ts`, `apps/web/test/savings-view.test.ts`).
 
 ## Dependencies & security (research/security-vulnerabilities.md)
@@ -286,7 +286,7 @@ Full rulebook, live-site gap list and top 5 changes: `docs/research/ecommerce-ui
 - ❌ An email/SMS to an address or number a guest typed (no verification): spam/phishing relay. Only verified account contacts or admin-entered invites.
 
 - **Invisible/special characters in source** (L211): write them as `String.fromCharCode(0x…)`; never a literal and never through perl/sed/Edit escape sequences (they get mangled or decoded); tests assert code points/bytes, not the same constant on both sides.
-- **JS budget** (L233): diff the route's initial modules (`next experimental-analyze --output`, main vs HEAD) before guessing; build-time switches use `process.env.NEXT_PUBLIC_*` inline (an imported mode constant is not folded across modules); a Server Component that renders one of two cards imports each card from its own module so the lean path never bundles the heavy card.
+- **JS budget** (L233): diff the route's initial modules (`NEXT_PUBLIC_DATA_MODE=api NEXT_PUBLIC_AUTH_MODE=firebase next experimental-analyze --output`, main vs HEAD; without the modes it analyses the demo) before guessing; build-time switches use `process.env.NEXT_PUBLIC_*` inline (an imported mode constant is not folded across modules); a Server Component that renders one of two cards imports each card from its own module so the lean path never bundles the heavy card.
 
 ## Founder instructions (promoted L351, 2026-11-29)
 

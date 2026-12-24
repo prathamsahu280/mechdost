@@ -120,3 +120,10 @@ describe('reply deadline and warm ops connection (2026-12-14)', () => {
     expect(worker).toMatch(/stopOpsWarm\(\);/);
   });
 });
+
+/** The privacy text promises 30 days (founder 2026-12-24); the rows themselves: `packages/db/test/code-attempts.test.ts`. */
+it('numbers of unfinished sign-ups are deleted once at start and then every hour, and the timer ends with the worker', () => {
+  expect(worker).toMatch(/boundedShared\('code_attempt_purge', \(pool\) => purgeCodeAttempts\(pool\)\)/);
+  expect(worker).toMatch(/\npurgeCodes\(\);\nconst codePurgeTimer = setInterval\(purgeCodes, 3_600_000\);/);
+  expect(worker).toContain('  clearInterval(codePurgeTimer);\n');
+});

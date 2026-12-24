@@ -65,6 +65,7 @@ import {
   purgeFinishedNotices,
   purgeWhatsAppAiReplies,
   purgeOldNotices,
+  purgeCodeAttempts,
   queueOfferExpiryReminders,
   queueRefundOverdueAlerts,
   queueOrderSlaAlerts,
@@ -113,7 +114,7 @@ import { startSentry } from './monitoring/sentry';
 import { runUsageCheck, usageSourcesFromConfig } from './usage/check';
 import { startWorkerOps } from './ops/loops';
 import { createReadingCollector } from './ops/readings';
-import { checkOptOutSkipSpike, createOptOutKeyAlert } from './ops/optout-key-alert';
+import { checkOptOutSkipSpike, createFixedAlert } from './ops/fixed-alert';
 import { createOpsSender } from './ops/sender';
 import { createStatusReport } from './ops/status-report';
 import { createStatusProbes, statusProbeTargets } from './ops/status-probes';
@@ -244,10 +245,10 @@ const adapters: ChannelAdapter[] = [
 let keyring: Keyring | null = null;
 // Until a keyring is loaded the opt-out index has no key: WhatsApp messages are then not queued, and that is reported as an error
 // (Sentry) at most once a minute, never silently. In production a missing key stops this process below.
-let optOutKeyAlert: ((code: string) => void) | null = null;
+let optOutKeyAlert: ((code: string) => Promise<boolean>) | null = null;
 const reportOptOutKey = (code: string) => {
   log('error', code);
-  optOutKeyAlert?.(code);
+  void optOutKeyAlert?.(code);
 };
 configureNumberIndex(null, reportOptOutKey);
 if (adapters.length > 0) {
@@ -939,6 +940,26 @@ const purgeNotices = () => {
 purgeNotices();
 const retentionTimer = setInterval(purgeNotices, 24 * 3_600_000);
 retentionTimer.unref();
+// 4) Who asked for a sign-in code (spec 01): every attempt, with the number of whoever never finished, is deleted 30 days after the
+//    first request, as the privacy text says. Every hour, so that it is 30 days and not 31, and once at start.
+let purgingCodes = false;
+const purgeCodes = () => {
+  if (purgingCodes) return;
+  purgingCodes = true;
+  void boundedShared('code_attempt_purge', (pool) => purgeCodeAttempts(pool))
+    .then((n) => {
+      if (n > 0) log('info', 'code_attempts_purged', { count: n });
+    })
+    .catch((err: unknown) => {
+      log('error', 'code_attempt_purge_failed', safeError(err));
+    })
+    .finally(() => {
+      purgingCodes = false;
+    });
+};
+purgeCodes();
+const codePurgeTimer = setInterval(purgeCodes, 3_600_000);
+codePurgeTimer.unref();
 
 // Catalogue tier 2 (design 2026-11-15): background jobs that must not live in request handlers. Each body catches its
 // own errors (L141) and is skipped while the previous run is still going.
@@ -1439,7 +1460,7 @@ const heartbeatPool = recyclingPool(() => {
   return { db: c.db, close: () => c.sql.end({ timeout: 0 }) };
 });
 const opsSender = createOpsSender({ whatsapp: config.opsAlerts.whatsapp, email: config.email });
-optOutKeyAlert = createOptOutKeyAlert({
+optOutKeyAlert = createFixedAlert({
   sender: opsSender,
   recipients: {
     whatsapp: config.opsAlerts.whatsappTo,
@@ -1588,6 +1609,7 @@ function shutdown(signal: string) {
   clearInterval(reminderTimer);
   clearInterval(noticeHourlyTimer);
   clearInterval(retentionTimer);
+  clearInterval(codePurgeTimer);
   clearTimeout(copurchaseStart);
   clearInterval(copurchaseTimer);
   clearInterval(growthTimer);

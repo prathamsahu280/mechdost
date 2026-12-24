@@ -86,6 +86,7 @@ const PANEL_PROBES: {
   customers: {
     accounts: [{ path: '/admin/customers/search?q=abcd' }],
     cod: [{ path: '/admin/cod-requests' }],
+    signups: [{ path: '/admin/code-attempts' }],
   },
   delivery: {
     jobs: [{ path: '/admin/delivery/jobs' }],

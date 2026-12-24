@@ -298,8 +298,7 @@ for (const { locale, prefix, t } of LOCALES)
       await page.locator('#login-name').fill('Asha Verma');
       await page.locator('#login-email').fill('asha@example.com');
       await page.locator('#login-new-password').fill('Naya-Raipur-7421');
-      await page.locator('#login-confirm-password').fill('Naya-Raipur-7421');
-      await page.locator('#login-confirm-password').press('Enter');
+      await page.locator('#login-new-password').press('Enter');
       await page.getByRole('button', { name: t.auth.continue }).click();
 
       await expect(page).toHaveURL(new RegExp(`${prefix}/checkout$`));

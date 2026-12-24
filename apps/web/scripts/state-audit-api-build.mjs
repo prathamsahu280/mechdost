@@ -21,6 +21,9 @@ const env = {
   NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'demo-audit',
   NEXT_PUBLIC_FIREBASE_APP_ID: '1:000000000000:web:audit',
   NEXT_PUBLIC_APP_URL: 'http://localhost:3101',
+  // As the image for customers is built: every script then ends with the name of its map, 0.5 KB a page (spec 16), so the JS
+  // budget weighs what customers download. The maps stay in the build folder; nothing is uploaded.
+  SENTRY_SOURCEMAPS: '1',
 };
 for (const key of [
   'NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST',

@@ -22,11 +22,7 @@ import { NoticePreferencesViewDto } from '@mechdost/shared/notice-api';
 import { dispatchOnce } from '../src/notify/dispatcher';
 import { alsoLoseText, handleOptMessage, optReplyText, WA_OPT_NUMBER_RATE } from '../src/notify/wa-optout';
 import { RateLimitUnavailable } from '../src/rate-limit/limiter';
-import {
-  checkOptOutSkipSpike,
-  createOptOutKeyAlert,
-  OPTOUT_KEY_ALERT_GAP_MS,
-} from '../src/ops/optout-key-alert';
+import { checkOptOutSkipSpike, createFixedAlert, OPTOUT_KEY_ALERT_GAP_MS } from '../src/ops/fixed-alert';
 import { whatsAppParamProblem } from '@mechdost/shared/whatsapp';
 import { bearer, buildApp } from './helpers';
 
@@ -501,7 +497,7 @@ describe('the opt-out key alert', () => {
   it('sends one fixed-phrase alert an hour, in both languages, that fits a WhatsApp template', () => {
     const sent: { code: string; en: Record<string, string>; hi: Record<string, string> }[] = [];
     let clock = 10_000_000;
-    const report = createOptOutKeyAlert({
+    const report = createFixedAlert({
       sender: {
         send: (input) => {
           sent.push({
@@ -515,17 +511,55 @@ describe('the opt-out key alert', () => {
       recipients: { whatsapp: [], emails: [], whatsappLocale: 'en' },
       now: () => clock,
     });
-    report('optout_key_missing');
-    report('optout_key_missing');
+    void report('optout_key_missing');
+    void report('optout_key_missing');
     clock += OPTOUT_KEY_ALERT_GAP_MS - 1;
-    report('optout_key_missing');
+    void report('optout_key_missing');
     expect(sent).toHaveLength(1);
     clock += 2;
-    report('optout_key_missing');
+    void report('optout_key_missing');
     expect(sent).toHaveLength(2);
     for (const m of [sent[0]!.en, sent[0]!.hi])
       for (const v of Object.values(m)) expect(whatsAppParamProblem(v)).toBeNull();
     expect(sent[0]!.en.action).toContain('DATA_INDEX_KEY');
+    // Strangers' numbers may be on the list of unfinished sign-ups (review 2026-12-24): each code has an hour of its own.
+    void report('code_reports_full');
+    void report('not_an_alert');
+    expect(sent.map((x) => x.code)).toEqual([
+      'optout_key_missing',
+      'optout_key_missing',
+      'code_reports_full',
+    ]);
+    for (const m of [sent[2]!.en, sent[2]!.hi]) {
+      expect(m.action).not.toBe('');
+      for (const v of Object.values(m)) expect(whatsAppParamProblem(v)).toBeNull();
+    }
+  });
+
+  it('says whether it reached somebody; a message that did not go out is tried again after five minutes', async () => {
+    let clock = 10_000_000;
+    let mail: 'sent' | 'failed' = 'failed';
+    let sends = 0;
+    const report = createFixedAlert({
+      sender: {
+        send: () => {
+          sends += 1;
+          return Promise.resolve({ whatsapp: 'failed', email: mail });
+        },
+      },
+      recipients: { whatsapp: [], emails: [], whatsappLocale: 'en' },
+      now: () => clock,
+    });
+    expect(await report('code_reports_full')).toBe(false);
+    expect(await report('code_reports_full')).toBe(false);
+    expect(sends).toBe(1);
+    mail = 'sent';
+    clock += 300_000;
+    expect(await report('code_reports_full')).toBe(true);
+    clock += OPTOUT_KEY_ALERT_GAP_MS - 1;
+    expect(await report('code_reports_full')).toBe(true); // told a moment ago
+    expect(sends).toBe(2);
+    expect(await report('not_an_alert')).toBe(false);
   });
 });
 

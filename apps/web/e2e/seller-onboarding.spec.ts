@@ -434,7 +434,6 @@ test.describe('approved seller reaches their shop', () => {
     await page.getByLabel('Full name').fill('Kiran Verma');
     await page.getByLabel('Email', { exact: true }).fill('kiran.verma@example.com');
     await page.getByLabel('Create password', { exact: true }).fill('Ghadi#Chowk2026');
-    await page.getByLabel('Confirm password', { exact: true }).fill('Ghadi#Chowk2026');
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page).not.toHaveURL(/\/login/);
     await page.goto('/partner/shop');

@@ -34,6 +34,7 @@ import { garageAiRoutes } from './routes/garage-ai';
 import { garageAiToolsRoutes } from './routes/garage-ai-tools';
 import { authRoutes } from './routes/auth';
 import { authEmailRoutes } from './routes/auth-emails';
+import { codeAttemptRoutes } from './routes/code-attempts';
 import { catalogueRoutes } from './routes/catalogue';
 import { searchRoutes } from './routes/search';
 import { adminRefundRoutes } from './routes/admin-refunds';
@@ -191,6 +192,7 @@ export function createApp(deps: AppDeps) {
   if (deps.publicCache) v1.use('*', publicCacheRead(deps.publicCache));
   v1.route('/', authRoutes(deps));
   v1.route('/', authEmailRoutes(deps, sessions));
+  v1.route('/', codeAttemptRoutes(deps, sessions));
   v1.route('/', resumeRoutes(deps));
   v1.route('/', passwordRoutes(deps, sessions));
   v1.route('/', meRoutes(deps, sessions));

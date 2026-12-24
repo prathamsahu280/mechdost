@@ -334,6 +334,24 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
     }
   }
 
+  // Unfinished sign-ups: the second list, and the mark form of the first line in each of its states.
+  if (c.code === 'API-ADM-SIGNUPS' && (c.state.signups === 'list' || c.state.signups === 'all')) {
+    if (c.state.signups === 'all') {
+      await main.locator('input[type="radio"][value="all"]').check({ force: true });
+      await settleApi(page);
+    }
+    if (c.state.form !== 'closed') {
+      await main.locator('[data-disclosure-trigger^="signup-"]').first().click();
+      const form = main.locator('form');
+      if (c.state.form === 'failed' || c.state.form === 'taken') {
+        await form.locator('input[value="called"]').check({ force: true });
+        await form.locator('select').selectOption('no_answer');
+      }
+      if (c.state.form !== 'open') await form.locator('button[type="submit"]').click();
+      await settleApi(page);
+    }
+  }
+
   // Feed (Mechanic Network): hide the Sponsored card (open "Hide this", pick the first reason), so the list shows without it.
   if (c.code === 'API-USTAAD-FEED' && c.state.promo === 'hidden') {
     const ad = main.locator('aside[aria-label]').first();

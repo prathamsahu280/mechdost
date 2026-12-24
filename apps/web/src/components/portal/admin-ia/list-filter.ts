@@ -74,6 +74,6 @@ export function hasOwnListFilters(section: string, signedIn: boolean, part: stri
   if (section === 'partners') return signedIn && (part === null || part === 'list');
   if (section === 'catalogue') return signedIn && (part === null || part === 'products');
   if (section === 'coins') return signedIn;
-  if (section === 'customers') return signedIn && (part === null || part === 'accounts');
+  if (section === 'customers') return signedIn && part !== 'cod';
   return false;
 }

@@ -123,7 +123,6 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
     await page.getByLabel('Full name').fill('Neha Gupta');
     await page.getByLabel('Email', { exact: true }).fill('neha@example.com');
     const create = page.getByLabel('Create password', { exact: true });
-    const confirm = page.getByLabel('Confirm password', { exact: true });
     await create.fill('short');
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page.getByText('Use at least 8 characters.')).toBeVisible();
@@ -136,10 +135,6 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
       page.getByText("Don't use your name, phone number or email in your password."),
     ).toBeVisible();
     await create.fill('my bike is blue');
-    await confirm.fill('my bike is red');
-    await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(page.getByText("The passwords don't match.")).toBeVisible();
-    await confirm.fill('my bike is blue');
     await page.getByRole('button', { name: 'Create account' }).click();
     // New accounts land on the home page (founder 2026-12-02, Q-LAND-1); the account page greets them.
     await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
@@ -175,7 +170,6 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
     await page.getByRole('button', { name: 'Send code' }).click();
     await page.getByLabel('One-time code').fill('123456');
     await page.getByLabel('Create password', { exact: true }).fill('workshop opens at nine');
-    await page.getByLabel('Confirm password', { exact: true }).fill('workshop opens at nine');
     await page.getByRole('button', { name: 'Save new password' }).click();
     await expect(page).toHaveURL(/\/partner\/workshop$/);
     await signOut(page);
@@ -196,7 +190,6 @@ test.describe('sign-in (spec 01: phone OTP once, then password)', () => {
     ).toBeVisible();
     await page.getByRole('button', { name: 'Open the reset link' }).click();
     await page.getByLabel('Create password', { exact: true }).fill('sharma spares since 1998');
-    await page.getByLabel('Confirm password', { exact: true }).fill('sharma spares since 1998');
     await page.getByRole('button', { name: 'Save new password' }).click();
     await expect(page.getByText('Password changed. Sign in with your new password.')).toBeVisible();
     await expect(page.getByLabel('Mobile number or email')).toHaveValue('orders@sharmaautoparts.example');

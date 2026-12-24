@@ -3,6 +3,8 @@
  * customers (`audit-product-0`), one that has two reviews (`audit-product-4`), and a month with 24 delivered orders.
  */
 import { createServer } from 'node:http';
+import type { FullConfig } from '@playwright/test';
+import { renewPages } from './renew-pages.ts';
 import { serverReply } from '../state-audit/api-mode/server-mock.ts';
 import { AUDIT_API_ORIGIN } from '../state-audit/api-mode/session.ts';
 import { workshop } from '../state-audit/api-mode/home-fixtures.ts';
@@ -67,7 +69,7 @@ function reply(pathname: string, query: URLSearchParams) {
   return base;
 }
 
-export default async function setup(): Promise<() => Promise<void>> {
+export default async function setup(config: FullConfig): Promise<() => Promise<void>> {
   const origin = new URL(AUDIT_API_ORIGIN);
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', AUDIT_API_ORIGIN);
@@ -82,6 +84,8 @@ export default async function setup(): Promise<() => Promise<void>> {
     server.once('error', reject);
     server.listen(Number(origin.port), origin.hostname, resolve);
   });
+  // Another suite may have left the same products in the build folder, without their buyers.
+  await renewPages(config);
   return () =>
     new Promise<void>((resolve) => {
       server.close(() => {

@@ -344,7 +344,7 @@ export const WRITE_RULES: readonly WriteRule[] = [
     why: 'own account, conversations, requests and analytics; product photo writes go through admin or shop routes',
   },
   {
-    path: /^\/v1\/admin\/(staff|customers|notifications|support|usage|ops-health|ops|exports|assistant|garage|vehicles|quotes|service-requests|business-applications|errors|audit|mechanics|ustaad|coins|delivery|scope|analytics|cod|cod-requests|payouts|me)(\/|$)/,
+    path: /^\/v1\/admin\/(staff|customers|notifications|support|usage|ops-health|ops|exports|assistant|garage|vehicles|quotes|service-requests|business-applications|errors|audit|mechanics|ustaad|coins|delivery|scope|analytics|cod|cod-requests|code-attempts|payouts|me)(\/|$)/,
     tags: NONE,
     why: 'staff tools whose data no cached public answer shows',
   },

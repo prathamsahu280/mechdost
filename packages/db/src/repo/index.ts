@@ -42,6 +42,7 @@ export * from './content';
 export * from './cursor';
 export * from './checkout';
 export * from './cod-requests';
+export * from './code-attempts';
 export * from './mechanic-price';
 export * from './checkout-coupon';
 export * from './coupon-offers';

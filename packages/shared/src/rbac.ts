@@ -57,6 +57,10 @@ export const PERMISSIONS = {
   'customers:read': 'Read customer accounts with masked contact details',
   'customers:read_pii': 'Read unmasked customer phone numbers and emails',
   'customers:block': 'Block or unblock customers',
+  // Founder 2026-12-24: people who asked for a sign-in code and did not get in are not customers yet; their number is shown so that
+  // somebody can call. Numbers carry no city, so the API also needs an all-cities grant (spec 13).
+  'signups:follow_up':
+    'See who asked for a sign-in code and did not get in, with their mobile number, and mark who was called',
   'customers:cod_approve': 'Approve, reject or revoke cash-on-delivery requests from customers (city-scoped)',
   'tickets:create': 'Open support tickets',
   'tickets:read': 'Read support tickets in scope',
@@ -206,7 +210,14 @@ export const ROLES = {
     // (user 2026-11-14). Ustaad: ops read the network (spec 23 § 3); `OPS` itself is spread into city_manager, so
     // the read is added here only.
     // Founder 2026-12-02 ("proper moderation"): ops also moderate the network and read its analytics.
-    permissions: [...OPS, 'ustaad:read', 'ustaad:moderate', 'ustaad:analytics', 'garage:review'],
+    permissions: [
+      ...OPS,
+      'signups:follow_up',
+      'ustaad:read',
+      'ustaad:moderate',
+      'ustaad:analytics',
+      'garage:review',
+    ],
   },
   city_manager: {
     name: 'City manager',
@@ -228,6 +239,7 @@ export const ROLES = {
       'refunds:initiate',
       'invoices:read',
       'customers:read',
+      'signups:follow_up',
       'tickets:read',
       'tickets:reply',
       'partners:read',

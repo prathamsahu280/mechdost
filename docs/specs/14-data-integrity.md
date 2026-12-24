@@ -370,3 +370,18 @@ CHECKs added to `vehicles` and `media_objects` are NOT VALID then VALIDATE, unde
 **Workshop applications (2026-12-17, migration 0167):** nullable `partner_applications.vehicle_types` (`2W`/`3W`/`4W`/`EV`, CHECK, kind `garage` only). One open application per account (partial unique index + advisory lock); approval is one transaction: state machine + version compare-and-set, one workshop (`createWorkshop`), one role grant, `converted_workshop_id` and `owner_user_id` set, audit, event and applicant notices in the outbox.
 
 **Partner application areas (2026-12-21, migration 0175):** `partner_applications.service_pincodes text[] not null default '{}'` with CHECK (at most 30, each six digits). Read-only for staff; deduped by the Zod schema and re-checked (Chhattisgarh) in the repo.
+
+## Data model note: who asked for a sign-in code (migration `0182_auth_code_attempts`, 2026-12-24)
+
+New table `auth_code_attempts` (RLS on, no client grants, `none` in `test/rls-inventory.ts`; written only by `repo/code-attempts.ts`). Data dictionary:
+
+- `id` uuid v7. `phone` E.164, Indian mobile, **null once its owner is signed in**. `kind` `signup|reset|staff`.
+- `status` the furthest step: `requested|sent|send_failed|confirm_failed|confirmed|finished` (`codeAttemptMachine`; it never goes back). `open`: later reports of this number and kind belong here.
+- `language` `en|hi`, `device_kind` `mobile|tablet|desktop|other` (from the User-Agent, which is not kept). `request_count`, `wrong_code_count`.
+- `fail_step` `send|confirm` and `fail_code`: the last failure, one of the codes in `packages/shared/src/code-attempts.ts` or `auth/other` (the CHECK holds only the pattern; the list is applied when a row is written and when it is read).
+- `requested_at` the first request; `sent_at`, `send_failed_at`, `confirm_failed_at`, `confirmed_at`, `finished_at`, `last_event_at` the latest of their kind. UTC.
+- `user_id` the account (cascade). `mark` `called|sorted`, `mark_note` (eight codes), `marked_by`, `marked_at`, `mark_version`. `version`, `created_at`, `updated_at`.
+
+Rules held by the database: one open row per number and kind (partial unique index `auth_code_attempts_open_uq`); a row has a number or an account; finished rows have a time and no number; a failure has step and code; a mark is complete. A step is one conditional statement, so reports in any order or at the same moment make one row. The mark is guarded by `mark_version`, not `version`: every report of the browser bumps `version`. No history table: the marks are in `audit_log`, and the attempt itself must be deletable. Retention: 30 days after `requested_at`, all rows (`purgeCodeAttempts`).
+
+Safe before the code (one new empty table, one permission with three grants, one DO block, runs twice) and harmless after a rollback.

@@ -14,7 +14,7 @@ Static shell + streaming (Partial Prerendering); ISR for product/workshop/conten
 
 ### Client JS: how it is measured and what keeps it down (2026-11-03)
 
-- **Measure:** `next build && next start --port 3100`, then `node apps/web/scripts/measure-js.mjs` — loads each key page in headless Chromium and sums the compressed size of the scripts the page's HTML names (its own JS). Scripts fetched later (route prefetch for links in view, lazy islands such as the map or the assistant panel) are reported separately and do not count. Exits 1 when a page is over 180 KB gz. **Mode (2026-12-21):** build and start with `API_UI_PREVIEW=1` so the PIN delivery check and the shop filters, which are live in production, are part of the weight; CI's `e2e-audit` job does this and the script header prints `DATA_MODE` and `API_UI_PREVIEW`. For module-level detail: `next experimental-analyze --output` (`.next/diagnostics/analyze/data`).
+- **Measure (since 2026-12-24):** the gate weighs the build customers get. `STATE_AUDIT_TURNSTILE_KEY=audit-fake-site-key node apps/web/scripts/state-audit-api-build.mjs`, then in `apps/web` `pnpm exec playwright test -c playwright.js-budget.config.ts` (`JS_BUDGET_TOP=8` lists the scripts). It opens twelve addresses in headless Chromium and sums the compressed size of the scripts the page's HTML names (its own JS). Scripts fetched later (route prefetch for links in view, lazy islands such as the map or the assistant panel) are reported separately and do not count. It fails when a page is over 180 KB gz or was not really weighed (another answer than 200, no script named, a script without a size, the shop without a product). CI runs it in `web-real-mode`. The one way past it is for a security update: `docs/runbooks/deploy.md` § 4.5. The demo build's table (`scripts/measure-js.mjs`, with `API_UI_PREVIEW=1`) was the gate until then and is only printed now. For module-level detail: `NEXT_PUBLIC_DATA_MODE=api NEXT_PUBLIC_AUTH_MODE=firebase next experimental-analyze --output` (`.next/diagnostics/analyze/data`); without the two modes it analyses the demo.
 - **Measured 2026-11-03** (page's own JS, gz): `/` 163.7 KB, `/shop` 172.4, product page 172.4, `/workshops` 178.9, `/cart` 172.9 (framework ≈ 123 KB of each). Before: 178.2 / 175.1 / 174.6 / 181.6 / 175.6.
 - **Never import next-intl's navigation** (`next-intl/navigation`, `createNavigation`) — not even in a Server Component: Turbopack puts every client boundary a server module can reach into that layout's client chunks, so its client `Link` and the whole ICU formatter (≈ 12 KB gz) shipped on every page although only `getPathname` was called. Use `localePath()` (`apps/web/src/lib/locale-path.ts`) or `<LocalLink>`; ESLint `no-restricted-imports` enforces it.
 - **Header islands read light modules:** the account link reads `demo/session-state.ts` (who is signed in), not `demo/session.ts` (password hashing, sign-in), which stays on the sign-in and account pages.
@@ -64,7 +64,7 @@ Lighthouse CI on home/shop/product/workshop pages per PR; k6 load test (500 VU b
 
 ## Budget notes (2026-11-14)
 
-- `NEXT_PUBLIC_DATA_MODE` and `NEXT_PUBLIC_AUTH_MODE` are always defined at build time (`next.config.ts` `env`, default `demo`), so the CI budget build inlines them like production does and drops the other mode's code. Mode-specific hooks are chosen at module level (`useCartPricing`).
+- `NEXT_PUBLIC_DATA_MODE` and `NEXT_PUBLIC_AUTH_MODE` are always defined at build time (`next.config.ts` `env`; a production build must name them since 2026-12-24, `next dev` falls back to `demo`), so the CI budget build inlines them like production does and drops the other mode's code. Mode-specific hooks are chosen at module level (`useCartPricing`).
 - **Demo store split (2026-11-14):** quotes moved to `demo/quote-store.ts`, and applications, invites and reviews to `demo/partner-store.ts`. They share storage through `storeCore`. Turbopack keeps every export of a module, so cold code must live in its own module. Result in the demo build: `/shop` 180.0 → 176.2 KB, `/cart` 179.9 → 176.1, every page about −3.8 KB.
 - **Sentry measured (2026-11-14, demo build with `NEXT_PUBLIC_SENTRY_DSN` set, `measure-js.mjs`):** `/` 161.2 KB, `/shop` 176.9, product page 174.1, `/compare` 156.3, `/workshops` 176.1, `/cart` 176.9, `/hi` 161.2 (page's own JS, gz). Against the earlier `/shop` 176.2 and `/cart` 176.1: **+0.7–0.8 KB** (error listeners, the error boundary's report, the DSN constant). The Sentry SDK chunk (28.9 KB gz) is not requested on load. Headroom on `/shop` and `/cart`: 3.1 KB.
 
@@ -87,7 +87,7 @@ builds: the header bell's module-level `next/dynamic` (+1.5 KB on every page) an
 `defineMachine(...)` calls in `@mechdost/shared/state`. Fixed with a plain `import()` for the bell chunk and
 `/* @__PURE__ */` on every machine: `/shop` 179.4, `/cart` 179.6, `/workshops` 178.6. Rules: no `next/dynamic` in modules
 the header/layout import; module-level factory calls in shared packages are marked pure; headroom is ~0.5 KB, so any
-change to always-loaded code is measured with a local build (`node apps/web/scripts/measure-js.mjs`) before merge.
+change to always-loaded code is measured with a local real build ("Measure" above) before merge.
 
 ## Catalogue tier 2 (2026-11-15)
 
@@ -125,8 +125,8 @@ Product photos are rendered by a **Server Component** with `getImageProps` (a pl
   module `lib/avatar-mark.ts` imported by the header's account link. Neither alone fixed it, which hid the cause.
 - Fix: `hourHasStarted` uses `Intl` beside `istDate` in `service-views.ts`; `avatarMark` lives in
   `demo/session-state.ts` (already in the header bundle). Result back to `/` 164.1, `/shop` 179.9, `/cart` 179.8 KB gz.
-- Lesson: on this graph a new import edge into the layout or home graph can cost a whole chunk; measure with
-  `measure-js.mjs` before merging any change that adds a module or an import to code reachable from the layout or
+- Lesson: on this graph a new import edge into the layout or home graph can cost a whole chunk; measure
+  ("Measure" above) before merging any change that adds a module or an import to code reachable from the layout or
   home, and compare the chunk count, not only the size. Guards: `apps/web/test/bugfix-qa-pass2.test.ts`
   (first-load chunk guards).
 
@@ -566,7 +566,7 @@ Evidence (coordinator): the server was 93 % idle and Postgres logged no errors, 
 The combined release of 2026-12-09 put `/checkout` at 182.4 KB gz (CI, demo build). Fix, same behaviour: the submit path
 (`checkout-submit.ts`), the business fields, the Coins choice, the demo catalogue pricing (`use-cart-pricing.ts`, demo
 mode only) and the order page's `ReceiptCard` are lazy chunks with skeletons that keep their place. Result: `/checkout`
-175.7, `/orders/...?new=1` 176.7 KB gz. **Run `node apps/web/scripts/measure-js.mjs` locally against a production build
+175.7, `/orders/...?new=1` 176.7 KB gz. **Run the JS budget locally ("Measure" above)
 before pushing merges that touch checkout, cart or the order page.**
 
 ## Lighter shop pages (2026-12-20)
@@ -664,30 +664,49 @@ Highest page: 177.2 (`/checkout`). The `~` figure comes from the quick tool (sam
 
 ## The build customers get, measured (2026-12-24)
 
-The gate measures the **demo** build. The same pages of the build customers get (`NEXT_PUBLIC_DATA_MODE=api`, `NEXT_PUBLIC_AUTH_MODE=firebase`) are now measured the same way (`scripts/js-budget.mjs`, used by both), **report only**: `e2e/js-budget.api.ts` with `playwright.js-budget.config.ts`, and in CI at the end of `web-real-mode` on the build that job makes anyway. The pretend API of the UI audit answers. A page that does not answer 200 fails the script, so a 404 page is never weighed by mistake.
+**Since stage 2 of the demo mode removal (2026-12-24) this table is the gate**: `e2e/js-budget.api.ts` with `playwright.js-budget.config.ts`, in CI in `web-real-mode` on the build that job makes anyway, blocking, same twelve addresses, same limit of 180 KB. The build is `NEXT_PUBLIC_DATA_MODE=api`, `NEXT_PUBLIC_AUTH_MODE=firebase`; the pretend API of the UI audit answers. A page that was not really weighed fails, so a 404 page or a shop without products is never taken for a small page. Each page has 30 seconds and its line is printed as soon as it is weighed, so a page that hangs is named. The demo build is measured the same way (`scripts/js-budget.mjs`, used by both) and only printed, until the demo is gone.
+
+**Why it could block at once:** the plan asked for about a week of printed numbers first. The number does not wander: four runs on GitHub printed the same figures to the decimal for the same code (two before the checkout change, two after it), and a local run is at most 0.1 lower.
+
+With the checkout sign-in step (`feat/checkout-signin-first-offer`), KB gz, local, the settings CI builds with:
+
+| Page                     | Demo build (printed) | Real build (gate) |
+| ------------------------ | -------------------- | ----------------- |
+| `/`, `/hi`               | 176.8                | 177.6             |
+| `/shop` (all three rows) | 177.0                | 176.8             |
+| product page             | 176.0                | 176.9             |
+| product page with sizes  | 176.0                | 176.9             |
+| `/compare`               | 162.8                | 162.3             |
+| `/workshops`             | 174.2                | 175.0             |
+| `/cart` (empty)          | 173.4                | 172.9             |
+| `/checkout` (empty cart) | 178.6                | **178.5**         |
+| order page (signed out)  | 176.2                | 175.0             |
+
+`/checkout` has the least room: 1.5 KB. **The gate's build has browser source maps on, like the image for customers** (`SENTRY_SOURCEMAPS=1`, review 2026-12-24): each script then ends with a line naming its map, 0.4 to 0.6 KB a page. Without it the same code weighs 178.1 on `/checkout`, here and on GitHub (runs of 2026-12-24; the demo build there: 178.7). The maps themselves never reach customers (`apps/web/Dockerfile` deletes them). With all of production's public keys in the build (`STATE_AUDIT_PUBLIC_KEYS=1`) every page is the same or up to 0.2 lighter, so CI's build is a fair stand-in. **The limit in the code is 180**, as it always was; 179.4 was only agreed as the most the checkout change might reach locally, and no check enforces it.
+
+First measurement, before the checkout change:
 
 Page's own JS, KB gz, local, next 16.5.3, first visit, signed out, empty cart (in brackets: loaded later, not in the budget):
 
-| Page                     | Demo build (gate) | Real build     | Difference |
-| ------------------------ | ----------------- | -------------- | ---------- |
-| `/`, `/hi`               | 176.7 (+5.7)      | 176.9 (+65.5)  | +0.2       |
-| `/shop` (all three rows) | 177.0 (+20.8)     | 176.1 (+60.6)  | -0.9       |
-| product page             | 176.0 (+8.8)      | 176.2 (+64.4)  | +0.2       |
-| product page with sizes  | 176.0 (+8.8)      | 176.2 (+122.8) | +0.2       |
-| `/compare`               | 162.8 (+1.8)      | 161.8 (+8.1)   | -1.0       |
-| `/workshops`             | 174.0 (+310.4)    | 174.1 (+90.9)  | +0.1       |
-| `/cart` (empty)          | 173.4 (+29.8)     | 172.4 (+30.4)  | -1.0       |
-| `/checkout` (empty cart) | 177.2 (+43.0)     | 177.8 (+139.7) | +0.6       |
-| order page (signed out)  | 176.1 (+19.9)     | 174.4 (+108.5) | -1.7       |
+| Page                     | Demo build (then the gate) | Real build     | Difference |
+| ------------------------ | -------------------------- | -------------- | ---------- |
+| `/`, `/hi`               | 176.7 (+5.7)               | 176.9 (+65.5)  | +0.2       |
+| `/shop` (all three rows) | 177.0 (+20.8)              | 176.1 (+60.6)  | -0.9       |
+| product page             | 176.0 (+8.8)               | 176.2 (+64.4)  | +0.2       |
+| product page with sizes  | 176.0 (+8.8)               | 176.2 (+122.8) | +0.2       |
+| `/compare`               | 162.8 (+1.8)               | 161.8 (+8.1)   | -1.0       |
+| `/workshops`             | 174.0 (+310.4)             | 174.1 (+90.9)  | +0.1       |
+| `/cart` (empty)          | 173.4 (+29.8)              | 172.4 (+30.4)  | -1.0       |
+| `/checkout` (empty cart) | 177.2 (+43.0)              | 177.8 (+139.7) | +0.6       |
+| order page (signed out)  | 176.1 (+19.9)              | 174.4 (+108.5) | -1.7       |
 
 - **None of the twelve measured pages is over 180 on the real build.** The highest is `/checkout`, 177.8, which is also the page the demo table flatters most. This says nothing about the other pages: see the known gap below.
 - The real build was made with made-up values for the public keys production sets (`STATE_AUDIT_PUBLIC_KEYS=1`: error reports, web push, Turnstile, map). Checked: the made-up error-report address is in the scripts of all twelve pages. Without the keys, as in CI, the own weight is the same within 0.2 KB, but "later" is smaller on `/` (11.2) because the notification sheet is not built in.
 - **What the demo table hides is the "later" column.** In this measurement the real home page fetches about 60 KB more after it has loaded, `/checkout` about 97 and the order page about 89. Only `/` was traced; on the other pages the number also depends on what the pretend API puts on the page. On `/` most of it comes with the notification sheet: 54 KB of the 65.5 is there only when the push keys are set, and 31.9 KB of that is the Zod validation library, for every visitor, also those who are never shown the sheet. Not changed here; the first thing to look at if phones on slow networks matter.
-- **Next:** make this table the gate (stage 2 of `docs/plans/demo-mode-removal.md`).
 
 ### Known gap: pages the gate never looks at (2026-12-24)
 
-The gate weighs twelve addresses. The independent review of this change weighed **all 58 prerendered English pages** of the real build with the same definition; repeated here on the builds already on disk, same result: **40 of 58 are over 180 KB**. The demo build is no better (35 of the 54 pages both builds have), so this is older than the change and nobody saw it, because no check covers these pages. Nothing was made lighter here; it is a decision (Q-DEMO-2).
+The gate weighs twelve addresses. The independent review of this change weighed **all 58 prerendered English pages** of the real build with the same definition; repeated here on the builds already on disk, same result: **40 of 58 are over 180 KB**. The demo build is no better (35 of the 54 pages both builds have), so this is older than the change and nobody saw it, because no check covers these pages. Nothing was made lighter here; it is a decision (Q-DEMO-2). They are still outside the gate; CI prints the ones over 180 KB under its table on every run (`weighReadyPages`).
 
 Page's own JS, KB gz, over plain HTTP without a browser (0.1 to 0.3 lower than the tables above). Pages that are rendered per request are not in it and were not weighed, except those of the gate: the admin console, the Mechanic Network, sign-in, the roadside and application status pages.
 

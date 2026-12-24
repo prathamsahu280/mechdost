@@ -54,7 +54,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build the web (demo data)
-        run: pnpm --filter @mechdost/web build
+        run: pnpm --filter @mechdost/web build:demo
 
       - name: Install Chromium for Playwright
         run: pnpm --filter @mechdost/web exec playwright install --with-deps chromium

@@ -31,16 +31,18 @@ export function shouldPrefetch(
 }
 
 /**
- * Steps that finish with a password sign-in of their own (a second single-use Cloudflare token): the staff code
- * step, the end of sign-up and the end of a phone reset. They start the check as they open, so the token is
- * waiting when the code or the button arrives (user report 2026-11-25: the staff code took over 30 s because the
- * check only began after the code was confirmed).
+ * The staff code step finishes with a password sign-in of its own (a second single-use Cloudflare token), so it starts the
+ * check as it opens and the token is waiting when the code arrives (user report 2026-11-25: the staff code took over 30 s
+ * because the check only began after the code was confirmed).
  */
-const EARLY_CHECK_STEPS: ReadonlySet<string> = new Set(['staff', 'signup-profile', 'forgot-password']);
+export const startsEarlyCheck = (step: string): boolean => step === 'staff';
 
-export function startsEarlyCheck(step: string): boolean {
-  return EARLY_CHECK_STEPS.has(step);
-}
+/**
+ * Steps that follow a confirmed SMS code: the end of sign-up and of a reset by phone. The code vouches for the person
+ * (founder 2026-12-24, spec 01 "A confirmed SMS code is the proof"), so no Cloudflare check is started or waited for there.
+ */
+const AFTER_CODE_STEPS: ReadonlySet<string> = new Set(['signup-profile', 'forgot-password']);
+export const vouchedByCode = (step: string): boolean => AFTER_CODE_STEPS.has(step);
 
 /** Run `attempt`; when `shouldRetry` says its result was a transient failure, run it once more and use that. */
 export async function retryOnce<T>(
@@ -75,7 +77,7 @@ export function createChallengeSlot() {
 }
 
 /**
- * One sign-in call that may carry earlier proof of the bot check (the staff challenge): the proof is used for the
+ * One sign-in call that may carry earlier proof of the bot check (the staff challenge, a confirmed SMS code): the proof is used for the
  * first attempt only, and when the API refuses it as a failed bot check (`refused`) the call is made again with a
  * real check (`withCheck`, which may return null when that check itself failed).
  */
@@ -99,7 +101,44 @@ export async function attemptWithProof<R>(opts: {
   );
 }
 
-/** Firebase codes that mean "the network blinked": the same call is worth one more try. */
-export function isTransientAuthCode(code: string | undefined): boolean {
-  return code === 'auth/network-request-failed' || code === 'auth/internal-error';
+/** No try begins later than this after the first one began: a connection that hangs is not waited for five times. */
+const LAST_TRY_AFTER_MS = 12_000;
+
+/** Run `attempt` again after each wait for as long as `again` says so; the last result is the answer. */
+export async function retryWithWaits<T>(
+  attempt: () => Promise<T>,
+  again: (result: T) => boolean,
+  waitsMs: readonly number[],
+  clock: { sleep: (ms: number) => Promise<void>; now: () => number } = {
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now: () => performance.now(),
+  },
+): Promise<T> {
+  const began = clock.now();
+  let result = await attempt();
+  for (const ms of waitsMs) {
+    if (!again(result) || clock.now() - began + ms > LAST_TRY_AFTER_MS) break;
+    await clock.sleep(ms);
+    result = await attempt();
+  }
+  return result;
 }
+
+/**
+ * The token exchange after the API accepted the password: the same token stays good for an hour, so a slow or broken
+ * connection gets about ten seconds before the person is asked to do anything (incident 2026-12-24).
+ */
+export const EXCHANGE_WAITS_MS: readonly number[] = [500, 1500, 3000, 5000];
+
+/** Refusals another try cannot change. */
+const FINAL_EXCHANGE_CODES: ReadonlySet<string> = new Set([
+  'auth/user-disabled',
+  'auth/invalid-custom-token',
+  'auth/custom-token-mismatch',
+  'auth/too-many-requests',
+  'auth/quota-exceeded',
+]);
+
+/** `failCode`: the exchange's error code, or null when it worked. */
+export const exchangeAgain = (failCode: string | null): boolean =>
+  failCode !== null && !FINAL_EXCHANGE_CODES.has(failCode);

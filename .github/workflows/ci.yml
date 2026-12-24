@@ -144,8 +144,12 @@ jobs:
 
       # Build-only failures (server/client boundary, prerender) pass typecheck and tests (learnings L26, T30).
       # Lean: here. Not lean: the `build` job runs it in parallel with the steps above.
+      # A production build has to name both switches (2026-12-24, `next.config.ts`); here the demo, as before.
       - name: Production build (lean profile)
         if: vars.CI_PROFILE == 'lean'
+        env:
+          NEXT_PUBLIC_DATA_MODE: demo
+          NEXT_PUBLIC_AUTH_MODE: demo
         run: pnpm exec turbo run build --concurrency=2 $TURBO_SCOPE
 
       # Report-only for now: a fix may need a release older than the 3-day minimum age (Q67).
@@ -173,7 +177,12 @@ jobs:
           cache: pnpm
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
+      # A production build has to name both switches (2026-12-24, `next.config.ts`); here the demo, as before. What
+      # customers get is built by `web-real-mode` and by `images`.
       - name: Production build
+        env:
+          NEXT_PUBLIC_DATA_MODE: demo
+          NEXT_PUBLIC_AUTH_MODE: demo
         run: pnpm exec turbo run build --concurrency=2
 
   # The api and db suites run their test files one after the other (one PGlite template per run), 15 minutes each in
@@ -302,8 +311,9 @@ jobs:
 
   # The launch configuration (real sign-in, data from the API) builds differently from the demo build: pages that
   # render without an intl provider or read the locale from the wrong place pass the demo build and fail here
-  # (2026-11-15: the wishlist heart broke prerendering of the home page only in this mode; Q171). Build only, no
-  # deploy, no secrets: the Firebase values are public, fake audit values (same as state-audit-api-build.mjs).
+  # (2026-11-15: the wishlist heart broke prerendering of the home page only in this mode; Q171). Then the checkout and
+  # the JS budget on that build, both blocking. No deploy, no secrets: the Firebase values are public, fake audit values
+  # (same as state-audit-api-build.mjs).
   web-real-mode:
     name: Web build (real sign-in + API data)
     needs: gate
@@ -313,8 +323,9 @@ jobs:
       (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
       (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
-    # 20 → 30 (2026-12-24): room for the checkout suite and the report-only step; the build step itself still stops at 20.
-    timeout-minutes: 30
+    # 20 → 40 (2026-12-24): room for the checkout suite, the JS budget and a slow package server (below); the build step
+    # itself still stops at 20.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -331,7 +342,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build the web (NEXT_PUBLIC_AUTH_MODE=firebase, NEXT_PUBLIC_DATA_MODE=api)
-        # A hung build still stops at 20 minutes; the job's 30 leave room for the steps below.
+        # A hung build still stops at 20 minutes; the job's 40 leave room for the steps below.
         timeout-minutes: 20
         env:
           NEXT_PUBLIC_AUTH_MODE: firebase
@@ -344,6 +355,8 @@ jobs:
           NEXT_PUBLIC_APP_URL: http://localhost:3101
           # Made up, like the rest: the sign-in form asks for the bot check only when a key is set (production has one).
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: audit-fake-site-key
+          # As the image for customers is built: every script then ends with the name of its map, 0.5 KB a page (spec 16).
+          SENTRY_SOURCEMAPS: '1'
         run: pnpm --filter @mechdost/web build
 
       # Read only (`restore` never saves): the demo browser jobs own this cache entry.
@@ -355,8 +368,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
+      # Ubuntu's package server can stall for a quarter of an hour (866 s on 2026-12-23) and then go on: a shorter limit would
+      # turn that into a red release.
       - name: Install Chromium for Playwright
-        timeout-minutes: 6
+        id: chromium
+        timeout-minutes: 16
         run: |
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then
             pnpm --filter @mechdost/web exec playwright install-deps chromium
@@ -387,19 +403,101 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      # What customers download (spec 16, 2026-12-24): the JS weight of this very build, with the pretend API of the UI
-      # audit. Report only: this step may fail or run out of time without failing the job. The gate is still the
-      # demo-build table in `e2e-audit`; making this one the gate is a step of docs/plans/demo-mode-removal.md.
-      - name: JS weight of the real build (report only)
-        timeout-minutes: 4
-        continue-on-error: true
+      # THE JS GATE (hard rule 6, spec 16): what customers download, weighed on this very build with the pretend API of the
+      # UI audit. A page over 180 KB gz stops the release. For a security update that cannot wait there is one way past
+      # it, set by a person and ending by itself: docs/runbooks/deploy.md § 4.5. Runs after a red checkout too, so one
+      # run shows both. The pages without a limit (Q-DEMO-2) are printed under it.
+      - name: JS budget of the real build
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
         working-directory: apps/web
         env:
           JS_BUDGET_DIST: .next
+          JS_BUDGET_REPORT_ONLY_UNTIL: ${{ vars.JS_BUDGET_REPORT_ONLY_UNTIL }}
         run: pnpm exec playwright test -c playwright.js-budget.config.ts
 
+  # The Hindi gate (hard rule 10) and the specs that moved off demo data (`apps/web/e2e/real`, docs/plans/demo-mode-removal.md),
+  # on the build customers get, signed in, with the UI audit's pretend API. Blocking since 2026-12-24. Two runners with their
+  # own build, beside `web-real-mode`, so a release does not get longer. The checkout has its own suite there.
+  e2e-real:
+    name: Browser suites (real build) ${{ matrix.shard }}/2
+    needs: gate
+    if: >-
+      ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.run == 'true') &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
+      (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      # Real sign-in, data from the API, made-up public values: the same settings as `web-real-mode` (writes `.next-api`).
+      - name: Build the web (real sign-in + API data)
+        timeout-minutes: 20
+        env:
+          STATE_AUDIT_TURNSTILE_KEY: audit-fake-site-key
+        run: node apps/web/scripts/state-audit-api-build.mjs
+
+      # Read only (`restore` never saves): `e2e-demo` owns this cache entry.
+      - name: Playwright browsers cache (read only)
+        id: pw-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      # The same patience as in `web-real-mode`.
+      - name: Install Chromium for Playwright
+        timeout-minutes: 16
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then
+            pnpm --filter @mechdost/web exec playwright install-deps chromium
+          else
+            pnpm --filter @mechdost/web exec playwright install --with-deps chromium
+          fi
+
+      # Moved specs and the Hindi gate (hard rule 10) on every page the pretend API can fill, computer and phone.
+      - name: Playwright, the real build (shard ${{ matrix.shard }}/2)
+        id: real
+        timeout-minutes: 12
+        working-directory: apps/web
+        run: pnpm exec playwright test -c playwright.real.config.ts --shard=${{ matrix.shard }}/2
+
+      # Kept from a green run too: a test that passed only on its second try is named there and nowhere else. Everything in
+      # it is made up (mocked API, made-up people), so the traces may be kept with the run.
+      # A failed upload (GitHub's artifact service, a full storage quota) must not turn a release with green tests red.
+      - name: Keep the report and the traces
+        if: ${{ !cancelled() && steps.real.outcome != 'skipped' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: real-build-${{ matrix.shard }}-${{ github.run_attempt }}
+          path: |
+            apps/web/playwright-report/real
+            apps/web/test-results/real
+          if-no-files-found: warn
+          retention-days: ${{ steps.real.outcome == 'failure' && 7 || 3 }}
+
   # Faster releases (2026-12-18): the suites run in three shards (Playwright splits by test, the files are fully
-  # parallel), each on its own runner with its own build; the state audit and the JS budget are the next job.
+  # parallel), each on its own runner with its own build; the state audit and the demo's JS weight are the next job.
   e2e-demo:
     name: Browser suites (demo mode) ${{ matrix.shard }}/3
     needs: gate
@@ -430,7 +528,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build the web (demo data)
-        run: pnpm --filter @mechdost/web build
+        run: pnpm --filter @mechdost/web build:demo
 
       # The downloaded Chromium is cached on every profile (key: lockfile, so a Playwright bump refetches it); the
       # system libraries are still installed each run.
@@ -450,11 +548,12 @@ jobs:
           fi
 
       # Shell + demo flows (incl. axe), the Hindi coverage gate (hard rule 10) and the hidden /admin (decision 2026-12-22).
+      # `e2e/demo-flows` is a pattern: the four files it was split into, one per stage of docs/plans/demo-mode-removal.md.
       - name: Playwright (shard ${{ matrix.shard }}/3)
-        run: pnpm --filter @mechdost/web exec playwright test e2e/shell.spec.ts e2e/demo-flows.spec.ts e2e/hindi-coverage.spec.ts e2e/ustaad-photo-swipe.spec.ts e2e/ustaad-shell.spec.ts e2e/admin-hidden.spec.ts --shard=${{ matrix.shard }}/3
+        run: pnpm --filter @mechdost/web exec playwright test e2e/shell.spec.ts e2e/demo-flows e2e/hindi-coverage.spec.ts e2e/ustaad-photo-swipe.spec.ts e2e/ustaad-shell.spec.ts e2e/admin-hidden.spec.ts --shard=${{ matrix.shard }}/3
 
   e2e-audit:
-    name: UI state audit and JS budget
+    name: UI state audit and demo JS weight
     needs: gate
     if: >-
       ${{ !cancelled() && (needs.gate.result == 'skipped' || needs.gate.outputs.run == 'true') &&
@@ -462,6 +561,10 @@ jobs:
       (github.event_name == 'schedule' && vars.CI_PROFILE == 'lean') ||
       (github.event_name != 'schedule' && vars.CI_PROFILE != 'lean')) }}
     runs-on: ubuntu-latest
+    # Nothing in this job may hold up a release: it only prints. The job keeps a long limit although `continue-on-error` is
+    # set, because a job stopped by its own limit counts as cancelled, which cancels the whole run and skips the deploy (runs
+    # 47916207259 and 46111586785). Each step below that can hang has its own limit instead, and together they end before 40.
+    continue-on-error: true
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -479,22 +582,26 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # API_UI_PREVIEW=1 turns the PIN delivery check and the shop filters on over the demo data (release 3 review
-      # 2026-12-21), so the budget below measures the weight production ships, not the demo build with them off.
+      # 2026-12-21), so the weight printed below includes them, as in production.
       - name: Build the web (demo data, delivery check + filters shown)
+        timeout-minutes: 10
         env:
           API_UI_PREVIEW: '1'
-        run: pnpm --filter @mechdost/web build
+        run: pnpm --filter @mechdost/web build:demo
 
-      # The downloaded Chromium is cached on every profile (key: lockfile, so a Playwright bump refetches it); the
-      # system libraries are still installed each run.
-      - name: Playwright browsers cache
+      # Read only (`restore` never saves): `e2e-demo` owns this cache entry; a job whose test steps may fail must not write it.
+      - name: Playwright browsers cache (read only)
         id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install Chromium for Playwright
+        id: chromium
+        continue-on-error: true
+        timeout-minutes: 14
         run: |
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then
             pnpm --filter @mechdost/web exec playwright install-deps chromium
@@ -506,6 +613,8 @@ jobs:
       # workflow runs every item. Bugs already filed (e2e/state-audit/known-issues.ts) are annotations here.
       # Report-only until the first full run is triaged (docs/questions-for-user.md Q101), then blocking.
       - name: UI state audit (core subset)
+        if: ${{ steps.chromium.outcome == 'success' }}
+        timeout-minutes: 10
         working-directory: apps/web
         env:
           STATE_AUDIT_TIER: core
@@ -513,8 +622,12 @@ jobs:
         run: pnpm exec playwright test -c playwright.state-audit.config.ts
         continue-on-error: true
 
-      # Product-page JS budget (spec 16, hard rule 6): < 180 KB gzip.
-      - name: JS budget
+      # Printed only since 2026-12-24: the gate is the build customers get (job `web-real-mode`). It stays until the demo is
+      # gone (docs/plans/demo-mode-removal.md, stage 10).
+      - name: JS weight of the demo build (report only)
+        if: ${{ steps.chromium.outcome == 'success' }}
+        timeout-minutes: 3
+        continue-on-error: true
         working-directory: apps/web
         env:
           API_UI_PREVIEW: '1'

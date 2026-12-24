@@ -102,6 +102,7 @@ import { photoQueueMocks, wishlistMocks } from './storefront-fixtures.ts';
 import { roadsideTrackMocks } from './roadside-fixtures.ts';
 import { appsCardsMocks, appsUstaadMocks, devicesMocks, myAccountMocks } from './late-fixtures.ts';
 import type { Mock, Reply } from './mock-api.ts';
+import { signupMocks } from './signups-fixtures.ts';
 
 const NOW = Date.parse('2026-11-15T10:00:00.000Z');
 const iso = (offsetMin: number) => new Date(NOW + offsetMin * 60_000).toISOString();
@@ -2313,6 +2314,8 @@ export function mocksFor(c: AuditCase): Mock[] {
       return staffMocks();
     case 'API-ADM-CUSTOMERS':
       return customerMocks();
+    case 'API-ADM-SIGNUPS':
+      return [meMock(), ...signupMocks(c)];
     case 'API-ADM-AUDIT':
       return auditMocks();
     case 'API-ADM-EXPORTS':

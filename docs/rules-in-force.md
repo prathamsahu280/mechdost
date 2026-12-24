@@ -120,7 +120,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 
 ## Performance
 
-- 180 KB of JavaScript a page is a gate. [CLAUDE 6]
+- 180 KB of JavaScript a page is a gate, weighed on the build customers get, on twelve pages. The way past it for a security update is a dated repository variable: a rule, not a lock, so agents ask the founder and never set it. [CLAUDE 6] B [2026-12-24 "The checks stand on the build customers get"]
 - Links prefetch on hover, focus or touch, never on sight. B [2026-12-15 "Idle catalogue reads cut"]
 - Phones get product photos of at most 800 px. [2026-12-03 "phone photo cap"]
 
@@ -129,6 +129,9 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 - `/admin` is a 404 for everyone who is not staff; its cookie is a hint, never a permission. [2026-12-22 "/admin looks like it does not exist"]
 - A change to the database pool or driver needs a risk note, a watched two-hour run and a rollback. (Replaces 2026-12-10.) [2026-12-13 "Database pool settings are guarded"]
 - A paid AI call that may already be billed is never sent again. B [2026-12-22 "Dependabot batch"]
+- Sign-up asks for one robot check, one SMS code, and the password once: a confirmed code stands in for Cloudflare for that account and number, ten minutes, never for staff. [2026-12-24 "Lighter sign-up"]
+- Numbers that asked for a code are deleted after 30 days and never stand in the audit log, a log line or an event; numbers of finished accounts are masked in that list. The privacy text names the days. [2026-12-24 "Lighter sign-up"]
+- A failed sign-in step always records its code, and an update of `@firebase/auth` ships only with `e2e/sign-up-never-stuck.api.ts` green. B [2026-12-24 "A sign-in never fails"]
 - Settled, do not propose again: new Razorpay keys, Cloudflare in front of the site, an extra staff code for risky actions. [2026-11-24 "Razorpay live keys are not rotated"] [2026-11-14 "Security review of 20 attack classes"] [2026-12-09 "no step-up"]
 - The repository is public: fix a hole before describing it. B [2026-11-15 "Repository public for now"]
 
@@ -139,6 +142,7 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 - Locally run the affected tests; GitHub runs everything. [2026-12-22 "Test clean-up and affected-only"]
 - Every browser spec runs before a release; a red test is fixed or filed, never weakened. [2026-12-22 "Browser tests run before each release"]
 - No new demo code: the founder dropped demo mode, and it goes in stages. (Replaces 2026-11-14.) B [2026-12-23 "Demo mode is dropped"]
+- A production build names its data and sign-in mode, or it stops; a new page gets its line in the Hindi crawl of the real build (`apps/web/e2e/real/hindi-pages.ts`). B [2026-12-24 "The checks stand on the build customers get"]
 
 ## Working with the founder
 

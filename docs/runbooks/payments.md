@@ -16,7 +16,7 @@
 2. **Start three processes:**
    - the Auth emulator: `pnpm emulators`, on port 9099, project `demo-mechdost`;
    - the API, with the emulator overrides `FIREBASE_PROJECT_ID=demo-mechdost`, `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099` and an empty `GOOGLE_APPLICATION_CREDENTIALS`;
-   - the web, with `NEXT_PUBLIC_AUTH_MODE=firebase`, `NEXT_PUBLIC_API_URL=http://localhost:4000` and the `NEXT_PUBLIC_FIREBASE_*` emulator values. The web does not read the root `.env`.
+   - the web, with `NEXT_PUBLIC_AUTH_MODE=firebase`, `NEXT_PUBLIC_DATA_MODE=api`, `NEXT_PUBLIC_API_URL=http://localhost:4000` and the `NEXT_PUBLIC_FIREBASE_*` emulator values. The web does not read the root `.env`.
 3. **Sign up at `/login`.** The emulator's SMS code is **random**, not `123456`. Read it from the emulator log or from `GET http://127.0.0.1:9099/emulator/v1/projects/demo-mechdost/verificationCodes`.
 4. **Verify the email.** Ordering needs a verified phone and a verified email. In the emulator, use the verification link it prints, or set `emailVerified` through the emulator's `accounts:update`.
 5. **Pay.** Add a product to the cart, open `/checkout`, choose **Pay online now: UPI, cards, net banking (Razorpay)** and press **Continue to secure payment**.

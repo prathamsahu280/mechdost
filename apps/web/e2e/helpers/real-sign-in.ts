@@ -97,6 +97,23 @@ export interface World {
   person: Person;
   sms: number;
   passwordCalls: number;
+  /** What the browser told our server about its codes (`lib/auth/code-report.ts`), in order. */
+  reports: { step: string; kind: string; phone: string; code?: string; proven: boolean }[];
+  /** What vouched for the person in each password call: Cloudflare's token, the SMS code's session, the staff challenge. */
+  proofs: ('cloudflare' | 'code' | 'challenge' | 'none')[];
+}
+
+/** The API's rule (`phoneProof` in `apps/api/src/routes/auth.ts`): only the session an SMS code made vouches, not the one after it. */
+function proofOf(authorization: string | undefined, body: unknown): World['proofs'][number] {
+  const { turnstileToken, staffChallenge } = body as { turnstileToken?: string; staffChallenge?: string };
+  if (turnstileToken) return 'cloudflare';
+  if (staffChallenge) return 'challenge';
+  const claims = authorization?.split('.')[1];
+  if (!claims) return 'none';
+  const { firebase } = JSON.parse(Buffer.from(claims, 'base64url').toString()) as {
+    firebase?: { sign_in_provider: string };
+  };
+  return firebase?.sign_in_provider === 'phone' ? 'code' : 'none';
 }
 
 /** `api` answers a `/v1` call (path without `/v1`); undefined = the defaults here, else a 404. */
@@ -105,10 +122,12 @@ export async function realSignInWorld(
   person: Person,
   api: (method: string, path: string, body: unknown, world: World) => Answer | undefined,
 ): Promise<World> {
-  const world: World = { person, sms: 0, passwordCalls: 0 };
+  const world: World = { person, sms: 0, passwordCalls: 0, reports: [], proofs: [] };
   const now = Date.now();
+  /** As Google's: how the present session was made. Setting a password replaces the code's session. */
+  let provider: 'phone' | 'password' | 'custom' = 'custom';
   const tokens = () => ({
-    idToken: fakeIdToken(world.person.uid, now),
+    idToken: fakeIdToken(world.person.uid, now, provider),
     refreshToken: 'audit-refresh',
     expiresIn: '3600',
     localId: world.person.uid,
@@ -147,6 +166,9 @@ export async function realSignInWorld(
       world.sms += 1;
       return route.fulfill({ json: { sessionInfo: 'audit-sms' } });
     }
+    if (url.includes('accounts:signInWithPhoneNumber')) provider = 'phone';
+    else if (/accounts:(signUp|update)/.test(url)) provider = 'password';
+    else if (url.includes('accounts:signInWithCustomToken')) provider = 'custom';
     if (url.includes('accounts:signInWithPhoneNumber'))
       return route.fulfill({
         json: { ...tokens(), phoneNumber: `+91${p.phone}`, isNewUser: !p.hasPassword },
@@ -184,8 +206,20 @@ export async function realSignInWorld(
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const path = new URL(req.url()).pathname.replace(/^\/v1/, '');
     const body: unknown = req.postData() ? (JSON.parse(req.postData() ?? 'null') as unknown) : null;
-    if (path === '/auth/password') world.passwordCalls += 1;
-    const answer = api(req.method(), path, body, world) ?? defaultAnswer(req.method(), path, body, world);
+    if (path === '/auth/code-attempts') {
+      const proven = proofOf(req.headers().authorization, {}) === 'code';
+      world.reports.push({ ...(body as World['reports'][number]), proven });
+      return route.fulfill({ status: 204, headers: cors });
+    }
+    let refusedAsRobot = false;
+    if (path === '/auth/password') {
+      world.passwordCalls += 1;
+      world.proofs.push(proofOf(req.headers().authorization, body));
+      refusedAsRobot = world.proofs.at(-1) === 'none';
+    }
+    const answer = refusedAsRobot
+      ? refused('TURNSTILE_FAILED')
+      : (api(req.method(), path, body, world) ?? defaultAnswer(req.method(), path, body, world));
     if (answer.lost) return route.abort();
     return route.fulfill({ status: answer.status ?? 200, headers: cors, json: answer.json });
   });

@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
+import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { buildModeProblem } from './src/lib/build-modes';
 import { cspFromEnv } from './src/lib/csp';
 
 /**
@@ -68,8 +70,8 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: process.env.SENTRY_SOURCEMAPS === '1',
   reactStrictMode: true,
   // The two build switches are always defined, so they are inlined as constants and the code for the other mode is
-  // dropped from the bundle (an unset NEXT_PUBLIC_ variable is left as a runtime lookup). Unset means demo, as
-  // `lib/data-mode.ts` and `lib/auth/mode.ts` already read it.
+  // dropped from the bundle (an unset NEXT_PUBLIC_ variable is left as a runtime lookup). Unset means demo in `next dev`
+  // and in unit tests, as `lib/data-mode.ts` and `lib/auth/mode.ts` read it; a production build refuses (end of this file).
   env: {
     NEXT_PUBLIC_DATA_MODE: process.env.NEXT_PUBLIC_DATA_MODE === 'api' ? 'api' : 'demo',
     NEXT_PUBLIC_AUTH_MODE: process.env.NEXT_PUBLIC_AUTH_MODE === 'firebase' ? 'firebase' : 'demo',
@@ -136,4 +138,15 @@ const withNextIntl = createNextIntlPlugin({
   },
 });
 
-export default withNextIntl(nextConfig);
+/**
+ * A production build has to name both switches (2026-12-24), so a lost setting never publishes the demo. The check sits
+ * here, not in a script before the build, because Next has read the `.env` files by now and every way to build passes.
+ * `next typegen` (lint, typecheck) loads the config in the same phase but builds nothing.
+ */
+export default function config(phase: string): NextConfig {
+  if (phase === PHASE_PRODUCTION_BUILD && !process.argv.includes('typegen')) {
+    const problem = buildModeProblem(process.env);
+    if (problem !== null) throw new Error(problem);
+  }
+  return withNextIntl(nextConfig);
+}

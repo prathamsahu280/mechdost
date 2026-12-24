@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const events: string[] = [];
-let firebaseSignOut: () => Promise<void> = () => Promise.resolve();
+let firebaseSignOut: () => Promise<boolean> = () => Promise.resolve(true);
 
 vi.mock('../src/lib/auth/mode', () => ({ AUTH_MODE: 'firebase' }));
 vi.mock('../src/demo/session', () => ({
@@ -55,6 +55,10 @@ beforeEach(() => {
       return store.size;
     },
     key: (i: number) => [...store.keys()][i] ?? null,
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      store.set(k, v);
+    },
     removeItem: (k: string) => {
       store.delete(k);
       events.push(`ls-removed:${k}`);
@@ -95,10 +99,10 @@ describe('sign-out leaves nothing of the account on screen', () => {
   it('hides the page and clears the session before waiting, then loads home fresh after Firebase signs out', async () => {
     let release: () => void = () => undefined;
     firebaseSignOut = () =>
-      new Promise<void>((resolve) => {
+      new Promise<boolean>((resolve) => {
         release = () => {
           events.push('firebase-signed-out');
-          resolve();
+          resolve(true);
         };
       });
     const { signOutEverywhere } = await import('../src/lib/auth/sign-out');
@@ -127,7 +131,7 @@ describe('sign-out leaves nothing of the account on screen', () => {
   });
 
   it('forgets the Ustaad composer drafts (the next person on a shared phone must not see them), keeps the theme', async () => {
-    firebaseSignOut = () => Promise.resolve();
+    firebaseSignOut = () => Promise.resolve(true);
     const { signOutEverywhere } = await import('../src/lib/auth/sign-out');
     await signOutEverywhere();
     expect(events).toContain('ls-removed:mechdost-ustaad-draft:post');
@@ -136,7 +140,7 @@ describe('sign-out leaves nothing of the account on screen', () => {
   });
 
   it('forgets the admin list filters of this staff member (shared devices), keeps the theme', async () => {
-    firebaseSignOut = () => Promise.resolve();
+    firebaseSignOut = () => Promise.resolve(true);
     const { signOutEverywhere } = await import('../src/lib/auth/sign-out');
     await signOutEverywhere();
     expect(events).toContain('ls-removed:md-admin-filters:support');
@@ -156,7 +160,7 @@ describe('sign-out leaves nothing of the account on screen', () => {
     forgetPush = () => new Promise<void>(() => undefined);
     firebaseSignOut = () => {
       events.push('firebase-signed-out');
-      return Promise.resolve();
+      return Promise.resolve(true);
     };
     const { signOutEverywhere } = await import('../src/lib/auth/sign-out');
     const done = signOutEverywhere();
@@ -168,7 +172,7 @@ describe('sign-out leaves nothing of the account on screen', () => {
 
   it('a hanging Firebase sign-out deletes the saved Firebase session before the reload (fail closed)', async () => {
     vi.useFakeTimers();
-    firebaseSignOut = () => new Promise<void>(() => undefined);
+    firebaseSignOut = () => new Promise<boolean>(() => undefined);
     const { signOutEverywhere } = await import('../src/lib/auth/sign-out');
     const done = signOutEverywhere();
     await vi.advanceTimersByTimeAsync(8000);
@@ -178,6 +182,18 @@ describe('sign-out leaves nothing of the account on screen', () => {
     expect(events).toContain('idb-deleted:firebaseLocalStorageDb');
     expect(events.at(-1)).toBe('replace:/hi');
     expect(events.indexOf('idb-deleted:firebaseLocalStorageDb')).toBeLessThan(events.indexOf('replace:/hi'));
+  });
+
+  it('a Firebase sign-out that failed is finished here, and the account is never read back (incident 2026-12-24)', async () => {
+    firebaseSignOut = () => Promise.resolve(false);
+    const { signOutEverywhere } = await import('../src/lib/auth/sign-out');
+    await signOutEverywhere();
+    expect(events).toContain('ls-removed:firebase:authUser:key:[DEFAULT]');
+    expect(events).toContain('idb-deleted:firebaseLocalStorageDb');
+    // The mark `steady-store.ts` reads as "signed out, whatever the database still holds".
+    const { AUTH_COPY_PREFIX } = await import('../src/lib/auth/steady-store');
+    const key = `${AUTH_COPY_PREFIX}firebase:authUser:${process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? ''}:[DEFAULT]`;
+    expect(localStorage.getItem(key)).toBe('null');
   });
 
   it('the page content is hidden while signing out, and the menu hides it before loading the sign-out code', () => {

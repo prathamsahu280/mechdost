@@ -212,6 +212,14 @@ which are automated. Add new classes at the end of the relevant section.
 ## P. i18n bundles (client messages)
 
 - P1. A client component calls `useTranslations('ns')` but no page or layout on the route passes `ns` to `ClientMessages`: the screen shows raw keys (`workshopTier1.f_low`) and the console logs `MISSING_MESSAGE: ns`, only in the real-sign-in (api) build where the lazily loaded `*-api` components render. Happened twice (shopTier1 2026-11-15; workshopTier1, supportThread, workshopAnalytics, portal, refunds 2026-11-16). Gate: `apps/web/test/client-messages-coverage.test.ts` (no allowlist). Fix pattern: add the namespace to the page/shell list (api branch of a conditional list); keep shared style constants out of translated client modules (`portal-styles.ts`).
+- P2. A list of text groups that lacks one, hidden by another list on the same page: the demo's half had the group, the real one
+  did not, and the live booking form printed `areaSearch.hint`; the feed's staff menu the same (2026-12-24). A provider inside
+  another one replaces its texts, so each list must be complete for itself. Guards: `client-messages-coverage.test.ts`, per
+  `<ClientMessages>` since then, and every test in `e2e/real`, which fails on `MISSING_MESSAGE` in the browser's console. The words
+  alone are no guard: a name with a digit or in small letters (`shopTier1.f_low`, `cart.title`) reads like a code. A server
+  component's missing text is only in the server's log.
+- P3. A map without its own `locale` texts (see `workshop-map.tsx`): MapLibre then speaks English on `/hi`, on phones in full sentences.
+  Guard: the same crawl.
 
 ## Q. Navigation feel
 
@@ -263,11 +271,11 @@ Each class below was seen at least twice; the guard is named, or listed in `docs
 - **T2 · One import ships a whole module** (T-SAV2, T-BUDGET2) — Turbopack tree-shakes per file, so one constant from
   `@mechdost/shared/state` or `/savings` puts the whole file on every page. Rule: small client values live in their
   own module. Guards: `apps/web/test/shared-state-barrel.test.ts`, `apps/web/test/savings-view.test.ts`; measure with
-  `scripts/measure-js.mjs` before pushing.
+  `playwright.js-budget.config.ts` before pushing.
 - **T3 · Hindi crawl fixed by guess** (T-NIGHT1 three CI rounds, T-SAV1, L-UDM3) — the offending text came from a
   sample map the page did not use. Rule: grep the page's component for its sample/label source before editing and
   prove the fix locally with `latinOffenders()` from `apps/web/test/hindi-allowlist.ts`; the gate is
-  `apps/web/e2e/hindi-coverage.spec.ts`. Demo names shown on `/hi` carry a transliterated `nameHi`.
+  `apps/web/e2e/real/hindi-coverage.api.ts`. Demo names shown on `/hi` carry a transliterated `nameHi`.
 - **T4 · Stale ID token after verification or a role grant** (SIM-LEAD-1, T-DCSIM-P3 / L317 delivery, L-SIMF1) — the
   API reads `email_verified` and roles from the token, so a change made on another device or by an invite stays
   invisible for up to an hour. Rule: after the action (or on "check again"), `currentIdToken(locale, true)` and

@@ -96,7 +96,7 @@ import { useNow } from './use-now';
 import { StatusBadge, adminCard } from './admin-ui';
 import { AdminPageHeader } from './admin-page-header';
 import { AdminHome } from './admin-ia/home';
-import { Part, useSectionParts } from './admin-ia/sub-sections';
+import { Part, useSectionParts, useSubSections } from './admin-ia/sub-sections';
 import { AdminShell } from './admin-ia/shell';
 import { portalField, portalFieldBare, portalPrimary, portalQuiet } from './portal-styles';
 import { offerLeftParams } from '@/lib/offer-time';
@@ -107,6 +107,11 @@ import { StarRating } from '../reviews/star-rating';
 /** Real sign-in: order routing reads and acts through the API; demo builds never load it (Stream C2, 2026-11-14). */
 // Cash-on-delivery requests (founder ruling 2026-11-26): loaded with the Customers section only.
 const AdminCodRequests = dynamic(() => import('./admin-cod-requests').then((m) => m.AdminCodRequests), {
+  ssr: false,
+  loading: () => <div className="skeleton mt-6 h-48 rounded-card" aria-hidden="true" />,
+});
+// Sign-ups that did not finish (founder 2026-12-24): real sign-in only, loaded when its part is open.
+const AdminSignups = dynamic(() => import('./admin-signups').then((m) => m.AdminSignups), {
   ssr: false,
   loading: () => <div className="skeleton mt-6 h-48 rounded-card" aria-hidden="true" />,
 });
@@ -499,9 +504,15 @@ function LayoutSection() {
 function CustomersSection({ actor }: { actor: string }) {
   const panels = useAdminPanels('customers');
   const shell = useTranslations('adminShell');
+  const signups = AUTH_MODE === 'firebase' && panels.includes('signups');
+  // Mounted only when it is the part on screen. `Part` shows every panel until the parts are declared, for a moment, and this one
+  // would then fetch people's numbers (and leave an audit row) for somebody who opened Accounts.
+  const { active, items } = useSubSections();
+  const signupsChosen = active === 'signups' || (items.length === 1 && items[0]?.id === 'signups');
   useSectionParts([
     ...(panels.includes('accounts') ? [{ id: 'accounts', label: shell('part_accounts') }] : []),
     ...(panels.includes('cod') ? [{ id: 'cod', label: shell('part_cod') }] : []),
+    ...(signups ? [{ id: 'signups', label: shell('part_signups') }] : []),
   ]);
   return (
     <>
@@ -515,6 +526,7 @@ function CustomersSection({ actor }: { actor: string }) {
           <AdminCodRequests actor={actor} />
         </Part>
       ) : null}
+      {signups && signupsChosen ? <AdminSignups /> : null}
     </>
   );
 }

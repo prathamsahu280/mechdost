@@ -72,6 +72,8 @@ Never use the CI token (`SENTRY_AUTH_TOKEN`) here: it can upload releases. To re
 - API and worker frames show TypeScript files and lines because the image runs Node with `--enable-source-maps`. Cost: only when a stack is read (an error is logged or reported) Node maps each frame through `dist/*.mjs.map`; the maps are parsed once per process (a few MB of memory) and normal requests pay nothing. If an error storm ever shows high CPU, remove `NODE_OPTIONS=--enable-source-maps` from `apps/api/Dockerfile` (frames then point into `dist/server.mjs`).
 - Uncaught errors in the worker's PostHog loop are logged as `posthog_tick_failed` and never end the worker; a row that cannot be converted is skipped (`posthog_row_skipped`).
 
+- **Sign-in failures** are issues named `SignInStepFailed <stage> <code>` in the website project (`mechdost-api`), one issue per reason (spec 12 `auth_code_failed`). `save store/timeout` = a browser could not save the sign-in in time and we kept it another way: the person noticed nothing. `exchange …`, `password http/5xx` and `send …` cost customers: look the same day. Worth an alert: "a new issue is created" with `SignInStepFailed` in its title.
+
 ## Reading PostHog (EU)
 
 - https://eu.posthog.com → **Web analytics** (from `$pageview` with `$pathname`), **Product analytics** → Insights. Useful insights: page views by `$pathname`; funnel `view_item` → `add_to_cart` → `begin_checkout` → `purchase_submitted` (web, by visitor id); `purchase` count and `totalPaise` sum (server events, distinct id `mechdost-server`).
@@ -253,6 +255,13 @@ A probe that fails shows "Not measured" (never green); a probe that is not set u
 - Tables (0142): `ops_monitor_state` (worker memory), `ops_monitor_settings` (admin, versioned, audited),
   `ops_alert_config` (WhatsApp numbers, level), `ops_alerts` (append-only: monitor, kind, level, value, channel outcomes;
   no address or number), `ops_heartbeats`, `ops_api_samples`.
+
+### Alerts with fixed phrases (not on System health)
+
+Sent straight to WhatsApp and email by the process that notices, at most once an hour each (five minutes after a message that reached nobody), to `OPS_ALERT_WHATSAPP_TO` and `OPS_ALERT_EMAIL_TO` (`apps/api/src/ops/fixed-alert.ts`, words in `opsHealth.*`). No monitor, no threshold on the page, no row in `ops_alerts`; log lines `fixed_alert_sent`, `fixed_alert_failed`.
+
+- `optout_key_missing`, `optout_audit_failed`, `optout_skip_spike`: the WhatsApp opt-out switch (2026-12-16).
+- `code_reports_full` (2026-12-24, again every six hours while it goes on, one message for all API instances): more than 200 reports of sign-in codes in an hour (`CODE_REPORTS_ALL`). As long as they keep coming only proven numbers are noted (log line `code_attempt_limit_reached`, once a minute), and Admin → Customers → Unfinished sign-ups may list numbers of people who never asked. Look at the list before anybody calls: many new lines with "Asked for a code" and nothing after it are not customers. Real sign-ups are not affected. A campaign that brings more than forty sign-ups an hour needs a higher number first.
 
 ### How to change, mute and test
 

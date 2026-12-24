@@ -533,6 +533,23 @@ export async function auditDom(opts: DomAuditOptions): Promise<Finding[]> {
         });
       }
     }
+    // A control drawn inside its own field (`data-inset-control`, the "Show password" eye) keeps off the field's border: its
+    // hover colour fills its whole box (founder 2026-12-24: it painted over the edge). Also run by the hover sweep.
+    for (const el of roots.flatMap((root) => [...root.querySelectorAll('[data-inset-control]')])) {
+      const field = el.parentElement?.querySelector('input, select, textarea');
+      if (!field) continue;
+      const r = el.getBoundingClientRect();
+      const f = field.getBoundingClientRect();
+      const over = Math.max(f.left - r.left, r.right - f.right, f.top - r.top, r.bottom - f.bottom);
+      if (over > -1)
+        add({
+          rule: 'inside',
+          severity: 'P1',
+          where: describe(el),
+          detail: `covers the border of its field ${describe(field)} (${String(Math.round(over * 10) / 10)} px past it; needs 1 px inside)`,
+          box: toBox(r),
+        });
+    }
   }
 
   // An open combobox popup (the listbox an `aria-expanded="true"` combobox controls) floats over what lies below it,

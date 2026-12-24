@@ -1150,6 +1150,23 @@ The founder, on the report of 21 settings that no code reads (`docs/plans/dead-s
 - **Daily limits:** the setting is the cap; the fixed rate rule in front is a flood guard above the setting's highest value. Hashtag follows keep 20 a day under a rule of their own.
 - **A paused or suspended workshop and a job without an employer:** refused with a clear message instead of quietly posting as the trade account or the Garage Malik (default, Q-JOBS-SUSP-1). Another workshop of theirs in good standing is still used.
 
+## 2026-12-24 – The checks stand on the build customers get (demo mode removal, stage 2)
+
+Builder's rulings on the lead's brief; plan `docs/plans/demo-mode-removal.md`. Nothing changes for customers, no demo screen is deleted.
+
+- **The JS budget is checked on the build customers get and blocks a release** (job `web-real-mode`): the same twelve addresses, the same 180 KB. The demo build's table is only printed until the demo is gone. The plan wanted about a week of printed numbers first; it blocks at once, because four runs on GitHub printed the same figures to the decimal for the same code.
+- **One way past it, for a security update: `JS_BUDGET_REPORT_ONLY_UNTIL`,** a repository variable with a last day, at most seven days ahead. It ends by itself and puts a warning on the run, also when it is set and does nothing. A variable so that no commit carries it by accident; that is a rule, not a lock, because `gh` on the founder's PC has admin rights: agents ask the founder and never set it. Rejected: a commit trailer (it would travel with the code) and a plain on/off variable (it would be forgotten on). Runbook deploy § 4.5.
+- **The gate weighs files as long as the customers' (review 2026-12-24):** the image for customers is built with browser source maps, which adds a line to every script, 0.4 to 0.6 KB a page; the gate's build does the same now (`/checkout` 178.5). A page that was not really weighed fails: no script named, a script without a size, or the shop without its products.
+- **The image for customers is always the real website:** `apps/web/Dockerfile` stops unless the two modes are exactly `api` and `firebase`. `demo` by name stays possible for the browser suites only.
+- **A job that only prints cannot stop a release:** `e2e-audit` has `continue-on-error`, and each step that can hang has its own limit. Rejected: a shorter limit on the job itself. A job stopped by its own limit counts as cancelled, that cancels the CI run, and the deploy is skipped; it happened twice.
+- **The 40 heavy pages stay outside** and are printed on every run (Q-DEMO-2 is the founder's).
+- **A production build names its data and sign-in mode or it stops.** Unset, empty or misspelled used to mean the made-up demo. The demo is asked for by name (`build:demo`). `pnpm dev`, lint, typecheck and `next start` work without. Rejected: falling back to the real modes, because a build without an API address or Firebase keys would then be published broken instead of not at all.
+- **The Hindi gate has its second half on the build customers get:** 185 openings on `/hi`, computer and phone, blocking. Each must show its own content, because an error page in Hindi has no English word. The demo half stays unchanged; each stage takes its pages out.
+- **`playwright.real.config.ts` blocks** (job `e2e-real`, two runners with their own build). `demo-flows` is one file per later stage.
+- **What the crawl found is fixed on main ahead of this branch** (a7c532abd, e9391f978): the texts of the booking form on a workshop's page and three maps that spoke English on `/hi`.
+- **The guard over text groups checks each `<ClientMessages>` on its own**, as the real build renders the page. Pooled per page, the demo's list had covered for the real one.
+- **Left of stage 2: moving the live code out of `src/demo`.** It touches the checkout files and can shift the JS of pages with 1.5 KB of room, so it is a release of its own, before stage 3.
+
 ## 2026-12-24 – Printed QR codes: one colour, square corners, small logo (lead, after research; founder picks the designs)
 
 The founder asked for "cooler and better" QR designs. A first set of 15 used deep-orange centres in the corner squares, leaf-shaped and round corner shapes, and a logo plate of 9 x 9 modules. A research run on what makes codes fail (GS1 and ISO notes, vendor tests, decoder behaviour; `docs/design/brand-kit-2026-12-24/source/qr-brief.json`) overruled it before he picked. Rules for every MechDost QR code from now on:
@@ -1178,3 +1195,43 @@ Founder: "also btw in the admin we need a section for tracking the utm links too
 - **`admin_audience_view` is recorded only where the visitors box is on screen** (a date preset on Overview, and the strip on the admin Home). Before, a preset pressed on Workshops counted as a look at it too. The Links tab does not load the Overview report either (B).
 - **Same access as Growth.** Founder-visible effect elsewhere: from the release day Growth shows fewer "direct" visits and more orders in its funnel.
 - **Not chosen:** last link instead of first (Q-LINKS-4), counting people who refused analytics (Q-LINKS-2), storing the link on the account or the order (a new use of personal data).
+
+## 2026-12-24 – A sign-in never fails because the browser could not save it (founder: "it keeps coming … costs me to lose a customer")
+
+A new customer could not finish signing up (spec 01 "The end of sign-up is never a dead end").
+
+- **Cause.** Reproduced in Chromium and on the iPhone engine with the real SDK while another tab holds the database; that this is what happened on his phone is concluded from the timings and codes of the server and event logs, because Google's code was not kept. Firebase's SDK saves the sign-in in IndexedDB, stops waiting after 2.5 s and reports that as `auth/internal-error`. We called that code "transient" and tried once more: twice 2.5 s plus Google's answers is the 6.5 to 7 s of the incident. The same held for the new SMS code: Google had accepted it, so the next try said "expired". Same report upstream: firebase-js-sdk #10826.
+- **Not proven:** what held the database on that phone. A second tab frozen by the browser did not do it in 120 tries. The limit came with 1.13.10 (ours since 2026-11-30); 1.13.13 (Dependabot batch, live since 2026-12-22 evening) is stricter: it waits until the save is on the disk and signs nobody in before that. Both versions fail in the lab when the database is held.
+- **Chosen: the SDK's store with a way out.** What the database does not take is kept in `localStorage`, for that browser only (`steady-store.ts`).
+- **Another tab goes first (security reviews, same day).** Another tab may sign out or in while one waits for the database, or while the phone has put it to sleep. Only a person's own sign-in makes a copy, and only their own sign-in or sign-out replaces what is saved. A refreshed token may update a copy of the same person, nothing more: a woken tab once put a signed-out account back for every tab (reproduced with the real SDK). A late save and a late clean-up look again inside the database's transaction. No Web Locks: they do not order what tabs see in `localStorage`.
+- **Rejected: change the store after the error** (`setPersistence`). It first empties the held database and fails the same way.
+- **Rejected: `localStorage` first for everybody** (the workaround in the upstream report). In the lab the first page of the new build signed out every tab still open on the old one; such a tab cannot resume (a resume needs a password change), so it would have ended the site's session in all tabs on the release day.
+- **Rejected: end the phone session before the exchange, or only retry longer.** Both write to the same database and failed the same way.
+- **Rejected: go back to an older SDK.** Before 1.13.10 a held database made the page wait without end.
+- **Name, language and offers are saved before the password is linked**, and the API stores the email with the first right password. Side effect: the welcome message is queued a moment earlier, also when the email then turns out to be taken.
+- **Why a step failed is always recorded**, and reported to us (Sentry) for every visitor: stage and code only. Chosen over an endpoint of our own: errors already go there without consent, scrubbed, and it can alert.
+- **"At most two a week." is gone from the sign-up box** (founder). The limit stays; the opt-in card on orders and the Alerts page still say it.
+- **A sign-up did work on the live build that day** (18:53, a phone, from the QR code), like everyone's whose browser saves in time. So the change is kept narrow: nothing differs in such a browser, and no other fix stood the test with a held database (see "Rejected").
+- **The bot check is never silent** (founder, same evening, 44.6 s). Five seconds after the press a visible check stands beside the silent one and the first answer counts. Rejected: a shorter limit alone (cuts off slow but working checks, report of 2026-11-25) and always showing the box (one more thing to look at for everybody).
+- **A refused SMS keeps its code.** Google's `auth/error-code:-39` has a colon, our filter did not take it, and "unknown" was stored. Whether that was the founder's error at 19:41 cannot be told any more.
+
+## 2026-12-24 – Lighter sign-up, and we know who asked for a code (founder)
+
+Three founder answers of the evening after a customer was lost at sign-up:
+
+1. "by complex in sign up I meant we might have too many checks bro" and "Yeah if check 4 is worth removing then we can": no Cloudflare check at the end of sign-up.
+2. "Yeah we can ask the password once with the show password eye". Name and email stay required: "no we need to ask for the email thats fine".
+3. "if a number requested for a code we should be aware of it right??": who asked for a code is kept, with the number, for 30 days.
+
+- **The SMS code is the proof** (spec 01). The API takes the token of the session the code made instead of a Cloudflare token: that account and that number only, ten minutes, five times, never staff. The waits, the password check and the device list are unchanged.
+- **Without asking Firebase about revocation, on purpose.** Setting the password revokes the code's own session, so the answer would be "revoked" for every new customer. Rejected: a signed proof of our own, fetched before the password is set. It also works on the Auth Emulator, where the Admin SDK checks revocation on every verify, and would be checked for revocation once; it costs one more endpoint and one more request at the step that must not fail. If the skipped check is ever unwanted, that is the way.
+- **A reset by phone ends the same way:** the same call after the same code, and whoever holds the code has just set the password. Staff who reset still pass Cloudflare.
+- **"Customer account" means "not staff".** Shop and workshop owners sign up through the same form, and an approved applicant already holds the shop role when the sign-up ends.
+- **The password is typed once** at sign-up and in both resets. Change password in Account keeps two fields: nobody asked, and a slip there locks out somebody who is signed in.
+- **A code attempt is one row per number and kind**, 30 minutes from step to step. The browser's reports are claims; "confirmed" needs the code's own token, "finished" is written by the sign-in.
+- **Everything is deleted after 30 days, finished or not**, and a finished attempt loses its number at once: one rule, and the privacy line is true for everybody. The days are fixed in the code, not an admin setting, because the privacy text names them.
+- **Full numbers, against the masking rule of spec 13, for people without a finished account only** (security review of the branch, same day): support and operations are to call them. Numbers of customers, partners and staff, and of every reset and staff code, stay masked without `customers:read_pii`.
+- **A new permission, `signups:follow_up`**, instead of `tickets:reply`: the admin can give or take it on its own.
+- **No Cloudflare check on the reports.** They open nothing; limits per address, number and for everyone bound them. Known and accepted: a stranger's number can be put on the list.
+- **After the independent review (same night, `fix/code-attempts-followups`).** (a) Only failure codes on our own list are kept, the rest is `auth/other`, and staff read our sentences, never a code: the reviewer had put `auth/call-…-for-your-refund` beside a number. (b) An account counts as finished as soon as anything says its owner was ever signed in (a session, an attempt whose number was cleared), not only when the email is there; an account too old for the 30-day rows to tell is masked. (c) 200 reports an hour for everybody instead of 2,000, 15 for one address or IPv6 line instead of 60, a proven number counted in neither the limit for everybody nor the one per number, and an ops alert every six hours while they are used up. Rejected: a monitor on System health, because its codes stand in database CHECKs and need a migration. (d) Limit keys of a number, and of the address in the reset email, are made with the keyring.
+- **Not built:** a WhatsApp message to staff when a sign-up fails. Follow-up.

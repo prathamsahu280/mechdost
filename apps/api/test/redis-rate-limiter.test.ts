@@ -6,30 +6,10 @@
  * still refuse.
  */
 import { describe, expect, it } from 'vitest';
-import { RateLimitUnavailable } from '../src/rate-limit/limiter';
-import { RedisRestRateLimiter, type RedisLike } from '../src/rate-limit/redis-rest';
-
-function fakeRedis(opts: { fail?: boolean } = {}) {
-  const data = new Map<string, number>();
-  const calls: string[][] = [];
-  const store: RedisLike = {
-    // Runs HIT_SCRIPT's steps: INCRBY KEYS[1] ARGV[1]; PEXPIRE KEYS[1] ARGV[2]; GET KEYS[2].
-    eval: (_script: string, keys: string[], args: (string | number)[]) => {
-      if (opts.fail) return Promise.reject(new Error('ERR max requests limit exceeded'));
-      const [cur, prev] = keys;
-      calls.push(['incrby', cur ?? '', String(args[0])], ['pexpire', cur ?? '', String(args[1])]);
-      const v = (data.get(cur ?? '') ?? 0) + Number(args[0]);
-      data.set(cur ?? '', v);
-      return Promise.resolve([v, data.get(prev ?? '') ?? 0]);
-    },
-    del: (...keys: string[]) => {
-      if (opts.fail) return Promise.reject(new Error('down'));
-      for (const k of keys) data.delete(k);
-      return Promise.resolve(keys.length);
-    },
-  };
-  return { store, data, calls };
-}
+import { RateLimitUnavailable, takeOnce } from '../src/rate-limit/limiter';
+import { networkKey } from '../src/middleware/rate-limit';
+import { RedisRestRateLimiter } from '../src/rate-limit/redis-rest';
+import { fakeRedis } from './fake-redis';
 
 const rule = { name: 'api_ip', limit: 3, windowSeconds: 60 };
 
@@ -91,6 +71,41 @@ describe('rate limits on our own Redis', () => {
     await rl.reset(rule, 'k');
     expect([...data.keys()].filter((k) => k.startsWith('rl:api_ip:k:'))).toEqual([]);
     expect((await rl.hit(rule, 'k')).allowed).toBe(true);
+  });
+});
+
+describe('the line behind an address', () => {
+  it('is a /64 for IPv6, however it is written, and the whole address for IPv4', () => {
+    for (const [ip, key] of [
+      ['2001:db8:1:2:3:4:5:6', '2001:db8:1:2::/64'],
+      ['2001:0DB8:0001:0002::9', '2001:db8:1:2::/64'],
+      ['2001:db8::9', '2001:db8:0:0::/64'],
+      ['2001:db8:1::5:6:7:8', '2001:db8:1:0::/64'],
+      ['::2:3:4:5:6:7:8', '0:2:3:4::/64'],
+      ['::1', '0:0:0:0::/64'],
+      ['::ffff:203.0.113.7', '203.0.113.7'],
+      ['203.0.113.7', '203.0.113.7'],
+      ['unknown', 'unknown'],
+    ] as const)
+      expect(networkKey(ip), ip).toBe(key);
+  });
+});
+
+describe('a latch on a limiter that slides', () => {
+  it('opens once a period, also when it was asked all the time, and again after it is given back', async () => {
+    let now = Date.UTC(2026, 11, 24);
+    const { store } = fakeRedis();
+    const rl = new RedisRestRateLimiter(store, () => now);
+    const opened: number[] = [];
+    for (let minute = 0; minute < 180; minute += 1) {
+      if (await takeOnce(rl, 'latch', 3600, now)) opened.push(minute);
+      now += 60_000;
+    }
+    expect(opened).toEqual([0, 60, 120]);
+    const release = await takeOnce(rl, 'latch', 3600, now);
+    expect(await takeOnce(rl, 'latch', 3600, now)).toBeNull();
+    await release?.();
+    expect(await takeOnce(rl, 'latch', 3600, now)).not.toBeNull();
   });
 });
 

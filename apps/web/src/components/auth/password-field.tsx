@@ -67,10 +67,13 @@ export function PasswordField({
           aria-label={t('showPassword')}
           aria-controls={id}
           data-inset-control=""
+          data-consistency-exempt="its focus ring is drawn inside: outside it would cross the border of the field"
           onClick={() => {
             setVisible((v) => !v);
           }}
-          className="absolute top-1 right-1 inline-flex size-11 items-center justify-center rounded-button text-muted hover:bg-pill hover:text-ink"
+          // 2 px inside the field on every side (its top margin is 4 px), the focus ring inside the button: neither the hover
+          // colour nor the ring paints over the field's border (founder 2026-12-24; measured by the audit rule `inset`).
+          className="absolute top-1.5 right-0.5 inline-flex size-11 items-center justify-center rounded-input text-muted hover:bg-pill hover:text-ink focus-visible:-outline-offset-3!"
         >
           {visible ? (
             <EyeOff aria-hidden="true" className="size-5 shrink-0" />
