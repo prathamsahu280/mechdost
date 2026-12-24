@@ -622,6 +622,8 @@ test('two tabs: a sign-out by hand in the other one deletes the form here', asyn
 test('paid online: one order event with the code and the link the buyer first came through, none before the money', async ({
   page,
 }) => {
+  // Two waits longer than the transport's five seconds, on top of a sign-in and two payment windows.
+  test.setTimeout(150_000);
   const orders: Record<string, unknown>[] = [];
   page.on('request', (r) => {
     if (r.method() !== 'POST' || !r.url().endsWith('/v1/events')) return;
