@@ -479,6 +479,7 @@ Ruling: "owners see full numbers" (role super_admin); other staff who may open A
 | support_agent, community_manager, partners, customers, guests | 403 (401)         | 403 (401)      | 403 (401)                           |
 
 - **No new permission, no migration.** `customers:read_pii` is the gate for contact details everywhere in the admin, and super_admin alone holds it. Giving it to another role would open these numbers too: `packages/shared/test/whatsapp-report.test.ts` names the ruling and fails.
+- The database decides, not the list in code: `select r.key from role_permissions p join roles r on r.id = p.role_id where p.permission_key = 'customers:read_pii'` must answer `super_admin` alone. Check it before the release and after any change of roles by hand.
 - The mask here shows two digits at each end (the founder's example), other screens show the last four. Somebody who can match a line in both places knows six of ten digits.
 - Masked in the repository before the answer exists; the counts are a separate answer without numbers, so a cached one cannot carry them from an owner to somebody else. The row's id and the cursor hold no number.
 - Every page of full numbers leaves an audit row `whatsapp.numbers_viewed`: who, filter, days, how many.

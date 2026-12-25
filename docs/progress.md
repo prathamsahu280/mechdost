@@ -4,7 +4,9 @@ Founder: "can u make a whatsapp analytics section too? which like tells me which
 
 **What the code said that the request did not.** Incoming messages stand in two tables, some in both, and count once by Meta's id. A `failed` row in the outbox can mean "held back on purpose". A STOP is stored as an answer. The assistant's answers are not in "sent".
 
-**On this PC, real build:** its spec and the Links spec 20 of 20, the Hindi crawl of the Analytics tabs 6 of 6, 106 audit rows of three Analytics tabs, JS gate unchanged on all twelve pages (`/checkout` 178.5). The browser found two faults the unit tests could not (a landmark name twice, the focus lost after the last page); a screenshot showed that the phone page was far too long, so tables start short.
+**On this PC, code of `884b0e072`:** unit suites shared 2171, db 3390 (9 skipped, none of this change), api 4144 (3 skipped), web 4818; typecheck and lint of the four packages; real build: its spec and the Links spec 20 of 20, the Hindi crawl of the Analytics tabs 6 of 6, 34 audit rows, JS gate unchanged on all twelve pages (`/checkout` 178.5). What the checks found on the way: a landmark name twice and the focus lost after the last page (browser), a phone page of 22,000 px (screenshot, so tables start short), an API description left empty by `z.never()` (only the full API suite noticed).
+
+**Not proven here:** the query plan and the numbers on the real database. To compare after the release, the lead's own reading of 25 December for 30 days: 24 messages out to 8 people, half of them to staff; 65 in from 14 numbers, 3 with an account. The screen shows the team apart, so its figures are lower by the team's share. **Before the release:** only `super_admin` may hold `customers:read_pii` in the live `role_permissions` (spec 13).
 
 **Waits for the founder:** Q-WA-PRIVACY-1 (one sentence for the privacy page; until then the list of people has a switch in Settings, Support) and **Q-WA-KEEP-1: the log of incoming messages (`webhook_events`) keeps texts and numbers with no end date**, although spec 18 says two days for the assistant's list. Not changed here.
 
