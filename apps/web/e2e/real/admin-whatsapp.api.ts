@@ -31,7 +31,7 @@ for (const [locale, t] of [
     await tab(page).click();
     const section = page.locator(TAB);
     const w = t.adminWhatsapp;
-    await expect(tab(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(tab(page)).toHaveAttribute('aria-current', 'true');
     for (const name of [
       w.sent_title,
       w.received_title,

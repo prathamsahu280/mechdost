@@ -186,7 +186,12 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
   if (c.code === 'ADM-CHATBOT') {
     const state = String(c.state.chatbot);
     const tab = state === 'answers' || state === 'flagged' ? 1 : state === 'notes' ? 2 : 0;
-    if (tab > 0) await clickIfPresent(main.locator('[role="tab"]').nth(tab), notes, 'chatbot tab not found');
+    if (tab > 0)
+      await clickIfPresent(
+        main.locator('[data-track^="admin_chatbot_tab_"]').nth(tab),
+        notes,
+        'chatbot tab not found',
+      );
     await settleApi(page);
     const editor = c.state.editor ?? 'closed';
     if (editor === 'approve')
@@ -203,7 +208,11 @@ async function prepareApi(page: Page, c: AuditCase): Promise<string[]> {
       );
     if (editor === 'edit' || editor === 'stale') {
       if (tab === 0)
-        await clickIfPresent(main.locator('[role="tab"]').nth(1), notes, 'chatbot tab not found');
+        await clickIfPresent(
+          main.locator('[data-track^="admin_chatbot_tab_"]').nth(1),
+          notes,
+          'chatbot tab not found',
+        );
       await clickIfPresent(
         main.locator('button[data-track="admin_chatbot_edit"]').first(),
         notes,
