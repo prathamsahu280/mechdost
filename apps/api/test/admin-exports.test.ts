@@ -272,8 +272,13 @@ describe('download', () => {
     const ops = await person('16', 'ops_manager');
     const ticket = await ticketOf(await post(ops.headers, { dataset: 'orders', ...range }));
     const [path, query] = ticket.downloadPath.split('?t=');
-    const tampered = `${path ?? ''}?t=${(query ?? '').slice(0, -2)}AA`;
-    const t1 = await download(tampered, ops.headers);
+    // One character in the middle of the signature, always for another one: at the end of base64 some bits do not count,
+    // so a changed last character can still decode to the same bytes (a CI run got 200 that way).
+    const [body = '', sig = ''] = (query ?? '').split('.');
+    const mid = Math.floor(sig.length / 2);
+    const forged = `${sig.slice(0, mid)}${sig[mid] === 'A' ? 'B' : 'A'}${sig.slice(mid + 1)}`;
+    expect(Buffer.from(forged, 'base64url').equals(Buffer.from(sig, 'base64url'))).toBe(false);
+    const t1 = await download(`${path ?? ''}?t=${body}.${forged}`, ops.headers);
     expect(t1.status).toBe(403);
     expect(await codeOf(t1)).toBe('EXPORT_LINK_INVALID');
     const old = signExportToken(

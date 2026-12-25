@@ -4,7 +4,9 @@
  * sign-in screen itself (a late import would leave Firebase as B, the site session as A and A's data in place).
  */
 import { clearCart } from '@/demo/cart-store';
-import { normalisePhone, sessionSnapshot } from '@/demo/session';
+import { accountsSnapshot, normalisePhone, sessionSnapshot } from '@/demo/session';
+import { takePushOwner } from '../push/in-doubt';
+import { stopPush } from '../push/leftover';
 import { forgetDeviceKey } from './device-key';
 import { forgetAccountKeys, forgetAccountOnDevice } from './sign-out';
 import type * as CartSync from '../cart-sync';
@@ -15,10 +17,21 @@ const isAnother = (phone: string | null): boolean => {
 };
 
 /**
- * Before the new session is stored: drops the earlier account's recently viewed list, drafts and browser cart. A guest
- * signing in keeps their own. True when there was another account.
+ * Push in this browser stays only for the person it belongs to: whoever is signed in until now, or whose session ended in
+ * doubt. The API cannot be told, because Firebase is the new person already; it hears of it when the next push fails.
+ */
+function settlePush(phone: string | null): void {
+  const noted = takePushOwner();
+  const owner = sessionSnapshot() ?? accountsSnapshot().find((a) => a.id === noted);
+  if (owner?.phone !== normalisePhone(phone ?? '')) stopPush();
+}
+
+/**
+ * Before the new session is stored: drops the earlier account's recently viewed list, drafts and browser cart, and their
+ * push. A guest signing in keeps their own. True when there was another account.
  */
 export function clearEarlierAccount(phone: string | null): boolean {
+  settlePush(phone);
   if (!isAnother(phone)) return false;
   forgetAccountKeys();
   clearCart();
@@ -53,7 +66,10 @@ export async function endHalfSignIn(client: {
   const phone = client.signedInPhone();
   const other = phone !== null && isAnother(phone);
   await client.signOutReal().catch(() => undefined);
-  if (other) forgetAccountOnDevice();
+  if (other) {
+    forgetAccountOnDevice();
+    stopPush();
+  }
   // With nobody signed in on the site, the key saved at sign-in must not be able to resume the session just ended.
   if (sessionSnapshot() === null) forgetDeviceKey();
 }

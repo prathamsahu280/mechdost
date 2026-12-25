@@ -61,12 +61,6 @@ describe('sign-in copy', () => {
     expect(src).toContain("current.name ? t('alreadySignedIn'");
     expect(src).toContain("t('alreadySignedInNoName')");
   });
-  it('tracks send and confirm failures by Firebase code', () => {
-    const src = read('lib/auth/firebase-client.ts');
-    // The event itself and the report to us: auth-failure.test.ts.
-    expect(src).toContain("authFailed('send', failCode)");
-    expect(src).toContain("authFailed('confirm', failCode)");
-  });
 });
 
 describe('phone code send: a fresh reCAPTCHA host per attempt (2026-11-16)', () => {

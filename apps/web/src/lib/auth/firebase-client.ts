@@ -36,12 +36,21 @@ import {
 import { apiFailCode, authFailCode, authFailed } from './auth-failure';
 import { EXCHANGE_WAITS_MS, exchangeAgain, retryOnce, retryWithWaits } from './sign-in-retry';
 import { reportCodeStep, type AskedFor } from './code-report';
-import { captchaTimeoutError, sendWithCaptchaRetry, warmVerifierUsable } from './phone-send';
+import { codeStep } from './code-step';
+import {
+  BothTriesFailed,
+  captchaTimeoutError,
+  sendWithOneRetry,
+  shortPause,
+  timedOut,
+  warmVerifierUsable,
+} from './phone-send';
 import { track } from '@/lib/analytics';
+import { stopPush } from '@/lib/push/leftover';
 import { readDeviceKey, saveDeviceKey } from './device-key';
 import { changeFailForApi, type ChangeFail } from './password-change';
 import type { SignedInMe } from './real-account';
-import { noteFirebaseUser } from './session-ended';
+import { noteFirebaseUser, notePasswordReset } from './session-ended';
 import { parseServerTiming, serverTimingProps, type ServerTimingProps } from './server-timing';
 import { steadyStore, type AuthStore } from './steady-store';
 import { acquireToken, type ResumeOutcome } from './token-outcome';
@@ -88,6 +97,20 @@ export const phoneProof = (): string | null =>
 let verifier: RecaptchaVerifier | null = null;
 /** A verifier made and rendered while the person types, not yet used for a send (see `warmRecaptcha`). */
 let warmed: { verifier: RecaptchaVerifier; host: HTMLElement; createdAt: number } | null = null;
+/** Once cleared, every method of the SDK's verifier throws, `clear` itself too: gone is gone, whoever cleared it first. */
+function discard(old: RecaptchaVerifier | null | undefined): void {
+  try {
+    old?.clear();
+  } catch {
+    // It was cleared before.
+  }
+}
+/** The verifier of the last send goes. It is let go first: a dead one kept here would fail every later send of this tab. */
+function dropVerifier(): void {
+  const old = verifier;
+  verifier = null;
+  discard(old);
+}
 /** The reCAPTCHA Enterprise warm-up (`warmRecaptcha`), for the `auth_timing` event: was it done before the send? */
 export type CaptchaWarm = 'cold' | 'pending' | 'ready' | 'failed';
 let enterpriseWarm: CaptchaWarm = 'cold';
@@ -97,13 +120,24 @@ export function captchaWarmState(): CaptchaWarm {
   return enterpriseWarm;
 }
 
+/** Set when the saved sign-in could not be read ({@link savedSignInUnread}). */
+let unread = false;
 /**
  * The SDK's own database store, which keeps a sign-in the database does not take (`steady-store.ts`, incident 2026-12-24).
  * The SDK exports the class typed as an opaque `Persistence` and makes one instance of whatever class it is given.
  */
-const savedSessions = steadyStore(indexedDBLocalPersistence as unknown as new () => AuthStore, (_, err) => {
-  authFailed('save', authFailCode(err));
-}) as unknown as Persistence;
+const savedSessions = steadyStore(
+  indexedDBLocalPersistence as unknown as new () => AuthStore,
+  (what, err) => {
+    if (what === 'read') unread = true;
+    else authFailed('save', authFailCode(err));
+  },
+) as unknown as Persistence;
+/**
+ * True when this page could not read the saved sign-in (another tab holds the database). The SDK then says "nobody", which is
+ * no answer: whoever is about to undo something for good because nobody is signed in asks this first.
+ */
+export const savedSignInUnread = (): boolean => unread;
 
 function firebaseAuth(locale: string): Auth {
   if (!auth) {
@@ -176,17 +210,43 @@ export function warmRecaptcha(locale: string, containerId: string): void {
   const made = new RecaptchaVerifier(a, host, { size: 'invisible', badge: 'inline' });
   warmed = { verifier: made, host, createdAt: Date.now() };
   made.render().catch(() => {
-    if (warmed?.verifier === made) warmed = null;
-    made.clear();
+    // Only while nobody uses it. A send that has taken it over does not need this script, and the SDK would turn a verifier
+    // that is gone into a failure after Google has sent the SMS: the person would get a second one.
+    if (warmed?.verifier !== made) return;
+    warmed = null;
+    discard(made);
   });
 }
 
-/** A closed reCAPTCHA challenge never settles the send: give up after this long (a11y review 2026-11-09). */
-const SEND_TIMEOUT_MS = 60_000;
-
-type SendResult = { ok: true } | { ok: false; reason: PhoneFail };
+/** `left`: the person is off the step this code was asked on (`code-step.ts`); there is nothing to show. */
+type SendResult = { ok: true } | { ok: false; reason: PhoneFail } | { ok: false; reason: 'left' };
 /** The previous send, settled or not: the next one starts after it (see `sendPhoneCode`). */
 let sendQueue: Promise<void> = Promise.resolve();
+/** Counts the sends asked for: a failed one is not tried again when a newer one waits. */
+let newestSend = 0;
+/**
+ * The send under way for each number, until the SDK has answered or its time is up. Giving a send up ends only our waiting: the
+ * SDK posts its request when Google's check is done, perhaps after the person has asked again. Two sends to one number
+ * therefore never overlap, or the SMS that arrives last could hold the code that does not fit (review 2026-12-25).
+ */
+const underWay = new Map<string, Promise<void>>();
+
+/** What `work` gives, or a rejection as soon as the person is off the step. */
+async function whileOnStep<T>(step: AbortSignal, work: Promise<T>): Promise<T> {
+  let off: () => void = () => undefined;
+  const gone = new Promise<never>((_, reject) => {
+    off = () => {
+      reject(new Error('left the step'));
+    };
+  });
+  step.addEventListener('abort', off);
+  if (step.aborted) off();
+  try {
+    return await Promise.race([work, gone]);
+  } finally {
+    step.removeEventListener('abort', off);
+  }
+}
 
 /**
  * Send a sign-in code to an Indian mobile (`+91…`). `containerId` holds the reCAPTCHA badge (inline, so no fixed
@@ -196,7 +256,11 @@ let sendQueue: Promise<void> = Promise.resolve();
  * One send at a time (2026-12-02, pass 2): the staff code step now opens while its send runs, so "Back" and sign in
  * again, or "Send again" during a slow send, could start a second one. Both would share the module's `verifier` and
  * `confirmation` (the second clearing the first's verifier, the later one overwriting the confirmation), so a new
- * call waits for the previous one to settle; the newest send still sets the confirmation last.
+ * call waits for the previous one to settle; the newest send still sets the confirmation last. A send whose step the person
+ * has left is given up at once: only a new send to the same number still waits for it ({@link underWay}).
+ *
+ * A failure that may pass is tried once more inside the same call (`sendWithOneRetry`): the screen gets one answer. If the
+ * first try did reach Google, two codes arrive and only the last fits; the wrong-code message asks for the latest one.
  */
 export function sendPhoneCode(
   e164: string,
@@ -205,10 +269,15 @@ export function sendPhoneCode(
   /** What the code is for; left out, our server is not told (a partner looking up an application). */
   kind?: AskedFor['kind'],
 ): Promise<SendResult> {
-  const run = sendQueue.then(() => {
+  newestSend += 1;
+  const mine = newestSend;
+  const step = codeStep();
+  const run = sendQueue.then(async (): Promise<SendResult> => {
+    await whileOnStep(step, underWay.get(e164) ?? Promise.resolve()).catch(() => undefined);
+    if (step.aborted) return { ok: false, reason: 'left' };
     asked = kind ? { phone: e164, kind, locale: locale === 'hi' ? 'hi' : 'en' } : null;
     reportCodeStep(asked, 'requested');
-    return sendPhoneCodeNow(e164, locale, containerId);
+    return sendPhoneCodeNow(e164, locale, containerId, step, () => mine !== newestSend);
   });
   sendQueue = run.then(
     () => undefined,
@@ -217,19 +286,27 @@ export function sendPhoneCode(
   return run;
 }
 
-async function sendPhoneCodeNow(e164: string, locale: string, containerId: string): Promise<SendResult> {
-  const a = firebaseAuth(locale);
+/** Always answers, never rejects: a screen that waits for it would keep its button closed. */
+async function sendPhoneCodeNow(
+  e164: string,
+  locale: string,
+  containerId: string,
+  step: AbortSignal,
+  askedAgain: () => boolean,
+): Promise<SendResult> {
+  let failure: unknown;
   try {
-    await sendWithCaptchaRetry(
-      async (retry) => {
-        verifier?.clear();
+    const a = firebaseAuth(locale);
+    await sendWithOneRetry(
+      async (retry, limitMs) => {
+        dropVerifier();
         const ready = warmed;
         warmed = null;
         // A retry never reuses the warmed verifier, and a warmed one older than ~90 s holds a stale token.
         if (!retry && ready?.host.isConnected && warmVerifierUsable(ready.createdAt, Date.now())) {
           verifier = ready.verifier; // already rendered while the person typed
         } else {
-          ready?.verifier.clear();
+          discard(ready?.verifier);
           // A fresh host element per attempt: a retry on the same page that rendered into the container a cleared or
           // abandoned verifier had used failed as "Sign-in isn't working right now" (real-API pass 3, 2026-11-16).
           const container = document.getElementById(containerId);
@@ -244,29 +321,53 @@ async function sendPhoneCodeNow(e164: string, locale: string, containerId: strin
         const timeout = new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
             reject(captchaTimeoutError());
-          }, SEND_TIMEOUT_MS);
+          }, limitMs);
         });
+        const answer = Promise.race([signInWithPhoneNumber(a, e164, verifier), timeout]);
+        const settled = answer
+          .then(
+            () => undefined,
+            () => undefined,
+          )
+          .finally(() => {
+            clearTimeout(timer);
+            if (underWay.get(e164) === settled) underWay.delete(e164);
+          });
+        underWay.set(e164, settled);
         try {
-          confirmation = await Promise.race([signInWithPhoneNumber(a, e164, verifier), timeout]);
-        } finally {
-          clearTimeout(timer);
+          confirmation = await whileOnStep(step, answer);
+        } catch (err) {
+          if (!step.aborted) failure = err;
+          throw err;
         }
       },
-      // One retry with a brand-new verifier; only the Firebase code is recorded, never the number.
+      // One more try with a brand-new verifier. The person asked once, so neither our server nor the error reports hear of
+      // the first one; only its Firebase code is counted, never the number.
       (first) => {
         track('auth_code_retry', { code: analyticsAuthCode(first), path: window.location.pathname });
       },
+      { over: () => step.aborted || askedAgain(), pause: () => whileOnStep(step, shortPause()) },
     );
     reportCodeStep(asked, 'sent');
     return { ok: true };
   } catch (err) {
-    verifier?.clear();
-    verifier = null;
-    const failCode = authFailCode(err);
-    authFailed('send', failCode);
-    reportCodeStep(asked, 'send_failed', { code: failCode });
-    return { ok: false, reason: phoneSendFailFor(codeOf(err)) };
+    dropVerifier();
+    // Given up because the person left: only a failure Google gave before that is one.
+    const told = step.aborted ? failure : reasonOf(err);
+    if (told !== undefined) {
+      const failCode = authFailCode(told);
+      const first = err instanceof BothTriesFailed ? authFailCode(err.first) : failCode;
+      authFailed('send', failCode, first === failCode ? undefined : first);
+      reportCodeStep(asked, 'send_failed', { code: failCode });
+    }
+    return { ok: false, reason: step.aborted ? 'left' : phoneSendFailFor(codeOf(told)) };
   }
+}
+
+/** The last failure; but a second try that only ran out of the shared time says nothing, and the first one does. */
+function reasonOf(err: unknown): unknown {
+  if (!(err instanceof BothTriesFailed)) return err;
+  return timedOut(err.last) ? err.first : err.last;
 }
 
 /** Check the 6-digit code. `hasPassword`: this phone already has an account with a password (sign in instead). */
@@ -649,7 +750,7 @@ export function currentIdToken(locale: string, forceRefresh = false): Promise<st
       hasDeviceKey: () => readDeviceKey() !== null,
       resume: () => resumeDeviceOutcome(locale),
       noteNoUser: () => {
-        noteFirebaseUser(null);
+        noteFirebaseUser(null, unread);
       },
       wait,
     },
@@ -740,21 +841,19 @@ export async function saveProfile(me: ApiMe, patch: ProfileChoice): Promise<ApiM
 export async function setNewPassword(password: string, locale: string): Promise<LinkResult> {
   const user = auth?.currentUser;
   if (!user) return { ok: false, reason: 'confirm_again' };
-  return updatePassword(user, password).then(
-    () => {
-      void notifyPasswordChanged(user.email ?? '', locale);
-      return { ok: true };
-    },
-    (err: unknown) => {
-      const code = authFailCode(err);
-      authFailed('link', code);
-      if (onlyNotSaved(code)) {
-        void notifyPasswordChanged(user.email ?? '', locale);
-        return { ok: true };
-      }
-      return { ok: false, reason: linkFailFor(codeOf(err), hasSession()) };
-    },
-  );
+  const done = (): LinkResult => {
+    void notifyPasswordChanged(user.email ?? '', locale);
+    // A reset ends the person's push devices on the server (spec 10); this browser would go on saying "on" and get nothing.
+    // After a reset by email link: `notePasswordReset`.
+    stopPush();
+    return { ok: true };
+  };
+  return updatePassword(user, password).then(done, (err: unknown) => {
+    const code = authFailCode(err);
+    authFailed('link', code);
+    if (onlyNotSaved(code)) return done();
+    return { ok: false, reason: linkFailFor(codeOf(err), hasSession()) };
+  });
 }
 
 /**
@@ -879,14 +978,16 @@ export async function checkResetLink(code: string, locale: string): Promise<Acti
   }
 }
 
-/** Email link `resetPassword`, step 2: set the new password (the code is used up). */
+/** Email link `resetPassword`, step 2: set the new password (the code is used up). `email`: whose link it is (step 1). */
 export async function finishPasswordReset(
   code: string,
   password: string,
   locale: string,
+  email: string,
 ): Promise<ActionResult> {
   try {
     await confirmPasswordReset(firebaseAuth(locale), code, password);
+    notePasswordReset(email);
     return { ok: true };
   } catch (err) {
     return { ok: false, code: analyticsAuthCode(codeOf(err)) };

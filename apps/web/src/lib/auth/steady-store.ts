@@ -75,10 +75,10 @@ function readCopy(key: string): { value: unknown } | undefined {
   }
 }
 
-/** `Base` is the SDK's database store. `failed` hears of every save or removal the database did not take. */
+/** `Base` is the SDK's database store. `failed` hears of every save, removal or read the database did not do. */
 export function steadyStore(
   Base: new () => AuthStore,
-  failed: (what: 'save' | 'remove', err: unknown) => void,
+  failed: (what: 'save' | 'remove' | 'read', err: unknown) => void,
 ): new () => AuthStore {
   return class extends Base {
     readonly #watchers = new Map<(value: unknown) => void, (e: StorageEvent) => void>();
@@ -130,7 +130,11 @@ export function steadyStore(
 
     override _get(key: string): Promise<unknown> {
       const copy = readCopy(key);
-      if (!copy) return super._get(key);
+      if (!copy)
+        return super._get(key).catch((err: unknown) => {
+          failed('read', err);
+          throw err;
+        });
       // Signed out while the database was held: empty it now, without waiting.
       if (copy.value === null) void this.#follow(key, null, SIGNED_OUT);
       return Promise.resolve(copy.value);

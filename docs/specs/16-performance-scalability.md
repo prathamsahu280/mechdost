@@ -670,17 +670,17 @@ Highest page: 177.2 (`/checkout`). The `~` figure comes from the quick tool (sam
 
 With the checkout sign-in step (`feat/checkout-signin-first-offer`), KB gz, local, the settings CI builds with:
 
-| Page                     | Demo build (printed) | Real build (gate) | Real build of main `b56e725f8`, on GitHub | With the links report, local (2026-12-25) |
-| ------------------------ | -------------------- | ----------------- | ----------------------------------------- | ----------------------------------------- |
-| `/`, `/hi`               | 176.8                | 177.6             | 177.7                                     | 177.6                                     |
-| `/shop` (all three rows) | 177.0                | 176.8             | 176.8                                     | 176.7                                     |
-| product page             | 176.0                | 176.9             | 176.9                                     | 176.9                                     |
-| product page with sizes  | 176.0                | 176.9             | 176.9                                     | 176.9                                     |
-| `/compare`               | 162.8                | 162.3             | 162.4                                     | 162.3                                     |
-| `/workshops`             | 174.2                | 175.0             | 175.1                                     | 175.0                                     |
-| `/cart` (empty)          | 173.4                | 172.9             | 173.0                                     | 172.9                                     |
-| `/checkout` (empty cart) | 178.6                | **178.5**         | 178.6                                     | **178.5**                                 |
-| order page (signed out)  | 176.2                | 175.0             | 175.1                                     | 175.0                                     |
+| Page                     | Demo build (printed) | Real build (gate) | Real build of main `b56e725f8`, on GitHub | With the links report, local (2026-12-25) | With push after the sign-in and the repeated SMS send, local (2026-12-25) |
+| ------------------------ | -------------------- | ----------------- | ----------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------- |
+| `/`, `/hi`               | 176.8                | 177.6             | 177.7                                     | 177.6                                     | 177.8                                                                     |
+| `/shop` (all three rows) | 177.0                | 176.8             | 176.8                                     | 176.7                                     | 176.9                                                                     |
+| product page             | 176.0                | 176.9             | 176.9                                     | 176.9                                     | 177.1                                                                     |
+| product page with sizes  | 176.0                | 176.9             | 176.9                                     | 176.9                                     | 177.1                                                                     |
+| `/compare`               | 162.8                | 162.3             | 162.4                                     | 162.3                                     | 162.5                                                                     |
+| `/workshops`             | 174.2                | 175.0             | 175.1                                     | 175.0                                     | 175.2                                                                     |
+| `/cart` (empty)          | 173.4                | 172.9             | 173.0                                     | 172.9                                     | 173.1                                                                     |
+| `/checkout` (empty cart) | 178.6                | **178.5**         | 178.6                                     | **178.5**                                 | **178.8**                                                                 |
+| order page (signed out)  | 176.2                | 175.0             | 175.1                                     | 175.0                                     | 175.2                                                                     |
 
 With the WhatsApp tab (`feat/whatsapp-analytics`, 2026-12-25, local) every page weighs the same as in the last column: the tab is a chunk of the admin only.
 

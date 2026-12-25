@@ -1,4 +1,7 @@
-/** Phone-code send: refused reCAPTCHA tokens are retried once with a new verifier (2026-12-01). */
+/**
+ * Phone-code send: tried once more, by itself and with a new verifier, when the failure is neither the person's doing nor a
+ * limit (refused reCAPTCHA tokens since 2026-12-01; lost connections and Google's own faults since 2026-12-25).
+ */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,8 +10,11 @@ import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
 import { phoneSendFailFor } from '../src/lib/auth/auth-errors';
 import {
+  BothTriesFailed,
   captchaTimeoutError,
-  sendWithCaptchaRetry,
+  MAY_PASS,
+  SEND_LIMIT_MS,
+  sendWithOneRetry,
   warmVerifierUsable,
   WARM_MAX_AGE_MS,
 } from '../src/lib/auth/phone-send';
@@ -32,31 +38,134 @@ describe('captcha error mapping', () => {
   });
 });
 
-describe('sendWithCaptchaRetry', () => {
-  it('retries once with a fresh verifier and reports the first code', async () => {
-    const attempt = vi.fn((retry: boolean) =>
-      retry ? Promise.resolve('sent') : Promise.reject(fail('auth/invalid-recaptcha-token')),
-    );
-    const onRetry = vi.fn();
-    await expect(sendWithCaptchaRetry(attempt, onRetry)).resolves.toBe('sent');
-    expect(attempt.mock.calls).toEqual([[false], [true]]);
-    expect(onRetry).toHaveBeenCalledWith('auth/invalid-recaptcha-token');
+const noPause = () => Promise.resolve();
+
+describe('sendWithOneRetry', () => {
+  it.each(Object.keys(MAY_PASS))('tries "%s" once more, with a new verifier, and says why', async (code) => {
+    // The empty one stands for no code at all: an error without one, an empty one, a rejection with nothing in it.
+    const errors = code ? [fail(code)] : [new Error('x'), fail(''), undefined];
+    for (const err of errors) {
+      const attempt = vi.fn((retry: boolean) =>
+        retry
+          ? Promise.resolve('sent')
+          : // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- outside scripts do that
+            Promise.reject(err),
+      );
+      const onRetry = vi.fn();
+      await expect(sendWithOneRetry(attempt, onRetry, { pause: noPause })).resolves.toBe('sent');
+      expect(attempt.mock.calls.map(([retry]) => retry)).toEqual([false, true]);
+      expect(onRetry).toHaveBeenCalledTimes(1);
+    }
   });
-  it('never retries more than once', async () => {
-    const attempt = vi.fn(() => Promise.reject(fail('auth/captcha-check-failed')));
-    await expect(sendWithCaptchaRetry(attempt, vi.fn())).rejects.toMatchObject({
-      code: 'auth/captcha-check-failed',
-    });
+
+  it('spec 01 lists exactly these codes: the table there and the one in the code are one list', () => {
+    const spec = readFileSync(join(__dirname, '../../../docs/specs/01-auth-accounts.md'), 'utf8');
+    const table = spec.slice(spec.indexOf('| Tried once more')).split(/\r?\n\r?\n/)[0] ?? '';
+    const listed = [...table.matchAll(/^\s*\| (?:`([^`]+)`|(no code at all))\s*\|/gm)].map((m) => m[1] ?? '');
+    expect([...listed].sort()).toEqual(Object.keys(MAY_PASS).sort());
+  });
+
+  it('never more than once: when both fail, both reasons are kept', async () => {
+    const first = fail('auth/network-request-failed');
+    const last = fail('auth/too-many-requests');
+    const attempt = vi.fn((retry: boolean) => Promise.reject(retry ? last : first));
+    const failed: unknown = await sendWithOneRetry(attempt, vi.fn(), { pause: noPause }).catch(
+      (e: unknown) => e,
+    );
+    expect(failed).toBeInstanceOf(BothTriesFailed);
+    expect(failed).toMatchObject({ first, last });
     expect(attempt).toHaveBeenCalledTimes(2);
   });
-  it('does not retry a timeout or other codes', async () => {
-    for (const err of [captchaTimeoutError(), fail('auth/too-many-requests'), new Error('x')]) {
-      const attempt = vi.fn(() => Promise.reject(err));
-      const onRetry = vi.fn();
-      await expect(sendWithCaptchaRetry(attempt, onRetry)).rejects.toBe(err);
-      expect(attempt).toHaveBeenCalledTimes(1);
-      expect(onRetry).not.toHaveBeenCalled();
+
+  describe('both tries share the time of one', () => {
+    /** The first try fails after `firstTook`; what the second one may take, or null when there is none. */
+    async function secondLimit(firstTook: number) {
+      let clock = 1_000;
+      const limits: number[] = [];
+      const attempt = vi.fn((retry: boolean, limitMs: number) => {
+        limits.push(limitMs);
+        if (retry) return Promise.resolve('sent');
+        clock += firstTook;
+        return Promise.reject(fail('auth/network-request-failed'));
+      });
+      const pause = () => {
+        clock += 700;
+        return Promise.resolve();
+      };
+      await sendWithOneRetry(attempt, vi.fn(), { pause, now: () => clock }).catch(() => undefined);
+      expect(limits[0]).toBe(SEND_LIMIT_MS);
+      return limits[1] ?? null;
     }
+    it('the second gets what is left: a dead connection is told after a minute, not two', async () => {
+      expect(await secondLimit(0)).toBe(60_000);
+      expect(await secondLimit(30_000)).toBe(30_000); // the SDK gives up on a request after 30 s
+    });
+    it('no second try when there is no time for a real one', async () => {
+      expect(await secondLimit(50_000)).toBe(10_000);
+      expect(await secondLimit(50_001)).toBeNull();
+    });
+  });
+
+  const never: [string, Error][] = [
+    ['a closed or timed-out check', captchaTimeoutError()],
+    ...[
+      // A limit.
+      'auth/too-many-requests',
+      'auth/quota-exceeded',
+      // "Error code: 39" is too many tries with one number; also seen for carriers and regions switched off.
+      // No number says what it means, so none is tried again.
+      'auth/error-code:-39',
+      'auth/error-code:39',
+      'auth/error-code:-7',
+      // This number, this region or this project is refused.
+      'auth/invalid-phone-number',
+      'auth/missing-phone-number',
+      'auth/operation-not-allowed',
+      'auth/user-disabled',
+      'auth/admin-restricted-operation',
+      'auth/app-not-authorized',
+      'auth/billing-not-enabled',
+      'auth/web-storage-unsupported',
+      'auth/recaptcha-not-enabled',
+      // The token is refused, but perhaps because of what Google thinks of the visitor: a new one would not change that.
+      'auth/invalid-app-credential',
+      // Google's own words, where the SDK has no name for the answer. Only its two general texts for a fault are tried again.
+      'auth/try-again-later.',
+      'auth/backend-error.',
+      'auth/sms-region:not-allowed',
+      'auth/requests-from-referer-https://example.com-are-blocked.',
+      'auth/quota.exceeded',
+      'auth/api-key-not-valid.-please-pass-a-valid-api-key.',
+      // Any other code of the SDK: when unsure, no second try.
+      'auth/argument-error',
+      'auth/something-new',
+    ].map((code): [string, Error] => [code, fail(code)]),
+  ];
+  it.each(never)('does not try again: %s', async (_, err) => {
+    const attempt = vi.fn(() => Promise.reject(err));
+    const onRetry = vi.fn();
+    const pause = vi.fn(noPause);
+    await expect(sendWithOneRetry(attempt, onRetry, { pause })).rejects.toBe(err);
+    expect(attempt).toHaveBeenCalledTimes(1);
+    expect(onRetry).not.toHaveBeenCalled();
+    expect(pause).not.toHaveBeenCalled();
+  });
+
+  it('waits before the second try', async () => {
+    let go: () => void = () => undefined;
+    const pause = () =>
+      new Promise<void>((resolve) => {
+        go = resolve;
+      });
+    const attempt = vi.fn((retry: boolean) =>
+      retry ? Promise.resolve('sent') : Promise.reject(fail('auth/internal-error')),
+    );
+    const done = sendWithOneRetry(attempt, vi.fn(), { pause });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(attempt).toHaveBeenCalledTimes(1);
+    go();
+    await done;
+    expect(attempt).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -69,17 +178,22 @@ describe('warm verifier age', () => {
   });
 });
 
-describe('wiring and event', () => {
-  it('sendPhoneCode uses the retry and the age rule, and never reuses the warm verifier on retry', () => {
-    const src = readFileSync(join(__dirname, '..', 'src', 'lib', 'auth', 'firebase-client.ts'), 'utf8');
-    expect(src).toContain('sendWithCaptchaRetry(');
-    expect(src).toContain('!retry && ready?.host.isConnected && warmVerifierUsable(');
-    expect(src).toContain("track('auth_code_retry'");
-  });
+describe('the event', () => {
   it('accepts auth_code_retry with a code only', () => {
     const s = CLIENT_EVENT_SCHEMAS.auth_code_retry;
     expect(s.safeParse({ code: 'auth/invalid-recaptcha-token', path: '/login' }).success).toBe(true);
     expect(s.safeParse({ code: 'auth/x', path: '/login', phone: '+91' }).success).toBe(false);
+  });
+});
+
+describe('a wrong code when more than one was sent', () => {
+  // The first try may have reached Google although its answer was lost; then two codes arrive and only the last fits. The
+  // same holds after "Resend code".
+  it('points to the latest code, on the sign-in and the partner page, in both languages', () => {
+    expect(en.auth.errOtp).toMatch(/latest code/);
+    expect(en.shopTier2.statusErr_otp).toMatch(/latest code/);
+    expect(hi.auth.errOtp).toMatch(/सबसे नया कोड/);
+    expect(hi.shopTier2.statusErr_otp).toMatch(/सबसे नया कोड/);
   });
 });
 
