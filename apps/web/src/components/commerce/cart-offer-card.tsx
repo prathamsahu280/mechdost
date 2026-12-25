@@ -38,6 +38,8 @@ export function offerProgressPercent(minimumPaise: number, subtotalPaise: number
 }
 
 const ROW = 'flex flex-wrap justify-between gap-x-3';
+/** "Add ₹1,100 more to get ₹100 off". */
+const below = (offer: CartOffer, morePaise: number) => offer.below.replace('{more}', formatPrice(morePaise));
 /** "₹900 of ₹2,000 in products" and the last day. */
 const progress = (offer: CartOffer, havePaise: number) => (
   <>
@@ -88,8 +90,7 @@ export function CartOfferCard({
       className="first-offer first-offer-cart offer-panel grid grid-cols-[104px_minmax(0,1fr)] items-center gap-x-3 px-4 pt-3 pb-4 text-white tab:grid-cols-[132px_minmax(0,1fr)] tab:gap-x-5"
     >
       <div className="tab:row-span-2">{offer.art}</div>
-      {/* Room for a headline of two lines on a phone (three on the smallest) in every state: what is below must not move when the minimum is reached. */}
-      <div className="flex min-h-16 min-w-0 flex-col justify-center max-[359px]:min-h-[86px] tab:min-h-11">
+      <div className="min-w-0">
         <h2
           id={`${id}-name`}
           className="truncate font-heading text-[13px] leading-5 font-extrabold text-campaign"
@@ -98,15 +99,24 @@ export function CartOfferCard({
         </h2>
         <p
           aria-live="polite"
-          className="font-heading text-base leading-[22px] font-extrabold text-balance tab:text-lg tab:leading-6"
+          className="offer-both font-heading text-base leading-[22px] font-extrabold text-balance tab:text-lg tab:leading-6"
         >
+          {/* Unseen, the longest words of every state: what is below must not move when the sum changes or the minimum is reached. */}
+          {offer.minimumPaise > 0 ? (
+            <span aria-hidden="true" className="invisible">
+              {below(offer, offer.minimumPaise - 50)}
+            </span>
+          ) : null}
+          <span aria-hidden="true" className="invisible">
+            {offer.reachedLater}
+          </span>
           {missing > 0 ? (
-            offer.below.replace('{more}', formatPrice(missing))
+            <span>{below(offer, missing)}</span>
           ) : (
-            <span className="offer-both">
+            <>
               <span className="offer-unknown">{offer.reachedLater}</span>
               <span className="offer-known">{offer.reached}</span>
-            </span>
+            </>
           )}
         </p>
       </div>
@@ -117,7 +127,7 @@ export function CartOfferCard({
           </span>
         ) : null}
         <p className="offer-both mt-2 text-[13px] leading-5 text-hero-copy">
-          {/* Unseen, the longest this row gets (one line or two, by the width): the card is as high before the minimum as after it. */}
+          {/* Unseen, the longest this row gets: one line or two, by the width. */}
           {offer.minimumPaise > 0 ? (
             <span aria-hidden="true" className={`invisible ${ROW}`}>
               {progress(offer, offer.minimumPaise - 50)}

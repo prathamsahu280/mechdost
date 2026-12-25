@@ -279,8 +279,8 @@ const cartOffer = (over: Partial<CartOffer> = {}): CartOffer => ({
 const card = (subtotalPaise: number, over: Partial<CartOffer> = {}) =>
   render('en', createElement(CartOfferCard, { locale: 'en', subtotalPaise, offer: cartOffer(over) }));
 
-/** The unseen row that keeps the card at one height. */
-const RESERVE = /<span aria-hidden="true" class="invisible [^"]*">(?:<span>[^<]*<\/span>)+<\/span>/;
+/** The unseen words that keep the card at one height. */
+const RESERVE = /<span aria-hidden="true" class="invisible[^"]*">(?:[^<]*|(?:<span>[^<]*<\/span>)+)<\/span>/g;
 
 describe('the card in the cart', () => {
   it('counts what is missing to the minimum, to the paisa', () => {
@@ -315,14 +315,16 @@ describe('the card in the cart', () => {
     expect(page).toContain('<span class="offer-unknown">No code needed.</span>');
     expect(page).toContain('<span class="offer-known">₹100 off your first order</span>');
     expect(page).toContain('<span class="offer-known">It is already in your total.</span>');
-    expect(words(page.replace(RESERVE, ''))).not.toMatch(/Add |Till /);
+    expect(words(page.replaceAll(RESERVE, ''))).not.toMatch(/Add |Till /);
   });
 
-  it('is as high after the minimum as before it: the longest row is there in every state, for no eye and no reader', () => {
+  it('is as high in every state: the longest words are there each time, for no eye and no reader', () => {
     for (const page of [card(5_000), card(164_950), card(200_000)])
-      expect(words(RESERVE.exec(page)?.[0] ?? '').trim()).toBe(
+      expect((page.match(RESERVE) ?? []).map((x) => words(x).trim())).toEqual([
+        'Add ₹1,999.50 more to get ₹100 off',
+        '₹100 off at checkout on your first order',
         '₹1,999.50 of ₹2,000 in products Till 5 January',
-      );
+      ]);
   });
 
   it('an offer without a minimum has no bar', () => {
