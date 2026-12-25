@@ -1,6 +1,6 @@
 ## 2026-12-26 - fix/dead-site-settings (builder; not pushed; no migration)
 
-The four `hero.*` texts (Admin → Site content) and the workshop map's first view (Admin → Home layout) now work on the real site (spec 08, `plans/dead-settings.md`). Checked: unit tests, web types, eslint of the touched files. **Not run:** the browser test `e2e/published-home.api.ts`, the build, the JS gate, full lint and suites. Open, not fixed: the minutes and units inside public texts ignore the admin's settings (`plans/dead-settings.md`).
+The four `hero.*` texts (Admin → Site content) and the workshop map's first view (Admin → Home layout) now work on the real site (spec 08, `plans/dead-settings.md`). Checked: unit tests, web types, eslint of the touched files. **Not run:** the browser test `e2e/published-home.api.ts`, the build, the JS gate, full lint and suites. Also on the branch: the minutes and units inside public texts now follow Admin → Settings (two new optional fields of `GET /v1/site/social-proof`; spec 08). Release in either order: old and new web and API work together.
 
 ## 2026-12-25, night - fix/announcement-strip-live (builder; not pushed; no migration)
 

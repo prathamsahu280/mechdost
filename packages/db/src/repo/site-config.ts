@@ -1,4 +1,5 @@
 import { and, eq, isNull, or } from 'drizzle-orm';
+import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 import {
   cleanCompany,
   COMPANY_FIELDS,
@@ -19,7 +20,8 @@ import {
   readSearchNavOverrides,
   type SearchNavOverrides,
 } from '@mechdost/shared/site-nav-overrides';
-import { auditLog, settings } from '../schema';
+import { auditLog, cities, settings } from '../schema';
+import { settingOr } from './checkout';
 import { ConflictError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import type { Tx } from './orders';
@@ -296,4 +298,28 @@ export async function saveSearchNav(
     });
     return { version: saved.version, value };
   });
+}
+
+const PROMISE_KEYS = {
+  acceptMinutes: 'orders.acceptance_timeout_min',
+  bulkMinUnits: 'quotes.min_units',
+} as const;
+
+/**
+ * The two numbers public texts quote, as routing and bulk quotes use them in a city: its own value, else the global one, else the
+ * default. An unknown city: none. A shop's own acceptance time (admin shop profile) is not in here.
+ */
+export async function publicPromises(
+  db: Tx,
+  cityCode: string,
+): Promise<{ acceptMinutes?: number; bulkMinUnits?: number }> {
+  const [city] = await db.select({ id: cities.id }).from(cities).where(eq(cities.code, cityCode)).limit(1);
+  if (!city) return {};
+  const read = (key: (typeof PROMISE_KEYS)[keyof typeof PROMISE_KEYS]) =>
+    settingOr(db, city.id, { key, fallback: OPERATIONAL_SETTINGS[key].default });
+  const [acceptMinutes, bulkMinUnits] = await Promise.all([
+    read(PROMISE_KEYS.acceptMinutes),
+    read(PROMISE_KEYS.bulkMinUnits),
+  ]);
+  return { acceptMinutes, bulkMinUnits };
 }

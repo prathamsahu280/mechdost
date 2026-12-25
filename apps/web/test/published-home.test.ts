@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '@mechdost/shared/i18n/en.json';
 import hi from '@mechdost/shared/i18n/hi.json';
 import { contentMax } from '@mechdost/shared/content';
+import { OPERATIONAL_SETTINGS } from '@mechdost/shared/settings';
 
+const page = vi.hoisted(() => ({ locale: 'en' }));
+vi.mock('next-intl/server', () => ({ getLocale: () => Promise.resolve(page.locale) }));
 vi.mock('next/image', () => ({ default: () => null }));
 vi.mock('next/navigation', async (original) => ({
   ...(await original<object>()),
@@ -126,5 +129,61 @@ describe('the first view of the workshop map', () => {
     vi.stubGlobal('window', { localStorage: { getItem: () => 'satellite' } });
     const { publishedMapMode, savedMapMode } = await import('../src/lib/map-styles');
     expect(savedMapMode(publishedMapMode(at('map')))).toBe('satellite');
+  });
+});
+
+describe('the numbers inside public texts (Admin -> Settings)', () => {
+  const shown = async (
+    mode: 'api' | 'demo',
+    setting: 'acceptMinutes' | 'bulkMinUnits',
+    fallback: string,
+  ): Promise<string> => {
+    await load(mode);
+    const { PublishedSetting } = await import('../src/components/site/published-setting');
+    return renderToStaticMarkup(await PublishedSetting({ setting, fallback }));
+  };
+
+  it('the published value wins, from the public answer the home page already asks for', async () => {
+    const fetchMock = answer({ ordersThisMonth: null, acceptMinutes: 25, bulkMinUnits: 40 });
+    vi.stubGlobal('fetch', fetchMock);
+    page.locale = 'hi';
+    expect(await shown('api', 'acceptMinutes', '15')).toBe('25');
+    expect(await shown('api', 'bulkMinUnits', '10')).toBe('40');
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { next: { revalidate: number } }];
+    expect(url).toBe('https://api.example.test/v1/site/social-proof?city=RPR&locale=hi');
+    expect(init.next).toMatchObject({ revalidate: 60, tags: ['catalogue'] });
+  });
+
+  it('an older API, a failed or an odd answer: the text keeps its own number', async () => {
+    for (const fetchMock of [
+      answer({ ordersThisMonth: null }),
+      answer({ error: {} }, 500),
+      answer({ ordersThisMonth: null, acceptMinutes: 'soon', bulkMinUnits: 0 }),
+      vi.fn(() => Promise.reject(new Error('timeout'))),
+    ]) {
+      vi.stubGlobal('fetch', fetchMock);
+      expect(await shown('api', 'acceptMinutes', '15')).toBe('15');
+      expect(await shown('api', 'bulkMinUnits', '10')).toBe('10');
+    }
+  });
+
+  it('the demo keeps its island and asks no API', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await shown('demo', 'acceptMinutes', '15')).toBe('15');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('the words stay right: neither setting can be 1, and the sentences carry the number in both languages', () => {
+    expect(OPERATIONAL_SETTINGS['orders.acceptance_timeout_min'].min).toBeGreaterThan(1);
+    expect(OPERATIONAL_SETTINGS['quotes.min_units'].min).toBeGreaterThan(1);
+    for (const messages of [en, hi])
+      for (const text of [
+        messages.home.route.step3Body,
+        messages.home.route.bulk,
+        messages.pages.partners.sellerPoint2,
+        messages.catalogue.bulkHint,
+      ])
+        expect(text).toMatch(/<min>\d+<\/min>/);
   });
 });

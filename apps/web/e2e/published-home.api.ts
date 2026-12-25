@@ -10,9 +10,7 @@ import { CONSENT_NOTICE_VERSION } from '@mechdost/shared/privacy';
 import en from '../../../packages/shared/src/i18n/en.json' with { type: 'json' };
 import hi from '../../../packages/shared/src/i18n/hi.json' with { type: 'json' };
 import { latinOffenders } from '../test/hindi-allowlist';
-import { CONTENT_URL, LAYOUT_URL, type PublishedTexts } from './helpers/offer-server.ts';
-import { serverReply } from './state-audit/api-mode/server-mock.ts';
-import { AUDIT_API_ORIGIN } from './state-audit/api-mode/session.ts';
+import { CONTENT_URL, LAYOUT_URL, PROMISES_URL, type PublishedTexts } from './helpers/offer-server.ts';
 
 // One after the other: both switch the one mock server, and each puts it back when it ends.
 test.describe.configure({ mode: 'serial' });
@@ -156,6 +154,8 @@ test.afterEach(async ({ request }) => {
   await publish(request, {});
   expect((await request.put(LAYOUT_URL, { data: {} })).status()).toBe(204);
   await renew(request, 'site-layout');
+  expect((await request.put(PROMISES_URL, { data: {} })).status()).toBe(204);
+  await renew(request, 'catalogue');
 });
 
 test('the top picture says what staff published, whatever its length', async ({ page, request }, {
@@ -235,19 +235,14 @@ test('the workshop map opens in the published view, unless the visitor chose', a
   test.setTimeout(180_000);
   const mismatches: string[] = [];
   await visitor(page, mismatches);
-  // The finder's own request from the browser.
-  await page.route(`${AUDIT_API_ORIGIN}/v1/workshops?**`, (route) => {
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    const url = new URL(route.request().url());
-    const reply = serverReply('GET', url.pathname, url.searchParams);
-    return route.fulfill({ status: reply.status, headers: cors, json: reply.body });
-  });
   const button = page.locator('.md-map-mode');
   const profile = () => page.goto('/workshops/home-garage-1');
+  // The map stands beside the results, so: a PIN code first. The field is drawn by the browser (the finder reads the address
+  // bar), and takes area names too, so it is named by its id. The finder's request goes to the same mock server.
   const finder = async () => {
     await page.goto('/workshops');
-    await page.getByLabel(en.finder.pinLabel, { exact: true }).fill('492001');
+    await page.locator('#finder-pin').fill('492001');
+    await expect(page.locator('#workshop-home-garage-1')).toBeVisible();
   };
 
   for (const [mapDefault, pressed] of [
@@ -280,5 +275,39 @@ test('the workshop map opens in the published view, unless the visitor chose', a
     await visit();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
   }
+  expect(mismatches).toEqual([]);
+});
+
+/** A sentence of the locale file with the saved number in place of the one written in it. */
+const sentence = (text: string, value: number) => text.replace(/<min>\d+<\/min>/, String(value));
+
+test('the pages quote the numbers saved in Admin -> Settings', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const mismatches: string[] = [];
+  await visitor(page, mismatches);
+  const says = async (path: string, texts: string[]) => {
+    await expect(async () => {
+      await page.context().clearCookies();
+      await page.goto(path);
+      for (const text of texts) await expect(page.locator('main')).toContainText(text, { timeout: 1_000 });
+    }).toPass({ timeout: 30_000 });
+  };
+
+  expect((await request.put(PROMISES_URL, { data: { acceptMinutes: 25, bulkMinUnits: 40 } })).status()).toBe(
+    204,
+  );
+  await renew(request, 'catalogue');
+  for (const [path, words] of [
+    ['/', en],
+    ['/hi', hi],
+  ] as const)
+    await says(path, [sentence(words.home.route.step3Body, 25), sentence(words.home.route.bulk, 40)]);
+  await says('/partners', [sentence(en.pages.partners.sellerPoint2, 25)]);
+  await says('/shop/audit-product-0', [sentence(en.catalogue.bulkHint, 40)]);
+
+  // An API that does not say them: the numbers written in the texts.
+  expect((await request.put(PROMISES_URL, { data: {} })).status()).toBe(204);
+  await renew(request, 'catalogue');
+  await says('/', [sentence(en.home.route.step3Body, 15), sentence(en.home.route.bulk, 10)]);
   expect(mismatches).toEqual([]);
 });

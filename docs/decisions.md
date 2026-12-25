@@ -1419,3 +1419,4 @@ Founder: "is their real location not there?"; "we need to somehow notify those w
 ## 2026-12-26 – The hero texts and the map's first view reach the real site (founder's rule "make them work")
 
 - **From the server, no new client code (B):** the hero is the largest paint. The four texts are plain HTML; the map view is an attribute the server page writes, so no prop passes through the client components.
+- **The two numbers inside public texts travel with the home page's public count (B):** `GET /v1/site/social-proof` already is what that page asks for in the city; `acceptMinutes` and `bulkMinUnits` are optional fields of it, so either side may be older. No other setting is in the answer.

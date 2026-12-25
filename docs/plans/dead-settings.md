@@ -4,7 +4,7 @@
 
 **Found later, the same kind but not in this list** (it covered the settings registry, not Site content and Home layout; 2026-12-25): the admin saved and published a text, the API gave it out, and the page read the demo's browser store. The strip at the top of every page (`announcement.orders`, `announcement.workshops`) works since `fix/announcement-strip-live`. **Fixed on `fix/dead-site-settings` (2026-12-26):** the four texts of the top picture (`hero.eyebrow`, `hero.titleLine1`, `hero.titleLine2`, `hero.lead`; `apps/web/src/components/home/hero.tsx`) and the first view of the workshop map (`mapDefault` of Admin → Home layout; `apps/web/src/components/workshops/workshop-map.tsx`), which was always the satellite picture.
 
-**Same kind, found on 2026-12-26, not fixed:** the numbers inside the texts "within 15 minutes" and "Need 10 or more?" (home, `/partners`, product page) come from `components/site/setting-value.tsx`, which reads the demo's store: on the real site they are always 15 and 10, whatever Admin → Settings says (`orders.acceptance_timeout_min`, `quotes.min_units`).
+**Same kind, found on 2026-12-26, fixed on the same branch:** the numbers inside the texts "within 15 minutes" and "Need 10 or more?" (home, `/partners`, product page) were read from the demo's store: always 15 and 10 on the real site, whatever Admin → Settings said (`orders.acceptance_timeout_min`, `quotes.min_units`; spec 08).
 
 381 settings exist. **21 are read by no code:** changing them in the console does nothing. 17 can be changed, 4 are locked on.
 Checked on `a0a5b3868`. The live database holds no saved value for any of them (checked by the lead, 2026-12-24).

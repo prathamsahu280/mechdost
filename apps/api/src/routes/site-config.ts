@@ -12,6 +12,7 @@ import {
   saveHomeLayout,
   mechanicsRoadsideOnAnywhere,
   ordersDeliveredThisMonth,
+  publicPromises,
   saveSearchNav,
   supportSla,
 } from '@mechdost/db/repo';
@@ -284,7 +285,8 @@ const publicSocialProof = createRoute({
   method: 'get',
   path: '/site/social-proof',
   tags: ['content'],
-  summary: 'Orders delivered in the city this month; null below the admin minimum or when switched off',
+  summary:
+    'Orders delivered in the city this month (null below the minimum or off), and the two numbers public texts quote',
   request: { query: z.object({ city: CityCode, locale: z.enum(['en', 'hi']).default('en') }) },
   responses: {
     200: json(SocialProofDto, 'Counts that may be shown'),
@@ -385,9 +387,12 @@ export function siteConfigPublicRoutes(deps: AppDeps) {
     })
     .openapi(publicSocialProof, async (c) => {
       const { city, locale } = c.req.valid('query');
-      const ordersThisMonth = await ordersDeliveredThisMonth(deps.db, { cityCode: city, locale });
+      const [ordersThisMonth, promises] = await Promise.all([
+        ordersDeliveredThisMonth(deps.db, { cityCode: city, locale }),
+        publicPromises(deps.db, city),
+      ]);
       c.header('Cache-Control', cacheable);
-      return c.json({ ordersThisMonth }, 200);
+      return c.json({ ordersThisMonth, ...promises }, 200);
     })
     .openapi(publicSupportHours, async (c) => {
       const { hours } = await supportSla(deps.db);

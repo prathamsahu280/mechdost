@@ -14,6 +14,8 @@ export const SWITCH_URL = `${AUDIT_API_ORIGIN}/__first-order-offer`;
 export const COMPANY_URL = `${AUDIT_API_ORIGIN}/__company`;
 /** The map view staff saved in Admin -> Home layout: `PUT` `{ mapDefault }`; `{}` = nothing saved. */
 export const LAYOUT_URL = `${AUDIT_API_ORIGIN}/__layout`;
+/** The numbers of Admin -> Settings that public texts quote: `PUT` `{ acceptMinutes, bulkMinUnits }`; `{}` = an API without them. */
+export const PROMISES_URL = `${AUDIT_API_ORIGIN}/__promises`;
 /** What staff published in Admin -> Site content: `PUT` a `PublishedTexts` as JSON. */
 export const CONTENT_URL = `${AUDIT_API_ORIGIN}/__content`;
 export type PublishedTexts = Partial<Record<'en' | 'hi', Record<string, string>>>;
@@ -47,6 +49,7 @@ export default async function setup(): Promise<() => Promise<void>> {
   let company: Record<string, string> = {};
   let content: PublishedTexts = {};
   let layout: { mapDefault?: MapMode } = {};
+  let promises: { acceptMinutes?: number; bulkMinUnits?: number } = {};
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', AUDIT_API_ORIGIN);
     if (url.pathname.startsWith('/__')) {
@@ -54,6 +57,7 @@ export default async function setup(): Promise<() => Promise<void>> {
         if (url.pathname === '/__company') company = JSON.parse(chunk.toString()) as Record<string, string>;
         else if (url.pathname === '/__content') content = JSON.parse(chunk.toString()) as PublishedTexts;
         else if (url.pathname === '/__layout') layout = JSON.parse(chunk.toString()) as typeof layout;
+        else if (url.pathname === '/__promises') promises = JSON.parse(chunk.toString()) as typeof promises;
         else now = JSON.parse(chunk.toString()) as OfferSwitch;
       });
       req.on('end', () => res.writeHead(204).end());
@@ -67,11 +71,13 @@ export default async function setup(): Promise<() => Promise<void>> {
         ? { status: 200, body: PublicOffersDto.parse({ offers: running ? [offer(locale, now)] : [] }) }
         : url.pathname === '/v1/company'
           ? { status: 200, body: { company } }
-          : url.pathname === '/v1/content'
-            ? { status: 200, body: { content: content[locale] ?? {} } }
-            : url.pathname === '/v1/site/home-layout' && layout.mapDefault
-              ? { status: 200, body: { layout: { ...DEFAULT_HOME_LAYOUT, ...layout } } }
-              : serverReply(req.method ?? 'GET', url.pathname, url.searchParams);
+          : url.pathname === '/v1/site/social-proof' && promises.acceptMinutes
+            ? { status: 200, body: { ordersThisMonth: null, ...promises } }
+            : url.pathname === '/v1/content'
+              ? { status: 200, body: { content: content[locale] ?? {} } }
+              : url.pathname === '/v1/site/home-layout' && layout.mapDefault
+                ? { status: 200, body: { layout: { ...DEFAULT_HOME_LAYOUT, ...layout } } }
+                : serverReply(req.method ?? 'GET', url.pathname, url.searchParams);
     res.writeHead(reply.status, {
       'content-type': 'application/json; charset=utf-8',
       'access-control-allow-origin': '*',
