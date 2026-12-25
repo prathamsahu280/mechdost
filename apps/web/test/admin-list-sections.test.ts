@@ -12,7 +12,8 @@ import { ServiceRequestSummaryDto, type ServiceRequestSummary } from '@mechdost/
 import { SupportInboxItem, type SupportInboxItemDto } from '@mechdost/shared/support-api';
 import en from '../../../packages/shared/src/i18n/en.json';
 import hi from '../../../packages/shared/src/i18n/hi.json';
-import { hasOwnListFilters } from '../src/components/portal/admin-ia/list-filter';
+import { hasListToFilter, hasOwnListFilters } from '../src/components/portal/admin-ia/list-filter';
+import { ALL_ADMIN_SECTIONS } from '../src/lib/sections';
 import { rowMatches } from '../src/components/portal/admin-ia/list-filters';
 import { ORDER_FLAGS, OrderRows, orderMatches } from '../src/components/portal/admin-orders-api';
 import { RefundRows } from '../src/components/portal/admin-refunds-api';
@@ -661,6 +662,56 @@ describe('Interim filter layer', () => {
     for (const s of ['content', 'layout']) {
       expect(hasOwnListFilters(s, true, null)).toBe(false);
     }
+  });
+});
+
+describe('The interim filter bar stands only over a list (founder 2026-12-25)', () => {
+  // Every admin screen is named here, so a new one has to be decided.
+  const LISTS = [
+    'orders',
+    'refunds',
+    'services',
+    'roadside',
+    'delivery',
+    'quotes',
+    'garage',
+    'applications',
+    'partners',
+    'catalogue',
+    'customers',
+    'reviews',
+    'support',
+    'coins',
+    'coupons',
+    'content',
+    'layout',
+    'settings',
+    'notifications',
+    'staff',
+    'audit',
+    'errors',
+    'chatbot',
+  ];
+  const NO_LIST = ['analytics', 'ustaad', 'usage', 'ai_cost', 'exports', 'account'];
+
+  it('names every screen once', () => {
+    expect([...LISTS, ...NO_LIST, 'overview'].sort()).toEqual([...ALL_ADMIN_SECTIONS].sort());
+  });
+  it.each(NO_LIST)('%s: a report, a console or a form, nothing to filter', (section) => {
+    expect(hasListToFilter(section, null)).toBe(false);
+    expect(hasListToFilter(section, 'anything')).toBe(false);
+  });
+  it.each(LISTS)('%s has a list', (section) => {
+    expect(hasListToFilter(section, null)).toBe(true);
+  });
+  it.each([
+    ['layout', 'home', 'search'],
+    ['content', 'policies', 'texts'],
+    ['partners', 'agreement', 'prices'],
+    ['roadside', 'settings', 'queue'],
+  ])('%s: not on its part "%s", still on "%s"', (section, without, withList) => {
+    expect(hasListToFilter(section, without)).toBe(false);
+    expect(hasListToFilter(section, withList)).toBe(true);
   });
 });
 

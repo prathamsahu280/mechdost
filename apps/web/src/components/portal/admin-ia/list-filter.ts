@@ -77,3 +77,27 @@ export function hasOwnListFilters(section: string, signedIn: boolean, part: stri
   if (section === 'customers') return signedIn && part !== 'cod';
   return false;
 }
+
+/**
+ * Screens that show a report, a form or an editor: nothing there is a list a person would filter by "name, code or
+ * phone", and cutting after eight rows hid numbers, settings and the sections of a page (founder 2026-12-25; the Mechanic
+ * Network's settings said "Show all (16)", and a meter the search jumped to was not on the page). `true` = the whole
+ * screen, otherwise its parts. They keep only the "Details" switch, and only while a long text is folded away.
+ */
+const NO_LIST: Readonly<Partial<Record<string, true | readonly string[]>>> = {
+  analytics: true,
+  ustaad: true,
+  usage: true,
+  ai_cost: true,
+  exports: true,
+  account: true,
+  layout: ['home'],
+  content: ['policies'],
+  partners: ['agreement'],
+  roadside: ['settings'],
+};
+
+export function hasListToFilter(section: string, part: string | null): boolean {
+  const none = NO_LIST[section];
+  return none === undefined || (none !== true && (part === null || !none.includes(part)));
+}

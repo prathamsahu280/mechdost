@@ -211,7 +211,8 @@ function QuoteWork({ quote, onChanged }: { quote: QuoteDetail; onChanged: () => 
   const open = quoteIsOpen(quote.status);
   const offer = quote.currentOffer;
   return (
-    <div className="space-y-6">
+    // The open quote is read whole: the list filter above works on the quotes beside it, not on its lines and messages.
+    <div data-list-whole className="space-y-6">
       <section aria-labelledby="quote-chat" className={adminCard}>
         <h2 id="quote-chat" className="font-heading text-lg font-extrabold text-ink">
           {quote.code} · <span data-user-content>{quote.address.contactName}</span> ·{' '}
