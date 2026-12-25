@@ -1061,8 +1061,8 @@ inside Catalogue → Vehicles, the language and audience choices inside Notifica
   template" goes to the texts.
 - **Who sees what:** only what this person may open, by the shared access table. New rows in `ADMIN_PANEL_ACCESS`: `analytics.growth`, the five tabs
   of `garage`, the sections of `ustaad`; the matrix test asks the real API about each, for every staff role.
-- **The list is drawn once it is final** (grey rows until then): no row moves under somebody who already presses Enter. When the index cannot be read,
-  every screen is still found by its name.
+- **The list is drawn once it is final** (grey rows until then): no row moves under somebody who already presses Enter. When the index cannot be read
+  or takes longer than three seconds, every screen is found by its name until the box is opened again.
 - **Empty box:** the places opened last on this device (at most 6, codes only, `md-admin-recent`), then every screen in the order of the menu.
   Cleared on sign-out, when a session ends and when another person signs in. What is typed is neither kept nor sent.
 - **Not part of it yet:** records (orders, customers, products); the line for "nothing found" says so.
@@ -1091,6 +1091,10 @@ inside Catalogue → Vehicles, the language and audience choices inside Notifica
 **A named record is found wherever it is** (`useNamedRecord`, `admin-ia/open-record.tsx`; review of 2026-12-25). The loaded list is only one place to look: a
 remembered chip ("Mine"), a page that is not loaded or another tab leaves a waiting record out. So a record that is not in the list is asked for by
 itself, and an open panel closes only when the person closes it or when their own action finished the record, never because a list changed under it.
+
+**A panel belongs to one record.** A checkout's code can name several orders and several refunds. The first one found is written into the address by its own
+code or id at once, so after "Approve" or "Route to" the panel never turns into the next one of the same checkout under the same button. The notices about a
+refund carry the refund's id (`linkParams.refundId`); those sent before 25 December name the order, and the same rule covers them.
 
 | Screen               | Not in the loaded list                                                                        | Filters the API answers                   |
 | -------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------- |

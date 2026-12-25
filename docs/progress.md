@@ -1,11 +1,12 @@
 ## 2026-12-25, morning - feat/admin-usability-1 (builder; not pushed; no migration)
 
-Founder, on a laptop: "im still not able to easily access it ... its just not so usable man". His picks: finding things, reading the numbers, too many clicks (decision 2026-12-25 "Admin: names, search, Home"; spec 08 "Admin usability, stage 1"). Six commits: names, search and addresses, Home, filter bar, switch, docs.
+Founder, on a laptop: "im still not able to easily access it ... its just not so usable man". His picks: finding things, reading the numbers, too many clicks (decision 2026-12-25 "Admin: names, search, Home"; spec 08 "Admin usability, stage 1"). One commit per item, then main merged in (`04bf6bd05`), then the fixes of the independent review.
 
 - **Names:** Mechanic Network, Customers' vehicles, Refunds in Operate. Addresses unchanged.
 - **Search (Ctrl+K):** every screen, tab, settings category, setting, meter and Mechanic Network section, in English, Hinglish and Hindi, only what the person may open. The last six places first. Every tab has an address now.
 - **Home:** orders, order value, new accounts and visitors of today with their seven days; two columns of waiting work, now with applications, reviews, cash-on-delivery requests, bulk quotes, workshop changes, mechanics to verify, Mechanic Network reports and owners' flags on vehicle records; rows and staff notices open the record itself.
 - **Filter bar:** only over a list. **Switch:** `ui.admin_home_today` (on), reads through the staff-only overview.
+- **Review of the same day (FIX, one must-fix):** a request opened from Home closed itself for staff with "Mine" on; now every record named by an address is asked for by itself. Rows by urgency, right tabs, counts only for who can act, nothing drawn before the switch is known, 17 more search words, old tab bookmarks, the every-city rule in the shop header's search.
 - **Found on the way and fixed:** a jump from the search to a meter of Usage & limits or another settings category went nowhere; Home showed a refund's internal id; a community manager's Home always said "could not load".
 
 **Release:** API first, then the website, as `release.sh` does: the new website needs the new fields of the overview and the visitors report. No migration, no new permission. After the deploy open Home once as super admin: the "turn on notifications" card, while it shows, pushes the list below the fold.

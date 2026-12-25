@@ -1318,6 +1318,7 @@ Founder, on a laptop: "current one is ok but its not good, im still not able to 
 - **Order by urgency, not by size** (independent review): ninety reviews may not push one report with a due time down. B
 - **A count under "Needs attention" needs the permission to act,** not only to read (quotes, workshops' changes). The older counts keep their rule: support still sees orders to route, because a customer asks about them. B
 - **A record is asked for by itself when the list does not have it.** Rejected: asking for everybody's list while a panel is open (the list under the panel would load twice and still end after fifty). B
+- **The panel is bound to one record by its own id** (second review): approving one refund brought the next one of the same checkout under the same button. Rejected: a confirm step before every approval, one press more for each of them. B
 - **"gstin" means our own company first,** a workshop's second. "support number" and "phone number" lead to Settings, Store and company, where the number is typed, and not to the support settings, which hold the hours. "commission", "referral" and "maintenance" find nothing: the admin has none of them. B
 - **Kept from the two rejected rounds of November:** nothing invented, no copied look, existing tokens only.
 - **Left for later stages:** records in the search; codes in the notice "new application"; the remaining screens that still use the interim filter bar.
