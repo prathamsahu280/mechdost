@@ -106,9 +106,9 @@ export function ListFilterBar({
         : 'border-input-border text-ink hover:bg-pill'
     }`;
   return (
-    <div role="search" aria-label={s('filtersLabel')} className="space-y-2">
+    <div role="search" aria-label={s('filtersLabel')} className="space-y-2 nav:mb-2">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="relative block min-w-0 flex-1 basis-full tab:basis-56 tab:max-w-sm">
+        <label className="relative block min-w-0 flex-1 basis-full tab:basis-56 tab:max-w-sm nav:basis-36">
           <span className="sr-only">{searchLabel ?? s('filterLabel')}</span>
           <Search
             aria-hidden="true"

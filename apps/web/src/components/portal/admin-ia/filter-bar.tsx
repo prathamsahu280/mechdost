@@ -1,28 +1,21 @@
 'use client';
 
-import { Search, X } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { filterBarStands, LIST_FITS, listRows, matchesFilter } from './list-filter';
-import { useSubSections } from './sub-sections';
 
 /**
- * The interim filter row of the screens without a filter of their own: a text filter over the rows of the shown part, the
- * active filter as a removable chip with "Clear all", how many match, and "Show all". It stands only while the list has more
- * rows than the founder's window shows (`LIST_FITS`; 2026-12-25: a search box and a bare number stood over five rows). It filters
- * what the page already lists; it adds no query to the API.
+ * The interim filter of the screens without one of their own: a text filter over the rows of the shown part, how many match with
+ * "Clear all", and "Show all". It stands only while the list has more rows than the founder's window shows (`LIST_FITS`; 2026-12-25:
+ * a search box and a bare number stood over five rows), on a laptop in the row of the screen's tabs. It filters what the page
+ * already lists; it adds no query to the API. The header gives it a new `key` for every tab, so nothing typed goes with it.
  */
 export function FilterBar() {
   const s = useTranslations('adminShell');
-  const { active } = useSubSections();
   const [query, setQuery] = useState('');
   const [counts, setCounts] = useState({ total: 0, shown: 0 });
   const [all, setAll] = useState(false);
-
-  useEffect(() => {
-    setQuery('');
-    setAll(false);
-  }, [active]);
 
   useEffect(() => {
     const root = document.querySelector<HTMLElement>('[data-portal-section]');
@@ -54,12 +47,16 @@ export function FilterBar() {
       if (frame !== 0) cancelAnimationFrame(frame);
       for (const row of listRows(root)) row.style.display = '';
     };
-  }, [query, active, all]);
+  }, [query, all]);
 
   if (!filterBarStands(counts.total, query)) return null;
   return (
-    <div data-filter-row className="flex flex-wrap items-center gap-2 pb-2">
-      <label className="relative block min-w-0 flex-1 basis-56 tab:max-w-sm">
+    <div
+      data-filter-row
+      // Beside tabs the box keeps its place at the right edge while words come and go next to it.
+      className="flex flex-wrap items-center gap-2 pb-2 nav:flex-none nav:flex-nowrap nav:pb-0.5 nav:peer-[:not(:empty)]:flex-row-reverse"
+    >
+      <label className="relative block min-w-0 flex-1 basis-56 tab:max-w-sm nav:w-60 nav:flex-none">
         <span className="sr-only">{s('filterLabel')}</span>
         <Search
           aria-hidden="true"
@@ -72,23 +69,15 @@ export function FilterBar() {
             setQuery(e.target.value);
           }}
           placeholder={s('filterPlaceholder')}
-          className="min-h-11 w-full rounded-input border border-input-border bg-surface pr-3 pl-9 text-[15px] text-ink placeholder:text-muted"
+          className="min-h-11 w-full rounded-input border border-input-border bg-surface pr-3 pl-9 text-[15px] text-ink placeholder:text-muted nav:pointer-fine:min-h-10"
         />
       </label>
       {query ? (
         <>
-          <span className="inline-flex min-h-11 items-center gap-1 rounded-pill bg-pill px-3 text-sm font-bold text-ink">
-            {query}
-            <button
-              type="button"
-              aria-label={s('clearAll')}
-              onClick={() => {
-                setQuery('');
-              }}
-              className="inline-grid size-6 place-items-center rounded-full hover:bg-surface"
-            >
-              <X aria-hidden="true" className="size-3.5" />
-            </button>
+          <span role="status" className="text-sm whitespace-nowrap text-muted tabular-nums">
+            {counts.shown === 0
+              ? s('noMatch')
+              : `${s('showing')} ${String(counts.shown)} ${s('of')} ${String(counts.total)}`}
           </span>
           <button
             type="button"
@@ -96,15 +85,10 @@ export function FilterBar() {
               setQuery('');
             }}
             data-consistency-exempt="list toolbar controls are chips and text links, not action buttons"
-            className="press min-h-11 rounded-button px-2 text-sm font-bold text-accent-soft-text underline-offset-2 hover:underline"
+            className="press min-h-11 rounded-button px-2 text-sm font-bold whitespace-nowrap text-accent-soft-text underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-focus nav:pointer-fine:min-h-10"
           >
             {s('clearAll')}
           </button>
-          <span role="status" className="text-sm text-muted tabular-nums">
-            {counts.shown === 0
-              ? s('noMatch')
-              : `${s('showing')} ${String(counts.shown)} ${s('of')} ${String(counts.total)}`}
-          </span>
         </>
       ) : null}
       {!all && query === '' && counts.total > counts.shown ? (
@@ -114,7 +98,7 @@ export function FilterBar() {
           onClick={() => {
             setAll(true);
           }}
-          className="press ml-auto min-h-11 rounded-button border border-input-border px-3 text-sm font-bold text-ink hover:bg-pill"
+          className="press min-h-11 rounded-button border border-input-border px-3 text-sm font-bold whitespace-nowrap text-ink hover:bg-pill focus-visible:outline-3 focus-visible:outline-focus nav:pointer-fine:min-h-10"
         >
           {s('showMore')} ({counts.total - counts.shown})
         </button>

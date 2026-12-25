@@ -231,7 +231,7 @@ function JobsTab({ client }: { client: AdminDeliveryClient }) {
         data-queue-views
         aria-label={t('viewsLabel')}
         hidden={quiet || !items}
-        className={quiet || !items ? undefined : 'flex flex-wrap gap-2'}
+        className={quiet || !items ? undefined : 'flex flex-wrap gap-2 nav:mb-2'}
       >
         {VIEWS.map((v) => (
           <button

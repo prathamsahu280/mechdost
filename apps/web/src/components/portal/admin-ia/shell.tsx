@@ -121,9 +121,9 @@ function ShellBody({
         onSearch={openPalette}
       />
       <SubSectionsProvider section={section}>
-        <div className="mx-auto grid w-full max-w-[1680px] flex-1 content-start gap-6 px-3 py-4 tab:px-5 tab:py-6 nav:pt-3 nav:grid-cols-[264px_minmax(0,1fr)] nav:items-start">
+        <div className="mx-auto grid w-full max-w-[1680px] flex-1 content-start gap-6 px-3 py-4 tab:px-5 tab:py-6 nav:pt-1 nav:grid-cols-[264px_minmax(0,1fr)] nav:items-start">
           <aside
-            className="hidden nav:sticky nav:top-[4.25rem] nav:block nav:max-h-[calc(100dvh-5rem)] nav:overflow-y-auto"
+            className="hidden nav:sticky nav:top-[3.75rem] nav:block nav:max-h-[calc(100dvh-4.25rem)] nav:overflow-y-auto"
             data-scroll="sidebar"
           >
             <TreeNav allowed={allowed} current={section} />

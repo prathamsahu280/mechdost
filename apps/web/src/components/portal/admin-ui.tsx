@@ -32,9 +32,15 @@ export function StatusBadge({
   return (
     <Tag
       data-status-badge
-      className={`inline-flex max-w-full items-center rounded-pill px-2.5 py-0.5 text-xs leading-5 font-extrabold break-words tab:whitespace-nowrap ${colours} ${className}`}
+      className={`inline-flex max-w-full items-center rounded-pill px-2.5 py-0.5 text-xs leading-5 font-extrabold ${colours} ${className}`}
     >
-      {children}
+      {/* In a place narrower than its words it ends in "…"; a reader and the tip still have all of them. */}
+      <span
+        className="min-w-0 break-words tab:truncate"
+        title={typeof children === 'string' ? children : undefined}
+      >
+        {children}
+      </span>
     </Tag>
   );
 }

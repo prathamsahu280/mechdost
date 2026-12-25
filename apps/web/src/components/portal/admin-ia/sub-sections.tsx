@@ -71,11 +71,14 @@ export function SubSectionsProvider({ section, children }: { section: AdminSecti
   const select = useCallback(
     (id: string) => {
       track('click', { id: `admin_part_${section}_${id}`, path: pathname });
+      // The part that is open already is no step to come back from.
+      if (id === active) return;
       const next = new URLSearchParams(params.toString());
       next.set('tab', id);
-      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+      // A step of its own: Back returns to the part before, not to the screen before (review 2026-12-25).
+      router.push(`${pathname}?${next.toString()}`, { scroll: false });
     },
-    [params, pathname, router, section],
+    [active, params, pathname, router, section],
   );
 
   const value = useMemo<PartsState>(
@@ -118,16 +121,26 @@ export function partShown(id: string, items: readonly PartInfo[], active: string
   return items.length > 0 && (active ?? items[0]?.id) === id;
 }
 
-/**
- * One parameter of the address changes without asking the server for the page again: Next keeps `useSearchParams` in
- * step with `history.replaceState`, as long as the call does not hand it Next's own state object. `null` takes it out.
- */
-export function replaceParam(name: string, value: string | null): void {
+function addressWith(name: string, value: string | null): string {
   const next = new URLSearchParams(window.location.search);
   if (value === null) next.delete(name);
   else next.set(name, value);
   const query = next.toString();
-  window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
+  return `${window.location.pathname}${query ? `?${query}` : ''}`;
+}
+
+/**
+ * One parameter of the address changes without asking the server for the page again: Next keeps `useSearchParams` in
+ * step with `history.replaceState`, as long as the call does not hand it Next's own state object. `null` takes it out.
+ * The address only follows what is on the page (the dates, an opened record); for a step somebody takes: `pushParam`.
+ */
+export function replaceParam(name: string, value: string | null): void {
+  window.history.replaceState(null, '', addressWith(name, value));
+}
+
+/** The same as a step of its own, for a tab somebody presses: Back returns to the tab before it (review 2026-12-25). */
+export function pushParam(name: string, value: string): void {
+  window.history.pushState(null, '', addressWith(name, value));
 }
 
 /**
@@ -145,9 +158,9 @@ export function useTabParam<T extends string>(
   const tab = tabFrom(tabs, wanted, preferred);
   const open = useCallback(
     (next: T) => {
-      replaceParam(param, next);
+      if (next !== tab) pushParam(param, next);
     },
-    [param],
+    [param, tab],
   );
   return [tab, open];
 }

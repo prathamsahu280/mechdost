@@ -31,8 +31,8 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
     (q) => q.section === section && q.count > 0 && (q.kind === 'attention' || section !== 'analytics'),
   );
   // The Mechanic Network names its places itself (`?section=`).
-  const place = useSearchParams().get('section');
-  const part = section === 'ustaad' ? place : active;
+  const address = useSearchParams();
+  const part = section === 'ustaad' ? address.get('section') : active;
   const list =
     section !== 'overview' &&
     !hasOwnListFilters(section, AUTH_MODE === 'firebase', active) &&
@@ -42,7 +42,7 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
       data-admin-header
       className="sticky top-14 z-20 -mx-3 border-b border-line-card bg-bg px-3 pt-1 tab:-mx-5 tab:px-5 nav:pt-0"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-2 nav:pb-1">
         <div className="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-x-3 gap-y-1 nav:min-h-11">
           <h2
             id={ADMIN_PAGE_TITLE_ID}
@@ -63,7 +63,7 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
           ))}
           <p
             data-admin-purpose
-            className="max-w-2xl min-w-0 basis-full text-sm text-muted nav:flex-1 nav:basis-48 nav:text-[13px] nav:leading-[18px]"
+            className="max-w-2xl min-w-0 basis-full text-sm text-muted nav:line-clamp-2 nav:flex-1 nav:basis-32 nav:text-[13px] nav:leading-[18px]"
           >
             {t(`adminHeader_${section}`)}
           </p>
@@ -77,10 +77,14 @@ export function AdminSectionHeader({ section }: { section: AdminSection }) {
       {items.length >= 2 ? (
         <HeaderTabs items={items} active={active} onSelect={select} className="nav:hidden" />
       ) : null}
-      <div id={HEADER_TABS_SLOT_ID} className="empty:hidden" />
+      {/* The filter of a long list stands in the row of the tabs, not under it: two rows pushed the list out of the window. */}
+      <div className="nav:flex nav:items-end nav:gap-4">
+        <div id={HEADER_TABS_SLOT_ID} className="peer empty:hidden nav:min-w-0 nav:flex-1" />
+        {/* What is typed belongs to the open tab: another tab, another list, an empty box. */}
+        {list ? <FilterBar key={[part, address.get('tab'), address.get('view')].join('|')} /> : null}
+      </div>
       {/* What a control of the header opens in place (own dates of Analytics); never a window over the page. */}
       <div id={HEADER_PANEL_SLOT_ID} className="empty:hidden" />
-      {list ? <FilterBar key={section === 'ustaad' ? part : 'list'} /> : null}
     </header>
   );
 }
