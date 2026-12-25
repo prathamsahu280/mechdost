@@ -16,7 +16,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { createTestDb, migrationsFolder } from '../src/testing';
 
 const text = readFileSync(join(migrationsFolder, '0184_wa_campaigns.sql'), 'utf8');
-const TABLES = ['wa_campaign_events', 'wa_campaign_recipients', 'wa_campaigns'];
+const TABLES = ['wa_campaign_events', 'wa_campaign_reached', 'wa_campaign_recipients', 'wa_campaigns'];
 
 const closed = async (client: PGlite) => {
   const { rows } = await client.query<{ name: string; rls: boolean; grants: number }>(
@@ -52,7 +52,7 @@ describe('over a database at 0182', () => {
     rmSync(folder, { recursive: true, force: true });
   });
 
-  it('adds the three closed tables and the column, twice without harm, and keeps the opt-outs', async () => {
+  it('adds the four closed tables and the column, twice without harm, and keeps the opt-outs', async () => {
     expect(await closed(client)).toEqual([]);
     const index = 'a'.repeat(43);
     await client.query(

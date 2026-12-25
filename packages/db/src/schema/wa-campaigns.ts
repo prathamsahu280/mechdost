@@ -5,6 +5,8 @@
  * - `wa_campaigns`: one message to one audience. `status` moves only through `waCampaignMachine`, as conditional updates on `version`.
  * - `wa_campaign_recipients`: one row per number, the phone being the only personal field (no name: the message cannot use one). The rows
  *   of an imported list are deleted some days after the end (`list_deleted_at`); their counts stay in `final_counts`.
+ * - `wa_campaign_reached`: whom a deleted list had written to, as a keyed index of the number (never the number), so that nobody gets the
+ *   same message from a later list. Deleted after a year.
  * - `wa_campaign_events`: what happened, append-only, codes and counts.
  */
 import { sql } from 'drizzle-orm';
@@ -16,6 +18,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   smallint,
   text,
   uniqueIndex,
@@ -197,6 +200,21 @@ export const waCampaignRecipients = pgTable(
     uniqueIndex('wa_campaign_recipients_outbox_uq')
       .on(t.outboxId)
       .where(sql`${t.outboxId} is not null`),
+  ],
+);
+
+export const waCampaignReached = pgTable(
+  'wa_campaign_reached',
+  {
+    templateKey: text().notNull(),
+    /** `numberIndex(phone, 'wa_campaign')`: another purpose than the opt-out list, so the two cannot be laid side by side. */
+    numberIndex: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ name: 'wa_campaign_reached_pk', columns: [t.templateKey, t.numberIndex] }),
+    check('wa_campaign_reached_index_format', sql`${t.numberIndex} ~ '^[A-Za-z0-9_-]{43}$'`),
+    index('wa_campaign_reached_created_idx').on(t.createdAt),
   ],
 );
 

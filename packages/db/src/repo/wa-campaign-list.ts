@@ -1,11 +1,22 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
-import type { CampaignConsentBasis } from '@mechdost/shared/whatsapp-campaign';
-import { CAMPAIGN_IDLE_DAYS } from '@mechdost/shared/whatsapp-campaign';
+import {
+  CAMPAIGN_IDLE_DAYS,
+  CAMPAIGN_MEMORY_DAYS,
+  type CampaignConsentBasis,
+} from '@mechdost/shared/whatsapp-campaign';
 import { ROLES } from '@mechdost/shared/rbac';
-import { auditLog, notificationOutbox, waCampaignRecipients, waCampaigns, webhookEvents } from '../schema';
+import {
+  auditLog,
+  notificationOutbox,
+  waCampaignReached,
+  waCampaignRecipients,
+  waCampaigns,
+  webhookEvents,
+} from '../schema';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { recordServerEvent } from './events';
 import { marketingRefused, numberStances } from './marketing-optout';
+import { numberIndex } from './optout-key';
 import type { Tx } from './orders';
 import { globalIntSetting } from './settings-admin';
 import { num, rowsOf } from './sql-rows';
@@ -36,6 +47,24 @@ export interface ListCounts {
   already: number;
 }
 
+const REACHED_PURPOSE = 'wa_campaign';
+
+/** Which of these numbers a list that is deleted by now had written to with the same message. */
+async function reachedBefore(tx: Tx, templateKey: string, phones: readonly string[]): Promise<Set<string>> {
+  if (phones.length === 0) return new Set();
+  const phoneOf = new Map(phones.map((p) => [numberIndex(p, REACHED_PURPOSE), p]));
+  const rows = await tx
+    .select({ index: waCampaignReached.numberIndex })
+    .from(waCampaignReached)
+    .where(
+      and(
+        eq(waCampaignReached.templateKey, templateKey),
+        inArray(waCampaignReached.numberIndex, [...phoneOf.keys()]),
+      ),
+    );
+  return new Set(rows.flatMap((r) => phoneOf.get(r.index) ?? []));
+}
+
 /** Which of these numbers are on a list with the same message: this campaign's, or another's that reached them or still will. */
 async function numbersOnLists(
   tx: Tx,
@@ -53,10 +82,11 @@ async function numbersOnLists(
     .where(and(inArray(waCampaignRecipients.phone, [...phones]), eq(waCampaigns.templateKey, c.templateKey)));
   return {
     here: new Set(rows.filter((r) => r.campaignId === c.id).map((r) => r.phone)),
-    // Left out by a campaign that ended first: they never got the message.
-    elsewhere: new Set(
-      rows.filter((r) => r.campaignId !== c.id && r.status !== 'skipped').map((r) => r.phone),
-    ),
+    // `skipped` = left out for certain, for example by a campaign that ended first. Whoever may have got it is not.
+    elsewhere: new Set([
+      ...rows.filter((r) => r.campaignId !== c.id && r.status !== 'skipped').map((r) => r.phone),
+      ...(await reachedBefore(tx, c.templateKey, phones)),
+    ]),
   };
 }
 
@@ -194,6 +224,9 @@ export async function buildCustomerList(
           and not exists (select 1 from user_roles ur join roles r on r.id = ur.role_id
             where ur.user_id = u.id and r.key in (${NOT_CUSTOMERS}))
           and not ${isTestUserSql('u')}
+          -- Got this very message from an earlier campaign, or is about to.
+          and not exists (select 1 from wa_campaign_recipients r join wa_campaigns k on k.id = r.campaign_id
+            where r.phone = u.phone and k.template_key = ${c.templateKey} and r.status <> 'skipped')
         on conflict do nothing
         returning phone, user_id, language`),
     );
@@ -241,7 +274,8 @@ export interface PurgeResult {
 /**
  * Deletes the numbers of imported lists `notifications.campaign_list_keep_days` after their campaign ended, everywhere the campaign put
  * them: its list, the recipient of each message in the outbox, and Meta's message id there and in the webhook log (the number is inside
- * that id). Who has an account by now stays, linked to it. The counts are kept with the campaign. One transaction per campaign.
+ * that id). Who has an account by now stays, linked to it. The counts are kept with the campaign, and of the numbers only a keyed index of
+ * those who got the message or may have, for a year (`wa_campaign_reached`). One transaction per campaign.
  */
 export async function purgeCampaignLists(db: Tx, now: Date): Promise<PurgeResult> {
   const days = await globalIntSetting(db, 'notifications.campaign_list_keep_days');
@@ -258,6 +292,9 @@ export async function purgeCampaignLists(db: Tx, now: Date): Promise<PurgeResult
     )
     .orderBy(asc(waCampaigns.endedAt));
   const total: PurgeResult = { campaigns: 0, deleted: 0, kept: 0 };
+  await db
+    .delete(waCampaignReached)
+    .where(lt(waCampaignReached.createdAt, new Date(now.getTime() - CAMPAIGN_MEMORY_DAYS * DAY_MS)));
   for (const { id } of due) {
     const one = await db.transaction((tx) => purgeOne(tx, id, now));
     if (!one) continue;
@@ -292,7 +329,18 @@ async function purgeOne(tx: Tx, id: string, now: Date): Promise<{ deleted: numbe
   const deleted = await tx
     .delete(waCampaignRecipients)
     .where(gone)
-    .returning({ id: waCampaignRecipients.id });
+    .returning({ phone: waCampaignRecipients.phone, status: waCampaignRecipients.status });
+  for (const part of chunks(deleted.filter((r) => r.status !== 'skipped')))
+    await tx
+      .insert(waCampaignReached)
+      .values(
+        part.map((r) => ({
+          templateKey: c.templateKey,
+          numberIndex: numberIndex(r.phone, REACHED_PURPOSE),
+          createdAt: now,
+        })),
+      )
+      .onConflictDoNothing();
   const [left] = rowsOf<{ n: unknown }>(
     await tx.execute(sql`select count(*) as n from wa_campaign_recipients where campaign_id = ${id}::uuid`),
   );

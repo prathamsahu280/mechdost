@@ -255,6 +255,7 @@ const USTAAD_NONE = [
   // WhatsApp campaigns, the numbers they go to and their history (migration 0184): API, worker and the import command only.
   'wa_campaigns',
   'wa_campaign_recipients',
+  'wa_campaign_reached',
   'wa_campaign_events',
   // Ranking v2 popularity (migration 0168): worker writes, API reads; no grants.
   'product_popularity',

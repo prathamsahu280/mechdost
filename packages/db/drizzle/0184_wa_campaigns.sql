@@ -1,6 +1,7 @@
 -- WhatsApp campaigns sent in batches (founder 2026-12-25: "We can make it in batches every hour so we send like 100-200 every hour";
--- spec 10 "Campaigns", spec 13 "WhatsApp campaigns"). Additive: three new empty tables (campaigns, the numbers they go to, what happened)
--- and one nullable column on the opt-out list: since when a number wants no more offers or invites.
+-- spec 10 "Campaigns", spec 13 "WhatsApp campaigns"). Additive: four new empty tables (campaigns, the numbers they go to, what
+-- happened, and a memory without numbers of whom a deleted list had written to) and one nullable column on the opt-out list: since when a
+-- number wants no more offers or invites.
 -- Apply by hand BEFORE the code ships: the new code reads the column for every reply "STOP" and before every marketing message, so without
 -- it a STOP is answered with a 5xx and comes again. Harmless if the code is rolled back: older code reads neither.
 -- One DO block, so it lands whole or not at all, never with a table of phone numbers open before its RLS; safe to run twice.
@@ -96,6 +97,13 @@ BEGIN
   	CONSTRAINT "wa_campaign_recipients_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action,
   	CONSTRAINT "wa_campaign_recipients_outbox_id_notification_outbox_id_fk" FOREIGN KEY ("outbox_id") REFERENCES "public"."notification_outbox"("id") ON DELETE set null ON UPDATE no action
   );
+  CREATE TABLE IF NOT EXISTS "wa_campaign_reached" (
+  	"template_key" text NOT NULL,
+  	"number_index" text NOT NULL,
+  	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  	CONSTRAINT "wa_campaign_reached_pk" PRIMARY KEY("template_key","number_index"),
+  	CONSTRAINT "wa_campaign_reached_index_format" CHECK ("wa_campaign_reached"."number_index" ~ '^[A-Za-z0-9_-]{43}$')
+  );
   CREATE TABLE IF NOT EXISTS "wa_campaign_events" (
   	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   	"campaign_id" uuid NOT NULL,
@@ -123,14 +131,17 @@ BEGIN
   CREATE INDEX IF NOT EXISTS "wa_campaign_recipients_phone_idx" ON "wa_campaign_recipients" USING btree ("phone");
   CREATE INDEX IF NOT EXISTS "wa_campaign_recipients_user_idx" ON "wa_campaign_recipients" USING btree ("user_id") WHERE "wa_campaign_recipients"."user_id" is not null;
   CREATE UNIQUE INDEX IF NOT EXISTS "wa_campaign_recipients_outbox_uq" ON "wa_campaign_recipients" USING btree ("outbox_id") WHERE "wa_campaign_recipients"."outbox_id" is not null;
+  CREATE INDEX IF NOT EXISTS "wa_campaign_reached_created_idx" ON "wa_campaign_reached" USING btree ("created_at");
   CREATE INDEX IF NOT EXISTS "wa_campaigns_status_idx" ON "wa_campaigns" USING btree ("status","ended_at");
   CREATE INDEX IF NOT EXISTS "wa_campaigns_created_idx" ON "wa_campaigns" USING btree ("created_at","id");
   CREATE INDEX IF NOT EXISTS "wa_campaigns_created_by_idx" ON "wa_campaigns" USING btree ("created_by");
   CREATE INDEX IF NOT EXISTS "wa_campaigns_started_by_idx" ON "wa_campaigns" USING btree ("started_by");
   ALTER TABLE public.wa_campaigns ENABLE ROW LEVEL SECURITY;
   ALTER TABLE public.wa_campaign_recipients ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE public.wa_campaign_reached ENABLE ROW LEVEL SECURITY;
   ALTER TABLE public.wa_campaign_events ENABLE ROW LEVEL SECURITY;
-  REVOKE ALL ON public.wa_campaigns, public.wa_campaign_recipients, public.wa_campaign_events FROM anon, authenticated;
+  REVOKE ALL ON public.wa_campaigns, public.wa_campaign_recipients, public.wa_campaign_reached, public.wa_campaign_events
+    FROM anon, authenticated;
   CREATE OR REPLACE TRIGGER wa_campaigns_bump_version BEFORE UPDATE ON public.wa_campaigns
     FOR EACH ROW EXECUTE FUNCTION public.bump_version();
   CREATE OR REPLACE TRIGGER wa_campaigns_touch_updated_at BEFORE UPDATE ON public.wa_campaigns

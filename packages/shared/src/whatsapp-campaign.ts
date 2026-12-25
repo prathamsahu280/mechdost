@@ -75,6 +75,8 @@ export const CAMPAIGN_PILOT_MAX = 50;
 export const CAMPAIGN_BATCH_GAP_MS = 3_600_000;
 /** An open campaign with a list that nobody touched for this long ends by itself, so that its numbers can be deleted. */
 export const CAMPAIGN_IDLE_DAYS = 30;
+/** How long a deleted list is remembered, without its numbers, so that nobody gets the same message from a later one. */
+export const CAMPAIGN_MEMORY_DAYS = 365;
 /** Receipts (delivered, read, failed) are still written down this long after the end. */
 export const CAMPAIGN_RECEIPT_DAYS = 7;
 
@@ -231,21 +233,23 @@ export function campaignAlarm(
     : null;
 }
 
-/** Errors after which nobody knows whether the message arrived: a campaign never sends such a message again. */
-const UNKNOWN = new Set([
+/** Nobody knows whether the message arrived. */
+export const SEND_UNKNOWN = 'send_unknown';
+/** The errors that mean it: a campaign never sends such a message again. */
+const UNKNOWN: ReadonlySet<string> = new Set([
   'network',
   'send_timeout',
   'unexpected',
   'meta_no_id',
   'lease_expired',
-  'send_unknown',
+  SEND_UNKNOWN,
 ]);
 export const isUnknownOutcome = (error: string): boolean => UNKNOWN.has(error);
 
 /** The reason kept on a recipient: a code from a closed set, one per cause. */
 export function recipientReason(error: string | null): string {
   if (error === null) return 'other';
-  if (isUnknownOutcome(error)) return 'send_unknown';
+  if (isUnknownOutcome(error)) return SEND_UNKNOWN;
   const code = metaCode(error);
   if (code !== null) return `meta_${String(code)}`;
   return OWN_TEMPLATE_ERROR.test(error) || error === 'bad_recipient' ? error : 'other';

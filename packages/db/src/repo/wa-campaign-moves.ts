@@ -1,7 +1,12 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Actor } from '@mechdost/shared/state';
 import { waCampaignMachine, type CampaignStatus } from '@mechdost/shared/state/wa-campaign';
-import type { CampaignEventKind, CampaignReason } from '@mechdost/shared/whatsapp-campaign';
+import {
+  isUnknownOutcome,
+  SEND_UNKNOWN,
+  type CampaignEventKind,
+  type CampaignReason,
+} from '@mechdost/shared/whatsapp-campaign';
 import { campaignReasonWords } from '@mechdost/shared/whatsapp-meta';
 import { auditLog, notificationOutbox, waCampaignEvents, waCampaignRecipients, waCampaigns } from '../schema';
 import { ConflictError } from './errors';
@@ -64,10 +69,11 @@ const BACK_TO_PENDING = {
   queuedAt: null,
 } as const;
 
+type Waiting = Pick<typeof notificationOutbox.$inferSelect, 'id' | 'lastError'>;
+
 /**
- * Takes back every message of the campaign that waits in the outbox and that no sender holds. The outbox row goes, so that the person can be
- * queued again under the same key: it was never sent (a row waits only before its first try or after Meta refused it). The list is locked
- * before the outbox, as a STOP does it (`markCampaignStop`), so the two never wait for each other.
+ * Takes back every message of the campaign that waits in the outbox and that no sender holds. The list is locked before the outbox, as a STOP
+ * does it (`markCampaignStop`), so the two never wait for each other.
  */
 async function releaseWaiting(tx: Tx, campaignId: string): Promise<void> {
   const queued = await tx
@@ -79,7 +85,7 @@ async function releaseWaiting(tx: Tx, campaignId: string): Promise<void> {
   const ids = queued.flatMap((r) => (r.outboxId ? [r.outboxId] : []));
   if (ids.length === 0) return;
   const waiting = await tx
-    .select({ id: notificationOutbox.id })
+    .select({ id: notificationOutbox.id, lastError: notificationOutbox.lastError })
     .from(notificationOutbox)
     .where(
       and(
@@ -90,25 +96,39 @@ async function releaseWaiting(tx: Tx, campaignId: string): Promise<void> {
     )
     .orderBy(notificationOutbox.id)
     .for('update');
-  await releaseRows(
-    tx,
-    waiting.map((r) => r.id),
-  );
+  await takeBack(tx, waiting);
 }
 
-async function releaseRows(tx: Tx, outboxIds: string[]): Promise<void> {
-  if (outboxIds.length === 0) return;
-  await tx
-    .update(waCampaignRecipients)
-    .set(BACK_TO_PENDING)
-    .where(and(inArray(waCampaignRecipients.outboxId, outboxIds), eq(waCampaignRecipients.status, 'queued')));
-  await tx.delete(notificationOutbox).where(inArray(notificationOutbox.id, outboxIds));
+/**
+ * The one place where a queued message is taken back (security review 2026-12-25). It was never tried, or Meta plainly refused it: the
+ * person goes back on the list and the outbox row goes, so that they can be queued again. When an earlier try ended without an answer, Meta
+ * may have the message: that person is failed as `send_unknown` for good, and no resume and no later list writes to them again.
+ */
+async function takeBack(tx: Tx, rows: readonly Waiting[]): Promise<void> {
+  const unclear = rows.filter((r) => r.lastError !== null && isUnknownOutcome(r.lastError)).map((r) => r.id);
+  const unsent = rows.map((r) => r.id).filter((id) => !unclear.includes(id));
+  const queuedAs = (ids: string[]) =>
+    and(inArray(waCampaignRecipients.outboxId, ids), eq(waCampaignRecipients.status, 'queued'));
+  if (unclear.length > 0) {
+    await tx
+      .update(waCampaignRecipients)
+      .set({ status: 'failed', reason: SEND_UNKNOWN, failedAt: new Date() })
+      .where(queuedAs(unclear));
+    await tx
+      .update(notificationOutbox)
+      .set({ status: 'failed', lastError: SEND_UNKNOWN, claimedAt: null, claimToken: null })
+      .where(inArray(notificationOutbox.id, unclear));
+  }
+  if (unsent.length > 0) {
+    await tx.update(waCampaignRecipients).set(BACK_TO_PENDING).where(queuedAs(unsent));
+    await tx.delete(notificationOutbox).where(inArray(notificationOutbox.id, unsent));
+  }
 }
 
-/** The one row a sender holds goes back on the list; false = somebody else holds it by now. */
+/** The one row a sender holds is taken back; false = somebody else holds it by now. */
 export async function releaseClaimed(tx: Tx, row: { id: string; claimToken: string }): Promise<boolean> {
   const mine = await tx
-    .select({ id: notificationOutbox.id })
+    .select({ id: notificationOutbox.id, lastError: notificationOutbox.lastError })
     .from(notificationOutbox)
     .where(
       and(
@@ -118,10 +138,7 @@ export async function releaseClaimed(tx: Tx, row: { id: string; claimToken: stri
       ),
     )
     .for('update');
-  await releaseRows(
-    tx,
-    mine.map((r) => r.id),
-  );
+  await takeBack(tx, mine);
   return mine.length > 0;
 }
 

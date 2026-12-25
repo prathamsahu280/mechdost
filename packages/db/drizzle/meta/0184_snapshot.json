@@ -1,6 +1,6 @@
 {
-  "id": "50c4dd6e-b671-4ceb-928c-36bbf1947fd5",
-  "prevId": "d720e0d3-7904-469d-8b68-7331807d8d10",
+  "id": "5b038966-2e98-4a8b-a020-b2b865b73612",
+  "prevId": "50c4dd6e-b671-4ceb-928c-36bbf1947fd5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -50608,6 +50608,67 @@
         "wa_campaign_events_count": {
           "name": "wa_campaign_events_count",
           "value": "\"wa_campaign_events\".\"count\" is null or \"wa_campaign_events\".\"count\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.wa_campaign_reached": {
+      "name": "wa_campaign_reached",
+      "schema": "",
+      "columns": {
+        "template_key": {
+          "name": "template_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "number_index": {
+          "name": "number_index",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "wa_campaign_reached_created_idx": {
+          "name": "wa_campaign_reached_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "wa_campaign_reached_pk": {
+          "name": "wa_campaign_reached_pk",
+          "columns": [
+            "template_key",
+            "number_index"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "wa_campaign_reached_index_format": {
+          "name": "wa_campaign_reached_index_format",
+          "value": "\"wa_campaign_reached\".\"number_index\" ~ '^[A-Za-z0-9_-]{43}$'"
         }
       },
       "isRLSEnabled": false

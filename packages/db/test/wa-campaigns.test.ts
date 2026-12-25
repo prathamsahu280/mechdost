@@ -171,7 +171,9 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   configureNumberIndex(TEST_KEYRING);
-  await db.execute(sql`truncate wa_campaign_events, wa_campaign_recipients, wa_campaigns`);
+  await db.execute(
+    sql`truncate wa_campaign_events, wa_campaign_recipients, wa_campaign_reached, wa_campaigns`,
+  );
   for (const table of ['notification_outbox', 'whatsapp_optouts', 'notifications', 'webhook_events'])
     await db.execute(sql`delete from ${sql.raw(table)}`);
   await db.execute(sql`delete from settings where key like 'notifications.%'`);
@@ -334,6 +336,17 @@ describe('customers who agreed to offers', () => {
       expect(languageOf(no.userId)).toBeUndefined();
     expect(built.added).toBe(rows.length);
     expect((await campaign(c.id)).status).toBe('ready');
+  });
+
+  it('nobody who got this message from an earlier campaign is on the list of the next', async () => {
+    const p = await person({ offers: true });
+    const first = await forCustomers();
+    await buildCustomerList(t(), { id: first.id, version: first.version, staffUserId: owner });
+    await act(first.id, 'start');
+    const second = await forCustomers();
+    await buildCustomerList(t(), { id: second.id, version: second.version, staffUserId: owner });
+    expect((await people(first.id)).some((r) => r.userId === p.userId)).toBe(true);
+    expect((await people(second.id)).some((r) => r.userId === p.userId)).toBe(false);
   });
 
   it('a consent withdrawn after the list was made is seen right before the message', async () => {
@@ -699,6 +712,94 @@ describe('pause, resume, end', () => {
     await sweep(at('10:21'));
     expect(await byStatus(c.id)).toEqual({ delivered: 20, skipped: 60 });
     await expect(act(c.id, 'resume')).rejects.toMatchObject({ code: 'ILLEGAL_TRANSITION' });
+  });
+});
+
+/** An earlier try ended without an answer: nobody knows whether Meta has the message (security review 2026-12-25). */
+describe('a message that may have arrived is never sent again', () => {
+  const UNCLEAR = ['network', 'send_timeout', 'unexpected', 'meta_no_id', 'lease_expired'];
+  /** Five people in the first batch, each waiting for another try after an unclear one; a sixth waits after a plain refusal of Meta. */
+  async function unclear() {
+    const c = await started(6);
+    await sweep(at('10:00'));
+    const rows = await waiting();
+    for (const [i, error] of [...UNCLEAR, 'meta_131000'].entries())
+      await db
+        .update(s.notificationOutbox)
+        .set({ attempts: 1, lastError: error })
+        .where(eq(s.notificationOutbox.id, rows[i]!.id));
+    return {
+      ...c,
+      maybe: rows.slice(0, 5).map((r) => r.recipient!),
+      refused: rows[5]!.recipient!,
+    };
+  }
+  const failedRows = async (id: string) =>
+    (await people(id)).filter((r) => r.status === 'failed').map((r) => [r.phone, r.reason]);
+
+  it('pause and resume: not one more message to them; who was plainly refused is tried again', async () => {
+    const c = await unclear();
+    await act(c.id, 'pause', at('10:20'));
+    expect((await failedRows(c.id)).sort()).toEqual(c.maybe.map((p) => [p, 'send_unknown']).sort());
+    expect((await outbox()).map((r) => [r.status, r.lastError])).toEqual(
+      c.maybe.map(() => ['failed', 'send_unknown']),
+    );
+    await act(c.id, 'resume', at('11:30'));
+    await sweep(at('11:31'));
+    expect((await waiting()).map((r) => r.recipient)).toEqual([c.refused]);
+    await deliver();
+    await sweep(at('12:40'));
+    expect(await waiting()).toHaveLength(0);
+    expect((await campaign(c.id)).status).toBe('done');
+  });
+
+  it('ending the campaign keeps them as "may have got it": a second campaign with this message leaves them out', async () => {
+    const c = await unclear();
+    await act(c.id, 'stop', at('10:20'));
+    expect(await byStatus(c.id)).toEqual({ failed: 5, skipped: 1 });
+    const next = await create();
+    expect(await importList(next.key, [...c.maybe, c.refused])).toMatchObject({ added: 1, elsewhere: 5 });
+    expect((await people(next.id)).map((r) => r.phone)).toEqual([c.refused]);
+  });
+
+  it('an automatic pause and a stop code at the send treat them the same', async () => {
+    const c = await unclear();
+    await pauseAllCampaigns(t(), { reason: 'account_restricted', code: null, now: at('10:20') });
+    expect(await failedRows(c.id)).toHaveLength(5);
+
+    const d = await started(1);
+    await act(c.id, 'stop', at('10:30'));
+    await sweep(at('11:30'));
+    const row = await claimFirst();
+    await db
+      .update(s.notificationOutbox)
+      .set({ lastError: 'network' })
+      .where(eq(s.notificationOutbox.id, row.id));
+    await haltCampaignForCode(t(), row, 'meta_131048', at('11:31'));
+    expect(await failedRows(d.id)).toEqual([[expect.any(String), 'send_unknown']]);
+  });
+
+  it('after the list was deleted nobody is remembered by number, and still nobody gets it twice', async () => {
+    const c = await unclear();
+    await act(c.id, 'stop', at('10:20'));
+    const got = await started(1);
+    await sweep(at('11:30'));
+    await deliver();
+    await sweep(at('11:40'));
+    const reached = (await people(got.id))[0]!.phone;
+    const month = new Date(at('12:00').getTime() + 31 * 86_400_000);
+    expect(await purgeCampaignLists(t(), month)).toMatchObject({ campaigns: 2, deleted: 7 });
+    expect(await db.select().from(s.waCampaignRecipients)).toHaveLength(0);
+    const kept = JSON.stringify(await db.select().from(s.waCampaignReached));
+    for (const phone of [...c.maybe, reached]) expect(kept).not.toContain(phone.slice(3));
+    const next = await create();
+    expect(await importList(next.key, [...c.maybe, c.refused, reached])).toMatchObject({
+      added: 1,
+      elsewhere: 6,
+    });
+    // A year later even that is forgotten.
+    await purgeCampaignLists(t(), new Date(month.getTime() + 366 * 86_400_000));
+    expect(await db.select().from(s.waCampaignReached)).toHaveLength(0);
   });
 });
 
