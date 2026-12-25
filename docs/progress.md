@@ -4,6 +4,11 @@ Founder's words and rules: decision 2026-12-26 "Admin: the menu folds, one thing
 the founder go to the session scratchpad `admin-new-3`; **nothing ships before he has seen them**. `feat/admin-usability-3` is stacked on this branch and has to take
 these commits in.
 
+Checked (26 December, after the last build): web and shared unit files named for the change 93 / 1,092 and 1 / 5; web typecheck; prettier and ESLint on the changed
+files (two files linted again after their fix). Browser, `admin-laptop*` and `admin-home` three times on both projects: 696 passed, 12 failed (6 a fault of the new test,
+4 a test without the Notifications answers, 2 once each under load); those three tests then 18 of 18. The whole run was not repeated after that. Not run: full
+lint, full suites, state audit, demo-build specs, JS budget (`verify-admin2.sh` has them; the lead runs it).
+
 ## 2026-12-25, afternoon - feat/admin-usability-2 (builder; not pushed; no migration)
 
 Founder: "check each and everything in the admin section", "each and every filter and stuff", "its just bad bad". His window is about **1280 x 575 px** and almost every list is empty; the admin was designed for neither. Stage 2, stacked on stage 1 (decision 2026-12-25 "Admin: the founder's window", spec 08 "Admin usability, stage 2").
