@@ -663,3 +663,19 @@ Details and rules: spec 23 § 12 and § 21-SET. All three are written by the wor
 - While it is on (`ustaad.notify.digest`), `ustaad.likes_digest` (a bell a day per liked post) is not written.
 - **A "once per month" must not live in the bell row:** a removed notice is deleted after 7 days, so the media space warning keeps its
   month in `ustaad_events`.
+
+## Workshop without its location (2026-12-25, founder; no migration)
+
+| Who   | Kind                          | When                                                                               | Channels                                                                    |
+| ----- | ----------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Owner | `workshop.listing_incomplete` | approved without an address or a place; again 3 and 10 days after the first notice | bell, email `workshop_listing_incomplete`, WhatsApp `workshop_add_location` |
+| Owner | `workshop.place_declined`     | staff turned down the place, while customers cannot see the workshop               | bell, email `workshop_place_declined` with the reason                       |
+| Owner | `workshop.listed`             | the workshop is shown to customers for the first time (once, ever)                 | bell, email `workshop_listed`                                               |
+| Staff | `staff.workshop_change`       | a workshop asks to move its pin or change its GSTIN                                | bell, to whoever may decide it in that city                                 |
+
+- **Owners** = every account with the role `workshop_owner` of exactly that workshop. An email goes only to a confirmed address, as for every partner email.
+- **Three at most, ever.** Each step is one row in the audit log (`workshop.listing_notice`), written under the workshop's row lock with the messages, so a retry or a second worker repeats nothing (`workshop-listing-notices.ts`). The worker looks every 10 minutes, between 9:00 and 21:00 in India; after a long stop it does not send the missed steps at once (three days between two).
+- **It stops** when the place was sent (portal or WhatsApp) and the address is written, and while the workshop is paused, suspended or live. The open bell notices are then marked as done.
+- **Switches:** bell and email together `notifications.workshop_listing_enabled` (Admin → Settings → Notifications, on). WhatsApp has its own: Meta's approval per language **and** the event switch in Admin → Notifications. A step that could go out on no channel is not used up.
+- All links open `/partner/workshop?listing=finish`, through the sign-in when needed. The WhatsApp text carries the application's code only; a workshop staff added by hand has no such code and gets the bell and the email.
+- The first run on a database in the state of 25 December (two workshops, both placeholders) sends the first notice to the owners of both.

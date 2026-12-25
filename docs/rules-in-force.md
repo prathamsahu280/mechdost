@@ -63,6 +63,9 @@ The rulings a task can break by not knowing them. Distilled on 2026-12-24 from `
 
 ## Workshops and service
 
+- On the Workshops page "Let MechDost choose" is offered once, in a pop-up, and every service has one tile. [2026-12-25 "Workshops page: the form is a pop-up"]
+- An approval does not show a workshop to customers: staff look at its place, mark it as checked and show it, three presses. Its owner is asked at most three times for a missing place. [2026-12-25 "Workshops give their place"]
+- A location sent on WhatsApp only ever proposes the place of the sender's own, single, unchecked workshop. [2026-12-25 "Workshops give their place"]
 - Service tiles say "Cost after inspection", and the customer approves every estimate line. [2026-12-20 "Workshop services grid"]
 - Real customers never see example workshops: the empty page says "joining soon". [2026-12-21 "Workshops: no example card"]
 - Say "verified" only about something our staff checked. B [2026-12-03 "Hindi name in service history"]

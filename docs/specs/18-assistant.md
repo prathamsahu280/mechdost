@@ -846,3 +846,21 @@ Follow-up 2 (2026-12-18, live check): "oil for my bike" showed a scooter gear oi
 ### Delivery wording and support hours (2026-12-20, founder)
 
 - Every fixed delivery answer, card line (`card_delivery_one`, `card_delivery_selected`), the `delivery-time-days` FAQ and the tool text now say **"within 24 hours"** (Hindi "24 घंटे के अंदर", Hinglish "24 ghante ke andar") in Raipur for parts our shop has listed; on-order products keep "2-4 days". The outgoing check (`finalizeOutgoing`) still qualifies an unplaced 1-day or 24-hour claim, now with " in Raipur" ("(Raipur mein)", "(रायपुर में)") instead of "in selected Raipur PIN codes"; "24 ghante" and "24 घंटे" count as claims. The PIN logic and the never-print-the-list rule are unchanged. Older text above that says "1 day in selected Raipur PIN codes" is the 2026-12-15 wording, replaced by this entry. After deploy run `pnpm db:seed:assistant-faqs --update` for the FAQ answer.
+
+## A location in the chat (2026-12-25, founder: "we can take their location from whatsapp or on our website too")
+
+A WhatsApp message of type `location` never reaches the assistant or the support bridge (`wa-place.ts`, before both). It is the place of the sender's own workshop, or it gets a plain answer.
+
+| The number belongs to                                           | What happens                                                                                                        | Answer                                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| the owner of exactly one workshop whose location is not checked | a location change request, source `whatsapp`; staff decide it (spec 07). A second location replaces the waiting one | received, we check it; if the written address is missing, the link to add it |
+| the owner of two or more                                        | nothing                                                                                                             | which one? please use the website                                            |
+| the owner of a checked workshop                                 | nothing                                                                                                             | already on the map; ask for a move on the website                            |
+| the owner of a paused or suspended one                          | nothing                                                                                                             | paused; the reason is in the portal                                          |
+| anybody else, or no account with this confirmed number          | nothing                                                                                                             | in English and Hindi: links to the workshops and to roadside help            |
+
+A place outside Chhattisgarh, or one we cannot read, is answered and not stored. Whose workshop it is comes only from the sender's own number; the message cannot name one. Meta's message id makes a redelivery a no-op; a failure rolls back and answers 500, so Meta sends it again. Ten an hour per number.
+
+**Kept:** latitude, longitude and the word `whatsapp`, on the change request. **Not kept or logged:** the name, the address and the link Meta sends with a location; the event row holds the type and the time only. Meta's reference (read 2026-12-25) says nothing about live locations; one would arrive as an unsupported message and gets that answer.
+
+**An address sent as text is not taken.** Ordinary chat text would have to be recognised as an address, and a mistake would end up on a public page. The answer sends the link instead.

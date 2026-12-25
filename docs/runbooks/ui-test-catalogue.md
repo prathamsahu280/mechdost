@@ -1026,3 +1026,5 @@ A build made with `next build` directly lacks the map worker: run `node scripts/
 - **Reading a run.** The list reporter prints every finding under its row; count them with
   `sed 's/\x1b\[[0-9;]*m//g' run.log | grep -E '^\s+P[12] [a-z0-9:-]+ · ' | awk '{print $1" "$2}' | sort | uniq -c`. A `--reporter=line`
   flag replaces the config's JSON reporter, so there is no report.json then.
+
+Workshops page and workshop listing (2026-12-25): `API-WS-PICKER` (every chip, bike and car), `API-WS-CHOOSE` (the pop-up from each place that opens it: clean, errors, filled, sent), `API-WS-LISTING` (the owner's "Finish your listing"), `API-ADM-WSLISTING` (the staff's box on the workshop's card). Run the first two at the founder's laptop too: `STATE_AUDIT_FIT=1280x575`, and at `390x664`. Behaviour on the real build: `e2e/real/workshop-choose.api.ts`, `service-picker.api.ts`, `workshop-listing.api.ts`, `workshop-listing-staff.api.ts`; the application form: `e2e/workshop-apply-api.spec.ts`. Old demo spec: `e2e/workshop-services.spec.ts` (tiles, sheet, service page, Home row).

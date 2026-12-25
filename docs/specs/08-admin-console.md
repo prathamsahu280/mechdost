@@ -1088,3 +1088,7 @@ Admin > Services > **Service types** (a part of the Services section, `?tab=type
 - **Nobody is called twice.** Two staff who mark the same line: the second is told, and sees the first one's mark. A new attempt of a number that was marked before says so on its line.
 - **API:** `GET /v1/admin/code-attempts?view=unfinished|all&cursor=&limit=`, `POST /v1/admin/code-attempts/{id}/mark {markVersion, mark, note}` (409 `STALE_MARK`). Audit: `code_attempt.marked` (before and after), `code_attempt.numbers_viewed` (which list, how many full numbers); never a number.
 - **States:** loading, empty with what it means, load error with "Try again", refused mark. Audit row `API-ADM-SIGNUPS`; spec `e2e/real/unfinished-signups.api.ts`.
+
+## Workshops that customers cannot see (2026-12-25)
+
+Admin → Partners says why a workshop is not on the public page and whose turn it is; the steps are in spec 07 "A workshop's place". Home has the row "Workshop changes to approve" for whoever holds `partners:approve` (counted in their own cities). Setting `notifications.workshop_listing_enabled` (on) switches the owners' bell notices and emails.
