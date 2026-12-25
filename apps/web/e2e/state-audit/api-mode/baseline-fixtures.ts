@@ -7,6 +7,7 @@
  */
 import { CartDto, CartUnchangedDto } from '@mechdost/shared/cart-api';
 import { FirstOrderDto } from '@mechdost/shared/checkout-api';
+import { PublicOffersDto } from '@mechdost/shared/coupon-api';
 import { NoticeCountDto, NoticePageDto } from '@mechdost/shared/notice-api';
 import { CurrentAgreement, InvitePage, PriceRequestPage } from '@mechdost/shared/partner-api';
 import { AdminProductPhotosDto, PhotoQueueDto } from '@mechdost/shared/product-photos';
@@ -23,6 +24,7 @@ import { buildCases, type AuditCase } from '../cases.ts';
 import type { Mock, Reply } from './mock-api.ts';
 import { workshop } from './home-fixtures.ts';
 import { mocksFor } from './fixtures.ts';
+import { launchOffer } from './server-mock.ts';
 import { roadsideQuietMocks } from './roadside-fixtures.ts';
 import { navQuietMocks } from './nav-fixtures.ts';
 import { lateQuietMocks } from './late-fixtures.ts';
@@ -48,6 +50,14 @@ const either = (...schemas: { parse(value: unknown): unknown }[]) => ({
 
 export function baselineMocks(c: AuditCase): Mock[] {
   return [
+    {
+      // A stored page older than two minutes asks once more whether its offer still runs (`lib/first-order-runtime.ts`): in a
+      // long suite the phone project meets such a copy of the home page.
+      method: 'GET',
+      path: /^\/offers$/,
+      schema: PublicOffersDto,
+      reply: (): Reply => ({ body: { offers: [launchOffer(c.locale)] } }),
+    },
     {
       method: 'GET',
       path: /^\/me\/notifications$/,
