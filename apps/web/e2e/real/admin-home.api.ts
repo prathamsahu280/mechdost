@@ -326,7 +326,9 @@ test.describe('the search of the admin', () => {
       'aria-pressed',
       'true',
     );
-    await expect(page.getByRole('heading', { name: en.adminWhatsapp.people_title })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: en.adminWhatsapp.people_title, exact: true }),
+    ).toBeVisible();
     await expect(page.getByPlaceholder(en.adminShell.filterPlaceholder)).toHaveCount(0);
     // The interim layer hides a row by its style; on this tab it hides none.
     await expect(page.locator('[data-portal-section] li[style*="display: none"]')).toHaveCount(0);
