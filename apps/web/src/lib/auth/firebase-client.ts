@@ -224,6 +224,12 @@ type SendResult = { ok: true } | { ok: false; reason: PhoneFail } | { ok: false;
 let sendQueue: Promise<void> = Promise.resolve();
 /** Counts the sends asked for: a failed one is not tried again when a newer one waits. */
 let newestSend = 0;
+/**
+ * The send under way for each number, until the SDK has answered or its time is up. Giving a send up ends only our waiting: the
+ * SDK posts its request when Google's check is done, perhaps after the person has asked again. Two sends to one number
+ * therefore never overlap, or the SMS that arrives last could hold the code that does not fit (review 2026-12-25).
+ */
+const underWay = new Map<string, Promise<void>>();
 
 /** What `work` gives, or a rejection as soon as the person is off the step. */
 async function whileOnStep<T>(step: AbortSignal, work: Promise<T>): Promise<T> {
@@ -250,8 +256,8 @@ async function whileOnStep<T>(step: AbortSignal, work: Promise<T>): Promise<T> {
  * One send at a time (2026-12-02, pass 2): the staff code step now opens while its send runs, so "Back" and sign in
  * again, or "Send again" during a slow send, could start a second one. Both would share the module's `verifier` and
  * `confirmation` (the second clearing the first's verifier, the later one overwriting the confirmation), so a new
- * call waits for the previous one to settle; the newest send still sets the confirmation last. Only a send whose step the
- * person has left is given up at once, so nobody waits for it.
+ * call waits for the previous one to settle; the newest send still sets the confirmation last. A send whose step the person
+ * has left is given up at once: only a new send to the same number still waits for it ({@link underWay}).
  *
  * A failure that may pass is tried once more inside the same call (`sendWithOneRetry`): the screen gets one answer. If the
  * first try did reach Google, two codes arrive and only the last fits; the wrong-code message asks for the latest one.
@@ -266,7 +272,8 @@ export function sendPhoneCode(
   newestSend += 1;
   const mine = newestSend;
   const step = codeStep();
-  const run = sendQueue.then((): Promise<SendResult> | SendResult => {
+  const run = sendQueue.then(async (): Promise<SendResult> => {
+    await whileOnStep(step, underWay.get(e164) ?? Promise.resolve()).catch(() => undefined);
     if (step.aborted) return { ok: false, reason: 'left' };
     asked = kind ? { phone: e164, kind, locale: locale === 'hi' ? 'hi' : 'en' } : null;
     reportCodeStep(asked, 'requested');
@@ -316,16 +323,22 @@ async function sendPhoneCodeNow(
             reject(captchaTimeoutError());
           }, limitMs);
         });
+        const answer = Promise.race([signInWithPhoneNumber(a, e164, verifier), timeout]);
+        const settled = answer
+          .then(
+            () => undefined,
+            () => undefined,
+          )
+          .finally(() => {
+            clearTimeout(timer);
+            if (underWay.get(e164) === settled) underWay.delete(e164);
+          });
+        underWay.set(e164, settled);
         try {
-          confirmation = await whileOnStep(
-            step,
-            Promise.race([signInWithPhoneNumber(a, e164, verifier), timeout]),
-          );
+          confirmation = await whileOnStep(step, answer);
         } catch (err) {
           if (!step.aborted) failure = err;
           throw err;
-        } finally {
-          clearTimeout(timer);
         }
       },
       // One more try with a brand-new verifier. The person asked once, so neither our server nor the error reports hear of

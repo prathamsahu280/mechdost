@@ -396,7 +396,7 @@ export function LoginFlow() {
     // first focus (its field takes focus as it opens) starts a new one at once (staff code: 30 s report 2026-11-25).
     if (startsEarlyCheck(s)) prefetched.current = null;
     if (s === 'signin') staffChallenge.clear();
-    // A code still being sent belongs to the step that is left: nothing more goes to that number.
+    // A code still being sent belongs to the step that is left: it is given up.
     leaveCodeStep();
     // Leaving the code step: a send still running behind it is forgotten (its late answer changes nothing).
     if (s !== 'staff') {

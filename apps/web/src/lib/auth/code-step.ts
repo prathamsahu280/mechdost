@@ -1,7 +1,7 @@
 /**
  * The step a phone code is asked on: sign-up, reset, staff, the partner status page. A send belongs to it. Once the person
- * is off it (Back, "Change number", another page), nothing more is sent to that number, and the next send does not wait for
- * the old one (review 2026-12-25). Light on purpose: the screens import it without loading the Firebase client.
+ * is off it (Back, "Change number", another page), it is given up: the screen is free at once and it is not tried again (review
+ * 2026-12-25). A send that is under way in Firebase's SDK by then can still go out; see `underWay` in `firebase-client.ts`. Light on purpose: the screens import it without loading the Firebase client.
  */
 let step = new AbortController();
 

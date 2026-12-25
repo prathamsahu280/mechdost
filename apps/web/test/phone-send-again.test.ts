@@ -266,19 +266,77 @@ describe('the person moves on from the step the code was asked on', () => {
     expect(reports).toEqual(['requested', 'send_failed auth/internal-error', 'requested', 'sent']);
   });
 
-  it('Back during a staff send without an answer, and signing in again: the new send does not wait for the old one', async () => {
-    sdk.answers = ['never'];
-    const c = await client();
-    const old = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'staff');
-    await vi.advanceTimersByTimeAsync(5_000);
-    await leave();
-    const next = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'staff');
-    await vi.advanceTimersByTimeAsync(0);
-    expect(await old).toEqual({ ok: false, reason: 'left' });
-    expect(await next).toEqual({ ok: true });
-    expect(reports).toEqual(['requested', 'requested', 'sent']);
-    expect(authFailed).not.toHaveBeenCalled();
-    expect(await c.confirmPhoneCode('123456')).toMatchObject({ ok: true }); // against the new send
+  describe('a given-up send that is still under way in the SDK, whose request can go out later', () => {
+    /** The first send is under way when the person leaves; `accept` lets Google take it. */
+    async function givenUp() {
+      let accept: () => void = () => undefined;
+      sdk.gate = new Promise<void>((resolve) => {
+        accept = resolve;
+      });
+      sdk.answers = ['slow'];
+      const c = await client();
+      const old = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'staff');
+      await vi.advanceTimersByTimeAsync(5_000);
+      await leave();
+      expect(await old).toEqual({ ok: false, reason: 'left' }); // the screen is free at once
+      return { c, accept };
+    }
+
+    it('the same number again waits for it: the SMS that arrives last holds the code that fits', async () => {
+      const { c, accept } = await givenUp();
+      const next = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'staff');
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(sdk.sends).toHaveLength(1);
+      accept();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(await next).toEqual({ ok: true });
+      expect(sdk.sends).toHaveLength(2);
+      expect(reports).toEqual(['requested', 'requested', 'sent']);
+      expect(authFailed).not.toHaveBeenCalled();
+      expect(await c.confirmPhoneCode('123456')).toMatchObject({ ok: true });
+    });
+
+    it('but never longer than the minute the old one had', async () => {
+      const { c } = await givenUp();
+      const next = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'staff');
+      await vi.advanceTimersByTimeAsync(54_900);
+      expect(sdk.sends).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(await next).toEqual({ ok: true });
+    });
+
+    it('another number goes at once', async () => {
+      const { c } = await givenUp();
+      const next = c.sendPhoneCode(OTHER, 'en', 'login-recaptcha', 'staff');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(await next).toEqual({ ok: true });
+      expect(sdk.numbers).toEqual([PHONE, OTHER]);
+    });
+
+    it('also when another number was asked for in between', async () => {
+      const { c, accept } = await givenUp();
+      await c.sendPhoneCode(OTHER, 'en', 'login-recaptcha', 'staff');
+      await leave();
+      const back = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'staff');
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(sdk.numbers).toEqual([PHONE, OTHER]);
+      accept();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(await back).toEqual({ ok: true });
+      expect(sdk.numbers).toEqual([PHONE, OTHER, PHONE]);
+    });
+
+    it('leaving again while it waits: nothing is sent', async () => {
+      const { c, accept } = await givenUp();
+      const next = c.sendPhoneCode(PHONE, 'en', 'login-recaptcha', 'staff');
+      await vi.advanceTimersByTimeAsync(100);
+      await leave();
+      expect(await next).toEqual({ ok: false, reason: 'left' });
+      accept();
+      await vi.advanceTimersByTimeAsync(PAUSE_MS * 2);
+      expect(sdk.sends).toHaveLength(1);
+      expect(reports).toEqual(['requested']);
+    });
   });
 
   it('a send still waiting its turn when the step is left is not made at all', async () => {
