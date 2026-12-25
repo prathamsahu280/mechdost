@@ -347,12 +347,20 @@ test('a real session whose next order is its first: the cart takes the offer off
 
 test.describe('the cart', () => {
   const more = (page: Page) => page.locator('main ul li button:has(svg.lucide-plus)').first();
+  /**
+   * What the offer could move: its card, the products under it and the summary (on a phone: its distance from the products). The height
+   * of a product's own row is not the offer's: at 320 px a price with paise ("₹900.50") breaks that row, a shorter one does not.
+   */
   const place = (page: Page) =>
     page.evaluate(() => {
-      const box = (s: string) => document.querySelector(s)?.getBoundingClientRect();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      const box = (s: string) => document.querySelector(s)?.getBoundingClientRect() ?? new DOMRect();
+      const products = box('main ul:has(li button svg.lucide-plus)');
+      const summary = box('aside[aria-labelledby="summary"]').top;
       return {
-        card: box('[data-cart-offer]')?.height,
-        summary: box('aside[aria-labelledby="summary"]')?.top,
+        card: box('[data-cart-offer]').height,
+        products: products.top,
+        summary: summary >= products.bottom ? summary - products.bottom : summary,
       };
     });
 
@@ -383,6 +391,7 @@ test.describe('the cart', () => {
       for (const [theme, width] of (isPhone()
         ? [
             ['light', 390],
+            ['dark', 360],
             ['dark', 320],
           ]
         : [

@@ -6,7 +6,9 @@ Also fixed: the cart page no longer moves while its prices load (the footer came
 
 **The lead's heavy round on `bfe99fc7e` (26 December, 01:40 to 02:17).** Green: types of the four packages, build, JS gate (`/shop` 177.3, product 177.4, `/cart` 173.6, `/checkout` 178.9 KB), the offer specs three times on phone and laptop (120), checkout 48 and 18, Hindi crawl 28. Red: the new browser spec of the shop and the cart, and 46 of 128 audit rows. Causes, fixed in `8e6a38bac`: the band broke into five lines at 320 px; the product page never asked whether the account has ordered before; the chip's corners (6 px) and the band's gap (10 px) are not sizes of the design system. The spec itself took a hand-made cookie for a session.
 
-**Not run yet on `8e6a38bac`:** build, JS gate (the product page has one more small script), browser specs, audit, Hindi crawl, pictures, full lint, unit suites of web, shared, api and db. WebKit does not run on this PC (another browser revision is installed).
+**The second round, on `46f93451b` (02:22 to 02:59).** Green: build, JS gate, offer specs (120), all 128 audit rows, Hindi crawl 28. Red: the new spec. Causes, fixed after it: at 1024 the paragraph of the title block had less room beside the band and broke once more (24 px), and from 760 to 1023 the tall band stood under the title (120 px): now one slim row under 1280 px, and beside the title only from 1024. A height of 0 and offsets of a pixel were the page itself, measured before it was drawn or while it glided in. "Visible for a shop account" was a mark set by hand that the page rightly takes back without a session.
+
+**Main with the campaigns (`3b97dcaec`) is merged in (`2f2c77394`).** Checked after it: see the last commit of this entry.
 
 ## 2026-12-25, night - fix/announcement-strip-live (builder; not pushed; no migration)
 

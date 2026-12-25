@@ -279,6 +279,9 @@ const cartOffer = (over: Partial<CartOffer> = {}): CartOffer => ({
 const card = (subtotalPaise: number, over: Partial<CartOffer> = {}) =>
   render('en', createElement(CartOfferCard, { locale: 'en', subtotalPaise, offer: cartOffer(over) }));
 
+/** The unseen row that keeps the card at one height. */
+const RESERVE = /<span aria-hidden="true" class="invisible [^"]*">(?:<span>[^<]*<\/span>)+<\/span>/;
+
 describe('the card in the cart', () => {
   it('counts what is missing to the minimum, to the paisa', () => {
     expect(offerMissingPaise(200_000, 164_950)).toBe(35_050);
@@ -312,7 +315,14 @@ describe('the card in the cart', () => {
     expect(page).toContain('<span class="offer-unknown">No code needed.</span>');
     expect(page).toContain('<span class="offer-known">₹100 off your first order</span>');
     expect(page).toContain('<span class="offer-known">It is already in your total.</span>');
-    expect(words(page)).not.toMatch(/Add |Till /);
+    expect(words(page.replace(RESERVE, ''))).not.toMatch(/Add |Till /);
+  });
+
+  it('is as high after the minimum as before it: the longest row is there in every state, for no eye and no reader', () => {
+    for (const page of [card(5_000), card(164_950), card(200_000)])
+      expect(words(RESERVE.exec(page)?.[0] ?? '').trim()).toBe(
+        '₹1,999.50 of ₹2,000 in products Till 5 January',
+      );
   });
 
   it('an offer without a minimum has no bar', () => {

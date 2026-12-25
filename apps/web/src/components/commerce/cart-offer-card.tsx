@@ -37,6 +37,15 @@ export function offerProgressPercent(minimumPaise: number, subtotalPaise: number
   return Math.min(98, Math.max(3, Math.floor((subtotalPaise * 100) / minimumPaise)));
 }
 
+const ROW = 'flex flex-wrap justify-between gap-x-3';
+/** "₹900 of ₹2,000 in products" and the last day. */
+const progress = (offer: CartOffer, havePaise: number) => (
+  <>
+    <span>{offer.progress.replace('{have}', formatPrice(havePaise))}</span>
+    {offer.until ? <span>{offer.until}</span> : null}
+  </>
+);
+
 /**
  * The offer at the top of the cart (founder 2026-12-25, "properly branded"; research/offer-merchandising.md): what is still missing
  * to the minimum, with a bar, or that it comes off. Counted on the API's own product subtotal, without delivery, like the coupon's
@@ -107,10 +116,16 @@ export function CartOfferCard({
             <span style={{ width: `${String(offerProgressPercent(offer.minimumPaise, subtotalPaise))}%` }} />
           </span>
         ) : null}
-        <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-[13px] leading-5 text-hero-copy">
-          <span>
+        <p className="offer-both mt-2 text-[13px] leading-5 text-hero-copy">
+          {/* Unseen, the longest this row gets (one line or two, by the width): the card is as high before the minimum as after it. */}
+          {offer.minimumPaise > 0 ? (
+            <span aria-hidden="true" className={`invisible ${ROW}`}>
+              {progress(offer, offer.minimumPaise - 50)}
+            </span>
+          ) : null}
+          <span className={ROW}>
             {missing > 0 ? (
-              offer.progress.replace('{have}', formatPrice(subtotalPaise))
+              progress(offer, subtotalPaise)
             ) : (
               <span className="offer-both">
                 <span className="offer-unknown">{offer.takenLater}</span>
@@ -118,7 +133,6 @@ export function CartOfferCard({
               </span>
             )}
           </span>
-          {missing > 0 && offer.until ? <span>{offer.until}</span> : null}
         </p>
       </div>
     </section>
