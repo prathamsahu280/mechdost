@@ -465,7 +465,7 @@ const ADMIN: readonly HindiPage[] = [
     { home: 'before', staffrole: 'super_admin' },
     { as: 'the Home before, switched off' },
   ),
-  admin('analytics', 'API-ADM-ANALYTICS', 'उससे पहले के 30 दिनों से', { analytics: 'full' }),
+  admin('analytics', 'API-ADM-ANALYTICS', 'उससे पहले के 30 दिनों', { analytics: 'full' }),
   admin(
     'analytics',
     'API-ADM-ANALYTICS',

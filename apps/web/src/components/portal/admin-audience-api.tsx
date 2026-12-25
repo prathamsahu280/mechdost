@@ -185,7 +185,7 @@ export function AudienceView({ data, loading = false }: { data: Audience; loadin
               { label: g('col_visitors'), numeric: true },
             ]}
             rows={data.topPages.map((p) => [
-              <span key="p" dir="ltr" className="break-all">
+              <span key="p" lang="en" translate="no" dir="ltr" className="break-all">
                 {p.path}
               </span>,
               n(p.views),

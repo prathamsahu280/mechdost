@@ -669,7 +669,7 @@ function SectionOf({ id, reports: { dashboard, audience } }: { id: GlanceSection
               { label: gr('col_visitors'), numeric: true },
             ]}
             rows={audience.topPages.map((p) => [
-              <span key="p" dir="ltr" className="break-all">
+              <span key="p" lang="en" translate="no" dir="ltr" className="break-all">
                 {p.path}
               </span>,
               n(p.views),
