@@ -529,7 +529,56 @@ describe('the people', () => {
     expect(cursor).toBeNull();
     expect(new Set(seen).size).toBe(7);
     expect(seen.slice(0, 2)).toEqual([all[6], all[5]]);
+    // Somebody of the first page writes while the second is asked for: they move to the top and do not come again below.
+    const one = await people({ limit: 2 });
+    await wrote(one.items[1]!.phone, { at: ist('22:00:00') });
+    const two = await people({ limit: 2, cursor: one.nextCursor });
+    expect(two.items.map((p) => p.phone)).toEqual(seen.slice(2, 4));
     await expect(people({ cursor: 'nonsense' })).rejects.toMatchObject({ code: 'INVALID_CURSOR' });
+  });
+});
+
+describe('every part adds up to its total', () => {
+  it('types, days, results and the people say the same as the figures, with every kind of message in the range', async () => {
+    const [a, b, c] = [number(), number(), number()];
+    for (const [i, state] of (
+      ['sent', 'delivered', 'read', 'failed_later', 'refused', 'held_back', 'pending'] as const
+    ).entries())
+      await update(i % 2 ? a : b, {
+        state,
+        at: ist('12:00:00', `2026-12-2${String(6 + (i % 3))}`),
+        template: i % 3 ? 'order.confirmed' : 'cart.reminder',
+      });
+    await update(ownerPhone, { template: 'staff.application_new' });
+    await wrote(ownerPhone);
+    for (const [i, outcome] of ['answer', 'faq', 'handoff', 'media_throttled', null].entries())
+      await wrote(i % 2 ? a : c, { outcome, at: ist('13:00:00', `2026-12-2${String(6 + (i % 3))}`) });
+    await ticket(b, 'wamid.adds-up', ist('14:00:00', '2026-12-28'));
+    const r = await report(DAY, '2026-12-28');
+    const sum = <T>(rows: readonly T[], of: (row: T) => number) => rows.reduce((n0, row) => n0 + of(row), 0);
+    const ours = r.types.filter((x) => x.staff);
+    const theirs = r.types.filter((x) => !x.staff);
+    for (const key of ['messages', 'delivered', 'read', 'failed'] as const) {
+      expect(
+        sum(theirs, (x) => x[key]),
+        key,
+      ).toBe(r.sent[key]);
+      expect(
+        sum(ours, (x) => x[key]),
+        key,
+      ).toBe(r.staff[key]);
+    }
+    expect(r.sent.messages).toBe(5);
+    expect(r.received.messages).toBe(6);
+    expect(sum(r.days, (d) => d.sent)).toBe(r.sent.messages);
+    expect(sum(r.days, (d) => d.received)).toBe(r.received.messages);
+    expect(sum(r.results, (x) => x.messages)).toBe(r.received.messages);
+    const { items } = await people({}, DAY, '2026-12-28');
+    const others = items.filter((p) => !p.staff);
+    expect(sum(others, (p) => p.sent)).toBe(r.sent.messages);
+    expect(sum(others, (p) => p.received)).toBe(r.received.messages);
+    expect(sum(others, (p) => p.answered)).toBe(r.received.answered);
+    expect(others.filter((p) => p.received > 0)).toHaveLength(r.received.people);
   });
 });
 

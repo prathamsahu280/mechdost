@@ -48,8 +48,11 @@ export function AdminWhatsappPeople({ from, to }: { from: string; to: string }) 
                 onClick={() => {
                   setFilter(f);
                 }}
-                className={`press min-h-11 rounded-button px-5 text-sm font-bold ${
-                  filter === f ? 'bg-accent-soft text-accent-soft-text' : 'bg-pill text-ink'
+                // Chosen = its own fill and a heavier word, so not by colour alone (no tick, founder 2026-12-13).
+                className={`press min-h-11 rounded-button px-5 text-sm ${
+                  filter === f
+                    ? 'bg-accent-soft font-extrabold text-accent-soft-text'
+                    : 'bg-pill font-bold text-ink'
                 }`}
               >
                 {w(`filter_${f}`)}
