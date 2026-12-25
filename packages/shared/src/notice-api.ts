@@ -157,6 +157,7 @@ export const NOTICE_PRIORITY_OF_KIND = {
   'staff.delivery_agent_unavailable': 'urgent',
   // Staff
   'staff.usage_alert': 'urgent',
+  'staff.campaign_paused': 'urgent',
   'staff.ops_alert': 'urgent',
   'staff.rsa_cash': 'info',
   'staff.rsa_needs_routing': 'urgent',

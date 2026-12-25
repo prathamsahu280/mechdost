@@ -71,6 +71,9 @@ const bot = (content: BotUtmContent, en: string, hi: string) =>
   );
 const whatsapp = (campaign: string, en: string, hi: string) =>
   link('own', ['whatsapp', 'notification', campaign], `WhatsApp message: ${en}`, `व्हाट्सऐप संदेश: ${hi}`);
+/** A campaign started by hand (`whatsapp-campaign.ts`). */
+const outreach = (campaign: string, en: string, hi: string) =>
+  link('own', ['whatsapp', 'campaign', campaign], `WhatsApp campaign: ${en}`, `व्हाट्सऐप अभियान: ${hi}`);
 const email = (campaign: string, en: string, hi: string) =>
   link('own', ['email', 'notification', campaign], `Email: ${en}`, `ईमेल: ${hi}`);
 const bell = (campaign: string, en: string, hi: string) =>
@@ -109,6 +112,7 @@ export const KNOWN_LINKS: readonly KnownLink[] = [
   whatsapp('welcome', 'welcome', 'स्वागत'),
   whatsapp('mechanic_welcome', 'mechanic welcome', 'मैकेनिक का स्वागत'),
   whatsapp('cart_reminder', 'cart reminder', 'कार्ट की याद'),
+  outreach('mechanic_invite', 'invite to mechanics', 'मैकेनिकों को न्योता'),
   email('welcome', 'welcome', 'स्वागत'),
   email('cart_reminder', 'cart reminder', 'कार्ट की याद'),
   email('price_alert', 'price drop', 'दाम घटा'),
@@ -130,6 +134,6 @@ export function linkTags(search: string): LinkTags {
   return { source: tag('source'), medium: tag('medium'), campaign: tag('campaign'), content: tag('content') };
 }
 
-/** The group of a link the list does not know: our messages all use one of two media. */
+/** The group of a link the list does not know: our messages all use one of three media. */
 export const linkGroupOf = (t: LinkTags): LinkGroup =>
-  t.medium === 'notification' || t.medium === 'inapp' ? 'own' : 'given';
+  t.medium === 'notification' || t.medium === 'inapp' || t.medium === 'campaign' ? 'own' : 'given';

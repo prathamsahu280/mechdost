@@ -1,4 +1,5 @@
 import type { StaffWaActionName } from './staff-wa';
+import type { CampaignTemplate } from './whatsapp-campaign';
 
 /**
  * WhatsApp via the Meta Cloud API directly (decision 2026-11-02, user: "i want the cheapest option";
@@ -48,6 +49,11 @@ export interface WhatsAppTemplate {
    * language (Meta still approves it by its own name).
    */
   switchedBy?: string;
+  /**
+   * May be sent as a campaign (founder 2026-12-25, `whatsapp-campaign.ts`): marketing, a button that is the same for everybody, no
+   * value about one person. It has no switch in Admin -> Notifications: a person starts each campaign. Meta must have approved it.
+   */
+  campaign?: CampaignTemplate;
 }
 
 /** What a tapped quick-reply button does (the token's action code is the short form in `STAFF_WA_ACTION_CODE`). */
@@ -540,6 +546,17 @@ export const WHATSAPP_TEMPLATES = {
     audience: 'customer',
     header: 'image',
   },
+  /**
+   * Invite to the mechanics who gave us their number (founder 2026-12-25). The words are a first version: the founder sees the final
+   * ones, and the picture (`header: 'image'`, `campaign.image`), before anything goes to Meta (`ASLEEP` in the template CLI until then).
+   */
+  'outreach.mechanic_invite': {
+    name: 'mechanic_invite',
+    category: 'marketing',
+    params: [],
+    audience: 'partner',
+    campaign: { audiences: ['imported_list'] },
+  },
 } as const satisfies Record<string, WhatsAppTemplate>;
 
 /**
@@ -654,7 +671,8 @@ export function classifyWhatsAppError(code: number | undefined, httpStatus: numb
  * (`users.staff_wa_alerts`), and ops messages are not a person's setting.
  */
 export function whatsAppEventsFor(audience: 'customer' | 'partner'): WhatsAppTemplateKey[] {
+  // A campaign is not an update: it has its own way to stop (a bare STOP).
   return (Object.keys(WHATSAPP_TEMPLATES) as WhatsAppTemplateKey[]).filter(
-    (k) => WHATSAPP_TEMPLATES[k].audience === audience,
+    (k) => WHATSAPP_TEMPLATES[k].audience === audience && !('campaign' in WHATSAPP_TEMPLATES[k]),
   );
 }

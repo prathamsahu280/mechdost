@@ -264,6 +264,34 @@ export const OPERATIONAL_SETTINGS = {
   'notifications.review_request_email_days': { kind: 'int', min: 2, max: 30, default: 5, globalOnly: true },
   /** The fatigue budget: most cart, price, stock and review messages one person gets in 7 days (0 = none). Order, booking and safety messages are outside it. */
   'notifications.engagement_per_week': { kind: 'int', min: 0, max: 14, default: 3, globalOnly: true },
+  /*
+   * WhatsApp campaigns (founder 2026-12-25: "batches every hour so we send like 100-200 every hour"; spec 10 "Campaigns"). Site-wide.
+   * The first three are what a new campaign starts with; each campaign can change them for itself.
+   */
+  'notifications.campaign_batch_size': { kind: 'int', min: 10, max: 250, default: 150, globalOnly: true },
+  /** Indian hours; the quiet hours (21:00 to 09:00) are always kept. */
+  'notifications.campaign_window_from_hour': { kind: 'int', min: 9, max: 20, default: 10, globalOnly: true },
+  'notifications.campaign_window_to_hour': { kind: 'int', min: 10, max: 21, default: 19, globalOnly: true },
+  /** A campaign pauses itself when more than this share of a batch failed. */
+  'notifications.campaign_failed_pause_percent': {
+    kind: 'int',
+    min: 1,
+    max: 50,
+    default: 8,
+    globalOnly: true,
+  },
+  /** How much of Meta's daily limit of people campaigns may use up; the rest stays free for orders and bookings. */
+  'notifications.campaign_limit_percent': { kind: 'int', min: 10, max: 90, default: 70, globalOnly: true },
+  /** An imported list of numbers is deleted this many days after its campaign ended. */
+  'notifications.campaign_list_keep_days': { kind: 'int', min: 1, max: 365, default: 30, globalOnly: true },
+  /** Meta's price of one marketing message in India, in thousandths of a paisa before GST (86310 = ₹0.8631). For the estimate only. */
+  'notifications.campaign_price_millipaise': {
+    kind: 'int',
+    min: 0,
+    max: 1_000_000,
+    default: 86_310,
+    globalOnly: true,
+  },
   /** A shop is reminded this many minutes before an order offer expires; 0 turns the reminder off. */
   'notifications.offer_expiry_reminder_min': { kind: 'int', min: 0, max: 60, default: 5, globalOnly: true },
   /** Smallest bulk quote, in units across all its products (spec 19, Q20 default 10). */

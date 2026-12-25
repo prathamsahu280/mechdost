@@ -1,0 +1,169 @@
+/**
+ * Admin → Notifications → Campaigns (founder 2026-12-25; spec 08, spec 10 "Campaigns"). Owners only. Every answer carries counts and codes:
+ * no number of a recipient, not even a masked one, is ever part of it.
+ */
+import { z } from 'zod';
+import { VersionInt } from './version';
+import {
+  CAMPAIGN_AUDIENCES,
+  CAMPAIGN_BATCH_MAX,
+  CAMPAIGN_BATCH_MIN,
+  CAMPAIGN_CONSENT_BASES,
+  CAMPAIGN_EVENT_KINDS,
+  CAMPAIGN_KEY,
+  CAMPAIGN_REASONS,
+  CAMPAIGN_STATUSES,
+  RECIPIENT_REASON,
+} from './whatsapp-campaign';
+
+const Count = z.number().int().min(0);
+const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const Locale = z.enum(['en', 'hi']);
+const When = z.string().nullable();
+
+/** `sent`, `delivered` and `read` count what happened, so somebody who read it and then wrote STOP is in both `read` and `optedOut`. */
+const Counts = z.object({
+  total: Count,
+  pending: Count,
+  queued: Count,
+  sent: Count,
+  delivered: Count,
+  read: Count,
+  failed: Count,
+  optedOut: Count,
+  skipped: Count,
+});
+export type CampaignCounts = z.infer<typeof Counts>;
+
+const Summary = z.object({
+  id: z.uuid(),
+  key: z.string().regex(CAMPAIGN_KEY),
+  title: z.string(),
+  template: z.string(),
+  audience: z.enum(CAMPAIGN_AUDIENCES),
+  language: Locale,
+  status: z.enum(CAMPAIGN_STATUSES),
+  reason: z.enum(CAMPAIGN_REASONS).nullable(),
+  counts: Counts,
+  startedAt: When,
+  endedAt: When,
+  createdAt: z.string(),
+  version: VersionInt,
+});
+export type CampaignSummary = z.infer<typeof Summary>;
+
+const TemplateOption = z.object({
+  key: z.string(),
+  audiences: z.array(z.enum(CAMPAIGN_AUDIENCES)),
+  params: z.array(z.string()),
+  /** Meta's answer per language as last saved: approved, pending, rejected, paused …; `missing` when Meta has none; `unknown` before the first sync. */
+  status: z.object({ en: z.string(), hi: z.string() }),
+});
+
+const Pace = {
+  batchSize: z.number().int().min(CAMPAIGN_BATCH_MIN).max(CAMPAIGN_BATCH_MAX),
+  windowFromHour: z.number().int().min(9).max(20),
+  windowToHour: z.number().int().min(10).max(21),
+  skipDates: z.array(Day).max(31),
+};
+
+export const CampaignListDto = z.object({
+  items: z.array(Summary),
+  templates: z.array(TemplateOption),
+  /** What a new campaign starts with (Admin → Settings). */
+  defaults: z.object({
+    batchSize: Pace.batchSize,
+    windowFromHour: Pace.windowFromHour,
+    windowToHour: Pace.windowToHour,
+  }),
+});
+export type CampaignList = z.infer<typeof CampaignListDto>;
+
+const Message = z.object({
+  image: z.string().nullable(),
+  body: z.string(),
+  footer: z.string(),
+  button: z.object({ label: z.string(), url: z.string() }).nullable(),
+});
+
+const HistoryEvent = z.object({
+  id: z.uuid(),
+  kind: z.enum(CAMPAIGN_EVENT_KINDS),
+  to: z.enum(CAMPAIGN_STATUSES).nullable(),
+  reason: z.enum(CAMPAIGN_REASONS).nullable(),
+  /** Meta's code or our own (`meta_131048`), never a text. */
+  detail: z.string().regex(RECIPIENT_REASON).nullable(),
+  batch: z.number().int().nullable(),
+  count: Count.nullable(),
+  at: z.string(),
+  /** The staff member who did it; null = the system. */
+  by: z.string().nullable(),
+});
+
+export const CAMPAIGN_START_PROBLEMS = ['no_list', 'nobody_left', 'template_not_approved'] as const;
+
+export const CampaignDetailDto = Summary.extend({
+  consentBasis: z.enum(CAMPAIGN_CONSENT_BASES),
+  consentNote: z.string(),
+  ...Pace,
+  templateValues: z.record(z.string(), z.string()),
+  templateStatus: z.object({ en: z.string(), hi: z.string() }),
+  message: z.object({ en: Message, hi: Message }),
+  /** What still stands in the way of Start; empty = it can start. */
+  startProblems: z.array(z.enum(CAMPAIGN_START_PROBLEMS)),
+  lastBatchAt: When,
+  nextBatchAt: When,
+  /** Meta's daily limit has no room for another batch today. */
+  heldDailyLimit: z.boolean(),
+  /** For everybody on the list who can still get it or got it, before GST. */
+  estimatePaise: Count,
+  priceMillipaise: Count,
+  failures: z.array(z.object({ reason: z.string().regex(RECIPIENT_REASON), count: Count })),
+  skips: z.array(z.object({ reason: z.string().regex(RECIPIENT_REASON), count: Count })),
+  events: z.array(HistoryEvent),
+  createdBy: z.string().nullable(),
+  startedBy: z.string().nullable(),
+  /** The numbers of an imported list are deleted this many days after the end. */
+  keepDays: z.number().int().min(1),
+  listDeletedAt: When,
+});
+export type CampaignDetail = z.infer<typeof CampaignDetailDto>;
+
+/** What the button of the message brought (the Links report's reading of its tags): people who allowed analytics. */
+export const CampaignResultsDto = z.object({
+  from: Day.nullable(),
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      visits: Count,
+      visitors: Count,
+      signUps: Count,
+      mechanicApplications: Count,
+      orders: Count,
+    }),
+  ),
+});
+export type CampaignResults = z.infer<typeof CampaignResultsDto>;
+
+export const CampaignCreateDto = z
+  .object({
+    title: z.string().trim().min(3).max(80),
+    template: z.string().max(64),
+    templateValues: z.record(z.string().max(40), z.string().max(60)),
+    audience: z.enum(CAMPAIGN_AUDIENCES),
+    consentBasis: z.enum(CAMPAIGN_CONSENT_BASES),
+    consentNote: z.string().trim().min(5).max(300),
+    language: Locale,
+    ...Pace,
+  })
+  .strict();
+export type CampaignCreate = z.infer<typeof CampaignCreateDto>;
+
+export const CampaignEditDto = z.object({ version: VersionInt, ...Pace }).strict();
+export type CampaignEdit = z.infer<typeof CampaignEditDto>;
+
+/** What staff press. `build` makes the list of customers who agreed to offers; an imported list comes from the command line. */
+export const CAMPAIGN_ACTIONS = ['build', 'start', 'pause', 'resume', 'stop'] as const;
+export type CampaignAction = (typeof CAMPAIGN_ACTIONS)[number];
+export const CampaignActionDto = z.object({ version: VersionInt }).strict();
+export const CampaignTestDto = z.object({ language: Locale }).strict();

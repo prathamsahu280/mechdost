@@ -793,6 +793,14 @@ export const NOTICE_CATALOGUE = {
     text: ['metric', 'percent'],
     link: at('/admin/usage'),
   }),
+  /** A WhatsApp campaign paused or ended by itself (2026-12-25): its title and the reason in words. */
+  'staff.campaign_paused': def({
+    category: T,
+    entity: 'platform',
+    audience: 'staff',
+    text: ['campaign', 'reason'],
+    link: at('/admin/notifications'),
+  }),
   /** System health (2026-12-02): an ops alert or its resolution; once per monitor, level and period or incident. */
   'staff.ops_alert': def({
     category: T,

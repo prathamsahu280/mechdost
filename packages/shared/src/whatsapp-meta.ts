@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { linkTags, type LinkTags } from './tracked-links';
+import { campaignImageUrl, campaignTemplate } from './whatsapp-campaign';
 import { WELCOME_CHROME } from './whatsapp-welcome-image';
 import en from './notify-templates/en.json';
 import hi from './notify-templates/hi.json';
@@ -177,6 +179,12 @@ const staffLogin = (adminPath: string): { path: string; pathHi: string } => ({
   path: `/login?next=${encodeURIComponent(adminPath)}`,
   pathHi: `/hi/login?next=${encodeURIComponent(`/hi${adminPath}`)}`,
 });
+
+/** Under every campaign message: one word ends offers and invites for good, order updates go on (`whatsapp-optout.ts`). */
+const CAMPAIGN_FOOTER = {
+  en: 'Reply STOP to get no more messages like this',
+  hi: 'ऐसे मैसेज नहीं चाहिए तो STOP लिखें',
+};
 
 /** Button per catalogue entry with a `urlParam` (labels ≤ 25 characters). Partner templates have none. */
 export const META_TEMPLATE_COPY: Record<
@@ -392,6 +400,15 @@ export const META_TEMPLATE_COPY: Record<
       ...staffLogin('/admin/ustaad?section=appeals'),
     },
   },
+  'outreach.mechanic_invite': {
+    footer: CAMPAIGN_FOOTER,
+    button: {
+      label: { en: 'Join as a mechanic', hi: 'मैकेनिक के रूप में जुड़ें' },
+      path: '/partners/apply/mechanic?utm_source=whatsapp&utm_medium=campaign&utm_campaign=mechanic_invite',
+      pathHi:
+        '/hi/partners/apply/mechanic?utm_source=whatsapp&utm_medium=campaign&utm_campaign=mechanic_invite',
+    },
+  },
 };
 
 const BODIES: Record<
@@ -409,6 +426,7 @@ const BODIES: Record<
     ustaad: Record<string, string>;
     ops: Record<string, string>;
     staff: Record<string, string>;
+    outreach: Record<string, string>;
   }
 > = {
   en,
@@ -431,10 +449,50 @@ export function whatsAppBodyText(key: WhatsAppTemplateKey, locale: WhatsAppLocal
       | 'ustaad'
       | 'ops'
       | 'staff'
+      | 'outreach'
     ),
     string,
   ];
   return BODIES[locale][group][event] ?? '';
+}
+
+/** The link tags of a campaign template's button, the same in both languages; null when it has none (then no visit can be counted). */
+export function campaignLinkTags(key: WhatsAppTemplateKey): LinkTags | null {
+  const path = META_TEMPLATE_COPY[key].button?.path ?? '';
+  const tags = linkTags(path.slice(path.indexOf('?') + 1));
+  return tags.source === '' ? null : tags;
+}
+
+export interface CampaignMessage {
+  image: string | null;
+  body: string;
+  footer: string;
+  button: { label: string; url: string } | null;
+}
+
+/** A campaign message as the reader sees it, for the preview in the admin: the same texts that go to Meta. */
+export function campaignMessage(
+  key: WhatsAppTemplateKey,
+  locale: WhatsAppLocale,
+  values: Readonly<Record<string, string>>,
+): CampaignMessage {
+  const params: readonly string[] = WHATSAPP_TEMPLATES[key].params;
+  const { footer, button } = META_TEMPLATE_COPY[key];
+  const image = campaignTemplate(key)?.image;
+  return {
+    image: image ? campaignImageUrl(image, locale) : null,
+    body: whatsAppBodyText(key, locale).replace(
+      /\{\{(\d+)\}\}/gu,
+      (hole, n: string) => values[params[Number(n) - 1] ?? ''] ?? hole,
+    ),
+    footer: footer?.[locale] ?? '',
+    button: button
+      ? {
+          label: button.label[locale],
+          url: `${WHATSAPP_BUTTON_ORIGIN}${locale === 'hi' ? (button.pathHi ?? button.path) : button.path}`,
+        }
+      : null,
+  };
 }
 
 export function buildMetaTemplates(): BuiltMetaTemplate[] {

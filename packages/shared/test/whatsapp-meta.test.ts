@@ -23,10 +23,17 @@ import {
   whatsAppTemplateApproved,
   type MetaTemplatePayload,
 } from '../src/whatsapp-meta';
+import { campaignTemplateKeys } from '../src/whatsapp-campaign';
 
 const keys = Object.keys(WHATSAPP_TEMPLATES) as WhatsAppTemplateKey[];
 
-const MARKETING: ReadonlySet<string> = new Set(['cart.reminder', 'alert.price_drop', 'alert.back_in_stock']);
+const MARKETING: ReadonlySet<string> = new Set([
+  'cart.reminder',
+  'alert.price_drop',
+  'alert.back_in_stock',
+  // Campaigns are marketing by nature (founder 2026-12-25: "it's fine if it gets flagged as marketing").
+  ...campaignTemplateKeys(),
+]);
 
 describe('Meta template payloads built from the catalogue', () => {
   const all = buildMetaTemplates();

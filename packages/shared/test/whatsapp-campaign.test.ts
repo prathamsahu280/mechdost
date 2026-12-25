@@ -1,0 +1,391 @@
+/**
+ * WhatsApp campaigns (founder 2026-12-25; spec 10 "Campaigns"): the pure rules. Who may be written to, when a batch may go, what Meta's
+ * codes mean for the whole campaign, and what a number in a spreadsheet looks like.
+ */
+import { describe, expect, it } from 'vitest';
+import { ActorNotAllowedError, IllegalTransitionError } from '../src/state/machine';
+import { waCampaignMachine } from '../src/state/wa-campaign';
+import {
+  CAMPAIGN_BATCH_GAP_MS,
+  CAMPAIGN_PILOT_MAX,
+  CAMPAIGN_STATUSES,
+  batchSizeFor,
+  campaignCostPaise,
+  campaignTemplate,
+  campaignTemplateKeys,
+  campaignWindowOpen,
+  metaActionFor,
+  nextBatchAt,
+  readMobile,
+  readPhoneColumn,
+  recipientReason,
+  roomUnderLimit,
+  spreadMs,
+  tooManyFailed,
+  type CampaignWindow,
+} from '../src/whatsapp-campaign';
+import { KNOWN_LINKS, linkKey } from '../src/tracked-links';
+import { WHATSAPP_TEMPLATES, whatsAppEventsFor, whatsAppParamProblem } from '../src/whatsapp';
+import { campaignLinkTags, campaignMessage } from '../src/whatsapp-meta';
+
+/** An instant from an Indian wall clock. */
+const ist = (day: string, time: string) => new Date(`${day}T${time}:00+05:30`);
+const WINDOW: CampaignWindow = { fromHour: 10, toHour: 19, skipDates: ['2026-12-31'] };
+
+describe('campaign states', () => {
+  it('goes draft, ready, sending, done, and pauses and resumes in between', () => {
+    waCampaignMachine.assert('draft', 'ready', 'system');
+    waCampaignMachine.assert('ready', 'sending', 'admin');
+    waCampaignMachine.assert('sending', 'paused', 'system');
+    waCampaignMachine.assert('sending', 'paused', 'admin');
+    waCampaignMachine.assert('paused', 'sending', 'admin');
+    waCampaignMachine.assert('sending', 'done', 'system');
+  });
+
+  it('only a person starts or resumes: no job can begin to send', () => {
+    expect(() => {
+      waCampaignMachine.assert('ready', 'sending', 'system');
+    }).toThrow(ActorNotAllowedError);
+    expect(() => {
+      waCampaignMachine.assert('paused', 'sending', 'system');
+    }).toThrow(ActorNotAllowedError);
+  });
+
+  it('a draft without a list cannot start, and an ended campaign never moves again', () => {
+    expect(() => {
+      waCampaignMachine.assert('draft', 'sending', 'admin');
+    }).toThrow(IllegalTransitionError);
+    for (const ended of ['done', 'stopped'] as const)
+      for (const to of CAMPAIGN_STATUSES) expect(waCampaignMachine.can(ended, to)).toBe(false);
+  });
+
+  it('can be ended from every open state', () => {
+    for (const from of ['draft', 'ready', 'sending', 'paused'] as const)
+      expect(waCampaignMachine.canActor(from, 'stopped', 'admin')).toBe(true);
+  });
+});
+
+describe('when a batch may go', () => {
+  it('is open from the first hour up to the last one, by the Indian clock', () => {
+    expect(campaignWindowOpen(ist('2026-12-26', '09:59'), WINDOW)).toBe(false);
+    expect(campaignWindowOpen(ist('2026-12-26', '10:00'), WINDOW)).toBe(true);
+    expect(campaignWindowOpen(ist('2026-12-26', '18:59'), WINDOW)).toBe(true);
+    expect(campaignWindowOpen(ist('2026-12-26', '19:00'), WINDOW)).toBe(false);
+  });
+
+  it('is never open in the quiet hours, whatever the campaign says', () => {
+    const all: CampaignWindow = { fromHour: 0, toHour: 24, skipDates: [] };
+    expect(campaignWindowOpen(ist('2026-12-26', '08:59'), all)).toBe(false);
+    expect(campaignWindowOpen(ist('2026-12-26', '21:00'), all)).toBe(false);
+    expect(campaignWindowOpen(ist('2026-12-26', '20:59'), all)).toBe(true);
+  });
+
+  it('is closed the whole Indian day staff left out', () => {
+    expect(campaignWindowOpen(ist('2026-12-31', '12:00'), WINDOW)).toBe(false);
+    expect(campaignWindowOpen(ist('2027-01-01', '12:00'), WINDOW)).toBe(true);
+  });
+
+  it('the next batch waits an hour, for the window and past a left-out day', () => {
+    const at = ist('2026-12-26', '12:00');
+    expect(nextBatchAt(at, { lastBatchAt: null, window: WINDOW })).toEqual(at);
+    expect(nextBatchAt(at, { lastBatchAt: ist('2026-12-26', '11:30'), window: WINDOW })).toEqual(
+      ist('2026-12-26', '12:30'),
+    );
+    // 18:30 + 1 h is after the window: tomorrow 10:00.
+    expect(
+      nextBatchAt(ist('2026-12-26', '18:40'), { lastBatchAt: ist('2026-12-26', '18:30'), window: WINDOW }),
+    ).toEqual(ist('2026-12-27', '10:00'));
+    expect(nextBatchAt(ist('2026-12-30', '19:30'), { lastBatchAt: null, window: WINDOW })).toEqual(
+      ist('2027-01-01', '10:00'),
+    );
+  });
+
+  it('spreads a batch over most of the hour, but never past the end of the window', () => {
+    expect(spreadMs(ist('2026-12-26', '12:00'), WINDOW)).toBe(50 * 60_000);
+    expect(spreadMs(ist('2026-12-26', '18:40'), WINDOW)).toBe(18 * 60_000);
+    // Too little time left for a batch: none is started.
+    expect(spreadMs(ist('2026-12-26', '18:55'), WINDOW)).toBe(0);
+    expect(CAMPAIGN_BATCH_GAP_MS).toBe(3_600_000);
+  });
+});
+
+describe('how many go in a batch', () => {
+  it('the first batch is a pilot of at most 50', () => {
+    expect(batchSizeFor({ batches: 0, batchSize: 150, room: null })).toBe(CAMPAIGN_PILOT_MAX);
+    expect(batchSizeFor({ batches: 0, batchSize: 20, room: null })).toBe(20);
+    expect(batchSizeFor({ batches: 1, batchSize: 150, room: null })).toBe(150);
+  });
+
+  it("leaves room under Meta's daily limit for order messages", () => {
+    // 70 % of 2,000 is 1,400; 1,300 people were already written to today.
+    expect(roomUnderLimit({ tierLimit: 2_000, percent: 70, recipients24h: 1_300 })).toBe(100);
+    expect(roomUnderLimit({ tierLimit: 250, percent: 70, recipients24h: 400 })).toBe(0);
+    expect(roomUnderLimit({ tierLimit: null, percent: 70, recipients24h: 400 })).toBeNull();
+    expect(batchSizeFor({ batches: 3, batchSize: 150, room: 100 })).toBe(100);
+    expect(batchSizeFor({ batches: 3, batchSize: 150, room: 0 })).toBe(0);
+  });
+
+  it('pauses above the failed share, not at it, counted on the whole batch', () => {
+    expect(tooManyFailed({ batch: 50, failed: 4, percent: 8 })).toBe(false);
+    expect(tooManyFailed({ batch: 50, failed: 5, percent: 8 })).toBe(true);
+    expect(tooManyFailed({ batch: 150, failed: 12, percent: 8 })).toBe(false);
+    expect(tooManyFailed({ batch: 150, failed: 13, percent: 8 })).toBe(true);
+    expect(tooManyFailed({ batch: 0, failed: 0, percent: 8 })).toBe(false);
+  });
+
+  it('the cost is whole paise, from a price in thousandths of a paisa', () => {
+    expect(campaignCostPaise(1_711, 86_310)).toBe(147_676);
+    expect(campaignCostPaise(0, 86_310)).toBe(0);
+  });
+});
+
+describe("what Meta's codes mean for the campaign", () => {
+  it('a template Meta paused or disabled ends it', () => {
+    expect(metaActionFor('meta_132015')).toEqual({ kind: 'stop', reason: 'template_paused' });
+    expect(metaActionFor('provider_132016')).toEqual({ kind: 'stop', reason: 'template_disabled' });
+  });
+
+  it('a rate limit, a policy or account problem and a wrong template pause it', () => {
+    for (const code of [4, 80007, 130429, 131048, 131064])
+      expect(metaActionFor(`meta_${String(code)}`), String(code)).toEqual({
+        kind: 'pause',
+        reason: 'meta_rate_limit',
+      });
+    for (const code of [368, 131031, 130497, 132007])
+      expect(metaActionFor(`provider_${String(code)}`), String(code)).toEqual({
+        kind: 'pause',
+        reason: 'meta_policy',
+      });
+    for (const code of [3, 10, 190, 200, 299, 33, 131005, 131042, 131045, 131057, 131063, 133010])
+      expect(metaActionFor(`meta_${String(code)}`), String(code)).toEqual({
+        kind: 'pause',
+        reason: 'meta_account',
+      });
+    for (const code of [
+      'meta_132000',
+      'meta_132001',
+      'meta_132012',
+      'meta_100',
+      'bad_image',
+      'bad_param_when',
+    ])
+      expect(metaActionFor(code), code).toEqual({ kind: 'pause', reason: 'template_error' });
+  });
+
+  it('somebody who blocked us or stopped marketing messages has opted out', () => {
+    expect(metaActionFor('meta_131050')).toEqual({ kind: 'opted_out' });
+    expect(metaActionFor('provider_130403')).toEqual({ kind: 'opted_out' });
+  });
+
+  it('a problem of one number is only that: not on WhatsApp, their own limit, a passing error', () => {
+    for (const code of [
+      'meta_131026',
+      'provider_131049',
+      'meta_130472',
+      'meta_131056',
+      'meta_131000',
+      'network',
+    ])
+      expect(metaActionFor(code), code).toBeNull();
+    expect(metaActionFor(null)).toBeNull();
+  });
+
+  it('one reason per cause, whether Meta said it at once or later', () => {
+    expect(recipientReason('provider_131026')).toBe('meta_131026');
+    expect(recipientReason('meta_131026')).toBe('meta_131026');
+    expect(recipientReason('send_timeout')).toBe('send_unknown');
+    expect(recipientReason('network')).toBe('send_unknown');
+    // Nothing free-form is ever stored as a reason.
+    expect(recipientReason('call +919876543210')).toBe('other');
+    expect(recipientReason(null)).toBe('other');
+  });
+});
+
+describe('numbers in a spreadsheet', () => {
+  it.each([
+    '9876543210',
+    ' 98765 43210 ',
+    '98765-43210',
+    '98765.43210',
+    '(98765) 43210',
+    '98765\u201343210',
+    '09876543210',
+    '0 98765 43210',
+    '919876543210',
+    '91 98765 43210',
+    '91-09876543210',
+    '+91 98765 43210',
+    '+91-98765-43210',
+    '(+91) 98765 43210',
+    '0091 9876543210',
+    '\u202a+91 98765 43210\u202c',
+    '9876543210.0',
+    '9876543210 / 0771-2234567',
+    '0771-2234567, 9876543210',
+    '0771 2234567 or 98765 43210',
+  ])('reads the mobile number in "%s"', (raw) => {
+    expect(readMobile(raw)).toBe('+919876543210');
+  });
+
+  // A landline of Raipur, Durg or Bilaspur in every way it is written. Each has ten digits after the 0 and begins like a mobile number.
+  it.each([
+    '0771 2234567',
+    '0771-2234567',
+    '0771.2234567',
+    '0771 - 2234567',
+    '0771\u20132234567',
+    '0771\u00a02234567',
+    '(0771) 2234567',
+    '(0771)2234567',
+    '0771 22 34567',
+    '0-771-2234567',
+    '07712234567',
+    '771 2234567',
+    '771-2234567',
+    '7712234567',
+    '+91 771 2234567',
+    '+91-771-2234567',
+    '+91 (0771) 2234567',
+    '+91 (0) 771 2234567',
+    '+917712234567',
+    '+9107712234567',
+    '91 771 2234567',
+    '91-0771-2234567',
+    '917712234567',
+    '0091 771 2234567',
+    '00917712234567',
+    '0788-2223344',
+    '7882223344',
+    '07752-412345',
+    '07752 412345',
+    '7752 412345',
+    '7752.412345',
+    '+91 7752 412345',
+    '(07752) 412345',
+    '07752412345',
+    '7752412345',
+    '77524 12345',
+    // Area codes of other states, by the gap or the 0 in front.
+    '0712 2234567',
+    '07122234567',
+    '0674-2234567',
+    '08012345678',
+  ])('never takes the landline "%s" for a mobile number', (raw) => {
+    expect(readMobile(raw)).toBeNull();
+    const read = readPhoneColumn([['Mobile'], [raw]], 'Mobile');
+    expect(read).toMatchObject({ ok: true, phones: [], rows: 1, invalid: 1, landlineLike: 1 });
+  });
+
+  it.each([
+    '987654321',
+    '98765432101',
+    '9.87654E+09',
+    '5876543210',
+    'n/a',
+    '+1 415 555 0100',
+    '98765+43210',
+    'Ravi 9876543210',
+  ])('refuses "%s": cut, damaged, foreign or with words', (raw) => {
+    expect(readMobile(raw)).toBeNull();
+    expect(readPhoneColumn([['Mobile'], [raw]], 'Mobile')).toMatchObject({ invalid: 1, landlineLike: 0 });
+  });
+
+  it('a real mobile number that begins like an area code counts only when a person says so, and never with a 0 or a gap', () => {
+    const sheet = [
+      ['Mobile'],
+      ['7752412345'],
+      ['77524 12345'],
+      ['07752412345'],
+      ['7752 412345'],
+      ['9876543210'],
+    ];
+    expect(readPhoneColumn(sheet, 'Mobile')).toMatchObject({
+      phones: ['+919876543210'],
+      invalid: 4,
+      landlineLike: 4,
+    });
+    expect(readPhoneColumn(sheet, 'Mobile', { plainOk: true })).toMatchObject({
+      phones: ['+917752412345', '+919876543210'],
+      invalid: 2,
+      landlineLike: 2,
+      duplicate: 1,
+    });
+  });
+
+  it('finds the column by its name, under a title row, and counts what it leaves out', () => {
+    const read = readPhoneColumn(
+      [
+        ['MECHANIC DETAILS'],
+        ['S.No', 'Name', 'Mobile Number'],
+        ['1', 'A', '9876543210'],
+        ['2', 'B', '+91 98765 43210'],
+        ['3', 'C', '12345'],
+        ['4', 'D', ''],
+        ['5', 'E', '9123456780'],
+        ['6', 'F', '0771 2234567'],
+      ],
+      'mobile number',
+    );
+    expect(read).toEqual({
+      ok: true,
+      phones: ['+919876543210', '+919123456780'],
+      rows: 6,
+      blank: 1,
+      invalid: 2,
+      landlineLike: 1,
+      duplicate: 1,
+    });
+    expect(readPhoneColumn([['Name', 'Phone']], 'Mobile Number')).toEqual({ ok: false });
+  });
+});
+
+describe('templates a campaign may send', () => {
+  it('are marked in the catalogue: marketing, a fixed button, values that hold for everybody', () => {
+    expect(campaignTemplateKeys().length).toBeGreaterThan(0);
+    for (const key of campaignTemplateKeys()) {
+      const t = WHATSAPP_TEMPLATES[key];
+      expect(t.category, key).toBe('marketing');
+      expect('urlParam' in t, key).toBe(false);
+      expect((t.params as readonly string[]).includes('name'), key).toBe(false);
+      expect(campaignTemplate(key)?.audiences.length, key).toBeGreaterThan(0);
+    }
+  });
+
+  it('an order update, a cart reminder or a welcome can never be a campaign', () => {
+    for (const key of [
+      'order.confirmed',
+      'cart.reminder',
+      'alert.price_drop',
+      'account.welcome',
+      'nothing.here',
+    ])
+      expect(campaignTemplate(key), key).toBeNull();
+  });
+
+  it('carry the same link tags in both languages, and we know the link by name', () => {
+    const known = new Set(KNOWN_LINKS.map(linkKey));
+    for (const key of campaignTemplateKeys()) {
+      const tags = campaignLinkTags(key);
+      expect(tags, key).not.toBeNull();
+      if (tags) expect(known.has(linkKey(tags)), key).toBe(true);
+    }
+  });
+
+  it('say how to stop in every language, and show the message as it is sent', () => {
+    for (const key of campaignTemplateKeys())
+      for (const locale of ['en', 'hi'] as const) {
+        const m = campaignMessage(key, locale, {});
+        expect(m.footer, `${key} ${locale}`).toMatch(/STOP/u);
+        expect(m.body.length, `${key} ${locale}`).toBeGreaterThan(20);
+        expect(m.button?.url, `${key} ${locale}`).toMatch(/^https:\/\/mechdost\.com\//u);
+      }
+    expect(whatsAppParamProblem('₹100')).toBeNull();
+  });
+
+  it("are not listed among the updates a partner's switch silences", () => {
+    for (const key of campaignTemplateKeys()) {
+      expect(whatsAppEventsFor('partner')).not.toContain(key);
+      expect(whatsAppEventsFor('customer')).not.toContain(key);
+    }
+  });
+});

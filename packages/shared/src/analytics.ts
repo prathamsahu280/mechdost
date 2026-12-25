@@ -992,6 +992,32 @@ export interface ServerEventProps
     reason: 'switch_off' | 'window_closed' | 'rate_limited' | 'media_throttled' | 'send_failed' | 'error';
     known: boolean;
   };
+  /**
+   * WhatsApp campaigns (founder 2026-12-25; spec 10 "Campaigns", spec 12): ids, codes and counts only, never a number, a name or a text.
+   * `reason` is a code of `CAMPAIGN_REASONS`; `code` is Meta's (`meta_131048`) or ours.
+   */
+  wa_campaign_created: { campaignId: string; template: string; audience: string; consentBasis: string };
+  wa_campaign_list_built: {
+    campaignId: string;
+    audience: string;
+    added: number;
+    hasAccount: number;
+    hasApplication: number;
+    optedOut: number;
+    elsewhere: number;
+  };
+  wa_campaign_moved: {
+    campaignId: string;
+    from: string;
+    to: string;
+    reason: string | null;
+    code: string | null;
+  };
+  wa_campaign_batch_queued: { campaignId: string; batch: number; queued: number; skipped: number };
+  wa_campaign_test_sent: { campaignId: string; language: 'en' | 'hi' };
+  wa_campaign_list_deleted: { campaignId: string; deleted: number; kept: number };
+  /** Somebody wants no more offers or invites on WhatsApp. `known` = the number belongs to an account. */
+  wa_marketing_stopped: { source: 'reply' | 'meta_switch' | 'meta_error'; known: boolean };
 }
 export type ServerEvent = keyof ServerEventProps;
 
