@@ -15,9 +15,9 @@ import { fakeRedis } from './fake-redis';
 import { bearer, buildApp, FakePasswordAuthority } from './helpers';
 
 /**
- * What one screen asks the API for when it is opened by its address (a whole page load), as counted in the browser by
- * `apps/web/e2e/real/admin-laptop.api.ts` ("forty screens"), rounded up: reads of the admin, and reads of every signed-in page (the
- * profile, the bell, the saved cart and wishlist).
+ * What one screen asks the API for when it is opened by its address (a whole page load): reads of the admin, and reads of every
+ * signed-in page (the profile, the bell, the saved cart and wishlist). An ESTIMATE from the code until the browser has counted it
+ * (`apps/web/e2e/real/admin-laptop.api.ts`, "forty screens" prints the numbers).
  */
 export const PER_SCREEN = { admin: 8, everywhere: 4 };
 const SCREENS = 40;
