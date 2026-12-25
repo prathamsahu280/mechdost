@@ -75,7 +75,8 @@ export function CartOfferCard({
     >
       <div className="flex items-center gap-3">
         {offer.art}
-        <div className="min-w-0 flex-1">
+        {/* Room for a headline of two lines in both states: the summary below must not move when the minimum is reached. */}
+        <div className="flex min-h-16 min-w-0 flex-1 flex-col justify-center">
           <h2
             id={`${id}-name`}
             className="truncate font-heading text-[13px] leading-5 font-extrabold text-campaign"

@@ -20,6 +20,11 @@ export interface OfferSwitch {
   longNames?: boolean;
   /** Numbers as wide as they get. */
   bigNumbers?: boolean;
+  /** Other numbers than the usual ones of these tests. */
+  amountPaise?: number;
+  minimumPaise?: number;
+  /** Where staff show it (Admin -> Settings, Catalogue); everywhere when left out. */
+  spots?: { shop: boolean; cart: boolean };
 }
 
 export const LONG_NAME = {
@@ -31,8 +36,8 @@ const offer = (locale: 'en' | 'hi', o: OfferSwitch): PublicOffer => ({
   ...(launchOffer(locale) as PublicOffer),
   ...(o.longNames ? { title: LONG_NAME[locale] } : {}),
   // Not the default amounts: the pages must print the admin's numbers.
-  value: o.bigNumbers ? 9_999_950 : 15_000,
-  minSubtotalPaise: o.bigNumbers ? 999_999_950 : 250_000,
+  value: o.amountPaise ?? (o.bigNumbers ? 9_999_950 : 15_000),
+  minSubtotalPaise: o.minimumPaise ?? (o.bigNumbers ? 999_999_950 : 250_000),
   endsAt: o.endsAt ?? null,
 });
 
@@ -54,7 +59,13 @@ export default async function setup(): Promise<() => Promise<void>> {
     const running = now.on && (!now.endsAt || Date.parse(now.endsAt) > Date.now());
     const reply =
       url.pathname === '/v1/offers'
-        ? { status: 200, body: PublicOffersDto.parse({ offers: running ? [offer(locale, now)] : [] }) }
+        ? {
+            status: 200,
+            body: PublicOffersDto.parse({
+              offers: running ? [offer(locale, now)] : [],
+              spots: now.spots ?? { shop: true, cart: true },
+            }),
+          }
         : url.pathname === '/v1/company'
           ? { status: 200, body: { company } }
           : serverReply(req.method ?? 'GET', url.pathname, url.searchParams);

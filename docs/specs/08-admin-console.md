@@ -828,6 +828,8 @@ demo row takes the same category through `categoryOfKey`). Off: the first add tu
 once, as before. Carried like the others (`switches.addToCartFlight`, `<html data-motion-off>`, cache refreshed on
 save). Spec 02 "Cart motion".
 
+**Where the first order offer is shown (2026-12-25, founder):** two on/off settings under Catalogue, on by default, for the whole site: `catalogue.offer_on_shop_pages` (the band on the shop, category and search pages and the line on product pages) and `catalogue.offer_in_cart` (the card, its line in the total, the empty cart). A save shows on the website at once. The home block keeps its switch in Home layout; the coupon itself is paused in Coupons. Spec 03 "The launch offer on the shop and in the cart".
+
 **Cart count switch (2026-12-05, founder pick 2B):** motion switch `cartCountBump`, setting `cart.count_animation`
 ("Shop: cart count pops when it changes", on by default, global only); a `cart.` key placed under Catalogue by
 `KEY_CATEGORY`. Off: the header cart's number changes at once, as before. Same carrier as the others.

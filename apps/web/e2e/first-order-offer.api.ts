@@ -6,14 +6,12 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { CheckoutQuoteDto } from '@mechdost/shared/checkout-api';
-import { CONSENT_NOTICE_VERSION } from '@mechdost/shared/privacy';
 import en from '../../../packages/shared/src/i18n/en.json' with { type: 'json' };
 import hi from '../../../packages/shared/src/i18n/hi.json' with { type: 'json' };
 import { latinOffenders } from '../test/hindi-allowlist';
-import { LONG_NAME, SWITCH_URL, type OfferSwitch } from './helpers/offer-server.ts';
+import { answered, dayOf, lastMinute, open, refresh, turn } from './helpers/offer-page.ts';
+import { LONG_NAME, SWITCH_URL } from './helpers/offer-server.ts';
 import { PASSWORD, realSignInWorld, type Person } from './helpers/real-sign-in.ts';
-import { AUDIT_API_ORIGIN } from './state-audit/api-mode/session.ts';
 
 // One coupon on one server, switched by these tests: one after the other.
 test.describe.configure({ mode: 'serial' });
@@ -21,51 +19,6 @@ test.describe.configure({ mode: 'serial' });
 const SHOTS = process.env.OFFER_SHOTS;
 const card = (page: Page) => page.locator('[data-first-order-offer]');
 const band = (page: Page) => page.locator('#first-order-offer');
-const line = (page: Page) => page.locator('[data-cart-offer]');
-
-/** As a first visit: a language chosen on the visit before would answer `/raipur` in Hindi. */
-async function open(page: Page, path: string) {
-  await page.context().clearCookies();
-  await page.goto(path);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-}
-/** A visitor who has answered the privacy question, so no sheet lies over the page. */
-const answered = (page: Page, theme?: 'light' | 'dark') =>
-  page.addInitScript(
-    ([version, look]) => {
-      window.localStorage.setItem(
-        'mechdost-consent',
-        JSON.stringify({ analytics: false, version, at: '2026-11-01T00:00:00.000Z' }),
-      );
-      if (look) window.localStorage.setItem('mechdost-theme', look);
-    },
-    [CONSENT_NOTICE_VERSION, theme] as const,
-  );
-
-/** What the API does when an offer changes or ends: it asks the website to forget (`WRITE_RULES`, `offer-edges.ts`). */
-async function refresh(request: APIRequestContext) {
-  const told = await request.post('/api/revalidate', {
-    headers: { 'x-revalidate-secret': process.env.REVALIDATE_SECRET ?? '' },
-    data: { tags: ['catalogue'] },
-  });
-  expect(told.status()).toBe(200);
-}
-/** What a press on Resume, Pause or Save does. */
-async function turn(request: APIRequestContext, to: OfferSwitch) {
-  expect((await request.put(SWITCH_URL, { data: to })).status()).toBe(204);
-  await refresh(request);
-}
-/** 11:59 pm in India, `days` from today, as the coupon form stores it. */
-const lastMinute = (days: number) => {
-  const ist = 330 * 60_000;
-  return new Date((Math.floor((Date.now() + ist) / 86_400_000) + days + 1) * 86_400_000 - ist - 1);
-};
-const dayOf = (date: Date, locale: 'en' | 'hi') =>
-  new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'Asia/Kolkata',
-  }).format(date);
 
 test.afterAll(async ({ request }) => {
   await turn(request, { on: false });
@@ -373,116 +326,6 @@ test.describe('who does not see it', () => {
     await expect(page.locator('#hero-title')).toBeVisible();
     await expect(band(page)).toBeHidden();
   });
-});
-
-test.describe('the cart', () => {
-  const SKU = 'EXIDE-1';
-  const PRICE = 90_050;
-  const quote = (qty: number) =>
-    CheckoutQuoteDto.parse({
-      cityCode: 'RPR',
-      deliveryStateCode: '22',
-      pincode: '492001',
-      lines: [
-        {
-          sku: SKU,
-          qty,
-          name: 'Exide XLTZ4A',
-          unitPaise: PRICE,
-          mrpPaise: null,
-          totalPaise: PRICE * qty,
-          group: 0,
-          issue: null,
-          available: null,
-        },
-      ],
-      groups: [
-        {
-          seller: 'MechDost',
-          subtotalPaise: PRICE * qty,
-          shippingPaise: 0,
-          freeDeliveryMinPaise: null,
-          taxPaise: 0,
-          totalPaise: PRICE * qty,
-          leadDays: 1,
-        },
-      ],
-      subtotalPaise: PRICE * qty,
-      shippingPaise: 0,
-      codFeePaise: 0,
-      taxPaise: 0,
-      totalPaise: PRICE * qty,
-      onlineTotalPaise: PRICE * qty,
-      ok: true,
-      cod: { allowed: true, reason: null, capPaise: 5_000_000 },
-    });
-  async function cart(page: Page) {
-    await page.addInitScript(
-      (l) => {
-        window.localStorage.setItem('mechdost-cart', JSON.stringify([l]));
-      },
-      { sku: SKU, slug: 'exide-battery', qty: 1 },
-    );
-    await page.route(`${AUDIT_API_ORIGIN}/v1/checkout/quote`, async (route) => {
-      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
-      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-      const { lines } = route.request().postDataJSON() as { lines: { qty: number }[] };
-      return route.fulfill({ json: quote(lines[0]?.qty ?? 1), headers: cors });
-    });
-  }
-
-  for (const [locale, path, below, reached] of [
-    [
-      'en',
-      '/cart',
-      'Add ₹1,599.50 more to get ₹150 off your first order.',
-      '₹150 off your first order. It comes off at checkout.',
-    ],
-    [
-      'hi',
-      '/hi/cart',
-      '₹1,599.50 का सामान और जोड़ें और पहले ऑर्डर पर ₹150 की छूट पाएँ।',
-      'पहले ऑर्डर पर ₹150 की छूट। चेकआउट पर अपने आप लग जाएगी।',
-    ],
-  ] as const)
-    test(`${path}: says what is missing, then that it comes off at the checkout`, async ({
-      page,
-      request,
-    }) => {
-      await turn(request, { on: true, endsAt: lastMinute(6).toISOString() });
-      for (const [theme, width, height] of [
-        ['light', 390, 844],
-        ['dark', 1280, 575],
-      ] as const) {
-        await page.setViewportSize({ width, height });
-        await answered(page, theme);
-        await cart(page);
-        await page.goto(path);
-        await expect(line(page)).toContainText(below);
-        const shot = async (state: string) => {
-          await line(page).scrollIntoViewIfNeeded();
-          expect(
-            (await new AxeBuilder({ page }).include('[data-cart-offer]').analyze()).violations.map(
-              (v) => v.id,
-            ),
-          ).toEqual([]);
-          expect(latinOffenders(locale === 'hi' ? await line(page).innerText() : '')).toEqual([]);
-          if (SHOTS)
-            await page.screenshot({ path: `${SHOTS}/cart-${state}-${String(width)}-${theme}-${locale}.png` });
-        };
-        await shot('below');
-        const more = page.locator('main ul li button:has(svg.lucide-plus)').first();
-        await more.click();
-        await expect(line(page)).toContainText('₹699');
-        await more.click();
-        await expect(line(page)).toContainText(reached);
-        await shot('reached');
-      }
-      await turn(request, { on: false });
-      await page.goto(path);
-      await expect(page.locator('main')).toContainText('Exide XLTZ4A');
-      await expect(line(page)).toHaveCount(0);
-    });
 });
 
 /** Every state on the sizes that matter: nothing cut, nothing jumps, contrast AA, targets a thumb can hit. */

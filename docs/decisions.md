@@ -1349,3 +1349,13 @@ Founder, on a laptop: "current one is ok but its not good, im still not able to 
 - **"gstin" means our own company first,** a workshop's second. "support number" and "phone number" lead to Settings, Store and company, where the number is typed, and not to the support settings, which hold the hours. "commission", "referral" and "maintenance" find nothing: the admin has none of them. B
 - **Kept from the two rejected rounds of November:** nothing invented, no copied look, existing tokens only.
 - **Left for later stages:** records in the search; codes in the notice "new application"; the remaining screens that still use the interim filter bar.
+
+## 2026-12-25 – The launch offer on the shop pages and in the cart (founder)
+
+Founder: "Can u make the offer properly branded on the shop or the cart page too, u can research on how popular and successful ecommerce websites do it". Research `docs/research/offer-merchandising.md`, spec 03 "The launch offer on the shop and in the cart".
+
+- **The band stands with the page's title, not above the products (B):** a graphic right above a list is read as its heading or as a filter (Baymard, 43 % of large shops do it wrong). Beside the title it costs no height on a computer.
+- **The offer is named again near the price (B):** 27 % missed an offer that stood in a banner only. One line of text; no badge on the product cards, where "₹100 off" would be untrue for a cheap product.
+- **The cart's total shows the offer once the minimum is reached (B):** a card that says "₹100 off" above a total without it does not add up. Who is known not to have a first order sees the plain total. A visitor who ordered before without signing in sees the lower total until the checkout asks who they are; the card says "your first order".
+- **Rejected:** a countdown, a sticky bar, a pop-up, a bar that starts part full, "₹100 off" on every card.
+- **Two switches, in Settings and not in Home layout (B):** Home layout orders the sections of the home page; these are other pages.

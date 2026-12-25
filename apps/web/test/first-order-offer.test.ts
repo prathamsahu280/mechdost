@@ -252,7 +252,7 @@ describe('the block on the home page', () => {
   it('is hidden by one rule when it is over, for an account that ordered before and for a shop account', () => {
     const css = readFileSync(join(__dirname, '../src/app/[locale]/globals.css'), 'utf8');
     expect(css).toContain("html:is([data-offer-over], [data-ordered], [data-partner~='shop']) .first-offer,");
-    for (const markup of [home('en'), html('en', offerOf()), hint(100_000)])
+    for (const markup of [home('en'), html('en', offerOf()), card(100_000)])
       expect(markup).toMatch(/class="[^"]*\bfirst-offer\b/);
   });
 });

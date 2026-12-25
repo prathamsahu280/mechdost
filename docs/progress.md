@@ -1,3 +1,9 @@
+## 2026-12-25, late evening - feat/offer-shop-cart (builder; not pushed; no migration)
+
+Founder: "Can u make the offer properly branded on the shop or the cart page too, u can research on how popular and successful ecommerce websites do it". Research `research/offer-merchandising.md`; decision 2026-12-25 "The launch offer on the shop pages and in the cart"; spec 03. Built: a band beside the title of the shop pages (never above the products), one line near the price, a card with the way to the minimum in the cart, the offer as a line of the cart's total, a line in the empty cart, the same yellow chip at the checkout, and two off-switches in Admin → Settings → Catalogue. **The founder judges the pictures before anything ships.**
+
+@@STATE@@
+
 ## 2026-12-25, afternoon - feat/launch-offer (builder; not pushed; no migration)
 
 Founder: "we can also start the 100rs off on first order offer, we can brand it as launch offer, it will expire on 5 january and u need to advertise it on the home page too". The coupon is **live since 16:15** (switched on by the lead). This branch: the block right below the hero in the look he picked (the Ustaad with the tag), a line in the cart, the offer by name on the checkout, the order page and the receipt, the end in the coupon form, `/raipur`. Decision 2026-12-25 "The launch offer", spec 03 "The launch offer on the site", runbook `launch-offer.md`. **Money and abuse: checked, no hole found.**
