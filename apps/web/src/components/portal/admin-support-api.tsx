@@ -4,7 +4,6 @@ import { MessageCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
-import { MoreMenu } from './admin-ia/more-menu';
 import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
@@ -171,7 +170,18 @@ export function AdminSupportApi() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
-      <AdminHeaderActions>
+      <AdminHeaderActions
+        menu={[
+          {
+            id: 'refresh',
+            label: t('refresh'),
+            onSelect: () => {
+              track('click', { id: 'admin_support_refresh', path: window.location.pathname });
+              void load();
+            },
+          },
+        ]}
+      >
         <button
           type="button"
           disabled={visible.length === 0}
@@ -183,18 +193,6 @@ export function AdminSupportApi() {
         >
           {t('openNext')}
         </button>
-        <MoreMenu
-          actions={[
-            {
-              id: 'refresh',
-              label: t('refresh'),
-              onSelect: () => {
-                track('click', { id: 'admin_support_refresh', path: window.location.pathname });
-                void load();
-              },
-            },
-          ]}
-        />
       </AdminHeaderActions>
       <ListFilterBar
         filters={filterDefs}

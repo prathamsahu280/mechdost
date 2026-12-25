@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useSyncExternalStore, type RefObject } from 'react';
+import { sessionSnapshot } from '@/demo/session-state';
 
 /**
  * Calm mode (founder 2026-12-10: "doesn't look like a mess ... doesn't show me too much content"): long explanatory
- * paragraphs (over 90 characters: setting help, panel intros, notes) are folded away by default and come back with one
- * "Details" switch in the section header. Nothing is removed: the text stays in the page, hidden by CSS
- * (`html[data-ia-calm='on'] [data-ia-long]`). A production build would put the same text behind a "?" on each field.
+ * paragraphs (over 90 characters: setting help, panel intros, notes) are folded away by default and come back with
+ * "Show all explanations" in the "…" menu of the header (`header-menu.tsx`; two buttons on every screen until 2026-12-25).
+ * Nothing is removed: the text stays in the page, hidden by CSS (`html[data-ia-calm='on'] [data-ia-long]`).
  */
 const KEY = 'md-admin-calm';
 const EVENT = 'md-admin-calm-change';
@@ -21,8 +22,25 @@ export function foldsInCalmMode(text: string, className: string, pointedAtByInva
   return text.trim().length > LONG;
 }
 
-function read(): boolean {
-  return window.localStorage.getItem(KEY) !== 'off';
+/**
+ * A choice belongs to a person: two staff who share a computer keep their own (the account's id stands in the key). What was
+ * chosen before 2026-12-25 stands without an id and counts until that person chooses again.
+ */
+function stored(key: string): string | null {
+  const id = sessionSnapshot()?.id;
+  return (id ? window.localStorage.getItem(`${key}:${id}`) : null) ?? window.localStorage.getItem(key);
+}
+function store(key: string, value: string) {
+  const id = sessionSnapshot()?.id;
+  try {
+    window.localStorage.setItem(id ? `${key}:${id}` : key, value);
+  } catch {
+    // Private mode or storage full: the choice holds nowhere, the page stays as it is.
+  }
+}
+
+export function readCalm(): boolean {
+  return stored(KEY) !== 'off';
 }
 function subscribe(onChange: () => void) {
   window.addEventListener(EVENT, onChange);
@@ -33,11 +51,11 @@ function subscribe(onChange: () => void) {
 
 /** True while long text is folded away. */
 export function useCalm(): boolean {
-  return useSyncExternalStore(subscribe, read, () => true);
+  return useSyncExternalStore(subscribe, readCalm, () => true);
 }
 
 export function setCalm(on: boolean) {
-  window.localStorage.setItem(KEY, on ? 'on' : 'off');
+  store(KEY, on ? 'on' : 'off');
   window.dispatchEvent(new Event(EVENT));
 }
 
@@ -82,7 +100,7 @@ export function useCalmMarks(scope: RefObject<HTMLElement | null>) {
 const DENSITY_KEY = 'md-admin-compact';
 const DENSITY_EVENT = 'md-admin-compact-change';
 function readCompact(): boolean {
-  return window.localStorage.getItem(DENSITY_KEY) === 'on';
+  return stored(DENSITY_KEY) === 'on';
 }
 function subscribeCompact(onChange: () => void) {
   window.addEventListener(DENSITY_EVENT, onChange);
@@ -92,13 +110,19 @@ function subscribeCompact(onChange: () => void) {
 }
 /** Compact row density (CSS `html[data-ia-density='compact']`): less padding and gap in the section, same content. */
 export function useCompact(): boolean {
-  const on = useSyncExternalStore(subscribeCompact, readCompact, () => false);
+  return useSyncExternalStore(subscribeCompact, readCompact, () => false);
+}
+/** Puts the row density on <html>; called once, by the shell, so the choice holds on every screen. */
+export function useDensityMark() {
+  const on = useCompact();
   useEffect(() => {
     document.documentElement.dataset.iaDensity = on ? 'compact' : 'comfortable';
+    return () => {
+      delete document.documentElement.dataset.iaDensity;
+    };
   }, [on]);
-  return on;
 }
 export function setCompact(on: boolean) {
-  window.localStorage.setItem(DENSITY_KEY, on ? 'on' : 'off');
+  store(DENSITY_KEY, on ? 'on' : 'off');
   window.dispatchEvent(new Event(DENSITY_EVENT));
 }

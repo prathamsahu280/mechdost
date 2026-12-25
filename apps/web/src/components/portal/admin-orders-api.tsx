@@ -36,7 +36,6 @@ import { ApiError, ApiListState, LoadMore } from './api-list-state';
 import { useNow } from './use-now';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
-import { MoreMenu } from './admin-ia/more-menu';
 import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { Part, useSectionParts } from './admin-ia/sub-sections';
@@ -190,7 +189,18 @@ export function OrderRoutingApi() {
 
   return (
     <div className="space-y-4">
-      <AdminHeaderActions>
+      <AdminHeaderActions
+        menu={[
+          {
+            id: 'refresh',
+            label: t('orders_refresh'),
+            onSelect: () => {
+              track('click', { id: 'admin_orders_refresh', path: window.location.pathname });
+              void refresh();
+            },
+          },
+        ]}
+      >
         <button
           type="button"
           disabled={!first}
@@ -201,18 +211,6 @@ export function OrderRoutingApi() {
         >
           {t('orders_routeNext')}
         </button>
-        <MoreMenu
-          actions={[
-            {
-              id: 'refresh',
-              label: t('orders_refresh'),
-              onSelect: () => {
-                track('click', { id: 'admin_orders_refresh', path: window.location.pathname });
-                void refresh();
-              },
-            },
-          ]}
-        />
       </AdminHeaderActions>
       <ListFilterBar
         filters={filterDefs}

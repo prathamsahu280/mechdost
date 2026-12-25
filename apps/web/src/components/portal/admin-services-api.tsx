@@ -4,7 +4,6 @@ import { Wrench } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
-import { MoreMenu } from './admin-ia/more-menu';
 import { SidePanel } from './admin-ia/side-panel';
 import { SERVICE_VIEWS } from './admin-ia/section-parts';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
@@ -118,7 +117,18 @@ function ServiceQueue() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
-      <AdminHeaderActions>
+      <AdminHeaderActions
+        menu={[
+          {
+            id: 'refresh',
+            label: t('ws_api_refresh'),
+            onSelect: () => {
+              track('click', { id: 'admin_services_refresh', path: window.location.pathname });
+              void list.reload();
+            },
+          },
+        ]}
+      >
         <button
           type="button"
           disabled={!first}
@@ -129,18 +139,6 @@ function ServiceQueue() {
         >
           {t(routable ? 'ws_api_routeNext' : 'ws_api_openNext')}
         </button>
-        <MoreMenu
-          actions={[
-            {
-              id: 'refresh',
-              label: t('ws_api_refresh'),
-              onSelect: () => {
-                track('click', { id: 'admin_services_refresh', path: window.location.pathname });
-                void list.reload();
-              },
-            },
-          ]}
-        />
       </AdminHeaderActions>
       <ListFilterBar
         filters={filterDefs}

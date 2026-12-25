@@ -36,7 +36,6 @@ import { parseRupees } from '@/lib/money-input';
 import { AddProductForm, ImportCsv } from './admin-catalogue-add';
 import { ProductsView, type ProductScope } from './admin-catalogue-list';
 import { AdminHeaderActions } from './admin-page-header';
-import { MoreMenu } from './admin-ia/more-menu';
 import { SizesTab } from './admin-catalogue-sizes';
 import { portalField, portalPrimary, portalQuiet } from './portal-styles';
 import { adminCard } from './admin-ui';
@@ -129,7 +128,29 @@ export function CatalogueEditor() {
 
   return (
     <div className="space-y-4">
-      <AdminHeaderActions>
+      <AdminHeaderActions
+        menu={[
+          {
+            id: 'import',
+            label: t('cat_import_open'),
+            onSelect: () => {
+              setAdding('import');
+            },
+          },
+          ...(view === 'products'
+            ? [
+                {
+                  id: 'refresh',
+                  label: t('cat_refresh'),
+                  onSelect: () => {
+                    track('click', { id: 'admin_catalogue_refresh', path: window.location.pathname });
+                    reloadList.current();
+                  },
+                },
+              ]
+            : []),
+        ]}
+      >
         <button
           data-disclosure-trigger="catalogue-add"
           type="button"
@@ -140,29 +161,6 @@ export function CatalogueEditor() {
         >
           {t('cat_add_open')}
         </button>
-        <MoreMenu
-          actions={[
-            {
-              id: 'import',
-              label: t('cat_import_open'),
-              onSelect: () => {
-                setAdding('import');
-              },
-            },
-            ...(view === 'products'
-              ? [
-                  {
-                    id: 'refresh',
-                    label: t('cat_refresh'),
-                    onSelect: () => {
-                      track('click', { id: 'admin_catalogue_refresh', path: window.location.pathname });
-                      reloadList.current();
-                    },
-                  },
-                ]
-              : []),
-          ]}
-        />
       </AdminHeaderActions>
       <div role="group" aria-label={t('cat_title')} className="flex flex-wrap gap-2">
         {(['products', 'groups', 'sell_on_order'] as const).map((k) => (

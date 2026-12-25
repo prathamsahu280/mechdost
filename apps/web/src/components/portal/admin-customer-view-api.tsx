@@ -23,7 +23,6 @@ import { portalPrimary, portalQuiet } from './portal-styles';
 import { AdminHeaderActions } from './admin-page-header';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar } from './admin-ia/list-filters';
-import { MoreMenu } from './admin-ia/more-menu';
 import { SidePanel } from './admin-ia/side-panel';
 
 /** Fewer typed characters than this are not sent: the search is rate-limited and a short prefix matches too much. */
@@ -155,7 +154,22 @@ export function AdminCustomersApi() {
 
   return (
     <section aria-labelledby="admin-page-title" className="space-y-4">
-      <AdminHeaderActions>
+      <AdminHeaderActions
+        menu={
+          query
+            ? [
+                {
+                  id: 'clear',
+                  label: t('customer_clear'),
+                  onSelect: () => {
+                    setQuery('');
+                    document.getElementById('customer-q')?.focus();
+                  },
+                },
+              ]
+            : []
+        }
+      >
         <button
           type="button"
           onClick={() => {
@@ -165,22 +179,6 @@ export function AdminCustomersApi() {
         >
           {t('customer_search')}
         </button>
-        <MoreMenu
-          actions={
-            query
-              ? [
-                  {
-                    id: 'clear',
-                    label: t('customer_clear'),
-                    onSelect: () => {
-                      setQuery('');
-                      document.getElementById('customer-q')?.focus();
-                    },
-                  },
-                ]
-              : []
-          }
-        />
       </AdminHeaderActions>
       <ListFilterBar
         filters={[]}

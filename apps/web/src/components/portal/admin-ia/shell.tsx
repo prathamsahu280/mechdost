@@ -16,7 +16,7 @@ import type { AdminSection } from '@/lib/sections';
 import { SECTION_ICON } from '../admin-console';
 import { PortalSignOut } from '../portal-guard';
 import { PortalNavLink } from '../portal-nav-link';
-import { useCalmMarks } from './calm';
+import { useCalmMarks, useDensityMark } from './calm';
 import { DialogSheet } from './dialog-sheet';
 import { Palette } from './palette';
 import { QueuesProvider, useBadges } from './queues';
@@ -61,6 +61,7 @@ function ShellBody({
   const s = useTranslations('adminShell');
   const scope = useRef<HTMLDivElement>(null);
   useCalmMarks(scope);
+  useDensityMark();
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
 
@@ -117,9 +118,9 @@ function ShellBody({
         onSearch={openPalette}
       />
       <SubSectionsProvider section={section}>
-        <div className="mx-auto grid w-full max-w-[1680px] flex-1 content-start gap-6 px-3 py-4 tab:px-5 tab:py-6 nav:grid-cols-[264px_minmax(0,1fr)] nav:items-start">
+        <div className="mx-auto grid w-full max-w-[1680px] flex-1 content-start gap-6 px-3 py-4 tab:px-5 tab:py-6 nav:pt-3 nav:grid-cols-[264px_minmax(0,1fr)] nav:items-start">
           <aside
-            className="hidden nav:sticky nav:top-20 nav:block nav:max-h-[calc(100dvh-6rem)] nav:overflow-y-auto"
+            className="hidden nav:sticky nav:top-[4.25rem] nav:block nav:max-h-[calc(100dvh-5rem)] nav:overflow-y-auto"
             data-scroll="sidebar"
           >
             <TreeNav allowed={allowed} current={section} />

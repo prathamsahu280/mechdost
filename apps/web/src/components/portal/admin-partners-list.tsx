@@ -18,7 +18,6 @@ import { AdminHeaderActions } from './admin-page-header';
 import { useAdminWorkshops, WorkshopEditor, WorkshopRow } from './admin-workshops-api';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
-import { MoreMenu } from './admin-ia/more-menu';
 import { SidePanel } from './admin-ia/side-panel';
 import { ApiListState, LoadMore } from './api-list-state';
 import { portalPrimary } from './portal-styles';
@@ -254,7 +253,29 @@ export function AdminPartnersList() {
 
   return (
     <div className="space-y-4">
-      <AdminHeaderActions>
+      <AdminHeaderActions
+        menu={[
+          ...(first
+            ? [
+                {
+                  id: 'next',
+                  label: t('partners_reviewNext'),
+                  onSelect: () => {
+                    openRow(first.key, 'admin_partners_review_next');
+                  },
+                },
+              ]
+            : []),
+          {
+            id: 'refresh',
+            label: t('partners_refresh'),
+            onSelect: () => {
+              track('click', { id: 'admin_partners_refresh', path: window.location.pathname });
+              void refresh();
+            },
+          },
+        ]}
+      >
         {hasWorkshops ? (
           <button
             type="button"
@@ -269,29 +290,6 @@ export function AdminPartnersList() {
             {t('ws_api_add')}
           </button>
         ) : null}
-        <MoreMenu
-          actions={[
-            ...(first
-              ? [
-                  {
-                    id: 'next',
-                    label: t('partners_reviewNext'),
-                    onSelect: () => {
-                      openRow(first.key, 'admin_partners_review_next');
-                    },
-                  },
-                ]
-              : []),
-            {
-              id: 'refresh',
-              label: t('partners_refresh'),
-              onSelect: () => {
-                track('click', { id: 'admin_partners_refresh', path: window.location.pathname });
-                void refresh();
-              },
-            },
-          ]}
-        />
       </AdminHeaderActions>
       <ListFilterBar
         filters={filterDefs}

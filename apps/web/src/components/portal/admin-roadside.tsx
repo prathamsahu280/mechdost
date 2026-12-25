@@ -3,7 +3,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
-import { MoreMenu } from './admin-ia/more-menu';
 import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
@@ -163,7 +162,18 @@ function Queue() {
       <h2 id="rsa-queue" className="sr-only">
         {t('admin_queue')}
       </h2>
-      <AdminHeaderActions>
+      <AdminHeaderActions
+        menu={[
+          {
+            id: 'refresh',
+            label: t('admin_refresh'),
+            onSelect: () => {
+              track('click', { id: 'admin_roadside_refresh', path: window.location.pathname });
+              void load();
+            },
+          },
+        ]}
+      >
         <button
           type="button"
           disabled={visible.length === 0}
@@ -175,18 +185,6 @@ function Queue() {
         >
           {t('admin_dispatchNext')}
         </button>
-        <MoreMenu
-          actions={[
-            {
-              id: 'refresh',
-              label: t('admin_refresh'),
-              onSelect: () => {
-                track('click', { id: 'admin_roadside_refresh', path: window.location.pathname });
-                void load();
-              },
-            },
-          ]}
-        />
       </AdminHeaderActions>
       <ListFilterBar
         filters={filterDefs}

@@ -10,6 +10,8 @@ export interface MenuAction {
   onSelect: () => void;
   /** A danger action (cancel, reject) reads in the error colour. */
   danger?: boolean;
+  /** Starts a new group: a line stands above it. */
+  separated?: boolean;
 }
 
 /**
@@ -130,7 +132,11 @@ export function MoreMenu({
           className="fixed z-40 min-w-48 rounded-tile border border-line-card bg-surface p-1 shadow-float"
         >
           {actions.map((a) => (
-            <li key={a.id} role="none">
+            <li
+              key={a.id}
+              role="none"
+              className={a.separated ? 'mt-1 border-t border-line-card pt-1' : undefined}
+            >
               <button
                 type="button"
                 role="menuitem"

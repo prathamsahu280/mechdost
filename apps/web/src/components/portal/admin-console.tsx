@@ -317,7 +317,7 @@ export function AdminConsole({
   const account = usePortalAccount();
   if (!account) return null;
   return (
-    <div data-portal-section className="min-w-0 scroll-mt-28 space-y-5">
+    <div data-portal-section className="min-w-0 scroll-mt-28 space-y-5 nav:space-y-4">
       <AdminPageHeader section={section} />
       {section === 'overview' ? (
         <>

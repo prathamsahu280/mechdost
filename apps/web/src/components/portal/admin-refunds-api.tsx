@@ -29,7 +29,7 @@ import {
 } from '@/lib/refund-views';
 import { DataTable, type Column } from './admin-ia/data-table';
 import { ListFilterBar, rowMatches, useListFilters, type FlagFilter } from './admin-ia/list-filters';
-import { MoreMenu, type MenuAction } from './admin-ia/more-menu';
+import type { MenuAction } from './admin-ia/more-menu';
 import { RecordMissing, useNamedRecord, useOpenRecord } from './admin-ia/open-record';
 import { SidePanel } from './admin-ia/side-panel';
 import { useSectionParts, useSubSections } from './admin-ia/sub-sections';
@@ -176,7 +176,7 @@ export function RefundQueueApi() {
 
   return (
     <div className="space-y-4">
-      <AdminHeaderActions>
+      <AdminHeaderActions menu={menu}>
         <button
           type="button"
           disabled={visible.length === 0}
@@ -188,7 +188,6 @@ export function RefundQueueApi() {
         >
           {t('reviewNext')}
         </button>
-        <MoreMenu actions={menu} />
       </AdminHeaderActions>
       {counts ? (
         <p className="text-sm text-muted" role="status">
