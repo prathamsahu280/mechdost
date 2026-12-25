@@ -204,6 +204,7 @@ export function PinAreaInput({ value, onPinChange, onAreaPick, className, ...res
         {API_MODE ? (
           <button
             type="button"
+            data-inset-control=""
             aria-pressed={textKeys}
             aria-label={textKeys ? t('toNumber') : t('toText')}
             title={textKeys ? t('toNumber') : t('toText')}
