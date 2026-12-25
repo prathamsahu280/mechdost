@@ -683,7 +683,7 @@ describe('what Meta tells us', () => {
           { highWaterMark: 0 },
         ),
         duplex: 'half',
-      } as RequestInit);
+      });
       expect(res.status).toBe(401);
       expect(read).toBe(0);
     }

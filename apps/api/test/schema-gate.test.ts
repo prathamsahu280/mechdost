@@ -10,8 +10,7 @@ let db: TestDb;
 let client: Awaited<ReturnType<typeof createTestDb>>['client'];
 let lines: string[] = [];
 let exits: number[] = [];
-const gate = (on: Tx = db as unknown as Tx) =>
-  schemaGate(on, { exit: (code) => exits.push(code), tries: 2, waitMs: 1 });
+const gate = (on: Tx = db) => schemaGate(on, { exit: (code) => exits.push(code), tries: 2, waitMs: 1 });
 
 beforeAll(async () => {
   ({ db, client } = await createTestDb());
